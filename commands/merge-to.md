@@ -3,7 +3,7 @@ description: Merge open PRs into the branch a person names, after checking what 
 compatibility: Requires git and an authenticated `gh` for the repo, and PRs open against the target. Reads .claude/task-flow.json (git.branchFrom, git.prTo, git.conflictBranch) and .claude/testing.json (stage1, stage2) when present; runs the testing pack's coverage-gap skill and /walk-scenarios when they are installed.
 kind: command
 pack: orchestration
-version: 1.2.0
+version: 1.2.1
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 disable-model-invocation: true
 ---
@@ -156,8 +156,9 @@ this merge:
 For each PR, take:
 - its card, from the card link in the PR body, or from the `/task` line in `ai/_history.md` whose
   `branch=` names the PR's head;
-- the card's latest `/task` tester comment, which holds the how-to-test steps. Without a card, use
-  the PR body's test section.
+- the card's latest `/task` tester comment, which holds the how-to-test steps: its first line is
+  «طريقة التست» / «How to test» (on an older card, the `/task` comment ending with a `Ref:` line).
+  Without a card, use the PR body's test section.
 
 Add every open BREAKS and UNCLEAR case from the scenario walk.
 

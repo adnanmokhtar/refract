@@ -228,6 +228,7 @@
 .claude/scripts/risk-tier.py  e1da1b03062c1c4795a20198f4c7283048b667c27526a57b6a723e03a76e849f
 .claude/scripts/run-handoff.py  abe35f93bba59caf4d72fbed45db61d40a961d81219d0c48f40ecbc9942eab7a
 .claude/scripts/standards-check.py  9afc33e152e70cc7263e68bc9168a48c533acc303f873f93ba571409a708c194
+.claude/scripts/task-briefs.py  0d38264e0c815b3056bf24a5bed3cdf997420310e5a3085d055873c97b924dd0
 .claude/scripts/test-integrity.py  3ea2ac6f180e8b80553ab555a67ca58afd90ce8cca0a64b1d89c0ebcf0708d23
 .claude/scripts/test-integrity.py  cacb10625dcf4950cc226c567bfc74dc7f94ddf36c9720287630084d96420b58
 .claude/scripts/test-level.py  f79bbb61cf99a6d260dd3dee3fb15e62e5ab23847325c85798212e3fd1b9c111
@@ -423,6 +424,7 @@
 .claude/templates/snippets/standards-gate.md  f0d764162fce02a289003df530702775369f0bbb9e2b83cd6bb190d0eda37603
 .claude/templates/snippets/study-before-build.md  9c8e11a262a0130dd190b9017e8cc41741de1b8157915717c71d1989004c0c71
 .claude/templates/snippets/study-before-build.md  bbf3f7fcff3387f0231f22c58cb4c2e4e25a5c341e58abbf803e71738580fd75
+.claude/templates/snippets/study-before-build.md  e722da36291d2a4ced4dc61c053d202308d225378d69e4129a76af65c3ee2d1c
 .claude/templates/snippets/study-before-build.md  f1b675668266142ca13176c9eb12206f00bd9947ee6d030919e47001ee915fd6
 .claude/templates/snippets/test-level.md  aabb8f7758cebbcc61d720a2ad9d4c51a7fe7e103329e76025babf3de7c737c1
 CLAUDE.md  3c3cc4d9004f0ac52cd70fb9c1e0913a09146dabcbd9e079315d8fb5188cecc6
@@ -492,6 +494,7 @@ ai/failures/README.md  38d424f9bb17b4809204db784d37117114b249e3c9bf529b2d8158d50
 ai/failures/_index.md  d4c1b62302096d333d27eeb1f7ac083691fa34a688fb2ce84cebfa7751677901
 ai/features/_index.md  2bcae684a63396a415a5ae3b2454ee14ce8dff757b8cb16e38299e24379fbe92
 ai/features/_index.md  8d055bf1bc68361e3bbd6595634fa4cca86500081154068b30a381798bb3c3c5
+ai/features/_index.md  ceded138d73bbbddf2a3e0725983d2902687b4359ed29f7eaaf335f121802fe7
 ai/modules.md  21e4cf495fdb41b6de996f54c47a9eb505af66f4172758cb664eaf0278b14ca1
 ai/modules.md  72f17a1b16dcb7f2b14ea9b4858595be19e6aac38228e23ef454b5761fa5fa20
 ai/modules.md  761f08cab5e8092cb9b5f10739825f938b0b1cf5bd42f189b27ce2c79785644e

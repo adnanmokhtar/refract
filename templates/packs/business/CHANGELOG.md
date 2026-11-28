@@ -14,6 +14,20 @@ second, independent telling of the release that had grown well past a one-line s
 preserved below verbatim and unabridged; `summary` now carries a single line for the current
 version.
 
+## 2.1.1 — 2026-11-28
+
+The team reads the card, and a plan on it confused them: a tester tested the plan instead of the
+product. `/task` now writes only questions, one-line answers and test steps on a card.
+
+- **`/analyze-task --to-board`** and **`/expand-task --to-board`** post no Plan, Answer or ✓
+  comment. Each card's approved brief is written to `ops-local/refine/<card-key>/brief.md`, with
+  the OK as its approval, and pushed to the project's `task-briefs` branch
+  (`task-briefs.py push`), so any machine reads the same brief.
+- **`/analyze-task`** adds a spec to an existing card by recording its path in that card's brief
+  and setting it back to `awaiting approval`, not by posting a comment that `/task` would read back
+  as a human requirement. A filed card's description carries the story and its acceptance
+  criteria; its brief stays in `brief.md`.
+
 ## 2.1.0 — 2026-11-26
 
 Measured on a real board (40 cards): the questions came after the build, cards missed the other

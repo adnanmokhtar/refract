@@ -14,8 +14,8 @@ Each folder, `ai/features/<YYYY-MM-DD>-<slug>/`, holds:
 - `study.md` — what the study read and found: files and lines, rules, the precedent, every place the
   change applies, existing data, conflicts, questions and answers. The design started from it.
 
-The folder is committed with the change, in the same branch. The PR links live on the card,
-since one card may open more than one PR. A later change to the same feature adds a
+The folder is committed with the change, in the same branch. The PR links live in the card's
+brief (`pr:`), since one card may open more than one PR. A later change to the same feature adds a
 new folder and names the earlier one; nothing in an old folder is rewritten.
 
 ## Index

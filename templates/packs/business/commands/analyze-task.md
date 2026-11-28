@@ -49,7 +49,7 @@ Section renaming or section invention without a sibling precedent is rejected; t
 
 ## Phase 1 — Understand
 - Take rough input as quoted string argument.
-- Confirm: is this a real ambiguous brief, or already specified elsewhere? Search `specs/` first, then the board: an open card with the same item (`/task`'s provider, read-only) is named in the spec, and `--to-board` asks whether to add the spec to that card (a comment linking it) or to file a new one.
+- Confirm: is this a real ambiguous brief, or already specified elsewhere? Search `specs/` first, then the board: an open card with the same item (`/task`'s provider, read-only) is named in the spec, and `--to-board` asks whether to add the spec to that card or to file a new one. Adding it posts nothing on the card: after `task-briefs.py pull`, the spec's path is written into the card's `brief.md` as part of what is asked, its status set to `awaiting approval` (a changed ask, so the next `/task` run studies the spec and re-briefs), and it is pushed.
 
 ## Phase 2 — Organize
 - Decide the two passes:
@@ -157,27 +157,29 @@ Each check below is the mechanical execution of one Hard rule (stated once, belo
   open questions is not filed; the run ends with the questions instead. It files the stories on
   the project's board through `/task`'s § *Add mode* steps 3–7:
   - one card per story, or per epic part when Phase 6 split it;
-  - the brief and the story's `Given/When/Then` as its `## Acceptance Criteria` section;
+  - the story in plain words (the problem and what is wanted), and its `Given/When/Then` as its
+    `## Acceptance Criteria` section. The card's brief (`We will`, `Steps`, `Where`, `Test it`)
+    is never put on the card: it goes only in `brief.md` below;
   - the board's own labels, and `After: <card>` for dependencies;
   - `Source: specs/<file>` and the `Spec-ID`.
 
   Duplicates already on the board are skipped. The cards land in `addTo`, never a pick list, with
   one confirmation first. That confirmation shows each card's own brief in three lines, and the
-  ✓ below is posted only after the person's OK on it.
+  approval below is recorded only after the person's OK on it.
 
-  **Each card gets its own brief.** Its own `We will`, `Steps`, `Where` and `Test it`, scoped to
-  its story, with a link back to the spec. The spec's whole-idea brief is never copied onto every
+  **Each card gets its own brief** in its `brief.md`: its own `We will`, `Steps`, `Where` and
+  `Test it`, scoped to its story, with a link back to the spec. The spec's whole-idea brief is never copied onto every
   card, because cards built against the whole idea overlap.
 
-  Each card also gets three `/task` comments:
-  - the Plan comment (its brief);
-  - an Answer comment, when the spec's resolved decisions touch it;
-  - the ✓ comment, after the OK on the confirmation: `✓ الخطة متوافق عليها — <who>, <date>`.
-
-  The board is the source of truth, so any machine rebuilds the brief from these (§ 0). Locally,
-  after § 0's `git check-ignore` line, it also writes `ops-local/refine/<card-key>/brief.md`
-  (status `approved`) and `study.md` (the part of `What exists today` this story touches). The
-  origin list is left empty: `/task` records it when it first takes the card from a pick list.
+  No brief, answer or approval is posted on the card: the card carries only questions, answers
+  and test steps (`/task` § *Board comments*), and a filed card has no open question. After § 0's
+  `git check-ignore` line, it writes `ops-local/refine/<card-key>/brief.md` (status `approved`,
+  `approved by <who> <date> (said OK)` after the OK on the confirmation, and the spec's resolved
+  decisions that touch the card as its answers) and `study.md` (the part of `What exists today`
+  this story touches), then pushes them (`task-briefs.py push <card-key>…`; its exit codes,
+  the public-repository guard included, are `/task` § *Board comments*), so any machine reads
+  the same brief (§ 0). The origin list is left empty: `/task` records it when it first takes the
+  card from a pick list.
   Without `--to-board`, the run ends by offering it.
 - **Handoff (single next command):** with `--to-board`, `Next: a person moves the cards from addTo to a pick list, then /task next --drain` (each card's brief is already approved). Without it, `Next: /add-feature specs/<YYYYMMDD>-<slug>.md` — cite the `Spec-ID`. Add `--plan` to plan the feature and exit before any edit (`/add-feature specs/<…>.md --plan`). Mirror `/expand-task`'s one-next-command discipline; do not list a menu of follow-ups.
 - `/learn-from-task` — capture clarification patterns (which ambiguities recur).

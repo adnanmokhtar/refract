@@ -77,7 +77,7 @@ Translators MUST carry all four — they are part of the command surface, not Cl
 
 ## Honesty clause (inherited from `_orchestration-sync.md`)
 
-`/task`'s write-back comment carries a per-acceptance-criterion ✓/✗ list. That list MUST reflect reality — an unmet AC reported as met is the Trusted-Summary failure mode applied to the ticket. The end-of-run report also closes with `Not validated:` / `Risks:` / `Revert:` when the routed specialist is a simple-surface approximation.
+`/task`'s report to the person carries a per-acceptance-criterion ✓/✗ list (the card gets only the test steps). That list MUST reflect reality — an unmet AC reported as met is the Trusted-Summary failure mode applied to the ticket. The end-of-run report also closes with `Not validated:` / `Risks:` / `Revert:` when the routed specialist is a simple-surface approximation.
 
 ## Adding a provider or a tool
 - **New provider** (Asana / ClickUp / Notion / …): add an adapter block in `templates/integrations/task-providers.md` + a detection entry in `scripts/detect-mcp.sh`. No adapter.md change — every tool picks it up via the same MCP.

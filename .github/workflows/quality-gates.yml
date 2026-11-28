@@ -733,3 +733,10 @@ jobs:
       # the run kept it, and this pins C2di on the cases that decide a run.
       - name: Declared idioms survive a setup run (C2di)
         run: bash scripts/test-check-declared-idioms.sh
+
+      # /task's card carries only questions, one-line answers and test steps, so the plan, approval
+      # and gates travel on the project's task-briefs branch. This pins task-briefs.py: a second
+      # machine reads the first one's plan, a push never drops another machine's card, an edit both
+      # sides made is a conflict and never a silent overwrite, and the branch commit skips CI.
+      - name: Card plans shared off the card (task-briefs.py)
+        run: bash tests/task-briefs/run.sh

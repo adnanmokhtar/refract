@@ -24,12 +24,14 @@ Used by:
   ```
   card · origin list · status: awaiting answers | awaiting approval | approved | parked at <gate|question|decision>
   approved by <who> <date> (said OK | answers added no work) · gates: <H1/H2 approved by who, date>
+  posted: <id of every comment /task posted on the card>
+  branch: <the card's branch> · pr: <each PR link>   (once cut / opened)
   run: <run-id> · worktree: <path>        (only while a build is in progress or parked)
   ```
 
   The origin list is the pick list the card was in when `/task` took it. It is never `waitIn`: a
   card taken from `waitIn` keeps the origin it had. When the card carries none (filed by
-  `/analyze-task`, or rebuilt on another machine), the origin is the card's current list if that is
+  `/analyze-task` or `/expand-task`), the origin is the card's current list if that is
   a pick list, else the first `pickFrom` list.
 
   Before the first write, run:
@@ -38,15 +40,23 @@ Used by:
   git check-ignore -q ops-local/ || echo 'ops-local/' >> .gitignore
   ```
 
-  This folder is local and gitignored, so the shared checkout stays clean. **The board is the
-  source of truth; this folder is a cache.** When `brief.md` is missing (another machine, a
-  teammate), rebuild it from the card's `/task` comments. The latest Plan comment is the brief,
-  the Answer comments are its answers, a ✓ comment is the approval, a Gate comment is a gate
-  approval, and the Plan comment's first line names the origin list. A park comment's decision
-  cards go into the rebuilt brief under their keys, and an Answer comment that names a card's key
-  is its pick (`decide-before-change.md` § 8). `study.md` is not on the card:
-  when it is missing, the study is re-run alone, asking nothing new unless it finds something the
-  approved brief did not cover.
+  This folder is local and gitignored, so the shared checkout stays clean. The card carries only
+  the questions, the answers and the test steps (`/task` § *Board comments*), so the plan is shared
+  through git instead: **the project's `task-briefs` branch is the record; this folder is its
+  working copy.** `/task` runs `task-briefs.py pull` before it reads a brief and
+  `task-briefs.py push <card-key>` after every write to one, so another machine or a teammate reads
+  the same brief, answers, approval, gates and decision-card picks. When `brief.md` is still
+  missing after the pull:
+  - **a card briefed before this rule** carries a Plan comment ending with the line `— /task`.
+    Rebuild `brief.md` from those comments once, and push it: the latest Plan comment is the brief
+    and its first line names the origin list; the Answer comments are its answers; a ✓ comment is
+    the approval; a Gate comment is a gate approval; a park comment's decision cards go in under
+    their keys, and an Answer comment naming a card's key is its pick (`decide-before-change.md`
+    § 8). Its questions are not posted again;
+  - **any other card** has no brief yet.
+
+  When only `study.md` is missing, the study is re-run alone, asking nothing new unless it finds
+  something the approved brief did not cover.
 - **A direct run** (`/add-feature`, `/fix-bug`): `ai/runs/<run-id>/brief.md` and `study.md`. The
   command opens its run before the study.
 - **The record, committed with the code** (§ 9): `ai/features/<YYYY-MM-DD>-<slug>/`. Under `/task`,
@@ -141,18 +151,22 @@ Under `--yes`, a recommendation that adds no moving part and is not one-way is n
 - **Approval is the person's OK on the brief as it stands.** An answer can count as approval:
   - **It counts** when it settles only what was asked and adds no work. The revised brief is shown
     back in one line, and the status becomes `approved`. The record says `answers added no work`,
-    never that the person said OK; the ✓ comment says so too.
+    never that the person said OK.
   - **It does not count** when it adds scope, a place or a step. The status becomes `awaiting
     approval`, the revised brief is shown in full, and the run waits for an OK.
+  - **Under `/task`, the OK and every gate approval come from the person in the chat.** The plan
+    is not on the card, so a card comment can only answer the questions posted there.
 - **What makes a brief stale.** Only a human comment that changes what is asked: new scope, a new
   place, a changed requirement. These do not make it stale; they update `brief.md`:
-  - a comment that only approves;
+  - a comment that only says OK (under `/task` it does not approve either);
   - a comment that only answers the brief's own questions;
   - a gate approval;
   - a tester's comment reporting the approved brief not met.
 - **A direct run** (`/add-feature`, `/fix-bug`): print the brief and wait.
-- **Under `/task`:** the brief, the answers and the approval are each posted on the card as `/task`
-  comments, and recorded in `brief.md`. A card is built only when its status is `approved`.
+- **Under `/task`:** the brief is shown to the person, never posted. Only its questions go on the
+  card, and each answer given in the chat is posted under them in one short line (`/task`
+  § *Board comments*). The brief, the answers and the approval are recorded in `brief.md` and
+  pushed (§ 0). A card is built only when its status is `approved`.
 - **`--yes`:** skips the wait only when the brief has no questions.
 - **`--plan`** (`/add-feature`, `/fix-bug`): the study and the approved brief come first. The plan
   file then **embeds** the brief, answers included, and the study's notes in its `## Context`, so
@@ -189,8 +203,8 @@ same branch (`ai/features/_index.md` explains the folder):
 
 Then append one line to `ai/features/_index.md`:
 `<date> · <title> · <card> · <branch> · ai/features/<YYYY-MM-DD>-<slug>/`.
-The PR links live on the card, since a card may open more than one. A later change to the same
-feature reads that folder first and adds a new one.
+The PR links live in the card's `brief.md` header (`pr:`, § 0), since a card may open more than
+one. A later change to the same feature reads that folder first and adds a new one.
 
 ## 10. Study once — the design starts from it
 The study is paid for once. Its findings are written down, and everything after it reads them
@@ -209,8 +223,8 @@ instead of searching again.
   their dispatch.
   They start from them and read only what the study does not cover. A search it already recorded
   is not run again.
-- **When it goes stale:** a study written on another machine is re-run (§ 0). A
-  study is refreshed when a human comment changed what is asked (§ 7). `/task`'s own comments
-  never make it stale.
+- **When it goes stale:** a `study.md` pulled from the shared branch is reused like a local one;
+  a missing one is re-run (§ 0). A study is refreshed when a human comment changed what is asked
+  (§ 7). `/task`'s own comments never make it stale.
 - **Size to the task:** read the paths the task's nouns lead to, not the whole codebase. A one-line
   change gets a one-paragraph study.

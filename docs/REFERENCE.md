@@ -803,7 +803,7 @@ End-to-end:
   → ingest attachments → .claude/tasks/trello-NBswBsfN/
   → move card → "in progress"
   → /do <synthesized description> → /add-feature (or /fix-bug, …)
-  → verify each AC → comment (commit/PR + ✓/✗) → move card → "Need Testing"
+  → verify each AC → how-to-test comment (✓/✗ + commit/PR to you) → move card → "Need Testing"
 ```
 
 Flags: `--prompt-only` (emit a paste-ready prompt and stop — no run, no write-back),

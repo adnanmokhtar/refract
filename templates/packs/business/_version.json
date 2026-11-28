@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "business",
-  "version": "2.1.0",
-  "released": "2026-11-26",
+  "version": "2.1.1",
+  "released": "2026-11-28",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "/analyze-task and /expand-task study what exists before writing (rules, code, precedent, every place, existing data, conflicts), no longer halt without specs/, and file to the board with --to-board; the business judges read ai/business-rules.md first; /suggest-features ranks this business's own signals above the domain checklist.",
+  "summary": "--to-board files a card with no plan, answer or approval comment on it: the card carries only questions, answers and test steps, and each card's approved brief is pushed to the project's task-briefs branch.",
   "changelog": "CHANGELOG.md"
 }

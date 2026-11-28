@@ -6,6 +6,77 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### The card carries questions, answers and test steps only (2026-11-28)
+
+`/task refine` posted each card's full plan on the card, ending with a `— /task` signature. The
+team reads the card: the plan confused them, and a tester who reads a plan tests the plan instead
+of the product. The owner asked for the questions alone at the start, and the test steps alone at
+the finish.
+
+- **`/task` 1.10.0, § Board comments** (new): three kinds of comment, nothing else.
+  - **Questions:** when a brief has any, and when a question or a decision card appears mid-build.
+  - **Answer:** one short line per question answered in the chat.
+  - **How to test:** the steps only. No "what changed" line, AC list, checks, verdict, SHA or PR
+    link.
+
+  The plan, approval, gate approvals, park and halt notes, and works-as-designed decisions go to
+  the person in the chat and to `brief.md`. No comment carries a signature line. `/task` knows its
+  own comments in three ways:
+  - by the ids it records in `brief.md`'s `posted:` line right after posting;
+  - by a first line of exactly «طريقة التست» / «How to test». A lost id would otherwise send its
+    own steps to `/fix-bug` as a tester's repro;
+  - on older cards, by the `— /task` or `Ref:` mark.
+
+  The briefs are pulled before any comment is read. The OK and every gate approval come from the
+  person in the chat; a card comment can only answer the posted questions, since the plan is not
+  there. A card parked at a gate is asked again on the refine page. The brief's header now carries
+  `branch:` and `pr:`, so a card that QA returns finds its branch on any machine that has the
+  briefs. Elsewhere, the PR whose body carries the card link names it. A question already on the
+  card is never posted twice.
+- **`scripts/task-briefs.py`** (new; project copy in `.claude/scripts/`). With the plan off the
+  card, another machine could no longer rebuild it from the board. Each card's `brief.md` and
+  `study.md` now travel on the project's own `task-briefs` branch, which shares no history with
+  the code and whose commits say `[skip ci]`.
+  - `pull` runs before a brief is read, and `push <card-key>` after every write.
+  - A push builds on the branch's latest commit, so another machine's cards are never dropped.
+  - An edit both sides made is a conflict: the branch's copy is written beside the file as
+    `.remote`. The push is refused, and every pull repeats the conflict, until it is merged.
+  - `push --all` follows every pull, so briefs written offline, or before the branch existed,
+    reach the other machines.
+  - It always works in the main checkout's `ops-local/refine/`, also when called from a card's
+    worktree, and keeps `ops-local/` out of `git status` through `.git/info/exclude`. Briefs can
+    never ride into a card's commit.
+  - **A private board's unbuilt plans never reach a public repository through this branch.** The
+    script settles this before any push, so every caller gets the guard:
+    - `shareBriefs` in `.claude/task-flow.json` decides when present;
+    - otherwise `gh repo view` reads a GitHub remote: a private or internal one shares, a public
+      one gets nothing;
+    - anything it cannot tell exits 4, and the person is asked once.
+  - A card that cannot go (a conflict, an unmerged `.remote`) never holds back the others named in
+    the same push.
+  - A push that loses a race with another machine is rebuilt and retried, up to five attempts.
+  - A refusing local pre-push hook, `core.hooksPath` (husky) included, is named as such. A server
+    refusal is never blamed on it.
+  - `path <card-key>` prints the brief's folder in the main checkout.
+  - Pinned by `tests/task-briefs/run.sh`: 84 checks on scratch machines, a worktree, a fake `gh`
+    and a bare remote. Four machines push at once. Each guard above was mutation-tested by hand
+    while writing it: breaking it fails at least one check.
+- **`study-before-build.md` § 0, § 7 and § 10:** the `task-briefs` branch is the record, and
+  `ops-local/refine/` is its working copy. A shared `study.md` is reused. Only the questions are
+  posted, with each answer under them in one line. A card briefed before this rule, whose brief
+  never reached the branch, is rebuilt once from its old Plan, Answer, ✓ and Gate comments. That
+  rebuilt brief is pushed, and its questions are not asked again.
+- **`/merge-to` 1.2.1** finds the tester comment by its «طريقة التست» / «How to test» first line.
+  `/do`'s routing row, `docs/REFERENCE.md` and the task-integration adapter coverage no longer
+  describe the old finish comment.
+- **business 2.1.1:** `/analyze-task` and `/expand-task --to-board` post no plan or ✓ comment, and
+  push each filed card's approved brief instead. The card's description carries the story and its
+  acceptance criteria, never the brief. A spec added to an existing card is recorded in its brief,
+  which is set back to `awaiting approval`, so the next `/task` run studies the spec.
+- `task-providers.md`: every comment verb returns the new comment's id, and every adapter's field map
+  carries the comment `id`.
+  `docs/TASK-PROVIDERS.md` and `docs/COMMANDS.md` were updated to match.
+
 ### A missing primitive goes where it can be built (2026-11-28)
 
 `/setup-project --refine` re-reads the code and declares what is already there; it never writes

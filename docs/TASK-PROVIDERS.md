@@ -23,7 +23,7 @@ backend. This guide is the setup + usage + troubleshooting reference.
        │
    execute via /do  ──→  /add-feature · /fix-bug · /enhance-ui · /optimize · …
        │
-   write status back     ← in-progress → comment (commit/PR + per-AC ✓/✗) → review/done
+   write status back     ← in-progress → how-to-test comment → review/done
 ```
 
 **Per-repo.** Each repo declares its own provider + creds in its own `.env`. A repo can
@@ -167,10 +167,18 @@ One word at the end of the call sets how much each card is tested on this machin
 runs the tests the change reaches (stage 2); «جاهز» / `ready` adds lint, format, typecheck and build
 (stage 1) and marks the tested commit so CI can skip; «من غير تيست» / `no-test` runs nothing here (tests are
 still written); «تيست كامل» / `full` is the full run, never reached unless named. «من غير كومنت» /
-`--no-comment` posts no card or PR comment. The commands come from `.claude/testing.json` — see
+`--no-comment` posts no test-steps comment on the card and no PR comment; questions and answers are still posted. The commands come from `.claude/testing.json` — see
 [`templates/snippets/test-level.md`](../templates/snippets/test-level.md). Local test results go in
 the run's report, never on the card or the PR. Google Drive images on a card are
-readable only when shared as "Anyone with the link"; private ones are named in the card comment.
+readable only when shared as "Anyone with the link"; private ones are named in the run's report.
+
+### What goes on the card
+Three kinds of comment, and nothing else: the questions (when a brief has any), a one-line answer
+under them for each question answered in the chat, and the test steps at the finish. The plan, the
+approval, gates, halts, checks, the verdict, commit SHAs and PR links go to the person and to the
+card's `brief.md`, which travels on the project's `task-briefs` branch (`task-briefs.py pull` /
+`push`), so a second machine or a teammate reads the same plan. No comment carries a signature:
+`/task` knows its own comments by the ids it records in `brief.md`.
 
 ### Status-flow mapping
 `/task` resolves your board's status lists/states **by name at runtime**. Example (Trello board):
