@@ -34,6 +34,13 @@ Prevents the two failure modes: optimizing the wrong thing, and shipping a regre
 - Indexes on every column appearing in WHERE, ORDER BY, or JOIN of slow queries. Verify with the DB's plan-explainer, not by assumption.
 - Async I/O on the event loop / async runtime. Sync filesystem reads or blocking DB drivers in a request handler are a stop-the-world bug.
 - Browser input handlers keep per-interaction main-thread work under the INP budget (≤200ms at p75). Break long tasks and defer non-urgent state updates with the framework's transition primitive. See `inp-responsiveness.md`.
+- **Read a row once per request** and hand it to the code that needs it next. A re-read is right only inside the transaction that changes the row: under a lock, or to retry after a version check failed (baseline DATA-14, DATA-7).
+- **Pin a route's statement count in a test** run at two data sizes. A count that grows with the rows returned is a per-row query (DATA-16).
+- **A query on a schedule, a poll, a badge or a heartbeat that usually finds nothing is cheap when it finds nothing:** the engine's plan shows an index path, not a scan (DATA-18).
+- **Count a screen's requests,** on open and while it stays open, once per user and per open tab. None goes out for a hidden tab or a closed dialog, and none waits on another unless it needs that answer (WEB-13). A repeating request pauses while its tab is hidden and backs off while nothing changes; a type-ahead debounces and cancels the request before it (WEB-14).
+- **Read only what you return.** A list that is only serialised selects its columns instead of loading whole entities, through the path that applies the tenant filter (DATA-15).
+- **Run reads that do not need each other concurrently,** outside a transaction, with the fan-out capped below the pool; inside a transaction they run one at a time (DATA-17).
+- **A change made for speed ships only when it measures better on both sides:** what the user waits for, and what the server pays at peak (calls times the whole request). Its answers are proven identical, and no data appears later or staler than before without the product owner's OK (QG-16). A change that is not better is reverted, and its numbers are written down.
 
 ## Must not
 

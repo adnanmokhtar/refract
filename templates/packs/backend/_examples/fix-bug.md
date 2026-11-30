@@ -61,11 +61,13 @@ That's it: the brief, plus three escalation triggers. Once the brief is approved
 | **Standard** | ≥2 sites of same pattern OR fix touches ≥3 lines OR root-cause requires reading 2+ files | + similar-bugs scan with `N_found == N_fixed` ledger; + 1-paragraph "what was wrong" note in PR | ADR, investigation doc (unless new pattern) |
 | **Heavy** | library-level pattern, race condition, security implication, data-loss, prod-affecting outage | + ADR if introducing new defensive pattern; + investigation doc; + reviewer dispatch (security/resilience/etc.); + postmortem if prod-affecting | — (full ceremony) |
 
+The standards gate's Step 1b security and performance reviews are not part of this ceremony: they run at every tier, Trivial included, whenever the diff triggers them (§ Standards gate).
+
 Trivial-tier is the default. Promote to Standard or Heavy only when a trigger actually fires. Bundling a 1-line null-check fix into the heavy ceremony is the same anti-pattern as shipping a fix that ignores siblings — both waste the run.
 
 ## Standards gate (all tiers)
 
-Run [`templates/snippets/standards-gate.md`](../../../snippets/standards-gate.md) with the `backend-api` baseline, plus `data` when the fix touches an entity, migration, query or repository. A fix fires the rows for what it touches, and `QG-2` always. Two things are specific to bugs:
+Run [`templates/snippets/standards-gate.md`](../../../snippets/standards-gate.md) with the baseline for `PROJECT_KIND` (`backend-api`, `web`, both halves for `mixed`), plus `data` when the fix touches an entity, migration, query, repository, or a route that reaches the database. Its Step 1b security and performance reviews run at every tier, the trivial one included, whenever the diff triggers them. A fix fires the rows for what it touches, and `QG-2` always. Two things are specific to bugs:
 
 - **When the bug is a baseline violation, the fix is the baseline mechanism.** A duplicate email is fixed by the unique constraint (`DATA-1`) plus the conflict mapping (`DATA-2`), not by a check-then-insert; a hung request by a timeout (`RES-3`), not a longer one.
 - **The similar-bugs scan searches for the violated row, not only the expression.** Every other natural key without a unique constraint, every other client without a timeout — fixed, explained or ticketed, under the same `N_found` accounting.
@@ -370,8 +372,8 @@ metric and tracing primitives (`references/<framework>.md`) and record the instr
 |---|---|
 | Backend logic | `api-reviewer` |
 | DB / query | `schema-reviewer`, `query-optimizer` |
-| Auth / crypto | `security-auditor`, `auth-reviewer` |
-| Performance-sensitive | `performance-optimizer` |
+| A route, a query or read path, a write, an external call, auth, crypto, permission or tenant code — even in a small fix | `/security-audit --working-tree` (the standards gate's Step 1b security review), which dispatches `security-auditor`, `auth-reviewer` and the other specialists whose signal fired — once, never beside a second `security-auditor` |
+| A query, a route that reaches the database, an index or migration, or a request a screen sends — even in a small fix | `performance-optimizer`, as a lens on the diff: the fired baseline rows and the project's own performance rules (`ai/_convention-cheatsheet.md`, `ai/conventions.md`, `.claude/rules/`) |
 | Cross-service | `resilience-reviewer` |
 | A status transition (a state machine, an order or parcel status) | `workflow-integrity` *(business pack)* |
 | Money, stock or a balance | `domain-model-auditor` *(business pack)* |
@@ -381,8 +383,8 @@ metric and tracing primitives (`references/<framework>.md`) and record the instr
 **Based on project signals**:
 | Signal | Agent |
 |---|---|
-| Multi-tenant (any DB change) | `tenant-isolation-reviewer` |
-| AI code touched | `security-auditor` + lens `ai-review` |
+| Multi-tenant (any DB change) | `tenant-isolation-reviewer` — inside the one `/security-audit --working-tree` run (standards gate Step 1b), never beside it |
+| AI code touched | `llm-security-reviewer` — inside the one `/security-audit --working-tree` run (standards gate Step 1b), never beside it |
 | Payment code touched | `code-reviewer` + lens `payment-review` |
 
 If a named agent is not installed in this project, that axis is **not reviewed** — do not grade it yourself; the builder judging its own change is not a review. Report `UNREVIEWED(<axis>) — <agent> not installed (<pack> pack)` and end the run **INCOMPLETE**, naming the install that closes it (`/setup-project --include=<pack>`). Never silently skip the axis, and never claim a reviewer that did not run.
@@ -451,7 +453,7 @@ Next:
 - No skipping review.
 - The standards gate runs at every tier; a bug that violated a baseline row is fixed with that row's mechanism.
 - Prod-affecting bugs get a write-up.
-- Trivial-tier is the default. Heavy ceremony (ADR + investigation doc + reviewer dispatch) is opt-in for library-level / race / security / data-loss bugs.
+- Trivial-tier is the default. Heavy ceremony (ADR + investigation doc + reviewer dispatch) is opt-in for library-level / race / security / data-loss bugs. The standards gate's Step 1b reviews are not ceremony: they run at every tier when the diff triggers them.
 
 ## Related
 

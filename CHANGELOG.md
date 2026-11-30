@@ -6,6 +6,113 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Every task is reviewed for security and performance, whatever its size (2026-11-30)
+
+A performance review of a real project found the same defects across the system:
+- a row read two to ten times in one request;
+- whole entities loaded to serialise three columns;
+- a save per row inside one transaction;
+- a usually-empty poll that cost hours of database time a week.
+
+The owner then wrote rules so every task would get them right from the start, in
+`ai/_convention-cheatsheet.md`. Nothing checked them after a task:
+- `@code-reviewer` read `ai/conventions.md` but not the cheatsheet;
+- `@performance-optimizer` never ran on a small task, and on a medium one only when someone called
+  the path hot.
+
+Security had the same shape. `/add-feature`'s backend lane ran a diff-scoped security audit, but
+only on an endpoint, a write or an external call, never on a read, which is where a tenant leaks.
+`/fix-bug` called the security reviewers only for auth or crypto. A frontend change had no row for
+HTML or links built from data.
+
+- **The standards gate, Step 1b (new): two reviews the change triggers, at every tier.** Every
+  build command already runs the gate.
+  - **Security:** `/security-audit --working-tree`, on an endpoint, a query or read path, a write,
+    an external call, an upload, a consumer, HTML or a link built from data, or a credential.
+  - **Performance:** `@performance-optimizer` as a lens, on a query, a route, an index, a screen's
+    requests or a poll.
+
+  Both read the working tree: the gate runs before the commit, so a review of `main...HEAD` would
+  have seen nothing. One security review runs per change, at every tier. `@security-auditor` and
+  the specialists are dispatched from inside it, never a second time beside it. A trigger also
+  fires whenever a row the review closes fired: a permission map, CORS or a cookie setting, a log
+  line with user data, a heavy dependency.
+
+  Their rows close `MET` only on the review's verdict, never on the builder's word. A review
+  that cannot run leaves the run INCOMPLETE and names the install that closes it, and so does a
+  triggered security review that reports an empty scope. The gate also carries the project's own
+  rules (`ai/conventions.md`, `.claude/rules/`) into the plan and the ledger like rows. `data.md`
+  now loads for a route that reaches the database, not only for a query file.
+- **`tiers.json`:** T1 runs P8 (security) and P9 (performance) whenever the diff triggers Step 1b.
+  T1 used to run neither, so a small task that added a query was never reviewed for either.
+- **WEB-15 (new):** HTML rendered from data goes through the sanitizer, a link or redirect built
+  from data passes an allow-list, and a credential never goes in a URL.
+- **Rows that fired only on "adds" now fire on "adds or changes"**, since a bug fix that rewrites a
+  query is where a check gets lost.
+  - DATA-5, DATA-11 and DATA-12 fire on a changed query too.
+  - SEC-04 is per object and per field as well as per action. It fires when the query that loads
+    a record a user acts on changes: a fix that drops `ownerId` from `findOne({id, ownerId})` now
+    needs a test that another user's id gets 403 or 404. It also fires when an action gains a field
+    not every caller may set, such as a discount a customer must not set on their own order.
+  - WEB-13 fires when a section that loads data moves into a tab panel, a dialog or another
+    screen, from any command.
+  - RES-1 fires when an existing endpoint becomes expensive.
+- **security 2.6.0: `/security-audit --working-tree`.** It reviews the uncommitted change and the
+  branch's commits, never falls back to a whole-repo scan, never stops to confirm, and maps
+  `GO` / `GO-UNVERIFIED` / `NO-GO` onto `MET` / `SKIPPED` / `UNMET`.
+  - It finds the base the way the gate scripts do (`REFRACT_BASE`, `origin/HEAD`, `main`,
+    `master`), so a `master` or `develop` project is not reviewed as empty.
+  - With `--run`, each reviewer's findings are saved in the run, where the final gate's refute
+    pass and G7 read them.
+  - Its report goes into the run or `ops-local/`, never into `ai/audits/` or `ai/status.md`, where
+    it would ride into the feature's commit.
+- **`detect-tracks.sh`** installs the performance pack for any project with a database. It was
+  installed only for a frontend, perf tooling or a cache, so a plain API with Postgres, a Spring
+  service or a Go service had no one to run the performance review.
+
+- **Engineering baseline, nine new performance rows**, each with what fires it, what counts as
+  proof, and how it degrades where a dev machine cannot produce the proof. Every build command
+  closes them through the standards gate. The rules were reviewed before they went in: three were
+  corrected and two gaps were added.
+  - **DATA-14:** read a row once per request. A re-read is right only inside the transaction that
+    changes the row, under a lock or to retry after a version check failed; without that
+    exception a stock or balance update races.
+  - **DATA-15:** read only what you return, through the path that applies the tenant filter.
+  - **DATA-16:** a route's statement count is pinned by a test at two data sizes. Writing the
+    count in the PR was the original wording; a test is what stops the next change adding a
+    per-row query.
+  - **DATA-17:** independent reads run concurrently, capped below the pool. It does not apply to
+    a runtime that gives a request one connection or session.
+  - **DATA-18:** a usually-empty poll is cheap when it finds nothing. The proof is the plan on
+    production-sized or seeded data, else `SKIPPED` naming the command to run on staging.
+  - **DATA-19:** an index on a populated table is built without blocking its writes, including the
+    migration runner's opt-out from its wrapping transaction.
+  - **WEB-13:** a screen's requests are counted, with none for hidden content and no needless
+    chain.
+  - **WEB-14:** a repeating request pauses while hidden and backs off; a type-ahead debounces and
+    cancels. This gap was not in the project's rules.
+  - **QG-16:** a change made for speed ships only when it measures better on both sides, with its
+    answers proven identical. Folding requests into one is such a change, not a rule of its own:
+    the project had measured one fold and kept it out.
+- **performance 2.5.0:** `performance-principles.md` carries the same rules, and
+  `@performance-optimizer` gains a lens mode for a build command's diff. It checks the fired rows
+  and the project's own performance rules (`ai/_convention-cheatsheet.md`, `ai/conventions.md`,
+  `.claude/rules/`).
+- **delivery 1.6.2, backend 2.4.2, ui-ux 1.35.1:** `/add-feature`, `/fix-bug` and `/enhance-ui`
+  run both reviews at every tier on any diff that triggers them.
+  - The backend lane's security floor now also fires on a query or read path.
+  - `/fix-bug` loads the baseline for its project kind (the web half included), and its Trivial
+    tier no longer skips the reviews.
+  - `/enhance-ui` now runs the standards gate at all; it never did.
+- **code-quality 2.2.1:** `@code-reviewer` reads `ai/_convention-cheatsheet.md`, and so does every
+  command's Phase 3 (`phase-3-always-reads.md`).
+- **learning 2.1.0: a rule written into the cheatsheet is never regenerated away.** The cheatsheet
+  is derived from `ai/conventions.md` and capped at one screen, so the next regeneration would
+  have deleted the project's hand-written rules. KN-13's fix, "regenerate", would have done the
+  same. `@knowledge-curator` now folds lines a derived file carries and its source lacks into
+  the source first, then regenerates. The cheatsheet stub says new rules go in
+  `ai/conventions.md`.
+
 ### The card carries questions, answers and test steps only (2026-11-28)
 
 `/task refine` posted each card's full plan on the card, ending with a `— /task` signature. The

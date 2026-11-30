@@ -31,7 +31,7 @@ The shape this agent takes and returns — `.claude/templates/snippets/contract-
 role: judge
 inputs:
   required: [scope]             # the diff under review — never the builder's narrative; or what the brief's lens names as input
-  reads:    [the diff and the files it touches, .claude/rules/, ai/conventions.md, sibling files,
+  reads:    [the diff and the files it touches, .claude/rules/, ai/conventions.md, ai/_convention-cheatsheet.md, sibling files,
              .claude/lenses/<x>.md (the lens the brief names — § Lens mode), .claude/lenses/<d>-review.md (when domain <d> is installed)]
   never:    [the builder's summary, PR text, commit messages]
 output:
@@ -64,7 +64,7 @@ for that lens's pass, not a generic review:
 
 1. Read `CLAUDE.md` — stack, phase, anti-patterns declared.
 2. Read every file in `.claude/rules/`.
-3. Read `ai/conventions.md` + `ai/status.md` (current phase — scope creep matters).
+3. Read `ai/conventions.md`, `ai/_convention-cheatsheet.md` + `ai/status.md` (current phase — scope creep matters). `ai/conventions.md` is the source of every project rule (a performance or load section, for one); the cheatsheet summarises it, and a rule found only in the cheatsheet was written there by hand and binds all the same. A diff line that breaks either is a finding citing the rule's line.
 4. Detect stack from manifest files. Consult `.claude/references/<framework>.md` if present.
 5. Read 1-2 sibling files to know what "good" looks like in this repo.
 

@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "delivery",
-  "version": "1.6.1",
-  "released": "2026-11-28",
+  "version": "1.6.2",
+  "released": "2026-11-30",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "/add-feature declares a shared unit it adds because another command halted for it in the same commit: its _extracted-idioms.md entry and an ai/declared-idioms.md row, so the next /setup-project run keeps it.",
+  "summary": "/add-feature runs the performance lens (performance pack, when installed) and the security review on every diff that reaches a query, a route, an index or a screen's requests, at every tier, against the new baseline rows and the project's own performance rules.",
   "changelog": "CHANGELOG.md"
 }

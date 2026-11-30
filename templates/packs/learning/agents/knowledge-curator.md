@@ -166,6 +166,13 @@ The budgets are measured by `context-load-scan` §1 (loader truth: effective lin
 
 Three files are DERIVED projections of their sources. Regenerate them, never edit them, and **regenerate twice**: the second run must change no byte (`cmp`, never mtime — a write that changes nothing still moves the mtime). A second run that changes a byte is a non-idempotent regeneration: report it `INCOMPLETE`.
 
+**Fold a hand edit into the source first, never regenerate it away.** Before regenerating, diff the derived file against a fresh projection of its source. A line or section the file carries and the source does not, such as a rule a person or a session wrote straight into `_convention-cheatsheet.md`, is content, not drift. Move it into its source in the same run, then regenerate:
+- a rule goes into `ai/conventions.md`, under a heading named as in the derived file, with its citations and date kept;
+- a decision goes into its ADR home;
+- a correction goes into `ai/dynamic/corrections.md`.
+
+Report each fold as `folded: <file>:<lines> → <source>`. A line you cannot place is a question to the person, and the derived file is left as it is until it is answered. A rule that no longer fits the cheatsheet's budget still binds: the cheatsheet is a summary, and `ai/conventions.md` is the rule every reader and reviewer reads.
+
 - **`ai/_session-digest.md`** (Tier 1, loaded every session). Regenerate after every `/learn-from-task`, `/promote-decision`, `/promote-pattern` (a `WATCHING` entry left `learned-patterns.md`) and `/refresh-knowledge`. Sections: Project (name, mission, domain, stage, primary user, stack one-liner); Architecture (one line); Top 5 conventions; Last 3 decisions (from the index); Top 3 open follow-ups; Top 3 corrections never to repeat; In-flight phase; Patterns emerging (top 3 `WATCHING`); open HIGH drift entries (count + first 3, "open" per the declared format). Cap ≤ 300 lines.
 - **`ai/_decision-index.md`** (Tier 2). Regenerate from `adr-index.py . --list` — every row in the home, its status and its supersede links — on every ADR add, edit or rename and every `/promote-decision`. Three sections: Accepted, Superseded, Pending (from `decisions-pending.md`). State the home it was built from on its first line; never a count range typed by hand (an index that said "0001–0033" while the home held 0040 was the measured case, KN-08 / KN-13).
 - **`ai/_convention-cheatsheet.md`** (Tier 2). Top 20 rules from `conventions.md`, regenerated when it changes. Sections: file naming · identifier naming · suffix matrix · base classes · MUST · MUST NOT · code style. Cap ≤ 80 lines.

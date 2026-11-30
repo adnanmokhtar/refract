@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.2.1 — 2026-11-30
+
+A performance review of a real project found the same defects in many places, and its owner wrote rules so every task would get them right from the start. Nothing checked those rules after a task: `@code-reviewer` did not read the cheatsheet they were written in, and `@performance-optimizer` never ran on a small task.
+
+- **`@code-reviewer`** reads `ai/_convention-cheatsheet.md`, so a rule the project added there by hand is checked on every diff like any other convention.
+
 ## 2.2.0 — 2026-11-26
 
 **`/check-health` keeps the audits fresh.** The weekly pulse read the quality and test audit

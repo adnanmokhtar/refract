@@ -224,7 +224,7 @@ Run in order:
 - `pnpm dev` + `endpoint-test-method` skill for each generated route.
 - `schema-diff` skill — entity matches DB after migration.
 - Self-audit: do the generated files cross-reference correctly? Any contradictions with `ai/conventions.md`?
-- Heavy-tier rows additionally dispatch signal-aware reviewers: `security-auditor` (auth/secrets), `tenant-isolation-reviewer` (multi-tenant), `security-auditor` + lens `ai-review` (AI), `code-reviewer` + lens `payment-review` (payment). If a named agent is not installed in this project, that axis is **not reviewed** — do not grade it yourself; the builder judging its own change is not a review; report `UNREVIEWED(<axis>) — <agent> not installed (<pack> pack)` and end the run **INCOMPLETE**, naming the install that closes it (`/setup-project --include=<pack>`). Never silently skip the axis. HALT on any BLOCKER.
+- Security at every tier is the standards gate's Step 1b `/security-audit --working-tree` run, which dispatches `security-auditor`, `tenant-isolation-reviewer` and `llm-security-reviewer` itself. Heavy-tier rows additionally dispatch `code-reviewer` + lens `payment-review` (payment). If a named agent is not installed in this project, that axis is **not reviewed** — do not grade it yourself; the builder judging its own change is not a review; report `UNREVIEWED(<axis>) — <agent> not installed (<pack> pack)` and end the run **INCOMPLETE**, naming the install that closes it (`/setup-project --include=<pack>`). Never silently skip the axis. HALT on any BLOCKER.
 
 If any check fails: HALT, report the failure, do not paper over.
 
@@ -237,7 +237,7 @@ Run the ledger in [`templates/packs/backend/commands/add-endpoint.md`](./add-end
 Two module-grain additions the per-endpoint gate cannot see:
 - **Row 3 (transaction boundary) is evaluated across the module's use-cases, not per route.** A create that writes the aggregate and its children in two statements is one unit or it is a bug; cite the tx site (`ai-patterns/transaction-boundary.md`).
 - **Every invariant from the Aggregate-shape ledger has a named enforcement site** (DB constraint, transition guard, or transaction boundary) with a test that fails when it is removed. An invariant with no failing test was decoration.
-- **Every fired baseline row the floor does not list** (`DATA-1`..`DATA-13`, `RES-3`..`RES-6`, `PERF-7`, …) closes here with the same evidence rule.
+- **Every fired baseline row the floor does not list** (`DATA-1`..`DATA-19`, `RES-3`..`RES-6`, `PERF-7`, …) closes here with the same evidence rule.
 
 **Verdict, module-grain:**
 - **PRODUCTION-READY** — every route's ledger resolves MET-with-evidence or n-a-with-reason, and both module-grain rows above are MET.

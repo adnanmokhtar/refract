@@ -17,17 +17,55 @@ at `.claude/templates/governance/engineering-baseline/`, beside this file.
 
 1. Read the baseline files that apply: `architecture.md` and `quality-gates.md` always; then
    `backend-api.md`, `web.md` or `mobile.md` by `PROJECT_KIND` (both halves for `mixed`); and
-   `data.md` whenever the change touches a schema, entity, migration, query or repository.
+   `data.md` whenever the change touches a schema, entity, migration, query or repository, or a
+   route or request path that reaches the database.
 2. Keep every row whose **Fires when** matches what the change does — never the tier. A row you
    considered and set aside goes on one line, `Considered, not fired: SEC-01, API-7 — no new entry
    point`, not into the ledger. **Project-level rows** (Fires when = *project-level*) never enter a
    change's ledger: the detector (Step 2) reports them once, as one line.
 3. Carry the fired IDs into the plan as constraints — a trivial run writes one line:
    `Baseline: DATA-1, DATA-2, SEC-01, SEC-04, API-9, QG-1`.
+   **The project's own rules ride along.** Read `ai/conventions.md` and `.claude/rules/` (and
+   `ai/_convention-cheatsheet.md`, its summary) for rules the change touches, a performance or a
+   security section above all. A project rule binds like a row: carry it into the plan by its
+   `file:line`, and close it in the ledger. A project rule stricter than a row wins; a looser one
+   never loosens the row.
 4. **Check what you are about to mirror.** If the sibling you copy, or the V1 code you port,
    violates a fired row — no unique constraint on the email, no timeout on the client, no 403
    test — say so here. The default is to fix it in this change; if that is out of scope, the row
    will close `UNMET` with a follow-up. It is never a shape to copy.
+
+## Step 1b — The two reviews the change triggers (every tier)
+
+Security and performance are not closed on the builder's word. Whatever the tier, the diff
+decides whether each review runs, and the review's verdict is the evidence for its rows. Both read
+the **working tree**, the branch's commits and what is not committed yet: the gate runs before
+the commit.
+
+| Review | Runs when the diff… | Closes |
+|---|---|---|
+| **Security** — `/security-audit --working-tree --run=<run-id>`; it dispatches `@security-auditor` and each specialist reviewer whose signal fired, each saved as `ai/runs/<run-id>/reviews/<agent>-security.json` | adds or changes an endpoint or an action on one, a query or a read path, a write, an external call, an upload, a webhook or queue consumer, auth, role, permission or tenant-context code, security config (CORS, cookies, sessions, headers), a log line carrying user data, raw HTML rendered from data, a URL or redirect built from data, or anything that stores or sends a credential; or whenever a row in its *Closes* column fired | SEC-*, DATA-11, QG-3, WEB-7, WEB-15, OBS-5, and the project's security rules |
+| **Performance** — `@performance-optimizer` (performance pack, when installed) as a lens on the diff, its verdict in `ai/runs/<run-id>/reviews/performance.json` or the command's review record | adds or changes a query, a route that reaches the database, an index or a migration, a request a screen sends, a poll, badge or heartbeat, a new route or a heavy dependency in a bundle; or is made for speed; or whenever a row in its *Closes* column fired | DATA-5, DATA-12, DATA-14..DATA-18, WEB-10, WEB-13, WEB-14, QG-16, and the project's performance rules |
+
+- A fired row of these families closes `MET` only with the review's verdict cited. The builder's
+  own `file:line` is the input to the review, not its result.
+- **Security** ships in an always-on pack. A security review that cannot run closes its rows
+  `SKIPPED — unreviewed (security)`, and the run is INCOMPLETE: the builder never grades its own
+  diff in place of the review.
+- **Performance** ships in the performance pack, which setup installs for every project with a
+  database or a UI. Where it is not installed, the performance rows close `SKIPPED — unreviewed
+  (performance pack not installed)` and the run is INCOMPLETE, naming the install that closes it
+  (`/setup-project --include=performance`), the same contract as every other missing reviewer.
+- A finding is fixed in this change and the review re-runs on the fix alone; a finding the person
+  defers closes its row `UNMET` with the follow-up.
+- **One security review per change.** At every tier the security review is this `/security-audit
+  --working-tree` run and its `reviews/<agent>-security.json`. A command's panel does not dispatch
+  `@security-auditor` or a specialist reviewer beside it; T3 adds its `threat-model.md` on top. A performance lens a command's panel already ran on this diff is
+  cited, never run twice.
+- `/security-audit`'s verdict maps as `GO` → `MET`, `GO-UNVERIFIED` → `SKIPPED — unverified: <the
+  probe it names>`, `NO-GO` → `UNMET` until each BLOCKER is fixed and the review runs again. A
+  triggered review that answers `n-a — nothing changed` read the wrong scope (the trigger means
+  something changed): its rows close `SKIPPED — unverified: scope empty`, never `n-a`.
 
 ## Step 2 — Close (after Validate, before the Output block)
 

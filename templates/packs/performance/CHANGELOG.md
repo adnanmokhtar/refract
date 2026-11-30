@@ -9,6 +9,19 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.5.0 — 2026-11-30
+
+A performance review of a real project found the same defects in many places, and its owner wrote rules so every task would get them right from the start. Nothing checked those rules after a task: `@code-reviewer` did not read the cheatsheet they were written in, and `@performance-optimizer` never ran on a small task.
+
+- **`performance-principles.md`** gains seven Must rules, each backed by a new baseline row:
+  - read a row once per request, with a re-read only inside the changing transaction (under a lock, or retrying a version check);
+  - read only what you return, and run independent reads concurrently with a capped fan-out;
+  - pin a route's statement count in a test at two data sizes;
+  - a usually-empty poll is cheap when it finds nothing;
+  - count a screen's requests, none for hidden content and no needless chain, and pause or back off repeating requests;
+  - a change made for speed ships only when it measures better on both sides, with its answers proven identical.
+- **`@performance-optimizer`** has a lens mode for a build command's diff. It checks the fired rows and the project's own performance rules (`ai/_convention-cheatsheet.md`, `ai/conventions.md`, `.claude/rules/`), and reads those rules in every mode.
+
 ## 2.4.1 — 2026-11-28
 
 **`/perf-fix` declares what it builds.** It records a cache client, pool or batching helper the fix built for reuse in the same commit

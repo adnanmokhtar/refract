@@ -9,6 +9,15 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.4.2 — 2026-11-30
+
+A performance review of a real project found the same defects in many places, and its owner wrote rules so every task would get them right from the start. Nothing checked those rules after a task: `@code-reviewer` did not read the cheatsheet they were written in, and `@performance-optimizer` never ran on a small task.
+
+- **`/fix-bug`** dispatches `@performance-optimizer` on any fix that reaches a query, a route, an index or a screen's requests, even a small one. It used to dispatch it only for a fix called performance-sensitive.
+- `add-module` cites `DATA-1`..`DATA-19`.
+- **`/fix-bug`** runs `/security-audit --working-tree` once on any fix that reaches a route, a read, a write, an external call, auth, crypto, permission or tenant code, not only on auth or crypto. The tenant and AI rows run inside that same audit, never as a second `security-auditor` beside it.
+- **`add-endpoint`** and **`add-module`** route their security reviewers through the same single run.
+
 ## 2.4.1 — 2026-11-28
 
 **`api-consistency-audit`: a missing API convention goes where it can be chosen.**

@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "code-quality",
-  "version": "2.2.0",
-  "released": "2026-11-26",
+  "version": "2.2.1",
+  "released": "2026-11-30",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "/check-health reads the business, security and performance audit reports beside tests and quality, flags any older than 30 days, and says how to run it weekly (/schedule or /loop) and file its items (/task add).",
+  "summary": "@code-reviewer reads ai/_convention-cheatsheet.md, so a rule the project added there by hand is checked on every diff.",
   "changelog": "CHANGELOG.md"
 }

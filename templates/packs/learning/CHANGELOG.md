@@ -18,6 +18,14 @@ Headings carry the `released` date recorded for that version. A few early versio
 described in the `summary` narrative and never had a dated `changelog` block — those headings have
 no date, which is the honest state of the record rather than an omission.
 
+## 2.1.0 — 2026-11-30
+
+A project wrote its performance rules straight into `ai/_convention-cheatsheet.md`. That file is derived from `ai/conventions.md` and capped at one screen, so the next regeneration would have deleted every rule, and KN-13's fix ("regenerate the derived copy") would have done the same.
+
+- **`@knowledge-curator` § 8** diffs a derived file against a fresh projection of its source before regenerating. Lines the file carries and the source lacks are folded into the source first: a rule into `ai/conventions.md`, a decision into its ADR home, a correction into `corrections.md`. A line it cannot place is asked about, and the file is left alone until then.
+- **`knowledge-fact-scan` KN-13** and **`/refresh-knowledge`** name the fold as the fix for a hand-edited derived file, so neither regenerates a rule away.
+- The cheatsheet stub (repo baseline) says where a new rule goes: `ai/conventions.md`.
+
 ## 2.0.1 — 2026-10-19
 
 **Phase 6: one `knowledge-curator`.**

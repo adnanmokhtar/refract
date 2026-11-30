@@ -14,6 +14,13 @@ each release inside the `_version.json` `summary` string, and every release appe
 v1.24.0 it had reached 22,498 characters nested nine `[prior <version>: …]` levels deep, all on one
 JSON line. Each telling is preserved below under the version it describes, verbatim and unabridged.
 
+## 1.35.1 — 2026-11-30
+
+A performance review of a real project found the same defects in many places, and its owner wrote rules so every task would get them right from the start. Nothing checked those rules after a task: `@code-reviewer` did not read the cheatsheet they were written in, and `@performance-optimizer` never ran on a small task.
+
+- **`/enhance-ui`** reads `ai/_convention-cheatsheet.md` and now runs the standards gate with the `web` baseline. A change to the requests a screen sends (a new section that loads data, content moved into a tab panel or a dialog, a poll) fires WEB-13 and WEB-14 and the gate's performance review; HTML or a link built from data fires WEB-15 and its security review.
+- `/enhance-ui` selects the fired rows in Phase 2 (step 0b) so they shape the plan, and closes them in Phase 6.
+
 ## 1.35.0 — 2026-11-28
 
 **A missing primitive goes where it can be built.** `/setup-project --refine` re-reads the code

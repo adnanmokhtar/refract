@@ -327,9 +327,7 @@ Dispatch:
 - `api-reviewer` — judges the detector rows above in refute mode and fills the production-readiness verdict table this gate reads; routes architecture, data access and observability rows to their owners.
 - `schema-reviewer` — if DB touched.
 - `test-reviewer` — coverage + determinism + mocks.
-- `security-auditor` — if auth / crypto / secrets / sensitive data.
-- `tenant-isolation-reviewer` — if multi-tenant.
-- `security-auditor` + lens `ai-review` — if AI code touched.
+- Security: the standards gate's Step 1b review, one `/security-audit --working-tree` run, which dispatches `security-auditor`, `tenant-isolation-reviewer` (multi-tenant) and `llm-security-reviewer` (AI code) itself. None of them is dispatched again beside it.
 - `code-reviewer` + lens `payment-review` — if payment code touched.
 - `@websocket-engineer` — if the endpoint streams (SSE / chunked / NDJSON / LLM token stream): verify backpressure, heartbeat, resume, idle + total timeout, and disconnect-aborts-upstream. (ENF-4)
 

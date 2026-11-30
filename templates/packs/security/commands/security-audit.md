@@ -3,7 +3,7 @@ description: Security audit — OWASP pass via security-auditor, plus auth + ten
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
 ---
 
-# /security-audit [base-branch]
+# /security-audit [base-branch] [--working-tree [--run=<run-id>]]
 
 > **Run contract — read before the first tool call.** (1) **Load the detectors first.** Your first tool calls are Skill calls, one per detector in this command's dispatch table whose surface the tree has, sent as one parallel batch; a plugin install lists them as `<plugin>:<name>`. A missing shell does not skip this step: apply each loaded detector by hand — its *Read the code* questions, BAD/GOOD blocks, finding condition and severity rule — and mark it `checked (manual)` ([`detector-dispatch.md`](../../../snippets/detector-dispatch.md)). (2) **One line per finding, opening with its own `path:line`:** the line that is wrong, not its caller, the file that configures it or the function's first line. Only a list marker, bold or one severity word come before it; a bucket word such as *unconfirmed* goes after it. A finding about something missing opens on the line that declares the missing thing (a required env key no doc names, a planned event nothing fires, a credential name no redaction list masks) and says where it is missing. Sites with different fixes are separate lines ([`review-action-plan.md`](../../../snippets/review-action-plan.md) § Chat findings shape). (3) **When the ask wants real problems only** ("leave out code that only looks risky"), the chat prints Finding and Unconfirmed rows only. Code that was checked and cleared — sound, refuted, hardening, verified controls, "reviewed and not reported", "left out" — gets no row, no section and no `path:line`: it is a count in the `Verification:` line. Hardening is not low severity: a detector's LOW finding is a Finding ([`refute-before-report.md`](../../../snippets/refute-before-report.md) § 5).
 
@@ -31,8 +31,32 @@ If description suggests a different intent, halt with redirect: "fix the auth bu
   git fetch origin
   git diff --name-only "origin/${BASE:-main}"...HEAD
   ```
-- No diff → scan whole repo (longer, flag this to user before starting). **A whole-repo run dispatches EVERY detector skill below regardless of signal** — the signals exist to keep a diff review cheap, and on a whole repo "no signal fired" is exactly the blind spot an attacker uses. A skill whose sink does not exist in the repo reports its classes `N/A (<reason>)` in its own coverage block; it is not skipped.
-- Confirm intent: full OWASP pass, or scoped to detected sensitive areas.
+- **`--working-tree [--run=<run-id>]`** (how a build command's standards gate calls this, Step 1b):
+  the change not yet committed is the scope, together with the branch's own commits.
+  - **Base.** The first of `$REFRACT_BASE`, `origin/HEAD`, `origin/main`, `origin/master`, `main`,
+    `master` that `git merge-base HEAD <it>` resolves; none resolves (no remote, a single branch)
+    → `HEAD`, so the scope is what is not committed yet. A project whose default branch is
+    `develop` names it in `REFRACT_BASE` or in `.claude/task-flow.json`'s `git.branchFrom`, which
+    wins when set.
+  - **Files.** `git diff --name-only <base>` (committed on the branch and changed in the tree)
+    plus `git ls-files --others --exclude-standard` (new files); the diff read is the same range.
+    A git command that fails is `SKIPPED — unverified: <the command and its error>`, never an
+    empty scope.
+  - It never falls back to a whole-repo scan and never stops to confirm intent. An empty scope
+    returns `n-a — nothing changed`; the gate that triggered this run treats that as a scope
+    error, not a pass (standards gate Step 1b).
+  - **Where it writes.** With `--run=<run-id>`, every reviewer it dispatches is briefed with that
+    `run_id` and `lens: security`, so each ends with a `refract/findings/v1` object the
+    `persist-review.sh` hook saves as `ai/runs/<run-id>/reviews/<agent>-security.json`; G7 and the
+    final gate's refute pass read those. The report goes to `ai/runs/<run-id>/security-audit.md`.
+    Without a run, it goes to `ops-local/audits/<date>-security.md` (gitignored). Phase 5's
+    `ai/audits/`, `ai/dynamic/changelog.md` and `ai/status.md` writes are skipped: they would
+    ride into the feature's commit, and a re-run would review its own report.
+  - The verdict maps onto the gate's ledger as `GO` → `MET`, `GO-UNVERIFIED` → `SKIPPED —
+    unverified: <the probe it names>`, and `NO-GO` → `UNMET` until the change fixes each BLOCKER
+    and this runs again.
+- No diff (and no `--working-tree`) → scan whole repo (longer, flag this to user before starting). **A whole-repo run dispatches EVERY detector skill below regardless of signal** — the signals exist to keep a diff review cheap, and on a whole repo "no signal fired" is exactly the blind spot an attacker uses. A skill whose sink does not exist in the repo reports its classes `N/A (<reason>)` in its own coverage block; it is not skipped.
+- Confirm intent: full OWASP pass, or scoped to detected sensitive areas. Skipped under `--working-tree`: the build command already said what changed.
 
 ## Phase 2 — Organize
 
@@ -171,6 +195,7 @@ Each row is `checked (k findings)` / `N/A (<reason>)` / `blocked (<reason>)` / `
 - If any first-pass blocker still reproduces on re-audit → verdict stays NO-GO; do not advance.
 
 ## Phase 5 — Update
+Under `--working-tree` the report goes where § Standard inputs says, and the three writes below are skipped.
 - `ai/audits/<YYYYMMDD>-security.md` — append timestamped report. **MUST include the production-bar block (coverage / depth / least-priv) AND the Mitigation Verification table (one row per GO-critical control, each with an Evidence token or UNVERIFIED/SKIPPED) — this is the checkable artifact the Mitigation-Verification Gate is wired to. A report emitting `GO` without this table present, or with a row lacking both Evidence and an UNVERIFIED mark, is a defective run to be re-done, not accepted.**
 - `ai/dynamic/changelog.md` — one-line: `Security audit on <scope>: B blockers, R requests, verdict <GO|NO-GO>`.
 - If blockers found → `ai/status.md` `## Recent Changes` bullet (visible across sessions).

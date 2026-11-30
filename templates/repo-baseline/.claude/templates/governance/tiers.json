@@ -21,8 +21,9 @@
       "name": "low",
       "definition": "one module, mirrors a sibling; no new endpoint, write path, external call, dependency, auth, PII or money",
       "run_dir": true,
-      "phases": ["P0", "P1", "P5", "P6", "P7", "P10", "P12"],
-      "lite": { "P1": "≤5 EARS criteria, every story still carries an IF-THEN clause", "P5": "acceptance.json + its red tests; no design.md, no test-plan.md", "P10": "code-reviewer only", "P12": "verifier in acceptance mode + gate-check.py" },
+      "phases": ["P0", "P1", "P5", "P6", "P7", "P8", "P9", "P10", "P12"],
+      "conditional": { "P8": "only when the diff triggers the standards gate's Step 1b security review (its trigger list, which includes any row in its Closes column firing); otherwise skipped, covered_by: standards-gate Step 1b not triggered", "P9": "only when the diff triggers the Step 1b performance review (its trigger list, the same way); otherwise skipped the same way" },
+      "lite": { "P1": "≤5 EARS criteria, every story still carries an IF-THEN clause", "P5": "acceptance.json + its red tests; no design.md, no test-plan.md", "P8": "/security-audit --working-tree --run=<run-id>", "P9": "performance lens on the working tree", "P10": "code-reviewer only", "P12": "verifier in acceptance mode + gate-check.py" },
       "human_gates": ["H4"],
       "stand_ins": { "H2": "plan-critic" },
       "legacy_tier": "trivial"

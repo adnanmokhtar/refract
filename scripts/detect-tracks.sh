@@ -209,6 +209,7 @@ if [[ -f "$TARGET/composer.json" ]] && grep -qE '"laravel/|"symfony/|"slim/' "$T
 fi
 
 # ---------- Database ----------
+HAS_DB=0
 if [[ -d "$TARGET/migrations" || -d "$TARGET/db/migrate" || -d "$TARGET/prisma" \
       || -d "$TARGET/alembic" ]] \
    || [[ -f "$TARGET/knexfile.js" || -f "$TARGET/knexfile.ts" \
@@ -220,6 +221,7 @@ if [[ -d "$TARGET/migrations" || -d "$TARGET/db/migrate" || -d "$TARGET/prisma" 
    || has_dep kysely || has_dep objection || has_dep '@supabase/supabase-js'; then
   trace "DB tooling → database"
   add database
+  HAS_DB=1
 fi
 
 # The block above reads npm alone, so a Laravel, Django, Spring, Go or Rails backend with a
@@ -239,6 +241,7 @@ fi
 if [[ "$DB_MANIFEST" -eq 1 ]]; then
   trace "DB layout / non-npm ORM → database"
   add database
+  HAS_DB=1
 fi
 
 # ---------- DevOps ----------
@@ -365,6 +368,13 @@ elif [[ $FRONTEND -eq 1 ]]; then
   # exactly like ui-ux above — don't gate the pack behind Lighthouse already being
   # wired (chicken-and-egg: you need the pack to know you should add Lighthouse).
   trace "frontend without explicit perf tooling — adding performance anyway (every UI ships with a perf budget)"
+  add performance
+elif [[ $HAS_DB -eq 1 ]]; then
+  # A project with a database is exactly where a per-row query, a re-read or a usually-empty
+  # poll costs the most, and the standards gate's Step 1b performance review needs this pack to
+  # run at all. Keyed on the database alone: BACKEND is never set for a Spring/JPA or a stdlib Go
+  # service, and those got the database pack but no performance review.
+  trace "a database — adding performance (the standards gate's performance review runs from it)"
   add performance
 fi
 

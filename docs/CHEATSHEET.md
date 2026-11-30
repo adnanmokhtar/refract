@@ -317,7 +317,7 @@ Columns: **Command** (with its arg signature shown in the example) · **Summary*
 |---|---|---|---|
 | `/dependency-vuln-check` | Audit dependencies for known CVEs + abandoned maintainers + license-incompatible licenses +… | — | `/dependency-vuln-check` |
 | `/secret-scan` | Scan repo + commit history for leaked secrets. | — | `/secret-scan` |
-| `/security-audit` | Security audit — OWASP pass via security-auditor, plus auth + tenant reviews if relevant. | — | `/security-audit [base-branch]` |
+| `/security-audit` | Security audit — OWASP pass via security-auditor, plus auth + tenant reviews if relevant. | `--working-tree`, `--run=<run-id>` | `/security-audit [base-branch] [--working-tree [--run=<run-id>]]` |
 | `/security-fix` | Close the findings a /security-audit report lists — one finding at a time, an exploit test that… | `--all` | `/security-fix [audit-report-path \| finding-id ... \| --all]` |
 | `/security-live-scan` | Non-destructive external scan of hosts you own — TLS, security headers, exposed files and admin… | — | `/security-live-scan will send NON-DESTRUCTIVE requests to ONLY these hosts:` |
 | `/threat-model` | Run a structured threat-model session against a feature / system. | — | `/threat-model` |

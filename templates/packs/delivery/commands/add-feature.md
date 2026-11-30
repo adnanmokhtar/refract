@@ -151,7 +151,7 @@ input paths, the mode or lens, the return shape — never your narrative, never 
 
 | | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | P9 | P10 | P11 | P12 | Human gates |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| T1 | L | – | – | – | L | ✓ | ✓ | – | – | code-reviewer | – | ✓ | plan-critic for H2 · H4 |
+| T1 | L | – | – | – | L | ✓ | ✓ | when Step 1b triggers | when Step 1b triggers | code-reviewer | – | ✓ | plan-critic for H2 · H4 |
 | T2 | ✓ | ✓ | UI | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | H2 · H4 |
 | T3 | ✓ | ✓ | UI | ✓ + threat model | ✓ + holdouts | ✓ | ✓ + PBT, mutation | ✓ | ✓ | ✓ | ✓ + release.md | ✓ | H1 · H2 · H3 · H4 |
 
@@ -301,9 +301,9 @@ security → business → performance → code → observability). Each gets a b
 |---|---|---|---|
 | `@code-reviewer` — correctness, conventions, contracts | ✓ | ✓ | ✓ |
 | `@architecture-reviewer` mode `conformance` | – | ✓ | ✓ |
-| security: `@security-auditor` (+ `auth-reviewer`, `tenant-isolation-reviewer`, `data-privacy-reviewer`, `api-security-reviewer` when their trigger fired) | floor only | ✓ | ✓ + `/security-audit` scoped to the diff |
+| security: the standards gate's Step 1b review, `/security-audit --working-tree` (report: `ai/audits/<date>-security.md`), which dispatches `@security-auditor` and each of `auth-reviewer`, `tenant-isolation-reviewer`, `data-privacy-reviewer`, `api-security-reviewer` whose signal fired — one run per change, never a second `@security-auditor` beside it | ✓ when the diff triggers Step 1b | ✓ when the diff triggers Step 1b | ✓ always, + `threat-model.md` |
 | business, each when its signal fired: `@workflow-integrity` — the diff writes a status (an edge nobody guards, a state nobody leaves, two aggregates that can disagree); `@domain-model-auditor` — it moves money, stock or a balance (the invariant and where it is enforced); `@business-auditor` — it adds or changes a forward action that has an inverse (cancel, refund, resend). Each reads `ai/business-rules.md` and `ai/business-flows.md` first — a rule written there is the business's decision, not a finding — reports a changed rule whose diff leaves either rules file untouched, and finds its diff signal in its own § Dispatch | – | ✓ | ✓ |
-| `@performance-optimizer` — N+1, unbounded queries, budgets in `ai/runtime/perf-budgets.md` | – | ✓ when a hot path or bundle is touched | ✓ |
+| `@performance-optimizer` (performance pack, when installed) as a lens on the diff — the standards gate's Step 1b performance review: the fired DATA-5, DATA-12, DATA-14..18, WEB-10, WEB-13, WEB-14 and QG-16 rows, plus the project's own performance rules (`ai/_convention-cheatsheet.md`, `ai/conventions.md`, `.claude/rules/`), and budgets in `ai/runtime/perf-budgets.md` | ✓ when the diff adds or changes a query, a route that reaches the database, an index or migration, or a request a screen sends | ✓ same trigger, or a bundle touched | ✓ |
 | `@schema-reviewer` — migrations, constraints | – | ✓ on a schema change | ✓ |
 | `@observability-reviewer` — instrumentation parity, `release.md` | – | ✓ | ✓ |
 | `@ux-reviewer` — states, a11y | – | ✓ UI lanes | ✓ UI lanes |

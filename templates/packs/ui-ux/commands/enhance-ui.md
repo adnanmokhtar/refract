@@ -130,6 +130,10 @@ Enhancement here means **better within the existing system** (legend contrast �
 
 ```
 0. TIER           — Phase 1.5 complete; $SCOPE_TIER + $CONSUMER_ROUTES frozen for this run
+0b. BASELINE      — standards-gate.md Step 1 with the `web` baseline: the rows this change fires
+                    (WEB-13 when it adds or moves a request — a section that loads data, content
+                    moved into a tab panel or a dialog; WEB-14 for a poll, a badge or a type-ahead;
+                    WEB-15 for HTML or a link built from data) carried into the plan; closed in Phase 6
 1. RESOLVE        — (already done) description → UI file(s)
 2. CLEANUP        — /align-recheck <iterate-target> --class=<classes>
                     Always include for frontend-*: AL-05 (token = value), AL-11 (raw primitive),
@@ -164,7 +168,7 @@ Enhancement here means **better within the existing system** (legend contrast �
 ## Phase 3 — Retrieve
 
 - `_extracted-idioms.md` (design tokens, shared components, motion tokens, wrapper inventory).
-- `ai/conventions.md` (UI conventions).
+- `ai/conventions.md` (UI conventions) and `ai/_convention-cheatsheet.md` (every rule a task obeys, the project's own performance rules included).
 - The resolved component file(s) **and** tokens / wrapper path chosen by tier.
 - **`$CONSUMER_ROUTES`** — for screenshot sweep when tier ≠ `leaf-local`.
 
@@ -225,6 +229,7 @@ Revert:                    git reset --hard <pre-run HEAD>   (or git revert the 
 - Each step's downstream validation runs as normal (align-recheck's gate, design-iterate's snapshot review).
 - Final state: working tree clean, tests pass, a11y score not below baseline, bundle-size within tolerance.
 - **DRY check**: if tier was `leaf-local` but duplicate surfaces existed → classification bug; surface in summary.
+- **Standards gate, Step 2.** Close the rows selected in Phase 2 ([`standards-gate.md`](../../../snippets/standards-gate.md), `web` baseline), with its Step 1b reviews on the working tree. The gate's verdict is this run's: an UNMET row is fixed before the run ends, or the run reports INCOMPLETE.
 - **Rendered, not asserted (honesty footer).** The a11y-score, visual-regression, and bundle-size lines are claimed ONLY for consumer routes actually rendered / measured this run; any consumer not rendered prints that line `SKIPPED (not rendered)`, never a fabricated delta. Every run ends with the house footer — `Not validated:` (what was SKIPPED + why) · `Risks:` · `Revert:` — mirroring `/redesign` + `/art-direct`.
 
 ## Phase 7 — Improve

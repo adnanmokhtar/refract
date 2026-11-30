@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "performance",
-  "version": "2.4.1",
-  "released": "2026-11-28",
+  "version": "2.5.0",
+  "released": "2026-11-30",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "/perf-fix declares a cache client, pool or batching helper the fix built for reuse in the same commit: its _extracted-idioms.md entry and an ai/declared-idioms.md row, so the next /setup-project run keeps it.",
+  "summary": "performance-principles gains read-once, a pinned statement count, cheap empty polls, counted screen requests, paused repeating requests and kept-only-when-better speed changes; @performance-optimizer reviews a build command's diff against the baseline rows and the project's own performance rules.",
   "changelog": "CHANGELOG.md"
 }

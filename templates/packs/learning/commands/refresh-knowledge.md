@@ -27,7 +27,7 @@ Use the default after major refactors, dependency upgrades, architectural shifts
 **The agent does NOT:**
 - Ask "did you mean to remove module X?" when the module is gone from source. If source removed it, it is gone: record REMOVED, repoint or delete the references, move on.
 - Keep a stale line because "the old description was nicer", or treat the existing profile as a tiebreaker. Re-run detection on a narrower scope, or surface an open question — never default to old.
-- **Hand-edit a derived file.** Anchor blocks, `_decision-index.md`, `_convention-cheatsheet.md` and `_session-digest.md` are regenerated from their sources (`apply-anchors.sh`, `@knowledge-curator` § 8). 177 copies of one stale bullet close with one regeneration, not 177 edits.
+- **Hand-edit a derived file.** Anchor blocks, `_decision-index.md`, `_convention-cheatsheet.md` and `_session-digest.md` are regenerated from their sources (`apply-anchors.sh`, `@knowledge-curator` § 8). 177 copies of one stale bullet close with one regeneration, not 177 edits. A derived file someone already edited by hand is not regenerated over: its extra lines are folded into the source first (§ 8), so a rule written into the cheatsheet survives.
 - **Delete a record.** A memory entry is marked `RESOLVED → <sha>` or `SUPERSEDED` with a reason; a duplicate is merged keeping both citations; an ADR is superseded or amended (precedents § 13, § 17; curator invariant "archive, don't delete").
 - Edit code, a manifest, a lockfile or a test to make a knowledge claim true. The code is the truth; a lesson that should become a lint rule or test is handed off (KN-26).
 - Fix a row the engine does not reproduce: it is `not reproduced`, and the tree is left alone.

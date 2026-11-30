@@ -244,9 +244,11 @@ For each component / page / route in the design:
 
 Lens set for this lane at P10 (gated by run tier; the orchestrator dispatches them in its one parallel fan-out):
 
+- **Every tier, when the diff triggers them:** the standards gate's Step 1b reviews ([`standards-gate.md`](../../../../snippets/standards-gate.md)). Security (`/security-audit --working-tree`) runs on HTML or a link built from data, a credential, permission-gated UI, or a call to a new or changed endpoint. Performance runs on a request the screen sends, a poll, a new route or a heavy dependency. They are not the T3 cascade below; they run at T1 too.
+
 - **T1:** `@ui-reviewer` only — convention adherence, prop types, no business logic in templates. The sibling-shape halt below is the primary gate.
 - **T2:** add `@i18n-auditor` (if i18n in scope) and `@ux-reviewer` *(ui-ux pack)* for WCAG and UI states — `@accessibility-auditor` when ui-ux is not installed.
-- **T3:** the full cascade — `@ui-reviewer`, `@ux-reviewer` (fallback `@accessibility-auditor`), `@i18n-auditor`, `@design-system-guardian`, `@security-auditor` (if auth/payment in scope — which the Phase 1 data-sensitivity gate guarantees is reachable: a sensitive surface promotes to T3 on data grounds, so it can no longer be T1 by virtue of mirroring a sibling). Run in parallel. `@ui-reviewer` carries the framework-specific lens (Vue/React/Svelte/etc.) — there is no separate per-framework reviewer agent.
+- **T3:** the full cascade — `@ui-reviewer`, `@ux-reviewer` (fallback `@accessibility-auditor`), `@i18n-auditor`, `@design-system-guardian`, and security through the one Step 1b `/security-audit --working-tree` run above, never a second `@security-auditor` beside it (auth or payment in scope always triggers it — the Phase 1 data-sensitivity gate promotes a sensitive surface to T3 on data grounds, so it can no longer be T1 by virtue of mirroring a sibling). Run in parallel. `@ui-reviewer` carries the framework-specific lens (Vue/React/Svelte/etc.) — there is no separate per-framework reviewer agent.
 
 If a named **agent, command, or skill** is not installed in this project, that lane is **not reviewed** — do not grade it yourself; the builder judging its own change is not a review. Label it `UNREVIEWED(<axis>) — <name> not installed (<pack> pack)` and end the run **INCOMPLETE**, naming the install that closes it (`/setup-project --include=<pack>`) — never silently skip the axis, never claim a reviewer that did not run, and never halt into a redirect target the project does not have.
 

@@ -2,6 +2,8 @@
 
 Top ~20 rules in one screen. Auto-derived from `ai/conventions.md` (which is itself auto-populated from `.claude/_extracted-codebase.md`). Loaded by code-edit tasks instead of the full conventions file (saves tokens).
 
+**A new rule is written in `ai/conventions.md`, never here.** This file is regenerated from it. A rule written here is folded into `ai/conventions.md` at the next regeneration (`@knowledge-curator` § 8), and the reviewers read `ai/conventions.md`.
+
 > **All values below are placeholders.** This file is filled at setup time from this codebase's actual extraction. Never copy concrete class names, library names, or rule bodies from another project's `_convention-cheatsheet.md` into this one — derive from extraction.
 
 Last updated: <YYYY-MM-DD by knowledge-curator>

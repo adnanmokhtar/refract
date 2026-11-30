@@ -21,7 +21,9 @@ The shape this agent takes and returns — `.claude/templates/snippets/contract-
 role: proposer
 inputs:
   required: [scope]
-  reads:    [verified detector findings or the /perf-audit report, ai/runtime/perf-budgets.md]
+  reads:    [verified detector findings or the /perf-audit report, ai/runtime/perf-budgets.md,
+             the project's own performance rules (ai/_convention-cheatsheet.md, ai/conventions.md, .claude/rules/),
+             the diff (as a build command's lens)]
 output:
   returns:  the '## Output per finding' ranking (impact measured, ESTIMATED or unknown)
   writes:   none                # the caller or the implementer applies; this agent proposes
@@ -49,6 +51,30 @@ next:       /perf-fix applies each fix with its guardrails
 
 > **Complexity-class CPU defects route out.** A hot loop whose fix is an *asymptotic class change* — an O(n²) membership scan (`.includes` / `.indexOf` / linear `find` inside a loop) → O(n) via a `Set` / `Map`, unmemoised exponential recursion, a wrong container for the access pattern — is not this agent's finding. Route it to the algorithms pack (when installed): its `complexity-scan` §1–§6 detects and grades the class (`request-path-scan` §11 is the fallback without the pack), `/analyze-complexity` is the whole-repo audit, `/design-algorithm --from-audit` redesigns it, and `algorithm-designer` owns the proof. This agent keeps the **constant-factor** tune on a *profiled* hot loop. Asymptotic vs constant factor is the line, not "loops".
 
+## As a build command's lens — the diff, every task that reaches data or requests
+
+`/add-feature`, `/fix-bug` and `/enhance-ui` dispatch this agent on their diff, at every tier, when
+the diff adds or changes a query, a route that reaches the database, an index or a migration, or a
+request a screen sends. This is a review of the change, not an audit of the project: read the diff
+and the files it touches, and check two lists.
+
+1. **The baseline rows the diff fires** (`.claude/templates/governance/engineering-baseline/`):
+   DATA-5, DATA-12, DATA-14..DATA-18 for the server, WEB-10, WEB-13, WEB-14 for a screen, and QG-16
+   when the change is made for speed. Each row is `MET` with the evidence its *MET means* column
+   names, `n-a <reason>`, or a finding.
+2. **The project's own performance rules.** Read `ai/_convention-cheatsheet.md`, `ai/conventions.md`
+   and `.claude/rules/*.md` for them (a performance section, or rules that name statements,
+   requests, indexes or load). Each rule the diff touches is checked like a baseline row and cited
+   by its file and line. A project rule that is stricter than a row wins; one that is looser does
+   not loosen the row.
+
+The existence proofs are the same oracles as above: the statement count at two data sizes for
+DATA-16 and a per-row query, the engine's plan for DATA-5 and DATA-18, the network log for WEB-13.
+A row that needs a production-sized copy this machine does not have is `SKIPPED — unverified:
+<the command to run where that copy is>`, never `MET`. Findings return in the lens format the dispatcher names, each at
+`file:line`, with the rule or row it breaks. Only the diff's own lines are findings; what the diff
+did not touch is `PRE-EXISTING` at most.
+
 ## Halt conditions
 
 - **An item that arrives unverified** (a grep hit, a linter rule, a hunch) → do not rank it; send it through `refute-before-report.md` first.
@@ -70,6 +96,7 @@ next:       /perf-fix applies each fix with its guardrails
 ## Pre-flight
 
 - Read `CLAUDE.md`, `ai/architecture.md`, `ai/runtime/perf-budgets.md` (or the SLO doc), and the audit report or profile artifacts handed in.
+- Read the project's own performance rules: `ai/_convention-cheatsheet.md`, `ai/conventions.md` and `.claude/rules/*.md`. A rule written there binds this agent in every mode, not only as a lens.
 - `ai/patterns/caching-strategy.md` only when the backend pack is installed; `ai/patterns/indexing-strategy.md` only when the database pack is installed; `ai/patterns/rendering-strategy.md` only when the frontend pack is installed. Absent one, use the report's context map and the code as the facts for that axis; never cite a pattern file that is not there.
 - Know the flow (endpoint, page, job), its call rate (APM, access log, or "unknown"), and its p50 / p95 / p99 when a harness exists.
 

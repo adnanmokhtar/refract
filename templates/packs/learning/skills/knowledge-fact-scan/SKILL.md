@@ -151,7 +151,7 @@ BAD:   ai/_decision-index.md — missing ADR 0034–0040 (40 files in the home)
        ai/_convention-cheatsheet.md "derived against main at 8c50776b" — ai/conventions.md changed in 1 commit since
 GOOD:  a derived file whose declared sha has no source commit since · an mtime bump with no content change (P-13)
 ```
-**Read the code:** What generates the file (`apply-anchors.sh`, the curator's index step, the cheatsheet step)? Did the source change after the declared derivation point? **Finding when** the recomputed projection of the source differs from the derived file. **Proof:** tier U + V496 — regenerate from the source twice; the second run is byte-identical (`cmp`, never mtime) and the engine is quiet.
+**Read the code:** What generates the file (`apply-anchors.sh`, the curator's index step, the cheatsheet step)? Did the source change after the declared derivation point? Does the derived file carry lines its source never had (a rule written straight into it)? Those are a hand edit, and the fix folds them into the source before regenerating (`@knowledge-curator` § 8); regenerating first would delete them. **Finding when** the recomputed projection of the source differs from the derived file. **Proof:** tier U + V496 — regenerate from the source twice; the second run is byte-identical (`cmp`, never mtime) and the engine is quiet.
 
 ### 6. Citation no longer supports the claim (KN-14)
 

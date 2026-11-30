@@ -231,7 +231,7 @@ Lens set for this lane at P10. The orchestrator dispatches read-only lenses in o
 | `@mobile-architect` | Always | yes |
 | `@i18n-auditor` | `i18n_lib` detected in `.claude/codebase-profile.md` | no |
 | `@app-store-reviewer` | Shipping a store update this change | no |
-| `@security-auditor` | Diff touches biometric / keychain / secrets / auth | no |
+| `@security-auditor` — dispatched by the standards gate's Step 1b `/security-audit --working-tree` run, never beside it; its report `ai/runs/<run-id>/reviews/security-auditor-security.json` | Diff touches biometric / keychain / secrets / auth | no |
 | `@offline-sync-auditor` | The diff adds or changes a **queue, cache, or optimistic-update path** (a `write-path` trigger) | no |
 | `@device-performance-auditor` — runs `mobile-perf-scan` and `device-harness` itself (it holds Bash and Skill) and ranks the measured cost | T2 and above (a **bundle / cold-start delta check**), or the feature adds a launch-path import, a long-running listener, or a background job | no |
 | `@ux-reviewer` *(ui-ux)* — native a11y over `mobile-a11y-scan` *(mobile)* §1–§8, and UI states | Always (a11y is non-optional) | yes — without ui-ux: `UNREVIEWED(a11y) — ux-reviewer not installed (ui-ux pack)`; the web `@accessibility-auditor` is not a substitute for native screens |

@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "learning",
-  "version": "2.0.1",
-  "released": "2026-10-19",
+  "version": "2.1.0",
+  "released": "2026-11-30",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "Phase 6: knowledge-curator has one owner (this pack); the repo-baseline twin is gone and installed copies of it retire on refresh.",
+  "summary": "@knowledge-curator folds a hand edit of a derived file (a rule written straight into the cheatsheet) into its source before regenerating, so the rule is never regenerated away.",
   "changelog": "CHANGELOG.md"
 }

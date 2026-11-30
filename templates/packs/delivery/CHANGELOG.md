@@ -6,6 +6,14 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 1.6.2 — 2026-11-30
+
+A performance review of a real project found the same defects in many places, and its owner wrote rules so every task would get them right from the start. Nothing checked those rules after a task: `@code-reviewer` did not read the cheatsheet they were written in, and `@performance-optimizer` never ran on a small task.
+
+- **`/add-feature`** dispatches `@performance-optimizer` as a lens on the diff at every tier when the diff adds or changes a query, a route that reaches the database, an index or a migration, or a request a screen sends. It checks the fired baseline rows (DATA-5, DATA-12, DATA-14..18, WEB-10, WEB-13, WEB-14, QG-16) and the project's own performance rules.
+- **`lane-backend`**'s all-tier floor also fires on a query or read path (a tenant leak is a read), and names the standards gate's Step 1b reviews as its security and performance halves.
+- **One security review per change, at every tier.** (`lane-mobile` too.) `/add-feature`'s security row, `lane-backend`'s pre-flight and dispatch table, and `lane-frontend`'s lens set all name the same run: `/security-audit --working-tree`, which dispatches `@security-auditor` and the specialists itself. A T1 frontend change with HTML built from data is reviewed too; it had no security lens below T3.
+
 ## 1.6.1 — 2026-11-28
 
 **`/add-feature` declares what it builds.** It records a shared unit it adds because another command halted for it in the same commit

@@ -88,12 +88,12 @@ HALT on an unreviewed new dependency. A new package on a write-path / security s
 
 The **minimal** observability sign-off and the diff-scoped security pre-flight are a floor at every tier — triggered by the diff, not the tier label (the same way `n-plus-one-scan` is triggered by a new list endpoint).
 
-**Trigger:** the diff adds an **endpoint**, an **external call**, or a **write path** (DB mutation, queue publish, state change). When none of these are present, the floor is a no-op.
+**Trigger:** the diff adds an **endpoint**, an **external call**, a **write path** (DB mutation, queue publish, state change), or a **query or read path** (a tenant leak is a read). When none of these are present, the floor is a no-op. The security half is the standards gate's Step 1b security review ([`standards-gate.md`](../../../../snippets/standards-gate.md)), and its Step 1b performance review runs beside it on the same diff.
 
 When triggered, run regardless of tier:
 
 - **Minimal observability sign-off** — the new endpoint emits a request counter + latency histogram; the external call emits success/failure + latency; sensitive data is redacted in logs. (The full Phase 6 sign-off — alert rules, correlation-id propagation, trace spans on hot paths — runs at T2/T3 in P11.)
-- **Diff-scoped security pre-flight** — `/security-audit` scoped to the diff. Block on any BLOCKER. Not installed → `UNREVIEWED(security) — /security-audit not installed (security pack)` and the run is INCOMPLETE; the builder never grades its own diff. (The full security lens fan-out runs at P8; this floor is the diff-scoped minimum.)
+- **Diff-scoped security pre-flight** — `/security-audit --working-tree`, scoped to the change before it is committed. Block on any BLOCKER. Not installed → `UNREVIEWED(security) — /security-audit not installed (security pack)` and the run is INCOMPLETE; the builder never grades its own diff. It is the same run as P8, not a second one: at T2 and T3 its specialist fan-out is P8's.
 
 HALT on a failure here at any tier. A write path is a T2 trigger anyway (`tiers.json`); the floor is what keeps a mis-tiered one honest.
 
@@ -284,16 +284,16 @@ Update via `doc-writer`:
 | Backend code | `api-reviewer` |
 | DB entities / migrations | `schema-reviewer` (+ `migration-review` command for migrations) |
 | Frontend components | `ui-reviewer`, `design-system-guardian`, `accessibility-auditor`, `i18n-auditor` |
-| Auth / crypto / secrets | `security-auditor`, `auth-reviewer` |
-| Hot paths / queries | `performance-optimizer`, `query-optimizer` |
+| Auth / crypto / secrets | `security-auditor`, `auth-reviewer` — dispatched by the one `/security-audit --working-tree` run (§ Security pre-flight), never a second time beside it |
+| Queries, routes that reach the database, indexes | `performance-optimizer` (performance pack) as the standards gate's Step 1b lens, `query-optimizer` (database pack) |
 | Events / queues / cross-service | `resilience-reviewer` |
 | Telemetry / logs / metrics | `observability-reviewer` |
 
 **Dispatch based on DOMAIN SIGNALS** (what the project is):
 | Signal | Agent |
 |---|---|
-| Multi-tenant | `tenant-isolation-reviewer` |
-| AI | `security-auditor` + lens `ai-review` |
+| Multi-tenant | `tenant-isolation-reviewer` — inside the same `/security-audit --working-tree` run |
+| AI | `llm-security-reviewer` — inside the one `/security-audit --working-tree` run (standards gate Step 1b), never beside it |
 | Payment | `code-reviewer` + lens `payment-review` |
 
 **Missing-agent contract (applies to every dispatch table in this skill):** if a named agent is not installed in this project, that axis is **not reviewed** — do not grade it yourself; the builder judging its own change is not a review. Record `UNREVIEWED(<axis>) — <agent> not installed (<pack> pack)` in the consolidation note and end the run **INCOMPLETE**, naming the install that closes it (`/setup-project --include=<pack>`). Never silently skip the axis, and never claim a reviewer that did not run.
@@ -340,7 +340,7 @@ Run based on signals:
 
 ### Security pre-flight
 
-Dispatch `/security-audit` scoped to the diff. Block on any BLOCKER.
+Dispatch `/security-audit --working-tree` (the standards gate's Step 1b security review: the uncommitted change and the branch's commits). Block on any BLOCKER.
 
 ### Release pre-flight (T3 → `ai/runs/<run_id>/release.md`; T2 → one PR note)
 

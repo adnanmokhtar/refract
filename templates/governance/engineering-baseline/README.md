@@ -20,7 +20,7 @@ constraint while the rule demanding it was loaded; the command that ran never as
 | `architecture.md` | every change, every stack |
 | `quality-gates.md` | every change, every stack |
 | `backend-api.md` | `PROJECT_KIND` `backend-*`, and the server half of `mixed` |
-| `data.md` | any change that touches a schema, entity, migration, query or repository — any stack |
+| `data.md` | any change that touches a schema, entity, migration, query or repository, or a route or request path that reaches the database — any stack |
 | `web.md` | `frontend-*`, and the browser half of `mixed` |
 | `mobile.md` | `mobile-*` (its UI rows point back into `web.md` where the rule is shared) |
 

@@ -9,6 +9,15 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.6.0 — 2026-11-30
+
+Every build command runs the standards gate before it commits, and the gate now calls `/security-audit` on every change that reaches an endpoint, a read, a write, auth or HTML built from data. `/security-audit` only diffed `origin/main...HEAD`, so on a fresh branch it saw nothing, fell back to a whole-repo scan and stopped to ask, mid-drain.
+
+- **`--working-tree`**: the scope is the branch's commits plus what is not committed yet, new files included. An empty scope ends `n-a — nothing changed`. It never scans the whole repo and never stops to confirm intent.
+- Its verdict maps onto the gate: `GO` → `MET`, `GO-UNVERIFIED` → `SKIPPED — unverified`, `NO-GO` → `UNMET` until each BLOCKER is fixed and it runs again.
+- The base is the first of `REFRACT_BASE`, `origin/HEAD`, `origin/main`, `origin/master`, `main`, `master` that resolves, else `HEAD`; a failed git call is `SKIPPED`, never an empty scope.
+- With `--run=<run-id>`, every reviewer it dispatches is briefed with the run, so `persist-review.sh` saves each one's findings as `reviews/<agent>-security.json`. Its report goes to the run or `ops-local/audits/`, and Phase 5's `ai/audits/`, changelog and status writes are skipped, so nothing rides into the feature's commit.
+
 ## 2.5.1 — 2026-11-28
 
 **`/security-fix` declares what it builds.** It records a gate, validator or sanitiser the fix built for reuse in the same commit
