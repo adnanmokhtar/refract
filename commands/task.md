@@ -3,11 +3,11 @@ description: Execute ONE tracker item end to end and write its status back to th
 compatibility: Requires a task-provider MCP in .mcp.json OR that provider's credentials in .env. A healthy MCP is used first; on 401 or a missing MCP it falls back to the provider's REST API over the .env creds, and it halts only when neither exists. Several providers configured plus an ambiguous ref costs one question. Write-back only moves a card forward or comments — it never deletes or downgrades.
 kind: command
 pack: orchestration
-version: 1.11.0
+version: 1.12.0
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 ---
 
-# /task <ref> | refine | add <source> | status [--since=7d] [--drain [--max=N]] [--prompt-only] [--to=<command>] [--no-writeback] [--review-only] [test word] [«من غير كومنت»]
+# /task <ref> | refine | add <source> | status [--since=7d] [--drain [--max=N]] [--from=<list>[,<list>]] [--prompt-only] [--to=<command>] [--no-writeback] [--review-only] [test word] [«من غير كومنت»]
 
 Pull ONE task from your project-management tool and do it. `<ref>` is a card/issue
 **URL**, a **key** (`PROJ-123`, `#42`, `trello:<id>`), or **`next`** (the top card of the
@@ -79,6 +79,13 @@ reads the same flow:
 - **`pickFrom`** — the lists/states `next` takes from, **in priority order**: the first list with
   a card wins, top card of that list first. A card in any other list is never picked by `next`
   (Backlog-style lists hold work nobody approved yet). An explicit URL/key still runs any card.
+  **`--from=<list>[,<list>]`** narrows one call (`next`, `--drain`, `refine`) to the lists the
+  person names, in the order named — «من Fixing بس» / "only Fixing" in the request means the same.
+  The names match the board's lists case-insensitively; a name that matches none halts before any
+  read and prints the lists that exist. A named list outside `pickFrom` is taken because the person
+  named it, and the run's first line says so (`from: Backlog — not a pick list, taken on your
+  word`). The rest of the flow is unchanged: a card from a `fixLists` list is still a fix, only an
+  approved brief is built, and `waitIn` is read only for cards whose origin is a named list.
 - **`priorityLabels`** — labels that jump the queue, highest first, matched case-insensitively. On a provider with a native priority field (ClickUp, Jira, Linear) its value counts as a label: `["urgent", "high"]`.
   `next` reads every pick list and takes a card carrying the first label before any card carrying
   the second, and those before an unlabelled one — whichever pick list it sits in. Within one
@@ -753,7 +760,7 @@ Runs BEFORE Phase 5's finish write-back: the on-start move happens before the wo
 
 ## Hard rules
 - **One task at a time.** `<ref>` resolves to exactly one card/issue; `--drain` runs cards sequentially, each closed before the next is fetched, unless the person asked for them in parallel (§ *Drain mode*) — never several cards in one change.
-- **`next` takes only from the pick lists.** With a `task-flow.json`, a card outside `pickFrom` is never picked, and `done: null` is never overridden by a passing gate. `priorityLabels` reorder the pick lists; they never add a list to them.
+- **`next` takes only from the pick lists**, or from the lists the person named with `--from` for that call. With a `task-flow.json`, a card outside `pickFrom` is never picked unless its list was named, and `done: null` is never overridden by a passing gate. `priorityLabels` reorder the pick lists; they never add a list to them.
 - **Never merges.** With a `git` block, `/task` cuts the branch, pushes it and opens its PRs; merging any of them is a human's release call.
 - **The full run only when named.** No level, no red stage and no missing command ever turns into `full`; and local test results never go on the card or the PR.
 - **Read adapters, don't hard-code.** Provider field maps + status verbs come from `templates/integrations/task-providers.md`; tool names are discovered at runtime.
@@ -795,6 +802,12 @@ Runs BEFORE Phase 5's finish write-back: the on-start move happens before the wo
   → Approved: "Export attendance as CSV" [Feature, API] (approved brief) → labelRoutes → /add-feature … → Testing
   → Approved: "Bulk discount" (no brief yet) → brief pushed, 2 questions posted on the card → On Hold
   → no unseen card left → 2 built, 1 waiting for answers
+
+/task next --drain --from=Fixing --max=20
+→ from: Fixing (1 of the 2 pick lists)
+  → Fixing: "Login rejects valid OTP" → /fix-bug … → Testing
+  → Fixing: "Invoice total ignores discount" → /fix-bug … → Testing
+  → no unseen card left in Fixing → 2 built; Approved untouched
 
 /task next --drain جاهز
 → Test level: ready (from «جاهز»)
@@ -843,6 +856,7 @@ Runs BEFORE Phase 5's finish write-back: the on-start move happens before the wo
 | `add <source>` | Turn a plan, spec, audit report or scenario sheet into new cards in `addTo` (§ *Add mode*); no code work. `--yes` skips the one confirmation. |
 | `status [--since=7d]` | Where the work stands: board moves, stuck cards, PRs, CI, deploys, lead time and change failure from records, ranked risks (§ *Status mode*). Read-only. |
 | `--max=N` | Cap a drain at N cards built (default 5); briefed or skipped cards do not count. |
+| `--from=<list>[,<list>]` · «من <list> بس» | Take only from the named lists for this call (`next`, `--drain`, `refine`), in the order named; a list outside `pickFrom` is taken on the person's word and said so. See § *Board flow*. |
 | `--prompt-only` | Fetch + normalize, then **print a paste-ready prompt and stop** — no `/do`, no execution, no write-back. Hand-off mode. |
 | `--to=<command>` | Dispatch directly to `/<command>` instead of routing through `/do` (command must exist in this repo). |
 | `--no-writeback` | Execute, but don't touch the source (no status move, no comment). A single card's brief is printed and approved in the session only, recorded in `brief.md`. Refused with `refine` and `--drain`. |

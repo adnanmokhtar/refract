@@ -6,6 +6,17 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### `/task --from=<list>`: take only from the lists you name (2026-12-10)
+
+A drain took from every pick list, so working only the cards QA sent back (a `Fixing` list) meant
+editing `.claude/task-flow.json`, a tracked file, and putting it back afterwards.
+
+- **`/task` 1.12.0:** `--from=Fixing` (or «من Fixing بس») narrows `next`, `--drain` and `refine`
+  to the named lists for that one call, in the order named.
+  - A name that matches no list on the board halts and prints the lists that exist.
+  - A list outside `pickFrom` is taken because the person named it, and the run says so.
+  - A fix-list card is still a fix, and only approved briefs are built.
+
 ### What setup installs stays true: anchors re-checked, paths resolve, a finished port retires its pack (2026-12-10)
 
 On one project, 74 of 150 agent and skill anchor blocks still described the old database weeks after

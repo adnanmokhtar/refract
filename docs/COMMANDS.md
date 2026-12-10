@@ -324,6 +324,8 @@ Use when you don't remember the exact command. If you want a prompt artifact to 
 
 **Flags**: `--prompt-only` (fetch + normalize, then print a paste-ready prompt and stop — no execution, no write-back; hand-off mode), `--to=<command>` (dispatch directly to `/<command>` instead of routing via `/do`), `--no-writeback` (don't touch the source), `--review-only` (stop at Review, never auto-Done).
 
+**One list only:** `--from=Fixing` (or «من Fixing بس») limits `next`, `--drain` and `refine` to the lists you name, for that call only; `.claude/task-flow.json` is not touched.
+
 **Refine mode:** `/task refine` studies every card in the pick lists before any code ([`study-before-build.md`](../templates/snippets/study-before-build.md): the business rules of the area, what exists, a precedent, every place the change applies, existing data, conflicts), posts only the questions on the cards, moves cards with questions to `waitIn`, and prints one page of every plain brief for the person to answer and approve at once. The card carries only questions, one-line answers and the test steps; the briefs, approvals and gates travel on the project's `task-briefs` branch (`task-briefs.py`), so another machine reads the same plan. A drain builds only cards whose brief is approved with no open question; no card reaches review with an open question.
 
 **Add mode:** `/task add <source>` turns a plan, spec, audit report or `/walk-scenarios` sheet into new cards — one per item, each with a `## Acceptance Criteria` section, the board's own labels and a source line, duplicates skipped — in `task-flow.json`'s `addTo` list, never a pick list. One confirmation; `--yes` skips it.
