@@ -822,8 +822,9 @@ break together and with what the target already holds:
 /merge-to staging the PRs you opened
   → resolve the PRs → show the list, confirm once (numbers skip the question)
   → order by migration name; rename an incoming one that sorts before the target's
+  → staging holds main first: merge/main-into-staging goes in first when it lags
   → combined tree: origin/staging + every incoming PR, in a worktree, never pushed
-  → conflicts → merge/<branch>-into-staging, cherry-picked, resolved file by file
+  → conflicts → merge/<branch>-into-staging, merged (never cherry-picked), resolved file by file
   → stage 2 over the incoming diff · coverage-gap --diff · overlap review (read-only)
   → merge in order → report: merged, conflicts, combined test, findings, "ready for your word"
 ```

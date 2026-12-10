@@ -162,6 +162,28 @@ expect "G1 under no-test: UNVERIFIED, not PASS"    "$(g1)"                      
 expect "G1 under no-test: nothing ran"             "$(ran)"                          ""
 python3 "$TL" clear --repo="$R"
 
+# ── 5b. testing.json's `default` ────────────────────────────────────────────────────────────────
+python3 - "$R/.claude/testing.json" <<'PYEOF'
+import json, sys
+p = sys.argv[1]; c = json.load(open(p)); c["default"] = "ready"; json.dump(c, open(p, "w"))
+PYEOF
+python3 "$TL" clear --repo="$R"
+expect "default: nothing said → the project's default"  "$(python3 "$TL" words --repo="$R" next --drain | field level)" "ready"
+expect "default: a said word still wins"                "$(python3 "$TL" words --repo="$R" next من غير تيست | field level)" "no-test"
+expect "default: --repo never leaks into the rest"      "$(python3 "$TL" words --repo="$R" next --drain | field rest)" "next --drain"
+expect "default: the level in force with no marker"     "$(python3 "$TL" get --repo="$R")" "ready"
+python3 - "$R/.claude/testing.json" <<'PYEOF'
+import json, sys
+p = sys.argv[1]; c = json.load(open(p)); c["default"] = "full"; json.dump(c, open(p, "w"))
+PYEOF
+expect "default: full is never a default"               "$(python3 "$TL" words --repo="$R" next | field level)" "stage2"
+expect "--test=once is read, not refused"               "$(python3 "$TL" words next --drain --test=once | field once)" "true"
+expect "--test=once leaves the level alone"             "$(python3 "$TL" words next --drain --test=once | field level)" "stage2"
+python3 - "$R/.claude/testing.json" <<'PYEOF'
+import json, sys
+p = sys.argv[1]; c = json.load(open(p)); c.pop("default", None); json.dump(c, open(p, "w"))
+PYEOF
+
 # ── 6. the two copies ─────────────────────────────────────────────────────────────────────────
 cmp -s "$TL" "$ROOT/scripts/test-level.py" && ok "project and global copies are identical" \
   || bad "scripts/test-level.py differs from templates/repo-baseline/.claude/scripts/test-level.py"

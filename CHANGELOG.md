@@ -6,6 +6,88 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A card is understood as its product owner means it, and closed against its spec line by line (2026-12-10)
+
+Two cards on a real board shipped narrow.
+
+The first was built to its words. A "manual carrier" got no pricing, printed «يدوي» on the waybill
+instead of its name, and got a filter of its own. A manual carrier is simply a carrier without an
+API, so everything a carrier does applied from the start. The study's own rule caused it: "never
+add a place the task did not ask for" turned a business definition into a word list.
+
+The second had a sound study and an approved brief, and still lost lines at the close. The card
+was split into slices and built outside `/task`'s Phase 6. One slice's PR said in English "not
+done: the currency step"; nobody told the person; and the tester's steps were written from the
+build, so the gap was invisible. Over six weeks, 36 cards came back from QA 61 times, most for a
+door, a role or a case the card took for granted.
+
+- **study-before-build § 2b (new): read the task as its product owner would.**
+  - One sentence names what the thing is: "X is a kind of Y, differing only in Z".
+  - A kind of Y inherits every place Y appears: pricing, prints, filters, reports, money,
+    permissions, notifications, the API, every portal. The places are found by searching the code
+    and listed `inherits` / `differs because Z` / `question`. Inheriting is the definition, not
+    added scope.
+  - The day of every person who meets the change is walked end to end before any code.
+  - What the definition, today's rules or a precedent settle is decided, not asked.
+- **§ 3:** the places § 2b marks `inherits` are in scope. Only a place neither the task nor the
+  definition settles is a question.
+- **§ 6:**
+  - a screen change carries its look in use, checked by a second design reader;
+  - every brief gets a second reader, who asks "what would the product owner expect that this
+    brief does not cover?";
+  - **the requirement list.** A card with a spec, or one that reaches more than one door or role,
+    gets `requirements.md`. Its sections are what it is, the places, the doors and roles, the walk,
+    the cases a tester tries (save → reopen, edit again, the unit switched back, a second sheet),
+    the design elements, and the spec broken into numbered lines, one rule × one door each. A small
+    card's `Steps` are its list. A project's own `.claude/templates/card/requirements.md` sets the
+    shape when it ships one.
+- **`/task` 1.11.0, Phase 6: the list closes the card, however it was built.**
+  - Every line is ticked `built` (`file:line` + test), `question` or `skipped` (approved by name),
+    by a reader who did not build it. A slice's PR is never the record.
+  - A "not done" an agent writes is said to the person in that turn.
+  - Every test expectation the diff changed maps to a requirement line or a brief decision. A
+    dropped behaviour is never listed as "unchanged".
+  - The project's `card-closure-check` runs when it ships one; otherwise `requirements-check.py`
+    does. A failing check moves the card nowhere.
+  - A "Closing a card" checklist sits at the top of the command, so the step that decides the card
+    is not the last thing read.
+- **How-to-test comment:** written from the list. A line still `question` or `not built` opens it
+  in a «مش في الجولة دي» / "Not in this round" block, so a partial build is never tested as whole.
+- **Drain:**
+  - cards whose diffs share a file are read in pairs before they merge onto an integration branch;
+  - a parallel agent gets the requirement lines it owns and returns each `built` or as a question;
+  - an agent writes its outputs in its card's own folder.
+- **The standards gate (Step 2) closes the requirement list for direct runs too**
+  (`/add-feature`, `/fix-bug`), so there is one place a run is closed, not a second gate beside it.
+- **fix-bug-core § 2:**
+  - the similar-bugs search also checks every place of the thing;
+  - a sibling whose cause lives in data (a carrier's zones, a tenant's settings) is measured, never
+    judged by reading.
+- **`scripts/requirements-check.py` (new, + project copy):** reads the list's Requirements section
+  (`R<n> · § · rule × door · status`, or a table with a Status column). It exits 1 when:
+  - a line is still empty or `not built`;
+  - a `built` line lacks a `path:line` and the test that holds it, or says "partly";
+  - a `question` has no answer;
+  - a `skipped` line names no approver;
+  - a code fence is never closed;
+  - `--required` is given and the card has no list (its brief's header says `requirements: list`).
+
+  It prints the "Not in this round" lines: the skipped ones and the questions an answer deferred.
+  Pinned by `tests/requirements-check/run.sh` (29 checks, in CI).
+- **`/merge-to` 1.3.0 and `/task`'s git flow: merge, never cherry-pick.** An integration target
+  takes `branchFrom` first (`merge/<branchFrom>-into-<target>`), and a conflict branch, cut from
+  that sync branch while it is unmerged, merges the card in. A squash-only target cannot hold
+  `branchFrom`; the person is told once and the step is skipped. A cherry-picked copy leaves the card's commits outside the target, so the gap grew with
+  every card. A combination defect is fixed on the branch that lands second, so the release PR
+  carries it.
+- **Test levels:**
+  - a batch can be tested once after it merges (`--test=once`, «مرة واحدة»);
+  - testing.json's `default` sets the level a request that says nothing gets: `stage2`, `ready`
+    or `no-test`, never `full`. `test-level.py` now honours it in `words` and `get`, and reads
+    `--test=once` as `"once": true` instead of refusing it (7 new checks).
+- **`"record": false`** in task-flow.json: for a repository kept in one language the briefs are not
+  written in, the brief's folder and the `task-briefs` branch are the record.
+
 ### Every task is reviewed for security and performance, whatever its size (2026-11-30)
 
 A performance review of a real project found the same defects across the system:

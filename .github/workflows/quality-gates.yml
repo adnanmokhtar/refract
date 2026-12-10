@@ -740,3 +740,9 @@ jobs:
       # sides made is a conflict and never a silent overwrite, and the branch commit skips CI.
       - name: Card plans shared off the card (task-briefs.py)
         run: bash tests/task-briefs/run.sh
+
+      # A card closes against its requirement list, never against the build's own account: a line
+      # still empty, `not built`, `built` with no file:line, or `skipped` with no approver exits 1,
+      # so /task Phase 6 and the standards gate cannot close over it.
+      - name: Requirement list closes the card (requirements-check.py)
+        run: bash tests/requirements-check/run.sh

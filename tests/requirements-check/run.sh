@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# tests/requirements-check/run.sh — pins requirements-check.py: a card closes against its
+# requirement list (study-before-build.md § 6), never against the build's own account.
+#
+#   1. No requirements.md in the record folder → PASS (a small card), exit 0.
+#   2. Every line closed (built with file:line, question, skipped approved by name) → exit 0,
+#      and the question line is printed under "Not in this round".
+#   3. Each open shape fails alone, exit 1: an empty status, `open`, `not built`, `not done`,
+#      `built` with no path:line, with no `+ <test>`, or saying "partly" / "not built" too;
+#      `skipped` with no approver or "not yet approved"; an unanswered `question`; an unknown word.
+#      A numbered `1. R2` line is read; only the Requirements section is read when there is one;
+#      --required fails a card with no list.
+#   4. A table row is read like a ` · ` line; an empty Status cell is open; the Status column is
+#      found by its header, so an Evidence column after it is not read as the status.
+#   5. A file with no numbered line fails; R-lines inside a fenced example are ignored; a fence
+#      never closed fails.
+#   6. A missing path → exit 2.
+#   7. The project copy and the global copy are byte-identical.
+#   8. Control: a wrong expectation must fail.
+#
+# Usage:  bash tests/requirements-check/run.sh
+# Exit:   0 every check holds · 1 any check failed.
+set -uo pipefail
+export LC_ALL=C.UTF-8 2>/dev/null || export LC_ALL=C
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+S="$ROOT/scripts/requirements-check.py"
+T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+pass=0; fail=0
+ok()  { pass=$((pass+1)); }
+bad() { fail=$((fail+1)); echo "FAIL: $*"; }
+expect() { # expect <want-rc> <name> <file-or-dir> [grep]
+  local want="$1" name="$2" path="$3" pat="${4:-}" out rc
+  out="$(python3 "$S" "$path" 2>&1)"; rc=$?
+  if [[ $rc -ne $want ]]; then bad "$name: rc $rc, want $want — $out"; return; fi
+  if [[ -n "$pat" ]] && ! grep -qE -- "$pat" <<<"$out"; then bad "$name: output lacks /$pat/ — $out"; return; fi
+  ok
+}
+card() { mkdir -p "$T/$1"; printf '%s\n' "${@:2}" > "$T/$1/requirements.md"; echo "$T/$1"; }
+
+# 1
+mkdir -p "$T/small"; expect 0 "small card" "$T/small" "none"
+# 2
+d=$(card closed "# Requirements" \
+  "- R1 · § 3 · the sheet door asks the currency · built apps/web/sheet.ts:42 + \"asks currency\"" \
+  "- R2 · § 3 · the AI door asks the header steps · question 2 — answered: next round (Sara 2026-12-09)" \
+  "- R3 · § 4 · the old export · skipped — approved by Sara 2026-12-09")
+expect 0 "all closed" "$d" "PASS — 3 line"
+expect 0 "question listed" "$d" "Not in this round"
+# 3
+i=0
+for st in "" "open" "not built — the importer has no step" "not done" "built" "skipped" "later" \
+          "question 2" "skipped — not yet approved by the owner" "built src/a.ts:9" \
+          "built partly src/a.ts:9 + t" "built a.ts:1 + t — image door not built" "built in v1.2:3 + t"; do
+  i=$((i+1))
+  if [[ -z "$st" ]]; then line="- R1 · § 3 · the image door asks the currency ·"; else line="- R1 · § 3 · the image door asks the currency · $st"; fi
+  d=$(card "open$i" "$line"); expect 1 "open shape '$st'" "$d" "OPEN R1"
+done
+# 3b numbered list items are read too: an open "1. R2" line is never ignored
+d=$(card numbered "1. R1 · § 1 · x · built src/a.ts:1 + t" "2. R2 · § 1 · y · not built")
+expect 1 "numbered list open line" "$d" "OPEN R2"
+# 3c only the Requirements section is read when there is one
+d=$(card sectioned "## Places" "- R2 report · inherits" "## Requirements" "- R1 · § 1 · x · built src/a.ts:1 + t" "## Cases" "- R7 · nothing")
+expect 0 "only the Requirements section" "$d" "PASS — 1 line"
+# 3d --required: a card that needs a list and has none fails
+mkdir -p "$T/needs"; out="$(python3 "$S" "$T/needs" --required 2>&1)"; rc=$?
+[[ $rc -eq 1 ]] && ok || bad "--required with no file: rc $rc — $out"
+# 4
+d=$(card table "| ID | § | Rule | Status |" "|---|---|---|---|" \
+  "| R1 | § 3 | sheet door, currency | built src/a.ts:9 + t1 |" "| R2 | § 3 | image door, currency | not built |")
+expect 1 "table open row" "$d" "OPEN R2"
+d=$(card table2 "| R1 | § 3 | sheet door, currency | built src/a.ts:9 + t1 |")
+expect 0 "table closed" "$d" "PASS"
+d=$(card table3 "| ID | § | Rule | Status |" "|---|---|---|---|" "| R1 | § 3 | question flow, a \\| b | |")
+expect 1 "table empty status cell" "$d" "OPEN R1"
+d=$(card table4 "| ID | Rule | Status | Evidence |" "|---|---|---|---|" "| R1 | x | built src/a.ts:9 + t1 | the e2e run |")
+expect 0 "status column found by its header" "$d" "PASS"
+# 5
+d=$(card none "# Requirements" "nothing numbered here"); expect 1 "no numbered line" "$d" "no numbered line"
+d=$(card fenced '```' "- R9 · x · y · open" '```' "- R1 · § 1 · z · built a/b.ts:1 + t")
+expect 0 "fenced ignored" "$d" "PASS — 1 line"
+d=$(card unclosed "- R1 · § 1 · z · built a/b.ts:1 + t" '```' "- R2 · x · y · not built")
+expect 1 "unclosed fence fails" "$d" "never closed"
+# 6
+expect 2 "missing path" "$T/does-not-exist/requirements.md"
+# 7
+if cmp -s "$S" "$ROOT/templates/repo-baseline/.claude/scripts/requirements-check.py"; then ok; else bad "project copy differs from scripts/requirements-check.py"; fi
+# 8 control
+d=$(card control "- R1 · § 3 · x · not built")
+out="$(python3 "$S" "$d" 2>&1)"; rc=$?
+if [[ $rc -eq 0 ]]; then bad "control: an open line passed"; else ok; fi
+
+echo "requirements-check: $pass passed, $fail failed"
+[[ $fail -eq 0 ]]

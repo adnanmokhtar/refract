@@ -7,9 +7,9 @@ purpose: The study every build or spec command runs before it writes code or a c
 A task is understood when you can say, in the person's own words, what changes, where, for whom,
 and what stays the same. **No assumption fills a gap.** A gap becomes a question, asked before any
 code, together with every other question about the task. Nothing is built while a question is
-open. A question that appears only during the build stops the work and goes back to the person;
-it is never answered by a guess. A card that reaches QA with an open question was not ready to
-build.
+open. A question that appears only during the build stops the piece of work it changes and goes
+back to the person; it is never answered by a guess, and the pieces it does not change are built.
+A card that reaches QA with an open question was not ready to build.
 
 Used by:
 - `/task`: § *Refine mode* and every single-card run;
@@ -18,11 +18,12 @@ Used by:
 - `/analyze-task` and `/expand-task`.
 
 ## 0. Where the files go
-- **Under `/task`:** `ops-local/refine/<card-key>/brief.md` and `study.md`. The brief starts with a
-  header:
+- **Under `/task`:** `ops-local/refine/<card-key>/brief.md` and `study.md`, and `requirements.md`
+  when the card has one (§ 6). The brief starts with a header:
 
   ```
   card · origin list · status: awaiting answers | awaiting approval | approved | parked at <gate|question|decision>
+  requirements: list | steps          (list = a requirements.md beside it, § 6)
   approved by <who> <date> (said OK | answers added no work) · gates: <H1/H2 approved by who, date>
   posted: <id of every comment /task posted on the card>
   branch: <the card's branch> · pr: <each PR link>   (once cut / opened)
@@ -57,11 +58,13 @@ Used by:
 
   When only `study.md` is missing, the study is re-run alone, asking nothing new unless it finds
   something the approved brief did not cover.
-- **A direct run** (`/add-feature`, `/fix-bug`): `ai/runs/<run-id>/brief.md` and `study.md`. The
-  command opens its run before the study.
+- **A direct run** (`/add-feature`, `/fix-bug`): `ai/runs/<run-id>/brief.md` and `study.md`, and
+  `requirements.md` when the run has one (§ 6). The command opens its run before the study.
 - **The record, committed with the code** (§ 9): `ai/features/<YYYY-MM-DD>-<slug>/`. Under `/task`,
-  `/task` copies `brief.md` and `study.md` into the card's branch before the dispatch. A direct run
-  copies them from its run folder. The command that builds writes `design.md` and `acceptance.md`.
+  `/task` copies `brief.md`, `study.md` and `requirements.md` into the card's branch before the
+  dispatch. A direct run copies them from its run folder. The command that builds writes `design.md` and `acceptance.md`.
+  A project whose `.claude/task-flow.json` says `"record": false` commits no record: the brief's own
+  folder (above) and the `task-briefs` branch are the record, and `record=` names that folder.
 
 ## 1. Read the business as it is today
 - **`ai/business-rules.md`**: the current rules of the areas the task touches. When the file has no
@@ -89,6 +92,34 @@ Also read, here and not later:
 - under `/task` with a `git` block, the rules that exist only on a PR target branch (`/task`
   Phase 3).
 
+## 2b. What it is in the business — read the task as its product owner would
+A card or a product owner's file says what is new. It rarely says what the business already
+assumes, and the person who wrote it expects that part to be understood. Read it as the product
+owner, the business analyst, the architect and the designer at once, not as a list of words to
+build.
+- **Name what it is, in one sentence: "X is a kind of Y, differing only in Z."**
+  - "A manual carrier is a carrier, without the API, the webhook and the carrier's parcel number."
+  - "A storage merchant is a merchant whose goods sit in our warehouse."
+  - "Created as Confirmed is an order tag."
+- **A kind of Y inherits everything Y does in the system.** Find every place Y appears by searching
+  the code, never from memory: pricing, the price freeze, documents and prints (waybill, invoice),
+  list filters and search, reports and exports, money (wallets, collection, settlement),
+  permissions, notifications, the API, every portal. Write it in `study.md` as a table, one line per
+  place: `inherits` (built like Y) / `differs because <Z>` / `question`. The brief shows the table.
+- **Inheriting is not adding scope.** It is what the thing is. A manual carrier priced, printed by
+  its name and filtered beside the other carriers is the definition, not an extra. A place is a
+  question only when Z truly changes its meaning there, or the business could reasonably go either
+  way.
+- **Walk it as the people who meet it.** Write the day of each person who touches it, end to end:
+  the employee who creates it, the one who ships it, the merchant, the marketer, the customer who
+  receives the parcel, the accountant at the end of the month. Every step must read right to
+  someone who knows the business. A waybill that says «يدوي» where the carrier's name belongs, or a
+  filter that hides the thing from its siblings, fails this walk; fix it in the plan, before code.
+- **Decide like the product owner.** Most cards come from the product owner's files, and the
+  product owner is not asked about every detail. Where the business answer is clear from the definition, today's rules
+  or a precedent, it is decided and written under the brief's decisions, not asked. Ask only what a
+  person who knows this business would still ask.
+
 ## 3. Scope: every place the change applies
 List every other place the same thing appears:
 - other portals (admin, merchant, marketer, customer);
@@ -96,13 +127,20 @@ List every other place the same thing appears:
 - other lists, exports, prints and reports;
 - the API and the mobile app.
 
-The task names some places. Each one it does not name becomes **one question with the list**:
-"also in A, B, C?". Never add a place the task did not ask for. Never leave out one it implies.
+The places § 2b's table marks `inherits` are in scope: build them. A place the task does not name
+and the definition does not settle becomes **one question with the list**: "also in A, B, C?".
+Never add a place outside the definition and the task. Never leave out one either of them implies.
 
-For a bug, also run the similar-bugs search here (the literal buggy expression across the code), so
-the brief lists every site with the same cause. They are fixed together, as one bug, without a
-further question. A site found later with the same literal expression is the same bug, fixed and
-listed. A broader or different fix is a question.
+For a bug, also run the similar-bugs search here, so the brief lists every site with the same
+cause. It is two searches:
+- the literal buggy expression across the code;
+- every place § 2b lists for the thing the bug is about (each list, filter, report, print, export,
+  log and portal that shows or counts it), checked for the same wrong behaviour. A place that does
+  the same wrong thing is the same bug, whatever its code looks like: the reported screen is one
+  example, not the scope.
+
+They are fixed together, as one bug, without a further question, and listed. A site found later by
+either search is the same bug. A different fix (a redesign, a changed rule) is a question.
 
 ## 4. Existing data and existing users
 When the change alters behaviour, ask whether it applies to what already exists, or to new records
@@ -112,14 +150,27 @@ only:
 
 ## 5. Conflicts
 Compare the change with § 1 and § 2: today's rules, tests and ADRs, and target-only rules. If it
-changes something that exists today, the brief says so plainly ("today X; after this, Y") and asks
-"intended?". The owner decides; the build never overrides a rule silently.
+changes something that exists today, the brief says so plainly ("today X; after this, Y"), never
+silently.
+- **The task states the new rule:** it is built. The task is the newer word; the brief lists the
+  change as a decision, with the tests and ADRs that pinned the old rule, which the build updates in
+  the same change. Migrations and new copy are built too and listed for the person's approval.
+- **Ask before building only when** (a) the change can break something outside the task: money
+  already booked, someone seeing or doing what they may not, data lost, an outside system (a
+  carrier, a store) behaving differently; or (b) the task leaves its rule unstated, so two readings
+  give different outcomes. Then it is one of the brief's questions: "today X; the task says Y —
+  intended, and it affects Z?".
 
 ## 6. The questions and the brief
 **Questions:**
 - one list, numbered;
-- each answerable with a word or a choice: give the options and what each one changes;
-- no question whose answer is already in § 1, § 2 or a precedent;
+- each answerable with a word or a choice, and each explains itself: what the system does today,
+  written out (never "as today"); an example with names and numbers; then the options, what each
+  one changes, and the recommended one marked. A reader who cannot picture the choice cannot
+  answer it;
+- no question whose answer is already in § 1, § 2 or a precedent, nor in any file the task came
+  with: its attachments, the specs it links and the product owner's answers so far, each read in
+  full, not grepped. A note in a spec that leaves the point to the team is ours to decide;
 - a question you could not avoid with one more read of the code is a question you did not need.
 
 **The brief** is written in the person's language, plain, no code terms unless asked:
@@ -137,6 +188,70 @@ Questions:    1. … (options)        (none → "none")
 
 A small task (one label, one condition) keeps `Problem`, `We will` and `Questions`, and drops the
 rest.
+
+**A task that changes a screen** also carries, in the brief, how the screen will look in use. Before
+any look reaches the person, it is checked against the screen it sits beside and these rules, and a
+second reader (a design reviewer, not the builder) signs it:
+- the form sits on the project's grid (where the project writes one down, e.g. a screen-composition
+  pattern, that rule wins): equal columns, a field spanning more only when its content is long by
+  nature, no field alone across a desktop row;
+- related fields share a row (a name with the phones, a governorate with its city);
+- rows fill in order with no hole mid-row; only a section's last row may leave columns empty, and its
+  fields keep their width; labels aligned, the field height and spacing of the sibling screens;
+- the primary action obvious; every state (empty, loading, error, long text) drawn.
+
+**A second reader for the brief.** Before the brief is shown for approval, an independent reader
+who did not write it reads the card, the files it came with and the brief, and does two things:
+- answers "what would the product owner expect from this card that the brief does not cover?" Each
+  gap becomes a line in the § 2b table, a decision, or a question;
+- takes every question back to every file and drops the ones a file already answers, and checks
+  every conflict the brief claims against its source: the line must exist and say what the brief
+  says, and a product owner's answer dated after a file is the newer word, not a conflict.
+
+A batch gets one second reader for all its briefs, so a question two cards share is asked once.
+
+**The requirement list.** A card that comes with a spec (a user story, an md file, a long
+description) or reaches more than one door or role gets, beside the brief, `requirements.md`. A
+small task (one label, one condition, one screen) gets none: its brief's `Steps` are its list, and
+`/task` Phase 6 closes on them. The brief's header says which (`requirements: list | steps`), so a
+card that needs a list and has none is caught at the close (`requirements-check.py --required`). When the project ships `.claude/templates/card/requirements.md`, that file
+is the list's shape; otherwise it has these sections, each filled or saying in one line why it is
+empty:
+- **What it is** — the § 2b sentence, "X is a kind of Y, differing only in Z".
+- **Places** — the § 2b table: one row per place Y appears, the search that found it, and
+  `inherits` / `differs because <Z>` / `question`.
+- **Doors and roles** — every way in (each screen, portal, scanner, import, API, webhook) and
+  every role that meets it, with what each may and may not do.
+- **The walk** — the day of each person who meets it, a few lines each.
+- **Cases** — what a tester tries that the spec does not spell out: for anything saved, save →
+  reopen → the value is there, edit again → the earlier values hold, remove what was just added;
+  for a number or a unit, the boundary and the unit switched back and forth; for a fix, the
+  reporter's own steps in the running app; for a print or a screen, long text, a long code, an
+  empty field, many lines, a second sheet, two records in one print.
+- **Design elements** — only with a design file: one row per element of the file (`matches` or
+  `question`; drop nothing, add nothing), a row per case the file does not show (decided by the
+  file's own logic, or a question — never an invention), and the path of a shot of our render
+  beside the file.
+- **Requirements** — the spec broken into numbered lines, one rule × one door each — every screen,
+  door, portal and outside entry the rule reaches (a rule the spec gives "every door" is one line
+  per door). One line each, its status last:
+
+  ```
+  R3 · § 3 · the image door asks the currency step · open
+  ```
+
+  The status starts `open` and closes as one of:
+  - `built <path:line> + <the test that holds it>`;
+  - `question <n> — answered: <answer> (<who> <date>)`: an answer that brings the line into this
+    card turns it into a line to build; one that defers it leaves it here;
+  - `skipped — approved by <name> <date>`.
+
+  A table with a `Status` column works the same way. `requirements-check.py` reads this section.
+
+The brief's `Steps` are the short form for the person; this list is what the build is checked
+against (`/task` Phase 6, and the standards gate's Step 2 for a direct run), whatever shape the
+build takes — one dispatch or many slices. The second reader checks the list against the spec too:
+a spec line with no list line is a gap.
 
 **An improvement task** carries its decision card in the brief, after `We will`
 (`decide-before-change.md` § 8). That covers performance, refactor, scale, database, architecture
@@ -192,9 +307,14 @@ A rule change that leaves **either** file untouched is unfinished. The business 
 
 ## 9. Keep the record in the project
 The change carries its record in `ai/features/<YYYY-MM-DD>-<slug>/`, committed with the code in the
-same branch (`ai/features/_index.md` explains the folder):
+same branch (`ai/features/_index.md` explains the folder). The record is written in the repository's
+language: where the project keeps its repo text in one language and the brief is in the person's
+other one, the committed `brief.md` is that brief translated, never a second language in the repo.
+A project that sets `"record": false` (§ 0) skips this section.
 - `brief.md` — the approved brief, with every question, its answer and who gave it;
 - `study.md` — the study's notes (§ 10);
+- `requirements.md` — the requirement list (§ 6), every line closed `built`, `question` (with its
+  answer) or `skipped` (approved by name);
 - `design.md` — how it was built: components, API endpoints, data changes, screens, and why this
   shape. `/add-feature` takes it from its design (from `plan.md` at T1). `/fix-bug` writes the cause
   and what the fix changed, where and why;

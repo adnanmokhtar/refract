@@ -3,7 +3,7 @@ description: Merge open PRs into the branch a person names, after checking what 
 compatibility: Requires git and an authenticated `gh` for the repo, and PRs open against the target. Reads .claude/task-flow.json (git.branchFrom, git.prTo, git.conflictBranch) and .claude/testing.json (stage1, stage2) when present; runs the testing pack's coverage-gap skill and /walk-scenarios when they are installed.
 kind: command
 pack: orchestration
-version: 1.2.1
+version: 1.3.0
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 disable-model-invocation: true
 ---
@@ -75,6 +75,17 @@ moment, so a merge today sees every merge before it, however long ago, whichever
 
 PRs without migrations follow, in the order given.
 
+**The target holds `branchFrom` first.** When the target is not `git.branchFrom` (an integration
+branch such as `staging`, while cards are cut from `main`), count `git rev-list --count
+origin/<target>..origin/<branchFrom>`. Above 0, `merge/<branchFrom>-into-<target>` is cut from
+the target, takes `git merge origin/<branchFrom>`, is resolved per § *Conflicts* steps 3–6, and
+goes in first, as the first PR of this run; typing `/merge-to` covers it. Every card PR then
+brings only its own commits. A target that accepts only squash merges can never hold
+`branchFrom`'s commits: say so once in the report, skip this step and Phase 6's count, and the card
+PRs show the `branchFrom` commits the target lacks, which the person reads knowingly. Never bring a card onto the target by cherry-pick: the copy leaves its
+original commits outside the target, so the target never holds `branchFrom` and the gap grows with
+every card.
+
 **Build the combined tree** in a worktree outside the shared checkout: `git worktree add --detach
 <dir> origin/<target>`, then merge each incoming PR's head into it in that order. It is never
 pushed; it is what the tests and the review read. A PR that does not merge cleanly here goes
@@ -84,10 +95,13 @@ through § *Conflicts* first, and its merge branch is what goes in.
 A PR that does not merge cleanly into the target as it stands now is resolved on its own branch,
 never on the PR's branch (the target's history would ride into the PR's other targets):
 1. Cut `merge/<branch>-into-<target>` (`git.conflictBranch` when set) from `origin/<target>`, in
-   its own worktree.
-2. Cherry-pick the PR's own commits — `git cherry-pick $(git merge-base <branch> <branchFrom>)..<branch>`.
-   The merge branch's PR then shows only this PR's change and its resolutions; merging the branch
-   would also show every commit of `<branchFrom>` the target does not have yet.
+   its own worktree. While `merge/<branchFrom>-into-<target>` (Phase 2) is not merged yet, cut it
+   from that branch instead, so the target it resolves against already holds `<branchFrom>`.
+2. `git merge origin/<branch>` into it. Since its base holds `<branchFrom>` (Phase 2), the merge
+   branch's PR shows only this PR's change and its resolutions. Never cherry-pick (Phase 2). A guard
+   that fails only because of how the commits arrived (an order read from commit dates rather than
+   from the merge) is reported to the person with its fix; it is never edited to fit, nor worked
+   around by a cherry-pick.
 3. Resolve file by file, reading both sides of each hunk. **Never one generic text rule across
    files** (take ours, take theirs, one search-and-replace): on one real board that rule merged two
    entries of a locale file into one and dropped a key.
@@ -167,13 +181,21 @@ add it to `.gitignore` the first time. The report prints the path and the count.
 `/merge-to main --dry-run` is the way to get the list before you decide.
 
 ### Where a fix goes
-- **A defect of ONE PR** (wrong even alone) → fixed on that PR's own branch, so its other PRs carry
-  the fix too. Then the combined tree is rebuilt and Phase 3 runs again for it.
-- **A defect only in the COMBINATION** → a `fix/<what>` branch cut from the target after the PRs
-  merge (they coexist only there), with a test that fails before the fix, and a PR into the target.
-  It is reported open; you merge it with another `/merge-to`.
+A fix reaches every `prTo` target through the branch whose PRs go there. A fix branch cut from an
+integration target never reaches the release branch, and the card's release PR ships without it.
+The same holds when the test that found it is the project's own release test of the integration
+branch rather than this command's.
+- **A defect of ONE PR** (wrong even alone, a missed regenerated file included) → fixed on that
+  PR's own branch, so its other PRs carry the fix too: an open PR takes the new commit, and a target
+  it already merged into gets a new PR from the same branch. Then the combined tree is rebuilt and
+  Phase 3 runs again for it.
+- **A defect only in the COMBINATION** → fixed on the branch of the PR that lands second in the
+  release order: it takes the other PR's branch in by a merge, gets the fix with a test that fails
+  before it, and its release PR says "merge after #<other>".
+- **A defect no incoming PR made** (already on the target, found by the combined test) → a branch
+  of its own cut from `branchFrom`, with a PR into every `prTo` target, like any card.
 - **A resolution slip** → fixed on the merge branch before it merges; once merged, a small fix
-  branch from the target.
+  branch from the target, since the resolution exists only there.
 
 Fixes go through `/fix-bug` where the project has it. A point to check is reported, never fixed.
 
@@ -210,8 +232,9 @@ No tracker writes; `/task` owns the cards. Each merged PR keeps GitHub's merge r
 and merge-branch PR body names what it fixes or resolves. The worktree is removed.
 
 ## Phase 6 — Validate
-After the last merge, `git fetch` and check that `origin/<target>` holds every merged PR's head or
-its cherry-picked commits, and that the migration order still holds on the target itself.
+After the last merge, `git fetch` and check that `origin/<target>` holds every merged PR's head and
+`origin/<branchFrom>` (`git rev-list --count origin/<target>..origin/<branchFrom>` is 0), and that
+the migration order still holds on the target itself.
 
 ## Phase 7 — Improve
 A finding the review made and no test caught → name the test that would have caught it, in the

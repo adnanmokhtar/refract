@@ -19,7 +19,11 @@ Phase 4 order is **Reproduce → Diagnose → write FAILING test → minimal fix
 
 ## 2. Similar-bugs blast-radius ledger
 
-A reported bug is a sample, not the population. After fixing the reported site, grep the codebase for the **literal root-cause pattern** (not a vague concept), count hits, and account for every one:
+A reported bug is a sample, not the population. After fixing the reported site, run two searches, count hits, and account for every one:
+
+- **The literal root-cause pattern** (not a vague concept), grepped across the codebase.
+- **The places of the thing.** Every list, filter, report, print, export, log and portal that shows or counts the thing the bug is about ([`study-before-build.md`](study-before-build.md) § 2b lists them) is checked for the same wrong behaviour. A place that does the same wrong thing is a hit, whatever its code looks like: the reported screen is one example of the class, not its scope.
+- **A sibling is measured when the cause lives in data.** When the root cause depends on what an outside system or a tenant's data holds (a carrier's zone list, a store's catalogue, a workspace's settings), "the siblings keep today's behaviour" is not a verdict. Each sibling gets a row: measured (the call made, or the rows read, and what came back) or not measurable (why), and a not-measurable sibling is reported, never counted as fine.
 
 `N_found == N_fixed + N_explained + N_followup`
 

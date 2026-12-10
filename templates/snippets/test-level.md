@@ -11,7 +11,7 @@ handed on. The person paying for the run says it in one word, for the whole requ
 
 | Said (at the end of the request) | Level | Runs here |
 |---|---|---|
-| nothing | `stage2` (default) | the tests the change reaches, against the base ref |
+| nothing | testing.json's `default`, else `stage2` | the tests the change reaches, against the base ref (or the `default` level's stages) |
 | «جاهز» · `ready` | `ready` | stage 1 (lint, format, typecheck, build), then stage 2 — and, when both ran green on the committed tree, a mark on that commit so CI can skip what already ran here |
 | «من غير تيست» · `no-test` | `no-test` | nothing |
 | «تيست كامل» · `full test` · `--test=full` | `full` | the project's full run — **only when named** |
@@ -19,13 +19,19 @@ handed on. The person paying for the run says it in one word, for the whole requ
 «من غير كومنت» / `--no-comment` is read in the same pass; it matters only to commands that post to a
 tracker or a PR (`/task`).
 
+A batch of cards has one more choice, which `/task` reads itself (the script does not know it):
+«مرة واحدة» · «التيست في الاخر» · `--test=once` — each card runs only its own checks, and the batch is
+tested once, after it merges onto the integration branch (`/task` § *Words after the ref*).
+`test-level.py words` returns `--test=once` as `"once": true` and leaves the level alone; the Arabic
+words are `/task`'s to read.
+
 ## Resolve it — first, before Generate
 
 1. `python3 .claude/scripts/test-level.py words --prose <the request>` (the global
    `~/.claude/scripts/test-level.py` where the project has no copy). It reads the words from the
    **end** of the request only and returns `{level, comment, rest}`; `rest` is the request without
    them. Two levels at once exits 2 — ask which one. Called by `/task`, the level arrives as
-   `--test=<level>`.
+   `--test=<level>`. Nothing said and a `default` in testing.json → `words` returns that level itself.
 2. Say it as the run's first line: `Test level: ready (from «جاهز»)`, or `Test level: stage2
    (default)`. A misread word is caught here, not after a full run.
 3. `test-level.py set <level>` — the Stop gate (`gate-check.py` G1) reads the level in force for
@@ -83,12 +89,15 @@ is the run's business, not the reviewer's or the tester's.
   "stage2": "<the tests the change since <base> reaches — <base> is replaced>",
   "full":   "<the full run>",
   "readyStatus": "tested-locally",
-  "base": "origin/main"
+  "base": "origin/main",
+  "default": "ready"
 }
 ```
 
 The commands are the project's; this snippet only decides which run and when. `base` defaults to
-`task-flow.json`'s `git.branchFrom`, then `origin/main`.
+`task-flow.json`'s `git.branchFrom`, then `origin/main`. `default` (optional) is the level a request
+that says nothing gets, for a project whose owner set one: `stage2`, `ready` or `no-test`, never
+`full` (the full run only when named); absent or anything else → `stage2`.
 
 ## The CI side — the project's, shown once
 

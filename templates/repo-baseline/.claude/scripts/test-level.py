@@ -3,7 +3,8 @@
 
 Usage:  test-level.py words [--prose] <text…>        → JSON {level, comment, rest, said}
         test-level.py set <level> [--repo=<dir>]     → remember the level for this worktree
-        test-level.py get [--repo=<dir>]             → print the level in force (default stage2)
+        test-level.py get [--repo=<dir>]             → print the level in force (default: testing.json's
+                                                       `default`, else stage2)
         test-level.py clear [--repo=<dir>]
         test-level.py plan [--level=<l>] [--base=<ref>] [--repo=<dir>]   → JSON plan, runs nothing
         test-level.py run  [--level=<l>] [--base=<ref>] [--repo=<dir>] [--json]
@@ -16,7 +17,9 @@ gate-check.py can read the level without a global install; scripts/test-level.py
 copy. The two files must stay byte-identical; tests/test-level/run.sh fails when they differ.
 
 LEVELS. The owner of a run says one word for the whole batch, in Arabic or English:
-  (nothing said)      stage2   the tests the change reaches, against <base>. DEFAULT.
+  (nothing said)      stage2   the tests the change reaches, against <base>. DEFAULT — unless
+                               testing.json names another level as `default`
+                               (stage2, ready or no-test; never full).
   «جاهز» / ready      ready    stage 1 (lint, format, typecheck, build) then stage 2; when both
                                ran green on a committed tree, `mark` puts a commit status on that
                                commit, so CI can skip what already ran here.
@@ -59,6 +62,7 @@ import sys
 
 LEVELS = ("stage2", "ready", "no-test", "full")
 DEFAULT = "stage2"
+DEFAULT_ALLOWED = ("stage2", "ready", "no-test")  # testing.json's `default` never names `full`
 STAGES = {"stage2": ["stage2"], "ready": ["stage1", "stage2"], "no-test": [], "full": ["full"]}
 NAMES = {"stage1": "stage 1", "stage2": "stage 2", "full": "full"}
 
@@ -84,10 +88,12 @@ def norm(tok):
 
 def parse_words(text, prose=False):
     """-> {level, comment, rest, said} or raises ValueError on two different levels."""
-    level, comment, said, keep = None, True, [], []
+    level, comment, said, keep, once = None, True, [], [], False
     for tok in text.split():
         m = re.fullmatch(r"--test=(\S+)", tok)
-        if m:
+        if m and m.group(1) == "once":
+            once = True; said.append(tok)
+        elif m:
             if m.group(1) not in LEVELS:
                 raise ValueError("unknown test level %r — one of %s" % (m.group(1), ", ".join(LEVELS)))
             level = pick(level, m.group(1)); said.append(tok)
@@ -109,7 +115,18 @@ def parse_words(text, prose=False):
             level = pick(level, value)
         else:
             comment = False
-    return {"level": level or DEFAULT, "comment": comment, "rest": " ".join(keep), "said": said}
+    return {"level": level or DEFAULT, "comment": comment, "rest": " ".join(keep), "said": said,
+            "once": once, "_said_level": level is not None}
+
+
+def project_default(repo):
+    """-> testing.json's `default` level when it names a valid one, else DEFAULT."""
+    try:
+        cfg = load_config(repo) or {}
+    except ValueError:
+        return DEFAULT
+    v = cfg.get("default")
+    return v if v in DEFAULT_ALLOWED else DEFAULT
 
 
 def pick(current, new):
@@ -126,8 +143,8 @@ def level_in_force(repo):
     try:
         v = open(marker(repo), encoding="utf-8").read().strip()
     except (OSError, ValueError):
-        return DEFAULT
-    return v if v in LEVELS else DEFAULT
+        return project_default(repo)
+    return v if v in LEVELS else project_default(repo)
 
 
 def load_config(repo):
@@ -256,8 +273,11 @@ def main(argv):
     try:
         if cmd == "words":
             prose = "--prose" in args
-            text = " ".join(a for a in args if a != "--prose")
-            print(json.dumps(parse_words(text, prose), ensure_ascii=False)); return 0
+            text = " ".join(a for a in args if a != "--prose" and not a.startswith("--repo="))
+            w = parse_words(text, prose)
+            if not w.pop("_said_level"):
+                w["level"] = project_default(repo)
+            print(json.dumps(w, ensure_ascii=False)); return 0
         if cmd == "set":
             lv = next((a for a in args if not a.startswith("--")), None)
             if lv not in LEVELS:

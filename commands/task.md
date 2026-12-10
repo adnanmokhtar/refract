@@ -3,7 +3,7 @@ description: Execute ONE tracker item end to end and write its status back to th
 compatibility: Requires a task-provider MCP in .mcp.json OR that provider's credentials in .env. A healthy MCP is used first; on 401 or a missing MCP it falls back to the provider's REST API over the .env creds, and it halts only when neither exists. Several providers configured plus an ambiguous ref costs one question. Write-back only moves a card forward or comments — it never deletes or downgrades.
 kind: command
 pack: orchestration
-version: 1.10.0
+version: 1.11.0
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 ---
 
@@ -29,6 +29,20 @@ fetch → normalize → ingest attachments → execute → write status back.
 > maps + status verbs live in [`templates/integrations/task-providers.md`](../templates/integrations/task-providers.md).
 
 **Applies phases: 1–7** (Build/Fix command; Phase 4 = execute via routed specialist).
+
+> **Closing a card — what Phase 6 checks before any finish move**, however the card was built (one
+> dispatch, slices, lanes or a hand-run plan):
+> 1. every line of the requirement list ticked `built` (`file:line` + test), `question` with its
+>    answer, or `skipped` by name, by a reader who did not build it;
+> 2. every "not done" an agent or slice wrote said to the person in that turn, never left in a PR
+>    body or a notes file;
+> 3. every test expectation the diff changed mapped to a requirement line or a brief decision;
+> 4. the project's closure check, else `requirements-check.py <record folder> [--required]`, passing;
+> 5. the tester's steps written from the list, with its «مش في الجولة دي» block for the lines
+>    skipped or deferred by an answer.
+>
+> A small card (brief header `requirements: steps`) closes on its brief's `Steps` the same way; a
+> card whose header says `list` runs the check with `--required`.
 
 ## Board flow (`.claude/task-flow.json`, optional, tracked)
 
@@ -88,6 +102,10 @@ reads the same flow:
 - **`shareBriefs`** — `true` / `false`: whether the card briefs travel on the project's
   `task-briefs` branch (§ *Board comments*). Absent → on GitHub, shared unless the repository is
   public; elsewhere the person is asked once and the answer is written here.
+- **`record`** — `true` (default): the card's brief and study are committed with its code as its
+  record (`study-before-build.md` § 9), in the repository's language. `false`: nothing is committed;
+  the brief's folder and the `task-briefs` branch are the record (for a repo kept in one language
+  the briefs are not written in).
 - **`planApproval`** — `person` (default): a card is built only after a person approved its brief.
   `none`: a brief with no open question is built at once. A brief with an open question is never
   built, whatever this says.
@@ -110,20 +128,31 @@ reads the same flow:
     commit. A parked card's worktree is the exception: it is kept until the card resumes. Absent → `git switch -c` in place.
   - **`prTo`** — after Phase 6, push the branch and open one PR into each target, in order.
     `/task` opens PRs and never merges one: merging belongs to whoever releases, who types
-    `/merge-to` to check the PRs together before they land. The PR body is the card link and the
-    card's record folder (Phase 4, `study-before-build.md` § 9).
+    `/merge-to` to check the PRs together before they land. The PR body is the card link and,
+    when the project keeps one, the card's record folder (Phase 4, `study-before-build.md` § 9).
+  - **A target other than `branchFrom` holds `branchFrom` first.** Before a card's branch merges
+    into such a target (an integration branch such as `staging`), `git rev-list --count
+    origin/<target>..origin/<branchFrom>` must be 0. Above 0, `merge/<branchFrom>-into-<target>`
+    is cut from the target, takes `git merge origin/<branchFrom>`, is resolved as below and merged
+    first; the person's word to merge the card covers this step. The card's branch then merges as
+    it is, bringing only its own commits. **Never cherry-pick a card onto a target:** the copy
+    leaves the original commits outside it, so the target never holds `branchFrom` and the gap
+    grows with every card. A target that accepts only squash merges cannot hold `branchFrom`'s
+    commits: the person is told once, and this step is skipped (`/merge-to` Phase 2).
   - **`conflictBranch`** — a branch that does not merge cleanly into a target is never fixed on
     the branch itself, because the target's history would then ride into its other PRs. Cut this
-    branch from the target, cherry-pick the card's own commits onto it (`git cherry-pick
-    $(git merge-base <branch> <branchFrom>)..<branch>`, so its PR shows only the card's change and
-    the resolutions, not every commit of `branchFrom` the target lacks), resolve
-    there, push it, and open the target's PR from it instead.
+    branch from the target once it holds `branchFrom` (above; while `merge/<branchFrom>-into-<target>`
+    is not merged yet, from that branch), `git merge origin/<branch>` into it,
+    resolve there, push it, and open the target's PR from it instead; the card's own PR into that
+    target is closed as replaced.
     Resolve file by file, reading both sides of each hunk. Never resolve with one generic text rule
     across files (take ours, take theirs, one search-and-replace). After resolving, run the specs
     of every resolved file and the rules a merge breaks without a conflict marker: every locale
     file still has the same keys, and the migrations still run in order. Use the project's own
     checks for these where it has them, and check by hand where it has none. Static checks alone
-    (lint, types) do not prove a resolution.
+    (lint, types) do not prove a resolution. A guard that fails only because of how the commits
+    arrived (an order read from commit dates) goes to the person with its fix; it is never edited
+    to fit, nor worked around by a cherry-pick.
 
   A push or PR that is refused (hook, auth, network) is handled like a failed write-back: print
   the exact `git push` / `gh pr create` lines, carry on to the finish with the branch name in the
@@ -140,12 +169,30 @@ One word at the end of the call covers every card in it, a drain included. They 
 `~/.claude/scripts/test-level.py` where the project has no copy), which returns the level, the
 comment switch and the arguments without them:
 
-- **Test level** — nothing said = `stage2`; «جاهز» / `ready`; «من غير تيست» / `no-test`; «تيست
-  كامل» / `full`. What each runs, and where the commands come from (`.claude/testing.json`), is
-  [`templates/snippets/test-level.md`](../templates/snippets/test-level.md). `/task` echoes it with
-  the resolved spec, passes it to the routed command as `--test=<level>`, sets it in the card's
-  worktree before the dispatch and clears it after. Every level still writes the tests the routed
-  command requires.
+- **Test level** — nothing said = testing.json's `default`, else `stage2`; «جاهز» / `ready`; «من
+  غير تيست» / `no-test`; «تيست كامل» / `full`. What each runs, and where the commands come from
+  (`.claude/testing.json`), is [`templates/snippets/test-level.md`](../templates/snippets/test-level.md).
+  `/task` echoes it with the resolved spec, passes it to the routed command as `--test=<level>`,
+  sets it in the card's worktree before the dispatch and clears it after. Every level still writes
+  the tests the routed command requires.
+- **A batch is tested once, or card by card.** «مرة واحدة» · «التيست في الاخر» · `--test=once`
+  (read by `/task` before `test-level.py`, which does not know it): each card is dispatched at
+  `no-test`, and `/task` runs its own checks in its worktree before the push — its new tests, red
+  then green; the tests of the files it changed; the project's rules that read the whole tree; the
+  static checks and the secrets scan on what it touched. Its PRs open, and the batch is tested once,
+  on the integration branch after the person's word merges it there (`/merge-to`'s combined test,
+  or the project's own release test of that branch). What that test finds is fixed where
+  `/merge-to` § *Where a fix goes* says: a card's defect on the card's own branch, so its PR into
+  every target carries the fix.
+  - **Ask once, never wait on it.** A call that covers more than one card (a drain, several refs,
+    building a refined batch) and says no test word, in a project whose `git.prTo` has an
+    integration target, asks one line before the first build: "each card on its own, or the code
+    first and one test after it merges onto <target>?", with the recommendation (`once` for more
+    than one card). The study and the build go on meanwhile; the answer is needed only at the first
+    card's test step, and with none by then the recommendation holds and the report says so. One
+    answer covers the whole call.
+  - What the project's rules reserve for the person's word before a merge (a migration, a sign-in
+    change) still waits for it, whichever mode.
 - **«من غير كومنت» / `--no-comment`** — no tester comment on the card and no comment on the PR; the
   PR body is the card link alone. Status moves still happen, and the questions and answer comments
   are still posted (§ *Board comments*). Default: comments on, as below.
@@ -178,7 +225,11 @@ whether built, briefed or skipped, and never takes one of them again in the same
 the top card the drain has not seen yet.
 
 **One card is closed — committed, written back, audited — before the next is fetched.** Stops when:
-- no unseen card is left in the pick lists → print the per-card summary and end;
+- no unseen card is left in the pick lists → print the per-card summary and end. It takes the
+  chat form of § *Refine mode* step 6, in the person's language: the cards built (with their PR
+  links) and the cards waiting (on whose answer), one line each, then the numbered list of what
+  the person must decide now (migrations and new copy to approve by name, looks to see, the
+  merge and test words);
 - **any card halts** (§ *If the run halts after the card was marked*) → stop the whole drain;
 - `--max=N` cards were **built** (default **5**). Briefed or skipped cards do not count. A long
   unattended run compounds one bad routing.
@@ -192,7 +243,10 @@ the top card the drain has not seen yet.
 drain. It stops at a T3 gate, or on a question that appears during the build (`NEEDS_INPUT`, from
 `/add-feature` or `/fix-bug`), or on decision cards a routed command raised itself (`NEEDS_INPUT`
 from any routed command — `/optimize`, `/audit`, `/polish`, `/upgrade-dep`, `/design-system`, a pack fixer —
-after it finished everything that needed no card; `decide-before-change.md` § 8). In a single-card session the person is asked there first. The card
+after it finished everything that needed no card; `decide-before-change.md` § 8). A question holds
+out only the piece of work its answer changes, the work that depends on it included: the routed
+command builds the rest first, as it does around a decision card, and the resumed run builds that
+piece alone. In a single-card session the person is asked there first. The card
 is parked when no answer comes in that session, or at once inside a drain (`drain=1`):
 1. **Keep the worktree.** It is not removed, so the run folder, the baseline
    (`.claude/baselines/<sha>/`), the holdouts and the red-run log stay where the run left them.
@@ -239,7 +293,39 @@ status is no longer `parked` there, so the worktree is no longer needed.
 sequential. Each card still gets its own branch and PR. Every agent's brief names the other
 cards in flight and the files and flows they touch. Two cards on the same flow (a call to an
 outside service, stock moves, permissions) are told about each other, and each PR body names the
-seam between them.
+seam between them. The fan-out follows [`agent-fanout.md`](../templates/snippets/agent-fanout.md),
+and each agent's brief also carries:
+- the card's approved `brief.md` and `study.md` paths, with "build the brief; do not study or ask
+  again";
+- the numbered lines of `requirements.md` this agent owns, each to come back `built` with
+  `file:line` + test; a line it does not build, or judges already covered elsewhere, comes back as
+  a question, never as a note in its PR;
+- the test mode of the call, and what the agent runs under it;
+- its outputs as files it writes as it goes, in its card's own folder, the one that holds its
+  `brief.md` (`ops-local/refine/<card-key>/`, each file named for its slice or lane:
+  `slice-<name>-notes.md`), never a sub-folder (`task-briefs.py` shares a card folder's files, not
+  its sub-folders) and never a separate drain folder, so a reader of the brief sees the build's "not built" lines beside it: notes, the
+  test steps for the tester (§ *Board comments*), the PR body, and any question in the card's
+  question format (`study-before-build.md` § 6), which holds out only its own piece.
+
+Agents never push, post on the card, move it or open a PR: `/task` does every board and remote write,
+one card at a time, when the agent returns. After each agent returns, `/task` reads the pick lists
+and `waitIn` again: a card that arrived, or got its answer, meanwhile joins the batch (studied and
+briefed, its questions posted, built once its brief is approved) instead of waiting for the person
+to ask after it.
+
+**A batch is read in pairs before it merges onto an integration target.** Before the person's
+word merges two or more of the drain's cards into a target other than `branchFrom` (and before the
+batch's single test under `--test=once`), list every pair of the batch's branches whose diffs
+against `branchFrom` share a file — the project's own script when it ships one
+(`scripts/card-pairs.sh`), else `comm -12` of the two `git diff --name-only` lists, leaving out the
+lockfile and generated files. Each pair gets one read of the two changes together, as the
+behaviour they make between them: a gate one card adds that the other card's door does not pass,
+a conflict resolution that drops a name, two migrations safe in one order only. A defect one card
+has alone is fixed on that card's branch; a defect only the two make together is fixed where
+`/merge-to` § *Where a fix goes* says (the branch that lands second takes the other in); either
+way the card's PR into every target carries the fix. No
+pair, nothing to read; the summary says how many pairs were read.
 
 ## Refine mode (`refine`) — understand every card before any code
 
@@ -255,7 +341,8 @@ builds nothing.
    waiting for. Once it has them, its brief is updated (§ 7). A card with nothing left to settle
    goes back to its origin list; any other card stays and waits.
 2. **Study each card** with [`study-before-build.md`](../templates/snippets/study-before-build.md),
-   § 1–6:
+   § 1–6, § 2b included (what the thing is, the inherits table, the walk as its users, deciding
+   like its product owner):
    - the business rules of its area;
    - what exists in the code, and a precedent to follow;
    - every place the change applies;
@@ -278,21 +365,31 @@ builds nothing.
 5. **A card with open questions** moves to `waitIn`. A card without any stays where it is, with
    status `awaiting approval` (or `approved` under `planApproval: none`). The origin list in its header is
    the pick list it was in. A card read from `waitIn` keeps the origin it had (§ 0).
-6. **One page for the person**, in the chat and in `ops-local/refine/<YYYY-MM-DD>.md`:
-   - every card's brief in three lines;
+6. **One page for the person**, in `ops-local/refine/<YYYY-MM-DD>.md`, in the language the person
+   writes in:
+   - every card's brief in three lines, with its § 2b sentence ("X is a kind of Y, differing only
+     in Z") and its whole inherits table (the chat's short form names only the `question` lines);
+   - what the second reader (§ 6) found missing, and what became of it;
    - all the questions grouped by card;
    - the cards that need only an OK;
    - the cards `parked at gate`, each with its gate's summary from `brief.md`: a gate is approved
      only in the chat, so this page is where it is asked again.
 
-   The person can answer and approve in one reply.
+   **The chat gets the short form:** two lists of card numbers with their links and at most one
+   line each — ready for the OK, and waiting (on whose answer) — then the page's path, then a
+   separate numbered list of what the person must decide now (an OK, a gate, a migration or new
+   copy to approve), each item standing alone. No summaries beyond that unless asked. The person
+   can answer and approve in one reply.
 7. **Record the answers and the approval** (§ 7), in `brief.md`, then push every card the reply
    touched in one call, with the `posted:` ids of the questions and Answer comments of this run:
    - An answer given in the chat is written into the card's `brief.md` (the answer, who, when),
      and posted on the card as an Answer comment: one short line per answered question
      (§ *Board comments*).
    - The approval is written into `brief.md` only, never posted:
-     - `approved by <who> <date> (said OK)` when the person said OK;
+     - `approved by <who> <date> (said OK)` when the person said OK. A reply that tells the run to
+       build the ready cards («ابدأ في اللي جاهز»), or starting the build right after the page, is
+       that OK for every brief the page listed as ready, as written there; it is recorded with the
+       person's words, and it approves no card the page listed as waiting;
      - `approved by <who> <date> (answers added no work)` when the answers added no work (§ 7).
        It never claims an OK nobody gave.
 
@@ -310,15 +407,23 @@ The card is read by the team: the owner, the tester, whoever picks it up next. A
 or a run log on it is noise to them, and a tester who reads a plan tests the plan instead of the
 product. `/task` writes three kinds of comment on a card, in the card's language, and nothing else:
 
-1. **Questions** — opens «أسئلة» / «Questions», then one numbered question per line, each
-   answerable with a word or a choice, its options in plain words. Posted when a brief has an
+1. **Questions** — opens «أسئلة» / «Questions», then one numbered question each, answerable with a
+   word or a choice and explaining itself as `study-before-build.md` § 6 says: what the system does
+   today, written out («النهارده: …», never "as today"), an example with names and numbers
+   («مثال: …»), and the options with what each changes, the recommended one marked. Only questions
+   the second reader kept (§ 6) are posted. Posted when a brief has an
    open question (refine, a single card, a drain), when a question appears during the build, and
    for a decision card a routed command raised (§ *Parking*). Only the question and its options
    go on the card; the evidence and the costs stay in `brief.md`.
 2. **Answer** — opens «إجابة» / «Answer», one short line per question answered in the chat: its
    number and the answer (`1. بوسطة بس`), posted as the next comment on every provider. A
    question a human answered on the card needs none.
-3. **How to test** — the tester comment at the finish (Phase 5): the test steps, nothing else.
+3. **How to test** — the tester comment at the finish (Phase 5): the test steps, nothing else,
+   except one block at its top when the requirement list has a line `skipped`, or a `question`
+   whose answer deferred it: «مش في الجولة دي» / "Not in this round", then one line per such
+   requirement in the card's language (`requirements-check.py` prints them). A line still `open`
+   or `not built`, or a question with no answer, never gets this far: it stops the card (Phase 6). The tester then tests what was built, and the product owner sees what was not; a
+   partial build tested as whole comes back as "not solved".
 
 Everything else goes to the person, in the chat and in `brief.md`, never on the card: the plan, the
 approval, a gate approval, a park or a halt, a works-as-designed note quoting the rule, the AC ✓/✗
@@ -488,7 +593,8 @@ time. Scheduled: `/schedule` → "every Sunday 09:00, run `/task status`".
    - Questions in comments that nobody answered → they join the brief's questions; the card is not built until they are answered.
    - Links and Drive files in comments are attachments (Phase 3).
 6. **Study, brief, approval — before the start-move, for every card, refined or not.** Run
-   [`study-before-build.md`](../templates/snippets/study-before-build.md) § 0–7 on the card. It
+   [`study-before-build.md`](../templates/snippets/study-before-build.md) § 0–7 on the card, § 2b
+   included. It
    reads the attachments, the tests and ADRs the card would change, and the target-only rules
    (Phase 3) **here**, so every question lands in the brief's one list.
    - **Files first.** Write `ops-local/refine/<card-key>/brief.md` and `study.md` (§ 0) before
@@ -525,13 +631,13 @@ time. Scheduled: `/schedule` → "every Sunday 09:00, run `/task status`".
 0. ENV       — load .env creds; pick MCP if healthy, else REST fallback (never halt with valid creds)
 1. RESOLVE   — provider + fetch + normalize → TaskSpec
 2. INGEST    — download attachments, read specs/screenshots
-3. STUDY     — study-before-build § 0–6: rules, what exists, precedent, places, existing data, conflicts → study.md + brief.md
+3. STUDY     — study-before-build § 0–6: rules, what exists, precedent, what it is (§ 2b: kind of what, the inherits table, the walk), places, existing data, conflicts → study.md + brief.md; a second reader on the brief (§ 6)
 4. APPROVE   — the brief approved with no open question, or the card waits (Phase 1 step 6)
 5. PLAN      — AC + subtasks → ordered worklist; classify intent (feature/fix/refactor/audit)
 6. MARK      — write-back: move source to "In Progress" (unless --no-writeback)
-7. BRANCH    — with task-flow.json `git`: cut the card's branch (and worktree) from branchFrom — a parked card reuses its kept worktree (on another machine: the card's remote branch, or branchFrom), a fixLists card its branch, named in brief.md's `branch:` line (no brief on this machine: the head branch of the PR whose body carries the card link, `gh pr list --state all --search "<card-url> in:body"`); write `branch:` to brief.md and push it; copy brief.md + study.md into its record folder; `test-level.py set <level>` there
+7. BRANCH    — with task-flow.json `git`: cut the card's branch (and worktree) from branchFrom — a parked card reuses its kept worktree (on another machine: the card's remote branch, or branchFrom), a fixLists card its branch, named in brief.md's `branch:` line (no brief on this machine: the head branch of the PR whose body carries the card link, `gh pr list --state all --search "<card-url> in:body"`); write `branch:` to brief.md and push it; copy brief.md + study.md (+ requirements.md) into its record folder; `test-level.py set <level>` there
 8. EXECUTE   — route the synthesized description to /do, with --test=<level>, card=<key>, brief=approved, record=<folder>, drain=1 in a drain, --resume=<run-id> for a parked /add-feature or /fix-bug card
-9. VERIFY    — check each AC / subtask against the change; `test-level.py run` at the level; run .claude/scripts/gate-check.py --local when the project has one
+9. VERIFY    — check each AC / subtask against the change; `test-level.py run` at the level (under `once`, the card's own checks; the batch is tested after its merge); run .claude/scripts/gate-check.py --local when the project has one; the closure check (the project's, else requirements-check.py) on the record folder — a failure stops the card here
 10. CLOSE    — under `ready`: open PR → draft, push, `test-level.py mark`, then PRs opened / made ready — else push + one PR per `git.prTo` target; write each PR link to brief.md's `pr:` line and push it; the how-to-test comment on the source unless «من غير كومنت»; the rest of the summary to the person; move to Review (Done only on gate-check PASS)
 ```
 All provider reads AND write-backs use the same channel resolved in Phase 1 (MCP if healthy, else REST over `.env` creds).
@@ -574,10 +680,10 @@ These reads run inside the study (Phase 1 step 6), before the brief, so their qu
 - **`--to=<command>`** (pin the target) → skip `/do` routing; dispatch the synthesized description **directly** to `/<command>` (must exist in this repo). Without `--to`, the target is picked in this order: a card whose brief changes a recorded rule (the person chose "change", Phase 1 step 6) → `/add-feature`; a `fixLists` card → `/fix-bug`; the first `labelRoutes` match → its command, dispatched exactly as `--to` would; otherwise **dispatch to `/do`** so it routes to the right specialist (`/add-feature`, `/fix-bug`, `/enhance-ui`, `/optimize`, …). `/task` does NO code work itself.
 - **`--to=` naming a level-D command** (its frontmatter carries `disable-model-invocation: true` — deploy, rollback, provisioning, the mutating migration commands, `/delegate`, `/setup-project*`) is NOT dispatched: the Skill tool refuses it, and a human types those (H3). Run Phase 1–3 as normal, then print the exact `/<command> <synthesized description>` for the user to type and end the run without write-back — the same hand-back `/do` performs.
 - If the task obviously spans multiple specialists (e.g. "add endpoint AND its UI"), run them in dependency order; record each in the worklist.
-- **The approved brief travels with the dispatch.** Before dispatching, copy `ops-local/refine/<card-key>/brief.md` (without its `posted:`, `run:` and `worktree:` lines, which are this run's bookkeeping) and `study.md` into the card's record folder, `ai/features/<YYYY-MM-DD>-<slug>/`, in the branch or worktree the command runs in, and commit those two files by name, so a routed command that needs a clean tree starts clean. Then dispatch with `card=<key>`, `brief=approved`, `record=<that folder>`, `drain=1` inside a drain, and `--resume=<run-id>` for a parked `/add-feature` or `/fix-bug` card. Through `/do` the fields are forwarded unchanged. The dispatched description also opens with the approved brief and the line "This brief is approved; do not study or ask again." A decision card the routed command raises itself is not decided under that line: it is held out and returned as `NEEDS_INPUT` (§ Parking).
+- **The approved brief travels with the dispatch.** Before dispatching, copy `ops-local/refine/<card-key>/brief.md` (without its `posted:`, `run:` and `worktree:` lines, which are this run's bookkeeping), `study.md` and `requirements.md` (when the card has one) into the card's record folder, `ai/features/<YYYY-MM-DD>-<slug>/`, in the branch or worktree the command runs in, in the repository's language (`study-before-build.md` § 9), and commit those files by name, so a routed command that needs a clean tree starts clean. With `"record": false` nothing is copied or committed, and `record=` names `ops-local/refine/<card-key>/` (the main checkout's copy, § *Board comments*). Then dispatch with `card=<key>`, `brief=approved`, `record=<that folder>`, `drain=1` inside a drain, and `--resume=<run-id>` for a parked `/add-feature` or `/fix-bug` card. Through `/do` the fields are forwarded unchanged. The dispatched description also opens with the approved brief and the line "This brief is approved; do not study or ask again." A decision card the routed command raises itself is not decided under that line: it is held out and returned as `NEEDS_INPUT` (§ Parking).
   - `/add-feature` and `/fix-bug` read the record folder and write `design.md` and `acceptance.md` beside it (`study-before-build.md` § 9).
   - **Any other routed command** (`/enhance-ui`, `/optimize`, …): after it finishes, `/task` writes `design.md` itself, from the diff (what changed where, and why, per the brief), and `acceptance.md` from the brief's criteria.
-  - **`/task` commits, by name.** When the routed command returns, `/task` commits the files it changed. It names the paths from `git status`, never `git add -A`, and leaves out `ai/runs/` and `ops-local/`: one conventional commit, titled from the brief. It then commits the rest of the record folder and its `ai/features/_index.md` line as a second commit, and pushes. When the routed command already committed its work, only the record commit remains.
+  - **`/task` commits, by name.** When the routed command returns, `/task` commits the files it changed. It names the paths from `git status`, never `git add -A`, and leaves out `ai/runs/` and `ops-local/`: one conventional commit, titled from the brief in the repository's language. It then commits the rest of the record folder and its `ai/features/_index.md` line as a second commit (none under `"record": false`), and pushes. When the routed command already committed its work, only the record commit remains.
 - **With a `git` block** (§ *Board flow*), the card's branch — and its worktree — is cut before the dispatch, and the routed command runs inside it. A card that re-enters from `fixLists` and already has its branch (brief.md's `branch:` line, on any machine) reuses that branch, recreating the worktree from it, instead of cutting a second one.
 
 ### If the run halts after the card was marked
@@ -614,12 +720,12 @@ Skipped entirely under `--prompt-only` (nothing was executed). Otherwise, unless
 - **Under «من غير كومنت»** the tester comment below is not posted; the moves still happen, and the report to the person carries what it would have said. The questions and answer comments are still posted (§ *Board comments*).
 - **On finish — only after Phase 6 has run.** The finish write-back reports what Phase 6 validated; it never precedes it, and a card is never moved on the strength of "the routed command said done". Post the **tester comment** via the adapter's comment verb, in the card's language, and record its id in `brief.md`'s `posted:` line. Questions are not asked here: they were asked in the brief, before the build.
 
-  **The tester comment** is the test steps and nothing else. It opens «طريقة التست» / «How to test», then numbered steps in the product's own UI: where to go, what to do, what should happen. Include the edge case the fix is about (the input that used to break) and any data the tester needs. Its reader is the tester, and it is read in a minute.
+  **The tester comment** is the test steps and nothing else. It opens «طريقة التست» / «How to test», then numbered steps in the product's own UI: where to go, what to do, what should happen. Include the edge case the fix is about (the input that used to break) and any data the tester needs. Its reader is the tester, and it is read in a minute. The steps come from the requirement list (Phase 6), and a line `skipped` or deferred by its answer opens the comment in its «مش في الجولة دي» / "Not in this round" block (§ *Board comments*).
 
   Not in it: what changed, the AC ✓/✗ list, checks, the gate verdict, the commit SHA, the branch or the PR link. Those go to the person in the run's report, and the SHA, branch and PR into `ai/_history.md` and the PR itself (§ *Board comments*). Tick completed checklist items / close sub-issues.
 
-  **A question that appears only during the build** — something the code showed that no reading could — stops the card before the finish move. Post it in a **questions comment** (§ *Board comments*): it opens «أسئلة» / «Questions», then one numbered question per line, each answerable with a word or a choice. Then move the card to `waitIn` (or leave it In Progress, with the branch pushed), **never to review**. A card does not reach the review list carrying an open question, and nothing is built on «افترضت».
-- **Move** to `statusFlow.review` by default (a human verifies). Move to `statusFlow.done` only when ALL hold: `task-flow.json` does not set `done: null`; `--review-only` is NOT set; Phase 6 validated every AC ✓; and `python3 .claude/scripts/gate-check.py --local` ended `verdict: PASS` for the committed change (evidence in `.claude/evidence/<sha>/`). A `FAIL` or `UNVERIFIED` verdict moves to Review with that line in the person's report, never on the card; a project with no `gate-check.py` moves to Review — never to Done either way. **Never delete** a card/issue.
+  **A question that appears only during the build** — something the code showed that no reading could — stops the card before the finish move. Post it in a **questions comment** in the shape § *Board comments* gives (today, an example, the options). Then move the card to `waitIn` (or leave it In Progress, with the branch pushed), **never to review**. A card does not reach the review list carrying an open question, and nothing is built on «افترضت».
+- **Move** to `statusFlow.review` by default (a human verifies). Move to `statusFlow.done` only when ALL hold: `task-flow.json` does not set `done: null`; `--review-only` is NOT set; Phase 6 validated every AC ✓; and `python3 .claude/scripts/gate-check.py --local` ended `verdict: PASS` for the committed change (evidence in `.claude/evidence/<sha>/`). A `FAIL` or `UNVERIFIED` verdict moves to Review with that line in the person's report, never on the card; a project with no `gate-check.py` moves to Review — never to Done either way. A failing closure or requirement check (Phase 6) moves the card nowhere: it stays where the start-move put it, and the open lines go to the person. **Never delete** a card/issue.
 - **Write-back is post-execution — the work is already done and committed.** A failed status move / comment post (MCP error, REST 4xx/5xx, network) must NOT lose the work or leave the user without a record. When write-back fails AFTER execution:
   1. Do NOT halt silently and do NOT retry-loop forever (one retry max).
   2. **Print the exact comment body** that failed to post (the test steps) so nothing is lost. It opens «طريقة التست» / «How to test», so a by-hand post is still read as `/task`'s (§ *Board comments*).
@@ -630,6 +736,11 @@ Skipped entirely under `--prompt-only` (nothing was executed). Otherwise, unless
 ## Phase 6 — Validate (verify against the card)
 Runs BEFORE Phase 5's finish write-back: the on-start move happens before the work, the on-finish move waits for this phase.
 - Each `acceptanceCriteria` item → checked against the actual change (test, run, or inspection). Empty AC → verify the title's intent is satisfied.
+- **The requirement list closes the card, however it was built** (`study-before-build.md` § 6, *The requirement list*). Every numbered line is ticked `built` (`file:line` + the test that holds it), `question` (posted, with its answer) or `skipped` (the person approved it by name). A card too big for one dispatch — split into slices, lanes or a hand-run plan — still closes here, against the same list; a slice's PR or notes are never the record of what was built. A reader who did not build it does the ticking, walking the running build line by line.
+- **A skip is said, not noted.** Any "not done", "left out" or "nothing to build here, X already covers it" that an agent or a slice writes is copied to the list the moment it is read and reported to the person in their language in that turn. A reading that drops a step the spec names is a question for the spec's owner, never a decision.
+- **The project's closure check decides, when it has one.** A project that ships `.claude/scripts/card-closure-check.*` (or names a `closureCheck` command in `.claude/task-flow.json`) gets it run with the card's key after the ticking, once the code is committed. A non-zero exit stops the card before the tester comment and the finish move, and its output goes to the person; the card does not reach the review list until it passes. Without one, `python3 .claude/scripts/requirements-check.py <record folder>` (`~/.claude/scripts/` where the project has no copy; `--required` when the brief's header says `requirements: list`) is the check: a line still empty, `not built`, `built` with no `file:line` + test, a question with no answer, or `skipped` with no approver exits 1, with the same effect. A small card (`requirements: steps`) has no file: its brief's `Steps` are ticked the same way, in the person's report. Its "Not in this round" lines are the tester comment's block. The routed command's own "COMPLETE" is a claim; the check's exit is the evidence.
+- **Every rule the diff overturns is on the list.** List the test files whose expected values the diff changed (`git diff <branchFrom>... -- '*.spec.*' '*.test.*'`, the `expect(` lines). Each is a rule the card overturns: it maps to a requirement line, or to a decision in the brief ("today X; after this, Y"). One that maps to neither is a question for the person before the finish move. A behaviour the card drops is never listed under "unchanged".
+- The tester's steps (§ *Board comments*) are written from the requirement list, never from the diff — steps copied from the build cannot show what the build left out.
 - Tests run green (or explicitly report which fail) — with a `testing.json`, exactly the stages the test level names, via `test-level.py run`, and no more. Attachment-derived specs honored (e.g. screenshot layout matched).
 - When the project has `.claude/scripts/gate-check.py`, run `python3 .claude/scripts/gate-check.py --local` once the change is committed and keep its last line (`verdict: PASS | FAIL | UNVERIFIED`) — it is the only verdict that can move the card to Done. No gate script → nothing to run and nothing to report on the card; the card stops at Review. The routed command's own "COMPLETE" is a claim; the gate's verdict is evidence.
 - The ✓/✗ list in the person's report must reflect reality — never report an unmet AC as met.
@@ -736,7 +847,8 @@ Runs BEFORE Phase 5's finish write-back: the on-start move happens before the wo
 | `--to=<command>` | Dispatch directly to `/<command>` instead of routing through `/do` (command must exist in this repo). |
 | `--no-writeback` | Execute, but don't touch the source (no status move, no comment). A single card's brief is printed and approved in the session only, recorded in `brief.md`. Refused with `refine` and `--drain`. |
 | `--review-only` | On finish, stop at the Review state — never auto-advance to Done. |
-| `--test=<level>` · «جاهز» · «من غير تيست» · «تيست كامل» | Test level for every card in the call: `stage2` (default), `ready`, `no-test`, `full`. See `templates/snippets/test-level.md`. |
+| `--test=<level>` · «جاهز» · «من غير تيست» · «تيست كامل» | Test level for every card in the call: testing.json's `default` else `stage2`, `ready`, `no-test`, `full`. See `templates/snippets/test-level.md`. |
+| `--test=once` · «مرة واحدة» · «التيست في الاخر» | A batch: each card runs its own checks only; the batch is tested once after it merges onto the integration branch (§ *Words after the ref*). Asked once when a batch says no word. |
 | `--no-comment` · «من غير كومنت» | Post no tester comment and no PR comment; moves still happen. Questions and answer comments are still posted. |
 
 ## Related

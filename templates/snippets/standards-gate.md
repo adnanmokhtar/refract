@@ -102,6 +102,21 @@ One ledger row per fired ID:
   not apply. Run once without `--changed` for the `Project baseline:` line (the project-level
   rows RES-1, RES-5, OBS-4, SEC-05, QG-13, and the repo-wide totals).
 
+**The requirement list closes here too.** When the change has a `requirements.md`
+([`study-before-build.md`](study-before-build.md) § 6) — in the record folder, or the run folder of
+a direct run — every numbered line is ticked `built` (`file:line` + the test that holds it),
+`question` with its answer, or `skipped` (approved by name), by a reader who did not build it; and
+`python3 .claude/scripts/requirements-check.py <folder>` (`~/.claude/scripts/` where the project
+has no copy) exits 0. A non-zero exit makes the run INCOMPLETE, naming each open line. Whatever the
+build left out — a "not done" in a PR body, a notes file, a slice's report or a `Follow-ups:` line
+— is copied to the list as it is read and said to the person in that turn, as a question: it is
+never the record. A command that splits the work (lanes, slices, a plan's executors) hands each
+piece the lines it owns and gets each back `built` or `question`.
+
+Under `/task` (a dispatch carrying `card=`), the routed command fills each line's status and
+evidence and returns them; the independent ticking and the check are `/task` Phase 6's, after the
+command returns, so the command's own run is not INCOMPLETE for want of a reader it cannot be.
+
 **Pre-existing is not UNMET — unless you touched it.** A gap this change neither introduced,
 touched nor copied (the project has no SAST job; the DB pool has no statement timeout) goes under
 `Pre-existing (not this change)`, and does not make the run INCOMPLETE. A gap in code this change
