@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "learning",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "released": "2026-12-10",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`@convention-drift-detector` fixes a technical drift row in the same pass, sends a business one to the caller as a question, and logs only what cannot be done now.",
+  "summary": "`/detect-drift` and `/refresh-knowledge` never suggest `git stash`; `/promote-pattern` falls back to `ai/conventions.md` when the project has no auth rule file.",
   "changelog": "CHANGELOG.md"
 }

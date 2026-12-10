@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.1.1 — 2026-12-10
+
+- **`/deploy-stage`:** a clean tree means commit first or a fresh worktree; never `git stash`.
+
 ## 2.1.0 — 2026-10-19
 
 **Phase 6: `platform-engineer`, the roster's infrastructure writer.**

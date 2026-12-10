@@ -54,7 +54,7 @@ Re-running `/execute-plan` on a plan with already-`[x]` Outputs **resumes** — 
 
 ## Phase 2 — Organize (staleness + safety gate, build the DAG)
 
-- **Clean-tree precondition.** If the working tree has uncommitted changes that touch any `## Output` path, halt — per-Output commits would bundle unrelated work. Ask the user to stash/commit first (or pass `--allow-dirty` to accept the mix, owning the bundling).
+- **Clean-tree precondition.** If the working tree has uncommitted changes that touch any `## Output` path, halt — per-Output commits would bundle unrelated work. Ask the user to commit that work first, or run in a fresh worktree — never `git stash`: one stash serves every worktree, and parallel agents pop each other's (or pass `--allow-dirty` to accept the mix, owning the bundling).
 - **Resume check (idempotent re-run).** If the plan's `## Status` already has `[x]` Outputs (a prior partial run), treat this as a **resume**: re-confirm each completed Output still exists + still satisfies its Constraints, skip it, and continue from the first incomplete Output. Never redo a committed Output.
 - **Staleness check** (the top failure mode — executing a plan written against a codebase that has since moved):
   - `git log` each `## Output` path since the plan timestamp. If any was touched after the plan was written → ⚠ surface the commits and **ask**: proceed / re-plan (`<command> --plan`) / abort. Under `--dry-run`, just report.

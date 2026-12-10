@@ -437,7 +437,7 @@ Chat findings follow [`review-action-plan.md`](../../../snippets/review-action-p
 
 ### Rules
 - [`ui-principles.md`](../rules/ui-principles.md) — the axis catalog the detectors cite.
-- `.claude/rules/align-discipline.md` — closure-verb discipline.
+- `.claude/rules/align-discipline.md` (align pack, when installed) — closure-verb discipline.
 
 ### Required project anchors
 - `_extracted-idioms.md` §§ `Tokens` (HALT if absent) · `Wrappers` · `Surfaces` · `Breakpoints` · `Voice` (optional).

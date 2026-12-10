@@ -28,6 +28,14 @@ The validator (`check_actionable_next_steps` in each command's `validate-*-artif
 ```
 ```
 
+## Nothing it did not fix stays in the report alone
+
+A report file is not a plan: nobody reads a "Phase N", "later" or "deferred" list back. After this
+section, the run prepares the board cards for every finding it did not fix — `/task add <this
+report>`, one card per finding or one card holding the list (`/task` § *Add mode*) — and asks the
+person once whether to file them. It never files on its own: a card on a shared board is the
+person's call. The report records the answer (`Filed: <card links>` or `Not filed — <who>, <date>`).
+
 ## The 3 rules every line follows
 
 1. **Comment line first.** One sentence: WHAT (the finding class) + WHY (impact / risk / count) + scope (file count, LOC, module). Plain English, no terminology the user has to look up.

@@ -25,7 +25,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ## When NOT to use
 
 - Before `/align-phase` runs. The gate validates a completed phase, not a planned one.
-- On a phase with uncommitted changes. Commit or stash first.
+- On a phase with uncommitted changes. Commit that work first, or run in a fresh worktree; never `git stash`.
 - During an active alignment run (gate is end-of-phase only).
 
 ## The 17-check matrix

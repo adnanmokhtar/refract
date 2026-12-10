@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.0.4 — 2026-12-10
+
+A finished port's migration commands still said "V1 wins", so a routed `/find-and-fix` could port v1 behaviour over a product owner's newer spec.
+
+- **`/find-and-fix`, `/migrate`, `/migration-fast`, `/migration-phase`, `/migration-recheck`, `/migration-sync`, `migration-discipline`, `migration-guardrails`:** V1 is the validation while the port runs; once it is finished (`v1_status: reference`, or the ledger retired), the spec and today's v2 decide.
+
 ## 2.0.3 — 2026-11-28
 
 **`/find-and-fix`: an empty idioms file no longer sends the port into a refine loop.** When V2

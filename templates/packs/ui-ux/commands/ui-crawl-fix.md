@@ -69,7 +69,7 @@ Bugs that need human judgment (broken dialog triggers, page won't load, network 
 
 ### Phase 0 — Pre-flight
 - Verify `ai/audits/ui-crawl-findings.json` exists and is < 24h old (else suggest `/ui-crawl` first).
-- **Clean tree required.** Refuse to start on a dirty working tree — HALT and ask the user to commit or stash first. Every fix lands as a discrete commit and regression rollback is `git revert`; on a dirty tree each per-class commit would sweep in unrelated staged/unstaged work, and a revert-on-regression would roll that work back too. Relaxed ONLY under `--dry-run` / `--plan` (read-only — nothing is committed).
+- **Clean tree required.** Refuse to start on a dirty working tree — HALT and ask the user to commit that work first, or run in a fresh worktree (never `git stash`: one stash serves every worktree). Every fix lands as a discrete commit and regression rollback is `git revert`; on a dirty tree each per-class commit would sweep in unrelated staged/unstaged work, and a revert-on-regression would roll that work back too. Relaxed ONLY under `--dry-run` / `--plan` (read-only — nothing is committed).
 - **Snapshot the "old" side before any edit.** Copy the input findings JSON to `ai/audits/ui-crawl-findings.pre-fix.json` — Phase 3 diffs the re-crawl against THIS snapshot, because the re-crawl overwrites the live `ui-crawl-findings.json` (the same path Phase 1 read as input), destroying the old side otherwise. Likewise, the input crawl's screenshots at `tests/crawl/.screenshots/` are the BEFORE baseline for the pixel-changing classes (contrast-token swap, raw→shared-component swap) — copy them to `tests/crawl/.screenshots-pre-fix/` so the Phase 3 visual diff has a reference the re-crawl will not clobber.
 - Verify `_extracted-idioms.md` present (else halt; route to `/setup-project --refine`). A file that names no wrapper yet is not a halt: each class whose fix needs one halts per row (§ Hard rules).
 - Read `align-discipline.md`'s closure-verb vocabulary. **It ships with the align pack — if the file is absent, degrade: fall back to the inline `## Hard rules` block below (which restates the discipline floor), or HALT with a clear message. Never silently no-op** — a missing discipline rule must not read as "no discipline."
@@ -169,7 +169,7 @@ For each approved class:
 ## Cross-references
 
 - `/ui-crawl` — the detector this command consumes.
-- `.claude/rules/align-discipline.md` — closure-verb vocabulary, tier rules, validator script.
+- `.claude/rules/align-discipline.md` (align pack, when installed; else the inline `## Hard rules` above) — closure-verb vocabulary, tier rules, validator script.
 - `/align-recheck` / `/align-fast` (align pack) — sibling commands for structural-only fixes; this is the UI-specific variant that consumes a `/ui-crawl` report instead of an `/align-scan` report.
 - `_extracted-idioms.md` — the source of truth for which wrappers exist; this command never invents.
 - `/enhance-ui` — visual polish on one surface (different scope).

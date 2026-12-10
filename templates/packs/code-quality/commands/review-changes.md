@@ -130,13 +130,16 @@ CATEGORY-BASED (in parallel):
 | ui | `rendering-strategy.md`, `design-systems.md` |
 | i18n | `i18n.md`, `rtl.md` |
 | auth | `auth-flow.md`, `zero-trust.md` |
-| docker / k8s | `docker.md`, `kubernetes.md` refs |
+| docker / k8s | `docker.md`, `kubernetes.md` refs (`.claude/references/`) |
 | api-contract | `api-versioning.md` |
 | tests | `test-strategy.md`, `test-doubles.md` |
 | ai-code | `prompt-builder.md`, `ai-cost-tracking.md` |
 | webhook | `webhook-flow.md` |
 | events | `saga.md`, `outbox.md`, `idempotency.md` |
 | telemetry | `structured-logging.md`, `metrics.md`, `tracing.md` |
+
+Read each from `ai/patterns/` (`.claude/references/` for a `refs` row) **when present**: a pattern ships with its pack or domain (`prompt-builder.md` with the ai domain, `zero-downtime-deploys.md` with infrastructure), so an absent file is named in the run's notes as `not installed`, never passed over as read.
+
 
 ## Phase 4 — N/A
 
@@ -279,7 +282,7 @@ No spec reachable → the consolidation note says `spec: not read — <why>`, ne
 <project typecheck command>   # if the project declares one
 ```
 
-Scope: the suites covering the diff (`vitest related <files>` / `jest --findRelatedTests <files>` / `pytest --picked` / `go test ./<changed-pkgs>/...`) — full suite if the runner has no related-tests mode. Record the exit code and the pass/fail counts; they are what the verdict reads.
+Scope: the suites covering the diff (`vitest related <files>` / `jest --findRelatedTests <files>` / `pytest --picked` / `go test ./<changed-pkgs>/...`) — with `.claude/testing.json`, its `stage2` ([`test-level.md`](../../../snippets/test-level.md)). A runner with no related-tests mode and no testing.json runs the test files of the changed directories where it can select them; otherwise `Tests: not scoped — the full run needs the person's word`, never the whole suite on its own. Record the exit code and the pass/fail counts; they are what the verdict reads.
 
 Exactly three outcomes, and the third is a first-class result:
 
@@ -324,7 +327,7 @@ After consolidating, re-express the findings as an **ordered, numbered to-do lis
 
 ## Phase 7 — Improve (feed the learning loop)
 
-- If the same blocker class repeats across reviews (e.g., 3 PRs in a row missed tenant filters): queue to `ai/dynamic/learned-patterns.md` AND propose adding to `.claude/rules/multi-tenancy.md`.
+- If the same blocker class repeats across reviews (e.g., 3 PRs in a row missed tenant filters): queue to `ai/dynamic/learned-patterns.md` AND propose adding it to the project's tenant rule (`.claude/rules/multi-tenancy.md` from the multi-tenant domain, else `ai/conventions.md`).
 - If the user disagreed with a reviewer's blocker (false positive): append to `ai/dynamic/feedback-learned.md` so future review tone calibrates.
 - If a reviewer missed something obvious that was caught later: log as drift in `ai/dynamic/drift-log.md`.
 - Suggest `/learn-from-task` after fixes are applied + PR opened.

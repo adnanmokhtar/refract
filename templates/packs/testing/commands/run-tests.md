@@ -19,7 +19,7 @@ Other commands (`/align-phase`, `/migration-fast`, `/find-and-fix`, `/fix-bug`'s
 
 ## When to use
 
-- Manual: `/run-tests` to run the full suite.
+- Manual: `/run-tests` runs the tests the changed files reach (since the branch base); `--all` is the full suite, run only when the person asked for it.
 - Scoped: `/run-tests <modules-root>/orders/` to run tests under a path.
 - Specific: `/run-tests --feature=F042` to run tests for one ledger row.
 - Changed-only: `/run-tests --since=HEAD~1` to run tests touching changed files.
@@ -34,11 +34,11 @@ Other commands (`/align-phase`, `/migration-fast`, `/find-and-fix`, `/fix-bug`'s
 
 ## Args
 
-- `<scope>` (optional) — path glob, module path, or `--all` (default: changed-files since branch base).
+- `<scope>` (optional) — path glob, module path, or `--all` (default: changed-files since branch base). With `.claude/testing.json`, no scope runs its `stage2` and `--all` its `full` ([`test-level.md`](../../../snippets/test-level.md)); `full` only on the person's word.
 
 ## Optional flags
 
-- `--all` — run the entire suite regardless of changes.
+- `--all` — run the entire suite regardless of changes — only when the person asked for it, never as a caller's default.
 - `--since=<commit>` — run tests touching files changed since the commit.
 - `--feature=<id>` — run tests associated with a ledger row (reads `parity_test:` field for migration; reads `scope:` field for align).
 - `--coverage` — produce a coverage report alongside.

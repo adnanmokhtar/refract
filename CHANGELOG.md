@@ -6,6 +6,40 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Commands keep what the project decided: no dead routes, no needless asks, no whole-suite runs, no stash (2026-12-10)
+
+A review of one project's installed commands, set against two cards that shipped narrow, found
+defects that every `/setup-project --refresh` would bring back.
+
+- **No needless asks.**
+  - `/add-feature`'s lanes extend a near-duplicate instead of halting to ask; replacing it needs a
+    one-line rationale.
+  - A shape question outside the escalation triggers is decided and recorded.
+  - `/fix-bug` fixes a technical ripple at the root and asks only when a caller relies on the old
+    behaviour as a business rule.
+  - `/simplify` applies every candidate that passes its gate.
+  - The person is still asked for an unstated business rule, a new technology, an outside owner or
+    real harm, and an improvement's options still come as a decision card.
+- **No whole-suite defaults.** `/add-feature`, `/fix-bug`, `/pre-commit`, `/review-changes` and
+  `/run-tests` run the tests the change reaches, at the run's test level. The full suite runs only
+  on the person's word; typing `/check-health` is that word.
+- **No `git stash`.** Every command that said "commit or stash first" now says to commit, or to run
+  in a fresh worktree. One stash serves every worktree, and parallel agents lost each other's work.
+- **No dead routes.**
+  - Domain checks (`/prompt-eval`, `/simulate-webhook`, `/tenant-leak-audit`) run only when their
+    domain is installed.
+  - Rules files no pack ships (`auth.md`, `secrets.md`, `align-discipline.md` without the align
+    pack) are cited conditionally, with a fallback.
+  - Pattern files are read when present, and an absent one is named.
+  - `ai-patterns/` paths read `ai/patterns/`.
+- **The migration pack after the port.** "V1 wins" holds only while the port runs. Once it is
+  finished, the spec and today's v2 decide.
+- **Nothing an audit did not fix stays in its report alone.** `/audit`, `/optimize`,
+  `/security-audit` and the review snippets prepare `/task add` cards for the leftovers and ask
+  once. They never file on their own, since a card on a shared board is the person's call.
+- Packs: align 2.1.1, backend 2.5.1, code-quality 2.3.1, delivery 1.6.4, devops 2.1.1,
+  learning 2.1.2, migration 2.0.4, security 2.6.1, testing 2.5.2, ui-ux 1.36.1.
+
 ### Reviewers, testers and analysts check the spec, not only the diff (2026-12-10)
 
 The requirement list from the previous entry only helps if what reads a change reads it too. Every

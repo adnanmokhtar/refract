@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "align",
-  "version": "2.1.0",
-  "released": "2026-11-28",
+  "version": "2.1.1",
+  "released": "2026-12-10",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "A missing idiom is declared by /setup-project --refine only when the code has it; one it lacks is built by its owner and declared in ai/declared-idioms.md, outside the phase that halted. A047 adds its ability with /add-feature.",
+  "summary": "`/align-gate` never suggests `git stash`.",
   "changelog": "CHANGELOG.md"
 }

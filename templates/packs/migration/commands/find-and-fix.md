@@ -9,6 +9,8 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 ## The Premise (read this first, internalize, do not deviate)
 
+> **While the port runs.** "V1 wins" below holds only while the port is in progress. Under `v1_status: reference` (the port finished, or `ai/migration/ledger.md` retired) the spec and today's V2 decide, and this command reverts nothing toward V1 unless the owner names the piece (`migration-discipline.md` § V1 stability modes).
+
 **V1 is production. V1 is correct.** Real users use V1 every day. Every behavior in V1 — every button, field, locale key, validation, ordering, permission gate, query param, status code — is the intentional truth, unless V1 has a documented bug (rare).
 
 **The agent's job is exactly this:**

@@ -62,7 +62,7 @@ Universal routing: see [`templates/snippets/intent-gate-skeleton.md`](../../../s
 - **A report.** Read the latest `ai/audits/<date>-tests.md` and parse its `## What to do next` list ([`review-action-plan.md`](../../../snippets/review-action-plan.md) shape). If several exist, confirm which one.
 - **Finding ids**, looked up in the named report. **An explicitly confirmed finding** only when the user states the site, the class and the evidence; echo it back as one row.
 - **None → HALT** and route to `/test-audit`. Never improvise a finding list from a fresh scan.
-- **Clean start.** `git status --porcelain` must be empty, or the user's changes committed or stashed on their say-so: Step 5 reads the diff from `FIX_BASE=$(git rev-parse HEAD)`, and an unrelated change in it would be read as this command's.
+- **Clean start.** `git status --porcelain` must be empty, or the user's changes committed on their say-so (never stashed: one stash serves every worktree): Step 5 reads the diff from `FIX_BASE=$(git rev-parse HEAD)`, and an unrelated change in it would be read as this command's.
 
 ## Phase 2 — Organize
 

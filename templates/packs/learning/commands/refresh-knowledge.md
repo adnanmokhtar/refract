@@ -35,7 +35,7 @@ Use the default after major refactors, dependency upgrades, architectural shifts
 **The agent ONLY pauses when:**
 - the diff (default) or the finding set (`--from-audit`) is empty: report and exit cleanly;
 - an idempotency marker is missing or moved, or `apply-anchors.sh` reports `MARKER-CORRUPT` (the user places the marker before any write);
-- the working tree is dirty (commit or stash first; a refresh on a dirty tree mixes uncommitted noise into "reality");
+- the working tree is dirty (commit first, or run in a fresh worktree — never `git stash`; a refresh on a dirty tree mixes uncommitted noise into "reality");
 - a row crosses a STOP line (§ `--from-audit`).
 
 ## Phases applied

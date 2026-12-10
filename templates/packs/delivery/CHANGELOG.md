@@ -6,6 +6,11 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 1.6.4 — 2026-12-10
+
+- **`/add-feature`:** without `.claude/testing.json`, the tests the change reaches, not the full suite; the full suite only when the person named it.
+- **lane skills (backend, frontend, mobile):** a near-duplicate is extended; replacing it or a parallel needs a one-line rationale in the PR. A shape question outside the three escalation triggers is decided and recorded, never asked. Domain checks (`/prompt-eval`, `/simulate-webhook`, `/tenant-leak-audit`) run only when their domain is installed; otherwise `SKIPPED` with the check run inline.
+
 ## 1.6.3 — 2026-12-10
 
 - **`@test-engineer`:** the spec says what to test; the code under test says how. A requirement line the code does not do is returned `MISSING`, never pinned by a test; the output carries a `Spec lines` block.

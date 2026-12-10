@@ -17,7 +17,7 @@ MAINTAIN type — 1, 3, 5, 6. Phase 4 here = generating the categorized report (
 
 ## When to use / NOT to use
 - USE: before a release (catch regressions in style discipline); after onboarding new team members; quarterly housekeeping pair with `/refresh-knowledge`; investigating "why does this codebase feel inconsistent?".
-- NOT: mid-feature (would distract); fresh after `/setup-project` (nothing has changed yet); on dirty tree (commit/stash first).
+- NOT: mid-feature (would distract); fresh after `/setup-project` (nothing has changed yet); on dirty tree (commit first).
 
 ## Phase 1 — Understand
 

@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "delivery",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "released": "2026-12-10",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`@test-engineer` tests what the spec says, not what the code happens to do: a line the code does not do is returned `MISSING`, never pinned as today's behaviour.",
+  "summary": "`/add-feature` runs the tests the change reaches; the lanes extend a near-duplicate instead of asking, decide technical shape, and skip domain checks a project did not install.",
   "changelog": "CHANGELOG.md"
 }

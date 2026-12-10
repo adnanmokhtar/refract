@@ -146,7 +146,7 @@ Phase 6 (Validated): file renders, all sections present, no placeholders.
 Phase 7 (Improved): /learn-from-task queued.
 
 Suggestions:
-- Update `.claude/rules/auth.md` to reference this pattern as the canonical implementation.
+- Update the project's auth rule (`.claude/rules/auth.md` when it has one, else `ai/conventions.md`) to reference this pattern as the canonical implementation.
 - Consider an ADR if the rotation strategy was a deliberate choice with alternatives considered.
 
 Status: COMPLETE

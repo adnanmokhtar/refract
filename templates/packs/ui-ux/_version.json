@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "ui-ux",
-  "version": "1.36.0",
+  "version": "1.36.1",
   "released": "2026-12-10",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`/redesign`, `/art-direct`, `/add-theme-variant`, `/ui-sweep`, `/ui-crawl-fix` and `/ui-audit` close with the standards gate, requirement list included; `@ux-reviewer` walks the spec per person; `design-iterate` shows variants and stops, and matches a handed design element for element.",
+  "summary": "`/redesign` and `/ui-crawl-fix` never suggest `git stash`; `/enhance-ui`, `/ui-crawl` and `/ui-crawl-fix` cite the align pack's rules file only when it is installed.",
   "changelog": "CHANGELOG.md"
 }

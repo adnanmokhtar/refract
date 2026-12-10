@@ -29,7 +29,7 @@ This is NOT for production deploys — production needs a release process (PR re
 
 ## Pre-requisites
 
-- Working tree clean (commit or stash first).
+- Working tree clean (commit first, or run in a fresh worktree; never `git stash`).
 - CI green on the current branch's HEAD commit.
 - Deploy target accessible (network, credentials).
 - `_extracted-codebase.md § Deploy` populated OR project has standard config (Dockerfile + docker-compose.yml, k8s manifests, vercel.json, etc.).

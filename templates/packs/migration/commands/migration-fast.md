@@ -146,7 +146,7 @@ All tiers: typecheck + lint must stay green. No tolerance loosening to make test
 3. Argument `<N>` is a valid phase number from the plan.
 
 **Soft pre-requisites** (warn + proceed — fast mode does NOT halt on these):
-4. **Working tree dirty** → warn + proceed. Port commits will land on top of whatever's currently uncommitted. The ledger row's commit SHA in the artifact will be the post-port commit; if you want a clean separation, commit/stash first, but fast mode will not refuse to start. Pass `--strict-clean` to make this a halt.
+4. **Working tree dirty** → warn + proceed. Port commits will land on top of whatever's currently uncommitted. The ledger row's commit SHA in the artifact will be the post-port commit; if you want a clean separation, commit first, but fast mode will not refuse to start. Pass `--strict-clean` to make this a halt.
 5. **V1 branch dirty / detached** → warn + proceed using `git rev-parse HEAD` of V1 as the pin. Pass `--strict-clean` to halt instead.
 
 The decision rationale: the user's intent in invoking `/migration-fast` is "just run". Tooling-state ceremony (anchor-injector backups, half-edited config files, an unrelated WIP) is not a parity risk — only V1/V2 source mutations during the run would be, and those are protected by mid-run discipline (the per-row commit-on-success path). Pre-flight ceremony that refuses to start is the exact friction this command exists to remove.
@@ -435,7 +435,7 @@ A re-run after fixing a few halts is the expected workflow — fix the blockers,
 | Dispatch shape | Parallel — multiple sub-agents per dependency wave (capped at `--max-parallel`) | Sequential — one row at a time |
 | User checkpoints | One (end of run) | Three (after audit, after ADRs accepted, after chain) |
 | ADR drafting | Halts on ADR-needed; user resolves and re-runs | Built-in `/draft-phase-adrs` step batches ADR drafts |
-| Dirty working tree | Warn + proceed by default; `--strict-clean` halts | Each manual step has its own pre-flight (commit-or-stash advisory) |
+| Dirty working tree | Warn + proceed by default; `--strict-clean` halts | Each manual step has its own pre-flight (commit-first advisory) |
 | Output artifacts | Same as manual (audits, contracts, plans, parity tests, perf-decisions, runbooks, ledger, halts, gate) + a fast-run summary | Same set of artifacts, produced step-by-step |
 | Wall time on a 10-row phase | ~30-60 min (parallel waves) | ~4-8 hours (sequential + interactive) |
 | Discipline | Same as manual — every gate is mechanical, every check still runs, every artifact still produced | Same |

@@ -962,6 +962,8 @@ Every run that produces `ai/audit/final-report.md` MUST end with an **`## Action
 - Observability gaps → `/add-metrics`, `/add-tracing`, `/alert-design`.
 - Cross-PR refactors → `/refactor` with explicit scope.
 
+Then the leftovers go to the board, on the person's word, never on the run's own (`actionable-next-steps.md` § *Nothing it did not fix stays in the report alone*): the run prepares `/task add ai/audit/final-report.md` and asks once.
+
 ## Hard rules (internal)
 
 Applied silently per the discipline:

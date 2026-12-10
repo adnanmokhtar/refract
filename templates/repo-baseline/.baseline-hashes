@@ -37,6 +37,7 @@
 .claude/commands/catchup.md  5069e04e75ec6bf9cead4882527356fc84d754b601ac7144c60c3e3e17e69ec8
 .claude/commands/catchup.md  b65014047f022a55847db1a453fc334e485326475fdf406f352e78ee3e2df154
 .claude/commands/execute-plan.md  12914871a39067079387b4c35476f8b26383ba166bfdcddacb4d9b10875146c9
+.claude/commands/execute-plan.md  42bd62478d7ff1d333f25ed05cf973c380caf26b2bd54f37a4895ddd683babe3
 .claude/commands/execute-plan.md  4f2e176d087aa43dcfcea5016d9648c354ea88d23d8735d7793ea46acdcdf530
 .claude/commands/execute-plan.md  57361a00e8e665f28de2f7b84f80490df250f2a5c3440f025c29e6b8c51146b3
 .claude/commands/execute-plan.md  64bb68512c837f5b6ad7189a4b5514ddfd7105e3fc04d7ac84a7a1d7ead85ef5
@@ -51,6 +52,7 @@
 .claude/commands/fix-bug.md  5027abb0be180f31bf7f33bd0ef352448fe65e5cd542ab05e941927790c444e1
 .claude/commands/fix-bug.md  59acb22daa67dc568563eb91e3e06e98ce96d8a5ef1b9700f2e6695a4f94ee41
 .claude/commands/fix-bug.md  788f88caf999af77c0d977ba977f0fa422d9716a09b0adbffa94e5ed9925521e
+.claude/commands/fix-bug.md  89cb7cca7aae2629b24e32bdd6f16c6acd2324920ce8d76e46efdcd797fc9b55
 .claude/commands/fix-bug.md  9458877f24ff88cade6a13b358bab99d57e2fb569f9f788b40dc1f2282316e23
 .claude/commands/fix-bug.md  a19a0e5e76ad98e15efe7f6bae916bfee3b58f0ed72436f647ded27a69564044
 .claude/commands/fix-bug.md  a643a5cbeaa3c057587f42f8f42a470689b998b584eb7cb8f9c51515278f964b
@@ -303,6 +305,7 @@
 .claude/templates/snippets/acceptance-contract.md  c4acf61377e495edf9d9a19777eadaf4a94a7b4bca1383f89a742982f2aac601
 .claude/templates/snippets/acceptance-contract.md  f89ab63f415a556502cc8daca924774afc28cdfe1991c688ad8c7ff9065dbee7
 .claude/templates/snippets/actionable-next-steps.md  a0167c0232d41e8d641f6aa61cb3e2f80d9179d752bdfab951e18e789897e73e
+.claude/templates/snippets/actionable-next-steps.md  e95d3a763090e1af9fde1e10b03f1fdecc51477abc40df52668c84dabf642b6e
 .claude/templates/snippets/agent-fanout.md  5f897dde8288fde2525f85448ce9dd57ba236e8bc4a93b17d5b13916540be280
 .claude/templates/snippets/agent-fanout.md  f09baf4d2bd5f5d4cefd62ee07a32620ad9166a3adeaeba120107569021a34ae
 .claude/templates/snippets/broker-semantics.md  5a48dac3100b0fbdb74efba75b932ab8e72434f544f49612f8bc8634da416258
@@ -425,6 +428,7 @@
 .claude/templates/snippets/review-action-plan.md  6fa843d4d60b5851b6b964b8a572e9b98fff1a04ea6684a889238620b1b3b9cc
 .claude/templates/snippets/review-action-plan.md  8001922bd86116a3ed351d717bc6224efda590fec4a6532e1fb5c8faa9b855c7
 .claude/templates/snippets/review-action-plan.md  891031ba64b6ebd6489db51c104f66e8698d9910c045d592d2001904f9fdf67b
+.claude/templates/snippets/review-action-plan.md  9676c708adb04d0517082500b0850b37fe6090fed6c5174699a72a4ba9c484c6
 .claude/templates/snippets/review-action-plan.md  ea2563a3b07469d12ecc2c5b662a6a9d6b6dc4c2079362219ed39cab4f296275
 .claude/templates/snippets/run-ledger.md  090d28c25ab2e205515ac6d5c38b7f538fd14daf0a1044bd251b4b1628880061
 .claude/templates/snippets/run-ledger.md  25386ae3ca52163ae58d780fa47d920fcc28a9b3cba26d71d02eff2b797e1946

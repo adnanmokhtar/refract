@@ -9,6 +9,14 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.3.1 — 2026-12-10
+
+- **`/simplify`:** applies every candidate that passes the Phase 6 gate and lists them, instead of asking which.
+- **`/pre-commit`:** before a push, the test level's `stage2` (or `ready`), not the full suite.
+- **`/review-changes`:** with `.claude/testing.json`, its `stage2`, not the full suite; pattern files are read when present, and an absent one is named; a repeated tenant blocker goes to the project's own tenant rule.
+- **`/check-health`:** with `.claude/testing.json`, its `full` command (typing `/check-health` is the person's word for the whole run).
+- **`/quality-fix`:** the user's changes are committed first, never stashed.
+
 ## 2.3.0 — 2026-12-10
 
 A review of the diff alone sees what is there and cannot see what is missing. A card shipped with its image door missing a step; the skip was written in the PR body and no reviewer read the spec.

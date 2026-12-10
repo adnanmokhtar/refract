@@ -229,7 +229,7 @@ If the screenshot harness was unavailable, the `rendered:` line reads `rendered:
 ## Failure modes
 - **No frontend in the repo** (backend / data-only PROJECT_KIND) — HALT; point the user at the frontend repo. Nothing to redesign here.
 - **Intent mismatch** ("just tidy / enforce tokens / add a new page") — HALT at the Phase 1 intent gate; route to `/enhance-ui` · `/polish` · `/align` · `/add-feature`.
-- **Working tree dirty** — HALT; ask the user to commit or stash first (rollback safety depends on a clean baseline).
+- **Working tree dirty** — HALT; ask the user to commit that work first, or run in a fresh worktree — never `git stash` (rollback safety depends on a clean baseline).
 - **`_extracted-idioms.md` missing / thin** — the design-system oracle is unavailable; HALT → `/setup-project --refine` before redesigning blind. Thin because the code has no token system → `/polish` first; refine cannot write one. Thin because its shared components have fewer than three users each → list the ones the redesign must keep in `ai/declared-idioms.md`, then refine; refine alone writes the same thin file.
 - **Feature has no home in the new layout** — surface the specific feature/state and ASK keep / move / drop (the one non-gate question allowed). Never drop silently.
 - **User does not approve the proposal** — stop at the gate with no code written; legitimate end state (re-run with an adjusted direction).

@@ -73,11 +73,11 @@ For each file, scan for:
 - **Reinventing stdlib** — manual `groupBy` / `chunk` / `partition` when `lodash` / `Array.prototype` covers it.
 - **Comment-as-rename** — `// gets the user` above `function getUser()`.
 
-Produce candidates with before/after snippets + one-line rationale. Ask user which to apply.
+Produce candidates with before/after snippets + one-line rationale. Apply every candidate that passes the Phase 6 gate and list them; one that cannot be proven behaviour-identical is listed as UNVERIFIED, never applied silently and never put to the person as a menu.
 
 ## Phase 5 — Update
 
-- Apply selected edits via Edit tool.
+- Apply the candidates via Edit tool; Phase 6 reverts any that fails its gate.
 - No knowledge-base updates unless a new "duplicated logic" finding reveals a missing entry in `ai/patterns/` — then queue to `ai/dynamic/learned-patterns.md`.
 
 ## Phase 6 — Validate (the production-grade gate, per applied candidate)

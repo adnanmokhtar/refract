@@ -42,7 +42,7 @@ orchestrator (which lenses to dispatch, what to validate). Tier words below are 
 - **Requirements need a new shared wrapper** that doesn't exist yet (e.g., `<BaseDateRangePicker>` when only `<BaseDatePicker>` exists).
 - **Framework-level decision** (new state library, new router pattern, switch from CSR to SSR).
 
-That's it. Three escalation triggers. Everything else — style, error handling, loading state shape, i18n key naming, focus management, empty-state copy — is silent sibling-mirror. No "do you want option A or B" prompts mid-run. Pick the sibling, mirror it.
+That's it. Three escalation triggers. Everything else — style, error handling, loading state shape, i18n key naming, focus management, empty-state copy — is silent sibling-mirror. No "do you want option A or B" prompts mid-run. Pick the sibling, mirror it. A shape question none of the three covers is decided and recorded (a PR line or an ADR), never asked; where the project's `CLAUDE.md` delegates technical calls, the first trigger is decided the same way. A new moving part (a dependency, a service, a store, a new layer) still goes to the person, as a decision card ([`decide-before-change.md`](../../../../snippets/decide-before-change.md) § 1, § 8).
 
 ## Invariants
 
@@ -103,7 +103,7 @@ If the user explicitly insists on `/add-feature` for an enhancement task (e.g., 
 The intent gate above routes the *request*. This gate checks the *capability*: **does the page / flow / component already exist** under another name? Sibling search finds a shape to copy — it does not tell you the feature is already shipped on another route.
 
 1. Search by **behavior, not name** — existing routes, page components, composables, or services that already cover the user-facing capability (a "saved filters" feature may already live inside an existing list page's `useCrud` state).
-2. **Near-duplicate found → HALT.** Surface the existing surface (route + what it does) and ask: extend it, replace it, or ship a deliberate parallel (rare — record the rationale inline).
+2. **Near-duplicate found → extend it.** Name the existing surface (route + what it does) in the plan. Replacing it, or a deliberate parallel (rare), needs a one-line rationale recorded in the PR; the person is asked only when replacing it changes behaviour others rely on as a business rule.
 3. Nothing matches → continue.
 
 ### Data-sensitivity gate (mandatory, both branches, before the tier is final)

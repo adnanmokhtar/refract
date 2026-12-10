@@ -113,6 +113,8 @@ When `v1_status: actively-developed` (rare — V1 is still being feature-develop
 
 When `v1_status: frozen` (post-cutover-prep — V1 is read-only, no new commits), no halts fire from V1-side at all.
 
+When `v1_status: reference` (the port is finished — `/migration-final` passed or the ledger retired), V1 is no longer the oracle: the product owner's spec and today's V2 decide, and V1 is read only for a piece the owner names. No migration command reverts V2 toward V1 in this mode.
+
 
 
 ## Anti-bloat merge gates

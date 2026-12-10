@@ -205,7 +205,7 @@ If the screenshot harness was unavailable, the `rendered:` line reads `SKIPPED (
 
 ## Failure modes
 - **No frontend in the repo** (backend/data-only) — HALT; point the user at the frontend repo. Nothing to art-direct here.
-- **Working tree dirty** — HALT; ask the user to commit or stash first (the build lands commits; rollback safety depends on a clean baseline). Exempt under `--plan` (design-only writes no production code).
+- **Working tree dirty** — HALT; ask the user to commit that work first, or run in a fresh worktree — never `git stash` (the build lands commits; rollback safety depends on a clean baseline). Exempt under `--plan` (design-only writes no production code).
 - **`--reimagine` but goals (`ai/project-goals.md`) or personas (`ai/users-and-personas.md`) are missing/unreadable** — HALT (even under `--yes`); route to `/setup-project --refine`, or offer `--evolve` (which leans on the existing design).
 - **The redline pass scores the current design on-concept and high-craft on every lens** — HALT; do not invent a problem; recommend `/enhance-ui`·`/polish` and stop. Never switch to `reimagine` without the user.
 - **The Frame-step triage returns `composition`** — the redlines are about THIS surface's arrangement, not the app's language (they do not reproduce elsewhere; the token source is not generic). HALT and route to `/redesign`; do not invent an identity to fix one badly-composed page. State the three answers so the user can disagree with a fact rather than a verdict.

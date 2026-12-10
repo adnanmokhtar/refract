@@ -179,7 +179,7 @@ No knowledge files mutated by trace itself. (If the trace surfaces a missing pat
   - Missing idempotency (retryable operation without key).
   - Missing tenant filter.
   - Missing timeout.
-  - **Split transaction** — two or more writes on this flow with different `tx:` values, or a partial-failure window between them with no compensation. On a multi-write flow this is the finding that matters most; report it with both write sites and the state the system is left in when the second one fails (`ai-patterns/transaction-boundary.md`).
+  - **Split transaction** — two or more writes on this flow with different `tx:` values, or a partial-failure window between them with no compensation. On a multi-write flow this is the finding that matters most; report it with both write sites and the state the system is left in when the second one fails (`ai/patterns/transaction-boundary.md`).
   - **External call inside a transaction** — a step whose `tx:` is a named transaction and whose type is `external API`. The DB connection is held for the duration of someone else's network call; under load this exhausts the pool before it times out.
   - **Unmeasurable hot path** — a step that had to be emitted `unmeasured` because no metric or span exists. Route to `/add-telemetry`.
 

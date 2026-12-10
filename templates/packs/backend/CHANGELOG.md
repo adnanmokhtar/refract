@@ -9,6 +9,11 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.5.1 — 2026-12-10
+
+- **`/fix-bug`:** a root cause in a shared utility is fixed at the root, every caller's tests run and the callers are listed; it asks only when a caller relies on the old behaviour as a business rule. A missing test class the project's tooling can run is added; one that needs a new tool is a decision card. "All existing tests pass" became the tests the change reaches, at the run's test level; the full suite only on the person's word. Pattern files are read when present.
+- **`/add-endpoint`, `/add-module`, `/trace-flow`:** `ai-patterns/` paths corrected to `ai/patterns/`, where a project has them.
+
 ## 2.5.0 — 2026-12-10
 
 A card on a real board shipped with spec lines missing, and every reviewer had read only the diff. Endpoint tests also asserted a fixed `422` that the project's exception filter never sends.

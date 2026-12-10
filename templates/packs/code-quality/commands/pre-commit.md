@@ -153,7 +153,7 @@ Commit BLOCKED until blocker resolved.
 - Blockers deferred to "next commit" — next commit still ships the blocker.
 - **Secret found after the commit landed** — the cheap fix expired at `git commit`; now it is a history rewrite plus a credential rotation. That is why `secret-scan-method` runs here and not only at PR time.
 - Nits padded to look thorough — keep blockers as blockers.
-- Selective test runs miss transitive regressions on critical paths — run full suite once before pushing.
+- Selective test runs miss transitive regressions on critical paths — run the test level's `stage2` (or «جاهز» / `ready`) before pushing ([`test-level.md`](../../../snippets/test-level.md)); the full suite only on the person's word.
 - Husky/lefthook hooks treated as replacement — that layer catches mechanical issues; this layer catches design + security.
 - Empty stage with `--allow-empty` style commits — don't proceed.
 - Partial-stage gap (`git add -p`): agents see unstaged lines too — note in report.

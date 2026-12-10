@@ -197,7 +197,7 @@ The footer only routes; every tier maps onto severities already in the JSON — 
 - `/enhance-ui <surface>` — targeted polish on one surface.
 - `/design-review` — qualitative review without changes.
 - `/align-scan` — structural-quality scan (overlaps on a11y / token classes; this command goes deeper on per-route browser-driven detection).
-- `.claude/rules/align-discipline.md` — the closure-verb vocabulary `/ui-crawl-fix` operates on.
+- `.claude/rules/align-discipline.md` (align pack, when installed) — the closure-verb vocabulary `/ui-crawl-fix` operates on.
 
 ## Implementation notes
 

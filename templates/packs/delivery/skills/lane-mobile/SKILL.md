@@ -47,7 +47,7 @@ orchestrator (which lenses to dispatch, what to validate). Tier words below are 
 - **Requirements need a new native bridge OR a new permission class** (camera-where-no-camera-existed, biometric-where-none-existed, background-location-where-none-existed).
 - **Cross-platform behavior diverges** in a way that requires an ADR (iOS-only feature when project is universal, or vice versa).
 
-That's it. Three escalation triggers. Everything else — i18n key naming, error-state copy, loading skeletons, offline strategy choice, permission rationale wording, native config block placement — is silent sibling-mirror, no questions, no chatter.
+That's it. Three escalation triggers. Everything else — i18n key naming, error-state copy, loading skeletons, offline strategy choice, permission rationale wording, native config block placement — is silent sibling-mirror, no questions, no chatter. A shape question none of the three covers is decided and recorded (a PR line or an ADR), never asked; where the project's `CLAUDE.md` delegates technical calls, the first trigger is decided the same way. A new moving part (a dependency, a service, a store, a new layer) still goes to the person, as a decision card ([`decide-before-change.md`](../../../../snippets/decide-before-change.md) § 1, § 8).
 
 ## Invariants
 
@@ -88,7 +88,7 @@ If the argument is a bare description (no `specs/` path / `Spec-ID`), use the pr
 Sibling search finds a screen to copy. This gate asks first: **does the capability already exist** under another name? On mobile a duplicate is doubly expensive — a second offline queue, a second permission prompt, a second native-config block all drift independently.
 
 1. Search by **behavior, not name** — existing screens, navigation entries, services, or native bridges that already cover the capability (a "scan receipt" feature may already have camera + upload wired in an existing flow).
-2. **Near-duplicate found → HALT.** Surface the existing screen / flow (path + what it does) and ask: extend it, replace it, or ship a deliberate parallel (rare — record the rationale).
+2. **Near-duplicate found → extend it.** Name the existing screen / flow (path + what it does) in the plan. Replacing it, or a deliberate parallel (rare), needs a one-line rationale recorded in the PR; the person is asked only when replacing it changes behaviour others rely on as a business rule.
 3. Nothing matches → continue.
 
 Ask one consolidated question if any unknown:

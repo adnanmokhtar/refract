@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "backend",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "released": "2026-12-10",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`@api-reviewer` and `@endpoint-tester` check the task's requirement list; `@api-architect` maps every line; `@bug-investigator` fixes and measures siblings in the same change; endpoint tests read writes back and assert the project's own validation status.",
+  "summary": "`/fix-bug` decides a technical ripple instead of asking and runs the tests the change reaches; `/add-endpoint`, `/add-module` and `/trace-flow` cite `ai/patterns/`, the installed path.",
   "changelog": "CHANGELOG.md"
 }

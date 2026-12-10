@@ -14,6 +14,10 @@ each release inside the `_version.json` `summary` string, and every release appe
 one JSON line. Each telling is preserved below under the version it describes, verbatim and
 unabridged.
 
+## 2.1.1 — 2026-12-10
+
+- **`/align-gate`:** a dirty tree is committed first, or the run goes in a fresh worktree; never `git stash` (one stash serves every worktree, and parallel agents lose each other's work).
+
 ## 2.1.0 — 2026-11-28
 
 **A missing idiom goes where it can be built.** `/setup-project --refine` declares an idiom

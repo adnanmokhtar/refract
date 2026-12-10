@@ -55,7 +55,7 @@ Answer three questions and record the answers in the PR (nested invocation: the 
 
 **1. What is the aggregate root?** The one entity whose identity the module is responsible for, and inside whose boundary consistency is enforced transactionally. Child entities that have no life outside it (order lines, address components, audit rows) belong to the aggregate and get no module and no endpoints of their own.
 
-**2. What are its invariants?** The statements that must be true of the aggregate after every operation — "exactly one default per customer", "line totals sum to header total", "status only moves forward through {draft → issued → paid}", "a posted entry is never modified". Write them down; they decide both the operation set below and where the transaction boundary goes (`ai-patterns/transaction-boundary.md`).
+**2. What are its invariants?** The statements that must be true of the aggregate after every operation — "exactly one default per customer", "line totals sum to header total", "status only moves forward through {draft → issued → paid}", "a posted entry is never modified". Write them down; they decide both the operation set below and where the transaction boundary goes (`ai/patterns/transaction-boundary.md`).
 
 **3. Which of the five CRUD operations does this domain actually admit?** Default is NOT "all five". Emit the ledger below and give a reason for every omission — an omission with no reason is an unanswered question, not a decision.
 
@@ -235,7 +235,7 @@ If any check fails: HALT, report the failure, do not paper over.
 Run the ledger in [`templates/packs/backend/commands/add-endpoint.md`](./add-endpoint.md) § **Production-readiness gate** **once per generated route**, unchanged: same seven floor rows, same evidence rule (a claim is not evidence), same runtime-evidence clause (rows 1, 5, 6 require the test *executed green in this run*, not merely authored). This command does not restate or soften those rows — one ledger, one owner.
 
 Two module-grain additions the per-endpoint gate cannot see:
-- **Row 3 (transaction boundary) is evaluated across the module's use-cases, not per route.** A create that writes the aggregate and its children in two statements is one unit or it is a bug; cite the tx site (`ai-patterns/transaction-boundary.md`).
+- **Row 3 (transaction boundary) is evaluated across the module's use-cases, not per route.** A create that writes the aggregate and its children in two statements is one unit or it is a bug; cite the tx site (`ai/patterns/transaction-boundary.md`).
 - **Every invariant from the Aggregate-shape ledger has a named enforcement site** (DB constraint, transition guard, or transaction boundary) with a test that fails when it is removed. An invariant with no failing test was decoration.
 - **Every fired baseline row the floor does not list** (`DATA-1`..`DATA-19`, `RES-3`..`RES-6`, `PERF-7`, …) closes here with the same evidence rule.
 

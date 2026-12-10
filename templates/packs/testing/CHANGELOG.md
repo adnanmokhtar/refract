@@ -9,6 +9,11 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.5.2 — 2026-12-10
+
+- **`/run-tests`:** no scope = the changed files (testing.json `stage2` where present); `--all` / `full` only when the person asked.
+- **`/test-fix`:** the user's changes are committed first, never stashed.
+
 ## 2.5.1 — 2026-12-10
 
 - **`@test-reviewer`:** maps every requirement line to the test that holds it; a line with no test is a blocker, and a line whose code is absent is `MISSING`, never pinned. Where the subject is what crosses the wire, a mocked transport cannot disagree: it needs e2e on real infrastructure or a browser.

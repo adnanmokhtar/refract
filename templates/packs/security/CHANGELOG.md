@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.6.1 — 2026-12-10
+
+- **`/security-audit`:** `multi-tenancy.md` with the multi-tenant domain, and the project's own auth and secrets rules where they exist; an absent one is not read as a rule. Findings it did not fix are prepared as `/task add` cards and filed only when the person says so (`actionable-next-steps.md`).
+
 ## 2.6.0 — 2026-11-30
 
 Every build command runs the standards gate before it commits, and the gate now calls `/security-audit` on every change that reaches an endpoint, a read, a write, auth or HTML built from data. `/security-audit` only diffed `origin/main...HEAD`, so on a fresh branch it saw nothing, fell back to a whole-repo scan and stopped to ask, mid-drain.

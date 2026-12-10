@@ -7,6 +7,8 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 # /migration-recheck <description-or-path> [<more>...] | --phase=<N>
 
+> **While the port runs.** "V1 wins" below holds only while the port is in progress. Under `v1_status: reference` (the port finished, or `ai/migration/ledger.md` retired) the spec and today's V2 decide, and this command reverts nothing toward V1 unless the owner names the piece (`migration-discipline.md` § V1 stability modes).
+
 ## The Premise (read this first)
 
 **This is your bypass-the-ceremony tool.** Forget the plan. Forget the phases. Forget whether a ledger row exists or not. You describe a code area; this command finds it in V1 and V2, audits parity fresh, fixes drift. One command, no chain.

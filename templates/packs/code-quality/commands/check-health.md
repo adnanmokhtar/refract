@@ -61,7 +61,7 @@ pnpm install --frozen-lockfile
 pnpm lint            # or: bun lint, npm run lint
 pnpm typecheck       # tsc --noEmit when no script
 pnpm build
-pnpm test --run --coverage        # the flag is not optional — see below
+pnpm test --run --coverage        # the flag is not optional — see below; with .claude/testing.json, its `full` command (typing /check-health is the person's word for the whole run)
 
 # Python
 uv sync --frozen     # or poetry install --no-root

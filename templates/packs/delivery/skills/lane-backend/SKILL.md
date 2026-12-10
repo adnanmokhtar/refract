@@ -46,14 +46,14 @@ orchestrator (which lenses to dispatch, what to validate). Tier words below are 
 - **Requirements conflict with existing patterns** — the new feature's shape genuinely cannot be expressed in the project's existing primitives (e.g., first async job in a sync-only codebase).
 - **Cross-module dependency requires architecture decision** — a new coupling between modules that didn't talk before; this is an ADR, not a code question.
 
-That's it. Three escalation triggers. Everything else is silent sibling-mirror with the gates below.
+That's it. Three escalation triggers. Everything else is silent sibling-mirror with the gates below. A shape question none of the three covers is decided and recorded (a PR line or an ADR), never asked; where the project's `CLAUDE.md` delegates technical calls, the first trigger is decided the same way. A new moving part (a dependency, a service, a store, a new layer) still goes to the person, as a decision card ([`decide-before-change.md`](../../../../snippets/decide-before-change.md) § 1, § 8).
 
 ## Prior-art gate (every tier, before design)
 
 Sibling search finds a pattern to *copy*. This gate asks a different question first: **does the capability already exist** under another name? Building a second copy of something the codebase already has is the single most expensive waste mode in a mature project, and sibling-mirror does not catch it.
 
 1. Search by **behavior, not name** — handler/route names, service methods, domain verbs, table/column names that would already cover the ask. A "send invoice email" feature may already live inside a `NotificationService.dispatch(...)` path.
-2. **Near-duplicate found → HALT.** Surface the existing implementation (path + what it does) and ask the user: extend it, replace it, or ship a deliberate parallel (rare — requires a one-line rationale recorded in the PR).
+2. **Near-duplicate found → extend it.** Name the existing implementation (path + what it does) in the plan. Replacing it, or a deliberate parallel (rare), needs a one-line rationale recorded in the PR; the person is asked only when replacing it changes behaviour others rely on as a business rule.
 3. Nothing matches → continue (the orchestrator records the result in `requirements.md § Impact`).
 
 This is the cheapest check in the command and prevents the costliest rework. It runs at every tier.
@@ -330,10 +330,10 @@ If gaps: dispatch `/add-telemetry` before ship *(observability pack, when co-ins
 
 ### Domain-specific verifications (signal-driven)
 
-Run based on signals:
-- AI → `/prompt-eval` + `/token-audit`
-- Webhook → `/simulate-webhook` with a new fixture
-- Multi-tenant → `/tenant-leak-audit` focused on changed files
+Run based on signals, each only when its domain is installed (`ls .claude/commands/<name>.md`); an absent one is reported `SKIPPED (<domain> domain not installed)` with its check run inline where the lane can (the AI eval fixture, the webhook's signed-replay test, a wrong-tenant e2e on the changed routes), never routed to a command the project does not have:
+- AI → `/prompt-eval` + `/token-audit` *(ai domain)*
+- Webhook → `/simulate-webhook` with a new fixture *(webhook domain)*
+- Multi-tenant → `/tenant-leak-audit` focused on changed files *(multi-tenant domain)*
 - Public API surface → `api-snapshot` diff (breaking change detection)
 - Cross-service → `chaos-test` planned for staging (ticket, not inline)
 - Frontend → `visual-check` + `a11y-scan` for affected routes

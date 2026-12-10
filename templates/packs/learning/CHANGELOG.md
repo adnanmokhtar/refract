@@ -18,6 +18,11 @@ Headings carry the `released` date recorded for that version. A few early versio
 described in the `summary` narrative and never had a dated `changelog` block — those headings have
 no date, which is the honest state of the record rather than an omission.
 
+## 2.1.2 — 2026-12-10
+
+- **`/detect-drift`, `/refresh-knowledge`:** commit first, or a fresh worktree; never `git stash`.
+- **`/promote-pattern`:** the project's auth rule, else `ai/conventions.md`; no pack ships `.claude/rules/auth.md`.
+
 ## 2.1.1 — 2026-12-10
 
 - **`@convention-drift-detector`:** a technical `FIX CODE` row is fixed in the same pass, in its own commit; one that would change a business rule goes to the caller as a question; only what cannot be done now goes to the drift log.

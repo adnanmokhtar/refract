@@ -373,6 +373,8 @@ All internal. Just results.
 
 Every run that produces `ai/optimize/final-report.md` MUST end with an **`## Actionable next steps`** section per `~/.claude/templates/snippets/actionable-next-steps.md`. Every deferred / out-of-scope / "consider doing this" finding gets one paste-ready follow-up command — comment line (WHAT + WHY + scope) + exact command + sorted by leverage. The validator's `check_actionable_next_steps` reports a failure when the section is missing OR when a deferral is described in prose without a corresponding paste-ready command line — surfaced only when the agent runs `validate-optimize-artifacts.sh` (agent-side discipline; the run does not invoke it automatically). Routes deferrals to receivers (`/refactor` for god files with `--focus=<refactoring-sweep verb>`, `/polish` for visual deferrals, `/add-test` / `/add-adr` / `/add-ci` for follow-ups).
 
+Then the leftovers go to the board, on the person's word, never on the run's own (`actionable-next-steps.md` § *Nothing it did not fix stays in the report alone*): the run prepares `/task add ai/optimize/final-report.md` and asks once.
+
 ## Hard rules (internal)
 
 Applied silently per the discipline:

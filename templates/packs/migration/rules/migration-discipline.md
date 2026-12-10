@@ -49,6 +49,8 @@ applies-to: migration-track, every-code-writing-task-in-migration
 
 **V1 stability modes** — `v1_status` in `ai/migration/_v2-anchors.md` (with `v1_api_frozen`, `v1_reference_commit`): `production-stable` (default — V1-side halts SKIPPED, api-samples WARN) · `actively-developed` (pin `v1_reference_commit` as the oracle; api-samples stay a hard halt because V1 may have shipped contract changes) · `frozen` (no V1-side halts at all). Full semantics — which halts each mode skips: `ai/patterns/migration-guardrails.md § v1_status modes`.
 
+**After the port: `v1_status: reference`.** Once the port is finished (`/migration-final` passed, or the ledger retired), V1 stops being the validation. The product owner's spec and today's V2 decide; V1 is read only for a piece the owner names. Every "V1 wins" in this pack holds **while the port runs**, never after it: a command run on a finished port that would revert V2 toward V1 stops and says so.
+
 **TL;DR: in migration mode, V1 is gospel for behaviour, and the baseline is the floor. Don't ask, port — and don't port a lost guarantee.**
 
 > **Project-specific values** (V1/V2 roots, parity-test location, cutover mechanism, caching and DB primitives) are auto-injected into the `project-specific` block at the bottom of this file by `scripts/apply-anchors.sh`. Edit `ai/migration/_v2-anchors.md` and re-run `/setup-project --refresh` — never edit the injected values here.

@@ -63,7 +63,7 @@ When invoked with `--chain`, this command sequentially dispatches `/find-and-fix
 **Pre-flight checks (chain-specific)** — halt before the first port if any:
 1. `ai/decisions/_phase-<N>-decisions.md` exists (otherwise: "run `/draft-phase-adrs <N>` first").
 2. Every ADR in the index doc has `Status: accepted` (otherwise: "ADR-NNN still proposed; review and flip Status before --chain").
-3. Working tree is clean (otherwise: "uncommitted changes; commit or stash before --chain").
+3. Working tree is clean (otherwise: "uncommitted changes; commit them, or run in a fresh worktree, before --chain").
 4. Phase-N audit summary exists at `ai/migration/audits/phase-<N>.md`.
 
 **Per-feature loop**:

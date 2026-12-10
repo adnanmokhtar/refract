@@ -98,7 +98,7 @@ The broad `security-auditor` pass is the OWASP-Top-10 net; the specialist review
 ALWAYS (universal pre-flight): see [`templates/snippets/phase-3-always-reads.md`](../../../snippets/phase-3-always-reads.md).
 
 Security-specific:
-- `.claude/rules/multi-tenancy.md`, `.claude/rules/auth.md`, `.claude/rules/secrets.md` (whichever apply).
+- `.claude/rules/multi-tenancy.md` (multi-tenant domain), and the project's own auth and secrets rules (`.claude/rules/auth.md`, `secrets.md`) — whichever exist; an absent one is not read as a rule.
 - `ai/patterns/auth-flow.md`, `ai/patterns/tenant-isolation.md`, `ai/patterns/zero-trust.md` (signal-driven). Payment-flow integrity is owned by the backend/domain pack, not security — dispatch there when a payment signal fires.
 - Recent `ai/audits/<date>-security.md` — repeated findings = systemic issue.
 - Any threat model doc.

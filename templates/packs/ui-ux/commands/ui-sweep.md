@@ -433,7 +433,7 @@ The 8 detectors produce findings into `ai/ui-sweep/ledger.md` — UI/UX-specific
 - `a11y-quick-check` (in-pack) — `@ux-reviewer`'s Lane A fast path, which `/redesign` also runs (static slice, one axe route with `wcag22aa`, computed contrast). The WCAG verdict on this command's a11y axis is `@ux-reviewer`'s; the verbs here are the fix path.
 
 ### Rules
-- `.claude/rules/align-discipline.md` — closure-verb discipline (this command extends with UI/UX-specific verbs).
+- `.claude/rules/align-discipline.md` (align pack, when installed) — closure-verb discipline (this command extends with UI/UX-specific verbs).
 
 ### Required project anchors
 - `_extracted-idioms.md § Tokens` — design token system per category.

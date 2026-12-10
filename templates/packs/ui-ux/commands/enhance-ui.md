@@ -279,4 +279,4 @@ Revert:                    git reset --hard <pre-run HEAD>   (or git revert the 
 - `bundle-analyze` *(frontend pack)* — optional bundle-size delta on re-enforce; only when the `frontend` pack is installed. Absent → the bundle-size line prints `SKIPPED (no bundle-analyze)`, never a fabricated delta.
 
 ### Rules
-- `.claude/rules/align-discipline.md` — the discipline the cleanup steps enforce (declared conventions only; AL classes).
+- `.claude/rules/align-discipline.md` (align pack, when installed) — the discipline the cleanup steps enforce (declared conventions only; AL classes).

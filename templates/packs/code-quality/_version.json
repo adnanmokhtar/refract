@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "code-quality",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "released": "2026-12-10",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`@code-reviewer` asks two more questions — did the change reach every place the thing lives, and what does the spec ask that it does not do — and `/review-changes` blocks on an open requirement line or a skip left in a PR body.",
+  "summary": "`/simplify` applies every candidate that passes its gate; `/pre-commit` and `/review-changes` follow the test level; `/review-changes` reads pattern files only when present; `/quality-fix` never stashes.",
   "changelog": "CHANGELOG.md"
 }

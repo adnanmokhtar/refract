@@ -45,9 +45,9 @@ Bugs are undersold in reports. This flow prevents "fixed" bugs from reappearing 
 - **The brief and its questions** (Phase 1, `study-before-build.md`): is it a bug or a recorded rule, every other place with the same behaviour, existing records, conflicts. The brief is approved before the fix, and nothing in it is assumed.
 
 **On top of the brief, the agent asks only when:**
-- The root cause requires changing a shared utility / library / framework primitive (ripple risk across many call sites the agent can't unilaterally take on).
+- The root cause sits in a shared utility / library / framework primitive and some caller relies on the old behaviour as a business rule. A ripple that is only technical is fixed at the root, every caller's tests run, and the callers are listed in the summary.
 - The fix needs another repo or service (cross-repo blocker — genuinely cannot proceed without external confirmation).
-- The bug reveals a missing test class entirely (e.g., no integration tests exist for this layer; introducing one is a scope decision).
+- The bug reveals a missing test class that needs a new tool or dependency — a decision card ([`decide-before-change.md`](../../../snippets/decide-before-change.md) § 8). A missing class the project's own tooling can run is added in this change and named in the summary.
 
 That's it: the brief, plus three escalation triggers. Once the brief is approved, the fix, the similar-pattern scan and ALL occurrences fixed land in one diff, with no further questions, and one end-of-run summary.
 
@@ -210,6 +210,9 @@ PATTERN CONSULTATION (per bug area):
 | SSR hydration | `ssr-safety.md`, `rendering-strategy.md` |
 | Deploy regression | `zero-downtime-deploys.md`, `api-versioning.md` |
 
+Read each from `ai/patterns/` (`.claude/references/` for a `refs` row) **when present**: a pattern ships with its pack or domain (`prompt-builder.md` with the ai domain, `zero-downtime-deploys.md` with infrastructure), so an absent file is named in the run's notes as `not installed`, never passed over as read.
+
+
 EXISTING CODE:
 - The file(s) where the bug lives, end-to-end.
 - One sibling that does the same thing correctly (reference for fix shape).
@@ -321,7 +324,7 @@ Prepend to `ai/status.md` Recent Changes:
 
 Mandatory:
 - Failing test now passes ✓
-- ALL existing tests still pass ✓
+- The tests the change reaches still pass, at the run's test level ([`test-level.md`](../../../snippets/test-level.md)); the full suite only on the person's word ✓
 - Manual reproduction confirms fix ✓
 - Similar-bug grep: fixed OR ticketed ✓
 - Standards gate closed — every fired row MET or n-a, else INCOMPLETE ✓
@@ -409,7 +412,7 @@ Phase 2 (Organize): 10-step fix plan with TDD (failing test first).
 Phase 3 (Retrieved): logs (correlation:<id>), trace, 3 patterns, 7 universals.
 Phase 4 (Generated): regression test (failing), minimal fix, similar-bug scan (<N> hits).
 Phase 5 (Updated): ai/status.md Recent Changes, postmortem at ai/audits/<file> (if warranted).
-Phase 6 (Validated): test now passes, all existing tests green, observability gap filled.
+Phase 6 (Validated): test now passes, the tests the change reaches green, observability gap filled.
 Phase 7 (Improved): /learn-from-task queued.
 
 Severity:    <prod-down | degraded | minor>

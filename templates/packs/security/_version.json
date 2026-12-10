@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "security",
-  "version": "2.6.0",
-  "released": "2026-11-30",
+  "version": "2.6.1",
+  "released": "2026-12-10",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "/security-audit --working-tree reviews the change before it is committed, never falls back to a whole-repo scan or stops to confirm, and maps its verdict onto the standards gate's ledger.",
+  "summary": "`/security-audit` reads the project's auth and secrets rules only where they exist, and prepares board cards for what it did not fix, filed on the person's word.",
   "changelog": "CHANGELOG.md"
 }

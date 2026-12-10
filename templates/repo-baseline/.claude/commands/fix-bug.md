@@ -43,8 +43,8 @@ A reported bug is a sample, not the population. The same root cause that broke s
 
 **On top of the brief, the agent asks only when:**
 - The fix needs another repo (cross-repo blocker).
-- Root cause sits in a shared utility / library where one fix changes behavior for many callers (ripple risk).
-- The bug reveals an entirely missing test class (the right answer is "add the class," which is scope expansion the user must approve).
+- Root cause sits in a shared utility / library and some caller relies on the old behaviour as a business rule. A ripple that is only technical is fixed at the root, every caller's tests run, and the callers are listed in the summary.
+- The bug reveals a missing test class that needs a new tool or dependency — a decision card (`.claude/templates/snippets/decide-before-change.md` § 8). A missing class the project's own tooling can run is added in this change and named in the summary.
 
 That's it: the brief, plus three escalation triggers. Once the brief is approved, everything else — sibling-scan, fix-all-N, verify with the project's existing tests — is one diff with no further questions. Default is **trivial-tier**: a short brief, then the fix.
 

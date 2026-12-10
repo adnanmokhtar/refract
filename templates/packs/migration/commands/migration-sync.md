@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 # /migration-sync [<scope>]
 
+> **While the port runs.** "V1 wins" below holds only while the port is in progress. Under `v1_status: reference` (the port finished, or `ai/migration/ledger.md` retired) the spec and today's V2 decide, and this command reverts nothing toward V1 unless the owner names the piece (`migration-discipline.md` § V1 stability modes).
+
 ## The Premise (read this first)
 
 **V1 is still alive and still shipping. This command is how V2 keeps up.**
@@ -70,7 +72,7 @@ git -C <v1-root> rev-parse HEAD              # → v1_head
 
 | Condition | Why it halts | Escape |
 |---|---|---|
-| V1 working copy dirty | A pull over local edits either fails or silently stashes someone's work. | Commit/stash in V1, or `--no-pull` to analyse local HEAD as-is |
+| V1 working copy dirty | A pull over local edits either fails or silently stashes someone's work. | Commit in V1, or `--no-pull` to analyse local HEAD as-is |
 | V1 on a detached HEAD or a branch ≠ `v1_branch` | The delta would be computed against the wrong line of history. | Check out the right branch, or `--v1-branch=<name>` |
 | `fetch` fails (no network, auth) | Analysing a stale V1 produces a sync that *looks* complete and is not. | `--offline` — explicitly proceeds from local HEAD, and stamps `offline: true` on the sync record |
 | `merge --ff-only` rejects (local V1 has commits not on the remote) | Someone committed into the V1 clone. Merging is not this command's call. | Resolve in V1, then re-run |
@@ -206,7 +208,7 @@ Run, in this order, and report each result rather than a rollup:
 
 1. **Typecheck / compile** — zero errors. A pre-existing error count is recorded as a baseline; new errors halt.
 2. **Lint** — zero *new* findings against the pre-sync baseline.
-3. **Unit + integration** — the suites covering the touched features, then the full suite if wall-clock allows.
+3. **Unit + integration** — the suites covering the touched features; the full suite only on the person's word ([`test-level.md`](../../../snippets/test-level.md)).
 4. **Parity tests** — generated via `parity-test-generate` for every non-trivial behaviour change, pinned to `v1_commit_pinned = <the absorbed sha>`. These are what prove the *rule* moved, not just the code.
 5. **API ↔ Web contract** — when the delta touched both sides, assert the V2 Web caller matches the V2 API's actual response shape (captured sample in `ai/migration/api-samples/`, not inferred from caller code).
 6. **Permissions / validations / business rules** — exercised explicitly, positive and negative case, for every gate the delta touched.

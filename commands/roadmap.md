@@ -42,7 +42,7 @@ This is the single-codebase analog of `/migration-scan` + `/migration-plan`: sam
 - For porting features that already exist **in another codebase** (V1 → V2) → `/migrate`.
 - For a **deep prompt for one specific feature** you already know you want → `/refine-prompt`, then `/do`.
 - For **architectural cleanup** of finished code → `/optimize`.
-- Mid-feature work / dirty tree when using `--build` → commit or stash first.
+- Mid-feature work / dirty tree when using `--build` → commit that work first, or run in a fresh worktree (never `git stash`).
 
 The line: `/roadmap` answers *"what capability is intended but not yet built, and in what order do I build it?"* Everything else answers *"what's wrong with what is built?"* or *"how do I move what exists?"*
 
