@@ -133,6 +133,8 @@ Without the owning pack, run the pre-flight block from its detector file if it s
 
 Report: N sibling-bugs found (the detector's candidates that survived its read step) + the detector § that produced them + file list + severity per site.
 
+**A sibling is measured when the cause depends on outside data** — a provider's answer, a catalogue, a production row, a tenant's settings. "The siblings keep today's behaviour" is then not a verdict: each sibling gets `measured: <the call made or rows read, and what came back>` or `not measurable: <why>`, never a code-shape verdict, and a not-measurable sibling is reported as open ([`fix-bug-core.md`](../../../snippets/fix-bug-core.md) § 2).
+
 ## Output
 
 ```
@@ -182,7 +184,7 @@ All three: external client swallows errors, returns null, caller can crash.
 ### Fix plan
 1. UpstreamClient.call: don't swallow — propagate typed `UpstreamTimeoutError`.
 2. Caller (GenerateResponseUseCase) catches it, uses tenant.fallback_response.
-3. Apply same fix to the payment + notification clients (same PR OR filed tickets — user decides).
+3. Apply the same fix to the payment + notification clients in this change, each in its own commit.
 4. Add explicit 4s timeout with abort signal.
 5. Emit metric: `upstream_call_failed_total{reason}`.
 
@@ -207,7 +209,7 @@ Upstream timeouts were silently swallowed. No alert, no dashboard signal.
 
 ### Action items
 1. Fix UpstreamClient + GenerateResponseUseCase + regression test (this PR).
-2. File tickets for the payment + notification sibling fixes.
+2. Payment + notification sibling fixes (this change, one commit each).
 3. Add alert + metric via /add-telemetry.
 4. Postmortem in ai/audits/ if prod-affecting.
 ```

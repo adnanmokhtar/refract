@@ -257,7 +257,7 @@ describe('<Resource>RepositoryImpl', () => {
 ```ts
 describe('<METHOD> <path>', () => {
   it('201 on valid request (auth)', async () => { /* ... */ });
-  it('422 on invalid body (project's declared validation status)', async () => { /* ... */ });
+  it('rejects an invalid body with the status the exception filter maps a DTO refusal to', async () => { /* ... */ });
   it('401 unauthenticated', async () => { /* ... */ });
   it('403 insufficient permission', async () => { /* ... */ });  // if permission-gated
   it('409 on conflict', async () => { /* ... */ });               // if uniqueness rules
@@ -313,7 +313,7 @@ Dispatch `/add-telemetry` if gaps *(observability pack, when co-installed)*. **A
 - `pnpm lint` on the new files.
 - `pnpm test` on the new tests.
 - Run `coverage-gap` skill — all new branches covered?
-- `endpoint-test-method` skill against dev server — success, invalid-body (at the project's declared validation-failure status — `422` for a well-formed body that fails semantics, `400` only for an unparseable one) and 401 scenarios run through.
+- `endpoint-test-method` skill against dev server — success (a write read back through the route a screen uses), invalid-body (at the status the project's exception filter maps a DTO refusal to, read from the filter or the validation pipe and cited) and 401 scenarios run through.
 - `api-snapshot` skill — is this a breaking change? If yes and no ADR → fail. If the snapshot flags a **removal / breaking change** to an existing surface, the superseded route MUST emit `Deprecation` (RFC 9745) + `Sunset` (RFC 8594, HTTP-date) headers for the announced overlap window before it disappears — failing to announce the retirement is itself a fail. (ENF-2)
 
 ### Run the backend detectors on what this command generated
@@ -350,7 +350,7 @@ Fill this ledger (one row per floor item) before writing the Output block:
 
 | # | Production floor | MET requires (evidence — a claim is not evidence) | Wired to |
 |---|---|---|---|
-| 1 | **Input validated at the edge** | every input DTO field has a validator AND the invalid-body e2e test passes (named), asserting the project's declared validation-failure status — `422` for a well-formed body that fails semantics, `400` only for an unparseable one (`ai-patterns/error-handling.md` § Status mapping) — AND a `{"<optional field>": null}` request answers 400 or the documented clear, never 500; both through the real bootstrap | api-reviewer `edge-validation`; `validation-boundary-scan` §1/§5 (V340, V342); `endpoint-test-method` skill (invalid-body case) |
+| 1 | **Input validated at the edge** | every input DTO field has a validator AND the invalid-body e2e test passes (named), asserting the status the project's exception filter maps a DTO refusal to — read it from the filter or the validation pipe and cite the line (`ai/patterns/error-handling.md` § Status mapping); NestJS's `ValidationPipe` answers `400` unless the project changes it, and a use-case rule may map to another status — AND a `{"<optional field>": null}` request answers 400 or the documented clear, never 500; both through the real bootstrap | api-reviewer `edge-validation`; `validation-boundary-scan` §1/§5 (V340, V342); `endpoint-test-method` skill (invalid-body case) |
 | 2 | **Standard error envelope** | error paths return the project envelope / Problem Details (RFC 9457) at a cited `<path:line>`, including the framework's own validation and not-found answers; no stack trace / PII leaked | api-reviewer `error-envelope` + error-contract; `edge-error-scan` §6 (V345) |
 | 3 | **Correct transaction boundary** | a multi-write use-case is wrapped in ONE transaction at the service layer (cite the tx site); no external call held inside the tx — OR `n-a` (single write), reason stated | api-reviewer `txn-boundary` (TXN). `[self-policed]` — no grep proves two writes are one unit |
 | 4 | **Idempotency on unsafe methods where the convention requires** | `Idempotency-Key` accepted + stored + a replay e2e test proves the second call returns the first result — OR `n-a`, reason stated (naturally idempotent PUT / not retry-sensitive) | api-reviewer `idempotency`; signal table row |
@@ -383,7 +383,7 @@ Phase 2 (Organize): api-architect designed; <N> tests planned.
 Phase 3 (Retrieved): 7 universals + module files + 1 sibling controller + signal patterns.
 Phase 4 (Generated): DTO, use-case, controller method, tests (<N>), telemetry.
 Phase 5 (Updated): ai/status.md, ai/dynamic/changelog.md (+ openapi.json if public).
-Phase 6 (Validated): lint, tests, endpoint-test-method (200/422/401), api-snapshot, reviewers.
+Phase 6 (Validated): lint, tests, endpoint-test-method (200 + read-back / the filter's invalid-body status / 401), api-snapshot, reviewers.
 Phase 7 (Improved): /learn-from-task queued.
 
 Files:

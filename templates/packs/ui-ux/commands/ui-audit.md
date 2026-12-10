@@ -13,6 +13,8 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
 
 > **Not this command? (ANTI-triggers)** — "let me pick between variants" → **`/enhance-ui`** (this command picks for you). "give me the metrics and the HTML report, and stop between phases" → **`/ui-sweep`**. "change nothing, just tell me" → **`/design-review`** (one surface) or **`/ui-crawl`** (every route). "one surface only" → **`/enhance-ui`** / **`/redesign`**. "the code, not the look" → **`/audit`**, which is this command's sibling on the engineering axes. Full map: [`ui-sweep.md § The ui-ux command map`](ui-sweep.md).
 
+> **Closes with the standards gate, at every tier** — [`standards-gate.md`](../../../snippets/standards-gate.md): the baseline rows this change fires, its Step 1b security and performance reviews, and, when the work serves a card or a spec, its requirement list (Step 2): every line `built` or a question said to the person, never a note in a PR body or a follow-up. The gate's output line goes in this command's output, before its status.
+
 ## The Premise (read this first)
 
 **`/audit` is the engineering team in one command. This is the design team in one command.**

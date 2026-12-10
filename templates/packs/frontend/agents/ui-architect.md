@@ -58,6 +58,7 @@ Mechanical. Each one stops the design; none is negotiable by argument.
 3. Detect framework from `package.json` / `angular.json` / `nuxt.config` / `next.config`. Consult `.claude/references/<framework>.md`.
 4. Read an existing sibling page + component + store + service. Mirror their shape EXACTLY.
 5. Read the project's declared locale set. Every later mention of locales resolves to that set — never to a pair.
+6. Read the task: its `brief.md`, its § 2b table and `requirements.md` when it has one ([`study-before-build.md`](../../../snippets/study-before-build.md) § 2b, § 6). Design into every screen, portal and role where the thing appears, not only the one the task names.
 
 ## The forks — what this agent decides, and what decides it
 
@@ -250,6 +251,7 @@ Everything else — which lifecycle hook fires on a cached route, how DI is expr
 ### i18n keys          (one column per DECLARED locale, from the project's locale source)
 ### Tests to write
 ### Performance budget (targets only; any field figure is UNKNOWN unless the performance pack measured it)
+### Requirement map    R<n> → <screen / component / portal> | question  (a line no screen serves is a question; no list → n-a)
 
 ### Patterns consulted <only the files actually opened, each tagged with its pack; or "in-pack only — ui-ux / performance absent">
 

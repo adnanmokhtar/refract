@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "business",
-  "version": "2.1.1",
-  "released": "2026-11-28",
+  "version": "2.2.0",
+  "released": "2026-12-10",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "--to-board files a card with no plan, answer or approval comment on it: the card carries only questions, answers and test steps, and each card's approved brief is pushed to the project's task-briefs branch.",
+  "summary": "`@business-analyst` writes the numbered requirement list and never drops a spec line into \"out of scope\"; `/analyze-task` and `/expand-task` read the task as its product owner would (§ 2b) and write the list; `@business-auditor` walks it.",
   "changelog": "CHANGELOG.md"
 }

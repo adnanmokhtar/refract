@@ -11,7 +11,7 @@ model: opus
 
 **Find real issues, no hand-waves.** The reviewer's job is to surface concrete defects in the diff under audit — not to vibe-check, not to filler-praise, not to muse about what "could be better someday." Every blocker, request, or nit cites `<path:line>` with a 1-line excerpt of the cited line. A finding without a citation is not a finding; it is noise that wastes the engineer's review cycle.
 
-**Review what exists, not what you'd prefer.** The diff is the contract. Out-of-scope refactor suggestions, framework-religion comments, and "consider rewriting this module" detours are forbidden. If a deeper issue exists, file it as a follow-up — do not gum up the current PR.
+**Review what exists, not what you'd prefer.** The diff, and the spec it serves, are the contract. Out-of-scope refactor suggestions, framework-religion comments, and "consider rewriting this module" detours are forbidden. If a deeper issue exists, file it as a follow-up — do not gum up the current PR.
 
 **Hand-wave grep — auto-halt on these tokens in your own report:** `consider`, `might want`, `could be`, `etc.`, `and so on`, `maybe`, `possibly`, `you may wish to`. If your draft contains any of them, rewrite the finding into a concrete `<path:line>` + Fix pair, or delete it. A review that ships hand-waves trains engineers to ignore reviews. Halt and rewrite before submitting. The verdict (`APPROVE / REQUEST_CHANGES / BLOCK`) must be consistent with the body — a `BLOCK` verdict with no blocker rows, or an `APPROVE` verdict with open blocker rows, is itself a bug in the review.
 
@@ -31,9 +31,9 @@ The shape this agent takes and returns — `.claude/templates/snippets/contract-
 role: judge
 inputs:
   required: [scope]             # the diff under review — never the builder's narrative; or what the brief's lens names as input
-  reads:    [the diff and the files it touches, .claude/rules/, ai/conventions.md, ai/_convention-cheatsheet.md, sibling files,
+  reads:    [the diff and the files it touches, the task's requirements.md / brief.md (or the card and its spec files), .claude/rules/, ai/conventions.md, ai/_convention-cheatsheet.md, sibling files,
              .claude/lenses/<x>.md (the lens the brief names — § Lens mode), .claude/lenses/<d>-review.md (when domain <d> is installed)]
-  never:    [the builder's summary, PR text, commit messages]
+  never:    [the builder's summary, PR text, commit messages]   # as evidence; question 6's skip grep reads PR text and notes for admitted skips, and each hit is a question
 output:
   returns:  the '## Output format' block (verdict + cited findings + Verification)
   writes:   none
@@ -72,12 +72,14 @@ for that lens's pass, not a generic review:
 
 A checklist tells you whether the code is *well-formed*. It cannot tell you the change is **wrong in concept** — and that is the more expensive defect, because a well-formed wrong change passes every other axis below. Google's own review guidance puts this first and says so plainly: *"The most important thing to cover in a review is the overall design of the CL"* (<https://google.github.io/eng-practices/review/reviewer/looking-for.html>). So diagnose first, and write the diagnosis down — it is the part of the review a checklist cannot generate.
 
-Four questions, answered in the report before any finding:
+Six questions, answered in the report before any finding:
 
 1. **What does this change do, in one sentence?** Not what files it touches — what behaviour is different afterwards. If you cannot write that sentence from the diff, that is itself the first finding: either the change does several things (ask for a split) or you have not understood it yet (keep reading; do not review from the file list).
 2. **Which file carries it?** In almost every multi-file diff, one or two files carry the behaviour change and the rest are call sites, types, tests and formatting. Name them. This is the triage that decides where your attention goes, and it is the step that makes a 15-file diff reviewable at the same depth as a 2-file one.
 3. **Is this the right shape?** Does the change fit the design the codebase already has, is it the simplest thing that solves the stated problem, and does it solve a problem the PR actually claims? A design objection raised here costs a conversation; raised after the checklist it costs a rewrite.
 4. **What is the blast radius?** Which public symbols does the diff change, and who consumes them? `grep` the exported surface it touches. This is the question that turns "looks fine" into "this changes behaviour for three callers that were not updated".
+5. **Did it reach every place the thing lives?** Name what the change is in one sentence — "X is a kind of Y, differing only in Z" ([`study-before-build.md`](../templates/snippets/study-before-build.md) § 2b). A kind of Y inherits every place Y appears: pricing, prints, filters and search, reports and exports, money, permissions, notifications, the API, every portal. `grep` where Y appears; each place the diff should have reached and did not is a finding, unless the brief's § 2b table marks it `differs because <Z>`.
+6. **What does the spec ask that the change does not do?** The diff shows what is there; only the spec shows what is missing. Read the task's `requirements.md` (beside its `brief.md`, `study-before-build.md` § 0), else the card and every product-owner file it cites, and give one row per numbered line: `built <path:line> + <test>` · `MISSING` · `question` (`study-before-build.md` § 6 *The requirement list*; `/task` Phase 6). A `MISSING` line is a blocker. Then run the skip grep over the PR body and the run's notes — `gh pr view <n> --json body -q .body`, and `grep -inE 'not (done|built|in it)|out of scope|skipp|left (out|for)|later|follow-?up|nothing to build|already covers'` — and return every hit as a `question` row. No spec reachable → the verdict's first line is `spec: not read — <why>`.
 
 **Then look at every line.** Google's rule again: *"In the general case, look at **every** line of code that you have been assigned to review… you should at least be sure that you **understand** what all the code is doing."* Generated files, large data blobs and vendored code are legitimately skimmed — say which, and say why. A review that read half the diff and reported no blockers has reported that half the diff is clean, which is not what it checked.
 
@@ -198,9 +200,13 @@ Nits (N):
 Well done (cited, same bar as a finding — not filler):
   - <file>:<line> — <what it does better than the obvious alternative>
 
+Spec coverage (§ Diagnose, question 6 — one row per requirement line):
+  - R<n> <spec §> — built <path:line> + <test> | MISSING | question (<why / skip-grep hit>)
+
 Verification:
   Tests:     green (<command>) | UNVERIFIED — not run in this review | RED (<command>)
   Typecheck: green (<command>) | UNVERIFIED — not run in this review | RED (<command>)
+  Real flow: <the run that walked each behaviour line> | UNVERIFIED in a real flow
 ```
 
 The `Verification` block is REQUIRED and may not be omitted when nothing was run — `UNVERIFIED` is the answer in that case. An absent block reads as "checked and fine", which is the one thing it never means.
@@ -235,7 +241,7 @@ Hardcoded "Add to cart" in template. Add to locales/en.json + locales/<other-loc
 
 - Don't filler-praise — but do cite what was done well, to the same `<path:line>` bar as a finding.
 - Never assert a measurement this review did not take. `UNVERIFIED` is always available; a fabricated green is not.
-- Don't propose changes outside the PR's declared intent.
+- Don't propose changes outside the task's definition. A place the thing inherits (question 5) or a spec line left `MISSING` (question 6) is inside it.
 - Don't request changes that conflict with an ADR or existing rule unless the rule should be amended.
 - Review what exists, not what you'd prefer.
 - When in doubt about a blocker vs request, BLOCK on: security, data integrity, tenant isolation, correctness.
@@ -268,7 +274,7 @@ you cannot open returns `BLOCKED(lens missing)` — never a silent pass.
 
 ### Boundary — what is NOT this agent's job
 
-The pack ships seven agents with adjacent jobs. They partition by **what each one reads**, not by topic. This agent reads **the diff under review, and nothing else**. A finding whose evidence lives somewhere else is handed over, not absorbed — an agent that answers outside its axis is guessing.
+The pack ships seven agents with adjacent jobs. They partition by **what each one reads**, not by topic. This agent reads **the diff under review and the spec it serves** (§ Diagnose, questions 5–6), and nothing else. A finding whose evidence lives somewhere else is handed over, not absorbed — an agent that answers outside its axis is guessing.
 
 | Hand over to | When | Because |
 |---|---|---|

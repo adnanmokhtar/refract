@@ -45,7 +45,7 @@ Use **design tokens** (`$primary`, `$space-md`, CSS vars, Tailwind theme keys) �
 
 1. Read `$TARGET` and capture the editable style surface per tier (table above).
 2. **Baseline screenshots** — If `$CONSUMER_ROUTES` is non-empty, run `visual-check` (or Playwright) on **each** consumer route and save baselines. If empty, run `visual-check` on the route that renders `$TARGET` (legacy).
-3. Generate 3 variants (stash / branch / patch workflow per repo convention). Each variant modifies only the allowed layer for that tier.
+3. Generate 3 variants (a patch or a worktree per variant, never `git stash` — one stash serves every worktree). Each variant modifies only the allowed layer for that tier.
 4. For each variant: apply, screenshot via Playwright MCP — **when `$CONSUMER_ROUTES` is set, capture each route** so propagation is visible; save to `.claude/artifacts/design-iterate/<timestamp>/<variant>-<route-slug>.png`, then revert before the next variant.
 5. Leave `$TARGET` in original state until pick. Present:
    - Screenshots side-by-side (group by variant or by route — whichever reads clearer).
@@ -72,7 +72,8 @@ Refine mode never invents a NEW visual language (that is `creative-director` / `
 ## Rules
 
 - **Template / script:** **NEVER** change template or script when `$SCOPE_TIER == leaf-local`. For **`wrapper-variant`**, template / prop-API changes require **explicit user confirmation** before applying the picked variant.
-- **NEVER** leave a variant applied without user confirmation (pick step).
+- **NEVER** leave a variant applied without user confirmation (pick step). The variants are a look for the person: shown on the real app, nothing applied before an explicit go.
+- **A handed design is matched, never re-varied.** A screen built to a design someone handed over (a design file, a mock, an approved shot) is matched element for element — drop nothing, add nothing; a case the design does not show is decided by its own logic or asked ([`study-before-build.md`](../../../../snippets/study-before-build.md) § 6 *The requirement list*, Design elements). `pick` mode does not run on it.
 - Use design tokens — no hardcoded raw values where the project supplies a token.
 - **Stay scoped** — no global style bleed unless `$SCOPE_TIER == token` and the tokens file is the intentional global surface.
 - **`wrapper-extract`** is not handled here — orchestrator runs extraction first.

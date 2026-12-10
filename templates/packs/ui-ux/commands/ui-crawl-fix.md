@@ -9,6 +9,8 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 
 > **Not this command? (ANTI-triggers)** — no crawl report yet → **`/ui-crawl`** first (this command's only input is its JSON). "the page looks bad" rather than "N routes fail one mechanical rule" → **`/enhance-ui`** (one surface) · **`/redesign`** (the layout) · **`/art-direct`** (the language). Structural drift with no crawl involved → **`/align-recheck`**. Measured project-wide quality with an HTML report → **`/ui-sweep`**. A behavioural bug (broken trigger, 5xx, page won't load) → human triage; this command never touches those. Full map: [`ui-sweep.md § The ui-ux command map`](ui-sweep.md).
 
+> **Closes with the standards gate, at every tier** — [`standards-gate.md`](../../../snippets/standards-gate.md): the baseline rows this change fires, its Step 1b security and performance reviews, and, when the work serves a card or a spec, its requirement list (Step 2): every line `built` or a question said to the person, never a note in a PR body or a follow-up. The gate's output line goes in this command's output, before its status.
+
 ## The Premise
 
 **The /ui-crawl report is mostly the same 5 issues, repeated 1,000 times.** A typical report shows:

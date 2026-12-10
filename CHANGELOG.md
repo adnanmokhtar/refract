@@ -6,6 +6,47 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Reviewers, testers and analysts check the spec, not only the diff (2026-12-10)
+
+The requirement list from the previous entry only helps if what reads a change reads it too. Every
+reviewer read only the diff. A review of the diff sees what is there and cannot see what is missing,
+so a card that shipped without its image door's currency step passed every review, and the skip sat
+in the PR body.
+
+- **Reviewers:**
+  - `@code-reviewer` gains two questions: did the change reach every place the thing lives (§ 2b),
+    and what does the spec ask that it does not do (one row per requirement line, plus a grep of the
+    PR body and notes for admitted skips).
+  - `@api-reviewer`, `@ui-reviewer`, `@ux-reviewer`, `@test-reviewer` and `@business-auditor` give
+    one row per requirement line. A behaviour checked without a real flow is said to be unverified.
+  - `/review-changes` blocks on an open line, a spec line with no list line, or a skip left in a PR
+    body.
+- **Testers:**
+  - `@test-engineer` and `@endpoint-tester` test what the spec says. A line the code does not do is
+    `MISSING`, never pinned as today's behaviour.
+  - `verify-with-playwright` walks every line that reaches a screen, as each role.
+  - Endpoint tests read a write back, and assert the status the project's exception filter sends,
+    not a fixed `422`.
+- **Analysts and architects:**
+  - `@business-analyst` writes the numbered list, which every acceptance criterion cites. A spec
+    line is never dropped into "out of scope" on the agent's own judgement.
+  - `@api-architect` and `@ui-architect` map every line to what serves it.
+  - `/analyze-task` and `/expand-task` read the task as its product owner would and write the list.
+- **Build commands close on it:**
+  - `/redesign`, `/art-direct`, `/add-theme-variant`, `/ui-sweep`, `/ui-crawl-fix`, `/ui-audit` and
+    `/tdd` now close with the standards gate.
+  - `/execute-plan` and the agent fan-out give each sub-agent the lines it owns, and get each back
+    `built` or as a question.
+  - `/tdd`'s `Follow-ups:` became `Questions for the person`.
+- **Fix now:**
+  - `@bug-investigator` fixes siblings in the same change and measures those whose cause lives in
+    data.
+  - `@convention-drift-detector` fixes a technical drift row in the same pass.
+  - `@dead-code-finder` flags every TODO, dated or not.
+  - `design-iterate` shows variants and stops, and matches a handed design element for element.
+- Packs: backend 2.5.0, business 2.2.0, code-quality 2.3.0, delivery 1.6.3, frontend 2.3.0,
+  learning 2.1.1, testing 2.5.1, ui-ux 1.36.0.
+
 ### A card is understood as its product owner means it, and closed against its spec line by line (2026-12-10)
 
 Two cards on a real board shipped narrow.

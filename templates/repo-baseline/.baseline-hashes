@@ -44,6 +44,7 @@
 .claude/commands/execute-plan.md  9023e4e307dd726c6030419a2c2cd721de03b2f47434bec0560010393d99ba40
 .claude/commands/execute-plan.md  96a7188e20a53359e2ac0505f9a482743a733e67e23dcb6088ed19d105092fba
 .claude/commands/execute-plan.md  a0bb28b21a66477567088bfda4f98377dde09bd0ef90e7cae91954e62f0c0d72
+.claude/commands/execute-plan.md  ca78dfdb60c712dec2bf3905125a70bc232d8a8cbeaeb0e2d3b5751dad38fa31
 .claude/commands/fix-bug.md  067bfd090e023f720d01d51ff8b2d699ca5cc18ee7574f55bcf0c35aab7b8b78
 .claude/commands/fix-bug.md  277e022c642a599200666d5d7b3cd284c617b4b1ea2c1a53b4f179e56b53632f
 .claude/commands/fix-bug.md  336bfab6824063e834f3166a372f45e02a49e79c8ab6c550c4ba6022a38eec77
@@ -303,6 +304,7 @@
 .claude/templates/snippets/acceptance-contract.md  f89ab63f415a556502cc8daca924774afc28cdfe1991c688ad8c7ff9065dbee7
 .claude/templates/snippets/actionable-next-steps.md  a0167c0232d41e8d641f6aa61cb3e2f80d9179d752bdfab951e18e789897e73e
 .claude/templates/snippets/agent-fanout.md  5f897dde8288fde2525f85448ce9dd57ba236e8bc4a93b17d5b13916540be280
+.claude/templates/snippets/agent-fanout.md  f09baf4d2bd5f5d4cefd62ee07a32620ad9166a3adeaeba120107569021a34ae
 .claude/templates/snippets/broker-semantics.md  5a48dac3100b0fbdb74efba75b932ab8e72434f544f49612f8bc8634da416258
 .claude/templates/snippets/broker-semantics.md  772fc8975847d5fac795572d8c0bcb4f292bac39822537ac3747f5e42b9957ab
 .claude/templates/snippets/broker-semantics.md  8ddfb53f5313561cbbf74e14804087e379265890769276bf9b4abe944561d59b

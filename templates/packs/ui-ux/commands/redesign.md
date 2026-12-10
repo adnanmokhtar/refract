@@ -11,6 +11,8 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 > **Not this command? (ANTI-triggers)** — "make it look better / tighter / more finished" with the structure kept → **`/enhance-ui`**. "enforce our tokens / fix a11y drift" → **`/align`**. "a page that doesn't exist yet" → **`/add-feature`**. "tell me what's wrong, change nothing" → **`/design-review`**. **"it looks generic / dated / forgettable" is the one you cannot route by keyword — it belongs to this command OR to `/art-direct`, and Phase 1's LANGUAGE-OR-COMPOSITION TEST decides it mechanically. Do not ask the user; run the test.** Full map: [`ui-sweep.md § The ui-ux command map`](ui-sweep.md).
 
+> **Closes with the standards gate, at every tier** — [`standards-gate.md`](../../../snippets/standards-gate.md): the baseline rows this change fires, its Step 1b security and performance reviews, and, when the work serves a card or a spec, its requirement list (Step 2): every line `built` or a question said to the person, never a note in a PR body or a follow-up. The gate's output line goes in this command's output, before its status.
+
 ## The Premise (read this first, internalize, do not deviate)
 
 **You point at a page; this command redesigns it from scratch — like handing it to a UX designer — then rebuilds it inside the app's existing design system.** This is NOT enhancement. `/enhance-ui` and `/polish` preserve the structure and tighten it; `/redesign` is allowed to throw away the current layout, rethink the information architecture and the user flow, and produce a genuinely new design.

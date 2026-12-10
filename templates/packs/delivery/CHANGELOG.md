@@ -6,6 +6,10 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 1.6.3 — 2026-12-10
+
+- **`@test-engineer`:** the spec says what to test; the code under test says how. A requirement line the code does not do is returned `MISSING`, never pinned by a test; the output carries a `Spec lines` block.
+
 ## 1.6.2 — 2026-11-30
 
 A performance review of a real project found the same defects in many places, and its owner wrote rules so every task would get them right from the start. Nothing checked those rules after a task: `@code-reviewer` did not read the cheatsheet they were written in, and `@performance-optimizer` never ran on a small task.

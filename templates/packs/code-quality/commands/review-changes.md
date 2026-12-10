@@ -259,6 +259,15 @@ Read `ai/status.md` current phase. Is this change in-scope?
 
 Scope creep = blocker or a discussion. "This is Phase 3 work but we're in Phase 1" → push back OR amend the roadmap in an ADR.
 
+### Completeness check — what the spec asks that the diff does not do
+
+A review of the diff alone sees what is there and cannot see what is missing. When the change serves a card or a spec, read its `requirements.md` (beside its `brief.md`, [`study-before-build.md`](../../../snippets/study-before-build.md) § 0 and § 6 *The requirement list*), else the card and the spec files it cites. Each of these is a **blocker**:
+- a requirement line still `open` or `not built`, or `built` with no `file:line` + test;
+- a spec line with no requirement line;
+- a "not done", "left out", "out of scope" or "nothing to build, X already covers it" left in the PR body, a notes file or a slice's report instead of on the list as a question to the person.
+
+No spec reachable → the consolidation note says `spec: not read — <why>`, never silence.
+
 ### Suite state — run it, never infer it
 
 `APPROVE` below is conditional on the suite being green. **A diff that contains test files is not evidence that tests pass.** Reading `*.spec.ts` in the diff and writing "tests green" is the Trusted-Summary failure this command exists to prevent, committed by the command itself. So the suite state is a *measured* input, produced here:

@@ -83,7 +83,7 @@ Common false positives:
 Find blocks of `//`, `#`, `/* ... */` that look like code (not documentation prose):
 - Heuristic: ratio of `=`, `;`, `{}`, `()` in the comment to prose words.
 - Cross-check age via `git blame`. **Age is evidence of abandonment, not of deadness** — the determinant is whether anyone has returned to the block since it was commented out. A block commented out inside the current release cycle may be mid-experiment; one that has survived a release boundary with no touch has outlived its author's intent. Use the project's release cadence as the cut, and state the date you used.
-- Undated `// TODO`, `// FIXME`, `// XXX` markers are counted by `debt-ledger` (this pack), which owns them run over run; list them here only as a count with the ledger named.
+- Every `// TODO`, `// FIXME`, `// XXX` marker in production source is flagged, dated or not — a date does not make one acceptable, and a project that forbids dates in comments refuses them. `debt-ledger` (this pack) owns them run over run; list them here as a count with the ledger named.
 
 ### Pass 4 — Unreachable code
 
@@ -125,7 +125,7 @@ Group by actionability — "obvious delete" at top, "needs a human" at bottom.
 - `test/fixtures/mega-catalog.json` — 4MB file, not loaded by any spec. Kept "for perf testing"?
 
 ### 🟢 Monitor (low confidence / rotting)
-- 23 TODO comments without owner/date — attach `@owner` + target date, or delete.
+- 23 TODO / FIXME markers in production source — do the work now or delete the marker; one that needs a decision goes to the person as a question.
 - `// FIXME: will fix after v2` at `<source-root>/auth/guard.<ext>:57` — written 2023-11. v2 already shipped.
 - Commented-out `old-validator` block at `<source-root>/order/validate.<ext>:201-237` — 18 months old.
 

@@ -42,7 +42,7 @@ Make an HTTP request to a local endpoint, then verify the status, headers, and r
 1. Read the controller — method, path, required headers, body shape, response shape.
 2. Read the input DTO — derive the **minimal valid payload** (required fields + valid types).
 3. Read the response DTO — note every field that should appear.
-4. Resolve base URL from `CLAUDE.md` / `ai/stack.md`. If absent, ask the user; do not guess.
+4. Resolve base URL from `CLAUDE.md` / `ai/stack.md`, else the project's run docs (README, the compose file, `.env.example`). Ask only when none of them says; do not guess, and never ask a fact the repo answers.
 5. Source credentials from `.env.local`, `.env.dev`, or `.env.example`.
 6. Execute 5 cases minimum:
 
@@ -51,15 +51,15 @@ Make an HTTP request to a local endpoint, then verify the status, headers, and r
    curl -sS -X POST "http://localhost:4000/api/v1/orders" \
      -H "Content-Type: application/json" \
      -H "Authorization: Bearer $DEV_JWT" \
-     -H "X-Tenant-Id: dev-tenant" \
      -d '{"customerId":"u_1","items":[{"sku":"A1","qty":2}]}' \
      -w "\n---\nstatus=%{http_code}\ntime=%{time_total}s\n" | tee /tmp/r1.json
    ```
-   Assert: status matches documented success (201/200/204), body field-by-field matches response DTO, correlation-id header (if declared), `time_total` within SLO.
+   Assert: status matches documented success (201/200/204), body field-by-field matches response DTO, correlation-id header (if declared), `time_total` within SLO. The tenant comes from the principal the token carries, never from a header the client sends.
+   **For a write, read the result back** through a real read path — the list or detail route a screen uses — and assert the written values. An id in the response proves only that the server got that far.
 
-   **2. Invalid body** — drop a required field; expect the project's declared validation-failure status (`422 Unprocessable Content` for a well-formed body that fails semantic validation; `400` only for a body that could not be parsed at all — see `ai/patterns/error-handling.md` § Status mapping) carrying the project's field-error rows, each naming the offending field with a stable machine code.
+   **2. Invalid body** — drop a required field; expect the status the project's exception filter maps a DTO refusal to — read it (`*exceptions.filter*`, the framework's validation pipe, `ai/patterns/error-handling.md` § Status mapping) and cite the line. NestJS's `ValidationPipe` answers `400` unless the project changes it; a use-case rule may map to another status (`422`). The body carries the project's field-error rows, each naming the offending field with a stable machine code.
    **3. No auth** — omit `Authorization`; expect 401 (or 403 for public-but-rate-limited).
-   **4. Wrong tenant** — header that doesn't own the resource; expect 404 (preferred) or 403. A 200 here is a cross-tenant leak (file as security finding).
+   **4. Wrong tenant** — a principal of another tenant (its own token), asking for this tenant's resource; expect 404 (preferred) or 403. A client tenant header is not how a tenant is chosen, and a test that sends one teaches the leak this case exists to catch. A 200 here is a cross-tenant leak (file as security finding).
    **5. Idempotency** (mutating endpoints with `Idempotency-Key`) — two POSTs with the same key; second returns same body, no duplicate side effects.
 
 7. Field-by-field shape diff vs response DTO:
@@ -114,8 +114,8 @@ Assert `202`, a `Location` header, and that following it returns a job-status do
 
 | # | Case                | Status | Assertion                       | Result |
 |---|---------------------|--------|---------------------------------|--------|
-| 1 | Golden path         | 201    | DTO shape match                 | PASS   |
-| 2 | Missing `items`     | 422    | fieldErrors[].field == 'items'  | PASS   |
+| 1 | Golden path         | 201    | DTO shape match; read back via GET /orders/:id | PASS   |
+| 2 | Missing `items`     | 400    | fieldErrors[].field == 'items' (filter: http-exception.filter.ts:31) | PASS   |
 | 3 | No auth             | 401    | WWW-Authenticate header         | PASS   |
 | 4 | Wrong tenant        | 404    | no resource in body             | PASS   |
 | 5 | Idempotency replay  | 201    | same body both calls            | FAIL — different createdAt timestamps

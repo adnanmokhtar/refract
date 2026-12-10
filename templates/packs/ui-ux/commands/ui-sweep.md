@@ -11,6 +11,8 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 
 > **Not this command? (ANTI-triggers)** — one surface, not the project → **`/enhance-ui`**. Fast per-route browser QA rather than measured design quality → **`/ui-crawl`** (then **`/ui-crawl-fix`** for its mechanical findings). Read-only review of what just changed → **`/design-review`**. Code structure rather than UI → **`/align-scan`**. Every page fixed in one autonomous run with no questions and no phase stops → **`/ui-audit`** (this command reports and pauses by design; that is the whole difference). A surface whose LAYOUT is wrong → **`/redesign`**; a whole LOOK that is wrong → **`/art-direct`** (which of those two is decided by [`redesign.md § Phase 1 — THE LANGUAGE-OR-COMPOSITION TEST`](redesign.md), never by asking the user). Full map: § The ui-ux command map, immediately below.
 
+> **Closes with the standards gate, at every tier** — [`standards-gate.md`](../../../snippets/standards-gate.md): the baseline rows this change fires, its Step 1b security and performance reviews, and, when the work serves a card or a spec, its requirement list (Step 2): every line `built` or a question said to the person, never a note in a PR body or a follow-up. The gate's output line goes in this command's output, before its status.
+
 ## The ui-ux command map
 
 *(Canonical. Every other ui-ux command's `Not this command?` block links here rather than restating it.)*

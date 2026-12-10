@@ -67,6 +67,7 @@ Read, in this order:
 4. `ai/decisions/` — scan filenames; read any ADR touching this feature's domain.
 5. `.claude/references/<framework>.md` if present, otherwise this pack's `references/`.
 6. `ai/status.md` for phase — don't design for P3 on a P1 codebase.
+7. The task's `brief.md`, its § 2b table and `requirements.md` when it has one ([`study-before-build.md`](../../../snippets/study-before-build.md) § 2b, § 6) — the design serves every line, every door and role among them.
 
 ## Method
 
@@ -161,6 +162,10 @@ The ONE difference this feature has: <one sentence>
 
 ### Security floor
 The MUSTs are `backend-principles.md`'s and the review-time checks are `@api-reviewer`'s (SEC-01 / AUTHZ / ENF-1) — do not restate either. State only the DESIGN-TIME decisions those checks cannot make later: which principal may act on this resource and by what rule (ownership, role, or policy — a role check is not an ownership check), what the rate-limit key is (tenant / user / IP), and which mutations are audited.
+
+### Requirement map
+- R<n> → <route / use-case / file> | question
+(One row per `requirements.md` line; a line nothing in this design serves is returned as a question, never dropped. No list → "n-a — small task, the brief's Steps".)
 
 ### Open questions
 <anything you had to assume — flag for the user; an assumption you did not flag is a decision you made silently>

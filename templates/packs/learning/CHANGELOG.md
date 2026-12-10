@@ -18,6 +18,10 @@ Headings carry the `released` date recorded for that version. A few early versio
 described in the `summary` narrative and never had a dated `changelog` block — those headings have
 no date, which is the honest state of the record rather than an omission.
 
+## 2.1.1 — 2026-12-10
+
+- **`@convention-drift-detector`:** a technical `FIX CODE` row is fixed in the same pass, in its own commit; one that would change a business rule goes to the caller as a question; only what cannot be done now goes to the drift log.
+
 ## 2.1.0 — 2026-11-30
 
 A project wrote its performance rules straight into `ai/_convention-cheatsheet.md`. That file is derived from `ai/conventions.md` and capped at one screen, so the next regeneration would have deleted every rule, and KN-13's fix ("regenerate the derived copy") would have done the same.

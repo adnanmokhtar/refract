@@ -77,7 +77,7 @@ A spec produced without sibling-shape parity is rejected; regenerate or halt.
 
 ALWAYS (the universal pre-flight): see [`templates/snippets/phase-3-always-reads.md`](../../../snippets/phase-3-always-reads.md).
 
-TASK-SPECIFIC — study what exists ([`study-before-build.md`](../../../snippets/study-before-build.md) § 1–5):
+TASK-SPECIFIC — study what exists ([`study-before-build.md`](../../../snippets/study-before-build.md) § 1–5, § 2b included: what the thing is, the places it inherits, the walk):
 - `ai/business-rules.md` for the area; the code the brief's nouns already have and the rule it applies today; a precedent to follow; every portal, role, list, export and API the same thing appears in; existing data or new only; conflicts. Each gap is an open question with options in the spec's `Edge cases`/open questions, asked now, never assumed.
 - `ai/modules.md` to identify candidate affected modules.
 - Recent `ai/dynamic/changelog.md` entries — has someone already started this?
@@ -91,6 +91,10 @@ Produce the full task prompt in this shape:
 
 ### Brief
 <study-before-build.md § 6: problem, we will, steps, not changing, where, test it, questions>
+
+### Requirement list
+<study-before-build.md § 6 *The requirement list*, when the brief is spec-backed or reaches more
+than one door or role: R<n> · <brief §> · <one rule × one door> · open>
 
 ### What exists today
 <current behaviour · precedent · every place it applies · existing data · conflicts — with paths>
@@ -133,7 +137,7 @@ End with ONE suggested next command — the most likely tool for this task (`/ad
 
 - Save to `specs/<YYYYMMDD>-<slug>.md` if the user asks for a doc — stamp a `Spec-ID: <slug>-<4char-hash>` header so `/add-feature specs/<file>` can consume it and backreference it in commits/PR (same contract as `/analyze-task`); otherwise return inline.
 - If a stakeholder open-question was surfaced → append to `ai/dynamic/decisions-pending.md`.
-- **`--to-board`** → runs after Phase 6, once the person has confirmed the spec, and only with no open question left: file the expanded task as one card through `/task`'s § *Add mode* steps 3–7 (the task in plain words, `## Acceptance Criteria`, the board's labels, source line — the brief never goes on the card; duplicates skipped; `addTo`, never a pick list; one confirmation). No brief or approval is posted on the card: it carries only questions, answers and test steps (`/task` § *Board comments*). After `study-before-build.md` § 0's `git check-ignore` line, it writes `ops-local/refine/<card-key>/brief.md` (status `approved` once confirmed, with `approved by <who> <date> (said OK)`; origin list left for `/task` to record) and `study.md`, then pushes them (`task-briefs.py push <card-key>`; its exit codes, the public-repository guard included, are `/task` § *Board comments*), so any machine reads the same brief.
+- **`--to-board`** → runs after Phase 6, once the person has confirmed the spec, and only with no open question left: file the expanded task as one card through `/task`'s § *Add mode* steps 3–7 (the task in plain words, `## Acceptance Criteria`, the board's labels, source line — the brief never goes on the card; duplicates skipped; `addTo`, never a pick list; one confirmation). No brief or approval is posted on the card: it carries only questions, answers and test steps (`/task` § *Board comments*). After `study-before-build.md` § 0's `git check-ignore` line, it writes `ops-local/refine/<card-key>/brief.md` (status `approved` once confirmed, with `approved by <who> <date> (said OK)`; origin list left for `/task` to record) and `study.md` (and `requirements.md` when the task has a requirement list), then pushes them (`task-briefs.py push <card-key>`; its exit codes, the public-repository guard included, are `/task` § *Board comments*), so any machine reads the same brief.
 - No `ai/status.md` entry yet (this is pre-work; wait for execution).
 
 ## Phase 6 — Validate (verify correctness)

@@ -56,9 +56,10 @@ If you can't cite the contract source, you don't have a test, you have a guess. 
 
 1. Read the controller — method, path, required headers, body shape, response shape.
 2. Read the input DTO (minimal valid payload) and the response DTO (every required field).
-3. Determine the base URL from `CLAUDE.md`'s dev-port note, or ask. Never guess.
+3. Determine the base URL from `CLAUDE.md`'s dev-port note or the project's run docs (README, the compose file, `.env.example`). Ask only when none of them says; never guess, and never ask a fact the repo answers.
 4. Source credentials from `.env.dev` / `.env.local` / `.env.example`.
 5. Read the route's declared signals — does it emit `ETag`? negotiate content? declare a throttle? return `202`? Those signals drive § Case selection.
+6. **Read the spec the route serves.** When the change serves a card, the requirement lines that reach this route (`requirements.md`, `study-before-build.md` § 6 *The requirement list*) are cases too, each asserted on the wire and read back. A line the route does not serve is reported `MISSING`, never left out.
 
 ## Case selection (this agent's actual job)
 
@@ -110,6 +111,7 @@ Contract sources: <controller path:line> · <input DTO path:line> · <response D
 
 Cases selected beyond the mandatory five: <case> (signal: <what in the contract triggered it>) · …
 Cases deliberately NOT run: <case> — <why the signal is absent>
+Spec lines: R<n> → case <k> PASS | FAIL | MISSING — the route does not serve it   (none → "no card")
 
 Verdict: PASS | FAIL | INCOMPLETE
   (INCOMPLETE whenever a mandatory case could not run — name it; never report PASS off a partial suite)

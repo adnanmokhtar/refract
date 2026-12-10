@@ -9,6 +9,15 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.5.0 — 2026-12-10
+
+A card on a real board shipped with spec lines missing, and every reviewer had read only the diff. Endpoint tests also asserted a fixed `422` that the project's exception filter never sends.
+
+- **`@api-reviewer`, `@endpoint-tester`:** read the task's `requirements.md` (study-before-build § 6) and give one row per line — `built` + test, `MISSING` or `question`. A route's behaviour is `MET` only on a live call that reads the result back.
+- **`@api-architect`:** a `Requirement map` — every line to the route, use case or file that serves it; a line nothing serves is a returned question.
+- **`@bug-investigator`:** siblings are fixed in this change, each in its own commit; a sibling whose cause lives in outside data is measured, never judged by reading.
+- **`endpoint-test-method`, `/endpoint-test`, `/add-endpoint`:** a write is read back through a real read path; the invalid-body status is the one the project's exception filter maps a DTO refusal to, cited, not a fixed `422`; the golden path sends no client tenant header, and the wrong-tenant case uses another tenant's own principal.
+
 ## 2.4.2 — 2026-11-30
 
 A performance review of a real project found the same defects in many places, and its owner wrote rules so every task would get them right from the start. Nothing checked those rules after a task: `@code-reviewer` did not read the cheatsheet they were written in, and `@performance-optimizer` never ran on a small task.

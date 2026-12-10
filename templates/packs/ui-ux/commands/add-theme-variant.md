@@ -11,6 +11,8 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 > **`--plan`**: honours the universal handoff flag — see [`templates/snippets/plan-flag.md`](../../../snippets/plan-flag.md). `/add-theme-variant <name> --plan` runs the frame → inventory → design-brief pass (slot structure, token direction, the parity manifest inherited from the default theme) and writes it to `.claude/plans/`, exiting before any file is created. Execute it later with `/execute-plan <file>` (or hand it to any tool).
 
+> **Closes with the standards gate, at every tier** — [`standards-gate.md`](../../../snippets/standards-gate.md): the baseline rows this change fires, its Step 1b security and performance reviews, and, when the work serves a card or a spec, its requirement list (Step 2): every line `built` or a question said to the person, never a note in a PR body or a follow-up. The gate's output line goes in this command's output, before its status.
+
 ## The Premise (read this first, internalize, do not deviate)
 
 **You name a new theme; this command adds it as a NEW slot beside the existing themes — and never touches anything that already exists.** A multi-theme app renders N visual variants (per tenant / per brand / light-dark-high-contrast / per market) over ONE shared LOGIC layer. This command creates the `(N+1)`th theme. It is not a redesign of the app and not a refactor of the theme system: it is **purely additive**.

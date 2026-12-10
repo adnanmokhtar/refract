@@ -63,6 +63,12 @@ next:       /business-fix (graded rows) · /analyze-task (scope the spec never p
 | `check-business-coverage` §4 | marketing mail without the RFC 8058 header pair | V483 |
 | `check-business-coverage` §5 | web account deletion or data export missing | V484 |
 | the walk (`--live`) | each pair, each error path, the role matrix | the recorded walk |
+| the task's `requirements.md` (`study-before-build.md` § 6 *The requirement list*), when the audit serves a card | one register row per numbered line, walked as each role and door it names | the recorded walk |
+
+**A card's requirement list is the audit's rows.** When one exists, every numbered line is a row
+of the register, beside the computed pairs; a line no route or screen serves is `MISSING`. Every
+`NOT WALKED` row is also returned to the caller as a question, so it reaches the person instead of
+ending in this report.
 
 ## Routed — corroborate, never grade
 
@@ -114,6 +120,7 @@ BLOCKERS (N) · REQUESTS (N) · NITS (N): <finding — site — restated claim �
 Opinions (N, never counted as defects): <suggestion — the heuristic or decision it rests on>
 Unconfirmed (N) · Refuted (N) · Routed (N)
 Not audited: <every NOT WALKED row and why>
+Questions for the caller: <each NOT WALKED or MISSING requirement line, R<n> — what is unknown>
 Coverage (check-business-coverage's block, verbatim): §1–§6
 ```
 

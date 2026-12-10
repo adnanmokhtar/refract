@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "code-quality",
-  "version": "2.2.1",
-  "released": "2026-11-30",
+  "version": "2.3.0",
+  "released": "2026-12-10",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "@code-reviewer reads ai/_convention-cheatsheet.md, so a rule the project added there by hand is checked on every diff.",
+  "summary": "`@code-reviewer` asks two more questions — did the change reach every place the thing lives, and what does the spec ask that it does not do — and `/review-changes` blocks on an open requirement line or a skip left in a PR body.",
   "changelog": "CHANGELOG.md"
 }

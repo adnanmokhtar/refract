@@ -14,7 +14,7 @@ Real artifacts only. Every claim of "works" cites the screenshot file path produ
 
 Refuse to declare PASS without at least 1 `browser_navigate` + 1 render assertion (`browser_wait_for` on the surface's text, confirmed in a `browser_snapshot`) + 1 `browser_take_screenshot` citation.
 
-**And the flow is read out of the diff, not remembered.** A verification composed from memory drives what you remember building — which is the part that already works. Step 2 derives it.
+**And the flow is read out of the spec and the diff, not remembered.** A verification composed from memory drives what you remember building — which is the part that already works. One composed from the diff alone drives what was built, never what was left out. Step 2 derives it from both.
 
 Real-browser verification that the change you just made actually works in the running app, through the `@playwright/mcp` server's tools — not pre-written `.spec.ts` files. Tighter feedback loop than e2e tests; complementary, not replacement.
 
@@ -67,6 +67,8 @@ Names from older notes — `wait_for_selector`, `screenshot`, `eval_js`, `set_vi
 If no URL provided, invoke `dev-server-start`. Take its `url` + `pid` + `mode` output. If `mode == started-fresh`, take ownership of cleanup; if `already-running`, never kill on exit.
 
 ### Step 2 — Derive the flow from the change under test
+
+**2-0. Read the spec first.** When the change serves a card, read its `requirements.md` (`study-before-build.md` § 6 *The requirement list*), else the card and the product owner's file. Every line that reaches a screen is a flow of its own, walked as each role and portal it names, beside the three lanes below; a line no screen serves is reported `MISSING`. The report lists every line with its result.
 
 **2a. Read the change.** `git diff --stat`, then `git diff` scoped to the touched UI files. Take exactly three things out of it:
 
@@ -144,6 +146,7 @@ verify-with-playwright — <feature/route>
   url:       http://localhost:5173/dashboard/brands
   flows:     3 (happy path + validation failure + unauthorised direct-URL)
   derived:   from diff a1b2c3d..HEAD -> src/pages/brands/* -> /dashboard/brands
+  spec:      R1 PASS (admin) · R2 PASS (merchant) · R3 MISSING — no screen offers the export   (no card -> "none")
   locale:    path-prefix detected (next-intl) -> navigated /ar/dashboard/brands
   steps:     22 browser_navigate/click/wait_for/snapshot
   failures:  0
@@ -187,6 +190,7 @@ verify-with-playwright — <feature/route>
 - Halt if targets are CSS classes instead of snapshot refs for a role + accessible name — the verification won't survive the next styling refactor.
 - Halt if a step calls a tool name `@playwright/mcp` does not expose (§ The tools this skill calls) — the step did nothing, and reporting it as run is a fabricated pass.
 - Halt if the flow set carries fewer than Step 2b's three lanes and the missing ones are not printed as `n/a` with a reason. A dropped lane and an absent lane are indistinguishable in a report; only one is honest.
+- Halt if the change serves a card and its requirement lines were not read, or a line is absent from the report's `spec:` line.
 - Halt if the flow was composed without reading the diff — a verification derived from memory drives the path that already works, and the change under test is not what it exercised.
 - Halt if a locale switch used a mechanism the project does not have (a `?lang=` parameter on a path-prefix app, a hard reload on an in-memory session). Detect first; an untranslated or logged-out screenshot is a failed switch, not a locale result.
 - Halt if the Playwright MCP server is not configured in `.mcp.json` — do not silently fall back to a different tool. If another instrumented browser MCP **is** configured, name it in the halt message as the alternative the user may wire up, then stop: choosing the harness is the user's call, not the run's. A menu of four tools resolved at runtime is a soft rule wearing a hard rule's clothes.

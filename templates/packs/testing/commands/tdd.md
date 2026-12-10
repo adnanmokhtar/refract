@@ -7,6 +7,8 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 # /tdd [feature]
 
+> **Closes with the standards gate, at every tier** — [`standards-gate.md`](../../../snippets/standards-gate.md): the baseline rows this change fires, its Step 1b security and performance reviews, and, when the work serves a card or a spec, its requirement list (Step 2): every line `built` or a question said to the person, never a note in a PR body or a follow-up. The gate's output line goes in this command's output, before its status.
+
 ## The Premise (read this first)
 
 **TDD is an ORDER, not an activity.** Write a failing test, observe it fail for the right reason, write the minimum code to pass it, refactor under green, repeat — one behavior per cycle. "Write the tests after" is not TDD; a test that passes on first run is not TDD either. This command is the **command entry point** for that discipline: it resolves the feature, then hands the whole loop to `@tdd-orchestrator`, which owns every invariant, halt, and cheat-detector. This command does not re-implement the loop — it dispatches the agent that does.
@@ -39,7 +41,7 @@ Without this entry point the `tdd-orchestrator` agent is orphaned (no command su
 
 ## Phase 3 — Surface
 
-- Relay the orchestrator's per-cycle report (RED observed / GREEN minimal / suite green / refactor under green) + its verdict (DISCIPLINE MAINTAINED · MINOR DEVIATIONS · MAJOR VIOLATIONS) + required follow-ups.
+- Relay the orchestrator's per-cycle report (RED observed / GREEN minimal / suite green / refactor under green) + its verdict (DISCIPLINE MAINTAINED · MINOR DEVIATIONS · MAJOR VIOLATIONS). A fix it names (trim speculative code, add a behaviour test) is made in this run; a criterion it did not build goes to the person as a question, never into a follow-up line.
 
 ## Output format
 
@@ -56,7 +58,7 @@ Cycle 2: ...
 
 Discipline: DISCIPLINE MAINTAINED | MINOR DEVIATIONS | MAJOR VIOLATIONS
 Unproven criteria: <none> | <criterion — what would prove it>
-Follow-ups: <trim speculative code / add behavior tests / ...>
+Questions for the person: <each criterion or requirement line not built, with why; none → "none">
 
 Status: DISCIPLINE MAINTAINED — <N> cycles, every RED evidenced
   # OR

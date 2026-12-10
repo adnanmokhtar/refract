@@ -14,6 +14,12 @@ second, independent telling of the release that had grown well past a one-line s
 preserved below verbatim and unabridged; `summary` now carries a single line for the current
 version.
 
+## 2.3.0 — 2026-12-10
+
+- **`@ui-reviewer`:** reads the requirement list (every door, portal and role); the project's own UI rules outrank the checklist; a data-dependent verdict with no walk of the running app is `UNVERIFIED in a real flow`.
+- **`verify-with-playwright`:** reads the spec first; every line that reaches a screen is a flow of its own, walked as each role it names; a line no screen serves is `MISSING`, and the report lists every line.
+- **`@ui-architect`:** reads the task, its § 2b table and `requirements.md`, designs into every place the thing appears, and returns a `Requirement map`.
+
 ## 2.2.3 — 2026-11-28
 
 **`/add-component` declares what it builds.** It records the component, as a `wrapper` row in the same commit

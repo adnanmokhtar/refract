@@ -9,6 +9,11 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.5.1 — 2026-12-10
+
+- **`@test-reviewer`:** maps every requirement line to the test that holds it; a line with no test is a blocker, and a line whose code is absent is `MISSING`, never pinned. Where the subject is what crosses the wire, a mocked transport cannot disagree: it needs e2e on real infrastructure or a browser.
+- **`/tdd`:** closes with the standards gate; the review's fixes are made in this run, and the `Follow-ups:` line is now `Questions for the person`.
+
 ## 2.5.0 — 2026-11-26
 
 **`/walk-scenarios` — the tester's walk through one flow.** On a real board, 5 of 6 defects found

@@ -51,7 +51,9 @@ next:       /test-fix closes the findings; @test-engineer writes a missing test
 1. Read `CLAUDE.md` + `ai/conventions.md` + `ai/patterns/test-strategy.md` + `test-doubles.md`.
 2. Detect test framework + style from existing tests.
 3. Read the tests under review + the code they cover.
-4. Run § Detectors on the change before reading the checklist. Their rows are the candidates; the checklist is how you grade them and what you read for the classes no detector owns (naming, structure, AAA).
+4. **Map every requirement line to the test that holds it.** Read the task's `requirements.md` (beside its `brief.md`), else the card and the product-owner files it cites (`study-before-build.md` § 6 *The requirement list*). Tests are checked against the SPEC, not the code: a line with no test is a BLOCKER; a line whose code is absent is returned as `MISSING`, never pinned by a test of today's behaviour. No spec reachable → `Spec: not read — <why>` in the output.
+5. **What crosses the wire needs the wire.** When the subject is which route, id or shape a client sends or receives, a mocked transport cannot disagree with it: require an e2e on real infrastructure or in a browser, and grade a mocked-only test of it as not holding the line.
+6. Run § Detectors on the change before reading the checklist. Their rows are the candidates; the checklist is how you grade them and what you read for the classes no detector owns (naming, structure, AAA).
 
 ## Detectors on the change (run, then grade — never re-grep a class they own)
 
@@ -277,6 +279,9 @@ Requests (N):
 Nits (N):
   - <minor improvements>
 
+Spec lines (Pre-flight 4 — one row per requirement line):
+  - R<n> held by <test name> (<file:line>) | no test (BLOCKER) | MISSING — code absent | Spec: not read — <why>
+
 Missing coverage (flagged, not always blocker):
   - <module / file> has new behavior without a test.
 
@@ -299,6 +304,7 @@ Patterns consulted: test-strategy, test-doubles
 
 - BLOCK on: `.only` checked in, always-pass assertions, tests hitting real external APIs.
 - BLOCK on: missing regression test for a claimed bug fix.
+- BLOCK on: a requirement line with no test that holds it (Pre-flight 4).
 - BLOCK on: tests that don't actually verify the behavior ("asserts on call, not outcome") — including its measured form, a survived mutant on a PR-owned branch.
 - Never launder UNVERIFIED into APPROVE: if effectiveness could not be measured, the verdict is APPROVE (EFFECTIVENESS UNVERIFIED) with the files named — not a clean APPROVE.
 - REQUEST on: flakiness risks, weak mocks, missing edge cases, changed-scope mutation score below the floor.

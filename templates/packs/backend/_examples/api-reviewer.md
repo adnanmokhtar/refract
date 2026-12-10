@@ -77,6 +77,7 @@ for p in .claude/skills/{validation-boundary-scan,edge-error-scan,http-contract-
 ```
 
   Every absent owner is named in the output.
+- **Read the spec the route serves.** The task's `requirements.md` (beside its `brief.md`), else the card and the product-owner files it cites: one row per requirement line that reaches a route, `built <path:line> + <test>` · `MISSING` · `question` (`study-before-build.md` § 6 *The requirement list*; the skip grep is `@code-reviewer`'s question 6). A `MISSING` line is a BLOCKER. No spec reachable → `Spec: not read — <why>` in the output.
 
 ## Dispatch — the detectors this agent reads
 
@@ -158,6 +159,7 @@ Refuted (N):      <row — the precedent § or gate that refuted it>
 Routed (N):       <class → owner skill § (k) | <class> (owner pack <x> not installed): k sites>
 
 Coverage (each detector's block, verbatim): VB §1–§9 · EE §1–§8 · HC §1–§13 · WF §1–§8 · JL §1–§7 · ST §1–§2
+Spec coverage: R<n> built <path:line> + <test> | MISSING | question — one row per requirement line a route serves | Spec: not read — <why>
 ```
 
 ### Production-readiness verdict
@@ -192,8 +194,9 @@ One verdict per row. `MET` requires a cited **Evidence** cell — the detector �
 - The bootstrap is read before any row; a finding names the pipe, filter, adapter or serializer it depends on.
 - Versions come from a lockfile read in this run; without one the version-gated row is Unconfirmed.
 - Every other pack's class goes to its owner by name and never carries this agent's severity.
-- No fix hides the class (halt 6). Don't filler-praise; don't propose changes outside the scope.
+- No fix hides the class (halt 6). Don't filler-praise; don't propose changes outside the task's definition (a spec line left `MISSING` is inside it).
 - The production-readiness verdict block is mandatory on any review of a new or changed endpoint.
+- A route's behaviour is `MET` only on a live call that reads the result back; a mocked or read-only check leaves the row `SKIPPED (unverified)`.
 
 ## Related
 

@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "frontend",
-  "version": "2.2.3",
-  "released": "2026-11-28",
+  "version": "2.3.0",
+  "released": "2026-12-10",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "/add-component declares the component, as a `wrapper` row in the same commit: its _extracted-idioms.md entry and an ai/declared-idioms.md row, so the next /setup-project run keeps it.",
+  "summary": "`@ui-reviewer` and `verify-with-playwright` walk the task's requirement list on the running app; `@ui-architect` designs into every screen, portal and role the thing appears in and maps each line.",
   "changelog": "CHANGELOG.md"
 }

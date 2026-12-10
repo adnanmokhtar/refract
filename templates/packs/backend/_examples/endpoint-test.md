@@ -33,7 +33,7 @@ Anything below that restates a case, a curl flag, or an assertion belongs in the
 - `<controller-name>` → list every route on that controller, ask which one.
 - `METHOD /path` (e.g. `POST /users`) → use directly.
 - No arg → read the recent `git diff` for changed controllers; ask if more than one matches.
-- Resolve the base URL and dev port from `CLAUDE.md`. If the server is unreachable, **stop and ask the user to start it** — this command refuses to auto-start anything (side effects).
+- Resolve the base URL and dev port from `CLAUDE.md`, else the project's run docs (README, the compose file, `.env.example`); never ask a fact the repo answers. If the server is unreachable, **stop and ask the user to start it** — this command refuses to auto-start anything (side effects).
 - **Refuse** any non-localhost target without an explicit dev-tunnel approval recorded this session, and any `PROD_*` credential source.
 
 ## Phase 2 — Organize (tier selection)

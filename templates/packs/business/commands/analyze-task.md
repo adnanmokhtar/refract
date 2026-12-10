@@ -63,14 +63,17 @@ Section renaming or section invention without a sibling precedent is rejected; t
 ALWAYS (universal pre-flight): see [`templates/snippets/phase-3-always-reads.md`](../../../snippets/phase-3-always-reads.md).
 
 Spec-specific — **study what exists before writing a single story**
-([`study-before-build.md`](../../../snippets/study-before-build.md) § 1–5):
+([`study-before-build.md`](../../../snippets/study-before-build.md) § 1–5, § 2b included: what
+the thing is — "X is a kind of Y, differing only in Z" —, the places it inherits, the walk as the
+people who meet it):
 - `ai/business-rules.md` — the rules of the areas the idea touches. A rule written there is the
   business's decision; a story that changes it says so ("today X; after this, Y") and asks.
 - The code — the screens, routes and jobs the idea's nouns already have, the rule each applies
   today, and **a precedent** (a sister integration, the same filter on another list): a story
   follows its precedent unless the idea says otherwise.
-- **Scope** — every portal, role, list, export, print and API the same thing appears in. Each
-  place the idea does not name is one open question with the list ("also in A, B, C?").
+- **Scope** — every portal, role, list, export, print and API the same thing appears in. The
+  places § 2b marks `inherits` are in scope; only a place neither the idea nor the definition
+  settles is one open question with the list ("also in A, B, C?").
 - **Existing data** — does the change apply to records created before it, or to new ones only?
 - These land in a `What exists today` section of the spec (current behaviour · precedent · places
   · existing data · conflicts) and in `Open questions` — never in assumptions.
@@ -90,6 +93,7 @@ Spec-specific — **study what exists before writing a single story**
   - Out of scope (explicit non-goals).
   - Open questions — every gap the study found, each with its options and what each changes. All of them now, in one list: a question found after the build costs a rebuild.
   - **The brief** (`study-before-build.md` § 6) at the top: problem, what we will do, steps, what will not change, where, how to test — in the person's language.
+  - **The requirement list** (`study-before-build.md` § 6 *The requirement list*): a spec always has one, saved beside the spec as `specs/<YYYYMMDD>-<slug>.requirements.md`. Every story's ACs cite their `R<n>` lines; a line no AC covers is a gap, and a spec line with no `R<n>` is one too.
 - **INSUFFICIENT-BRIEF halt:** when a core dimension (who / what / why / success-metric) is unanswerable from the brief → save the draft first (below), then HALT with status `INSUFFICIENT BRIEF`, the questions listed, so `--resume` has a file to resume. The number of questions alone never halts: the study's scope questions ("also in A, B, C?") are expected.
 - Save draft to `specs/<YYYYMMDD>-<slug>.md`, with a `Spec-ID:` header as the first line (Plan-ID style): `Spec-ID: <slug>-<4char-hash>` — a short hash of `(slug + timestamp + project-name)`, stable for the file, cited later by `/add-feature`, PRs, and commits.
 - Print draft + open questions. **STOP. Wait for user to confirm or amend.**
@@ -175,8 +179,9 @@ Each check below is the mechanical execution of one Hard rule (stated once, belo
   and test steps (`/task` § *Board comments*), and a filed card has no open question. After § 0's
   `git check-ignore` line, it writes `ops-local/refine/<card-key>/brief.md` (status `approved`,
   `approved by <who> <date> (said OK)` after the OK on the confirmation, and the spec's resolved
-  decisions that touch the card as its answers) and `study.md` (the part of `What exists today`
-  this story touches), then pushes them (`task-briefs.py push <card-key>…`; its exit codes,
+  decisions that touch the card as its answers), `study.md` (the part of `What exists today`
+  this story touches) and `requirements.md` (the spec's `R<n>` lines this story owns, each
+  `open`), then pushes them (`task-briefs.py push <card-key>…`; its exit codes,
   the public-repository guard included, are `/task` § *Board comments*), so any machine reads
   the same brief (§ 0). The origin list is left empty: `/task` records it when it first takes the
   card from a pick list.

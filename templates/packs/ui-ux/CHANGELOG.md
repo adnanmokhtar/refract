@@ -14,6 +14,14 @@ each release inside the `_version.json` `summary` string, and every release appe
 v1.24.0 it had reached 22,498 characters nested nine `[prior <version>: …]` levels deep, all on one
 JSON line. Each telling is preserved below under the version it describes, verbatim and unabridged.
 
+## 1.36.0 — 2026-12-10
+
+Six build commands in this pack ended without the standards gate, so their closing checks could be dropped without anyone seeing it.
+
+- **`/redesign`, `/art-direct`, `/add-theme-variant`, `/ui-sweep`, `/ui-crawl-fix`, `/ui-audit`:** close with the standards gate at every tier — its baseline rows, its security and performance reviews, and, when the work serves a card, its requirement list.
+- **`@ux-reviewer`:** walks each requirement line per person, and reports `Spec coverage` before `Missing`.
+- **`design-iterate`:** variants are a look for the person, shown on the real app, applied only on an explicit go; a screen built to a design someone handed over is matched element for element and never re-varied; never `git stash`.
+
 ## 1.35.1 — 2026-11-30
 
 A performance review of a real project found the same defects in many places, and its owner wrote rules so every task would get them right from the start. Nothing checked those rules after a task: `@code-reviewer` did not read the cheatsheet they were written in, and `@performance-optimizer` never ran on a small task.

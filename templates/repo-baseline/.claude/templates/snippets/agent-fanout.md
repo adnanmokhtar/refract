@@ -23,6 +23,12 @@ undo each other. These rules are for every command that dispatches agents in par
   the item it was on, not the wave.
 - The brief names that file. The orchestrator merges the files after the wave; agents never write
   to a shared ledger directly.
+- **When the work serves a card or a spec**, the brief also names the numbered lines of its
+  `requirements.md` the agent owns ([`study-before-build.md`](study-before-build.md) § 6 *The
+  requirement list*). The agent returns each one `built` (`file:line` + the test that holds it) or as
+  a question. A line it does not build, or judges already covered elsewhere, comes back as a
+  question, never as a note in its file or a PR body; the orchestrator puts it on the list and says
+  it to the person.
 
 ## Shared state stays with the orchestrator
 

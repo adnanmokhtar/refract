@@ -14,6 +14,14 @@ second, independent telling of the release that had grown well past a one-line s
 preserved below verbatim and unabridged; `summary` now carries a single line for the current
 version.
 
+## 2.2.0 — 2026-12-10
+
+A product owner's file is the spec, and lines of it were lost between the study and the build.
+
+- **`@business-analyst`:** reads the idea as its product owner would (study-before-build § 2b); writes a `Requirement list` (`R<n> · § · one rule × one door · open`) that every AC cites; MUST / SHOULD / NICE orders the work and never drops it; "Out of scope" needs the spec line or the owner's answer that excludes it; an unknown role or NFR is settled from the code, today's rules and a precedent before it becomes a question.
+- **`/analyze-task`, `/expand-task`:** the study names § 2b; a spec-backed brief writes `requirements.md` beside it.
+- **`@business-auditor`:** a card's requirement list is the audit's rows; `NOT WALKED` and `MISSING` lines go back to the caller as questions.
+
 ## 2.1.1 — 2026-11-28
 
 The team reads the card, and a plan on it confused them: a tester tested the plan instead of the

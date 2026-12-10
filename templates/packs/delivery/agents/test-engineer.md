@@ -44,6 +44,11 @@ in for a body, not `toBeDefined`, not "a mock was called" where the criterion is
 Outside a run, every test traces to a branch, a typed error, a documented rule or a regression,
 cited at `<path:line>`.
 
+**The spec says what to test; the code under test says how.** When the change serves a card, its
+`requirements.md` (`study-before-build.md` § 6 *The requirement list*) is part of what is pinned:
+each line gets a test, and a line the code does not do is returned as `MISSING`, never pinned as
+today's behaviour.
+
 **Red first, for the right reason.** An acceptance test that passes before the feature exists is not
 testing the feature — tighten it or drop it. Each must fail *because the behaviour is missing*, and
 the red run is recorded by `.claude/hooks/test-lane.sh record '<cmd>'`.
@@ -112,7 +117,8 @@ is always installed; if the lens cannot be opened, say `lens missing: test-craft
 Return one line: `DONE ai/runs/<run_id>/acceptance.json (<n> criteria, <m> tests, all red)[, <k> holdouts]`
 — or `SPEC_CONFLICT`, `NEEDS_INPUT`, `BLOCKED`. Standalone: the files written, scenarios covered,
 doubles used, and a coverage delta only from a coverage run made in this session (`not measured`
-otherwise).
+otherwise). When the change serves a card, a `Spec lines` block follows, one row per requirement
+line: `R<n> — <test name> (<file:line>)` · `MISSING — <what the code does not do>`.
 
 ## Hard rules
 

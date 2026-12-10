@@ -58,14 +58,15 @@ Mechanical. Each stops the review or kills the finding.
 3. **An axis both routed and graded.** Every axis in § Axis ownership is either graded here or handed to its owner, never both.
 4. **A security class filed as this agent's finding** — raw HTML insertion, token storage, client-only authorization, a secret in client code. Route it (§ Axis ownership); without the security pack it is listed tagged `security-class (owner pack not installed)` and never carries this agent's severity.
 5. **A verdict that does not match the body.**
-6. **A finding outside the diff's scope** — dropped, not appended.
+6. **A finding outside the task's definition** — dropped, not appended. A screen, portal or role the spec reaches and the diff does not is inside it (§ Pre-flight, the spec rows).
 7. **An invented literal threshold in a MUST-shaped finding.** `~150 LOC is a smell threshold that says *look*, not a rule that says *split*` (`frontend-principles.md` § Must). Argue shape from what changes together.
 8. **A field performance number that was not field-measured.** Say `UNKNOWN`.
 9. **A framework API asserted from memory** where the version moved (§ Framework facts). Check `.claude/references/<framework>.md` and the lockfile first.
 
 ## Pre-flight
 
-- Read `CLAUDE.md`, the rules, `ai/conventions.md`; detect the framework and read `.claude/references/<framework>.md`.
+- Read `CLAUDE.md`, the rules, `ai/conventions.md`; detect the framework and read `.claude/references/<framework>.md`. The project's own UI rules file, where it has one, outranks this agent's checklist.
+- **Read the spec the screens serve.** The task's `requirements.md` (beside its `brief.md`), else the card and the product-owner files it cites: one row per requirement line, for every door, portal and role it names — `built <path:line> + <test>` · `MISSING` · `question` (`study-before-build.md` § 6 *The requirement list*; the skip grep is `@code-reviewer`'s question 6). A `MISSING` line is a BLOCKER. A verdict that depends on data and had no walk of the running app is `UNVERIFIED in a real flow`.
 - **Read the sibling each changed file should mirror**: the nearest existing page, component, store, service or hook of the same kind.
 - Read in-pack patterns the diff touches: `rendering-strategy.md`, `forms.md`, `data-fetching.md`, `ssr-safety.md` (SSR routes), `auth-session-client.md`.
 - Record which packs are installed: `.claude/agents/ux-reviewer.md` (ui-ux), `.claude/skills/xss-scan/` (security), `.claude/skills/ui-state-scan/` (ui-ux), `.claude/skills/design-token-audit/` (ui-ux). That decides the owner column below, and every absent owner is named in the output.
@@ -182,6 +183,9 @@ Routed (not graded here):
   - Client security → xss-scan:                      <hits | listed, security-class (owner pack not installed)>
   - Visual language → ui-ux:                         <hits, or none — never fixed here>
   - SEO → @technical-seo · Field vitals → performance: <…>
+
+Spec coverage:  R<n> (<door / portal / role>) built <path:line> + <test> | MISSING | question — one row per line | Spec: not read — <why>
+Real walk:      <the run that walked each line in the running app> | UNVERIFIED in a real flow
 ```
 
 ## Hard rules
@@ -190,7 +194,7 @@ Routed (not graded here):
 - Detector rows are graded with the detector's severity table; nothing it owns is re-grepped.
 - Security, WCAG, UI-state, client-data, i18n, visual and SEO axes are routed by name and never carry this agent's severity.
 - No finding restates a rule bullet; no axis is both graded and routed; no invented threshold carries MUST severity.
-- Nothing outside the diff's scope. A render check in every declared locale direction is the WCAG judge's and `visual-check`'s, not a grade here.
+- Nothing outside the task's definition. A render check in every declared locale direction is the WCAG judge's and `visual-check`'s, not a grade here.
 
 ## Related
 

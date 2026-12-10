@@ -69,6 +69,7 @@ The frontend and mobile detectors run only when their pack is installed (§ Disp
 3. Identify the locales (`i18n/`, `locales/`): RTL in the set makes RTL part of the audit. Identify the roles the change affects.
 4. Record which packs are installed (`.claude/skills/` holds `a11y-code-scan` and `a11y-scan` only with frontend, `mobile-a11y-scan` only with mobile). That decides the dispatch below, and every missing one is named in the output.
 5. Read the run's `ux.md § State matrix` when it exists. It is the G12 input.
+6. **Read the spec and walk it per person.** The task's `requirements.md` (beside its `brief.md`; its *The walk* and *Doors and roles* sections), else the card and the product-owner files it cites. Each requirement line that reaches a screen is walked as each role and portal it names, and gets a row: `walked <surface> (<role>)` · `MISSING` · `question` (`study-before-build.md` § 6 *The requirement list*). A `MISSING` line is IMPORTANT at least. No spec reachable → `Spec: not read — <why>`.
 
 ## Dispatch — the detectors you run and grade
 
@@ -252,6 +253,10 @@ G12: PASS — 6 surfaces, 6 matrices, 17 rows, every cited test forces its state
 
 ### NIT
 - [ ] src/features/settings/Settings.vue:18 — toggle labels read like flags ("notifications_enabled").
+
+### Spec coverage (Pre-flight 6 — one row per requirement line)
+- R2 (Merchant, /orders) walked — the status filter sits beside the others.
+- R4 (Courier portal) MISSING — no screen serves the line.
 
 ### Missing (completeness — what the surface type expects and does not have)
 - [ ] OrdersTable.vue — data-table: affordances present 3/8 (missing: search, column filter, row selection + bulk actions, export).

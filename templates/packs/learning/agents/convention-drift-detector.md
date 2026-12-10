@@ -157,7 +157,7 @@ Structured for `/detect-drift` consumption — already documented in that comman
 ## How this composes with other agents
 
 - `pattern-emergence-watcher` finds REPETITION (might want to formalize) → patterns.
-- This agent finds DIVERGENCE (might want to fix) → drift-log.
+- This agent finds DIVERGENCE (might want to fix). A technical `FIX CODE` row is fixed in the same pass, in its own commit; one that would change a business rule goes to the caller as a question; only what cannot be done now goes to drift-log.
 - Both feed `knowledge-curator` for promotion.
 - `/audit-knowledge` owns everything about the knowledge layer that is not a convention (dead references, wrong facts, derived copies, sinks, ADRs, load); its `knowledge-fact-scan` §2 also catches a stale count like "147 extenders" in a loaded file.
 

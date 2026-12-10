@@ -9,6 +9,14 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.3.0 — 2026-12-10
+
+A review of the diff alone sees what is there and cannot see what is missing. A card shipped with its image door missing a step; the skip was written in the PR body and no reviewer read the spec.
+
+- **`@code-reviewer`:** Diagnose questions 5 (every place the thing inherits, study-before-build § 2b) and 6 (spec coverage, one row per requirement line, plus a grep of the PR body and notes for admitted skips); a `Spec coverage` block and a `Real flow` line in the output. It now reads the diff and the spec it serves.
+- **`/review-changes`:** a completeness check — an open or `not built` line, a spec line with no list line, or a "not done" left in a PR body or notes file is a blocker.
+- **`@dead-code-finder`:** flags every `TODO` / `FIXME` / `XXX` in production source, dated or not.
+
 ## 2.2.1 — 2026-11-30
 
 A performance review of a real project found the same defects in many places, and its owner wrote rules so every task would get them right from the start. Nothing checked those rules after a task: `@code-reviewer` did not read the cheatsheet they were written in, and `@performance-optimizer` never ran on a small task.
