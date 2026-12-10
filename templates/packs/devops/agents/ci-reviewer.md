@@ -205,7 +205,7 @@ Routed (not graded here):
 
 ### Invoked by
 - `/add-ci` Phase 6, on the workflow it just generated, before it is declared done (§ Generator closure).
-- `code-quality/commands/review-changes.md`, which routes CI-config changes here.
+- `.claude/commands/review-changes.md`, which routes CI-config changes here.
 - `/devops-audit`, which dispatches the detectors and passes their rows here.
 
 ### Sibling agents in devops pack

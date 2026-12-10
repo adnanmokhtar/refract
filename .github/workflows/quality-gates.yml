@@ -746,3 +746,17 @@ jobs:
       # so /task Phase 6 and the standards gate cannot close over it.
       - name: Requirement list closes the card (requirements-check.py)
         run: bash tests/requirements-check/run.sh
+
+      # An installed artifact never cites a path only Refract has. A pack writes its kinds as
+      # siblings; a project splits them across .claude/<kind>/ and ai/patterns/, and drops the pack
+      # name. Prose paths in backticks were never retargeted, so one project's installed agents and
+      # skills held 127 dead ones. The pack sources now cite installed spellings; this keeps them so.
+      - name: Pack-source paths (installable files cite installed paths)
+        run: python3 scripts/lint-pack-source-paths.py && bash tests/pack-source-paths/run.sh
+
+      # Setup resolves what installed artifacts name: a `/command` or `.claude/rules/x.md` the
+      # project does not have is reported for Phase 4.6 to rewrite or log (a project without the
+      # align pack had /enhance-ui point at /align-recheck sixteen times). And a finished port
+      # retires the migration pack on refresh, so "V1 wins" is not re-installed over a newer spec.
+      - name: Setup resolves installed references; a finished port retires its pack
+        run: bash tests/installed-refs/run.sh && bash tests/migration-retired/run.sh

@@ -8,7 +8,7 @@ pack: backend
 
 Every modern SaaS backend receives webhooks (Stripe/GitHub/Slack/payment/messaging providers) and/or sends them. Both directions are subtle and are where LLM-written code fails by default: signatures compared non-constant-time, the body parsed before it's verified, retries replayed as duplicate side-effects, or an outbound retry storm that hammers a dead endpoint. This pattern is the contract for getting both right; mirror the provider's / the project's existing webhook primitive rather than inventing one.
 
-Cross-pack: idempotent *processing* mechanism (stored-replay) is owned by `distributed-systems/ai-patterns/idempotency.md`; the async hand-off (202 + job status) by `async-job-offload.md`; delivery retry/backoff/DLQ mechanics by the distributed-systems resilience patterns. This pattern owns the **webhook-specific** discipline on top of those.
+Cross-pack: idempotent *processing* mechanism (stored-replay) is owned by `ai/patterns/idempotency.md`; the async hand-off (202 + job status) by `async-job-offload.md`; delivery retry/backoff/DLQ mechanics by the distributed-systems resilience patterns. This pattern owns the **webhook-specific** discipline on top of those.
 
 ## Inbound — you RECEIVE a webhook
 
@@ -122,6 +122,6 @@ Exactly one verb per finding. What each means for *this* pattern:
 
 - `async-job-offload.md` — the enqueue-then-ack hand-off inbound webhooks require.
 - `multi-tenancy.md` — resolving tenant from the signed payload.
-- `distributed-systems/ai-patterns/idempotency.md` — the stored-replay mechanism for event-id dedupe.
+- `ai/patterns/idempotency.md` — the stored-replay mechanism for event-id dedupe.
 - `rate-limiting.md` — inbound webhook endpoints still need abuse protection.
 - `security` pack — secret storage / rotation.

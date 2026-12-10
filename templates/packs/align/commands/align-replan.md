@@ -166,7 +166,7 @@ Next: /align-phase 1   OR   /align-fast 1
 - `/align-status` — read state before replan.
 
 ### Cross-pack
-- `migration/commands/migration-replan.md` — sibling pattern; this command mirrors it.
+- `.claude/commands/migration-replan.md` — sibling pattern; this command mirrors it.
 
 ### Rules
 - `.claude/rules/align-discipline.md` — the discipline this command enforces.

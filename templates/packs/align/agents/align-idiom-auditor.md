@@ -181,9 +181,9 @@ Halt note written to: ai/align/halts/<id>.md
 - `@align-ledger-auditor` — sibling agent in align pack; reconciles state, never judges a diff.
 
 ### Cross-pack references
-- `code-quality/agents/refactorer.md` — where a row lands when the fix turns out to need real restructuring.
-- `frontend/agents/ui-architect.md` — owns *new* wrapper design; align never does.
-- `migration/agents/parity-auditor.md` — sibling posture with V1 as the oracle instead of the idiom inventory.
+- `.claude/agents/refactorer.md` — where a row lands when the fix turns out to need real restructuring.
+- `.claude/agents/ui-architect.md` — owns *new* wrapper design; align never does.
+- `.claude/agents/parity-auditor.md` — sibling posture with V1 as the oracle instead of the idiom inventory.
 
 ### Skills
 - `.claude/skills/find-and-align/SKILL.md` — the per-finding loop that dispatches you at DECIDE and VERIFY.

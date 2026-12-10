@@ -170,7 +170,7 @@ Halt conditions: plan halted; user rejects the slice.
 
 2. **Read the GOLD STANDARD for this feature shape** (project-anchored — extract from `_extracted-codebase.md § Gold standards`). The list of gold-standard files is project-specific; per-stack guidance lives in the per-stack pack rule:
    - For frontend ports, see `frontend/rules/migration-frontend.md § Phase 3 (Retrieve) — frontend specifics` — names the categories to read (CRUD list / detail / dialog / composable / service / etc.).
-   - For backend ports, see `backend/rules/migration-backend.md` (if defined).
+   - For backend ports, see `.claude/rules/migration-backend.md` (if defined).
    - In every case the new V2 code MUST mirror the gold-standard files' shape: same composition pattern, same shared-wrapper usage, same prop / argument naming conventions, same layer boundaries.
 
 3. **Read 1–2 already-ported features** in `<v2-root>/` for the same axis (read-only CRUD vs detail vs settings). Note their conventions explicitly before writing.

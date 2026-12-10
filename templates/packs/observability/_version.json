@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "observability",
-  "version": "2.1.0",
-  "released": "2026-11-26",
+  "version": "2.1.1",
+  "released": "2026-12-10",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "/triage-errors: the daily production error read — groups the tracker's or log backend's errors, separates new, regressed and rising from known, names each one's code line and release, files a redacted Bug card per real group through /task add; read-only on production.",
+  "summary": "Citations in this pack's files use the installed paths (`.claude/rules/`, `ai/patterns/`), so they resolve in a project.",
   "changelog": "CHANGELOG.md"
 }

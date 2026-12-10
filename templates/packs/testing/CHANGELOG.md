@@ -13,6 +13,7 @@ condensed.
 
 - **`/run-tests`:** no scope = the changed files (testing.json `stage2` where present); `--all` / `full` only when the person asked.
 - **`/test-fix`:** the user's changes are committed first, never stashed.
+- **Installed paths:** pack-source paths in this pack's files (`<pack>/rules/x.md`, `ai-patterns/x.md`) now read as the project sees them (`.claude/rules/x.md`, `ai/patterns/x.md`), so a citation resolves after install. `lint-pack-source-paths.py` keeps it so.
 
 ## 2.5.1 — 2026-12-10
 

@@ -134,7 +134,7 @@ Per screen, classify and then design the classification, not the happy path:
 - **Degrades offline** — cached data shown with an explicit staleness signal; the actions that require the network are disabled with a reason, not silently failing.
 - **Blocks offline** — a deliberate, honest block (payment, fresh search, identity) with a retry path. Choosing *blocks* is a valid design, and cheaper than a queue nobody needed.
 
-Then, for every screen, answer separately: **what does a cold launch after process death have to reconstruct?** State that is derived → recompute. State the user typed → persist as they type. State the server owns → refetch. Conflict policy per entity is declared once — last-write-wins, server-wins, merge, or prompt — and never left to whichever code path runs first. Depth: `ai-patterns/offline-sync.md` (this pack).
+Then, for every screen, answer separately: **what does a cold launch after process death have to reconstruct?** State that is derived → recompute. State the user typed → persist as they type. State the server owns → refetch. Conflict policy per entity is declared once — last-write-wins, server-wins, merge, or prompt — and never left to whichever code path runs first. Depth: `ai/patterns/offline-sync.md` (this pack).
 
 ### 3. Power 2 — permissions as a state machine
 
@@ -151,7 +151,7 @@ Three consequences that a design stopping at "we'll add Face ID" discovers in pr
 
 - **Enrollment change is a product decision, and both platforms make you take it.** Apple's `.biometryCurrentSet` means "the item is invalidated if fingers are added or removed for Touch ID, or if the user re-enrolls for Face ID", while `.biometryAny` means "the item is still accessible ... if fingers are added or removed" [S9]; Android's `setInvalidatedByBiometricEnrollment` invalidates "if the user has registered a new biometric credential, such as a new fingerprint", is available only on API 24+, and is **true by default** [S8]. Invalidate = a user who adds a fingerprint is logged out; survive = a newly enrolled finger opens the app. State which one this product wants and why; do not inherit the default silently.
 - **The failure set is four-way, not two-way**, so the fallback is designed, not caught. Android's `canAuthenticate()` separates `BIOMETRIC_ERROR_NO_HARDWARE`, `BIOMETRIC_ERROR_HW_UNAVAILABLE` and `BIOMETRIC_ERROR_NONE_ENROLLED`, the last of which has an enrolment intent rather than an error screen [S8]; Apple fails `deviceOwnerAuthenticationWithBiometrics` when biometry is "unavailable or not enrolled" and, after too many failed attempts, disables biometry system-wide until "the user enter[s] the device passcode to reenable biometry" — surfaced as `LAError.biometryLockout` [S10]. Decide per screen whether the fallback is device credential, app credential, or a hard block.
-- **Deleting the app does not delete the secret on iOS.** Keychain items survive reinstall with the same bundle ID [S11], so "biometric unlock" on a reinstalled app can open the previous user's session. The remedy is a first-launch flag in non-keychain storage that clears the keychain when absent; it is app code, and no OS uninstall hook exists to do it for you. `ai-patterns/native-storage.md` holds the placement matrix; the per-platform API surface is `references/swiftui.md` and `references/jetpack-compose.md`.
+- **Deleting the app does not delete the secret on iOS.** Keychain items survive reinstall with the same bundle ID [S11], so "biometric unlock" on a reinstalled app can open the previous user's session. The remedy is a first-launch flag in non-keychain storage that clears the keychain when absent; it is app code, and no OS uninstall hook exists to do it for you. `ai/patterns/native-storage.md` holds the placement matrix; the per-platform API surface is `references/swiftui.md` and `references/jetpack-compose.md`.
 
 ### 4. Power 3 — background work under an unknown budget
 
@@ -169,7 +169,7 @@ The design's obligation here is to *produce the artifacts*, not to predict the v
 - **A supported-version floor** — a stated product policy ("we support the current release and the previous two"), enforced by a server-side check the client honours, with an escape hatch to the store listing. Not an emergency invention.
 - **A kill switch** for every feature whose failure you would otherwise need a release to stop. Store review latency is the reason this exists.
 - **A sunset protocol**: measure the installed-version distribution *before* removing a shape, never after.
-- Where an over-the-air channel exists, it changes the JS/asset layer only and never the native surface — the boundary is owned by `ai-patterns/ota-updates.md` (this pack).
+- Where an over-the-air channel exists, it changes the JS/asset layer only and never the native surface — the boundary is owned by `ai/patterns/ota-updates.md` (this pack).
 
 ### 7. Budgets — measured, and never confused with limits
 

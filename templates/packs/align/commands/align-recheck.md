@@ -338,7 +338,7 @@ Glob patterns are expanded before matching. Multiple `<path>` args are OR'd. Pat
 - Owner detectors, when their packs are installed: ui-ux `design-token-audit`, frontend `i18n-scan` and `a11y-code-scan`, code-quality `architectural-diagnosis`, backend `edge-error-scan` and `api-consistency-audit`. Their findings close through their own fix commands except the EQ rows `align-detect` marks as align's.
 
 ### Cross-pack
-- `migration/commands/migration-recheck.md` — sibling pattern in migration; this command mirrors it for align.
+- `.claude/commands/migration-recheck.md` — sibling pattern in migration; this command mirrors it for align.
 
 ### Rules
 - `.claude/rules/align-discipline.md` — the discipline this command enforces.

@@ -203,6 +203,27 @@ time, and landed on two guaranteed audit failures:
 
 After `apply-study-decisions.sh` finishes copying pack content, Phase 4.6 MUST run this. It injects the canonical `<!-- project-specific:start --> ... :end -->` block (populated with facts cited from `codebase-profile.md` + `_codebase-scan.md`) into every pack-derived artifact in `.claude/{commands,agents,skills,rules}` + `ai/patterns`. Round-one floor only — `/setup-project --refine` deepens shallow blocks via `compute-anchor-density` scoring + `apply-pack-adaptation` skill. The deterministic floor is non-negotiable: without it, every artifact is a generic skeleton and the agent has no project-aware guidance for the user's stack.
 
+**Then resolve what the installed artifacts name (Phase 4.6):**
+
+```bash
+python3 ~/.claude/scripts/check-installed-refs.py "$TARGET_REPO"
+```
+
+A pack command composes other commands and cites rules, and a project installs a subset of the
+packs. Every command (`/<name>`) and rule (`.claude/rules/<x>.md`) an installed artifact names must exist here (a
+global command counts; a line that conditions it — "when installed", "(if present)" — is a stated
+fallback, not a defect). For each line it prints: rewrite the reference to the installed
+equivalent the artifact itself names for that case (`/align-recheck` → the `ui-design-sweep` skill
+when the align pack is absent), or record `UNRESOLVED-REF <file> <ref>` in
+`.claude/_phase-4-6-decisions.md` and report it. Never leave one silent: an agent follows a dead
+reference into nothing.
+
+**A finished port retires the migration pack.** `study-existing.sh` leaves the migration pack out
+of a refresh when `ai/migration/_v2-anchors.md` says `v1_status: reference` or its `ledger_path`
+is gone, and prints `migration pack: retired`; report that line. Its commands read V1 as the
+validation, which is wrong once the spec and today's v2 decide. `--include=migration` refreshes it
+anyway.
+
 **Flag composition (M23):** flags COMPOSE; they do NOT narrow scope.
 
 - `/setup-project --refresh` → applies study-decisions across ALL existing files (every pack the project has).

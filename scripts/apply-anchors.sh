@@ -14,12 +14,22 @@
 # round-one floor.
 #
 # Usage:
-#   apply-anchors.sh <target-repo> [--apply]
+#   apply-anchors.sh <target-repo> [--apply | --check] [--only <kind>]...
+#
+#   --check        write nothing; list every anchored artifact whose generator-owned lines no longer
+#                  match the project — a facet line that differs from codebase-profile.md, a header
+#                  or idioms line citing an input file that is gone, a relevance line citing a file
+#                  that is gone — and exit 1 when any does. Needs only codebase-profile.md: the Phase-0
+#                  scan is not read, and the source tree is not searched, so it is cheap enough for
+#                  /check-health and setup-project-health to run on every call.
+#   --only <kind>  limit the run to one artifact kind: commands | agents | skills | rules | ai-patterns.
+#                  Repeatable. Without it every kind is processed.
 #
 # Exit codes:
 #   0 — clean (dry-run by default, or --apply succeeded)
 #   1 — target missing OR required extracts missing
 #   2 — usage error
+#   1 — (--check) at least one anchored artifact is stale; the list is printed
 #   3 — blocks were injected but ZERO of the five profile facts resolved (the anchor is
 #       structurally present and semantically empty). Reported, not fatal: the files are
 #       written and the run continues; Phase 5 surfaces it. See the summary block.
@@ -41,18 +51,29 @@ REPO_ROOT="$(cd -P "$(dirname "$_ss")/.." && pwd)"; unset _ss _sd
 PACKS_ROOT="$REPO_ROOT/templates/packs"
 
 if [[ $# -lt 1 ]]; then
-  echo "Usage: $0 <target-repo> [--apply]" >&2
+  echo "Usage: $0 <target-repo> [--apply | --check] [--only <kind>]..." >&2
   exit 2
 fi
 
 TARGET="$1"; shift
 APPLY=0
+CHECK=0
+ONLY=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --apply) APPLY=1; shift ;;
+    --check) CHECK=1; shift ;;
+    --only)
+      [[ $# -ge 2 ]] || { echo "--only needs a kind" >&2; exit 2; }
+      case "$2" in
+        commands|agents|skills|rules|ai-patterns) ONLY="$ONLY $2" ;;
+        *) echo "--only: unknown kind '$2' (commands|agents|skills|rules|ai-patterns)" >&2; exit 2 ;;
+      esac
+      shift 2 ;;
     *)       echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
+[[ $APPLY -eq 1 && $CHECK -eq 1 ]] && { echo "--apply and --check are exclusive" >&2; exit 2; }
 
 [[ -d "$TARGET" ]] || { echo "ERR: target not found: $TARGET" >&2; exit 1; }
 
@@ -64,7 +85,7 @@ if [[ ! -f "$PROFILE" ]]; then
   echo "ERR: $PROFILE not found — Phase 2 has not run" >&2
   exit 1
 fi
-if [[ ! -f "$SCAN" ]]; then
+if [[ ! -f "$SCAN" && $CHECK -eq 0 ]]; then
   echo "ERR: $SCAN not found — Phase 0 has not run" >&2
   exit 1
 fi
@@ -228,6 +249,10 @@ ERR_LINE=$(profile_section_first_line "Error handling")
 # So: collect every survivor (no early break), count the source files each one actually
 # contains, and cite the four densest. A directory holding no source is not a source dir,
 # whatever its name sorts as. Fixture: scripts/test-anchor-citations.sh § 1.
+# --check reads none of this: it compares generator-owned lines with the profile, and the tree walk
+# below is the expensive half of a run.
+SRC_DIRS=""
+if [[ $CHECK -eq 0 ]]; then
 _CAND_FILE=$(mktemp "${TMPDIR:-/tmp}/anchor-cand.XXXXXX")
 _RANK_FILE=$(mktemp "${TMPDIR:-/tmp}/anchor-rank.XXXXXX")
 _GIT_TARGET=0
@@ -349,6 +374,7 @@ rm -f "$_CAND_FILE" "$_RANK_FILE"
 # honest no-citation form; audit-anchoring.sh § TOPLEVEL_RE treats a `<…>` value as a
 # placeholder and fails the block under --strict rather than passing it as a clean anchor.
 [[ -z "$SRC_DIRS" ]] && SRC_DIRS="<none — no top-level source dir resolved on disk>"
+fi
 
 # Manifests we know exist (cite-able)
 MANIFESTS=""
@@ -383,42 +409,6 @@ for pair in "Architecture:$ARCH_LINE" "Naming:$NAMING_LINE" "Testing:$TESTING_LI
     facts_missing+="${facts_missing:+, }${pair%%:*}"
   fi
 done
-
-# Architecture fingerprint — when Phase 2.5 ran and produced _extracted-idioms.md,
-# pull the base-class H1 list (top 5) so every anchor block names this project's
-# actual load-bearing classes instead of just generic "Architecture: layered".
-# This is what makes the anchor architecture-aware vs template-shaped.
-BASE_CLASSES=""
-if [[ -f "$IDIOMS" ]]; then
-  # TWO on-disk shapes, both real, so read both:
-  #   (a) the `_extracted-idioms.md` schema in `phase-2-profile.md § Output schema` —
-  #       ONE H1 (`# Project idioms — <project>`) plus H2 sections per idiom kind,
-  #       each holding `- <Name> (<path>) — <role> — <n> <dependents>` rows;
-  #   (b) the per-base pattern shape `# <BaseName><Generics> Pattern` that
-  #       `extract-base-class-idiom § Step 6` authors when it appends per base.
-  # Reading only (b)'s `^# ` — which is what this did — turns shape (a)'s single title
-  # line into a fake "base class" named `Project idioms — <project>`, and misses every
-  # composable / wrapper / shared service / type primitive the file actually names.
-  # Shape (a) rows are the ones a non-class project has at all.
-  BASE_CLASSES=$({
-    awk '
-      /^## (Wrappers|Composables|Shared services|Base classes|Type primitives)/ { in_sec = 1; next }
-      /^## / { in_sec = 0 }
-      in_sec && /^-[[:space:]]/ {
-        line = $0
-        sub(/^-[[:space:]]*/, "", line)
-        sub(/[[:space:]]*[(—-].*$/, "", line)
-        gsub(/^[[:space:]]+|[[:space:]]+$/, "", line)
-        if (line != "" && line !~ /^</) print line
-      }
-    ' "$IDIOMS" 2>/dev/null
-    { grep -E '^# .* Pattern$' "$IDIOMS" 2>/dev/null || true; } \
-      | sed -E 's/^# +//; s/ +Pattern$//'
-  } | awk 'NF && !seen[$0]++' \
-    | head -5 \
-    | awk 'NF { printf "%s`%s`", (NR>1 ? ", " : ""), $0 } END { print "" }')
-fi
-
 
 # --- PER-ARTIFACT relevance (the half of an anchor that is not a global constant) ----------
 #
@@ -463,41 +453,40 @@ artifact_terms() {
 # codebase. That is exactly what the first draft of this function did.
 TERM_HITS=0
 TERM_EVIDENCE=""
-# Build OUTPUT is not evidence. The exclusion list below started as node_modules/.git/vendor/
-# dist/build and missed every other generator's output directory, so the first hit for a term
-# could be a cached log rather than source. MEASURED on a real turbo monorepo: repairing a stale
-# citation re-resolved `components` to `apps/web/.turbo/turbo-test.log:39` — a build-cache log
-# offered as the canonical example of where components live in that project. Worse than useless
-# twice over: it teaches the reader nothing, and it goes stale again the moment the cache is
-# cleared, so the repair path churns on its own output.
-#
-# Kept as a name list rather than a path-prefix filter because `--exclude-dir` matches at any
-# depth, which is what a monorepo needs: `.turbo` exists per workspace member, not only at the
-# root, and enumerating `apps/*/.turbo` would miss the next member added.
-ANCHOR_EXCLUDES=(
-  --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=vendor
-  --exclude-dir=dist --exclude-dir=build --exclude-dir=.claude --exclude-dir=ai
-  --exclude-dir=.turbo --exclude-dir=.next --exclude-dir=.nuxt --exclude-dir=.svelte-kit
-  --exclude-dir=.output --exclude-dir=.cache --exclude-dir=.parcel-cache --exclude-dir=.vite
-  --exclude-dir=out --exclude-dir=coverage --exclude-dir=.nyc_output --exclude-dir=storybook-static
-  --exclude-dir=.venv --exclude-dir=__pycache__ --exclude-dir=target --exclude-dir=.gradle
-  --exclude-dir=Pods --exclude-dir=.dart_tool --exclude-dir=.terraform
-)
+# Build OUTPUT is not evidence. HISTORY: an exclusion list that started as node_modules/.git/
+# vendor/dist/build re-resolved `components` to `apps/web/.turbo/turbo-test.log:39` on a real turbo
+# monorepo — a build-cache log offered as where components live. The source list below now drops
+# every dot-directory and every build, cache, test, mock and fixture path at any depth, and takes
+# only files with a source extension. Fixture: scripts/test-anchor-citations.sh § 11, § 15.
 
+# Evidence comes from SOURCE files only, listed ONCE per run (_SRC_LIST below), and each term is
+# searched ONCE per run (_TERM_CACHE). HISTORY: this used to `grep -r` the whole tree twice per term,
+# up to twelve terms per artifact, so a 366-artifact refresh ran thousands of full-tree greps and
+# was stopped after ten minutes with 40 files written. The same tree-wide grep was also the
+# noise: on a real monorepo the "evidence" for an agent was a test log
+# (`.screens/full-suite.log:190`), a mock (`accounting.mock.ts`) or an audit note in `docs/` — a
+# word of the artifact's name, found in a file that says nothing about where the thing lives.
+# A source file is one with a source extension (the ranking list above), outside test, mock,
+# fixture, story and generated paths; Markdown, logs and JSON never qualify.
 term_evidence() {
-  local term="$1" hit
+  local term="$1" key files first ln
   TERM_HITS=0
   TERM_EVIDENCE=""
-  [[ ${#SEARCH_DIRS[@]} -eq 0 ]] && return 0
-  hit=$(grep -rInI "${ANCHOR_EXCLUDES[@]}" \
-        -m1 -- "$term" "${SEARCH_DIRS[@]}" 2>/dev/null | head -1 || true)
-  [[ -z "$hit" ]] && return 0
-  TERM_HITS=$(grep -rlI "${ANCHOR_EXCLUDES[@]}" \
-        -- "$term" "${SEARCH_DIRS[@]}" 2>/dev/null | grep -c . || true)
+  [[ -s "$_SRC_LIST" ]] || return 0
+  key="$_TERM_CACHE/t-$term"
+  if [[ ! -f "$key" ]]; then
+    files=$(tr '\n' '\0' < "$_SRC_LIST" | xargs -0 grep -lI -- "$term" 2>/dev/null || true)
+    if [[ -z "$files" ]]; then
+      printf '0\t\n' > "$key"
+    else
+      first=$(printf '%s\n' "$files" | head -1)
+      ln=$({ grep -nI -m1 -- "$term" "$first" 2>/dev/null || true; } | head -1 | cut -d: -f1)
+      printf '%s\t%s\n' "$(printf '%s\n' "$files" | grep -c .)" "${first#$TARGET/}:${ln:-1}" > "$key"
+    fi
+  fi
+  IFS=$'\t' read -r TERM_HITS TERM_EVIDENCE < "$key" || true
   TERM_HITS="${TERM_HITS:-0}"
-  # `grep -rIn` prints path:line:text — keep path:line (target-relative), drop the text.
-  local pth="${hit%%:*}"
-  TERM_EVIDENCE="${pth#$TARGET/}:$(printf '%s' "$hit" | cut -d: -f2)"
+  [[ "$TERM_HITS" -gt 0 ]] || TERM_EVIDENCE=""
   return 0
 }
 
@@ -508,6 +497,79 @@ while IFS= read -r d; do
   [[ -n "$d" && -d "$TARGET/$d" ]] && SEARCH_DIRS+=("$TARGET/$d")
 done < <(printf '%s\n' "$SRC_DIRS" | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^<')
 [[ ${#SEARCH_DIRS[@]} -eq 0 ]] && SEARCH_DIRS=("$TARGET")
+
+_SRC_LIST=$(mktemp "${TMPDIR:-/tmp}/anchor-src.XXXXXX")
+_TERM_CACHE=$(mktemp -d "${TMPDIR:-/tmp}/anchor-terms.XXXXXX")
+trap 'rm -rf "$_SRC_LIST" "$_TERM_CACHE"' EXIT
+if [[ $CHECK -eq 0 ]]; then
+  for _sd in "${SEARCH_DIRS[@]}"; do
+    find "$_sd" -type d \( -name node_modules -o -name .git -o -name vendor -o -name Pods \) -prune \
+         -o -type f -print 2>/dev/null
+  done | awk -v tgt="$TARGET/" '
+    BEGIN {
+      split("ts tsx js jsx mjs cjs vue svelte py rb go rs java kt kts scala clj ex exs \
+             php cs swift m mm c cc cpp h hpp hxx sql prisma graphql gql proto \
+             css scss sass less styl html htm erb haml blade twig tpl sh bash zsh dart", _e, /[ \t\n]+/)
+      for (i in _e) if (_e[i] != "") SRC[_e[i]] = 1
+    }
+    {
+      rel = $0; if (index(rel, tgt) == 1) rel = substr(rel, length(tgt) + 1)
+      if (rel ~ /(^|\/)\./) next
+      if (rel ~ /(^|\/)(node_modules|dist|build|out|coverage|vendor|target|ai|storybook-static|__pycache__|test|tests|__tests__|spec|specs|__mocks__|mocks|mock|fixtures|__fixtures__|e2e|generated|__generated__)(\/|$)/) next
+      n = split(rel, parts, "/"); base = parts[n]
+      if (base ~ /\.(spec|test|mock|mocks|stories|story|fixture|fixtures|generated|gen|min)\.[A-Za-z0-9]+$/) next
+      if (base ~ /\.d\.ts$/) next
+      if (!match(base, /\.[A-Za-z0-9]+$/)) next
+      if (!(tolower(substr(base, RSTART + 1)) in SRC)) next
+      print $0
+    }' | sort -u > "$_SRC_LIST"
+fi
+
+# Architecture fingerprint — when Phase 2.5 ran and produced _extracted-idioms.md, name up to five
+# of this project's load-bearing idioms, each as `Name` (`path`) from a REAL declaration:
+#   (a) the schema in `phase-2-profile.md § Output schema` — H2 sections per idiom kind holding
+#       `- <Name> (<path>) — <role> — <n> <dependents>` rows; a row is kept when its path resolves;
+#   (b) the per-base shape `# <BaseName><Generics> Pattern` that `extract-base-class-idiom § Step 6`
+#       appends; a heading carries no path, so it is kept only when a `class` / `interface` /
+#       `struct` / `trait` / `type` declaring that name is found in the project's source.
+# HISTORY: the line listed names only, and read shape (a)'s title — `# Extracted idioms — <project>
+# (apps/api)` on a real monorepo — as a base class. A heading is never a declaration.
+# --check needs only whether the file exists (for the header); it reads no declarations.
+BASE_CLASSES=""
+IDIOMS_PRESENT=0
+[[ -f "$IDIOMS" ]] && IDIOMS_PRESENT=1
+if [[ $IDIOMS_PRESENT -eq 1 && $CHECK -eq 0 ]]; then
+  BASE_CLASSES=$({
+    awk '
+      /^## (Wrappers|Composables|Shared services|Base classes|Type primitives)/ { in_sec = 1; next }
+      /^#/ { in_sec = 0 }
+      in_sec && /^-[[:space:]]/ {
+        line = $0; gsub(/`/, "", line); sub(/^-[[:space:]]*/, "", line)
+        name = line; sub(/[[:space:]]*[(—].*$/, "", name); sub(/[[:space:]]+-[[:space:]].*$/, "", name)
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", name)
+        path = ""
+        if (match(line, /\([^)]*\)/)) { path = substr(line, RSTART + 1, RLENGTH - 2); sub(/:[0-9]+$/, "", path) }
+        if (name != "" && name !~ /^</) printf "%s\t%s\n", name, path
+      }
+    ' "$IDIOMS" 2>/dev/null
+    { grep -E '^# .* Pattern$' "$IDIOMS" 2>/dev/null || true; } | sed -E 's/^# +//; s/ +Pattern$//; s/$/\t/'
+  } | while IFS=$'\t' read -r _name _path; do
+        [[ -z "$_name" ]] && continue
+        if [[ -n "$_path" && -e "$TARGET/$_path" ]]; then
+          printf '`%s` (`%s`)\n' "$_name" "$_path"; continue
+        fi
+        _base="${_name%%<*}"
+        [[ "$_base" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+        [[ -s "$_SRC_LIST" ]] || continue
+        _decl=$(tr '\n' '\0' < "$_SRC_LIST" | xargs -0 grep -nIE -m1 -- \
+                "(class|interface|struct|trait|type|protocol)[[:space:]]+${_base}([^A-Za-z0-9_]|$)" 2>/dev/null \
+                | head -1 || true)
+        [[ -z "$_decl" ]] && continue
+        _f="${_decl%%:*}"; _l=$(printf '%s' "$_decl" | cut -d: -f2)
+        printf '`%s` (`%s:%s`)\n' "$_name" "${_f#$TARGET/}" "$_l"
+      done | awk 'NF { k = $0; sub(/` .*$/, "", k); sub(/<.*$/, "", k); if (!seen[k]++) print }' \
+           | head -5 | awk 'NF { printf "%s%s", (NR>1 ? ", " : ""), $0 } END { print "" }')
+fi
 
 # The per-artifact line. Always emitted, always true, and never the same for two artifacts
 # whose subjects differ.
@@ -546,11 +608,11 @@ build_block() {
   local relevance="${2:-}"
   local idiom_line=""
   if [[ -n "$BASE_CLASSES" ]]; then
-    idiom_line="> - **Detected load-bearing idioms** (\`_extracted-idioms.md\`): ${BASE_CLASSES}"$'\n'">"
+    idiom_line="> - **Detected load-bearing idioms**: ${BASE_CLASSES}"$'\n'">"
   fi
   local tbd_line=""
   if [[ "${tbd_count}" -gt 0 ]]; then
-    tbd_line=$'\n''> - **Stack placeholders pending**: '"${tbd_count}"' `<TBD:...>` token(s) in this file — Phase 4.6-DEEP / REFINE substitutes from `_extracted-codebase.md` / `_extracted-idioms.md`.'
+    tbd_line=$'\n''> - **Stack placeholders pending**: '"${tbd_count}"' `<TBD:...>` token(s) in this file — `/setup-project --refine` substitutes them from the project'"'"'s code.'
   fi
   cat <<BLOCK
 <!-- project-specific:start -->
@@ -582,9 +644,10 @@ BLOCK
 # pack's knowledge-ref-scan §5 (KN-05, framework path in an installed artifact) grouped 341
 # anchor headers on exactly this line. The header now names the command, not the script, and
 # cites only the profile, which an install keeps. merge-decide.py matches `^>\s*Auto-populated by`,
-# so the prefix stays. `${BASE_CLASSES:+…}`, not `$([[ … ]] && echo …)`: under `set -e` an assignment
-# whose command substitution exits 1 (no idioms) ends the whole run silently.
-ANCHOR_HEADER="> Auto-populated by Refract's anchor generator (\`/setup-project\`) from \`.claude/codebase-profile.md\`${BASE_CLASSES:+ + \`.claude/_extracted-idioms.md\`}. Round-one floor — \`/setup-project --refine\` deepens shallow blocks based on \`compute-anchor-density\` scoring."
+# so the prefix stays. It no longer names `.claude/_extracted-idioms.md` either: a project need not
+# keep the Phase-2.5 extracts, and a header citing one it deleted sends every reader to a missing
+# file. Each idiom now carries its own declaration path instead.
+ANCHOR_HEADER="> Auto-populated by Refract's anchor generator (\`/setup-project\`) from \`.claude/codebase-profile.md\`. Round-one floor — \`/setup-project --refine\` deepens shallow blocks based on \`compute-anchor-density\` scoring."
 
 # The five facet lines build_block() writes, from the profile as it is NOW. Empty when the facet
 # did not resolve: an unresolved facet never overwrites a line that says something.
@@ -638,6 +701,11 @@ rewrite_block_lines() {
     !fence && /^<!-- project-specific:start -->[[:space:]]*$/ { inb = 1; print; next }
     !fence && /^<!-- project-specific:end -->[[:space:]]*$/ { inb = 0; print; next }
     inb && !fence && ENVIRON["MODE"] == "header" && /^>[[:space:]]*Auto-populated by `scripts\/apply-anchors\.sh`/ { print ENVIRON["HDR"]; next }
+    inb && !fence && ENVIRON["MODE"] == "header" && /^>[[:space:]]*Auto-populated by .*_extracted-idioms\.md/ { print ENVIRON["HDR"]; next }
+    inb && !fence && ENVIRON["MODE"] == "header" && /^> - \*\*Detected load-bearing idioms\*\* \(`_extracted-idioms\.md`\): / {
+      line = $0; sub(/ \(`_extracted-idioms\.md`\)/, "", line); print line; next }
+    inb && !fence && ENVIRON["MODE"] == "header" && /^> - \*\*Stack placeholders pending\*\*: .*_extracted-/ {
+      line = $0; sub(/ — Phase 4\.6-DEEP \/ REFINE substitutes from .*$/, " — `/setup-project --refine` substitutes them from the project'"'"'s code.", line); print line; next }
     inb && !fence && ENVIRON["MODE"] == "facets" && /^> - \*\*(Architecture|Naming|Testing|Data access|Error handling)\*\* \(`\.claude\/codebase-profile\.md:[0-9]+`\): / {
       k = $0; sub(/^> - \*\*/, "", k); sub(/\*\*.*$/, "", k)
       if (m[k] != "" && m[k] != $0) { print m[k]; next }
@@ -946,12 +1014,15 @@ headers=0
 corrupted=0
 orphans=0
 processed=0
+stale=0
+unanchored=0
 
 echo "=== apply-anchors ==="
 echo "Target:  $TARGET"
-echo "Mode:    $([[ $APPLY -eq 1 ]] && echo APPLY || echo dry-run)"
+echo "Mode:    $([[ $APPLY -eq 1 ]] && echo APPLY || { [[ $CHECK -eq 1 ]] && echo check; } || echo dry-run)"
+[[ -n "$ONLY" ]] && echo "Only:   $ONLY"
 echo "Profile: $PROFILE"
-echo "Scan:    $SCAN"
+[[ $CHECK -eq 0 ]] && echo "Scan:    $SCAN"
 if [[ -f "$IDIOMS" ]]; then
   echo "Idioms:  $IDIOMS  (architecture fingerprint — anchors will name detected load-bearing idioms)"
 else
@@ -960,6 +1031,7 @@ fi
 echo ""
 
 for kind in commands agents skills rules ai-patterns; do
+  [[ -n "$ONLY" && " $ONLY " != *" $kind "* ]] && continue
   tgt_dir=$(target_dir_for_kind "$kind")
   [[ -d "$tgt_dir" ]] || continue
   pack_bases=$(pack_basenames_for_kind "$kind")
@@ -981,6 +1053,28 @@ for kind in commands agents skills rules ai-patterns; do
     if [[ -n "$corrupt" ]]; then
       echo "  MARKER-CORRUPT $kind/$base  ($corrupt; left for a human, no write)"
       corrupted=$((corrupted + 1))
+      [[ $CHECK -eq 1 ]] && stale=$((stale + 1))
+      continue
+    fi
+
+    # --check: report, write nothing, search nothing. The three generator-owned shapes a project
+    # change can falsify are checked; hand-written lines are never compared.
+    if [[ $CHECK -eq 1 ]]; then
+      if has_live_anchor "$f"; then
+        why=""
+        block_lines_stale "$f" facets && why="facet line(s) differ from codebase-profile.md"
+        block_lines_stale "$f" header && why="${why:+$why; }header, idioms or placeholder line names a framework or extract file"
+        anchor_relevance_is_stale "$f" && why="${why:+$why; }relevance line cites a file that is gone"
+        if [[ -n "$why" ]]; then
+          echo "  STALE   $kind/$base  ($why)"
+          stale=$((stale + 1))
+        else
+          already=$((already + 1))
+        fi
+      else
+        echo "  UNANCHORED $kind/$base"
+        unanchored=$((unanchored + 1))
+      fi
       continue
     fi
 
@@ -1105,6 +1199,22 @@ for kind in commands agents skills rules ai-patterns; do
     injected=$((injected + 1))
   done < <(enumerate_kind_dir "$tgt_dir")
 done
+
+if [[ $CHECK -eq 1 ]]; then
+  echo ""
+  echo "=== check ==="
+  echo "Processed:                     $processed"
+  echo "Current:                       $already"
+  echo "Stale (would be rewritten):    $stale"
+  echo "Unanchored (no block yet):     $unanchored"
+  echo "Orphans (project-only):        $orphans"
+  if [[ "$stale" -gt 0 ]]; then
+    echo "anchors: STALE — $stale artifact(s) no longer match the project; run: apply-anchors.sh $TARGET --apply"
+    exit 1
+  fi
+  echo "anchors: current"
+  exit 0
+fi
 
 echo ""
 echo "=== summary ==="

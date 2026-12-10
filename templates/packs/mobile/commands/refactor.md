@@ -18,7 +18,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 
 ### Dispatch
 
-Follow [`commands/refactor.md`](../../../../commands/refactor.md); [`templates/packs/code-quality/skills/refactoring-sweep/SKILL.md`](../../code-quality/skills/refactoring-sweep/SKILL.md); this pack's `STACK.md` + idioms.
+Follow [`commands/refactor.md`](../../../../commands/refactor.md); [`.claude/skills/refactoring-sweep/SKILL.md`](../../code-quality/skills/refactoring-sweep/SKILL.md); this pack's `STACK.md` + idioms.
 
 ### When NOT
 

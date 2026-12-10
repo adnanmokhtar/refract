@@ -83,6 +83,14 @@ If any step fails: STOP, do not run agents. Fix mechanical first.
 - the flag ran → print the number the tool emitted, and hand the *quality* question to `test-reviewer` (a coverage % with no assertion-strength read is a floor, not a verdict);
 - no coverage tooling is configured → print `coverage n/a (no coverage tool configured)` and make **that** the finding. Never a remembered percentage.
 
+**The anchor blocks still match the project.** When the project was set up by `/setup-project`
+(`.claude/codebase-profile.md` exists), run `~/.claude/scripts/apply-anchors.sh . --check`. It
+writes nothing and reads only the profile: exit 1 means an installed agent, skill, command or rule
+still carries a facet line the profile has since corrected (an old database, test runner or id
+scheme), or cites a file the project no longer has. That is a `FAIL Anchors <n> stale` line in the
+mechanical block, and the fix it prints (`apply-anchors.sh . --apply`, or `--only agents` to
+refresh one kind) is the next action. No profile → `n/a`.
+
 ### Agent audit (parallel)
 - `code-reviewer` — last 20 commits via `git log -p -20`.
 - `dead-code-finder` — triage of `dead-code-scan`'s Investigate bucket (it does not run a second tool).
@@ -119,6 +127,7 @@ Mechanical:
   PASS  Typecheck   0 errors
   PASS  Build       4.2s
   PASS  Tests       245/245, coverage 84% line / 71% branch  (from `pnpm test --run --coverage`)
+  FAIL  Anchors     12 stale (facet lines older than codebase-profile.md) — apply-anchors.sh . --apply
 
 Agent audit:
   RED    Code         2 blockers, 4 requests, 12 nits

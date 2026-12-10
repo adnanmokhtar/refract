@@ -214,12 +214,12 @@ Follow-ups:    (1) session envelope needs a version-tolerant reader before the n
 
 - `/deploy-stage` — the forward deploy this reverses; its S1 calls `--dry-run` here for evidence
   that a rollback path exists.
-- `devops/skills/monitor-deploy/SKILL.md` — the health-watch used to confirm the rolled-back
+- `.claude/skills/monitor-deploy/SKILL.md` — the health-watch used to confirm the rolled-back
   revision recovered to GREEN, and the source of the GREEN records step 3 reads.
-- `devops/skills/release-integrity-scan/SKILL.md` — §7 (rollback target retention, digest
+- `.claude/skills/release-integrity-scan/SKILL.md` — §7 (rollback target retention, digest
   addressability) is what R3 reads before it resolves the target.
-- `devops/skills/progressive-delivery/SKILL.md` — audits whether a kill-switch flag exists for the
+- `.claude/skills/progressive-delivery/SKILL.md` — audits whether a kill-switch flag exists for the
   step-2 "flip, don't revert" path.
-- `code-quality/skills/smoke-verify/SKILL.md` — the boot-check used to confirm recovery.
+- `.claude/skills/smoke-verify/SKILL.md` — the boot-check used to confirm recovery.
 - `ai/runbooks/` — where the rollback evidence lands.
 - `ai/runtime/deploys.md` — the deploy ledger step 3 reads and step 8 writes.

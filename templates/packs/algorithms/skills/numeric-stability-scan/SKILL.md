@@ -337,7 +337,7 @@ labelled approximate (§ 40).
 
 - `/analyze-complexity` dispatches this skill with `complexity-scan` and `algorithm-contract-scan`;
   `/design-algorithm --from-audit` closes its findings with V608 / V609.
-- `ai-patterns/numerical-methods.md` and `ai-patterns/sublinear-structures.md` (this pack) are the
+- `ai/patterns/numerical-methods.md` and `ai/patterns/sublinear-structures.md` (this pack) are the
   design patterns this skill enforces; `complexity-derivation` states the cost of the stable variant.
 - `correctness-smell-scan` §2 and §4 (code-quality pack, when installed) own float equality and
   money arithmetic; `memory-growth-scan` §1 (performance pack, when installed) owns an exact set that

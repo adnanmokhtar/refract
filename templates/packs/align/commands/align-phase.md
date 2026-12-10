@@ -240,8 +240,8 @@ Each halt writes `ai/align/halts/<row-id>.md` and surfaces in the end-of-phase s
 - `.claude/skills/align-detect/SKILL.md` — the class ledger (owner, closer) ROUTE reads.
 
 ### Cross-pack references
-- `code-quality/commands/simplify.md` — closure-verb vocabulary inherited.
-- `ui-ux/skills/design-token-audit/` and its `token-map.py` (when the ui-ux pack is installed) — the token classifier behind L8 and the EQ/VC split.
+- `.claude/commands/simplify.md` — closure-verb vocabulary inherited.
+- `.claude/skills/design-token-audit/` and its `token-map.py` (when the ui-ux pack is installed) — the token classifier behind L8 and the EQ/VC split.
 
 ### Rules and snippets
 - `.claude/rules/align-discipline.md` — the discipline this command enforces.

@@ -196,7 +196,7 @@ One verdict per row. `MET` requires a cited **Evidence** cell â€” the detector Â
 
 ### Invoked by
 - `/backend-audit`, which dispatches the six detectors and passes their rows here; `/backend-fix`, which has a proposed fix judged here.
-- `/add-endpoint` (its production-readiness gate reads the verdict table by row name), `/add-feature`, `/fix-bug`, `/analyze-module`, and `code-quality/commands/review-changes.md` for backend code.
+- `/add-endpoint` (its production-readiness gate reads the verdict table by row name), `/add-feature`, `/fix-bug`, `/analyze-module`, and `.claude/commands/review-changes.md` for backend code.
 
 ### Sibling agents in backend pack
 - `@api-architect` chose the shape before the code existed; a finding that amounts to "the whole shape is wrong" is an escalation to it.

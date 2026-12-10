@@ -122,6 +122,6 @@ The detector is `skills/mobile-a11y-scan/SKILL.md` (§ 1–§ 8), judged by `@ux
 
 - `rules/render-discipline.md` — the 8 detectors these fingerprints close; this file carries the Flutter signal and its lint / profiler enforcement. `skills/mobile-perf-scan/SKILL.md` is the static detector that finds them (§ 1–§ 3).
 - `rules/mobile-principles.md` — secure storage, permissions, crash reporting, budgets.
-- `ai-patterns/native-storage.md` — `flutter_secure_storage` vs `shared_preferences` vs `drift`, per data class.
-- `ai-patterns/offline-sync.md` · `app-lifecycle.md` — the queue and the window it drains in.
+- `ai/patterns/native-storage.md` — `flutter_secure_storage` vs `shared_preferences` vs `drift`, per data class.
+- `ai/patterns/offline-sync.md` · `app-lifecycle.md` — the queue and the window it drains in.
 - `skills/store-compliance-scan/SKILL.md` § The dated store gates — every dated store figure lives there, none here; `agents/app-store-reviewer.md` judges the submission.

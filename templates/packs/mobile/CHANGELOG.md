@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.0.2 — 2026-12-10
+
+- **Installed paths:** pack-source paths in this pack's files (`<pack>/rules/x.md`, `ai-patterns/x.md`) now read as the project sees them (`.claude/rules/x.md`, `ai/patterns/x.md`), so a citation resolves after install. `lint-pack-source-paths.py` keeps it so.
+
 ## 2.0.1 — 2026-10-10
 
 **Grep gaps the `mobile-defects` benchmark fixture found (its `DEFECTS.md` IR-1–IR-7), and citations switched to the merged oracles.** Every fix was re-measured on the fixture (94/94 seeds still printed, 18 false and 6 duplicate lines gone) and on the program's multi-stack sample (same lines as before).

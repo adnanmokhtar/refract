@@ -485,7 +485,7 @@ Two shapes this skill must not report:
 - `/obs-audit` dispatches this skill and folds its coverage block into the Tracing and Sampling ledger rows. `/obs-fix` closes findings with the failing-first exporter test, the fix at the bootstrap or wrapper, a re-run of this detector, and the sibling search.
 - `/add-tracing` (this pack) builds instrumentation; its closing gate is this skill's exporter test across a queue hop.
 - `log-signal-scan` (CO-03 trace ids in logs), `telemetry-config-scan` (collector pipeline) and `error-tracking-scan` (tracker capture) are this pack's neighbours.
-- `@observability-reviewer` judges these rows in refute mode. `ai-patterns/tracing.md` holds the span-naming and propagation conventions the fixes follow.
+- `@observability-reviewer` judges these rows in refute mode. `ai/patterns/tracing.md` holds the span-naming and propagation conventions the fixes follow.
 - `chaos-test` and `dlq-replay` (distributed-systems pack, when installed) exercise the queue hops whose traces §2 joins.
 
 ## Sources

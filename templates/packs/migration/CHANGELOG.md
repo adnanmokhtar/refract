@@ -14,6 +14,7 @@ condensed.
 A finished port's migration commands still said "V1 wins", so a routed `/find-and-fix` could port v1 behaviour over a product owner's newer spec.
 
 - **`/find-and-fix`, `/migrate`, `/migration-fast`, `/migration-phase`, `/migration-recheck`, `/migration-sync`, `migration-discipline`, `migration-guardrails`:** V1 is the validation while the port runs; once it is finished (`v1_status: reference`, or the ledger retired), the spec and today's v2 decide.
+- **Installed paths:** pack-source paths in this pack's files (`<pack>/rules/x.md`, `ai-patterns/x.md`) now read as the project sees them (`.claude/rules/x.md`, `ai/patterns/x.md`), so a citation resolves after install. `lint-pack-source-paths.py` keeps it so.
 
 ## 2.0.3 — 2026-11-28
 

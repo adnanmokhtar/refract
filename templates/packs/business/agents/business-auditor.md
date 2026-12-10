@@ -146,7 +146,7 @@ Coverage (check-business-coverage's block, verbatim): §1–§6
 - `@domain-model-auditor` — the money, tax, ledger and report judge.
 
 ### Skills and patterns
-`check-business-coverage` · `ai-patterns/missing-counterparts.md` (the forward / inverse / completion / recovery tables) · `/suggest-metrics` (the metrics arm of the completeness rule).
+`check-business-coverage` · `ai/patterns/missing-counterparts.md` (the forward / inverse / completion / recovery tables) · `/suggest-metrics` (the metrics arm of the completeness rule).
 
 ### Shared contracts
 [`refute-before-report.md`](../../../snippets/refute-before-report.md) · [`precedents/business.md`](../../../snippets/precedents/business.md) · [`proof-oracles.md`](../../../snippets/proof-oracles.md) § Business

@@ -24,6 +24,11 @@
 #   § 12 a profile correction re-anchors the five facet lines (and nothing else); a 2nd run is a no-op.
 #   § 13 the anchor header names no framework-only path; a legacy header is migrated in place.
 #   § 14 a corrupt marker set (nested, duplicate, unpaired) is reported and never written to.
+#   § 15 a log, a doc, a mock or a test is never cited as evidence; only source files count.
+#   § 16 --check writes nothing, needs no Phase-0 scan, exits 1 on a stale facet and 0 when current.
+#   § 17 --only <kind> limits the run; an unknown kind is refused.
+#   § 18 the idioms line names real declarations with their paths, never a heading; no block cites
+#        an extract file, and an older block that does is flagged by --check and fixed by --apply.
 #
 # Everything runs under mktemp -d. Nothing is written outside it.
 #
@@ -677,6 +682,156 @@ if printf '%s' "$out14" | grep -qE '^Marker-corrupt \(left alone\):[[:space:]]*3
   ok "§14 the summary counts them"
 else
   bad "§14 the summary counts them" "$(printf '%s' "$out14" | grep -i 'corrupt' | tail -1)"
+fi
+
+# ── § 15  evidence is a SOURCE file: never a log, a doc, a mock, a test or a fixture ──────────
+# MEASURED on a real monorepo: the "Where this applies here" line cited a test log, a mock and an
+# audit note for one word of the artifact's name. None says where the thing lives.
+say "§ 15  a log, a doc, a mock or a test is never cited as evidence"
+P15="$TD/noise"
+mkdir -p "$P15/src/accounting/__mocks__" "$P15/src/accounting/screens" "$P15/src/docs" "$P15/src/real" "$P15/.claude/agents"
+printf 'ledger ran\n'                      > "$P15/src/accounting/screens/full-suite.log"
+printf 'export const ledger = 1\n'         > "$P15/src/accounting/__mocks__/ledger.ts"
+printf 'export const ledger = 2\n'         > "$P15/src/accounting/accounting.mock.ts"
+printf 'it("ledger", () => {})\n'          > "$P15/src/accounting/ledger.spec.ts"
+printf '# ledger audit\n'                  > "$P15/src/docs/ledger-audit.md"
+printf 'export class Ledger { ledger = 3 }\n' > "$P15/src/real/ledger.service.ts"
+printf '{"name":"noise"}\n' > "$P15/package.json"
+seed_setup "$P15" src
+cat > "$P15/.claude/agents/ui-reviewer.md" <<'ART'
+---
+name: ledger
+description: Fixture.
+---
+
+# ledger
+
+Do the thing.
+ART
+bash "$ANCHORS" "$P15" --apply >/dev/null 2>&1
+R15=$(grep -m1 'Where this applies here' "$P15/.claude/agents/ui-reviewer.md" 2>/dev/null || true)
+case "$R15" in
+  *'src/real/ledger.service.ts'*', 1 file(s)'*) ok "§15 only the source file is evidence, and only it is counted" ;;
+  *) bad "§15 only the source file is evidence, and only it is counted" "line is: $R15" ;;
+esac
+
+# ── § 16  --check: writes nothing, needs no scan, exits 1 on a stale facet, 0 when current ──
+say "§ 16  --check reports stale anchors without writing, and passes when they are current"
+P16="$TD/check"
+mkdir -p "$P16/src/app"; printf 'export const a = 1\n' > "$P16/src/app/a.ts"; printf '{"name":"ck"}\n' > "$P16/package.json"
+seed_setup "$P16" src src/app
+seed_artifact "$P16" add-page; seed_artifact "$P16" review-changes
+bash "$ANCHORS" "$P16" --apply >/dev/null 2>&1
+rm -f "$P16/.claude/_codebase-scan.md"
+out16=$(bash "$ANCHORS" "$P16" --check 2>&1); rc16=$?
+if [ "$rc16" -eq 0 ] && printf '%s' "$out16" | grep -q '^anchors: current'; then
+  ok "§16 a current project passes --check, with no Phase-0 scan on disk"
+else
+  bad "§16 a current project passes --check" "rc $rc16: $(printf '%s' "$out16" | tail -3 | tr '\n' ' ')"
+fi
+sed -i.bak 's/^Vitest\.$/Jest with ts-jest./' "$P16/.claude/codebase-profile.md"; rm -f "$P16/.claude/codebase-profile.md.bak"
+h16a=$(cat "$P16"/.claude/commands/*.md | shasum)
+out16=$(bash "$ANCHORS" "$P16" --check 2>&1); rc16=$?
+h16b=$(cat "$P16"/.claude/commands/*.md | shasum)
+n16=$(printf '%s\n' "$out16" | grep -c '^  STALE ')
+if [ "$rc16" -eq 1 ] && [ "$n16" -eq 2 ] && [ "$h16a" = "$h16b" ]; then
+  ok "§16 a profile correction makes --check exit 1 naming both artifacts, and no byte is written"
+else
+  bad "§16 a profile correction makes --check exit 1" "rc $rc16, $n16 STALE, bytes $([ "$h16a" = "$h16b" ] && echo unchanged || echo CHANGED)"
+fi
+
+# ── § 17  --only limits the run to the kinds named ───────────────────────────────────────────
+say "§ 17  --only <kind> touches that kind alone"
+P17="$TD/only"
+mkdir -p "$P17/src/app" "$P17/.claude/agents"; printf 'export const a = 1\n' > "$P17/src/app/a.ts"; printf '{"name":"on"}\n' > "$P17/package.json"
+seed_setup "$P17" src src/app
+seed_artifact "$P17" add-page
+first_agent=$(find -L "$REPO_ROOT/templates/packs" -maxdepth 3 -path '*/agents/*.md' -type f ! -name '_*' 2>/dev/null | sort | head -1)
+cp "$first_agent" "$P17/.claude/agents/"
+bash "$ANCHORS" "$P17" --apply --only agents >/dev/null 2>&1
+if grep -q '^<!-- project-specific:start -->' "$P17/.claude/agents/$(basename "$first_agent")" \
+   && ! grep -q '^<!-- project-specific:start -->' "$P17/.claude/commands/add-page.md"; then
+  ok "§17 --only agents anchored the agent and left the command alone"
+else
+  bad "§17 --only agents anchored the agent and left the command alone"
+fi
+if bash "$ANCHORS" "$P17" --only widgets >/dev/null 2>&1; then
+  bad "§17 an unknown kind is refused"
+else
+  ok "§17 an unknown kind is refused"
+fi
+
+# ── § 18  idioms: a declaration with its path, never a heading; no extract file cited ────────
+say "§ 18  the idioms line names declarations with their paths; no extract file is cited"
+P18="$TD/idioms"
+mkdir -p "$P18/src/db" "$P18/src/app"
+printf 'export abstract class BaseRepository<T> {}\n' > "$P18/src/db/base.repository.ts"
+printf 'export const a = 1\n' > "$P18/src/app/a.ts"; printf '{"name":"id"}\n' > "$P18/package.json"
+seed_setup "$P18" src src/db src/app
+cat > "$P18/.claude/_extracted-idioms.md" <<'IDI'
+# Extracted idioms — demo (apps/api)
+
+## Base classes
+- BaseRepository (src/db/base.repository.ts) — data access — 12 dependents
+- GhostBase (src/nowhere/ghost.ts) — gone — 0 dependents
+
+# BaseRepository<T> Pattern
+# NotAClass Pattern
+IDI
+seed_artifact "$P18" add-page
+bash "$ANCHORS" "$P18" --apply >/dev/null 2>&1
+L18=$(grep -m1 'Detected load-bearing idioms' "$P18/.claude/commands/add-page.md" 2>/dev/null || true)
+case "$L18" in
+  *'Extracted idioms'*|*'NotAClass'*|*'GhostBase'*) bad "§18 only real declarations are named" "line is: $L18" ;;
+  *'`BaseRepository` (`src/db/base.repository.ts`)'*) ok "§18 only real declarations are named, each with its path" ;;
+  *) bad "§18 only real declarations are named" "line is: $L18" ;;
+esac
+if grep -q '_extracted-' "$P18/.claude/commands/add-page.md"; then
+  bad "§18 a fresh block cites no extract file" "$(grep -m1 '_extracted-' "$P18/.claude/commands/add-page.md")"
+else
+  ok "§18 a fresh block cites no extract file"
+fi
+# a block written by the older generator cites the extract; the project no longer keeps it
+P18b="$TD/idioms-legacy"
+mkdir -p "$P18b/src/app"; printf 'export const a = 1\n' > "$P18b/src/app/a.ts"; printf '{"name":"il"}\n' > "$P18b/package.json"
+seed_setup "$P18b" src src/app
+cat > "$P18b/.claude/commands/add-page.md" <<'ART'
+---
+name: add-page
+description: Fixture artifact.
+---
+
+# add-page
+
+<!-- project-specific:start -->
+> Auto-populated by Refract's anchor generator (`/setup-project`) from `.claude/codebase-profile.md` + `.claude/_extracted-idioms.md`. Round-one floor.
+>
+> - **Architecture** (`.claude/codebase-profile.md:3`): Feature-module architecture.
+> - **Detected load-bearing idioms** (`_extracted-idioms.md`): `BaseRepository`
+> - **Stack placeholders pending**: 2 `<TBD:...>` token(s) in this file — Phase 4.6-DEEP / REFINE substitutes from `_extracted-codebase.md` / `_extracted-idioms.md`.
+> - **Relevance UNCONFIRMED**: none.
+> Cite-able sources: `package.json`, top-level: `src/`.
+<!-- project-specific:end -->
+
+Do the thing.
+ART
+if bash "$ANCHORS" "$P18b" --check >/dev/null 2>&1; then
+  bad "§18 --check flags a block citing an extract the project does not keep"
+else
+  ok "§18 --check flags a block citing an extract the project does not keep"
+fi
+bash "$ANCHORS" "$P18b" --apply >/dev/null 2>&1
+if grep -q '_extracted-' "$P18b/.claude/commands/add-page.md"; then
+  bad "§18 --apply drops the extract citations" "$(grep '_extracted-' "$P18b/.claude/commands/add-page.md" | head -2 | tr '\n' ' ')"
+elif grep -q '^> - \*\*Detected load-bearing idioms\*\*: `BaseRepository`$' "$P18b/.claude/commands/add-page.md"; then
+  ok "§18 --apply drops the extract citations and keeps the names"
+else
+  bad "§18 --apply drops the extract citations and keeps the names" "$(grep -m1 'Detected' "$P18b/.claude/commands/add-page.md")"
+fi
+if bash "$ANCHORS" "$P18b" --check >/dev/null 2>&1; then
+  ok "§18 after --apply, --check passes"
+else
+  bad "§18 after --apply, --check passes"
 fi
 
 # ── § 5  every cited directory must resolve on disk, in every fixture above ──────────────

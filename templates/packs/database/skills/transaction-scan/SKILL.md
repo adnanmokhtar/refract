@@ -43,7 +43,7 @@ A candidate is a finding when all four hold:
 
 ## Adapt to the codebase
 
-Read the engine and its version (compose image, Terraform, `SELECT version()`), and read the ORM and its version from the lockfile. Default isolation differs by engine, and APIs changed in the last major of MikroORM, TypeORM and Prisma. Print the lanes you ran in the output header. The statement counters and query loggers used by the proofs are the last column of `database/skills/n-plus-one-scan/SKILL.md` § "Adapt to the codebase — the shared ORM lane table".
+Read the engine and its version (compose image, Terraform, `SELECT version()`), and read the ORM and its version from the lockfile. Default isolation differs by engine, and APIs changed in the last major of MikroORM, TypeORM and Prisma. Print the lanes you ran in the output header. The statement counters and query loggers used by the proofs are the last column of `.claude/skills/n-plus-one-scan/SKILL.md` § "Adapt to the codebase — the shared ORM lane table".
 
 **Engine defaults** (Hermitage matrix, CC BY 4.0; Jepsen MySQL 8.0.34, 2023-12-19; PostgreSQL 18 docs):
 - **Postgres** defaults to READ COMMITTED. It allows lost update and write skew there. REPEATABLE READ is snapshot isolation: a lost update aborts with `40001`, and write skew is still allowed. SERIALIZABLE (SSI) prevents both, and any statement can fail with `40001`.
@@ -379,5 +379,5 @@ The verifier reads `snippets/precedents/data.md` § "Transactions and concurrenc
 - `/db-audit` dispatches this skill and folds its coverage block and live rows into the class ledger. `/db-fix` closes the findings: the failing-first oracle, the root-cause fix (move the call after commit or into an outbox, thread the handle, order the locks, wrap the retry), a re-run of this detector on the patched lines, and the sibling search.
 - `logic-race-scan` (security pack, when installed) owns races on value fields and the authorization matrix (§ Boundaries). Without it, §7 and §8 cover them, tagged.
 - `connection-config-scan` (this pack) owns pool sizing, pooler compatibility and the database-side timeouts that backstop §1 and §6. `n-plus-one-scan`, `migration-safety` and `schema-integrity-scan` (this pack) own the neighbouring classes.
-- `database/ai-patterns/transaction-isolation.md` holds the isolation, locking and retry method this skill's fixes apply. Backend's `transaction-boundary` pattern (when the backend pack is installed) holds the service-scope design, and the distributed-systems `idempotency` and `distributed-lock` patterns (when installed) hold cross-service atomicity.
+- `ai/patterns/transaction-isolation.md` holds the isolation, locking and retry method this skill's fixes apply. Backend's `transaction-boundary` pattern (when the backend pack is installed) holds the service-scope design, and the distributed-systems `idempotency` and `distributed-lock` patterns (when installed) hold cross-service atomicity.
 - `snippets/proof-oracles.md` § "Invariant under concurrency", § "Fault injection" and § "Lock budget" hold the test shapes per stack.

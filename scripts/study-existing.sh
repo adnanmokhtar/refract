@@ -407,6 +407,29 @@ if [[ ${#PACKS[@]} -eq 0 ]]; then
     fi
   fi
 fi
+# A FINISHED PORT RETIRES THE MIGRATION PACK. Its commands say "V1 wins" and read the ledger,
+# plan and scan report — right while a port runs, wrong after it: on a real project whose port
+# had finished weeks earlier, a refresh re-installed the pack, and a routed /find-and-fix would
+# have ported v1 behaviour over a product owner's newer spec, reading files the project had
+# already retired. The port is finished when `ai/migration/_v2-anchors.md` says
+# `v1_status: reference`, or names a `ledger_path` that is no longer on disk. Only an
+# auto-detected pack list is filtered: a person who names `migration` (`--include=migration`)
+# gets it. Fixture: tests/migration-retired/run.sh.
+MIG_ANCHORS="$TARGET/ai/migration/_v2-anchors.md"
+if [[ $# -eq 0 && -f "$MIG_ANCHORS" ]] && printf ' %s ' "${PACKS[*]:-}" | grep -q ' migration '; then
+  mig_status=$(sed -nE 's/^v1_status:[[:space:]]*([A-Za-z-]+).*/\1/p' "$MIG_ANCHORS" | head -1)
+  mig_ledger=$(sed -nE 's/^ledger_path:[[:space:]]*([^[:space:]#]+).*/\1/p' "$MIG_ANCHORS" | head -1)
+  mig_why=""
+  [[ "$mig_status" == "reference" ]] && mig_why="v1_status: reference"
+  [[ -z "$mig_why" && -n "$mig_ledger" && ! -e "$TARGET/$mig_ledger" ]] && mig_why="ledger_path $mig_ledger is gone"
+  if [[ -n "$mig_why" ]]; then
+    _kept=()
+    for p in "${PACKS[@]}"; do [[ "$p" == "migration" ]] || _kept+=("$p"); done
+    PACKS=("${_kept[@]+"${_kept[@]}"}")
+    echo "migration pack: retired — the port is finished ($mig_why); not refreshed. Name it (--include=migration) to refresh it anyway." >&2
+  fi
+fi
+
 # bash 3.2 (macOS default) treats `${arr[*]}` on an empty array as unbound under
 # set -u — guard the trace line so it never crashes the preflight.
 if [[ ${#PACKS[@]} -gt 0 ]]; then

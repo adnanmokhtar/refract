@@ -121,7 +121,7 @@ Reading layout (`offsetWidth`, `getBoundingClientRect`) right after writing to t
 | Animating layout or paint properties | `motion-audit` § 2 *(ui-ux pack, when installed)* |
 | The field oracle for every row | `web-vitals-field` § Attribution fields (this pack) |
 
-**Pre-flight.** Run the one-script pre-flight from the source pattern (`ai-patterns/inp-responsiveness.md` § Detectors): React Compiler and yield-primitive context, then greps 1a–4c, scoped to the UI packages.
+**Pre-flight.** Run the one-script pre-flight from the source pattern (`ai/patterns/inp-responsiveness.md` § Detectors): React Compiler and yield-primitive context, then greps 1a–4c, scoped to the UI packages.
 
 ### 1. Long synchronous work in an interaction handler
 

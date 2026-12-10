@@ -95,7 +95,7 @@ Two rules that hold across all three:
 NOT every monolith needs splitting, and this is the only pattern here whose *premise* is usually wrong. First ask WHY:
 
 - Team autonomy (separate deploys) · scaling one part non-uniformly · one component genuinely needs different technology.
-- Anti-reasons: "microservices are modern"; "our monolith is hard to work on" — which is nearly always a module-boundary problem, and `ai-patterns/module-boundaries.md` is much cheaper than a distributed system.
+- Anti-reasons: "microservices are modern"; "our monolith is hard to work on" — which is nearly always a module-boundary problem, and `ai/patterns/module-boundaries.md` is much cheaper than a distributed system.
 
 If the answer survives: extract the **boundary** first (clean up modules inside the monolith), the **data** next (per-service ownership), the **service** last. Start with the clearest boundary and the lowest risk. A team that cannot cleanly extract a module inside its own process will not do better across a network.
 

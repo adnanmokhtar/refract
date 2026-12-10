@@ -17,7 +17,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 ### Dispatch
 
 1. Phase 3 MUST read [`templates/snippets/phase-3-always-reads.md`](../../../snippets/phase-3-always-reads.md) + [`templates/governance/core-discipline.md`](../../../governance/core-discipline.md).
-2. Run [`templates/packs/code-quality/skills/refactoring-sweep/SKILL.md`](../skills/refactoring-sweep/SKILL.md) + [`templates/packs/code-quality/agents/refactorer.md`](../agents/refactorer.md).
+2. Run [`.claude/skills/refactoring-sweep/SKILL.md`](../skills/refactoring-sweep/SKILL.md) + [`.claude/agents/refactorer.md`](../agents/refactorer.md).
 3. Ledger / validator — [`templates/tool-adapters/_refactor-pack-coverage.md`](../../../tool-adapters/_refactor-pack-coverage.md).
 
 ### When this pack leads

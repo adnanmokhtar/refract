@@ -63,7 +63,7 @@ V1 trigger:                                 V2 transformation (parity-preserving
 
 V2's query shape often differs from V1's because V2 reorganises queries (joins moved, predicates added, sorts added). The pre-existing index on V1 may not cover V2.
 
-- Detect: run `EXPLAIN ANALYZE` on V2's queries against prod-sized data (use `database/skills/migration-rehearsal/SKILL.md`). Look for `Seq Scan` on tables > 10K rows where a `WHERE` clause exists.
+- Detect: run `EXPLAIN ANALYZE` on V2's queries against prod-sized data (use `.claude/skills/migration-rehearsal/SKILL.md`). Look for `Seq Scan` on tables > 10K rows where a `WHERE` clause exists.
 - Estimate: V1 with index = O(log N) lookup; V2 sequential scan = O(N). At 10M-row tables this is the difference between 1ms and 1500ms.
 - Apply: write a reversible migration (`CREATE INDEX CONCURRENTLY ...` on Postgres; equivalent on other engines). Composite index ordering matters — leftmost columns are the most-selective predicates.
 - Parity: same rows returned, faster. Always parity-preserving (no observable change).
@@ -101,7 +101,7 @@ Reject if: the cached value depends on user-specific authz (cache key must inclu
 
 ### 5. Sequential awaits over independent I/O
 
-(Cross-references `backend/skills/parallelize-independent-ops/SKILL.md`.)
+(Cross-references `.claude/skills/parallelize-independent-ops/SKILL.md`.)
 
 - Detect: V1's call graph shows `for x in xs: await f(x)` where `f`'s arguments don't depend on prior iterations.
 - Estimate: wall-clock = N × per-call latency. Parallel wall-clock = max-call latency + bounded overhead. For N=10, p95=100ms each, sequential = 1000ms, parallel = ~120ms.
@@ -231,7 +231,7 @@ V2 background:                                                  → emailJob →
 
 The port is not a license to introduce V1-shaped code in V2 under a "perf" label. The most common manifestation is ironic — a "perf cache" is added and lands as a parallel HTTP client instance with its own interceptors (frontend), or a per-feature connection pool that bypasses the canonical client (backend). The cache may be faster; the structure violates V2's layering and is a copy-paste of V1's worst habit.
 
-The validator's `check_v2_structure` catches V1 copy-paste fingerprints — recognisable shapes from V1 root that should not appear under V2 root (e.g., the per-stack fingerprint catalogue lives in `frontend/rules/migration-frontend.md` / `backend/rules/migration-backend.md`). `check_composable_reuse` flags open-coded reusables where the project's shared inventory has one; `check_service_shape` flags direct HTTP-client calls where a service should mediate; `check_lifecycle_keepalive` flags wrong-hook-on-cached-route per the project's anchors.
+The validator's `check_v2_structure` catches V1 copy-paste fingerprints — recognisable shapes from V1 root that should not appear under V2 root (e.g., the per-stack fingerprint catalogue lives in `.claude/rules/migration-frontend.md` / `.claude/rules/migration-backend.md`). `check_composable_reuse` flags open-coded reusables where the project's shared inventory has one; `check_service_shape` flags direct HTTP-client calls where a service should mediate; `check_lifecycle_keepalive` flags wrong-hook-on-cached-route per the project's anchors.
 
 Before applying any perf candidate that adds new infrastructure (cache layer, parallelism primitive, client wrapper, query helper), check:
 
@@ -256,9 +256,9 @@ If a perf gain genuinely needs new infrastructure, it's a separate ADR + separat
 - `feature-port.md` — Phase 5 of the per-feature lifecycle.
 - `extract-v1-contract.md` — produces the V1 baseline data this skill consumes.
 - `parity-test-generate.md` — the parity tests this skill MUST keep green.
-- `backend/skills/parallelize-independent-ops/SKILL.md` — the parallel-I/O recipe (this skill's row 5).
-- `backend/rules/concurrency-discipline.md` — the bound + safety rules for parallel I/O.
-- `database/skills/migration-rehearsal/SKILL.md` — measures V2 query plans on prod-sized data; output feeds rows 2 + 6.
-- `database/agents/query-optimizer.md` — pair-program with this skill on rows 1, 2, 6, 7.
+- `.claude/skills/parallelize-independent-ops/SKILL.md` — the parallel-I/O recipe (this skill's row 5).
+- `.claude/rules/concurrency-discipline.md` — the bound + safety rules for parallel I/O.
+- `.claude/skills/migration-rehearsal/SKILL.md` — measures V2 query plans on prod-sized data; output feeds rows 2 + 6.
+- `.claude/agents/query-optimizer.md` — pair-program with this skill on rows 1, 2, 6, 7.
 - `performance/_examples/perf-audit.md` — for steady-state perf work after migration; complements but doesn't replace this skill.
 

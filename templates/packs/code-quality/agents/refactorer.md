@@ -92,7 +92,7 @@ Measure the touched functions/files BEFORE the first step and AFTER the last, an
 | Replace magic number with named constant | Literal has meaning (`60_000` → `ONE_MINUTE_MS`). |
 | Introduce parameter object | A function's argument list has grown past the point where call sites are readable without checking the signature, AND the arguments already travel together at every call site. Grouping arguments that are merely adjacent invents a concept — that is an introduction, not an extraction. |
 
-These map onto the closed refactoring vocabulary (`extract-method`, `extract-class`, `extract-param-object`, `flatten-conditional`, `move-to-module`, `replace-magic-with-constant`, `replace-temp-with-query`, `replace-loop-with-pipeline`, `rename`, `encapsulate`) that `refactoring-sweep` applies and `/refactor` enforces — see [`templates/packs/code-quality/skills/refactoring-sweep/SKILL.md`](../skills/refactoring-sweep/SKILL.md).
+These map onto the closed refactoring vocabulary (`extract-method`, `extract-class`, `extract-param-object`, `flatten-conditional`, `move-to-module`, `replace-magic-with-constant`, `replace-temp-with-query`, `replace-loop-with-pipeline`, `rename`, `encapsulate`) that `refactoring-sweep` applies and `/refactor` enforces — see [`.claude/skills/refactoring-sweep/SKILL.md`](../skills/refactoring-sweep/SKILL.md).
 
 **Route to `/optimize`, do NOT apply here:** introducing a value object with new invariants, standing up a strategy registry or extension seam, and reducing fan-out (facade / merge). Each *introduces* a concept rather than extracting one, so each trips the new-symbol rule above; `/optimize` owns `split-god-module`, `decouple-cycle` and `introduce-abstraction`.
 

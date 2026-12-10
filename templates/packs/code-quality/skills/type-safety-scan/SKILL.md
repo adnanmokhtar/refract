@@ -48,7 +48,7 @@ An escape is a correctness finding when all four hold:
 
 ## Boundaries
 
-- A route with **no** request validation at all, mass assignment and over-posting → security `@api-security-reviewer` (API3), with backend `ai-patterns/request-validation.md` as the method, when those packs are installed. A cast value that reaches an interpreter sink is security's `injection-scan`. This skill reports the crash and corruption a cast causes, not its exploitability.
+- A route with **no** request validation at all, mass assignment and over-posting → security `@api-security-reviewer` (API3), with backend `ai/patterns/request-validation.md` as the method, when those packs are installed. A cast value that reaches an interpreter sink is security's `injection-scan`. This skill reports the crash and corruption a cast causes, not its exploitability.
 - Line-level suppressions — `@ts-ignore`, `@ts-expect-error`, `# type: ignore`, `@SuppressWarnings("unchecked")`, `//nolint:forcetypeassert` → `suppression-scan` (this pack). File-wide and project-wide opt-outs are §3 here.
 - The cast of a body whose HTTP status was never checked → `error-handling-scan` § 3 owns the unchecked status; this skill owns the unvalidated shape. One site, two classes: dedupe by `<file:line>`, credit both.
 - A nullable column the code assumes non-null → database `schema-integrity-scan` owns the constraint, when the database pack is installed; the dereference is §2 here.
@@ -362,6 +362,6 @@ skill meets most:
 - `/quality-audit` dispatches this skill and folds its coverage block into the class ledger; `/quality-fix` closes the findings failing-first and re-runs this detector on the patched line.
 - `error-handling-scan` (this pack) owns the unchecked HTTP status in front of a cast; `suppression-scan` (this pack) owns line-level type-checker suppressions.
 - `rules/quality-principles.md` and `rules/engineering-principles.md` (this pack) state the rule "no `any` at boundaries"; this skill is its executor.
-- Security `@api-security-reviewer` (API3) and backend `ai-patterns/request-validation.md` own request validation and over-posting, when installed; database `schema-integrity-scan` owns nullable-column constraints.
+- Security `@api-security-reviewer` (API3) and backend `ai/patterns/request-validation.md` own request validation and over-posting, when installed; database `schema-integrity-scan` owns nullable-column constraints.
 
 Rule ids and versions come from the code-quality research catalog for this pack (2026-10-05).

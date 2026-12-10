@@ -178,6 +178,6 @@ Findings: 3
 - `/security-audit` — dispatches here when its Phase 2 A01/outbound-fetch signal fires.
 - `@security-auditor` — its A01 SSRF row is the detector; this skill is the executor behind that one bullet.
 - `@auth-reviewer` — owns authorization-server redirect-URI registration (exact match, no wildcards); § 7 here owns every other redirect the app performs.
-- `backend/ai-patterns/file-upload.md` — the inbound upload contract, executed by `file-access-scan`; this skill covers egress only.
+- `ai/patterns/file-upload.md` — the inbound upload contract, executed by `file-access-scan`; this skill covers egress only.
 - `rules/security-principles.md` — the SSRF + file-upload MUSTs.
 - `infrastructure` pack — egress network policy + IMDSv2 (defense-in-depth).

@@ -325,7 +325,7 @@ Numbers are [`precedents/business.md`](../../../../snippets/precedents/business.
 
 - `/audit-business` dispatches this skill and folds its coverage block into its class ledger; `@domain-model-auditor` judges these rows. `tax-invoice-scan` and `ledger-scan` (this pack) are the neighbours in § Boundaries.
 - code-quality `correctness-smell-scan` §4/§6, backend `wire-format-scan` §1/§4/§5, security `logic-race-scan` §1/§2/§4/§5/§6/§10, database `schema-integrity-scan` §4, when those packs are installed.
-- `distributed-systems/ai-patterns/idempotency.md` (when that pack is installed) — the idempotent-charge primitive a refund or renewal path relies on.
+- `ai/patterns/idempotency.md` (when that pack is installed) — the idempotent-charge primitive a refund or renewal path relies on.
 
 ## Sources
 

@@ -41,7 +41,7 @@ src/
 
 Check each against `package.json` and the installed RN version before adding one; the ecosystem moves faster than this file.
 
-- `react-native-mmkv` — memory-mapped key-value, materially faster than the async bridge-backed store for read-heavy work. **State no speed multiple**: the commonly quoted figure is a vendor benchmark, not a property of your app (`ai-patterns/native-storage.md` § User preferences).
+- `react-native-mmkv` — memory-mapped key-value, materially faster than the async bridge-backed store for read-heavy work. **State no speed multiple**: the commonly quoted figure is a vendor benchmark, not a property of your app (`ai/patterns/native-storage.md` § User preferences).
 - `react-native-keychain` / `expo-secure-store` — tokens and other secrets. Never `AsyncStorage`.
 - `react-native-reanimated` — animations driven off the JS thread (detector 6).
 - `react-native-gesture-handler` — native-thread gestures.
@@ -116,6 +116,6 @@ Verify a version and its access-control surface against the registry before writ
 - `rules/render-discipline.md` — the 8 detectors these fingerprints close; this file carries the RN signal and its lint / profiler enforcement. `skills/mobile-perf-scan/SKILL.md` is the static detector that finds them (§ 1–§ 3).
 - `rules/mobile-principles.md` — Keychain, permissions, crash reporting, budgets.
 - `references/expo.md` — read it *in addition* to this file on any Expo project: config plugins, EAS build/submit/update, and the CNG-vs-ejected fork.
-- `ai-patterns/native-storage.md` — which primitive holds which data class, and why no speed multiple is stated here.
-- `ai-patterns/offline-sync.md` · `app-lifecycle.md` — the queue and the window it drains in.
+- `ai/patterns/native-storage.md` — which primitive holds which data class, and why no speed multiple is stated here.
+- `ai/patterns/offline-sync.md` · `app-lifecycle.md` — the queue and the window it drains in.
 - `skills/store-compliance-scan/SKILL.md` § The dated store gates — every dated store figure lives there, none here; `agents/app-store-reviewer.md` judges the submission.

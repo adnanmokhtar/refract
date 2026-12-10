@@ -326,7 +326,7 @@ GOOD:  Cache-Control: no-store on authenticated API responses (one middleware fo
        private, no-store on per-user HTML; no ETag on secret-bearing responses
 ```
 
-Read each grep 9 hit against the auth guard on the same route. An authenticated API with no `no-store` anywhere is one finding at the middleware that should set it. CDN and edge cache rules are `iac-scan`'s. Server-side cache-key design is the backend `caching-strategy` pattern's when the backend pack is installed (`backend/ai-patterns/caching-strategy.md` § What NOT to cache). Without that pack, this detector's BAD/GOOD is the contract. **Severity:** high when a shared cache can serve one user's response to another. Low or medium for browser-only storage.
+Read each grep 9 hit against the auth guard on the same route. An authenticated API with no `no-store` anywhere is one finding at the middleware that should set it. CDN and edge cache rules are `iac-scan`'s. Server-side cache-key design is the backend `caching-strategy` pattern's when the backend pack is installed (`ai/patterns/caching-strategy.md` § What NOT to cache). Without that pack, this detector's BAD/GOOD is the contract. **Severity:** high when a shared cache can serve one user's response to another. Low or medium for browser-only storage.
 
 ### 10. Internal files reachable from a served directory — A02 · CWE-538 · CWE-527 · CWE-530
 
@@ -455,6 +455,6 @@ Class coverage
 - `@auth-reviewer`: § Account enumeration inside the auth ceremony. § 5 here sweeps the rest.
 - `secret-scan-method`: committed secrets, rotation and the history scrub. A `.env` or dump found by § 10 goes there too.
 - `xss-scan`: client-bundle source maps and secrets, tokens in web storage. `file-access-scan`: path traversal and uploads in the web root. `injection-scan`: log injection. `iac-scan`: proxy banners, edge cache rules, infra dashboards and the Dockerfile copy behind grep 10c. `sast-scan`: overlapping analyzer hits, deduped by `<file:line>`.
-- Backend pack, when installed: `backend/ai-patterns/error-handling.md` § Detectors (cite-or-halt) holds the single-mapper contract § 1's fix lands in, and `backend/ai-patterns/caching-strategy.md` holds cache-key design (§ 9). Without the backend pack, the BAD/GOOD pairs above are the contract.
-- Observability pack, when installed: `observability/ai-patterns/structured-logging.md` § Redaction holds the logger redaction contract § 6's fix lands in. Without it, § 6's GOOD line is the floor.
+- Backend pack, when installed: `ai/patterns/error-handling.md` § Detectors (cite-or-halt) holds the single-mapper contract § 1's fix lands in, and `ai/patterns/caching-strategy.md` holds cache-key design (§ 9). Without the backend pack, the BAD/GOOD pairs above are the contract.
+- Observability pack, when installed: `ai/patterns/structured-logging.md` § Redaction holds the logger redaction contract § 6's fix lands in. Without it, § 6's GOOD line is the floor.
 - `rules/security-principles.md` § Must not: never log passwords, full tokens or full card numbers.

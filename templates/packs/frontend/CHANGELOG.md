@@ -19,6 +19,7 @@ version.
 - **`@ui-reviewer`:** reads the requirement list (every door, portal and role); the project's own UI rules outrank the checklist; a data-dependent verdict with no walk of the running app is `UNVERIFIED in a real flow`.
 - **`verify-with-playwright`:** reads the spec first; every line that reaches a screen is a flow of its own, walked as each role it names; a line no screen serves is `MISSING`, and the report lists every line.
 - **`@ui-architect`:** reads the task, its § 2b table and `requirements.md`, designs into every place the thing appears, and returns a `Requirement map`.
+- **Installed paths:** pack-source paths in this pack's files (`<pack>/rules/x.md`, `ai-patterns/x.md`) now read as the project sees them (`.claude/rules/x.md`, `ai/patterns/x.md`), so a citation resolves after install. `lint-pack-source-paths.py` keeps it so.
 
 ## 2.2.3 — 2026-11-28
 

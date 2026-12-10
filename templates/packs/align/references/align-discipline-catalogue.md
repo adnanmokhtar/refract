@@ -168,18 +168,18 @@ Commands:
 
 Each owner is dispatched "when the <pack> pack is installed"; without it, its classes print `N/A (owner pack <x> not installed)`.
 
-- `code-quality/commands/simplify.md` — structural closure-verb vocabulary inherited from this command.
-- `code-quality/commands/check-health.md` — pre-flight mechanical check; run before a fix phase.
-- `code-quality/skills/architectural-diagnosis/` — AL-20/21 (layer direction, private import).
-- `code-quality/skills/duplication-scan/` — decides an AL-13 copy that diverged (→ `/quality-fix`).
-- `code-quality/skills/suppression-scan/` — correctness-rule suppressions; convention-rule ones are AL-29.
-- `ui-ux/skills/design-token-audit/` and its `scripts/token-map.py` — AL-05–10, AL-12; the EQ / VC classifier behind `find-and-align` L8.
-- `frontend/skills/i18n-scan/`, `frontend/skills/a11y-code-scan/` — AL-26/27, AL-28.
-- `backend/skills/edge-error-scan/`, `backend/skills/api-consistency-audit/` — AL-23, AL-24/25.
-- `security/commands/security-audit.md`, `/security-fix` — every security class (owner line only in align).
+- `.claude/commands/simplify.md` — structural closure-verb vocabulary inherited from this command.
+- `.claude/commands/check-health.md` — pre-flight mechanical check; run before a fix phase.
+- `.claude/skills/architectural-diagnosis/` — AL-20/21 (layer direction, private import).
+- `.claude/skills/duplication-scan/` — decides an AL-13 copy that diverged (→ `/quality-fix`).
+- `.claude/skills/suppression-scan/` — correctness-rule suppressions; convention-rule ones are AL-29.
+- `.claude/skills/design-token-audit/` and its `scripts/token-map.py` — AL-05–10, AL-12; the EQ / VC classifier behind `find-and-align` L8.
+- `.claude/skills/i18n-scan/`, `.claude/skills/a11y-code-scan/` — AL-26/27, AL-28.
+- `.claude/skills/edge-error-scan/`, `.claude/skills/api-consistency-audit/` — AL-23, AL-24/25.
+- `.claude/commands/security-audit.md`, `/security-fix` — every security class (owner line only in align).
 - `performance` / `database` packs — `/perf-audit`, `/db-audit`, `/perf-fix`, `/db-fix` for perf and data classes.
-- `learning/commands/detect-drift.md` — the read-only conventions-vs-code report; dispatches `convention-oracle` when align is installed.
-- `migration/rules/migration-discipline.md` — sibling discipline; align is migration turned inward.
+- `.claude/commands/detect-drift.md` — the read-only conventions-vs-code report; dispatches `convention-oracle` when align is installed.
+- `.claude/rules/migration-discipline.md` — sibling discipline; align is migration turned inward.
 
 ### Snippets
 

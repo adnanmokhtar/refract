@@ -1,7 +1,7 @@
 # Migration discipline — examples & anti-pattern catalogue
 
 > **Pack-side only — this file is NOT installed into projects.** `templates/phases/phase-4.2-apply.md:210-213` copies `references/<name>.md` only when `<name>` equals a **detected framework name**, so no project has ever received `migration-discipline-catalogue.md`, and no tool adapter ships it (`phase-4.8-deep.md:35`). It is here for pack authors and for any adapter bundle that chooses to carry it.
-> **Nothing enforceable lives here.** Every tier floor, halt definition, merge gate, threshold, review checklist and anti-pattern → check mapping is in **`ai-patterns/migration-guardrails.md`**, which installs unconditionally (`phase-4.2-apply.md:207`). What remains here is worked examples, rationale and long-form guidance that no halt depends on.
+> **Nothing enforceable lives here.** Every tier floor, halt definition, merge gate, threshold, review checklist and anti-pattern → check mapping is in **`ai/patterns/migration-guardrails.md`**, which installs unconditionally (`phase-4.2-apply.md:207`). What remains here is worked examples, rationale and long-form guidance that no halt depends on.
 > `migration-discipline-procedures.md` was merged into this file on 2026-08-23 — after the enforceable depth moved out, the 3.4KB remainder (§ Tier rationale, § Should — full guidance) did not justify a second never-installed file.
 
 ## Examples per concern (parity / scope / perf-uplift / cutover)
@@ -76,7 +76,7 @@ T+38d: Delete V1 (after 14d of zero traffic).
 
 The 20-name catalogue, each with its fingerprint, its real-world cost and the
 `validate-migration-artifacts.sh` check that catches it, now lives in
-**`ai-patterns/migration-guardrails.md` § Named anti-patterns** — the names are load-bearing
+**`ai/patterns/migration-guardrails.md` § Named anti-patterns** — the names are load-bearing
 vocabulary that audits cite, so they have to reach the project. `references/` files install only
 for a **detected framework name** (`templates/phases/phase-4.2-apply.md:210-213`);
 `ai-patterns/` installs unconditionally.
@@ -118,9 +118,9 @@ for a **detected framework name** (`templates/phases/phase-4.2-apply.md:210-213`
 
 ### Cross-pack references
 
-- `code-quality/agents/legacy-modernizer.md` — strategic-level migration (sets the feature inventory this rule operates inside).
-- `backend/rules/concurrency-discipline.md` — the parallel-I/O bullet (perf-uplift candidate #5) links here.
-- `database/skills/migration-rehearsal/SKILL.md` — DB-only migration rehearsal (used during V2 query plan + index changes).
+- `.claude/agents/legacy-modernizer.md` — strategic-level migration (sets the feature inventory this rule operates inside).
+- `.claude/rules/concurrency-discipline.md` — the parallel-I/O bullet (perf-uplift candidate #5) links here.
+- `.claude/skills/migration-rehearsal/SKILL.md` — DB-only migration rehearsal (used during V2 query plan + index changes).
 - `frontend/` pack (if loaded) — component / page / a11y testing recipes the parity-test step uses for frontend ports.
 - `testing/` pack (if loaded) — golden-master, property-based, record-replay recipes — the parity-test step uses these.
 
@@ -144,8 +144,8 @@ This rule **is** the surface. The 9 contract sections, the 13 hard halts (includ
 - **Pick the lowest-risk feature for the first port.** Health checks, read-only endpoints, internal admin tools — they exercise the toolchain without exposing customers to a parity bug. The first port shakes out the parity-test infrastructure, the ledger workflow, the cutover path.
 - **Run V1 + V2 in shadow before canary.** Shadow = V2 receives the same input but its output is compared (not served). Catches behavioural drift the parity test suite missed. Run for ≥1 week per high-traffic feature.
 - **Anchor perf-uplift candidates to a measurement.** Don't add Redis caching in V2 because "caching is fast." Capture V1's call rate + payload size + cache-hit projection + estimated DB load reduction. The decision file must show the math.
-- **Index proactively when V2's query shape differs from V1.** Different `WHERE` clause = different optimal index. Use `EXPLAIN ANALYZE` on V2's query plans against prod-sized data before cutover — see `database/skills/migration-rehearsal/SKILL.md`.
+- **Index proactively when V2's query shape differs from V1.** Different `WHERE` clause = different optimal index. Use `EXPLAIN ANALYZE` on V2's query plans against prod-sized data before cutover — see `.claude/skills/migration-rehearsal/SKILL.md`.
 - **Project columns minimally.** V1's `SELECT *` becomes V2's `SELECT id, name, status` if those are all the consumer needs. Less network bandwidth, less ORM hydration, less GC pressure. The contract should list the *consumed* columns, not the *queried* ones.
-- **Replace sequential await loops with bounded parallelism.** During port, sequential `for await` patterns in V1 are the highest-leverage perf upgrade — see `backend/rules/concurrency-discipline.md` + `backend/skills/parallelize-independent-ops/SKILL.md`. Always preserves parity (assuming independence).
+- **Replace sequential await loops with bounded parallelism.** During port, sequential `for await` patterns in V1 are the highest-leverage perf upgrade — see `.claude/rules/concurrency-discipline.md` + `.claude/skills/parallelize-independent-ops/SKILL.md`. Always preserves parity (assuming independence).
 - **Cap the contract in writing.** A 500-line contract is fine. A 50-page contract means the feature is too big — split it before porting.
 - **Run parity tests against a frozen V1 commit.** Pinning the parity oracle prevents "V1 evolved while we ported V2" — the ledger row records the V1 commit hash used.

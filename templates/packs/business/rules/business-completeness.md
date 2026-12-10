@@ -67,4 +67,4 @@ When reviewing a feature for completeness:
 
 - `ai/business-flows.md` — the declared flows this rule audits against.
 - The three judges are orthogonal: `@business-auditor` cycles and the walk, `@workflow-integrity` the graph, `@domain-model-auditor` money and invariants. Detectors find; judges refute.
-- `code-quality/rules/quality-principles.md` — the code-level counterpart to this business-level rule.
+- `.claude/rules/quality-principles.md` — the code-level counterpart to this business-level rule.

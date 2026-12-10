@@ -74,5 +74,5 @@ reference. A finding that names a framework API but no detector is not in this v
 
 - `mobile-principles.md` — UI-thread blocking, low-end-device budgets (the runtime siblings of this rule).
 - `references/<framework>.md` § Render-discipline fingerprints — the concrete signal per detector, plus its lint / profiler enforcement.
-- `frontend/rules/frontend-principles.md` — web equivalent (render thrash / memoization fingerprints for `frontend-*`).
-- `performance/rules/performance-principles.md` — the measure-before-optimize contract this rule inherits.
+- `.claude/rules/frontend-principles.md` — web equivalent (render thrash / memoization fingerprints for `frontend-*`).
+- `.claude/rules/performance-principles.md` — the measure-before-optimize contract this rule inherits.

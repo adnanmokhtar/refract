@@ -74,7 +74,7 @@ contract  → migration drops the old shape (destructive: safe only now, in a LA
 The `contract` step is what makes the earlier deploys un-rollbackable, so it belongs in its own
 release, after the code that stopped reading the old shape has been running long enough that you
 would roll it back to a revision which also does not read it. `devops-principles` mandates this
-sequence; `infrastructure/ai-patterns/zero-downtime-deploys.md` gives the phase-by-phase SQL when
+sequence; `ai/patterns/zero-downtime-deploys.md` gives the phase-by-phase SQL when
 that pack is installed.
 
 **Declare, per migration:** which of the three rows above it is, and — if it is a decomposition —

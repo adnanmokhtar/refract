@@ -57,7 +57,7 @@ The run tiers apply (`.claude/templates/governance/tiers.json`; the old trivial 
 A screen that renders or collects a **payment instrument, credential, government or health
 identifier, or third-party access token** is refused the generic screen scaffold on those fields.
 The rule, the surface-by-surface branch table, and the mandatory report line are
-[`frontend/commands/add-crud-page.md` § Data-sensitivity gate](../../frontend/commands/add-crud-page.md)
+[`.claude/commands/add-crud-page.md` § Data-sensitivity gate](../../frontend/commands/add-crud-page.md)
 — **read it there; this pack does not carry a second version of it.** It is stack-neutral: a card
 number belongs in the payment provider's hosted/tokenised primitive (its native SDK's card element,
 or a web view it owns), never in a `TextInput` this command scaffolds, because a value your form

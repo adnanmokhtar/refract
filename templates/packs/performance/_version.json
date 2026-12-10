@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "performance",
-  "version": "2.5.0",
-  "released": "2026-11-30",
+  "version": "2.5.1",
+  "released": "2026-12-10",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "performance-principles gains read-once, a pinned statement count, cheap empty polls, counted screen requests, paused repeating requests and kept-only-when-better speed changes; @performance-optimizer reviews a build command's diff against the baseline rows and the project's own performance rules.",
+  "summary": "Citations in this pack's files use the installed paths (`.claude/rules/`, `ai/patterns/`), so they resolve in a project.",
   "changelog": "CHANGELOG.md"
 }

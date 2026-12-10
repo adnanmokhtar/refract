@@ -78,7 +78,7 @@ Reject images by mutable tag (`:latest` / no digest); require the digest form so
 
 ### 4. Egress / network default-deny reference
 
-Point at `k8s-generate`'s default-deny `NetworkPolicy` (blocks pod→metadata `169.254.169.254`) — the runtime belt to the code-level SSRF suspenders (`security/skills/ssrf-scan/SKILL.md`).
+Point at `k8s-generate`'s default-deny `NetworkPolicy` (blocks pod→metadata `169.254.169.254`) — the runtime belt to the code-level SSRF suspenders (`.claude/skills/ssrf-scan/SKILL.md`).
 
 ## Output
 
@@ -119,7 +119,7 @@ Verify (scratch kind cluster, engine at the cluster's pinned version — never t
 
 ## Related
 
-- `devops/skills/release-security/SKILL.md` — the producer (signs + attests); this is the verifier that enforces it. Together they close the sign→verify loop.
+- `.claude/skills/release-security/SKILL.md` — the producer (signs + attests); this is the verifier that enforces it. Together they close the sign→verify loop.
 - `k8s-generate` — sets secure defaults on generated manifests; `k8s-audit` — reports posture drift; this **enforces** at admission so nothing bypasses.
-- `security/agents/security-auditor.md` — A03 Supply-Chain + A02 Misconfiguration dispatch here for the admission-enforcement check.
-- `security/skills/ssrf-scan/SKILL.md` — the code-level SSRF detector this pack's egress NetworkPolicy backstops.
+- `.claude/agents/security-auditor.md` — A03 Supply-Chain + A02 Misconfiguration dispatch here for the admission-enforcement check.
+- `.claude/skills/ssrf-scan/SKILL.md` — the code-level SSRF detector this pack's egress NetworkPolicy backstops.

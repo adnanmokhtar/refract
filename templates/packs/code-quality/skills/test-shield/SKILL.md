@@ -24,7 +24,7 @@ This is the pre-sweep counterpart to `smoke-verify` (which runs after). Dead-cod
 ## Procedure (stack-conditional via PROJECT_KIND + project test runner)
 
 1. **Determine the touched set**: the files/functions the planned fix will modify (from the optimize/audit finding's scope). First drop every row whose class is behaviour-changing (§ When to use): it is not shielded, it is proved failing-first elsewhere.
-2. **Measure coverage** of that set using the project's coverage tool (reuse `testing/skills/coverage-gap/SKILL.md`; runner from `ai/stack.md` § Scripts — `pytest --cov` / `vitest --coverage` / `jest --coverage` / `go test -cover` / etc.).
+2. **Measure coverage** of that set using the project's coverage tool (reuse `.claude/skills/coverage-gap/SKILL.md`; runner from `ai/stack.md` § Scripts — `pytest --cov` / `vitest --coverage` / `jest --coverage` / `go test -cover` / etc.).
 3. **For each touched branch with no covering test**:
    - Dispatch `/add-test` to write a **characterization test** that asserts the CURRENT (pre-fix) observable behaviour — inputs → outputs/side-effects as they are TODAY, bugs included (this is a pin, not a correctness judgement).
    - Re-run; confirm the new test is green against current code.
@@ -55,7 +55,7 @@ Steps 2 and 3 name `coverage-gap` and `/add-test`, which ship in the **testing**
 
 ## See also
 
-- `testing/skills/coverage-gap/SKILL.md` — the coverage detection this reuses.
-- `code-quality/skills/dead-code-scan/SKILL.md` — the analogous gate for dead-code removal: its removal proof pins with this skill, then boots with `smoke-verify`.
-- `code-quality/skills/smoke-verify/SKILL.md` — the post-sweep counterpart (boot-check).
+- `.claude/skills/coverage-gap/SKILL.md` — the coverage detection this reuses.
+- `.claude/skills/dead-code-scan/SKILL.md` — the analogous gate for dead-code removal: its removal proof pins with this skill, then boots with `smoke-verify`.
+- `.claude/skills/smoke-verify/SKILL.md` — the post-sweep counterpart (boot-check).
 - `/add-test` — the command that writes the characterization tests.

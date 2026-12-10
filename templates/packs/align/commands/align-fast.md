@@ -293,9 +293,9 @@ The discipline IS the speed — same artifacts, same gate, parallel where safe.
 - `.claude/skills/align-detect/SKILL.md` — re-detect procedure.
 
 ### Cross-pack references
-- `migration/commands/migration-fast.md` — sibling pattern; this command mirrors its parallel-dispatch + same-discipline approach.
+- `.claude/commands/migration-fast.md` — sibling pattern; this command mirrors its parallel-dispatch + same-discipline approach.
 - `scripts/align-parallel.sh` — the same isolation for tools without sub-agents (worktree per row, or a serial commit queue).
-- `code-quality/commands/check-health.md` — pre-flight mechanical check; runs as part of pre-flight here.
+- `.claude/commands/check-health.md` — pre-flight mechanical check; runs as part of pre-flight here.
 
 ### Rules
 - `.claude/rules/align-discipline.md` — the discipline this command enforces.

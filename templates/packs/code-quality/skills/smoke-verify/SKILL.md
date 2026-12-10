@@ -32,7 +32,7 @@ Prove the application **still boots** after a behaviour-preserving change. Unit/
 
    | PROJECT_KIND | Boot check | Pass criterion |
    |---|---|---|
-   | `frontend-*` | dispatch `frontend/skills/dev-server-start/SKILL.md` (dev server up) | server listens + index route 200, no console boot errors |
+   | `frontend-*` | dispatch `.claude/skills/dev-server-start/SKILL.md` (dev server up) | server listens + index route 200, no console boot errors |
    | `backend-*` / `api-*` | start the server (`<pm> run dev` / `uvicorn` / `rails s` / etc.) on an ephemeral port | process stays up ≥ N s AND health/`/` probe returns < 500 |
    | `cli-*` | invoke the entry with `--help` / `--version` | exit 0, no stack trace |
    | `mobile-*` | `expo start`/Metro bundler starts OR the build step compiles | bundler ready / build exits 0 |
@@ -59,7 +59,7 @@ Prove the application **still boots** after a behaviour-preserving change. Unit/
 
 ## See also
 
-- `frontend/skills/dev-server-start/SKILL.md` — the frontend boot implementation this delegates to.
-- `frontend/skills/verify-with-playwright/SKILL.md` — deeper post-boot UI verification (optional follow-on).
-- `code-quality/skills/test-shield/SKILL.md` — the pre-sweep counterpart (coverage gate before the fix).
+- `.claude/skills/dev-server-start/SKILL.md` — the frontend boot implementation this delegates to.
+- `.claude/skills/verify-with-playwright/SKILL.md` — deeper post-boot UI verification (optional follow-on).
+- `.claude/skills/test-shield/SKILL.md` — the pre-sweep counterpart (coverage gate before the fix).
 - `ai/stack.md` — the canonical boot/dev scripts per project.

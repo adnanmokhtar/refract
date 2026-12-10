@@ -443,6 +443,6 @@ The class coverage block is required and lists all seventeen detectors — `chec
 - `data-exposure-scan` — exposed files and generic error leakage; §13 and §17 own the file-sink instances.
 - `iac-scan` — bucket policies, Block Public Access, edge body caps and the rest of the reverse-proxy config.
 - `deps-audit` — advisory status of the installed processor and archive-library versions.
-- `backend/ai-patterns/file-upload.md` *(backend pack, when co-installed)* — the inbound contract: § Rules, § The three upload shapes — and what each one moves, § Detectors (cite-or-halt). Absent that pack, §1–§10 here are the contract.
-- `backend/ai-patterns/response-streaming.md` *(backend pack, when co-installed)* — streaming a file out once §11 / §14 have cleared it.
+- `ai/patterns/file-upload.md` *(backend pack, when co-installed)* — the inbound contract: § Rules, § The three upload shapes — and what each one moves, § Detectors (cite-or-halt). Absent that pack, §1–§10 here are the contract.
+- `ai/patterns/response-streaming.md` *(backend pack, when co-installed)* — streaming a file out once §11 / §14 have cleared it.
 - `rules/security-principles.md` — the file-upload MUST and the path-canonicalization MUST.

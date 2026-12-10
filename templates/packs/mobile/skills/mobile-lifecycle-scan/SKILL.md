@@ -371,4 +371,4 @@ The verifier reads [`precedents/mobile.md`](../../../../snippets/precedents/mobi
 - `device-harness` (this pack) runs the D-tier oracles; `@offline-sync-auditor` caps durability claims at `unproven` without a real kill.
 - `mobile-perf-scan`, `offline-sync-scan`, `platform-conventions-audit`, `store-compliance-scan`, `native-bridge-audit` (this pack) own the neighbouring classes; `@app-store-reviewer` judges store gates.
 - `mobile-security-scan` (security pack, when installed) owns link hijack, WebView, storage and transport; `ui-state-scan` (ui-ux pack, when installed) owns the rendered error and loading states.
-- `ai-patterns/app-lifecycle.md`, `permissions.md`, `push-notifications.md`, `deep-linking.md`, `ota-updates.md` (this pack) hold the design guidance this detector checks against.
+- `ai/patterns/app-lifecycle.md`, `permissions.md`, `push-notifications.md`, `deep-linking.md`, `ota-updates.md` (this pack) hold the design guidance this detector checks against.

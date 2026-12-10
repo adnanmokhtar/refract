@@ -261,7 +261,7 @@ Aggregate the rows in `ai/migration/perf-decisions/<feature>.md` (initial draft 
 - `extract-v1-contract.md` — upstream skill.
 - `parity-test-generate.md` + `perf-uplift-survey.md` — downstream skills.
 - `parity-auditor.md` — verifies the executed plan before cutover.
-- `code-quality/agents/legacy-modernizer.md` — sets strategic constraints this plan respects.
+- `.claude/agents/legacy-modernizer.md` — sets strategic constraints this plan respects.
 
 ## Related
 

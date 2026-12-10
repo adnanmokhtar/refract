@@ -25,7 +25,7 @@ Install `expo install` additions with `npx expo install <pkg>`, never bare `npm 
 - `Info.plist` and `AndroidManifest.xml` are generated: "When you change the name of your app in app config and run `npx expo prebuild`, the name will change in your native projects automatically without the need to manually update AndroidManifest.xml and Info.plist files" (https://docs.expo.dev/config-plugins/introduction/).
 - A config plugin is "a top-level custom configuration point that is not built into the app config" that lets you "modify native projects created during the prebuild process in CNG projects" — "In CNG projects, it is best to avoid modifying these native projects manually, because you cannot regenerate them safely without potentially overwriting manual modifications" (same page). Prefer a library's own plugin; write a local one under `plugins/` only when none exists.
 - **The exception, and it decides the rule.** If `ios/` / `android/` are committed, the project has left CNG: "EAS Build will not run Prebuild to avoid overwriting any changes you've made to the native directories" (https://docs.expo.dev/workflow/continuous-native-generation/). There, manual native edits *are* the mechanism and a config plugin will not run. Getting this backwards destroys work in both directions — that is why it is step 3 of the checklist above.
-- Permission strings, URL schemes, associated domains, entitlements, and background modes are all app-config surface. When `ai-patterns/deep-linking.md` or `ai-patterns/push-notifications.md` says "add the manifest key", in a CNG project that means app config or a plugin.
+- Permission strings, URL schemes, associated domains, entitlements, and background modes are all app-config surface. When `ai/patterns/deep-linking.md` or `ai/patterns/push-notifications.md` says "add the manifest key", in a CNG project that means app config or a plugin.
 
 ## Structure
 
@@ -61,7 +61,7 @@ plugins/                  # local config plugins, when no library plugin exists
 
 ## Updates: what may ship OTA and what may not
 
-This is the Expo-specific half of `ai-patterns/ota-updates.md`, and it is the part agents get wrong.
+This is the Expo-specific half of `ai/patterns/ota-updates.md`, and it is the part agents get wrong.
 
 - The boundary is not a style rule, it is a compatibility fact: an app is "a native layer that's built into the app's binary, and an update layer, that is swappable with other compatible updates", and "Since updates must be compatible with a build's native code, any time native code is updated, we're required to make a new build before publishing an update" (https://docs.expo.dev/eas-update/runtime-versions/).
 - **In a CNG project, "native code changed" includes app-config changes**, because app config generates the native project. Adding a permission string, a URL scheme, or a native dependency is a new build, not an update — even though you only edited a `.ts` file.
@@ -113,7 +113,7 @@ Two Expo-specific reading notes:
 ## Cross-references
 
 - `references/react-native.md` — the base layer this file is a delta on; it ships alongside, not optionally.
-- `ai-patterns/ota-updates.md` — the native-vs-JS boundary and rollback contract this file implements.
-- `ai-patterns/native-storage.md` — which data class goes in which store; `expo-secure-store` is the secure tier here.
+- `ai/patterns/ota-updates.md` — the native-vs-JS boundary and rollback contract this file implements.
+- `ai/patterns/native-storage.md` — which data class goes in which store; `expo-secure-store` is the secure tier here.
 - `rules/mobile-principles.md` — secret handling, permissions, build variants.
 - `rules/render-discipline.md` — the 8 detectors; § Render-discipline fingerprints above routes them to the React Native column.

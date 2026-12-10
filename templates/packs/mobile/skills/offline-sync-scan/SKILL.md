@@ -322,4 +322,4 @@ The verifier reads [`precedents/mobile.md`](../../../../snippets/precedents/mobi
 - `/mobile-audit` dispatches this skill and folds its coverage block into the class ledger; `/mobile-fix` closes findings failing-first and re-runs this detector on the patched line.
 - `@offline-sync-auditor` (this pack) judges the candidates per entity (durable / lossy / unproven); `device-harness` runs the D-tier oracles.
 - `mobile-lifecycle-scan` (this pack) owns process death, background windows, timeouts and push tokens; `store-compliance-scan` owns account deletion as a store duty.
-- `ai-patterns/offline-sync.md`, `native-storage.md`, `mobile-api-contract.md` (this pack) hold the design these classes are checked against.
+- `ai/patterns/offline-sync.md`, `native-storage.md`, `mobile-api-contract.md` (this pack) hold the design these classes are checked against.

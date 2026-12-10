@@ -75,7 +75,7 @@ Also read `-default-isolation`: SE-0466 "introduces a new compiler setting for i
 
 **Apple publishes no fixed number of background seconds, and any code that assumes one is wrong.** `UIApplication.backgroundTimeRemaining` is "The maximum amount of time remaining for the app to run in the background"; "The value is valid only after the app enters the background and has started at least one task using `beginBackgroundTask(expirationHandler:)` in the foreground"; and "System conditions may end background execution earlier, either by calling the expiration handler, or by terminating the app." (https://developer.apple.com/documentation/uikit/uiapplication/backgroundtimeremaining).
 
-So: wrap background work in `beginBackgroundTask(expirationHandler:)`, **always implement the expiration handler** to checkpoint and end the task, and read the remaining time rather than budgeting against a constant. For work that must survive suspension — sync, refresh, long processing — schedule it with `BGTaskScheduler` and treat execution time as system-granted, never guaranteed. `ai-patterns/offline-sync.md`'s queue must be resumable for exactly this reason.
+So: wrap background work in `beginBackgroundTask(expirationHandler:)`, **always implement the expiration handler** to checkpoint and end the task, and read the remaining time rather than budgeting against a constant. For work that must survive suspension — sync, refresh, long processing — schedule it with `BGTaskScheduler` and treat execution time as system-granted, never guaranteed. `ai/patterns/offline-sync.md`'s queue must be resumable for exactly this reason.
 
 ## Privacy manifest — required, and it is a file in the app
 
@@ -146,7 +146,7 @@ Design the lockout path, because the system takes biometry away without asking: 
 
 - `rules/render-discipline.md` — the SwiftUI fingerprint column (`Self._printChanges()`, Instruments "SwiftUI" template) is the enforcement arm of the Views section here.
 - `rules/mobile-principles.md` — Keychain, permissions, crash reporting, store compliance.
-- `ai-patterns/native-storage.md` — Keychain vs `UserDefaults` vs a database, per data class.
+- `ai/patterns/native-storage.md` — Keychain vs `UserDefaults` vs a database, per data class.
 - `agents/mobile-architect.md` § Biometric gates — whether biometry gates the UI or the key, and the enrollment-change decision this file implements.
-- `ai-patterns/offline-sync.md` — why the sync queue must be resumable under background termination.
+- `ai/patterns/offline-sync.md` — why the sync queue must be resumable under background termination.
 - `agents/app-store-reviewer.md` — the submission audit that consumes the privacy-manifest and review-guideline items above.

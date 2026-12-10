@@ -94,7 +94,7 @@ Enforce it with the sink's lifecycle/retention-lock so records can't be aged out
 
 ## Related
 
-- `security/rules/security-principles.md` — owns the auditable-action list + the write-shape requirement (actor/target/before/after/IP/timestamp); source of truth for the *what*.
+- `.claude/rules/security-principles.md` — owns the auditable-action list + the write-shape requirement (actor/target/before/after/IP/timestamp); source of truth for the *what*.
 - `structured-logging.md` — the debug-log pipeline this is deliberately *separate* from; its redaction policy is exactly what audit logs must NOT inherit.
 - `tracing.md` — `trace_id` correlates an audit event back to the request that caused it, without putting PII in spans.
-- `security/ai-patterns/auth-flow.md`, `security/ai-patterns/tenant-isolation.md` — the authn/authz + tenant-scoping events that are prime audit subjects.
+- `ai/patterns/auth-flow.md`, `ai/patterns/tenant-isolation.md` — the authn/authz + tenant-scoping events that are prime audit subjects.

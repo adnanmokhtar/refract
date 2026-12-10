@@ -271,5 +271,5 @@ The verifier reads [`precedents/testing.md`](../../../../snippets/precedents/tes
 - `assertion-strength-scan` (interaction-only and echo assertions), `flake-source-scan` (shared fixtures, real network), `contract-test` (consumer–provider contracts), `coverage-gap` (missing integration and negative tests), `mutation-probe` (break the SUT, automated), `test-factories` (typed builders that replace hand-cast doubles) — this pack.
 - `/test-fix` and `/add-test` close the findings: failing-first, the oracle re-run, and the anti-cheat self-check on the fix's own diff. `/flaky-test-hunt` is the runtime harness when a lying double surfaces as a flake.
 - [`proof-oracles.md`](../../../../snippets/proof-oracles.md) § Testing and [`precedents/testing.md`](../../../../snippets/precedents/testing.md) — the oracles and the settled precedents.
-- `ai-patterns/test-doubles.md` — the method (mock vs stub vs fake, when each fits); this skill is its executor.
+- `ai/patterns/test-doubles.md` — the method (mock vs stub vs fake, when each fits); this skill is its executor.
 - The database pack's constraint and concurrency oracles (`proof-oracles.md` § Data) take over once § 4 shows the engine matters, when that pack is installed; without it, § 4's parity run is the proof and the constraint list in § 4 is the checklist.

@@ -94,7 +94,7 @@ Mirror these files' shape: same layering pattern, same shared-class substitution
 
 ## Cross-references
 
-- Universal discipline: `migration/rules/migration-discipline.md`
-- Backend principles: `backend/rules/backend-principles.md`
-- Backend concurrency: `backend/rules/concurrency-discipline.md`
+- Universal discipline: `.claude/rules/migration-discipline.md`
+- Backend principles: `.claude/rules/backend-principles.md`
+- Backend concurrency: `.claude/rules/concurrency-discipline.md`
 - Validator script: `scripts/validate-migration-artifacts.sh § extract_inventory_primitives` (stack-conditional via `PROJECT_KIND`) — the single source of truth for the primitive regexes

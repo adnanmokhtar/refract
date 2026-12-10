@@ -153,7 +153,7 @@ A031  AL-23   envelope against ADR-0004 → status routed, routed: /backend-fix 
 
 ### Cross-pack references
 - The repo's `verifier` agent — runs `refute-before-report.md` § 10 on every candidate during `/align-scan`.
-- `migration/agents/parity-auditor.md` — the same audit posture pointed at a V1→V2 port.
+- `.claude/agents/parity-auditor.md` — the same audit posture pointed at a V1→V2 port.
 
 ### Skills
 - `.claude/skills/align-detect/SKILL.md` — the class ledger (owner, closer) and dispatcher whose output you audit.

@@ -22,6 +22,7 @@ no date, which is the honest state of the record rather than an omission.
 
 - **`/detect-drift`, `/refresh-knowledge`:** commit first, or a fresh worktree; never `git stash`.
 - **`/promote-pattern`:** the project's auth rule, else `ai/conventions.md`; no pack ships `.claude/rules/auth.md`.
+- **Installed paths:** pack-source paths in this pack's files (`<pack>/rules/x.md`, `ai-patterns/x.md`) now read as the project sees them (`.claude/rules/x.md`, `ai/patterns/x.md`), so a citation resolves after install. `lint-pack-source-paths.py` keeps it so.
 
 ## 2.1.1 — 2026-12-10
 

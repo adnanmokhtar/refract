@@ -108,7 +108,7 @@ Five navigation drifts and one data-shape trap. **They live here rather than in 
 - **Double translation on a label prop** — a wrapper that translates internally must receive a bare key. Symptom: a missing-key warning plus a raw key rendered to a user.
 - **A grid column wrapped around a field wrapper that already takes a column prop** — nested columns misalign labels and collapse children to arbitrary widths, with no error anywhere.
 - **A second authenticated HTTP client, or a manually constructed `Authorization` header** — either one creates a second interceptor chain and a second source of truth for the token, so the refresh queue silently stops covering part of the app.
-- **Auth or session read from plain browser storage** outside the canonical token helper — detector and treatment in `ai-patterns/auth-session-client.md`.
+- **Auth or session read from plain browser storage** outside the canonical token helper — detector and treatment in `ai/patterns/auth-session-client.md`.
 - **V1's grid system carried over verbatim** — re-derive layout from V2's gold standard, never from V1's template.
 - **A mount-only fetch on a page V2's router caches** — pair it with the framework's reactivate hook.
 - **Hardcoded locale keys** — fixed-key translation initialisers, active-locale ternaries, per-language flat field names. `i18n.md` owns this; a port is where it arrives.
@@ -121,7 +121,7 @@ Two non-obvious parts. **A dialog port reads at least two** gold standards, neve
 
 ## Cross-references
 
-- Universal discipline: `migration/rules/migration-discipline.md` — state machine, contract, halts, gate. This file extends it and ships only alongside it.
-- Frontend principles: `frontend/rules/frontend-principles.md` — what a port must satisfy *as frontend code*.
-- Frontend i18n: `frontend/rules/i18n.md` — the locale axis, including the parity requirement `check_i18n_locale_parity` enforces (a key in one locale exists in all).
+- Universal discipline: `.claude/rules/migration-discipline.md` — state machine, contract, halts, gate. This file extends it and ships only alongside it.
+- Frontend principles: `.claude/rules/frontend-principles.md` — what a port must satisfy *as frontend code*.
+- Frontend i18n: `.claude/rules/i18n.md` — the locale axis, including the parity requirement `check_i18n_locale_parity` enforces (a key in one locale exists in all).
 - Validator: `scripts/validate-migration-artifacts.sh § check_v2_structure` and `§ extract_inventory_primitives`.

@@ -70,7 +70,7 @@ src/
 - Streaming SSR: `renderToPipeableStream` (Node) / `renderToReadableStream` (web/edge) so `<Suspense>` boundaries flush progressively + selectively hydrate. `renderToString` is the blocking baseline — flag it.
 - `use(promise)` reads a promise and suspends — always pair with a `<Suspense>` ancestor.
 - `startTransition` / `useTransition` mark nav-triggered updates non-urgent so the shell stays interactive while the next view streams in.
-- See `frontend/skills/streaming-ssr/SKILL.md` (streaming-boundary scanner) and `frontend/skills/navigation-speed/SKILL.md` (prefetch / bfcache / View Transitions).
+- See `.claude/skills/streaming-ssr/SKILL.md` (streaming-boundary scanner) and `.claude/skills/navigation-speed/SKILL.md` (prefetch / bfcache / View Transitions).
 
 ```tsx
 const Heavy = React.lazy(() => import('./Heavy'));
@@ -103,18 +103,18 @@ function onChange(e) {
 
 ## Core Web Vitals levers
 
-- `fetchpriority="high"` on the LCP hero image (and skip lazy-loading it) — see `frontend/skills/lcp-audit/SKILL.md`.
+- `fetchpriority="high"` on the LCP hero image (and skip lazy-loading it) — see `.claude/skills/lcp-audit/SKILL.md`.
 - Meta-framework field reporting: `useReportWebVitals` (Next) to ship `web-vitals` metrics (INP / LCP / CLS) to your RUM endpoint.
 
 ## SEO
 
 - A plain Vite/CRA SPA renders an empty `<div id="root">` to crawlers — indexable content needs **SSR/SSG or a prerender step** (Next, Remix / React-Router framework mode). `react-helmet-async` tags set client-side run after JS; social/LLM scrapers won't see them.
-- Manage `<head>` with **`react-helmet-async`** (`<HelmetProvider>` + `<Helmet>`) or the framework route `meta` export (Remix / React Router `MetaFunction`). Emit unique title + description, canonical, OG/Twitter, and page-appropriate JSON-LD (`<script type="application/ld+json">`). One mechanism only. See `frontend/skills/seo-audit/SKILL.md` + `@technical-seo`.
+- Manage `<head>` with **`react-helmet-async`** (`<HelmetProvider>` + `<Helmet>`) or the framework route `meta` export (Remix / React Router `MetaFunction`). Emit unique title + description, canonical, OG/Twitter, and page-appropriate JSON-LD (`<script type="application/ld+json">`). One mechanism only. See `.claude/skills/seo-audit/SKILL.md` + `@technical-seo`.
 
 ## Fonts
 
 - No framework font primitive — self-host via **`@fontsource/*`** (or Fontaine / `unplugin-fontaine` for auto `size-adjust` fallbacks). Never a render-blocking Google Fonts `<link>`.
-- `font-display: swap`; preload the one critical above-the-fold font (`<link rel="preload" as="font" crossorigin>`); size-adjusted fallback to kill swap-CLS; variable font over ≥3 weights. See `frontend/skills/font-optimization/SKILL.md`.
+- `font-display: swap`; preload the one critical above-the-fold font (`<link rel="preload" as="font" crossorigin>`); size-adjusted fallback to kill swap-CLS; variable font over ≥3 weights. See `.claude/skills/font-optimization/SKILL.md`.
 
 ## Styling
 

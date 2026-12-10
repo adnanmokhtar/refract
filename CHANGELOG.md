@@ -6,6 +6,32 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### What setup installs stays true: anchors re-checked, paths resolve, a finished port retires its pack (2026-12-10)
+
+On one project, 74 of 150 agent and skill anchor blocks still described the old database weeks after
+the profile was corrected, and nothing failed. The blocks also cited log files, mocks and deleted
+files as "where this applies", and a markdown heading as a base class. 127 paths in installed files
+pointed at pack-source locations that never exist in a project.
+
+- **`apply-anchors.sh`:**
+  - `--check` writes nothing and exits 1 on a stale block: a facet line older than the profile, a
+    cited extract file the project does not keep, or a relevance line pointing at a deleted file.
+  - `--only <kind>` refreshes one kind of artifact alone.
+  - Each search term runs once per run, against one list of source files (no logs, docs, mocks,
+    tests or generated output). Before, it ran two full-tree greps per term per artifact.
+  - Base classes come from real declarations, as `Name` (`path`).
+  - 44 checks in `test-anchor-citations.sh`.
+- **`/setup-project-health` and `/check-health`** report stale anchors as a failing line.
+- **Installed paths:** `lint-pack-source-paths.py --fix` rewrote 297 pack-source paths in 116 pack
+  files to their installed form, and the lint now runs in CI.
+- **`/setup-project` Phase 4.6:** `check-installed-refs.py` lists every `/command` and
+  `.claude/rules/x.md` an installed file names that the project does not have. Each one is rewritten
+  to its stated fallback or logged as `UNRESOLVED-REF`.
+- **A finished port** (`v1_status: reference`, or the ledger gone) leaves the migration pack out of
+  a refresh and prints `migration pack: retired`; `--include=migration` overrides.
+- Already right, so unchanged: a pack command sharing a global's name (`/refactor`) is labelled a
+  pack overlay in each copy.
+
 ### Commands keep what the project decided: no dead routes, no needless asks, no whole-suite runs, no stash (2026-12-10)
 
 A review of one project's installed commands, set against two cards that shipped narrow, found

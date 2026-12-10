@@ -109,6 +109,6 @@ Closure verbs: `report-with-fix` / `report-flagged` (design/audit call) / `dismi
 ## Related
 
 - `@tenant-isolation-reviewer` — the deep reviewer this pattern backs.
-- `backend/ai-patterns/multi-tenancy.md` — the implementation shape (request-scoped context, base-repo scoping, isolation tests) and the topology table that decides which detectors apply.
+- `ai/patterns/multi-tenancy.md` — the implementation shape (request-scoped context, base-repo scoping, isolation tests) and the topology table that decides which detectors apply.
 - `rules/security-principles.md` — the authz-after-authn + no-header-trust MUSTs.
 - `database` pack — the engine's own reference for whatever layer 3 it can offer.

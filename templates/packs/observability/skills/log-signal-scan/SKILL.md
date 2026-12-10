@@ -421,4 +421,4 @@ The verifier reads [`precedents/observability.md`](../../../../snippets/preceden
 
 - `@observability-reviewer` (this pack) judges these rows. `trace-propagation-scan` (this pack) owns LG-06 flush. `error-tracking-scan` (this pack) owns tracker capture.
 - `error-handling-scan` (code-quality, when installed) owns dropped and swallowed errors. `data-exposure-scan` § 6 and `injection-scan` § 10 (security, when installed) own sensitive values and log injection.
-- `ai-patterns/structured-logging.md` and `rules/observability-principles.md` (this pack) set the project's logger convention, which every fix follows.
+- `ai/patterns/structured-logging.md` and `rules/observability-principles.md` (this pack) set the project's logger convention, which every fix follows.

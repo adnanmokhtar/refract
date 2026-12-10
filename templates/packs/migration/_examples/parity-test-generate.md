@@ -264,6 +264,6 @@ These fail `scripts/validate-migration-artifacts.sh` and halt the audit:
 - `extract-v1-contract.md` — produces the contract this skill consumes.
 - `migration-discipline.md` — the rule mandating these tests before cutover.
 - `parity-auditor.md` (agent) — verifies the suite covers the contract before cutover.
-- `testing/agents/tdd-orchestrator.md` (if pack loaded) — runs the suite as part of broader TDD orchestration.
-- `database/skills/migration-rehearsal/SKILL.md` — runs the V2 query plan against prod-sized data; output feeds parity tests' performance assertions.
+- `.claude/agents/tdd-orchestrator.md` (if pack loaded) — runs the suite as part of broader TDD orchestration.
+- `.claude/skills/migration-rehearsal/SKILL.md` — runs the V2 query plan against prod-sized data; output feeds parity tests' performance assertions.
 

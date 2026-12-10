@@ -12,6 +12,7 @@ condensed.
 ## 2.6.1 — 2026-12-10
 
 - **`/security-audit`:** `multi-tenancy.md` with the multi-tenant domain, and the project's own auth and secrets rules where they exist; an absent one is not read as a rule. Findings it did not fix are prepared as `/task add` cards and filed only when the person says so (`actionable-next-steps.md`).
+- **Installed paths:** pack-source paths in this pack's files (`<pack>/rules/x.md`, `ai-patterns/x.md`) now read as the project sees them (`.claude/rules/x.md`, `ai/patterns/x.md`), so a citation resolves after install. `lint-pack-source-paths.py` keeps it so.
 
 ## 2.6.0 — 2026-11-30
 

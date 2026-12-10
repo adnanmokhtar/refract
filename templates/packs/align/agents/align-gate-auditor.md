@@ -151,8 +151,8 @@ Re-run /align-gate <N> after resolving. Nothing was written.
 - `@align-ledger-auditor` — sibling agent in align pack; owns cross-phase state where this agent owns one phase's exit.
 
 ### Cross-pack references
-- `code-quality/agents/code-reviewer.md` — human-facing review of the same diff; this gate is the mechanical floor beneath it.
-- `security/agents/security-auditor.md` — owns discovery and ranking of security risk; check 17 only verifies that a security row was routed to `/security-fix` and not closed here.
+- `.claude/agents/code-reviewer.md` — human-facing review of the same diff; this gate is the mechanical floor beneath it.
+- `.claude/agents/security-auditor.md` — owns discovery and ranking of security risk; check 17 only verifies that a security row was routed to `/security-fix` and not closed here.
 
 ### Validator
 - `scripts/validate-align-artifacts.sh` — checks 2, 3, 4, 5 (file level), 13 (fields), 16 (idiom citation) and 17.

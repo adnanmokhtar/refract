@@ -476,4 +476,4 @@ Class coverage:
 - `@llm-security-reviewer` — § "LLM10 Improper Output Handling" owns the model-output trust judgment; sinks it reaches are reported here.
 - `ssrf-scan`, `xss-scan`, `file-access-scan`, `data-exposure-scan`, `deps-audit` — the neighbouring classes (§ Boundaries). `sast-scan` — a semgrep / bandit / gosec / brakeman hit in an injection class is a candidate for the matching detector here, triaged by the same read-the-function rule.
 - `rules/security-principles.md` — § "Must" (parameterized queries and the identifier carve-out) and § "Must not" (no dynamic evaluation, no shell interpolation of input).
-- `backend/ai-patterns/request-validation.md` — § "Mass-assignment / over-posting — the allow-list", when the backend pack is installed; without it, `@api-security-reviewer`'s API3 row carries the same rule.
+- `ai/patterns/request-validation.md` — § "Mass-assignment / over-posting — the allow-list", when the backend pack is installed; without it, `@api-security-reviewer`'s API3 row carries the same rule.

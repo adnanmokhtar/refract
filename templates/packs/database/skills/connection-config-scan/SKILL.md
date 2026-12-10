@@ -325,6 +325,6 @@ The verifier reads `snippets/precedents/data.md` § "Connections, poolers, repli
 
 - `/db-audit` dispatches this skill, prints its budget table in the bound-verification block and folds its coverage into the class ledger. `/db-fix` closes the findings: arithmetic-derived pool sizes, role-level timeouts, pooler-safe session handling and primary-pinned reads, then re-runs this detector.
 - `transaction-scan` (this pack) owns what runs inside a connection's transaction, and `schema-integrity-scan` (this pack) owns the integrity pragmas and SQL modes.
-- `database/ai-patterns/connection-pooling.md` and `database/ai-patterns/read-replicas.md` hold the sizing, pooler-mode and routing method this skill's fixes apply. `@database-optimizer` tunes the per-workload numbers.
+- `ai/patterns/connection-pooling.md` and `ai/patterns/read-replicas.md` hold the sizing, pooler-mode and routing method this skill's fixes apply. `@database-optimizer` tunes the per-workload numbers.
 - `@tenant-isolation-reviewer` (security pack, when installed) owns tenant context behind a pooler. `@capacity-planner` (distributed-systems pack, when installed) consumes the budget table. `request-path-scan` (performance pack, when installed) owns non-database clients built per call.
 - `snippets/proof-oracles.md` § "Timeout firing" and § "Socket and handle count" hold the test shapes per stack.

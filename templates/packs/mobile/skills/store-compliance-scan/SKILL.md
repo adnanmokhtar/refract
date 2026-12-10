@@ -390,4 +390,4 @@ The verifier reads [`precedents/mobile.md`](../../../../snippets/precedents/mobi
 - `/mobile-audit` dispatches this skill and folds its coverage block into the class ledger; `/mobile-fix` closes rows failing-first and re-runs this detector; `@app-store-reviewer` (this pack) judges and buckets them against the live policy.
 - `mobile-lifecycle-scan` owns the crash half of purpose strings and FGS types; `offline-sync-scan` owns what logout leaves behind; `mobile-perf-scan` measures the vitals G17 judges.
 - `mobile-security-scan` (security pack, when installed) owns storage, transport, IPC and release-signing classes.
-- `ai-patterns/release-pipeline.md` and `permissions.md` (this pack) hold the design guidance; other mobile files cite § The dated store gates here instead of repeating a date.
+- `ai/patterns/release-pipeline.md` and `permissions.md` (this pack) hold the design guidance; other mobile files cite § The dated store gates here instead of repeating a date.

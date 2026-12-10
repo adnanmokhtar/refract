@@ -129,5 +129,5 @@ Verdict: BLOCK — fix the CRITICAL and sign every platform before release.
 - `release-integrity-scan` (this pack) — the detector whose §5 calls this runner, and whose §4 owns "what ships is not what was tested".
 - `/dockerize` / `/add-ci` — wire this as the release gate; `container-build-scan` — the Dockerfile half.
 - `@ci-reviewer` / `@deployment-engineer` — judge the pipeline's gate (pinned actions, OIDC, digest hand-off).
-- `security/agents/security-auditor.md` — its OWASP **A03 Software Supply Chain** check dispatches HERE; `security/skills/deps-audit/SKILL.md` — the manifest counterpart.
+- `.claude/agents/security-auditor.md` — its OWASP **A03 Software Supply Chain** check dispatches HERE; `.claude/skills/deps-audit/SKILL.md` — the manifest counterpart.
 - `infrastructure` pack `admission-policy` — enforces verify-at-deploy with the same identity.

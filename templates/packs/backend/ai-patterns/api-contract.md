@@ -305,7 +305,7 @@ A batch endpoint (`POST /orders/batch`, `PATCH /products` with an array body) MU
 
 Rules:
 - **Bound the batch size server-side.** A batch DTO without `@ArrayMaxSize` (or the framework equivalent) is the same parser-killing hole as an unbounded list input — reject an oversize batch up front with `413 Content Too Large` (RFC 9110 §15.5.14 — the section is titled "413 Content Too Large"; "Payload Too Large" is the pre-9110 name) or `422` (semantic limit exceeded), never start processing then OOM mid-stream.
-- **One batch-scoped `Idempotency-Key` covers the whole batch.** A retried submit with the same key MUST replay the identical per-item `results[]` set — not re-process, not re-process-the-failures. Storing and replaying the recorded result by key is owned by the distributed-systems pack (`ai-patterns/idempotency` / stored-idempotency-replay); this endpoint's job is to scope the key to the batch and return the stored response verbatim on replay.
+- **One batch-scoped `Idempotency-Key` covers the whole batch.** A retried submit with the same key MUST replay the identical per-item `results[]` set — not re-process, not re-process-the-failures. Storing and replaying the recorded result by key is owned by the distributed-systems pack (`ai/patterns/idempotency` / stored-idempotency-replay); this endpoint's job is to scope the key to the batch and return the stored response verbatim on replay.
 - A batch endpoint whose code path silently does best-effort while its OpenAPI says `200` (or vice-versa) is a contract bug — the declared semantic and the wire status MUST agree. Cite the handler `<path:line>` and the schema row.
 
 ## Field selection / expansion (API-5, opt-in)
@@ -339,8 +339,8 @@ The response body and the accepted request body are both contract surfaces with 
 - **Document a max request body-size limit per endpoint; default-deny large bodies.** An endpoint with no body-size cap accepts a multi-megabyte POST that exhausts memory before validation ever runs. Set a per-endpoint limit (a JSON write needs kilobytes; an upload route is the deliberate exception) and reject oversize with `413 Content Too Large` (RFC 9110 §15.5.14). The framework body-parser limit that enforces this is wired in `references/<framework>.md` — route the concrete config there, declare the contract here.
 
 **Cross-references for unbounded / cacheable reads:**
-- A single-resource read that clients poll should emit an `ETag` and honor `If-None-Match` so an unchanged resource costs a `304` instead of a re-serialized body — see `ai-patterns/conditional-requests`.
-- When a list is genuinely unbounded (export, full-table scan, log tail), do NOT buffer it into one `data[]` and compress it — stream it as NDJSON/SSE so the first row leaves before the last is computed. See `ai-patterns/response-streaming`; the choice between a bounded paginated list and a stream is part of the endpoint's declared contract.
+- A single-resource read that clients poll should emit an `ETag` and honor `If-None-Match` so an unchanged resource costs a `304` instead of a re-serialized body — see `ai/patterns/conditional-requests`.
+- When a list is genuinely unbounded (export, full-table scan, log tail), do NOT buffer it into one `data[]` and compress it — stream it as NDJSON/SSE so the first row leaves before the last is computed. See `ai/patterns/response-streaming`; the choice between a bounded paginated list and a stream is part of the endpoint's declared contract.
 
 ## Common mistakes
 
@@ -404,7 +404,7 @@ GOOD:  return this.productMapper.toDto(entity);
 
 ### 3. Breaking field change with no version bump
 
-A removed / renamed / retyped response field, a new required input field, or tightened validation shipped on the same `/vN` path with no ADR (any "NO" row in the evolution table) → `bump-version` (route to `ai-patterns/api-versioning.md`). Runnable: `http-contract-scan` §10 — `oasdiff breaking base rev --fail-on ERR` (without `--fail-on` it exits 0 on a breaking diff) plus Schemathesis against the running app.
+A removed / renamed / retyped response field, a new required input field, or tightened validation shipped on the same `/vN` path with no ADR (any "NO" row in the evolution table) → `bump-version` (route to `ai/patterns/api-versioning.md`). Runnable: `http-contract-scan` §10 — `oasdiff breaking base rev --fail-on ERR` (without `--fail-on` it exits 0 on a breaking diff) plus Schemathesis against the running app.
 
 ### 4. DTO field with no validator
 

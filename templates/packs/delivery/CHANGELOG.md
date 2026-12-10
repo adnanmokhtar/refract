@@ -10,6 +10,7 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 
 - **`/add-feature`:** without `.claude/testing.json`, the tests the change reaches, not the full suite; the full suite only when the person named it.
 - **lane skills (backend, frontend, mobile):** a near-duplicate is extended; replacing it or a parallel needs a one-line rationale in the PR. A shape question outside the three escalation triggers is decided and recorded, never asked. Domain checks (`/prompt-eval`, `/simulate-webhook`, `/tenant-leak-audit`) run only when their domain is installed; otherwise `SKIPPED` with the check run inline.
+- **Installed paths:** pack-source paths in this pack's files (`<pack>/rules/x.md`, `ai-patterns/x.md`) now read as the project sees them (`.claude/rules/x.md`, `ai/patterns/x.md`), so a citation resolves after install. `lint-pack-source-paths.py` keeps it so.
 
 ## 1.6.3 — 2026-12-10
 

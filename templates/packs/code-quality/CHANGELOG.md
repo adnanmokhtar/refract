@@ -16,6 +16,7 @@ condensed.
 - **`/review-changes`:** with `.claude/testing.json`, its `stage2`, not the full suite; pattern files are read when present, and an absent one is named; a repeated tenant blocker goes to the project's own tenant rule.
 - **`/check-health`:** with `.claude/testing.json`, its `full` command (typing `/check-health` is the person's word for the whole run).
 - **`/quality-fix`:** the user's changes are committed first, never stashed.
+- **Installed paths:** pack-source paths in this pack's files (`<pack>/rules/x.md`, `ai-patterns/x.md`) now read as the project sees them (`.claude/rules/x.md`, `ai/patterns/x.md`), so a citation resolves after install. `lint-pack-source-paths.py` keeps it so.
 
 ## 2.3.0 — 2026-12-10
 

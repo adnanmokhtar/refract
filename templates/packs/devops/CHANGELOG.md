@@ -12,6 +12,7 @@ condensed.
 ## 2.1.1 — 2026-12-10
 
 - **`/deploy-stage`:** a clean tree means commit first or a fresh worktree; never `git stash`.
+- **Installed paths:** pack-source paths in this pack's files (`<pack>/rules/x.md`, `ai-patterns/x.md`) now read as the project sees them (`.claude/rules/x.md`, `ai/patterns/x.md`), so a citation resolves after install. `lint-pack-source-paths.py` keeps it so.
 
 ## 2.1.0 — 2026-10-19
 

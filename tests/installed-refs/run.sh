@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# tests/installed-refs/run.sh — pins check-installed-refs.py: an installed artifact names only
+# commands and rules the project has (/setup-project Phase 4.6).
+#
+#   1. An unconditioned `/align-recheck` in an installed command, with no align command installed,
+#      is a hit; so is a `.claude/rules/x.md` that is not installed.
+#   2. Not hits: a global command (`/task`), an installed command, a skill of that name, a line
+#      that conditions the reference ("when installed", "(if present)"), a fenced example, the
+#      anchor block, an API route (`/orders`) Refract ships no command for, an installed rule.
+#   3. A clean target exits 0; a missing target exits 2.
+#   4. Installing the command makes its reference resolve (the check reads the target).
+set -uo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+S="$ROOT/scripts/check-installed-refs.py"
+T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+pass=0; fail=0
+ok()  { pass=$((pass+1)); }
+bad() { fail=$((fail+1)); echo "FAIL: $*"; }
+
+mkdir -p "$T/p/.claude/commands" "$T/p/.claude/rules" "$T/p/.claude/skills/ui-design-sweep" "$T/p/.claude/agents"
+printf -- '---\nname: x\n---\n' > "$T/p/.claude/skills/ui-design-sweep/SKILL.md"
+printf '# rule\n' > "$T/p/.claude/rules/frontend-principles.md"
+printf '# polish\n' > "$T/p/.claude/commands/polish-ui.md"
+cat > "$T/p/.claude/commands/enhance-ui.md" <<'MD'
+# /enhance-ui
+
+<!-- project-specific:start -->
+> Run `/align-status` here (generated block, ignored).
+<!-- project-specific:end -->
+
+1. Run `/align-recheck` on the target.
+2. When the align pack is installed, `/align-status` names the surfaces.
+3. Read `.claude/rules/frontend-principles.md` and `.claude/rules/align-discipline.md`.
+4. Hand off to `/task` or `/polish-ui`, and run `ui-design-sweep` as `/ui-design-sweep`.
+5. The endpoint `/orders` answers 200.
+6. `ai/patterns/x.md` (if present) and `.claude/rules/multi-tenancy.md` (if present).
+
+```
+/align-recheck --class=AL-05
+```
+MD
+out=$(python3 "$S" "$T/p" 2>&1); rc=$?
+[[ $rc -eq 1 ]] && ok || bad "a target with dead refs: rc $rc"
+n=$(grep -c '^  ' <<<"$out")
+[[ $n -eq 2 ]] && ok || bad "exactly two hits expected, got $n: $out"
+grep -q 'enhance-ui.md:7  /align-recheck' <<<"$out" && ok || bad "the unconditioned /align-recheck is a hit: $out"
+grep -q '\.claude/rules/align-discipline.md' <<<"$out" && ok || bad "the missing rule is a hit: $out"
+for not in '/task' '/polish-ui' '/ui-design-sweep' '/orders' 'frontend-principles' 'multi-tenancy' ':8 ' ':12 ' ':4 '; do
+  grep -qF -- "$not" <<<"$out" && bad "not a hit: $not — $out" || ok
+done
+# 3
+mkdir -p "$T/clean/.claude/commands"; printf '# c\n\nRun `/task next`.\n' > "$T/clean/.claude/commands/c.md"
+python3 "$S" "$T/clean" >/dev/null 2>&1 && ok || bad "a clean target exits 0"
+python3 "$S" "$T/missing" >/dev/null 2>&1; [[ $? -eq 2 ]] && ok || bad "a missing target exits 2"
+# 4 once the command is installed, its reference resolves (the check reads the target, not a list)
+printf '# align-recheck\n' > "$T/p/.claude/commands/align-recheck.md"
+out2=$(python3 "$S" "$T/p" 2>&1)
+if grep -q '/align-recheck' <<<"$out2"; then bad "an installed command still flagged: $out2"; else ok; fi
+
+echo "installed-refs: $pass passed, $fail failed"
+[[ $fail -eq 0 ]]

@@ -163,7 +163,7 @@ EXISTING CODE:
 
 ### Dispatch
 
-Dispatch [`templates/packs/backend/skills/module-scaffold/SKILL.md`](../skills/module-scaffold/SKILL.md) with the resolved inputs (module name, purpose, signals, multi-tenant / soft-delete / i18n flags, the chosen sibling path, and — for heavy tier — the architects' design slices from Phase 2). The skill generates:
+Dispatch [`.claude/skills/module-scaffold/SKILL.md`](../skills/module-scaffold/SKILL.md) with the resolved inputs (module name, purpose, signals, multi-tenant / soft-delete / i18n flags, the chosen sibling path, and — for heavy tier — the architects' design slices from Phase 2). The skill generates:
 
 - `core/` (entity, errors, ports), `application/use-cases/` (CRUD), `infrastructure/persistence/` (orm-entity + mapper + repository.impl), `adapters/http/` (controller + DTOs).
 - DI wiring (`tokens.ts` in the sibling's token style + `<name>.module.ts`), reversible migration, the test tree (unit + integration + e2e + wiring smoke spec).
@@ -227,7 +227,7 @@ If any check fails: HALT, report the failure, do not paper over.
 
 **The floor must not get weaker as the change gets bigger.** One hand-added endpoint goes through `/add-endpoint`'s seven-row Production-readiness gate; a scaffolded module used to ship four or five endpoints on `200 / 400 / 401`. That inversion is backwards, and a generated route is not safer for having been generated — it is less reviewed.
 
-Run the ledger in [`templates/packs/backend/commands/add-endpoint.md`](./add-endpoint.md) § **Production-readiness gate** **once per generated route**, unchanged: same seven floor rows, same evidence rule (a claim is not evidence), same runtime-evidence clause (rows 1, 5, 6 require the test *executed green in this run*, not merely authored). This command does not restate or soften those rows — one ledger, one owner.
+Run the ledger in [`.claude/commands/add-endpoint.md`](./add-endpoint.md) § **Production-readiness gate** **once per generated route**, unchanged: same seven floor rows, same evidence rule (a claim is not evidence), same runtime-evidence clause (rows 1, 5, 6 require the test *executed green in this run*, not merely authored). This command does not restate or soften those rows — one ledger, one owner.
 
 Two module-grain additions the per-endpoint gate cannot see:
 - **Row 3 (transaction boundary) is evaluated across the module's use-cases, not per route.** A create that writes the aggregate and its children in two statements is one unit or it is a bug; cite the tx site (`ai/patterns/transaction-boundary.md`).

@@ -154,5 +154,5 @@ you cannot open returns `BLOCKED(lens missing)` — never a silent pass.
 - `@test-reviewer` (testing pack) audits the strength of these tests at P7 — never the same run.
 - `@verifier` grades the locked contract at HEAD; `lock-acceptance.sh` freezes it at H2.
 - Merged from the testing pack's former test-engineer agent (its craft now lives in
-  `testing/lenses/test-craft.md`, which this agent reads — Phase 6 removed the same-name twin),
+  `.claude/lenses/test-craft.md`, which this agent reads — Phase 6 removed the same-name twin),
   `testing/tdd-orchestrator` (red-first order) and `backend/endpoint-tester` (proposal §3.5).

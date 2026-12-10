@@ -13,6 +13,7 @@ condensed.
 
 - **`/fix-bug`:** a root cause in a shared utility is fixed at the root, every caller's tests run and the callers are listed; it asks only when a caller relies on the old behaviour as a business rule. A missing test class the project's tooling can run is added; one that needs a new tool is a decision card. "All existing tests pass" became the tests the change reaches, at the run's test level; the full suite only on the person's word. Pattern files are read when present.
 - **`/add-endpoint`, `/add-module`, `/trace-flow`:** `ai-patterns/` paths corrected to `ai/patterns/`, where a project has them.
+- **Installed paths:** pack-source paths in this pack's files (`<pack>/rules/x.md`, `ai-patterns/x.md`) now read as the project sees them (`.claude/rules/x.md`, `ai/patterns/x.md`), so a citation resolves after install. `lint-pack-source-paths.py` keeps it so.
 
 ## 2.5.0 — 2026-12-10
 

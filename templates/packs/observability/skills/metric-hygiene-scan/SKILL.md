@@ -401,7 +401,7 @@ Two shapes this skill must not report:
 - `/obs-audit` dispatches this skill and folds its coverage block into the Metrics and Health ledger rows. `/obs-fix` closes findings with the failing-first registry test, the fix at the registry or helper, a re-run of this detector, and the sibling search.
 - `/add-metrics` (this pack) builds instrumentation; its closing gate is this skill's registry scrape.
 - `alert-rule-lint` (selectors that name no series), `slo-rule-scan` (SLI thresholds), `log-signal-scan` (probe log volume) and `telemetry-config-scan` (Loki labels, dashboards) are this pack's neighbours.
-- `@observability-reviewer` judges these rows in refute mode. `ai-patterns/metrics.md` holds the naming and cardinality conventions the fixes follow.
+- `@observability-reviewer` judges these rows in refute mode. `ai/patterns/metrics.md` holds the naming and cardinality conventions the fixes follow.
 - performance `request-path-scan` §15 owns liveness on a shared dependency, when the performance pack is installed.
 
 ## Sources

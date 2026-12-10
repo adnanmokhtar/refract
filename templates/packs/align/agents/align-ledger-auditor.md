@@ -189,8 +189,8 @@ No writes performed.
 - `@align-idiom-auditor` — sibling agent in align pack; judges diffs, which this agent deliberately never opens.
 
 ### Cross-pack references
-- `migration/agents/parity-auditor.md` — the same state-reconciliation posture over a migration ledger.
-- `learning/agents/convention-drift-detector.md` — watches conventions drift in the codebase; this agent watches the ledger drift from the codebase.
+- `.claude/agents/parity-auditor.md` — the same state-reconciliation posture over a migration ledger.
+- `.claude/agents/convention-drift-detector.md` — watches conventions drift in the codebase; this agent watches the ledger drift from the codebase.
 
 ### Rules
 - `.claude/rules/align-discipline.md` — § Must (update the ledger on every state transition), § Must not (skip the ledger).

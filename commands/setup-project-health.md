@@ -124,6 +124,15 @@ Markers from a future version (v > current) → warn
 
 A managed file without markers cannot be safely re-run. This is the single most important check for refactor safety.
 
+### 7b. Anchor blocks current
+
+`~/.claude/scripts/apply-anchors.sh . --check` (writes nothing; reads only
+`.claude/codebase-profile.md`). An installed artifact whose anchor facet lines no longer match the
+profile, or that cites a file the project does not keep, is listed `STALE`; any → `fail`, with the
+count and the fix the script prints (`apply-anchors.sh . --apply`, `--only <kind>` for one kind).
+No profile → `n/a`. A profile corrected after setup is the case this catches: every anchor that
+projected the old text keeps telling agents the old stack until it is re-derived.
+
 ### 8. Setup version drift
 
 Compare the `setup-project: vN` marker stamped into the repo vs the current command version. Mismatch → suggest `/setup-project --upgrade`.
@@ -206,6 +215,7 @@ Grade `warn`, never `fail`. These files are frequently hand-written by the team,
 | Dead-file detection      | ok     | none                                  |
 | Tool-adapter parity      | n/a    | no adapters configured                |
 | Idempotency markers      | ok     | 47/47 managed files marked            |
+| Anchors current          | fail   | 74 STALE (facet lines older than the profile) |
 | Setup version            | ok     | repo v2.0.0 == current v2.0.0         |
 | Oracle approval          | warn   | _extracted-idioms.md never human-reviewed; 2 [unconfirmed] claims |
 | Plan seam                | fail   | execute-plan.md present; cursor missing `--plan` translation |

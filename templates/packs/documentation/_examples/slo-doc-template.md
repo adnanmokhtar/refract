@@ -9,7 +9,7 @@ pack: documentation
 > **Boundary — this pack owns the SLO DOCUMENT; `observability` owns the ALERTING.** Two packs ship
 > an SLO pattern and they are complementary, not duplicates. This one is the *written artifact*: how
 > an SLO is stated, why the target is that number, what is excluded, who owns it, where the breach
-> runbook lives — the thing a stakeholder reads. `observability/ai-patterns/slo.md` owns the
+> runbook lives — the thing a stakeholder reads. `ai/patterns/slo.md` owns the
 > *arithmetic and the wiring*: the SLI menu, error-budget math, multi-window multi-burn-rate
 > alerting tiers, SLO-as-code, and the reviewer detectors. If `observability` is installed, defer
 > every alerting-threshold question to it and do not restate its burn-rate table here; if it is not,
