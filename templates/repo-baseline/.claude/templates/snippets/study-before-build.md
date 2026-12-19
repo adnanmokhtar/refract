@@ -145,7 +145,9 @@ cause. It is two searches:
   the same wrong thing is the same bug, whatever its code looks like: the reported screen is one
   example, not the scope.
 
-They are fixed together, as one bug, without a further question, and listed. A site found later by
+They are fixed together, as one bug, without a further question, and listed, where they serve the kinds
+the bug was proved for. A place that serves another kind of customer or record passes
+[`refute-before-report.md`](refute-before-report.md) § 0 first: a rule exempts it, or it is a question. A site found later by
 either search is the same bug. A different fix (a redesign, a changed rule) is a question.
 
 ## 4. What already exists — counted, not guessed

@@ -6,6 +6,21 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A fault is told only with its proof; a choice is asked about (2026-12-19)
+
+A scan of one project was reported as hundreds of faults before anyone had checked which were faults
+and which were chosen. The refute protocol asked whether a claim was real, never
+whether the behaviour was meant, nor for which kind of customer.
+
+- **`refute-before-report.md` § 0:** a fault is a requirement quoted and broken, a rule held at one
+  door and not at its sibling, or a technical failure shown by a run. Before it is told: the search for
+  a sign it was chosen, the kinds it covers, a second reader. No proof → a question. Security too.
+- **`scripts/findings-check.py`** (+ project copy, 35 checks in CI): the only counts told are the ones
+  it prints, and a quote that is not in the file it names fails.
+- **Texts that said the contrary now point there:** the similar-bugs scan, `precedents/business.md`,
+  `/audit` (every tier, and `--assess`), the verifier, and the always-on claims rule.
+- **backend pack 2.5.2.**
+
 ### A question is asked only when the files cannot answer it; a rule is checked on every action (2026-12-19)
 
 On one project a study wrote six questions, and the second reader found all six answered word for word

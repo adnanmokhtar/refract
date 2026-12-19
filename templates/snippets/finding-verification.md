@@ -13,6 +13,9 @@ Pre-existing rule for diff-scoped runs and the review-lens reading are shared wi
 in [`refute-before-report.md`](refute-before-report.md); this file keeps what is security's own — the
 attacker-shaped claim, the precedents and the payloads.
 
+**First, [`refute-before-report.md`](refute-before-report.md) § 0**: is it a fault or a choice (a public
+route, a support role, a shared record), for which kinds of user, and who else read it.
+
 ## 1. Restate the claim
 
 Before any gate, write the finding as one sentence:

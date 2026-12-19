@@ -753,6 +753,12 @@ jobs:
       - name: Questions pass a second reader (questions-check.py)
         run: bash tests/questions-check/run.sh
 
+      # A fault is told or counted only with the requirement it breaks quoted (or the sibling door, or
+      # a technical proof), the search for a sign it was chosen, the kinds of customer it covers, and
+      # a reader who did not find it. A quote that is not in the file it names exits 1.
+      - name: Faults carry their proof (findings-check.py)
+        run: bash tests/findings-check/run.sh
+
       # An installed artifact never cites a path only Refract has. A pack writes its kinds as
       # siblings; a project splits them across .claude/<kind>/ and ai/patterns/, and drops the pack
       # name. Prose paths in backticks were never retargeted, so one project's installed agents and

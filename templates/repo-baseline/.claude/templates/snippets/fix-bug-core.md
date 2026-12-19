@@ -28,7 +28,7 @@ A reported bug is a sample, not the population. After fixing the reported site, 
 `N_found == N_fixed + N_explained + N_followup`
 
 - **fixed** — same fix applied in this diff (preferred default).
-- **explained** — 1-line rationale why this hit is intentionally different.
+- **explained** — 1-line rationale why this hit is intentionally different. A hit that serves another kind of customer or record is not the same bug by its looks: [`refute-before-report.md`](refute-before-report.md) § 0 decides, and no rule found is a question.
 - **followup** — tracked ticket id; out of scope for this diff.
 
 Merge HALTS on `N_found != N_fixed + N_explained + N_followup`. Trivial tier (1 site by definition) confirms `N_found == 1`; the moment a 2nd hit appears the row promotes to standard and the ledger becomes mandatory.

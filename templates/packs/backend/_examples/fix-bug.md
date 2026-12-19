@@ -39,7 +39,7 @@ Bugs are undersold in reports. This flow prevents "fixed" bugs from reappearing 
 - Ship a fix that closes only the reported site while siblings B, C, D remain. **That is the failure mode that causes the same bug to be reported again next month.**
 - Refactor adjacent code "while I'm here." One feature per fix run.
 - Draft an ADR or investigation doc for a trivial 1-line null-check fix. Trivial-tier is default.
-- Ask the user to validate which sites are "really" the same pattern. Grep is the validator; the auditor counts hits.
+- Ask the user to validate which sites are "really" the same pattern. Grep is the validator; the auditor counts hits. A hit that serves another kind of customer goes through `fix-bug-core.md` § 2.
 
 **The agent asks the user, before any code:**
 - **The brief and its questions** (Phase 1, `study-before-build.md`): is it a bug or a recorded rule, every other place with the same behaviour, existing records, conflicts. The brief is approved before the fix, and nothing in it is assumed.
