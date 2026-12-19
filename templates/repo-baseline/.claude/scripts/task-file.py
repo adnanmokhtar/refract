@@ -472,23 +472,28 @@ def cmd_where(args):
 
 def task_files(top, folder, matcher):
     """key → (sort stamp, text): the newest version of every task file, on any branch or on disk."""
-    found = {}
-    refs = [r for r in git(top, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes").split()
-            if not r.endswith("/HEAD")]
-    seen = {}
-    for ref in refs:
-        for line in git(top, "ls-tree", ref, "--", folder + "/", check=False).stdout.splitlines():
-            meta, path = line.split("\t", 1)
-            name = os.path.basename(path)
-            key = matcher(name)
-            blob = meta.split()[2]
-            if key and blob not in seen:
-                stamp = git(top, "log", "-1", "--format=%ct", ref, "--", path).strip() or "0"
-                seen[blob] = (int(stamp), key)
-    for blob, (stamp, key) in seen.items():
-        if key not in found or stamp > found[key][0]:
-            found[key] = (stamp, blob)
-    result = {key: (stamp, git(top, "cat-file", "-p", blob)) for key, (stamp, blob) in found.items()}
+    # One walk of every branch's history: the newest commit that wrote each file holds its newest version.
+    newest, stamp = {}, 0
+    log = git(top, "log", "--branches", "--remotes", "--format=@%H %ct", "--name-status", "--no-renames",
+              "--", folder + "/", check=False).stdout
+    for line in log.splitlines():
+        if line.startswith("@"):
+            sha, stamp = line[1:].split()
+            stamp = int(stamp)
+        elif "\t" in line:
+            status, path = line.split("\t", 1)
+            key = matcher(os.path.basename(path)) if os.path.dirname(path) == folder else None
+            if key and (key not in newest or stamp > newest[key][0]):
+                newest[key] = (stamp, sha, path, status)
+    wanted = [(key, stamp, f"{sha}:{path}") for key, (stamp, sha, path, status) in newest.items() if status != "D"]
+    batch = subprocess.run(["git", "-C", top, "cat-file", "--batch"], capture_output=True,
+                           input="".join(f"{w[2]}\n" for w in wanted).encode("utf-8")).stdout
+    result, at = {}, 0
+    for key, stamp, _ in wanted:
+        header_end = batch.index(b"\n", at)
+        size = int(batch[at:header_end].split()[2])
+        result[key] = (stamp, batch[header_end + 1:header_end + 1 + size].decode("utf-8"))
+        at = header_end + 1 + size + 1
     on_disk = os.path.join(top, folder)
     if os.path.isdir(on_disk):
         for name in os.listdir(on_disk):
