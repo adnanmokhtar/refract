@@ -257,7 +257,8 @@ second reader (a design reviewer, not the builder) signs it:
 **A second reader for the brief.** Before the brief is shown for approval, an independent reader
 who did not write it reads the card, the files it came with and the brief, and does two things:
 - answers "what would the product owner expect from this card that the brief does not cover?" Each
-  gap becomes a line in the § 2b table, a decision, or a question;
+  gap becomes a line in the § 2b table, a decision, or a candidate question that goes through both
+  stages;
 - checks every conflict, decision and count the brief claims against its source: the line must exist
   and say what the brief says, and a product owner's answer dated after a file is the newer word,
   not a conflict. An empty `Actions` cell is a gap, and so is an action the product has and the
@@ -273,10 +274,10 @@ small task (one label, one condition, one screen) gets none: its brief's `Steps`
 card that needs a list and has none is caught at the close (`requirements-check.py --required`). When the project ships `.claude/templates/card/requirements.md`, that file
 is the list's shape; otherwise it has these sections, each filled or saying in one line why it is
 empty:
+- **`started: <YYYY-MM-DD>`** — its first line, the day the list was written.
 - **What it is** — the § 2b sentence, "X is a kind of Y, differing only in Z".
 - **Places** — the § 2b table: one row per place Y appears, the search that found it, and
   `inherits` / `differs because <Z>` / `question`.
-- **`started: <YYYY-MM-DD>`** — its first line, the day the list was written.
 - **Actions** — § 2b's table, one row per action and one column per kind of record. A cell closes as
   `R<n>` (the line that holds it), `built <path:line> + <test>`, or `not affected — <why>`; `gap` or
   an empty cell is open. A task that changes no record writes `none — <why>`.
