@@ -74,7 +74,8 @@ people who meet it):
 - **Scope** — every portal, role, list, export, print and API the same thing appears in. The
   places § 2b marks `inherits` are in scope; only a place neither the idea nor the definition
   settles is one open question with the list ("also in A, B, C?").
-- **Existing data** — does the change apply to records created before it, or to new ones only?
+- **What already exists, counted** (§ 4) — how many rows do not meet the rule, how many open records
+  would change, what happens to each group; and every action on the record, not its birth alone (§ 2b).
 - These land in a `What exists today` section of the spec (current behaviour · precedent · places
   · existing data · conflicts) and in `Open questions` — never in assumptions.
 - `ai/decisions/` — recent ADRs (don't redesign around an active constraint).
@@ -91,7 +92,7 @@ people who meet it):
   - User stories (`As <role>, I want <action>, so that <outcome>`).
   - Acceptance criteria per story (`Given/When/Then`).
   - Out of scope (explicit non-goals).
-  - Open questions — every gap the study found, each with its options and what each changes. All of them now, in one list: a question found after the build costs a rebuild.
+  - Open questions — every gap the study could not close, each with its options, what each changes, and the nearest sentence found. All of them now, in one list: a question found after the build costs a rebuild. Each passed both stages of `study-before-build.md` § 6 first: the writer's search, then a second reader with [`question-second-reader.md`](../../../snippets/question-second-reader.md), recorded in `specs/<YYYYMMDD>-<slug>.questions.md` and held by `questions-check.py`. The ones the files answered are listed under `Answered from the files`.
   - **The brief** (`study-before-build.md` § 6) at the top: problem, what we will do, steps, what will not change, where, how to test — in the person's language.
   - **The requirement list** (`study-before-build.md` § 6 *The requirement list*): a spec always has one, saved beside the spec as `specs/<YYYYMMDD>-<slug>.requirements.md`. Every story's ACs cite their `R<n>` lines; a line no AC covers is a gap, and a spec line with no `R<n>` is one too.
 - **INSUFFICIENT-BRIEF halt:** when a core dimension (who / what / why / success-metric) is unanswerable from the brief → save the draft first (below), then HALT with status `INSUFFICIENT BRIEF`, the questions listed, so `--resume` has a file to resume. The number of questions alone never halts: the study's scope questions ("also in A, B, C?") are expected.

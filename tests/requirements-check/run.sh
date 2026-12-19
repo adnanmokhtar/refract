@@ -17,6 +17,10 @@
 #   6. A missing path → exit 2.
 #   7. The project copy and the global copy are byte-identical.
 #   8. Control: a wrong expectation must fail.
+#   9. The Actions table: each cell closes by its own evidence, by a closed `R<n>`, or as `not
+#      affected — why`; an empty cell, `gap`, an open or unknown `R<n>` fails. A list that says
+#      `started:` from 2026-12-19 on fails with no Actions; `none — why` is enough; an older list,
+#      or one with no `started:`, closes without the section.
 #
 # Usage:  bash tests/requirements-check/run.sh
 # Exit:   0 every check holds · 1 any check failed.
@@ -84,6 +88,22 @@ expect 1 "unclosed fence fails" "$d" "never closed"
 expect 2 "missing path" "$T/does-not-exist/requirements.md"
 # 7
 if cmp -s "$S" "$ROOT/templates/repo-baseline/.claude/scripts/requirements-check.py"; then ok; else bad "project copy differs from scripts/requirements-check.py"; fi
+# 9
+R1='- R1 · § 1 · x · built src/a.ts:1 + t'; HEAD='| Action | own order | partner order |'; RULE='|---|---|---|'
+act() { card "$1" "started: ${A_DATE:-2026-12-19}" "## Actions" "$HEAD" "$RULE" "$2" "## Requirements" "$R1" "- R2 · § 1 · y · ${R2:-skipped — approved by Sara 2026-12-20}"; }
+d=$(act a1 '| copy it | R1 | not affected — a partner cannot copy |'); expect 0 "actions closed" "$d" "actions: 2 cell\(s\), 0 open"
+d=$(act a2 '| copy it | built src/c.ts:4 + "copies" | R2 |'); expect 0 "cell with its own evidence, cell on a skipped line" "$d" "PASS"
+d=$(act a3 '| copy it | R1 | |'); expect 1 "empty cell" "$d" "OPEN copy it × partner order"
+d=$(act a4 '| copy it | R1 | gap — nobody said |'); expect 1 "gap cell" "$d" "a gap"
+d=$(act a5 '| copy it | R1 | R9 |'); expect 1 "cell on a line that is not there" "$d" "R9 is not on the list"
+d=$(act a6 '| copy it | R1 | not affected |'); expect 1 "not affected with no reason" "$d" "OPEN copy it"
+d=$(act a7 '| copy it | R1 |'); expect 1 "row shorter than the header" "$d" "partner order"
+d=$(R2="open" act a8 '| copy it | R1 | R2 |'); expect 1 "cell on an open line" "$d" "R2 is open"
+d=$(card a9 "started: 2026-12-19" "## Requirements" "$R1"); expect 1 "a new list with no Actions" "$d" "has no Actions section"
+d=$(card a10 "started: 2026-12-18" "## Requirements" "$R1"); expect 0 "an older list" "$d" "PASS"
+d=$(card a11 "## Requirements" "$R1"); expect 0 "no started line" "$d" "PASS"
+d=$(card a12 "started: 2027-01-02" "## Actions" "none — a label on a screen, no record changes" "## Requirements" "$R1"); expect 0 "none with a reason" "$d" "PASS"
+d=$(card a13 "started: 2027-01-02" "## Actions" "none" "## Requirements" "$R1"); expect 1 "none with no reason" "$d" "no table"
 # 8 control
 d=$(card control "- R1 · § 3 · x · not built")
 out="$(python3 "$S" "$d" 2>&1)"; rc=$?

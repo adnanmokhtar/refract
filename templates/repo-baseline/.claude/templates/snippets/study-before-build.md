@@ -18,8 +18,8 @@ Used by:
 - `/analyze-task` and `/expand-task`.
 
 ## 0. Where the files go
-- **Under `/task`:** `ops-local/refine/<card-key>/brief.md` and `study.md`, and `requirements.md`
-  when the card has one (§ 6). The brief starts with a header:
+- **Under `/task`:** `ops-local/refine/<card-key>/brief.md` and `study.md`, `questions.md` when
+  there are questions, and `requirements.md` when the card has one (§ 6). The brief starts with a header:
 
   ```
   card · origin list · status: awaiting answers | awaiting approval | approved | parked at <gate|question|decision>
@@ -106,6 +106,12 @@ build.
   list filters and search, reports and exports, money (wallets, collection, settlement),
   permissions, notifications, the API, every portal. Write it in `study.md` as a table, one line per
   place: `inherits` (built like Y) / `differs because <Z>` / `question`. The brief shows the table.
+- **And every action on it, not its birth alone.** A rule about a record is checked on every action
+  the product has on that record: create, edit (each kind of field, the count, the price, a part
+  added or removed), repeat or copy, exchange, return, part delivery, cancel and reopen, an outside
+  system sending it again, import, the API. Cross them with every kind of record the rule meets (an
+  own order, a partner's). A rule built for creating and lost on editing is half built, and it shows
+  only after release. The list is § 6's `Actions` table.
 - **Inheriting is not adding scope.** It is what the thing is. A manual carrier priced, printed by
   its name and filtered beside the other carriers is the definition, not an extra. A place is a
   question only when Z truly changes its meaning there, or the business could reasonably go either
@@ -142,13 +148,20 @@ cause. It is two searches:
 They are fixed together, as one bug, without a further question, and listed. A site found later by
 either search is the same bug. A different fix (a redesign, a changed rule) is a question.
 
-## 4. Existing data and existing users
-When the change alters behaviour, ask whether it applies to what already exists, or to new records
-only:
-- accounts, orders, employees and settings created before the change;
-- a migration of existing rows, or a default for new ones.
+## 4. What already exists — counted, not guessed
+A rule that holds for new records meets the old ones on the day it ships. Count them on live data,
+read-only, the way the project allows it:
+- how many rows do not meet the rule (records it would refuse, or that lack what it needs);
+- how many open records would compute differently from now on, and by how much;
+- what happens to each group: repaired first, kept on the old rule, or changed, and who said so.
 
-## 5. Conflicts
+The numbers go in the brief (`Existing:`), with the query in `study.md`. Where this session may not
+read live data, the query is handed to the person and the brief says the count is missing; a rule
+about money, access or what is accepted is not approved without it. Nothing exists yet, or no record
+changes → one line says so. Whether old records change is decided by § 1, § 2 or the card, and asked
+only when none of them says.
+
+## 5. Conflicts, and gaps in the card itself
 Compare the change with § 1 and § 2: today's rules, tests and ADRs, and target-only rules. If it
 changes something that exists today, the brief says so plainly ("today X; after this, Y"), never
 silently.
@@ -161,6 +174,12 @@ silently.
   give different outcomes. Then it is one of the brief's questions: "today X; the task says Y —
   intended, and it affects Z?".
 
+**The card has gaps too, and its owner wants them before the build.** List what the card leaves
+unsaid, where it contradicts itself or another of its files, and what it would break if built as
+written (an action it forgot, a group in § 4, a sibling rule). Each gap carries our proposal and is
+either *decided*, with the sentence, rule or precedent that decides it, or a candidate question
+(§ 6). They are the brief's `Gaps:` lines: the owner corrects the card, not the build.
+
 ## 6. The questions and the brief
 **Questions:**
 - one list, numbered;
@@ -168,10 +187,42 @@ silently.
   written out (never "as today"); an example with names and numbers; then the options, what each
   one changes, and the recommended one marked. A reader who cannot picture the choice cannot
   answer it;
-- no question whose answer is already in § 1, § 2 or a precedent, nor in any file the task came
-  with: its attachments, the specs it links and the product owner's answers so far, each read in
-  full, not grepped. A note in a spec that leaves the point to the team is ours to decide;
-- a question you could not avoid with one more read of the code is a question you did not need.
+- for each, the nearest sentence the sources hold and why it is not enough.
+
+**Questions, in two stages.** Each needless question costs the person an answer and the card a wait.
+
+*Stage one, the writer.* Read every source whole first: the card, its comments, every attached or
+linked file, the answers given so far (on sibling cards too), the business rules, what the product
+does today. Until the last one is read, note candidates, never questions. A candidate that the
+definition (§ 2b), a recorded rule, a precedent or a technical judgement settles is a decision, and
+goes in the brief as one; so is a point a spec leaves to the team. The rest become questions only
+once these lines can be written for each in `questions.md`, beside the brief. When the third cannot
+be written, the search is not finished:
+
+```
+writer: <who wrote the questions>
+
+## Q1 · <the question>
+- searched: <sources> · <words>
+- nearest: "<quote>" — <file § or comment date>
+- not enough because: <one line>
+- second reader: answered | smaller | open — <quote and place, or why> (<who>)
+```
+
+*Stage two, a reader who did not write them.* A fresh agent gets the sources and the bare questions,
+with the prompt in [`question-second-reader.md`](question-second-reader.md) word for word, and never
+the brief or the writer's reasons. It tries to prove each question needless. Its verdict is copied
+into the last line as it gave it: `answered` drops the question and becomes a decision with that
+quote; `smaller — ask: <what is left> · "<quote>" — <place>` leaves only the uncovered part; `open`
+goes out. The writer never overrules a verdict: a disagreement is a new line of evidence and a new
+read.
+
+`python3 .claude/scripts/questions-check.py <folder>` (`~/.claude/scripts/` where the project has no
+copy; `--required` when the brief has questions) must exit 0 before any question is shown or posted;
+only what it prints under "May be sent" goes out. The dropped ones stay in the file and reach the
+person under "Answered from the files", one line each, so a wrong reading is corrected. Many dropped
+means stage one stopped reading early: name the source it missed. A brief with no question has no
+file and needs no second stage.
 
 **The brief** is written in the person's language, plain, no code terms unless asked:
 
@@ -181,13 +232,16 @@ Problem:      <one line — what is wrong or missing today>
 We will:      <one or two lines>
 Steps:        1. … 2. …
 Not changing: <what stays as it is>
+Existing:     <n rows do not meet it, n open records change, what happens to each>      (§ 4)
+Gaps:         <what the card leaves unsaid, contradicts or would break — our proposal — decided by
+              <source> | Q<n>>                                                          (§ 5)
 Where:        <the screens / portals / roles it reaches>
 Test it:      <how a person checks it>
 Questions:    1. … (options)        (none → "none")
 ```
 
 A small task (one label, one condition) keeps `Problem`, `We will` and `Questions`, and drops the
-rest.
+rest. `Existing` and `Gaps` with nothing in them are dropped from any brief.
 
 **A task that changes a screen** also carries, in the brief, how the screen will look in use. Before
 any look reaches the person, it is checked against the screen it sits beside and these rules, and a
@@ -203,12 +257,15 @@ second reader (a design reviewer, not the builder) signs it:
 **A second reader for the brief.** Before the brief is shown for approval, an independent reader
 who did not write it reads the card, the files it came with and the brief, and does two things:
 - answers "what would the product owner expect from this card that the brief does not cover?" Each
-  gap becomes a line in the § 2b table, a decision, or a question;
-- takes every question back to every file and drops the ones a file already answers, and checks
-  every conflict the brief claims against its source: the line must exist and say what the brief
-  says, and a product owner's answer dated after a file is the newer word, not a conflict.
+  gap becomes a line in the § 2b table, a decision, or a candidate question that goes through both
+  stages;
+- checks every conflict, decision and count the brief claims against its source: the line must exist
+  and say what the brief says, and a product owner's answer dated after a file is the newer word,
+  not a conflict. An empty `Actions` cell is a gap, and so is an action the product has and the
+  table does not name.
 
-A batch gets one second reader for all its briefs, so a question two cards share is asked once.
+The questions are stage two's, read before this one, since this reader sees the brief. A batch gets
+one reader of each kind for all its cards, so a question two cards share is asked once.
 
 **The requirement list.** A card that comes with a spec (a user story, an md file, a long
 description) or reaches more than one door or role gets, beside the brief, `requirements.md`. A
@@ -217,9 +274,15 @@ small task (one label, one condition, one screen) gets none: its brief's `Steps`
 card that needs a list and has none is caught at the close (`requirements-check.py --required`). When the project ships `.claude/templates/card/requirements.md`, that file
 is the list's shape; otherwise it has these sections, each filled or saying in one line why it is
 empty:
+- **`started: <YYYY-MM-DD>`** — its first line, the day the list was written.
 - **What it is** — the § 2b sentence, "X is a kind of Y, differing only in Z".
 - **Places** — the § 2b table: one row per place Y appears, the search that found it, and
   `inherits` / `differs because <Z>` / `question`.
+- **Actions** — § 2b's table, one row per action and one column per kind of record. A cell closes as
+  `R<n>` (the line that holds it), `built <path:line> + <test>`, or `not affected — <why>`; `gap` or
+  an empty cell is open. A task that changes no record writes `none — <why>`.
+- **What already exists** — § 4's counts, and what happens to each group.
+- **Gaps** — § 5's list, each with its proposal and what decided it, or its question.
 - **Doors and roles** — every way in (each screen, portal, scanner, import, API, webhook) and
   every role that meets it, with what each may and may not do.
 - **The walk** — the day of each person who meets it, a few lines each.
@@ -246,7 +309,8 @@ empty:
     card turns it into a line to build; one that defers it leaves it here;
   - `skipped — approved by <name> <date>`.
 
-  A table with a `Status` column works the same way. `requirements-check.py` reads this section.
+  A table with a `Status` column works the same way. `requirements-check.py` reads this section and
+  the `Actions` table, and refuses a list started from 2026-12-19 on that has no `Actions`.
 
 The brief's `Steps` are the short form for the person; this list is what the build is checked
 against (`/task` Phase 6, and the standards gate's Step 2 for a direct run), whatever shape the
@@ -312,6 +376,8 @@ language: where the project keeps its repo text in one language and the brief is
 other one, the committed `brief.md` is that brief translated, never a second language in the repo.
 A project that sets `"record": false` (§ 0) skips this section.
 - `brief.md` — the approved brief, with every question, its answer and who gave it;
+- `questions.md` — the questions with both readings, the dropped ones included (§ 6), when there were
+  any;
 - `study.md` — the study's notes (§ 10);
 - `requirements.md` — the requirement list (§ 6), every line closed `built`, `question` (with its
   answer) or `skipped` (approved by name);
@@ -336,7 +402,7 @@ instead of searching again.
   - the list of places;
   - the existing data;
   - the conflicts;
-  - every question with its answer.
+  - every question with its answer (`questions.md` holds the two readings).
 
   It is notes with paths, not prose.
 - **Reuse:** `@product-analyst` and `@architect` get `ai/runs/<run-id>/study.md` and `brief.md` in
