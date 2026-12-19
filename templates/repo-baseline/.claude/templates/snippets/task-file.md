@@ -22,9 +22,9 @@ folder. `task-file.py path <key>` prints it.
 
 ## The shape
 
-Written in the repository's language, the title too (a card titled in another language is
-translated; product copy stays as it is inside the sections). Header lines, one per line, above
-the first section:
+Written wholly in the repository's language, the title too: a card titled in another language is
+translated, and product copy (a label, a column header) is named by its English label or its key,
+as the repository's own docs name it. Header lines, one per line, above the first section:
 
 ```markdown
 # <key> — <title>
@@ -99,7 +99,8 @@ Rules: <the rule> → `<the file it went to>` | none
    commit (the searches in `Changes`, not the study's other reads). A place that search finds and
    the brief did not name is built when the definition settles it (`study-before-build.md` § 2b),
    written under `Risks` and told to the person; one it does not settle is a question, and the
-   card goes back to its brief. `task-file.py plan-commit <file>` commits the plan, and refuses
+   card goes back to its brief. The project's own rules that read the file's folder (a language
+   rule, a words check) run on it first. `task-file.py plan-commit <file>` commits the plan, and refuses
    when anything else in the worktree changed or a commit since `from` touched another path: the
    read-only stage held by a check, not a sentence. After the commit, `brief.md` keeps only its
    header (status, approvals, `posted:`, branch, PRs, run) and a `plan:` line naming the file, and
