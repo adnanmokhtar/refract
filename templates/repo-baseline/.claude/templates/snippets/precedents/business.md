@@ -70,7 +70,8 @@ a defect of the code.
 
 **Two parts, refuted separately.** Part A says *the rule is real*: it is declared (an ADR,
 `ai/business-domain.md`, one money module, a dated authority document, a transition table), or the
-code itself carries two rules for one amount. Part B says *the code breaks it on a production path*.
+code itself carries two rules for one amount **and one kind of customer**: two kinds with two rules
+is how such a business works until a recorded rule says they agree (`refute-before-report.md` § 0). Part B says *the code breaks it on a production path*.
 A finding whose rule was recalled from memory — a rounding level, a retention period, a chaining
 rule, a "standard" business day — is Refuted at Part A until the source is cited with its date.
 

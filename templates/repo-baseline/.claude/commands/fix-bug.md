@@ -36,7 +36,7 @@ A reported bug is a sample, not the population. The same root cause that broke s
 - Ship a fix that ignores siblings of the same pattern. **One bug, one diff, all sites.**
 - Refactor adjacent code that wasn't part of the bug — even if it "looks bad." Drift goes to `ai/dynamic/drift-log.md`, not into this PR.
 - Draft an ADR for a trivial fix. ADRs document new defensive patterns; a 1-line null check is not a new pattern.
-- Ask the user "are these really the same bug?" — apply the literal-expression test: same buggy expression = same bug.
+- Ask the user "are these really the same bug?" — apply the literal-expression test: same buggy expression = same bug, for the kinds it was proved for (`fix-bug-core.md` § 2).
 
 **The agent asks the user, before any code:**
 - **The brief and its questions** (Phase 1, `study-before-build.md`): is it a bug or a recorded rule, every other place with the same behaviour, existing records, conflicts. The brief is approved before the fix, and nothing in it is assumed.

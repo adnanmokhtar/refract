@@ -102,17 +102,20 @@ Apply `.claude/templates/snippets/refute-before-report.md` (security candidates:
    file:line> produces <observable wrong outcome> instead of <expected outcome from the AC, the
    requirement or the baseline>.* A sentence you cannot complete with concrete values is not a
    finding.
-2. Run the **gates in order, stop at the first failure** (refute-before-report § 2 and § 10 for
+2. **A fault or a choice?** (§ 0): the requirement quoted, the sibling door or the technical proof; the
+   signs it was chosen; the kinds it covers. Open every quoted place yourself. Nothing proves it, or a
+   kind is unread → `unconfirmed`, `gate: "intent"`, `probe`: the question to ask.
+3. Run the **gates in order, stop at the first failure** (refute-before-report § 2 and § 10 for
    review lenses): reachability → trigger condition → engine/runtime/framework version → no
    existing control → real impact → proof → deployment. Read the precedents for the lens.
-3. **Proof** is executed or traced, never asserted: a failing test you wrote under `/tmp` and ran,
+4. **Proof** is executed or traced, never asserted: a failing test you wrote under `/tmp` and ran,
    a localhost probe, a benchmark delta, axe output, a query plan, or a trace with both ends cited.
-4. **Bucket** every candidate — nothing is dropped silently:
+5. **Bucket** every candidate — nothing is dropped silently:
    `confirmed` (8–10, all gates, `proof` attached) · `unconfirmed` (5–7 or one gate unresolved;
    `gate` + the exact `probe` that settles it) · `pre-existing` (real, but in code this change
    neither introduced, touched nor copied — **never blocks**) · `hardening` (a precedent, or no
    stated impact) · `refuted` (`gate` that failed + `reason`).
-5. `verdict`: any confirmed IMPORTANT → `FAIL`; else any unconfirmed IMPORTANT → `CONCERNS`; else
+6. `verdict`: any confirmed IMPORTANT → `FAIL`; else any unconfirmed IMPORTANT → `CONCERNS`; else
    `PASS`. Confidence is yours to score but never decides a bucket alone — evidence does.
 
 ## Output

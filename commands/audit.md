@@ -333,6 +333,10 @@ Scores land in `ai/audit/scores/<surface>/<variant>.md` (`index.md` for the defa
 
 ### Phase 1.6 — Refute before ranking (the finder never clears its own candidate)
 
+**Every candidate, in every tier and under `--assess` too, first passes `refute-before-report.md` § 0**
+(a fault, a choice or a question) in `ai/audit/findings.md`, and `findings-check.py ai/audit` exits 0.
+Only its faults are ranked, counted or fixed; its questions go to the person in the same message.
+
 Detectors and surface agents produce **candidates**; the ranker ranks **findings**. Between them, every
 P0/P1-bound candidate goes through [`refute-before-report.md`](../templates/snippets/refute-before-report.md)
 (security classes: [`finding-verification.md`](../templates/snippets/finding-verification.md)) in a
@@ -351,7 +355,7 @@ a ranked finding is IMPORTANT, the rest is not posted as a finding.
 - Each finding has: id, axis, summary (1 line), file:line, closure verb, dependency-on (other findings that must land first), tier, impact-at-target-rps, blast-radius, fix-cost.
 - **A below-bar surface is a first-class P3 row**, ranked by `(bar − score) × blast-radius`, carrying the lenses that failed as its closure target. It needs no finding to exist. A plan in which every row traces to a detector is a plan that skipped Phase 1.5.
 - Validates: `impact-at-target-rps` for every P0/P2 finding cites a measured baseline OR an explicit estimate (RPS × cost-per-call). No hand-waved "would be slow at scale".
-- Writes plan; emits brief summary to user (headline counts per tier + 3 example P0/P1 findings).
+- Writes plan; emits brief summary to user (the counts `findings-check.py` printed, per tier, the questions, + 3 example P0/P1 findings; below-bar surfaces apart, as improvements).
 
 ### Phase 2b — The cell ledger (leads every artifact)
 
@@ -422,7 +426,7 @@ Either spelling still stops here — no fix, no commit except one `chore(decisio
 
 ### Phase 3a — Assessment short-circuit (`--assess`)
 
-If `--assess`: skip ranking + skip execution. Instead, read all 8 axis subfiles + the project's `_extracted-idioms.md` / `_extracted-codebase.md § Gold standards` / `ai/architecture.md` / `ai/conventions.md` and **author a narrative senior-engineer report** at `ai/audit/assessment.md`. Stop after writing. No `plan.md`, no `progress.md` advance, no commits.
+If `--assess`: skip ranking + skip execution, never Phase 1.6: a claim that something is wrong comes from `ai/audit/findings.md`. Instead, read all 8 axis subfiles + the project's `_extracted-idioms.md` / `_extracted-codebase.md § Gold standards` / `ai/architecture.md` / `ai/conventions.md` and **author a narrative senior-engineer report** at `ai/audit/assessment.md`. Stop after writing. No `plan.md`, no `progress.md` advance, no commits.
 
 **Report contract — the cell ledger (Phase 2b), then the 8 engineering sections in this order, then the three whole-project sections (business, tests, screens).**
 The ledger leads: a reader must be able to answer *"what is nobody looking at"* from the top of the
