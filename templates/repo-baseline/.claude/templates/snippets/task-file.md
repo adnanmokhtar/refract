@@ -1,0 +1,134 @@
+---
+purpose: The one file a task keeps in the project, from its plan to its end — the plan written before any code, the steps ticked as they are done, what happened, and what we learned — and the index and lessons page generated from all of them.
+---
+
+# The task file — plan, checklist, what happened, what we learned
+
+Each task has ONE file in the project, tracked in git on the task's branch and merged with its code.
+It is the approved brief grown into a plan (`study-before-build.md` § 6): it replaces the committed
+`brief.md`, `design.md`, `acceptance.md` and the typed `_index.md` line of the record folder (§ 9),
+and a `--sessions` card's `result.md`. `study.md`, `questions.md` and `requirements.md` stay the
+working files beside the brief (`ops-local/refine/<card-key>/`, shared on `task-briefs`).
+
+`python3 .claude/scripts/task-file.py` (`~/.claude/scripts/` where the project has no copy) writes
+and checks it. Python and git only, so it runs on Windows too.
+
+## Where it lives
+
+`.claude/task-flow.json` `"taskFile"` names it, with `<key>` for the card key; absent →
+`ai/tasks/<key>.md`. A project that already keeps one file per card names that file
+(`"taskFile": "ai/cards/<key>.md"`), and the plan joins it: one task, one file, never a second
+folder. `task-file.py path <key>` prints it.
+
+## The shape
+
+Written in the repository's language. Header lines, one per line, above the first section:
+
+```markdown
+# <key> — <title>
+
+Card: <link>
+Size: small | full
+State: planned | building | parked | done | returned
+Branch: <branch>
+Planned: <YYYY-MM-DD> from <sha the plan was read on>
+
+## Asked
+<what is asked, in two lines>
+
+## What it is
+<X> is a kind of <Y>, differing only in <Z>.
+
+## Questions
+| # | Question | Answer | By | On |
+|---|---|---|---|---|
+| Q1 | <question> | <answer> | the product owner | <YYYY-MM-DD> |
+
+## Changes
+| Where | Found by | What changes |
+|---|---|---|
+| `<path>` | `<the search that found it>` | <the change> |
+
+## Not changing
+- <what stays as it is>
+
+## Risks
+- <what could break, and what holds it>
+
+## Steps
+1. [ ] <action> — check: `<command>` or <what a person sees>
+2. [x] <action> — check: `<command>` — done <YYYY-MM-DD HH:MM> · <sha> · <what the check showed>
+3. [-] <action> — check: <…> — skipped <YYYY-MM-DD HH:MM> · <why>
+
+## What happened
+Done: <YYYY-MM-DD>
+For the user: <what changed for the people who use it>
+Differs from the plan: <step, what and why> | none
+Rules: <the rule> → `<the file it went to>` | none
+
+## What we learned
+- asked-though-written: <the question> — answered in `<file>` <§ or line>
+- redone: step <n> — <why>
+- found-after-done: <what> — <who found it (a role), when>
+```
+
+- **A small card** (one label, one condition) needs `Asked` and `Steps` only — five lines are a
+  plan. A card with `Size: full` has every plan section; a section with nothing says
+  `None: <why>`.
+- **Questions** carry every question the brief asked, with its answer, who gave it and the date.
+  `By` is a role (the owner, the product owner, the tester, a developer), never a name.
+- **Changes**: every place, each found by a search named in `Found by` (`study-before-build.md`
+  § 2b–3), never from memory.
+- **Steps**: in order, each with the check that proves it. The last step is the card's own proof
+  (the reporter's steps, the e2e that reads the result back).
+- **No person's name, no customer data, no secret.** `check` refuses an email, a phone number,
+  a key-shaped string, and every name that has committed to the repository; a machine may add
+  more names in `.git/info/task-file-names` (one per line, never committed).
+
+## The stages
+
+1. **Plan — it reads, and writes only this file.** After the brief is approved with no open
+   question, and after the card's branch is cut: `task-file.py new <key> --title … --card …
+   [--size small]` writes the skeleton (with `Planned: … from <HEAD>`); the plan is filled from
+   the brief, its answers and the study, and each place in `Changes` is searched again on this
+   commit. `task-file.py plan-commit <file>` commits it, and refuses when anything else in the
+   worktree changed or a commit since `from` touched another path: that is the read-only stage
+   held by a check, not a sentence. The brief's body moves into it; `brief.md` keeps its header
+   (status, approvals, `posted:`, branch, PRs, run) and a `plan:` line naming the file.
+2. **Build — ticked as it goes.** Each step: build it, run its check, commit its code, then
+   `task-file.py tick <file> <n> --proof "<what the check showed>"`. The tick names the step's
+   commit (HEAD; `--commit <sha>` for another), the time, and the proof, and is committed at once
+   on the card's branch, so a closed session or a power cut loses at most the step in hand. It
+   refuses while the worktree holds changes outside this file (the step is not committed yet) or
+   an earlier step is open. A step not done: `tick <n> --skipped "<why>"`. A step done again:
+   `task-file.py redo <file> <n> --why "<…>"` reopens it and writes its `redone` lesson.
+3. **What happened — at the end.** Filled before the closure check; `task-file.py check <file>
+   --stage close` refuses a step still open, a `Done:` date missing, or a `Rules:` line naming a
+   file that is not in the tree.
+4. **What we learned** — one line per lesson, of the three kinds above, or `None.` A
+   `found-after-done` line is added when the card comes back (`State: returned`, new steps
+   numbered after the last).
+
+## Resume — the file alone says where it stopped
+
+`task-file.py where <file>` prints one line — `455: step 2 of 4 done (8c1e2f0, 2026-12-19 14:02);
+next: step 3 — <action>` — after checking the file against the code: every ticked commit is in
+this branch (exit 1 when one is not), and any commit after the last tick, or any uncommitted
+change, is printed as the step in hand. That work is run against its step's check, then ticked or
+finished; nothing is built twice.
+
+## The index and the lessons page
+
+`task-file.py index` gathers every task file from the working tree and from every local and
+remote branch (the newest version of each wins, so a card in flight shows its state), and writes
+two pages beside them, never typed:
+
+- `_index.md` — one line per task: key, title, planned date, state, what changed for the user,
+  its lessons;
+- `_lessons.md` — every lesson grouped by kind; a lesson whose file was named by another task
+  too is marked `repeated`, so a source questions keep missing is seen.
+
+Both are kept out of git through the repository's local exclude file: every card's branch would
+otherwise edit the same two files, and any two cards would conflict on them. They are rebuilt at
+the start of every `/task` run; `/task refine` reads `_lessons.md` before it writes a question,
+and reads first every file its `asked-though-written` lines name.

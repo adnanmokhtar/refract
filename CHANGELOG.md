@@ -6,6 +6,30 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### `/task` writes a plan before it builds, ticks it while it builds, and keeps it in the project (2026-12-19)
+
+The brief and the study lived in a gitignored folder and on a side branch, so the person never saw
+them in the project, and a session that stopped (closed, a power cut) left no trace of where it was.
+Now each card keeps ONE file in the project (`taskFile`, default `ai/tasks/<key>.md`), tracked on
+its branch and merged with its code:
+
+- **Plan, before any code**, once the questions are answered: what is asked, what it is a kind of,
+  the questions with their answers and dates, what changes where (each place found by a search),
+  what does not, the risks, the steps with the check that proves each. `/task plan <ref>` stops
+  there for the person to read it. The plan stage writes only that file: `task-file.py
+  plan-commit` refuses any other change.
+- **Ticked as it goes**: `task-file.py tick` is refused until the step's work is committed, then
+  commits the tick with its time, commit and proof. `/task <card>` in any session runs
+  `task-file.py where`, says in one line where it stopped, and goes on from there.
+- **What happened** and **what we learned** close it: a question whose answer was already written,
+  a step redone, a fault found after done. `task-file.py index` generates a line per task and a
+  lessons page by kind, which `/task refine` reads before it writes a question.
+- **Replaces** the committed `brief.md`, `design.md`, `acceptance.md` and the typed
+  `ai/features/_index.md` line of a `/task` card, the `record` key, and a `--sessions` card's
+  `result.md`. No person's name, email, phone number or key-shaped string passes the check.
+- `scripts/task-file.py` (+ project copy, `tests/task-file/run.sh` in CI). `task.md` is shorter
+  than before.
+
 ### `/task --sessions`: every card in a full session of its own (2026-12-19)
 
 Twenty cards in one session mix and are summarised on the way; twenty sessions opened by hand are

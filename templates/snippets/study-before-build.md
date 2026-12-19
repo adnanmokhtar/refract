@@ -60,11 +60,11 @@ Used by:
   something the approved brief did not cover.
 - **A direct run** (`/add-feature`, `/fix-bug`): `ai/runs/<run-id>/brief.md` and `study.md`, and
   `requirements.md` when the run has one (§ 6). The command opens its run before the study.
-- **The record, committed with the code** (§ 9): `ai/features/<YYYY-MM-DD>-<slug>/`. Under `/task`,
-  `/task` copies `brief.md`, `study.md` and `requirements.md` into the card's branch before the
-  dispatch. A direct run copies them from its run folder. The command that builds writes `design.md` and `acceptance.md`.
-  A project whose `.claude/task-flow.json` says `"record": false` commits no record: the brief's own
-  folder (above) and the `task-briefs` branch are the record, and `record=` names that folder.
+- **The record, committed with the code.** Under `/task`: the card's task file
+  ([`task-file.md`](task-file.md)), the approved brief grown into a plan, its steps ticked as they
+  are built; the files above stay the working copy, and `record=` names their folder. A direct run:
+  `ai/features/<YYYY-MM-DD>-<slug>/` (§ 9), copied from its run folder; the command that builds
+  writes `design.md` and `acceptance.md`.
 
 ## 1. Read the business as it is today
 - **`ai/business-rules.md`**: the current rules of the areas the task touches. When the file has no
@@ -245,6 +245,12 @@ Questions:    1. … (options)        (none → "none")
 A small task (one label, one condition) keeps `Problem`, `We will` and `Questions`, and drops the
 rest. `Existing` and `Gaps` with nothing in them are dropped from any brief.
 
+Under `/task`, the approved brief grows into the plan of the card's task file
+([`task-file.md`](task-file.md)): `Problem` and `We will` become `Asked`; `Where` becomes
+`Changes`, each place with the search that found it; `Not changing` stays; `Existing` and `Gaps`
+become `Risks` or answered `Questions`; `Steps` gain a check each, and `Test it` is the last step's.
+The brief's body then moves there, and `brief.md` keeps its header.
+
 **A task that changes a screen** also carries, in the brief, how the screen will look in use. Before
 any look reaches the person, it is checked against the screen it sits beside and these rules, and a
 second reader (a design reviewer, not the builder) signs it:
@@ -372,11 +378,12 @@ A rule change that leaves **either** file untouched is unfinished. The business 
 (`@workflow-integrity`, `@domain-model-auditor`, `@business-auditor`).
 
 ## 9. Keep the record in the project
-The change carries its record in `ai/features/<YYYY-MM-DD>-<slug>/`, committed with the code in the
-same branch (`ai/features/_index.md` explains the folder). The record is written in the repository's
-language: where the project keeps its repo text in one language and the brief is in the person's
-other one, the committed `brief.md` is that brief translated, never a second language in the repo.
-A project that sets `"record": false` (§ 0) skips this section.
+Under `/task` the record is the card's task file ([`task-file.md`](task-file.md)); this section is
+a direct run's. The change carries its record in `ai/features/<YYYY-MM-DD>-<slug>/`, committed with
+the code in the same branch (`ai/features/_index.md` explains the folder). The record is written in
+the repository's language: where the project keeps its repo text in one language and the brief is
+in the person's other one, the committed `brief.md` is that brief translated, never a second
+language in the repo.
 - `brief.md` — the approved brief, with every question, its answer and who gave it;
 - `questions.md` — the questions with both readings, the dropped ones included (§ 6), when there were
   any;

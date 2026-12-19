@@ -111,6 +111,7 @@ empty creds → 401.** (`/task` also self-heals this — see Troubleshooting.)
 /task PROJ-128                           # by key (Jira)
 /task #57                                # GitHub issue in the current repo
 /task next                               # top unstarted item assigned to you
+/task plan PROJ-123                      # write the card's plan into the project, and stop
 ```
 
 ### Flags
@@ -178,7 +179,9 @@ Three kinds of comment, and nothing else: the questions (when a brief has any), 
 under them for each question answered in the chat, and the test steps at the finish. The plan, the
 approval, gates, halts, checks, the verdict, commit SHAs and PR links go to the person and to the
 card's `brief.md`, which travels on the project's `task-briefs` branch (`task-briefs.py pull` /
-`push`), so a second machine or a teammate reads the same plan. No comment carries a signature:
+`push`), so a second machine or a teammate reads the same brief. Once approved, the brief grows
+into the card's task file, tracked in the project on the card's branch: the plan, each step ticked
+as it is built, what happened (`templates/snippets/task-file.md`). No comment carries a signature:
 `/task` knows its own comments by the ids it records in `brief.md`.
 
 ### Status-flow mapping

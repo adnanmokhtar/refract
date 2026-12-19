@@ -747,6 +747,12 @@ jobs:
       - name: Requirement list closes the card (requirements-check.py)
         run: bash tests/requirements-check/run.sh
 
+      # A card keeps one file in the project from its plan to its end. The plan stage writes only
+      # that file; a tick is refused until the step's work is committed, and names its commit and
+      # proof; `where` says where a stopped session got to; no name, email, phone or key passes.
+      - name: Task file holds the plan and the ticks (task-file.py)
+        run: bash tests/task-file/run.sh
+
       # A question reaches the person only after a reader who did not write it, given the sources and
       # the bare question, failed to answer it. One with no search, no nearest sentence, no second
       # reader, or the writer as its own second reader exits 1, and nothing is posted.
