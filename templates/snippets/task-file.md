@@ -22,7 +22,9 @@ folder. `task-file.py path <key>` prints it.
 
 ## The shape
 
-Written in the repository's language. Header lines, one per line, above the first section:
+Written in the repository's language, the title too (a card titled in another language is
+translated; product copy stays as it is inside the sections). Header lines, one per line, above
+the first section:
 
 ```markdown
 # <key> — <title>
@@ -32,12 +34,14 @@ Size: small | full
 State: planned | building | parked | done | returned
 Branch: <branch>
 Planned: <YYYY-MM-DD> from <sha the plan was read on>
+Approved: <role> <YYYY-MM-DD> (<what the approval covered: the brief, new copy, a migration>)
 
 ## Asked
 <what is asked, in two lines>
 
 ## What it is
 <X> is a kind of <Y>, differing only in <Z>.
+<on a full card, the study's inherits table under it: place | verdict>
 
 ## Questions
 | # | Question | Answer | By | On |
@@ -47,7 +51,7 @@ Planned: <YYYY-MM-DD> from <sha the plan was read on>
 ## Changes
 | Where | Found by | What changes |
 |---|---|---|
-| `<path>` | `<the search that found it>` | <the change> |
+| `<path>` | `<the search that found it>` | <the change> |       (a pipe inside a cell: `\|`)
 
 ## Not changing
 - <what stays as it is>
@@ -72,15 +76,16 @@ Rules: <the rule> → `<the file it went to>` | none
 - found-after-done: <what> — <who found it (a role), when>
 ```
 
-- **A small card** (one label, one condition) needs `Asked` and `Steps` only — five lines are a
-  plan. A card with `Size: full` has every plan section; a section with nothing says
-  `None: <why>`.
+- **Size.** `small` when the brief says `requirements: steps`, or the card is one label, one
+  condition, one screen: `Asked` and `Steps` are its plan, five lines are enough. Anything else
+  is `full`: every plan section, a section with nothing saying `None: <why>`.
 - **Questions** carry every question the brief asked, with its answer, who gave it and the date.
   `By` is a role (the owner, the product owner, the tester, a developer), never a name.
 - **Changes**: every place, each found by a search named in `Found by` (`study-before-build.md`
   § 2b–3), never from memory.
-- **Steps**: in order, each with the check that proves it. The last step is the card's own proof
-  (the reporter's steps, the e2e that reads the result back).
+- **Steps**: in order, each with the check that proves it. The card's own checks at its test
+  level (`/task` § *Words after the ref*) are the step before the last; the last step is the
+  card's own proof (the reporter's steps, the e2e that reads the result back).
 - **No person's name, no customer data, no secret.** `check` refuses an email, a phone number,
   a key-shaped string, and every name that has committed to the repository; a machine may add
   more names in `.git/info/task-file-names` (one per line, never committed).
@@ -91,10 +96,15 @@ Rules: <the rule> → `<the file it went to>` | none
    question, and after the card's branch is cut: `task-file.py new <key> --title … --card …
    [--size small]` writes the skeleton (with `Planned: … from <HEAD>`); the plan is filled from
    the brief, its answers and the study, and each place in `Changes` is searched again on this
-   commit. `task-file.py plan-commit <file>` commits it, and refuses when anything else in the
-   worktree changed or a commit since `from` touched another path: that is the read-only stage
-   held by a check, not a sentence. The brief's body moves into it; `brief.md` keeps its header
-   (status, approvals, `posted:`, branch, PRs, run) and a `plan:` line naming the file.
+   commit (the searches in `Changes`, not the study's other reads). A place that search finds and
+   the brief did not name is built when the definition settles it (`study-before-build.md` § 2b),
+   written under `Risks` and told to the person; one it does not settle is a question, and the
+   card goes back to its brief. `task-file.py plan-commit <file>` commits the plan, and refuses
+   when anything else in the worktree changed or a commit since `from` touched another path: the
+   read-only stage held by a check, not a sentence. After the commit, `brief.md` keeps only its
+   header (status, approvals, `posted:`, branch, PRs, run) and a `plan:` line naming the file, and
+   is pushed; the person reads the plan printed in the chat, and the file. The test level is set
+   at the build, not here.
 2. **Build — ticked as it goes.** Each step: build it, run its check, commit its code, then
    `task-file.py tick <file> <n> --proof "<what the check showed>"`. The tick names the step's
    commit (HEAD; `--commit <sha>` for another), the time, and the proof, and is committed at once
@@ -130,5 +140,6 @@ two pages beside them, never typed:
 
 Both are kept out of git through the repository's local exclude file: every card's branch would
 otherwise edit the same two files, and any two cards would conflict on them. They are rebuilt at
-the start of every `/task` run; `/task refine` reads `_lessons.md` before it writes a question,
-and reads first every file its `asked-though-written` lines name.
+the start of `/task refine`, of a drain, and of any run that writes a question; refine reads
+`_lessons.md` before it writes one, and reads first every file its `asked-though-written` lines
+name.

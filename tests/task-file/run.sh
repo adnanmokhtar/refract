@@ -6,7 +6,8 @@
 #   2. new writes the skeleton once, and never over a file that exists.
 #   3. check: the skeleton fails on its placeholders; a full plan and a five-line small plan hold;
 #      each missing piece fails alone (a section, a search behind a change, a check on a step, a
-#      role in "By", a date on an answer, a kind-of sentence).
+#      role in "By", a date on an answer, a kind-of sentence, a role and date in "Approved");
+#      a pipe inside backticks or written \| stays in its table cell.
 #   4. No person's name, email, phone number or key-shaped string: a committer's name, a name in
 #      the machine's local list, and each of the others fail.
 #   5. plan-commit: the plan stage writes only the file — another changed file, or a commit since
@@ -101,6 +102,10 @@ broken "an answer with no date" 'Q1 has no date' 's/| 2026-12-07 |/| soon |/'
 broken "no kind-of sentence" 'kind of' 's/is a kind of order total/is the order total/'
 broken "a tick with no proof" 'ticked without' 's/^1\. \[ \]/1. [x]/'
 broken "a step out of order" 'out of order' 's/^3\. \[ \]/4. [ ]/'
+broken "an approval with no role or date" '"Approved:" is not' 's/^Planned: \(.*\)$/Planned: \1\
+Approved: yesterday/'
+plan "$F" "$SHA"; sed -i.bak 's/| `grep -rn quantity` |/| `grep -rn "q || 1"` |/; s/| the sum of the pieces |/| 1 \\| 1 \\| 1 becomes 3 |/' "$F" && rm -f "$F.bak"
+expect 0 "a pipe inside backticks, or written \\|, stays in its cell" "holds" -- check ai/tasks/K1.md
 # 4
 broken "a committer's name" "a person's name \(Sara\)" 's/^- the column order/- the column order, as Sara asked/'
 broken "an email" 'an email address' 's/^- the column order/- the column order (ask lead@shop.test)/'

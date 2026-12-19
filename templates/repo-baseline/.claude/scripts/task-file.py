@@ -3,7 +3,8 @@
 done, what happened, and what we learned (templates/snippets/task-file.md).
 
 Usage:  task-file.py path <key> [--repo=<dir>]
-        task-file.py new <key> --title=<t> [--card=<link>] [--size=small|full] [--branch=<b>] [--repo=<dir>]
+        task-file.py new <key> --title=<t> [--card=<link>] [--size=small|full] [--branch=<b>]
+                         [--approved="<role> <date> (<what>)"] [--repo=<dir>]
         task-file.py check <file> [--stage=plan|build|close]
         task-file.py plan-commit <file>
         task-file.py tick <file> <n> (--proof=<what the check showed> [--commit=<sha>] | --skipped=<why>)
@@ -133,10 +134,32 @@ def meaningful(lines):
     return [line for line in lines if line.strip() and not line.strip().startswith("<!--")]
 
 
+def cells_of(row):
+    """A table row's cells: a pipe inside backticks, or written `\\|`, stays in its cell."""
+    cells, current, code, at = [], "", False, 0
+    row = row.strip()
+    row = row[1:] if row.startswith("|") else row
+    while at < len(row):
+        char = row[at]
+        if char == "\\" and row[at + 1:at + 2] == "|":
+            current, at = current + "|", at + 2
+            continue
+        if char == "`":
+            code = not code
+        if char == "|" and not code:
+            cells.append(current.strip())
+            current = ""
+        else:
+            current += char
+        at += 1
+    if current.strip():
+        cells.append(current.strip())
+    return cells
+
+
 def table(lines):
     rows = [line.strip() for line in lines if line.strip().startswith("|")]
-    cells = lambda row: [c.strip() for c in re.split(r"(?<!\\)\|", row.strip("|"))]
-    return (cells(rows[0]) if rows else []), [cells(r) for r in rows[2:]]
+    return (cells_of(rows[0]) if rows else []), [cells_of(r) for r in rows[2:]]
 
 
 def none_of(lines):
@@ -209,6 +232,8 @@ def check_text(text, top, stage="build"):
         problems.append(f'"State: {state}" is not one of {", ".join(STATES)}')
     if not re.match(r"^\d{4}-\d{2}-\d{2} from [0-9a-f]{7,40}$", head.get("Planned", "")):
         problems.append('"Planned: <YYYY-MM-DD> from <sha>" is missing or malformed')
+    if "Approved" in head and not (ROLE.match(head["Approved"]) and DATE.search(head["Approved"])):
+        problems.append('"Approved:" is not "<role> <YYYY-MM-DD> (<what it covered>)"')
     for name in (SMALL if size == "small" else FULL):
         if name not in sections:
             problems.append(f'no "## {name}" section')
@@ -336,7 +361,9 @@ def cmd_new(args):
     sha = git(top, "rev-parse", "--short", "HEAD").strip()
     lines = [f"# {args.key} — {args.title}", "", f"Card: {args.card or 'none'}", f"Size: {args.size}",
              "State: planned", f"Branch: {args.branch or git(top, 'branch', '--show-current').strip()}",
-             f"Planned: {datetime.date.today().isoformat()} from {sha}", "", "## Asked", ""]
+             f"Planned: {datetime.date.today().isoformat()} from {sha}"]
+    lines += [f"Approved: {args.approved}"] if args.approved else []
+    lines += ["", "## Asked", ""]
     if args.size == "full":
         lines += ["## What it is", "", "## Questions", "| # | Question | Answer | By | On |", "|---|---|---|---|---|",
                   "", "## Changes", "| Where | Found by | What changes |", "|---|---|---|", "",
@@ -585,7 +612,7 @@ def main(argv):
     p = sub.add_parser("path"); p.add_argument("key"); p.add_argument("--repo", default=".")
     p = sub.add_parser("new"); p.add_argument("key"); p.add_argument("--title", required=True)
     p.add_argument("--card"); p.add_argument("--size", choices=("small", "full"), default="full")
-    p.add_argument("--branch"); p.add_argument("--repo", default=".")
+    p.add_argument("--branch"); p.add_argument("--approved"); p.add_argument("--repo", default=".")
     p = sub.add_parser("check"); p.add_argument("file")
     p.add_argument("--stage", choices=("plan", "build", "close"), default="build")
     p = sub.add_parser("plan-commit"); p.add_argument("file")
