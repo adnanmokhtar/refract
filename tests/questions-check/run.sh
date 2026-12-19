@@ -86,7 +86,8 @@ d=$(card arabic "writer: الدارس" "## Q1 · هل النسخة تأخذ ال
   "- nearest: «النسخة طلب جديد» — ملف الطلبات § 4" "- not enough because: لا يذكر الخصم" \
   "- second reader: answered — «الخصم المكتوب يدويا لا ينسخ» — تعليق 2026-01-04 (قارئ ثان)")
 expect 0 "arabic quotes" "$d" "1 written, 1 dropped, 0 to send"
-d=$(card wrapped "$W" "$Q" "$SE" "- nearest: “a copied order" "  is a new order” — orders.md § 4" "$NO" "$OP")
+LQ=$(printf '\342\200\234'); RQ=$(printf '\342\200\235')   # curly quotes, spelled out for shellcheck
+d=$(card wrapped "$W" "$Q" "$SE" "- nearest: ${LQ}a copied order" "  is a new order${RQ} — orders.md § 4" "$NO" "$OP")
 expect 0 "curly quotes, wrapped value" "$d" "a copied order is a new order — orders.md § 4"
 # 5
 d=$(card fenced "$W" '```' "## Q9 · an example" '```' "$Q" "$SE" "$NE" "$NO" "$OP"); expect 0 "fenced ignored" "$d" "1 written"
