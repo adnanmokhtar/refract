@@ -7,7 +7,7 @@ version: 1.13.0
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 ---
 
-# /task <ref> | refine | add <source> | status [--since=7d] [--drain [--max=N]] [--from=<list>[,<list>]] [--prompt-only] [--to=<command>] [--no-writeback] [--review-only] [test word] [«من غير كومنت»]
+# /task <ref> | refine | add <source> | status [--since=7d] [--drain [--max=N]] [--sessions] [--from=<list>[,<list>]] [--prompt-only] [--to=<command>] [--no-writeback] [--review-only] [test word] [«من غير كومنت»]
 
 Pull ONE task from your project-management tool and do it. `<ref>` is a card/issue
 **URL**, a **key** (`PROJ-123`, `#42`, `trello:<id>`), or **`next`** (the top card of the
@@ -296,8 +296,8 @@ deletes `wip/<branch>`. A worktree kept on one machine for a card that another m
 is removed by the next `/task` run on the first machine, with its local WIP commit. The card's
 status is no longer `parked` there, so the worktree is no longer needed.
 
-**Cards in parallel** happen only when the person asks for them; a drain on its own is
-sequential. Each card still gets its own branch and PR. Every agent's brief names the other
+**Cards in parallel, by agents of this session,** happen only when the person asks for them; a drain on
+its own is sequential. Each card still gets its own branch and PR. Every agent's brief names the other
 cards in flight and the files and flows they touch. Two cards on the same flow (a call to an
 outside service, stock moves, permissions) are told about each other, and each PR body names the
 seam between them. The fan-out follows [`agent-fanout.md`](../templates/snippets/agent-fanout.md),
@@ -320,6 +320,51 @@ one card at a time, when the agent returns. After each agent returns, `/task` re
 and `waitIn` again: a card that arrived, or got its answer, meanwhile joins the batch (studied and
 briefed, its questions posted, built once its brief is approved) instead of waiting for the person
 to ask after it.
+
+**Each card in its own full session** (`--sessions` · «كل كارت في سيشن») — the person types one
+command, and every card, a small one too, is built by a session of its own with the whole
+instruction set and the whole context, never by an agent that hands back a summary. The calling
+session is the **dispatcher**: it understands, opens, checks and reports, and builds nothing.
+
+1. **Understand everything first.** The dispatcher runs § *Refine mode* over the batch, so the person
+   answers every question and approves every brief once, before any build. The answers must be in
+   `brief.md` before a card's session opens: a running session does not take an answer relayed by
+   another session as the person's, and is right not to.
+2. **Order the cards.** From the briefs, list for each card the files, tables and flows it touches. Two
+   cards that share one run one after the other, the second cut after the first is pushed; the rest run
+   side by side, at most `sessions` of them (`.claude/task-flow.json`, default **2**: each runs tests on
+   this machine). Free disk and memory are read before each opening, as
+   [`agent-fanout.md`](../templates/snippets/agent-fanout.md) asks.
+3. **Open a card's session** from the project's main checkout, with the permission mode, model and effort
+   the person is working under (a session opened without them takes the saved settings):
+   ```
+   claude --bg --name "<card-key> <short title>" --permission-mode <mode> --model <model> --effort <level> \
+     --settings '{"worktree":{"bgIsolation":"none"}}' \
+     "/task <ref> --test=<level> The brief in <record folder>/brief.md is approved: build it. Cards in flight beside you: <keys, and what they touch>. Before you end, write <record folder>/result.md."
+   ```
+   `bgIsolation: none` because `/task` cuts the card's worktree itself; with no `worktree` in the `git`
+   block, leave it out. The printed id goes into `brief.md` (`session:`).
+4. **`result.md`** is what the session leaves: `done` / `parked` / `failed`; the branch and PR links;
+   each requirement line with its `file:line` and test; what was run, with its outcome; what was not
+   built, and why; every decision it took that the brief did not name.
+5. **Wait without polling by hand**: one background command reads `claude agents --json --all` and ends
+   when a card's `state` leaves `working`.
+   - `blocked` → the session waits for the person. Tell them at once, in one line: the card, the
+     question, and where to answer it (`claude attach <id>`, the `claude agents` list, or that session on
+     the phone when Remote Control is on). Never answer for them. The other cards go on.
+   - `done` → step 6. `failed`, `stopped`, or no `result.md` → say so, with the last lines of
+     `claude logs <id>`; the card is not built until it is proved.
+6. **Check each card yourself before telling it as built**: the closure check on the record folder, the
+   PR's own state, and one fresh reader who gets the brief and the diff, never `result.md`. What it
+   finds goes to the card's own session (`claude --bg --resume <session-id> "<finding>"`), which still
+   holds the work.
+7. **One report at the end**, the chat form of § *Refine mode* step 6; the batch is first read in
+   pairs (below). A finished session is stopped (`claude stop <id>`); its conversation stays, to open
+   and read.
+
+A card's session does its own board and remote writes: it is a whole `/task`. Without `claude --bg`
+(`claude --help` does not list it), say so and run the drain in this session, card after card; never fall back
+to agents silently.
 
 **A batch is read in pairs before it merges onto an integration target.** Before the person's
 word merges two or more of the drain's cards into a target other than `branchFrom` (and before the
@@ -865,6 +910,7 @@ Runs BEFORE Phase 5's finish write-back: the on-start move happens before the wo
 | Flag | Effect |
 |---|---|
 | `--drain` | With `next`: work the pick lists card by card, each card once; build only approved briefs, brief the rest; stop when no unseen card is left, a card halts, or `--max` cards were built. |
+| `--sessions` · «كل كارت في سيشن» | With `--drain` or several refs: this session understands every card and asks once, then opens one full background session per card, checks each result and reports once (§ *Drain mode*). |
 | `refine` | Study every card in the pick lists, post only the questions on the cards, move cards with questions to `waitIn`, print one page of every brief and question; builds nothing (§ *Refine mode*). |
 | `add <source>` | Turn a plan, spec, audit report or scenario sheet into new cards in `addTo` (§ *Add mode*); no code work. `--yes` skips the one confirmation. |
 | `status [--since=7d]` | Where the work stands: board moves, stuck cards, PRs, CI, deploys, lead time and change failure from records, ranked risks (§ *Status mode*). Read-only. |

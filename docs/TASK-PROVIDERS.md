@@ -117,6 +117,7 @@ empty creds → 401.** (`/task` also self-heals this — see Troubleshooting.)
 | Flag | Effect |
 |---|---|
 | `--drain` | With `next`: work the pick lists card by card until empty, a halt, or `--max=N` (default 5). |
+| `--sessions` | With `--drain` or several refs: one full background session per card, opened and checked by this one; every question is asked before the first build. |
 | `--prompt-only` | Fetch + normalize, then **print a paste-ready prompt and stop** — no execution, no write-back. Hand it to another command/tool/agent. |
 | `--to=<command>` | Dispatch directly to `/<command>` instead of routing through `/do`. |
 | `--no-writeback` | Execute, but don't touch the source (no status move, no comment). |

@@ -6,6 +6,15 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### `/task --sessions`: every card in a full session of its own (2026-12-19)
+
+Twenty cards in one session mix and are summarised on the way; twenty sessions opened by hand are
+twenty prompts. With `--sessions` the calling session studies the batch, asks every question once,
+opens one background session per card (`claude --bg`), tells the person which one waits for them,
+checks each result against the brief with a fresh reader, and reports once. Cards that touch the same
+place run one after the other. A running session does not take a relayed answer as the person's, so the
+answers are in the brief before it opens.
+
 ### A fault is told only with its proof; a choice is asked about (2026-12-19)
 
 A scan of one project was reported as hundreds of faults before anyone had checked which were faults
