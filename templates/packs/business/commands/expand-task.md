@@ -58,7 +58,7 @@ A spec produced without sibling-shape parity is rejected; regenerate or halt.
 ## Phase 1 — Understand (the ask)
 
 1. Take the brief input verbatim. Don't paraphrase yet.
-2. **Study first, then ask once.** Run the Phase 3 study before asking anything; a question the code, the rules file or a precedent answers is not asked. The questions that remain, together with the ones below, go out in ONE consolidated round (don't ping-pong):
+2. **Study first, then ask once.** Run the Phase 3 study before asking anything; a question the code, the rules file or a precedent answers is not asked, and what is left passes the second reader first (`study-before-build.md` § 6 *Questions, in two stages*; `questions-check.py` exits 0). The questions that remain, together with the ones below, go out in ONE consolidated round (don't ping-pong):
    - User outcome: what does success LOOK like to the user?
    - Symptom or metric: a specific page, error code, latency number, support ticket?
    - Audience: all users / specific role / specific tenant / internal-only?
@@ -78,7 +78,7 @@ A spec produced without sibling-shape parity is rejected; regenerate or halt.
 ALWAYS (the universal pre-flight): see [`templates/snippets/phase-3-always-reads.md`](../../../snippets/phase-3-always-reads.md).
 
 TASK-SPECIFIC — study what exists ([`study-before-build.md`](../../../snippets/study-before-build.md) § 1–5, § 2b included: what the thing is, the places it inherits, the walk):
-- `ai/business-rules.md` for the area; the code the brief's nouns already have and the rule it applies today; a precedent to follow; every portal, role, list, export and API the same thing appears in; existing data or new only; conflicts. Each gap is an open question with options in the spec's `Edge cases`/open questions, asked now, never assumed.
+- `ai/business-rules.md` for the area; the code the brief's nouns already have and the rule it applies today; a precedent to follow; every portal, role, list, export and API the same thing appears in; every action on the record (§ 2b); what already exists, counted (§ 4); conflicts and the brief's own gaps (§ 5). Each gap is an open question with options in the spec's `Edge cases`/open questions, asked now, never assumed.
 - `ai/modules.md` to identify candidate affected modules.
 - Recent `ai/dynamic/changelog.md` entries — has someone already started this?
 

@@ -4,8 +4,9 @@
 Usage:  requirements-check.py <record-folder | requirements.md> [--required] [--json]
 Exit:   0  every numbered line is closed, or the folder has no requirements.md and --required was
            not given (a small card: its brief's Steps are its list)
-        1  a line is open, the file has no numbered line, a code fence is never closed, or
-           --required was given and the folder has no requirements.md
+        1  a line or an Actions cell is open, the file has no numbered line, a list started from
+           2026-12-19 on has no Actions, a code fence is never closed, or --required was given and
+           the folder has no requirements.md
         2  usage: the path does not exist
 
 `study-before-build.md` § 6 *The requirement list* defines the file. Only its `Requirements`
@@ -25,6 +26,17 @@ Closed:
   skipped — approved by <name>   — never "not yet approved", "awaiting", "pending"
 Everything else is open: empty, `open`, `not built`, `not done`, an unknown word.
 
+The `Actions` section («الحركات») is read when the file has one, and must be there when the list
+says `started: <YYYY-MM-DD>` with a date from 2026-12-19 on: a table of every action on the record
+(first column) against every kind of record it meets, or `none — <why>`. Each cell closes as a
+requirement line does, as `R<n>` (that line holds it, and is closed), or as `not affected — <why>`;
+empty, `gap` and anything else is open.
+
+    | Action | own order | partner's order |
+    |---|---|---|
+    | change the count | R3 | built apps/api/edit.ts:40 + "keeps the price" |
+    | copy it | R4 | not affected — a partner cannot copy |
+
 The `skipped` and answered `question` lines are printed as "Not in this round" — the block that
 opens the tester comment. `/task` Phase 6 runs this when the project ships no closure check of its
 own (`.claude/scripts/card-closure-check.*`); the standards gate runs it for a direct run.
@@ -41,6 +53,10 @@ HEADING = re.compile(r"^\s{0,3}(#{1,6})\s+(.*)$")
 FILE_LINE = re.compile(r"[\w./@-]*\.[A-Za-z][\w]*:\d+")
 NEGATIVE = re.compile(r"\b(not built|not done|partly|partial(ly)?|missing|todo|tbd|not yet)\b", re.I)
 SKIP_OK = re.compile(r"approved by\s+(?!the\b|owner\b|pending\b)[^\s,;)]+", re.I)
+STARTED = re.compile(r"^\s*(?:[-*]\s+)?started\s*:\s*(\d{4}-\d{2}-\d{2})\b", re.I | re.M)
+ACTIONS_FROM = "2026-12-19"
+NONE = re.compile(r"^\s*(?:[-*]\s+)?none\s*[—–:-]+\s*\S", re.I)
+UNAFFECTED = re.compile(r"^not affected\s*[—–:-]+\s*\w", re.I)
 SKIP_BAD = re.compile(r"\b(not|awaiting|pending|yet|waiting)\b[^.;]*\bapproved\b|\bapproved by\s+\S+\s+(pending|later)\b", re.I)
 
 
@@ -79,18 +95,62 @@ def judge(status):
     return "OPEN", "unknown status `%s`" % s[:60]
 
 
-def section(lines):
-    """-> (start, end) of the Requirements section, or the whole file."""
+def find_section(lines, names):
+    """-> (start, end) of the first section whose heading holds one of the names, or None."""
     for i, raw in enumerate(lines):
         m = HEADING.match(raw)
-        if m and re.search(r"requirements|المتطلبات", m.group(2), re.I):
+        if m and re.search(names, m.group(2), re.I):
             level = len(m.group(1))
             for j in range(i + 1, len(lines)):
                 n = HEADING.match(lines[j])
                 if n and len(n.group(1)) <= level:
                     return i + 1, j
             return i + 1, len(lines)
-    return 0, len(lines)
+    return None
+
+
+def section(lines):
+    """-> (start, end) of the Requirements section, or the whole file."""
+    return find_section(lines, r"requirements|المتطلبات") or (0, len(lines))
+
+
+def read_actions(path, rows):
+    """-> (open cells, how many cells, what is wrong with the section), each cell as read_rows gives one."""
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    lines = text.split("\n")
+    started = STARTED.search(text)
+    found = find_section(lines, r"^actions\b|^الحركات")
+    if not found:
+        late = started and started.group(1) >= ACTIONS_FROM
+        return [], 0, "this list started %s and has no Actions section" % started.group(1) if late else None
+    verdicts = {r["id"]: r["verdict"] for r in rows}
+    kinds, cells_read, open_cells, none = None, 0, [], False
+    for idx in range(*found):
+        raw = lines[idx]
+        if not raw.lstrip().startswith("|"):
+            none = none or bool(NONE.match(raw))
+            continue
+        cs = cells(raw)
+        if all(re.fullmatch(r":?-{2,}:?", c) for c in cs if c):
+            continue
+        if kinds is None:
+            kinds = cs[1:]
+            continue
+        for at, kind in enumerate(kinds, 1):
+            cells_read += 1
+            value = (cs[at] if at < len(cs) else "").strip("`* ")
+            if UNAFFECTED.match(value):
+                continue
+            if re.fullmatch(r"R\d+", value):
+                why = {None: "%s is not on the list" % value, "OPEN": "%s is open" % value}.get(verdicts.get(value))
+            else:
+                why = "a gap" if value.lower().startswith("gap") else judge(value)[1]
+            if why:
+                open_cells.append({"action": cs[0], "kind": kind, "line": idx + 1, "why": why})
+    if not cells_read and not none:
+        return [], 0, "the Actions section has no table and no `none — <why>`"
+    return open_cells, cells_read, None
 
 
 def read_rows(path):
@@ -152,13 +212,17 @@ def main(argv):
     for r in rows:
         r["verdict"], r["why"] = judge(r.pop("status"))
     open_rows = [r for r in rows if r["verdict"] == "OPEN"]
+    open_cells, cell_count, actions_wrong = read_actions(path, rows)
     later = [r for r in rows if r["verdict"] in ("QUESTION", "SKIPPED")]
     if as_json:
-        print(json.dumps({"file": path, "rows": rows, "open": len(open_rows), "not_in_this_round":
+        print(json.dumps({"file": path, "rows": rows, "open": len(open_rows) + len(open_cells),
+                          "open_actions": open_cells, "not_in_this_round":
                           [r["id"] for r in later]}, ensure_ascii=False, indent=2))
     else:
         for r in open_rows:
             print("OPEN %s (%s:%d): %s" % (r["id"], path, r["line"], r["why"]))
+        for c in open_cells:
+            print("OPEN %s × %s (%s:%d): %s" % (c["action"], c["kind"], path, c["line"], c["why"]))
         if later:
             print("Not in this round:")
             for r in later:
@@ -169,13 +233,19 @@ def main(argv):
     if not rows:
         print("requirements: FAIL — %s has no numbered line (R1, R2, …)" % path)
         return 1
+    if actions_wrong:
+        print("requirements: FAIL — %s: %s" % (path, actions_wrong))
+        return 1
     counts = {}
     for r in rows:
         counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
     summary = " · ".join("%d %s" % (counts[k], k.lower()) for k in ("BUILT", "QUESTION", "SKIPPED", "OPEN")
                          if k in counts)
-    print("requirements: %s — %d line(s): %s" % ("FAIL" if open_rows else "PASS", len(rows), summary))
-    return 1 if open_rows else 0
+    if cell_count:
+        summary += " · actions: %d cell(s), %d open" % (cell_count, len(open_cells))
+    failed = bool(open_rows or open_cells)
+    print("requirements: %s — %d line(s): %s" % ("FAIL" if failed else "PASS", len(rows), summary))
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

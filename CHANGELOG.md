@@ -6,6 +6,30 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A question is asked only when the files cannot answer it; a rule is checked on every action (2026-12-19)
+
+On one project a study wrote six questions, and the second reader found all six answered word for word
+in what the product owner had sent. The rule against it was prose: nothing asked the writer to show a
+search, nor the second reader to show where it looked. On the same project two cards whose rules held
+for a new record shipped, and the rules were lost when the record was edited or copied; one of them
+refused live records nobody had counted.
+
+- **`study-before-build.md` § 6, questions in two stages.**
+  - The writer reads every source whole, notes candidates, and writes a question only with the words
+    searched, the nearest sentence and why it is not enough.
+  - A fresh reader gets the sources and the bare questions, with one fixed prompt
+    (`question-second-reader.md`), and tries to prove each needless: `answered`, `smaller` or `open`.
+  - `questions.md` keeps both readings. `scripts/questions-check.py` (+ project copy, 36 checks in
+    CI) lets out only the questions that survive, and prints the rest as "Answered from the files".
+- **§ 2b, every action on the record**, not its birth alone: an `Actions` table, one column per kind
+  of record. `requirements-check.py` holds its cells, and refuses a list started from 2026-12-19 on
+  that has none; older lists close as before.
+- **§ 4, what already exists is counted** on live data, with what happens to each group.
+- **§ 5, the gaps in the card itself** go to its owner before the build, each with a proposal.
+- **`/task` 1.13.0:** runs the check before it posts a question, in refine, a single card and a drain;
+  the person's page shows each question's nearest sentence, the gaps, and the questions dropped.
+- **business pack 2.3.0:** `/analyze-task` and `/expand-task` do the same.
+
 ### `/task --from=<list>`: take only from the lists you name (2026-12-10)
 
 A drain took from every pick list, so working only the cards QA sent back (a `Fixing` list) meant

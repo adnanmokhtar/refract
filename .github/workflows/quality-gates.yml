@@ -747,6 +747,12 @@ jobs:
       - name: Requirement list closes the card (requirements-check.py)
         run: bash tests/requirements-check/run.sh
 
+      # A question reaches the person only after a reader who did not write it, given the sources and
+      # the bare question, failed to answer it. One with no search, no nearest sentence, no second
+      # reader, or the writer as its own second reader exits 1, and nothing is posted.
+      - name: Questions pass a second reader (questions-check.py)
+        run: bash tests/questions-check/run.sh
+
       # An installed artifact never cites a path only Refract has. A pack writes its kinds as
       # siblings; a project splits them across .claude/<kind>/ and ai/patterns/, and drops the pack
       # name. Prose paths in backticks were never retargeted, so one project's installed agents and

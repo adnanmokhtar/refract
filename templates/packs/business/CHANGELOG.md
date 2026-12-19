@@ -14,6 +14,15 @@ second, independent telling of the release that had grown well past a one-line s
 preserved below verbatim and unabridged; `summary` now carries a single line for the current
 version.
 
+## 2.3.0 — 2026-12-19
+
+Questions reached the product owner whose answer stood in the files they had sent.
+
+- **`/analyze-task`, `/expand-task`:** a question is written only with the nearest sentence found and
+  why it is not enough, then read by a second reader who gets the sources and the bare question
+  (`study-before-build.md` § 6, `question-second-reader.md`), and held by `questions-check.py`.
+- The study counts what already exists and checks every action on a record, not its creation alone.
+
 ## 2.2.0 — 2026-12-10
 
 A product owner's file is the spec, and lines of it were lost between the study and the build.
