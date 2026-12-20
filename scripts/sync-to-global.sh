@@ -232,6 +232,23 @@ sync_claude() {
         fi
       fi
     done < <(find "$src_dir" -mindepth 1 -maxdepth 1 \( -type f -o -type d \) | sort)
+
+    # A link whose source was deleted or renamed here points at nothing. It is ours (it resolves
+    # inside this repo), so it goes: left in place, ~/.claude/scripts kept a link to a script
+    # removed months earlier and verify-sync.sh — which walks this repo's files, not the links —
+    # never named it.
+    local link
+    while IFS= read -r link; do
+      [ -n "$link" ] || continue
+      is_our_symlink "$link" || continue
+      [ -e "$link" ] && continue
+      if [ "$APPLY" -eq 1 ] || [ "$UNLINK" -eq 1 ]; then
+        [ "$APPLY" -eq 1 ] && rm "$link"
+        log "prune  $link (its source $(readlink "$link") no longer exists)"
+      else
+        log "would  prune $link (its source $(readlink "$link") no longer exists)"
+      fi
+    done < <(find "$dst_dir" -mindepth 1 -maxdepth 1 -type l 2>/dev/null | sort)
   done
 }
 
