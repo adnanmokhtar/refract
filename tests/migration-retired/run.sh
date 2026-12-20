@@ -38,6 +38,11 @@ mk "$T/c" production-stable 1
 o=$(scan "$T/c")
 packs_has "$o" backend && packs_has "$o" migration && ok || bad "3 a running port is studied: $o"
 grep -q retired <<<"$o" && bad "3 no retired line for a running port: $o" || ok
+# 5. A retired pack is not "selected" for the filters that read the selection: the lane-skill
+#    decline names the selected tracks, and migration is not among them.
+mkdir -p "$T/a/.claude/skills"
+r=$(bash "$S" "$T/a" --stdout 2>/dev/null | grep 'DECLINED-TRACK-NOT-SELECTED' | head -1)
+[[ -n "$r" ]] && ! grep -qw migration <<<"${r#*selected:}" && ok || bad "5 retired migration counted as selected: $r"
 o=$(scan "$T/a" backend migration)
 grep -q '^Scanning packs: backend migration$' <<<"$o" && ok || bad "4 named explicitly: $o"
 

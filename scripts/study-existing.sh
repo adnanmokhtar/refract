@@ -485,6 +485,7 @@ fi
 # auto-detected pack list is filtered: a person who names `migration` (`--include=migration`)
 # gets it. Fixture: tests/migration-retired/run.sh.
 MIG_ANCHORS="$TARGET/ai/migration/_v2-anchors.md"
+RETIRED_PACKS=""          # a retired pack is neither scanned nor counted as selected (lane / extends filters)
 if [[ $# -eq 0 && -f "$MIG_ANCHORS" ]] && printf ' %s ' "${PACKS[*]:-}" | grep -q ' migration '; then
   mig_status=$(sed -nE 's/^v1_status:[[:space:]]*([A-Za-z-]+).*/\1/p' "$MIG_ANCHORS" | head -1)
   mig_ledger=$(sed -nE 's/^ledger_path:[[:space:]]*([^[:space:]#]+).*/\1/p' "$MIG_ANCHORS" | head -1)
@@ -492,6 +493,7 @@ if [[ $# -eq 0 && -f "$MIG_ANCHORS" ]] && printf ' %s ' "${PACKS[*]:-}" | grep -
   [[ "$mig_status" == "reference" ]] && mig_why="v1_status: reference"
   [[ -z "$mig_why" && -n "$mig_ledger" && ! -e "$TARGET/$mig_ledger" ]] && mig_why="ledger_path $mig_ledger is gone"
   if [[ -n "$mig_why" ]]; then
+    RETIRED_PACKS="migration"
     _kept=()
     for p in "${PACKS[@]}"; do [[ "$p" == "migration" ]] || _kept+=("$p"); done
     PACKS=("${_kept[@]+"${_kept[@]}"}")
@@ -518,7 +520,7 @@ done < <({ printf '%s\n' "${PACKS[@]}"
            [[ -f "$TARGET/.claude/codebase-profile.md" ]] \
              && grep -E '^[[:space:]]*-?[[:space:]]*track:' "$TARGET/.claude/codebase-profile.md" 2>/dev/null \
                 | sed -E 's/.*track:[[:space:]]+([a-z0-9-]+).*/\1/'
-         } | sort -u)
+         } | sort -u | grep -vxF -e "${RETIRED_PACKS:-«none»}" || true)
 
 target_dir_for_kind() {
   case "$1" in
