@@ -280,6 +280,20 @@ artifact_identity() {
   if [[ "$base" == */SKILL.md ]]; then printf '%s' "${base%/SKILL.md}"; else printf '%s' "${base%.md}"; fi
 }
 
+# A LANE PRESET (a stack pack's thin entry point onto the orchestrator that owns the bare name)
+# installs as `<name>.<pack>.md`, never at the bare name — phase-4.2-apply.md § Track order. It
+# declares itself with this heading; study-existing.sh and merge-decide.py read the same one.
+MOVED_PROCEDURE_HEADING='## Where the procedure that lived here went'
+is_lane_preset() { [[ -f "$1" ]] && grep -qxF "$MOVED_PROCEDURE_HEADING" "$1" 2>/dev/null; }
+
+# The `paths:` / `globs:` block of a file's frontmatter, verbatim ("" when there is none).
+frontmatter_scope() {
+  awk 'NR==1 && $0!="---"{exit} NR>1 && $0=="---"{exit}
+       /^(paths|globs):/ {on=1; print; next}
+       on && (/^[ \t]/ || /^[ \t]*-/) {print; next}
+       {on=0}' "$1" 2>/dev/null
+}
+
 # check_skill_shape_twin — the pre-write guard. Resolves ONE pack artifact against the
 # target by identity and reports which shape (if any) already carries it. Sets:
 #   SHAPE_VERDICT  absent | canonical | legacy-flat | twin
@@ -1293,8 +1307,12 @@ for action in "${actions[@]:-}"; do
   # M40: resolve the target by IDENTITY, not by path. `tgt` is the file that ALREADY
   # carries this artifact in whichever shape the project uses; only when nothing
   # carries it does `tgt` fall back to the pack's own (canonical) shape.
-  check_skill_shape_twin "$kind" "$tgt_dir" "$base"
-  tgt="${SHAPE_PATH:-$tgt_dir/$base}"
+  inst_base="$base"; LANE_PRESET=0
+  if [[ "$kind" == "commands" ]] && is_lane_preset "$pack_src"; then
+    inst_base="${base%.md}.$pack.md"; LANE_PRESET=1
+  fi
+  check_skill_shape_twin "$kind" "$tgt_dir" "$inst_base"
+  tgt="${SHAPE_PATH:-$tgt_dir/$inst_base}"
   # Belt and braces: the preflight above already halted on a twin that blocks a write, so
   # reaching here with one means the row set changed under us. A twin that blocks nothing was
   # reported by the preflight and falls through — MERGE rows still reach the engine, which
@@ -1314,6 +1332,10 @@ for action in "${actions[@]:-}"; do
       # shape is not an add — it is the 56-duplicate bug arriving one row at a time.
       if [[ "$SHAPE_VERDICT" == "legacy-flat" ]]; then
         echo "  SHAPE-SKIP $pack/$kind/$base — already installed as ${SHAPE_PATH#$TARGET/} (legacy flat shape of the same skill). Copying the pack file would create a same-\`name:\` twin. Migrate instead: apply-study-decisions.sh \"$TARGET\" --migrate-skill-shape --apply"
+        skipped=$((skipped + 1)); continue
+      fi
+      if [[ "$SHAPE_VERDICT" == "canonical" && "$LANE_PRESET" -eq 1 ]]; then
+        echo "  SHAPE-SKIP $pack/$kind/$base — lane preset already present at ${SHAPE_PATH#$TARGET/}; ADD row is stale (re-run study-existing.sh)."
         skipped=$((skipped + 1)); continue
       fi
       if [[ "$SHAPE_VERDICT" == "canonical" ]]; then
@@ -1336,7 +1358,9 @@ for action in "${actions[@]:-}"; do
       # M41 — a second pack's command of the same name becomes a variant, never an overwrite.
       # (For commands the canonical branch above may already have resolved it; resolving twice
       # is harmless because the owner table short-circuits on the same pack.)
-      if [[ "$kind" != "commands" || -z "${VARIANT_NOTE:-}" ]]; then
+      if [[ "$LANE_PRESET" -eq 1 ]]; then
+        VARIANT_NOTE=""
+      elif [[ "$kind" != "commands" || -z "${VARIANT_NOTE:-}" ]]; then
         resolve_variant_path "$kind" "$tgt_dir" "$base" "$pack" "$pack_src"; tgt="$VARIANT_PATH"
       fi
       if [[ -n "${VARIANT_NOTE:-}" ]]; then
@@ -1404,6 +1428,27 @@ for action in "${actions[@]:-}"; do
         tgt_has_region=1
       else
         tgt_has_region=0
+      fi
+      # A RULE'S `paths:` DECIDES WHEN IT LOADS. Copying the pack over it either drops a scope the
+      # project wrote (the rule then loads on every turn, or — imported nowhere — on none) or adds
+      # the pack's default scope to a rule the project loads always. The ledger of one real project
+      # records 7 rules kept by hand for exactly this. The engine keeps the owner's scope and lists
+      # any change of loading as a decision; so a rule whose scope differs goes there.
+      tgt_scope_differs=0
+      if [[ "$kind" == "rules" && "$tgt_has_region" -eq 0 ]] \
+         && [[ "$(frontmatter_scope "$tgt")" != "$(frontmatter_scope "$pack_src")" ]]; then
+        tgt_scope_differs=1
+      fi
+      if [[ "$tgt_scope_differs" -eq 1 ]]; then
+        if merge_engine_enabled; then
+          echo "  ENGINE  $pack/$kind/$base — the installed rule's paths: scope differs from the pack's; the engine keeps the owner's scope."
+          delegated=$((delegated + 1))
+        else
+          echo "  REFUSED $pack/$kind/$base — the installed rule's paths: scope differs from the pack's and the merge"
+          echo "          engine is not running: $MERGE_ENGINE_WHY. A copy would change when the rule loads."
+          listed=$((listed + 1))
+        fi
+        continue
       fi
       if [[ "$tgt_has_region" -eq 1 ]]; then
         if merge_engine_enabled; then
@@ -1474,8 +1519,24 @@ for action in "${actions[@]:-}"; do
         listed=$((listed + 1))
       fi
       ;;
+    REPLACE-SUPERSEDED)
+      # The installed command is a procedure the packs restructured away (study-existing.sh §
+      # superseded_procedure). Only the engine writes it: it replaces the file AND carries the
+      # project's block into the lane skill, verified across both files, or defers. A blind copy
+      # here would delete the project block with the old procedure.
+      if merge_engine_enabled; then
+        echo "  ENGINE  $pack/$kind/$base — superseded procedure: replaced by the pack file, project block carried to its lane skill."
+        delegated=$((delegated + 1))
+      else
+        echo "  REVIEW  $pack/$kind/$base  (REPLACE-SUPERSEDED; the merge engine is not running: $MERGE_ENGINE_WHY)"
+        listed=$((listed + 1))
+      fi
+      ;;
     KEEP-OURS-DEEP|KEEP-OURS-ANCHORED|KEEP-OURS-ADD-SIDE-DOC|IDENTICAL-NO-OP)
       # No action needed
+      ;;
+    DECLINED-PROJECT-KIND|DECLINED-TRACK-NOT-SELECTED)
+      # Not for this project (study-existing.sh says why on the row) — nothing to install.
       ;;
     REJECTED-BY-LEDGER|KEEP-OURS-BY-LEDGER|RESOLVED-BY-LEDGER|KEEP-BY-LEDGER)
       # M35: reconciled by the decisions ledger — nothing to do

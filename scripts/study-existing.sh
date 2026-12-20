@@ -125,6 +125,55 @@ artifact_applies_to_target() {
   return 1
 }
 
+# ---------- Restructured procedures: lane presets and the files they superseded ----------
+# A stack pack's command that carries the heading below is a LANE PRESET: a thin entry point onto
+# the orchestrator that owns the bare name (delivery's /add-feature), and its old procedure was cut
+# into the lane skill the section names. Two consequences a refresh must act on, both measured on a
+# project installed before the split (its September backend /add-feature, 556 lines):
+#   * the preset installs as `<name>.<pack>.md` (phase-4.2-apply.md § Track order), so it is
+#     compared against THAT file — compared against the bare name it read the old procedure as
+#     "ours is deeper" and kept it (KEEP-OURS-DEEP);
+#   * the installed bare file IS the superseded procedure: delivery's orchestrator was compared
+#     against it, read the 556 lines as deeper, and kept them (KEEP-OURS-ANCHORED), so the
+#     delivery agents were installed beside a command that never calls them.
+# Such a row is REPLACE-SUPERSEDED: merge-decide.py replaces the file with the pack's and carries
+# its project block (and every line of the owner's) into the lane skill. Same heading, same
+# predicate: merge-decide.py MOVED_PROCEDURE_HEADING, apply-study-decisions.sh is_lane_preset.
+MOVED_PROCEDURE_HEADING='## Where the procedure that lived here went'
+is_lane_preset() { [[ -f "$1" ]] && grep -qxF "$MOVED_PROCEDURE_HEADING" "$1" 2>/dev/null; }
+# The `pack:` value in a file's frontmatter ("" when absent).
+frontmatter_pack() {
+  awk 'NR==1 && $0!="---"{exit} NR>1 && $0=="---"{exit} /^pack:[[:space:]]*/ {
+         sub(/^pack:[[:space:]]*/,""); sub(/[[:space:]]*#.*$/,""); gsub(/["'"'"']/,""); print; exit }' "$1" 2>/dev/null
+}
+# 0 when some OTHER pack ships `<base>` as a lane preset (the bare name's procedure moved out).
+other_pack_presets() {  # <pack> <base>
+  local d
+  for d in "$PACKS_ROOT"/*/commands; do
+    [[ "$d" == "$PACKS_ROOT/$1/commands" ]] && continue
+    is_lane_preset "$d/$2" && return 0
+  done
+  return 1
+}
+# Sets SUPERSEDED_NOTE (no bold: apply-study-decisions.sh reads the LAST bold token as the verdict)
+# and returns 0 when the installed file is a procedure the pack restructured away.
+superseded_procedure() {  # <pack> <kind> <src> <installed>
+  local pack="$1" kind="$2" src="$3" tgt="$4" own
+  SUPERSEDED_NOTE=""
+  [[ "$kind" == "commands" && -f "$tgt" ]] || return 1
+  if is_lane_preset "$src"; then
+    is_lane_preset "$tgt" && return 1
+    SUPERSEDED_NOTE="the installed file is the procedure this preset moved out — replaced by the preset, its project block carried to the lane skill the preset names"
+    return 0
+  fi
+  own="$(frontmatter_pack "$src")"
+  [[ "$own" == "$pack" ]] || return 1
+  [[ "$(frontmatter_pack "$tgt")" == "$pack" ]] && return 1
+  other_pack_presets "$pack" "$(basename "$src")" || return 1
+  SUPERSEDED_NOTE="the installed file predates the $pack orchestrator (no pack: $pack) and is a stack procedure that moved to a lane skill — replaced by the orchestrator, its project block carried to that lane skill"
+  return 0
+}
+
 
 # ledger_lookup <key> → prints "VERB|date|sha8|rationale" (sha8 empty unless stamped). Empty if no entry.
 #
@@ -386,6 +435,26 @@ if [[ ${#PACKS[@]} -eq 0 ]]; then
     done < <(grep -E '^[[:space:]]*-?[[:space:]]*track:' "$TARGET/.claude/codebase-profile.md" 2>/dev/null \
              | sed -E 's/.*track:[[:space:]]+([a-z0-9-]+).*/\1/' | sort -u)
   fi
+  # ALWAYS-ON TRACKS ARE STUDIED WHETHER OR NOT THE TARGET HAS THEIR FILES. A profile written
+  # before a track became always-on does not list it, so the study scanned only the packs the
+  # project already had: measured on a project installed months earlier, `delivery` (the run
+  # orchestrator that owns /add-feature) was never scanned, its 8 agents and 3 lane skills never
+  # proposed, and the old stack /add-feature kept. The list is detect-tracks.sh's own answer for a
+  # repo with no signals — its universal tracks — so the two can never disagree.
+  if [[ ${#PACKS[@]} -gt 0 ]]; then
+    _always_dir=$(mktemp -d "${TMPDIR:-/tmp}/study-always-on.XXXXXX")
+    while IFS= read -r p; do
+      [[ -n "$p" && -d "$PACKS_ROOT/$p" ]] || continue
+      case " ${PACKS[*]} " in *" $p "*) ;; *) PACKS+=("$p"); echo "always-on track added: $p" >&2 ;; esac
+    done < <(bash "$SELF_DIR_PK/detect-tracks.sh" "$_always_dir" --quiet 2>/dev/null || true)
+    rmdir "$_always_dir" 2>/dev/null || true
+    # `delivery` FIRST, as phase-4.2 applies it: it owns the bare /add-feature, so its rows must
+    # claim that name before a stack pack's.
+    _ordered=()
+    for p in "${PACKS[@]}"; do [[ "$p" == "delivery" ]] && _ordered+=("$p"); done
+    for p in "${PACKS[@]}"; do [[ "$p" == "delivery" ]] || _ordered+=("$p"); done
+    PACKS=("${_ordered[@]}")
+  fi
   if [[ ${#PACKS[@]} -eq 0 ]]; then
     # No tracks declared — scan ALL packs. The user's project may have
     # commands/agents from packs that aren't recorded in the profile.
@@ -439,6 +508,17 @@ else
   echo "ERR: cannot proceed with zero packs. Pass packs as args, or check $PACKS_ROOT exists and is readable." >&2
   exit 1
 fi
+
+# The tracks this target has selected: the packs scanned, plus the tracks its profile records
+# (a run that names one pack still knows the project's stacks). Read by the lane-skill filter.
+SELECTED_TRACKS=()
+while IFS= read -r p; do
+  [[ -n "$p" ]] && SELECTED_TRACKS+=("$p")
+done < <({ printf '%s\n' "${PACKS[@]}"
+           [[ -f "$TARGET/.claude/codebase-profile.md" ]] \
+             && grep -E '^[[:space:]]*-?[[:space:]]*track:' "$TARGET/.claude/codebase-profile.md" 2>/dev/null \
+                | sed -E 's/.*track:[[:space:]]+([a-z0-9-]+).*/\1/'
+         } | sort -u)
 
 target_dir_for_kind() {
   case "$1" in
@@ -655,8 +735,26 @@ decide() {
         base="${src#"$kind_dir"/}"
         [[ "$base" == _* ]] && continue
         artifact_identity "$base" >> "$UNION_TMP/$kind"
+        # A lane preset installs as `<name>.<pack>.md`, never at the bare name (see is_lane_preset).
+        tgt_base="$base"; preset_note=""
+        if [[ "$kind" == "commands" ]] && is_lane_preset "$src"; then
+          tgt_base="${base%.md}.$pack.md"
+          printf '%s\n' "$tgt_base" >> "$UNION_TMP/$kind"
+          preset_note=" (lane preset: installs as \`$tgt_base\`)"
+        fi
+        # Lane skills follow the stack tracks (phase-4.2-apply.md § Track order): `lane-<stack>`
+        # installs only when <stack> is selected here. Proposing all three put a mobile lane on a
+        # project with no mobile app.
+        if [[ "$kind" == "skills" && "$base" == lane-*/SKILL.md ]]; then
+          lane_stack="${base%%/*}"; lane_stack="${lane_stack#lane-}"
+          if [[ -d "$PACKS_ROOT/$lane_stack" ]] && ! printf ' %s ' "${SELECTED_TRACKS[*]}" | grep -q " $lane_stack "; then
+            kind_rows+=$'\n'"  - \`$base\` — → **DECLINED-TRACK-NOT-SELECTED** — installs only when the $lane_stack track is selected; selected: ${SELECTED_TRACKS[*]}"
+            total_ledger=$(( total_ledger + 1 ))
+            continue
+          fi
+        fi
         # Presence is resolved by IDENTITY, not by path — see resolve_target_artifact.
-        resolve_target_artifact "$kind" "$tgt_dir" "$base"
+        resolve_target_artifact "$kind" "$tgt_dir" "$tgt_base"
         tgt="$SHAPE_TGT"
 
         # M35: a ledger entry reconciles this row unless the pack source changed
@@ -680,6 +778,13 @@ decide() {
             kind_rows+=$'\n'"  - \`$base\` — ledger $lverb ($ldate) is STALE: pack content changed pack@${lsha:-?}→pack@$cur_sha (raw file now $cur_raw_sha) — re-opened below"
             total_reopened=$(( total_reopened + 1 ))
           fi
+        fi
+
+        if superseded_procedure "$pack" "$kind" "$src" "$tgt"; then
+          kind_rows+=$'\n'"  - \`$base\` — target $(wc -l < "$tgt" | tr -d ' ') / pack $(wc -l < "$src" | tr -d ' ') lines$preset_note; $SUPERSEDED_NOTE → **REPLACE-SUPERSEDED**"
+          pack_actionable=$(( pack_actionable + 1 ))
+          total_act=$(( total_act + 1 ))
+          continue
         fi
 
         if [[ -n "$tgt" && -f "$tgt" ]]; then
@@ -724,7 +829,7 @@ decide() {
           # The figure was right; the label was missing.
           anchor_note=""
           [[ "$has_anchor" == "1" ]] && anchor_note=" (anchor-stripped)"
-          kind_rows+=$'\n'"  - \`$base\` — target $tgt_lines$anchor_note / pack $src_lines lines → **$decision**$protected_note$shape_note"
+          kind_rows+=$'\n'"  - \`$base\` — target $tgt_lines$anchor_note / pack $src_lines lines$preset_note → **$decision**$protected_note$shape_note"
 
           case "$decision" in
             REPLACE-OR-ENHANCE|KEEP-OURS-PLUS-INJECT|MERGE)
@@ -744,7 +849,7 @@ decide() {
             total_ledger=$(( total_ledger + 1 ))
             continue
           fi
-          kind_rows+=$'\n'"  - \`$base\` — target MISSING / pack $(wc -l < "$src" | tr -d ' ') lines → **ADD**"
+          kind_rows+=$'\n'"  - \`$base\` — target MISSING / pack $(wc -l < "$src" | tr -d ' ') lines$preset_note → **ADD**"
           pack_actionable=$(( pack_actionable + 1 ))
           total_missing=$(( total_missing + 1 ))
         fi
@@ -797,6 +902,8 @@ decide() {
 * KEEP-OURS-ADD-SIDE-DOC — target slightly shallower; keep target, add pack as side-doc with different name.
 * KEEP-OURS-DEEP — target ≥ 2× pack size; pack adds nothing. No action.
 * ADOPT-PACK-TRIM — target is larger than the pack but carries NO project knowledge outside its anchor block, so the size gap is a deliberate pack shrink rather than project depth. Actionable: adopt the smaller pack file (the anchor block is re-injected by Phase 4.6). This verdict exists because the ratio ladder alone reads every shrink as a downgrade and preserves the fat copy forever — measured, 12 rules in one repo.
+* REPLACE-SUPERSEDED — the installed command is a procedure the packs restructured away: a lane preset's old body, or a pre-orchestrator stack procedure sitting at the orchestrator's bare name. `scripts/merge-decide.py` replaces it with the pack file and carries its project block and every owner-written section into the lane skill the preset names, under the same invariant as every other write. Never kept as the command.
+* DECLINED-TRACK-NOT-SELECTED — a delivery lane skill whose stack track is not selected here. Not missing.
 * REVIEW — file in target but NOT in pack. Could be project-specific (keep) or deprecated upstream (consider deleting). Human judgment required.
 * REJECTED-BY-LEDGER / KEEP-OURS-BY-LEDGER / RESOLVED-BY-LEDGER / KEEP-BY-LEDGER — reconciled by `.claude/_refresh-decisions.md`. Not actionable. KEEP-OURS / RESOLVED entries re-open automatically when the pack source changes (pack@sha8 mismatch).
 

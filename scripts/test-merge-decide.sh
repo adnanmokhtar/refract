@@ -1264,6 +1264,279 @@ for want in OWNER_KEPT MARKER_DROPPED PACK_WINS_REST DEFAULT_TAKES_PACK EDITED_K
     || bad "owner scope: $want" "$(printf '%s' "$out23" | tr '\n' ' ')"
 done
 
+# ── 20. a restructured procedure is REPLACED, and the project's words move to the lane skill ──
+# MEASURED on a project installed before the delivery split: `.claude/commands/add-feature.md`
+# was the backend pack's 556-line procedure with the project's block in it. The current packs cut
+# that procedure into `lane-backend/SKILL.md` and gave the bare name to the delivery orchestrator,
+# and the ratio ladder kept the old file (KEEP-OURS-ANCHORED) — so the delivery agents landed
+# beside a command that never calls them. The engine must replace it, and carry every line the
+# project wrote (and nothing of the old procedure) into the lane skill, verified over both files.
+SP="$TD/sup-packs"
+mkdir -p "$SP/delivery/commands" "$SP/delivery/skills/lane-backend" "$SP/backend/commands"
+cat > "$SP/delivery/commands/add-feature.md" <<'PACK'
+---
+description: Build a feature as a run.
+kind: command
+pack: delivery
+allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
+---
+
+# /add-feature
+
+The orchestrator: risk tier first, then requirements, design, a locked contract, one writer.
+
+## Phases
+
+P1 to P12, every tier.
+PACK
+cat > "$SP/backend/commands/add-feature.md" <<'PACK'
+---
+description: Backend lane preset of the delivery /add-feature.
+---
+
+# /add-feature.backend
+
+Hands the ask to `/add-feature --lane=backend`.
+
+## Where the procedure that lived here went
+
+The backend procedure this file used to hold was cut into the lane skill
+`.claude/skills/lane-backend/SKILL.md` (delivery pack).
+PACK
+cat > "$SP/delivery/skills/lane-backend/SKILL.md" <<'PACK'
+---
+name: lane-backend
+description: Backend build lane of a delivery run.
+---
+
+# lane-backend
+
+## Sibling-shape halt
+
+Read two siblings in the same layer before writing the first line of a new file.
+Halt when no sibling exists and say which layer is missing one.
+
+## Phase 4 — Generate
+
+Write the domain aggregate first, then the repository, then the use-case.
+Every use-case is wired with an explicit factory.
+PACK
+sup_target() {  # $1 = dir — the September procedure, the project's block, its own words
+  mkdir -p "$1/.claude/commands" "$1/.claude/skills/lane-backend" "$1/src/modules/orders"
+  : > "$1/src/modules/orders/order.repository.ts"
+  cp "$SP/delivery/skills/lane-backend/SKILL.md" "$1/.claude/skills/lane-backend/SKILL.md"
+  cat > "$1/.claude/commands/add-feature.md" <<'TGT'
+---
+description: Comprehensive orchestration for a new feature.
+allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
+---
+
+# /add-feature
+
+> Closes with the close-out snippet in this project, at every tier, before Status.
+
+<!-- project-specific:start -->
+## Project-specific (auto-generated, regenerate with `/setup-project --refine`)
+
+> - **Data access**: OrderRepository base at src/modules/orders/order.repository.ts
+<!-- project-specific:end -->
+
+## Sibling-shape halt
+
+Read two siblings in the same layer before writing the first line of a new file.
+Halt when no sibling exists and say which layer is missing one.
+Our money modules mirror src/modules/orders/order.repository.ts and nothing else.
+
+## Phase 4 — Generate
+
+Write the domain aggregate first, then the repository, then the use-case.
+Every use-case is wired with an explicit factory.
+TGT
+  cat > "$1/.claude/_study-existing-report.md" <<'RPT'
+## delivery
+
+### commands
+  - `add-feature.md` — target 24 / pack 14 lines; the installed file predates the delivery orchestrator → **REPLACE-SUPERSEDED**
+RPT
+}
+
+say ""
+say "fixture: a superseded procedure is replaced; the project's words move to the lane skill"
+S1="$TD/sup1"; sup_target "$S1"
+cp "$S1/.claude/skills/lane-backend/SKILL.md" "$TD/sup1-lane.orig"
+out20=$(python3 "$ENGINE" "$S1" --packs-root="$SP" --apply --no-git 2>&1); rc20=$?
+[ $rc20 -eq 0 ] && ok "engine exited 0" || bad "supersede exit code" "rc=$rc20: $(printf '%s' "$out20" | tail -6)"
+cmp -s "$S1/.claude/commands/add-feature.md" "$SP/delivery/commands/add-feature.md" \
+  && ok "the command IS the orchestrator now (never kept as the old procedure)" \
+  || bad "command replaced by the pack file" "$(head -6 "$S1/.claude/commands/add-feature.md")"
+L1="$S1/.claude/skills/lane-backend/SKILL.md"
+grep -qF 'Our money modules mirror src/modules/orders/order.repository.ts and nothing else.' "$L1" \
+  && ok "the project's own line moved to the lane skill" || bad "project line carried" "$(cat "$L1")"
+grep -qF '> - **Data access**: OrderRepository base at src/modules/orders/order.repository.ts' "$L1" \
+  && ok "the project block moved to the lane skill verbatim" || bad "anchor block carried" "$(cat "$L1")"
+grep -qF 'Closes with the close-out snippet in this project' "$L1" \
+  && ok "a project line from the preamble moved too" || bad "preamble line carried" "$(cat "$L1")"
+grep -qF 'From § Sibling-shape halt:' "$L1" \
+  && ok "a moved line says which section it stood in" || bad "section label" "$(cat "$L1")"
+[ "$(grep -cF 'Read two siblings in the same layer' "$L1")" = "1" ] \
+  && ok "the old procedure's own text was NOT copied in beside the lane's" \
+  || bad "old procedure duplicated into the lane skill" "$(grep -c 'Read two siblings' "$L1")"
+_lane_body_kept=1
+while IFS= read -r _l; do
+  [ -z "$_l" ] && continue
+  grep -qxF -- "$_l" "$L1" || { _lane_body_kept=0; break; }
+done < "$TD/sup1-lane.orig"
+[ "$_lane_body_kept" -eq 1 ] && ok "every line of the lane skill itself is still there" \
+  || bad "lane skill lost its own text" "$_l"
+_n_start=$(grep -c '^<!-- project-specific:start -->' "$L1"); _n_end=$(grep -c '^<!-- project-specific:end -->' "$L1")
+[ "$_n_start" = "$_n_end" ] && [ "$_n_start" -ge 2 ] \
+  && ok "carried content sits in balanced project-specific blocks ($_n_start)" \
+  || bad "project-specific markers" "start=$_n_start end=$_n_end"
+ls "$S1"/.claude/backups/merge-decide-*/.claude/commands/add-feature.md >/dev/null 2>&1 \
+  && ls "$S1"/.claude/backups/merge-decide-*/.claude/skills/lane-backend/SKILL.md >/dev/null 2>&1 \
+  && ok "both files were backed up before the write" || bad "supersede backups"
+grep -q 'SUPERSEDE' "$S1/.claude/_merge-decisions.md" 2>/dev/null \
+  && grep -q 'Superseded procedures' "$S1/.claude/_merge-decisions.md" \
+  && ok "the record names the replacement and where the blocks went" || bad "supersede record"
+out20b=$(python3 "$ENGINE" "$S1" --packs-root="$SP" --apply --no-git 2>&1)
+cmp -s "$S1/.claude/commands/add-feature.md" "$SP/delivery/commands/add-feature.md" \
+  && [ "$(grep -c 'Our money modules mirror' "$L1")" = "1" ] \
+  && ok "a second run changes nothing (the row is not superseded any more)" \
+  || bad "supersede is not idempotent" "$(printf '%s' "$out20b" | tail -4)"
+
+say ""
+say "fixture: no lane skill installed — nothing is replaced"
+S2="$TD/sup2"; sup_target "$S2"; rm -r "$S2/.claude/skills/lane-backend"
+cp "$S2/.claude/commands/add-feature.md" "$TD/sup2-cmd.orig"
+python3 "$ENGINE" "$S2" --packs-root="$SP" --apply --no-git >/dev/null 2>&1
+cmp -s "$S2/.claude/commands/add-feature.md" "$TD/sup2-cmd.orig" \
+  && grep -q 'not installed' "$S2/.claude/_merge-decisions.md" \
+  && ok "the command is untouched and the row is DEFER naming the missing lane skill" \
+  || bad "missing lane skill must DEFER" "$(grep -i 'add-feature' "$S2/.claude/_merge-decisions.md" | head -2)"
+
+say ""
+say "fixture: a body nobody can trace to a lane is not replaced"
+S3="$TD/sup3"; sup_target "$S3"
+printf -- '---\ndescription: ours\n---\n\n# Our feature flow\n\nOur own feature flow, written here, about nothing a pack ships.\nStep one is ours.\nStep two is ours too.\n' \
+  > "$S3/.claude/commands/add-feature.md"
+cp "$S3/.claude/commands/add-feature.md" "$TD/sup3-cmd.orig"
+python3 "$ENGINE" "$S3" --packs-root="$SP" --apply --no-git >/dev/null 2>&1
+cmp -s "$S3/.claude/commands/add-feature.md" "$TD/sup3-cmd.orig" \
+  && grep -q 'not proven' "$S3/.claude/_merge-decisions.md" \
+  && ok "unproven lineage is DEFER, the file untouched" \
+  || bad "unproven lineage must DEFER" "$(grep -i 'add-feature' "$S3/.claude/_merge-decisions.md" | head -2)"
+
+say ""
+say "fixture: a lane preset is installed as <name>.<pack>.md, never at the bare name"
+S4="$TD/sup4"; mkdir -p "$S4/.claude/commands"
+printf 'installed orchestrator\n' > "$S4/.claude/commands/add-feature.md"
+cat > "$S4/.claude/_study-existing-report.md" <<'RPT'
+## backend
+
+### commands
+  - `add-feature.md` — target MISSING / pack 40 lines (lane preset: installs as `add-feature.backend.md`) → **ADD**
+RPT
+if [ -f "$REPO_ROOT/templates/packs/backend/commands/add-feature.md" ]; then
+  out24=$(bash "$REPO_ROOT/scripts/apply-study-decisions.sh" "$S4" --apply 2>&1)
+  [ -f "$S4/.claude/commands/add-feature.backend.md" ] \
+    && [ "$(cat "$S4/.claude/commands/add-feature.md")" = "installed orchestrator" ] \
+    && ok "the backend preset landed as add-feature.backend.md and the bare name is untouched" \
+    || bad "lane preset destination" "$(printf '%s' "$out24" | grep -i 'add-feature' | head -3)"
+else
+  bad "SKIPPED — templates/packs/backend/commands/add-feature.md is gone; update this fixture"
+fi
+
+say ""
+say "fixture: study-existing reads a pre-delivery /add-feature as REPLACE-SUPERSEDED"
+S5="$TD/sup5"; mkdir -p "$S5/.claude/commands" "$S5/.claude/skills"
+printf -- '- track: backend\n' > "$S5/.claude/codebase-profile.md"
+printf -- '---\ndescription: the September procedure\n---\n\n# /add-feature\n\nOld procedure.\n' \
+  > "$S5/.claude/commands/add-feature.md"
+out25=$(bash "$REPO_ROOT/scripts/study-existing.sh" "$S5" --stdout 2>/dev/null)
+_sec_delivery=$(printf '%s\n' "$out25" | awk '/^## delivery$/{f=1;next} /^## /{f=0} f')
+_sec_backend=$(printf '%s\n' "$out25" | awk '/^## backend$/{f=1;next} /^## /{f=0} f')
+printf '%s' "$_sec_delivery" | grep -q '`add-feature.md`.*\*\*REPLACE-SUPERSEDED\*\*' \
+  && ok "delivery is studied although the profile never listed it, and the old file is superseded" \
+  || bad "delivery add-feature verdict" "$(printf '%s' "$_sec_delivery" | grep add-feature)"
+printf '%s' "$_sec_backend" | grep -q 'installs as `add-feature.backend.md`.*\*\*ADD\*\*' \
+  && ok "the backend preset is compared against add-feature.backend.md (an ADD here)" \
+  || bad "backend preset row" "$(printf '%s' "$_sec_backend" | grep add-feature)"
+printf '%s' "$_sec_delivery" | grep -q '`lane-mobile/SKILL.md`.*DECLINED-TRACK-NOT-SELECTED' \
+  && printf '%s' "$_sec_delivery" | grep -q '`lane-backend/SKILL.md`.*\*\*ADD\*\*' \
+  && ok "lane skills follow the stack tracks (backend proposed, mobile declined)" \
+  || bad "lane skill selection" "$(printf '%s' "$_sec_delivery" | grep lane-)"
+
+# ── 21. a rule's loading is never changed by a merge ────────────────────────────────────────
+say ""
+say "fixture: an always-loaded rule stays always-loaded; the pack's scope is listed for the person"
+out26=$(python3 - "$ENGINE" <<'PYEOF'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("md", sys.argv[1])
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+pack = '---\npaths:\n  - "**/*.ts"\npaths-origin: pack-default-00000000\nname: r\ndescription: new\n---\n\nbody\n'
+unscoped = '---\nname: r\ndescription: old\n---\n\nbody\n'
+rec = {}
+got = m.finish_frontmatter(pack, pack, "rules", "/nonexistent", None, unscoped, rec)
+print("STAYS_ALWAYS" if "paths" not in got else "RESCOPED")
+print("LISTED" if rec.get("scope_decision") == ["**/*.ts"] else "NOT_LISTED %r" % rec)
+rec2 = {}
+owner = '---\npaths:\n  - "apps/api/src/**"\nname: r\n---\n\nbody\n'
+got2 = m.finish_frontmatter('---\nname: r\ndescription: new\n---\n\nbody\n', pack, "rules", "/nonexistent", None, owner, rec2)
+print("OWNER_SCOPE_KEPT" if '- "apps/api/src/**"' in got2 else "OWNER_SCOPE_LOST")
+print("NOTHING_TO_DECIDE" if "scope_decision" not in rec2 else "SPURIOUS_DECISION")
+rec3 = {}
+got3 = m.finish_frontmatter(pack, pack, "commands", "/nonexistent", None, unscoped, rec3)
+print("NOT_A_RULE_UNTOUCHED" if "paths:" in got3 and "scope_decision" not in rec3 else "NON_RULE_CHANGED")
+PYEOF
+)
+for want in STAYS_ALWAYS LISTED OWNER_SCOPE_KEPT NOTHING_TO_DECIDE NOT_A_RULE_UNTOUCHED; do
+  printf '%s' "$out26" | grep -qx "$want" \
+    && ok "rule loading: $want" || bad "rule loading: $want" "$(printf '%s' "$out26" | tr '\n' ' ')"
+done
+
+say ""
+say "fixture: the engine run lists a rescoping it declined in the record"
+RP="$TD/rule-packs"; mkdir -p "$RP/ui-ux/rules"
+cat > "$RP/ui-ux/rules/ui-principles.md" <<'PACK'
+---
+paths:
+  - "**/*.{ts,tsx}"
+name: ui-principles
+description: UI rules.
+---
+
+# UI principles
+
+Every input has a label.
+Every async surface has loading, empty and error states.
+PACK
+R1="$TD/rule1"; mkdir -p "$R1/.claude/rules"
+cat > "$R1/.claude/rules/ui-principles.md" <<'TGT'
+---
+name: ui-principles
+description: UI rules.
+---
+
+# UI principles
+
+Every input has a label.
+TGT
+cat > "$R1/.claude/_study-existing-report.md" <<'RPT'
+## ui-ux
+
+### rules
+  - `ui-principles.md` — target 8 / pack 12 lines → **MERGE**
+RPT
+python3 "$ENGINE" "$R1" --packs-root="$RP" --apply --no-git >/dev/null 2>&1
+! grep -q '^paths:' "$R1/.claude/rules/ui-principles.md" \
+  && grep -qF 'Every async surface has loading' "$R1/.claude/rules/ui-principles.md" \
+  && ok "the pack's body arrived and the rule still loads on every turn" \
+  || bad "always-loaded rule rescoped by the merge" "$(head -6 "$R1/.claude/rules/ui-principles.md")"
+grep -q 'Decisions for you' "$R1/.claude/_merge-decisions.md" 2>/dev/null \
+  && grep -qF '**/*.{ts,tsx}' "$R1/.claude/_merge-decisions.md" \
+  && ok "the record lists the declined scope as a decision for the person" \
+  || bad "scope decision not listed" "$(grep -A3 -i 'decision' "$R1/.claude/_merge-decisions.md" | head -6)"
+
 say ""
 printf '%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ] || exit 1

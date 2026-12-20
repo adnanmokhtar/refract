@@ -6,6 +6,8 @@
 #   2. A ledger_path that is gone → the same.
 #   3. A port still running (ledger present, another status) → migration is studied.
 #   4. Named explicitly (`study-existing.sh <t> migration`) → studied, whatever the status.
+# An auto-detected list also carries the always-on tracks, delivery first (the profile here
+# names only backend and migration), so the pack list is read as a set, not as one string.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 S="$ROOT/scripts/study-existing.sh"
@@ -22,17 +24,19 @@ mk() {  # $1=dir $2=v1_status $3=ledger present (1/0)
   return 0
 }
 scan() { bash "$S" "$@" --stdout 2>&1 >/dev/null | grep -E '^(Scanning packs|migration pack)'; }
+packs_has() { grep '^Scanning packs:' <<<"$1" | grep -qw -- "$2"; }
 
 mk "$T/a" reference 1
 o=$(scan "$T/a")
 grep -q 'migration pack: retired.*v1_status: reference' <<<"$o" && ok || bad "1 retired line: $o"
-grep -q '^Scanning packs: backend$' <<<"$o" && ok || bad "1 pack list: $o"
+packs_has "$o" backend && ! packs_has "$o" migration && grep -q '^Scanning packs: delivery ' <<<"$o" \
+  && ok || bad "1 pack list (backend, always-on delivery first, no migration): $o"
 mk "$T/b" production-stable 0
 o=$(scan "$T/b")
 grep -q 'retired.*ledger_path ai/migration/ledger.md is gone' <<<"$o" && ok || bad "2 retired by ledger: $o"
 mk "$T/c" production-stable 1
 o=$(scan "$T/c")
-grep -q '^Scanning packs: backend migration$' <<<"$o" && ok || bad "3 a running port is studied: $o"
+packs_has "$o" backend && packs_has "$o" migration && ok || bad "3 a running port is studied: $o"
 grep -q retired <<<"$o" && bad "3 no retired line for a running port: $o" || ok
 o=$(scan "$T/a" backend migration)
 grep -q '^Scanning packs: backend migration$' <<<"$o" && ok || bad "4 named explicitly: $o"

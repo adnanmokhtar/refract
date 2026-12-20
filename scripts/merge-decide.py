@@ -729,7 +729,47 @@ def target_dir_for_kind(target, kind):
     }.get(kind, os.path.join(target, ".claude", kind))
 
 
-def resolve_target(target, kind, base):
+# ---------------------------------------------------------------------------------------
+# § Restructured procedures — lane presets and the files they superseded
+# ---------------------------------------------------------------------------------------
+# A stack pack's command carrying this heading is a LANE PRESET: a thin entry point onto the
+# orchestrator that owns the bare name (delivery's /add-feature). Its old procedure was cut into
+# the lane skill the section names, and the preset installs as `<name>.<pack>.md`
+# (phase-4.2-apply.md § Track order). study-existing.sh and apply-study-decisions.sh read the
+# same heading.
+MOVED_PROCEDURE_HEADING = "## Where the procedure that lived here went"
+_LANE_DEST_RE = re.compile(r"`(\.claude/skills/[A-Za-z0-9._-]+/SKILL\.md)`")
+
+
+def lane_preset_destination(path):
+    """None when `path` is not a lane preset; else the installed path its procedure moved to
+    ("" when the section names none)."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            lines = f.read().split("\n")
+    except OSError:
+        return None
+    if MOVED_PROCEDURE_HEADING not in lines:
+        return None
+    for l in lines[lines.index(MOVED_PROCEDURE_HEADING) + 1:]:
+        if l.startswith("## "):
+            break
+        m = _LANE_DEST_RE.search(l)
+        if m:
+            return m.group(1)
+    return ""
+
+
+def install_base(kind, base, pack=None, packs_root=None):
+    """The installed name of a pack artifact: `<name>.<pack>.md` for a lane preset."""
+    if kind == "commands" and pack and packs_root and base.endswith(".md") and \
+            lane_preset_destination(os.path.join(packs_root, pack, kind, base)) is not None:
+        return base[:-3] + "." + pack + ".md"
+    return base
+
+
+def resolve_target(target, kind, base, pack=None, packs_root=None):
+    base = install_base(kind, base, pack, packs_root)
     d = target_dir_for_kind(target, kind)
     if kind != "skills":
         p = os.path.join(d, base)
@@ -884,6 +924,50 @@ def keep_owner_scope(result_text, tgt_raw):
     if not placed:      # the result had no `paths:` (carry_target_only_frontmatter adds it)
         return result_text
     return "\n".join(out)
+
+
+def keep_rule_loading(result_text, tgt_raw, kind):
+    """A rule the project loads on every turn (no `paths:`) is never made path-scoped by a merge.
+
+    🔴 THE PACK RULES NOW SHIP A DEFAULT `paths:`. Composing from the pack hands that block to an
+    installed rule that had none, and the rule silently stops loading on every turn — it loads only
+    when a matching file is read. MEASURED on a real refresh dry run: `ui-principles.md`, one of the
+    project's always-loaded rules, would have been re-scoped this way. When the loading changes it is
+    the person's decision, not the merge's: the block is left out and returned so the record lists it.
+
+    Returns (result_text, [the pack's globs that were left out]).
+    """
+    if kind != "rules":
+        return result_text, []
+    t_ent = _frontmatter_entries(tgt_raw.split("\n")) or []
+    if any(k in ("paths", "globs") for k, _a, _b in t_ent):
+        return result_text, []
+    r_lines = result_text.split("\n")
+    r_ent = _frontmatter_entries(r_lines) or []
+    span = next(((a, b) for k, a, b in r_ent if k in ("paths", "globs")), None)
+    if not span:
+        return result_text, []
+    globs = [l.strip()[1:].strip().strip("\"'") for l in r_lines[span[0] + 1:span[1]]
+             if l.strip().startswith("-")]
+    drop = {i for k, a, b in r_ent if k in ("paths", "globs", "paths-origin") for i in range(a, b)}
+    return "\n".join(l for i, l in enumerate(r_lines) if i not in drop), globs or ["(inline)"]
+
+
+def finish_frontmatter(result, pack_norm, kind, target, tgt, tgt_raw, rec):
+    """Every compose path ends here, so none of them can lose a key the project wrote.
+
+    The ADJUST fallback once skipped this step: an OVERRIDE refused by the invariant was
+    recomposed as ADJUST and written WITHOUT the target-only frontmatter, so a rule's own
+    `paths:` was dropped on exactly the rows the fallback rescued."""
+    result = drop_shadowed_frontmatter(result, rewrite_deployed(pack_norm, kind, target, tgt))
+    result = carry_target_only_frontmatter(result, tgt_raw)
+    result = keep_owner_scope(result, tgt_raw)
+    result, left_out = keep_rule_loading(result, tgt_raw, kind)
+    if left_out:
+        rec["scope_decision"] = left_out
+    if not result.endswith("\n"):
+        result += "\n"
+    return result
 
 
 def _frontmatter_entries(lines):
@@ -2190,7 +2274,11 @@ WRITE_VERBS = ("OVERRIDE", "ENHANCE", "ADJUST")
 # to be willing to take it. A row apply-study-decisions.sh already replaced arrives here as
 # NO-OP (target == pack source), so accepting the decision costs nothing on the rows it did
 # write.
-HANDLED_DECISIONS = ("MERGE", "KEEP-OURS-PLUS-INJECT", "REPLACE-OR-ENHANCE", "ADOPT-PACK-TRIM")
+HANDLED_DECISIONS = ("MERGE", "KEEP-OURS-PLUS-INJECT", "REPLACE-OR-ENHANCE", "ADOPT-PACK-TRIM",
+                     "REPLACE-SUPERSEDED")
+# REPLACE-SUPERSEDED is the one verb that writes TWO files: the installed command becomes the pack
+# file, and what the project wrote in it moves to the lane skill the preset names. See § supersede.
+SUPERSEDE_VERB = "SUPERSEDE"
 
 
 _MANAGED_BLOCK_RE = re.compile(r"(?ms)^<!-- setup-project:managed start[^\n]*-->\n.*?^<!-- setup-project:managed end -->[ \t]*\n?")
@@ -2303,7 +2391,7 @@ def main(argv):
     report = os.path.join(target, ".claude", "_study-existing-report.md")
     jsonout = None
     only = None
-    verbs = set(WRITE_VERBS)
+    verbs = set(WRITE_VERBS) | {SUPERSEDE_VERB}
     packs_root = os.path.join(REPO_ROOT, "templates", "packs")
     for o in opts:
         if o.startswith("--report="):
@@ -2350,8 +2438,10 @@ def main(argv):
     # owns an installed path any more.
     by_target = {}
     for _r in rows:
+        if _r["decision"] == "REPLACE-SUPERSEDED":
+            continue      # decided by § supersede, which owns its own target
         _src = os.path.join(packs_root, _r["pack"], _r["kind"], _r["base"])
-        _tgt = resolve_target(target, _r["kind"], _r["base"])
+        _tgt = resolve_target(target, _r["kind"], _r["base"], _r["pack"], packs_root)
         if _tgt and os.path.isfile(_src):
             by_target.setdefault(_tgt, []).append(_r)
     claimed = {}      # target path -> the key that owns it this run
@@ -2367,6 +2457,9 @@ def main(argv):
         if _rs[0]["kind"] == "commands" and os.path.isdir(packs_root):
             for _p in sorted(os.listdir(packs_root)):
                 _alt = os.path.join(packs_root, _p, "commands", _rs[0]["base"])
+                # A lane preset installs as `<name>.<pack>.md`; it never contends for the bare name.
+                if lane_preset_destination(_alt) is not None:
+                    continue
                 if os.path.isfile(_alt) and _p not in {c[0] for c in _cands}:
                     _cands.append((_p, "commands", _rs[0]["base"]))
         if len(_cands) < 2:
@@ -2405,7 +2498,7 @@ def main(argv):
         for r in rows:
             key = "%s/%s/%s" % (r["pack"], r["kind"], r["base"])
             src = os.path.join(packs_root, r["pack"], r["kind"], r["base"])
-            tgt = resolve_target(target, r["kind"], r["base"])
+            tgt = resolve_target(target, r["kind"], r["base"], r["pack"], packs_root)
             # M36 — study-existing.sh's own project-knowledge alarm, which the engine used to
             # parse into rows[]['rest'] and never read. Eight the reference monorepo rows carry it. Two
             # of them reached OVERRIDE and both happened to be correct; an engine that reaches
@@ -2432,6 +2525,27 @@ def main(argv):
             # output. First row to claim the path owns it; the loser is reported, never written.
             # Installing the loser as `<name>.<pack>.md` is an ADD, which is
             # apply-study-decisions.sh's variant path (§ resolve_variant_path), not a merge.
+            if r["decision"] == "REPLACE-SUPERSEDED":
+                if conservative or SUPERSEDE_VERB not in verbs:
+                    rec.update(verb="DEFER" if conservative else "SKIP", rel=os.path.relpath(tgt, target),
+                               why=("--conservative: the superseded procedure is listed, not replaced"
+                                    if conservative else "SUPERSEDE is not in --verbs"))
+                    counts[rec["verb"]] = counts.get(rec["verb"], 0) + 1
+                    out.append(rec)
+                    continue
+                if supersede(r, src, tgt, rec, packs_root, target, corpus, apply_, bak_dir):
+                    written += 2
+                elif rec.get("own_version"):
+                    rec.pop("own_version", None)
+                    rec.pop("lineage", None)
+                    r = dict(r, decision="MERGE")      # an older copy of the orchestrator: merge it
+                if r["decision"] == "REPLACE-SUPERSEDED":
+                    if rec.get("downgraded_from") == SUPERSEDE_VERB and rec["verb"] == "DEFER":
+                        rolled_back += 1
+                    counts[rec["verb"]] = counts.get(rec["verb"], 0) + 1
+                    out.append(rec)
+                    continue
+
             if claimed.get(tgt, key) != key:
                 note = collision_note.get(tgt, {})
                 cands = note.get("candidates", [])
@@ -2551,12 +2665,7 @@ def main(argv):
                     result = compose_override(pack_norm, anchors, heading_blocks)
                     rec["added"] = "pack body (%d line(s) the target lacked)" % rec["gain_lines"]
                 result = rewrite_deployed(result, r["kind"], target, tgt)
-                result = drop_shadowed_frontmatter(
-                    result, rewrite_deployed(pack_norm, r["kind"], target, tgt))
-                result = carry_target_only_frontmatter(result, tgt_raw)
-                result = keep_owner_scope(result, tgt_raw)
-                if not result.endswith("\n"):
-                    result += "\n"
+                result = finish_frontmatter(result, pack_norm, r["kind"], target, tgt, tgt_raw, rec)
 
                 if result == tgt_raw:
                     # Idempotency: a second run recomposes the same bytes and must not churn the
@@ -2596,11 +2705,9 @@ def main(argv):
                 # The invariant is never relaxed to make this work — the fallback result is
                 # verified from scratch and refused on the same terms.
                 if not ok and verb in ("OVERRIDE", "ENHANCE"):
-                    alt = rewrite_deployed(
+                    alt = finish_frontmatter(rewrite_deployed(
                         compose_adjust(pack_norm, tgt_body, anchors, s_keys, proj_keys, corpus),
-                        r["kind"], target, tgt)
-                    if not alt.endswith("\n"):
-                        alt += "\n"
+                        r["kind"], target, tgt), pack_norm, r["kind"], target, tgt, tgt_raw, rec)
                     ok2a, viol2a = verify_invariant(tgt_raw, alt, corpus, target)
                     if ok2a:
                         rec["fallback_from"] = verb
@@ -2743,6 +2850,334 @@ def main(argv):
         return 3
     return 3 if rolled_back and apply_ else 0
 
+# ---------------------------------------------------------------------------------------
+# § Supersede — a procedure the packs restructured away
+# ---------------------------------------------------------------------------------------
+# MEASURED on a project installed before the delivery split: its `.claude/commands/add-feature.md`
+# was the backend pack's 556-line procedure with the project's block in it. The current packs cut
+# that procedure into `lane-backend/SKILL.md` and gave the bare name to delivery's orchestrator.
+# The ratio ladder read "ours is deeper" and kept the old file (KEEP-OURS-ANCHORED), so a refresh
+# installed the delivery agents beside a command that never calls them — the cycle never ran.
+#
+# The decision is REPLACE, and "never lose anything" is kept by MOVING, not by keeping: the
+# command becomes the pack file, and every block the project wrote in it — its anchor block, every
+# section holding a line no pack ever wrote, every resolving project path, every decision-record
+# citation — is carried verbatim, in its original order, into the lane skill the preset names.
+# The same invariant every other write meets is checked over the two files together, and over the
+# lane skill alone (nothing of it is lost either). Anything less is DEFER.
+#
+# WHICH lane: the one whose text the installed body is made of. Lineage is the share of the
+# installed file's substantive lines found in the preset and its lane skill ("cut, not rewritten"
+# keeps the section text). MEASURED on that project: lane-backend 0.50, lane-frontend 0.01,
+# lane-mobile 0.01, the orchestrator itself 0.01. A lineage below the floor, or not clearly ahead
+# of the runner-up, is DEFER — a guess about whose procedure it was is not made.
+SUPERSEDE_MIN_LINEAGE = 0.20
+SUPERSEDE_MARGIN = 3.0
+
+
+def _read_text(path):
+    with open(path, encoding="utf-8", errors="replace") as f:
+        return f.read()
+
+
+def _skill_source(packs_root, dest):
+    """The pack source of an installed `.claude/skills/<name>/SKILL.md`, or None."""
+    name = dest.replace(os.sep, "/").split("/")[-2]
+    for pk in sorted(os.listdir(packs_root)):
+        c = os.path.join(packs_root, pk, "skills", name, "SKILL.md")
+        if os.path.isfile(c):
+            return c
+    return None
+
+
+def _lineage(target_lines, paths):
+    have = set()
+    for pth in paths:
+        if pth and os.path.isfile(pth):
+            have |= {canon(l) for l in _read_text(pth).split("\n")}
+    if not target_lines:
+        return 0.0
+    return sum(1 for l in target_lines if l in have) / float(len(target_lines))
+
+
+def supersede_lane(r, src, tgt, packs_root):
+    """Which lane the installed file's procedure moved to.
+
+    Returns a dict: lane (pack, dest, lane_src, score) or None; scores; own (the orchestrator's
+    own lineage, when the row is the orchestrator's); why (set when there is no answer)."""
+    body, _a = split_anchors(_read_text(tgt))
+    tl = [canon(l) for l in nonblank(body) if is_evidence(l)]
+    cands, owner = [], None
+    own_dest = lane_preset_destination(src)
+    if own_dest is not None:
+        cands.append((r["pack"], own_dest, src))
+    else:
+        owner = src
+        for pk in sorted(os.listdir(packs_root)):
+            if pk == r["pack"]:
+                continue
+            ps = os.path.join(packs_root, pk, "commands", r["base"])
+            d = lane_preset_destination(ps)
+            if d is not None:
+                cands.append((pk, d, ps))
+    scored = []
+    for pk, d, ps in cands:
+        ls = _skill_source(packs_root, d) if d else None
+        scored.append((_lineage(tl, [ps, ls]), pk, d, ls))
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    own = _lineage(tl, [owner]) if owner else 0.0
+    out = {"scores": [{"pack": x[1], "lane": x[2], "lineage": round(x[0], 3)} for x in scored],
+           "own": round(own, 3), "lane": None, "why": None}
+    if not scored:
+        out["why"] = "no pack ships this command as a lane preset"
+        return out
+    best = scored[0]
+    if not best[2] or not best[3]:
+        out["why"] = ("the %s preset names no lane skill this framework ships (%s)"
+                      % (best[1], best[2] or "no `.claude/skills/<x>/SKILL.md` in its section"))
+        return out
+    rival = max([x[0] for x in scored[1:]] + [own])
+    if best[0] < SUPERSEDE_MIN_LINEAGE or best[0] < SUPERSEDE_MARGIN * rival:
+        out["why"] = ("whose procedure the installed file holds is not proven: best lineage %s %.2f "
+                      "(floor %.2f), next %.2f — a person decides"
+                      % (best[1], best[0], SUPERSEDE_MIN_LINEAGE, rival))
+        if owner and own >= best[0] and own >= SUPERSEDE_MIN_LINEAGE:
+            out["why"] = None
+            out["own_version"] = True     # an older copy of the orchestrator itself: a normal merge
+        return out
+    out["lane"] = {"pack": best[1], "dest": best[2], "lane_src": best[3], "score": round(best[0], 3)}
+    return out
+
+
+CARRY_INTRO = ("Carried from `%s` when `/setup-project --refresh` replaced it with the pack's "
+               "file: its procedure lives in this skill now. Below is only what the project had "
+               "written in it, each line under the section it stood in.")
+
+
+def carried_blocks(tgt_raw, corpus, target_root, src_rel):
+    """What the project wrote in a superseded file, as project-specific blocks, in file order.
+
+    Only the PROJECT'S words move — never the old procedure around them. Carrying whole sections
+    put ~330 lines of the superseded procedure into the lane skill on the measured project, and an
+    old procedure sitting in a project block reads as a project rule that overrides the lane: the
+    very behaviour the replacement exists to end. So:
+      * the file's own anchor blocks, and any `## Project-specific` or project-written section
+        (its heading line is the project's), move whole and verbatim;
+      * elsewhere, each protected line — a line no pack ever wrote, a line holding a resolving
+        project path, a decision-record citation — moves alone, under a `From § <heading>:` line
+        naming where it stood; a protected line inside a code fence moves with its whole fence.
+    Each run of carried lines between two anchor blocks is wrapped in a block of its own, so every
+    region stays whole and everything stays in the original's order."""
+    prot_lines, prot_toks, _regions = fingerprint(tgt_raw, corpus, target_root)
+    prot = {gcanon(l) for l in prot_lines}
+    lines = tgt_raw.split("\n")
+    start = 0
+    if lines and lines[0].strip() == "---":
+        for i in range(1, len(lines)):
+            if lines[i].strip() == "---":
+                start = i + 1
+                break
+    # items: ("anchor", text) | ("line", text, section, heading, fence)
+    items, sec, head, fence, fence_n, cur, in_anchor = [], 0, None, None, 0, [], False
+    for ln in lines[start:]:
+        if in_anchor:
+            cur.append(ln)
+            if ANCHOR_END.match(ln):
+                items.append(("anchor", "\n".join(cur), None, None, None))
+                cur, in_anchor = [], False
+            continue
+        if fence is None and ANCHOR_START.match(ln):
+            cur, in_anchor = [ln], True
+            continue
+        is_fence = ln.lstrip().startswith(("```", "~~~"))
+        if fence is None and H2.match(ln):
+            sec, head = sec + 1, ln
+        if is_fence and fence is None:
+            fence_n += 1
+            fence = fence_n
+            items.append(("line", ln, sec, head, fence))
+            continue
+        items.append(("line", ln, sec, head, fence))
+        if is_fence and fence is not None:
+            fence = None
+    if in_anchor:
+        items.append(("anchor", "\n".join(cur), None, None, None))
+
+    def protected(l):
+        return bool(l.strip()) and (gcanon(l) in prot or any(t in l for t in prot_toks)
+                                    or bool(MARKER_RE.search(l)))
+
+    whole_sec, keep_fence = set(), set()
+    for kd, l, sc, hd, fc in items:
+        if kd != "line":
+            continue
+        if sc and l == hd and (protected(l) or PROJECT_HEADING.match(l)):
+            whole_sec.add(sc)
+        if fc is not None and protected(l):
+            keep_fence.add(fc)
+
+    blocks, pending, intro_done, labelled = [], [], False, set()
+
+    def flush():
+        nonlocal pending, intro_done
+        while pending and not pending[0].strip():
+            pending.pop(0)
+        while pending and not pending[-1].strip():
+            pending.pop()
+        if pending:
+            head_ = ["<!-- project-specific:start -->"]
+            if not intro_done:
+                head_ += [CARRY_INTRO % src_rel, ""]
+                intro_done = True
+            blocks.append("\n".join(head_ + pending + ["<!-- project-specific:end -->"]))
+        pending = []
+
+    for kd, l, sc, hd, fc in items:
+        if kd == "anchor":
+            flush()
+            blocks.append(l)
+            continue
+        if sc in whole_sec:
+            if l == hd and pending and pending[-1].strip():
+                pending.append("")
+            pending.append(l)
+            continue
+        if not ((fc is not None and fc in keep_fence) or (fc is None and protected(l))):
+            continue
+        if hd and sc not in labelled:
+            labelled.add(sc)
+            if pending:
+                pending.append("")
+            pending.append("From § %s:" % re.sub(r"^##\s+", "", hd).strip())
+            pending.append("")
+        pending.append(l)
+    flush()
+    return blocks
+
+
+def insert_blocks(dest_raw, blocks):
+    """Put the carried blocks where apply-anchors.sh puts a block: after the frontmatter and H1,
+    before the first H2 — after any project-specific block already there."""
+    if not blocks:
+        return dest_raw
+    lines = dest_raw.split("\n")
+    at = _insertion_index(lines)
+    while at < len(lines) and ANCHOR_START.match(lines[at]):
+        while at < len(lines) and not ANCHOR_END.match(lines[at]):
+            at += 1
+        at += 1
+        while at < len(lines) and not lines[at].strip():
+            at += 1
+    ins = []
+    for b in blocks:
+        ins.extend(b.split("\n"))
+        ins.append("")
+    if at > 0 and lines[at - 1].strip():
+        ins.insert(0, "")
+    return "\n".join(lines[:at] + ins + lines[at:])
+
+
+def _atomic_write(path, text, like=None):
+    tmp = path + ".merge-decide.tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(text)
+        if like and os.path.exists(like):
+            shutil.copystat(like, tmp)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def supersede(r, src, tgt, rec, packs_root, target, corpus, apply_, bak_dir):
+    """Decide and (with --apply) perform one REPLACE-SUPERSEDED row. Fills `rec`; returns
+    True when files were written, False otherwise. Never writes a file that fails the invariant."""
+    plan = supersede_lane(r, src, tgt, packs_root)
+    rec["lineage"] = plan["scores"]
+    rec["rel"] = os.path.relpath(tgt, target)
+    if plan.get("own_version"):
+        rec["own_version"] = True
+        return False
+    if plan["why"]:
+        rec.update(verb="DEFER", why="REPLACE-SUPERSEDED not performed: " + plan["why"])
+        return False
+    lane = plan["lane"]
+    dest = os.path.join(target, lane["dest"])
+    rec["destination"] = lane["dest"]
+    if os.path.isfile(dest):
+        dest_raw = _read_text(dest)
+    elif apply_:
+        rec.update(verb="DEFER",
+                   why=("REPLACE-SUPERSEDED not performed: the lane skill `%s` is not installed, so "
+                        "the project block has nowhere to go — install the %s track, then re-run"
+                        % (lane["dest"], lane["pack"])))
+        return False
+    else:
+        # Dry run: the ADD that installs the lane skill has not run either. Preview against it.
+        dest_raw = rewrite_deployed(_read_text(lane["lane_src"]), "skills", target, dest)
+    tgt_raw = _read_text(tgt)
+    # The pack wins on every key it carries; a key only the project set (`model:`, a hint) stays.
+    new_cmd = carry_target_only_frontmatter(rewrite_deployed(_read_text(src), r["kind"], target, tgt),
+                                            tgt_raw)
+    if not new_cmd.endswith("\n"):
+        new_cmd += "\n"
+    blocks = carried_blocks(tgt_raw, corpus, target, rec["rel"])
+    dest_new = insert_blocks(dest_raw, blocks)
+    if not dest_new.endswith("\n"):
+        dest_new += "\n"
+    rec["carried_blocks"] = len(blocks)
+    ok1, v1 = verify_invariant(tgt_raw, new_cmd + "\n" + dest_new, corpus, target)
+    ok2, v2 = verify_invariant(dest_raw, dest_new, corpus, target)
+    rec["invariant_checked"] = True
+    _pl, _pt, _pr = fingerprint(tgt_raw, corpus, target)
+    rec["preserved_lines"], rec["preserved_tokens"] = len(_pl), len(_pt)
+    rec["anchor_blocks"] = len(split_anchors(tgt_raw)[1])
+    if not (ok1 and ok2):
+        rec.update(verb="DEFER", downgraded_from=SUPERSEDE_VERB, invariant_violations=v1 + v2,
+                   why="INVARIANT FAILED before write (%d violation(s)) — refused and deferred"
+                       % len(v1 + v2))
+        return False
+    rec.update(verb=SUPERSEDE_VERB,
+               why=("the installed file is the %s procedure the packs moved to `%s` (lineage %.2f); "
+                    "replaced by the pack file, and %d project block(s) carried there verbatim"
+                    % (lane["pack"], lane["dest"], lane["score"], len(blocks))),
+               added="pack file at `%s`; %d block(s) into `%s`" % (rec["rel"], len(blocks), lane["dest"]))
+    if not apply_:
+        return False
+    pairs = [(tgt, new_cmd), (dest, dest_new)]
+    baks = []
+    try:
+        for path, _t in pairs:
+            if not os.access(path, os.W_OK) or not os.access(os.path.dirname(path) or ".", os.W_OK):
+                raise PermissionError("%s is not writable" % os.path.relpath(path, target))
+        for path, _t in pairs:
+            b = os.path.join(bak_dir, os.path.relpath(path, target))
+            os.makedirs(os.path.dirname(b), exist_ok=True)
+            shutil.copy2(path, b)
+            baks.append((path, b))
+        for path, text in pairs:
+            _atomic_write(path, text, like=path)
+    except OSError as e:
+        for path, b in baks:
+            shutil.copy2(b, path)
+        rec.update(verb="DEFER", downgraded_from=SUPERSEDE_VERB, write_error=str(e),
+                   why="WRITE REFUSED (%s: %s) — both files are as they were" % (type(e).__name__, e))
+        return False
+    ok3, v3 = verify_invariant(tgt_raw, _read_text(tgt) + "\n" + _read_text(dest), corpus, target)
+    ok4, v4 = verify_invariant(dest_raw, _read_text(dest), corpus, target)
+    if not (ok3 and ok4):
+        for path, b in baks:
+            shutil.copy2(b, path)
+        rec.update(verb="DEFER", downgraded_from=SUPERSEDE_VERB, invariant_violations=v3 + v4,
+                   why="INVARIANT FAILED after write — both files ROLLED BACK from %s"
+                       % os.path.relpath(bak_dir, target))
+        return False
+    rec["backup"] = os.path.relpath(baks[0][1], target)
+    rec["backup_destination"] = os.path.relpath(baks[1][1], target)
+    rec["applied"] = True
+    return True
+
 
 def print_table(out, counts, corpus, apply_, conservative, written, rolled_back, ledgered,
                 bak_dir, target, aborted=None):
@@ -2758,7 +3193,7 @@ def print_table(out, counts, corpus, apply_, conservative, written, rolled_back,
              "  [DEGRADED: no git history reachable; every decision is more conservative]" if corpus.degraded else ""))
     print("Rows:      %d" % len(out))
     print("")
-    order = ["NO-OP", "OVERRIDE", "ENHANCE", "ADJUST", "DEFER", "SKIP"]
+    order = ["NO-OP", "OVERRIDE", "ENHANCE", "ADJUST", SUPERSEDE_VERB, "DEFER", "SKIP"]
     for v in order:
         if counts.get(v):
             print("  %-9s %4d" % (v, counts[v]))
@@ -2798,14 +3233,20 @@ def print_table(out, counts, corpus, apply_, conservative, written, rolled_back,
                   % ", ".join(rec["new_dangling_refs"][:4]))
         if rec.get("detector", {}).get("fired"):
             print("           fingerprint detector: %s" % ", ".join(rec["detector"]["fired"]))
+        if rec.get("scope_decision"):
+            print("           DECISION FOR YOU: the pack now scopes this rule to %s; it loads on every "
+                  "turn here, so the merge left `paths:` out" % ", ".join(rec["scope_decision"][:4]))
         if rec.get("backup"):
             print("           backup: %s" % rec["backup"])
+        if rec.get("backup_destination"):
+            print("           backup: %s" % rec["backup_destination"])
         for x in rec.get("invariant_violations", [])[:4]:
             print("           !! %s" % x)
     print("")
     print("=== summary ===")
-    n_auto = sum(counts.get(v, 0) for v in ("OVERRIDE", "ENHANCE", "ADJUST"))
-    n_all = sum(counts.get(v, 0) for v in ("NO-OP", "OVERRIDE", "ENHANCE", "ADJUST", "DEFER"))
+    n_auto = sum(counts.get(v, 0) for v in ("OVERRIDE", "ENHANCE", "ADJUST", SUPERSEDE_VERB))
+    n_all = sum(counts.get(v, 0) for v in ("NO-OP", "OVERRIDE", "ENHANCE", "ADJUST", SUPERSEDE_VERB,
+                                           "DEFER"))
     print("Closed automatically:      %d" % (n_auto + counts.get("NO-OP", 0)))
     print("Left for a human (DEFER):  %d%s" % (counts.get("DEFER", 0),
           "  (%.1f%% of %d)" % (100.0 * counts.get("DEFER", 0) / n_all, n_all) if n_all else ""))
@@ -2897,6 +3338,26 @@ def write_record(target, out, corpus, bak_dir, ts, aborted=None):
                 f.write("| `%s` | %d | %d |\n" % (r.get("rel", r["key"]),
                                                   r["loss_absent_from_current_packs"],
                                                   r.get("gain_lines", 0)))
+
+        sd = [r for r in out if r.get("scope_decision")]
+        if sd:
+            f.write("\n## Decisions for you — rules whose loading the pack would change\n\n")
+            f.write("These rules load on every turn in this project. The pack now ships them with a "
+                    "`paths:` scope, which would make them load only when a matching file is read. "
+                    "The merge left `paths:` out, so nothing changed; adopt the scope by copying the "
+                    "pack's `paths:` block into the rule if you want it.\n\n")
+            for r in sd:
+                f.write("- `%s` — pack scope: %s\n" % (r.get("rel", r["key"]), ", ".join(
+                    "`%s`" % g for g in r["scope_decision"][:8])))
+
+        sp = [r for r in out if r["verb"] == SUPERSEDE_VERB]
+        if sp:
+            f.write("\n## Superseded procedures (replaced; the project's blocks moved)\n\n")
+            for r in sp:
+                f.write("- `%s` → now the pack file; %d project block(s) carried into `%s`. "
+                        "Backups: `%s`, `%s`\n" % (r.get("rel", r["key"]), r.get("carried_blocks", 0),
+                                                   r.get("destination", "?"), r.get("backup", "—"),
+                                                   r.get("backup_destination", "—")))
 
         nd = [r for r in out if r.get("new_dangling_refs")]
         if nd:
