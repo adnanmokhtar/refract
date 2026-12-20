@@ -3441,8 +3441,11 @@ def supersede(r, src, tgt, rec, packs_root, target, corpus, apply_, bak_dir):
     entries = [(r["key"] if "key" in r else "%s/%s/%s" % (r["pack"], r["kind"], r["base"]),
                 "RESOLVED", pack_substantive_sha8(src),
                 "superseded by merge-decide.py: replaced by the pack file; the project's own lines "
-                "carried to %s; backups: %s" % (", ".join(os.path.relpath(p_, target) for p_ in paths),
-                                                ", ".join(rec["backups"])))]
+                "carried to %s; backups: %s%s" % (
+                    ", ".join(os.path.relpath(p_, target) for p_ in paths), ", ".join(rec["backups"]),
+                    ("; %d pack line(s) the project had replaced stand beside its own — the carried "
+                     "section gives the project's line precedence; the pairs are in this run's "
+                     "_merge-decisions.md" % len(conflicts)) if conflicts else ""))]
     for fam in plan["family"]:
         path = os.path.join(target, fam["dest"])
         if path in new_text:
