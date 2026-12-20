@@ -242,9 +242,10 @@ sync_claude() {
       [ -n "$link" ] || continue
       is_our_symlink "$link" || continue
       [ -e "$link" ] && continue
-      if [ "$APPLY" -eq 1 ] || [ "$UNLINK" -eq 1 ]; then
-        [ "$APPLY" -eq 1 ] && rm "$link"
+      # Only --apply writes: --unlink without it is a dry run like every other mode here.
+      if [ "$APPLY" -eq 1 ]; then
         log "prune  $link (its source $(readlink "$link") no longer exists)"
+        rm "$link"
       else
         log "would  prune $link (its source $(readlink "$link") no longer exists)"
       fi
