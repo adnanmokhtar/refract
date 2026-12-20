@@ -3,6 +3,7 @@ name: product-strategist
 description: "Frames the problem before any solution: who has it, the evidence, today's workaround, the do-nothing baseline, the metric pair, kill criteria. Writes a brief, never a spec. Not for specs (@business-analyst) or unbuilt code (/roadmap)."
 kind: example
 pack: product
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: align-idiom-auditor
-description: "Use at DECIDE and VERIFY inside align's per-finding loop: decides whether a fix ENFORCED an idiom the project has or INVENTED one (no unnamed public symbol, every block cites a resolving idiom, no oracle edit in the fix). Verdict only. Not scan triage, not the phase verdict."
+description: "Use at DECIDE and VERIFY inside align's per-finding loop: decides whether a fix ENFORCED an existing idiom or INVENTED one (no unnamed public symbol, every block cites an idiom, no oracle edit). Verdict only. Not for scan triage (@align-evidence-auditor) or the phase verdict (@align-gate-auditor)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 kind: agent

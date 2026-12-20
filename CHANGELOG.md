@@ -6,6 +6,48 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Agents say when not to use them, judges hold no Write/Edit, and two baseline rows widen (2026-12-20)
+
+An installed project measured over a month showed the agent layer failing in four ways, each fixed
+here with a check rather than a sentence:
+
+- **Tool-less agents came from the fallbacks.** `_examples/<agent>.md` is copied verbatim when
+  extraction has no signal, and 49 of 71 agent fallbacks had no `tools:` line, so the installed
+  reviewer held every tool, Write and Edit included; 23 carried a retired description.
+  `lint-tool-scoping.sh` reads `agents/`, never `_examples/`. Every fallback now carries its
+  source's `tools:` and `description:`, and `validate-pack-consistency.sh` 8b FRONTMATTER-LOSS fails
+  one that differs (fixture `fallback-agent-tools-loss`).
+- **Descriptions said what, not when not.** 74 of 100 agent descriptions named no neighbouring
+  owner, so two agents claimed one ask. Each now says when to use the agent and when not, naming the
+  `@agent` or `/command` that owns the next ask; `lint-description-budget.sh` § AGENT ROUTING fails
+  a description with no when-not clause, and an unquoted one YAML would cut (`@tenant-isolation-reviewer`
+  shipped "…the #1 SaaS…", listed everywhere as "…Catches cross-tenant leaks, the"). The agent-listing
+  ratchets in `_install-set-baseline.txt` were raised for it, with the reason on each line.
+- **Judges that can edit.** `@align-gate-auditor` held `Write` for one history line; it now returns
+  the line and `/align-gate` appends it verbatim. In `lint-tool-scoping.sh` no judge (`reviewer`,
+  `auditor`, `critic`, `verifier`, `arbiter`, `integrity`) is exempt from the no-Write/Edit rule, and the
+  lint fails when it read 0 agents.
+- **A UI diff at T1 had no usability reviewer**, and `/enhance-ui` dispatched none. `lane-frontend`
+  and `tiers.json` (T1 `lite.P10`) now run `@ux-reviewer` at every tier on a rendered surface;
+  `/enhance-ui` Phase 6 dispatches it.
+
+`@tenant-isolation-reviewer` also grades against a project's **declared** isolation split: where the
+project names the paths its database-level layer guards, the paths that rely on the app filter alone
+by design, and the gate holding each side, a declared app-filter-only path is reported once, not as a
+HIGH per ORM read; a declared-guarded path running outside the layer is HIGH. The declaration
+changes only the below-app grade: a declared path the app filter does not reach (raw SQL, an
+unfiltered QueryBuilder, upsert, `em.insert`) is still an escape hatch, and a declared path whose gate
+is absent, not run or misses the change is graded as app filter only.
+
+Engineering baseline: **WEB-6** now fires on any refusal the screen makes before a write (a form
+rule, a state guard, a limit, a disabled or hidden action) and is MET only by the server's refusal
+and an API test that sends the refused write; **WEB-7** covers every action hidden or disabled for a
+role, permission or plan; new **ARCH-12**, one source per business fact: a status, marker, balance or
+flag is written where it happens and read from there, never computed in one reader. Both found as
+High defects that passed unseen in a measured review: a guard enforced only in the browser, and a
+marker synthesised in one SQL reader that the guard and the other readers never saw.
+
+
 ### `/task` writes a plan before it builds, ticks it while it builds, and keeps it in the project (2026-12-19)
 
 The brief and the study lived in a gitignored folder and on a side branch, so the person never saw

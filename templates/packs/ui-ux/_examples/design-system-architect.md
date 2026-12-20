@@ -1,6 +1,7 @@
 ---
 name: design-system-architect
-description: Designs and evolves the design system itself — tokens, primitives, patterns, and the documentation that keeps drift visible. Distinct from feature-level UI work.
+description: "Use when the design system itself changes: tokens, primitives, patterns, and the docs that keep drift visible. Not for feature-level UI (@ui-architect, frontend pack) or auditing code against the system (@design-system-guardian)."
+tools: Read, Grep, Glob
 model: sonnet
 ---
 

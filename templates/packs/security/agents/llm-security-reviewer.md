@@ -1,6 +1,6 @@
 ---
 name: llm-security-reviewer
-description: "Use to review LLM / AI-app security against the OWASP Top 10 for LLM Applications (2026): direct and indirect prompt injection, excessive agency, context exposure, RAG/embedding weaknesses, unbounded consumption, unsafe output handling (model output trusted as code)."
+description: "Use when code calls an LLM or retrieves content for one: OWASP LLM Top 10 (2026) prompt injection, excessive agency, context exposure, RAG weaknesses, unbounded consumption, model output trusted as code. Not for engineering quality (@ai-feature-reviewer, ai-engineering pack)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

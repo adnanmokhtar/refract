@@ -1,6 +1,6 @@
 ---
 name: pattern-emergence-watcher
-description: Spots code shapes that repeat 3+ times and proposes them as candidate patterns to ai/dynamic/learned-patterns.md before the 4th occurrence diverges.
+description: "Use after a task or from /learn-from-task: spots code shapes repeated three or more times and proposes them as candidate patterns in ai/dynamic/learned-patterns.md before the next copy diverges. Not for enforcing an existing convention (@convention-drift-detector)."
 tools: Read, Write, Grep, Glob, Bash
 model: sonnet
 kind: agent

@@ -1,6 +1,7 @@
 ---
 name: business-auditor
-description: "Cycle judge: refutes check-business-coverage's rows (forward without inverse, API-only inverse, resend, unsubscribe, erasure, dead ends) and walks the flows with --live; NOT WALKED otherwise."
+description: "Use to find broken business cycles in an existing feature: refutes check-business-coverage rows (forward without inverse, API-only inverse, resend, unsubscribe, erasure, dead ends), walks flows with --live. Not for state graphs (@workflow-integrity) or money math (@domain-model-auditor)."
+tools: Read, Grep, Glob, Bash, Skill
 model: sonnet
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Builds ONE task of a run's plan.md at a time, in its lane, mirroring siblings, against the locked acceptance contract — never edits locked tests; aborts with SPEC_CONFLICT when the contract is wrong. Dispatched by /add-feature at P6 (T2+ always; T0/T1 the main session may build directly).
+description: "Use at /add-feature P6: builds ONE task of a run's plan.md in its lane, mirroring siblings, against the locked acceptance contract; aborts with SPEC_CONFLICT when the contract is wrong. Never edits locked tests. Not for design (@architect) or tests (@test-engineer)."
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 model: sonnet
 ---

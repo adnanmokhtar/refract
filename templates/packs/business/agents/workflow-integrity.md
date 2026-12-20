@@ -1,6 +1,6 @@
 ---
 name: workflow-integrity
-description: "Lifecycle judge: refutes lifecycle-scan's graph rows (unreachable, trap, declared vs built, cross-aggregate, provider events, history), fills the transition matrix and the $-conserve register."
+description: "Use when an entity's status lifecycle is built or audited: refutes lifecycle-scan rows (unreachable, trap, declared vs built, cross-aggregate, provider events, history), fills the transition matrix and the $-conserve register. Not for money math (@domain-model-auditor)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 kind: agent

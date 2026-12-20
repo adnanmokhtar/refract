@@ -1,6 +1,6 @@
 ---
 name: align-ledger-auditor
-description: "Use for /align-status, /align-final and /align-replan: reconciles ai/align/ledger.md with git, halt files, the plan and gate history (fixed rows with no commit, orphaned halts, illegal transitions, phase drift, SLA breaches). Reads state, never source. Report only."
+description: "Use for /align-status, /align-final and /align-replan: reconciles ai/align/ledger.md with git, halts, the plan and gate history (fixed with no commit, orphan halts, illegal transitions, drift, SLA). Report only. Not for whether a fix was right (@align-idiom-auditor)."
 tools: Read, Grep, Glob, Bash
 model: sonnet
 kind: agent

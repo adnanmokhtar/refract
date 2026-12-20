@@ -1,6 +1,6 @@
 ---
 name: architecture-reviewer
-description: Reviews a run's design.md before code (constraints honoured, interfaces complete, aggregates own their invariants, failure modes covered) and the diff's conformance to it after code. Read-only; returns typed findings. Dispatched by /add-feature at P4 and P10.
+description: "Use at /add-feature P4 and P10: reviews a run's design.md before code (constraints, interfaces, invariants, failure modes) and the diff's conformance to it after. Read-only, typed findings. Not for writing the design (@architect) or line-level review (@code-reviewer)."
 tools: Read, Grep, Glob, Bash
 model: opus
 ---

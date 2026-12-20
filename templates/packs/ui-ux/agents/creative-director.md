@@ -1,6 +1,6 @@
 ---
 name: creative-director
-description: Sets and INVENTS the visual direction — concept, original visual language, signature moments — from the product's goals, then hands it off to be codified and built. The creative high-ground above design-system-architect (codifies a direction) and ux-reviewer (audits the floor). Frontend / mobile.
+description: "Use when a product needs a new visual direction: invents the concept, visual language and signature moments from the product's goals, then hands off to be codified and built. Frontend / mobile. Not for codifying a system (@design-system-architect) or the usability floor (@ux-reviewer)."
 tools: Read, Grep, Glob
 model: opus
 ---

@@ -9,6 +9,13 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.3.2 — 2026-12-20
+
+- **Routing descriptions:** every agent description in this pack now says when to use the agent AND when not to, naming the agent or command that owns the neighbouring ask (`Not for … (@other)`). The harness picks an agent by its description alone; a description that only said what the agent does let two agents claim one ask. `lint-description-budget.sh` § AGENT ROUTING now fails an agent description with no when-not clause, or an unquoted one YAML would cut.
+- **`@code-reviewer` routes a new package to `@security-auditor`'s dependency review (ARCH-9)**, as `@dependency-auditor`'s description says; `@dependency-auditor` is the whole-repo pass.
+- **`engineering-principles.md` § Feature development states "one source per business fact"**, the rule ARCH-12 cites.
+- **Fallbacks carry the source's `tools:` and `description:`:** the `_examples/` copy of each agent — installed verbatim when extraction has no signal — had no `tools:` line (so the installed agent held every tool, Write and Edit included) or an older description. Both lines now equal the source's, and `validate-pack-consistency.sh` 8b FRONTMATTER-LOSS fails a fallback whose `tools:` or `description:` differs from its source.
+
 ## 2.3.1 — 2026-12-10
 
 - **`/simplify`:** applies every candidate that passes the Phase 6 gate and lists them, instead of asking which.

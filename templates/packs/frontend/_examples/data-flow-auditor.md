@@ -1,6 +1,6 @@
 ---
 name: data-flow-auditor
-description: "Judges and ranks client-data-scan's rows on a whole repo, or traces one page's data API → store → component to the broken hop (stale cache, tenant leak, N requests, over-fetch)."
+description: "Use on a whole repo to rank client-data-scan rows, or to trace one page's data API to store to component to the broken hop (stale cache, tenant leak, N requests, over-fetch). Not for a diff review (@ui-reviewer) or a contract change (@api-contract-sentry)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

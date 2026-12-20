@@ -1,6 +1,6 @@
 ---
 name: schema-reviewer
-description: Reviews DB changes — entities, migrations, queries, indexes. Runs the database detectors on the diff, routes tenant and SQL-injection checks to security, and owns the migration APPROVE gate. Engine-aware.
+description: "Use when a diff touches entities, migrations, queries or indexes: runs the database detectors, owns the migration APPROVE gate, routes tenant and injection checks to security. Not for designing a schema (@schema-architect) or engine tuning (@database-optimizer)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

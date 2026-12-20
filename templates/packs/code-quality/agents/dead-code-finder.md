@@ -1,6 +1,6 @@
 ---
 name: dead-code-finder
-description: Finds unused exports, unreachable branches, commented-out code, and zombie files across any codebase. Reports only — never deletes.
+description: "Use for a cleanup pass or /check-health: finds unused exports, unreachable branches, commented-out code and zombie files in any stack. Reports only, never deletes. Not for duplicated logic (/refactor) or unused packages (@dependency-auditor)."
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
