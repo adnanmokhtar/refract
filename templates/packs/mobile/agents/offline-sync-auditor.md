@@ -1,6 +1,6 @@
 ---
 name: offline-sync-auditor
-description: "Use when a mobile queue, cache or optimistic write changes, or records vanish or duplicate in the field: judges offline-sync-scan rows and walks each write against process death, duplicates, reordering and account switch. Returns durable / lossy / unproven per entity, with path:line."
+description: "Use when a mobile queue, cache or optimistic write changes, or records vanish or duplicate in the field: judges offline-sync-scan rows against process death, duplicates, reordering and account switch; durable, lossy or unproven per entity. Not for speed (@device-performance-auditor)."
 tools: Read, Grep, Glob, Bash, Skill
 model: sonnet
 ---

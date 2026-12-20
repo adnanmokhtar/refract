@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: "Independent fresh-context judge, dispatched by pipeline commands with a brief: grades a run's locked acceptance contract with tests it runs at HEAD (mode acceptance), or refutes candidate review findings against the code (mode refute). Read-only; never sees the builder's narrative."
+description: "Use when a pipeline command dispatches it with a brief: grades a run's locked acceptance contract with tests it runs at HEAD (acceptance), or refutes candidate review findings against the code (refute). Read-only; never sees the builder's narrative. Not for an ad-hoc review (@code-reviewer)."
 tools: Read, Grep, Glob, Bash
 model: opus
 maxTurns: 60

@@ -1,6 +1,6 @@
 ---
 name: error-detective
-description: Root cause analysis across services. Correlates errors by trace / correlation id, finds patterns in stack traces, distinguishes cascading failures from root causes.
+description: "Use when a production error spans services: correlates errors by trace id, finds stack-trace patterns, separates cascading failures from the root cause. Not for a one-service bug with a repro (@bug-investigator, backend pack) or a live incident (@incident-responder, observability pack)."
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---

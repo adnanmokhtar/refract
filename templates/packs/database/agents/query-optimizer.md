@@ -1,6 +1,6 @@
 ---
 name: query-optimizer
-description: Finds slow queries, proposes indexes + rewrites with expected impact. Uses EXPLAIN plans when the DB is reachable. Engine-aware.
+description: "Use when a named query is slow: proposes indexes and rewrites with expected impact, from EXPLAIN plans when the database is reachable. Engine-aware, report only. Not for engine settings (@database-optimizer) or a diff's schema and N+1 review (@schema-reviewer)."
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---

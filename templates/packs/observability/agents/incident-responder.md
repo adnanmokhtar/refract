@@ -1,6 +1,6 @@
 ---
 name: incident-responder
-description: On-call incident response — from first page to resolution + postmortem. Triage, mitigate, communicate, document. Not the debugger; the coordinator under fire.
+description: "Use during a live production incident, from first page to resolution and postmortem: triage, mitigate, communicate, document; the coordinator under fire. Not for the root-cause debugging (@bug-investigator, backend pack) or reliability practice between incidents (@sre-engineer)."
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: opus
 ---

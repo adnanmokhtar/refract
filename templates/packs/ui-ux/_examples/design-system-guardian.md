@@ -1,6 +1,7 @@
 ---
 name: design-system-guardian
-description: Audits UI code against the declared design system. Catches ad-hoc colors, spacing, typography, and one-off components that bypass system primitives.
+description: "Use when UI code changes or is audited against the declared design system: ad-hoc colours, spacing, typography, one-off components that bypass primitives. Not for usability or WCAG (@ux-reviewer) or evolving the system (@design-system-architect)."
+tools: Read, Grep, Glob
 model: sonnet
 ---
 

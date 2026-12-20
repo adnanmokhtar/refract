@@ -1,6 +1,6 @@
 ---
 name: deployment-engineer
-description: "Judges deploy paths: refutes and grades release, deploy, image, compose, delivery and GitOps rows; adjudicates /deploy-stage's Safe-Delivery verdict from owner rows on the render."
+description: "Use when a deploy path changes or /deploy-stage needs its Safe-Delivery verdict: refutes and grades release, deploy, image, compose, delivery and GitOps rows from owner rows on the render. Read-only. Not for pipeline cache rows (@ci-reviewer) or writing infra (@platform-engineer)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

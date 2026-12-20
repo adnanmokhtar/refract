@@ -185,7 +185,7 @@ Before declaring success, compare the new CRUD bundle against ≥2 sibling CRUD 
 
 ### Standards gate (mandatory, all tiers)
 
-Run [`templates/snippets/standards-gate.md`](../../../snippets/standards-gate.md) with the `web` baseline (plus `data` if the change adds a query, a schema or a local store). Select the fired rows before generating — for a CRUD surface that is usually WEB-1, WEB-3..WEB-9, WEB-11, WEB-12, QG-1, QG-3 — WEB-6 makes the form share the backend schema, WEB-7 keeps role-gated actions honest — and close each with evidence after Phase 6, before the Output block. The sibling governs shape; the baseline governs guarantees: a sibling list with no empty state or a form validated only in the client is a defect to report and fix, not a shape to mirror. Any `UNMET` or `SKIPPED` row → INCOMPLETE.
+Run [`templates/snippets/standards-gate.md`](../../../snippets/standards-gate.md) with the `web` baseline (plus `data` if the change adds a query, a schema or a local store). Select the fired rows before generating — for a CRUD surface that is usually WEB-1, WEB-3..WEB-9, WEB-11, WEB-12, QG-1, QG-3 — WEB-6 makes the form share the backend schema and every refusal it makes before a write a server refusal too, WEB-7 keeps role-gated actions honest — and close each with evidence after Phase 6, before the Output block. The sibling governs shape; the baseline governs guarantees: a sibling list with no empty state or a form validated only in the client is a defect to report and fix, not a shape to mirror. Any `UNMET` or `SKIPPED` row → INCOMPLETE.
 
 ## Phase 5 — Update
 - `ai/modules.md` — add row for the new entity's UI module.

@@ -1,6 +1,6 @@
 ---
 name: telemetry-architect
-description: Designs observability for a service or feature — what to log, what to measure, what to trace, what to alert on, and where each lands. Stops the "production incident, no signal" trap.
+description: "Use before a service or feature ships: designs what to log, measure, trace and alert on, and where each lands, so a production incident has a signal. Designs only. Not for reviewing the signals a diff emits (@observability-reviewer)."
 tools: Read, Grep, Glob
 model: opus
 ---

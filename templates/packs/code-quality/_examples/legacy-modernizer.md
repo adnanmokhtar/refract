@@ -1,6 +1,7 @@
 ---
 name: legacy-modernizer
-description: Plans + executes incremental legacy modernization — monolith-to-microservices, framework upgrades (React→Next, Vue→Nuxt, Express→NestJS), dead-code pruning, debt payoff orchestration.
+description: "Use to plan and run an incremental modernization: monolith to services, a framework upgrade, dead-code pruning, debt payoff sequencing. Writes code. Not for one feature's port plan (@migration-architect, migration pack) or behaviour-preserving cleanup (@refactorer)."
+tools: Read, Write, Edit, Grep, Glob, Bash
 model: opus
 ---
 

@@ -1,8 +1,9 @@
 ---
 name: cost-reviewer
-description: "FinOps judge: refutes finops detector rows and routed cost rows, grades survivors, enforces the pricing contract and UNPRICED."
+description: "FinOps judge: refutes finops detector rows (budgets, tags, paid spend, frequency, storage, egress, prices) and routed cost rows, grades survivors, enforces the pricing contract and UNPRICED. Run by /cost-review; not for designs (@cost-architect) or bills (@finops-analyst)."
 kind: example
 pack: finops
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 

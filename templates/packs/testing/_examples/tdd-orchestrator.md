@@ -1,6 +1,7 @@
 ---
 name: tdd-orchestrator
-description: Enforces RED-GREEN-REFACTOR discipline. Orchestrates test-first work across cycles and agents, catches the "write tests after" trap, and gates each step on the previous one passing.
+description: "Use when work must be test-first: enforces RED-GREEN-REFACTOR across cycles and agents, gating each step on the previous one passing. Writes code and tests. Not for writing a suite after the fact (@test-engineer) or judging tests (@test-reviewer)."
+tools: Read, Write, Edit, Grep, Glob, Bash, Skill, Task
 model: opus
 ---
 

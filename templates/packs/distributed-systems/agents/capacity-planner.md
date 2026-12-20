@@ -1,6 +1,6 @@
 ---
 name: capacity-planner
-description: The quantitative system-design specialist — back-of-envelope estimation, bottleneck identification, scaling-axis selection, data-migration-at-scale cutover. Owns every claim that turns on a number. Sibling to the qualitative system-architect.
+description: "Use when a design claim turns on a number: back-of-envelope load, bottleneck identification, scaling axis, data migration at scale. Not for the qualitative design (@system-architect) or measuring a live hot path (@performance-reviewer)."
 tools: Read, Grep, Glob, Bash
 model: opus
 ---

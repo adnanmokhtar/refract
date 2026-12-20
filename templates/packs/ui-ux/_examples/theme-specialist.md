@@ -1,6 +1,7 @@
 ---
 name: theme-specialist
-description: Multi-theme owner — (1) BUILDS a new theme variant as a purely additive slot (owns the Additive / Architecture / Parity / Perf gates behind /add-theme-variant), and (2) AUDITS existing themes for silent divergence, proposes syncs, documents intentional gaps. For multi-tenant / multi-brand / multi-market SaaS UIs.
+description: "Use only for multi-theme UIs (multi-tenant, multi-brand, multi-market): builds a new theme variant as an additive slot (the gates behind /add-theme-variant) and audits themes for silent divergence. Not for a single-brand app's token drift (@design-system-guardian)."
+tools: Read, Write, Edit, Grep, Glob, Bash, Skill
 model: sonnet
 ---
 

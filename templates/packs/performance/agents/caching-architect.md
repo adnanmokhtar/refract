@@ -1,6 +1,6 @@
 ---
 name: caching-architect
-description: Designs caching strategies — what to cache, where, with what TTL, what invalidation. Distinct from `performance-optimizer` (broader); this agent is the cache-layer specialist.
+description: "Use when a cache is proposed or misbehaves: what to cache, where, TTL, invalidation, stampede control. Not for ranking performance findings in general (@performance-optimizer) or engine buffers (@database-optimizer, database pack)."
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---

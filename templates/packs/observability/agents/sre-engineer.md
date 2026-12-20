@@ -1,6 +1,6 @@
 ---
 name: sre-engineer
-description: Site Reliability Engineering — SLO/SLI/SLA discipline, error budgets, on-call rotations, postmortem facilitation, reliability practices. Beyond observability-reviewer.
+description: "Use for reliability practice: SLO/SLI/SLA, error budgets, on-call rotations, postmortem facilitation. Not for reviewing a diff's signals (@observability-reviewer) or running a live incident (@incident-responder)."
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: opus
 ---

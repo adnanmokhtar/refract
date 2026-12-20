@@ -1,6 +1,6 @@
 ---
 name: observability-reviewer
-description: "Judges observability: runs the seven signal detectors in refute mode, checks sibling naming, label arithmetic and emit-and-assert closure; routes security, quality and probe-manifest axes."
+description: "Use when a diff adds logs, metrics, traces or alerts: runs the signal detectors in refute mode, checks sibling naming, label arithmetic and emit-and-assert closure. Not for designing what to emit (@telemetry-architect) or SLOs (@sre-engineer)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

@@ -41,6 +41,7 @@ Each section has an **Applies when** clause; a section your project doesn't matc
 **Applies universally.**
 
 - **Extend over duplicate — and the fork test is not a percentage.** Grep for the concept before you add; if a similar shape exists, extend it. Fork only when the two cases need **different invariants** — a rule that must change for one and must NOT change for the other. If you can't name that invariant, you're duplicating, and two implementations of one concept is drift with a start date. A real fork gets an ADR naming the invariant that split.
+- **One source per business fact.** A status, marker, balance or flag is written once, where it happens, and every reader reads that value; no reader computes it alone, or the guard and the screens disagree (ARCH-12).
 - **New code follows the current architecture, not around it.** The layering / module boundaries / DI conventions already in place ARE the architecture. Bypassing them is how it dies — there is never a single bypass, and the second one cites the first as precedent.
 
 ## AI-assisted development

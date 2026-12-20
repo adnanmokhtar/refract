@@ -1,6 +1,7 @@
 ---
 name: refactorer
-description: Refactors code safely — preserves behavior, respects existing patterns, no feature creep. Works across any stack.
+description: "Use to restructure code without changing behaviour, mirroring existing patterns, with no feature creep, in any stack. Writes code. Not for finding what to change (@code-reviewer, @dead-code-finder) or a framework migration (@legacy-modernizer)."
+tools: Read, Write, Edit, Grep, Glob, Bash, Skill
 model: sonnet
 ---
 

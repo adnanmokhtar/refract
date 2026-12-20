@@ -6,6 +6,11 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 1.6.5 — 2026-12-20
+
+- **`lane-frontend`: `@ux-reviewer` at every tier.** T1 ran `@ui-reviewer` only, so a sibling-mirrored screen never had its states or WCAG judged. `@ux-reviewer` (fallback `@accessibility-auditor`) now runs at T1 beside `@ui-reviewer`, and stays on at T2 and T3; `tiers.json` T1 `lite.P10` says the same.
+- **Routing descriptions:** every agent description in this pack now says when to use the agent AND when not to, naming the agent or command that owns the neighbouring ask (`Not for … (@other)`). The harness picks an agent by its description alone; a description that only said what the agent does let two agents claim one ask. `lint-description-budget.sh` § AGENT ROUTING now fails an agent description with no when-not clause, or an unquoted one YAML would cut.
+
 ## 1.6.4 — 2026-12-10
 
 - **`/add-feature`:** without `.claude/testing.json`, the tests the change reaches, not the full suite; the full suite only when the person named it.

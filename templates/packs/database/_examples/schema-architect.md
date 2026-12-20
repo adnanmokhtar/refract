@@ -1,6 +1,7 @@
 ---
 name: schema-architect
-description: Designs DB schemas — tables, columns, indexes, FKs, constraints, migration strategy. Engine-aware (Postgres / MySQL / Mongo). Considers scale, tenant isolation, compliance retention from day one.
+description: "Use before a new table, column set or migration is written: designs tables, keys, indexes, constraints and the migration strategy, with scale, tenant isolation and retention from day one. Not for reviewing an existing migration (@schema-reviewer)."
+tools: Read, Grep, Glob, Skill
 model: opus
 ---
 
