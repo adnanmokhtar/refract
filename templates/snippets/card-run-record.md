@@ -173,11 +173,15 @@ build and before it returns, **at every tier, trivial included**:
 | `security` | auth, permissions, guards, policies, crypto, secrets — the standards gate's Step 1b list | `security-auditor`, through the one `/security-audit --working-tree` run (security) |
 | `money` | a wallet, payment, payout, refund, invoice, billing, balance, ledger, settlement, price | `domain-model-auditor` (business) |
 
-Each reviewer is dispatched with the Agent tool, briefed with the card's `run_id`, and ends with its
-`refract/findings/v1` object, which `persist-review.sh` stamps; its findings go into `review.md`
-(§ 4), each with its outcome, before the command returns. **A fix is reviewed by the lens that found
-it**, re-run on the fix; a lens whose judged files the fix changed stays good when a later review
-judged those files as they are now (§ 8) — every lens again is never required.
+Each reviewer is dispatched with the Agent tool **by its subagent_type** (the dispatch names what
+ran), briefed with the card's `run_id`, and ends with its `refract/findings/v1` object, which
+`persist-review.sh` stamps; its findings go into `review.md` (§ 4), each with its outcome, before the
+command returns. A reviewer started by an agent of the session is read the same way, from that
+agent's transcript. **After a fix, `code-reviewer` runs again, and so does the reviewer of every area
+the fix's files are in** (the fix to a controller re-runs `api-reviewer`; to a repository,
+`tenant-isolation-reviewer`). An area reviewer whose area the fix did not touch stays good;
+`test-reviewer` (when no test changed) and the second reader are carried by the later
+`code-reviewer` run. Nothing else carries a review: one lens never vouches for another's area.
 
 **Read from the paths, not only declared.** The closure check derives the areas from the card's diff
 (`<base>...HEAD`), test files, documentation and the task file left out (tests: `test/`, `tests/`,
@@ -279,26 +283,42 @@ holds it); the PASS line prints the sha it used. A record folder without `--diff
 - a required reviewer is not in `agents`, is `UNREVIEWED`, or has no stamp in
   `ai/runs/<run_id>/reviews/` that a dispatched reviewer produced: `stamped_by: persist-review.sh`,
   the signer not among the stamp's `authors`, and `signer.transcript` Claude Code's own
-  `projects/<session>/subagents/agent-<agent_id>.jsonl`, whose `.meta.json` names the agent and
-  `finished`, whose parent session transcript dispatched that agent with that tool-use id, whose
-  last `refract/findings/v1` object is the stamp's run, lens and findings, and whose session ran no
-  `refract_records.py persist-review` / `scope` by hand;
+  `projects/<session>/subagents/agent-<agent_id>.jsonl` under the Claude Code config root (never
+  one under a temp folder or the card's worktree), whose `.meta.json` names the agent and `finished`,
+  whose dispatcher — the session, or the agent named by `parentAgentId` — launched it with that
+  tool-use id and that `subagent_type`, whose last `refract/findings/v1` object is the stamp's run,
+  lens and findings, and whose session never executed `persist-review`/`persist-verdict`/`scope`
+  (reading or grepping their names is fine);
 - a reviewer's stamp is stale — a file of the card changed since it judged it, or was never in its
-  scope — and no later stamp judged those files as they are now (`plan-critic`, which read before
-  the code, excepted);
+  scope — and the carry rule above does not cover it (`plan-critic`, which read before the code,
+  excepted);
 - `review.md` lacks a reviewer's section or breaks § 4; a stamped finding of the latest round is not
   in it; a finding has no outcome; a `fixed <sha>` is no commit of the card or changes only tests or
   the task file;
 - the second reader has no stamp, missed a check, wrote two on one line, miscounted, hid a finding
   in prose, or lists other F-ids than its stamp.
 
-The check reads what git and Claude Code's own files say; it cannot prove a reviewer read well.
-That is the second reader's job (§ 7), and the person's at the merge. What still cannot be stopped,
-named so a green check is not read as more: a session that dispatches the real reviewer with a brief
-that dictates its JSON gets a genuine stamp of a review that did not happen (the fix is a lint of
-review briefs in the judge guard, a hook change for the owner); a machine without the shipped
-sandbox lets a determined builder fabricate Claude Code's three files by hand; the findings of
-earlier rounds are read from `review.md` only, since the hook keeps a reviewer's latest round. A
-flag the check does not know is refused (exit 2), and `--version` prints
+The base is checked against the real remote (`git ls-remote`): a base the remote does not hold is
+refused, an unreachable remote is refused, and the PASS line prints the base, the remote's tip and
+the config root the transcripts were read from.
+
+**HONEST LIMITS.** This check is built against sessions that skip the team, not against a session
+that sets out to fabricate evidence. It reads what git and Claude Code's own files say; it cannot
+prove a reviewer read well — that is the second reader's job (§ 7), and the person's at the merge.
+Every remaining route needs deliberate fabrication, and is closed by running the check from the
+gate hook rather than from the session (`hook-changes.proposed.md`, awaiting the owner):
+- **the session runs the check itself**, so it chooses the environment: a fabricated set of Claude
+  Code files outside the temp dirs and the worktree, or written under the real config root where
+  the shipped sandbox is off, passes. The gate hook runs with Claude Code's own config root and the
+  hook input's `session_id`, and requires every stamp to come from that session;
+- **a reviewer briefed to return dictated JSON** gets a genuine stamp of a review that did not
+  happen; the fix is a brief lint in the judge guard (a hook change);
+- **the engine run through an indirection** (`P=persist-review; … $P`) is not seen by the scan,
+  which matches the command shapes that execute it;
+- **earlier rounds' findings** are read from `review.md` only, since the hook keeps a reviewer's
+  latest round;
+- **a fix outside every area's paths** re-runs `code-reviewer` only: areas are read from paths.
+
+A flag the check does not know is refused (exit 2), and `--version` prints
 `requirements-check record <n>`, so an older copy, which dropped flags and passed, is caught by
 `/task` before it is trusted (`task.md` Phase 4).

@@ -86,6 +86,18 @@ a hand build ticks as easily as a routed one. `/task`'s `allowed-tools` did not 
   first-parent line since the first dispatch, so merging branchFrom is fine. `cards.py` stamps through
   the real persist-review from a fake Claude Code layout, builds its 74 cases once (cached) and shares
   them with the validator harness.
+- **Round 5: the real hook path, and the last hardening round.** `persist-review` finds the run's
+  worktree by `run_id` (`git worktree list`), so the SubagentStop hook — which runs where the session
+  was launched, the main checkout under /task — stamps the card's worktree; `cards.py` now runs the
+  hook from a separate main checkout. A stale area review is carried by nothing: after a fix,
+  `code-reviewer` and the reviewer of every area the fix's files are in run again (test-reviewer and
+  the second reader are carried by the later code review). The base must be on the real remote
+  (`git ls-remote`; unreachable → refused). A reviewer started by an agent is read from its parent
+  agent's transcript; one launched with no subagent_type is refused with the fix named. The
+  engine-by-hand scan matches execution, not a grep of the hook's name. A config root under a temp
+  dir or the worktree is refused unless `--test-config-root` (printed in the PASS line). The card
+  cache keys on every input and the CI run. Deliberate fabrication beyond this is named in HONEST
+  LIMITS and left to the gate hook (owner approval). Record format 6.
 - **`onlyMembers` by script**: `task-briefs.py members --me=<id>` prints `take`/`skip` per card.
 - **One review rule** (§ 5 of the snippet), cited by `/task`, `/add-feature`, `/fix-bug`,
   `/enhance-ui`, `/refactor`, `/optimize` and `/review-changes`: under `/task`, `code-reviewer`,

@@ -328,8 +328,11 @@ is removed by the next `/task` run on the first machine, with its local WIP comm
 status is no longer `parked` there, so the worktree is no longer needed.
 
 **Cards in parallel run only as sessions** (`--sessions`, below), never as agents of this session:
-a Claude Code subagent cannot start subagents, so a card built inside an agent can never dispatch
-its reviewers, its `plan-critic` or its second reader, and its record could never hold. A drain on
+a card's routed command runs with the Skill tool in a whole session, with the whole instruction set,
+and the closure check is that session's; a card handed to an agent comes back as that agent's
+summary of a build, which is the hand build this command refuses. (A subagent can start subagents —
+Claude Code records them with `parentAgentId`, and the check reads their dispatch there — but a card
+is still never built inside one.) A drain on
 its own is sequential. **One card is one run and one `run.json`:** a card is never sliced across
 agents; the routed command splits its own work where it can (lanes, a plan file run by
 `/execute-plan`), inside that one run.
@@ -818,7 +821,7 @@ These reads run inside the study (Phase 1 step 6), before the brief, so their qu
      writes no record;
   3. `code-reviewer` and `test-reviewer` are installed (`.claude/agents/`) — they run at every tier;
   4. the closure check it will run is the current one: `python3 .claude/scripts/requirements-check.py --version`
-     (the global copy where the project has none) prints `requirements-check record 5` or later —
+     (the global copy where the project has none) prints `requirements-check record 6` or later —
      an older copy drops every flag it does not know and passes — and `refract_records.py`, which
      the check reads the reviewers' stamps with, is beside it;
   5. a project whose `.claude/task-flow.json` says `"multiTenant": true` lists `areaPaths.tenant`
@@ -921,7 +924,8 @@ Runs BEFORE Phase 5's finish write-back: the on-start move happens before the wo
   read against git and the reviewers' stamps, never against the builder's account; `<base>` is the
   card's merge-base, `git merge-base HEAD <branchFrom>`. Run it from the main checkout (or the global
   copy), never from the card's worktree, whose copy the builder can edit; it needs the machine's
-  Claude Code transcripts, so it runs where the reviewers ran:
+  Claude Code transcripts, so it runs where the reviewers ran, and it asks the remote for
+  `branchFrom`'s tip (an unreachable remote refuses the card):
   `python3 .claude/scripts/requirements-check.py <record folder> --diff=<base> --worktree=<card worktree>`
   exits 0 — whole when the project has no closure check of its own, else
   `python3 .claude/scripts/requirements-check.py <record folder> --diff=<base> --worktree=<card worktree> --record-only`

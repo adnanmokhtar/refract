@@ -145,8 +145,9 @@ MARKER = "refract/findings/v1"
 EXCLUDED = ("ai/runs/", ".claude/evidence/", ".claude/locks/")
 # A shell line in the session that runs the stamping engine by hand: a stamp made that way is the
 # builder's, whatever it claims.
-FORGE = re.compile(r"refract_records\.py[\"']?\s+(persist-review|persist-verdict|scope)\b|persist-(review|verdict)\.sh")
-RECORD_CHECK_VERSION = 5  # `--version` prints it; /task refuses a copy older than the record it checks
+FORGE = re.compile(r"\bpython[0-9.]*\s+(?:-\S+\s+)*[\"']?\S+\.py[\"']?\s+[\"']?(?:persist-review|persist-verdict|scope)\b"
+                   r"|(?:^|[|;&(]|\b(?:bash|sh|zsh|exec)\s)\s*[\"']?\S*persist-(?:review|verdict)\.sh\b")
+RECORD_CHECK_VERSION = 6  # `--version` prints it; /task refuses a copy older than the record it checks
 
 def cells(line):
     parts = re.split(r"(?<!\\)\|", line.strip())
@@ -409,6 +410,31 @@ def branch_ref(git):
     return None, "no branchFrom ref (origin/main, main) exists in %s" % git.where
 
 
+def remote_tip(git, ref):
+    """-> (the sha the real remote holds for a remote-tracking ref, None) or (None, why not). Never the
+    local ref's word: a ref moved locally could hide code under the card's base."""
+    import subprocess
+    remotes, _ = git("remote")
+    remote = next((r for r in remotes or [] if ref.startswith(r + "/")), None)
+    if not remote:
+        return None, ("branchFrom `%s` is not a remote-tracking ref (e.g. origin/main): the base must be checked "
+                      "against the remote" % ref)
+    branch = ref[len(remote) + 1:]
+    try:
+        out = subprocess.run(["git", "-C", git.where, "ls-remote", "--exit-code", remote, "refs/heads/%s" % branch],
+                             capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL,
+                             env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return None, "the remote `%s` could not be reached to confirm the base (%s) — the check refuses rather than trust local refs" % (remote, e)
+    if out.returncode != 0 or not out.stdout.split():
+        return None, ("the remote `%s` could not be reached, or has no branch `%s` (%s) — the check refuses rather "
+                      "than trust local refs" % (remote, branch, (out.stderr or "").strip()[:120]))
+    tip = out.stdout.split()[0]
+    if not git.sha(tip):
+        return None, "the remote's %s is at %s, which this clone does not hold — `git fetch %s` first" % (ref, tip[:12], remote)
+    return tip, None
+
+
 def areas_of(names, cfg, task_glob):
     import fnmatch
     extra = (cfg or {}).get("areaPaths") or {}
@@ -541,6 +567,20 @@ def config_root():
     return os.path.realpath(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"))
 
 
+def config_root_wrong(worktree, test_root):
+    """A config root in a temp dir or in the card's worktree is one the builder could have filled."""
+    import tempfile
+    root = config_root() + os.sep
+    if test_root:
+        return None
+    for place in {os.path.realpath(tempfile.gettempdir()), os.path.realpath(os.environ.get("TMPDIR") or "/tmp"),
+                  os.path.realpath(worktree)}:
+        if root.startswith(place + os.sep):
+            return ("the Claude Code config root %s is under %s — the transcripts the stamps rest on must be Claude "
+                    "Code's own, never a folder the session wrote" % (root.rstrip(os.sep), place))
+    return None
+
+
 def final_record(transcript):
     """The reviewer's own last refract/findings/v1 object in its transcript, as persist-review reads it."""
     found = None
@@ -617,20 +657,31 @@ def signed_by_a_reviewer(where, rec, agent, sessions_seen):
     if meta.get("finished") is not True or kind != agent_base(signer.get("agent_type")) or (agent and kind != agent):
         return ["%s: the transcript's meta says agent `%s`, finished %s — not a finished `%s`"
                 % (where, meta.get("agentType"), meta.get("finished"), agent or signer.get("agent_type"))]
-    parent = os.path.dirname(os.path.dirname(real)) + ".jsonl"
-    if not os.path.isfile(parent):
-        return ["%s: the session transcript %s that dispatched the reviewer is missing" % (where, parent)]
+    session = os.path.dirname(os.path.dirname(real)) + ".jsonl"
+    # the dispatch is in the session's transcript, or — for an agent started by an agent — in its parent's
+    parent = session
+    if meta.get("parentAgentId"):
+        parent = os.path.join(os.path.dirname(real), "agent-%s.jsonl" % meta.get("parentAgentId"))
+    if not os.path.isfile(parent) or not os.path.isfile(session):
+        return ["%s: the transcript %s that dispatched the reviewer is missing" % (where, parent)]
     wrong = []
     calls = tool_uses(parent)
-    if not any(n in ("Agent", "Task") and i == meta.get("toolUseId") and agent_base(inp.get("subagent_type")) == kind
-               for n, inp, i in calls):
-        wrong.append("%s: the session never dispatched `%s` with tool use %s" % (where, kind, meta.get("toolUseId")))
-    if parent not in sessions_seen:
-        sessions_seen.add(parent)
+    mine = [inp for n, inp, i in calls if n in ("Agent", "Task") and i == meta.get("toolUseId")]
+    if not mine:
+        wrong.append("%s: %s never dispatched `%s` with tool use %s" % (where, os.path.basename(parent), kind, meta.get("toolUseId")))
+    elif not mine[0].get("subagent_type"):
+        wrong.append("%s: `%s` was launched with no subagent_type — dispatch the reviewer by its subagent_type "
+                     "(`code-reviewer`, `general-purpose` for the reader), so the dispatch names what ran" % (where, kind))
+    elif agent_base(mine[0].get("subagent_type")) != kind:
+        wrong.append("%s: the dispatch asked for `%s` and `%s` ran" % (where, mine[0].get("subagent_type"), kind))
+    if session not in sessions_seen:
+        sessions_seen.add(session)
+        calls = tool_uses(session) + [c for f in sorted(os.listdir(os.path.dirname(real))) if f.endswith(".jsonl")
+                                      for c in tool_uses(os.path.join(os.path.dirname(real), f))]
         hand = [inp.get("command") for n, inp, _ in calls if n == "Bash" and FORGE.search(str(inp.get("command") or ""))]
         if hand:
             wrong.append("the session %s ran the stamping engine by hand (`%s`) — its stamps are the builder's"
-                         % (os.path.basename(parent), str(hand[0])[:120]))
+                         % (os.path.basename(session), str(hand[0])[:120]))
     own = final_record(real)
     if own is None or own.get("run_id") != rec.get("run_id") or own.get("lens") != rec.get("lens") \
             or own.get("findings") != rec.get("findings"):
@@ -711,7 +762,7 @@ def check_self(git, worktree, base):
     return None
 
 
-def check_record(folder, base_arg, worktree):
+def check_record(folder, base_arg, worktree, test_root=False):
     """-> (what is wrong, a summary). An empty list means the run record holds."""
     import datetime
     import fnmatch
@@ -743,12 +794,21 @@ def check_record(folder, base_arg, worktree):
     head = git.sha("HEAD")
     if not head:
         return wrong + ["%s is not a git worktree with a HEAD" % worktree], {}
+    root_wrong = config_root_wrong(worktree, test_root)
+    if root_wrong:
+        return wrong + [root_wrong], {}
     # the base, from the remote's branchFrom; the project's config as the base holds it
     ref, why = branch_ref(git)
     if why:
         return wrong + [why], {}
     mb, _ = git("merge-base", "HEAD", ref)
     base = mb[0] if mb else None
+    tip, why = remote_tip(git, ref)
+    if why:
+        return wrong + [why], {}
+    if base and not git.ancestor(base, tip):
+        return wrong + ["the card's base %s is not on %s as the remote has it (tip %s): the local ref holds commits the "
+                        "remote does not — `git fetch`, or the card rests on code nobody reviewed" % (base[:12], ref, tip[:12])], {}
     if not base or git.sha(base_arg) != base:
         wrong.append("--diff=%s is not the card's base: the merge-base of HEAD and %s is %s"
                      % (base_arg, ref, (base or "?")[:12]))
@@ -945,16 +1005,31 @@ def check_record(folder, base_arg, worktree):
     current = git.blobs(sorted(p for p in all_paths if p))
     fresh = {k: r for k, r in stamps.items() if not stale_paths(r, current, card_paths, task_glob)}
 
+    area_of = {}
+    for area, reviewer in REVIEWERS.items():
+        area_of.setdefault(reviewer, set()).add(area)
+
     def holds(key, rec):
-        """Fresh, or carried: every path it did not judge as it is now was judged by a later fresh stamp."""
+        """-> (ok, the stale paths). A stamp holds when every file of the card it judged is as it judged
+        it. When not: an area reviewer still holds if the changed files are outside its area; the second
+        reader and test-reviewer (for non-test files) are carried by a later fresh code-reviewer stamp;
+        nothing else carries a review — code-reviewer and every area reviewer whose area the change
+        touched run again."""
         gap = stale_paths(rec, current, card_paths, task_glob)
         if not gap:
             return True, None
-        t = when(rec.get("persisted_at"))
-        for k, f in fresh.items():
-            judged = {e.get("path") for e in (f.get("scope") or {}).get("paths") or []}
-            if k != key and t and when(f.get("persisted_at")) and when(f.get("persisted_at")) > t and gap <= judged:
+        agent = key[0] if key[1] != READER_LENS else "second-reader"
+        if agent in area_of:
+            in_area, _ = areas_of(sorted(gap), cfg, task_glob)
+            if not (in_area & area_of[agent]):
                 return True, None
+            return False, sorted(gap)
+        if agent == "second-reader" or (agent == "test-reviewer" and not any(TEST_PATH.search(p) for p in gap)):
+            t = when(rec.get("persisted_at"))
+            for k, f in fresh.items():
+                if k[0] == "code-reviewer" and k[1] != READER_LENS and t and when(f.get("persisted_at")) \
+                        and when(f.get("persisted_at")) > t:
+                    return True, None
         return False, sorted(gap)
     severity, reported = {}, {}
     for name in need:
@@ -974,8 +1049,8 @@ def check_record(folder, base_arg, worktree):
             if name != "plan-critic":
                 ok, gap = holds(key, rec)
                 if not ok:
-                    wrong.append("the `%s` review (lens %s) judged another change: %s changed since and no later review "
-                                 "judged it — STALE" % (name, key[1], ", ".join(gap[:3])))
+                    wrong.append("the `%s` review (lens %s) judged another change: %s changed since — STALE: it runs "
+                                 "again on the change as it is" % (name, key[1], ", ".join(gap[:3])))
             ids.update(finding_ids("ai/runs/%s/reviews/%s-%s.json" % (run_id, name, key[1]), rec, wrong))
         reported[name] = ids
         severity.update({(name, k): v for k, v in ids.items()})
@@ -989,8 +1064,8 @@ def check_record(folder, base_arg, worktree):
     for key, rec in readers.items():
         ok, gap = holds(key, rec)
         if not ok:
-            wrong.append("the second reader judged another change: %s changed since and no later review judged it — "
-                         "STALE" % ", ".join(gap[:3]))
+            wrong.append("the second reader judged another change: %s changed since and no later code-reviewer run "
+                         "judged it — STALE" % ", ".join(gap[:3]))
         reader_ids.update(finding_ids("ai/runs/%s/reviews/%s-%s.json" % (run_id, key[0], READER_LENS), rec, wrong))
     reported["second-reader"] = reader_ids
     findings, open_findings, decided_important = 0, 0, []
@@ -1039,10 +1114,11 @@ def check_record(folder, base_arg, worktree):
                              % (", ".join(listed) or "none", ", ".join(plain) or "none"))
     return wrong, {"command": command, "tier": run.get("tier"), "trivial": trivial, "reviewers": need,
                    "areas": sorted(areas), "findings": findings, "open_findings": open_findings,
-                   "decided_important": decided_important, "base": base, "ref": ref}
+                   "decided_important": decided_important, "base": base, "ref": ref, "tip": tip,
+                   "config": config_root(), "test_root": test_root}
 
 
-FLAGS = ("--required", "--record-only", "--json")
+FLAGS = ("--required", "--record-only", "--json", "--test-config-root")
 
 
 def main(argv):
@@ -1080,7 +1156,7 @@ def main(argv):
     lines, result = [], {}
     rc = 0
     if is_folder:
-        wrong, record = check_record(path, diff_base, worktree or ".")
+        wrong, record = check_record(path, diff_base, worktree or ".", "--test-config-root" in flags)
         lines += ["RECORD %s" % w for w in wrong]
         if wrong:
             lines.append("run record: FAIL — %s: %d problem(s)" % (path, len(wrong)))
@@ -1088,9 +1164,11 @@ def main(argv):
             note = ""
             if record["decided_important"]:
                 note = " — IMPORTANT finding(s) closed as decided, for the person to read: %s" % "; ".join(record["decided_important"])
-            lines.append("run record: PASS — /%s, tier %s, base %s (merge-base with %s), %d reviewer(s), %d finding(s), "
-                         "every one closed%s" % (record["command"], record["tier"], record["base"][:12], record["ref"],
-                                                 len(record["reviewers"]), record["findings"], note))
+            lines.append("run record: PASS — /%s, tier %s, base %s (merge-base with %s; the remote's tip %s), "
+                         "transcripts from %s%s, %d reviewer(s), %d finding(s), every one closed%s"
+                         % (record["command"], record["tier"], record["base"][:12], record["ref"], record["tip"][:12],
+                            record["config"], " (TEST CONFIG ROOT — --test-config-root, never for a real card)"
+                            if record["test_root"] else "", len(record["reviewers"]), record["findings"], note))
         result.update({"folder": path, "record": record, "record_wrong": wrong})
         rc = 1 if wrong else 0
     if not record_only:

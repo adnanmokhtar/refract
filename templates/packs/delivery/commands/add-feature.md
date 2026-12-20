@@ -340,7 +340,7 @@ security → business → performance → code → observability). Each gets a b
 The lane floors (risk-bearing diff: minimal observability sign-off + diff-scoped security
 pre-flight) apply at every tier. At T3 the operability lens also checks `release.md` (flag or kill
 switch, migration order, rollback, staging checks, success-metric instrumentation). Review rounds
-cap at `THR-LOOP.review_rounds_max`; a fix re-runs only the lens that found it.
+cap at `THR-LOOP.review_rounds_max`; a fix re-runs the lens that found it — under `/task` also `@code-reviewer` and the reviewer of every area the fix's files are in ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5).
 
 ## P12 — Final quality gate (the verdict)
 

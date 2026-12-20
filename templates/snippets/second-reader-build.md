@@ -19,7 +19,9 @@ So the prompt is fixed. `/task` (Phase 6) sends the block below **verbatim**, fi
 task file, no builder's notes, no list of what is already known to be fine. A run that wants a
 reader to look harder at something adds a separate reader with its own prompt; it never edits
 this one. The reader is a fresh agent that did not build the card (`code-reviewer` where the
-code-quality pack is installed, else a general agent), with read access to the worktree.
+code-quality pack is installed, else a general agent), dispatched by its `subagent_type`
+(`code-reviewer` or `general-purpose` — a launch with no type is refused, since the dispatch must name
+what ran), with read access to the worktree.
 
 ## The prompt
 

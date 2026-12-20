@@ -8,6 +8,7 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 
 ## 1.7.0 — 2026-12-20
 
+- **Review round 5:** under `/task` a fix re-runs `@code-reviewer` and every area reviewer whose area the fix touches, with the lens that found it.
 - **Review round 4:** under `/task` the P12 rule updates are committed before P8–P11; stamps stay where the hook writes them (no copies); findings are `F<round>.<n>`.
 - **Review round 3:** under `/task` every reviewer, `@plan-critic` included, is briefed with the run's `run_id`; its stamped `reviews/<agent>-<lens>.json` is copied unchanged into `record=`; a P12 fix loop appends a later `review` stage; under `/task` the feature record is not committed (the task file is). `money` joins the touched areas.
 - **`/add-feature`, under `/task`:** the run keeps the card's run record in `record=` stage by stage (`templates/snippets/card-run-record.md`): `run.json` with the tier and its reason, the areas the diff touches, each stage's time and each reviewer's verdict file; `design.md` copied before P6; `review.md` with every finding's outcome. The closure check (`requirements-check.py`) refuses a card without it, so a card built outside the command cannot close.

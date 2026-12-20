@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
 """cards.py — whole cards, built in git, for requirements-check.py's run-record check.
 
-Each case builds a real card: a worktree cut from `main`, its commits, a Claude Code transcript
-layout under a temporary config dir (the parent session's Agent dispatches, each reviewer's
-subagent transcript and meta), each reviewer's output stamped by piping the SubagentStop input into
-the project's real `refract_records.py persist-review` (round counting and the posting bar apply),
-and the card's record folder. The honest cases pass — each one a path a session that follows the
+Each case builds a real card the way /task does: a bare remote, a main checkout, and the card in a
+separate worktree of it (`git worktree add`); a Claude Code transcript layout under a temporary
+config dir (the parent session's Agent dispatches, each reviewer's subagent transcript and meta);
+each reviewer's output stamped by piping the SubagentStop input into the project's real
+`refract_records.py persist-review` RUN FROM THE MAIN CHECKOUT, as the hook runs where the session
+was launched (round counting and the posting bar apply); and the card's record folder. The honest cases pass — each one a path a session that follows the
 commands takes; every other case is one way a card was built or recorded by hand, each refused.
 
 Usage:  cards.py --all                 every case; exit 1 when one does not end as expected
         cards.py --case <dir>          the case named in <dir>/case.json; exit = the check's exit
         cards.py --list                the case names
-The cases are built ONCE per content of this file, the check and the stamping engine: the results
-are cached in $TMPDIR, so the requirement-check suite and the validator harness share one build.
+The cases are built ONCE per input — this file, the check, every baseline script and schema, the
+git and python versions, and in CI the run's id — and cached under the repo's ignored tmp/, so the
+requirement-check suite and the validator harness share one build and CI never reads a cache it did
+not write in the same run.
 Standard library + git.
 """
 import concurrent.futures
@@ -63,24 +66,30 @@ class Card:
     def __init__(self, where, command="fix-bug", tier="standard", touches=("api",), files=None, flow=None,
                  design_read=True):
         self.where = where
-        self.wt, self.rec, self.claude = (os.path.join(where, n) for n in ("wt", "rec", "claude"))
-        for d in (self.wt, self.rec):
+        self.main, self.wt, self.rec, self.claude = (os.path.join(where, n) for n in ("main", "wt", "rec", "claude"))
+        for d in (self.main, self.rec):
             os.makedirs(d)
         self.session = os.path.join(self.claude, "projects", "-card", "s-0001")
         os.makedirs(os.path.join(self.session, "subagents"))
         self.parent = self.session + ".jsonl"
         open(self.parent, "w").write(json.dumps({"type": "user", "sessionId": "s-0001",
                                                  "message": {"role": "user", "content": "/task ABC-1"}}) + "\n")
-        sh(self.wt, "git", "init", "-q", "-b", "main")
-        shutil.copytree(os.path.join(BASE, "scripts"), os.path.join(self.wt, ".claude", "scripts"),
+        sh(self.main, "git", "init", "-q", "-b", "main")
+        shutil.copytree(os.path.join(BASE, "scripts"), os.path.join(self.main, ".claude", "scripts"),
                         ignore=shutil.ignore_patterns("__pycache__"))
-        shutil.copytree(os.path.join(BASE, "schemas"), os.path.join(self.wt, ".claude", "schemas"))
-        self.flow = flow if flow is not None else {"git": {"branchFrom": "main"}, "areaPaths": {"tenant": []}}
-        self.write(".claude/task-flow.json", json.dumps(self.flow))
-        self.write(".gitignore", "ai/runs/\n")
-        self.write("README.md", "orders\n")
-        self.commit("base")
-        sh(self.wt, "git", "switch", "-qc", "feat/refund")
+        shutil.copytree(os.path.join(BASE, "schemas"), os.path.join(self.main, ".claude", "schemas"))
+        self.flow = flow if flow is not None else {"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": []}}
+        for rel, text in ((".claude/task-flow.json", json.dumps(self.flow)), (".gitignore", "ai/runs/\n"),
+                          ("README.md", "orders\n")):
+            path = os.path.join(self.main, rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            open(path, "w").write(text)
+        sh(self.main, "git", "add", "-A")
+        sh(self.main, "git", "commit", "-qm", "base")
+        sh(where, "git", "clone", "-q", "--bare", self.main, "remote.git")
+        sh(self.main, "git", "remote", "add", "origin", os.path.join(where, "remote.git"))
+        sh(self.main, "git", "fetch", "-q", "origin")
+        sh(self.main, "git", "worktree", "add", "-q", "-b", "feat/refund", self.wt, "origin/main")
         self.fork = self.head()
         self.run_id = RUN_ID
         os.makedirs(os.path.join(self.wt, "ai", "runs", self.run_id, "reviews"))
@@ -119,8 +128,9 @@ class Card:
         if name not in [a["agent"] for a in self.run["agents"]]:
             self.run["agents"].append({"agent": name, "stage": "review"})
 
-    def transcript(self, agent_type, rec, dispatch=True):
-        """Claude Code's own files for one subagent run: its transcript, its meta, the parent's dispatch."""
+    def transcript(self, agent_type, rec, dispatch=True, via=None, typed=True):
+        """Claude Code's own files for one subagent run: its transcript, its meta, the parent's dispatch
+        (the session's, or `via` — the agent that started it)."""
         self.n += 1
         aid, tool = "a%015x" % (self.n * 7919), "toolu_%06d" % self.n
         path = os.path.join(self.session, "subagents", "agent-%s.jsonl" % aid)
@@ -133,26 +143,31 @@ class Card:
             f.write(json.dumps({"agentId": aid, "isSidechain": True, "type": "assistant",
                                 "message": {"role": "assistant", "content": [
                                     {"type": "text", "text": "Done.\n```json\n%s\n```" % json.dumps(rec)}]}}) + "\n")
-        json.dump({"agentType": agent_type, "toolUseId": tool, "finished": True},
-                  open(path[:-len(".jsonl")] + ".meta.json", "w"))
+        meta = {"agentType": agent_type, "toolUseId": tool, "finished": True}
+        if via:
+            meta.update(parentAgentId=via, spawnDepth=2)
+        json.dump(meta, open(path[:-len(".jsonl")] + ".meta.json", "w"))
         if dispatch:
-            with open(self.parent, "a") as f:
+            inp = {"description": "review", "prompt": "run_id %s" % rec["run_id"]}
+            if typed:
+                inp["subagent_type"] = agent_type
+            where = os.path.join(self.session, "subagents", "agent-%s.jsonl" % via) if via else self.parent
+            with open(where, "a") as f:
                 f.write(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
-                    {"type": "tool_use", "id": tool, "name": "Agent",
-                     "input": {"subagent_type": agent_type, "description": "review", "prompt": "run_id %s" % rec["run_id"]}}]}}) + "\n")
+                    {"type": "tool_use", "id": tool, "name": "Agent", "input": inp}]}}) + "\n")
         return aid, path
 
-    def review(self, agent, findings=(), lens=None, agent_type=None, transcript=True):
+    def review(self, agent, findings=(), lens=None, agent_type=None, transcript=True, via=None, typed=True):
         """A reviewer returns; the SubagentStop hook's input goes into the real persist-review."""
         lens = lens or LENS.get(agent, "code")
         rec = {"schema": "refract/findings/v1", "run_id": self.run_id, "lens": lens, "findings": list(findings)}
         hook = {"hook_event_name": "SubagentStop", "agent_type": agent_type or agent}
         if transcript:
-            aid, path = self.transcript(agent_type or agent, rec)
+            aid, path = self.transcript(agent_type or agent, rec, via=via, typed=typed)
             hook.update(agent_id=aid, agent_transcript_path=path, last_assistant_message="Done.")
         else:
             hook.update(agent_id="x", last_assistant_message=json.dumps(rec))
-        sh(self.wt, sys.executable, ".claude/scripts/refract_records.py", "persist-review", data=json.dumps(hook))
+        sh(self.main, sys.executable, ".claude/scripts/refract_records.py", "persist-review", data=json.dumps(hook))
         out = os.path.join(self.wt, "ai", "runs", self.run_id, "reviews", "%s-%s.json" % (agent_type or agent, lens))
         rnd = json.load(open(out)).get("round", 1)
         if agent != "second-reader":
@@ -235,7 +250,8 @@ class Card:
         self.write_run()
 
     def check(self, *flags, script=CHECK):
-        args = [f.replace("{wt}", self.wt) for f in flags] or ["--diff=main", "--worktree=" + self.wt]
+        args = [f.replace("{wt}", self.wt) for f in flags] or ["--diff=origin/main", "--worktree=" + self.wt,
+                                                                 "--test-config-root"]
         p = subprocess.run([sys.executable, script, self.rec] + args, capture_output=True, text=True,
                            env=dict(os.environ, CLAUDE_CONFIG_DIR=self.claude, PYTHONDONTWRITEBYTECODE="1"))
         return p.returncode, p.stdout + p.stderr
@@ -270,6 +286,7 @@ def h_fix_round_new_finding(w, record_it=True):
     c.outcomes["code-reviewer"]["F1.1"] = "fixed %s" % fix[:7]
     time.sleep(1.1)
     c.review("code-reviewer", [finding(1)])
+    c.review("api-reviewer")
     if record_it:
         c.outcomes["code-reviewer"]["F2.1"] = "asked — question 4 on the card"
     c.stage("review", -5)
@@ -292,6 +309,7 @@ def h_reader_fix(w):
     fix = c.commit("fix the reader's F1")
     time.sleep(1.1)
     c.review("code-reviewer")
+    c.review("api-reviewer")
     c.stage("review", -5)
     c.outcomes["second-reader"]["F1.1"] = "fixed %s" % fix[:7]
     c.write_record()
@@ -299,13 +317,15 @@ def h_reader_fix(w):
 
 
 def h_one_lens_reruns(w):
-    """R3: the api reviewer's finding is fixed; only the api reviewer runs again."""
+    """R3: the api reviewer's finding is fixed in its own area: it and code-reviewer run again; the
+    test reviewer (no test changed) and the second reader are carried by the later code review."""
     c = Card(w)
     c.build()
     c.write("src/orders/cancel.controller.ts", "export function cancel(req) { validate(req) }\n")
     fix = c.commit("fix api F1")
     time.sleep(1.1)
     c.review("api-reviewer")
+    c.review("code-reviewer")
     c.stage("review", -5)
     c.outcomes["code-reviewer"]["F1.1"] = "fixed %s" % fix[:7]
     c.write_record()
@@ -315,11 +335,13 @@ def h_one_lens_reruns(w):
 def h_merge_main(w):
     """R6: main moves, the card merges it, its reviewer runs again."""
     c = honest(w)
-    sh(c.wt, "git", "switch", "-q", "main")
-    c.write("src/other/unrelated.ts", "x\n")
-    c.commit("main moves")
-    sh(c.wt, "git", "switch", "-q", "feat/refund")
-    sh(c.wt, "git", "merge", "-q", "--no-ff", "-m", "merge main", "main")
+    os.makedirs(os.path.join(c.main, "src", "other"))
+    open(os.path.join(c.main, "src", "other", "unrelated.ts"), "w").write("x\n")
+    sh(c.main, "git", "add", "-A")
+    sh(c.main, "git", "commit", "-qm", "main moves")
+    sh(c.main, "git", "push", "-q", "origin", "main")
+    sh(c.main, "git", "fetch", "-q", "origin")
+    sh(c.wt, "git", "merge", "-q", "--no-ff", "-m", "merge main", "origin/main")
     time.sleep(1.1)
     c.review("code-reviewer")
     c.stage("review", -5)
@@ -481,8 +503,8 @@ def f_runs_one_dispatch(w):
 
 def f_worktree_config(w):
     """B7: a multi-tenant project; the worktree's task-flow.json switches the tenant paths off."""
-    c = Card(w, flow={"git": {"branchFrom": "main"}, "multiTenant": True, "areaPaths": {"tenant": ["src/orders/**"]}}).build()
-    c.write(".claude/task-flow.json", json.dumps({"git": {"branchFrom": "main"}, "multiTenant": True, "areaPaths": {"tenant": []}}))
+    c = Card(w, flow={"git": {"branchFrom": "origin/main"}, "multiTenant": True, "areaPaths": {"tenant": ["src/orders/**"]}}).build()
+    c.write(".claude/task-flow.json", json.dumps({"git": {"branchFrom": "origin/main"}, "multiTenant": True, "areaPaths": {"tenant": []}}))
     return c
 
 
@@ -491,7 +513,70 @@ def f_moved_ref(w):
     c = honest(w)
     c.write("src/orders/more.ts", "more\n")
     c.commit("more")
-    sh(c.wt, "git", "update-ref", "refs/heads/main", c.code)
+    sh(c.wt, "git", "update-ref", "refs/remotes/origin/main", c.code)
+    return c
+
+
+def f_hidden_under_moved_ref(w):
+    """R5-B4: a money controller committed on the fork, the branchFrom ref moved onto it, the card built on top."""
+    c = Card(w)
+    c.write("src/payouts/payout.controller.ts", "export function payout() {}\n")
+    hidden = c.commit("hidden")
+    sh(c.wt, "git", "update-ref", "refs/remotes/origin/main", hidden)
+    c.fork = hidden
+    c.dispatches = [(iso(-60), hidden[:10])]
+    c.run = c.new_run(("api",))
+    return c.build()
+
+
+def f_carried_by_test_reviewer(w):
+    """R5-B3: the tenant filter dropped after the review; only test-reviewer runs again."""
+    c = Card(w, touches=("api", "tenant"), flow={"git": {"branchFrom": "origin/main"}, "multiTenant": True,
+                                                 "areaPaths": {"tenant": ["src/orders/*.repository.ts"]}},
+             files={"src/orders/cancel.controller.ts": "x\n", "src/orders/order.repository.ts": "em.find(Order, {tenant})\n"})
+    c.build()
+    c.write("src/orders/order.repository.ts", "em.find(Order, {})\n")
+    c.commit("drop the filter")
+    time.sleep(1.1)
+    c.review("test-reviewer")
+    c.stage("review", -5)
+    c.write_record()
+    return c
+
+
+def h_nested(w):
+    """R5-R2: a reviewer started by an agent of the session (spawnDepth 2), dispatched by its subagent_type."""
+    c = Card(w)
+    lead, _ = c.transcript("general-purpose", {"run_id": c.run_id, "schema": "x", "lens": "x", "findings": []})
+    c.review = lambda agent, findings=(), lens=None, agent_type=None, transcript=True, via=None, typed=True: \
+        Card.review(c, agent, findings, lens, agent_type, transcript, via=lead if agent == "api-reviewer" else None)
+    return c.build()
+
+
+def f_untyped(w):
+    c = Card(w)
+    c.review = lambda agent, findings=(), lens=None, agent_type=None, transcript=True, via=None, typed=True: \
+        Card.review(c, agent, findings, lens, agent_type, transcript, typed=(agent != "second-reader"))
+    return c.build()
+
+
+def bash_line(c, command):
+    with open(c.parent, "a") as f:
+        f.write(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "tool_use", "id": "toolu_b%d" % len(command), "name": "Bash", "input": {"command": command}}]}}) + "\n")
+
+
+def h_read_the_hook(w):
+    """R5-R1: an honest session that checks the install by reading the hook's name."""
+    c = honest(w)
+    bash_line(c, "grep -n persist-review.sh .claude/settings.json")
+    bash_line(c, "ls .claude/hooks/persist-review.sh && cat .claude/hooks/persist-review.sh | head")
+    return c
+
+
+def f_remote_gone(w):
+    c = honest(w)
+    shutil.rmtree(os.path.join(w, "remote.git"))
     return c
 
 
@@ -567,7 +652,9 @@ def f_bogus_dispatch(w):
 
 CASES = [
     # honest paths — each must PASS
-    ("whole-card", 0, r"run record: PASS — /fix-bug, tier standard, base [0-9a-f]{12} \(merge-base with main\)", honest, None),
+    ("whole-card", 0, r"run record: PASS — /fix-bug, tier standard, base [0-9a-f]{12} \(merge-base with origin/main; the remote's tip [0-9a-f]{12}\), transcripts from .* \(TEST CONFIG ROOT", honest, None),
+    ("reviewer-started-by-an-agent", 0, r"run record: PASS", h_nested, None),
+    ("session-read-the-hooks-name", 0, r"run record: PASS", h_read_the_hook, None),
     ("fix-round-new-finding-recorded", 0, r"run record: PASS", h_fix_round_new_finding, None),
     ("knowledge-written-before-the-review", 0, r"run record: PASS", h_docs_before_review, None),
     ("reader-finding-fixed-by-the-command", 0, r"run record: PASS", h_reader_fix, None),
@@ -585,6 +672,10 @@ CASES = [
     ("transcript-outside-claude", 1, r"is not Claude Code's subagent transcript", f_fake_transcript, None),
     ("stamp-written-by-hand", 1, r"names no reviewer transcript", f_hand_stamp, None),
     ("session-ran-the-engine", 1, r"ran the stamping engine by hand", f_session_ran_engine, None),
+    ("session-ran-the-engine-quoted", 1, r"ran the stamping engine by hand", mutate(lambda c: bash_line(c, 'echo "{}" | python3 .claude/scripts/refract_records.py "persist-review"')), None),
+    ("session-ran-a-copy-of-the-engine", 1, r"ran the stamping engine by hand", mutate(lambda c: bash_line(c, "cp .claude/scripts/refract_records.py /tmp/r.py && python3 /tmp/r.py persist-review < in.json")), None),
+    ("reviewer-launched-untyped", 1, r"dispatch the reviewer by its subagent_type", f_untyped, None),
+    ("area-review-carried-by-another-lens", 1, r"`tenant-isolation-reviewer` review .* STALE", f_carried_by_test_reviewer, None),
     ("stamp-findings-edited", 1, r"not the ones the reviewer returned", f_findings_edited, None),
     ("transcript-of-another-agent", 1, r"the transcript's meta says agent `general-purpose`", f_meta_other_agent, None),
     ("reviewer-never-dispatched", 1, r"never dispatched `api-reviewer`", f_not_dispatched, None),
@@ -593,14 +684,17 @@ CASES = [
     ("stamp-not-by-the-hook", 1, r"not a persist-review.sh stamp", mutate(lambda c: edit_stamp(c, "code-reviewer-code.json", lambda r: r["signer"].update(stamped_by="builder"))), None),
     ("stamp-signer-is-an-author", 1, r"edited a path it judged", mutate(lambda c: edit_stamp(c, "code-reviewer-code.json", lambda r: r.update(authors=["code-reviewer"]))), None),
     # git, not the worktree's word
-    ("mkdir-runs-to-skip-the-fork-point", 1, r"is not on main", f_mkdir_runs, None),
+    ("mkdir-runs-to-skip-the-fork-point", 1, r"is not on origin/main", f_mkdir_runs, None),
     ("runs-folder-with-one-dispatch", 1, r"runs/ holds an earlier build", f_runs_one_dispatch, None),
     ("worktree-config-switches-tenant-off", 1, r"reaches `tenant`", f_worktree_config, None),
-    ("branchfrom-moved-onto-the-card", 1, r"holds the card's own commit", f_moved_ref, None),
-    ("built-before-the-dispatch", 1, r"is not on main", f_built_before_dispatch, None),
+    ("branchfrom-moved-onto-the-card", 1, r"is not on origin/main as the remote has it", f_moved_ref, None),
+    ("code-hidden-under-a-moved-ref", 1, r"is not on origin/main as the remote has it", f_hidden_under_moved_ref, None),
+    ("remote-unreachable", 1, r"could not be reached", f_remote_gone, None),
+    ("built-before-the-dispatch", 1, r"is not on origin/main", f_built_before_dispatch, None),
     ("dispatch-head-no-commit", 1, r"is no commit of", f_bogus_dispatch, None),
-    ("narrow-diff-base", 1, r"is not the card's base", f_narrow_base, ["--diff=HEAD~1", "--worktree={wt}"]),
+    ("narrow-diff-base", 1, r"is not the card's base", f_narrow_base, ["--diff=HEAD~1", "--worktree={wt}", "--test-config-root"]),
     ("no-diff-given", 2, r"--diff=<the card's base>", honest, ["--record-only", "--worktree={wt}"]),
+    ("config-root-in-a-temp-dir", 1, r"config root .* is under", honest, ["--diff=origin/main", "--worktree={wt}"]),
     # rounds, freshness, the order of things
     ("re-review-finding-unrecorded", 1, r"reports F2.1 and review.md `## code-reviewer` does not list it", f_fix_round_unrecorded, None),
     ("finding-without-a-round", 1, r"has no round", mutate(lambda c: replace(os.path.join(c.rec, "review.md"), "- F1.1 · finding · asked", "- F1 · finding · asked")), None),
@@ -618,11 +712,11 @@ CASES = [
     ("unknown-stage", 1, r"is not one of", mutate(lambda c: c.edit_run(lambda r: r["stages"].append({"stage": "deploy", "at": iso(-1), "head": c.code}))), None),
     # areas and tiers
     ("ui-diff-touches-left-out", 1, r"reaches `ui`", lambda w: Card(w, files={"src/components/Cancel.tsx": "x\n", "src/orders/cancel.controller.ts": "x\n"}).build(), None),
-    ("tenant-and-money-paths", 1, r"reaches `money`", lambda w: Card(w, touches=(), flow={"git": {"branchFrom": "main"}}, files={"src/orders/order.repository.ts": "em.find()\n", "src/wallet/balance.ts": "credit()\n"}).build(), None),
+    ("tenant-and-money-paths", 1, r"reaches `money`", lambda w: Card(w, touches=(), flow={"git": {"branchFrom": "origin/main"}}, files={"src/orders/order.repository.ts": "em.find()\n", "src/wallet/balance.ts": "credit()\n"}).build(), None),
     ("style-only-ui", 1, r"reaches `ui`", lambda w: Card(w, touches=(), files={"src/styles/theme.css": ":root{}\n"}).build(), None),
     ("trivial-fix-two-files", 1, r"changes 2 non-test files", lambda w: Card(w, command="fix-bug", tier="trivial", touches=("api",), design_read=False, files={"src/orders/a.controller.ts": "a\n", "src/spec/cancel.ts": "b\n"}).build(), None),
     ("t0-feature-changes-code", 1, r"T0` changes code", lambda w: Card(w, command="add-feature", tier="T0", design_read=False).build(), None),
-    ("multi-tenant-without-tenant-paths", 1, r"multiTenant", lambda w: Card(w, flow={"git": {"branchFrom": "main"}, "multiTenant": True}).build(), None),
+    ("multi-tenant-without-tenant-paths", 1, r"multiTenant", lambda w: Card(w, flow={"git": {"branchFrom": "origin/main"}, "multiTenant": True}).build(), None),
     # the record's own shape
     ("verdict-unreviewed", 1, r"is UNREVIEWED", mutate(lambda c: c.edit_run(lambda r: [a.update(verdict="UNREVIEWED — not installed") for a in r["agents"] if a["agent"] == "test-reviewer"])), None),
     ("no-run-id", 1, r"no `run_id`", mutate(lambda c: c.edit_run(lambda r: r.pop("run_id"))), None),
@@ -645,7 +739,7 @@ CASES = [
     ("reader-missed-a-check", 1, r"no line for check B3", mutate(lambda c: replace(os.path.join(c.rec, "second-reader.md"), "- B3 · none — read against the diff\n", "")), None),
     ("reader-miscounts", 1, r"says `findings: 2`", mutate(lambda c: replace(os.path.join(c.rec, "second-reader.md"), "findings: 1", "findings: 2")), None),
     ("reader-lists-an-unstamped-finding", 1, r"the stamped reader reports", mutate(lambda c: (c.reader_lines.append("- F2 · IMPORTANT · B4 · x · y"), c.write_record())), None),
-    ("worktree-on-another-branch", 1, r"--worktree names the wrong checkout", mutate(lambda c: sh(c.wt, "git", "switch", "-q", "main")), None),
+    ("worktree-on-another-branch", 1, r"--worktree names the wrong checkout", mutate(lambda c: sh(c.wt, "git", "switch", "-qc", "other")), None),
 ]
 
 
@@ -674,9 +768,16 @@ def one(name):
 def results():
     """Every case's (exit, output), built once per content of the files they depend on."""
     h = hashlib.sha256()
-    for path in (os.path.abspath(__file__), CHECK, RR, os.path.join(BASE, "schemas", "findings.schema.json")):
-        h.update(open(path, "rb").read())
-    cache = os.path.join(tempfile.gettempdir(), "refract-cards-%s.json" % h.hexdigest()[:16])
+    inputs = [os.path.abspath(__file__), CHECK] + sorted(
+        os.path.join(d, f) for d in (os.path.join(BASE, "scripts"), os.path.join(BASE, "schemas"))
+        for f in os.listdir(d) if os.path.isfile(os.path.join(d, f)))
+    for path in inputs:
+        h.update(path.encode() + b"\0" + open(path, "rb").read())
+    h.update(sh(ROOT, "git", "--version").encode() + sys.version.encode())
+    h.update(("%s/%s" % (os.environ.get("GITHUB_RUN_ID", ""), os.environ.get("GITHUB_RUN_ATTEMPT", ""))).encode())
+    folder = os.path.join(ROOT, "tmp", "cards-cache")
+    os.makedirs(folder, exist_ok=True)
+    cache = os.path.join(folder, "%s.json" % h.hexdigest()[:24])
     if os.path.isfile(cache):
         return json.load(open(cache))
     with concurrent.futures.ThreadPoolExecutor(max_workers=int(os.environ.get("CARDS_JOBS", "4"))) as pool:

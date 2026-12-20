@@ -69,6 +69,21 @@ def git(repo, *args):
     return r.stdout if r.returncode == 0 else None
 
 
+def run_repo(repo, run_id):
+    """The checkout that holds ai/runs/<run_id>/. The SubagentStop hook runs where the session was
+    launched (CLAUDE_PROJECT_DIR) — under /task the main checkout — while the card is built in a
+    worktree of it; the run, and so the change the reviewer judged, lives in that worktree."""
+    if not run_id or os.path.isdir(os.path.join(repo, "ai", "runs", run_id)):
+        return repo
+    out = git(repo, "worktree", "list", "--porcelain") or ""
+    for line in out.splitlines():
+        if line.startswith("worktree "):
+            wt = line[len("worktree "):].strip()
+            if os.path.isdir(os.path.join(wt, "ai", "runs", run_id)):
+                return wt
+    return repo
+
+
 def toplevel(start="."):
     out = git(os.path.abspath(start), "rev-parse", "--show-toplevel")
     return out.strip() if out else None
@@ -543,9 +558,11 @@ def persist_hypotheses(hook, repo):
             errs.append("%s is `refuted` with no contradicting evidence" % h["id"])
     if errs:
         return reject(errs)
+    repo = run_repo(repo, rec["run_id"])
     run_dir = os.path.join(repo, "ai", "runs", rec["run_id"])
     if not os.path.isdir(run_dir):
-        return reject(["run %s has no ai/runs/%s/ — use the run_id your brief named" % (rec["run_id"], rec["run_id"])])
+        return reject(["run %s has no ai/runs/%s/ in this checkout or any worktree of it — use the run_id your "
+                       "brief named" % (rec["run_id"], rec["run_id"])])
     out = os.path.join(run_dir, "reviews", "hypotheses.json")
     merged = {}
     if os.path.isfile(out):
@@ -616,12 +633,14 @@ def persist(kind, hook, repo):
     errs = validate(rec, schema)
     if errs:
         return reject(errs)
+    repo = run_repo(repo, rec["run_id"])
     run_dir = os.path.join(repo, "ai", "runs", rec["run_id"])
     if not os.path.isdir(run_dir):
         if rec["run_id"].startswith("plan-"):
             os.makedirs(run_dir, exist_ok=True)
         else:
-            return reject(["run %s has no ai/runs/%s/ — use the run_id your brief named" % (rec["run_id"], rec["run_id"])])
+            return reject(["run %s has no ai/runs/%s/ in this checkout or any worktree of it — use the run_id "
+                           "your brief named" % (rec["run_id"], rec["run_id"])])
     if is_verdict:
         errs = verdict_rules(repo, rec)
         if errs:
