@@ -385,7 +385,10 @@ def _git_root_for_packs(packs_root):
     for cand in (REPO_ROOT, os.path.realpath(packs_root)):
         d = cand
         for _ in range(8):
-            if os.path.isdir(os.path.join(d, ".git")):
+            # `.git` is a FILE in a linked worktree (`gitdir: …`), and `git -C` reads it the same
+            # way. Testing for a directory alone degraded every run from a worktree to packs-only
+            # provenance — silently more DEFERs, and project blocks judged against less history.
+            if os.path.exists(os.path.join(d, ".git")):
                 return d
             nd = os.path.dirname(d)
             if nd == d:
