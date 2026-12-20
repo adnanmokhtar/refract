@@ -1603,7 +1603,7 @@ for action in "${actions[@]:-}"; do
     KEEP-OURS-DEEP|KEEP-OURS-ANCHORED|KEEP-OURS-ADD-SIDE-DOC|IDENTICAL-NO-OP)
       # No action needed
       ;;
-    DECLINED-PROJECT-KIND|DECLINED-TRACK-NOT-SELECTED)
+    DECLINED-*)
       # Not for this project (study-existing.sh says why on the row) — nothing to install.
       ;;
     REJECTED-BY-LEDGER|KEEP-OURS-BY-LEDGER|RESOLVED-BY-LEDGER|KEEP-BY-LEDGER)

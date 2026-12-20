@@ -43,6 +43,20 @@ grep -q retired <<<"$o" && bad "3 no retired line for a running port: $o" || ok
 mkdir -p "$T/a/.claude/skills"
 r=$(bash "$S" "$T/a" --stdout 2>/dev/null | grep 'DECLINED-TRACK-NOT-SELECTED' | head -1)
 [[ -n "$r" ]] && ! grep -qw migration <<<"${r#*selected:}" && ok || bad "5 retired migration counted as selected: $r"
+# 6. What extends a retired pack, and what the project deleted, is never re-added: the backend
+#    pack's migration-backend.md extends migration/, and a file deleted in the target's git
+#    history is declined by path.
+mkdir -p "$T/a/.claude/rules"
+r=$(bash "$S" "$T/a" --stdout 2>/dev/null)
+grep -q '`migration-backend.md` — → \*\*DECLINED-PACK-NOT-SELECTED\*\*' <<<"$r" && ok \
+  || bad "6a extends a retired pack: $(grep migration-backend <<<"$r")"
+G="$T/g"; mk "$G" production-stable 1; mkdir -p "$G/.claude/rules"
+printf 'x\n' > "$G/.claude/rules/backend-principles.md"
+( cd "$G" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm base \
+  && git rm -q .claude/rules/backend-principles.md && git -c user.email=t@t -c user.name=t commit -qm "drop the rule" && mkdir -p .claude/rules )
+r=$(bash "$S" "$G" --stdout 2>/dev/null)
+grep -q '`backend-principles.md` — → \*\*DECLINED-DELETED-BY-PROJECT\*\* — the project deleted it ([0-9a-f]* drop the rule)' <<<"$r" && ok \
+  || bad "6b deleted in history: $(grep backend-principles <<<"$r")"
 o=$(scan "$T/a" backend migration)
 grep -q '^Scanning packs: backend migration$' <<<"$o" && ok || bad "4 named explicitly: $o"
 

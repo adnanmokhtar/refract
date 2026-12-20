@@ -174,6 +174,33 @@ superseded_procedure() {  # <pack> <kind> <src> <installed>
   return 0
 }
 
+# ---------- What the project removed is not re-added ----------
+# A refresh proposed ADD for every pack file the project did not have — including files the project
+# had DELETED on purpose. MEASURED on a real refresh: the backend and frontend packs' migration-*
+# rules came back the day after the project removed its finished port's files in one commit. Two
+# answers, both declines (never a write, never a re-proposal):
+#   * the path was deleted in the target's own git history → the project removed it;
+#   * the artifact `extends:` a file of a pack this target does not use (or retired) → it has
+#     nothing to extend here.
+DELETED_PATHS_FILE=""
+deleted_in_history() {  # <target-relative path> → 0 when the target's git history deleted it
+  if [[ -z "$DELETED_PATHS_FILE" ]]; then
+    DELETED_PATHS_FILE=$(mktemp "${TMPDIR:-/tmp}/study-deleted.XXXXXX")
+    if git -C "$TARGET" rev-parse --git-dir >/dev/null 2>&1; then
+      git -C "$TARGET" log --diff-filter=D --name-only --format= 2>/dev/null | sort -u > "$DELETED_PATHS_FILE" || true
+    fi
+  fi
+  grep -qxF -- "$1" "$DELETED_PATHS_FILE" 2>/dev/null
+}
+deletion_commit() {  # <path> → short sha + subject of the commit that deleted it
+  git -C "$TARGET" log --diff-filter=D -1 --format='%h %s' -- "$1" 2>/dev/null | cut -c1-90
+}
+# The pack named by an artifact's `extends:` ("" when absent).
+extends_pack() {
+  awk 'NR==1 && $0!="---"{exit} NR>1 && $0=="---"{exit} /^extends:[[:space:]]*/ {
+         sub(/^extends:[[:space:]]*/,""); gsub(/["'"'"']/,""); sub(/\/.*$/,""); print; exit }' "$1" 2>/dev/null
+}
+
 
 # ledger_lookup <key> → prints "VERB|date|sha8|rationale" (sha8 empty unless stamped). Empty if no entry.
 #
@@ -711,7 +738,7 @@ decide() {
   # project-only orphan ONCE (previously each orphan re-appeared under every
   # scanned pack: ~80 orphans × ~23 packs = ~1600 noise rows).
   UNION_TMP=$(mktemp -d "${TMPDIR:-/tmp}/study-union.XXXXXX")
-  trap 'rm -rf "$UNION_TMP" ${NORM_TMP:+"$NORM_TMP"} ${REPORT_TMP:+"$REPORT_TMP"}' EXIT
+  trap 'rm -rf "$UNION_TMP" ${NORM_TMP:+"$NORM_TMP"} ${REPORT_TMP:+"$REPORT_TMP"} ${DELETED_PATHS_FILE:+"$DELETED_PATHS_FILE"}' EXIT
 
   for pack in "${PACKS[@]}"; do
     pack_dir="$PACKS_ROOT/$pack"
@@ -843,6 +870,20 @@ decide() {
               ;;
           esac
         else
+          _inst_rel="${tgt_dir#"$TARGET"/}/$tgt_base"
+          _inst_flat=""
+          [[ "$kind" == "skills" && "$tgt_base" == */SKILL.md ]] && _inst_flat="${tgt_dir#"$TARGET"/}/${tgt_base%/SKILL.md}.md"
+          if deleted_in_history "$_inst_rel" || { [[ -n "$_inst_flat" ]] && deleted_in_history "$_inst_flat"; }; then
+            kind_rows+=$'\n'"  - \`$base\` — → **DECLINED-DELETED-BY-PROJECT** — the project deleted it ($(deletion_commit "$_inst_rel")); not re-added"
+            total_ledger=$(( total_ledger + 1 ))
+            continue
+          fi
+          _ext="$(extends_pack "$src")"
+          if [[ -n "$_ext" && "$_ext" != "$pack" ]] && ! printf ' %s ' "${SELECTED_TRACKS[*]}" | grep -q " $_ext "; then
+            kind_rows+=$'\n'"  - \`$base\` — → **DECLINED-PACK-NOT-SELECTED** — extends the $_ext pack, which this project does not use (or retired)"
+            total_ledger=$(( total_ledger + 1 ))
+            continue
+          fi
           # PROJECT_KIND — see templates/packs/_project-kind.md. An artifact declaring a kind
           # this target does not have is not an ADD row; proposing it is how 49,450 bytes of
           # browser-only content reached a headless API.
@@ -906,6 +947,8 @@ decide() {
 * ADOPT-PACK-TRIM — target is larger than the pack but carries NO project knowledge outside its anchor block, so the size gap is a deliberate pack shrink rather than project depth. Actionable: adopt the smaller pack file (the anchor block is re-injected by Phase 4.6). This verdict exists because the ratio ladder alone reads every shrink as a downgrade and preserves the fat copy forever — measured, 12 rules in one repo.
 * REPLACE-SUPERSEDED — the installed command is a procedure the packs restructured away: a lane preset's old body, or a pre-orchestrator stack procedure sitting at the orchestrator's bare name. `scripts/merge-decide.py` replaces it with the pack file and carries its project block and every owner-written section into the lane skill the preset names, under the same invariant as every other write. Never kept as the command.
 * DECLINED-TRACK-NOT-SELECTED — a delivery lane skill whose stack track is not selected here. Not missing.
+* DECLINED-DELETED-BY-PROJECT — the target's git history deleted this path. Never re-added.
+* DECLINED-PACK-NOT-SELECTED — the artifact `extends:` a pack this project does not use or retired.
 * REVIEW — file in target but NOT in pack. Could be project-specific (keep) or deprecated upstream (consider deleting). Human judgment required.
 * REJECTED-BY-LEDGER / KEEP-OURS-BY-LEDGER / RESOLVED-BY-LEDGER / KEEP-BY-LEDGER — reconciled by `.claude/_refresh-decisions.md`. Not actionable. KEEP-OURS / RESOLVED entries re-open automatically when the pack source changes (pack@sha8 mismatch).
 
