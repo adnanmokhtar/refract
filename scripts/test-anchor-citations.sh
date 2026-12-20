@@ -29,6 +29,7 @@
 #   § 17 --only <kind> limits the run; an unknown kind is refused.
 #   § 18 the idioms line names real declarations with their paths, never a heading; no block cites
 #        an extract file, and an older block that does is flagged by --check and fixed by --apply.
+#   § 19 a facet line a person wrote is kept and listed; one the generator wrote is re-derived.
 #
 # Everything runs under mktemp -d. Nothing is written outside it.
 #
@@ -833,6 +834,48 @@ if bash "$ANCHORS" "$P18b" --check >/dev/null 2>&1; then
 else
   bad "§18 after --apply, --check passes"
 fi
+
+
+# ── § 19  a facet line a person wrote is never overwritten; one the generator wrote is ────────
+# MEASURED on a real refresh: the re-anchor replaced the Testing and Error-handling facet of 209
+# blocks each with the profile's stale text — the project had corrected those lines by hand and
+# not the profile. A facet is the generator's only when its text is one the generator wrote: the
+# value recorded in `.claude/_anchor-manifest.tsv`, or a value some version of the profile gave
+# (git history — the other machine, with no manifest).
+say "§ 19  hand-written facets are kept and listed; generator-written ones are re-derived"
+P19="$TD/handfacet"
+mkdir -p "$P19/src/app"; printf 'x\n' > "$P19/src/app/a.ts"; printf '{"name":"hf"}\n' > "$P19/package.json"
+seed_setup "$P19" .claude .claude/commands src src/app
+seed_artifact "$P19" add-page
+( cd "$P19" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm v1 )
+bash "$ANCHORS" "$P19" --apply >/dev/null 2>&1
+A19="$P19/.claude/commands/add-page.md"
+# a person corrects the Testing facet by hand; the profile is not corrected
+perl -pi -e 's{^(> - \*\*Testing\*\* \(`\.claude/codebase-profile\.md:[0-9]+`\): ).*$}{${1}Vitest units, and the e2e lane runs on the local database through bin/e2e-local.}' "$A19"
+# the profile changes two facets: Testing (hand-edited above) and Data access (generator-written)
+sed -e 's/^Vitest\.$/Vitest + Playwright./' -e 's/^One shared client\.$/MikroORM on Postgres 16./' \
+  "$P19/.claude/codebase-profile.md" > "$TD/p19p" && mv "$TD/p19p" "$P19/.claude/codebase-profile.md"
+out19=$(bash "$ANCHORS" "$P19" --apply 2>&1)
+grep -qF 'Vitest units, and the e2e lane runs on the local database through bin/e2e-local.' "$A19" \
+  && ok "§19 the hand-written Testing facet survived the re-anchor" \
+  || bad "§19 hand-written facet overwritten" "$(grep 'Testing' "$A19")"
+grep -q 'Data access.*MikroORM on Postgres 16\.' "$A19" \
+  && ok "§19 the generator-written Data access facet was re-derived" \
+  || bad "§19 generator facet not re-derived" "$(grep 'Data access' "$A19")"
+printf '%s' "$out19" | grep -q 'HAND-KEPT .claude/commands/add-page.md .*Testing' \
+  && ok "§19 the run lists the kept facet" || bad "§19 HAND-KEPT not reported" "$(printf '%s' "$out19" | grep -i hand)"
+bash "$ANCHORS" "$P19" --check >/dev/null 2>&1 \
+  && ok "§19 --check is current: a hand-written facet is not stale" \
+  || bad "§19 --check reports the hand facet as stale" "$(bash "$ANCHORS" "$P19" --check 2>&1 | grep -E 'STALE|HAND')"
+# another machine: no manifest. A facet whose text an older profile gave is still the generator's.
+( cd "$P19" && git add -A && git -c user.email=t@t -c user.name=t commit -qm v2 )
+mv "$P19/.claude/_anchor-manifest.tsv" "$TD/p19-manifest.bak"
+sed 's/^MikroORM on Postgres 16\.$/MikroORM on Postgres 17./' "$P19/.claude/codebase-profile.md" > "$TD/p19p" \
+  && mv "$TD/p19p" "$P19/.claude/codebase-profile.md"
+bash "$ANCHORS" "$P19" --apply >/dev/null 2>&1
+grep -q 'Data access.*MikroORM on Postgres 17\.' "$A19" && grep -qF 'bin/e2e-local.' "$A19" \
+  && ok "§19 without a manifest, profile history tells the generator's line from the person's" \
+  || bad "§19 history fallback" "$(grep -E 'Data access|Testing' "$A19")"
 
 # ── § 5  every cited directory must resolve on disk, in every fixture above ──────────────
 say "§ 5  every emitted citation resolves on disk"

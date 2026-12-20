@@ -500,7 +500,7 @@ done < <(printf '%s\n' "$SRC_DIRS" | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:
 
 _SRC_LIST=$(mktemp "${TMPDIR:-/tmp}/anchor-src.XXXXXX")
 _TERM_CACHE=$(mktemp -d "${TMPDIR:-/tmp}/anchor-terms.XXXXXX")
-trap 'rm -rf "$_SRC_LIST" "$_TERM_CACHE"' EXIT
+trap 'rm -rf "$_SRC_LIST" "$_TERM_CACHE" ${KNOWN_FACETS:+"$KNOWN_FACETS"}' EXIT
 if [[ $CHECK -eq 0 ]]; then
   for _sd in "${SEARCH_DIRS[@]}"; do
     find "$_sd" -type d \( -name node_modules -o -name .git -o -name vendor -o -name Pods \) -prune \
@@ -662,6 +662,80 @@ FACET_TESTING=$(facet_expected "Testing" "$TESTING_LINE" "$testing_ln")
 FACET_DATA=$(facet_expected "Data access" "$DATA_LINE" "$data_ln")
 FACET_ERR=$(facet_expected "Error handling" "$ERR_LINE" "$err_ln")
 
+# --- A facet line the generator did not write is the project's: never overwritten -------------
+#
+# MEASURED on a real refresh: the re-anchor replaced the Testing and Error-handling facet of 209
+# blocks each with the profile's stale text — the project had corrected those lines by hand (the
+# local e2e lane and its branch-test script, "a failure says why on its page"), and the profile had
+# not been. A facet line is the generator's only when its text is one the generator wrote: a value
+# some version of codebase-profile.md gave for that facet (from the target's git history), or the
+# value this script recorded the last time it wrote that line (`.claude/_anchor-manifest.tsv`, one
+# hash per file and facet). Anything else was written by a person: it is kept and listed, and the
+# fix is to bring the profile up to date, after which the generator writes it again.
+KNOWN_FACETS=$(mktemp "${TMPDIR:-/tmp}/anchor-known.XXXXXX")
+MANIFEST="$TARGET/.claude/_anchor-manifest.tsv"
+_facet_values_of() {   # <profile file> → "Facet<TAB>value" per resolved facet
+  local _saved="$PROFILE" k v
+  PROFILE="$1"
+  for k in "Architecture" "Naming" "Testing" "Data access" "Error handling"; do
+    v=$(profile_section_first_line "$k")
+    [[ -n "$v" ]] && printf '%s\t%s\n' "$k" "$v"
+  done
+  PROFILE="$_saved"
+  return 0
+}
+_facet_values_of "$PROFILE" >> "$KNOWN_FACETS"
+if git -C "$TARGET" rev-parse --git-dir >/dev/null 2>&1; then
+  _hist_prof=$(mktemp "${TMPDIR:-/tmp}/anchor-prof.XXXXXX")
+  while IFS= read -r _c; do
+    [[ -n "$_c" ]] || continue
+    git -C "$TARGET" show "$_c:.claude/codebase-profile.md" > "$_hist_prof" 2>/dev/null || continue
+    _facet_values_of "$_hist_prof" >> "$KNOWN_FACETS"
+  done < <(git -C "$TARGET" log --format=%H -- .claude/codebase-profile.md 2>/dev/null || true)
+  rm -f "$_hist_prof"
+fi
+_line_hash() { printf '%s' "$1" | shasum 2>/dev/null | cut -c1-12; }
+# The facet lines of a file's live block: "Facet<TAB>value".
+_block_facets() {
+  awk '
+    /^[[:space:]]*```/ { fence = !fence; next }
+    fence { next }
+    /^<!-- project-specific:start -->[[:space:]]*$/ { inb = 1; next }
+    /^<!-- project-specific:end -->[[:space:]]*$/ { inb = 0; next }
+    inb && /^> - \*\*(Architecture|Naming|Testing|Data access|Error handling)\*\* \(`\.claude\/codebase-profile\.md:[0-9]+`\): / {
+      k = $0; sub(/^> - \*\*/, "", k); sub(/\*\*.*$/, "", k)
+      v = $0; sub(/^[^)]*\): /, "", v)
+      printf "%s\t%s\n", k, v
+    }' "$1" 2>/dev/null
+}
+# Comma list of the facets in <file>'s block that the generator did not write.
+hand_facets() {
+  local f="$1" rel="${1#"$TARGET"/}" k v out=""
+  while IFS=$'\t' read -r k v; do
+    [[ -n "$k" ]] || continue
+    grep -qxF "$k	$v" "$KNOWN_FACETS" 2>/dev/null && continue
+    [[ -f "$MANIFEST" ]] && grep -qxF "$rel	$k	$(_line_hash "$v")" "$MANIFEST" 2>/dev/null && continue
+    out="$out$k,"
+  done < <(_block_facets "$f")
+  printf '%s' "$out"
+}
+# After a write: record what the generator now owns in <file>'s block.
+record_manifest() {
+  local f="$1" rel="${1#"$TARGET"/}" k v tmpm
+  [[ "$APPLY" -eq 1 ]] || return 0
+  tmpm=$(mktemp "${TMPDIR:-/tmp}/anchor-manifest.XXXXXX")
+  [[ -f "$MANIFEST" ]] && { grep -vF "$rel	" "$MANIFEST" > "$tmpm" 2>/dev/null || true; }
+  while IFS=$'\t' read -r k v; do
+    [[ -n "$k" ]] || continue
+    case ",$CUR_HAND" in *",$k,"*) continue ;; esac
+    printf '%s\t%s\t%s\n' "$rel" "$k" "$(_line_hash "$v")" >> "$tmpm"
+  done < <(_block_facets "$f")
+  mkdir -p "$(dirname "$MANIFEST")"
+  mv "$tmpm" "$MANIFEST"
+}
+CUR_HAND=""
+hand_kept=0
+
 # --- Marker corruption: never write into a file whose marker set is not one clean pair ------
 #
 # Counted at column 0 OUTSIDE fences, the same reading has_live_anchor() uses. A second live
@@ -693,7 +767,7 @@ marker_corruption() {
 # codebase-profile.md:<n>`): `, and the header only by the legacy script path. Output goes to
 # stdout; the caller compares it with the file (cmp) and moves it into place atomically.
 rewrite_block_lines() {
-  MODE="$2" HDR="$ANCHOR_HEADER" F_A="$FACET_ARCH" F_N="$FACET_NAMING" F_T="$FACET_TESTING" \
+  HAND="$CUR_HAND" MODE="$2" HDR="$ANCHOR_HEADER" F_A="$FACET_ARCH" F_N="$FACET_NAMING" F_T="$FACET_TESTING" \
   F_D="$FACET_DATA" F_E="$FACET_ERR" awk '
     BEGIN { m["Architecture"] = ENVIRON["F_A"]; m["Naming"] = ENVIRON["F_N"]; m["Testing"] = ENVIRON["F_T"]
             m["Data access"] = ENVIRON["F_D"]; m["Error handling"] = ENVIRON["F_E"] }
@@ -708,6 +782,7 @@ rewrite_block_lines() {
       line = $0; sub(/ — Phase 4\.6-DEEP \/ REFINE substitutes from .*$/, " — `/setup-project --refine` substitutes them from the project'"'"'s code.", line); print line; next }
     inb && !fence && ENVIRON["MODE"] == "facets" && /^> - \*\*(Architecture|Naming|Testing|Data access|Error handling)\*\* \(`\.claude\/codebase-profile\.md:[0-9]+`\): / {
       k = $0; sub(/^> - \*\*/, "", k); sub(/\*\*.*$/, "", k)
+      if (index("," ENVIRON["HAND"], "," k ",")) { print; next }
       if (m[k] != "" && m[k] != $0) { print m[k]; next }
     }
     { print }
@@ -798,6 +873,19 @@ anchor_toplevel_is_stale() {
 # So: one line, added in place, to a block that has none. Everything else in the block —
 # including hand-written depth under the anchor — is left byte-for-byte alone.
 # Fixture: scripts/test-anchor-citations.sh § 9.
+block_is_generated() {   # 1 only for a hand-written block: its own `## ` heading, no generator line
+  awk '
+    /^[[:space:]]*```/ { fence = !fence; next }
+    fence { next }
+    /^<!-- project-specific:start -->[[:space:]]*$/ { inb = 1; next }
+    /^<!-- project-specific:end -->[[:space:]]*$/ { inb = 0; next }
+    inb && (/^## Project-specific \(auto-generated/ || /^>[[:space:]]*(Auto-populated by|Generated from|Cite-able sources:)/ ||
+            /^> - \*\*(Architecture|Naming|Testing|Data access|Error handling|Where this applies here|Relevance UNCONFIRMED)\*\*/) { gen = 1 }
+    inb && /^## / && !/^## Project-specific \(auto-generated/ { own = 1 }
+    END { exit (own && !gen) ? 1 : 0 }
+  ' "$1" 2>/dev/null
+}
+
 anchor_lacks_relevance() {
   local f="$1"
   awk '
@@ -940,7 +1028,7 @@ inject_block() {
   local insert_after="$2"
   local block="$3"
   local tmp
-  tmp=$(mktemp)
+  tmp=$(mktemp "${TMPDIR:-/tmp}/anchor-inject.XXXXXX")
   # THE BLANK LINE GOES AFTER THE BLOCK, NOT BEFORE IT — and this one line is why the whole
   # programme's headline metric could not move off zero.
   #
@@ -988,7 +1076,7 @@ scrub_upstream_placeholder_blockquote() {
   grep -qE '^>[[:space:]]*\*\*Project-specific block\*\*' "$f" 2>/dev/null || return 0
 
   local tmp
-  tmp=$(mktemp)
+  tmp=$(mktemp "${TMPDIR:-/tmp}/anchor-scrub.XXXXXX")
   awk '
     BEGIN { in_blockquote=0; saw_marker=0 }
     /^>[[:space:]]*\*\*Project-specific block\*\*.*Phase 4\.6/ {
@@ -1057,6 +1145,12 @@ for kind in commands agents skills rules ai-patterns; do
       continue
     fi
 
+    CUR_HAND=$(hand_facets "$f")
+    if [[ -n "$CUR_HAND" ]]; then
+      echo "  HAND-KEPT ${f#$TARGET/}  (facet(s) written by hand, not by the generator: ${CUR_HAND%,} — kept; bring codebase-profile.md up to date to regenerate them)"
+      hand_kept=$((hand_kept + 1))
+    fi
+
     # --check: report, write nothing, search nothing. The three generator-owned shapes a project
     # change can falsify are checked; hand-written lines are never compared.
     if [[ $CHECK -eq 1 ]]; then
@@ -1099,7 +1193,13 @@ for kind in commands agents skills rules ai-patterns; do
     # human added under the anchor — is left byte-for-byte alone.
     if has_live_anchor "$f"; then
       touched_this_file=0
-      if anchor_toplevel_is_stale "$f"; then
+      # A block the project wrote by hand (no generator heading, header or facet in it) is the
+      # project's: no citation or relevance line is added to it. MEASURED: an always-loaded rule's
+      # hand-written block got "Where this applies here … responsive.mjs:7" and a citation line
+      # above the project's own heading.
+      _gen_block=1
+      block_is_generated "$f" || _gen_block=0
+      if [[ "$_gen_block" -eq 1 ]] && anchor_toplevel_is_stale "$f"; then
         if [[ "$APPLY" -eq 1 ]]; then
           mkdir -p "$backup_dir"
           rel="${f#$TARGET/}"
@@ -1118,7 +1218,9 @@ for kind in commands agents skills rules ai-patterns; do
       # per-artifact line, so it is byte-identical to every other block that release wrote —
       # and "already anchored" meant it could never be improved. Add the one line that makes
       # the block about THIS artifact; touch nothing else.
-      if anchor_lacks_relevance "$f"; then
+      if [[ "$_gen_block" -eq 0 ]]; then
+        :
+      elif anchor_lacks_relevance "$f"; then
         if [[ "$APPLY" -eq 1 ]]; then
           mkdir -p "$backup_dir"
           rel="${f#$TARGET/}"
@@ -1165,6 +1267,7 @@ for kind in commands agents skills rules ai-patterns; do
           mkdir -p "$(dirname "$bak")"
           [[ -f "$bak" ]] || cp "$f" "$bak"
           apply_block_lines "$f" "$mode"
+          [[ "$mode" == facets ]] && record_manifest "$f"
           if [[ "$mode" == header ]]; then echo "  HEADER  $rel  (framework-path header rewritten)"
           else echo "  REANCHOR $rel  (profile facet line(s) re-derived from codebase-profile.md)"; fi
         else
@@ -1192,6 +1295,8 @@ for kind in commands agents skills rules ai-patterns; do
       ANCHOR_BLOCK=$(build_block "${tbd_count:-0}" "$(artifact_relevance_line "$f")")
       inject_block "$f" "$insert_line" "$ANCHOR_BLOCK"
       scrub_upstream_placeholder_blockquote "$f"
+      CUR_HAND=""
+      record_manifest "$f"
       echo "  INJECT  $rel  (after line $insert_line)"
     else
       echo "  would-INJECT $kind/$base  (after line $insert_line)"
@@ -1208,6 +1313,7 @@ if [[ $CHECK -eq 1 ]]; then
   echo "Stale (would be rewritten):    $stale"
   echo "Unanchored (no block yet):     $unanchored"
   echo "Orphans (project-only):        $orphans"
+  echo "Hand-written facets kept:      $hand_kept  (listed above; not stale — the profile is)"
   if [[ "$stale" -gt 0 ]]; then
     echo "anchors: STALE — $stale artifact(s) no longer match the project; run: apply-anchors.sh $TARGET --apply"
     exit 1
@@ -1224,6 +1330,7 @@ echo "Already anchored (skipped):    $already"
 echo "Stale citations repaired:      $repaired"
 echo "Relevance lines retro-fitted:  $relev"
 echo "Profile facets re-anchored:    $reanchored"
+echo "Hand-written facets kept:      $hand_kept"
 echo "Legacy headers rewritten:      $headers"
 echo "Marker-corrupt (left alone):   $corrupted"
 echo "Orphans (project-only):        $orphans"
