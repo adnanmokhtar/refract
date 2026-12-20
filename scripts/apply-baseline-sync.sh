@@ -358,6 +358,35 @@ if [[ -f "$TARGET/.claude/settings.json" && -f "$BASELINE_ROOT/.claude/settings.
     fi
   fi
 
+  # THE PROPOSAL IS A FILE, NOT A SENTENCE. The project's settings.json is never written without
+  # --wire-hooks, so the exact merge is written beside the ledger as a diff a person applies with
+  # one command (`git apply .claude/_proposed-settings-hooks.diff`), and the ledger names it.
+  # MEASURED: a refresh installed the orchestrator's four guards (artifact-ownership, test-lock,
+  # persist-review, persist-verdict) unwired while its Premise says they enforce P6 and P12.
+  if [[ ${#unwired[@]} -gt 0 && -f "$TARGET/.claude/settings.json" ]] && command -v python3 >/dev/null 2>&1; then
+    _prop_dir=$(mktemp -d "${TMPDIR:-/tmp}/settings-proposal.XXXXXX")
+    cp "$TARGET/.claude/settings.json" "$_prop_dir/settings.json"
+    if python3 "$SELF_DIR/_merge-hook-wiring.py" "$BASELINE_ROOT/.claude/settings.json" "$_prop_dir/settings.json"; then
+      _prop="$TARGET/.claude/_proposed-settings-hooks.diff"
+      if [[ $APPLY -eq 1 ]]; then
+        diff -u --label a/.claude/settings.json --label b/.claude/settings.json \
+          "$TARGET/.claude/settings.json" "$_prop_dir/settings.json" > "$_prop" || true
+        _ledger="$TARGET/.claude/_refresh-decisions.md"
+        [[ -f "$_ledger" ]] || printf '# Refresh decisions ledger (M35)\n\n---\n' > "$_ledger"
+        grep -vF '`settings/hooks` →' "$_ledger" > "$_prop_dir/ledger" 2>/dev/null || true
+        printf -- '- `settings/hooks` → PROPOSED (%s) — %d baseline hook(s) on disk and not wired (%s): DECISION FOR THE PERSON — `git apply .claude/_proposed-settings-hooks.diff` wires them; settings.json was not written\n' \
+          "$(date +%Y-%m-%d)" "${#unwired[@]}" "${unwired[*]}" >> "$_prop_dir/ledger"
+        cp "$_prop_dir/ledger" "$_ledger"
+        echo ""
+        echo "=== proposed wiring written to .claude/_proposed-settings-hooks.diff (named in the ledger) ==="
+      else
+        echo ""
+        echo "=== would write the proposed wiring to .claude/_proposed-settings-hooks.diff ==="
+      fi
+    fi
+    rm -r "$_prop_dir"
+  fi
+
   if [[ ${#unwired[@]} -gt 0 ]]; then
     echo ""
     echo "=== ${#unwired[@]} hook(s) on disk but NOT WIRED — they will never run ==="

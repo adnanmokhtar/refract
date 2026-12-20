@@ -166,5 +166,24 @@ grep -q 'wire_rc=\$?' "$REPO_ROOT/scripts/apply-baseline-sync.sh" \
   && ok "wire-rule-imports status is captured before it is tested" \
   || bad "exit status read after the test — it can only ever report 0"
 
+# ---- case H: unwired hooks become a proposed settings.json diff, named in the ledger -----------
+# settings.json is the project's: a refresh never writes it without --wire-hooks. The merge it
+# would make is written as a diff beside the ledger, the ledger names it, and the diff applies.
+H="$TMP/unwired"; mkdir -p "$H/.claude"
+# inject-path-rules is pre-wired: wire-rule-imports.sh registers that one hook itself (announced,
+# backed up), which is a separate, older contract from the proposal this case pins.
+printf '{\n  "permissions": { "allow": ["Bash(ls:*)"] },\n  "hooks": { "PreToolUse": [ { "matcher": "Edit|Write|MultiEdit", "hooks": [ { "type": "command", "command": ".claude/hooks/inject-path-rules.sh" } ] } ] }\n}\n' > "$H/.claude/settings.json"
+cp "$H/.claude/settings.json" "$TMP/settings.orig"
+( cd "$H" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm base ) >/dev/null 2>&1
+bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$H" --apply >/dev/null 2>&1 || true
+cmp -s "$H/.claude/settings.json" "$TMP/settings.orig" \
+  && ok "settings.json was not written" || bad "settings.json was written without --wire-hooks"
+[ -s "$H/.claude/_proposed-settings-hooks.diff" ] \
+  && ok "the proposed wiring is a diff file" || bad "no proposed diff written"
+grep -q '`settings/hooks` → PROPOSED' "$H/.claude/_refresh-decisions.md" 2>/dev/null \
+  && ok "the ledger names the proposal for a person" || bad "ledger does not name the proposal"
+( cd "$H" && git apply --check .claude/_proposed-settings-hooks.diff ) >/dev/null 2>&1 \
+  && ok "the proposal applies cleanly with git apply" || bad "the proposed diff does not apply"
+
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
