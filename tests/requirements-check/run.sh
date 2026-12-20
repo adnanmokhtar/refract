@@ -58,7 +58,7 @@ card() { mkdir -p "$T/$1"; printf '%s\n' "${@:2}" > "$T/$1/requirements.md"; ech
 # reviewer, each with its verdict file and its section in review.md, every finding closed.
 record() {
   local d="$1"; mkdir -p "$d"
-  printf '%s\n' "# ABC-1 — refund" "status: approved" "dispatched: 2026-12-20T09:00:00Z 0f1e2d3" > "$d/brief.md"
+  printf '%s\n' "# ABC-1 — refund" "status: approved" "branch: card" "dispatched: 2026-12-20T09:00:00Z 0f1e2d3" > "$d/brief.md"
   cat > "$d/run.json" <<'JSON'
 {"kind": "card-run", "card": "ABC-1", "command": "fix-bug", "tier": "standard", "tier_reason": "two sites",
  "dispatch": {"at": "2026-12-20T09:00:00Z", "head": "0f1e2d3"},
@@ -76,9 +76,14 @@ record() {
             {"agent": "second-reader", "stage": "second-reader", "verdict": "second-reader.md"}]}
 JSON
   printf '# Design\nThe guard moves to the server.\n' > "$d/design.md"
-  for a in plan-critic code-reviewer test-reviewer api-reviewer; do
-    printf '{"agent": "%s", "verdict": "PASS", "findings": []}\n' "$a" > "$d/review-$a.json"; done
+  printf '{"agent": "plan-critic", "verdict": "PASS", "findings": []}\n' > "$d/review-plan-critic.json"
+  printf '{"agent": "code-reviewer", "verdict": "CONCERNS", "findings": [{"id": "F-1"}, {"id": "F2"}]}\n' > "$d/review-code-reviewer.json"
+  printf '{"agent": "test-reviewer", "verdict": "CONCERNS", "findings": ["F1"]}\n' > "$d/review-test-reviewer.json"
+  printf '{"agent": "api-reviewer", "verdict": "PASS", "findings": []}\n' > "$d/review-api-reviewer.json"
   printf '%s\n' "# Second reader — ABC-1" "- F1 · IMPORTANT · B6 · a comment the diff made false · fix it" \
+    "- A1 · none — each line read against its test" "- A2 · none — nothing left out" "- A3 · none — no expectation changed" \
+    "- B1 · none — two readers, both read the stored field" "- B2 · none — one source" "- B3 · none — the server refuses it too" \
+    "- B4 · none — no second copy" "- B5 · none — no money field moves" "- B7 · none — the rule is in the domain" \
     "checked: A1-A3, B1-B7 · findings: 1" > "$d/second-reader.md"
   printf '%s\n' "# Review — ABC-1" "## plan-critic — review-plan-critic.json" "- none" \
     "## code-reviewer — review-code-reviewer.json" \
@@ -211,13 +216,36 @@ gap "verdict named otherwise" "not \`review-code-reviewer.json\`" "[a.update(ver
 gap "verdict outside the folder" "not \`review-code-reviewer.json\`" "[a.update(verdict='/tmp/review-code-reviewer.json') for a in r['agents'] if a['agent'] == 'code-reviewer']"
 gap "verdict file missing"    "is missing or empty"     "-" "rm review-code-reviewer.json"
 gap "verdict file empty"      "is missing or empty"     "-" ": > review-code-reviewer.json"
-gap "verdict not naming its agent" "does not name its agent" "-" "echo '{}' > review-code-reviewer.json"
+gap "verdict naming another agent" "does not say" "-" "echo '{\"agent\": \"api-reviewer\", \"verdict\": \"PASS\", \"findings\": []}' > review-code-reviewer.json"
+gap "verdict that is only a name" "is not JSON"      "-" "echo code-reviewer > review-code-reviewer.json"
+gap "verdict with no verdict"  "has no \`verdict\`"    "-" "echo '{\"agent\": \"code-reviewer\", \"findings\": [\"F1\", \"F2\"]}' > review-code-reviewer.json"
+gap "verdict with no findings list" "no \`findings\` list" "-" "echo '{\"agent\": \"code-reviewer\", \"verdict\": \"PASS\"}' > review-code-reviewer.json"
+gap "verdict finding review.md drops" "reports F1 and review.md \`## api-reviewer\` does not list it" "-" "echo '{\"agent\": \"api-reviewer\", \"verdict\": \"BLOCK\", \"findings\": [{\"id\": \"F1\", \"severity\": \"BLOCKER\"}]}' > review-api-reviewer.json"
+gap "a finding id that is not F<n>" "no \`F<n>\` id"     "-" "echo '{\"agent\": \"api-reviewer\", \"verdict\": \"PASS\", \"findings\": [{\"id\": \"X\"}]}' > review-api-reviewer.json"
+gap "agent named in another case" "no \`second-reader\` entry" "[a.update(agent='Second-Reader') for a in r['agents'] if a['agent'] == 'second-reader']"
+gap "an unknown stage"        "is not one of"          "r['stages'].append({'stage': 'deploy', 'at': '2026-12-20T14:00:00Z'})"
+gap "an unparseable dispatch time" "not an ISO-8601 time" "r['dispatch']['at'] = 'later'" "sed 's/dispatched: 2026-12-20T09:00:00Z/dispatched: later/' brief.md > b.tmp; mv b.tmp brief.md"
+gap "a repeated finding id"   "F1 appears twice"       "-" "{ head -n 4 review.md; echo '- F1 · BLOCKER · cross-tenant read · fixed 1234567'; tail -n +5 review.md; } > r.tmp; mv r.tmp review.md"
+gap "a quoted finding"        "not a well-formed finding" "-" "printf '%s\n' '## code-reviewer' '> - F5 · BLOCKER · quoted, no outcome' >> review.md"
+gap "a fenced finding"        "code fence inside"      "-" "printf '%s\n' '## code-reviewer' '\`\`\`' '- F5 · BLOCKER · fenced' '\`\`\`' >> review.md"
+gap "a paragraph finding"     "not a well-formed finding" "-" "printf '%s\n' '## code-reviewer' 'F5 · BLOCKER · paragraph, no outcome' >> review.md"
+gap "a heading finding"       "not a well-formed finding" "-" "printf '%s\n' '## code-reviewer' '### F5 · BLOCKER · heading' >> review.md"
+gap "a finding under a level-1 heading" "outside a" "-" "printf '%s\n' '# code-reviewer' '- F5 · BLOCKER · under h1' >> review.md"
+gap "a bold finding in the reader" "second-reader.md:.*not a well-formed" "-" "printf '%s\n' '**F2** · BLOCKER · the server does not refuse it' >> second-reader.md"
+gap "a heading finding in the reader" "second-reader.md:.*not a well-formed" "-" "printf '%s\n' '### F3 · BLOCKER · another' >> second-reader.md"
+gap "a reader missing a check" "no line for check B3"  "-" "grep -v 'B3 ·' second-reader.md > s.tmp; mv s.tmp second-reader.md"
+gap "a reader miscounting"    "says \`findings: 2\`"  "-" "sed 's/findings: 1/findings: 2/' second-reader.md > s.tmp; mv s.tmp second-reader.md"
 gap "no second-reader agent"  "no \`second-reader\` entry" "r['agents'] = [a for a in r['agents'] if a['agent'] != 'second-reader']"
 gap "no design.md"            "design.md is missing"    "-" "rm design.md"
 gap "no review.md"            "review.md is missing"    "-" "rm review.md"
 gap "no second-reader.md"     "second-reader.md is missing" "-" "rm second-reader.md"
 gap "reader did not finish"   "no \`checked:\` line"    "-" "grep -v '^checked:' second-reader.md > r.tmp; mv r.tmp second-reader.md"
 gap "a reader finding not recorded" "F2 is not in review.md" "-" "echo '- F2 · NIT · B4 · a second rounding helper · reuse it' >> second-reader.md"
+d="$T/fencedispatch"; record "$d"; printf '%s\n' '```' 'dispatched: 2026-12-22T00:00:00Z ffffff1' '```' >> "$d/brief.md"
+out="$(python3 "$S" "$d" --record-only 2>&1)"; rc=$?
+[[ $rc -eq 0 ]] && ok || bad "a dispatched: line inside a fence is not the latest dispatch: rc $rc — $out"
+out="$(python3 "$S" --version 2>&1)"; rc=$?
+[[ $rc -eq 0 ]] && grep -qE "^requirements-check record [0-9]+$" <<<"$out" && ok || bad "--version: rc $rc — $out"
 gap "no section"              "no \`## api-reviewer\` section" "-" "sed -e '/^## api-reviewer/d' -e '/^- none — the route/d' review.md > r.tmp; mv r.tmp review.md"
 gap "finding with no outcome" "F1 \\(second-reader\\) has no outcome" "-" "sed 's/· fixed abcdef0123/· will fix later/' review.md > r.tmp; mv r.tmp review.md"
 gap "table finding, no outcome" "F1 \\(test-reviewer\\) has no outcome" "-" "sed 's/asked — question 3 on the card/open/' review.md > r.tmp; mv r.tmp review.md"
@@ -228,28 +256,80 @@ gap "a none with more words"  "neither a finding"       "-" "printf '%s\n' '## a
 gap "a table row that is no finding" "not a finding"    "-" "printf '%s\n' '## api-reviewer' '| x | looked fine |' >> review.md"
 gap "a finding outside a section" "outside a" "-" "{ echo '- F9 · HIGH · orphan · fixed 1234567'; cat review.md; } > r.tmp; mv r.tmp review.md"
 gap "run.json does not parse" "does not parse"          "-" "echo '{' > run.json"
-# --diff derives the areas from the paths; a derived area `touches` leaves out fails
+# --diff, from the card's worktree (--worktree): areas derived from the paths, the branch, the commits
 g="$T/repo"; mkdir -p "$g/src/orders/controllers" "$g/db/migrations" "$g/.claude"
-( cd "$g" && git init -q && git config user.email t@example.com && git config user.name t \
-  && echo a > README.md && git add -A && git commit -qm base && git branch -q base \
-  && echo x > src/orders/controllers/refund.controller.ts && echo y > db/migrations/0042-refund.sql \
-  && echo z > src/orders/refund.ts && echo '{"areaPaths": {"tenant": ["src/orders/*"]}}' > .claude/task-flow.json \
-  && git add -A && git commit -qm change )
-record "$T/dif"
-out="$(cd "$g" && python3 "$S" "$T/dif" --record-only --diff=base 2>&1)"; rc=$?
-[[ $rc -eq 1 ]] && grep -q "reaches \`schema\`" <<<"$out" && grep -q "reaches \`tenant\`" <<<"$out" && ! grep -q "reaches \`api\`" <<<"$out" \
-  && ok || bad "--diff: schema and the project's tenant glob derived, api already in touches — rc $rc — $out"
-python3 - "$T/dif/run.json" <<'PY'
+at() { GIT_AUTHOR_DATE="$1" GIT_COMMITTER_DATE="$1" git -C "$g" commit -qm "$2"; }
+git -C "$g" init -q && git -C "$g" config user.email t@example.com && git -C "$g" config user.name t
+echo a > "$g/README.md"; git -C "$g" add -A; at 2026-12-19T10:00:00Z base; git -C "$g" branch -q -M main
+git -C "$g" checkout -qb card
+echo x > "$g/src/orders/controllers/refund.controller.ts"; echo y > "$g/db/migrations/0042-refund.sql"
+echo z > "$g/src/orders/refund.ts"; echo '{"areaPaths": {"tenant": ["src/orders/*"]}}' > "$g/.claude/task-flow.json"
+git -C "$g" add -A; at 2026-12-20T10:25:00Z change
+SHA=$(git -C "$g" rev-parse HEAD)
+reviewed() { # the record with every derived area reviewed and its fixed shas made real
+  record "$1"
+  python3 - "$1/run.json" <<'PY'
 import json, sys
 r = json.load(open(sys.argv[1])); r["touches"] += ["schema", "tenant"]
 r["agents"] += [{"agent": a, "stage": "review", "verdict": "review-%s.json" % a} for a in ("schema-reviewer", "tenant-isolation-reviewer")]
 json.dump(r, open(sys.argv[1], "w"))
 PY
-for a in schema-reviewer tenant-isolation-reviewer; do printf '{"agent": "%s"}\n' "$a" > "$T/dif/review-$a.json"; printf '%s\n' "## $a" "- none" >> "$T/dif/review.md"; done
-out="$(cd "$g" && python3 "$S" "$T/dif" --record-only --diff=base 2>&1)"; rc=$?
+  for a in schema-reviewer tenant-isolation-reviewer; do
+    printf '{"agent": "%s", "verdict": "PASS", "findings": []}\n' "$a" > "$1/review-$a.json"; printf '%s\n' "## $a" "- none" >> "$1/review.md"; done
+  sed -e "s/fixed 1a2b3c4/fixed ${SHA:0:7}/" -e "s/fixed abcdef0123/fixed ${SHA:0:10}/" "$1/review.md" > "$1/r.tmp"; mv "$1/r.tmp" "$1/review.md"
+}
+diffrun() { python3 "$S" "$1" --record-only --diff=main "${@:2}" 2>&1; }
+record "$T/dif"
+out="$(diffrun "$T/dif" --worktree="$g")"; rc=$?
+[[ $rc -eq 1 ]] && grep -q "reaches \`schema\`" <<<"$out" && grep -q "reaches \`tenant\`" <<<"$out" && ! grep -q "reaches \`api\`" <<<"$out" \
+  && ok || bad "--diff: schema and the project's tenant glob derived, api already in touches — rc $rc — $out"
+reviewed "$T/dif2"
+out="$(diffrun "$T/dif2" --worktree="$g")"; rc=$?
 [[ $rc -eq 0 ]] && ok || bad "--diff with every derived area reviewed: rc $rc — $out"
-out="$(cd "$g" && python3 "$S" "$T/dif" --record-only --diff=no-such-ref 2>&1)"; rc=$?
-[[ $rc -eq 1 ]] && grep -q "git diff" <<<"$out" && ok || bad "--diff on a ref git cannot read fails: rc $rc — $out"
+out="$(cd "$T" && diffrun "$T/dif2")"; rc=$?
+[[ $rc -eq 1 ]] && ok || bad "--diff run outside the card's worktree (no --worktree) must fail: rc $rc — $out"
+git -C "$g" checkout -q main
+out="$(diffrun "$T/dif2" --worktree="$g")"; rc=$?
+[[ $rc -eq 1 ]] && grep -q "lists no file" <<<"$out" && grep -q "brief.md's card branch is \`card\`" <<<"$out" \
+  && ok || bad "--diff on the main checkout: no file and the wrong branch — rc $rc — $out"
+git -C "$g" checkout -q card
+out="$(diffrun "$T/dif2" --worktree="$g" --diff=no-such-ref)"; rc=$?
+[[ $rc -eq 1 ]] && grep -q "git -C" <<<"$out" && ok || bad "--diff on a ref git cannot read fails: rc $rc — $out"
+# a `fixed <sha>` that is no commit of the card
+reviewed "$T/dif3"; sed "s/fixed ${SHA:0:7}/fixed deadbee/" "$T/dif3/review.md" > "$T/dif3/r.tmp"; mv "$T/dif3/r.tmp" "$T/dif3/review.md"
+out="$(diffrun "$T/dif3" --worktree="$g")"; rc=$?
+[[ $rc -eq 1 ]] && grep -q "fixed deadbee\`, which is not a commit" <<<"$out" && ok || bad "a fixed sha outside base..HEAD: rc $rc — $out"
+# a trivial fix that changed four files; a T0 feature that reaches schema and tenant data
+reviewed "$T/dif4"
+python3 - "$T/dif4/run.json" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1])); r["tier"] = "trivial"
+r["stages"] = [s for s in r["stages"] if s["stage"] not in ("design", "design-review")]
+json.dump(r, open(sys.argv[1], "w"))
+PY
+out="$(diffrun "$T/dif4" --worktree="$g")"; rc=$?
+[[ $rc -eq 1 ]] && grep -q "trivial\` changes 4 non-test files" <<<"$out" && ok || bad "a trivial fix on four files: rc $rc — $out"
+python3 - "$T/dif4/run.json" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1])); r["command"], r["tier"] = "add-feature", "T0"
+json.dump(r, open(sys.argv[1], "w"))
+PY
+out="$(diffrun "$T/dif4" --worktree="$g")"; rc=$?
+[[ $rc -eq 1 ]] && grep -q "T0\` reaches schema, tenant" <<<"$out" && ok || bad "a T0 feature reaching schema and tenant: rc $rc — $out"
+# a commit after the last review: the task file alone passes; code fails until a later review stage
+mkdir -p "$g/ai/tasks"; echo ticked > "$g/ai/tasks/ABC-1.md"; git -C "$g" add -A; at 2026-12-20T12:00:00Z tick
+out="$(diffrun "$T/dif2" --worktree="$g")"; rc=$?
+[[ $rc -eq 0 ]] && ok || bad "a task-file commit after the review passes: rc $rc — $out"
+echo w > "$g/src/orders/refund.ts"; git -C "$g" add -A; at 2026-12-20T12:30:00Z fix
+out="$(diffrun "$T/dif2" --worktree="$g")"; rc=$?
+[[ $rc -eq 1 ]] && grep -q "came after the last \`review\` stage" <<<"$out" && ok || bad "code committed after the last review: rc $rc — $out"
+python3 - "$T/dif2/run.json" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1])); r["stages"].append({"stage": "review", "at": "2026-12-20T12:40:00Z"})
+json.dump(r, open(sys.argv[1], "w"))
+PY
+out="$(diffrun "$T/dif2" --worktree="$g")"; rc=$?
+[[ $rc -eq 0 ]] && ok || bad "a later review stage covers the fix: rc $rc — $out"
 # a trivial tier skips only the design read: the touched reviewers still run
 d="$T/trivial"; record "$d"
 python3 - "$d/run.json" <<'PY'
@@ -297,7 +377,7 @@ done
 cite commands/task.md "The dispatch is the Skill tool, and it is a hard step."
 cite commands/task.md "Building the card in this session is refused"
 cite commands/task.md "second-reader-build.md"
-cite commands/task.md "grep -q -- '--record-only'"
+cite commands/task.md "requirements-check.py --version"
 cite commands/task.md "dispatched: <time> <head sha>"
 cite commands/do.md "with the Skill tool — never build the card here"
 cite templates/snippets/card-run-record.md "## 5. The review rule"

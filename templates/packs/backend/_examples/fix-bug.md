@@ -130,7 +130,8 @@ State the success criteria: failing regression test in place, fix applied, simil
   you go ([`card-run-record.md`](../../../snippets/card-run-record.md)): `run.json` with the tier
   from the closure-verb table (`trivial`, `standard`, `heavy`) and its reason, the `dispatch` from
   `brief.md`'s last `dispatched:` line, each stage as it ends, every reviewer with its
-  `review-<agent>.json`; `design.md` and `review.md` as below.
+  `review-<agent>.json` (JSON: `agent`, `verdict`, `findings` by `F<n>` id, each a line of
+  `review.md`). On a resume (`--resume=<run-id>` or `resume=1`) the command appends to the record — new stages, new findings, a new `review` stage after a fix — and never reopens or rewrites what is there. Its other files: `design.md` and `review.md` as below.
 - **Study the area** with [`study-before-build.md`](../../../snippets/study-before-build.md)
   § 0–6:
   - the rules of the area (§ 1, read from the code where `ai/business-rules.md` has no section);

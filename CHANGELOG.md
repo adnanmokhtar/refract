@@ -19,9 +19,13 @@ a hand build ticks as easily as a routed one. `/task`'s `allowed-tools` did not 
   through an agent briefed by hand. Cards run side by side only as `--sessions` (a subagent cannot
   start the reviewers a card needs), and one card is one run: never sliced across agents, never
   split across two routed commands.
-- **A stale install stops the card before it is moved**: no delivery pack or `plan-critic`, a routed
-  command that does not cite the run record, no `code-reviewer` / `test-reviewer`, or a
-  `requirements-check.py` without `--record-only` (an older copy dropped every flag and passed).
+- **The route is settled first, then the install is checked.** A card no label routes is routed by
+  `/do --route-only` and dispatched to that command directly; under `card=` the target must be one
+  of the five commands that keep a record, else the card stops. A stale install stops the card
+  before it is moved: no delivery pack or `plan-critic`, a routed command that does not cite the
+  run record, no `code-reviewer` / `test-reviewer`, or a `requirements-check.py` whose `--version`
+  is older than `record 3` (an older copy dropped every flag and passed). A touched area's reviewer
+  that is not installed is named before the build.
 - **A run record every routed command writes** into the card's record folder
   (`templates/snippets/card-run-record.md`): `run.json` (command and one of its own tiers, the
   reason, the dispatch it belongs to, the areas the diff touches, each stage with its time, each
@@ -37,11 +41,19 @@ a hand build ticks as easily as a routed one. `/task`'s `allowed-tools` did not 
   or out of order, a required reviewer absent, `UNREVIEWED` or without a non-empty
   `review-<agent>.json` naming it, an unfinished second reader or one of its findings unrecorded, a
   `review.md` item that is neither a finding nor `- none`, or a finding with no outcome.
-  `--diff=<base>` derives the areas from the changed paths (and a project's `areaPaths` globs) and
-  fails an area `touches` leaves out. An unknown flag is refused (exit 2); `--json` prints one
-  object. Pinned by `tests/requirements-check/run.sh` (the gap cases, `--diff`, the tier table,
+  Each `review-<agent>.json` is JSON naming its agent, with a verdict and its findings by id, and
+  every id must be a line of that agent's section: a reported finding cannot be dropped. No F-id
+  repeats in a section or hides in a quote, heading, paragraph, bold or code fence; the second
+  reader writes a line per check and a true count. `--diff=<base> --worktree=<card worktree>`
+  (`git -C`) requires the card's branch and a non-empty diff, derives the areas from the changed
+  paths (and a project's `areaPaths` globs) and fails an area `touches` leaves out, holds a
+  trivial tier to one file and away from schema/security/tenant paths, requires every `fixed
+  <sha>` to be a commit of the card, and refuses code committed after the last `review` stage (a
+  fix appends a later one; `/task` commits only the task file). An unknown flag is refused
+  (exit 2); `--json` prints one object; `--version` names the record format. Pinned by `tests/requirements-check/run.sh` (the gap cases, `--diff`, the tier table,
   the trivial tier, and that every routed command and the snippets carry the record) and by
-  validator fixtures (`tests/validators/requirements-check.py/`: one whole record, five broken ones).
+  validator fixtures (`tests/validators/requirements-check.py/`: two whole records, 23 broken ones,
+  each one defect a review found).
 - **One review rule** (§ 5 of the snippet), cited by `/task`, `/add-feature`, `/fix-bug`,
   `/enhance-ui`, `/refactor`, `/optimize` and `/review-changes`: under `/task`, `code-reviewer`,
   `test-reviewer` and the reviewer of every area the diff touches (api, ui, i18n, a11y, tenant,

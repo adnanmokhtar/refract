@@ -36,7 +36,9 @@ finished. None of it is committed: the folder travels on the `task-briefs` branc
   `second-reader.md` — into `runs/<n>/` (the next free number), and appends one line to
   `brief.md`: `dispatched: <time> <head sha>` (ISO-8601 time, the worktree's `HEAD`). The routed
   command copies both into `run.json` as `"dispatch": {"at", "head"}`. A resume
-  (`--resume=<run-id>`, or a re-dispatch to fix a finding) is not a new build: nothing moves;
+  (`--resume=<run-id>`, or a re-dispatch carrying `resume=1` to fix a finding) is not a new build:
+  nothing moves, and the command appends to the record — new stages, new findings, a new `review`
+  stage after a fix — never reopening or rewriting what is there;
 - **after the routed command returns**: the second reader (§ 7) — `second-reader.md` (the reader
   writes it), the `second-reader` stage and agent in `run.json`, and the `## second-reader` section
   of `review.md`, each finding copied with its outcome.
@@ -88,10 +90,15 @@ another reviewer's outcome. What the routed command did not record did not happe
   `tier_reason` says why in one line. A trivial card that grows a second site is promoted, and its
   record says so.
 - **`touches`** — the areas the diff reaches (§ 5), read from the diff, at every tier (`[]` when none).
-- **`stage`** — `design`, `design-review`, `build`, `tests`, `review`, `second-reader`, in that
-  order, each `at` the ISO-8601 time it ended (`build`: when it started), none before the dispatch.
+- **`stage`** — `design`, `design-review`, `build`, `tests`, `review`, `second-reader`, the first
+  of each in that order, each `at` the ISO-8601 time it ended (`build`: when it started), none
+  before the dispatch. A fix after the review appends a later `review` stage: no commit but the
+  task file's may come after the last one.
 - **`verdict`** — `review-<agent>.json`, in the record folder, a relative path: the reviewer's own
-  output, copied there as it returns (the run folder and the worktree go away; the record stays).
+  output, copied there as it returns (the run folder and the worktree go away; the record stays),
+  as JSON — `{"agent": "<agent>", "verdict": "PASS | CONCERNS | FAIL", "findings": [{"id": "F1", …}]}`
+  (`F-1` is read as `F1`). Every id in it is a line of that agent's section of `review.md` (§ 4):
+  a finding the reviewer reported cannot be dropped between its verdict and the record.
   One rule everywhere; the only other name is the second reader's `second-reader.md`. A reviewer
   whose pack is not installed is written `"verdict": "UNREVIEWED — <agent> not installed (<pack> pack)"`:
   the record is honest, and the card does not close (§ 8).
@@ -132,7 +139,10 @@ Three outcomes close a finding, and nothing else does:
 - **`asked — <where>`** — a question for the product owner, posted as `study-before-build.md` § 6 says.
 
 A section with no finding says exactly `- none` (or `- none — <why>`). A finding outside a section,
-a list item that is neither, a reported finding later dropped — each keeps the card open.
+a list item that is neither, an F-id twice in one section, a line that starts with an F-id in any
+other shape (a quote, a heading, a paragraph, bold), a code fence inside a section, a reported
+finding later dropped — each keeps the card open. With `--diff`, every `fixed <sha>` is a commit of
+the card (`<branchFrom>..HEAD`).
 
 ## 5. The review rule — one rule, every command
 
@@ -152,8 +162,10 @@ build and before it returns, **at every tier, trivial included**:
 | `schema` | an entity, migration, index or constraint | `schema-reviewer` (database) |
 | `security` | auth, permissions, guards, policies, crypto, secrets — the standards gate's Step 1b list | `security-auditor`, through the one `/security-audit --working-tree` run (security) |
 
-**Read from the paths, not only declared.** `requirements-check.py --diff=<branchFrom>` derives the
-areas from `git diff --name-only <branchFrom>...HEAD`, test files left out: `api` from
+**Read from the paths, not only declared.** `requirements-check.py --diff=<branchFrom>
+--worktree=<the card's worktree>` derives the areas from `git -C <worktree> diff --name-only
+<branchFrom>...HEAD`, test files left out (the worktree must be on `brief.md`'s `branch:` and the
+diff must list a file — the main checkout derives nothing): `api` from
 `controllers/`, `routes/`, `handlers/`, `endpoints/`, `resolvers/` and `*.controller.*`,
 `*.route(s).*`, `*.handler.*`, `*.dto.*`, `*.resolver.*`; `schema` from `migrations/`,
 `entities/`, `schema/`, `*.entity.*`, `*.sql`, `schema.prisma`; `ui` from `components/`, `pages/`,
@@ -167,7 +179,9 @@ project lists in `.claude/task-flow.json`, as globs per area:
 "areaPaths": { "tenant": ["src/orders/**", "src/payments/**"], "security": ["src/wallet/**"] }
 ```
 
-An area the paths reach and `touches` leaves out fails the card, so its reviewer runs.
+An area the paths reach and `touches` leaves out fails the card, so its reviewer runs. The paths
+also hold the tier to its word: a `trivial` `/fix-bug` or `/refactor` changes one non-test file, and
+a `T0` `/add-feature` or a `leaf-local` `/enhance-ui` reaches no schema, security or tenant path.
 
 A command's own reviewer tables (a lane's § Review, `/review-changes`' categories, `/fix-bug`'s
 signal cascade) add to this floor and never remove from it. A reviewer that is not installed is
@@ -194,18 +208,21 @@ install is stale (`task.md` Phase 4).
 After the routed command returns, `/task` dispatches one reader who did not build the card, with
 the fixed prompt in [`second-reader-build.md`](second-reader-build.md), filled only with the card's
 paths — never narrowed, never with the builder's account. The builder ticks each requirement line;
-the second reader checks it. It writes `second-reader.md` into the record folder, ending in its
-`checked:` line. `/task` copies every `F<n>` of it into `review.md` under `## second-reader`.
+the second reader checks it. It writes `second-reader.md` into the record folder: a line for each
+check A1–A3 and B1–B7 (a finding citing it, or `- <check> · none — <what was read>`), every finding
+as `- F<n> · …`, no code fence, and last `checked: A1-A3, B1-B7 · findings: <n>` with n its F-line
+count. `/task` copies every `F<n>` of it into `review.md` under `## second-reader`.
 
 **A second-reader finding is fixed by the routed command, never by `/task`.** `/task` resumes the
 command with the Skill tool — `--resume=<run-id>` where the command takes it, else a re-dispatch in
-the kept worktree carrying the finding — and the command fixes, commits and reports the sha;
+the kept worktree carrying the finding and `resume=1` — and the command fixes, commits, re-runs its
+review on the fix (a later `review` stage) and reports the sha;
 `/task` then writes `fixed <sha>` on that line. A finding not fixed is `decided — <reason>` or
 `asked — <where>`, written by `/task`. Nothing else in the record is `/task`'s.
 
 ## 8. What the closure check refuses
 
-`python3 .claude/scripts/requirements-check.py <record folder> --diff=<branchFrom>`
+`python3 .claude/scripts/requirements-check.py <record folder> --diff=<branchFrom> --worktree=<card worktree>`
 (`~/.claude/scripts/` where the project has no copy; `--record-only` beside a project's own
 closure check, which reads the list) exits 1 when:
 
@@ -213,16 +230,19 @@ closure check, which reads the list) exits 1 when:
   it, or the installed command predates the record;
 - `command` is not a routed build command, or `tier` is not one of that command's own tiers (§ 2);
   `tier_reason` or `touches` is missing;
-- `brief.md` has no `dispatched:` line, or `run.json`'s `dispatch` is not its last one — the record
-  is an earlier build's;
+- `brief.md` has no `dispatched:` line (outside a code fence) with an ISO-8601 time, or
+  `run.json`'s `dispatch` is not its last one — the record is an earlier build's;
 - a stage is missing, untimed, earlier than the dispatch or than the stage before it;
 - `review.md`, `second-reader.md` or (above trivial) `design.md` is missing or empty;
-- a required reviewer is not in `agents`, is `UNREVIEWED`, or its verdict is not a non-empty
-  `review-<agent>.json` in the folder naming the agent; an area the diff reaches is not in `touches`;
-- `review.md` lacks a reviewer's section or breaks § 4; a finding has no outcome; the reader did
-  not finish (no `checked:`), or one of its findings is not in `## second-reader`.
+- a required reviewer is not in `agents` (exact name), is `UNREVIEWED`, or its verdict is not a
+  `review-<agent>.json` of § 2's shape; a finding of the verdict is not in `review.md`;
+- `review.md` lacks a reviewer's section or breaks § 4; a finding has no outcome; the reader missed
+  a check, miscounted, or one of its findings is not in `## second-reader`;
+- with `--diff`: the worktree is not the card's or holds no change; an area the paths reach is not
+  in `touches`; the tier is not what the paths allow; a `fixed <sha>` is no commit of the card; a
+  commit other than the task file's comes after the last `review` stage.
 
 The check reads what the record says ran; it cannot prove a reviewer read well. That is the second
-reader's job (§ 7), and the person's at the merge. A flag it does not know is refused (exit 2), so
-an older copy of the script, which dropped flags, is caught by `/task` before it is trusted
-(`task.md` Phase 4).
+reader's job (§ 7), and the person's at the merge. A flag it does not know is refused (exit 2), and
+`--version` prints `requirements-check record <n>`, so an older copy of the script, which dropped
+flags and passed, is caught by `/task` before it is trusted (`task.md` Phase 4).

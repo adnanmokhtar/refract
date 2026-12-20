@@ -1,0 +1,1 @@
+{"agent": "api-reviewer", "verdict": "BLOCK", "findings": [{"id": "F1", "severity": "BLOCKER", "claim": "no tenant filter"}]}

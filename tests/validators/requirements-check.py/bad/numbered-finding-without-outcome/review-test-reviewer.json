@@ -1,0 +1,11 @@
+{
+  "agent": "test-reviewer",
+  "verdict": "CONCERNS",
+  "findings": [
+    {
+      "id": "F-1",
+      "severity": "IMPORTANT",
+      "claim": "the amount is matched by a regex"
+    }
+  ]
+}

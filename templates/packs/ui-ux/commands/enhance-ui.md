@@ -239,7 +239,8 @@ Revert:                    git reset --hard <pre-run HEAD>   (or git revert the 
   there) holds at every tier, `leaf-local` included: `code-reviewer`, `test-reviewer` and the
   reviewer of every area the diff touches (`ui-reviewer`, `accessibility-auditor`, `i18n-auditor`,
   frontend pack), each verdict copied as `review-<agent>.json`, each finding with its outcome. A
-  reviewer not installed is `UNREVIEWED(<axis>)` and the run INCOMPLETE.
+  reviewer not installed is `UNREVIEWED(<axis>)` and the run INCOMPLETE. On a resume (`resume=1`)
+  it appends to the record and never reopens or rewrites what is there.
 - **Standards gate, Step 2.** Close the rows selected in Phase 2 ([`standards-gate.md`](../../../snippets/standards-gate.md), `web` baseline), with its Step 1b reviews on the working tree. The gate's verdict is this run's: an UNMET row is fixed before the run ends, or the run reports INCOMPLETE.
 - **Rendered, not asserted (honesty footer).** The a11y-score, visual-regression, and bundle-size lines are claimed ONLY for consumer routes actually rendered / measured this run; any consumer not rendered prints that line `SKIPPED (not rendered)`, never a fabricated delta. Every run ends with the house footer — `Not validated:` (what was SKIPPED + why) · `Risks:` · `Revert:` — mirroring `/redesign` + `/art-direct`.
 

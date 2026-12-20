@@ -1,0 +1,16 @@
+{
+  "agent": "code-reviewer",
+  "verdict": "CONCERNS",
+  "findings": [
+    {
+      "id": "F-1",
+      "severity": "IMPORTANT",
+      "claim": "the refund guard lives only in the screen"
+    },
+    {
+      "id": "F-2",
+      "severity": "NIT",
+      "claim": "a helper repeats the sibling's rounding"
+    }
+  ]
+}

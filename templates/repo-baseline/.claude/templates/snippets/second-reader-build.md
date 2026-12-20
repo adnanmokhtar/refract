@@ -69,7 +69,8 @@ Write your findings, as you go, to <record>/second-reader.md — never anywhere 
 your reply. One line each:
   - F<n> · IMPORTANT|NIT · <A1..B7> · <what is wrong, with file:line> · <what would fix it>
 A check with nothing to report gets one line: `- <A1..B7> · none — <what you read to know>`.
-Every check gets a line. Finish with one line: `checked: A1-A3, B1-B7 · findings: <n>`.
+Every check gets a line. Plain lines only: no code block, no heading or bold on a finding.
+Finish with one line: `checked: A1-A3, B1-B7 · findings: <n>`, n being how many F-lines you wrote.
 ```
 
 ## After it returns

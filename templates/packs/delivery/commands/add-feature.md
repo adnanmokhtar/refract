@@ -162,7 +162,7 @@ input paths, the mode or lens, the return shape — never your narrative, never 
 
 Dispatched with `card=` and `record=`, the run also keeps the card's run record in `record=`
 ([`card-run-record.md`](../../../snippets/card-run-record.md)), stage by stage, so the card can
-close (`requirements-check.py` refuses a card with none):
+close (`requirements-check.py` refuses a card with none). On a resume (`--resume=<run-id>` or `resume=1`) the command appends to the record — new stages, new findings, a new `review` stage after a fix — and never reopens or rewrites what is there. Each verdict copied as `review-<agent>.json` is JSON — `{"agent", "verdict", "findings": [{"id": "F<n>"…}]}` — and every id in it is a line of that agent's `review.md` section:
 
 - **`run.json`** opened at P0 with the tier and `tier_reason` (risk-tier.py's reasons), and the
   `dispatch` (`at`, `head`) from `brief.md`'s last `dispatched:` line; `touches` from P4's
@@ -179,8 +179,8 @@ close (`requirements-check.py` refuses a card with none):
   `reviews/<agent>-<lens>.json`, and the reviewer of every area the diff touches — api, ui, i18n,
   a11y, tenant, schema, security — each `UNREVIEWED(<axis>)` and the run INCOMPLETE when its pack
   is absent.
-- **The design read** (§ 6): `@plan-critic` reads the design and plan at P5 at every tier
-  (`reviews/plan-critic-plan.json`), T3 included, before H2 and before any production line; at T3
+- **The design read** (§ 6): `@plan-critic` reads the design and plan at P5 at T1–T3
+  (`reviews/plan-critic-plan.json`; T0 is the trivial tier and skips it), T3 included, before H2 and before any production line; at T3
   the person still holds H1 and H2.
 
 ## P1 — Requirement
