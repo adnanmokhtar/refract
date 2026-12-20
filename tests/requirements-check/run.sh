@@ -28,7 +28,9 @@
 #      the command, a fix reviewed by the lens that found it, main merged into the card, a failing
 #      test before the design read, a T0 docs card, a second build after QA); every forgery and gap
 #      is refused for its own reason. A record folder without --diff is a usage error; an unknown
-#      flag is refused; --version names the record format. The cards are built once and shared
+#      flag is refused; --version names the record format; --session takes a bare session id and
+#      --session-transcript only beside it. Cards checked with --session pass from their own session
+#      and are refused from another one or under another config root. The cards are built once and shared
 #      with the validator harness.
 #  11. Every command /task routes a build to cites card-run-record.md, and task.md / do.md carry the
 #      dispatch, stale-install and dispatched-line wording; both snippets match their project copies.
@@ -116,6 +118,10 @@ out="$(python3 "$S" "$T/folder" 2>&1)"; rc=$?
 [[ $rc -eq 2 ]] && grep -q -- "--diff=<the card's base>" <<<"$out" && ok || bad "a record folder without --diff is a usage error: rc $rc — $out"
 out="$(python3 "$S" "$T/folder" --diff=main --record-onyl 2>&1)"; rc=$?
 [[ $rc -eq 2 ]] && grep -q "unknown flag" <<<"$out" && ok || bad "an unknown flag is refused, not dropped: rc $rc — $out"
+out="$(python3 "$S" "$T/folder" --diff=main --session-transcript=/x/projects/-p/s1.jsonl 2>&1)"; rc=$?
+[[ $rc -eq 2 ]] && grep -q -- "--session=<id> takes" <<<"$out" && ok || bad "--session-transcript without --session is a usage error: rc $rc — $out"
+out="$(python3 "$S" "$T/folder" --diff=main "--session=../s1" 2>&1)"; rc=$?
+[[ $rc -eq 2 ]] && grep -q -- "--session=<id> takes" <<<"$out" && ok || bad "a session id with a path in it is a usage error: rc $rc — $out"
 out="$(python3 "$S" --version 2>&1)"; rc=$?
 [[ $rc -eq 0 ]] && grep -qE "^requirements-check record [0-9]+$" <<<"$out" && ok || bad "--version: rc $rc — $out"
 out="$(python3 "$ROOT/tests/requirements-check/cards.py" --all 2>&1)"; rc=$?

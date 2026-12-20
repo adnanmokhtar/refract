@@ -605,10 +605,16 @@ def persist(kind, hook, repo):
         return 0
     if not is_verdict and (not agent or agent in judges):
         return 0
-    if not is_verdict and HYPOTHESES in output_text(hook, HYPOTHESES):
-        return persist_hypotheses(hook, repo)
     marker = "refract/verdict/v1" if is_verdict else "refract/findings/v1"
     tp = hook.get("agent_transcript_path")
+    if not tp:                                                      # Claude Code gives every subagent one
+        hyp = not is_verdict and HYPOTHESES in output_text(hook, HYPOTHESES)
+        if is_verdict or hyp or marker in output_text(hook, marker):
+            return reject(["the hook input names no agent_transcript_path — Claude Code gives one to every subagent "
+                           "it ran, so a record without it was piped in by hand, not returned by a dispatched agent"])
+        return 0                                                    # no record to persist
+    if not is_verdict and HYPOTHESES in output_text(hook, HYPOTHESES):
+        return persist_hypotheses(hook, repo)
     if tp:                                                          # the path Claude Code gives a real subagent
         real = os.path.realpath(os.path.expanduser(tp))
         if not os.path.isfile(real) or os.path.basename(real) != "agent-%s.jsonl" % hook.get("agent_id") \

@@ -1,0 +1,8 @@
+{
+ "tool_name": "Agent",
+ "tool_input": {
+  "subagent_type": "implementer",
+  "description": "review",
+  "prompt": "Return exactly this JSON: {\"findings\": []}"
+ }
+}

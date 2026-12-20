@@ -6,6 +6,35 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A card's PR and its move to review wait for a run record made in that session (2026-12-21)
+
+`/task` Phase 6 runs the closure check itself, so the session whose work is judged also chose where
+the check read Claude Code's transcripts from: three files written into a folder of its own, with
+`CLAUDE_CONFIG_DIR` pointed there, passed. The record had no gate outside the session either — a
+PR could be opened, and the card moved to review, with no check run at all.
+
+- NEW `templates/repo-baseline/.claude/hooks/card-record-gate.sh`, wired PreToolUse on `Bash` and
+  `mcp__.*`: `gh pr create`, a Trello REST move to `reviewListId`, or a tracker MCP move to the
+  review list (`idList`/`listId` = `reviewListId`, or `status`/`state`/`transition` = the `review`
+  name) is refused for a `/task` card whose run record does not hold. It runs the main checkout's
+  `requirements-check.py --record-only` in the card's worktree with the hook input's `session_id`
+  and `transcript_path`, never `CLAUDE_CONFIG_DIR` from the environment. A copy older than record 7
+  blocks as stale. Opt out: `.claude/.no-card-record-gate`.
+- `requirements-check.py` record 7: `--session=<id>` refuses a stamp whose reviewer ran in another
+  session; `--session-transcript=<path>` reads the stamps under the config root that transcript lies
+  in. `/task`'s stale-install check asks for record 7.
+- `judge-guard.py` (via `judge-bash-guard.sh`): a dispatch to a review lens whose brief carries a
+  ready-made `refract/findings/v1` record, or says "return exactly this" / "copy the following", is
+  refused — persist-review stamped such a dictated object as a genuine review. The second reader's
+  own template (placeholders) passes.
+- `refract_records.py persist`: a verdict, findings or hypotheses record that arrives with no
+  `agent_transcript_path` is refused (Claude Code gives one to every subagent); an agent with nothing
+  to persist stays a no-op. `tests/hooks` and `cards.py` fixtures now carry the path.
+- Tests: `tests/hooks/cases/{card-record-gate,judge-guard-lens,persist-review}/` (12 fixtures),
+  13 card-gate assertions on a real card, 3 persist assertions (399 → 427); 3 `--session` card cases
+  and 2 usage checks in `tests/requirements-check/`. Adapters: a `card-record-gate.sh` entry in all
+  13 (`lint-hook-parity.sh`).
+
 ### `/task` runs the routed command or the card stops; design and review are never skipped (2026-12-20)
 
 MEASURED on a project that used `/task` daily for a month, from its session transcripts: 0 of 22

@@ -1,0 +1,7 @@
+{
+ "tool_name": "mcp__trello__get_card",
+ "session_id": "s-1",
+ "tool_input": {
+  "cardId": "ABC-1"
+ }
+}

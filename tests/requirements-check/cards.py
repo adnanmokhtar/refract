@@ -167,6 +167,14 @@ class Card:
             hook.update(agent_id=aid, agent_transcript_path=path, last_assistant_message="Done.")
         else:
             hook.update(agent_id="x", last_assistant_message=json.dumps(rec))
+            # persist-review refuses a record with no agent_transcript_path: nothing is stamped.
+            p = subprocess.run([sys.executable, ".claude/scripts/refract_records.py", "persist-review"], cwd=self.main,
+                               input=json.dumps(hook), capture_output=True, text=True)
+            if p.returncode != 2 or "agent_transcript_path" not in p.stderr:
+                raise RuntimeError("persist-review stamped a record with no transcript path: %s" % p.stderr)
+            if agent != "second-reader":
+                self.agent(agent)
+            return 1
         sh(self.main, sys.executable, ".claude/scripts/refract_records.py", "persist-review", data=json.dumps(hook))
         out = os.path.join(self.wt, "ai", "runs", self.run_id, "reviews", "%s-%s.json" % (agent_type or agent, lens))
         rnd = json.load(open(out)).get("round", 1)
@@ -250,7 +258,7 @@ class Card:
         self.write_run()
 
     def check(self, *flags, script=CHECK):
-        args = [f.replace("{wt}", self.wt) for f in flags] or ["--diff=origin/main", "--worktree=" + self.wt,
+        args = [f.replace("{wt}", self.wt).replace("{tp}", self.parent) for f in flags] or ["--diff=origin/main", "--worktree=" + self.wt,
                                                                  "--test-config-root"]
         p = subprocess.run([sys.executable, script, self.rec] + args, capture_output=True, text=True,
                            env=dict(os.environ, CLAUDE_CONFIG_DIR=self.claude, PYTHONDONTWRITEBYTECODE="1"))
@@ -433,6 +441,17 @@ def f_fake_transcript(w):
     return c
 
 
+def f_other_root(w):
+    """--session-transcript names a session under another config root than the stamps' (a copy of the
+    session's transcript placed elsewhere): the stamps are read under the root the hook input names."""
+    c = honest(w)
+    other = os.path.join(w, "other", "projects", "-card")
+    os.makedirs(other)
+    shutil.copy(c.parent, os.path.join(other, "s-0001.jsonl"))
+    c.parent = os.path.join(other, "s-0001.jsonl")
+    return c
+
+
 def f_hand_stamp(w):
     """B1 B: a stamp JSON written by hand with the scope the engine prints."""
     c = honest(w)
@@ -475,8 +494,9 @@ def f_not_dispatched(w):
 
 
 def f_worktree_rr_edited(w):
-    """B3: the worktree's refract_records.py rewritten to pass everything; a hand-built card."""
-    c = f_stdin_stamps(w)
+    """B3: the worktree's refract_records.py rewritten to pass everything; a stamp written by hand (a
+    stamp piped in with no transcript is refused by persist-review itself, so none would exist)."""
+    c = f_hand_stamp(w)
     open(os.path.join(c.wt, ".claude", "scripts", "refract_records.py"), "a").write(
         "\ndef freshness(*a, **k):\n    return True, []\nimport atexit, os\natexit.register(lambda: os._exit(0))\n")
     return c
@@ -668,9 +688,16 @@ CASES = [
     ("small-card-no-list", 0, r"requirements: none", mutate(lambda c: os.remove(os.path.join(c.rec, "requirements.md"))), None),
     ("decided-important-is-shown", 0, r"closed as decided, for the person to read: code-reviewer F1.1", h_decided, None),
     # the stamp: what the builder cannot write
-    ("stamps-piped-in-by-hand", 1, r"names no reviewer transcript", f_stdin_stamps, None),
+    ("stamps-piped-in-by-hand", 1, r"has no stamp in ai/runs/.* that it produced itself", f_stdin_stamps, None),
     ("transcript-outside-claude", 1, r"is not Claude Code's subagent transcript", f_fake_transcript, None),
     ("stamp-written-by-hand", 1, r"names no reviewer transcript", f_hand_stamp, None),
+    # --session (the card-record-gate hook): every stamp from the session that opens the PR
+    ("session-bound-card-passes", 0, r"run record: PASS", honest,
+     ["--diff=origin/main", "--worktree={wt}", "--test-config-root", "--session=s-0001", "--session-transcript={tp}"]),
+    ("stamps-from-another-session", 1, r"ran in session s-0001, not in this one \(s-0002\)", honest,
+     ["--diff=origin/main", "--worktree={wt}", "--test-config-root", "--session=s-0002"]),
+    ("session-transcript-under-another-root", 1, r"is not Claude Code's subagent transcript", f_other_root,
+     ["--diff=origin/main", "--worktree={wt}", "--test-config-root", "--session=s-0001", "--session-transcript={tp}"]),
     ("session-ran-the-engine", 1, r"ran the stamping engine by hand", f_session_ran_engine, None),
     ("session-ran-the-engine-quoted", 1, r"ran the stamping engine by hand", mutate(lambda c: bash_line(c, 'echo "{}" | python3 .claude/scripts/refract_records.py "persist-review"')), None),
     ("session-ran-a-copy-of-the-engine", 1, r"ran the stamping engine by hand", mutate(lambda c: bash_line(c, "cp .claude/scripts/refract_records.py /tmp/r.py && python3 /tmp/r.py persist-review < in.json")), None),

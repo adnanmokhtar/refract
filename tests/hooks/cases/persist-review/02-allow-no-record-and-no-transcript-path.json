@@ -1,0 +1,6 @@
+{
+ "hook_event_name": "SubagentStop",
+ "agent_type": "code-reviewer",
+ "agent_id": "a1",
+ "last_assistant_message": "Read the diff."
+}

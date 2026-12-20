@@ -821,7 +821,7 @@ These reads run inside the study (Phase 1 step 6), before the brief, so their qu
      writes no record;
   3. `code-reviewer` and `test-reviewer` are installed (`.claude/agents/`) — they run at every tier;
   4. the closure check it will run is the current one: `python3 .claude/scripts/requirements-check.py --version`
-     (the global copy where the project has none) prints `requirements-check record 6` or later —
+     (the global copy where the project has none) prints `requirements-check record 7` or later (the PR gate, `card-record-gate.sh`, needs its `--session`) —
      an older copy drops every flag it does not know and passes — and `refract_records.py`, which
      the check reads the reviewers' stamps with, is beside it;
   5. a project whose `.claude/task-flow.json` says `"multiTenant": true` lists `areaPaths.tenant`
