@@ -6,6 +6,39 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### `/setup-project --refresh` brings an old install to the current Refract (2026-12-20)
+
+A refresh of a project installed months earlier kept its September backend `/add-feature` and put the
+delivery agents beside a command that never calls them, read a React + NestJS monorepo as `server`,
+and would have made an always-loaded rule path-scoped. Measured on that project, each is now fixed
+in the scripts, not in prose:
+
+- **Delivery is studied.** `study-existing.sh` adds the always-on tracks (detect-tracks.sh's own
+  answer for a repo with no signals) when it reads the packs from the profile, `delivery` first.
+- **A restructured procedure is replaced, never kept.** A stack pack's `add-feature.md` that carries
+  "Where the procedure that lived here went" is a lane preset: it is compared against, and installed
+  as, `add-feature.<pack>.md`. The installed bare file without the orchestrator's `pack:` is
+  `REPLACE-SUPERSEDED`: `merge-decide.py` replaces it with the pack file and moves only what the
+  project wrote in it (its anchor block, every line no pack wrote, every resolving project path) into
+  the lane skill's project blocks, under the invariant checked over both files; the lane is the one
+  the old body's text comes from, or the row is DEFER. Lane skills follow the selected stack tracks
+  (`DECLINED-TRACK-NOT-SELECTED`). Fixtures: `test-merge-decide.sh` § 20.
+- **A rule's loading never changes by a merge.** The ADJUST fallback now keeps a rule's own `paths:`
+  like every other compose; a rule with no `paths:` is not given the pack's default — the record
+  lists it under "Decisions for you"; the copy path hands a rule whose scope differs to the engine.
+  Fixtures: § 21.
+- **`detect-project-kind.sh`** reads workspace members (`apps/*`, `packages/*`) and no longer returns
+  141 under `pipefail` when a repo has many matching files (`find -print -quit`); a monorepo with an
+  API and a web app reads `browser server`. Fixtures: `tests/stack-conformance` § kind.
+- **Installer homes.** Skill sidecars (`references/*.md`) get their snippet links rewritten for their
+  depth; the baseline's `ai/decisions/` scaffold is not created where the project keeps its ADRs
+  elsewhere (the folder holding the most records wins); `/redesign`, `/art-direct` and the
+  design-system lens read `.claude/_extracted-idioms.md`, where Phase 2 writes it.
+- **Global install.** `sync-to-global.sh` prunes a link into this repo whose source is gone;
+  `verify-sync.sh` reports it as `DANGLING`. `merge-decide.py` reads history from a linked worktree
+  (`.git` is a file there) instead of degrading to packs-only. `/refactor`, `/optimize` and
+  `/upgrade-dep` say where `characterize`, `baseline-capture.sh` and `behavior-diff.py` come from.
+
 ### `/task` writes a plan before it builds, ticks it while it builds, and keeps it in the project (2026-12-19)
 
 The brief and the study lived in a gitignored folder and on a side branch, so the person never saw
