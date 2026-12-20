@@ -106,6 +106,16 @@ assert_contains "turbo monorepo: browser (apps/web)" "browser" "$k_turbo"
 assert_contains "turbo monorepo: server (apps/api)"  "server"  "$k_turbo"
 assert_contains "workspace with only apps/api: server" "server" "$(kind_of "$FIX/llm-raw-gateway")"
 assert_absent   "express backend: no browser"        "browser" "$(kind_of "$FIX/express-backend")"
+# Declared workspace globs decide membership; the depth scan runs only when nothing is declared,
+# and never counts a fixture, a test app, documentation or an example as the product.
+k=$(kind_of "$FIX/kind-apps-deep");      assert_contains "apps/** reaches a member three levels down: browser" "browser" "$k"
+k=$(kind_of "$FIX/kind-client-server");  assert_contains "client/ + server/, no marker: browser" "browser" "$k"
+                                         assert_contains "client/ + server/, no marker: server"  "server"  "$k"
+k=$(kind_of "$FIX/kind-docs-outside");   assert_contains "docs site outside the globs: still server" "server" "$k"
+                                         assert_absent   "docs site outside the globs: not browser" "browser" "$k"
+k=$(kind_of "$FIX/kind-fixture-rn");     assert_absent   "a React Native app under fixtures/: not mobile" "mobile" "$k"
+k=$(kind_of "$FIX/kind-react-fastapi");  assert_contains "web/ React + api/ FastAPI pyproject: browser" "browser" "$k"
+                                         assert_contains "web/ React + api/ FastAPI pyproject: server"  "server"  "$k"
 # `find | head -1 | grep -q .` under pipefail exits 141 once find has more to write than head
 # reads, so a repo with MANY .tsx files read as having none. A handful of files never trips it,
 # which is why the fixtures above passed while a real app with hundreds did not.
