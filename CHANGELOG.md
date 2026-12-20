@@ -18,10 +18,15 @@ in the scripts, not in prose:
 - **A restructured procedure is replaced, never kept.** A stack pack's `add-feature.md` that carries
   "Where the procedure that lived here went" is a lane preset: it is compared against, and installed
   as, `add-feature.<pack>.md`. The installed bare file without the orchestrator's `pack:` is
-  `REPLACE-SUPERSEDED`: `merge-decide.py` replaces it with the pack file and moves only what the
-  project wrote in it (its anchor block, every line no pack wrote, every resolving project path) into
-  the lane skill's project blocks, under the invariant checked over both files; the lane is the one
-  the old body's text comes from, or the row is DEFER. Lane skills follow the selected stack tracks
+  `REPLACE-SUPERSEDED`: `merge-decide.py` replaces it with the pack file and moves only the
+  project's own lines, by who reads them — the preamble, the hand-written lines of the old project
+  block and every section the orchestrator has (Premise, Output, Hard rules…) into a
+  `## Project-specific — carried …` section of the command, which every run reads at every tier;
+  lane-procedure lines into every installed lane skill with that section. Verbatim apart from the
+  link depth a skill needs; generator-owned anchor lines are left to apply-anchors.sh, and no
+  marker pair is written, so each file keeps one clean block. The lineage proves whose procedure
+  it was, or the row is DEFER; the ledger records the replacement with its backups. Lane skills
+  follow the selected stack tracks
   (`DECLINED-TRACK-NOT-SELECTED`). Fixtures: `test-merge-decide.sh` § 20.
 - **A rule's loading never changes by a merge.** The ADJUST fallback now keeps a rule's own `paths:`
   like every other compose; a rule with no `paths:` is not given the pack's default — the record
@@ -38,6 +43,14 @@ in the scripts, not in prose:
   `verify-sync.sh` reports it as `DANGLING`. `merge-decide.py` reads history from a linked worktree
   (`.git` is a file there) instead of degrading to packs-only. `/refactor`, `/optimize` and
   `/upgrade-dep` say where `characterize`, `baseline-capture.sh` and `behavior-diff.py` come from.
+- **Nothing of the project's comes back changed or lost** (measured on a second refresh of the same
+  project): a skill sidecar the project edited is kept (file by file; an older version we shipped
+  is backed up and updated); a file the project deleted in its git history, or one that `extends:`
+  a retired pack, is declined instead of re-added; a pack line the project replaced in a section it
+  rewrote stays out of the weave (from the version the copy was made from, when history exists);
+  rules and lenses get deployed snippet links, so a second run writes nothing; workspace members
+  come from the declared globs (depth scan only when none, never test/, fixtures/, docs/,
+  examples/).
 
 ### `/task` writes a plan before it builds, ticks it while it builds, and keeps it in the project (2026-12-19)
 

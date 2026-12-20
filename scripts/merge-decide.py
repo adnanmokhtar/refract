@@ -957,6 +957,15 @@ def keep_rule_loading(result_text, tgt_raw, kind):
     return "\n".join(l for i, l in enumerate(r_lines) if i not in drop), globs or ["(inline)"]
 
 
+def scope_note(rec):
+    """The ledger's half of a declined rescoping (see keep_rule_loading)."""
+    g = rec.get("scope_decision")
+    if not g:
+        return ""
+    return ("; DECISION FOR THE PERSON: the pack scopes this rule to %s — left out, it loads on "
+            "every turn here; copy the pack's paths: block into the rule to adopt it" % ", ".join(g[:6]))
+
+
 def finish_frontmatter(result, pack_norm, kind, target, tgt, tgt_raw, rec):
     """Every compose path ends here, so none of them can lose a key the project wrote.
 
@@ -2658,8 +2667,10 @@ def main(argv):
                     counts[rec["verb"]] = counts.get(rec["verb"], 0) + 1
                     out.append(rec)
                     continue
-                if supersede(r, src, tgt, rec, packs_root, target, corpus, apply_, bak_dir):
-                    written += 2
+                _entries = supersede(r, src, tgt, rec, packs_root, target, corpus, apply_, bak_dir)
+                if _entries:
+                    written += len(rec.get("backups", []))
+                    ledger_entries.extend(_entries)
                 elif rec.get("own_version"):
                     rec.pop("own_version", None)
                     rec.pop("lineage", None)
@@ -2810,7 +2821,7 @@ def main(argv):
                     if apply_:
                         ledger_entries.append((key, "RESOLVED", pack_substantive_sha8(src),
                                                "auto-no-op by merge-decide.py (already converged; "
-                                               "differs from pack by design)"))
+                                               "differs from pack by design)%s" % scope_note(rec)))
                     out.append(rec)
                     continue
 
@@ -2926,13 +2937,17 @@ def main(argv):
                 rec["net_lines"] = _after_n - _before_n
                 rec["why"] = "%s; NET file length %+d line(s)" % (rec["why"], rec["net_lines"])
                 rec["applied"] = apply_
-                if apply_ and verb in ("ENHANCE", "ADJUST"):
+                if apply_ and (verb in ("ENHANCE", "ADJUST") or rec.get("scope_decision")):
+                    # A declined rescoping is a decision for the person, and it must outlive this
+                    # run's record: the file now reads IDENTICAL to the pack (study-existing drops
+                    # `paths:` before comparing), so without a ledger row it vanished on run 2.
                     # OVERRIDE needs no ledger row: the file becomes byte-equal to the pack, so the
                     # next study run calls it IDENTICAL-NO-OP by itself. ENHANCE and ADJUST leave a
                     # file that still differs by design, so without a RESOLVED stamp the row would
                     # be re-proposed forever and C2k could never reach zero.
                     ledger_entries.append((key, "RESOLVED", pack_substantive_sha8(src),
-                                           "auto-%s by merge-decide.py (%s)" % (verb.lower(), rec["why"])))
+                                           "auto-%s by merge-decide.py (%s)%s" % (
+                                               verb.lower(), rec["why"], scope_note(rec))))
             elif verb in WRITE_VERBS:
                 rec["verb"], rec["skipped_by_verbs_filter"] = "SKIP", True
 
@@ -3055,7 +3070,8 @@ def supersede_lane(r, src, tgt, packs_root):
     scored.sort(key=lambda x: (-x[0], x[1]))
     own = _lineage(tl, [owner]) if owner else 0.0
     out = {"scores": [{"pack": x[1], "lane": x[2], "lineage": round(x[0], 3)} for x in scored],
-           "own": round(own, 3), "lane": None, "why": None}
+           "own": round(own, 3), "lane": None, "why": None,
+           "family": [{"pack": x[1], "dest": x[2], "lane_src": x[3]} for x in scored if x[2] and x[3]]}
     if not scored:
         out["why"] = "no pack ships this command as a lane preset"
         return out
@@ -3077,26 +3093,69 @@ def supersede_lane(r, src, tgt, packs_root):
     return out
 
 
-CARRY_INTRO = ("Carried from `%s` when `/setup-project --refresh` replaced it with the pack's "
-               "file: its procedure lives in this skill now. Below is only what the project had "
-               "written in it, each line under the section it stood in.")
+CARRY_HEADING = "## Project-specific — carried from `%s`"
+CARRY_INTRO = ("Carried when `/setup-project --refresh` replaced `%s` with the pack's file. Only "
+               "what this project had written there, each line under the section it stood in. "
+               "Where a line below and the text above disagree, the line below is this project's "
+               "rule.")
 
 
-def carried_blocks(tgt_raw, corpus, target_root, src_rel):
-    """What the project wrote in a superseded file, as project-specific blocks, in file order.
+def _norm_heading(h):
+    """`## Phase 5 — Update (run P6b)` → `phase 5`; `## Hard rules (lane)` → `hard rules`."""
+    h = re.sub(r"^#+\s*", "", h or "")
+    h = re.sub(r"\(.*?\)", "", h)
+    h = re.split(r"\s+[—–:-]\s+|:", h)[0]
+    return re.sub(r"[*_`]", "", h).strip().lower()
 
-    Only the PROJECT'S words move — never the old procedure around them. Carrying whole sections
-    put ~330 lines of the superseded procedure into the lane skill on the measured project, and an
-    old procedure sitting in a project block reads as a project rule that overrides the lane: the
-    very behaviour the replacement exists to end. So:
-      * the file's own anchor blocks, and any `## Project-specific` or project-written section
-        (its heading line is the project's), move whole and verbatim;
-      * elsewhere, each protected line — a line no pack ever wrote, a line holding a resolving
-        project path, a decision-record citation — moves alone, under a `From § <heading>:` line
-        naming where it stood; a protected line inside a code fence moves with its whole fence.
-    Each run of carried lines between two anchor blocks is wrapped in a block of its own, so every
-    region stays whole and everything stays in the original's order."""
-    prot_lines, prot_toks, _regions = fingerprint(tgt_raw, corpus, target_root)
+
+def _headings(text):
+    return {_norm_heading(l) for l in text.split("\n") if H2.match(l)}
+
+
+def _marker_pairs_ok(text):
+    """One clean project-specific pair or none, counted outside fences — the same reading
+    apply-anchors.sh marker_corruption uses. A second pair makes every later anchoring pass
+    report MARKER-CORRUPT and write nothing, forever."""
+    s_, e_, fence, open_, bad = 0, 0, False, False, False
+    for l in text.split("\n"):
+        if l.lstrip().startswith("```"):
+            fence = not fence
+            continue
+        if fence:
+            continue
+        if ANCHOR_START.match(l):
+            s_ += 1
+            bad = bad or open_
+            open_ = True
+        elif ANCHOR_END.match(l):
+            e_ += 1
+            bad = bad or not open_
+            open_ = False
+    return not (s_ > 1 or e_ > 1 or bad or open_)
+
+
+def carried_routes(tgt_raw, corpus, target_root, cmd_keys, lanes):
+    """What the project wrote in a superseded file, routed by WHO READS IT.
+
+    MEASURED on the first version of this function: every carried line went into one lane skill
+    (lane-backend). The orchestrator reads a lane skill only for the lanes a run uses, and a T0
+    change opens no run at all — so a frontend-only or a T0 change lost the project's close-out,
+    brief-first, decided-not-asked and output rules. So:
+      * the preamble, the hand-written lines of the old project block, and every section the
+        orchestrator also has (its Premise, Output, Hard rules…) or that no lane has → the
+        command's own carried section: it loads on every /add-feature, every tier;
+      * a section a lane has (Phase 1–6, Sibling-shape halt, Prior-art gate…) → EVERY installed
+        lane skill with that section, so no stack's run misses it.
+    Only the project's words move, never the old procedure around them: a protected line (no pack
+    ever wrote it, it holds a resolving project path, or cites a decision record) moves alone under
+    a `From § <heading>:` label, with the blank line it opened with; a protected line inside a code
+    fence moves with its fence; a project-written section (its heading is the project's) moves
+    whole. Lines the anchor generator owns (`ANCHOR_GEN_RE`) are not carried: apply-anchors.sh
+    writes them again into the new file's single block.
+
+    Returns ({dest: [lines in original order]}, [project-written sections as line lists, by dest],
+    generator-owned lines dropped)."""
+    prot_lines, prot_toks, _r = fingerprint(tgt_raw, corpus, target_root)
     prot = {gcanon(l) for l in prot_lines}
     lines = tgt_raw.split("\n")
     start = 0
@@ -3105,104 +3164,108 @@ def carried_blocks(tgt_raw, corpus, target_root, src_rel):
             if lines[i].strip() == "---":
                 start = i + 1
                 break
-    # items: ("anchor", text) | ("line", text, section, heading, fence)
-    items, sec, head, fence, fence_n, cur, in_anchor = [], 0, None, None, 0, [], False
-    for ln in lines[start:]:
-        if in_anchor:
-            cur.append(ln)
-            if ANCHOR_END.match(ln):
-                items.append(("anchor", "\n".join(cur), None, None, None))
-                cur, in_anchor = [], False
-            continue
-        if fence is None and ANCHOR_START.match(ln):
-            cur, in_anchor = [ln], True
-            continue
-        is_fence = ln.lstrip().startswith(("```", "~~~"))
-        if fence is None and H2.match(ln):
-            sec, head = sec + 1, ln
-        if is_fence and fence is None:
-            fence_n += 1
-            fence = fence_n
-            items.append(("line", ln, sec, head, fence))
-            continue
-        items.append(("line", ln, sec, head, fence))
-        if is_fence and fence is not None:
-            fence = None
-    if in_anchor:
-        items.append(("anchor", "\n".join(cur), None, None, None))
 
     def protected(l):
         return bool(l.strip()) and (gcanon(l) in prot or any(t in l for t in prot_toks)
                                     or bool(MARKER_RE.search(l)))
 
-    whole_sec, keep_fence = set(), set()
-    for kd, l, sc, hd, fc in items:
-        if kd != "line":
+    # items in order: (idx, line, section_no, heading, fence_no, in_anchor)
+    items, sec, head, fence, fence_n, in_anchor = [], 0, None, None, 0, False
+    for idx in range(start, len(lines)):
+        ln = lines[idx]
+        if fence is None and ANCHOR_START.match(ln):
+            in_anchor = True
             continue
-        if sc and l == hd and (protected(l) or PROJECT_HEADING.match(l)):
-            whole_sec.add(sc)
+        if fence is None and in_anchor and ANCHOR_END.match(ln):
+            in_anchor = False
+            continue
+        is_fence = ln.lstrip().startswith(("```", "~~~"))
+        if fence is None and not in_anchor and H2.match(ln):
+            sec, head = sec + 1, ln
+        if is_fence and fence is None:
+            fence_n += 1
+            fence = fence_n
+            items.append((idx, ln, sec, head, fence, in_anchor))
+            continue
+        items.append((idx, ln, sec, head, fence, in_anchor))
+        if is_fence and fence is not None:
+            fence = None
+
+    known = set(cmd_keys).union(*[keys for _n, keys in lanes]) if lanes else set(cmd_keys)
+    whole, keep_fence = set(), set()
+    for idx, l, sc, hd, fc, ia in items:
+        # A heading the pack never wrote is the project's own section — unless it names a section
+        # the orchestrator or a lane has (`Phase 5 — Update (persist changes)` is the lane's
+        # `Phase 5 — Update`, reworded by an older pack), which is routed line by line instead.
+        if sc and l == hd and not ia and (PROJECT_HEADING.match(l)
+                                          or (protected(l) and _norm_heading(l) not in known)):
+            whole.add(sc)
         if fc is not None and protected(l):
             keep_fence.add(fc)
 
-    blocks, pending, intro_done, labelled = [], [], False, set()
+    def dests_for(sc, hd, ia):
+        if ia or not sc or sc in whole:
+            return ["cmd"]
+        k = _norm_heading(hd)
+        if k in cmd_keys:
+            return ["cmd"]
+        hit = [name for name, keys in lanes if k in keys]
+        return hit or ["cmd"]
 
-    def flush():
-        nonlocal pending, intro_done
-        while pending and not pending[0].strip():
-            pending.pop(0)
-        while pending and not pending[-1].strip():
-            pending.pop()
-        if pending:
-            head_ = ["<!-- project-specific:start -->"]
-            if not intro_done:
-                head_ += [CARRY_INTRO % src_rel, ""]
-                intro_done = True
-            blocks.append("\n".join(head_ + pending + ["<!-- project-specific:end -->"]))
-        pending = []
-
-    for kd, l, sc, hd, fc in items:
-        if kd == "anchor":
-            flush()
-            blocks.append(l)
+    routed, sections, dropped, last_idx, labelled = {}, {}, [], {}, set()
+    for idx, l, sc, hd, fc, ia in items:
+        ds = dests_for(sc, hd, ia)
+        if sc in whole and not ia:
+            for d in ds:
+                sections.setdefault(d, {}).setdefault(sc, []).append(l)
             continue
-        if sc in whole_sec:
-            if l == hd and pending and pending[-1].strip():
-                pending.append("")
-            pending.append(l)
+        if ia and anchor_gen_key(l) is not None:
+            dropped.append(l)
             continue
-        if not ((fc is not None and fc in keep_fence) or (fc is None and protected(l))):
+        if sc and l == hd and not ia:
+            continue            # the heading is carried as its `From § <heading>:` label
+        take = (fc is not None and fc in keep_fence) or (fc is None and (protected(l) if not ia
+                                                                         else bool(l.strip())))
+        if not take:
             continue
-        if hd and sc not in labelled:
-            labelled.add(sc)
-            if pending:
-                pending.append("")
-            pending.append("From § %s:" % re.sub(r"^##\s+", "", hd).strip())
-            pending.append("")
-        pending.append(l)
-    flush()
-    return blocks
+        for d in ds:
+            out = routed.setdefault(d, [])
+            label = ("«anchor»" if ia else sc)
+            if (d, label) not in labelled:
+                labelled.add((d, label))
+                if out:
+                    out.append("")
+                out.append("From the project block:" if ia else
+                           ("From § %s:" % re.sub(r"^##\s+", "", hd).strip() if hd else
+                            "From the top of the file:"))
+                out.append("")
+            elif last_idx.get(d) is not None and idx - last_idx[d] > 1 and out and out[-1].strip() \
+                    and not lines[idx - 1].strip():
+                out.append("")          # the blank line this run opened with in the original
+            out.append(l)
+            last_idx[d] = idx
+    return routed, {d: [v for _k, v in sorted(secs.items())] for d, secs in sections.items()}, dropped
 
 
-def insert_blocks(dest_raw, blocks):
-    """Put the carried blocks where apply-anchors.sh puts a block: after the frontmatter and H1,
-    before the first H2 — after any project-specific block already there."""
-    if not blocks:
-        return dest_raw
-    lines = dest_raw.split("\n")
-    at = _insertion_index(lines)
-    while at < len(lines) and ANCHOR_START.match(lines[at]):
-        while at < len(lines) and not ANCHOR_END.match(lines[at]):
-            at += 1
-        at += 1
-        while at < len(lines) and not lines[at].strip():
-            at += 1
-    ins = []
-    for b in blocks:
-        ins.extend(b.split("\n"))
-        ins.append("")
-    if at > 0 and lines[at - 1].strip():
-        ins.insert(0, "")
-    return "\n".join(lines[:at] + ins + lines[at:])
+def carried_section(src_rel, lines, whole_sections, skill_depth=False):
+    """The text appended to a destination: one `## Project-specific — carried …` section (a
+    protected region by its heading; no marker pair — apply-anchors.sh owns the one block), then
+    any project-written section verbatim. A skill sits one level deeper than a command, so a
+    deployed snippet link is re-rooted for it."""
+    out = [CARRY_HEADING % src_rel, "", CARRY_INTRO % src_rel, ""] + list(lines)
+    for sec in whole_sections:
+        out += [""] + list(sec)
+    while out and not out[-1].strip():
+        out.pop()
+    text = "\n".join(out)
+    if skill_depth:
+        text = re.sub(r"\]\(\.\./templates/(snippets|governance)/", r"](../../templates/\1/", text)
+    return text
+
+
+def _append_section(raw, section):
+    raw = raw.rstrip("\n")
+    return raw + "\n\n" + section + "\n"
 
 
 def _atomic_write(path, text, like=None):
@@ -3218,93 +3281,176 @@ def _atomic_write(path, text, like=None):
             os.unlink(tmp)
 
 
+def _pack_line_conflicts(carried, dest_pack_text, tgt_canon):
+    """R1 — pairs (pack line, project line) where the destination's pack text says something the
+    project had REPLACED: the pack line is absent from the old file and the project's line stood
+    in the same section. Listed as decisions; the carried section's intro already gives the
+    project's line precedence for the reader."""
+    pairs = []
+    p_lines = [l for l in dest_pack_text.split("\n") if l.strip() and not H2.match(l)]
+    for y in carried:
+        if not y.strip() or y.startswith("From ") or anchor_gen_key(y):
+            continue
+        best, br = None, 0.0
+        for l in p_lines:
+            if canon(l) in tgt_canon:
+                continue
+            r_ = difflib.SequenceMatcher(None, l.lower(), y.lower()).ratio()
+            if r_ > br:
+                best, br = l, r_
+        if best is not None and br >= 0.45:
+            pairs.append((best.strip()[:200], y.strip()[:200]))
+    return pairs
+
+
 def supersede(r, src, tgt, rec, packs_root, target, corpus, apply_, bak_dir):
-    """Decide and (with --apply) perform one REPLACE-SUPERSEDED row. Fills `rec`; returns
-    True when files were written, False otherwise. Never writes a file that fails the invariant."""
+    """Decide and (with --apply) perform one REPLACE-SUPERSEDED row. Fills `rec`; returns the
+    ledger entries to record (empty when nothing was written). Never writes a file that fails the
+    invariant, never writes a second project-specific marker pair."""
     plan = supersede_lane(r, src, tgt, packs_root)
     rec["lineage"] = plan["scores"]
     rec["rel"] = os.path.relpath(tgt, target)
     if plan.get("own_version"):
         rec["own_version"] = True
-        return False
+        return []
     if plan["why"]:
         rec.update(verb="DEFER", why="REPLACE-SUPERSEDED not performed: " + plan["why"])
-        return False
-    lane = plan["lane"]
-    dest = os.path.join(target, lane["dest"])
-    rec["destination"] = lane["dest"]
-    if os.path.isfile(dest):
-        dest_raw = _read_text(dest)
-    elif apply_:
-        rec.update(verb="DEFER",
-                   why=("REPLACE-SUPERSEDED not performed: the lane skill `%s` is not installed, so "
-                        "the project block has nowhere to go — install the %s track, then re-run"
-                        % (lane["dest"], lane["pack"])))
-        return False
-    else:
-        # Dry run: the ADD that installs the lane skill has not run either. Preview against it.
-        dest_raw = rewrite_deployed(_read_text(lane["lane_src"]), "skills", target, dest)
+        return []
     tgt_raw = _read_text(tgt)
+    tgt_canon = {canon(l) for l in tgt_raw.split("\n") if l.strip()}
     # The pack wins on every key it carries; a key only the project set (`model:`, a hint) stays.
     new_cmd = carry_target_only_frontmatter(rewrite_deployed(_read_text(src), r["kind"], target, tgt),
                                             tgt_raw)
-    if not new_cmd.endswith("\n"):
-        new_cmd += "\n"
-    blocks = carried_blocks(tgt_raw, corpus, target, rec["rel"])
-    dest_new = insert_blocks(dest_raw, blocks)
-    if not dest_new.endswith("\n"):
-        dest_new += "\n"
-    rec["carried_blocks"] = len(blocks)
-    ok1, v1 = verify_invariant(tgt_raw, new_cmd + "\n" + dest_new, corpus, target)
-    ok2, v2 = verify_invariant(dest_raw, dest_new, corpus, target)
+    # Every lane of the family that is installed (in a dry run: that this run would install).
+    lanes, lane_raw = [], {}
+    for fam in plan["family"]:
+        path = os.path.join(target, fam["dest"])
+        if os.path.isfile(path):
+            lane_raw[fam["dest"]] = _read_text(path)
+        elif not apply_:
+            lane_raw[fam["dest"]] = rewrite_deployed(_read_text(fam["lane_src"]), "skills", target, path)
+        else:
+            continue
+        lanes.append((fam["dest"], _headings(lane_raw[fam["dest"]])))
+    routed, whole, dropped = carried_routes(tgt_raw, corpus, target, _headings(new_cmd), lanes)
+    rec["destinations"] = sorted(set(routed) | set(whole))
+    new_text = {}
+    cmd_lines = routed.get("cmd", [])
+    if cmd_lines or whole.get("cmd"):
+        new_text[tgt] = _append_section(new_cmd, carried_section(rec["rel"], cmd_lines, whole.get("cmd", [])))
+    else:
+        new_text[tgt] = new_cmd if new_cmd.endswith("\n") else new_cmd + "\n"
+    conflicts = []
+    for dest, _k in lanes:
+        if not (routed.get(dest) or whole.get(dest)):
+            continue
+        path = os.path.join(target, dest)
+        new_text[path] = _append_section(lane_raw[dest], carried_section(
+            rec["rel"], routed.get(dest, []), whole.get(dest, []), skill_depth=True))
+        conflicts += [(dest, a, b) for a, b in _pack_line_conflicts(routed.get(dest, []), lane_raw[dest], tgt_canon)]
+    conflicts += [(rec["rel"], a, b) for a, b in _pack_line_conflicts(cmd_lines, new_cmd, tgt_canon)]
+    rec["pack_line_conflicts"] = conflicts
+
+    # ---- the invariant, over the files the old one's content now lives in ----------------------
+    # Generator-owned anchor lines are regenerated by apply-anchors.sh into the new file's single
+    # block, so they are set aside before the check (the same excuse gcanon() makes everywhere).
+    # A frontmatter key the new command also carries had its value REPLACED by the pack's (the
+    # merge contract; frontmatter_delta reports it), so its old line is not owed to the result.
+    t_lines = tgt_raw.split("\n")
+    new_keys = {k for k, _a, _b in (_frontmatter_entries(new_cmd.split("\n")) or [])}
+    replaced_fm = {i for k, a, b in (_frontmatter_entries(t_lines) or []) if k in new_keys
+                   for i in range(a, b)}
+    orig_eff = "\n".join(l for i, l in enumerate(t_lines)
+                         if i not in replaced_fm and not (ANCHOR_START.match(l) or ANCHOR_END.match(l))
+                         and anchor_gen_key(l) is None)
+    prot_lines, prot_toks, _rg = fingerprint(orig_eff, corpus, target)
+    union = "\n".join(new_text.values())
+    have = {}
+    for l in union.split("\n"):
+        have[gcanon(l)] = have.get(gcanon(l), 0) + 1
+    viol = []
+    need = {}
+    for l in prot_lines:
+        need[gcanon(l)] = need.get(gcanon(l), 0) + 1
+    heading_text = {gcanon(l): re.sub(r"^##\s+", "", l).strip() for l in prot_lines if H2.match(l)}
+    for c, n in need.items():
+        if have.get(c, 0) >= 1:
+            continue
+        if c in heading_text and ("From § %s:" % heading_text[c]) in union:
+            continue            # a routed section's heading lives on as its label
+        viol.append("LINE %s" % c[:150])
+    union_toks = {canon_token(t) for t in set(PATH_RE.findall(union)) | set(FILE_RE.findall(union))
+                  | set(DOTFILE_RE.findall(union))}
+    for t in sorted(prot_toks):
+        if t not in union and canon_token(t) not in union_toks:
+            viol.append("TOKEN %s" % t)
+    for path, text in new_text.items():
+        if path != tgt:
+            ok_d, v_d = verify_invariant(lane_raw[os.path.relpath(path, target)], text, corpus, target)
+            viol += v_d if not ok_d else []
+        if not _marker_pairs_ok(text):
+            viol.append("MARKERS %s would carry more than one project-specific pair"
+                        % os.path.relpath(path, target))
     rec["invariant_checked"] = True
-    _pl, _pt, _pr = fingerprint(tgt_raw, corpus, target)
-    rec["preserved_lines"], rec["preserved_tokens"] = len(_pl), len(_pt)
-    rec["anchor_blocks"] = len(split_anchors(tgt_raw)[1])
-    if not (ok1 and ok2):
-        rec.update(verb="DEFER", downgraded_from=SUPERSEDE_VERB, invariant_violations=v1 + v2,
-                   why="INVARIANT FAILED before write (%d violation(s)) — refused and deferred"
-                       % len(v1 + v2))
-        return False
+    rec["preserved_lines"], rec["preserved_tokens"] = len(prot_lines), len(prot_toks)
+    rec["generator_lines_left_to_apply_anchors"] = len(dropped)
+    if viol:
+        rec.update(verb="DEFER", downgraded_from=SUPERSEDE_VERB, invariant_violations=viol,
+                   why="INVARIANT FAILED before write (%d violation(s)) — refused and deferred" % len(viol))
+        return []
+    where = ", ".join("`%s`" % (os.path.relpath(p_, target)) for p_ in new_text if p_ != tgt) or "none"
     rec.update(verb=SUPERSEDE_VERB,
-               why=("the installed file is the %s procedure the packs moved to `%s` (lineage %.2f); "
-                    "replaced by the pack file, and %d project block(s) carried there verbatim"
-                    % (lane["pack"], lane["dest"], lane["score"], len(blocks))),
-               added="pack file at `%s`; %d block(s) into `%s`" % (rec["rel"], len(blocks), lane["dest"]))
+               why=("the installed file is the %s procedure the packs moved to its lane (lineage %.2f); "
+                    "replaced by the pack file. The project's own lines moved by who reads them: "
+                    "%d into the command's carried section (every run, every tier), lane lines into %s"
+                    % (plan["lane"]["pack"], plan["lane"]["score"], len(cmd_lines), where)),
+               added="pack file at `%s`; carried sections in %d file(s)" % (rec["rel"], len(new_text)))
     if not apply_:
-        return False
-    pairs = [(tgt, new_cmd), (dest, dest_new)]
+        return []
+    paths = list(new_text)
     baks = []
     try:
-        for path, _t in pairs:
+        for path in paths:
             if not os.access(path, os.W_OK) or not os.access(os.path.dirname(path) or ".", os.W_OK):
                 raise PermissionError("%s is not writable" % os.path.relpath(path, target))
-        for path, _t in pairs:
+        for path in paths:
             b = os.path.join(bak_dir, os.path.relpath(path, target))
             os.makedirs(os.path.dirname(b), exist_ok=True)
             shutil.copy2(path, b)
             baks.append((path, b))
-        for path, text in pairs:
-            _atomic_write(path, text, like=path)
+        for path in paths:
+            _atomic_write(path, new_text[path], like=path)
     except OSError as e:
         for path, b in baks:
             shutil.copy2(b, path)
         rec.update(verb="DEFER", downgraded_from=SUPERSEDE_VERB, write_error=str(e),
-                   why="WRITE REFUSED (%s: %s) — both files are as they were" % (type(e).__name__, e))
-        return False
-    ok3, v3 = verify_invariant(tgt_raw, _read_text(tgt) + "\n" + _read_text(dest), corpus, target)
-    ok4, v4 = verify_invariant(dest_raw, _read_text(dest), corpus, target)
-    if not (ok3 and ok4):
+                   why="WRITE REFUSED (%s: %s) — every file is as it was" % (type(e).__name__, e))
+        return []
+    bad = [p_ for p_ in paths if _read_text(p_) != new_text[p_]]
+    if bad:
         for path, b in baks:
             shutil.copy2(b, path)
-        rec.update(verb="DEFER", downgraded_from=SUPERSEDE_VERB, invariant_violations=v3 + v4,
-                   why="INVARIANT FAILED after write — both files ROLLED BACK from %s"
+        rec.update(verb="DEFER", downgraded_from=SUPERSEDE_VERB,
+                   why="READ-BACK differed after write — every file ROLLED BACK from %s"
                        % os.path.relpath(bak_dir, target))
-        return False
-    rec["backup"] = os.path.relpath(baks[0][1], target)
-    rec["backup_destination"] = os.path.relpath(baks[1][1], target)
+        return []
+    rec["backups"] = [os.path.relpath(b, target) for _p, b in baks]
+    rec["backup"] = rec["backups"][0]
     rec["applied"] = True
-    return True
+    # R2 — durable: the decision is in the ledger, so the next study shows it and does not reopen it.
+    entries = [(r["key"] if "key" in r else "%s/%s/%s" % (r["pack"], r["kind"], r["base"]),
+                "RESOLVED", pack_substantive_sha8(src),
+                "superseded by merge-decide.py: replaced by the pack file; the project's own lines "
+                "carried to %s; backups: %s" % (", ".join(os.path.relpath(p_, target) for p_ in paths),
+                                                ", ".join(rec["backups"])))]
+    for fam in plan["family"]:
+        path = os.path.join(target, fam["dest"])
+        if path in new_text:
+            lane_key = os.path.relpath(fam["lane_src"], packs_root)
+            entries.append((lane_key, "RESOLVED", pack_substantive_sha8(fam["lane_src"]),
+                            "carries the project's lines from %s (superseded); backup: %s"
+                            % (rec["rel"], os.path.relpath(os.path.join(bak_dir, fam["dest"]), target))))
+    return entries
 
 
 def print_table(out, counts, corpus, apply_, conservative, written, rolled_back, ledgered,
@@ -3366,8 +3512,11 @@ def print_table(out, counts, corpus, apply_, conservative, written, rolled_back,
                   "turn here, so the merge left `paths:` out" % ", ".join(rec["scope_decision"][:4]))
         if rec.get("backup"):
             print("           backup: %s" % rec["backup"])
-        if rec.get("backup_destination"):
-            print("           backup: %s" % rec["backup_destination"])
+        for b in rec.get("backups", [])[1:]:
+            print("           backup: %s" % b)
+        if rec.get("pack_line_conflicts"):
+            print("           DECISIONS FOR YOU: %d pack line(s) the project had replaced sit beside the "
+                  "project's (listed in _merge-decisions.md)" % len(rec["pack_line_conflicts"]))
         for x in rec.get("invariant_violations", [])[:4]:
             print("           !! %s" % x)
     print("")
@@ -3480,12 +3629,22 @@ def write_record(target, out, corpus, bak_dir, ts, aborted=None):
 
         sp = [r for r in out if r["verb"] == SUPERSEDE_VERB]
         if sp:
-            f.write("\n## Superseded procedures (replaced; the project's blocks moved)\n\n")
+            f.write("\n## Superseded procedures (replaced; the project's own lines moved)\n\n")
             for r in sp:
-                f.write("- `%s` → now the pack file; %d project block(s) carried into `%s`. "
-                        "Backups: `%s`, `%s`\n" % (r.get("rel", r["key"]), r.get("carried_blocks", 0),
-                                                   r.get("destination", "?"), r.get("backup", "—"),
-                                                   r.get("backup_destination", "—")))
+                f.write("- `%s` → now the pack file. The project's lines are in a `## Project-specific "
+                        "— carried …` section of: %s. Backups: %s\n"
+                        % (r.get("rel", r["key"]),
+                           ", ".join("`%s`" % d for d in r.get("destinations", [])) or "—",
+                           ", ".join("`%s`" % b for b in r.get("backups", [])) or "—"))
+        pc = [(r.get("rel", r["key"]), c) for r in out for c in r.get("pack_line_conflicts", [])]
+        if pc:
+            f.write("\n## Decisions for you — pack lines the project had replaced\n\n")
+            f.write("Each pair: a line of the new pack text, and the project's own line that stood in "
+                    "its place. The carried section tells the reader the project's line wins; delete "
+                    "the pack line if it should not be read at all.\n\n")
+            for rel_, (dest, pack_l, proj_l) in pc:
+                f.write("- `%s` — pack: \"%s\" | project: \"%s\"\n"
+                        % (dest, pack_l.replace("|", "\\|"), proj_l.replace("|", "\\|")))
 
         nd = [r for r in out if r.get("new_dangling_refs")]
         if nd:
