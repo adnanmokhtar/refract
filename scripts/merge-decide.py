@@ -1387,7 +1387,101 @@ def _strip_pack_tail(chunk, pack_line_set):
     return kept
 
 
-def weave_section(pack_chunk, tgt_chunk, corpus):
+def replaced_pack_lines(pack_chunk, tgt_chunk, corpus, base=None):
+    """Indexes into `pack_chunk` of the pack lines this project REPLACED or DELETED in a section
+    it rewrote. A rewritten section must not get the generic line back beside the project's own.
+
+    MEASURED on a real refresh of `.claude/rules/ui-principles.md`: the project had replaced the
+    pack's "type DELETE to confirm or a 5-second undo", "320 / 768 / 1280 breakpoints" and "page
+    lists over 50 items" with its own rules, and the weave returned each generic line next to the
+    project's — two answers to one question in one always-loaded rule.
+
+      * `base` known (the version of this pack file the installed copy was made from, from
+        history): a pack line in `base` that the target no longer has was taken out by the project
+        — replaced or deleted. A pack line not in `base` is new and arrives.
+      * `base` unknown (no history: a shallow clone, --no-git): a pack line the diff pairs with
+        the project's own line(s) at the same place (a `replace` op) is the one it rewrote.
+        Positional, so a new pack line landing exactly where the project wrote its own is held
+        back too — the project's version wins the place, the safe side for a rule.
+    """
+    def owner(l):
+        return bool(l.strip()) and not corpus.wrote(l)
+    p_idx = [i for i, l in enumerate(pack_chunk) if l.strip()]
+    t_nb = [l for l in tgt_chunk if l.strip()]
+    if not any(owner(l) and canon(l) not in {canon(pack_chunk[i]) for i in p_idx} for l in t_nb):
+        return set()
+    t_canon = {canon(l) for l in t_nb}
+    sm = difflib.SequenceMatcher(None, [canon(pack_chunk[i]) for i in p_idx],
+                                 [canon(l) for l in t_nb], autojunk=False)
+    drop = set()
+    for op, i1, i2, j1, j2 in sm.get_opcodes():
+        if op == "equal":
+            continue
+        for pi in p_idx[i1:i2]:
+            line = pack_chunk[pi]
+            if line.lstrip().startswith("#") or canon(line) in t_canon:
+                continue
+            if base is not None:
+                if canon(line) in base:
+                    drop.add(pi)
+            elif op == "replace" and any(owner(l) for l in t_nb[j1:j2]):
+                drop.add(pi)
+    return drop
+
+
+_HISTORY_BASE = {}
+
+
+def pack_history_base(src, tgt_body, use_git=True):
+    """The canonical lines of the version of pack file `src` the installed copy was made from —
+    the historical version (git log of that one path) sharing the most lines with the target —
+    or None when there is no history to learn from (no git, a shallow clone, a single version)."""
+    if not use_git:
+        return None
+    real = os.path.realpath(src)
+    t = {canon(l) for l in tgt_body.split("\n") if l.strip()}
+    key = (real, hashlib.sha1("\n".join(sorted(t)).encode("utf-8", "replace")).hexdigest())
+    if key in _HISTORY_BASE:
+        return _HISTORY_BASE[key]
+    _HISTORY_BASE[key] = None
+    try:
+        top = subprocess.run(["git", "-C", os.path.dirname(real), "rev-parse", "--show-toplevel"],
+                             capture_output=True, text=True, timeout=30).stdout.strip()
+        if not top:
+            return None
+        rel = os.path.relpath(real, top)
+        shas = subprocess.run(["git", "-C", top, "log", "--format=%H", "--", rel],
+                              capture_output=True, text=True, timeout=60).stdout.split()
+        if len(shas) < 2:
+            return None
+        raw = subprocess.run(["git", "-C", top, "cat-file", "--batch"],
+                             input="".join("%s:%s\n" % (c, rel) for c in shas).encode(),
+                             capture_output=True, timeout=120).stdout
+    except Exception:
+        return None
+    best, best_n, pos = None, -1, 0
+    while pos < len(raw):
+        nl = raw.find(b"\n", pos)
+        if nl < 0:
+            break
+        head = raw[pos:nl].split()
+        if len(head) < 3 or head[1] != b"blob":
+            pos = nl + 1
+            continue
+        size = int(head[2])
+        body = raw[nl + 1:nl + 1 + size].decode("utf-8", "replace")
+        pos = nl + 1 + size + 1
+        v = {canon(l) for l in body.split("\n") if l.strip()}
+        n = len(t & v)
+        if n > best_n:                       # log order is newest first: ties keep the newest
+            best, best_n = v, n
+    if best is None or not t or best_n < 0.3 * len(t):
+        return None
+    _HISTORY_BASE[key] = best
+    return best
+
+
+def weave_section(pack_chunk, tgt_chunk, corpus, base=None):
     """⭐ ONE SECTION, BOTH SIDES CHANGED. The pack's body is the structure; the
     owner's own lines are carried INTO it, each after the line it followed.
 
@@ -1433,14 +1527,23 @@ def weave_section(pack_chunk, tgt_chunk, corpus):
             if bl.strip():
                 guarded.add(canon(bl))
 
-    carried, anchor, pending = [], None, []
+    _drop = replaced_pack_lines(pack_chunk, tgt_chunk, corpus, base)
+    if _drop:
+        pack_chunk = [l for i, l in enumerate(pack_chunk) if i not in _drop]
+        pack_canon = {canon(l) for l in pack_chunk if l.strip()}
+
+    carried, anchor, pending, prev_blank = [], None, [], False
     for line in tgt_chunk:
         if not line.strip():
             if pending:
                 pending.append(line)
+            prev_blank = True
             continue
         c = canon(line)
+        was_blank, prev_blank = prev_blank, False
         if c in guarded:
+            if not pending and was_blank:
+                pending.append("")
             pending.append(line)
             continue
         if c in pack_canon:
@@ -1451,6 +1554,10 @@ def weave_section(pack_chunk, tgt_chunk, corpus):
             continue
         if corpus.wrote(line):
             continue
+        # A run the owner opened with a blank line keeps it: a paragraph stays a paragraph and
+        # a note after a list is not glued onto the list's last bullet.
+        if not pending and was_blank:
+            pending.append("")
         pending.append(line)
     if pending:
         carried.append((anchor, pending))
@@ -1471,19 +1578,31 @@ def weave_section(pack_chunk, tgt_chunk, corpus):
             by_anchor.setdefault(a, []).extend(lines)
 
     def anchored():
-        out, heading_done, left = [], False, dict(by_anchor)
+        out, heading_done, left, hold = [], False, dict(by_anchor), None
         for line in pack_chunk:
+            if hold is not None and line.strip():
+                out.extend(hold)
+                hold = None
             out.append(line)
             if not heading_done and line.lstrip().startswith("#"):
                 heading_done = True
                 if top:
                     out.append("")
                     out.extend(trimmed(top))
+                # A run the owner wrote first under the heading is anchored ON the heading.
+                # Skipping that anchor here sent every such run to the end of its section. It
+                # goes where it stood: after the blank line under the heading, before the body.
+                if canon(line) in left:
+                    hold = trimmed(left.pop(canon(line)))
+                    while hold and not hold[0].strip():
+                        hold.pop(0)
                 continue
             if line.strip():
                 c = canon(line)
                 if c in left:
                     out.extend(trimmed(left.pop(c)))
+        if hold:
+            out.extend(hold)
         # An anchor the pack deleted. The line still ships — at the end of its
         # own section, the nearest true thing left to say about where it went.
         for lines in left.values():
@@ -1525,10 +1644,12 @@ def weave_section(pack_chunk, tgt_chunk, corpus):
         if i < len(want) and c == want[i]:
             seq.append(c)
             i += 1
-    return anchored() if i == len(want) else appended()
+    woven = anchored() if i == len(want) else appended()
+    # Placing a run can leave two blank lines where one was (its own and the pack's): keep one.
+    return [l for n, l in enumerate(woven) if l.strip() or n == 0 or woven[n - 1].strip()]
 
 
-def compose_adjust(pack_norm, tgt_body, anchors, s_keys, proj_keys, corpus=None):
+def compose_adjust(pack_norm, tgt_body, anchors, s_keys, proj_keys, corpus=None, base=None):
     """Pack body for every shared section; the target's own sections kept byte-for-byte AND
     IN THE PLACE THE OWNER PUT THEM.
 
@@ -1606,7 +1727,7 @@ def compose_adjust(pack_norm, tgt_body, anchors, s_keys, proj_keys, corpus=None)
         if head is None:
             t_pre = trim([l for l in t_lines[a:b] if not ENGINE_MARKER.match(l)])
             break
-    blocks = [(None, weave_section(p_pre, t_pre, corpus)
+    blocks = [(None, weave_section(p_pre, t_pre, corpus, base)
                if (corpus is not None and t_pre) else p_pre)]
     consumed = set()
     seen = {}
@@ -1632,7 +1753,7 @@ def compose_adjust(pack_norm, tgt_body, anchors, s_keys, proj_keys, corpus=None)
                 # carried into it. Without one the old behaviour stands, so a
                 # degraded corpus can never silently start dropping lines.
                 if corpus is not None:
-                    chunk = weave_section(chunk, own, corpus)
+                    chunk = weave_section(chunk, own, corpus, base)
                 blocks.append((pi, chunk))
             elif own:
                 # The target repeats a heading more times than the pack does. The extra copy
@@ -2634,7 +2755,8 @@ def main(argv):
 
             if verb in WRITE_VERBS and verb in verbs:
                 if verb == "ADJUST":
-                    result = compose_adjust(pack_norm, tgt_body, anchors, s_keys, proj_keys, corpus)
+                    result = compose_adjust(pack_norm, tgt_body, anchors, s_keys, proj_keys, corpus,
+                                            pack_history_base(src, tgt_body, use_git))
                     rec["added"] = "pack body for %d shared section(s)" % len(s_keys)
                 elif verb == "ENHANCE" and additive_only:
                     result, added = compose_enhance(pack_norm, tgt_raw)
@@ -2648,7 +2770,8 @@ def main(argv):
                     # section byte-for-byte and is available at no cost. Taking the weaker
                     # composition when the stronger one is free is the definition of ignoring a
                     # warning. OVERRIDE is still used when the target has nothing of its own.
-                    result = compose_adjust(pack_norm, tgt_body, anchors, s_keys, proj_keys, corpus)
+                    result = compose_adjust(pack_norm, tgt_body, anchors, s_keys, proj_keys, corpus,
+                                            pack_history_base(src, tgt_body, use_git))
                     rec["verb"] = verb = "ADJUST"
                     rec["m36_honoured"] = True
                     rec["why"] = ("study-existing.sh flagged this file as project-knowledge "
@@ -2710,7 +2833,8 @@ def main(argv):
                 # verified from scratch and refused on the same terms.
                 if not ok and verb in ("OVERRIDE", "ENHANCE"):
                     alt = finish_frontmatter(rewrite_deployed(
-                        compose_adjust(pack_norm, tgt_body, anchors, s_keys, proj_keys, corpus),
+                        compose_adjust(pack_norm, tgt_body, anchors, s_keys, proj_keys, corpus,
+                                       pack_history_base(src, tgt_body, use_git)),
                         r["kind"], target, tgt), pack_norm, r["kind"], target, tgt, tgt_raw, rec)
                     ok2a, viol2a = verify_invariant(tgt_raw, alt, corpus, target)
                     if ok2a:

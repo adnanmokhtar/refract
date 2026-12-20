@@ -1624,6 +1624,77 @@ else
   bad "SKIPPED — ui-ux/skills/ui-design-sweep or its reference file is gone; update § 23"
 fi
 
+# ── 24. a pack line the project replaced does not come back beside the project's ─────────────
+# MEASURED on a real refresh of an always-loaded rule: the project had replaced "type DELETE to
+# confirm or a 5-second undo", "320 / 768 / 1280 breakpoints" and "page lists over 50 items" with
+# its own rules; the weave returned each generic line next to the project's — two answers to one
+# question. Without history the pack line paired with the project's own line goes; with the
+# version the copy was made from, every pack line the project took out stays out.
+say ""
+say "fixture: a section the project rewrote keeps the project's answer only"
+WP="$TD/weave-packs"; mkdir -p "$WP/ui-ux/rules"
+cat > "$WP/ui-ux/rules/ui.md" <<'PACK'
+---
+name: ui
+---
+
+# UI
+
+## Should
+
+- Use 3 baseline breakpoints: 320, 768, 1280.
+- Run inline validation on blur.
+- Add Lighthouse CI to every pull request.
+PACK
+W24="$TD/w24"; mkdir -p "$W24/.claude/rules"
+cat > "$W24/.claude/rules/ui.md" <<'TGT'
+---
+name: ui
+---
+
+# UI
+
+## Should
+
+- Breakpoints come from theme.css; check a screen at 390 and 1440.
+- Run inline validation on blur.
+TGT
+cat > "$W24/.claude/_study-existing-report.md" <<'RPT'
+## ui-ux
+
+### rules
+  - `ui.md` — target 10 / pack 11 lines → **MERGE**
+RPT
+python3 "$ENGINE" "$W24" --packs-root="$WP" --apply --no-git >/dev/null 2>&1
+R24="$W24/.claude/rules/ui.md"
+grep -qF 'Breakpoints come from theme.css' "$R24" && ! grep -qF 'Use 3 baseline breakpoints' "$R24" \
+  && ok "the generic line the project replaced did not come back" \
+  || bad "replaced pack line returned" "$(cat "$R24")"
+[ "$(grep -n 'Breakpoints come from' "$R24" | cut -d: -f1)" -lt "$(grep -n 'Run inline validation' "$R24" | cut -d: -f1)" ] \
+  && ok "the project's line stays where it stood (first under the heading)" \
+  || bad "project line moved" "$(cat "$R24")"
+out24=$(python3 - "$ENGINE" <<'PYEOF'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("md", sys.argv[1])
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+class C:
+    def wrote(self, l): return "theme.css" not in l
+pack = ["## Should", "", "- Use 3 baseline breakpoints: 320, 768, 1280.", "- Run inline validation on blur.",
+        "- Add Lighthouse CI to every pull request.", "- Name every new pack rule.", ""]
+tgt = ["## Should", "", "- Breakpoints come from theme.css; check a screen at 390 and 1440.",
+       "- Run inline validation on blur.", ""]
+base = {m.canon(l) for l in pack[:5]}
+got = m.weave_section(pack, tgt, C(), base)
+print("DELETED_STAYS_OUT" if not any("Lighthouse" in l for l in got) else "DELETED_BACK")
+print("NEW_PACK_LINE_ARRIVES" if any("Name every new pack rule" in l for l in got) else "NEW_LINE_LOST")
+print("REPLACED_STAYS_OUT" if not any("320, 768" in l for l in got) else "REPLACED_BACK")
+PYEOF
+)
+for want in DELETED_STAYS_OUT NEW_PACK_LINE_ARRIVES REPLACED_STAYS_OUT; do
+  printf '%s' "$out24" | grep -qx "$want" && ok "with the base version: $want" \
+    || bad "with the base version: $want" "$(printf '%s' "$out24" | tr '\n' ' ')"
+done
+
 say ""
 printf '%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ] || exit 1
