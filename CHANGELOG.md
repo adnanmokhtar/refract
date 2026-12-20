@@ -6,7 +6,7 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
-### Agents say when not to use them, judges hold no writing tool, and two baseline rows widen (2026-12-20)
+### Agents say when not to use them, judges hold no Write/Edit, and two baseline rows widen (2026-12-20)
 
 An installed project measured over a month showed the agent layer failing in four ways, each fixed
 here with a check rather than a sentence:
@@ -24,7 +24,9 @@ here with a check rather than a sentence:
   shipped "…the #1 SaaS…", listed everywhere as "…Catches cross-tenant leaks, the"). The agent-listing
   ratchets in `_install-set-baseline.txt` were raised for it, with the reason on each line.
 - **Judges that can edit.** `@align-gate-auditor` held `Write` for one history line; it now returns
-  the line and `/align-gate` appends it. `lint-tool-scoping.sh` exempts no `reviewer` or `auditor`.
+  the line and `/align-gate` appends it verbatim. In `lint-tool-scoping.sh` no judge (`reviewer`,
+  `auditor`, `critic`, `verifier`, `arbiter`, `integrity`) is exempt from the no-Write/Edit rule, and the
+  lint fails when it read 0 agents.
 - **A UI diff at T1 had no usability reviewer**, and `/enhance-ui` dispatched none. `lane-frontend`
   and `tiers.json` (T1 `lite.P10`) now run `@ux-reviewer` at every tier on a rendered surface;
   `/enhance-ui` Phase 6 dispatches it.

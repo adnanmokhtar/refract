@@ -1,6 +1,6 @@
 ---
 name: finops-analyst
-description: "Runs the bill lanes on the user's billing export with bill-lane.py: cost column, attribution by owner, per-unit cost, rate/usage/mix split, commitments; every figure traces to export rows. Not for designs (@cost-architect), diffs (@cost-reviewer) or idle resources (/cost-audit)."
+description: "Runs the bill lanes on the user's billing export with bill-lane.py: cost column, attribution by owner, per-unit cost, rate/usage/mix split, commitments; every figure traces to export rows. Not for designs (@cost-architect), diffs (@cost-reviewer) or idle resources (/cost-audit, infrastructure pack)."
 kind: example
 pack: finops
 tools: Read, Grep, Glob, Bash

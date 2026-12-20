@@ -16,7 +16,7 @@ unabridged.
 
 ## 2.1.2 — 2026-12-20
 
-- **`@align-gate-auditor` is read-only.** It held `Write` to append its PASS line to `ai/align/gate-history.md`, the one auditor with a writing tool. It now returns the line and `/align-gate` appends it; `lint-tool-scoping.sh` no longer exempts any reviewer or auditor from the read-only rule.
+- **`@align-gate-auditor` is read-only.** It held `Write` to append its PASS line to `ai/align/gate-history.md`, the one auditor holding Write. It now returns the line and `/align-gate` appends it verbatim (one format, the auditor's); in `lint-tool-scoping.sh` no judge is exempt from the no-Write/Edit rule.
 - **Routing descriptions:** every agent description in this pack now says when to use the agent AND when not to, naming the agent or command that owns the neighbouring ask (`Not for … (@other)`). The harness picks an agent by its description alone; a description that only said what the agent does let two agents claim one ask. `lint-description-budget.sh` § AGENT ROUTING now fails an agent description with no when-not clause, or an unquoted one YAML would cut.
 
 ## 2.1.1 — 2026-12-10

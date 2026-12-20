@@ -20,8 +20,8 @@
 #                     …) must not declare Write, Edit, MultiEdit or NotebookEdit. Three agents
 #                     legitimately append one ledger line; they are named in ADVISORY_WRITE_OK
 #                     below with the reason, so the exception is reviewable rather than silent.
-#                     A `reviewer` or `auditor` is never exempt: it is a judge, and a judge that
-#                     can edit is the builder grading itself.
+#                     A judge (`reviewer`, `auditor`, `critic`, `verifier`, `arbiter`, `integrity`)
+#                     is never exempt: a judge that can edit is the builder grading itself.
 #
 #   5. DISPATCH     — a command whose body dispatches, invokes or spawns a named agent must hold
 #                     `Task`, and one that offers `--fix` must hold Write or Edit. Without them the
@@ -65,7 +65,7 @@ KNOWN='Read|Write|Edit|MultiEdit|NotebookEdit|Grep|Glob|Bash|BashOutput|KillShel
 MCP='mcp__[A-Za-z0-9_-]+(__([A-Za-z0-9_-]+|\*))?'
 
 # Role suffixes whose Output contract is a report or a design, never a file.
-ADVISORY='reviewer|auditor|architect|analyst|detector|detective|investigator|watcher|finder|sentry|integrity|guardian|arbiter|synthesizer|seo|strategist|planner|modeler|tester|scout|profiler'
+ADVISORY='reviewer|auditor|critic|verifier|architect|analyst|detector|detective|investigator|watcher|finder|sentry|integrity|guardian|arbiter|synthesizer|seo|strategist|planner|modeler|tester|scout|profiler'
 
 # Advisory agents that DO write, each for one narrow reason. Keep this list short and stated.
 #   pattern-emergence-watcher — appends promoted patterns to the dynamic-pattern index
@@ -78,6 +78,9 @@ ADVISORY_WRITE_OK='pattern-emergence-watcher|product-analyst|architect'
 # never holds a writing tool. The gate's PASS line is returned and /align-gate appends it.
 
 WRITING='Write|Edit|MultiEdit|NotebookEdit'
+
+# Role suffixes that JUDGE someone else's work. No ADVISORY_WRITE_OK entry reaches them.
+JUDGE='reviewer|auditor|critic|verifier|arbiter|integrity'
 
 # Read one frontmatter key's raw value ("" when absent).
 fm_value() {
@@ -116,8 +119,9 @@ while IFS= read -r f; do
   # Rule 4
   if printf '%s' "$role" | grep -qE "^($ADVISORY)$"; then
     if printf '%s' "$val" | grep -qE "(^|[, ])($WRITING)([, ]|$)"; then
-      # A reviewer or an auditor is a judge: no exemption reaches it, whatever the list says.
-      if printf '%s' "$role" | grep -qE '^(reviewer|auditor)$'; then
+      # A judge (reviewer, auditor, critic, verifier, arbiter, integrity) is never exempt,
+      # whatever the list says.
+      if printf '%s' "$role" | grep -qE "^($JUDGE)$"; then
         fail "$f: $role holds a writing tool — a judge returns findings and never edits what it judges"
       else
         printf '%s' "$name" | grep -qE "^($ADVISORY_WRITE_OK)$" \

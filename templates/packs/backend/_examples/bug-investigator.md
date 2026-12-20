@@ -1,6 +1,6 @@
 ---
 name: bug-investigator
-description: "Use for an observed backend failure (stack trace, failing test, 500, wrong DB value, intermittent or load-only bug, /fix-bug's investigate phase): root cause across layers, sibling scan, minimal fix plan with a regression test. Not for a symptomless 'make it work' or slowness."
+description: "Use for an observed backend failure (stack trace, failing test, 500, wrong DB value, intermittent bug, /fix-bug's investigate phase): root cause across layers, sibling scan, minimal fix plus regression test. Not for a symptomless 'make it work' or slowness (@performance-optimizer, performance pack)."
 tools: Read, Grep, Glob, Bash, Skill
 ---
 

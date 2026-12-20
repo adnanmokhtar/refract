@@ -1,6 +1,6 @@
 ---
 name: ui-reviewer
-description: "Use on every frontend diff: divergence from the repo's own siblings, component shape, state placement; ranks render, SSR and routing rows. Not for WCAG and UI states (@ux-reviewer, ui-ux pack), locales (@i18n-auditor) or design before code (@ui-architect)."
+description: "Use on every frontend diff: divergence from the repo's own siblings, component shape, state placement; ranks render, SSR and routing rows. Not for WCAG and UI states (@ux-reviewer, ui-ux pack; else @accessibility-auditor), locales (@i18n-auditor) or design before code (@ui-architect)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

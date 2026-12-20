@@ -280,7 +280,7 @@ The pack ships seven agents with adjacent jobs. They partition by **what each on
 |---|---|---|
 | `@refactorer` | the fix is a structural move (extract / rename / move-to-module) | this agent judges and never edits; it files the finding, the refactorer applies it under its own done-gate |
 | `@dead-code-finder` | the suspicion is about code the diff does **not** touch | reachability is a whole-tree property; this agent can only see what changed |
-| `@dependency-auditor` | a new package appears in the manifest | reviewed *here* only for "is a new dependency justified"; its CVEs, licence and weight are read off the lockfile, which is the auditor's axis |
+| `@security-auditor` (security pack) — its dependency review, ARCH-9 | a new package appears in the manifest | reviewed *here* only for "is a new dependency justified"; its CVEs, licence and weight are the new-dependency gate's (ARCH-9), run by `@security-auditor` with the `deps-audit` skill. `@dependency-auditor` is the whole-repo health pass, not a per-diff check |
 | `@error-detective` | the claim is about how the code behaves **in production** | this agent has no logs and no traces, so it may not assert runtime behaviour |
 | `@legacy-modernizer` | the honest answer is "this whole module needs replacing" | that is a phased plan with flags and canaries, not a PR comment |
 | `@security-auditor` (security pack) | the diff touches auth, tenancy, crypto or payment | the Security axis below is a **floor**, not the deep pass |

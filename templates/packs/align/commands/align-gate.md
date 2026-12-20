@@ -115,7 +115,7 @@ Verdict has three states:
 ## Phase 5 — Update (persist changes to the knowledge base)
 
 On PASS only:
-- `ai/align/gate-history.md` — append one line: `<iso-timestamp> phase <N> PASS | <findings-fixed> findings | <commit-range>`.
+- `ai/align/gate-history.md` — append the line `@align-gate-auditor` returned, verbatim: `<iso> gate phase <N> PASS <base>..<HEAD> checks=17/17`.
 - `ai/align/ledger.md` — update each fixed row's `status: verified` (advances from `fixed` to `verified`).
 - `ai/index.md` — append-once entry pointing to the gate-history.
 

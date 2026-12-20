@@ -285,12 +285,12 @@ for f in files("templates/**/agents/*.md", "templates/repo-baseline/.claude/agen
 #       routing text a model reads was a fragment, and nothing parsed it with a real YAML loader.
 #   (b) A description that only says what the agent does lets two agents claim one ask; the
 #       routing note in the body is read only after the agent was already picked. The check is a
-#       FLOOR: it finds a negative routing clause ("Not for ...", "Not when ...", or a not /
-#       never / instead / defers-to / rather-than clause naming an @agent or a /command), and
-#       cannot judge whether the named alternative is the right one — the reviewer does that.
-WHEN_NOT = re.compile(r"(\bnot (for|when|on|to|a|an|the|mid|during|in|inside|with|by)\b"
-                      r"|\b(not|never|instead|rather than|defers?|distinct from|goes to|go to|belongs? to)\b"
-                      r"[^.;]{0,140}?(@[a-z][\w-]+|`?/[a-z][\w-]+))", re.I)
+#       FLOOR: it finds a negative routing clause (not / never / instead / defers-to / rather-than)
+#       that NAMES the owner of the neighbouring ask — an @agent, a /command (a slash after a word
+#       boundary, so ai/x.md does not count) or "(<x> pack)". "It is not a linter." names nobody and
+#       fails. It cannot judge whether the named owner is the right one — the reviewer does that.
+WHEN_NOT = re.compile(r"\b(not|never|instead|rather than|defers?|distinct from|goes to|go to|belongs? to)\b"
+                      r"[^.;]{0,160}?(@[a-z][\w-]+|(?<![\w./])/[a-z][\w-]+|\b[a-z][\w-]* pack\))", re.I)
 for f in files("templates/**/agents/*.md", "templates/repo-baseline/.claude/agents/*.md"):
     raw = description(f)
     rel = os.path.relpath(f, ROOT)
@@ -301,7 +301,7 @@ for f in files("templates/**/agents/*.md", "templates/repo-baseline/.claude/agen
              "refuses it, so the harness lists a fragment; quote it" % (rel, "' #'" if " #" in v else "': '"))
     if not WHEN_NOT.search(scalar(raw)):
         fail("%s: agent description says when to use it but not when not to — add a 'Not for … "
-             "(@other-agent)' clause; the harness routes on this text alone" % rel)
+             "(@other-agent | /command | <x> pack)' clause; the harness routes on this text alone" % rel)
 
 # GLOBAL
 gtot = sum(len(description(f)) for f in files("commands/*.md"))

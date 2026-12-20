@@ -99,7 +99,9 @@ Any hit that reaches a query scope is a BLOCKER regardless of what else is in pl
 rg -n --pcre2 "\.raw\(|knex\.raw|sequelize\.query|\$queryRaw|executeRaw|db\.query\(|createQueryBuilder|\bem\.execute\(|getConnection\([^)]*\)\.execute|\.qb\(|getKnex\(" src/
 rg -n --pcre2 "unscoped\(|withoutGlobalScopes?\(|IgnoreQueryFilters\(|withoutTenant|allTenants?|bypassTenant|skipTenant|\bfilters\s*:\s*(false|\{[^}]*:\s*false)" src/
 ```
-Then grep the project's own opt-out constant or helper by name — its use sites are the real list. MikroORM's `QueryBuilder` (without `applyFilters()`), `em.execute` and `upsert` never apply global filters.
+Then grep the project's own opt-out constant or helper by name — its use sites are the real list.
+
+**Know which ORM calls the filter actually reaches**, from the installed version's source and not from memory. In MikroORM 6, `em.find`/`findOne`, `nativeUpdate` and `nativeDelete` apply global filters. A `QueryBuilder` applies them only after an explicit `qb.applyFilters()`, and `em.execute`/raw SQL and `upsert` never do. In Prisma, `$queryRaw` bypasses every client extension, and in TypeORM, `createQueryBuilder` bypasses subscriber scoping unless the predicate is written in. A comment at an escape hatch claiming that "RLS / the filter covers this" is checked against that list; a wrong justification is a finding even when the predicate is present.
 
 **E. Cache keys without a tenant prefix.**
 ```bash
@@ -134,7 +136,7 @@ Probe D finds the call sites; this is what to decide about each.
 | App filter + a working second layer | pass |
 | App filter only, engine/hosting supports a below-app mechanism | **HIGH** — name the mechanism and the tables it would cover |
 | App filter only, no below-app mechanism available on this engine | **MEDIUM**, accepted architectural limit — name the constraint, require the auto-filter be the only query path plus a cross-tenant regression test in CI |
-| Second layer present and its coverage declared (`CLAUDE.md`, an ADR or the pattern file names the guarded paths, the app-filter-only paths and the gate holding each side) | Grade against the declaration: a declared-guarded path running outside the layer is **HIGH**; declared app-filter-only paths are named once under `Isolation layers`, not per call site, once the named gate is confirmed to exist and reach the diff — no gate, or a gate that misses a changed path, grades as app filter only |
+| Second layer present and its coverage declared (`CLAUDE.md`, an ADR or the pattern file names the guarded paths, the app-filter-only paths and the gate holding each side) | Grade against the declaration: a declared-guarded path running outside the layer is **HIGH**; declared app-filter-only paths are named once under `Isolation layers`, not per call site, once the named gate is confirmed to pass on the diff, and the MEDIUM row's compensating controls are checked on those paths (the auto-filter is the only query path they take; a cross-tenant regression test in CI) — no gate, or a gate that misses a changed path, grades as app filter only. The declaration changes only the below-app grade. Each declared app-filter-only call site is still checked against the filter-reach list (§ Know which ORM calls the filter actually reaches). A declared path the filter does not reach (raw SQL, an unfiltered QueryBuilder, upsert, em.insert, a native write outside a transaction) is an escape hatch, graded per Probe D, whatever the declaration says. The gate must pass on the diff and not merely exist; an allowlist or ratchet entry is not coverage. |
 | App filter bypassable by a reachable escape hatch | **BLOCKER** |
 
 Report the below-app state on every run; the grade, not the reporting, is what is conditional.
