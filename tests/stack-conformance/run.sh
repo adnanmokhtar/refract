@@ -95,6 +95,26 @@ assert_absent   "sms /v1/messages + twilio + coherence: no ai-engineering" "ai-e
 assert_absent   "express with no model call: no ai-engineering"     "ai-engineering" "$t_be"
 assert_absent   "turbo monorepo with no model call: no ai-engineering" "ai-engineering" "$t_turbo"
 
+# ---------------------------------------------------------------- project kind
+echo ""
+echo "[kind] which project kinds does each shape read as?"
+kind_of() { bash "$ROOT/scripts/detect-project-kind.sh" "$1" 2>/dev/null; }
+# A workspace root declares build tooling only: the API and the web app live in apps/*. Reading the
+# root alone read a React + NestJS monorepo as `server` and every caller declined its browser rows.
+k_turbo=$(kind_of "$FIX/turbo-monorepo")
+assert_contains "turbo monorepo: browser (apps/web)" "browser" "$k_turbo"
+assert_contains "turbo monorepo: server (apps/api)"  "server"  "$k_turbo"
+assert_contains "workspace with only apps/api: server" "server" "$(kind_of "$FIX/llm-raw-gateway")"
+assert_absent   "express backend: no browser"        "browser" "$(kind_of "$FIX/express-backend")"
+# `find | head -1 | grep -q .` under pipefail exits 141 once find has more to write than head
+# reads, so a repo with MANY .tsx files read as having none. A handful of files never trips it,
+# which is why the fixtures above passed while a real app with hundreds did not.
+MANY="$(mktemp -d "${TMPDIR:-/tmp}/kind-many.XXXXXX")"
+mkdir -p "$MANY/src/components"
+i=0; while [ "$i" -lt 600 ]; do : > "$MANY/src/components/a-component-with-a-long-enough-name-$i.tsx"; i=$((i+1)); done
+assert_contains "600 .tsx files, no manifest: browser (pipefail 141 trap)" "browser" "$(kind_of "$MANY")"
+rm -r "$MANY"
+
 # ---------------------------------------------------------------- scanner
 echo ""
 echo "[scan] does the census see the language the project is written in?"

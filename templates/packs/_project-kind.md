@@ -49,7 +49,9 @@ the same way a ledger decline is, so it never counts as a coverage gap and never
 A repo can be several kinds at once (a fullstack monorepo is `browser` *and* `server`), so the
 target carries a SET and a row matches when its kind is in that set. The detector is shell,
 lives in `scripts/detect-project-kind.sh`, and is deliberately dependency-based rather than
-prose-based:
+prose-based. Dependencies are read from the root `package.json` AND, in a workspace (pnpm / turbo /
+nx / npm workspaces), from every member's (`apps/*`, `packages/*`) — a monorepo root declares build
+tooling only, so a React app and a NestJS API under `apps/` read as `browser server`, never `server`:
 
 * `browser` — a frontend framework dependency (react / vue / angular / svelte / solid / astro /
   nuxt / next / remix), or any `.vue` / `.tsx` / `.jsx` / `.svelte` source file, or an

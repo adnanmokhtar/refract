@@ -10,17 +10,46 @@
 set -uo pipefail
 export LC_ALL=C
 
+# Symlink-resolved: ~/.claude/scripts/<name> links into this repo (CONTRIBUTING § 2a).
+_ss="${BASH_SOURCE[0]}"
+while [ -L "$_ss" ]; do _sd="$(cd -P "$(dirname "$_ss")" && pwd)"; _ss="$(readlink "$_ss")"; case "$_ss" in /*) ;; *) _ss="$_sd/$_ss" ;; esac; done
+SCRIPTS_DIR="$(cd -P "$(dirname "$_ss")" && pwd)"; unset _ss _sd
+. "$SCRIPTS_DIR/_repo-shape.sh"
+
 TARGET="${1:-.}"
 [ -d "$TARGET" ] || { echo "any"; exit 0; }
 TARGET="$(cd "$TARGET" && pwd -P)"
 PKG="$TARGET/package.json"
 KINDS=""
 
-has_dep() { [ -f "$PKG" ] && grep -qE "\"($1)\"[[:space:]]*:" "$PKG" 2>/dev/null; }
+# The manifests whose dependencies count: the root's, and in a workspace (pnpm / turbo / nx /
+# npm workspaces) every member's. A monorepo root declares build tooling only, so reading it
+# alone classified a repo holding a React app and a NestJS API as `server` — and every caller
+# (study-existing, pack-coverage-scan, the review matrix, /audit) then declined its browser rows.
+PKGS=""
+[ -f "$PKG" ] && PKGS="$PKG"
+while IFS= read -r _wpkg; do
+  [ -n "$_wpkg" ] && PKGS="$PKGS
+$_wpkg"
+done < <(workspace_pkg_jsons "$TARGET")
+
+has_dep() {
+  local p
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    grep -qE "\"($1)\"[[:space:]]*:" "$p" 2>/dev/null && return 0
+  done <<EOF_PKGS
+$PKGS
+EOF_PKGS
+  return 1
+}
+# `find -print -quit` stops at the first hit and writes nothing after it. The earlier
+# `find | head -1 | grep -q .` returned 141 under pipefail whenever there was MORE than one
+# match (find takes SIGPIPE once head has closed): a repo with many .tsx files read as having none.
 src_hit() {
-  find "$TARGET" -maxdepth 6 -type f \( -name "$1" \) \
+  [ -n "$(find "$TARGET" -maxdepth 6 -type f \( -name "$1" \) \
     -not -path '*/node_modules/*' -not -path '*/.git/*' -not -path '*/dist/*' \
-    -not -path '*/build/*' -not -path '*/.claude/*' 2>/dev/null | head -1 | grep -q .
+    -not -path '*/build/*' -not -path '*/.claude/*' -print -quit 2>/dev/null)" ]
 }
 
 # ---- browser ----
