@@ -54,6 +54,22 @@ a hand build ticks as easily as a routed one. `/task`'s `allowed-tools` did not 
   the trivial tier, and that every routed command and the snippets carry the record) and by
   validator fixtures (`tests/validators/requirements-check.py/`: two whole records, 23 broken ones,
   each one defect a review found).
+- **The record rests on what the builder cannot write** (review round 3: a reviewer wrote 19 records
+  by hand that passed). Each reviewer is briefed with the card's `run_id`; its own
+  `refract/findings/v1` output, stamped by `persist-review.sh` (signer, agent id, the scope it
+  judged), is the verdict, read where the hook writes it and required fresh against the tree, not
+  authored by its signer, copied unchanged into the record. `run.json` carries `run_id` and each
+  stage's `head`; git, not dates, decides: no product commit before the `design-review` head or after
+  the last `review` head (merges against their first parent), no stage later than now, the dispatch
+  head a real ancestor (the fork point on a first build), the `--diff` base the card's merge-base,
+  `--diff` required on a record folder. The second reader is stamped too (lens `second-reader`), one
+  check per line, no F-id in prose. Areas gain `money` (`domain-model-auditor`), `tenant` by default
+  from repository/query/entity paths (`"multiTenant": true` needs `areaPaths.tenant`), style sheets
+  as `ui`; T0 is documentation only; `src/spec/` is product code; a `fixed <sha>` must change product
+  code. The baseline settings deny tool writes to stamped reviews and their copies.
+  `tests/requirements-check/cards.py` builds every case as a real card in git — the honest card
+  passes, each probe is refused — and the validator fixtures name those cases.
+- **`onlyMembers` by script**: `task-briefs.py members --me=<id>` prints `take`/`skip` per card.
 - **One review rule** (§ 5 of the snippet), cited by `/task`, `/add-feature`, `/fix-bug`,
   `/enhance-ui`, `/refactor`, `/optimize` and `/review-changes`: under `/task`, `code-reviewer`,
   `test-reviewer` and the reviewer of every area the diff touches (api, ui, i18n, a11y, tenant,

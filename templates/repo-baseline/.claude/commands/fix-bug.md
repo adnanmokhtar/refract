@@ -159,8 +159,8 @@ If user provides a stack trace, error message, log line, or screenshot, treat as
   you go ([`card-run-record.md`](../templates/snippets/card-run-record.md)): `run.json` with the tier
   from the closure-verb table (`trivial`, `standard`, `heavy`) and its reason, the `dispatch` from
   `brief.md`'s last `dispatched:` line, each stage as it ends, every reviewer with its
-  `review-<agent>.json` (JSON: `agent`, `verdict`, `findings` by `F<n>` id, each a line of
-  `review.md`). On a resume (`--resume=<run-id>` or `resume=1`) the command appends to the record — new stages, new findings, a new `review` stage after a fix — and never reopens or rewrites what is there. Its other files: `design.md` (4d) and `review.md` (4e).
+  stamped review: the reviewer's own output as `persist-review.sh` stamps it under `ai/runs/<run_id>/reviews/<agent>-<lens>.json` (the reviewer is briefed with the run's `run_id` and ends with its `refract/findings/v1` object), copied unchanged into `record=` as `review-<agent>-<lens>.json`, every finding of it a line of
+  `review.md`; the `run_id` and each stage's `head` in `run.json`. On a resume (`--resume=<run-id>` or `resume=1`) the command appends to the record — new stages, new findings, a new `review` stage after a fix — and never reopens or rewrites what is there. Its other files: `design.md` (4d) and `review.md` (4e).
 - **Study the area** with [`study-before-build.md`](../templates/snippets/study-before-build.md)
   § 0–6:
   - the rules of the area (§ 1, read from the code where `ai/business-rules.md` has no section);
@@ -276,7 +276,7 @@ Requirements:
 
 ### 4d. Fix (minimal)
 
-**Under `/task`, above Trivial, the fix is read before it is written.** The diagnosis, every site of the similar-bugs ledger, the fix's shape and where its guard lives go into `record=`'s `design.md`, and `@plan-critic` (delivery pack) reads it before the first production line, its verdict copied beside it as `review-plan-critic.json` ([`card-run-record.md`](../templates/snippets/card-run-record.md) § 6).
+**Under `/task`, above Trivial, the fix is read before it is written.** The diagnosis, every site of the similar-bugs ledger, the fix's shape and where its guard lives go into `record=`'s `design.md`, and `@plan-critic` (delivery pack) reads it before the first production line, its stamped output copied beside it as `review-plan-critic-plan.json` ([`card-run-record.md`](../templates/snippets/card-run-record.md) § 6).
 
 The fix should be:
 - **Minimal** — change only what makes the failing test pass.
@@ -302,7 +302,7 @@ For backend bugs: verify with production-shaped data.
 Then the review lenses (their candidates go through refute-before-report before anything is posted — [`posting-bar.md`](../templates/snippets/posting-bar.md)):
 - `@code-reviewer` — fix quality + convention adherence.
 - `@test-reviewer` — does the regression test genuinely catch the bug class, not just the one input?
-- Under `/task`: at every tier, also the reviewer of every area the diff touches ([`card-run-record.md`](../templates/snippets/card-run-record.md) § 5), each verdict copied into `record=` as `review-<agent>.json`, and every finding of every reviewer into `record=`'s `review.md` with its outcome (`fixed <sha>`, `decided — <reason>`, `asked — <where>`).
+- Under `/task`: at every tier, also the reviewer of every area the diff touches ([`card-run-record.md`](../templates/snippets/card-run-record.md) § 5), each one's the reviewer's own output as `persist-review.sh` stamps it under `ai/runs/<run_id>/reviews/<agent>-<lens>.json` (the reviewer is briefed with the run's `run_id` and ends with its `refract/findings/v1` object), copied unchanged into `record=` as `review-<agent>-<lens>.json`, and every finding of every reviewer into `record=`'s `review.md` with its outcome (`fixed <sha>`, `decided — <reason>`, `asked — <where>`).
 - `@security-auditor` if the bug class touches auth / tenant / data integrity.
 - Business pack, when installed: `@workflow-integrity` if the bug is in a status transition, `@domain-model-auditor` if it moves money, stock or a balance, `@business-auditor` if it is in a forward action or its inverse (cancel, refund, resend). Each reads `ai/business-rules.md` and `ai/business-flows.md` first; a bug there is usually one case of a class the same flow has elsewhere.
 

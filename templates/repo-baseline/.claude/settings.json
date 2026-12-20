@@ -198,7 +198,11 @@
       "Bash(git branch -D:*)",
       "Bash(git commit --amend:*)",
       "Bash(*uninstall*)",
-      "Bash(*--no-verify*)"
+      "Bash(*--no-verify*)",
+      "Write(ai/runs/**/reviews/**)",
+      "Edit(ai/runs/**/reviews/**)",
+      "Write(ops-local/refine/**/review-*.json)",
+      "Edit(ops-local/refine/**/review-*.json)"
     ]
   },
   "sandbox": {

@@ -235,10 +235,10 @@ Revert:                    git reset --hard <pre-run HEAD>   (or git revert the 
   `wrapper-extract` reach shared pieces and are not; the `dispatch` from `brief.md`'s last
   `dispatched:` line), `design.md` above `leaf-local` (the scope tier, the variant chosen, the files
   and shared pieces it changes, the states each surface keeps) read by `@plan-critic` (delivery pack)
-  before step 2 writes a line (`review-plan-critic.json`), and `review.md`. The one review rule (§ 5
+  before step 2 writes a line (stamped, copied as `review-plan-critic-plan.json`), and `review.md`. The one review rule (§ 5
   there) holds at every tier, `leaf-local` included: `code-reviewer`, `test-reviewer` and the
   reviewer of every area the diff touches (`ui-reviewer`, `accessibility-auditor`, `i18n-auditor`,
-  frontend pack), each verdict copied as `review-<agent>.json`, each finding with its outcome. A
+  frontend pack), each one's the reviewer's own output as `persist-review.sh` stamps it under `ai/runs/<run_id>/reviews/<agent>-<lens>.json` (the reviewer is briefed with the run's `run_id` and ends with its `refract/findings/v1` object), copied unchanged into `record=` as `review-<agent>-<lens>.json`, each finding with its outcome. A
   reviewer not installed is `UNREVIEWED(<axis>)` and the run INCOMPLETE. On a resume (`resume=1`)
   it appends to the record and never reopens or rewrites what is there.
 - **Independent UI review.** Dispatch `@ux-reviewer` (this pack) with the changed files, their consumer routes and `.claude/rules/ui-principles.md`: WCAG 2.2 AA and the loading, empty and error states, judged by an agent that did not make the change. Its verdict is the evidence for WEB-5 and WEB-8; a finding it raises is fixed in this run or the run is INCOMPLETE. Print it as `UI review: @ux-reviewer <verdict> (<n> findings, <fixed>)` in the summary.

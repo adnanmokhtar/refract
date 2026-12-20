@@ -11,6 +11,7 @@ condensed.
 
 ## 2.4.0 — 2026-12-20
 
+- **`/review-changes`, review round 3:** the dispatching command copies each reviewer's stamped output unchanged.
 - **`/review-changes`:** "NOT: to gate trivial changes" and "Trivial diffs → skip" contradicted the card rule that every card is reviewed. They now apply to a diff run by hand; under `/task` the one review rule (`templates/snippets/card-run-record.md` § 5) decides who reviews, at every tier, and this command lists its findings as `review.md` lines for the dispatching command to record. It still writes nothing.
 
 ## 2.3.2 — 2026-12-20

@@ -162,7 +162,7 @@ input paths, the mode or lens, the return shape — never your narrative, never 
 
 Dispatched with `card=` and `record=`, the run also keeps the card's run record in `record=`
 ([`card-run-record.md`](../../../snippets/card-run-record.md)), stage by stage, so the card can
-close (`requirements-check.py` refuses a card with none). On a resume (`--resume=<run-id>` or `resume=1`) the command appends to the record — new stages, new findings, a new `review` stage after a fix — and never reopens or rewrites what is there. Each verdict copied as `review-<agent>.json` is JSON — `{"agent", "verdict", "findings": [{"id": "F<n>"…}]}` — and every id in it is a line of that agent's `review.md` section:
+close (`requirements-check.py` refuses a card with none). On a resume (`--resume=<run-id>` or `resume=1`) the command appends to the record — new stages, new findings, a new `review` stage after a fix — and never reopens or rewrites what is there. `run.json` carries the run's `run_id` and each stage's `head`; every reviewer, `@plan-critic` included, is briefed with that `run_id`, and its stamped `reviews/<agent>-<lens>.json` is copied unchanged into `record=` as `review-<agent>-<lens>.json`, every finding of it a line of that agent's `review.md` section:
 
 - **`run.json`** opened at P0 with the tier and `tier_reason` (risk-tier.py's reasons), and the
   `dispatch` (`at`, `head`) from `brief.md`'s last `dispatched:` line; `touches` from P4's
@@ -173,11 +173,11 @@ close (`requirements-check.py` refuses a card with none). On a resume (`--resume
   or `plan.md` (T1) — and rewritten as the record at P12 step 5.
 - **`review.md`**: every finding of the P5 critic and of the P7–P11 lenses, each `fixed <sha>`,
   `decided — <reason>` or `asked — <where>`; each reviewer's `reviews/<agent>-<lens>.json` copied
-  beside it as `review-<agent>.json` (one per agent, its lenses together).
+  beside it unchanged as `review-<agent>-<lens>.json`.
 - **The review rule replaces the tier table's reviewer cells** (§ 5 there): at every tier, T0
   included, P10 runs `@test-reviewer` *(testing pack)* beside `@code-reviewer`, each persisted to
   `reviews/<agent>-<lens>.json`, and the reviewer of every area the diff touches — api, ui, i18n,
-  a11y, tenant, schema, security — each `UNREVIEWED(<axis>)` and the run INCOMPLETE when its pack
+  a11y, tenant, schema, security, money — each `UNREVIEWED(<axis>)` and the run INCOMPLETE when its pack
   is absent.
 - **The design read** (§ 6): `@plan-critic` reads the design and plan at P5 at T1–T3
   (`reviews/plan-critic-plan.json`; T0 is the trivial tier and skips it), T3 included, before H2 and before any production line; at T3
@@ -346,7 +346,9 @@ cap at `THR-LOOP.review_rounds_max`; a fix re-runs only the lens that found it.
 ## P12 — Final quality gate (the verdict)
 
 1. **Refute.** Dispatch `@verifier` mode `refute` over `reviews/*.json` → `verdict-refute.json`.
-   Confirmed IMPORTANT findings go back to P6 (a fix loop); unconfirmed ones name the probe.
+   Confirmed IMPORTANT findings go back to P6 (a fix loop); unconfirmed ones name the probe. Under
+   `/task`, a fix loop re-runs the lenses on the fix and appends a later `review` stage (its `head`
+   the fix): no product commit may follow the last `review` stage's head.
 2. **Accept.** Dispatch `@verifier` mode `acceptance` (`contract: ai/runs/<run-id>/acceptance.json`,
    holdouts at T3) → `verdict.json`.
 3. `python3 .claude/scripts/gate-check.py --local` — G0 lock intact, G1 acceptance fresh PASS, G2,
@@ -364,17 +366,18 @@ cap at `THR-LOOP.review_rounds_max`; a fix re-runs only the lens that found it.
 4. **Business rules.** When the brief says a rule changes, the diff updates `ai/business-rules.md`
    in place and appends to `ai/business-rules-history.md` (`study-before-build.md` § 8). A changed rule that leaves
    either file untouched is INCOMPLETE.
-5. **The feature record is committed in the project** (`study-before-build.md` § 9), in the same
-   change, as `ai/features/<YYYY-MM-DD>-<slug>/`. Under `/task` the folder is `record=`, with
-   `brief.md` and `study.md` already in it, and `/task` writes the index line. A direct run copies
-   both from `ai/runs/<run-id>/` and writes the index line itself. This command writes:
+5. **The feature record.** A direct run commits it in the project (`study-before-build.md` § 9), in
+   the same change, as `ai/features/<YYYY-MM-DD>-<slug>/`, copying `brief.md` and `study.md` from
+   `ai/runs/<run-id>/` and writing the index line. Under `/task` nothing of it is committed: the card's
+   task file is its committed record (`task-file.md`), and `record=` is the card's working folder,
+   on the `task-briefs` branch (`card-run-record.md` § 1). Either way this command writes:
    - `design.md` — from `design.md` and `ux.md` at T2/T3, from `plan.md` at T1: components, API
      endpoints, data changes and screens, and why this shape, with each decision card from
      `decision.md` and the option picked;
    - `acceptance.md` — the acceptance criteria.
 
-   The PR body links the folder. The run folder lives in the worktree and goes with it; the
-   record stays.
+   A direct run's PR body links the folder. The run folder lives in the worktree and goes with it;
+   the record stays.
 
 **H4:** a human merges. P13 deploy is `/deploy-stage` (level D — the human types it, H3).
 

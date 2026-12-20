@@ -55,12 +55,12 @@ invoke() {  # $1=script-name $2=case-dir → prints exit code
     # Each good/bad case is a small app whose one difference from good/complete-app is the defect.
     standards-check.py)
       python3 "$REPO_ROOT/scripts/standards-check.py" "$case" --quiet >/dev/null 2>&1; echo $? ;;
-    # requirements-check.py: positional <record folder>; exit 1 = the card cannot close — no run
-    # record (built by hand), a stage or reviewer its tier requires missing, the design read after
-    # the build, a review finding with no outcome, or an open requirement line. Each case dir IS a
-    # card's record folder (card-run-record.md); good/whole-record is the shape every bad case breaks once.
+    # requirements-check.py: each case dir holds case.json naming a whole card that
+    # tests/requirements-check/cards.py builds in git (worktree, commits, the reviewers' stamped
+    # output, the record folder) and checks with --diff/--worktree; the exit is the check's. A
+    # record folder means nothing without its git history, so the case is built, never stored.
     requirements-check.py)
-      python3 "$REPO_ROOT/scripts/requirements-check.py" "$case" >/dev/null 2>&1; echo $? ;;
+      python3 "$REPO_ROOT/tests/requirements-check/cards.py" --case "$case" >/dev/null 2>&1; echo $? ;;
     # All other fixtured scripts honour --repo-root. New non-repo-root scripts get an arm here.
     *) bash "$REPO_ROOT/scripts/$script" --repo-root="$case" >/dev/null 2>&1; echo $? ;;
   esac

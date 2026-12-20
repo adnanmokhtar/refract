@@ -130,8 +130,8 @@ State the success criteria: failing regression test in place, fix applied, simil
   you go ([`card-run-record.md`](../../../snippets/card-run-record.md)): `run.json` with the tier
   from the closure-verb table (`trivial`, `standard`, `heavy`) and its reason, the `dispatch` from
   `brief.md`'s last `dispatched:` line, each stage as it ends, every reviewer with its
-  `review-<agent>.json` (JSON: `agent`, `verdict`, `findings` by `F<n>` id, each a line of
-  `review.md`). On a resume (`--resume=<run-id>` or `resume=1`) the command appends to the record — new stages, new findings, a new `review` stage after a fix — and never reopens or rewrites what is there. Its other files: `design.md` and `review.md` as below.
+  stamped review: the reviewer's own output as `persist-review.sh` stamps it under `ai/runs/<run_id>/reviews/<agent>-<lens>.json` (the reviewer is briefed with the run's `run_id` and ends with its `refract/findings/v1` object), copied unchanged into `record=` as `review-<agent>-<lens>.json`, every finding of it a line of
+  `review.md`; the `run_id` and each stage's `head` in `run.json`. On a resume (`--resume=<run-id>` or `resume=1`) the command appends to the record — new stages, new findings, a new `review` stage after a fix — and never reopens or rewrites what is there. Its other files: `design.md` and `review.md` as below.
 - **Study the area** with [`study-before-build.md`](../../../snippets/study-before-build.md)
   § 0–6:
   - the rules of the area (§ 1, read from the code where `ai/business-rules.md` has no section);
@@ -287,7 +287,7 @@ Requirements:
 
 ### Minimal fix
 
-- **Under `/task`, above Trivial, the fix is read before it is written.** The diagnosis, every site of the similar-bugs ledger, the fix's shape and where its guard lives go into `record=`'s `design.md`, and `@plan-critic` (delivery pack) reads it before the first production line, its verdict copied beside it as `review-plan-critic.json` ([`card-run-record.md`](../../../snippets/card-run-record.md) § 6).
+- **Under `/task`, above Trivial, the fix is read before it is written.** The diagnosis, every site of the similar-bugs ledger, the fix's shape and where its guard lives go into `record=`'s `design.md`, and `@plan-critic` (delivery pack) reads it before the first production line, its stamped output copied beside it as `review-plan-critic-plan.json` ([`card-run-record.md`](../../../snippets/card-run-record.md) § 6).
 - Change only what's needed to make the test pass.
 - No incidental cleanup / refactor. File separately.
 - Match existing code style exactly.
@@ -378,7 +378,7 @@ metric and tracing primitives (`references/<framework>.md`) and record the instr
 - `code-reviewer`
 - `test-reviewer` — does the regression test genuinely catch the bug?
 
-Under `/task`, the table below is the floor of the one review rule ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5) at every tier, each reviewer's verdict copied into `record=` as `review-<agent>.json`, and every finding of every reviewer goes into `record=`'s `review.md` with its outcome — `fixed <sha>`, `decided — <reason>` or `asked — <where>`.
+Under `/task`, the table below is the floor of the one review rule ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5) at every tier, each one's the reviewer's own output as `persist-review.sh` stamps it under `ai/runs/<run_id>/reviews/<agent>-<lens>.json` (the reviewer is briefed with the run's `run_id` and ends with its `refract/findings/v1` object), copied unchanged into `record=` as `review-<agent>-<lens>.json`, and every finding of every reviewer goes into `record=`'s `review.md` with its outcome — `fixed <sha>`, `decided — <reason>` or `asked — <where>`.
 
 **Based on area touched**:
 | Touched | Agent |

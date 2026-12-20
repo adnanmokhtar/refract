@@ -40,7 +40,7 @@ that keeps the plan, the ticked steps and what happened (§ *The task file*).
 > 2. every "not done" an agent or lane wrote said to the person in that turn, never left in a PR
 >    body or a notes file;
 > 3. every test expectation the diff changed mapped to a requirement line or a brief decision;
-> 4. the project's closure check, else `requirements-check.py <record folder> [--required]`, passing,
+> 4. the project's closure check, else `python3 .claude/scripts/requirements-check.py <record folder> --diff=<base> --worktree=<card worktree> [--required]`, passing,
 >    and the task file closed (`task-file.py check <file> --stage=close`);
 > 5. the tester's steps written from the list, with its «مش في الجولة دي» block for the lines
 >    skipped or deferred by an answer;
@@ -49,7 +49,7 @@ that keeps the plan, the ticked steps and what happened (§ *The task file*).
 >    its tier requires, `design.md` read by `plan-critic` before code above trivial, and `review.md`
 >    with every reviewer of the one review rule (§ 5 there) and every finding `fixed`, `decided` or
 >    `asked`, the record of the latest dispatch — `python3 .claude/scripts/requirements-check.py
->    <record folder> --diff=<branchFrom> --worktree=<card worktree>` exits 0 (in its record-only
+>    <record folder> --diff=<base> --worktree=<card worktree>` exits 0 (in its record-only
 >    mode beside a project's own closure check). A card built in this session, or by an agent briefed by hand, has no record and
 >    does not close.
 >
@@ -114,7 +114,10 @@ reads the same flow:
   every card read from a pick list or `waitIn`, before `priorityLabels` rank them: a card whose
   members are not exactly that account — no member, another person, or that account and another —
   is skipped, and every skipped card is listed in the run's report as `skipped (members): <card> —
-  <its members>`, never dropped in silence. A card whose members cannot be read is skipped the same
+  <its members>`, never dropped in silence. The rule is applied by a script, never by reading:
+  `python3 .claude/scripts/task-briefs.py members --me=<the token's id>` (or `--only=<ids>` for a
+  written list), the cards as JSON on stdin (`key`, `members`), prints `take <key>` or
+  `skip <key> — <members>` for each. A card whose members cannot be read is skipped the same
   way. An explicit URL or key still runs any card, on the person's word, and the run's first line
   says whose it is. Absent → every card in the pick lists, as before.
 - **`fixLists`** — pick lists QA sends cards back to. A card taken from one is executed as a
@@ -365,7 +368,7 @@ session is the **dispatcher**: it understands, opens, checks and reports, and bu
      `claude logs <id>` and `task-file.py where`; a session opened again with the same line goes on
      from the file. The card is not built until it is proved.
 6. **Check each card yourself before telling it as built**: the closure check and the run record on the
-   record folder (`python3 .claude/scripts/requirements-check.py <record folder> --diff=<branchFrom> --worktree=<the card's worktree>`), the PR's own state, and one fresh reader
+   record folder (`python3 .claude/scripts/requirements-check.py <record folder> --diff=<base> --worktree=<the card's worktree>`), the PR's own state, and one fresh reader
    with the fixed prompt of [`second-reader-build.md`](../templates/snippets/second-reader-build.md),
    which never carries the task file. What it finds goes to the card's own session (`claude --bg --resume <session-id> "<finding>"`), which still
    holds the work.
@@ -815,13 +818,16 @@ These reads run inside the study (Phase 1 step 6), before the brief, so their qu
      writes no record;
   3. `code-reviewer` and `test-reviewer` are installed (`.claude/agents/`) — they run at every tier;
   4. the closure check it will run is the current one: `python3 .claude/scripts/requirements-check.py --version`
-     (the global copy where the project has none) prints `requirements-check record 3` or later —
-     an older copy drops every flag it does not know and passes;
-  5. the reviewer of every area the brief's places reach (`card-run-record.md` § 5) is installed;
+     (the global copy where the project has none) prints `requirements-check record 4` or later —
+     an older copy drops every flag it does not know and passes — and `refract_records.py`, which
+     the check reads the reviewers' stamps with, is beside it;
+  5. a project whose `.claude/task-flow.json` says `"multiTenant": true` lists `areaPaths.tenant`
+     (`card-run-record.md` § 5) — without it no path asks for the tenant reviewer;
+  6. the reviewer of every area the brief's places reach (`card-run-record.md` § 5) is installed;
      one that is not is named to the person before the build, since the card will not close
      without it.
 
-  Any of 1–4 missing → say `Stale install: <what> — run /setup-project --refresh.` (for 2:
+  Any of 1–5 missing → say `Stale install: <what> — run /setup-project --refresh.` (for 2:
   `Stale install: /<command> predates the run record — run /setup-project --refresh.`), and stop,
   as `/do` does for a pre-delivery `/add-feature` (`do.md` § *Variants*). The card is not moved and
   nothing is built, so the check's "built outside the routed command" never fires on a card that
@@ -838,7 +844,9 @@ These reads run inside the study (Phase 1 step 6), before the brief, so their qu
 - **One review rule under `/task`** ([`card-run-record.md`](../templates/snippets/card-run-record.md)
   § 5): whatever the routed command's tier table says, `code-reviewer`, `test-reviewer` and the
   reviewer of every area the diff touches (api, ui, i18n, a11y, tenant, schema, security) run at
-  every tier, trivial included; trivial skips only the design read. The dispatched description
+  every tier, trivial included; trivial skips only the design read. Each is briefed with the
+  card's `run_id` and ends with its `refract/findings/v1` object, which `persist-review.sh` stamps
+  under `ai/runs/<run_id>/reviews/`; the record holds unchanged copies. The dispatched description
   carries the line "Under `/task`: the review rule of `card-run-record.md` § 5 and the design read
   of § 6 apply; write the run record into `record=` as you go, with the `dispatch` from brief.md."
   A command's own reviewer tables add to that floor.
@@ -898,7 +906,7 @@ Runs BEFORE Phase 5's finish write-back: the on-start move happens before the wo
 - **The second reader, with a fixed prompt.** Once the routed command returns, dispatch one agent
   that did not build the card with the prompt in
   [`second-reader-build.md`](../templates/snippets/second-reader-build.md), verbatim, filling only
-  the card key, the record folder, the worktree and `branchFrom` — never a narrower prompt, never
+  the card key, the record folder, the worktree, the card's base and its `run_id` — never a narrower prompt, never
   the task file or the builder's account. It covers the behaviour (each requirement line against the
   code) AND the build (every reader of a fact, one source per fact, the server holding what the
   screen refuses, reuse over rewrite, an edit log for money fields, comments the diff made false).
@@ -909,17 +917,19 @@ Runs BEFORE Phase 5's finish write-back: the on-start move happens before the wo
   it takes one, else a re-dispatch in the kept worktree carrying the finding); it fixes, commits
   and reports the sha, and `/task` writes `fixed <sha>` on the line. One not fixed is
   `decided — <reason>` or `asked — <where>`.
-- **The run record holds** ([`card-run-record.md`](../templates/snippets/card-run-record.md) § 8):
-  `python3 .claude/scripts/requirements-check.py <record folder> --diff=<branchFrom> --worktree=<card worktree>`
+- **The run record holds** ([`card-run-record.md`](../templates/snippets/card-run-record.md) § 8),
+  read against git and the reviewers' stamps, never against the builder's account; `<base>` is the
+  card's merge-base, `git merge-base HEAD <branchFrom>`:
+  `python3 .claude/scripts/requirements-check.py <record folder> --diff=<base> --worktree=<card worktree>`
   exits 0 — whole when the project has no closure check of its own, else
-  `python3 .claude/scripts/requirements-check.py <record folder> --diff=<branchFrom> --worktree=<card worktree> --record-only`
+  `python3 .claude/scripts/requirements-check.py <record folder> --diff=<base> --worktree=<card worktree> --record-only`
   beside it (below). No `run.json` (built outside the routed command), a record of an earlier
   dispatch, a stage missing or out of order, the design read after the build began, a required
   reviewer absent or `UNREVIEWED`, an area the diff reaches with no reviewer, or a finding with no
   outcome stops the card here, like an open requirement line.
 - **The requirement list closes the card** (`study-before-build.md` § 6, *The requirement list*). Every numbered line is ticked `built` (`file:line` + the test that holds it), `question` (posted, with its answer) or `skipped` (the person approved it by name). One card is one run of its routed command, never sliced across agents; a command that splits its own work (lanes, a plan file run by `/execute-plan`) still closes here, against the same list, and a lane's notes are never the record of what was built. The builder ticks each line; the second reader checks it against the running build.
 - **A skip is said, not noted.** Any "not done", "left out" or "nothing to build here, X already covers it" that an agent or a lane writes is copied to the list the moment it is read and reported to the person in their language in that turn. A reading that drops a step the spec names is a question for the spec's owner, never a decision.
-- **The project's closure check decides, when it has one.** A project that ships `.claude/scripts/card-closure-check.*` (or names a `closureCheck` command in `.claude/task-flow.json`) gets it run with the card's key after the ticking, once the code is committed, and `python3 .claude/scripts/requirements-check.py <record folder> --diff=<branchFrom> --worktree=<card worktree> --record-only` beside it, since a project's own check reads the list and not the run record. A non-zero exit from either stops the card before the tester comment and the finish move, and its output goes to the person; the card does not reach the review list until it passes. Without one, `python3 .claude/scripts/requirements-check.py <record folder>` (`~/.claude/scripts/` where the project has no copy; `--required` when the brief's header says `requirements: list`) is the check: a line still empty, `not built`, `built` with no `file:line` + test, a question with no answer, `skipped` with no approver, or an `Actions` cell left open exits 1, with the same effect. A small card (`requirements: steps`) has no file: its brief's `Steps` are ticked the same way, in the person's report. Its "Not in this round" lines are the tester comment's block. The routed command's own "COMPLETE" is a claim; the check's exit is the evidence.
+- **The project's closure check decides, when it has one.** A project that ships `.claude/scripts/card-closure-check.*` (or names a `closureCheck` command in `.claude/task-flow.json`) gets it run with the card's key after the ticking, once the code is committed, and `python3 .claude/scripts/requirements-check.py <record folder> --diff=<base> --worktree=<card worktree> --record-only` beside it, since a project's own check reads the list and not the run record. A non-zero exit from either stops the card before the tester comment and the finish move, and its output goes to the person; the card does not reach the review list until it passes. Without one, `python3 .claude/scripts/requirements-check.py <record folder>` (`~/.claude/scripts/` where the project has no copy; `--required` when the brief's header says `requirements: list`) is the check: a line still empty, `not built`, `built` with no `file:line` + test, a question with no answer, `skipped` with no approver, or an `Actions` cell left open exits 1, with the same effect. A small card (`requirements: steps`) has no file: its brief's `Steps` are ticked the same way, in the person's report. Its "Not in this round" lines are the tester comment's block. The routed command's own "COMPLETE" is a claim; the check's exit is the evidence.
 - **Every rule the diff overturns is on the list.** List the test files whose expected values the diff changed (`git diff <branchFrom>... -- '*.spec.*' '*.test.*'`, the `expect(` lines). Each is a rule the card overturns: it maps to a requirement line, or to a decision in the brief ("today X; after this, Y"). One that maps to neither is a question for the person before the finish move. A behaviour the card drops is never listed under "unchanged".
 - The tester's steps (§ *Board comments*) are written from the requirement list, never from the diff — steps copied from the build cannot show what the build left out.
 - Tests run green (or explicitly report which fail) — with a `testing.json`, exactly the stages the test level names, via `test-level.py run`, and no more. Attachment-derived specs honored (e.g. screenshot layout matched).

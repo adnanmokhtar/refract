@@ -14,7 +14,8 @@ so the eighth lived only in the chat and was dropped. The agent's own definition
 it; the dispatching prompt narrowed it.
 
 So the prompt is fixed. `/task` (Phase 6) sends the block below **verbatim**, filling only
-`<card-key>`, `<record>`, `<worktree>` and `<base>` (the card's `branchFrom`). It adds nothing: no "focus on", no summary of what was built, no
+`<card-key>`, `<record>`, `<worktree>`, `<base>` (the card's merge-base with `branchFrom`) and
+`<run_id>` (run.json's). It adds nothing: no "focus on", no summary of what was built, no
 task file, no builder's notes, no list of what is already known to be fine. A run that wants a
 reader to look harder at something adds a separate reader with its own prompt; it never edits
 this one. The reader is a fresh agent that did not build the card (`code-reviewer` where the
@@ -69,8 +70,18 @@ Write your findings, as you go, to <record>/second-reader.md — never anywhere 
 your reply. One line each:
   - F<n> · IMPORTANT|NIT · <A1..B7> · <what is wrong, with file:line> · <what would fix it>
 A check with nothing to report gets one line: `- <A1..B7> · none — <what you read to know>`.
-Every check gets a line. Plain lines only: no code block, no heading or bold on a finding.
-Finish with one line: `checked: A1-A3, B1-B7 · findings: <n>`, n being how many F-lines you wrote.
+Every check gets its own line — one check per line. Plain lines only: no code block, no heading
+or bold on a finding, and no F-id anywhere but at the start of its own `- F<n> · …` line.
+Finish the file with one line: `checked: A1-A3, B1-B7 · findings: <n>`, n being how many F-lines you
+wrote.
+
+Then end your reply with one JSON object, the same findings and nothing else, for the hook that
+stamps it (keep the ids: F1 in the file is "F-1" here):
+  {"schema": "refract/findings/v1", "run_id": "<run_id>", "lens": "second-reader",
+   "findings": [{"id": "F-1", "severity": "IMPORTANT", "kind": "reader/<a1..b7>",
+                 "file": "<path>", "line": <n>,
+                 "claim": "When <condition>, <the code at file:line> produces <what> instead of <what>"}]}
+With no finding, "findings": [].
 ```
 
 ## After it returns
