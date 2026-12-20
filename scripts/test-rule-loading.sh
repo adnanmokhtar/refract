@@ -594,6 +594,32 @@ if [ -f "$BUDGET_SH" ]; then
   else bad "§6 --budget=<tok> fails a surface over it" "exit $rc6c"; fi
 fi
 
+# ---- § 7  an existing block keeps the project's own lines and its import order ---------------
+# MEASURED on a real refresh: rewriting the whole block reverted the project's wording inside it
+# and swapped two near-equal rules on every run, so a second refresh always changed CLAUDE.md.
+say ""
+say "§ 7  an existing managed block: only its import lines change, and only when the set does"
+R7="$TD/r7"; mkdir -p "$R7/.claude/rules"
+for n in read-before-write read-codebase-deeply think-simplify-surgical code-quality engineering-baseline; do
+  printf -- '---\nname: %s\n---\n\n# %s\n\nA rule.\n' "$n" "$n" > "$R7/.claude/rules/$n.md"
+done
+printf -- '---\nname: zz-big\n---\n\n# zz\n\nA longer rule body than the others, so it sorts last by size.\n' > "$R7/.claude/rules/zz-big.md"
+printf -- '---\nname: aa-small\n---\n\n# aa\n\nShort.\n' > "$R7/.claude/rules/aa-small.md"
+bash "$WIRE" "$R7" --apply >/dev/null 2>&1
+# the project edits a line inside the block and reorders two imports by hand
+perl -0pi -e 's/Everything outside these two markers is/Our own note inside the block. Everything outside these two markers is/; s/(\@\.claude\/rules\/aa-small\.md\n)(\@\.claude\/rules\/zz-big\.md\n)/$2$1/' "$R7/CLAUDE.md"
+cp "$R7/CLAUDE.md" "$TD/r7.before"
+o7=$(bash "$WIRE" "$R7" --apply 2>&1)
+cmp -s "$R7/CLAUDE.md" "$TD/r7.before" && printf '%s' "$o7" | grep -q 'CURRENT  CLAUDE.md' \
+  && ok "§7 same import set: CLAUDE.md is not written, the project's line and order stay" \
+  || bad "§7 same import set rewrote CLAUDE.md" "$(diff "$TD/r7.before" "$R7/CLAUDE.md" | head -6)"
+printf -- '---\nname: mm-new\n---\n\n# mm\n\nNew.\n' > "$R7/.claude/rules/mm-new.md"
+bash "$WIRE" "$R7" --apply >/dev/null 2>&1
+grep -qF 'Our own note inside the block.' "$R7/CLAUDE.md" && grep -q '^@.claude/rules/mm-new.md$' "$R7/CLAUDE.md" \
+  && [ "$(grep -n 'zz-big.md' "$R7/CLAUDE.md" | cut -d: -f1)" -lt "$(grep -n 'aa-small.md' "$R7/CLAUDE.md" | cut -d: -f1)" ] \
+  && ok "§7 a new rule is appended; the project's line and its order survive" \
+  || bad "§7 import update clobbered the block" "$(sed -n '/managed start/,/managed end/p' "$R7/CLAUDE.md")"
+
 say ""
 say "rule-loading fixtures: $pass passed, $fail failed"
 [ "$fail" -eq 0 ] || exit 1
