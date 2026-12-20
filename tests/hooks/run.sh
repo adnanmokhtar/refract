@@ -79,6 +79,8 @@ run_dir_project() {
 run_dir_project judge-guard-lens judge-bash-guard
 # persist-review refuses a typed record that arrives with no agent_transcript_path.
 run_dir_project persist-review persist-review
+# test-lock: a reopen from a session is denied in every mode by default (no .claude/.test-lock-ask).
+run_dir_project test-lock test-lock
 
 # guard-irreversible (H3) has THREE outcomes, so an exit code alone cannot tell ask from allow:
 #   "*-ask-*"   exit 0 AND stdout carries permissionDecision "ask" (the human approves)
@@ -1057,10 +1059,15 @@ JEOF
   p2_ok "$rc" 2 "shell-write-to-locked-test-is-denied"
   rc=0; hook test-lock.sh '{"tool_name":"Bash","tool_input":{"command":"cat tests/test_refund.py"}}' || rc=$?
   p2_ok "$rc" 0 "shell-read-of-locked-test-is-allowed"
+  # A reopen from a session is denied, never put to a person, unless the project opts in to the prompt.
+  rc=0; hook test-lock.sh '{"tool_name":"Bash","permission_mode":"auto","tool_input":{"command":".claude/scripts/lock-acceptance.sh --reopen '"$RID"' --reason=x"}}' || rc=$?
+  p2_ok "$rc/$(grep -c 'only when the requirement' "$work/err")" "2/1" "reopen-in-auto-mode-is-denied-with-the-way-forward"
+  touch "$p/.claude/.test-lock-ask"
   out=$( cd "$p" && printf '%s' '{"tool_name":"Bash","permission_mode":"default","tool_input":{"command":".claude/scripts/lock-acceptance.sh --reopen '"$RID"' --reason=x"}}' | bash .claude/hooks/test-lock.sh 2>/dev/null )
-  p2_ok "$(printf '%s' "$out" | grep -c '"permissionDecision": "ask"')" 1 "reopen-asks-the-human"
+  p2_ok "$(printf '%s' "$out" | grep -c '"permissionDecision": "ask"')" 1 "reopen-asks-the-human-where-the-project-opts-in"
   rc=0; hook test-lock.sh '{"tool_name":"Bash","permission_mode":"bypassPermissions","tool_input":{"command":".claude/scripts/lock-acceptance.sh --reopen '"$RID"' --reason=x"}}' || rc=$?
   p2_ok "$rc" 2 "reopen-with-prompts-off-is-denied"
+  rm -f "$p/.claude/.test-lock-ask"
   ( cd "$p" && bash .claude/scripts/lock-acceptance.sh --reopen "$RID" --reason="criterion contradicts spec" >/dev/null 2>&1 )
   rc=0; hook test-lock.sh '{"tool_name":"Edit","tool_input":{"file_path":"tests/test_refund.py","old_string":"a","new_string":"b"}}' || rc=$?
   p2_ok "$rc" 2 "reopened-lock-still-denies-the-builder"

@@ -30,8 +30,13 @@ PR could be opened, and the card moved to review, with no check run at all.
 - `refract_records.py persist`: a verdict, findings or hypotheses record that arrives with no
   `agent_transcript_path` is refused (Claude Code gives one to every subagent); an agent with nothing
   to persist stays a no-op. `tests/hooks` and `cards.py` fixtures now carry the path.
-- Tests: `tests/hooks/cases/{card-record-gate,judge-guard-lens,persist-review}/` (12 fixtures),
-  13 card-gate assertions on a real card, 3 persist assertions (399 → 427); 3 `--session` card cases
+- `test-lock.sh` (`refract_records.py guard`): reopening a locked acceptance contract from a session
+  is denied — in auto mode too — with the way forward (a locked test changes only when the
+  requirement it pins changed; record which in the run record and report SPEC_CONFLICT), instead of
+  a permission prompt that stopped an unattended card session on a person. A project that wants
+  the prompt opts in with `.claude/.test-lock-ask` (still denied with prompts off).
+- Tests: `tests/hooks/cases/{card-record-gate,judge-guard-lens,persist-review,test-lock}/` (15
+  fixtures), 13 card-gate assertions on a real card, 3 persist and 1 reopen assertion (399 → 431); 3 `--session` card cases
   and 2 usage checks in `tests/requirements-check/`. Adapters: a `card-record-gate.sh` entry in all
   13 (`lint-hook-parity.sh`).
 

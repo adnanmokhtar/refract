@@ -67,7 +67,9 @@ dispatching the judge under another agent type.
 `SPEC_CONFLICT` is the builder's abort: a locked criterion contradicts the requirement, so the
 builder **stops and says so** (criterion id, the requirement it contradicts, the evidence) instead
 of bending the code or the test. Only a human reopens a locked contract
-(`.claude/scripts/lock-acceptance.sh --reopen`, which test-lock.sh turns into a permission prompt).
+(`.claude/scripts/lock-acceptance.sh --reopen`, run outside the session: test-lock.sh denies it from
+one — a locked test changes only when the requirement it pins changed, recorded in the run record —
+and asks only where the project opts in with `.claude/.test-lock-ask`).
 
 ## 5. When the judge is not installed
 
