@@ -356,6 +356,8 @@ sync_skill_sidecars() {  # $1=pack_src  $2=installed target path
     tgt_dir="$(dirname "$tgt")"
     mkdir -p "$tgt_dir/$d"
     cp -R "$src_dir/$d/." "$tgt_dir/$d/" 2>/dev/null || true
+    while IFS= read -r _sc; do rewrite_sidecar_snippet_links "$_sc"; done \
+      < <(find "$tgt_dir/$d" -type f -name '*.md' 2>/dev/null)
     echo "  sidecar: ${tgt_dir#$TARGET/}/$d/"
   done
 }
@@ -678,6 +680,23 @@ rewrite_skill_snippet_links() {   # $1 = file to rewrite in place, $2 = installe
   ' "$f"
 }
 
+# A SIDECAR sits below its skill's folder (`references/x.md`), so the pack writes its snippet links
+# one `../` deeper per level — `](../../../../../snippets/x.md)` from `references/` — and the
+# installed copy needs two fewer plus `templates/`: `](../../../templates/snippets/x.md)`. The
+# sidecar copy used to be raw, so every installed reference file's snippet links pointed at nothing.
+rewrite_sidecar_snippet_links() {  # $1 = an installed file below .claude/skills/<name>/<dir>/
+  local f="$1" rel depth src="" dst="" i
+  [[ -f "$f" ]] || return 0
+  rel="${f#"$TARGET"/.claude/skills/*/}"
+  depth=$(printf '%s' "$rel" | tr -cd '/' | wc -c | tr -d ' ')
+  [[ "$depth" -ge 1 ]] || return 0
+  for (( i = 0; i < depth + 4; i++ )); do src="$src../"; done
+  for (( i = 0; i < depth + 2; i++ )); do dst="$dst../"; done
+  grep -qE "\]\($(printf '%s' "$src" | sed 's/\./\\./g')(snippets|governance)/" "$f" 2>/dev/null || return 0
+  command -v perl >/dev/null 2>&1 || { echo "  WARN perl missing — cannot rewrite snippet links in ${f#$TARGET/}" >&2; return 0; }
+  SRC="$src" DST="$dst" perl -i -pe 's{\]\(\Q$ENV{SRC}\E(snippets|governance)/}{]($ENV{DST}templates/$1/}g' "$f"
+}
+
 rewrite_deployed_skill_links() {
   local f="$1"
   [[ -f "$f" ]] || return 0
@@ -758,7 +777,7 @@ sweep_deployed_links() {
     # braces: it rewrites too) and the folder a --migrate-skill-shape move just created.
     case "$f" in
       "$TARGET/.claude/skills/"*/SKILL.md) rewrite_skill_snippet_links "$f" ;;
-      "$TARGET/.claude/skills/"*/*) ;;
+      "$TARGET/.claude/skills/"*/*) rewrite_sidecar_snippet_links "$f" ;;
       "$TARGET/.claude/skills/"*.md) rewrite_skill_snippet_links "$f" ;;
     esac
     rewrite_ai_pattern_links "$f"

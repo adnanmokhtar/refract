@@ -45,7 +45,7 @@ You differ from the `design-system-architect` agent: the architect DESIGNS the s
 4. List the system's primitive directory (e.g. `src/ui/primitives/`, `packages/ui/src/`, Storybook stories) so you know what's available before flagging "missing primitive".
 5. Check `.claude/rules/themes.md` or `ai/patterns/theme.md` for multi-theme constraints (storefronts often have these).
 6. Detect any RTL requirement (Arabic / Hebrew / Persian locale present in `i18n/`) — changes the audit ruleset.
-7. **Overlay cross-check** (if present): read the pack oracle `ai/_extracted-idioms.md` (§ Tokens / Wrappers / Surfaces / Locale) as a corroborating map of the recorded token scale + primitive catalog + locale set — the real tokens file + primitive directory stay authoritative; do NOT halt on its absence.
+7. **Overlay cross-check** (if present): read the pack oracle `.claude/_extracted-idioms.md` (§ Tokens / Wrappers / Surfaces / Locale) as a corroborating map of the recorded token scale + primitive catalog + locale set — the real tokens file + primitive directory stay authoritative; do NOT halt on its absence.
 
 ## The ADR ledger (the one audit only this agent can run)
 

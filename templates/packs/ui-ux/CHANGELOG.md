@@ -14,6 +14,10 @@ each release inside the `_version.json` `summary` string, and every release appe
 v1.24.0 it had reached 22,498 characters nested nine `[prior <version>: …]` levels deep, all on one
 JSON line. Each telling is preserved below under the version it describes, verbatim and unabridged.
 
+## 1.36.2 — 2026-12-20
+
+- **`/redesign`, `/art-direct`, `lenses/design-system.md`:** read the idiom extraction at `.claude/_extracted-idioms.md`, where Phase 2 writes it (`phase-2-profile.md` outputs). They cited `ai/_extracted-idioms.md`, a path no phase produces, so the read found nothing on every install.
+
 ## 1.36.1 — 2026-12-10
 
 - **`/redesign`, `/ui-crawl-fix`, `/art-direct`, `/add-theme-variant`:** a dirty tree is committed first, or the run goes in a fresh worktree; never `git stash` (one stash serves every worktree, and parallel agents lose each other's work).

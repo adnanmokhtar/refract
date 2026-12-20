@@ -190,10 +190,31 @@ sync_managed_regions() {
   return 1  # no changes needed
 }
 
+# THE PROJECT'S ADR HOME, not ours. The baseline ships `ai/decisions/{README,_template}.md`, and on
+# a project that already keeps its decision records elsewhere that created a second, empty ADR
+# folder beside the real one — MEASURED on a project with 46 ADRs in docs/decisions/: the refresh
+# added ai/decisions/, and /add-adr then had two folders to choose from ("never split the canon").
+# When the project has ADRs under one of the usual homes and no ai/decisions/, the baseline's
+# ai/decisions/ files are not installed; the home is named so the reader knows where ADRs live.
+# The home is the folder holding the most records (README, index and `_`-prefixed templates are
+# not records), so an ai/decisions/ that holds only our scaffold does not outvote the real one.
+adr_count() {
+  [[ -d "$TARGET/$1" ]] || { echo 0; return 0; }
+  { find "$TARGET/$1" -maxdepth 1 -name '*.md' ! -name '_*' ! -iname 'README*' ! -iname 'index.md' 2>/dev/null || true; } \
+    | wc -l | tr -d ' '
+}
+ADR_HOME="ai/decisions"; _best=$(adr_count ai/decisions)
+for _h in docs/decisions docs/adr docs/adrs doc/adr doc/architecture/decisions docs/architecture/decisions adr; do
+  [[ -d "$TARGET/$_h" ]] || continue
+  _n=$(adr_count "$_h")
+  if [[ "$_n" -gt "$_best" ]]; then ADR_HOME="$_h"; _best="$_n"; fi
+done
+
 echo "=== apply-baseline-sync ==="
 echo "Target:   $TARGET"
 echo "Baseline: $BASELINE_ROOT"
 echo "Mode:     $([[ $APPLY -eq 1 ]] && echo APPLY || echo dry-run)"
+echo "ADR home: $ADR_HOME/"
 echo ""
 
 # Walk every file under repo-baseline (preserves dir structure relative to root).
@@ -206,6 +227,12 @@ while IFS= read -r src; do
 
   tgt="$TARGET/$rel"
   processed=$((processed + 1))
+
+  if [[ "$ADR_HOME" != "ai/decisions" && "$rel" == ai/decisions/* && ! -f "$tgt" ]]; then
+    echo "  SKIP-ADR  $rel  (this project keeps its ADRs in $ADR_HOME/)"
+    nooped=$((nooped + 1))
+    continue
+  fi
 
   if [[ ! -f "$tgt" ]]; then
     # ADD
