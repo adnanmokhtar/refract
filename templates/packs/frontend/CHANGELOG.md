@@ -14,6 +14,10 @@ second, independent telling of the release that had grown well past a one-line s
 preserved below verbatim and unabridged; `summary` now carries a single line for the current
 version.
 
+## 2.4.0 — 2026-12-21
+
+- **Reviewers end with their findings object under a run record:** `@ui-reviewer`, `@i18n-auditor` and `@accessibility-auditor`: each one's own `## Output` now says that a brief naming a `run_id` (a `/task` card) is answered with one `refract/findings/v1` object last in the final message (lens `ui / i18n / a11y`), and the `_examples/` fallback carries the same clause. A brief that forgot to ask for it used to get markdown, which `persist-review.sh` ignored in silence and the card's check then refused as "no stamp"; now the hook records "returned no findings object — dispatch it again".
+
 ## 2.3.1 — 2026-12-20
 
 - **`/add-crud-page` names the wider WEB-6:** every refusal the screen makes before a write is a server refusal too.

@@ -50,6 +50,12 @@ RUN_ID = re.compile(r"^([0-9]{8}-[a-z0-9][a-z0-9-]{0,60}-[0-9a-f]{4}|plan-[A-Za-
 EXCLUDED = ("ai/runs/", ".claude/evidence/", ".claude/locks/")
 STAMPED = ("signer", "authors", "scope", "round", "escalate", "persisted_at")
 JUDGES_DEFAULT = "verifier"
+# The reviewers a card's run record can require (requirements-check.py REVIEWERS + the fixed ones). One of
+# them briefed with a run that ends without its findings object leaves a record saying so, never silence.
+RUN_REVIEWERS = ("code-reviewer", "test-reviewer", "plan-critic", "api-reviewer", "ui-reviewer", "i18n-auditor",
+                 "accessibility-auditor", "tenant-isolation-reviewer", "schema-reviewer", "security-auditor",
+                 "domain-model-auditor")
+NO_FINDINGS = "refract/no-findings/v1"
 FORMATTER_FILES = (".prettierrc", ".prettierrc.json", ".prettierrc.js", ".prettierrc.cjs", ".prettierrc.yaml",
                    ".prettierrc.yml", "prettier.config.js", "prettier.config.cjs", "prettier.config.mjs",
                    "biome.json", "dprint.json", "rustfmt.toml", ".rustfmt.toml", ".clang-format",
@@ -597,6 +603,48 @@ def stamp(repo, rec, hook, who):
     return rec
 
 
+def brief_run(hook, repo):
+    """-> (the checkout, run_id, the brief) a subagent's brief names — the first message of its
+    transcript names a run that has ai/runs/<run_id>/ here or in a worktree — or (None, None, "")."""
+    tp = hook.get("agent_transcript_path")
+    if not tp or not os.path.isfile(os.path.expanduser(tp)):
+        return None, None, ""
+    with open(os.path.expanduser(tp), encoding="utf-8", errors="replace") as f:
+        for line in f:
+            try:
+                msg = json.loads(line).get("message") or {}
+            except ValueError:
+                continue
+            if msg.get("role") != "user":
+                continue
+            content = msg.get("content")
+            text = content if isinstance(content, str) else " ".join(
+                c.get("text") or "" for c in content or [] if isinstance(c, dict) and c.get("type") == "text")
+            for run_id in reversed(re.findall(r"\b([0-9]{8}-[a-z0-9][a-z0-9-]{0,60}-[0-9a-f]{4})\b", text)):
+                where = run_repo(repo, run_id)
+                if os.path.isdir(os.path.join(where, "ai", "runs", run_id)):
+                    return where, run_id, text
+            return None, None, text
+    return None, None, ""
+
+
+def no_findings(hook, repo, agent):
+    """A run reviewer whose brief named a run ended without its findings object: record that, so the
+    card's check names it ("dispatch it again"), and tell the session now."""
+    where, run_id, brief = brief_run(hook, repo)
+    reader = agent == "general-purpose" and '"lens": "second-reader"' in brief   # second-reader-build.md
+    if not run_id or (agent not in RUN_REVIEWERS and not reader):
+        return 0
+    agent = "second-reader" if reader else agent
+    safe_agent = re.sub(r"[^a-z0-9-]", "-", agent.lower())
+    write_json(os.path.join(where, "ai", "runs", run_id, "reviews", "%s.no-findings.json" % safe_agent),
+               {"schema": NO_FINDINGS, "run_id": run_id, "agent": agent, "agent_type": hook.get("agent_type") or "",
+                "agent_id": hook.get("agent_id"), "transcript": hook.get("agent_transcript_path"), "ts": now()})
+    print(json.dumps({"systemMessage": "reviewer %s returned no findings object for run %s — dispatch it again; its "
+                      "brief must end with `return: one JSON object, schema refract/findings/v1`" % (agent, run_id)}))
+    return 0
+
+
 def persist(kind, hook, repo):
     is_verdict = kind == "verdict"
     agent = agent_base(hook.get("agent_type"))
@@ -627,7 +675,7 @@ def persist(kind, hook, repo):
         if is_verdict:
             return reject(["your final message carries no verdict JSON — end with one object whose \"schema\" is "
                            "\"refract/verdict/v1\" (.claude/agents/verifier.md § Output)"])
-        return 0                                                    # not a typed reviewer: nothing to persist
+        return no_findings(hook, repo, agent)                       # not a typed reviewer: nothing to persist
     rec, err = extract_json(text, marker)
     if err:
         return reject([err])
@@ -693,6 +741,10 @@ def persist(kind, hook, repo):
     if errs:
         return reject(errs)
     rec = stamp(repo, rec, hook, "persist-review.sh")
+    for who in {safe_agent, "second-reader" if rec["lens"] == "second-reader" else safe_agent}:
+        missing = os.path.join(run_dir, "reviews", "%s.no-findings.json" % who)
+        if os.path.isfile(missing):
+            os.remove(missing)                                      # dispatched again, and it returned
     rec["round"] = rnd
     rec["escalate"] = bool(rnd >= 3 and any(f["severity"] == "IMPORTANT" for f in rec["findings"]))
     write_json(out, rec)

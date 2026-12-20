@@ -170,7 +170,7 @@ build and before it returns, **at every tier, trivial included**:
 | `a11y` | a rendered component: an interactive element, a form, focus, colour | `accessibility-auditor` (frontend) |
 | `tenant` | a read or write of tenant-scoped data: a repository, a query, an entity, a cache key, a job | `tenant-isolation-reviewer` (security) |
 | `schema` | an entity, migration, index or constraint | `schema-reviewer` (database) |
-| `security` | auth, permissions, guards, policies, crypto, secrets — the standards gate's Step 1b list | `security-auditor`, through the one `/security-audit --working-tree` run (security) |
+| `security` | authentication, permissions, sessions, tokens, crypto, secrets — the standards gate's Step 1b list | `security-auditor`, through the one `/security-audit --working-tree` run (security) |
 | `money` | a wallet, payment, payout, refund, invoice, billing, balance, ledger, settlement, price | `domain-model-auditor` (business) |
 
 Each reviewer is dispatched with the Agent tool **by its subagent_type** (the dispatch names what
@@ -182,6 +182,10 @@ the fix's files are in** (the fix to a controller re-runs `api-reviewer`; to a r
 `tenant-isolation-reviewer`). An area reviewer whose area the fix did not touch stays good;
 `test-reviewer` (when no test changed) and the second reader are carried by the later
 `code-reviewer` run. Nothing else carries a review: one lens never vouches for another's area.
+**An area in `touches` that no path of the card reaches** (the brief said money; the COD rule sits
+in `order.financial-policy.ts`, which no money path names) has no paths to read a fix against: its
+reviewer runs again after ANY code change that follows its review. List the project's own paths
+(`areaPaths`, below) so a fix elsewhere keeps it.
 
 **Read from the paths, not only declared.** The closure check derives the areas from the card's diff
 (`<base>...HEAD`), test files, documentation and the task file left out (tests: `test/`, `tests/`,
@@ -191,8 +195,12 @@ from `controllers/`, `routes/`, `handlers/`, `endpoints/`, `resolvers/` and `*.c
 `schema/`, `*.entity.*`, `*.sql`, `schema.prisma`; `ui` from `components/`, `pages/`, `screens/`,
 `views/`, `layouts/`, `styles/`, rendered-component files and style sheets (`*.css`, `*.scss`,
 `*.sass`, `*.less`); `a11y` from rendered-component files; `i18n` from `i18n/`, `locales/`, `lang/`,
-`translations/` and message catalogs; `security` from `auth/`, `permissions/`, `guards/`,
-`security/`, `crypto/`, `policies/` and files named for them; `money` from the words in the table;
+`translations/` and message catalogs; `security` from `auth/`, `authn/`, `authz/`, `oauth/`,
+`permissions/`, `rbac/`, `acl/`, `sessions/`, `security/`, `crypto/`, `secrets/` and file names that
+say so as a word (`auth.service.ts`, `jwt.strategy.ts`, `user-permissions.ts`, `refresh-token.ts`,
+`password-reset.ts`) — a business `*.policy.ts` or a `guard` inside an ordinary name is not
+security, and a guard is security when it sits under one of those folders; `money` from the words
+in the table;
 `tenant`, by default, from `repositories/`, `queries/`, `entities/`, `*.repository.*`, `*.queries.*`,
 `*.query.*`, `*.entity.*`. A project names its own paths in `.claude/task-flow.json` — read as the
 card's base holds it, never from the card's working tree:
@@ -202,7 +210,9 @@ card's base holds it, never from the card's working tree:
 "multiTenant": true
 ```
 
-`"tenant": []` switches the default off for a project that holds one tenant's data. A project that
+`areaPaths.<area>` REPLACES that area's default, for every area: a project whose security lives
+in `src/access/**` lists it, and the default words stop counting; `[]` switches an area off
+(`"tenant": []` for a project that holds one tenant's data). A project that
 says `"multiTenant": true` must list `areaPaths.tenant`: `/task` stops before the build without it
 (`task.md` Phase 4), and the check refuses. An area the paths reach and `touches` leaves out fails
 the card, so its reviewer runs.
@@ -261,7 +271,9 @@ the worktree is refused unless it is byte for byte the one the card's base holds
 
 `--record-only` beside a project's own closure check, which reads the list. `<base>` is the
 merge-base of the card's `HEAD` and `branchFrom` (read from the project's config as the remote
-holds it); the PASS line prints the sha it used. A record folder without `--diff` is a usage error
+holds it; absent, the remote's default branch — `git ls-remote --symref <remote> HEAD`; a bare
+`main` means `<remote>/main`); the PASS line prints the sha it used. `git fetch` first: a card built
+over hours, while the remote moved, is refused until the clone holds the remote's tip. A record folder without `--diff` is a usage error
 (exit 2). It exits 1 when:
 
 - the folder has no `run.json` — the routed command wrote no record: the card was built outside
@@ -287,8 +299,12 @@ holds it); the PASS line prints the sha it used. A record folder without `--diff
   one under a temp folder or the card's worktree), whose `.meta.json` names the agent and `finished`,
   whose dispatcher — the session, or the agent named by `parentAgentId` — launched it with that
   tool-use id and that `subagent_type`, whose last `refract/findings/v1` object is the stamp's run,
-  lens and findings, and whose session never executed `persist-review`/`persist-verdict`/`scope`
-  (reading or grepping their names is fine);
+  lens and findings, and whose session never executed `persist-review`/`persist-verdict` — at a
+  command position: a heredoc body, a quoted string, an `echo`, a commit message, a `grep` or the
+  read-only `refract_records.py scope` runs nothing and is fine;
+- a reviewer briefed with the run ended without its `refract/findings/v1` object: `persist-review.sh`
+  wrote `reviews/<agent>.no-findings.json` and told the session, and the check says "reviewer X
+  returned no findings object — dispatch it again" until a later dispatch of it returns one;
 - a reviewer's stamp is stale — a file of the card changed since it judged it, or was never in its
   scope — and the carry rule above does not cover it (`plan-critic`, which read before the code,
   excepted);
@@ -313,11 +329,12 @@ gate hook rather than from the session (`hook-changes.proposed.md`, awaiting the
   hook input's `session_id`, and requires every stamp to come from that session;
 - **a reviewer briefed to return dictated JSON** gets a genuine stamp of a review that did not
   happen; the fix is a brief lint in the judge guard (a hook change);
-- **the engine run through an indirection** (`P=persist-review; … $P`) is not seen by the scan,
-  which matches the command shapes that execute it;
+- **the engine run through an indirection** (`P=persist-review; … $P`, `eval`, a script file) is
+  not seen by the scan, which reads only the commands a shell line runs at a command position;
 - **earlier rounds' findings** are read from `review.md` only, since the hook keeps a reviewer's
   latest round;
-- **a fix outside every area's paths** re-runs `code-reviewer` only: areas are read from paths.
+- **a fix outside an area's paths, on a card whose other paths do reach it**, re-runs
+  `code-reviewer` only: areas are read from paths, so a project lists its own (`areaPaths`).
 
 A flag the check does not know is refused (exit 2), and `--version` prints
 `requirements-check record <n>`, so an older copy, which dropped flags and passed, is caught by

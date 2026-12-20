@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "security",
-  "version": "2.6.2",
-  "released": "2026-12-20",
+  "version": "2.7.0",
+  "released": "2026-12-21",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`@tenant-isolation-reviewer` is quoted and grades against a project's declared isolation split; every agent says when not to use it; fallbacks carry their source's tools and description.",
+  "summary": "Reviewers end with their `refract/findings/v1` object when a `/task` brief names a run, so a card's review is stamped, never lost in silence.",
   "changelog": "CHANGELOG.md"
 }

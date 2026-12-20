@@ -18,11 +18,11 @@ PR could be opened, and the card moved to review, with no check run at all.
   review list (`idList`/`listId` = `reviewListId`, or `status`/`state`/`transition` = the `review`
   name) is refused for a `/task` card whose run record does not hold. It runs the main checkout's
   `requirements-check.py --record-only` in the card's worktree with the hook input's `session_id`
-  and `transcript_path`, never `CLAUDE_CONFIG_DIR` from the environment. A copy older than record 7
+  and `transcript_path`, never `CLAUDE_CONFIG_DIR` from the environment. A copy older than record 8
   blocks as stale. Opt out: `.claude/.no-card-record-gate`.
-- `requirements-check.py` record 7: `--session=<id>` refuses a stamp whose reviewer ran in another
+- `requirements-check.py` record 8: `--session=<id>` refuses a stamp whose reviewer ran in another
   session; `--session-transcript=<path>` reads the stamps under the config root that transcript lies
-  in. `/task`'s stale-install check asks for record 7.
+  in. `/task`'s stale-install check asks for record 8.
 - `judge-guard.py` (via `judge-bash-guard.sh`): a dispatch to a review lens whose brief carries a
   ready-made `refract/findings/v1` record, or says "return exactly this" / "copy the following", is
   refused — persist-review stamped such a dictated object as a genuine review. The second reader's
@@ -132,6 +132,21 @@ a hand build ticks as easily as a routed one. `/task`'s `allowed-tools` did not 
   dir or the worktree is refused unless `--test-config-root` (printed in the PASS line). The card
   cache keys on every input and the CI run. Deliberate fabrication beyond this is named in HONEST
   LIMITS and left to the gate hook (owner approval). Record format 6.
+- **Review round 6 — what a session can skip without fabricating anything.** An area in `touches`
+  that no card path reaches (money declared, the COD rule in `order.financial-policy.ts`) re-runs
+  its reviewer after any code change that follows its review. `areaPaths.<area>` replaces that
+  area's default for every area (`[]` switches it off), and the `security` default is access
+  control and secrets only — auth / permission / session / crypto / secret folders and names that
+  say so as a word; a business `*.policy.ts` or a `guard` in an ordinary name no longer requires
+  `security-auditor`. The engine-by-hand scan reads only the commands a shell line runs at a
+  command position — heredoc bodies, quoted strings, `echo` and commit messages run nothing, and
+  `refract_records.py scope` (read-only) is fine; on the owner's long session it found 0 of 73
+  commands that mention the hook, where the old regex refused 14. `branchFrom` absent → the
+  remote's default branch (`git ls-remote --symref`); a bare `main` → `<remote>/main`. A reviewer
+  briefed with the run that ends without its findings object is recorded by `persist-review.sh`
+  (`reviews/<agent>.no-findings.json`, a message to the session) and the check says "dispatch it
+  again"; the ten reviewers the check can require say so in their own `## Output`. `/task` Phase 6
+  fetches before the check. Record format 7.
 - **`onlyMembers` by script**: `task-briefs.py members --me=<id>` prints `take`/`skip` per card.
 - **One review rule** (§ 5 of the snippet), cited by `/task`, `/add-feature`, `/fix-bug`,
   `/enhance-ui`, `/refactor`, `/optimize` and `/review-changes`: under `/task`, `code-reviewer`,

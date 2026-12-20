@@ -821,7 +821,7 @@ These reads run inside the study (Phase 1 step 6), before the brief, so their qu
      writes no record;
   3. `code-reviewer` and `test-reviewer` are installed (`.claude/agents/`) — they run at every tier;
   4. the closure check it will run is the current one: `python3 .claude/scripts/requirements-check.py --version`
-     (the global copy where the project has none) prints `requirements-check record 7` or later (the PR gate, `card-record-gate.sh`, needs its `--session`) —
+     (the global copy where the project has none) prints `requirements-check record 8` or later (the PR gate, `card-record-gate.sh`, needs its `--session`) —
      an older copy drops every flag it does not know and passes — and `refract_records.py`, which
      the check reads the reviewers' stamps with, is beside it;
   5. a project whose `.claude/task-flow.json` says `"multiTenant": true` lists `areaPaths.tenant`
@@ -921,8 +921,10 @@ Runs BEFORE Phase 5's finish write-back: the on-start move happens before the wo
   and reports the sha, and `/task` writes `fixed <sha>` on the line. One not fixed is
   `decided — <reason>` or `asked — <where>`.
 - **The run record holds** ([`card-run-record.md`](../templates/snippets/card-run-record.md) § 8),
-  read against git and the reviewers' stamps, never against the builder's account; `<base>` is the
-  card's merge-base, `git merge-base HEAD <branchFrom>`. Run it from the main checkout (or the global
+  read against git and the reviewers' stamps, never against the builder's account. Run `git fetch`
+  first (a card built over hours, while the remote moved, is refused until the clone holds the
+  remote's tip); `<base>` is then the card's merge-base, `git merge-base HEAD <branchFrom>`
+  (`branchFrom` absent: the remote's default branch). Run it from the main checkout (or the global
   copy), never from the card's worktree, whose copy the builder can edit; it needs the machine's
   Claude Code transcripts, so it runs where the reviewers ran, and it asks the remote for
   `branchFrom`'s tip (an unreachable remote refuses the card):

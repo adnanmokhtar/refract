@@ -26,7 +26,7 @@
 # The check runs in the worktree that has the card's branch checked out, against the merge-base with
 # `git.branchFrom` (default origin/main), using the main checkout's requirements-check.py (else the
 # global one) — never the card worktree's copy, which the builder can edit. A copy older than
-# record 7 (no --session) → block: stale install.
+# record 8 (no --session) → block: stale install.
 # A card built in a background session and moved from another session is refused: its stamps were
 # made in the build session, so the move belongs there.
 # Opt out per project: create .claude/.no-card-record-gate
@@ -170,8 +170,8 @@ if not os.path.isfile(script):
     script = os.path.expanduser("~/.claude/scripts/requirements-check.py")
 ver = subprocess.run([sys.executable, script, "--version"], capture_output=True, text=True).stdout if os.path.isfile(script) else ""
 m = re.match(r"requirements-check record (\d+)\s*$", ver)
-if not m or int(m.group(1)) < 7:
-    block(["the closure check here (%s) predates the session-bound record (record 7)." % script,
+if not m or int(m.group(1)) < 8:
+    block(["the closure check here (%s) predates the session-bound record (record 8)." % script,
            "Stale install: run /setup-project --refresh, then try again."])
 if not re.fullmatch(r"[A-Za-z0-9_-]+", sid):
     block(["the hook input carries no session id, so the stamps cannot be held to this session."])

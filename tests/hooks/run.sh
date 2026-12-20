@@ -1598,7 +1598,7 @@ run_session_log
 # moves the card; the same stamps from another session are refused, and so is a CLAUDE_CONFIG_DIR
 # pointing at the real transcripts when the hook input names none (the environment is not read); a
 # missing run.json blocks the PR, the MCP move by list id and by status name, and the Trello REST
-# move, while a move to another list passes; a check older than record 7 blocks as stale; the
+# move, while a move to another list passes; a check older than record 8 blocks as stale; the
 # opt-out flag lets it through.
 run_card_gate() {
   command -v python3 >/dev/null 2>&1 || { echo "SKIP  card-record-gate (needs python3)"; return 0; }
@@ -1646,9 +1646,9 @@ PY
   cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$PR")" 0 "opt-out-flag-lets-it-through"
   rm -f "$C/main/.claude/.no-card-record-gate"; mv "$W/run.json" "$C/main/ops-local/refine/ABC-1/run.json"
   cp "$C/main/.claude/scripts/requirements-check.py" "$W/rc.py"
-  printf 'import sys\nprint("requirements-check record 6"); sys.exit(0)\n' > "$C/main/.claude/scripts/requirements-check.py"
+  printf 'import sys\nprint("requirements-check record 7"); sys.exit(0)\n' > "$C/main/.claude/scripts/requirements-check.py"
   rc=$(gate Bash s-0001 "$TP" "$C/wt" "$PR")
-  cg_ok "$rc/$(grep -q 'Stale install' "$W/err" && echo named)" "2/named" "a-check-before-record-7-blocks-as-stale"
+  cg_ok "$rc/$(grep -q 'Stale install' "$W/err" && echo named)" "2/named" "a-check-before-record-8-blocks-as-stale"
   cp "$W/rc.py" "$C/main/.claude/scripts/requirements-check.py"
   rm -rf "$W"
 }

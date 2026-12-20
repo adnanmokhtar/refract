@@ -11,6 +11,7 @@ condensed.
 
 ## 2.4.0 — 2026-12-20
 
+- **Reviewers end with their findings object under a run record:** `@code-reviewer`: each one's own `## Output` now says that a brief naming a `run_id` (a `/task` card) is answered with one `refract/findings/v1` object last in the final message (lens `code`), and the `_examples/` fallback carries the same clause. A brief that forgot to ask for it used to get markdown, which `persist-review.sh` ignored in silence and the card's check then refused as "no stamp"; now the hook records "returned no findings object — dispatch it again".
 - **`/review-changes`, review round 4:** findings are named `F<round>.<n>` by the stamp's round.
 - **`/review-changes`, review round 3:** the dispatching command copies each reviewer's stamped output unchanged.
 - **`/review-changes`:** "NOT: to gate trivial changes" and "Trivial diffs → skip" contradicted the card rule that every card is reviewed. They now apply to a diff run by hand; under `/task` the one review rule (`templates/snippets/card-run-record.md` § 5) decides who reviews, at every tier, and this command lists its findings as `review.md` lines for the dispatching command to record. It still writes nothing.
