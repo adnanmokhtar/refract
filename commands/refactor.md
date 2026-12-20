@@ -3,7 +3,7 @@ description: Apply the closed Fowler verb set to ONE named file, module, or symb
 compatibility: Requires _extracted-idioms.md or codebase-profile.md populated, since sibling files are the truth, and mechanical CI green before starting so behaviour preservation is checkable. Clean tree preferred; --allow-dirty proceeds. Any stack, with pack-specific gates routed when present. Deliberately exempt from the three-line honesty mandate; --refresh, --re-audit, --restart, and --ignore-ledger are not supported.
 kind: command
 pack: orchestration
-allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
+allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
 ---
 
 # /refactor [<scope>]
@@ -153,6 +153,7 @@ Applied silently:
 - **Behaviour-preserving** unless user explicitly accepts breaking change + ADR.
 - **Preservation is a G14 verdict, not a sentence.** Characterize (step 2.5) runs before the first edit, and `behavior-diff.py --gate=G14` must PASS after the last one. A DIFF halts the run. Never re-record a baseline to turn it green: `test-integrity.py` fails a rewrite that no acceptance criterion declares. With no capture, the output says `Behaviour: not characterized (testing pack absent)` or `(no entry in scope)`.
 - **One discrete edit cluster per commit** where practical; tests stay green; coverage must not drop.
+- **Dispatched by `/task`** (`card=`, `record=`): the card's run record goes into `record=` as the run goes ([`card-run-record.md`](../templates/snippets/card-run-record.md)). `run.json` carries the tier (`trivial` only for a single `rename` or `inline` inside one file, else `standard`) and its reason; `design.md` holds the moves in order, the behaviour each keeps and the baseline entry or test that pins it, and `plan-critic` (delivery pack) reads it before the first edit, its verdict copied as `review-plan-critic.json`; `review.md` holds every finding of the one review rule's reviewers (§ 5 there: `code-reviewer` and `test-reviewer` at every tier, the touched areas' reviewers above trivial) with its outcome. The `refactorer` gate in step 4 is a gate, not one of those reviewers.
 
 ## Final report contract
 

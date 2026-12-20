@@ -6,6 +6,12 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 1.7.0 — 2026-12-20
+
+- **`/add-feature`, under `/task`:** the run keeps the card's run record in `record=` stage by stage (`templates/snippets/card-run-record.md`): `run.json` with the tier and its reason, the areas the diff touches, each stage's time and each reviewer's verdict file; `design.md` copied before P6; `review.md` with every finding's outcome. The closure check (`requirements-check.py`) refuses a card without it, so a card built outside the command cannot close.
+- **The one review rule:** under `/task`, `@test-reviewer` runs beside `@code-reviewer` at every tier, and at T1 too the reviewer of every area the diff touches (api, ui, i18n, a11y, tenant, schema, security). MEASURED on a project using `/task` daily: a second reader ran on 2 cards in 21, `test-reviewer` never.
+- **The design read:** under `/task`, `@plan-critic` reads the design before code at every tier, T3 included (beside H1/H2, never instead of them).
+
 ## 1.6.4 — 2026-12-10
 
 - **`/add-feature`:** without `.claude/testing.json`, the tests the change reaches, not the full suite; the full suite only when the person named it.

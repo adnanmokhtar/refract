@@ -3,7 +3,7 @@ description: Diagnose architecture first, then sweep code quality and measured p
 compatibility: Requires _extracted-idioms.md or codebase-profile.md populated, mechanical CI green, and a clean tree (or --allow-dirty). Any stack. Every perf claim ships a baseline and a post-fix number, so a finding with no runnable measurement path is reported as unmeasured rather than claimed. validate-optimize-artifacts.sh is agent-invoked, not automatic.
 kind: command
 pack: orchestration
-allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
+allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
 ---
 
 # /optimize [<scope>]
@@ -399,6 +399,7 @@ Applied silently per the discipline:
 - Security findings always ship with assertions (test added in same commit). *(Agent-side.)*
 - **Performance findings always ship with a measured baseline + post-fix `after` pair.** *(Mechanical — `validate-optimize-artifacts.sh § check_perf_measurement_row` for `class: performance` / `render-waste` rows; `§ check_perf_claims_final_report` for perf claims in the report.)* Record both as `baseline:` / `after:` tokens (or an `N ms → M ms` measured pair) in `findings/<id>.md`. No perf claim ships without a measured pair — the validator rejects it.
 - **No silent new dependency.** A perf fix that adds a package the project doesn't already use is held for its decision card (step 6.5), with the dependency review in the card's risks; prefer an already-present primitive. *(Agent-side.)*
+- **Dispatched by `/task`** (`card=`, `record=`): the card's run record goes into `record=` as the run goes ([`card-run-record.md`](../templates/snippets/card-run-record.md)). `run.json` carries tier `standard` (an `/optimize` card is never trivial) and its reason; `design.md` holds the picked moves in foundation-first order, what each keeps (the G14 entry or test) and what is measured before and after, and `plan-critic` (delivery pack) reads it before Phase 1's first edit, its verdict copied as `review-plan-critic.json`; `review.md` holds every finding of the one review rule's reviewers (§ 5 there: `code-reviewer`, `test-reviewer` and the touched areas' reviewers) with its outcome. *(Mechanical: `requirements-check.py` refuses the card without them.)*
 
 User sees the result, not the policing.
 

@@ -34,6 +34,11 @@ An install made before the delivery pack existed has no `/add-feature` orchestra
 skill. Do not improvise the old procedure from memory: stop and print
 `Missing: the delivery pack — run /setup-project --refresh (it installs delivery always-on).`
 
+Under `/task` the same holds, and `/task` checks it before the card is moved: the card's run record
+([`card-run-record.md`](../../../snippets/card-run-record.md)) — `run.json`, the design
+`plan-critic` reads before code, every reviewer the one review rule names — is written by the
+orchestrator, so no card is built through an install that lacks it.
+
 ## Related
 
 - `/add-feature` (delivery) — the orchestrator; `lane-backend` — this stack's procedure.

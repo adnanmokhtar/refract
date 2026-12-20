@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.6.0 — 2026-12-20
+
+- **`/fix-bug`:** review is not tier ceremony. The Heavy row no longer owns "reviewer dispatch" while § Review said "Always" — `code-reviewer` and `test-reviewer` run at every tier, and under `/task` the reviewer of every area the diff touches above Trivial (the one review rule, `templates/snippets/card-run-record.md` § 5). The fallback `_examples/fix-bug.md` carries the same change.
+- **`/fix-bug`, under `/task`:** the card's run record goes into `record=` (`run.json`, `design.md` with the diagnosis and the fix's shape, `review.md` with every finding's outcome); above Trivial, `@plan-critic` reads the fix before it is written.
+- **`/add-feature.backend`:** says the run record is the orchestrator's, so no card is built through an install without the delivery pack.
+
 ## 2.5.2 — 2026-12-19
 
 - **`/fix-bug`:** a hit of the similar-bugs scan that serves another kind of customer goes through `fix-bug-core.md` § 2 before it is fixed: a recorded rule exempts it, or it is a question.

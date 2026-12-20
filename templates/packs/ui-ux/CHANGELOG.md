@@ -14,6 +14,10 @@ each release inside the `_version.json` `summary` string, and every release appe
 v1.24.0 it had reached 22,498 characters nested nine `[prior <version>: …]` levels deep, all on one
 JSON line. Each telling is preserved below under the version it describes, verbatim and unabridged.
 
+## 1.37.0 — 2026-12-20
+
+- **`/enhance-ui`, under `/task`:** it dispatched no reviewer at all. Now the card's run record goes into `record=` (`templates/snippets/card-run-record.md`): `design.md` (scope tier, variant, files, states) read by `plan-critic` before the change, and `review.md` from `code-reviewer`, `test-reviewer` and, above trivial, `ui-reviewer`, `accessibility-auditor` and `i18n-auditor` for what the diff touches. `allowed-tools` gains `Task` and `Skill` so it can dispatch them.
+
 ## 1.36.1 — 2026-12-10
 
 - **`/redesign`, `/ui-crawl-fix`, `/art-direct`, `/add-theme-variant`:** a dirty tree is committed first, or the run goes in a fresh worktree; never `git stash` (one stash serves every worktree, and parallel agents lose each other's work).

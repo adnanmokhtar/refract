@@ -44,6 +44,7 @@ If any of those are missing, the agent drops the finding rather than emitting a 
 - **Domain lenses BASED on project signals** (applied domains in `.claude/_domain-coverage-report.md`; each goes to its mapped reviewer with `lens: .claude/lenses/<d>-review.md`).
 - **Patterns consulted**, not just principles.
 - **No axis silently skipped** — a reviewer that isn't installed is reported `UNREVIEWED(<axis>)` and the sweep ends INCOMPLETE, never dropped and never self-graded.
+- **Under `/task`** (`card=`, `record=` given) the universal and area tables below are the floor of the one review rule ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5) and never fall below it. This command still writes nothing: its report lists every finding as a `review.md` line (`- F<n> · <severity> · <finding> · open`) under a `## <agent>` heading per reviewer, and the command that dispatched it writes them into `record=`'s `review.md`, each given its outcome there.
 - **Secrets scanned on every changed file** — not just `auth`-category files; a leaked key in a test fixture or config is still a blocker.
 - **New dependencies reviewed** — a diff that adds a package (not a version bump) is gated like the rest of the suite.
 - **New logic ships with tests** — added behaviour with no covering test is flagged even when no test file was touched.
@@ -55,7 +56,7 @@ If any of those are missing, the agent drops the finding rather than emitting a 
 - USE: before every commit if the habit fits.
 - USE: when you want a comprehensive sweep, not a single-area check.
 - NOT: as a substitute for area-specific commands when scope is narrow (`/security-audit` for auth-only change).
-- NOT: to gate trivial changes (formatting, dependency bump) — overhead exceeds value.
+- NOT: to gate a formatting-only or lockfile-only diff run by hand — overhead exceeds value. A card built under `/task` is reviewed at every tier by the one review rule ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5), whatever its size.
 
 ## Phase 1 — Understand (scope detection)
 
@@ -441,7 +442,7 @@ Every other neighbour below either takes a different input (the whole codebase) 
 - *"Is the codebase ready for 10× traffic / pre-launch hardening / rank what's wrong across security + perf + DB"* → **`/audit`** (global). `/audit` ranks defects in code that **already exists**, across 8 axes at target scale, and then fixes them P0–P4. It has no diff and no merge verdict. If you have not opened a PR, you want `/audit`.
 - *"Clean up the auth flow / speed up the dashboard / architectural cleanup"* → **`/optimize`** (global). `/optimize` **changes** code (Phase-0 architectural diagnosis, then a measured perf + quality sweep). `/review-changes` never edits a file. If the ask is "make it better", not "may I merge this", it is `/optimize`.
 - *"Review the code I just wrote and fix it"* → `/optimize` or the harness `code-review` skill; this command reports, it does not apply.
-- Trivial diffs (formatting, a lockfile bump) → skip; the overhead exceeds the value.
+- Trivial diffs (formatting, a lockfile bump) run by hand → skip; the overhead exceeds the value. Under `/task` nothing is skipped: the one review rule ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5) decides who reviews a card.
 
 Overlap that is deliberate: `/audit` and `/optimize` can both surface findings this command would surface. The split is **moment and mandate** — this one runs at the merge gate and answers a yes/no; those two run on a settled tree and answer "what should change".
 

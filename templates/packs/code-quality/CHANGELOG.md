@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.4.0 — 2026-12-20
+
+- **`/review-changes`:** "NOT: to gate trivial changes" and "Trivial diffs → skip" contradicted the card rule that every card is reviewed. They now apply to a diff run by hand; under `/task` the one review rule (`templates/snippets/card-run-record.md` § 5) decides who reviews, at every tier, and this command lists its findings as `review.md` lines for the dispatching command to record. It still writes nothing.
+
 ## 2.3.1 — 2026-12-10
 
 - **`/simplify`:** applies every candidate that passes the Phase 6 gate and lists them, instead of asking which.

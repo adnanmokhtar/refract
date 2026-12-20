@@ -54,9 +54,11 @@ That's it: the brief, plus three escalation triggers. Once the brief is approved
 |---|---|---|---|
 | **Trivial** (default) | 1 site, 1-line fix, root cause obvious from the report | Failing test → fix → test passes | Plan, ADR, investigation doc, similar-bugs scan (only because there's one site by definition) |
 | **Standard** | ≥2 sites of the same pattern OR fix touches ≥3 lines OR root cause requires reading 2+ files to understand | Code edit + similar-bugs scan with `N_found == N_fixed + N_explained + N_followup` accounting + 1-paragraph "what was wrong" note in PR description | ADR (unless introducing a new defensive pattern), separate investigation doc |
-| **Heavy** | Library-level pattern, race condition, security/privacy/data-loss implication, schema migration | Code edit + ADR (new defensive pattern) + investigation doc + reviewer dispatch (whatever review agent the project's pack provides) | — |
+| **Heavy** | Library-level pattern, race condition, security/privacy/data-loss implication, schema migration | Code edit + ADR (new defensive pattern) + investigation doc + the extra lenses its signal fires (security, business) | — |
 
 Trivial is default. Heavy investigation-then-plan-then-fix-then-ADR ceremony is opt-in for genuinely heavy bugs only. Most fixes are 1-line.
+
+**Review is not ceremony.** `code-reviewer` and `test-reviewer` run at every tier, Trivial included (4e). Under `/task` the one review rule holds — [`card-run-record.md`](../templates/snippets/card-run-record.md) § 5: above Trivial, also the reviewer of every area the diff touches — and this table never removes a reviewer.
 
 ## Standards gate (all tiers)
 
@@ -153,7 +155,10 @@ If user provides a stack trace, error message, log line, or screenshot, treat as
 - **Open the run here.** Run id `<YYYYMMDD>-<slug>-<4hex>`; create `ai/runs/<run-id>/`. Under
   `/task` (`brief=approved`, `record=<folder>`), copy `brief.md` and `study.md` from the record
   folder into the run and go to Phase 2. The card was studied and approved, and `/task` has
-  already settled whether it is a bug.
+  already settled whether it is a bug. Under `/task`, keep the card's run record in `record=` as
+  you go ([`card-run-record.md`](../templates/snippets/card-run-record.md)): `run.json` with the tier
+  from the closure-verb table and its reason, each stage as it ends, every reviewer with its
+  verdict file; `design.md` (4d) and `review.md` (4e).
 - **Study the area** with [`study-before-build.md`](../templates/snippets/study-before-build.md)
   § 0–6:
   - the rules of the area (§ 1, read from the code where `ai/business-rules.md` has no section);
@@ -269,6 +274,8 @@ Requirements:
 
 ### 4d. Fix (minimal)
 
+**Under `/task`, above Trivial, the fix is read before it is written.** The diagnosis, every site of the similar-bugs ledger, the fix's shape and where its guard lives go into `record=`'s `design.md`, and `@plan-critic` (delivery pack) reads it before the first production line, its verdict copied beside it as `review-plan-critic.json` ([`card-run-record.md`](../templates/snippets/card-run-record.md) § 6).
+
 The fix should be:
 - **Minimal** — change only what makes the failing test pass.
 - **Targeted** — at the root cause, not a workaround.
@@ -293,6 +300,7 @@ For backend bugs: verify with production-shaped data.
 Then the review lenses (their candidates go through refute-before-report before anything is posted — [`posting-bar.md`](../templates/snippets/posting-bar.md)):
 - `@code-reviewer` — fix quality + convention adherence.
 - `@test-reviewer` — does the regression test genuinely catch the bug class, not just the one input?
+- Under `/task`: above Trivial, also the reviewer of every area the diff touches ([`card-run-record.md`](../templates/snippets/card-run-record.md) § 5), and every finding of every reviewer into `record=`'s `review.md` with its outcome (`fixed <sha>`, `decided — <reason>`, `asked — <where>`).
 - `@security-auditor` if the bug class touches auth / tenant / data integrity.
 - Business pack, when installed: `@workflow-integrity` if the bug is in a status transition, `@domain-model-auditor` if it moves money, stock or a balance, `@business-auditor` if it is in a forward action or its inverse (cancel, refund, resend). Each reads `ai/business-rules.md` and `ai/business-flows.md` first; a bug there is usually one case of a class the same flow has elsewhere.
 

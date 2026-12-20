@@ -6,6 +6,48 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### `/task` runs the routed command or the card stops; design and review are never skipped (2026-12-20)
+
+MEASURED on a project that used `/task` daily for a month, from its session transcripts: 0 of 22
+card runs reached the command `/task` routes to (`/add-feature`, `/fix-bug`, `/do`), 0 of 238
+card-building agents did, no architect or plan critic ever read a design, a second reader ran on 2
+cards in 21, and every card still closed — the closure check read only the requirement list, which
+a hand build ticks as easily as a routed one. `/task`'s `allowed-tools` did not even carry `Skill`.
+
+- **The dispatch is a hard step.** `/task` (and `/do`) carry `Skill` and `Task` (the agent tool); Phase 4
+  invokes the routed command with the Skill tool and refuses to build the card in the session or
+  through an agent briefed by hand. A command the Skill tool cannot run stops the card.
+- **A run record every routed command writes** into the card's record folder
+  (`templates/snippets/card-run-record.md`): `run.json` (command, tier and its reason, the areas the
+  diff touches, each stage with its time, each reviewer with its verdict file), `design.md`, and
+  `review.md` (every finding `fixed <sha>`, `decided — <reason>` or `asked — <where>`). Wired into
+  the delivery `/add-feature`, both `/fix-bug`s and the backend fallback, `/enhance-ui`, `/refactor`
+  and `/optimize`; `/review-changes` reports in its format.
+- **The closure check refuses.** `requirements-check.py <record folder>` exits 1 with no `run.json`,
+  a stage the tier requires missing, the design read after the build began, a required reviewer
+  absent or `UNREVIEWED`, or a finding with no outcome; `--record-only` runs beside a project's own
+  closure check. A path to a `requirements.md` checks the list alone, for a direct run. Pinned by
+  `tests/requirements-check/run.sh` (23 gap cases, the trivial tier, and that every routed command
+  cites the record) and by validator fixtures (`tests/validators/requirements-check.py/`: one whole
+  record, four broken ones).
+- **One review rule** (§ 5 of the snippet), cited by `/task`, `/add-feature`, `/fix-bug`,
+  `/enhance-ui`, `/refactor`, `/optimize` and `/review-changes`: under `/task`, `code-reviewer` and
+  `test-reviewer` at every tier, and above trivial the reviewer of every area the diff touches
+  (api, ui, i18n, a11y, tenant, schema, security). Removed the contradictions: `/fix-bug`'s Heavy
+  row owning "reviewer dispatch" while § Review said "Always", and `/review-changes`' "skip trivial
+  diffs" applied to cards.
+- **The design read** (§ 6): under `/task`, `plan-critic` reads the technical design before code at
+  every tier above trivial, T3 included. Without the delivery pack `/task` stops before the
+  start-move and says the install is stale, as `/do` already did for a pre-delivery `/add-feature`.
+- **A fixed second-reader prompt** (`templates/snippets/second-reader-build.md`) the dispatcher fills
+  with paths only: behaviour against the requirement list AND the build — every reader of a fact,
+  one source per fact, the server holding what the screen refuses, reuse over rewrite, an edit log
+  for money fields, comments the diff made false. It writes into the card folder, never under the
+  home folder (where the sandbox refused the one reader that ran, and its eighth finding was lost).
+- **`onlyMembers`** in `task-flow.json`: `next`, `--drain` and `refine` take only cards whose
+  members are exactly the provider token's account (`"me"`, read from the provider's me call —
+  `task-providers.md` names it per adapter); every other card is listed as skipped.
+
 ### `/task` writes a plan before it builds, ticks it while it builds, and keeps it in the project (2026-12-19)
 
 The brief and the study lived in a gitignored folder and on a side branch, so the person never saw

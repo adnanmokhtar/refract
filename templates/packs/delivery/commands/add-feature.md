@@ -155,6 +155,28 @@ input paths, the mode or lens, the return shape — never your narrative, never 
 | T2 | ✓ | ✓ | UI | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | H2 · H4 |
 | T3 | ✓ | ✓ | UI | ✓ + threat model | ✓ + holdouts | ✓ | ✓ + PBT, mutation | ✓ | ✓ | ✓ | ✓ + release.md | ✓ | H1 · H2 · H3 · H4 |
 
+### Under `/task` — the card's run record, the review rule, the design read
+
+Dispatched with `card=` and `record=`, the run also keeps the card's run record in `record=`
+([`card-run-record.md`](../../../snippets/card-run-record.md)), stage by stage, so the card can
+close (`requirements-check.py` refuses a card with none):
+
+- **`run.json`** opened at P0 with the tier and `tier_reason` (risk-tier.py's reasons); `touches`
+  from P4's predicted files and then P6's diff; a stage appended as it ends — `design` when
+  `design.md` (T1: `plan.md`) is written, `design-review` when the P5 plan-critic verdict is in,
+  `build` when P6 starts, `tests` at the end of P7, `review` when every P8–P11 finding has its outcome.
+- **`design.md`** copied into `record=` at the end of P5, before P6 — the run's `design.md` (T2/T3)
+  or `plan.md` (T1) — and rewritten as the record at P12 step 5.
+- **`review.md`**: every finding of the P5 critic and of the P7–P11 lenses, each `fixed <sha>`,
+  `decided — <reason>` or `asked — <where>`, each lens's `reviews/<agent>-<lens>.json` copied beside it.
+- **The review rule replaces the tier table's reviewer cells** (§ 5 there): at every tier P10 runs
+  `@test-reviewer` *(testing pack)* beside `@code-reviewer`, each persisted to `reviews/<agent>-<lens>.json`, and
+  at T1 too the reviewer of every area the diff touches — api, ui, i18n, a11y, tenant, schema,
+  security — each `UNREVIEWED(<axis>)` and the run INCOMPLETE when its pack is absent.
+- **The design read** (§ 6): `@plan-critic` reads the design and plan at P5 at every tier
+  (`reviews/plan-critic-plan.json`), T3 included, before H2 and before any production line; at T3
+  the person still holds H1 and H2.
+
 ## P1 — Requirement
 
 - **T2/T3:** dispatch `@product-analyst` — `run_id`, `request` (or the spec path), `study.md` and `brief.md`, `return: DONE |
