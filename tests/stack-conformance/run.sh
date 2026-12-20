@@ -125,6 +125,26 @@ i=0; while [ "$i" -lt 600 ]; do : > "$MANY/src/components/a-component-with-a-lon
 assert_contains "600 .tsx files, no manifest: browser (pipefail 141 trap)" "browser" "$(kind_of "$MANY")"
 rm -r "$MANY"
 
+# ---------------------------------------------------------------- selection
+echo ""
+echo "[selection] a refresh never installs a pack the project has not selected"
+# MEASURED: preflight's --write added ai-engineering and finops to a project that had never
+# selected them, and the study installed 39 files. Once a project has a track list, a newly
+# detected track is a proposal: listed in the profile and the ledger, not selected.
+SEL="$(mktemp -d "${TMPDIR:-/tmp}/sel.XXXXXX")"
+cp -R "$FIX/llm-sdk-app/." "$SEL/"
+mkdir -p "$SEL/.claude"
+printf '# profile\n\n- track: backend\n' > "$SEL/.claude/codebase-profile.md"
+sel_out=$(bash "$ROOT/scripts/detect-tracks.sh" "$SEL" --selected --quiet 2>/dev/null | tr '\n' ' ')
+assert_absent   "--selected: a detected, unselected track is not selected" "ai-engineering" "$sel_out"
+assert_contains "--selected: the project's own track stays" "backend" "$sel_out"
+assert_contains "--selected: an always-on track is selected" "delivery" "$sel_out"
+bash "$ROOT/scripts/detect-tracks.sh" "$SEL" --write --quiet >/dev/null 2>&1
+assert_contains "--write lists it as proposed in the profile" "proposed-track: ai-engineering" "$(cat "$SEL/.claude/codebase-profile.md")"
+assert_absent   "--write does not select it" "- track: ai-engineering" "$(cat "$SEL/.claude/codebase-profile.md")"
+assert_contains "--write names it in the ledger for a person" "track/ai-engineering" "$(cat "$SEL/.claude/_refresh-decisions.md" 2>/dev/null)"
+rm -r "$SEL"
+
 # ---------------------------------------------------------------- scanner
 echo ""
 echo "[scan] does the census see the language the project is written in?"
