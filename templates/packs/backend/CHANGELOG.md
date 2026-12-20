@@ -11,6 +11,7 @@ condensed.
 
 ## 2.6.0 — 2026-12-20
 
+- **`/fix-bug`, review round 4:** under `/task` Phase 5 runs before 4e's reviewers and its record goes into `record=`; findings are `F<round>.<n>`.
 - **`/fix-bug`, review round 3:** the record carries `run_id` and stage heads; reviewers' stamped output is copied unchanged as `review-<agent>-<lens>.json`.
 - **`/fix-bug`:** review is not tier ceremony. The Heavy row no longer owns "reviewer dispatch" while § Review said "Always" — `code-reviewer`, `test-reviewer` and, under `/task`, the reviewer of every area the diff touches run at every tier, Trivial included (the one review rule, `templates/snippets/card-run-record.md` § 5). The fallback `_examples/fix-bug.md` carries the same change.
 - **`/fix-bug`, under `/task`:** the card's run record goes into `record=` (`run.json`, `design.md` with the diagnosis and the fix's shape, `review.md` with every finding's outcome); above Trivial, `@plan-critic` reads the fix before it is written.

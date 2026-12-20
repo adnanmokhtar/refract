@@ -21,15 +21,15 @@
 #      affected — why`; an empty cell, `gap`, an open or unknown `R<n>` fails. A list that says
 #      `started:` from 2026-12-19 on fails with no Actions; `none — why` is enough; an older list,
 #      or one with no `started:`, closes without the section.
-#  10. The run record (card-run-record.md), on whole cards built in git by cards.py: the honest card
-#      passes; every way a card was built or recorded by hand is refused — self-written verdicts,
-#      stamps not by persist-review.sh, stale stamps, copies that differ, product commits before
-#      the design read or after the last review (merges too), forged stage times, a narrow --diff
-#      base, a dispatch head that is no commit or not the fork point, areas the paths reach (money,
-#      tenant by default, style sheets) left out of `touches`, a tier the paths do not allow,
-#      fixed shas that are not the card's or only touch tests, second-reader findings hidden in
-#      prose or behind a check. A record folder without --diff is a usage error; an unknown flag is
-#      refused; --version names the record format.
+#  10. The run record (card-run-record.md), on whole cards built in git by cards.py: each
+#      reviewer's output is stamped by the real persist-review from a Claude Code transcript layout
+#      under a temporary config dir. The honest paths pass (a whole card, a fix round whose
+#      re-review finds a new F-1, knowledge written before the review, a reader finding fixed by
+#      the command, a fix reviewed by the lens that found it, main merged into the card, a failing
+#      test before the design read, a T0 docs card, a second build after QA); every forgery and gap
+#      is refused for its own reason. A record folder without --diff is a usage error; an unknown
+#      flag is refused; --version names the record format. The cards are built once and shared
+#      with the validator harness.
 #  11. Every command /task routes a build to cites card-run-record.md, and task.md / do.md carry the
 #      dispatch, stale-install and dispatched-line wording; both snippets match their project copies.
 #
@@ -136,7 +136,8 @@ cite commands/task.md "requirements-check.py --version"
 cite commands/task.md "dispatched: <time> <head sha>"
 cite commands/do.md "with the Skill tool — never build the card here"
 cite templates/snippets/card-run-record.md "## 5. The review rule"
-cite templates/snippets/card-run-record.md "review-<agent>-<lens>.json"
+cite templates/snippets/card-run-record.md "F<round>.<n>"
+cite templates/snippets/card-run-record.md "agent-<agent_id>.jsonl"
 cite commands/task.md "task-briefs.py members"
 cite templates/snippets/second-reader-build.md "refract/findings/v1"
 cmp -s "$ROOT/templates/snippets/card-run-record.md" "$ROOT/templates/repo-baseline/.claude/templates/snippets/card-run-record.md" \

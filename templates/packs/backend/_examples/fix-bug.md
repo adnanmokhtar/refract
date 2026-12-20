@@ -130,7 +130,7 @@ State the success criteria: failing regression test in place, fix applied, simil
   you go ([`card-run-record.md`](../../../snippets/card-run-record.md)): `run.json` with the tier
   from the closure-verb table (`trivial`, `standard`, `heavy`) and its reason, the `dispatch` from
   `brief.md`'s last `dispatched:` line, each stage as it ends, every reviewer with its
-  stamped review: the reviewer's own output as `persist-review.sh` stamps it under `ai/runs/<run_id>/reviews/<agent>-<lens>.json` (the reviewer is briefed with the run's `run_id` and ends with its `refract/findings/v1` object), copied unchanged into `record=` as `review-<agent>-<lens>.json`, every finding of it a line of
+  stamped review: the reviewer's own output as `persist-review.sh` stamps it under `ai/runs/<run_id>/reviews/<agent>-<lens>.json` (the reviewer is dispatched with the Agent tool, briefed with the run's `run_id`, and ends with its `refract/findings/v1` object), read there by the closure check, every finding of it a line of
   `review.md`; the `run_id` and each stage's `head` in `run.json`. On a resume (`--resume=<run-id>` or `resume=1`) the command appends to the record — new stages, new findings, a new `review` stage after a fix — and never reopens or rewrites what is there. Its other files: `design.md` and `review.md` as below.
 - **Study the area** with [`study-before-build.md`](../../../snippets/study-before-build.md)
   § 0–6:
@@ -287,7 +287,7 @@ Requirements:
 
 ### Minimal fix
 
-- **Under `/task`, above Trivial, the fix is read before it is written.** The diagnosis, every site of the similar-bugs ledger, the fix's shape and where its guard lives go into `record=`'s `design.md`, and `@plan-critic` (delivery pack) reads it before the first production line, its stamped output copied beside it as `review-plan-critic-plan.json` ([`card-run-record.md`](../../../snippets/card-run-record.md) § 6).
+- **Under `/task`, above Trivial, the fix is read before it is written.** The diagnosis, every site of the similar-bugs ledger, the fix's shape and where its guard lives go into `record=`'s `design.md`, and `@plan-critic` (delivery pack) reads it before the first production line, its output stamped by `persist-review.sh` ([`card-run-record.md`](../../../snippets/card-run-record.md) § 6).
 - Change only what's needed to make the test pass.
 - No incidental cleanup / refactor. File separately.
 - Match existing code style exactly.
@@ -295,7 +295,14 @@ Requirements:
 
 ## Phase 5 — Update (persist changes to the knowledge base)
 
-- **The record — every run, direct or under `/task`** (`study-before-build.md` § 9):
+> **Under `/task` this phase runs before 4e's reviewers, not after them.** The knowledge files below
+> (the failures index, the changelog, a changed rule, a pattern, a decision) are written and
+> committed with the fix, so the reviewers judge them with it; a commit after the last `review` stage
+> is refused by the closure check ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5). The record
+> itself (`brief.md`, `study.md`, `design.md`, `acceptance.md`) goes into `record=`, not into
+> `ai/features/`: the card's task file is its committed record.
+
+- **The record** (`study-before-build.md` § 9) — a direct run's, in the project:
   `ai/features/<YYYY-MM-DD>-<slug>/` with:
   - `brief.md` and `study.md`;
   - `design.md` — the cause, and what the fix changed, where and why;
@@ -378,7 +385,7 @@ metric and tracing primitives (`references/<framework>.md`) and record the instr
 - `code-reviewer`
 - `test-reviewer` — does the regression test genuinely catch the bug?
 
-Under `/task`, the table below is the floor of the one review rule ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5) at every tier, each one's the reviewer's own output as `persist-review.sh` stamps it under `ai/runs/<run_id>/reviews/<agent>-<lens>.json` (the reviewer is briefed with the run's `run_id` and ends with its `refract/findings/v1` object), copied unchanged into `record=` as `review-<agent>-<lens>.json`, and every finding of every reviewer goes into `record=`'s `review.md` with its outcome — `fixed <sha>`, `decided — <reason>` or `asked — <where>`.
+Under `/task`, the table below is the floor of the one review rule ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5) at every tier, each one's the reviewer's own output as `persist-review.sh` stamps it under `ai/runs/<run_id>/reviews/<agent>-<lens>.json` (the reviewer is dispatched with the Agent tool, briefed with the run's `run_id`, and ends with its `refract/findings/v1` object), read there by the closure check, and every finding of every reviewer goes into `record=`'s `review.md` with its outcome — `fixed <sha>`, `decided — <reason>` or `asked — <where>`.
 
 **Based on area touched**:
 | Touched | Agent |

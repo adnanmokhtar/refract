@@ -86,10 +86,13 @@ With no finding, "findings": [].
 
 ## After it returns
 
-`/task` reads `<record>/second-reader.md`, never the reader's reply alone. Each `F<n>` line is
-copied into `review.md` under `## second-reader` and given its outcome there — `fixed <sha>`,
-`decided — <reason>`, `asked — <where>` ([`card-run-record.md`](card-run-record.md) § 4). A fix
-is made by the routed command, resumed with the Skill tool (§ 7 there), never by `/task`, and the
-reader is not asked again to approve it. The
-`second-reader` stage and agent are added to `run.json`. A file missing a check's line, or without
-the `checked:` line, is a reader that did not finish: dispatch it again with the same prompt.
+`/task` reads `<record>/second-reader.md`, never the reader's reply alone; `persist-review.sh` has
+stamped the reader's closing JSON under `ai/runs/<run_id>/reviews/`. Each `F<n>` line is copied into
+`review.md` under `## second-reader` as `F<round>.<n>` (the round its stamp carries) and given its
+outcome there — `fixed <sha>`, `decided — <reason>`, `asked — <where>`
+([`card-run-record.md`](card-run-record.md) § 4). A fix is made by the routed command, resumed with
+the Skill tool, which runs its `code-reviewer` (and the lens of the area the fix is in) on the fix and
+appends a later `review` stage (§ 7 there); never by `/task`. The reader is not asked again: the
+later review judged the fix. The `second-reader` stage and agent are added to `run.json`. A file
+missing a check's line, or without the `checked:` line, is a reader that did not finish: dispatch it
+again with the same prompt.

@@ -200,9 +200,7 @@
       "Bash(*uninstall*)",
       "Bash(*--no-verify*)",
       "Write(ai/runs/**/reviews/**)",
-      "Edit(ai/runs/**/reviews/**)",
-      "Write(ops-local/refine/**/review-*.json)",
-      "Edit(ops-local/refine/**/review-*.json)"
+      "Edit(ai/runs/**/reviews/**)"
     ]
   },
   "sandbox": {

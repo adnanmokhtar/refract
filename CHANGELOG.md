@@ -69,6 +69,23 @@ a hand build ticks as easily as a routed one. `/task`'s `allowed-tools` did not 
   code. The baseline settings deny tool writes to stamped reviews and their copies.
   `tests/requirements-check/cards.py` builds every case as a real card in git — the honest card
   passes, each probe is refused — and the validator fixtures name those cases.
+- **Round 4: honest work closes, and the stamp rests on Claude Code's own files.** A stamp counts only
+  when `signer.transcript` is Claude Code's subagent transcript for that `agent_id`, its meta names the
+  agent and `finished`, the parent session dispatched it with that tool-use id, its last
+  `refract/findings/v1` object is the stamp's findings, and the session never ran the stamping engine
+  by hand; `persist-review` refuses a transcript path that is not a subagent's. The check imports no
+  code from the card's worktree (and refuses its own copy there unless it is the base's), reads
+  `task-flow.json` as the card's base holds it, takes the base from the remote's branchFrom (named in
+  the PASS line) and refuses a branchFrom ref moved onto the card. The first dispatch must be on
+  branchFrom; an earlier build is proved by its archived record and its plan-critic stamp, not by a
+  `runs/` folder. Findings are `F<round>.<n>`, so a re-review's F-1 is never an earlier one. A stamp is
+  good when the files it judged are unchanged or a later stamp judged them — a fix is reviewed by the
+  lens that found it. No copies of stamps (the guard refused the documented `cp`). /fix-bug Phase 5 and
+  add-feature P12 rule updates run before the last review; a failing test may come before the design
+  read; money and every area skip documentation and the task file; the card's commits are its
+  first-parent line since the first dispatch, so merging branchFrom is fine. `cards.py` stamps through
+  the real persist-review from a fake Claude Code layout, builds its 74 cases once (cached) and shares
+  them with the validator harness.
 - **`onlyMembers` by script**: `task-briefs.py members --me=<id>` prints `take`/`skip` per card.
 - **One review rule** (§ 5 of the snippet), cited by `/task`, `/add-feature`, `/fix-bug`,
   `/enhance-ui`, `/refactor`, `/optimize` and `/review-changes`: under `/task`, `code-reviewer`,

@@ -1,5 +1,5 @@
 ---
-purpose: The record every command /task routes a card to writes into the card's record folder (run.json, design.md, review.md, unchanged copies of the reviewers' stamped output), the one review rule and the one design read under /task, what /task itself adds, and what the closure check refuses — so a card built outside its command, reviewed by nobody, or on an earlier build's record, cannot close.
+purpose: The record every command /task routes a card to keeps in the card's record folder (run.json, design.md, review.md), the one review rule and the one design read under /task, what /task itself adds, and what the closure check refuses — read against git and against the reviewers' own output as Claude Code and the SubagentStop hook wrote it, never against the builder's account.
 ---
 
 # The card's run record — what ran, proved by files
@@ -9,9 +9,10 @@ command `/task` routes to (`/add-feature`, `/fix-bug`, `/do`), 0 of 238 card-bui
 no architect or plan critic ever read a design, a second reader ran on 2 cards in 21, and every
 card still closed. The session built the card itself, and the closing checks read only the
 requirement list, which a hand build ticks as easily as a routed one. Then, once a record was
-required, an adversarial reviewer wrote one by hand for a card nobody reviewed, and it passed: a
-verdict file a builder can write proves nothing. So the record now rests on what the builder
-cannot write: each reviewer's own output as the SubagentStop hook stamps it, and git.
+required, adversarial reviewers wrote records by hand that passed: first a verdict file, then a
+stamp made by piping invented input into the stamping engine. So the record rests on what the
+builder does not write: git, and each reviewer's output as Claude Code recorded the reviewer
+returning it.
 
 ## 1. Who writes what, and where
 
@@ -23,32 +24,31 @@ with that `run_id`, and keeps the card's record in the record folder (`record=`,
 
 | File | Written by | Holds |
 |---|---|---|
-| `ai/runs/<run_id>/reviews/<agent>-<lens>.json` (worktree) | `persist-review.sh`, when the reviewer itself returns its `refract/findings/v1` object | its findings, stamped: the agent that signed (`signer.agent_type`, `agent_id`), the change it judged (`scope`: every path and blob), who edited what (`authors`) |
-| `review-<agent>-<lens>.json` (record) | the routed command, with `cp` | an unchanged copy of the stamped file, so the record outlives the worktree |
+| `ai/runs/<run_id>/reviews/<agent>-<lens>.json` (worktree) | `persist-review.sh`, when a dispatched reviewer returns its `refract/findings/v1` object | its findings, the round, and the stamp: the agent, its `agent_id` and the transcript Claude Code wrote for it, the change it judged (`scope`: every path and blob), who edited what (`authors`) |
 | `run.json` | the routed command, a stage appended as each one ends | what ran, when, at which commit, at what tier (§ 2) |
 | `design.md` | the routed command, before any code, above trivial (§ 3) | the technical design `plan-critic` read |
 | `review.md` | the routed command, as each reviewer returns | every stamped finding and what became of it (§ 4) |
 
-No tool writes a stamped review or its copy: the baseline settings deny `Write`/`Edit` of
-`ai/runs/**/reviews/**` and of `ops-local/refine/**/review-*.json`, and the closure check compares
-each copy to its stamped source byte for byte (as JSON). Written as the run goes, never at the end:
-a session that dies mid-build leaves the stages it finished. None of it is committed: the record
-folder travels on the `task-briefs` branch with the brief (`task.md` § *Board comments*); the task
-file is the card's committed record. A direct run (no `card=`) writes none of the record.
+The stamps are read where the hook writes them; nothing copies them, and no tool may write there
+(the baseline settings deny `Write`/`Edit` of `ai/runs/**/reviews/**`). Each one is held to Claude
+Code's own files (§ 8). Written as the run goes, never at the end: a session that dies mid-build
+leaves the stages it finished. None of it is committed: the record folder travels on the
+`task-briefs` branch with the brief (`task.md` § *Board comments*), and the task file is the card's
+committed record. A direct run (no `card=`) writes none of the record.
 
 **What `/task` itself writes in the record, and nothing else:**
 - **before every dispatch that starts a build** (a first build, or a card back from QA): it moves
-  the record a previous build left — `run.json`, `design.md`, `review.md`, `review-*.json`,
-  `second-reader.md` — into `runs/<n>/` (the next free number), and appends one line to
-  `brief.md`: `dispatched: <time> <head sha>` (ISO-8601 time, the worktree's `HEAD`). A first
-  build's dispatch head is the fork point from `branchFrom`: nothing of the card exists before it.
-  The routed command copies both into `run.json` as `"dispatch": {"at", "head"}`. A resume
-  (`--resume=<run-id>`, or a re-dispatch carrying `resume=1` to fix a finding) is not a new build:
-  nothing moves, and the command appends to the record — new stages, new findings, a new `review`
-  stage after a fix — never reopening or rewriting what is there;
-- **after the routed command returns**: the second reader (§ 7) — its stamped output and its copy,
-  `second-reader.md`, the `second-reader` stage and agent in `run.json`, and the `## second-reader`
-  section of `review.md`, each finding with its outcome.
+  the record a previous build left — `run.json`, `design.md`, `review.md`, `second-reader.md` — into
+  `runs/<n>/` (the next free number), and appends one line to `brief.md`:
+  `dispatched: <time> <head sha>` (ISO-8601 time, the worktree's `HEAD`). The first build's head is
+  the fork point, on `branchFrom`: nothing of the card exists before it. Each build gets a new
+  `run_id`. The routed command copies the line into `run.json` as `"dispatch": {"at", "head"}`. A
+  resume (`--resume=<run-id>`, or a re-dispatch carrying `resume=1` to fix a finding) is not a new
+  build: nothing moves, and the command appends to the record — new stages, new findings, a new
+  `review` stage after a fix — never reopening or rewriting what is there;
+- **after the routed command returns**: the second reader (§ 7) — `second-reader.md` (the reader
+  writes it), the `second-reader` stage and agent in `run.json`, and the `## second-reader` section
+  of `review.md`, each finding with its outcome.
 
 `/task` never writes another line of the record: not a stage, a reviewer, a design or another
 reviewer's outcome. What the routed command did not record did not happen.
@@ -94,15 +94,15 @@ reviewer's outcome. What the routed command did not record did not happen.
   | `/optimize` | `standard` `heavy` | none |
 
   `tier_reason` says why in one line. A trivial card that grows a second site is promoted.
-- **`run_id`** — the run folder the reviewers persisted into; their stamped output is read there.
+- **`run_id`** — the run folder the reviewers persisted into.
 - **`touches`** — the areas the diff reaches (§ 5), at every tier (`[]` when none).
 - **`stage`** — `design`, `design-review`, `build`, `tests`, `review`, `second-reader`: the first of
   each in that order, each `at` the ISO-8601 time it ended (`build`: when it started) — never later
-  than now, never before the dispatch — and each `head` the worktree's `HEAD` then, every head on
-  the card's branch between the dispatch and `HEAD`, in order. No product commit lies between the
-  dispatch and the `design-review` head (the design is read before code), and none after the last
-  `review` head: a fix after the review is reviewed again, and appends a later `review` stage.
-  Only the task file may be committed after it.
+  than now, never before the dispatch — and each `head` the worktree's `HEAD` then, on the card's
+  branch between the dispatch and `HEAD`, in order. Before the `design-review` head no code is
+  committed — a failing test may be (`/fix-bug` 4c writes it first) — and after the last `review`
+  head nothing but the task file: a fix, a merge of `branchFrom`, a knowledge file is reviewed
+  before the record closes, and appends a later `review` stage.
 - **`agents`** — every reviewer that ran, by its exact name. A reviewer whose pack is not installed
   is written with `"verdict": "UNREVIEWED — <agent> not installed (<pack> pack)"`: the record is
   honest, and the card does not close (§ 8).
@@ -123,32 +123,36 @@ and every reader of it (found by search) — the question the second reader asks
 
 ## 4. `review.md` — every finding and its outcome
 
-One `## <agent>` section per reviewer that ran, `plan-critic` and `second-reader` included. Every
-finding of a reviewer's stamped output (`F-1` read as `F1`) is a line of its section. Inside a
-section every list item and every table row is either a finding or `- none`; prose between them is
-free. A finding is `- F<n> · …`, `1. F<n> · …` or a `| F<n> | … |` row, its outcome last:
+One `## <agent>` section per reviewer that ran, `plan-critic` and `second-reader` included. A
+reviewer numbers its findings `F-1, F-2…` afresh in every round, and its stamp carries the round, so
+the record names each finding **`F<round>.<n>`**: round 2's `F-1` is `F2.1`, never taken for round
+1's `F1.1`. A re-review's findings are appended under the same section; earlier lines stay. Every
+finding of each reviewer's latest stamp is a line of its section. Inside a section every list item
+and every table row is either a finding or `- none`; prose between them is free. A finding is
+`- F<round>.<n> · …`, `1. F<round>.<n> · …` or a `| F<round>.<n> | … |` row, its outcome last:
 
 ```markdown
 ## code-reviewer
-- F1 · IMPORTANT · the refund guard lives only in the screen · fixed 1a2b3c4
-- F2 · NIT · the helper repeats the sibling's rounding · decided — kept: the sibling rounds the same way
-- F3 · IMPORTANT · is a partial refund allowed after dispatch? · asked — question 4 on the card
+- F1.1 · IMPORTANT · the refund guard lives only in the screen · fixed 1a2b3c4
+- F1.2 · NIT · the helper repeats the sibling's rounding · decided — kept: the sibling rounds the same way
+- F2.1 · IMPORTANT · is a partial refund allowed after dispatch? · asked — question 4 on the card
 
 ## test-reviewer
 - none
 ```
 
 Three outcomes close a finding, and nothing else does:
-- **`fixed <sha>`** — a commit of the card that changes product code (not only tests or the task file);
+- **`fixed <sha>`** — a commit of the card (on its first-parent line since the first dispatch) that
+  changes product code, not only tests or the task file;
 - **`decided — <reason>`** — not changed, and why (a recorded rule, a precedent, a false positive with
   its proof). An IMPORTANT finding closed this way is named in the check's PASS line, for the person
   to read;
 - **`asked — <where>`** — a question for the product owner, posted as `study-before-build.md` § 6 says.
 
-A section with no finding says exactly `- none` (or `- none — <why>`). A finding outside a section,
-a list item that is neither, an F-id twice in one section, a line that starts with an F-id in any
-other shape (a quote, a heading, a paragraph, bold), a code fence inside a section, a stamped
-finding the section drops — each keeps the card open.
+A section with no finding says exactly `- none` (or `- none — <why>`). A finding with no round, one
+outside a section, a list item that is neither, an id twice in one section, a line that starts with
+an F-id in any other shape (a quote, a heading, a paragraph, bold), a code fence inside a section, a
+stamped finding the section drops — each keeps the card open.
 
 ## 5. The review rule — one rule, every command
 
@@ -169,22 +173,25 @@ build and before it returns, **at every tier, trivial included**:
 | `security` | auth, permissions, guards, policies, crypto, secrets — the standards gate's Step 1b list | `security-auditor`, through the one `/security-audit --working-tree` run (security) |
 | `money` | a wallet, payment, payout, refund, invoice, billing, balance, ledger, settlement, price | `domain-model-auditor` (business) |
 
-Each reviewer is briefed with the card's `run_id` and ends with its `refract/findings/v1` object, so
-`persist-review.sh` stamps it. Its findings go into `review.md` (§ 4), each with its outcome, and its
-stamped file is copied into the record, before the command returns.
+Each reviewer is dispatched with the Agent tool, briefed with the card's `run_id`, and ends with its
+`refract/findings/v1` object, which `persist-review.sh` stamps; its findings go into `review.md`
+(§ 4), each with its outcome, before the command returns. **A fix is reviewed by the lens that found
+it**, re-run on the fix; a lens whose judged files the fix changed stays good when a later review
+judged those files as they are now (§ 8) — every lens again is never required.
 
-**Read from the paths, not only declared.** The closure check derives the areas from `git -C
-<worktree> diff --name-only <base>...HEAD`, test files left out (`test/`, `tests/`, `__tests__/`,
-`e2e/`, `*.test.*`, `*.spec.*` — a product folder named `spec/` is product code): `api` from
-`controllers/`, `routes/`, `handlers/`, `endpoints/`, `resolvers/` and `*.controller.*`,
+**Read from the paths, not only declared.** The closure check derives the areas from the card's diff
+(`<base>...HEAD`), test files, documentation and the task file left out (tests: `test/`, `tests/`,
+`__tests__/`, `e2e/`, `*.test.*`, `*.spec.*` — a product folder named `spec/` is product code): `api`
+from `controllers/`, `routes/`, `handlers/`, `endpoints/`, `resolvers/` and `*.controller.*`,
 `*.route(s).*`, `*.handler.*`, `*.dto.*`, `*.resolver.*`; `schema` from `migrations/`, `entities/`,
 `schema/`, `*.entity.*`, `*.sql`, `schema.prisma`; `ui` from `components/`, `pages/`, `screens/`,
 `views/`, `layouts/`, `styles/`, rendered-component files and style sheets (`*.css`, `*.scss`,
 `*.sass`, `*.less`); `a11y` from rendered-component files; `i18n` from `i18n/`, `locales/`, `lang/`,
 `translations/` and message catalogs; `security` from `auth/`, `permissions/`, `guards/`,
 `security/`, `crypto/`, `policies/` and files named for them; `money` from the words in the table;
-`tenant`, by default, from `repositories/`, `queries/`, `entities/`, `*.repository.*`,
-`*.queries.*`, `*.query.*`, `*.entity.*`. A project names its own paths in `.claude/task-flow.json`:
+`tenant`, by default, from `repositories/`, `queries/`, `entities/`, `*.repository.*`, `*.queries.*`,
+`*.query.*`, `*.entity.*`. A project names its own paths in `.claude/task-flow.json` — read as the
+card's base holds it, never from the card's working tree:
 
 ```json
 "areaPaths": { "tenant": ["src/orders/**", "src/payments/**"], "money": ["src/wallet/**"] },
@@ -201,6 +208,12 @@ signal cascade) add to this floor and never remove from it. A reviewer that is n
 `UNREVIEWED(<axis>)`, never a review the builder performs itself, and the card does not close
 until its pack is installed (`/setup-project --include=<pack>`).
 
+**What the command writes into the project is written before its last review.** `/fix-bug`'s
+Phase 5 knowledge (the failures index, the changelog, a changed rule) and `/add-feature`'s P12 rule
+updates are committed before the final reviewers run, so they are reviewed with the code; a commit
+after the last review stage is refused. The feature record goes into `record=` under `/task`, never
+into the project.
+
 ## 6. The design read — `plan-critic`, before code
 
 Under `/task`, above trivial, `plan-critic` (delivery pack) reads `design.md` (and the plan and
@@ -208,8 +221,8 @@ acceptance contract where the command writes them) before the first production l
 tier, beside the person's own gate at T3 and never instead of it. Briefed with the card's
 `run_id`, its output is stamped like any reviewer's. Its findings go into `review.md` under
 `## plan-critic`; an IMPORTANT one is fixed in the design, decided or asked before the build starts.
-No product commit lies before the `design-review` stage's head. Trivial is the only tier that
-skips it (§ 2).
+No code is committed before the `design-review` stage's head; a failing test may be. Trivial is the
+only tier that skips it (§ 2).
 
 Without the delivery pack there is no `plan-critic`: `/task` stops before dispatching and says the
 install is stale (`task.md` Phase 4).
@@ -220,55 +233,72 @@ After the routed command returns, `/task` dispatches one reader who did not buil
 the fixed prompt in [`second-reader-build.md`](second-reader-build.md), filled only with the card's
 paths and `run_id` — never narrowed, never with the builder's account. The builder ticks each
 requirement line; the second reader checks it. It writes `second-reader.md` into the record folder
-— a line for each check A1–A3 and B1–B7, one check per line (a finding citing it, or
-`- <check> · none — <what was read>`), every finding as `- F<n> · …` and nowhere else, no code
-fence, and last `checked: A1-A3, B1-B7 · findings: <n>` with n its F-line count — and ends with its
-`refract/findings/v1` object, lens `second-reader`, which `persist-review.sh` stamps. The F-ids of
-`second-reader.md` are exactly the stamped ones. `/task` copies the stamped file into the record
-and every `F<n>` into `review.md` under `## second-reader`.
+(through its shell: it holds no Write tool) — a line for each check A1–A3 and B1–B7, one check per
+line (a finding citing it, or `- <check> · none — <what was read>`), every finding as `- F<n> · …`
+and nowhere else, no code fence, and last `checked: A1-A3, B1-B7 · findings: <n>` with n its F-line
+count — and ends with its `refract/findings/v1` object, lens `second-reader`, which
+`persist-review.sh` stamps. The F-ids of `second-reader.md` are exactly the stamped ones; in
+`review.md` they are `F<round>.<n>` under `## second-reader`.
 
 **A second-reader finding is fixed by the routed command, never by `/task`.** `/task` resumes the
 command with the Skill tool — `--resume=<run-id>` where the command takes it, else a re-dispatch in
-the kept worktree carrying the finding and `resume=1` — and the command fixes, commits, re-runs its
-reviewers on the fix (a later `review` stage, fresh stamps) and reports the sha; `/task` then
-writes `fixed <sha>` on that line. A finding not fixed is `decided — <reason>` or `asked — <where>`,
+the kept worktree carrying the finding and `resume=1` — and the command fixes, commits, runs its
+`code-reviewer` (and the lens of the area the fix is in) on the fix, appends a later `review` stage
+and reports the sha; `/task` then writes `fixed <sha>` on that line. The reader is not asked again:
+the later review judged the fix. A finding not fixed is `decided — <reason>` or `asked — <where>`,
 written by `/task`.
 
 ## 8. What the closure check refuses
 
-`python3 .claude/scripts/requirements-check.py <record folder> --diff=<the card's base> --worktree=<card worktree>`
-(`~/.claude/scripts/` where the project has no copy; `--record-only` beside a project's own
-closure check, which reads the list). The base is the merge-base of the card's `HEAD` and
-`branchFrom`; a record folder without `--diff` is a usage error (exit 2). It exits 1 when:
+Run it from the main checkout (or the global copy), never from the card's worktree — a copy inside
+the worktree is refused unless it is byte for byte the one the card's base holds:
+
+`python3 .claude/scripts/requirements-check.py <record folder> --diff=<base> --worktree=<card worktree>`
+
+`--record-only` beside a project's own closure check, which reads the list. `<base>` is the
+merge-base of the card's `HEAD` and `branchFrom` (read from the project's config as the remote
+holds it); the PASS line prints the sha it used. A record folder without `--diff` is a usage error
+(exit 2). It exits 1 when:
 
 - the folder has no `run.json` — the routed command wrote no record: the card was built outside
   it, or the installed command predates the record;
 - `command` is not a routed build command, or `tier` is not one of its own tiers (§ 2); `run_id`,
   `tier_reason` or `touches` is missing;
-- the worktree is not on `brief.md`'s `branch:`, the base is not the card's merge-base, or the
-  card's diff is empty;
+- the worktree is not on `brief.md`'s `branch:`, `--diff` is not the card's base, the `branchFrom`
+  ref holds one of the card's own commits (moved onto the card), or the card's diff is empty;
 - `brief.md` has no `dispatched:` line (outside a code fence) with an ISO-8601 time; `run.json`'s
-  `dispatch` is not its last one; the dispatch head is no commit, not an ancestor of `HEAD`, or —
-  on a first build — not the fork point;
+  `dispatch` is not its last one; the first dispatch head is not on `branchFrom` (the card had code
+  before it was dispatched); a later one does not follow it; an earlier build named by a dispatch
+  line has no `runs/<n>/run.json` of that dispatch, committed code before its design read, or has no
+  `plan-critic` stamp of its own run; `runs/` exists with one dispatch;
 - a stage is missing, untimed, later than now, earlier than the dispatch or than the stage before
-  it, names no `head` on the card's branch, or a product commit lies before the `design-review`
-  head or after the last `review` head (merges read against their first parent);
+  it, names no `head` on the card's branch, or code lies before the `design-review` head, or
+  anything but the task file after the last `review` head (merges read against their first parent);
 - `review.md`, `second-reader.md` or (above trivial) `design.md` is missing or empty;
 - the paths reach an area `touches` leaves out, or the tier is not what the paths allow (§ 2);
-- a required reviewer is not in `agents`, is `UNREVIEWED`, or has no stamped output in
-  `ai/runs/<run_id>/reviews/` signed by it (`signer.agent_type`, `agent_id`, `stamped_by:
-  persist-review.sh`), not edited by it, judging today's change (the stamp's scope matches the tree,
-  task file aside; `plan-critic`, which read the design before code, excepted), with an unchanged
-  copy in the record; a stamped finding is not in `review.md`;
-- `review.md` lacks a reviewer's section or breaks § 4; a finding has no outcome; a `fixed <sha>` is
-  no commit of the card or changes only tests or the task file;
-- the second reader has no stamped output, missed a check, wrote two on one line, miscounted, hid
-  a finding in prose, or lists other F-ids than its stamp.
+- a required reviewer is not in `agents`, is `UNREVIEWED`, or has no stamp in
+  `ai/runs/<run_id>/reviews/` that a dispatched reviewer produced: `stamped_by: persist-review.sh`,
+  the signer not among the stamp's `authors`, and `signer.transcript` Claude Code's own
+  `projects/<session>/subagents/agent-<agent_id>.jsonl`, whose `.meta.json` names the agent and
+  `finished`, whose parent session transcript dispatched that agent with that tool-use id, whose
+  last `refract/findings/v1` object is the stamp's run, lens and findings, and whose session ran no
+  `refract_records.py persist-review` / `scope` by hand;
+- a reviewer's stamp is stale — a file of the card changed since it judged it, or was never in its
+  scope — and no later stamp judged those files as they are now (`plan-critic`, which read before
+  the code, excepted);
+- `review.md` lacks a reviewer's section or breaks § 4; a stamped finding of the latest round is not
+  in it; a finding has no outcome; a `fixed <sha>` is no commit of the card or changes only tests or
+  the task file;
+- the second reader has no stamp, missed a check, wrote two on one line, miscounted, hid a finding
+  in prose, or lists other F-ids than its stamp.
 
-The check reads what the record and git say; it cannot prove a reviewer read well. That is the
-second reader's job (§ 7), and the person's at the merge. Its limits are the stamp's: the hook
-records who signed and what was judged, and a builder that writes a stamped file through a shell
-construct the tool denials do not see is not stopped here (`refract_records.py` § HONEST LIMITS). A
-flag it does not know is refused (exit 2), and `--version` prints `requirements-check record <n>`,
-so an older copy, which dropped flags and passed, is caught by `/task` before it is trusted
-(`task.md` Phase 4).
+The check reads what git and Claude Code's own files say; it cannot prove a reviewer read well.
+That is the second reader's job (§ 7), and the person's at the merge. What still cannot be stopped,
+named so a green check is not read as more: a session that dispatches the real reviewer with a brief
+that dictates its JSON gets a genuine stamp of a review that did not happen (the fix is a lint of
+review briefs in the judge guard, a hook change for the owner); a machine without the shipped
+sandbox lets a determined builder fabricate Claude Code's three files by hand; the findings of
+earlier rounds are read from `review.md` only, since the hook keeps a reviewer's latest round. A
+flag the check does not know is refused (exit 2), and `--version` prints
+`requirements-check record <n>`, so an older copy, which dropped flags and passed, is caught by
+`/task` before it is trusted (`task.md` Phase 4).

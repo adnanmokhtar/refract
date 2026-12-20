@@ -591,6 +591,14 @@ def persist(kind, hook, repo):
     if not is_verdict and HYPOTHESES in output_text(hook, HYPOTHESES):
         return persist_hypotheses(hook, repo)
     marker = "refract/verdict/v1" if is_verdict else "refract/findings/v1"
+    tp = hook.get("agent_transcript_path")
+    if tp:                                                          # the path Claude Code gives a real subagent
+        real = os.path.realpath(os.path.expanduser(tp))
+        if not os.path.isfile(real) or os.path.basename(real) != "agent-%s.jsonl" % hook.get("agent_id") \
+                or os.path.basename(os.path.dirname(real)) != "subagents":
+            return reject(["agent_transcript_path %s is not this subagent's transcript (agent-%s.jsonl in a "
+                           "subagents/ folder) — a stamp is made for a reviewer Claude Code ran, never for stdin "
+                           "written by hand" % (tp, hook.get("agent_id"))])
     text = output_text(hook, marker)
     if marker not in text:
         if is_verdict:
