@@ -1318,6 +1318,11 @@ P1 to P12, every tier.
 
 The run's verdict and its record.
 PACK
+# The old output template is pack text from history. --no-git sees only the current packs, so the
+# fixture keeps it in one (a vendored copy), as a full-history corpus would know it.
+mkdir -p "$SP/delivery/templates"
+printf 'Feature: <name>\nPhase 1 (Understand): goal confirmed.\nPhase 7 (Improved): learn-from-task queued.\n' \
+  > "$SP/delivery/templates/old-output.md"
 for st in backend frontend; do
 cat > "$SP/$st/commands/add-feature.md" <<PACK
 ---
