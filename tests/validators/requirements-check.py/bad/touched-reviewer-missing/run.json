@@ -4,6 +4,10 @@
   "command": "add-feature",
   "tier": "T2",
   "tier_reason": "risk-tier.py: write-path (a new refund endpoint)",
+  "dispatch": {
+    "at": "2026-12-20T09:30:00Z",
+    "head": "3c4d5e6"
+  },
   "touches": [
     "api",
     "tenant"

@@ -11,7 +11,7 @@ condensed.
 
 ## 2.6.0 — 2026-12-20
 
-- **`/fix-bug`:** review is not tier ceremony. The Heavy row no longer owns "reviewer dispatch" while § Review said "Always" — `code-reviewer` and `test-reviewer` run at every tier, and under `/task` the reviewer of every area the diff touches above Trivial (the one review rule, `templates/snippets/card-run-record.md` § 5). The fallback `_examples/fix-bug.md` carries the same change.
+- **`/fix-bug`:** review is not tier ceremony. The Heavy row no longer owns "reviewer dispatch" while § Review said "Always" — `code-reviewer`, `test-reviewer` and, under `/task`, the reviewer of every area the diff touches run at every tier, Trivial included (the one review rule, `templates/snippets/card-run-record.md` § 5). The fallback `_examples/fix-bug.md` carries the same change.
 - **`/fix-bug`, under `/task`:** the card's run record goes into `record=` (`run.json`, `design.md` with the diagnosis and the fix's shape, `review.md` with every finding's outcome); above Trivial, `@plan-critic` reads the fix before it is written.
 - **`/add-feature.backend`:** says the run record is the orchestrator's, so no card is built through an install without the delivery pack.
 

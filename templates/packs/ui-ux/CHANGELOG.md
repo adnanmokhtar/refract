@@ -16,7 +16,7 @@ JSON line. Each telling is preserved below under the version it describes, verba
 
 ## 1.37.0 — 2026-12-20
 
-- **`/enhance-ui`, under `/task`:** it dispatched no reviewer at all. Now the card's run record goes into `record=` (`templates/snippets/card-run-record.md`): `design.md` (scope tier, variant, files, states) read by `plan-critic` before the change, and `review.md` from `code-reviewer`, `test-reviewer` and, above trivial, `ui-reviewer`, `accessibility-auditor` and `i18n-auditor` for what the diff touches. `allowed-tools` gains `Task` and `Skill` so it can dispatch them.
+- **`/enhance-ui`, under `/task`:** it dispatched no reviewer at all. Now the card's run record goes into `record=` (`templates/snippets/card-run-record.md`): the tier is the scope tier (only `leaf-local` is trivial); `design.md` (scope tier, variant, files, states) read by `plan-critic` before the change above `leaf-local`; and `review.md` from `code-reviewer`, `test-reviewer`, `ui-reviewer`, `accessibility-auditor` and `i18n-auditor` for what the diff touches, at every tier. `allowed-tools` gains `Task` and `Skill` so it can dispatch them.
 
 ## 1.36.1 — 2026-12-10
 

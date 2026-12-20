@@ -22,14 +22,19 @@
 #      `started:` from 2026-12-19 on fails with no Actions; `none — why` is enough; an older list,
 #      or one with no `started:`, closes without the section.
 #  10. The run record (card-run-record.md): a record folder with no run.json fails — a card built
-#      by hand cannot close; a whole record passes, alone (--record-only) and with its list. Each
-#      gap fails alone: a stage the tier requires, a design-review timed after the build, no
-#      design.md above trivial, plan-critic / code-reviewer / test-reviewer / a touched area's
-#      reviewer missing or UNREVIEWED or with no verdict file, an unknown area, a reviewer with no
-#      `## <agent>` section, a finding with no outcome, an empty section. A trivial tier needs
-#      neither the design stages nor plan-critic, and never the touched reviewers.
-#  11. Every command /task routes a build to cites card-run-record.md, so none can drop the record
-#      without this suite failing.
+#      outside its routed command cannot close; a whole record passes, alone (--record-only) and
+#      with its list; an unknown flag is refused (exit 2), never dropped; --json prints one object.
+#      Each gap fails alone: a command or a tier that is not the command's own, no tier reason, no
+#      touches, no `dispatched:` line, an earlier build's record, a missing or untimed stage, stages
+#      out of order, a missing reviewer (plan-critic, code, test, a touched area), UNREVIEWED, a
+#      verdict not at review-<agent>.json, empty, or not naming its agent, no design.md / review.md
+#      / second-reader.md, an unfinished reader, a reader finding not in review.md, a missing or
+#      empty section, a finding with no outcome (list, numbered, table), a list item or table row
+#      that is no finding, a finding outside a section. --diff derives areas from the paths (and a
+#      project's areaPaths globs) and fails an area `touches` leaves out. A trivial tier skips only
+#      the design read, never a touched reviewer. Each command takes only its own tiers.
+#  11. Every command /task routes a build to cites card-run-record.md, and task.md / do.md carry the
+#      dispatch, stale-install and dispatched-line wording; both snippets match their project copies.
 #
 # Usage:  bash tests/requirements-check/run.sh
 # Exit:   0 every check holds · 1 any check failed.
@@ -53,30 +58,35 @@ card() { mkdir -p "$T/$1"; printf '%s\n' "${@:2}" > "$T/$1/requirements.md"; ech
 # reviewer, each with its verdict file and its section in review.md, every finding closed.
 record() {
   local d="$1"; mkdir -p "$d"
+  printf '%s\n' "# ABC-1 — refund" "status: approved" "dispatched: 2026-12-20T09:00:00Z 0f1e2d3" > "$d/brief.md"
   cat > "$d/run.json" <<'JSON'
 {"kind": "card-run", "card": "ABC-1", "command": "fix-bug", "tier": "standard", "tier_reason": "two sites",
+ "dispatch": {"at": "2026-12-20T09:00:00Z", "head": "0f1e2d3"},
  "touches": ["api"],
  "stages": [{"stage": "design", "at": "2026-12-20T10:00:00Z", "file": "design.md"},
             {"stage": "design-review", "at": "2026-12-20T10:10:00Z"},
             {"stage": "build", "at": "2026-12-20T10:20:00Z"},
             {"stage": "tests", "at": "2026-12-20T11:00:00Z"},
             {"stage": "review", "at": "2026-12-20T11:10:00Z"},
-            {"stage": "second-reader", "at": "2026-12-20T11:30:00+02:00"}],
- "agents": [{"agent": "plan-critic", "stage": "design-review", "verdict": "review-plan-critic.md"},
-            {"agent": "code-reviewer", "stage": "review", "verdict": "review-code-reviewer.md"},
-            {"agent": "test-reviewer", "stage": "review", "verdict": "review-test-reviewer.md"},
-            {"agent": "api-reviewer", "stage": "review", "verdict": "review-api-reviewer.md"},
+            {"stage": "second-reader", "at": "2026-12-20T13:30:00+02:00"}],
+ "agents": [{"agent": "plan-critic", "stage": "design-review", "verdict": "review-plan-critic.json"},
+            {"agent": "code-reviewer", "stage": "review", "verdict": "review-code-reviewer.json"},
+            {"agent": "test-reviewer", "stage": "review", "verdict": "review-test-reviewer.json"},
+            {"agent": "api-reviewer", "stage": "review", "verdict": "review-api-reviewer.json"},
             {"agent": "second-reader", "stage": "second-reader", "verdict": "second-reader.md"}]}
 JSON
   printf '# Design\nThe guard moves to the server.\n' > "$d/design.md"
-  for f in review-plan-critic review-code-reviewer review-test-reviewer review-api-reviewer second-reader; do
-    echo "verdict" > "$d/$f.md"; done
-  printf '%s\n' "# Review — ABC-1" "## plan-critic — review-plan-critic.md" "- none" \
-    "## code-reviewer — review-code-reviewer.md" \
+  for a in plan-critic code-reviewer test-reviewer api-reviewer; do
+    printf '{"agent": "%s", "verdict": "PASS", "findings": []}\n' "$a" > "$d/review-$a.json"; done
+  printf '%s\n' "# Second reader — ABC-1" "- F1 · IMPORTANT · B6 · a comment the diff made false · fix it" \
+    "checked: A1-A3, B1-B7 · findings: 1" > "$d/second-reader.md"
+  printf '%s\n' "# Review — ABC-1" "## plan-critic — review-plan-critic.json" "- none" \
+    "## code-reviewer — review-code-reviewer.json" \
     "- F1 · HIGH · the guard lives only in the screen · fixed 1a2b3c4" \
-    "- F2 · LOW · a name differs from the sibling · decided — the sibling uses it too" \
-    "## test-reviewer" "| F1 | MED | the amount is not pinned | asked — question 3 on the card |" \
-    "## api-reviewer" "- none" "## second-reader" "- F1 · MED · a comment the diff made false · fixed abcdef0123" \
+    "2. F2 · LOW · a name differs from the sibling · decided — the sibling uses it too" \
+    "## test-reviewer" "| ID | Sev | Finding | Outcome |" "|---|---|---|---|" \
+    "| F1 | MED | the amount is not pinned | asked — question 3 on the card |" \
+    "## api-reviewer" "- none — the route is unchanged" "## second-reader" "- F1 · MED · a comment the diff made false · fixed abcdef0123" \
     > "$d/review.md"
 }
 
@@ -154,8 +164,13 @@ mkdir -p "$T/handonly"; out="$(python3 "$S" "$T/handonly" --record-only 2>&1)"; 
 [[ $rc -eq 1 ]] && ok || bad "--record-only with no run.json: rc $rc — $out"
 out="$(python3 "$S" "$T/rec/requirements.md" --record-only 2>&1)"; rc=$?
 [[ $rc -eq 2 ]] && ok || bad "--record-only on a file: rc $rc — $out"
-# each gap alone: <name> <python edit of run.json, or a shell step> <expected output>
-gap() { # gap <name> <want> <python statement on r (the run.json dict) | -> [shell]
+out="$(python3 "$S" "$T/rec" --record-onyl 2>&1)"; rc=$?
+[[ $rc -eq 2 ]] && grep -q "unknown flag" <<<"$out" && ok || bad "an unknown flag is refused, not dropped: rc $rc — $out"
+out="$(python3 "$S" "$T/rec" --json 2>&1)"; rc=$?
+python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); assert d["exit"] == 0 and "record" in d and "list" in d' <<<"$out" \
+  && ok || bad "--json prints one object only — $out"
+# each gap alone: gap <name> <want> <python statement on r (run.json) | -> [shell step in the folder]
+gap() {
   local name="$1" want="$2" edit="$3" sh="${4:-}" d="$T/gap-$RANDOM$RANDOM"
   record "$d"
   if [[ "$edit" != "-" ]]; then
@@ -173,57 +188,124 @@ PY
   if ! grep -qE -- "$want" <<<"$out"; then bad "record gap '$name': output lacks /$want/ — $out"; return; fi
   ok
 }
-gap "no tier"                 "no \`tier\`"            "r.pop('tier')"
-gap "no tier reason"          "no \`tier_reason\`"     "r['tier_reason'] = ''"
-gap "no command"              "no \`command\`"         "r.pop('command')"
+gap "an unknown command"      "not a routed build command" "r['command'] = 'polish'"
+gap "a tier not the command's" "not a tier of /fix-bug"   "r['tier'] = 'T2'"
+gap "no tier reason"          "no \`tier_reason\`"        "r['tier_reason'] = ''"
+gap "no touches list"         "no \`touches\` list"       "r.pop('touches')"
+gap "no dispatched line"      "no \`dispatched:"          "-" "printf '# ABC-1\n' > brief.md"
+gap "an earlier build's record" "earlier build's"         "-" "echo 'dispatched: 2026-12-21T08:00:00Z 9a9b9c9' >> brief.md"
+gap "a record of another head" "not the latest dispatch"  "r['dispatch']['head'] = '7777777'"
 gap "no design stage"         "stage \`design\` is missing" "r['stages'] = [s for s in r['stages'] if s['stage'] != 'design']"
 gap "no design-review stage"  "stage \`design-review\` is missing" "r['stages'] = [s for s in r['stages'] if s['stage'] != 'design-review']"
 gap "no second-reader stage"  "stage \`second-reader\` is missing" "r['stages'] = [s for s in r['stages'] if s['stage'] != 'second-reader']"
 gap "a stage with no time"    "stage \`tests\` has no \`at\`" "[s.pop('at') for s in r['stages'] if s['stage'] == 'tests']"
-gap "design read after code"  "after build started"     "[s.update(at='2026-12-20T12:00:00Z') for s in r['stages'] if s['stage'] == 'design-review']"
+gap "design read after code"  "before \`design-review\`"  "[s.update(at='2026-12-20T12:00:00Z') for s in r['stages'] if s['stage'] == 'design-review']"
+gap "review before tests"     "stage \`review\`"          "[s.update(at='2026-12-20T10:30:00Z') for s in r['stages'] if s['stage'] == 'review']"
 gap "no plan-critic"          "\`plan-critic\` did not run" "r['agents'] = [a for a in r['agents'] if a['agent'] != 'plan-critic']"
 gap "no test-reviewer"        "\`test-reviewer\` did not run" "r['agents'] = [a for a in r['agents'] if a['agent'] != 'test-reviewer']"
 gap "touched reviewer absent" "\`api-reviewer\` did not run" "r['agents'] = [a for a in r['agents'] if a['agent'] != 'api-reviewer']"
 gap "touched area unreviewed" "\`schema-reviewer\` did not run" "r['touches'].append('schema')"
 gap "reviewer UNREVIEWED"     "UNREVIEWED"              "[a.update(verdict='UNREVIEWED — not installed') for a in r['agents'] if a['agent'] == 'api-reviewer']"
 gap "unknown area"            "not one of"              "r['touches'].append('styling')"
-gap "verdict file missing"    "does not exist"          "-" "rm review-code-reviewer.md"
+gap "verdict named otherwise" "not \`review-code-reviewer.json\`" "[a.update(verdict='cr.md') for a in r['agents'] if a['agent'] == 'code-reviewer']"
+gap "verdict outside the folder" "not \`review-code-reviewer.json\`" "[a.update(verdict='/tmp/review-code-reviewer.json') for a in r['agents'] if a['agent'] == 'code-reviewer']"
+gap "verdict file missing"    "is missing or empty"     "-" "rm review-code-reviewer.json"
+gap "verdict file empty"      "is missing or empty"     "-" ": > review-code-reviewer.json"
+gap "verdict not naming its agent" "does not name its agent" "-" "echo '{}' > review-code-reviewer.json"
+gap "no second-reader agent"  "no \`second-reader\` entry" "r['agents'] = [a for a in r['agents'] if a['agent'] != 'second-reader']"
 gap "no design.md"            "design.md is missing"    "-" "rm design.md"
 gap "no review.md"            "review.md is missing"    "-" "rm review.md"
-gap "no section"              "no \`## api-reviewer\` section" "-" "grep -v -e '^## api-reviewer' review.md > r.tmp; mv r.tmp review.md"
-gap "finding with no outcome" "F1 \(second-reader\) has no outcome" "-" "sed 's/· fixed abcdef0123/· will fix later/' review.md > r.tmp; mv r.tmp review.md"
-gap "table finding, no outcome" "F1 \(test-reviewer\) has no outcome" "-" "sed 's/asked — question 3 on the card/open/' review.md > r.tmp; mv r.tmp review.md"
-gap "decided with no reason"  "F2 \(code-reviewer\) has no outcome" "-" "sed 's/decided — the sibling uses it too/decided/' review.md > r.tmp; mv r.tmp review.md"
-gap "empty section"           "lists no finding"        "-" "sed '/^## api-reviewer/{n;d;}' review.md > r.tmp; mv r.tmp review.md"
+gap "no second-reader.md"     "second-reader.md is missing" "-" "rm second-reader.md"
+gap "reader did not finish"   "no \`checked:\` line"    "-" "grep -v '^checked:' second-reader.md > r.tmp; mv r.tmp second-reader.md"
+gap "a reader finding not recorded" "F2 is not in review.md" "-" "echo '- F2 · NIT · B4 · a second rounding helper · reuse it' >> second-reader.md"
+gap "no section"              "no \`## api-reviewer\` section" "-" "sed -e '/^## api-reviewer/d' -e '/^- none — the route/d' review.md > r.tmp; mv r.tmp review.md"
+gap "finding with no outcome" "F1 \\(second-reader\\) has no outcome" "-" "sed 's/· fixed abcdef0123/· will fix later/' review.md > r.tmp; mv r.tmp review.md"
+gap "table finding, no outcome" "F1 \\(test-reviewer\\) has no outcome" "-" "sed 's/asked — question 3 on the card/open/' review.md > r.tmp; mv r.tmp review.md"
+gap "numbered finding, no outcome" "F2 \\(code-reviewer\\) has no outcome" "-" "sed 's/decided — the sibling uses it too/decided/' review.md > r.tmp; mv r.tmp review.md"
+gap "empty section"           "lists no finding"        "-" "sed '/^- none — the route/d' review.md > r.tmp; mv r.tmp review.md"
+gap "a list item that is no finding" "neither a finding" "-" "printf '%s\n' '## api-reviewer' '- looked fine to me' >> review.md"
+gap "a none with more words"  "neither a finding"       "-" "printf '%s\n' '## api-reviewer' '- none of the routes were touched' >> review.md"
+gap "a table row that is no finding" "not a finding"    "-" "printf '%s\n' '## api-reviewer' '| x | looked fine |' >> review.md"
+gap "a finding outside a section" "outside a" "-" "{ echo '- F9 · HIGH · orphan · fixed 1234567'; cat review.md; } > r.tmp; mv r.tmp review.md"
 gap "run.json does not parse" "does not parse"          "-" "echo '{' > run.json"
-# a trivial card needs neither the design stages, design.md, plan-critic nor the touched reviewers
+# --diff derives the areas from the paths; a derived area `touches` leaves out fails
+g="$T/repo"; mkdir -p "$g/src/orders/controllers" "$g/db/migrations" "$g/.claude"
+( cd "$g" && git init -q && git config user.email t@example.com && git config user.name t \
+  && echo a > README.md && git add -A && git commit -qm base && git branch -q base \
+  && echo x > src/orders/controllers/refund.controller.ts && echo y > db/migrations/0042-refund.sql \
+  && echo z > src/orders/refund.ts && echo '{"areaPaths": {"tenant": ["src/orders/*"]}}' > .claude/task-flow.json \
+  && git add -A && git commit -qm change )
+record "$T/dif"
+out="$(cd "$g" && python3 "$S" "$T/dif" --record-only --diff=base 2>&1)"; rc=$?
+[[ $rc -eq 1 ]] && grep -q "reaches \`schema\`" <<<"$out" && grep -q "reaches \`tenant\`" <<<"$out" && ! grep -q "reaches \`api\`" <<<"$out" \
+  && ok || bad "--diff: schema and the project's tenant glob derived, api already in touches — rc $rc — $out"
+python3 - "$T/dif/run.json" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1])); r["touches"] += ["schema", "tenant"]
+r["agents"] += [{"agent": a, "stage": "review", "verdict": "review-%s.json" % a} for a in ("schema-reviewer", "tenant-isolation-reviewer")]
+json.dump(r, open(sys.argv[1], "w"))
+PY
+for a in schema-reviewer tenant-isolation-reviewer; do printf '{"agent": "%s"}\n' "$a" > "$T/dif/review-$a.json"; printf '%s\n' "## $a" "- none" >> "$T/dif/review.md"; done
+out="$(cd "$g" && python3 "$S" "$T/dif" --record-only --diff=base 2>&1)"; rc=$?
+[[ $rc -eq 0 ]] && ok || bad "--diff with every derived area reviewed: rc $rc — $out"
+out="$(cd "$g" && python3 "$S" "$T/dif" --record-only --diff=no-such-ref 2>&1)"; rc=$?
+[[ $rc -eq 1 ]] && grep -q "git diff" <<<"$out" && ok || bad "--diff on a ref git cannot read fails: rc $rc — $out"
+# a trivial tier skips only the design read: the touched reviewers still run
 d="$T/trivial"; record "$d"
 python3 - "$d/run.json" <<'PY'
 import json, sys
 r = json.load(open(sys.argv[1]))
-r["tier"] = "trivial"; r["touches"] = ["schema"]
+r["tier"] = "trivial"
 r["stages"] = [s for s in r["stages"] if s["stage"] not in ("design", "design-review")]
-r["agents"] = [a for a in r["agents"] if a["agent"] in ("code-reviewer", "test-reviewer", "second-reader")]
+r["agents"] = [a for a in r["agents"] if a["agent"] != "plan-critic"]
 json.dump(r, open(sys.argv[1], "w"))
 PY
-rm "$d/design.md"; grep -v -e '^## plan-critic' -e '^## api-reviewer' "$d/review.md" | grep -v '^- none' > "$d/r.tmp"; mv "$d/r.tmp" "$d/review.md"
+rm "$d/design.md" "$d/review-plan-critic.json"; sed -e '/^## plan-critic/d' -e '/^- none$/d' "$d/review.md" > "$d/r.tmp"; mv "$d/r.tmp" "$d/review.md"
 out="$(python3 "$S" "$d" --record-only 2>&1)"; rc=$?
 [[ $rc -eq 0 ]] && ok || bad "a trivial record: rc $rc — $out"
-# but a trivial card still needs code-reviewer and test-reviewer
 python3 - "$d/run.json" <<'PY'
 import json, sys
-r = json.load(open(sys.argv[1])); r["agents"] = [a for a in r["agents"] if a["agent"] != "test-reviewer"]
+r = json.load(open(sys.argv[1])); r["agents"] = [a for a in r["agents"] if a["agent"] != "api-reviewer"]
 json.dump(r, open(sys.argv[1], "w"))
 PY
 out="$(python3 "$S" "$d" --record-only 2>&1)"; rc=$?
-[[ $rc -eq 1 ]] && grep -q "test-reviewer" <<<"$out" && ok || bad "a trivial record with no test-reviewer: rc $rc — $out"
-# 11 every command /task routes a build to cites the run record
+[[ $rc -eq 1 ]] && grep -q "api-reviewer" <<<"$out" && ok || bad "a trivial record still needs its touched reviewer: rc $rc — $out"
+# each routed command takes only its own tiers
+for pair in "add-feature T0 1" "add-feature T3 0" "add-feature standard -" "enhance-ui leaf-local 1" "enhance-ui token 0" \
+            "refactor trivial 1" "optimize standard 0" "optimize trivial -"; do
+  set -- $pair; d="$T/tier-$1-$2"; record "$d"
+  python3 - "$d/run.json" "$1" "$2" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1])); r["command"], r["tier"] = sys.argv[2], sys.argv[3]
+json.dump(r, open(sys.argv[1], "w"))
+PY
+  out="$(python3 "$S" "$d" --record-only 2>&1)"
+  case "$3" in
+    -) grep -q "not a tier of" <<<"$out" && ok || bad "/$1 tier $2 must be refused — $out" ;;
+    *) ! grep -q "not a tier of" <<<"$out" && ok || bad "/$1 tier $2 is one of its tiers — $out" ;;
+  esac
+done
+# 11 every command /task routes a build to cites the run record, with its key wording
+cite() { grep -qF -- "$2" "$ROOT/$1" && ok || bad "$1 lacks: $2"; }
 for f in templates/packs/delivery/commands/add-feature.md templates/packs/backend/commands/add-feature.md \
          templates/repo-baseline/.claude/commands/fix-bug.md templates/packs/backend/commands/fix-bug.md \
-         templates/packs/ui-ux/commands/enhance-ui.md commands/refactor.md commands/optimize.md \
+         templates/packs/backend/_examples/fix-bug.md templates/packs/ui-ux/commands/enhance-ui.md \
+         commands/refactor.md commands/optimize.md commands/do.md \
          templates/packs/code-quality/commands/review-changes.md commands/task.md; do
-  if grep -q "card-run-record.md" "$ROOT/$f"; then ok; else bad "$f does not cite card-run-record.md"; fi
+  cite "$f" "card-run-record.md"
 done
+cite commands/task.md "The dispatch is the Skill tool, and it is a hard step."
+cite commands/task.md "Building the card in this session is refused"
+cite commands/task.md "second-reader-build.md"
+cite commands/task.md "grep -q -- '--record-only'"
+cite commands/task.md "dispatched: <time> <head sha>"
+cite commands/do.md "with the Skill tool — never build the card here"
+cite templates/snippets/card-run-record.md "## 5. The review rule"
+cite templates/snippets/card-run-record.md "review-<agent>.json"
+cmp -s "$ROOT/templates/snippets/card-run-record.md" "$ROOT/templates/repo-baseline/.claude/templates/snippets/card-run-record.md" \
+  && ok || bad "card-run-record.md: the project copy differs"
+cmp -s "$ROOT/templates/snippets/second-reader-build.md" "$ROOT/templates/repo-baseline/.claude/templates/snippets/second-reader-build.md" \
+  && ok || bad "second-reader-build.md: the project copy differs"
 
 # 8 control
 d=$(card control "- R1 · § 3 · x · not built")

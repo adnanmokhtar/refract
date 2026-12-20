@@ -63,7 +63,7 @@ That's it: the brief, plus three escalation triggers. Once the brief is approved
 
 The standards gate's Step 1b security and performance reviews are not part of this ceremony: they run at every tier, Trivial included, whenever the diff triggers them (§ Standards gate).
 
-**Review is not ceremony either.** `code-reviewer` and `test-reviewer` run at every tier, Trivial included (§ Review). Under `/task` the one review rule holds — [`card-run-record.md`](../../../snippets/card-run-record.md) § 5: above Trivial, also the reviewer of every area the diff touches — and the tier table never removes a reviewer.
+**Review is not ceremony either.** `code-reviewer` and `test-reviewer` run at every tier, Trivial included (§ Review). Under `/task` the one review rule holds — [`card-run-record.md`](../../../snippets/card-run-record.md) § 5: at every tier, Trivial included, also the reviewer of every area the diff touches — and the tier table never removes a reviewer. Trivial skips only the design read.
 
 Trivial-tier is the default. Promote to Standard or Heavy only when a trigger actually fires. Bundling a 1-line null-check fix into the heavy ceremony is the same anti-pattern as shipping a fix that ignores siblings — both waste the run.
 
@@ -128,8 +128,9 @@ State the success criteria: failing regression test in place, fix applied, simil
   folder into the run and go to Phase 2. The card was studied and approved, and `/task` has
   already settled whether it is a bug. Under `/task`, keep the card's run record in `record=` as
   you go ([`card-run-record.md`](../../../snippets/card-run-record.md)): `run.json` with the tier
-  from the closure-verb table and its reason, each stage as it ends, every reviewer with its
-  verdict file; `design.md` and `review.md` as below.
+  from the closure-verb table (`trivial`, `standard`, `heavy`) and its reason, the `dispatch` from
+  `brief.md`'s last `dispatched:` line, each stage as it ends, every reviewer with its
+  `review-<agent>.json`; `design.md` and `review.md` as below.
 - **Study the area** with [`study-before-build.md`](../../../snippets/study-before-build.md)
   § 0–6:
   - the rules of the area (§ 1, read from the code where `ai/business-rules.md` has no section);
@@ -376,7 +377,7 @@ metric and tracing primitives (`references/<framework>.md`) and record the instr
 - `code-reviewer`
 - `test-reviewer` — does the regression test genuinely catch the bug?
 
-Under `/task`, the table below is the floor of the one review rule ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5) above Trivial, and every finding of every reviewer goes into `record=`'s `review.md` with its outcome — `fixed <sha>`, `decided — <reason>` or `asked — <where>`.
+Under `/task`, the table below is the floor of the one review rule ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5) at every tier, each reviewer's verdict copied into `record=` as `review-<agent>.json`, and every finding of every reviewer goes into `record=`'s `review.md` with its outcome — `fixed <sha>`, `decided — <reason>` or `asked — <where>`.
 
 **Based on area touched**:
 | Touched | Agent |
@@ -464,7 +465,7 @@ Next:
 - No skipping review.
 - The standards gate runs at every tier; a bug that violated a baseline row is fixed with that row's mechanism.
 - Prod-affecting bugs get a write-up.
-- Trivial-tier is the default. Heavy ceremony (ADR + investigation doc + postmortem) is opt-in for library-level / race / security / data-loss bugs. Review is not ceremony: `code-reviewer` and `test-reviewer` run at every tier, the standards gate's Step 1b reviews whenever the diff triggers them, and under `/task` the reviewer of every area the diff touches above Trivial.
+- Trivial-tier is the default. Heavy ceremony (ADR + investigation doc + postmortem) is opt-in for library-level / race / security / data-loss bugs. Review is not ceremony: `code-reviewer` and `test-reviewer` run at every tier, the standards gate's Step 1b reviews whenever the diff triggers them, and under `/task` the reviewer of every area the diff touches, at every tier.
 
 ## Related
 

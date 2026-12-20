@@ -2,34 +2,39 @@
 """requirements-check.py — a card closes against its run record and its requirement list, not the
 build's own account.
 
-Usage:  requirements-check.py <record-folder> [--required] [--record-only] [--json]
+Usage:  requirements-check.py <record-folder> [--required] [--record-only] [--diff=<base>] [--json]
         requirements-check.py <requirements.md> [--json]        (the list alone: a direct run)
 Exit:   0  the run record holds and every numbered line is closed, or the folder has no
            requirements.md and --required was not given (a small card: its brief's Steps are its list)
         1  the run record fails (RUN RECORD below), a line or an Actions cell is open, the file has
            no numbered line, a list started from 2026-12-19 on has no Actions, a code fence is never
            closed, or --required was given and the folder has no requirements.md
-        2  usage: the path does not exist
+        2  usage: an unknown flag, or the path does not exist
+--json prints one object (record, list, exit) and nothing else.
 
 RUN RECORD. A record folder is a card's. The command `/task` routed the card to writes `run.json`,
-`design.md` and `review.md` into it (`templates/snippets/card-run-record.md`), so a folder given
-here is always checked for them: a card built by hand, outside a routed command, cannot close.
-`--record-only` checks the record and not the list, for a project whose own closure check reads
-the list. A path to a `requirements.md` file checks the list alone (a direct run, not a card). The
-record holds when:
-  - run.json parses and names its `command`, its `tier` and a `tier_reason`;
-  - every stage its tier requires is in `stages` with an `at` time — `build`, `tests`, `review` and
-    `second-reader` at every tier, `design` and `design-review` above trivial (trivial = `T0` or a
-    command's own `trivial` row) — and `design-review` is timed before `build`;
-  - `review.md`, and above trivial `design.md`, exist and are not empty;
-  - every reviewer the tier requires is in `agents` with a verdict file that exists (relative to
-    the folder, or absolute): `plan-critic` above trivial, `code-reviewer` and `test-reviewer`
-    always, and above trivial the reviewer of each area in `touches` (REVIEWERS). A verdict of
-    `UNREVIEWED` is a reviewer that did not run, and fails like a missing one;
-  - review.md has a `## <agent>` section for each required reviewer and for `second-reader`, and
-    every finding in it (`- F<n> · … · <outcome>`, or a `| F<n> |` row whose last cell is the
-    outcome) ends in `fixed <sha>`, `decided — <reason>` or `asked — <where>`. A section with no
-    finding says `none`.
+`design.md` and `review.md` into it, and `/task` adds the second reader
+(`templates/snippets/card-run-record.md`), so a folder is always checked for them: a card built
+outside its routed command cannot close. `--record-only` checks the record and not the list, beside
+a project's own closure check. `--diff=<base>` reads `git diff --name-only <base>...HEAD` from the
+current directory and derives the areas it reaches (AREA_PATHS, plus `areaPaths` globs in
+.claude/task-flow.json). A path to a `requirements.md` file checks the list alone. The record holds when:
+  - run.json names a routed `command` and one of that command's own tiers (TIERS), a `tier_reason`,
+    a `touches` list, and the `dispatch` (time and head sha) that brief.md's last `dispatched:` line
+    names — a record from an earlier build of the card is refused;
+  - every stage is there with an `at` time no earlier than that dispatch and no earlier than the
+    stage before it: design → design-review → build → tests → review → second-reader. A trivial
+    tier skips only the design read (`design`, `design-review`, `design.md`, plan-critic);
+  - `review.md`, `second-reader.md` and (above trivial) `design.md` exist and are not empty;
+  - every reviewer required is in `agents` with its verdict at `review-<agent>.json` in the folder,
+    not empty, naming the agent: plan-critic above trivial, code-reviewer and test-reviewer always,
+    and at EVERY tier the reviewer of each area in `touches` (REVIEWERS); with --diff, a derived area
+    `touches` leaves out fails. `UNREVIEWED` fails like a missing reviewer. The second reader is
+    `second-reader` with verdict `second-reader.md`, which carries its `checked:` line;
+  - review.md has a `## <agent>` section for each of them and for `second-reader`; each list item or
+    table row in a section is a finding (`- F<n> · … · <outcome>`, `1. F<n> …`, `| F<n> | … |`) or
+    `- none`; every finding ends in `fixed <sha>`, `decided — <reason>` or `asked — <where>`; no
+    finding sits outside a section; and every F<n> of second-reader.md is in `## second-reader`.
 
 `study-before-build.md` § 6 *The requirement list* defines the file. Only its `Requirements`
 section is read when it has one (a heading containing "Requirements" or «المتطلبات»); otherwise
@@ -82,15 +87,34 @@ NONE = re.compile(r"^\s*(?:[-*]\s+)?none\s*[—–:-]+\s*\S", re.I)
 UNAFFECTED = re.compile(r"^not affected\s*[—–:-]+\s*\w", re.I)
 SKIP_BAD = re.compile(r"\b(not|awaiting|pending|yet|waiting)\b[^.;]*\bapproved\b|\bapproved by\s+\S+\s+(pending|later)\b", re.I)
 
-TRIVIAL = ("t0", "trivial")
-STAGES_ALWAYS = ("build", "tests", "review", "second-reader")
-STAGES_ABOVE_TRIVIAL = ("design", "design-review")
+TIERS = {  # the routed command → its own tier words → is that tier trivial (the design read may be skipped)
+    "add-feature": {"t0": True, "t1": False, "t2": False, "t3": False},
+    "fix-bug": {"trivial": True, "standard": False, "heavy": False},
+    "enhance-ui": {"leaf-local": True, "token": False, "wrapper-variant": False, "wrapper-extract": False},
+    "refactor": {"trivial": True, "standard": False},
+    "optimize": {"standard": False, "heavy": False},
+}
+STAGES = ("design", "design-review", "build", "tests", "review", "second-reader")  # in the order they run
+DESIGN_READ = ("design", "design-review")
 REVIEWERS = {"api": "api-reviewer", "ui": "ui-reviewer", "i18n": "i18n-auditor",
              "a11y": "accessibility-auditor", "tenant": "tenant-isolation-reviewer",
              "schema": "schema-reviewer", "security": "security-auditor"}
-FINDING = re.compile(r"^\s*(?:[-*+]\s+|\|\s*)(?:\*\*)?(F\d+)(?:\*\*)?(?=[\s:·.|—-]|$)")
+# The areas a changed path reaches, read from the path alone (--diff). Generic on purpose: a project
+# adds its own (tenant-scoped tables, money files) as globs under `areaPaths` in .claude/task-flow.json.
+AREA_PATHS = {
+    "api": r"(^|/)(controllers?|routes?|handlers?|endpoints?|resolvers?)/|\.(controller|route|routes|handler|dto|resolver)\.[a-z]+$",
+    "schema": r"(^|/)(migrations?|entities|schema)/|\.(entity|orm-entity)\.[a-z]+$|\.sql$|schema\.prisma$",
+    "ui": r"(^|/)(components?|pages?|screens?|views?|layouts?)/|\.(tsx|jsx|vue|svelte)$",
+    "a11y": r"\.(tsx|jsx|vue|svelte|html)$",
+    "i18n": r"(^|/)(i18n|locales?|lang|translations?)/|\.(po|xlf|arb)$",
+    "security": r"(^|/)(auth|authn|authz|permissions?|guards?|security|crypto|policies)/|(^|/)[\w.-]*(auth|permission|guard|policy|crypto|secret)[\w.-]*\.[a-z]+$",
+}
+TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|spec|e2e)/|\.(test|spec|e2e-spec)\.[a-z]+$", re.I)
+FINDING = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+|\|\s*)(?:\*\*)?(F\d+)(?:\*\*)?(?=[\s:·.|—-]|$)")
+LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\S")
+NONE_LINE = re.compile(r"^\s*[-*+]\s+none\s*$|^\s*(?:[-*+]\s+)?none\s+[—–-]+\s*\S", re.I)
 OUTCOME = re.compile(r"^(fixed\s+`?[0-9a-f]{7,40}`?(\W|$)|(decided|asked)\s*[—–:-]+\s*\S)", re.I)
-
+DISPATCHED = re.compile(r"^\s*(?:[-*]\s+)?dispatched\s*:\s*(\S+)\s+([0-9a-f]{7,40})\b", re.I | re.M)
 
 def cells(line):
     parts = re.split(r"(?<!\\)\|", line.strip())
@@ -227,9 +251,8 @@ def when(value):
     from datetime import datetime, timezone
     if not isinstance(value, str) or not value.strip():
         return None
-    v = value.strip().replace("Z", "+00:00")
     try:
-        t = datetime.fromisoformat(v)
+        t = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
     except ValueError:
         return None
     return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
@@ -239,12 +262,45 @@ def nonempty(path):
     return os.path.isfile(path) and os.path.getsize(path) > 0
 
 
-def review_sections(path):
-    """-> {agent: [(line no, finding id or None, outcome or None)]} from review.md's `## <agent>` sections."""
-    sections, current = {}, None
+def read_text(path):
     with open(path, encoding="utf-8") as f:
-        lines = f.read().split("\n")
-    in_fence = False
+        return f.read()
+
+
+def derived_areas(base):
+    """-> (areas the diff base...HEAD reaches, None) or (None, why it could not be read)."""
+    import fnmatch
+    import subprocess
+    try:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
+        names = subprocess.run(["git", "diff", "--name-only", "%s...HEAD" % base], capture_output=True,
+                               text=True, check=True).stdout.split()
+    except (OSError, subprocess.CalledProcessError) as e:
+        return None, "git diff %s...HEAD failed: %s" % (base, getattr(e, "stderr", "") or e)
+    extra = {}
+    flow = os.path.join(top, ".claude", "task-flow.json")
+    if os.path.isfile(flow):
+        try:
+            extra = json.loads(read_text(flow)).get("areaPaths") or {}
+        except ValueError:
+            return None, "%s does not parse" % flow
+    areas = set()
+    for name in names:
+        if TEST_PATH.search(name):
+            continue
+        for area, pattern in AREA_PATHS.items():
+            if re.search(pattern, name.lower()):
+                areas.add(area)
+        for area, globs in extra.items():
+            if area in REVIEWERS and any(fnmatch.fnmatch(name, g) for g in globs):
+                areas.add(area)
+    return areas, None
+
+
+def review_sections(path, wrong):
+    """-> {agent: {finding id: outcome or None}, …} from review.md; what breaks the shape goes to wrong."""
+    sections, current, in_fence = {}, None, False
+    lines = read_text(path).split("\n")
     for n, raw in enumerate(lines, 1):
         if raw.lstrip().startswith("```"):
             in_fence = not in_fence
@@ -252,79 +308,129 @@ def review_sections(path):
         if in_fence:
             continue
         m = HEADING.match(raw)
-        if m and len(m.group(1)) == 2:
-            name = re.split(r"\s+[—–(·]", m.group(2).strip(), maxsplit=1)[0]
-            current = name.strip("`@* ").lower()
-            sections.setdefault(current, [])
-            continue
-        if current is None:
-            continue
-        if re.match(r"^\s*(?:[-*]\s+)?none\b", raw, re.I):
-            sections[current].append((n, None, "none"))
+        if m:
+            if len(m.group(1)) == 1:
+                current = None
+            elif len(m.group(1)) == 2:
+                current = re.split(r"\s+[—–(·]", m.group(2).strip(), maxsplit=1)[0].strip("`@* ").lower()
+                sections.setdefault(current, {})
             continue
         f_m = FINDING.match(raw)
-        if not f_m:
+        if current is None:
+            if f_m:
+                wrong.append("review.md:%d %s is outside a `## <agent>` section" % (n, f_m.group(1)))
             continue
         if raw.lstrip().startswith("|"):
             cs = cells(raw)
-            status = cs[-1] if len(cs) >= 2 else ""
-        else:
+            if f_m:
+                status = cs[-1] if len(cs) >= 2 else ""
+            elif all(re.fullmatch(r":?-{2,}:?", c) for c in cs if c):
+                continue
+            elif n < len(lines) and lines[n].lstrip().startswith("|") and \
+                    all(re.fullmatch(r":?-{2,}:?", c) for c in cells(lines[n]) if c):
+                continue
+            else:
+                wrong.append("review.md:%d a table row in `## %s` that is not a finding (F<n>)" % (n, current))
+                continue
+        elif NONE_LINE.match(raw):
+            sections[current].setdefault("none", "none")
+            continue
+        elif f_m:
             parts = [p.strip() for p in re.split(r"\s+·(?:\s+|$)", raw.strip())]
             status = parts[-1] if len(parts) >= 2 else ""
+        elif LIST_ITEM.match(raw):
+            wrong.append("review.md:%d a list item in `## %s` that is neither a finding (F<n>) nor `- none`"
+                         % (n, current))
+            continue
+        else:
+            continue
         status = status.strip("`* ")
-        sections[current].append((n, f_m.group(1), status if OUTCOME.match(status) else None))
+        sections[current][f_m.group(1)] = (n, status if OUTCOME.match(status) else None)
     return sections
 
 
-def check_record(folder):
+def check_record(folder, diff_base=None):
     """-> (what is wrong, a summary). An empty list means the run record holds."""
     wrong = []
-    run_path = os.path.join(folder, "run.json")
-    if not os.path.isfile(run_path):
-        return ["no run.json — no routed command recorded building this card; a card built by hand "
-                "cannot close (card-run-record.md)"], {}
+    if not os.path.isfile(os.path.join(folder, "run.json")):
+        return ["no run.json — the routed command wrote no run record: the card was built outside it, or "
+                "the installed command predates the record (/setup-project --refresh)"], {}
     try:
-        with open(run_path, encoding="utf-8") as f:
-            run = json.load(f)
+        run = json.loads(read_text(os.path.join(folder, "run.json")))
     except (ValueError, OSError) as e:
         return ["run.json does not parse: %s" % e], {}
     if not isinstance(run, dict):
         return ["run.json is not an object"], {}
-    for key in ("command", "tier", "tier_reason"):
-        if not str(run.get(key) or "").strip():
-            wrong.append("run.json has no `%s`" % key)
+    command = str(run.get("command") or "").strip().lstrip("/").lower()
     tier = str(run.get("tier") or "").strip().lower()
-    trivial = tier in TRIVIAL
+    if command not in TIERS:
+        return ["run.json `command` is `%s`, not a routed build command (%s)" % (command, ", ".join(sorted(TIERS)))], {}
+    if tier not in TIERS[command]:
+        return ["run.json `tier` `%s` is not a tier of /%s (%s)" % (tier, command, ", ".join(TIERS[command]))], {}
+    trivial = TIERS[command][tier]
+    if not str(run.get("tier_reason") or "").strip():
+        wrong.append("run.json has no `tier_reason`")
+    # the latest dispatch: /task writes it to brief.md before each one, and the record must be that run's
+    brief = os.path.join(folder, "brief.md")
+    dispatches = DISPATCHED.findall(read_text(brief)) if os.path.isfile(brief) else []
+    dispatched = None
+    if not dispatches:
+        wrong.append("brief.md has no `dispatched: <time> <head sha>` line — /task writes one before every dispatch")
+    else:
+        at, head = dispatches[-1]
+        dispatched = when(at)
+        got = run.get("dispatch") if isinstance(run.get("dispatch"), dict) else {}
+        if got.get("at") != at or str(got.get("head") or "") != head:
+            wrong.append("run.json `dispatch` (%s %s) is not the latest dispatch in brief.md (%s %s): this record "
+                         "is an earlier build's" % (got.get("at"), got.get("head"), at, head))
     stages = {}
     for st in run.get("stages") or []:
         if isinstance(st, dict) and st.get("stage"):
             stages[str(st["stage"]).lower()] = st
-    for name in STAGES_ALWAYS + (() if trivial else STAGES_ABOVE_TRIVIAL):
+    required = [s for s in STAGES if not (trivial and s in DESIGN_READ)]
+    times = []
+    for name in required:
         st = stages.get(name)
         if st is None:
-            wrong.append("stage `%s` is missing (tier %s requires it)" % (name, run.get("tier") or "?"))
-        elif when(st.get("at")) is None:
+            wrong.append("stage `%s` is missing (/%s %s requires it)" % (name, command, run.get("tier")))
+            continue
+        t = when(st.get("at"))
+        if t is None:
             wrong.append("stage `%s` has no `at` time" % name)
-    if not trivial and "design-review" in stages and "build" in stages:
-        read, built = when(stages["design-review"].get("at")), when(stages["build"].get("at"))
-        if read and built and read > built:
-            wrong.append("design-review (%s) is after build started (%s): the design is read before code"
-                         % (stages["design-review"].get("at"), stages["build"].get("at")))
-    for name in ("review.md",) if trivial else ("design.md", "review.md"):
+            continue
+        if dispatched and t < dispatched:
+            wrong.append("stage `%s` (%s) is before the latest dispatch (%s): an earlier build's record"
+                         % (name, st.get("at"), dispatches[-1][0]))
+        if times and t < times[-1][1]:
+            wrong.append("stage `%s` (%s) is before `%s` (%s): the stages run %s"
+                         % (name, st.get("at"), times[-1][0], stages[times[-1][0]].get("at"), " → ".join(STAGES)))
+        times.append((name, t))
+    for name in ("review.md", "second-reader.md") + (() if trivial else ("design.md",)):
         if not nonempty(os.path.join(folder, name)):
             wrong.append("%s is missing or empty" % name)
+    touches = run.get("touches")
+    if not isinstance(touches, list):
+        wrong.append("run.json has no `touches` list (the areas the diff reaches; [] when none)")
+        touches = []
+    touches = [str(t).lower() for t in touches]
+    need = ([] if trivial else ["plan-critic"]) + ["code-reviewer", "test-reviewer"]
+    for t in touches:
+        if t not in REVIEWERS:
+            wrong.append("`touches` names `%s`, not one of %s" % (t, ", ".join(sorted(REVIEWERS))))
+        elif REVIEWERS[t] not in need:
+            need.append(REVIEWERS[t])
+    derived = None
+    if diff_base:
+        derived, why = derived_areas(diff_base)
+        if why:
+            wrong.append(why)
+        for area in sorted((derived or set()) - set(touches)):
+            wrong.append("the diff reaches `%s` (--diff=%s) and `touches` leaves it out, so %s never ran"
+                         % (area, diff_base, REVIEWERS[area]))
     agents = {}
     for ag in run.get("agents") or []:
         if isinstance(ag, dict) and ag.get("agent"):
             agents[str(ag["agent"]).strip("@ ").lower()] = ag
-    need = ["code-reviewer", "test-reviewer"]
-    if not trivial:
-        need.insert(0, "plan-critic")
-        for t in (str(t).lower() for t in (run.get("touches") or [])):
-            if t not in REVIEWERS:
-                wrong.append("`touches` names `%s`, not one of %s" % (t, ", ".join(sorted(REVIEWERS))))
-            elif REVIEWERS[t] not in need:
-                need.append(REVIEWERS[t])
     for name in need:
         ag = agents.get(name)
         if ag is None:
@@ -333,98 +439,127 @@ def check_record(folder):
         verdict = str(ag.get("verdict") or "").strip()
         if not verdict or verdict.upper().startswith("UNREVIEWED"):
             wrong.append("reviewer `%s` is UNREVIEWED: install its pack (/setup-project --include=<pack>)" % name)
-            continue
-        if not os.path.isfile(verdict if os.path.isabs(verdict) else os.path.join(folder, verdict)):
-            wrong.append("reviewer `%s`: its verdict file %s does not exist" % (name, verdict))
+        elif verdict != "review-%s.json" % name:
+            wrong.append("reviewer `%s`: its verdict is `%s`, not `review-%s.json` in the record folder"
+                         % (name, verdict, name))
+        elif not nonempty(os.path.join(folder, verdict)):
+            wrong.append("reviewer `%s`: %s is missing or empty" % (name, verdict))
+        elif name not in read_text(os.path.join(folder, verdict)).lower():
+            wrong.append("reviewer `%s`: %s does not name its agent" % (name, verdict))
+    reader = agents.get("second-reader")
+    if reader is None or str(reader.get("verdict") or "") != "second-reader.md":
+        wrong.append("`agents` has no `second-reader` entry with verdict `second-reader.md`")
     findings, open_findings = 0, 0
-    review_path = os.path.join(folder, "review.md")
-    if nonempty(review_path):
-        sections = review_sections(review_path)
+    if nonempty(os.path.join(folder, "review.md")):
+        sections = review_sections(os.path.join(folder, "review.md"), wrong)
         for name in need + ["second-reader"]:
             if name not in sections:
                 wrong.append("review.md has no `## %s` section" % name)
             elif not sections[name]:
-                wrong.append("review.md `## %s` lists no finding and does not say `none`" % name)
+                wrong.append("review.md `## %s` lists no finding and does not say `- none`" % name)
         for name, rows in sections.items():
-            for n, fid, outcome in rows:
-                if fid is None:
+            for fid, value in rows.items():
+                if fid == "none":
                     continue
                 findings += 1
-                if outcome is None:
+                if value[1] is None:
                     open_findings += 1
                     wrong.append("review.md:%d %s (%s) has no outcome: `fixed <sha>`, `decided — <reason>` "
-                                 "or `asked — <where>`" % (n, fid, name))
-    return wrong, {"command": run.get("command"), "tier": run.get("tier"), "trivial": trivial,
-                   "reviewers": need, "findings": findings, "open_findings": open_findings}
+                                 "or `asked — <where>`" % (value[0], fid, name))
+        reader_path = os.path.join(folder, "second-reader.md")
+        if nonempty(reader_path):
+            text = read_text(reader_path)
+            if not re.search(r"^\s*(?:[-*]\s+)?checked\s*:", text, re.M | re.I):
+                wrong.append("second-reader.md has no `checked:` line — the reader did not finish")
+            recorded = sections.get("second-reader", {})
+            for line in text.split("\n"):
+                f_m = FINDING.match(line)
+                if f_m and f_m.group(1) not in recorded:
+                    wrong.append("second-reader.md %s is not in review.md `## second-reader`" % f_m.group(1))
+    return wrong, {"command": command, "tier": run.get("tier"), "trivial": trivial, "reviewers": need,
+                   "derived_areas": sorted(derived) if derived is not None else None,
+                   "findings": findings, "open_findings": open_findings}
+
+
+FLAGS = ("--required", "--record-only", "--json")
 
 
 def main(argv):
     args = [a for a in argv if not a.startswith("--")]
-    as_json, required, record_only = "--json" in argv, "--required" in argv, "--record-only" in argv
-    if len(args) != 1:
+    flags = [a for a in argv if a.startswith("--")]
+    diff_base = None
+    for f in flags:
+        if f.startswith("--diff="):
+            diff_base = f.split("=", 1)[1]
+        elif f not in FLAGS:
+            print("requirements-check: unknown flag %s (known: %s, --diff=<base>)" % (f, ", ".join(FLAGS)),
+                  file=sys.stderr)
+            return 2
+    as_json, required, record_only = "--json" in flags, "--required" in flags, "--record-only" in flags
+    if len(args) != 1 or (diff_base is not None and not diff_base):
         print(__doc__.split("\n\n")[1], file=sys.stderr)
         return 2
     path = args[0]
     if not os.path.exists(path):
         print("requirements-check: %s does not exist" % path, file=sys.stderr)
         return 2
-    if not os.path.isdir(path):
-        if record_only:
-            print("requirements-check: --record-only reads a record folder, not a file", file=sys.stderr)
-            return 2
-        return check_list(path, required, as_json)
-    wrong, record = check_record(path)
-    for w in wrong:
-        print("RECORD %s" % w)
+    is_folder = os.path.isdir(path)
+    if not is_folder and (record_only or diff_base):
+        print("requirements-check: --record-only and --diff read a record folder, not a file", file=sys.stderr)
+        return 2
+    lines, result = [], {}
+    rc = 0
+    if is_folder:
+        wrong, record = check_record(path, diff_base)
+        lines += ["RECORD %s" % w for w in wrong]
+        if wrong:
+            lines.append("run record: FAIL — %s: %d problem(s)" % (path, len(wrong)))
+        else:
+            lines.append("run record: PASS — /%s, tier %s, %d reviewer(s), %d finding(s), every one closed"
+                         % (record["command"], record["tier"], len(record["reviewers"]), record["findings"]))
+        result.update({"folder": path, "record": record, "record_wrong": wrong})
+        rc = 1 if wrong else 0
+    if not record_only:
+        list_rc, list_lines, data = check_list(os.path.join(path, "requirements.md") if is_folder else path, required)
+        lines += list_lines
+        result["list"] = data
+        rc = rc or list_rc
     if as_json:
-        print(json.dumps({"folder": path, "record": record, "record_wrong": wrong}, ensure_ascii=False, indent=2))
-    if wrong:
-        print("run record: FAIL — %s: %d problem(s)" % (path, len(wrong)))
+        result["exit"] = rc
+        print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
-        print("run record: PASS — /%s, tier %s, %d reviewer(s), %d finding(s), every one closed"
-              % (str(record.get("command") or "").lstrip("/"), record.get("tier"),
-                 len(record.get("reviewers", [])), record.get("findings", 0)))
-    if record_only:
-        return 1 if wrong else 0
-    rc = check_list(os.path.join(path, "requirements.md"), required, as_json)
-    return 1 if wrong else rc
+        print("\n".join(lines))
+    return rc
 
 
-def check_list(path, required, as_json):
+def check_list(path, required):
+    """-> (exit code, the lines to print, the list as data)."""
+    out = []
     if not os.path.exists(path):
         if required:
-            print("requirements: FAIL — this card needs a requirement list and %s has none" % path)
-            return 1
-        print("requirements: none (a small card: the brief's Steps are its list)")
-        return 0
+            return 1, ["requirements: FAIL — this card needs a requirement list and %s has none" % path], {"file": None}
+        return 0, ["requirements: none (a small card: the brief's Steps are its list)"], {"file": None}
     rows, fence_at = read_rows(path)
     for r in rows:
         r["verdict"], r["why"] = judge(r.pop("status"))
     open_rows = [r for r in rows if r["verdict"] == "OPEN"]
     open_cells, cell_count, actions_wrong = read_actions(path, rows)
     later = [r for r in rows if r["verdict"] in ("QUESTION", "SKIPPED")]
-    if as_json:
-        print(json.dumps({"file": path, "rows": rows, "open": len(open_rows) + len(open_cells),
-                          "open_actions": open_cells, "not_in_this_round":
-                          [r["id"] for r in later]}, ensure_ascii=False, indent=2))
-    else:
-        for r in open_rows:
-            print("OPEN %s (%s:%d): %s" % (r["id"], path, r["line"], r["why"]))
-        for c in open_cells:
-            print("OPEN %s × %s (%s:%d): %s" % (c["action"], c["kind"], path, c["line"], c["why"]))
-        if later:
-            print("Not in this round:")
-            for r in later:
-                print("  %s — %s" % (r["id"], r["text"][:160]))
+    data = {"file": path, "rows": rows, "open": len(open_rows) + len(open_cells), "open_actions": open_cells,
+            "not_in_this_round": [r["id"] for r in later]}
+    for r in open_rows:
+        out.append("OPEN %s (%s:%d): %s" % (r["id"], path, r["line"], r["why"]))
+    for c in open_cells:
+        out.append("OPEN %s × %s (%s:%d): %s" % (c["action"], c["kind"], path, c["line"], c["why"]))
+    if later:
+        out.append("Not in this round:")
+        out += ["  %s — %s" % (r["id"], r["text"][:160]) for r in later]
     if fence_at:
-        print("requirements: FAIL — the code fence opened at %s:%d is never closed" % (path, fence_at))
-        return 1
+        return 1, out + ["requirements: FAIL — the code fence opened at %s:%d is never closed" % (path, fence_at)], data
     if not rows:
-        print("requirements: FAIL — %s has no numbered line (R1, R2, …)" % path)
-        return 1
+        return 1, out + ["requirements: FAIL — %s has no numbered line (R1, R2, …)" % path], data
     if actions_wrong:
-        print("requirements: FAIL — %s: %s" % (path, actions_wrong))
-        return 1
+        return 1, out + ["requirements: FAIL — %s: %s" % (path, actions_wrong)], data
     counts = {}
     for r in rows:
         counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
@@ -433,8 +568,8 @@ def check_list(path, required, as_json):
     if cell_count:
         summary += " · actions: %d cell(s), %d open" % (cell_count, len(open_cells))
     failed = bool(open_rows or open_cells)
-    print("requirements: %s — %d line(s): %s" % ("FAIL" if failed else "PASS", len(rows), summary))
-    return 1 if failed else 0
+    out.append("requirements: %s — %d line(s): %s" % ("FAIL" if failed else "PASS", len(rows), summary))
+    return (1 if failed else 0), out, data
 
 
 if __name__ == "__main__":

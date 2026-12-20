@@ -58,7 +58,7 @@ That's it: the brief, plus three escalation triggers. Once the brief is approved
 
 Trivial is default. Heavy investigation-then-plan-then-fix-then-ADR ceremony is opt-in for genuinely heavy bugs only. Most fixes are 1-line.
 
-**Review is not ceremony.** `code-reviewer` and `test-reviewer` run at every tier, Trivial included (4e). Under `/task` the one review rule holds — [`card-run-record.md`](../templates/snippets/card-run-record.md) § 5: above Trivial, also the reviewer of every area the diff touches — and this table never removes a reviewer.
+**Review is not ceremony.** `code-reviewer` and `test-reviewer` run at every tier, Trivial included (4e). Under `/task` the one review rule holds — [`card-run-record.md`](../templates/snippets/card-run-record.md) § 5: at every tier, Trivial included, also the reviewer of every area the diff touches — and this table never removes a reviewer. Trivial skips only the design read.
 
 ## Standards gate (all tiers)
 
@@ -157,8 +157,9 @@ If user provides a stack trace, error message, log line, or screenshot, treat as
   folder into the run and go to Phase 2. The card was studied and approved, and `/task` has
   already settled whether it is a bug. Under `/task`, keep the card's run record in `record=` as
   you go ([`card-run-record.md`](../templates/snippets/card-run-record.md)): `run.json` with the tier
-  from the closure-verb table and its reason, each stage as it ends, every reviewer with its
-  verdict file; `design.md` (4d) and `review.md` (4e).
+  from the closure-verb table (`trivial`, `standard`, `heavy`) and its reason, the `dispatch` from
+  `brief.md`'s last `dispatched:` line, each stage as it ends, every reviewer with its
+  `review-<agent>.json`; `design.md` (4d) and `review.md` (4e).
 - **Study the area** with [`study-before-build.md`](../templates/snippets/study-before-build.md)
   § 0–6:
   - the rules of the area (§ 1, read from the code where `ai/business-rules.md` has no section);
@@ -300,7 +301,7 @@ For backend bugs: verify with production-shaped data.
 Then the review lenses (their candidates go through refute-before-report before anything is posted — [`posting-bar.md`](../templates/snippets/posting-bar.md)):
 - `@code-reviewer` — fix quality + convention adherence.
 - `@test-reviewer` — does the regression test genuinely catch the bug class, not just the one input?
-- Under `/task`: above Trivial, also the reviewer of every area the diff touches ([`card-run-record.md`](../templates/snippets/card-run-record.md) § 5), and every finding of every reviewer into `record=`'s `review.md` with its outcome (`fixed <sha>`, `decided — <reason>`, `asked — <where>`).
+- Under `/task`: at every tier, also the reviewer of every area the diff touches ([`card-run-record.md`](../templates/snippets/card-run-record.md) § 5), each verdict copied into `record=` as `review-<agent>.json`, and every finding of every reviewer into `record=`'s `review.md` with its outcome (`fixed <sha>`, `decided — <reason>`, `asked — <where>`).
 - `@security-auditor` if the bug class touches auth / tenant / data integrity.
 - Business pack, when installed: `@workflow-integrity` if the bug is in a status transition, `@domain-model-auditor` if it moves money, stock or a balance, `@business-auditor` if it is in a forward action or its inverse (cancel, refund, resend). Each reads `ai/business-rules.md` and `ai/business-flows.md` first; a bug there is usually one case of a class the same flow has elsewhere.
 

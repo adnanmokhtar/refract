@@ -76,7 +76,8 @@ Every check gets a line. Finish with one line: `checked: A1-A3, B1-B7 · finding
 
 `/task` reads `<record>/second-reader.md`, never the reader's reply alone. Each `F<n>` line is
 copied into `review.md` under `## second-reader` and given its outcome there — `fixed <sha>`,
-`decided — <reason>`, `asked — <where>` ([`card-run-record.md`](card-run-record.md) § 4); a fix
-goes to the card's own command or worktree, and the reader is not asked again to approve it. The
+`decided — <reason>`, `asked — <where>` ([`card-run-record.md`](card-run-record.md) § 4). A fix
+is made by the routed command, resumed with the Skill tool (§ 7 there), never by `/task`, and the
+reader is not asked again to approve it. The
 `second-reader` stage and agent are added to `run.json`. A file missing a check's line, or without
 the `checked:` line, is a reader that did not finish: dispatch it again with the same prompt.

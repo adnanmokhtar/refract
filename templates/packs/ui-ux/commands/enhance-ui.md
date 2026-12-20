@@ -230,14 +230,16 @@ Revert:                    git reset --hard <pre-run HEAD>   (or git revert the 
 - Final state: working tree clean, tests pass, a11y score not below baseline, bundle-size within tolerance.
 - **DRY check**: if tier was `leaf-local` but duplicate surfaces existed → classification bug; surface in summary.
 - **Dispatched by `/task`** (`card=`, `record=`): the card's run record goes into `record=` as the run
-  goes ([`card-run-record.md`](../../../snippets/card-run-record.md)) — `run.json` (tier `trivial`
-  only for a `token` or `leaf-local` style change with no new behaviour, else `standard`; the
-  scope tier as its reason), `design.md` (the scope tier, the variant chosen, the files and shared
-  pieces it changes, the states each surface keeps) read by `@plan-critic` (delivery pack) before
-  step 2 writes a line (`review-plan-critic.json`), and `review.md`. The one review rule (§ 5
-  there) holds: `code-reviewer` and `test-reviewer` at every tier, and above trivial `ui-reviewer`,
-  `accessibility-auditor` and `i18n-auditor` for what the diff touches (frontend pack), each finding
-  with its outcome. A reviewer not installed is `UNREVIEWED(<axis>)` and the run INCOMPLETE.
+  goes ([`card-run-record.md`](../../../snippets/card-run-record.md)) — `run.json` (the tier is the
+  scope tier itself: `leaf-local` is the only trivial one; `token`, `wrapper-variant` and
+  `wrapper-extract` reach shared pieces and are not; the `dispatch` from `brief.md`'s last
+  `dispatched:` line), `design.md` above `leaf-local` (the scope tier, the variant chosen, the files
+  and shared pieces it changes, the states each surface keeps) read by `@plan-critic` (delivery pack)
+  before step 2 writes a line (`review-plan-critic.json`), and `review.md`. The one review rule (§ 5
+  there) holds at every tier, `leaf-local` included: `code-reviewer`, `test-reviewer` and the
+  reviewer of every area the diff touches (`ui-reviewer`, `accessibility-auditor`, `i18n-auditor`,
+  frontend pack), each verdict copied as `review-<agent>.json`, each finding with its outcome. A
+  reviewer not installed is `UNREVIEWED(<axis>)` and the run INCOMPLETE.
 - **Standards gate, Step 2.** Close the rows selected in Phase 2 ([`standards-gate.md`](../../../snippets/standards-gate.md), `web` baseline), with its Step 1b reviews on the working tree. The gate's verdict is this run's: an UNMET row is fixed before the run ends, or the run reports INCOMPLETE.
 - **Rendered, not asserted (honesty footer).** The a11y-score, visual-regression, and bundle-size lines are claimed ONLY for consumer routes actually rendered / measured this run; any consumer not rendered prints that line `SKIPPED (not rendered)`, never a fabricated delta. Every run ends with the house footer — `Not validated:` (what was SKIPPED + why) · `Risks:` · `Revert:` — mirroring `/redesign` + `/art-direct`.
 

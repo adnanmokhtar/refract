@@ -16,37 +16,50 @@ a hand build ticks as easily as a routed one. `/task`'s `allowed-tools` did not 
 
 - **The dispatch is a hard step.** `/task` (and `/do`) carry `Skill` and `Task` (the agent tool); Phase 4
   invokes the routed command with the Skill tool and refuses to build the card in the session or
-  through an agent briefed by hand. A command the Skill tool cannot run stops the card.
+  through an agent briefed by hand. Cards run side by side only as `--sessions` (a subagent cannot
+  start the reviewers a card needs), and one card is one run: never sliced across agents, never
+  split across two routed commands.
+- **A stale install stops the card before it is moved**: no delivery pack or `plan-critic`, a routed
+  command that does not cite the run record, no `code-reviewer` / `test-reviewer`, or a
+  `requirements-check.py` without `--record-only` (an older copy dropped every flag and passed).
 - **A run record every routed command writes** into the card's record folder
-  (`templates/snippets/card-run-record.md`): `run.json` (command, tier and its reason, the areas the
-  diff touches, each stage with its time, each reviewer with its verdict file), `design.md`, and
-  `review.md` (every finding `fixed <sha>`, `decided — <reason>` or `asked — <where>`). Wired into
-  the delivery `/add-feature`, both `/fix-bug`s and the backend fallback, `/enhance-ui`, `/refactor`
-  and `/optimize`; `/review-changes` reports in its format.
+  (`templates/snippets/card-run-record.md`): `run.json` (command and one of its own tiers, the
+  reason, the dispatch it belongs to, the areas the diff touches, each stage with its time, each
+  reviewer with its `review-<agent>.json`), `design.md`, and `review.md` (every finding `fixed
+  <sha>`, `decided — <reason>` or `asked — <where>`). Before each build `/task` moves the previous
+  build's record to `runs/<n>/` and writes `dispatched: <time> <head sha>` to `brief.md`, so a card
+  back from QA never closes on its first build's record. `/task` itself writes only that line, the
+  archive and the second reader's part. Wired into the delivery `/add-feature` (T0 too, under
+  `/task`), both `/fix-bug`s and the backend fallback, `/enhance-ui`, `/refactor` and `/optimize`;
+  `/review-changes` reports in its format.
 - **The closure check refuses.** `requirements-check.py <record folder>` exits 1 with no `run.json`,
-  a stage the tier requires missing, the design read after the build began, a required reviewer
-  absent or `UNREVIEWED`, or a finding with no outcome; `--record-only` runs beside a project's own
-  closure check. A path to a `requirements.md` checks the list alone, for a direct run. Pinned by
-  `tests/requirements-check/run.sh` (23 gap cases, the trivial tier, and that every routed command
-  cites the record) and by validator fixtures (`tests/validators/requirements-check.py/`: one whole
-  record, four broken ones).
+  a command/tier pair that is not the command's own, an earlier dispatch's record, a stage missing
+  or out of order, a required reviewer absent, `UNREVIEWED` or without a non-empty
+  `review-<agent>.json` naming it, an unfinished second reader or one of its findings unrecorded, a
+  `review.md` item that is neither a finding nor `- none`, or a finding with no outcome.
+  `--diff=<base>` derives the areas from the changed paths (and a project's `areaPaths` globs) and
+  fails an area `touches` leaves out. An unknown flag is refused (exit 2); `--json` prints one
+  object. Pinned by `tests/requirements-check/run.sh` (the gap cases, `--diff`, the tier table,
+  the trivial tier, and that every routed command and the snippets carry the record) and by
+  validator fixtures (`tests/validators/requirements-check.py/`: one whole record, five broken ones).
 - **One review rule** (§ 5 of the snippet), cited by `/task`, `/add-feature`, `/fix-bug`,
-  `/enhance-ui`, `/refactor`, `/optimize` and `/review-changes`: under `/task`, `code-reviewer` and
-  `test-reviewer` at every tier, and above trivial the reviewer of every area the diff touches
-  (api, ui, i18n, a11y, tenant, schema, security). Removed the contradictions: `/fix-bug`'s Heavy
+  `/enhance-ui`, `/refactor`, `/optimize` and `/review-changes`: under `/task`, `code-reviewer`,
+  `test-reviewer` and the reviewer of every area the diff touches (api, ui, i18n, a11y, tenant,
+  schema, security) at every tier, trivial included. Removed the contradictions: `/fix-bug`'s Heavy
   row owning "reviewer dispatch" while § Review said "Always", and `/review-changes`' "skip trivial
   diffs" applied to cards.
 - **The design read** (§ 6): under `/task`, `plan-critic` reads the technical design before code at
-  every tier above trivial, T3 included. Without the delivery pack `/task` stops before the
-  start-move and says the install is stale, as `/do` already did for a pre-delivery `/add-feature`.
+  every tier but trivial (T3 included); trivial is the only thing a tier may skip.
 - **A fixed second-reader prompt** (`templates/snippets/second-reader-build.md`) the dispatcher fills
   with paths only: behaviour against the requirement list AND the build — every reader of a fact,
   one source per fact, the server holding what the screen refuses, reuse over rewrite, an edit log
   for money fields, comments the diff made false. It writes into the card folder, never under the
   home folder (where the sandbox refused the one reader that ran, and its eighth finding was lost).
+  The builder ticks; the second reader checks; its findings are fixed by resuming the routed
+  command, never by `/task`.
 - **`onlyMembers`** in `task-flow.json`: `next`, `--drain` and `refine` take only cards whose
-  members are exactly the provider token's account (`"me"`, read from the provider's me call —
-  `task-providers.md` names it per adapter); every other card is listed as skipped.
+  members are exactly the provider token's account, compared by id per provider (`task-providers.md`
+  names each **me** call); every other card is listed as skipped.
 
 ### `/task` writes a plan before it builds, ticks it while it builds, and keeps it in the project (2026-12-19)
 

@@ -54,6 +54,7 @@
 .claude/commands/fix-bug.md  59acb22daa67dc568563eb91e3e06e98ce96d8a5ef1b9700f2e6695a4f94ee41
 .claude/commands/fix-bug.md  5ca405f88c6e865a1889dfd1f0fe3b3d0ccc584027be3784268ce14d0906186e
 .claude/commands/fix-bug.md  788f88caf999af77c0d977ba977f0fa422d9716a09b0adbffa94e5ed9925521e
+.claude/commands/fix-bug.md  78bc6719a9a81d0c4f3fb392a3d5e06a7d34fe223d145905a44b15303753426b
 .claude/commands/fix-bug.md  89cb7cca7aae2629b24e32bdd6f16c6acd2324920ce8d76e46efdcd797fc9b55
 .claude/commands/fix-bug.md  8a2799980e913410f82afb22d0132c895cab789eaace7b095a2885c1aaab1be4
 .claude/commands/fix-bug.md  9458877f24ff88cade6a13b358bab99d57e2fb569f9f788b40dc1f2282316e23
@@ -233,6 +234,7 @@
 .claude/scripts/refract_records.py  960e61cceb367f4c81fc073b5e26ddfecfacbe00ec96a747b0d5dc68f03bf39b
 .claude/scripts/requirements-check.py  6b2fe8ea3cd45f1d9290b55929f68e9b787fd4dc613bb76e3835127bd54876e5
 .claude/scripts/requirements-check.py  8bba6cd0b1689367bfb8b898ee8655b65caa2247aa3c06b18a758f2ee288be73
+.claude/scripts/requirements-check.py  ac8d8b75c43dbefc80e6d5ab3585733c7a0d0b2b410605a49ff94d00b2ea3d73
 .claude/scripts/requirements-check.py  b2c06cf3754570b621f4a6f29081ff4e8840c15c8125d3ff3e85c0bfa6903241
 .claude/scripts/review-dismissals.py  5e22125096fc32e61382d776808b076efce41c4307e7e12101a390f09f2a3e53
 .claude/scripts/risk-tier.py  2282eeeeb30a74d8467c609cb9f0495afb2d542bc9e979cfb3ddfdee501c2606
@@ -323,6 +325,7 @@
 .claude/templates/snippets/broker-semantics.md  772fc8975847d5fac795572d8c0bcb4f292bac39822537ac3747f5e42b9957ab
 .claude/templates/snippets/broker-semantics.md  8ddfb53f5313561cbbf74e14804087e379265890769276bf9b4abe944561d59b
 .claude/templates/snippets/broker-semantics.md  9abac9decd7f4a0f027df177f283b48d3144f5aaf952183186133b7274b7e3f3
+.claude/templates/snippets/card-run-record.md  a82a5979fef4aeae0d8f90b9ec844d2a032a1017383d2d9fb95f9dd2186762d3
 .claude/templates/snippets/card-run-record.md  e51522b2e95bc0f6b9e90412675e85e9e941b44a5aff968faa1507ac49f56de5
 .claude/templates/snippets/ci-platform-semantics.md  458bd4eeb462f3618587b9d077f9552e8afeeaf6ca2727cef0f875b3120dd392
 .claude/templates/snippets/ci-platform-semantics.md  9ac68c13a0edf3fdc323803b4cfc50db10e721f6f27aa4db4620b489f060fe7d
@@ -451,6 +454,7 @@
 .claude/templates/snippets/run-ledger.md  25386ae3ca52163ae58d780fa47d920fcc28a9b3cba26d71d02eff2b797e1946
 .claude/templates/snippets/run-ledger.md  f9bcad33d61788cb2477877174fd0ee13a09aa3926833e629dba55f6d734a783
 .claude/templates/snippets/second-reader-build.md  89b4b39844751aed160235fdea502a9d745e49a8d05955e879ddd02373956de2
+.claude/templates/snippets/second-reader-build.md  f69f34468a7876996eb20e756889cadf64afecf8bf48fa6275aa6c351a5f6201
 .claude/templates/snippets/sibling-shape-halt.md  0b8fa62100218ef53ebb11b494422e3aa1b1b8461041eb8da6fa3da0fd135213
 .claude/templates/snippets/sibling-shape-halt.md  ea754d365e101487d4d0172dff6a0983058253147a3fda3e43555c8333091ca1
 .claude/templates/snippets/standards-gate.md  0688ba152d01fbd90bfc43778ace8ea924ceffbda2ed5e16f8f7bcb85919b9ff
@@ -458,6 +462,7 @@
 .claude/templates/snippets/standards-gate.md  449e792340546647f8169286ecff67ea23d5c6ee5156838db15c76c8c3f5fabe
 .claude/templates/snippets/standards-gate.md  762d47d0be31c7998872e141bbc743f6ba7c1a3be5b63d394a8e783309fa3123
 .claude/templates/snippets/standards-gate.md  d7376c69bda562934ae54ed5051df660e7e9375b04de47cba92a56deba699b05
+.claude/templates/snippets/standards-gate.md  dc9dceaf19249dab93fd6610bbe057480a50116b305e1678c7a4fce389ea6dd6
 .claude/templates/snippets/standards-gate.md  f0d764162fce02a289003df530702775369f0bbb9e2b83cd6bb190d0eda37603
 .claude/templates/snippets/study-before-build.md  0ccb0431f5ba0a7a733c61621fe6265af0eb650f8bf32d549e24bf1bc4d308a2
 .claude/templates/snippets/study-before-build.md  18f23e42d733e6924188595321ba35232aa6edae88cb81ab0fbf25c9c30d27bb
