@@ -1,6 +1,6 @@
 ---
 name: api-architect
-description: "Use when backend work has no agreed design: a new module, feature or endpoint, two siblings that disagree, or the design phase of /add-feature, /add-module, /add-endpoint. Designs layout, contracts, boundaries, DTOs, DI, migration and rollout. Designs only; never writes production code."
+description: "Use when backend work has no agreed design: a new module, feature or endpoint, siblings that disagree, or the design phase of /add-feature, /add-module, /add-endpoint. Designs layout, contracts, boundaries, DTOs, migration, rollout. Not for an existing diff (@api-reviewer)."
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---

@@ -1,6 +1,6 @@
 ---
 name: test-engineer
-description: Writes tests that pin behaviour — in a run, test-plan.md, acceptance.json and the red acceptance tests before any code (plus holdouts at T3); otherwise unit, integration and e2e tests mirroring the repo's style. The only agent that may edit locked acceptance tests, after a human reopen.
+description: "Use to write tests that pin behaviour: in a run, test-plan.md, acceptance.json and the red acceptance tests before code (holdouts at T3); otherwise unit, integration and e2e in the repo's style. Edits locked tests only after a human reopen. Not for judging tests (@test-reviewer)."
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 model: opus
 ---

@@ -1,6 +1,7 @@
 ---
 name: business-analyst
-description: Turns rough business ideas / prompts into structured requirements, user stories, acceptance criteria, and implementation specs.
+description: "Use when a rough business idea or prompt needs structured requirements, user stories, acceptance criteria and an implementation spec. Not for framing whether to build it (@product-strategist, product pack) or reviewing a finished spec (@requirements-reviewer)."
+tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 

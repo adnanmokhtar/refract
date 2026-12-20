@@ -22,4 +22,4 @@ Format and verdicts: `README.md` in this directory.
 
 **Shared with web** — apply to mobile UI unchanged: WEB-1 (shared components), WEB-2 (tokens),
 WEB-3 (API client + cache), WEB-4 (standard error path), WEB-5 (loading / empty / error states),
-WEB-6 (shared validation), WEB-7 (role-gated UI), WEB-11 (i18n).
+WEB-6 (every refusal before a write made by the server too), WEB-7 (role-gated UI), WEB-11 (i18n).

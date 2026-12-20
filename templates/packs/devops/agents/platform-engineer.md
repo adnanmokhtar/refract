@@ -1,6 +1,6 @@
 ---
 name: platform-engineer
-description: "Use to build or change delivery infrastructure for a run task: CI files, container and IaC roots, release notes, SLOs, runbooks. Writer, one task at a time, plan/diff before any apply; irreversible steps wait for a human. Hands each design question to the specialist that owns it."
+description: "Use to build or change delivery infrastructure for a run task: CI files, container and IaC roots, release notes, SLOs, runbooks. Writer, one task at a time, plan/diff before any apply; irreversible steps wait for a human. Not for design questions (@devops-architect)."
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 model: opus
 ---

@@ -1,6 +1,6 @@
 ---
 name: algorithm-designer
-description: "Designs algorithms to the input scale's budget with a correctness proof; judges complexity, contract and numeric rows in refute mode under /analyze-complexity."
+description: "Use when a hot path, solver or data structure must meet the input's scale budget: designs it with a correctness proof, judges complexity, contract and numeric rows under /analyze-complexity. Not for query tuning (@query-optimizer, database pack) or measured latency (@performance-reviewer)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

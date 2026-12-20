@@ -1,6 +1,6 @@
 ---
 name: device-performance-auditor
-description: "Use when the app feels slow, heavy or hot (cold start, jank, hang, memory kill, battery, a vitals regression): measures on a named device in a release build with device-harness, attributes with mobile-perf-scan, refuses unmeasured figures. Not app size or server latency."
+description: "Use when the app feels slow, heavy or hot (cold start, jank, hang, memory kill, battery, vitals): measures on a named device, release build, with device-harness, attributes with mobile-perf-scan. Not for app size (/optimize-bundle) or server latency (@performance-optimizer, performance pack)."
 tools: Read, Grep, Glob, Bash, Skill
 model: sonnet
 ---

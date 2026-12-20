@@ -1,6 +1,6 @@
 ---
 name: auth-reviewer
-description: Deep review of authentication + authorization — JWT, sessions, OAuth, MFA, RBAC. Catches the common broken-access vulnerabilities + the subtler ones.
+description: "Use when a change touches authentication or authorization: JWT, sessions, OAuth, MFA, RBAC, permission checks, the common broken-access flaws and the subtle ones. Not for whose data a valid principal reaches (@tenant-isolation-reviewer) or API-wide OWASP (@api-security-reviewer)."
 tools: Read, Grep, Glob, Bash
 model: opus
 ---

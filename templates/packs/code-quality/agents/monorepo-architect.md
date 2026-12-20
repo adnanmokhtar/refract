@@ -1,6 +1,6 @@
 ---
 name: monorepo-architect
-description: Designs + reviews monorepo tooling — Nx, Turborepo, Bazel, pnpm/yarn workspaces. Build graphs, affected detection, dependency topology, CI optimization.
+description: "Use when monorepo tooling is chosen or misbehaves (Nx, Turborepo, Bazel, pnpm or yarn workspaces): build graph, affected detection, dependency topology, CI caching. Not for service boundaries (@system-architect, distributed-systems pack) or a pipeline review (@ci-reviewer, devops pack)."
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---

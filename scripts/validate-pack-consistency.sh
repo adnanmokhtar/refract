@@ -885,7 +885,8 @@ fi
 #     It asks three questions:
 #
 #       (1) does the fallback ASSERT something its source does not?  (COPY-DRIFT,
-#           UNSOURCED-MAGNITUDE, DANGLING-DISPATCH, FRONTMATTER-LOSS `model:`)
+#           UNSOURCED-MAGNITUDE, DANGLING-DISPATCH, FRONTMATTER-LOSS `model:`, an agent's
+#           `tools:` / `description:` differing from its source's)
 #       (2) did it drop something the corpus itself keeps >=85% of the time, or a safety signal?
 #           (SECTION-LOSS, SECTION-ORDER, SIGNAL-LOSS, FRONTMATTER-LOSS `description:`/`name:`)
 #       (3) is it secretly not an abridgement at all?  (UNDECLARED-COPY)
@@ -1464,6 +1465,20 @@ for p in sorted(os.listdir(PACKS)):
             sm, em = fm(srctxt, "model"), fm(ex, "model")
             if sm and em and sm != em:
                 lost.append("model: %s but the source says %s" % (em, sm))
+            # `tools:` and `description:` land in the project verbatim from the fallback. A fallback
+            # with no `tools:` installs an agent holding EVERY tool (a reviewer with Write and Edit),
+            # and one whose description differs routes on text the source retired: 49 of 71 agent
+            # fallbacks had no `tools:` line and 23 an older description when this landed, which is
+            # how an installed project ended up with tool-less reviewers lint-tool-scoping never saw
+            # (it reads agents/, never _examples/). Equality, not a judgement: copy the two lines.
+            st, et = fm(srctxt, "tools"), fm(ex, "tools")
+            if st and et is None:
+                lost.append("tools: lost (source declares '%s'; the installed agent would hold every tool)" % st)
+            elif st and et != st:
+                lost.append("tools: %s but the source says %s" % (et, st))
+            sd, ed = fm(srctxt, "description"), fm(ex, "description")
+            if sd and ed and sd != ed:
+                lost.append("description: differs from the source (an agent is routed on it; copy the source's line)")
         sname = fm(srctxt, "name")
         if sname:
             ename = fm(ex, "name")

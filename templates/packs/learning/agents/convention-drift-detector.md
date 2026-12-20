@@ -1,6 +1,6 @@
 ---
 name: convention-drift-detector
-description: "No-align fallback for /detect-drift: naming rules, stale conventions and the contested set; routes the rest."
+description: "Use for /detect-drift when the align pack is absent: naming rules, stale conventions and the contested set; routes the rest. Not when align is installed (/align) or for a single diff (@code-reviewer)."
 tools: Read, Grep, Glob, Bash
 model: sonnet
 kind: agent

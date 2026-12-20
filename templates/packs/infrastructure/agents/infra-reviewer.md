@@ -1,6 +1,6 @@
 ---
 name: infra-reviewer
-description: "Judges non-Kubernetes infra rows — IaC state and lifecycle, DR, serverless, cost candidates, edge, DNS/TLS, network — in refute mode; routes every other axis."
+description: "Use when non-Kubernetes infra changes: judges IaC state and lifecycle, DR, serverless, cost candidates, edge, DNS/TLS and network rows in refute mode. Not for rendered Kubernetes (@k8s-reviewer) or design (@infra-architect)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

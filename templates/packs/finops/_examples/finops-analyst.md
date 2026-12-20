@@ -1,8 +1,9 @@
 ---
 name: finops-analyst
-description: Turns billing and usage data into attributed, per-unit numbers — parses the cost/usage export, groups by account, service, tag, and environment, computes cost per business unit against the declared model, ranks period-over-period deltas, and reports unallocated spend. Mechanical and reproducible; every figure traces to an export row. Trigger when the bill needs explaining, before a budget or forecast review, to measure allocation coverage, or to check whether a predicted cost change actually appeared. Do NOT trigger to decide what the architecture should be (`@cost-architect`), to review a diff (`@cost-reviewer`), or to hunt idle resources (`/cost-audit` in the infrastructure pack).
+description: "Runs the bill lanes on the user's billing export with bill-lane.py: cost column, attribution by owner, per-unit cost, rate/usage/mix split, commitments; every figure traces to export rows. Not for designs (@cost-architect), diffs (@cost-reviewer) or idle resources (/cost-audit, infrastructure pack)."
 kind: example
 pack: finops
+tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 

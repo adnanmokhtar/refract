@@ -1,6 +1,6 @@
 ---
 name: k8s-reviewer
-description: "Judges rendered Kubernetes: runs the four k8s detectors in refute mode, issues the PRODUCTION-GRADE verdict; routes security, devops, observability and performance rows."
+description: "Use when Kubernetes manifests, charts or overlays change: runs the four k8s detectors in refute mode and issues the PRODUCTION-GRADE verdict; routes security, CI and performance rows. Not for whether to run a cluster (@kubernetes-architect)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

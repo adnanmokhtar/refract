@@ -1,6 +1,6 @@
 ---
 name: workflow-orchestrator
-description: "Designs durable workflows and judges workflow-scan rows under /ds-audit: determinism per SDK, versioning, activity config, saga compensation — Temporal, Step Functions, Restate, Inngest."
+description: "Use only when a durable-workflow engine is in play (Temporal, Step Functions, Restate, Inngest): designs workflows and judges workflow-scan rows under /ds-audit (determinism, versioning, activities, saga compensation). Not for queues or cron jobs (@resilience-reviewer)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

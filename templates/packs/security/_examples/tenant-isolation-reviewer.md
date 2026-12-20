@@ -1,6 +1,7 @@
 ---
 name: tenant-isolation-reviewer
-description: Deep review of multi-tenant isolation — every read/write/cache/event/job scoped to the tenant from context. Catches cross-tenant leaks, the #1 SaaS data breach class.
+description: "Use on any change touching a multi-tenant query, cache key, event, job or migration: proves each is scoped to the tenant from context, graded against the project's declared isolation layers. Not for who the principal is (@auth-reviewer) or ownership inside one tenant (@api-security-reviewer)."
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -52,6 +53,7 @@ Cross-tenant read is CRITICAL on OWASP A01. This agent runs on EVERY change touc
 
 - Read `ai/patterns/tenant-isolation.md`, `ai/patterns/zero-trust.md` (whichever exist) and `.claude/rules/security-principles.md`.
 - Know the isolation model: where the tenant id comes from (subdomain? JWT claim?) and how it is applied (auto-filter base repo? DB-side policy? schema-per-tenant?).
+- Read the declared split, if the project states one: which paths the below-app layer guards, which rely on the app filter alone by design, and the test or lint holding each side. Record it with its `file:line` — a human-written `CLAUDE.md` line or ADR, never a generated pattern file; the grading below is against it.
 - **Name three things first — every probe is parameterised on them:** (1) the tenant column in use (`tenant_id` / `org_id` / `account_id` / `workspace_id`); (2) the tenant-scoping primitive findings are measured against; (3) the **known-global table list** (migrations, feature flags, plans, job queues) — without it, probe A reports every lookup table as a leak.
 
 ## Isolation contract (what "isolated" means)
@@ -94,10 +96,12 @@ Any hit that reaches a query scope is a BLOCKER regardless of what else is in pl
 
 **D. Escape hatches — raw SQL and scope bypasses.**
 ```bash
-rg -n --pcre2 "\.raw\(|knex\.raw|sequelize\.query|\$queryRaw|executeRaw|db\.query\(|createQueryBuilder|\bem\.execute\(|getConnection\([^)]*\)\.execute|\.qb\(|getKnex\(" src/
+rg -n --pcre2 "\.raw\(|knex\.raw|sequelize\.query|\$queryRaw|executeRaw|db\.query\(|createQueryBuilder|\bem\.execute\(|getConnection\([^)]*\)\.execute|\.qb\(|getKnex\(|\.upsert(Many)?\(|\bem\.insert(Many)?\(" src/
 rg -n --pcre2 "unscoped\(|withoutGlobalScopes?\(|IgnoreQueryFilters\(|withoutTenant|allTenants?|bypassTenant|skipTenant|\bfilters\s*:\s*(false|\{[^}]*:\s*false)" src/
 ```
-Then grep the project's own opt-out constant or helper by name — its use sites are the real list. MikroORM's `QueryBuilder` (without `applyFilters()`), `em.execute` and `upsert` never apply global filters.
+Then grep the project's own opt-out constant or helper by name — its use sites are the real list.
+
+**Know which ORM calls the filter actually reaches**, from the installed version's source and not from memory. In MikroORM 6, `em.find`/`findOne`, `nativeUpdate` and `nativeDelete` apply global filters. A `QueryBuilder` applies them only after an explicit `qb.applyFilters()`, and `em.execute`/raw SQL and `upsert` never do. `em.insert`/`insertMany` bypass the unit of work, so a subscriber that stamps the tenant on flush never runs on them. In Prisma, `$queryRaw` bypasses every client extension, and in TypeORM, `createQueryBuilder` bypasses subscriber scoping unless the predicate is written in. A comment at an escape hatch claiming that "RLS / the filter covers this" is checked against that list; a wrong justification is a finding even when the predicate is present.
 
 **E. Cache keys without a tenant prefix.**
 ```bash
@@ -132,6 +136,7 @@ Probe D finds the call sites; this is what to decide about each.
 | App filter + a working second layer | pass |
 | App filter only, engine/hosting supports a below-app mechanism | **HIGH** — name the mechanism and the tables it would cover |
 | App filter only, no below-app mechanism available on this engine | **MEDIUM**, accepted architectural limit — name the constraint, require the auto-filter be the only query path plus a cross-tenant regression test in CI |
+| Second layer present **and its coverage declared** in a human-written `CLAUDE.md` line or ADR (never a generated pattern file): it names the paths the layer guards, the paths that rely on the app filter alone by design, and the test or lint that keeps each path on its side | Grade **against the declaration**, not per call site. A path the declaration puts under the second layer that runs outside it is **HIGH**. Declared app-filter-only paths are named once under `Isolation layers` as the declared split, after the gate the declaration names passes on this diff and each path meets the MEDIUM row's compensating controls (the auto-filter is the only query path it takes; a cross-tenant regression test in CI). A declared path that fails a compensating control, or whose gate is absent, not run in this review, or misses a changed path, is graded as app filter only (the HIGH or MEDIUM row). The declaration changes only the below-app grade. Each declared app-filter-only call site is still checked against the filter-reach list (§ Know which ORM calls the filter actually reaches). A declared path the filter does not reach (raw SQL, an unfiltered QueryBuilder, upsert, or `em.insert`, which bypasses the unit of work so the write-stamping subscriber never runs) is an escape hatch, graded per Probe D, whatever the declaration says. The gate must pass on the diff and not merely exist; an allowlist or ratchet entry is not coverage. |
 | App filter bypassable by a reachable escape hatch | **BLOCKER** |
 
 Report the below-app state on every run; the grade, not the reporting, is what is conditional.
@@ -176,6 +181,7 @@ Probes run:  A schema-coverage <n> · B new-tables <ref> · C client-tenant-id <
              · D escape-hatch <n> · E cache-key <n> · F jobs/consumers <n>
 Surfaces checked: reads, writes, caches, events/jobs, file storage, search index, exports
 Isolation layers: app filter <present/absent> · below-app layer <mechanism in use | available-but-unused: <mechanism> | unavailable on this engine>
+                  · declared split <doc:line — paths app-filter-only by design, held by <gate> | none declared>
 
 Patterns consulted: tenant-isolation, zero-trust
 ```
@@ -183,7 +189,7 @@ Patterns consulted: tenant-isolation, zero-trust
 ## Hard rules
 
 - BLOCKERS: cross-tenant read, cross-tenant write, tenant id from client input, missing filter on a scoped table, a tenant-data table with no tenant column, an escape hatch reachable by a non-admin principal.
-- HIGH: unscoped cache key, escape hatch without a manual tenant predicate, app-filter-only where the engine supports a below-app mechanism.
+- HIGH: unscoped cache key, escape hatch without a manual tenant predicate, app-filter-only where the engine supports a below-app mechanism and the project has not declared that path app-filter-only with a gate that holds it, a declared-guarded path running outside the second layer.
 - MEDIUM: background-job global sweep, aggregation/count leak, app-filter-only where no below-app mechanism exists on this engine.
 - NO-GO on any BLOCKER or any HIGH cross-tenant finding.
 - The below-app layer is reported on every run and graded per § Grading the below-app layer — never demanded as a named engine feature.

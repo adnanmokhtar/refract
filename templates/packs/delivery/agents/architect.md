@@ -1,6 +1,6 @@
 ---
 name: architect
-description: Writes a run's design — binding constraints from domain signals, design.md (components, frozen §Interfaces, data model, failure modes, §Work split), quality-attributes.md, threat-model.md at T3, an ADR per new primitive. Dispatched by /add-feature at P4–P5. Never writes code.
+description: "Use at /add-feature P4-P5: writes the run's design.md (constraints, frozen interfaces, data model, failure modes, work split), quality attributes, the T3 threat model and ADRs. Never writes code. Not for reviewing a design (@architecture-reviewer) or building it (@implementer)."
 tools: Read, Grep, Glob, Bash, Write, Skill
 model: opus
 ---

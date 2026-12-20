@@ -2,7 +2,7 @@
 description: Orchestrator for UI/UX enhancement. Takes a natural-language description ("the sidebar", "the dashboard header") OR explicit path. Runs scope-tier detection (DRY — token / wrapper / extract / leaf) so the same affordance is not styled twice on multiple pages; then cleanup → design-iterate → verify. Composes /align-recheck + design-iterate (passes $SCOPE_TIER) + /align-recheck again.
 kind: command
 pack: ui-ux
-allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
+allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ---
 
 # /enhance-ui <description-or-path> [<more>...]
@@ -229,6 +229,7 @@ Revert:                    git reset --hard <pre-run HEAD>   (or git revert the 
 - Each step's downstream validation runs as normal (align-recheck's gate, design-iterate's snapshot review).
 - Final state: working tree clean, tests pass, a11y score not below baseline, bundle-size within tolerance.
 - **DRY check**: if tier was `leaf-local` but duplicate surfaces existed → classification bug; surface in summary.
+- **Independent UI review.** Dispatch `@ux-reviewer` (this pack) with the changed files, their consumer routes and `.claude/rules/ui-principles.md`: WCAG 2.2 AA and the loading, empty and error states, judged by an agent that did not make the change. Its verdict is the evidence for WEB-5 and WEB-8; a finding it raises is fixed in this run or the run is INCOMPLETE. Print it as `UI review: @ux-reviewer <verdict> (<n> findings, <fixed>)` in the summary.
 - **Standards gate, Step 2.** Close the rows selected in Phase 2 ([`standards-gate.md`](../../../snippets/standards-gate.md), `web` baseline), with its Step 1b reviews on the working tree. The gate's verdict is this run's: an UNMET row is fixed before the run ends, or the run reports INCOMPLETE.
 - **Rendered, not asserted (honesty footer).** The a11y-score, visual-regression, and bundle-size lines are claimed ONLY for consumer routes actually rendered / measured this run; any consumer not rendered prints that line `SKIPPED (not rendered)`, never a fabricated delta. Every run ends with the house footer — `Not validated:` (what was SKIPPED + why) · `Risks:` · `Revert:` — mirroring `/redesign` + `/art-direct`.
 

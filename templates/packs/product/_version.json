@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "product",
-  "version": "2.2.0",
-  "released": "2026-11-26",
+  "version": "2.2.1",
+  "released": "2026-12-20",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "/define-success --readout reads the metric and counter-metric on the review date and applies the rule written before launch (keep / roll back / wait); /triage-support (2.1.0).",
+  "summary": "Agent fallbacks carry their source's `tools:` and `description:`; FRONTMATTER-LOSS now checks both.",
   "changelog": "CHANGELOG.md"
 }

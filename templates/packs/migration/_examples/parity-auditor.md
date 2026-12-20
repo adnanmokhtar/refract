@@ -1,6 +1,6 @@
 ---
 name: parity-auditor
-description: "Judges V1→V2 parity: refutes the paired detectors' rows, grades the survivors, routes other packs' classes; per-feature stage gates (A–D) with 13 artifact halts, V386 and V387 included."
+description: "Use during a V1-to-V2 port: refutes the paired detectors' rows, grades survivors, runs the per-feature stage gates (A-D) with their artifact halts; routes other packs' classes. Not for planning a port (@migration-architect) or a project with no legacy source."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 kind: agent

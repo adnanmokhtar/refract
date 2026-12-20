@@ -1,7 +1,7 @@
 {
   "kind": "pack",
   "name": "ui-ux",
-  "version": "1.36.2",
+  "version": "1.36.3",
   "released": "2026-12-20",
   "min_setup_command": "3.0.0",
   "deprecated": false,
