@@ -969,6 +969,10 @@ class _WithBase(object):
     def wrote(self, line):
         return self._c.wrote(line) or lhash(line) in self._b
 
+    def in_base(self, line):
+        """In the exact base: pack text this copy was made from (MARKER-shaped or not)."""
+        return lhash(line) in self._b
+
     def __getattr__(self, k):
         return getattr(self._c, k)
 
@@ -1572,8 +1576,18 @@ def _history_blobs(src):
     return [t for _ct, t in _git_versions(top, rel)] if top else []
 
 
+_EXACT_BASE = {}
+
+
 def exact_base(src, kind, target_root, tgt_path, base_root=None, rel_key=None):
     """(base_text, how) or (None, why-not). See § The base."""
+    key = (src, kind, target_root, tgt_path, base_root, rel_key, lhash(_read_text(tgt_path)))
+    if key not in _EXACT_BASE:
+        _EXACT_BASE[key] = _exact_base(src, kind, target_root, tgt_path, base_root, rel_key)
+    return _EXACT_BASE[key]
+
+
+def _exact_base(src, kind, target_root, tgt_path, base_root=None, rel_key=None):
     if base_root and rel_key:
         bp = os.path.join(base_root, rel_key)
         if os.path.isfile(bp):
@@ -1750,27 +1764,37 @@ def _hold_covered_sections(result, ours, base, theirs):
         return [(len(m.group(1)), m.group(2), ln) for ln in text.split("\n")
                 for m in [_SECTION_HEAD.match(ln)] if m]
     base_keys = {sec_key(h) for _n, h, _l in heads(base)}
-    ours_new = [h for _n, h, _l in heads(ours) if sec_key(h) not in base_keys]
+    ours_new = [(n, h) for n, h, _l in heads(ours) if sec_key(h) not in base_keys]
     ours_lines = set(ours.split("\n"))
+    t_lines = theirs.split("\n")
     conflicts = []
     lines = result.split("\n")
     for n, h, ln in heads(theirs):
         if sec_key(h) in base_keys or ln in ours_lines:
             continue
         words = _topic_words(h)
-        mate = next((o for o in ours_new if words & _topic_words(o)), None)
+        mate = next((o for k, o in ours_new if k == n and words & _topic_words(o)), None)
         if not mate or ln not in lines:
             continue
-        a = lines.index(ln)
-        b = a + 1
-        while b < len(lines):
-            m = _SECTION_HEAD.match(lines[b])
+        # The pack's section as the PACK has it (to its next heading of the same or a higher
+        # level); only the run of the result that matches it line for line is held out. A section
+        # end read off the RESULT swallowed the project's own lines a conflict had kept below it.
+        ta = t_lines.index(ln)
+        tb = ta + 1
+        while tb < len(t_lines):
+            m = _SECTION_HEAD.match(t_lines[tb])
             if m and len(m.group(1)) <= n:
                 break
-            b += 1
-        chunk = lines[a:b]
-        while chunk and not chunk[-1].strip():
-            chunk.pop()
+            tb += 1
+        sect = t_lines[ta:tb]
+        while sect and not sect[-1].strip():
+            sect.pop()
+        a = lines.index(ln)
+        k = 0
+        while k < len(sect) and a + k < len(lines) and lines[a + k] == sect[k] \
+                and (not sect[k].strip() or k == 0 or sect[k] not in ours_lines):
+            k += 1
+        chunk = lines[a:a + k]
         conflicts.append(("\n".join(chunk), "the project's own section «%s» covers this topic" % mate))
         del lines[a:a + len(chunk)]
         while a < len(lines) and a > 0 and not lines[a].strip() and not lines[a - 1].strip():
@@ -2608,6 +2632,11 @@ def verify_invariant(original_text, result_text, corpus, target_root, fm_may_dro
     lost_markers = []
     for l in original_text.split("\n"):
         if not l.strip() or not MARKER_RE.search(l):
+            continue
+        # A decision-record-shaped line the exact base already had is the pack's example text
+        # (`ai/decisions/0007-*.md (new ADR)`), which the pack has since removed; the project's
+        # own citations are not in any pack version.
+        if getattr(corpus, "in_base", None) and corpus.in_base(l):
             continue
         if have.get(gcanon(l), 0) == 0:
             lost_markers.append(l)

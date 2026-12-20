@@ -2089,9 +2089,16 @@ res2, conf2, err2 = md.merge3(ours2, base2, theirs2)
 print("R2-KEPT" if "- The OK on the brief is the one approval." in res2 else "R2-OURS-LOST")
 print("R2-HELD" if "wait for the OK" not in res2 else "R2-TWO-BRIEFS")
 print("R2-LISTED" if any("wait for the OK" in t for t, _o in conf2) else "R2-UNLISTED")
+# The held section ends where the PACK's section ends: a project line a conflict kept right
+# below it (no heading between) stays. MEASURED: an end read off the result took 61 lines.
+res3, held3 = md._hold_covered_sections(
+    "# A\n\n### The brief first\n\n- Print it.\n- Our own line a conflict kept.\n",
+    "# A\n\n### Our brief\n\n- Our own line a conflict kept.\n", "# A\n",
+    "# A\n\n### The brief first\n\n- Print it.\n\n### Next\n")
+print("R2-NO-SWALLOW" if "- Our own line a conflict kept." in res3 and "- Print it." not in res3 else "R2-SWALLOWED")
 DRIVER
 )
-for k in Q4B-SECTION Q4B-BLOCK Q4B-CONFLICTS=0 Q4B-REWORD R2-KEPT R2-HELD R2-LISTED; do
+for k in Q4B-SECTION Q4B-BLOCK Q4B-CONFLICTS=0 Q4B-REWORD R2-KEPT R2-HELD R2-LISTED R2-NO-SWALLOW; do
   printf '%s\n' "$q4out" | grep -qx "$k" && ok "merge3: $k" || bad "merge3: $k" "$q4out"
 done
 
