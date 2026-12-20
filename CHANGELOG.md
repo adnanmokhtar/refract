@@ -34,7 +34,10 @@ here with a check rather than a sentence:
 `@tenant-isolation-reviewer` also grades against a project's **declared** isolation split: where the
 project names the paths its database-level layer guards, the paths that rely on the app filter alone
 by design, and the gate holding each side, a declared app-filter-only path is reported once, not as a
-HIGH per ORM read; a declared-guarded path running outside the layer is HIGH.
+HIGH per ORM read; a declared-guarded path running outside the layer is HIGH. The declaration
+changes only the below-app grade: a declared path the app filter does not reach (raw SQL, an
+unfiltered QueryBuilder, upsert, `em.insert`) is still an escape hatch, and a declared path whose gate
+is absent, not run or misses the change is graded as app filter only.
 
 Engineering baseline: **WEB-6** now fires on any refusal the screen makes before a write (a form
 rule, a state guard, a limit, a disabled or hidden action) and is MET only by the server's refusal

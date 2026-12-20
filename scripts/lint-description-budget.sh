@@ -98,7 +98,7 @@ THR_FILE="$REPO_ROOT/templates/governance/thresholds.json"
 [ -f "$THR_FILE" ] || THR_FILE="$SELF_ROOT/templates/governance/thresholds.json"
 [ -n "$GLOBALS_DIR" ] || GLOBALS_DIR="$SELF_ROOT/commands"
 
-REPO_ROOT="$REPO_ROOT" QUIET="$QUIET" PRINT="$PRINT" TARGET="$TARGET" GLOBALS_DIR="$GLOBALS_DIR" \
+REPO_ROOT="$REPO_ROOT" SELF_ROOT="$SELF_ROOT" QUIET="$QUIET" PRINT="$PRINT" TARGET="$TARGET" GLOBALS_DIR="$GLOBALS_DIR" \
 INSTALL_FILE="$INSTALL_FILE" LEVELS_FILE="$LEVELS_FILE" THR_FILE="$THR_FILE" \
 G="$DESC_BUDGET_GLOBAL" P="$DESC_BUDGET_PACK" S="$DESC_BUDGET_SINGLE" python3 <<'PY'
 import os, re, sys, glob, json, collections, filecmp
@@ -285,12 +285,37 @@ for f in files("templates/**/agents/*.md", "templates/repo-baseline/.claude/agen
 #       routing text a model reads was a fragment, and nothing parsed it with a real YAML loader.
 #   (b) A description that only says what the agent does lets two agents claim one ask; the
 #       routing note in the body is read only after the agent was already picked. The check is a
-#       FLOOR: it finds a negative routing clause (not / never / instead / defers-to / rather-than)
-#       that NAMES the owner of the neighbouring ask — an @agent, a /command (a slash after a word
-#       boundary, so ai/x.md does not count) or "(<x> pack)". "It is not a linter." names nobody and
-#       fails. It cannot judge whether the named owner is the right one — the reviewer does that.
-WHEN_NOT = re.compile(r"\b(not|never|instead|rather than|defers?|distinct from|goes to|go to|belongs? to)\b"
-                      r"[^.;]{0,160}?(@[a-z][\w-]+|(?<![\w./])/[a-z][\w-]+|\b[a-z][\w-]* pack\))", re.I)
+#       FLOOR with two messages:
+#         - no when-not clause: no clause opening with "Not …", and no "not for / not when",
+#           "never for", "instead of", "defers to", "rather than" or "goes to" clause;
+#         - clause names no owner: the clause exists, but before the sentence ends it names no
+#           @agent and no /command that ships (in this tree or in Refract's own catalogue). So
+#           "It is not a linter.", "Runs alongside @x; it is not slow." and "Not for /tmp files."
+#           all fail. It cannot judge whether the named owner is the right one — the reviewer does.
+NEG = re.compile(r"(?:^|(?<=[.;:,] ))Not\b|(?i:\b(?:not (?:for|when|on|during|mid|in|inside|to|by)"
+                 r"|never (?:for|on|when)|instead of|instead use|defers? (?:\w+ )?to|rather than|go(?:es)? to|belongs? to)\b)")
+OWNER = re.compile(r"@([a-z][\w-]+)|(?<![\w./~-])/([a-z][\w-]+)")
+def catalogue(root):
+    ag, cm = set(), set()
+    for pat in ("templates/packs/*/agents/*.md", "templates/repo-baseline/.claude/agents/*.md",
+                "templates/workspace-baseline/.claude/agents/*.md"):
+        ag |= {os.path.basename(x)[:-3] for x in glob.glob(os.path.join(root, pat))}
+    for pat in ("commands/*.md", "templates/packs/*/commands/*.md", "templates/repo-baseline/.claude/commands/*.md",
+                "templates/workspace-baseline/.claude/commands/*.md"):
+        cm |= {os.path.basename(x)[:-3] for x in glob.glob(os.path.join(root, pat))}
+    return ag, cm
+_a1, _c1 = catalogue(ROOT); _a2, _c2 = catalogue(os.environ.get("SELF_ROOT", ROOT))
+KNOWN_AGENTS, KNOWN_CMDS = _a1 | _a2, _c1 | _c2
+def routing_verdict(text):
+    """'ok', 'no-clause' or 'no-owner' — an owner counts only inside the clause's own sentence."""
+    found = False
+    for m in NEG.finditer(text):
+        found = True
+        rest = re.split(r"[.;]", text[m.end():], 1)[0]
+        for o in OWNER.finditer(rest):
+            if (o.group(1) and o.group(1) in KNOWN_AGENTS) or (o.group(2) and o.group(2) in KNOWN_CMDS):
+                return "ok"
+    return "no-owner" if found else "no-clause"
 for f in files("templates/**/agents/*.md", "templates/repo-baseline/.claude/agents/*.md"):
     raw = description(f)
     rel = os.path.relpath(f, ROOT)
@@ -299,9 +324,13 @@ for f in files("templates/**/agents/*.md", "templates/repo-baseline/.claude/agen
     if plain and (" #" in v or re.search(r":\s", v)):
         fail("%s: agent description is an unquoted YAML scalar containing %s — the parser cuts or "
              "refuses it, so the harness lists a fragment; quote it" % (rel, "' #'" if " #" in v else "': '"))
-    if not WHEN_NOT.search(scalar(raw)):
+    rv = routing_verdict(scalar(raw))
+    if rv == "no-clause":
         fail("%s: agent description says when to use it but not when not to — add a 'Not for … "
-             "(@other-agent | /command | <x> pack)' clause; the harness routes on this text alone" % rel)
+             "(@other-agent | /command)' clause; the harness routes on this text alone" % rel)
+    elif rv == "no-owner":
+        fail("%s: agent description's when-not clause names no owner — the same sentence must name an "
+             "@agent or a /command that ships, so the harness knows where the ask goes instead" % rel)
 
 # GLOBAL
 gtot = sum(len(description(f)) for f in files("commands/*.md"))

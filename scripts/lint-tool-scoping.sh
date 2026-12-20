@@ -80,7 +80,7 @@ ADVISORY_WRITE_OK='pattern-emergence-watcher|product-analyst|architect'
 WRITING='Write|Edit|MultiEdit|NotebookEdit'
 
 # Role suffixes that JUDGE someone else's work. No ADVISORY_WRITE_OK entry reaches them.
-JUDGE='reviewer|auditor|critic|verifier|arbiter|integrity'
+JUDGE='reviewer|review|auditor|audit|critic|verifier|arbiter|integrity'
 
 # Read one frontmatter key's raw value ("" when absent).
 fm_value() {
@@ -116,18 +116,16 @@ while IFS= read -r f; do
     \[*) fail "$f: \`tools:\` is a YAML list; apply-adapter-sync.sh only converts the comma-string form" ;;
   esac
   check_vocabulary "$f" "$val" "tools:"
-  # Rule 4
-  if printf '%s' "$role" | grep -qE "^($ADVISORY)$"; then
-    if printf '%s' "$val" | grep -qE "(^|[, ])($WRITING)([, ]|$)"; then
-      # A judge (reviewer, auditor, critic, verifier, arbiter, integrity) is never exempt,
-      # whatever the list says.
-      if printf '%s' "$role" | grep -qE "^($JUDGE)$"; then
-        fail "$f: $role holds a writing tool — a judge returns findings and never edits what it judges"
-      else
-        printf '%s' "$name" | grep -qE "^($ADVISORY_WRITE_OK)$" \
-          || fail "$f: advisory role '$role' holds a writing tool — it returns a report, not a file"
-      fi
-    fi
+  # Rule 4. A judge is matched on the WHOLE name, any segment (plan-critic-v2, security-review),
+  # not only the last one: a suffix-only match let a versioned or renamed judge hold Edit.
+  holds_write=0
+  printf '%s' "$val" | grep -qE "(^|[, ])($WRITING)([, ]|$)" && holds_write=1
+  if printf '%s' "$name" | grep -qE "(^|-)($JUDGE)(-|$)"; then
+    [ "$holds_write" = 1 ] \
+      && fail "$f: '$name' is a judge and holds a writing tool — a judge returns findings and never edits what it judges"
+  elif printf '%s' "$role" | grep -qE "^($ADVISORY)$" && [ "$holds_write" = 1 ]; then
+    printf '%s' "$name" | grep -qE "^($ADVISORY_WRITE_OK)$" \
+      || fail "$f: advisory role '$role' holds a writing tool — it returns a report, not a file"
   fi
 done <<< "$(find . -path ./.git -prune -o -path '*/agents/*.md' -type f -print 2>/dev/null | grep -v '/tests/')"
 
