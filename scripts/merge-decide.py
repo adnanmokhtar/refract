@@ -3094,10 +3094,16 @@ def supersede_lane(r, src, tgt, packs_root):
 
 
 CARRY_HEADING = "## Project-specific — carried from `%s`"
-CARRY_INTRO = ("Carried when `/setup-project --refresh` replaced `%s` with the pack's file. Only "
-               "what this project had written there, each line under the section it stood in. "
-               "Where a line below and the text above disagree, the line below is this project's "
-               "rule.")
+CARRY_INTRO = ("Carried when `/setup-project --refresh` replaced `%s` with the pack's file: each "
+               "line below is one this project wrote there, under the section it stood in. Where "
+               "such a line and the text above disagree, the project's line wins.")
+# Sections of a superseded procedure that the orchestrator runs for EVERY lane, even when a lane
+# skill happens to carry a section of the same name (its lane-specific part). MEASURED: the old
+# `Phase 1 — Understand` rule "the spec is the contract for what it states…" went to lane-frontend
+# only — lane-backend calls its Phase 1 `Signals (…)` — and a T0 change, which opens no lane, lost
+# it. It is the orchestrator's P1 (Requirement); P1 is run-wide.
+_RUN_WIDE_SECTIONS = {"phase 1", "understand", "the premise", "output", "hard rules", "invariants",
+                      "when to use / not to use", "related"}
 
 
 def _norm_heading(h):
@@ -3107,8 +3113,12 @@ def _norm_heading(h):
     return sec_key(re.split(r"\s+[—–:-]\s+|:", h)[0])
 
 
+_H23 = re.compile(r"^#{2,3}\s+(.*?)\s*$")
+
+
 def _headings(text):
-    return {_norm_heading(l) for l in text.split("\n") if H2.match(l)}
+    """Section names at `##` AND `###`: lane-frontend's prior-art gate is an `###`."""
+    return {_norm_heading(l) for l in text.split("\n") if _H23.match(l)}
 
 
 def _marker_pairs_ok(text):
@@ -3190,8 +3200,8 @@ def carried_routes(tgt_raw, corpus, target_root, cmd_keys, lanes):
         if is_fence and fence is not None:
             fence = None
 
-    known = set(cmd_keys).union(*[keys for _n, keys in lanes]) if lanes else set(cmd_keys)
-    whole, keep_fence = set(), set()
+    known = set(cmd_keys).union(_RUN_WIDE_SECTIONS, *[keys for _n, keys in lanes])
+    whole = set()
     for idx, l, sc, hd, fc, ia in items:
         # A heading the pack never wrote is the project's own section — unless it names a section
         # the orchestrator or a lane has (`Phase 5 — Update (persist changes)` is the lane's
@@ -3199,14 +3209,12 @@ def carried_routes(tgt_raw, corpus, target_root, cmd_keys, lanes):
         if sc and l == hd and not ia and (PROJECT_HEADING.match(l)
                                           or (protected(l) and _norm_heading(l) not in known)):
             whole.add(sc)
-        if fc is not None and protected(l):
-            keep_fence.add(fc)
 
     def dests_for(sc, hd, ia):
         if ia or not sc or sc in whole:
             return ["cmd"]
         k = _norm_heading(hd)
-        if k in cmd_keys:
+        if k in cmd_keys or k in _RUN_WIDE_SECTIONS:
             return ["cmd"]
         hit = [name for name, keys in lanes if k in keys]
         return hit or ["cmd"]
@@ -3223,8 +3231,12 @@ def carried_routes(tgt_raw, corpus, target_root, cmd_keys, lanes):
             continue
         if sc and l == hd and not ia:
             continue            # the heading is carried as its `From § <heading>:` label
-        take = (fc is not None and fc in keep_fence) or (fc is None and (protected(l) if not ia
-                                                                         else bool(l.strip())))
+        # Inside a fence only the project's own lines move: the fence around them is the OLD
+        # procedure's template (MEASURED: the whole 7-phase output block came along for one
+        # project line, and the carried section then told the reader the old format wins).
+        if fc is not None and (l.lstrip().startswith(("```", "~~~")) or not protected(l)):
+            continue
+        take = protected(l) if not ia else bool(l.strip())
         if not take:
             continue
         for d in ds:
@@ -3302,6 +3314,20 @@ def _pack_line_conflicts(carried, dest_pack_text, tgt_canon):
     return pairs
 
 
+_PREREQ_RE = re.compile(r"(\.claude/(?:scripts|templates|agents)/[A-Za-z0-9._/-]+\.(?:py|sh|md|json))")
+_PREREQ_LINK_RE = re.compile(r"\]\((\.\./templates/[A-Za-z0-9._/-]+\.(?:md|json))\)")
+
+
+def missing_prerequisites(new_cmd, target, cmd_path):
+    """Files the orchestrator names that the target does not have yet (repo-baseline files that
+    Phase 4.1, apply-baseline-sync.sh, installs): `.claude/scripts/…`, `.claude/templates/…`,
+    `.claude/agents/…` and relative template links."""
+    want = set(_PREREQ_RE.findall(new_cmd))
+    for ln in _PREREQ_LINK_RE.findall(new_cmd):
+        want.add(os.path.normpath(os.path.join(os.path.relpath(os.path.dirname(cmd_path), target), ln)))
+    return sorted(w for w in want if "<" not in w and not os.path.exists(os.path.join(target, w)))
+
+
 def supersede(r, src, tgt, rec, packs_root, target, corpus, apply_, bak_dir):
     """Decide and (with --apply) perform one REPLACE-SUPERSEDED row. Fills `rec`; returns the
     ledger entries to record (empty when nothing was written). Never writes a file that fails the
@@ -3320,6 +3346,20 @@ def supersede(r, src, tgt, rec, packs_root, target, corpus, apply_, bak_dir):
     # The pack wins on every key it carries; a key only the project set (`model:`, a hint) stays.
     new_cmd = carry_target_only_frontmatter(rewrite_deployed(_read_text(src), r["kind"], target, tgt),
                                             tgt_raw)
+    # A procedure is not replaced by an orchestrator that cannot run here. MEASURED: after a
+    # refresh that skipped Phase 4.1, the new /add-feature named risk-tier.py, gate-check.py,
+    # tiers.json, the run-ledger snippets and the verifier agent — none installed — so its P0
+    # failed on the first feature while the old procedure was gone.
+    missing = missing_prerequisites(new_cmd, target, tgt)
+    if missing:
+        rec["missing_prerequisites"] = missing
+        if apply_:
+            rec.update(verb="DEFER",
+                       why=("REPLACE-SUPERSEDED not performed: the orchestrator needs %d file(s) this "
+                            "project does not have yet (%s) — they ship with the repo baseline; run "
+                            "apply-baseline-sync.sh (Phase 4.1) first, then this row closes"
+                            % (len(missing), ", ".join(missing[:5]))))
+            return []
     # Every lane of the family that is installed (in a dry run: that this run would install).
     lanes, lane_raw = [], {}
     for fam in plan["family"]:

@@ -1321,6 +1321,10 @@ description: Backend build lane of a delivery run.
 
 # lane-backend
 
+## Prior-art gate
+
+Search for an existing implementation first.
+
 ## Sibling-shape halt
 
 Read two siblings in the same layer before writing the first line of a new file.
@@ -1342,6 +1346,14 @@ description: Frontend build lane of a delivery run.
 ---
 
 # lane-frontend
+
+## Phase 1 — Understand (run P0–P2 — what this lane adds)
+
+Read the screen the change lands on.
+
+### Prior-art gate
+
+Search the component library first.
 
 ## Phase 5 — Update (run P6b)
 
@@ -1369,6 +1381,14 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 > - Our tenant rule: every query filters by the session tenant, never by client input.
 <!-- project-specific:end -->
 
+## Phase 1 — Understand (the ask)
+
+The spec is the contract for what it states, not the boundary of what the thing is.
+
+## Prior-art gate
+
+Near-duplicate found: extend it, one way to do each thing.
+
 ## Sibling-shape halt
 
 Read two siblings in the same layer before writing the first line of a new file.
@@ -1387,7 +1407,12 @@ Every new user-facing key lands in both ar and en, and the new copy is listed fo
 
 ## Output
 
+```
+Feature: <name>
+Phase 1 (Understand): goal confirmed.
+Phase 7 (Improved): learn-from-task queued.
 Questions for the person go last, each with today's answer and an example.
+```
 TGT
   cat > "$1/.claude/_study-existing-report.md" <<'RPT'
 ## delivery
@@ -1429,6 +1454,18 @@ grep -qF 'Every new user-facing key lands in both ar and en' "$L1" \
   || bad "Phase 5 line routing" "$(cat "$F1")"
 grep -qF 'From § Sibling-shape halt:' "$L1" \
   && ok "a moved line says which section it stood in" || bad "section label" "$(cat "$L1")"
+grep -qF 'The spec is the contract for what it states' "$C1" && ! grep -qF 'The spec is the contract' "$F1" \
+  && ok "a Phase 1 (Understand) line is run-wide: the command, not one lane" \
+  || bad "Phase 1 routing" "$(grep -l 'The spec is the contract' "$C1" "$L1" "$F1")"
+grep -qF 'Near-duplicate found: extend it' "$L1" && grep -qF 'Near-duplicate found: extend it' "$F1" \
+  && ok "a lane line reaches a lane whose section is an ### heading too" \
+  || bad "### routing" "$(grep -l 'Near-duplicate' "$C1" "$L1" "$F1")"
+_carried_c1=$(sed -n '/Project-specific — carried/,$p' "$C1")
+! printf '%s' "$_carried_c1" | grep -qF 'Phase 7 (Improved): learn-from-task queued.' \
+  && ! printf '%s\n' "$_carried_c1" | grep -q '^```$' \
+  && printf '%s' "$_carried_c1" | grep -qF 'Questions for the person go last' \
+  && ok "from an old output template only the project's line moves, not the template" \
+  || bad "fence carried whole" "$_carried_c1"
 [ "$(grep -cF 'Read two siblings in the same layer' "$L1")" = "1" ] \
   && ok "the old procedure's own text was NOT copied in beside the lane's" \
   || bad "old procedure duplicated into the lane skill" "$(grep -c 'Read two siblings' "$L1")"
