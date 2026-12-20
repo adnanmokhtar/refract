@@ -693,7 +693,11 @@ def rewrite_deployed(text, kind, target_root, tgt_path=None):
     left alone whenever it resolves, and the flat form is used only when the flat twin is the
     one on disk. It never invents a link.
     """
-    if kind in ("commands", "agents"):
+    # Rules and lenses sit at the same depth as commands (`.claude/<kind>/x.md`) and link the
+    # snippets the same three levels up; leaving them out wrote a merged lens's links dead and made
+    # every later refresh re-merge it (measured: `.claude/lenses/review-backend.md` OVERRIDDEN again
+    # on the second run).
+    if kind in ("commands", "agents", "rules", "lenses"):
         for rx, rep in _DEPLOY_SNIP:
             text = rx.sub(rep, text)
     elif kind == "skills":

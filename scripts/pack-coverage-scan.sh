@@ -196,7 +196,8 @@ enumerate_kind_dir() {
 PCS_NORM_TMP=""
 pcs_normalized_src() {   # pack source with the deploy-time link rewrites applied
   local src="$1" kind="$2" at="${3:-}" pfx
-  if [[ "$kind" != "commands" && "$kind" != "agents" && "$kind" != "skills" ]] || ! command -v perl >/dev/null 2>&1; then
+  if [[ "$kind" != "commands" && "$kind" != "agents" && "$kind" != "rules" && "$kind" != "lenses" \
+        && "$kind" != "skills" ]] || ! command -v perl >/dev/null 2>&1; then
     printf '%s' "$src"; return
   fi
   [[ -z "$PCS_NORM_TMP" ]] && PCS_NORM_TMP=$(mktemp -d "${TMPDIR:-/tmp}/pcs-norm.XXXXXX")

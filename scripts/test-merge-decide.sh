@@ -1537,6 +1537,63 @@ grep -q 'Decisions for you' "$R1/.claude/_merge-decisions.md" 2>/dev/null \
   && ok "the record lists the declined scope as a decision for the person" \
   || bad "scope decision not listed" "$(grep -A3 -i 'decision' "$R1/.claude/_merge-decisions.md" | head -6)"
 
+# ── 22. a lens or a rule is written with deployed snippet links, and a second run is a no-op ─────
+# rewrite_deployed covered commands and agents only. A merged lens kept the pack's
+# `](../../../snippets/…)`, which is dead from `.claude/lenses/`, and the next refresh read the
+# file as drift and OVERRODE it again (measured: `.claude/lenses/review-backend.md`).
+say ""
+say "fixture: a merged lens gets deployed links and converges"
+LP="$TD/lens-packs"; mkdir -p "$LP/backend/lenses"
+cat > "$LP/backend/lenses/review-backend.md" <<'PACK'
+---
+name: review-backend
+---
+
+# Backend review lens
+
+Read [`proof-oracles.md`](../../../snippets/proof-oracles.md) before a verdict.
+
+## Checks
+
+Every handler validates its input at the boundary.
+Every list endpoint is paged.
+PACK
+L22="$TD/lens1"; mkdir -p "$L22/.claude/lenses"
+cat > "$L22/.claude/lenses/review-backend.md" <<'TGT'
+---
+name: review-backend
+---
+
+# Backend review lens
+
+Read [`proof-oracles.md`](../templates/snippets/proof-oracles.md) before a verdict.
+
+## Checks
+
+Every handler validates its input at the boundary.
+
+## Our tenant check
+
+Every query in apps/api filters by the session tenant.
+TGT
+cat > "$L22/.claude/_study-existing-report.md" <<'RPT'
+## backend
+
+### lenses
+  - `review-backend.md` — target 14 / pack 13 lines → **MERGE**
+RPT
+python3 "$ENGINE" "$L22" --packs-root="$LP" --apply --no-git >/dev/null 2>&1
+grep -qF '](../templates/snippets/proof-oracles.md)' "$L22/.claude/lenses/review-backend.md" \
+  && ! grep -qF '](../../../snippets/' "$L22/.claude/lenses/review-backend.md" \
+  && ok "the merged lens links the snippets where they are installed" \
+  || bad "lens deploy rewrite" "$(grep -n snippets "$L22/.claude/lenses/review-backend.md")"
+cp "$L22/.claude/lenses/review-backend.md" "$TD/lens1.after"
+out22b=$(python3 "$ENGINE" "$L22" --packs-root="$LP" --apply --no-git 2>&1)
+cmp -s "$L22/.claude/lenses/review-backend.md" "$TD/lens1.after" \
+  && printf '%s' "$out22b" | grep -q 'Files written: *0' \
+  && ok "a second run writes nothing" \
+  || bad "lens not converged" "$(printf '%s' "$out22b" | grep -E 'Files written|OVERRIDE|ADJUST' | head -3)"
+
 say ""
 printf '%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ] || exit 1

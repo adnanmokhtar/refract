@@ -292,7 +292,7 @@ normalized_src() {
   fi
   [[ -z "$NORM_TMP" ]] && NORM_TMP=$(mktemp -d "${TMPDIR:-/tmp}/study-norm.XXXXXX")
   local out="$NORM_TMP/$(basename "$src")" mid="$NORM_TMP/.mid-$(basename "$src")"
-  if [[ "$kind" == "commands" || "$kind" == "agents" ]]; then
+  if [[ "$kind" == "commands" || "$kind" == "agents" || "$kind" == "rules" || "$kind" == "lenses" ]]; then
     perl -pe 's{\]\(\.\./\.\./\.\./snippets/}{](../templates/snippets/}g; s{\]\(\.\./\.\./\.\./governance/}{](../templates/governance/}g; s{\]\(\.\./\.\./\.\./\.\./commands/}{](~/.claude/commands/}g' "$src" > "$mid" 2>/dev/null || { printf '%s' "$src"; return; }
   elif [[ "$kind" == "skills" ]]; then
     pfx='../../templates'
