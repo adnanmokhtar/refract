@@ -343,19 +343,25 @@ if [[ -f "$TARGET/.claude/settings.json" && -f "$BASELINE_ROOT/.claude/settings.
   # a different kind of act than replacing a file we shipped. The merge is additive and matches on
   # hook BASENAME, so an entry the user wrote their own way — `bash .claude/hooks/x.sh` where we
   # ship `cd "$CLAUDE_PROJECT_DIR" && .claude/hooks/x.sh` — is left exactly as it is, not doubled.
-  if [[ ${#unwired[@]} -gt 0 && $WIRE -eq 1 && $APPLY -eq 1 ]]; then
-    mkdir -p "$backup_dir/.claude"
-    cp "$TARGET/.claude/settings.json" "$backup_dir/.claude/settings.json"
-    if python3 "$SELF_DIR/_merge-hook-wiring.py" \
-         "$BASELINE_ROOT/.claude/settings.json" "$TARGET/.claude/settings.json"; then
-      echo ""
-      echo "=== wired ${#unwired[@]} hook(s) into .claude/settings.json ==="
-      for u in "${unwired[@]}"; do echo "  + $u"; done
-      echo "Backup of the previous settings.json: $backup_dir/.claude/settings.json"
+  # A hook wired for SOME of its tools is not wired: the merge goes per (event, matcher, hook)
+  # (_merge-hook-wiring.py), so it runs whenever settings exist, not only when a name is missing.
+  if [[ $WIRE -eq 1 && $APPLY -eq 1 ]] && command -v python3 >/dev/null 2>&1; then
+    cp "$TARGET/.claude/settings.json" "${TMPDIR:-/tmp}/settings-before.$$"
+    if _wired=$(python3 "$SELF_DIR/_merge-hook-wiring.py" --only-present="$TARGET/.claude/hooks" \
+         "$BASELINE_ROOT/.claude/settings.json" "$TARGET/.claude/settings.json"); then
+      if [[ -n "$_wired" ]]; then
+        mkdir -p "$backup_dir/.claude"
+        cp "${TMPDIR:-/tmp}/settings-before.$$" "$backup_dir/.claude/settings.json"
+        echo ""
+        echo "=== wired $(printf '%s\n' "$_wired" | grep -c .) hook entr(ies) into .claude/settings.json ==="
+        printf '%s\n' "$_wired" | sed 's/^/  /'
+        echo "Backup of the previous settings.json: $backup_dir/.claude/settings.json"
+      fi
       unwired=()
     else
       echo "WARN — could not merge hook wiring; settings.json left untouched." >&2
     fi
+    rm -f "${TMPDIR:-/tmp}/settings-before.$$"
   fi
 
   # THE PROPOSAL IS A FILE, NOT A SENTENCE. The project's settings.json is never written without
@@ -363,19 +369,34 @@ if [[ -f "$TARGET/.claude/settings.json" && -f "$BASELINE_ROOT/.claude/settings.
   # one command (`git apply .claude/_proposed-settings-hooks.diff`), and the ledger names it.
   # MEASURED: a refresh installed the orchestrator's four guards (artifact-ownership, test-lock,
   # persist-review, persist-verdict) unwired while its Premise says they enforce P6 and P12.
-  if [[ ${#unwired[@]} -gt 0 && -f "$TARGET/.claude/settings.json" ]] && command -v python3 >/dev/null 2>&1; then
+  # Built from the merge itself, so it is complete: test-lock on `Bash` and the
+  # `Read|Grep|Glob|Agent|Task` group are proposed even when the hook's name is wired elsewhere.
+  _proposed=""
+  if [[ ! ( $WIRE -eq 1 && $APPLY -eq 1 ) && -f "$TARGET/.claude/settings.json" ]] && command -v python3 >/dev/null 2>&1; then
     _prop_dir=$(mktemp -d "${TMPDIR:-/tmp}/settings-proposal.XXXXXX")
     cp "$TARGET/.claude/settings.json" "$_prop_dir/settings.json"
-    if python3 "$SELF_DIR/_merge-hook-wiring.py" "$BASELINE_ROOT/.claude/settings.json" "$_prop_dir/settings.json"; then
+    _proposed=$(python3 "$SELF_DIR/_merge-hook-wiring.py" --only-present="$TARGET/.claude/hooks" \
+      "$BASELINE_ROOT/.claude/settings.json" "$_prop_dir/settings.json") || _proposed=""
+    if [[ -z "$_proposed" && $APPLY -eq 1 && -f "$TARGET/.claude/_proposed-settings-hooks.diff" ]]; then
+      # Applied (or wired by hand) since the last run: the proposal and its ledger row are spent.
+      rm -f "$TARGET/.claude/_proposed-settings-hooks.diff"
+      if [[ -f "$TARGET/.claude/_refresh-decisions.md" ]]; then
+        grep -vF '`settings/hooks` → PROPOSED' "$TARGET/.claude/_refresh-decisions.md" > "$_prop_dir/ledger" || true
+        cp "$_prop_dir/ledger" "$TARGET/.claude/_refresh-decisions.md"
+      fi
+    fi
+    if [[ -n "$_proposed" ]]; then
       _prop="$TARGET/.claude/_proposed-settings-hooks.diff"
+      _n_prop=$(printf '%s\n' "$_proposed" | grep -c .)
+      _names_prop=$(printf '%s\n' "$_proposed" | sed 's/^+ //' | tr '\n' ';' | sed 's/;$//; s/;/; /g')
       if [[ $APPLY -eq 1 ]]; then
         diff -u --label a/.claude/settings.json --label b/.claude/settings.json \
           "$TARGET/.claude/settings.json" "$_prop_dir/settings.json" > "$_prop" || true
         _ledger="$TARGET/.claude/_refresh-decisions.md"
         [[ -f "$_ledger" ]] || printf '# Refresh decisions ledger (M35)\n\n---\n' > "$_ledger"
         grep -vF '`settings/hooks` →' "$_ledger" > "$_prop_dir/ledger" 2>/dev/null || true
-        printf -- '- `settings/hooks` → PROPOSED (%s) — %d baseline hook(s) on disk and not wired (%s): DECISION FOR THE PERSON — `git apply .claude/_proposed-settings-hooks.diff` wires them; settings.json was not written\n' \
-          "$(date +%Y-%m-%d)" "${#unwired[@]}" "${unwired[*]}" >> "$_prop_dir/ledger"
+        printf -- '- `settings/hooks` → PROPOSED (%s) — %d baseline hook entr(ies) not wired for their tools (%s): DECISION FOR THE PERSON — `git apply .claude/_proposed-settings-hooks.diff` wires them; settings.json was not written\n' \
+          "$(date +%Y-%m-%d)" "$_n_prop" "$_names_prop" >> "$_prop_dir/ledger"
         cp "$_prop_dir/ledger" "$_ledger"
         echo ""
         echo "=== proposed wiring written to .claude/_proposed-settings-hooks.diff (named in the ledger) ==="
