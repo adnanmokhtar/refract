@@ -21,6 +21,21 @@
 # deliberate: injecting project memory into every prompt is a decision a team
 # makes, not a default the framework imposes.
 #
+# WHY IT STAYS OFF EVEN WHEN THE PROJECT HAS `ai/dynamic/`. A review of a project
+# that records lessons found this wired and inert, and asked whether setup should
+# create the marker there. It should not, for three reasons the record already holds:
+#   1. Nothing measured says it helps. The learning pack's CHANGELOG records the
+#      cost (30-50 ms a prompt) and calls the benefit UNKNOWN until `/eval` compares
+#      runs with the hook on and off. A default that adds context to every prompt
+#      has to be earned the way the other defaults here were: by a measurement.
+#   2. The same marker arms update-session-log.sh's copy of the first prompt's
+#      text. Creating it by default would start recording prompts by default.
+#   3. A lesson the next piece of work must not miss needs a deterministic read
+#      where that work is studied, before code. A lexical match on whatever the
+#      prompt happened to say is the opportunistic half, not the guarantee; a
+#      project that relies on recall must get it from its study step, not from here.
+# So `/setup-project` installs this wired and inert and never creates `.claude/.recall`.
+#
 # Context-only: always exits 0, never blocks, never rewrites the prompt. Needs jq
 # (to build JSON safely) and python3; degrades to a silent no-op without either.
 # Per-session dedup (keyed on session_id + row id) means a given memory row is
