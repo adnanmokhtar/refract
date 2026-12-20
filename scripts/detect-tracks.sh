@@ -804,9 +804,9 @@ MGD
     # FILE + getline — NOT `-v body=…`, which errors ("newline in string") on
     # BSD awk when the value contains embedded newlines.
     before_md5=$(md5 -q "$PROFILE" 2>/dev/null || md5sum "$PROFILE" 2>/dev/null | awk '{print $1}')
-    body_file=$(mktemp)
+    body_file=$(mktemp "${TMPDIR:-/tmp}/refract.XXXXXX")
     printf '%s\n' "$managed_block" > "$body_file"
-    tmp=$(mktemp)
+    tmp=$(mktemp "${TMPDIR:-/tmp}/refract.XXXXXX")
     awk -v start="$block_start" -v end="$block_end" -v bodyfile="$body_file" '
       $0 ~ start {
         while ((getline line < bodyfile) > 0) print line
