@@ -238,7 +238,7 @@ The gate REFUSES on any check failure. It does NOT:
 - `/align-final` — final cross-phase sweep; this gate is the per-phase equivalent.
 
 ### Agents
-- `.claude/agents/align-gate-auditor.md` — owns the 17-check matrix and the PASS/REFUSE verdict; read-only on REFUSE, one history line on PASS.
+- `.claude/agents/align-gate-auditor.md` — owns the 17-check matrix and the PASS/REFUSE verdict; read-only — on PASS it returns the one history line this command appends.
 - `.claude/agents/align-idiom-auditor.md` — supplies the per-row verdicts behind checks 4 (no new symbols), 16 (idiom citation) and 17 (oracle unmodified).
 - `.claude/agents/align-ledger-auditor.md` — check 1 (ledger completeness) is the phase-scoped slice of its cross-phase reconciliation; dispatch it when check 1 fails and you need to know whether the drift is local to this phase.
 

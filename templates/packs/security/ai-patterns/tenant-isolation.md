@@ -37,6 +37,7 @@ In a multi-tenant system, a single missing filter is not a bug — it is a cross
 
 - Engine **supports** a mechanism and the project does not use it → **HIGH**, naming the specific mechanism and the tables it would cover.
 - Engine supports **none** of them → **MEDIUM**, recorded as an accepted architectural limit, and only with the compensating controls named: the auto-filter is the *only* query path reachable from request handlers, plus a cross-tenant regression test in CI.
+- The project **declares** which paths its below-app layer guards and which rely on the app filter alone by design, and names the test or lint holding each side → graded against that declaration: a declared-guarded path that runs outside the layer is **HIGH**; the declared app-filter-only paths are reported once as the declared split, not as a HIGH per call site, as long as the named gate exists and reaches the change.
 
 Never report "no row-level security" as an unfixable finding against an engine that has no such feature — that row is a capability statement, and it belongs in the report as one.
 

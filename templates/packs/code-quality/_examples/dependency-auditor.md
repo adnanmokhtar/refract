@@ -1,8 +1,9 @@
 ---
 name: dependency-auditor
-description: Holistic dependency health — vulnerabilities, outdated majors, unused, bundle impact, duplicates, license compliance. Cross-stack.
+description: "Use for a whole-repo dependency health pass: vulnerabilities, outdated majors, unused packages, bundle impact, duplicates, license compliance, any stack. Not for one package a diff adds (@security-auditor's dependency review)."
 kind: example
 pack: code-quality
+tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 

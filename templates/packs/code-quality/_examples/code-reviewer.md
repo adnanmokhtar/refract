@@ -1,6 +1,7 @@
 ---
 name: code-reviewer
-description: Reviews code changes against project conventions + universal quality principles. Stack-aware (detects framework, applies framework-specific checks in addition to universal ones).
+description: "Use on every diff before merge: project conventions, quality principles, the stack's own checks, requirement coverage and a verification block. Stack-aware. Not for tests (@test-reviewer), security (@security-auditor) or a design before code (@architecture-reviewer)."
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 

@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "delivery",
-  "version": "1.6.4",
-  "released": "2026-12-10",
+  "version": "1.6.5",
+  "released": "2026-12-20",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`/add-feature` runs the tests the change reaches; the lanes extend a near-duplicate instead of asking, decide technical shape, and skip domain checks a project did not install.",
+  "summary": "`lane-frontend` runs `@ux-reviewer` at every tier; every agent says when not to use it.",
   "changelog": "CHANGELOG.md"
 }

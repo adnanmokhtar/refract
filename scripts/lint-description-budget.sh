@@ -277,6 +277,32 @@ for f in files("templates/**/agents/*.md", "templates/repo-baseline/.claude/agen
         fail("%s: agent description is %d chars, over the %d agent cap (trigger first; the rest "
              "belongs in the body)" % (os.path.relpath(f, ROOT), n, AGENT_DESC_MAX))
 
+# AGENT ROUTING — the harness picks an agent by its description alone, so the description must
+# (a) reach the harness whole and (b) say when NOT to pick the agent, not only when to.
+#   (a) A PLAIN (unquoted) scalar is cut by YAML at " #" (a comment) and refused at ": " (a nested
+#       mapping). tenant-isolation-reviewer shipped "...Catches cross-tenant leaks, the #1 SaaS..."
+#       and every installed project listed it as "...Catches cross-tenant leaks, the" — the
+#       routing text a model reads was a fragment, and nothing parsed it with a real YAML loader.
+#   (b) A description that only says what the agent does lets two agents claim one ask; the
+#       routing note in the body is read only after the agent was already picked. The check is a
+#       FLOOR: it finds a negative routing clause ("Not for ...", "Not when ...", or a not /
+#       never / instead / defers-to / rather-than clause naming an @agent or a /command), and
+#       cannot judge whether the named alternative is the right one — the reviewer does that.
+WHEN_NOT = re.compile(r"(\bnot (for|when|on|to|a|an|the|mid|during|in|inside|with|by)\b"
+                      r"|\b(not|never|instead|rather than|defers?|distinct from|goes to|go to|belongs? to)\b"
+                      r"[^.;]{0,140}?(@[a-z][\w-]+|`?/[a-z][\w-]+))", re.I)
+for f in files("templates/**/agents/*.md", "templates/repo-baseline/.claude/agents/*.md"):
+    raw = description(f)
+    rel = os.path.relpath(f, ROOT)
+    v = " ".join(x.strip() for x in raw.split("\n")).strip()
+    plain = not (v[:1] in ('"', "'") or v[:1] in ('>', '|'))
+    if plain and (" #" in v or re.search(r":\s", v)):
+        fail("%s: agent description is an unquoted YAML scalar containing %s — the parser cuts or "
+             "refuses it, so the harness lists a fragment; quote it" % (rel, "' #'" if " #" in v else "': '"))
+    if not WHEN_NOT.search(scalar(raw)):
+        fail("%s: agent description says when to use it but not when not to — add a 'Not for … "
+             "(@other-agent)' clause; the harness routes on this text alone" % rel)
+
 # GLOBAL
 gtot = sum(len(description(f)) for f in files("commands/*.md"))
 if gtot > G:

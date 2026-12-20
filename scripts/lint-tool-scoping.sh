@@ -20,6 +20,8 @@
 #                     …) must not declare Write, Edit, MultiEdit or NotebookEdit. Three agents
 #                     legitimately append one ledger line; they are named in ADVISORY_WRITE_OK
 #                     below with the reason, so the exception is reviewable rather than silent.
+#                     A `reviewer` or `auditor` is never exempt: it is a judge, and a judge that
+#                     can edit is the builder grading itself.
 #
 #   5. DISPATCH     — a command whose body dispatches, invokes or spawns a named agent must hold
 #                     `Task`, and one that offers `--fix` must hold Write or Edit. Without them the
@@ -66,14 +68,14 @@ MCP='mcp__[A-Za-z0-9_-]+(__([A-Za-z0-9_-]+|\*))?'
 ADVISORY='reviewer|auditor|architect|analyst|detector|detective|investigator|watcher|finder|sentry|integrity|guardian|arbiter|synthesizer|seo|strategist|planner|modeler|tester|scout|profiler'
 
 # Advisory agents that DO write, each for one narrow reason. Keep this list short and stated.
-#   align-gate-auditor      — on PASS appends one line to ai/align/gate-history.md
-#   align-ledger-auditor    — same contract for the align ledger
 #   pattern-emergence-watcher — appends promoted patterns to the dynamic-pattern index
 #   product-analyst         — delivery run writer: ai/runs/<id>/requirements.md (+ the QA draft) only
 #   architect               — delivery run writer: design.md, quality-attributes.md, threat-model.md, ADRs only
 #                             (both are W-own-paths roles in the proposal's roster; artifact-ownership.sh
 #                              denies every other path they try, so the narrow reason is enforced, not stated)
-ADVISORY_WRITE_OK='align-gate-auditor|align-ledger-auditor|pattern-emergence-watcher|product-analyst|architect'
+ADVISORY_WRITE_OK='pattern-emergence-watcher|product-analyst|architect'
+# align-gate-auditor and align-ledger-auditor left this list on 2026-12-20: an auditor or reviewer
+# never holds a writing tool. The gate's PASS line is returned and /align-gate appends it.
 
 WRITING='Write|Edit|MultiEdit|NotebookEdit'
 
@@ -114,8 +116,13 @@ while IFS= read -r f; do
   # Rule 4
   if printf '%s' "$role" | grep -qE "^($ADVISORY)$"; then
     if printf '%s' "$val" | grep -qE "(^|[, ])($WRITING)([, ]|$)"; then
-      printf '%s' "$name" | grep -qE "^($ADVISORY_WRITE_OK)$" \
-        || fail "$f: advisory role '$role' holds a writing tool — it returns a report, not a file"
+      # A reviewer or an auditor is a judge: no exemption reaches it, whatever the list says.
+      if printf '%s' "$role" | grep -qE '^(reviewer|auditor)$'; then
+        fail "$f: $role holds a writing tool — a judge returns findings and never edits what it judges"
+      else
+        printf '%s' "$name" | grep -qE "^($ADVISORY_WRITE_OK)$" \
+          || fail "$f: advisory role '$role' holds a writing tool — it returns a report, not a file"
+      fi
     fi
   fi
 done <<< "$(find . -path ./.git -prune -o -path '*/agents/*.md' -type f -print 2>/dev/null | grep -v '/tests/')"

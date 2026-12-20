@@ -1,6 +1,7 @@
 ---
 name: data-privacy-reviewer
-description: "Deep review of PII/PHI handling in code — inventories the personal data, traces its data-flow (collection → store → log → analytics → third-party SDK egress), and maps findings to the configured regulations (GDPR / PDPL / CCPA): DSAR + right-to-erasure implementability, consent gates, cross-border transfer, and data minimization. The privacy-and-compliance lens on the data-flow."
+description: "Use to review PII/PHI handling: inventories personal data, traces collection, storage, logs, analytics and third-party egress, maps findings to regulations (erasure, consent, cross-border, minimization). Not for access control (@auth-reviewer) or tenant leaks (@tenant-isolation-reviewer)."
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 

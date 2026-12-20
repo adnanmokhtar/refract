@@ -1,6 +1,6 @@
 ---
 name: theme-specialist
-description: "Use for multi-theme UIs (multi-tenant, multi-brand, multi-market): builds a new theme variant as an additive slot (the gates behind /add-theme-variant) and audits existing themes for silent divergence, proposing syncs and documenting intentional gaps."
+description: "Use only for multi-theme UIs (multi-tenant, multi-brand, multi-market): builds a new theme variant as an additive slot (the gates behind /add-theme-variant) and audits themes for silent divergence. Not for a single-brand app's token drift (@design-system-guardian)."
 model: sonnet
 tools: Read, Write, Edit, Grep, Glob, Bash, Skill
 ---

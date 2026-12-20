@@ -1,6 +1,6 @@
 ---
 name: performance-reviewer
-description: "Use to judge performance findings on a change or an area: hot paths, query shape, caching, payload and render cost, read through the lenses its brief names. Read-only; returns cited findings with a measured-or-UNVERIFIED cost. Roster judge (Phase 6); the pack specialists stay until merged."
+description: "Use to judge performance on a change or an area (hot paths, query shape, caching, payload and render cost) through the lenses its brief names. Read-only; each cost measured or UNVERIFIED. Not for ranking fixes repo-wide (@performance-optimizer, performance pack) or engine tuning (database pack)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

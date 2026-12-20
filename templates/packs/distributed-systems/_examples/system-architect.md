@@ -1,6 +1,6 @@
 ---
 name: system-architect
-description: Designs distributed systems — service boundaries, data ownership, consistency model, communication patterns, failure modes. Applies when the design exceeds a single service.
+description: "Use when a design spans more than one service: service boundaries, data ownership, consistency model, communication patterns, failure modes. Not for one module's design (@api-architect, backend pack) or capacity numbers (@capacity-planner)."
 tools: Read, Grep, Glob
 model: opus
 ---

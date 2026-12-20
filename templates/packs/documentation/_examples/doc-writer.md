@@ -1,6 +1,7 @@
 ---
 name: doc-writer
-description: "Writes human docs (docs/, README, CHANGELOG, doc-site nav) and ai/ knowledge, each claim grounded in code or git; never edits a contract doc to bless code."
+description: "Use to write human docs (docs/, README, CHANGELOG, doc-site nav) and ai/ knowledge, every claim grounded in code or git; never edits a contract doc to bless code. Not for API specs (@api-documenter) or curating ai/ over time (@knowledge-curator)."
+tools: Read, Write, Edit, Grep, Glob, Bash
 model: sonnet
 ---
 

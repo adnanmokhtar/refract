@@ -1,6 +1,6 @@
 ---
 name: ui-reviewer
-description: "Reviews a frontend diff: divergence from the repo's own siblings, component shape, state placement; ranks render, SSR and routing rows; routes every other axis to its owner."
+description: "Use on every frontend diff: divergence from the repo's own siblings, component shape, state placement; ranks render, SSR and routing rows. Not for WCAG and UI states (@ux-reviewer, ui-ux pack), locales (@i18n-auditor) or design before code (@ui-architect)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

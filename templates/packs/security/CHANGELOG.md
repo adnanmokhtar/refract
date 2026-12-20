@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.6.2 — 2026-12-20
+
+- **`@tenant-isolation-reviewer` grades against a declared split.** Its description was an unquoted YAML scalar holding " #1", so every project listed it cut at "…Catches cross-tenant leaks, the". It is quoted now. And § Grading the below-app layer gains a row: a project that declares which paths its database-level layer (row-level security, a definer view, per-tenant roles) guards, which rely on the app filter alone by design, and the test or lint holding each side, is graded against that declaration — a declared-guarded path running outside the layer is HIGH, the declared app-filter-only paths are reported once as the declared split instead of a HIGH per ORM read, as long as the named gate exists and reaches the change. Without a declaration nothing changes. The `tenant-isolation` pattern (source and fallback) states the same rule.
+- **Routing descriptions:** every agent description in this pack now says when to use the agent AND when not to, naming the agent or command that owns the neighbouring ask (`Not for … (@other)`). The harness picks an agent by its description alone; a description that only said what the agent does let two agents claim one ask. `lint-description-budget.sh` § AGENT ROUTING now fails an agent description with no when-not clause, or an unquoted one YAML would cut.
+- **Fallbacks carry the source's `tools:` and `description:`:** the `_examples/` copy of each agent — installed verbatim when extraction has no signal — had no `tools:` line (so the installed agent held every tool, Write and Edit included) or an older description. Both lines now equal the source's, and `validate-pack-consistency.sh` 8b FRONTMATTER-LOSS fails a fallback whose `tools:` or `description:` differs from its source.
+
 ## 2.6.1 — 2026-12-10
 
 - **`/security-audit`:** `multi-tenancy.md` with the multi-tenant domain, and the project's own auth and secrets rules where they exist; an absent one is not read as a rule. Findings it did not fix are prepared as `/task add` cards and filed only when the person says so (`actionable-next-steps.md`).

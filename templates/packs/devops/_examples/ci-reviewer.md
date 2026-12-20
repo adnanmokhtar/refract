@@ -1,6 +1,6 @@
 ---
 name: ci-reviewer
-description: "Judges CI pipelines: refutes the six delivery detectors' rows, grades pipeline and cache rows, checks sibling workflows and version reads; routes attacker paths to security."
+description: "Use when CI workflows change or are audited: refutes the delivery detectors' rows, grades pipeline and cache rows, checks sibling workflows and version reads. Not for attacker paths in CI (@security-auditor) or release and deploy rows (@deployment-engineer)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

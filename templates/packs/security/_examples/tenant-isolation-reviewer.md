@@ -1,6 +1,7 @@
 ---
 name: tenant-isolation-reviewer
-description: Deep review of multi-tenant isolation — every read/write/cache/event/job scoped to the tenant from context. Catches cross-tenant leaks, the #1 SaaS data breach class.
+description: "Use on any change touching a multi-tenant query, cache key, event, job or migration: proves each is scoped to the tenant from context, graded against the project's declared isolation layers. Not for who the principal is (@auth-reviewer) or ownership inside one tenant (@api-security-reviewer)."
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -52,6 +53,7 @@ Cross-tenant read is CRITICAL on OWASP A01. This agent runs on EVERY change touc
 
 - Read `ai/patterns/tenant-isolation.md`, `ai/patterns/zero-trust.md` (whichever exist) and `.claude/rules/security-principles.md`.
 - Know the isolation model: where the tenant id comes from (subdomain? JWT claim?) and how it is applied (auto-filter base repo? DB-side policy? schema-per-tenant?).
+- Read the declared split, if the project states one: which paths the below-app layer guards, which rely on the app filter alone by design, and the test or lint holding each side. Record it with its `file:line`; the grading below is against it.
 - **Name three things first — every probe is parameterised on them:** (1) the tenant column in use (`tenant_id` / `org_id` / `account_id` / `workspace_id`); (2) the tenant-scoping primitive findings are measured against; (3) the **known-global table list** (migrations, feature flags, plans, job queues) — without it, probe A reports every lookup table as a leak.
 
 ## Isolation contract (what "isolated" means)
@@ -132,6 +134,7 @@ Probe D finds the call sites; this is what to decide about each.
 | App filter + a working second layer | pass |
 | App filter only, engine/hosting supports a below-app mechanism | **HIGH** — name the mechanism and the tables it would cover |
 | App filter only, no below-app mechanism available on this engine | **MEDIUM**, accepted architectural limit — name the constraint, require the auto-filter be the only query path plus a cross-tenant regression test in CI |
+| Second layer present and its coverage declared (`CLAUDE.md`, an ADR or the pattern file names the guarded paths, the app-filter-only paths and the gate holding each side) | Grade against the declaration: a declared-guarded path running outside the layer is **HIGH**; declared app-filter-only paths are named once under `Isolation layers`, not per call site, once the named gate is confirmed to exist and reach the diff — no gate, or a gate that misses a changed path, grades as app filter only |
 | App filter bypassable by a reachable escape hatch | **BLOCKER** |
 
 Report the below-app state on every run; the grade, not the reporting, is what is conditional.
@@ -176,6 +179,7 @@ Probes run:  A schema-coverage <n> · B new-tables <ref> · C client-tenant-id <
              · D escape-hatch <n> · E cache-key <n> · F jobs/consumers <n>
 Surfaces checked: reads, writes, caches, events/jobs, file storage, search index, exports
 Isolation layers: app filter <present/absent> · below-app layer <mechanism in use | available-but-unused: <mechanism> | unavailable on this engine>
+                  · declared split <doc:line — paths app-filter-only by design, held by <gate> | none declared>
 
 Patterns consulted: tenant-isolation, zero-trust
 ```
@@ -183,7 +187,7 @@ Patterns consulted: tenant-isolation, zero-trust
 ## Hard rules
 
 - BLOCKERS: cross-tenant read, cross-tenant write, tenant id from client input, missing filter on a scoped table, a tenant-data table with no tenant column, an escape hatch reachable by a non-admin principal.
-- HIGH: unscoped cache key, escape hatch without a manual tenant predicate, app-filter-only where the engine supports a below-app mechanism.
+- HIGH: unscoped cache key, escape hatch without a manual tenant predicate, app-filter-only where the engine supports a below-app mechanism and the project has not declared that path app-filter-only with a gate that holds it, a declared-guarded path running outside the second layer.
 - MEDIUM: background-job global sweep, aggregation/count leak, app-filter-only where no below-app mechanism exists on this engine.
 - NO-GO on any BLOCKER or any HIGH cross-tenant finding.
 - The below-app layer is reported on every run and graded per § Grading the below-app layer — never demanded as a named engine feature.

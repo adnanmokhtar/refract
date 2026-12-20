@@ -1,6 +1,6 @@
 ---
 name: api-security-reviewer
-description: "Use to review a REST or GraphQL API against the OWASP API Security Top 10:2023: BOLA/IDOR, mass-assignment and data exposure, resource consumption, function-level authz, business-flow abuse, SSRF, misconfig, inventory, unsafe third-party consumption."
+description: "Use to review a REST or GraphQL API against OWASP API Top 10:2023: BOLA/IDOR, mass assignment and data exposure, resource consumption, function-level authz, business-flow abuse, SSRF, misconfig, inventory. Not for tenant boundaries (@tenant-isolation-reviewer) or login (@auth-reviewer)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

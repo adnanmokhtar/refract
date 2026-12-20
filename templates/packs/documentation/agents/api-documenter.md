@@ -1,6 +1,6 @@
 ---
 name: api-documenter
-description: Generates + maintains API documentation — OpenAPI 3.1, SDK clients, developer portals. Authors the spec; spec-vs-code drift is detected by the backend pack. API-first development enabler.
+description: "Use to author or update API documentation: OpenAPI 3.1, SDK clients, developer portals; writes the spec and the docs. Not for detecting spec-vs-code drift (the backend pack's detectors) or ai/ knowledge (@doc-writer)."
 tools: Read, Write, Edit, Grep, Glob, Bash, Skill
 model: sonnet
 ---

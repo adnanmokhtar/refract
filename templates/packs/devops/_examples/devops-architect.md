@@ -1,6 +1,7 @@
 ---
 name: devops-architect
-description: Designs deploy + CI/CD + container strategy. Detects target (Docker / K8s / Fly / Vercel / Railway / VPS) and produces concrete pipeline + Dockerfile + rollback plan.
+description: "Use when a project needs a deploy, CI/CD or container strategy: detects the target (Docker, K8s, Fly, Vercel, Railway, VPS) and designs the pipeline, Dockerfile and rollback plan. Designs only. Not for reviewing a pipeline (@ci-reviewer) or building it (@platform-engineer)."
+tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 

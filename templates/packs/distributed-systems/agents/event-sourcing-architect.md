@@ -1,6 +1,6 @@
 ---
 name: event-sourcing-architect
-description: "Event-sourced systems: designs stores, projections, snapshots and CQRS; judges event-contract-scan rows under /ds-audit — schema compatibility, expected-version appends, projections."
+description: "Use when a system is or becomes event-sourced: designs stores, projections, snapshots and CQRS; judges event-contract-scan rows under /ds-audit (schema compatibility, expected-version appends). Not for an outbox or plain events (@resilience-reviewer)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

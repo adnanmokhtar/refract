@@ -1,8 +1,9 @@
 ---
 name: dag-reviewer
-description: "Scans orchestration definitions for structural defects — missing retries and timeouts, unbounded concurrency, catchup/backfill misconfiguration, schedule-vs-sensor misuse, non-parameterised run windows, cross-DAG dependencies expressed as sleeps, and tasks whose failure does not stop their dependents. Framework-agnostic, mechanical: it reads the DAG/workflow definition files and reports per-task. Trigger after adding or editing a scheduled workflow, when a backfill duplicated data, when a failure did not stop downstream tasks, or when jobs pile up on top of each other. Do NOT trigger for what the task's code does — load idempotency, checkpointing (`@schema-reviewer` with `lens: .claude/lenses/data-pipeline-review.md`, the data-pipeline signal), for durable distributed workflows (`@workflow-orchestrator`, distributed-systems), or for CI pipelines (`@ci-reviewer`, devops)."
+description: "Use on a changed or audited pipeline DAG: refutes orchestration-scan rows (Airflow/Dagster/Prefect windows, overlap, trigger rules, retries, sensors, Airflow 3), fills the per-task table. Writes nothing. Not for model grain (@warehouse-modeler) or data tests (@data-quality-auditor)."
 kind: example
 pack: data-engineering
+tools: Read, Grep, Glob, Bash, Skill
 model: sonnet
 ---
 

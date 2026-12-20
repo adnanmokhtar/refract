@@ -14,6 +14,11 @@ each release inside the `_version.json` `summary` string, and every release appe
 one JSON line. Each telling is preserved below under the version it describes, verbatim and
 unabridged.
 
+## 2.1.2 — 2026-12-20
+
+- **`@align-gate-auditor` is read-only.** It held `Write` to append its PASS line to `ai/align/gate-history.md`, the one auditor with a writing tool. It now returns the line and `/align-gate` appends it; `lint-tool-scoping.sh` no longer exempts any reviewer or auditor from the read-only rule.
+- **Routing descriptions:** every agent description in this pack now says when to use the agent AND when not to, naming the agent or command that owns the neighbouring ask (`Not for … (@other)`). The harness picks an agent by its description alone; a description that only said what the agent does let two agents claim one ask. `lint-description-budget.sh` § AGENT ROUTING now fails an agent description with no when-not clause, or an unquoted one YAML would cut.
+
 ## 2.1.1 — 2026-12-10
 
 - **`/align-gate`:** a dirty tree is committed first, or the run goes in a fresh worktree; never `git stash` (one stash serves every worktree, and parallel agents lose each other's work).
