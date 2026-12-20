@@ -13,22 +13,30 @@
 # degrades to a silent no-op without it. Per-session dedup (keyed on session_id)
 # means a rule is injected once, not on every matching edit.
 #
+# WORKTREES. The hook runs in the session's checkout, but card work edits files in a git
+# worktree elsewhere on disk. The path is made relative to the checkout that HOLDS the file, and
+# the rules are read from that checkout's `.claude/rules/` (the session's only when the worktree
+# has none) — `_edit-root.sh`. Matching against `$PWD` alone injected 0 of 11 rules in a worktree.
+#
 # Opt out per project: create .claude/.no-path-rules
 
 set -uo pipefail
 
 [ -f ".claude/.no-path-rules" ] && exit 0
 command -v jq >/dev/null 2>&1 || exit 0
-[ -d ".claude/rules" ] || exit 0
+. "$(dirname "${BASH_SOURCE[0]}")/_edit-root.sh" 2>/dev/null || exit 0
 
 payload=$(cat)
 file_path=$(printf '%s' "$payload" | jq -r '.tool_input.file_path // empty' 2>/dev/null || true)
 session_id=$(printf '%s' "$payload" | jq -r '.session_id // empty' 2>/dev/null || true)
 [ -z "$file_path" ] && exit 0
 
-# Normalise an absolute path to repo-relative so globs like "src/api/**" match.
-rel="$file_path"
-case "$rel" in "$PWD"/*) rel="${rel#"$PWD"/}" ;; esac
+# Repo-relative to the checkout holding the file, so globs like "src/api/**" match in a worktree.
+refract_edit_root "$file_path" "$session_id" || exit 0
+[ -f "$HOOK_PROJECT/.claude/.no-path-rules" ] && exit 0
+RULES_DIR=$(refract_edit_path ".claude/rules") || exit 0
+[ -d "$RULES_DIR" ] || exit 0
+rel="$HOOK_REL"
 
 # glob → anchored ERE. Handles **/  /**  **  *  and literal dots.
 glob_to_re() {
@@ -109,7 +117,7 @@ rule_globs() {
 rule_body() { awk 'f{print} /^---[[:space:]]*$/{c++; if(c==2)f=1}' "$1"; }
 
 context=""
-for rule in .claude/rules/*.md; do
+for rule in "$RULES_DIR"/*.md; do
   [ -e "$rule" ] || continue
   globs=$(rule_globs "$rule")
   [ -z "$globs" ] && continue          # no paths: → always-loaded, skip

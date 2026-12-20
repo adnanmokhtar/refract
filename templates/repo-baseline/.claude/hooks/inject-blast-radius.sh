@@ -26,6 +26,11 @@
 # >=5 21.4%, >=10 7.0%. Five is the knee. Transitive reach is still REPORTED, because that is the
 # number that sizes the risk; it just does not decide whether to speak.
 #
+# WORKTREES. The graph's nodes are paths relative to the project, so an edit in a git worktree
+# elsewhere on disk is made relative to the checkout that holds it, and that checkout's graph is
+# read — the session's when the worktree has none, which is the usual case: the cache is
+# gitignored. `_edit-root.sh` is the resolver every edit hook shares.
+#
 # Opt out per project: create .claude/.no-blast-radius   Tune: BR_MIN=<n> in the environment.
 
 set -uo pipefail
@@ -33,16 +38,18 @@ set -uo pipefail
 [ -f ".claude/.no-blast-radius" ] && exit 0
 command -v jq >/dev/null 2>&1 || exit 0
 command -v python3 >/dev/null 2>&1 || exit 0
-GRAPH=".claude/_graph.json"
-[ -f "$GRAPH" ] || exit 0
+. "$(dirname "${BASH_SOURCE[0]}")/_edit-root.sh" 2>/dev/null || exit 0
 
 payload=$(cat)
 file_path=$(printf '%s' "$payload" | jq -r '.tool_input.file_path // empty' 2>/dev/null || true)
 session_id=$(printf '%s' "$payload" | jq -r '.session_id // empty' 2>/dev/null || true)
 [ -z "$file_path" ] && exit 0
 
-rel="$file_path"
-case "$rel" in "$PWD"/*) rel="${rel#"$PWD"/}" ;; esac
+refract_edit_root "$file_path" "$session_id" || exit 0
+[ -f "$HOOK_PROJECT/.claude/.no-blast-radius" ] && exit 0
+GRAPH=$(refract_edit_path ".claude/_graph.json") || exit 0
+[ -f "$GRAPH" ] || exit 0
+rel="$HOOK_REL"
 
 # Per-session, per-file dedup before any work: the same file gets edited many times in a row.
 if [ -n "$session_id" ]; then

@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # PostToolUse hook — runs lint/type-check scoped to the edited file.
 # Customize LINT_CMD below for your stack.
+#
+# The linter runs from the checkout that holds the file (`_edit-root.sh`), so a file in a git
+# worktree is linted with that worktree's config and its own node_modules, not the session
+# checkout's. A worktree with no installed linter is skipped, like a project without one.
 
 set -uo pipefail
 
@@ -10,6 +14,13 @@ file_path=$(echo "$payload" | sed -n 's/.*"file_path"[[:space:]]*:[[:space:]]*"\
 
 [ -z "$file_path" ] && exit 0
 [ ! -f "$file_path" ] && exit 0
+
+if . "$(dirname "${BASH_SOURCE[0]}")/_edit-root.sh" 2>/dev/null; then
+  case "$file_path" in /*) ;; *) file_path="$PWD/$file_path" ;; esac
+  refract_edit_root "$file_path" || exit 0
+  cd "$HOOK_PROJECT" || exit 0
+  file_path="$HOOK_REL"
+fi
 
 # Only check source files — adjust extensions to taste
 case "$file_path" in

@@ -6,6 +6,37 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Edit hooks answer in a git worktree as they do in the main checkout (2026-12-20)
+
+Claude Code runs every hook in the checkout the session was opened in, and card work edits a git
+worktree somewhere else. `inject-path-rules.sh`, `module-boundaries.sh` and `inject-blast-radius.sh`
+made the edited path relative to `$PWD` only, so in a worktree it stayed absolute and matched
+nothing: MEASURED on the reference monorepo, an API file drew 11 path-scoped rules in the main
+checkout and 0 in a worktree, beside the repository or inside it. Every rule with `paths:`, every
+declared module boundary and the blast radius were off for all card work, silently — a context hook
+that says nothing exits 0 like one that works. `verify-gate.sh` gated the main checkout alone, so a
+worktree with red tests stopped clean.
+
+- NEW `templates/repo-baseline/.claude/hooks/_edit-root.sh`, sourced (not wired): finds the
+  checkout that holds the edited file and the same sub-path there; the hook reads that checkout's
+  rules, catalog, graph and linter, falling back to the session's copy only for a file the worktree
+  lacks (the gitignored graph). A file in no repository, or in an unrelated repository with no
+  `.claude/`, gets nothing. It records each worktree of the repository a session edits.
+- `inject-path-rules.sh`, `module-boundaries.sh`, `inject-blast-radius.sh`, `post-edit-check.sh`
+  use it. `verify-gate.sh` gates the session's checkout and then every worktree the session edited,
+  each with its own gates; a block anywhere blocks, and each report names its checkout.
+- `tests/hooks/run.sh` +17 assertions: the same rules and the same boundary refusal in a worktree
+  beside the repository and inside it; the worktree's own rule text and catalog over the main
+  checkout's (a hook that falls back to the main checkout fails); a sub-directory session; nothing
+  for a file outside every repository; verify-gate blocking on the edited worktree only. 8 of them
+  fail against the previous hooks.
+- Learning hooks, decided rather than left ambiguous: `recall-inject.sh` stays opt-in even when a
+  project has `ai/dynamic/` (benefit unmeasured, the same marker turns on prompt recording, and a
+  lesson that must not be missed needs a deterministic read where the work is studied) — written
+  into its header. `post-commit-learn.sh` / `post-merge-learn.sh` are on by default where setup can
+  wire them; their headers now say why a project's own `core.hooksPath` is left for a person to
+  wire, and that a commit in a linked worktree queues into that worktree only.
+
 ### `/task` writes a plan before it builds, ticks it while it builds, and keeps it in the project (2026-12-19)
 
 The brief and the study lived in a gitignored folder and on a side branch, so the person never saw

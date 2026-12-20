@@ -1539,6 +1539,120 @@ run_session_log() {
 }
 run_session_log
 
+# ---- edit hooks in a git WORKTREE: the same answer as in the main checkout -------------------
+# Claude Code runs every hook in the checkout the session was opened in, and card work edits a
+# worktree somewhere else. inject-path-rules, module-boundaries and inject-blast-radius made the
+# path relative to `$PWD` only, so in a worktree the path stayed absolute and matched nothing:
+# MEASURED on the reference monorepo, 11 path-scoped rules in the main checkout, 0 for the same
+# file in a worktree, and verify-gate.sh gated the main checkout alone. Each edit hook now
+# resolves the checkout that holds the file (`_edit-root.sh`). Asserted, for a worktree beside the
+# repository and one inside it (`.claude/worktrees/<id>`): the same rules are injected and the same
+# boundary refuses; the WORKTREE's own rule text and catalog decide, never the main checkout's (the
+# fallback fixtures); a gitignored file the worktree lacks (the graph) is read from the session;
+# a session opened in a sub-directory maps to the same sub-directory; a file in no repository, or
+# in an unrelated repository with no `.claude/`, gets nothing; verify-gate.sh blocks on red tests
+# in a worktree this session edited, and only on one it edited.
+run_worktrees() {
+  command -v jq >/dev/null 2>&1 || { echo "SKIP  worktrees (needs jq)"; return 0; }
+  command -v python3 >/dev/null 2>&1 || { echo "SKIP  worktrees (needs python3)"; return 0; }
+  local work M WT WI U OUT S rc out err a
+  work=$(mktemp -d); M="$work/main"; WT="$work/elsewhere/card-x"; WI="$M/.claude/worktrees/z51"
+  U="$work/unrelated"; OUT="$work/no-repo"; S="wt$$-$(date +%s)"
+  wt_ok() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  worktrees/$3 — expected $2, got $1"; fi; }
+  gitq() { git -c user.email=t@t -c user.name=t -c commit.gpgsign=false "$@"; }
+
+  mkdir -p "$M/.claude/rules" "$M/ai" "$M/apps/api/src" "$M/apps/web/.claude/rules" "$M/src/orders" "$M/src/billing" "$OUT" "$U/apps/api/src"
+  printf -- '---\npaths:\n  - "apps/api/src/**"\n---\nMAIN-API-RULE api scoped\n' > "$M/.claude/rules/api.md"
+  printf -- '---\npaths:\n  - "**/*.sql"\n---\nsql scoped\n' > "$M/.claude/rules/sql.md"
+  printf -- '---\npaths:\n  - "src/**"\n---\nWEB-APP-RULE web scoped\n' > "$M/apps/web/.claude/rules/web.md"
+  cat > "$M/ai/modules.md" <<'MODEOF'
+## Module catalog
+
+| Module | Path | Owns | Public surface | Cross-cuts |
+|---|---|---|---|---|
+| orders | `src/orders/` | order lifecycle | createOrder | auth |
+| billing | `src/billing/` | invoicing | chargeCard | auth |
+
+## Module boundaries (which modules MUST NOT import which)
+
+- `orders` MUST NOT import from `billing` — reason: billing owns money movement
+MODEOF
+  printf 'pass\n' > "$M/src/orders/service.ts"; printf 'pass\n' > "$M/src/billing/charge.ts"
+  printf 'x\n' > "$M/apps/api/src/a.ts"
+  printf '.claude/_graph.json\n.claude/worktrees/\n' > "$M/.gitignore"
+  ( cd "$M" && git init -q && git add -A && gitq commit -qm base ) || { echo "SKIP  worktrees (git init failed)"; rm -rf "$work"; return 0; }
+  ( cd "$M" && git worktree add -q -b card-x "$WT" && git worktree add -q -b card-z "$WI" ) >/dev/null 2>&1 \
+    || { echo "SKIP  worktrees (git worktree add failed)"; rm -rf "$work"; return 0; }
+  ( cd "$U" && git init -q ) >/dev/null 2>&1
+
+  # The session runs in the main checkout, as Claude Code's `cd "$CLAUDE_PROJECT_DIR"` puts it.
+  inject() {  # cwd | file_path | session suffix → the injected rule names, sorted, one line
+    ( cd "$1" && printf '%s' '{"session_id":"'"$S-$3"'","tool_input":{"file_path":"'"$2"'"}}' \
+        | bash "$HOOKS/inject-path-rules.sh" 2>/dev/null ) \
+      | jq -r '.hookSpecificOutput.additionalContext' 2>/dev/null \
+      | grep -oE '^\[[a-z-]+\.md' | tr -d '[' | sort | tr '\n' ' '
+  }
+  a=$(inject "$M" "$M/apps/api/src/a.ts" m1)
+  wt_ok "$a" "api.md " "main-checkout-gets-the-scoped-rule"
+  wt_ok "$(inject "$M" "$WT/apps/api/src/a.ts" w1)" "$a" "worktree-elsewhere-gets-the-same-rules"
+  wt_ok "$(inject "$M" "$WI/apps/api/src/a.ts" i1)" "$a" "worktree-inside-the-repo-gets-the-same-rules"
+  wt_ok "$(inject "$M" "$WT/db/new/0001.sql" w2)" "sql.md " "worktree-new-file-in-a-new-directory-matches"
+  wt_ok "$(inject "$M/apps/web" "$WT/apps/web/src/b.tsx" s1)" "web.md " "sub-directory-session-maps-to-the-same-sub-directory"
+  wt_ok "$(inject "$M" "$OUT/apps/api/src/a.ts" o1)" "" "file-in-no-repository-gets-nothing"
+  wt_ok "$(inject "$M" "$U/apps/api/src/a.ts" u1)" "" "unrelated-repository-gets-nothing-of-ours"
+
+  # Falls back to the main checkout → FAILS. The worktree's branch rewrote the rule, and the main
+  # checkout holds a rule the branch does not: the edit must see the branch's text and only its rules.
+  printf -- '---\npaths:\n  - "apps/api/src/**"\n---\nWORKTREE-API-RULE api scoped\n' > "$WT/.claude/rules/api.md"
+  printf -- '---\npaths:\n  - "apps/**"\n---\nmain only\n' > "$M/.claude/rules/main-only.md"
+  out=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-w3","tool_input":{"file_path":"'"$WT/apps/api/src/a.ts"'"}}' \
+           | bash "$HOOKS/inject-path-rules.sh" 2>/dev/null | jq -r '.hookSpecificOutput.additionalContext' 2>/dev/null )
+  wt_ok "$(printf '%s' "$out" | grep -c 'WORKTREE-API-RULE')/$(printf '%s' "$out" | grep -c 'MAIN-API-RULE')" "1/0" "worktree-rule-text-wins-over-the-main-checkout"
+  wt_ok "$(printf '%s' "$out" | grep -c 'main-only.md')" 0 "main-checkout-only-rule-is-not-injected-in-a-worktree"
+  rm -f "$M/.claude/rules/main-only.md"
+
+  # module-boundaries: the crossing that refuses in the main checkout refuses in either worktree,
+  # and the worktree's own catalog decides — a branch that dropped the boundary is not refused.
+  bound() {  # file_path → exit status, session in the main checkout
+    local rc=0
+    ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-b","tool_input":{"file_path":"'"$1"'","content":"import { chargeCard } from \"../billing/charge\";"}}' \
+        | bash "$HOOKS/module-boundaries.sh" >/dev/null 2>&1 ) || rc=$?
+    printf '%s' "$rc"
+  }
+  wt_ok "$(bound "$M/src/orders/service.ts")" 2 "boundary-refuses-in-the-main-checkout"
+  wt_ok "$(bound "$WT/src/orders/service.ts")" 2 "boundary-refuses-in-a-worktree-elsewhere"
+  wt_ok "$(bound "$WI/src/orders/service.ts")" 2 "boundary-refuses-in-a-worktree-inside-the-repo"
+  grep -v 'MUST NOT import from `billing`' "$WT/ai/modules.md" > "$WT/ai/modules.tmp" && mv "$WT/ai/modules.tmp" "$WT/ai/modules.md"
+  wt_ok "$(bound "$WT/src/orders/service.ts")" 0 "worktree-catalog-wins-over-the-main-checkout"
+  wt_ok "$(bound "$OUT/src/orders/service.ts")" 0 "boundary-silent-for-a-file-in-no-repository"
+
+  # inject-blast-radius: the graph is gitignored, so a worktree has none and the session's is read.
+  printf '{"format":1,"nodes":["hub.ts"],"edges":[%s]}' \
+    "$(for n in a b c d e f; do printf '{"from":"%s.ts","to":"hub.ts"},' "$n"; done | sed 's/,$//')" > "$M/.claude/_graph.json"
+  out=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-g","tool_input":{"file_path":"'"$WT/hub.ts"'"}}' | bash "$HOOKS/inject-blast-radius.sh" 2>/dev/null )
+  wt_ok "$(printf '%s' "$out" | grep -c 'blast radius — hub.ts')" 1 "blast-radius-in-a-worktree-reads-the-sessions-graph"
+
+  # verify-gate.sh: red tests in the worktree this session edited block the stop; the main checkout
+  # is clean. The runner is a stub that fails wherever a RED marker sits, so the main checkout passes.
+  local bin="$work/bin"; mkdir -p "$bin"
+  printf '#!/bin/sh\n[ -f RED ] && { echo "test_app.py::test_x FAILED"; exit 1; }\nexit 0\n' > "$bin/pytest"; chmod +x "$bin/pytest"
+  : > "$M/pyproject.toml"; ( cd "$M" && git add pyproject.toml && gitq commit -qm runner )
+  : > "$WT/pyproject.toml"; : > "$WT/RED"; printf 'x = 1\n' > "$WT/app.py"
+  # The edit hook records the worktree for this session; a different session recorded nothing.
+  inject "$M" "$WT/app.py" v1 >/dev/null
+  rc=0; err=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v1","hook_event_name":"Stop"}' \
+                 | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" 2>&1 >/dev/null ) || rc=$?
+  wt_ok "$rc/$(printf '%s' "$err" | grep -c "^\[$(cd -P "$WT" && pwd)\] Verification gate: tests are FAILING")" "2/1" "verify-gate-blocks-on-the-worktree-the-session-edited"
+  rc=0; ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-other","hook_event_name":"Stop"}' \
+            | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" >/dev/null 2>&1 ) || rc=$?
+  wt_ok "$rc" 0 "verify-gate-ignores-a-worktree-another-session-edited"
+
+  ( cd "$M" && git worktree remove --force "$WT" && git worktree remove --force "$WI" ) >/dev/null 2>&1
+  rm -rf "$work" "${TMPDIR:-/tmp}/claude-edit-roots/$S"-* "${TMPDIR:-/tmp}/claude-pathrules/$S"-* \
+    "${TMPDIR:-/tmp}/claude-blastradius/$S"-*
+}
+run_worktrees
+
 echo "----"
 echo "hooks fixtures: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

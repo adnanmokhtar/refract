@@ -65,14 +65,19 @@
 # `baseUrl`-rooted lookup and the nearest-package `@/` fallback would both re-aim specifiers this
 # hook already resolves (`src/x`, `@/x`) — a different answer, not a new one.
 #
+# WORKTREES. Card work edits files in a git worktree, not in the checkout the session (and so
+# this hook) runs in. The written path is made relative to the checkout that holds it, and the
+# hook moves into that checkout before reading anything: its `ai/modules.md` (the session's only
+# when the worktree has none), its tsconfig and workspace files, its tree for the `-e` tests. A
+# path compared against `$PWD` alone stayed absolute in a worktree, matched no catalog row, and
+# every declared boundary was off for all card work. `_edit-root.sh` is the shared resolver.
+#
 # Opt out per project: create .claude/.no-module-boundaries
 
 set -uo pipefail
 
 [ -f ".claude/.no-module-boundaries" ] && exit 0
-
-MODULES="ai/modules.md"
-[ -f "$MODULES" ] || exit 0
+. "$(dirname "${BASH_SOURCE[0]}")/_edit-root.sh" 2>/dev/null || exit 0
 
 payload=$(cat)
 
@@ -81,6 +86,7 @@ needs_unescape=1
 if command -v jq >/dev/null 2>&1; then
   needs_unescape=0          # jq -r already emits the decoded string
   file_path=$(printf '%s' "$payload" | jq -r '.tool_input.file_path // empty' 2>/dev/null || true)
+  session_id=$(printf '%s' "$payload" | jq -r '.session_id // empty' 2>/dev/null || true)
   content=$(printf '%s' "$payload" | jq -r '
       [ .tool_input.content // empty,
         .tool_input.new_string // empty,
@@ -88,6 +94,7 @@ if command -v jq >/dev/null 2>&1; then
       ] | join("\n")' 2>/dev/null || true)
 else
   file_path=$(printf '%s' "$payload" | sed -n 's/.*"file_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
+  session_id=$(printf '%s' "$payload" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
   # `sed -E`, not BRE. The original used `\|` for alternation — a GNU extension BSD sed does not
   # support, so on macOS this branch matched NOTHING and the guard was a silent no-op whenever jq
   # was absent. The `"$` anchor was wrong too: after splitting on commas the last field ends in `"}}`,
@@ -115,12 +122,15 @@ if [ "$needs_unescape" -eq 1 ]; then
   content=$(printf '%s' "$content" | sed 's/\\n/\n/g; s/\\"/"/g; s/\\\\/\\/g')
 fi
 
-# Repo-relative, no leading slash — the catalog's paths are repo-relative.
-rel_path="$file_path"
-case "$rel_path" in
-  "$PWD"/*) rel_path="${rel_path#"$PWD"/}" ;;
-  /*) rel_path=$(printf '%s' "$rel_path" | sed 's|^/||') ;;
-esac
+# Repo-relative to the checkout that holds the file — the catalog's paths are repo-relative —
+# and every relative read below happens in that checkout.
+refract_edit_root "$file_path" "${session_id:-}" || exit 0
+[ -f "$HOOK_PROJECT/.claude/.no-module-boundaries" ] && exit 0
+MODULES=$(refract_edit_path "ai/modules.md") || exit 0
+[ -f "$MODULES" ] || exit 0
+cd "$HOOK_PROJECT" || exit 0
+case "$MODULES" in "$HOOK_PROJECT"/*) MODULES="${MODULES#"$HOOK_PROJECT"/}" ;; esac
+rel_path="$HOOK_REL"
 
 # ---- normalise: drop alias sigils, then ONE source-root segment ------------------------------
 norm() {

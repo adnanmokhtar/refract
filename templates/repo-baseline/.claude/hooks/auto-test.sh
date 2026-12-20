@@ -27,7 +27,15 @@ case "$base" in *.test.*|*.spec.*|*_test.*|*_spec.*|test_*|spec_*) exit 0 ;; esa
 case "$ext" in json|yaml|yml|toml|ini|cfg|env|md|txt|css|scss|less|svg|png|jpg|ico|html) exit 0 ;; esac
 case "$file_path" in */.claude/*|*/public/*|*/static/*|*/assets/*|*/__mocks__/*) exit 0 ;; esac
 
+# The project root is looked for from the checkout that holds the file (`_edit-root.sh`), so an
+# edit in a git worktree runs that worktree's test, with its runner, from its root.
 root="$PWD"; d="$PWD"
+if . "$(dirname "${BASH_SOURCE[0]}")/_edit-root.sh" 2>/dev/null; then
+  refract_edit_root "$file_path" || exit 0
+  if [ "$HOOK_PROJECT" != "$HOOK_SESSION" ]; then
+    root="$HOOK_PROJECT"; d="$HOOK_PROJECT"; dir=$(dirname "$HOOK_PROJECT/$HOOK_REL")
+  fi
+fi
 while [ "$d" != "/" ]; do
   if [ -f "$d/package.json" ] || [ -f "$d/pyproject.toml" ] || [ -f "$d/Cargo.toml" ] || [ -f "$d/go.mod" ] || [ -d "$d/.git" ]; then root="$d"; break; fi
   d=$(dirname "$d")
