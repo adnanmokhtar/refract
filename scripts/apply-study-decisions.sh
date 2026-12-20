@@ -341,7 +341,7 @@ check_skill_shape_twin() {
 SKILL_SIDECAR_DIRS='references scripts assets'
 
 sync_skill_sidecars() {  # $1=pack_src  $2=installed target path
-  local src="$1" tgt="$2" src_dir tgt_dir d
+  local src="$1" tgt="$2" src_dir tgt_dir d sf rel tf dep
   [[ "$src" == */SKILL.md ]] || return 0
   src_dir="$(dirname "$src")"
   for d in $SKILL_SIDECAR_DIRS; do
@@ -354,12 +354,49 @@ sync_skill_sidecars() {  # $1=pack_src  $2=installed target path
       continue
     fi
     tgt_dir="$(dirname "$tgt")"
-    mkdir -p "$tgt_dir/$d"
-    cp -R "$src_dir/$d/." "$tgt_dir/$d/" 2>/dev/null || true
-    while IFS= read -r _sc; do rewrite_sidecar_snippet_links "$_sc"; done \
-      < <(find "$tgt_dir/$d" -type f -name '*.md' 2>/dev/null)
+    # FILE BY FILE, NEVER `cp -R` OVER WHAT IS THERE. The bulk copy overwrote a sidecar the
+    # project had edited, with no backup — MEASURED on a real refresh: a hand-written line in
+    # `ui-design-sweep/references/measured-from-the-render.md` was gone. A file the project does
+    # not have is added; one equal to the pack's is left; one that is an older version WE shipped
+    # (any version in this repo's history) is backed up and updated; anything else is the
+    # project's, kept and named.
+    while IFS= read -r sf; do
+      [[ -n "$sf" ]] || continue
+      rel="${sf#"$src_dir"/}"; tf="$tgt_dir/$rel"
+      if [[ ! -e "$tf" ]]; then
+        mkdir -p "$(dirname "$tf")"; cp "$sf" "$tf"
+        [[ "$tf" == *.md ]] && rewrite_sidecar_snippet_links "$tf"
+        continue
+      fi
+      dep="$(mktemp "${TMPDIR:-/tmp}/sidecar.XXXXXX")"; cp "$sf" "$dep"
+      [[ "$tf" == *.md ]] && rewrite_sidecar_snippet_links "$dep" "$tf"
+      if cmp -s "$dep" "$tf"; then rm -f "$dep"; continue; fi
+      if sidecar_is_shipped_version "$sf" "$tf"; then
+        mkdir -p "$bak_dir/$(dirname "${tf#$TARGET/}")"; cp "$tf" "$bak_dir/${tf#$TARGET/}"
+        cp "$dep" "$tf"
+        echo "  sidecar-update: ${tf#$TARGET/}  (an older version we shipped; backup: ${bak_dir#$TARGET/}/${tf#$TARGET/})"
+      else
+        echo "  sidecar-kept: ${tf#$TARGET/}  (the project changed it; the pack's version was not written over it)"
+      fi
+      rm -f "$dep"
+    done < <(find "$src_dir/$d" -type f 2>/dev/null | sort)
     echo "  sidecar: ${tgt_dir#$TARGET/}/$d/"
   done
+}
+
+# 0 when the installed sidecar is byte-equal to a version of the pack file this repo shipped —
+# as copied raw by older installers, or with its links deployed. Without git history (a shallow
+# clone) nothing is provably ours, so the file is kept: the safe direction.
+sidecar_is_shipped_version() {  # $1=pack source  $2=installed file
+  local sf="$1" tf="$2" relp h_raw h_und und
+  git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1 || return 1
+  relp="${sf#"$REPO_ROOT"/}"
+  h_raw=$(git hash-object "$tf" 2>/dev/null) || return 1
+  und="$(mktemp "${TMPDIR:-/tmp}/sidecar-und.XXXXXX")"
+  undeploy_sidecar_snippet_links "$tf" > "$und"
+  h_und=$(git hash-object "$und" 2>/dev/null || true); rm -f "$und"
+  git -C "$REPO_ROOT" log --format= --raw --no-abbrev -- "$relp" 2>/dev/null \
+    | awk '{print $3; print $4}' | grep -qxE "${h_raw}|${h_und:-none}"
 }
 
 # row_would_write — does THIS loop write a file for this decision, given --include?
@@ -684,10 +721,22 @@ rewrite_skill_snippet_links() {   # $1 = file to rewrite in place, $2 = installe
 # one `../` deeper per level — `](../../../../../snippets/x.md)` from `references/` — and the
 # installed copy needs two fewer plus `templates/`: `](../../../templates/snippets/x.md)`. The
 # sidecar copy used to be raw, so every installed reference file's snippet links pointed at nothing.
-rewrite_sidecar_snippet_links() {  # $1 = an installed file below .claude/skills/<name>/<dir>/
-  local f="$1" rel depth src="" dst="" i
+sidecar_depth() {  # $1 = installed path → levels below its skill folder (references/x.md = 1)
+  local rel="${1#"$TARGET"/.claude/skills/*/}"
+  printf '%s' "$rel" | tr -cd '/' | wc -c | tr -d ' '
+}
+# The inverse of the rewrite below, to stdout: what an older installer's raw copy looked like.
+undeploy_sidecar_snippet_links() {  # $1 = installed sidecar file
+  local f="$1" depth src="" dst="" i
+  depth=$(sidecar_depth "$f")
+  for (( i = 0; i < depth + 2; i++ )); do dst="$dst../"; done
+  for (( i = 0; i < depth + 4; i++ )); do src="$src../"; done
+  DST="$dst" SRC="$src" perl -pe 's{\]\(\Q$ENV{DST}\Etemplates/(snippets|governance)/}{]($ENV{SRC}$1/}g' "$f" 2>/dev/null || cat "$f"
+}
+rewrite_sidecar_snippet_links() {  # $1 = file to rewrite, $2 = installed path it is for (default $1)
+  local f="$1" at="${2:-$1}" rel depth src="" dst="" i
   [[ -f "$f" ]] || return 0
-  rel="${f#"$TARGET"/.claude/skills/*/}"
+  rel="${at#"$TARGET"/.claude/skills/*/}"
   depth=$(printf '%s' "$rel" | tr -cd '/' | wc -c | tr -d ' ')
   [[ "$depth" -ge 1 ]] || return 0
   for (( i = 0; i < depth + 4; i++ )); do src="$src../"; done

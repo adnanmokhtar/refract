@@ -1594,6 +1594,36 @@ cmp -s "$L22/.claude/lenses/review-backend.md" "$TD/lens1.after" \
   && ok "a second run writes nothing" \
   || bad "lens not converged" "$(printf '%s' "$out22b" | grep -E 'Files written|OVERRIDE|ADJUST' | head -3)"
 
+# ── 23. a skill's sidecar the project edited is never written over ───────────────────────────
+# The sidecar copy was `cp -R` over whatever was there, with no backup: a hand-written line in an
+# installed `references/*.md` was lost on a real refresh. File by file now: a missing file is
+# added, an older version we shipped is backed up and updated, the project's edit is kept.
+SC_SRC="$REPO_ROOT/templates/packs/ui-ux/skills/ui-design-sweep"
+if [ -f "$SC_SRC/SKILL.md" ] && [ -f "$SC_SRC/references/measured-from-the-render.md" ]; then
+  say ""
+  say "fixture: an edited sidecar is kept, the skill is added"
+  W23="$TD/w23"; mkdir -p "$W23/.claude/skills/ui-design-sweep/references"
+  { cat "$SC_SRC/references/measured-from-the-render.md"; printf '\nOur own render rule: every table is measured at 390 px.\n'; } \
+    > "$W23/.claude/skills/ui-design-sweep/references/measured-from-the-render.md"
+  cp "$W23/.claude/skills/ui-design-sweep/references/measured-from-the-render.md" "$TD/w23-sidecar.orig"
+  cat > "$W23/.claude/_study-existing-report.md" <<'RPT'
+## ui-ux
+
+### skills
+  - `ui-design-sweep/SKILL.md` — target MISSING / pack 5 lines → **ADD**
+RPT
+  out23=$(bash "$REPO_ROOT/scripts/apply-study-decisions.sh" "$W23" --apply 2>&1)
+  grep -qF 'Our own render rule: every table is measured at 390 px.' \
+      "$W23/.claude/skills/ui-design-sweep/references/measured-from-the-render.md" \
+    && ok "the project's line in the sidecar survives the refresh" \
+    || bad "edited sidecar overwritten" "$(diff "$TD/w23-sidecar.orig" "$W23/.claude/skills/ui-design-sweep/references/measured-from-the-render.md" | head -4)"
+  printf '%s' "$out23" | grep -q 'sidecar-kept: .claude/skills/ui-design-sweep/references/measured-from-the-render.md' \
+    && ok "and the run names it as kept" || bad "sidecar-kept not reported" "$(printf '%s' "$out23" | grep sidecar)"
+  [ -f "$W23/.claude/skills/ui-design-sweep/SKILL.md" ] && ok "the skill itself was added" || bad "skill ADD"
+else
+  bad "SKIPPED — ui-ux/skills/ui-design-sweep or its reference file is gone; update § 23"
+fi
+
 say ""
 printf '%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ] || exit 1
