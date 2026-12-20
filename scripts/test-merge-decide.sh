@@ -1468,9 +1468,10 @@ grep -qF 'Questions for the person go last' "$C1" && ! grep -qF 'Questions for t
   || bad "Output line routing" "$(grep -l 'Questions for the person' "$S1"/.claude/*/*.md "$S1"/.claude/skills/*/SKILL.md)"
 grep -qF '> - Our tenant rule: every query filters by the session tenant' "$C1" \
   && ok "the block's hand-written line moved to the command" || bad "hand-written block line" "$(cat "$C1")"
-! grep -qF 'MikroORM with a tenant filter' "$C1" && ! grep -qF 'MikroORM with a tenant filter' "$L1" \
-  && ok "the generator-owned facet line is left to apply-anchors.sh, not carried" \
-  || bad "generator line carried" "$(grep -rn MikroORM "$S1/.claude")"
+_blk_c1=$(sed -n '/^<!-- project-specific:start -->/,/^<!-- project-specific:end -->/p' "$C1")
+printf '%s' "$_blk_c1" | grep -qF 'MikroORM with a tenant filter' && ! grep -qF 'MikroORM with a tenant filter' "$L1" \
+  && ok "the project block moved into the command whole, its facets with it (R3-r3), not into a lane" \
+  || bad "project block not carried" "$(grep -rn MikroORM "$S1/.claude")"
 grep -qF 'Our money modules mirror src/modules/orders/order.repository.ts and nothing else.' "$L1" \
   && ! grep -qF 'Our money modules mirror' "$F1" \
   && ok "a backend-only lane line went to lane-backend only" || bad "lane routing" "$(cat "$L1")"
@@ -1515,6 +1516,10 @@ if [ -x "$REPO_ROOT/scripts/apply-anchors.sh" ]; then
   ! printf '%s' "$anc" | grep -q 'MARKER-CORRUPT' && [ "$_c1_starts" -le 1 ] \
     && ok "apply-anchors.sh after the supersede: one clean block per file, no MARKER-CORRUPT" \
     || bad "apply-anchors after supersede" "rc=$arc $(printf '%s' "$anc" | grep -E 'CORRUPT|STALE' | head -3)"
+  grep -qF '> - Our tenant rule: every query filters by the session tenant' "$C1" \
+    && [ "$(grep -cF 'Our tenant rule: every query filters' "$C1")" = "1" ] \
+    && ok "apply-anchors.sh keeps the carried block's hand-written line, once" \
+    || bad "hand line after apply-anchors" "$(sed -n '/project-specific:start/,/project-specific:end/p' "$C1")"
 fi
 ls "$S1"/.claude/backups/merge-decide-*/.claude/commands/add-feature.md >/dev/null 2>&1 \
   && ls "$S1"/.claude/backups/merge-decide-*/.claude/skills/lane-backend/SKILL.md >/dev/null 2>&1 \
@@ -1984,11 +1989,11 @@ grep -q '`code-quality/rules/quality.md` → RESOLVED .*conflict(s) kept the pro
   || bad "ledger row" "$(cat "$W25/.claude/_refresh-decisions.md" 2>/dev/null | tail -3)"
 
 say ""
-say "fixture: no history to merge against — a file the project edited is not woven, it is listed"
+say "fixture: no exact base to merge against — a file the project edited is not woven, it is listed"
 N25="$TD/w25-nohist"; cp "$N25/.claude/rules/quality.md" "$TD/w25-q.orig"
 python3 "$ENGINE" "$N25" --packs-root="$M3P" --apply --no-git >/dev/null 2>&1
 cmp -s "$N25/.claude/rules/quality.md" "$TD/w25-q.orig" \
-  && grep -q 'no history to merge against' "$N25/.claude/_merge-decisions.md" \
+  && grep -q 'no exact base to merge against' "$N25/.claude/_merge-decisions.md" \
   && grep -q '`.claude/rules/quality.md` — 7 line(s)' "$N25/.claude/_merge-decisions.md" \
   && ok "the file is untouched and the pack's lines are listed for a person" \
   || bad "no-history edited file" "$(diff "$TD/w25-q.orig" "$N25/.claude/rules/quality.md" | head -4)"
@@ -2000,6 +2005,95 @@ printf -- '---\n  - "apps/api/src/**"\nname: broken\n---\n\nbody\n' > "$G25/.cla
 out25g=$(python3 "$ENGINE" --check-frontmatter="$G25" 2>&1)
 printf '%s' "$out25g" | grep -q 'BROKEN  .claude/rules/broken.md' \
   && ok "a list item before any key is reported BROKEN" || bad "frontmatter gate missed a broken file"
+
+say ""
+say "fixture: the base is EXACT — the project's own line survives a pack that later mined it (Q5)"
+# The pack's v2 copied the project's line in; v3 reworded it. The version sharing the most lines
+# with the project's file is v2, and taking it as the base would read the project's line as pack
+# text it left alone and replace it with v3's wording. The exact base is v1: the version the
+# project's install commit equals, and the only one that existed when it was made.
+Q5="$TD/q5"; mkdir -p "$Q5/packs/code-quality/rules" "$Q5/t1/.claude/rules"
+_g() { local d="$1" when="$2"; shift 2
+  GIT_AUTHOR_DATE="$when" GIT_COMMITTER_DATE="$when" git -C "$d" -c user.name=t -c user.email=t@t \
+    -c core.hooksPath=/dev/null -c commit.gpgsign=false "$@" >/dev/null 2>&1; }
+_q5v1='---
+name: quality
+description: Quality rules.
+---
+
+# Quality
+
+## Must
+
+- Read more before editing.
+- Validate inputs at the boundary.
+
+## Should
+
+- Name things well.'
+_q5p='- Keep each commit to one concern.'
+_q5v2=$(printf '%s\n' "$_q5v1" | perl -pe 's/^(- Read more before editing\.)$/$1\n- Keep each commit to one concern./')
+_q5v3=$(printf '%s\n' "$_q5v2" | perl -pe 's/^- Keep each commit to one concern\.$/- Keep each commit small./;
+  s/^- Name things well\.$/- Name things for what they mean.\n- Prefer pure functions./')
+QP="$Q5/packs/code-quality/rules/quality.md"
+git -C "$Q5/packs" init -q
+printf '%s\n' "$_q5v1" > "$QP"; _g "$Q5/packs" 2026-01-01T00:00:00 add -A; _g "$Q5/packs" 2026-01-01T00:00:00 commit -m v1
+printf '%s\n' "$_q5v2" > "$QP"; _g "$Q5/packs" 2026-04-01T00:00:00 commit -am v2
+printf '%s\n' "$_q5v3" > "$QP"; _g "$Q5/packs" 2026-05-01T00:00:00 commit -am v3
+QT="$Q5/t1/.claude/rules/quality.md"
+git -C "$Q5/t1" init -q
+printf '%s\n' "$_q5v1" > "$QT"; _g "$Q5/t1" 2026-02-01T00:00:00 add -A; _g "$Q5/t1" 2026-02-01T00:00:00 commit -m install
+printf '%s\n' "$_q5v2" > "$QT"; _g "$Q5/t1" 2026-03-01T00:00:00 commit -am "our own line"
+printf '## code-quality\n\n### rules\n  - `quality.md` — target 14 / pack 15 lines → **MERGE**\n' \
+  > "$Q5/t1/.claude/_study-existing-report.md"
+cp -R "$Q5/t1" "$Q5/t2"
+python3 "$ENGINE" "$Q5/t1" --packs-root="$Q5/packs" --apply --no-git >/dev/null 2>&1
+grep -qxF -- "$_q5p" "$QT" && grep -qxF -- '- Prefer pure functions.' "$QT" \
+  && grep -qxF -- '- Name things for what they mean.' "$QT" \
+  && ok "the project's line is kept and the pack's other changes arrive (base = the install's v1)" \
+  || bad "Q5 mined line" "$(cat "$QT")"
+# Same pack history; this time the project was installed from v2, so the line IS untouched pack
+# text: the exact base is v2 and v3's rewording is a clean pack update.
+QT2="$Q5/t2/.claude/rules/quality.md"
+git -C "$Q5/t2" checkout -q --orphan fresh; printf '%s\n' "$_q5v2" > "$QT2"
+_g "$Q5/t2" 2026-04-02T00:00:00 add -A; _g "$Q5/t2" 2026-04-02T00:00:00 commit -m "install from v2"
+python3 "$ENGINE" "$Q5/t2" --packs-root="$Q5/packs" --apply --no-git >/dev/null 2>&1
+cmp -s "$QT2" "$QP" \
+  && ok "untouched old pack text becomes the pack's new text (base = v2, the install's version)" \
+  || bad "Q5 clean update" "$(diff "$QP" "$QT2" | head -6)"
+
+say ""
+say "fixture: a pack section added beside the project's block arrives; a section the project covers is listed (Q4-b, R2-r3)"
+q4out=$(python3 - "$ENGINE" <<'DRIVER' 2>&1
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("md", sys.argv[1])
+md = importlib.util.module_from_spec(spec); spec.loader.exec_module(md)
+base = "# Agent\n\n## Scope\n\n- one\n- two\n\n## Output\n\n- the verdict\n"
+block = ("<!-- project-specific:start -->\n## Project-specific\n\n- Our tests run with scripts/test-branch.sh.\n"
+         "<!-- project-specific:end -->\n")
+ours = base.replace("- two\n\n", "- two\n\n" + block + "\n")
+# The pack rewords the line the block follows AND adds its section there: one diff3 hunk, in which
+# the block, left in, would be the project's side and win.
+theirs = base.replace("- two\n\n", "- two, said better.\n\n## Routing\n\n- A live route goes to the endpoint tester.\n\n")
+res, conf, err = md.merge3(ours, base, theirs)
+assert err is None, err
+print("Q4B-SECTION" if "- A live route goes to the endpoint tester." in res else "Q4B-LOST")
+print("Q4B-BLOCK" if block.strip() in res else "Q4B-BLOCK-LOST")
+print("Q4B-CONFLICTS=%d" % len(conf))
+print("Q4B-REWORD" if "- two, said better." in res else "Q4B-REWORD-LOST")
+# R2-r3: the project wrote its own brief section; the pack adds another one for the same step.
+base2 = "# /fix\n\n## Steps\n\n### Reproduce\n\n- Write the failing test.\n\n## After\n\n- Done.\n"
+ours2 = base2.replace("## After", "### The study and the brief\n\n- The OK on the brief is the one approval.\n\n## After")
+theirs2 = base2.replace("## After", "### Is it a bug? Then the brief (before any code)\n\n- Print it and wait for the OK.\n\n## After")
+res2, conf2, err2 = md.merge3(ours2, base2, theirs2)
+print("R2-KEPT" if "- The OK on the brief is the one approval." in res2 else "R2-OURS-LOST")
+print("R2-HELD" if "wait for the OK" not in res2 else "R2-TWO-BRIEFS")
+print("R2-LISTED" if any("wait for the OK" in t for t, _o in conf2) else "R2-UNLISTED")
+DRIVER
+)
+for k in Q4B-SECTION Q4B-BLOCK Q4B-CONFLICTS=0 Q4B-REWORD R2-KEPT R2-HELD R2-LISTED; do
+  printf '%s\n' "$q4out" | grep -qx "$k" && ok "merge3: $k" || bad "merge3: $k" "$q4out"
+done
 
 say ""
 printf '%d passed, %d failed\n' "$pass" "$fail"

@@ -84,6 +84,7 @@ import difflib
 import hashlib
 import subprocess
 import datetime
+import time
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(os.path.realpath(__file__))))
 
@@ -972,16 +973,6 @@ class _WithBase(object):
         return getattr(self._c, k)
 
 
-def ledger_resolved_sha(ledger_lines, key):
-    """The pack@sha8 of the last RESOLVED stamp for `key` (its live half), or None."""
-    for l in reversed(ledger_lines):
-        if ("`%s`" % key) in l and "→ RESOLVED (" in l:
-            live = l.split("[supersedes:", 1)[0]
-            m_ = re.search(r"→ RESOLVED \([^)]*pack@([0-9a-f]{8})", live)
-            return m_.group(1) if m_ else None
-    return None
-
-
 def merge3_note(rec):
     """The ledger's half of a three-way merge: what a person should look at, so it outlives the
     run's record (R3: a pack line that asks the person is listed, never silent)."""
@@ -1477,134 +1468,146 @@ def replaced_pack_lines(pack_chunk, tgt_chunk, corpus, base=None):
     return drop
 
 
-_HISTORY_BASE = {}
-_HISTORY_TEXT = {}
+# ---------------------------------------------------------------------------------------
+# § The base — EXACT, from the two histories, never a guess
+# ---------------------------------------------------------------------------------------
+# A three-way merge is only as right as its base. Two guesses were tried and both were wrong:
+#   * the version sharing the most lines with the copy — MEASURED wrong when the pack had MINED a
+#     project line into a later version: that version "shares more", reads as the base, the
+#     project's own line reads as pack text it left alone, and the next pack wording replaces it
+#     with no conflict at all;
+#   * the ledger's RESOLVED stamp — MEASURED wrong when a two-way merge that day stamped a version
+#     it had not written: 25 untouched old pack lines were then kept as if the project had chosen
+#     them (a dead link, agents that do not exist, a retry rule the pack had since fixed).
+# The base is the pack version a version of the PROJECT'S file was copied from: walk the file's
+# own git history newest first, and take the first version whose text equals a pack version
+# that already existed at that commit (pack commit time <= target commit time). Equal means
+# equal once the setup's own transforms are set aside: the anchor block, deployed link spellings,
+# a rule's `paths:` scope, a probe root the installer retargeted (`src/` → `apps/`). The time
+# test is what excludes a pack version that mined the project's line: it was written after the
+# line. No such version → no base: a file the project edited is listed, not woven.
+_BASE_SRC_ROOT = re.compile(r"(?<![\w.*/-])(?:apps/\*/src|[\w-]+/\*/src|src|apps|app|libs|lib|packages|services)/")
+_BASE_ONE_ROOT = re.compile(r"(?<![\w/.-])[\w.-]+/(?=[\s|`\"')\]]|$)")
 
 
-_HISTORY_BLOBS = {}
+def _base_norm(text):
+    body, _a = split_anchors(text)
+    lines = body.split("\n")
+    drop = {i for k, a, b in (_frontmatter_entries(lines) or []) if k in ("paths", "globs", "paths-origin")
+            for i in range(a, b)}
+    out = []
+    for i, l in enumerate(lines):
+        if i in drop or not l.strip():
+            continue
+        x = _BASE_ONE_ROOT.sub("ROOT/", _BASE_SRC_ROOT.sub("SRC/", canon(l.rstrip())))
+        if not out or out[-1] != x:          # a retargeted probe can be written once per root
+            out.append(x)
+    return tuple(out)
+
+
+_GIT_VERSIONS = {}
+
+
+def _git_versions(top, rel):
+    """[(commit_time, text)] of one path in a repo, newest first, following renames."""
+    key = (top, rel)
+    if key in _GIT_VERSIONS:
+        return _GIT_VERSIONS[key]
+    _GIT_VERSIONS[key] = []
+    try:
+        log = subprocess.run(["git", "-C", top, "log", "--follow", "--format=@@%H %ct", "--name-only",
+                              "--", rel], capture_output=True, text=True, timeout=120).stdout
+    except Exception:
+        return []
+    pairs, cur = [], None
+    for ln in log.split("\n"):
+        if ln.startswith("@@"):
+            sha, ct = ln[2:].split()
+            cur = [sha, int(ct), None]
+            pairs.append(cur)
+        elif ln.strip() and cur is not None and cur[2] is None:
+            cur[2] = ln.strip()
+    pairs = [p_ for p_ in pairs if p_[2]]
+    if not pairs:
+        return []
+    try:
+        raw = subprocess.run(["git", "-C", top, "cat-file", "--batch"],
+                             input="".join("%s:%s\n" % (p_[0], p_[2]) for p_ in pairs).encode(),
+                             capture_output=True, timeout=300).stdout
+    except Exception:
+        return []
+    out, pos, i = [], 0, 0
+    while pos < len(raw) and i < len(pairs):
+        nl = raw.find(b"\n", pos)
+        if nl < 0:
+            break
+        head = raw[pos:nl].split()
+        if len(head) >= 2 and head[1] == b"missing":
+            pos, i = nl + 1, i + 1
+            continue
+        if len(head) < 3 or head[1] != b"blob":
+            pos = nl + 1
+            continue
+        size = int(head[2])
+        out.append((pairs[i][1], raw[nl + 1:nl + 1 + size].decode("utf-8", "replace")))
+        pos, i = nl + 1 + size + 1, i + 1
+    _GIT_VERSIONS[key] = out
+    return out
+
+
+def _repo_of(path):
+    try:
+        top = subprocess.run(["git", "-C", os.path.dirname(os.path.realpath(path)), "rev-parse",
+                              "--show-toplevel"], capture_output=True, text=True, timeout=30).stdout.strip()
+    except Exception:
+        return None, None
+    if not top:
+        return None, None
+    return top, os.path.relpath(os.path.realpath(path), top)
 
 
 def _history_blobs(src):
     """Every version of pack file `src` in git history, newest first ([] without history)."""
-    real = os.path.realpath(src)
-    if real in _HISTORY_BLOBS:
-        return _HISTORY_BLOBS[real]
-    _HISTORY_BLOBS[real] = []
-    try:
-        top = subprocess.run(["git", "-C", os.path.dirname(real), "rev-parse", "--show-toplevel"],
-                             capture_output=True, text=True, timeout=30).stdout.strip()
-        if not top:
-            return []
-        rel = os.path.relpath(real, top)
-        shas = subprocess.run(["git", "-C", top, "log", "--format=%H", "--", rel],
-                              capture_output=True, text=True, timeout=60).stdout.split()
-        if len(shas) < 2:
-            return []
-        raw = subprocess.run(["git", "-C", top, "cat-file", "--batch"],
-                             input="".join("%s:%s\n" % (c, rel) for c in shas).encode(),
-                             capture_output=True, timeout=120).stdout
-    except Exception:
-        return []
-    out, pos = [], 0
-    while pos < len(raw):
-        nl = raw.find(b"\n", pos)
-        if nl < 0:
-            break
-        head = raw[pos:nl].split()
-        if len(head) < 3 or head[1] != b"blob":
-            pos = nl + 1
-            continue
-        size = int(head[2])
-        out.append(raw[nl + 1:nl + 1 + size].decode("utf-8", "replace"))
-        pos = nl + 1 + size + 1
-    _HISTORY_BLOBS[real] = out
-    return out
+    top, rel = _repo_of(src)
+    return [t for _ct, t in _git_versions(top, rel)] if top else []
 
 
-def _substantive_sha8_text(text):
-    import tempfile
-    fd, pth = tempfile.mkstemp(prefix="sub.", dir=os.environ.get("TMPDIR") or None)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(text)
-        return pack_substantive_sha8(pth)
-    finally:
-        os.unlink(pth)
-
-
-def pack_history_text(src, tgt_body, use_git=True, base_root=None, rel_key=None, ledger_sha8=None):
-    """The TEXT of the version of pack file `src` the installed copy was made from, or None.
-
-    `--base-root=<dir>` (a tree shaped like the packs root holding the versions an install was
-    made from) wins when it has the file: an offline refresh, and the fixtures, name the base
-    instead of mining it. Otherwise git history of that one path, as pack_history_base."""
+def exact_base(src, kind, target_root, tgt_path, base_root=None, rel_key=None):
+    """(base_text, how) or (None, why-not). See § The base."""
     if base_root and rel_key:
         bp = os.path.join(base_root, rel_key)
         if os.path.isfile(bp):
-            return _read_text(bp)
-    # THE LEDGER NAMES THE BASE when the last refresh merged this file: its RESOLVED stamp is the
-    # substantive hash of the pack version merged in. Best-overlap guesses; this one knows.
-    # MEASURED: for one project's fix-bug.md best-overlap picked a version two months older than
-    # the one its ledger recorded, and a line the project had deleted read as never there.
-    if use_git and ledger_sha8:
-        for body in _history_blobs(src):
-            if _substantive_sha8_text(body) == ledger_sha8:
-                return body
-    pack_history_base(src, tgt_body, use_git)
-    real = os.path.realpath(src)
-    t = {canon(l) for l in tgt_body.split("\n") if l.strip()}
-    key = (real, hashlib.sha1("\n".join(sorted(t)).encode("utf-8", "replace")).hexdigest())
-    return _HISTORY_TEXT.get(key)
+            return _read_text(bp), "named by --base-root"
+    ptop, prel = _repo_of(src)
+    pack_versions = _git_versions(ptop, prel) if ptop else []
+    current_pack = _read_text(src)
+    cands = {}
+    for ct, txt in pack_versions:
+        k = _base_norm(rewrite_deployed(txt, kind, target_root, tgt_path))
+        if k not in cands or ct < cands[k][0]:
+            cands[k] = (ct, txt)                 # the EARLIEST commit that had this text
+    k_now = _base_norm(rewrite_deployed(current_pack, kind, target_root, tgt_path))
+    if k_now not in cands:
+        cands[k_now] = (0 if not pack_versions else time.time(), current_pack)
+    ttop, trel = _repo_of(tgt_path)
+    tv = _git_versions(ttop, trel) if ttop else []
+    now_text = _read_text(tgt_path)
+    if not tv or tv[0][1] != now_text:     # an edit not committed yet is the newest version, dated now
+        tv = [(time.time(), now_text)] + tv
+    for t_ct, t_txt in tv:
+        hit = cands.get(_base_norm(t_txt))
+        if hit and hit[0] <= t_ct:
+            return hit[1], "a version of this file equals a pack version that existed at the time"
+    return None, ("no version of this file in its own history equals a pack version that existed "
+                  "at the time (the project, or the installer, edited it from the first commit)")
 
 
-def pack_history_base(src, tgt_body, use_git=True):
-    """The canonical lines of the version of pack file `src` the installed copy was made from —
-    the historical version (git log of that one path) sharing the most lines with the target —
-    or None when there is no history to learn from (no git, a shallow clone, a single version)."""
-    if not use_git:
+def pack_history_base(src, tgt_body, use_git=True, kind=None, target_root=None, tgt_path=None):
+    """The canonical line set of the exact base (see exact_base), or None."""
+    if not (kind and target_root and tgt_path):
         return None
-    real = os.path.realpath(src)
-    t = {canon(l) for l in tgt_body.split("\n") if l.strip()}
-    key = (real, hashlib.sha1("\n".join(sorted(t)).encode("utf-8", "replace")).hexdigest())
-    if key in _HISTORY_BASE:
-        return _HISTORY_BASE[key]
-    _HISTORY_BASE[key] = None
-    try:
-        top = subprocess.run(["git", "-C", os.path.dirname(real), "rev-parse", "--show-toplevel"],
-                             capture_output=True, text=True, timeout=30).stdout.strip()
-        if not top:
-            return None
-        rel = os.path.relpath(real, top)
-        shas = subprocess.run(["git", "-C", top, "log", "--format=%H", "--", rel],
-                              capture_output=True, text=True, timeout=60).stdout.split()
-        if len(shas) < 2:
-            return None
-        raw = subprocess.run(["git", "-C", top, "cat-file", "--batch"],
-                             input="".join("%s:%s\n" % (c, rel) for c in shas).encode(),
-                             capture_output=True, timeout=120).stdout
-    except Exception:
-        return None
-    best, best_n, pos = None, -1, 0
-    while pos < len(raw):
-        nl = raw.find(b"\n", pos)
-        if nl < 0:
-            break
-        head = raw[pos:nl].split()
-        if len(head) < 3 or head[1] != b"blob":
-            pos = nl + 1
-            continue
-        size = int(head[2])
-        body = raw[nl + 1:nl + 1 + size].decode("utf-8", "replace")
-        pos = nl + 1 + size + 1
-        v = {canon(l) for l in body.split("\n") if l.strip()}
-        n = len(t & v)
-        if n > best_n:                       # log order is newest first: ties keep the newest
-            best, best_n, best_text = v, n, body
-    if best is None or not t or best_n < 0.3 * len(t):
-        return None
-    _HISTORY_BASE[key] = best
-    _HISTORY_TEXT[key] = best_text
-    return best
+    txt, _how = exact_base(src, kind, target_root, tgt_path)
+    return {canon(l) for l in txt.split("\n") if l.strip()} if txt else None
 
 
 # ---------------------------------------------------------------------------------------
@@ -1678,12 +1681,112 @@ def merge_frontmatter3(ours, base, theirs):
     return out, conflicts
 
 
+def _hold_anchors(body):
+    """(body without its anchor blocks, [(line before, line after, block lines)]).
+
+    The project-specific block is apply-anchors' to own, and it is in no pack version, so left in
+    it reads to `git merge-file` as the project's insertion: a section the pack added at the same
+    place became a conflict and the project's side, the block, won, dropping the pack's section
+    whole (endpoint-tester's and ui-architect's routing notes, MEASURED on a months-old install).
+    Held out, the pack's insertion is a clean change and the block goes back beside its line."""
+    lines, out, held, i = body.split("\n"), [], [], 0
+    while i < len(lines):
+        if ANCHOR_START.match(lines[i]):
+            j = i
+            while j < len(lines) and not ANCHOR_END.match(lines[j]):
+                j += 1
+            block = lines[i:j + 1]
+            j += 1
+            if j < len(lines) and not lines[j].strip():
+                j += 1
+            prev = next((x for x in reversed(out) if x.strip()), None)
+            nxt = next((x for x in lines[j:] if x.strip()), None)
+            held.append((prev, nxt, block))
+            i = j
+            continue
+        out.append(lines[i])
+        i += 1
+    return "\n".join(out), held
+
+
+def _restore_anchors(body, held):
+    lines = body.split("\n")
+    for prev, nxt, block in held:
+        at = None
+        if prev is not None and prev in lines:
+            k = lines.index(prev) + 1
+            while k < len(lines) and not lines[k].strip():
+                k += 1
+            at = k
+        elif prev is None:
+            at = next((k for k, x in enumerate(lines) if x.strip()), 0)
+        elif nxt is not None and nxt in lines:
+            at = lines.index(nxt)
+        if at is None:
+            if lines and lines[-1].strip():
+                lines.append("")
+            lines += block
+            continue
+        lines[at:at] = block + ([""] if at < len(lines) and lines[at].strip() else [])
+    return "\n".join(lines)
+
+
+_SECTION_HEAD = re.compile(r"^(#{2,4})\s+(.*\S)\s*$")
+_TOPIC_STOP = set("""about after also before carried check checks code does each first from here into
+last more note notes only other pack phase project rule rules section specific step steps that
+then this what when where which with your their them they must should never always""".split())
+
+
+def _topic_words(heading):
+    return {w for w in re.findall(r"[a-z][a-z0-9-]{3,}", sec_key(heading)) if w not in _TOPIC_STOP}
+
+
+def _hold_covered_sections(result, ours, base, theirs):
+    """(result, conflicts): a section the pack ADDED whose topic a section the PROJECT wrote already
+    covers is not merged in beside it — two procedures for one step both instruct (fix-bug ended
+    with the pack's "Then the brief (before any code)" under the project's own "The study and the
+    brief"). It is held out and listed, the project's kept; a person takes it or not."""
+    def heads(text):
+        return [(len(m.group(1)), m.group(2), ln) for ln in text.split("\n")
+                for m in [_SECTION_HEAD.match(ln)] if m]
+    base_keys = {sec_key(h) for _n, h, _l in heads(base)}
+    ours_new = [h for _n, h, _l in heads(ours) if sec_key(h) not in base_keys]
+    ours_lines = set(ours.split("\n"))
+    conflicts = []
+    lines = result.split("\n")
+    for n, h, ln in heads(theirs):
+        if sec_key(h) in base_keys or ln in ours_lines:
+            continue
+        words = _topic_words(h)
+        mate = next((o for o in ours_new if words & _topic_words(o)), None)
+        if not mate or ln not in lines:
+            continue
+        a = lines.index(ln)
+        b = a + 1
+        while b < len(lines):
+            m = _SECTION_HEAD.match(lines[b])
+            if m and len(m.group(1)) <= n:
+                break
+            b += 1
+        chunk = lines[a:b]
+        while chunk and not chunk[-1].strip():
+            chunk.pop()
+        conflicts.append(("\n".join(chunk), "the project's own section «%s» covers this topic" % mate))
+        del lines[a:a + len(chunk)]
+        while a < len(lines) and a > 0 and not lines[a].strip() and not lines[a - 1].strip():
+            del lines[a]
+    return "\n".join(lines), conflicts
+
+
 def merge3(ours, base, theirs):
     """(result, conflicts, error). conflicts: [(theirs_text, ours_text)] — the project's side was
     kept for each. error is set (and result None) when git merge-file is unavailable."""
     o_fm, o_body = _split_fm(ours)
     b_fm, b_body = _split_fm(base)
     t_fm, t_body = _split_fm(theirs)
+    o_body, held = _hold_anchors(o_body)
+    b_body = split_anchors(b_body)[0]
+    t_body = split_anchors(t_body)[0]
     import tempfile
     d = tempfile.mkdtemp(prefix="merge3.", dir=os.environ.get("TMPDIR") or None)
     try:
@@ -1734,7 +1837,8 @@ def merge3(ours, base, theirs):
                 if o_head and not t_head:
                     first, second = cur_t, cur_o
                 out += first
-                if first and first[-1].strip() and second and second[0].strip():
+                if (first and first[-1].strip() and second and second[0].strip()
+                        and second[0].startswith("#")):
                     out.append("")
                 out += second
             else:
@@ -1750,7 +1854,9 @@ def merge3(ours, base, theirs):
             cur_t.append(l)
         elif state is None:
             out.append(l)
-    body = "\n".join(out)
+    body, covered = _hold_covered_sections("\n".join(out), o_body, b_body, t_body)
+    conflicts += covered
+    body = _restore_anchors(body, held)
     if o_fm is None:
         return body, conflicts, None
     fm, fm_conf = merge_frontmatter3(o_fm, b_fm, t_fm)
@@ -3110,9 +3216,9 @@ def main(argv):
             # three-way merge; without it, a file the project edited is not woven at all.
             merged3 = None
             if verb != "NO-OP":
-                base_text = pack_history_text(src, tgt_body, use_git, base_root,
-                                              "%s/%s/%s" % (r["pack"], r["kind"], r["base"]),
-                                              ledger_resolved_sha(ledger_lines, key))
+                base_text, base_how = exact_base(src, r["kind"], target, tgt, base_root,
+                                                 "%s/%s/%s" % (r["pack"], r["kind"], r["base"]))
+                rec["base"] = base_how
                 if base_text is not None:
                     base_norm = rewrite_deployed(base_text, r["kind"], target, tgt)
                     m_res, m_conf, m_err = merge3(tgt_raw, base_norm, pack_norm)
@@ -3144,10 +3250,10 @@ def main(argv):
                     offered = [l.strip()[:200] for l in pack_norm.split("\n")
                                if l.strip() and canon(l) not in o_canon]
                     rec.update(verb="DEFER", downgraded_from=verb, pack_lines_offered=offered[:60],
-                               why=("no history of this pack file to merge against, and the project "
-                                    "edited it (%d line(s) no pack wrote): nothing is woven into it. "
-                                    "The pack's %d line(s) it does not have are listed for a person "
-                                    "in _merge-decisions.md" % (rec["loss_unknown"], len(offered))))
+                               why=("no exact base (%s), and the project edited this file (%d line(s) "
+                                    "no pack wrote): nothing is woven into it. The pack's %d line(s) "
+                                    "it does not have are listed for a person in _merge-decisions.md"
+                                    % (base_how, rec["loss_unknown"], len(offered))))
                     verb = "DEFER"
 
             if conservative and verb in WRITE_VERBS:
@@ -3161,7 +3267,7 @@ def main(argv):
                     rec["added"] = "%d pack line(s) the pack changed since this copy was made" % rec["pack_added_lines"]
                 elif verb == "ADJUST":
                     result = compose_adjust(pack_norm, tgt_body, anchors, s_keys, proj_keys, corpus,
-                                            pack_history_base(src, tgt_body, use_git))
+                                            pack_history_base(src, tgt_body, use_git, r["kind"], target, tgt))
                     rec["added"] = "pack body for %d shared section(s)" % len(s_keys)
                 elif verb == "ENHANCE" and additive_only:
                     result, added = compose_enhance(pack_norm, tgt_raw)
@@ -3176,7 +3282,7 @@ def main(argv):
                     # composition when the stronger one is free is the definition of ignoring a
                     # warning. OVERRIDE is still used when the target has nothing of its own.
                     result = compose_adjust(pack_norm, tgt_body, anchors, s_keys, proj_keys, corpus,
-                                            pack_history_base(src, tgt_body, use_git))
+                                            pack_history_base(src, tgt_body, use_git, r["kind"], target, tgt))
                     rec["verb"] = verb = "ADJUST"
                     rec["m36_honoured"] = True
                     rec["why"] = ("study-existing.sh flagged this file as project-knowledge "
@@ -3254,7 +3360,7 @@ def main(argv):
                 if not ok and verb in ("OVERRIDE", "ENHANCE"):
                     alt = finish_frontmatter(rewrite_deployed(
                         compose_adjust(pack_norm, tgt_body, anchors, s_keys, proj_keys, corpus,
-                                       pack_history_base(src, tgt_body, use_git)),
+                                       pack_history_base(src, tgt_body, use_git, r["kind"], target, tgt)),
                         r["kind"], target, tgt), pack_norm, r["kind"], target, tgt, tgt_raw, rec)
                     ok2a, viol2a = verify_invariant(tgt_raw, alt, corpus, target)
                     if ok2a:
@@ -3743,6 +3849,31 @@ def missing_prerequisites(new_cmd, target, cmd_path):
     return sorted(w for w in want if "<" not in w and not os.path.exists(os.path.join(target, w)))
 
 
+def _insert_block(text, block):
+    """`block` placed where apply-anchors.sh injects one: after the frontmatter and the H1, before
+    the first `## ` (find_insertion_line); at the end when the file has no H2."""
+    lines = text.split("\n")
+    i, fence = 0, False
+    if lines and lines[0].strip() == "---":
+        i = next((k + 1 for k in range(1, len(lines)) if lines[k].strip() == "---"), 0)
+    at = None
+    for k in range(i, len(lines)):
+        if lines[k].lstrip().startswith(("```", "~~~")):
+            fence = not fence
+        elif not fence and H2.match(lines[k]):
+            at = k
+            break
+    blk = block.split("\n")
+    if at is None:
+        while lines and not lines[-1].strip():
+            lines.pop()
+        return "\n".join(lines + [""] + blk) + "\n"
+    pre = lines[:at]
+    if pre and pre[-1].strip():
+        pre.append("")
+    return "\n".join(pre + blk + [""] + lines[at:])
+
+
 def supersede(r, src, tgt, rec, packs_root, target, corpus, apply_, bak_dir):
     """Decide and (with --apply) perform one REPLACE-SUPERSEDED row. Fills `rec`; returns the
     ledger entries to record (empty when nothing was written). Never writes a file that fails the
@@ -3786,7 +3917,17 @@ def supersede(r, src, tgt, rec, packs_root, target, corpus, apply_, bak_dir):
         else:
             continue
         lanes.append((fam["dest"], _headings(lane_raw[fam["dest"]])))
-    routed, whole, dropped = carried_routes(tgt_raw, corpus, target, _headings(new_cmd), lanes)
+    # The old command's project block moves into the new command WHOLE, its hand-written facets
+    # with it. Routed line by line, its generator-owned lines were dropped for apply-anchors.sh to
+    # write again from the profile, and a facet the project had rewritten by hand came back as the
+    # profile's stale text (MEASURED: add-feature.md's testing facet said "testcontainers" again
+    # and lost scripts/test-branch.sh). In the new file apply-anchors.sh finds the block, keeps the
+    # hand-written facets (HAND-KEPT) and refreshes only the ones it wrote.
+    old_blocks = split_anchors(tgt_raw)[1]
+    carry_block = (old_blocks[0] if len(old_blocks) == 1 and not split_anchors(new_cmd)[1]
+                   and ANCHOR_END.match(old_blocks[0].split("\n")[-1]) else None)
+    route_src = split_anchors(tgt_raw)[0] if carry_block else tgt_raw
+    routed, whole, dropped = carried_routes(route_src, corpus, target, _headings(new_cmd), lanes)
     rec["destinations"] = sorted(set(routed) | set(whole))
     new_text = {}
     cmd_lines = routed.get("cmd", [])
@@ -3794,6 +3935,9 @@ def supersede(r, src, tgt, rec, packs_root, target, corpus, apply_, bak_dir):
         new_text[tgt] = _append_section(new_cmd, carried_section(rec["rel"], cmd_lines, whole.get("cmd", [])))
     else:
         new_text[tgt] = new_cmd if new_cmd.endswith("\n") else new_cmd + "\n"
+    if carry_block:
+        new_text[tgt] = _insert_block(new_text[tgt], carry_block)
+        rec["project_block_carried"] = True
     conflicts = []
     for dest, _k in lanes:
         if not (routed.get(dest) or whole.get(dest)):
@@ -4112,7 +4256,7 @@ def write_record(target, out, corpus, bak_dir, ts, aborted=None):
                     f.write("- `%s` — was: %s\n" % (r.get("rel", r["key"]), l.replace("|", "\\|")))
         po = [r for r in out if r.get("pack_lines_offered")]
         if po:
-            f.write("\n## Decisions for you — no history to merge against (nothing was woven)\n\n")
+            f.write("\n## Decisions for you — no exact base to merge against (nothing was woven)\n\n")
             f.write("The project edited these files and the pack version they were made from is not "
                     "known, so nothing was woven into them. The pack's lines they do not have:\n\n")
             for r in po:
