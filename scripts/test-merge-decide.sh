@@ -1448,7 +1448,8 @@ done
 if [ -x "$REPO_ROOT/scripts/apply-anchors.sh" ]; then
   bash "$REPO_ROOT/scripts/apply-anchors.sh" "$S1" --apply >/dev/null 2>&1
   anc=$(bash "$REPO_ROOT/scripts/apply-anchors.sh" "$S1" --check 2>&1); arc=$?
-  ! printf '%s' "$anc" | grep -q 'MARKER-CORRUPT' && [ "$(grep -c '^<!-- project-specific:start -->' "$C1")" -le 1 ] \
+  _c1_starts=$(grep -c '^<!-- project-specific:start -->' "$C1")
+  ! printf '%s' "$anc" | grep -q 'MARKER-CORRUPT' && [ "$_c1_starts" -le 1 ] \
     && ok "apply-anchors.sh after the supersede: one clean block per file, no MARKER-CORRUPT" \
     || bad "apply-anchors after supersede" "rc=$arc $(printf '%s' "$anc" | grep -E 'CORRUPT|STALE' | head -3)"
 fi

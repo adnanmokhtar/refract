@@ -3104,8 +3104,7 @@ def _norm_heading(h):
     """`## Phase 5 — Update (run P6b)` → `phase 5`; `## Hard rules (lane)` → `hard rules`."""
     h = re.sub(r"^#+\s*", "", h or "")
     h = re.sub(r"\(.*?\)", "", h)
-    h = re.split(r"\s+[—–:-]\s+|:", h)[0]
-    return re.sub(r"[*_`]", "", h).strip().lower()
+    return sec_key(re.split(r"\s+[—–:-]\s+|:", h)[0])
 
 
 def _headings(text):
