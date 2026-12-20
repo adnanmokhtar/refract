@@ -98,6 +98,21 @@ a hand build ticks as easily as a routed one. `/task`'s `allowed-tools` did not 
   dir or the worktree is refused unless `--test-config-root` (printed in the PASS line). The card
   cache keys on every input and the CI run. Deliberate fabrication beyond this is named in HONEST
   LIMITS and left to the gate hook (owner approval). Record format 6.
+- **Review round 6 — what a session can skip without fabricating anything.** An area in `touches`
+  that no card path reaches (money declared, the COD rule in `order.financial-policy.ts`) re-runs
+  its reviewer after any code change that follows its review. `areaPaths.<area>` replaces that
+  area's default for every area (`[]` switches it off), and the `security` default is access
+  control and secrets only — auth / permission / session / crypto / secret folders and names that
+  say so as a word; a business `*.policy.ts` or a `guard` in an ordinary name no longer requires
+  `security-auditor`. The engine-by-hand scan reads only the commands a shell line runs at a
+  command position — heredoc bodies, quoted strings, `echo` and commit messages run nothing, and
+  `refract_records.py scope` (read-only) is fine; on the owner's long session it found 0 of 73
+  commands that mention the hook, where the old regex refused 14. `branchFrom` absent → the
+  remote's default branch (`git ls-remote --symref`); a bare `main` → `<remote>/main`. A reviewer
+  briefed with the run that ends without its findings object is recorded by `persist-review.sh`
+  (`reviews/<agent>.no-findings.json`, a message to the session) and the check says "dispatch it
+  again"; the ten reviewers the check can require say so in their own `## Output`. `/task` Phase 6
+  fetches before the check. Record format 7.
 - **`onlyMembers` by script**: `task-briefs.py members --me=<id>` prints `take`/`skip` per card.
 - **One review rule** (§ 5 of the snippet), cited by `/task`, `/add-feature`, `/fix-bug`,
   `/enhance-ui`, `/refactor`, `/optimize` and `/review-changes`: under `/task`, `code-reviewer`,

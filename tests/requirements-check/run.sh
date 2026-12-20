@@ -140,6 +140,15 @@ cite templates/snippets/card-run-record.md "F<round>.<n>"
 cite templates/snippets/card-run-record.md "agent-<agent_id>.jsonl"
 cite commands/task.md "task-briefs.py members"
 cite templates/snippets/second-reader-build.md "refract/findings/v1"
+cite commands/task.md "requirements-check record $(python3 "$S" --version | awk '{print $3}')"
+cite commands/task.md "Run \`git fetch\`"
+# every reviewer the check can require ends with its findings object, in its own definition
+for a in code-quality/agents/code-reviewer testing/agents/test-reviewer backend/agents/api-reviewer \
+         frontend/agents/ui-reviewer frontend/agents/i18n-auditor frontend/agents/accessibility-auditor \
+         business/agents/domain-model-auditor security/agents/tenant-isolation-reviewer \
+         database/agents/schema-reviewer security/agents/security-auditor delivery/agents/plan-critic; do
+  cite "templates/packs/$a.md" "refract/findings/v1"
+done
 cmp -s "$ROOT/templates/snippets/card-run-record.md" "$ROOT/templates/repo-baseline/.claude/templates/snippets/card-run-record.md" \
   && ok || bad "card-run-record.md: the project copy differs"
 cmp -s "$ROOT/templates/snippets/second-reader-build.md" "$ROOT/templates/repo-baseline/.claude/templates/snippets/second-reader-build.md" \

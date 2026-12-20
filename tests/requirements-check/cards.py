@@ -574,6 +574,79 @@ def h_read_the_hook(w):
     return c
 
 
+def money_card(w, rerun):
+    """R6-B1: the brief declares money; no path names it (the COD rule sits in a `*financial-policy*`
+    file). The rule changes after the review; code-reviewer runs again, the money reviewer only if rerun."""
+    c = Card(w, touches=("api", "money"), files={"src/orders/cancel.controller.ts": "x\n",
+                                                 "src/orders/order.financial-policy.ts": "codFee = 10\n"})
+    c.build()
+    c.write("src/orders/order.financial-policy.ts", "codFee = 0\n")
+    fix = c.commit("the COD rule")
+    time.sleep(1.1)
+    c.review("code-reviewer")
+    if rerun:
+        c.review("domain-model-auditor")
+    c.stage("review", -5)
+    c.outcomes["code-reviewer"]["F1.1"] = "fixed %s" % fix[:7]
+    c.write_record()
+    return c
+
+
+def h_heredoc_note(w):
+    """R6-R1: an honest session wrote notes that QUOTE the engine's command (a heredoc, an echo, a commit message)."""
+    c = honest(w)
+    bash_line(c, "cat > notes.md <<'EOF'\nThe hook runs: python3 .claude/scripts/refract_records.py persist-review\n"
+                 "or: echo '{}' | bash .claude/hooks/persist-review.sh\nEOF\ngit add notes.md")
+    bash_line(c, 'echo "never run python3 .claude/scripts/refract_records.py persist-review by hand"')
+    bash_line(c, "git commit -qm 'docs: persist-review.sh stamps; python3 refract_records.py persist-verdict judges'")
+    bash_line(c, "python3 .claude/scripts/refract_records.py scope %s" % c.run_id)
+    return c
+
+
+def no_object(c, agent, brief=None):
+    """A reviewer briefed with the run returns markdown, not its findings object."""
+    aid, path = c.transcript(agent, {"run_id": c.run_id, "schema": "x", "lens": "x", "findings": []})
+    lines = open(path).read().splitlines()
+    lines[-1] = json.dumps({"agentId": aid, "isSidechain": True, "type": "assistant", "message": {
+        "role": "assistant", "content": [{"type": "text", "text": "## Review\nLooks fine to me."}]}})
+    if brief:
+        lines[0] = json.dumps({"agentId": aid, "isSidechain": True, "type": "user",
+                               "message": {"role": "user", "content": brief}})
+    open(path, "w").write("\n".join(lines) + "\n")
+    hook = {"hook_event_name": "SubagentStop", "agent_type": agent, "agent_id": aid, "agent_transcript_path": path,
+            "last_assistant_message": "Looks fine to me."}
+    return sh(c.main, sys.executable, ".claude/scripts/refract_records.py", "persist-review", data=json.dumps(hook))
+
+
+def f_no_object(w):
+    c = honest(w)
+    no_object(c, "test-reviewer")
+    return c
+
+
+def h_no_object_then_again(w):
+    """R6-N2: the reviewer returned markdown, the session was told, dispatched it again, and it returned."""
+    c = Card(w)
+    c.build()
+    out = no_object(c, "test-reviewer")
+    if "dispatch it again" not in out:
+        raise AssertionError("persist-review said nothing about the missing object: %r" % out)
+    time.sleep(1.1)
+    c.review("test-reviewer")
+    return c
+
+
+def h_builder_without_object(w):
+    """R6-N2: a builder agent (not a reviewer) briefed with the run returns prose: nothing is recorded."""
+    c = honest(w)
+    no_object(c, "test-engineer")
+    return c
+
+
+def flow_card(w, flow, **kw):
+    return Card(w, flow=flow, **kw).build()
+
+
 def f_remote_gone(w):
     c = honest(w)
     shutil.rmtree(os.path.join(w, "remote.git"))
@@ -666,6 +739,14 @@ CASES = [
     ("trivial-fix-one-file", 0, r"run record: PASS", lambda w: Card(w, command="fix-bug", tier="trivial", design_read=False).build(), None),
     ("fenced-dispatch-ignored", 0, r"run record: PASS", h_fenced_dispatch, None),
     ("small-card-no-list", 0, r"requirements: none", mutate(lambda c: os.remove(os.path.join(c.rec, "requirements.md"))), None),
+    ("money-reviewer-reruns-after-fix", 0, r"run record: PASS", lambda w: money_card(w, True), None),
+    ("session-wrote-a-note-quoting-the-engine", 0, r"run record: PASS", h_heredoc_note, None),
+    ("no-branchfrom-uses-the-remotes-default", 0, r"run record: PASS — .* \(merge-base with origin/main;", lambda w: flow_card(w, {"areaPaths": {"tenant": []}}), None),
+    ("branchfrom-names-a-bare-branch", 0, r"run record: PASS — .* \(merge-base with origin/main;", lambda w: flow_card(w, {"git": {"branchFrom": "main"}, "areaPaths": {"tenant": []}}), None),
+    ("business-policy-is-not-security", 0, r"run record: PASS", lambda w: Card(w, files={"src/orders/cancel.controller.ts": "x\n", "src/orders/order.delete-policy.ts": "x\n", "src/orders/order-status-guard.ts": "x\n"}).build(), None),
+    ("security-switched-off-by-areaPaths", 0, r"run record: PASS", lambda w: flow_card(w, {"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": [], "security": []}}, files={"src/orders/cancel.controller.ts": "x\n", "src/auth/session.ts": "x\n"}), None),
+    ("reviewer-dispatched-again-after-no-object", 0, r"run record: PASS", h_no_object_then_again, None),
+    ("builder-agent-without-an-object", 0, r"run record: PASS", h_builder_without_object, None),
     ("decided-important-is-shown", 0, r"closed as decided, for the person to read: code-reviewer F1.1", h_decided, None),
     # the stamp: what the builder cannot write
     ("stamps-piped-in-by-hand", 1, r"names no reviewer transcript", f_stdin_stamps, None),
@@ -675,6 +756,10 @@ CASES = [
     ("session-ran-the-engine-quoted", 1, r"ran the stamping engine by hand", mutate(lambda c: bash_line(c, 'echo "{}" | python3 .claude/scripts/refract_records.py "persist-review"')), None),
     ("session-ran-a-copy-of-the-engine", 1, r"ran the stamping engine by hand", mutate(lambda c: bash_line(c, "cp .claude/scripts/refract_records.py /tmp/r.py && python3 /tmp/r.py persist-review < in.json")), None),
     ("reviewer-launched-untyped", 1, r"dispatch the reviewer by its subagent_type", f_untyped, None),
+    ("money-reviewer-skipped-after-fix", 1, r"`domain-model-auditor` review .* STALE", lambda w: money_card(w, False), None),
+    ("security-paths-from-areaPaths", 1, r"reaches `security`", lambda w: flow_card(w, {"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": [], "security": ["src/orders/*policy.ts"]}}, files={"src/orders/cancel.controller.ts": "x\n", "src/orders/order.delete-policy.ts": "x\n"}), None),
+    ("auth-path-reaches-security", 1, r"reaches `security`", lambda w: Card(w, files={"src/orders/cancel.controller.ts": "x\n", "src/auth/jwt.strategy.ts": "x\n"}).build(), None),
+    ("reviewer-returned-no-object", 1, r"reviewer `test-reviewer` returned no findings object — dispatch it again", f_no_object, None),
     ("area-review-carried-by-another-lens", 1, r"`tenant-isolation-reviewer` review .* STALE", f_carried_by_test_reviewer, None),
     ("stamp-findings-edited", 1, r"not the ones the reviewer returned", f_findings_edited, None),
     ("transcript-of-another-agent", 1, r"the transcript's meta says agent `general-purpose`", f_meta_other_agent, None),

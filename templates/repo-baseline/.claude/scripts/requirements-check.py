@@ -112,15 +112,20 @@ REVIEWERS = {"api": "api-reviewer", "ui": "ui-reviewer", "i18n": "i18n-auditor",
              "a11y": "accessibility-auditor", "tenant": "tenant-isolation-reviewer",
              "schema": "schema-reviewer", "security": "security-auditor", "money": "domain-model-auditor"}
 # The areas a changed path reaches, read from the path alone. Generic on purpose: a project lists its
-# own as globs under `areaPaths` in .claude/task-flow.json. `tenant` has a default (repositories, queries,
-# entities) a project switches off with `"tenant": []` when it holds one tenant's data.
+# own as globs under `areaPaths` in .claude/task-flow.json, and `areaPaths.<area>` REPLACES that area's
+# default (`[]` switches the area off: `"tenant": []` for a project that holds one tenant's data).
+# `security` is access control and secrets: auth / permission / session / crypto directories and the
+# file names that say so as a word (`auth.service.ts`, `jwt.strategy.ts`, `refresh-token.ts`,
+# `admin.guard.ts` under auth) — never a business `*.policy.ts` or a `guard` inside an ordinary name.
 AREA_PATHS = {
     "api": r"(^|/)(controllers?|routes?|handlers?|endpoints?|resolvers?)/|\.(controller|route|routes|handler|dto|resolver)\.[a-z]+$",
     "schema": r"(^|/)(migrations?|entities|schema)/|\.(entity|orm-entity)\.[a-z]+$|\.sql$|schema\.prisma$",
     "ui": r"(^|/)(components?|pages?|screens?|views?|layouts?|styles?)/|\.(tsx|jsx|vue|svelte|css|scss|sass|less)$",
     "a11y": r"\.(tsx|jsx|vue|svelte|html)$",
     "i18n": r"(^|/)(i18n|locales?|lang|translations?)/|\.(po|xlf|arb)$",
-    "security": r"(^|/)(auth|authn|authz|permissions?|guards?|security|crypto|policies)/|(^|/)[\w.-]*(auth|permission|guard|policy|crypto|secret)[\w.-]*\.[a-z]+$",
+    "security": r"(^|/)(auth|authn|authz|authentication|authorization|oauth|permissions?|rbac|acl|sessions?|security|crypto|secrets?)/"
+                r"|(^|/)[\w-]*\b(auth|authn|authz|authentication|authorization|oauth|oidc|saml|jwt|passwords?|permissions?|rbac|sessions?|crypto|secrets?|csrf|mfa|totp)\b[\w.-]*\.[a-z]+$"
+                r"|(^|/)[\w-]*\b(access|refresh|api|auth|csrf|session|bearer)[-_.]tokens?\b[\w.-]*\.[a-z]+$",
     "money": r"(^|/)[\w./-]*(wallet|payment|payout|refund|invoice|billing|balance|ledger|settlement|price|pricing|money|commission)[\w.-]*$",
 }
 TENANT_DEFAULT = r"(^|/)(repositor(y|ies)|queries|entities)/|\.(repository|queries|query|entity|orm-entity)\.[a-z]+$"
@@ -142,12 +147,72 @@ RUN_ID = re.compile(r"^[0-9]{8}-[a-z0-9][a-z0-9-]{0,60}-[0-9a-f]{4}$")
 CHECKS = ("A1", "A2", "A3", "B1", "B2", "B3", "B4", "B5", "B6", "B7")
 READER_LENS = "second-reader"
 MARKER = "refract/findings/v1"
+NO_FINDINGS = "refract/no-findings/v1"  # persist-review.sh: a reviewer briefed with the run ended without MARKER
 EXCLUDED = ("ai/runs/", ".claude/evidence/", ".claude/locks/")
-# A shell line in the session that runs the stamping engine by hand: a stamp made that way is the
-# builder's, whatever it claims.
-FORGE = re.compile(r"\bpython[0-9.]*\s+(?:-\S+\s+)*[\"']?\S+\.py[\"']?\s+[\"']?(?:persist-review|persist-verdict|scope)\b"
-                   r"|(?:^|[|;&(]|\b(?:bash|sh|zsh|exec)\s)\s*[\"']?\S*persist-(?:review|verdict)\.sh\b")
-RECORD_CHECK_VERSION = 6  # `--version` prints it; /task refuses a copy older than the record it checks
+# A command the session ran that executes the stamping engine by hand: a stamp made that way is the
+# builder's, whatever it claims. Only a COMMAND POSITION counts (shell_commands): text the session
+# merely wrote — a heredoc body, a quoted string, an echo, a commit message — runs nothing.
+ENGINE_PY = re.compile(r"(^|/)refract_records\.py$|\.py$")
+ENGINE_VERB = ("persist-review", "persist-verdict")
+ENGINE_SH = re.compile(r"(^|/)persist-(review|verdict)\.sh$")
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][\w-]*)\1")
+RECORD_CHECK_VERSION = 7  # `--version` prints it; /task refuses a copy older than the record it checks
+
+def shell_commands(command):
+    """-> the argument lists of the simple commands a shell line runs: heredoc bodies dropped, quotes
+    honoured, split on ; & | && || ( ) and newlines, leading VAR=value assignments dropped."""
+    import shlex
+    lines, kept, until = (command or "").replace("\\\n", " ").split("\n"), [], []
+    for line in lines:
+        if until:
+            if line.lstrip("\t") == until[0]:
+                until.pop(0)
+            continue
+        kept.append(line)
+        until = [m.group(2) for m in HEREDOC.finditer(line.replace("<<<", " "))]
+    text = " ; ".join(kept)
+    try:
+        lex = shlex.shlex(text, posix=True, punctuation_chars=";&|()<>")
+        lex.whitespace_split = True
+        lex.commenters = ""
+        tokens = list(lex)
+    except ValueError:                                  # an unclosed quote: what is outside it still runs
+        tokens = [t for line in kept for t in re.split(r"\s+|([;&|()])", re.sub(r"[\"'].*$", "", line)) + [";"] if t]
+    out, cur = [], []
+    for t in tokens + [";"]:
+        if t and set(t) <= set(";&|()"):
+            if cur:
+                out.append(cur)
+            cur = []
+        elif t and set(t) <= set("<>"):
+            cur.append(t)
+        elif t and not (not cur and re.match(r"^[A-Za-z_]\w*=", t)):
+            cur.append(t)
+    return out
+
+
+def runs_the_engine(command):
+    """True when a simple command in the line executes persist-review / persist-verdict: the engine
+    with that verb, or the hook script run directly or by a shell."""
+    if "persist-" not in (command or ""):
+        return False
+    for argv in shell_commands(command):
+        while argv and argv[0] in ("sudo", "exec", "command", "env", "time", "nohup", "xargs"):
+            argv = argv[1:]
+        if not argv:
+            continue
+        word = os.path.basename(argv[0])
+        if ENGINE_SH.search(argv[0]):
+            return True
+        if word in ("bash", "sh", "zsh", "dash", "source", ".") and any(ENGINE_SH.search(a) for a in argv[1:2]
+                                                                         + [a for a in argv[1:] if not a.startswith("-")][:1]):
+            return True
+        if re.match(r"^python[0-9.]*$", word):
+            args = [a for a in argv[1:] if not a.startswith("-")]
+            if len(args) >= 2 and args[0].endswith(".py") and args[1] in ENGINE_VERB:
+                return True
+    return False
+
 
 def cells(line):
     parts = re.split(r"(?<!\\)\|", line.strip())
@@ -395,41 +460,84 @@ def read_config(git, ref):
     return (cfg if isinstance(cfg, dict) else {}), None
 
 
+def ls_remote(git, *args):
+    """-> (lines, None) from `git ls-remote <args>` against the real remote, or (None, why not)."""
+    import subprocess
+    try:
+        out = subprocess.run(["git", "-C", git.where, "ls-remote"] + list(args), capture_output=True, text=True,
+                             timeout=30, stdin=subprocess.DEVNULL, env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return None, str(e)
+    if out.returncode != 0:
+        return None, (out.stderr or "").strip()[:120] or "exit %d" % out.returncode
+    return out.stdout.splitlines(), None
+
+
+def default_branch(git, remote):
+    """-> (the branch the remote's HEAD names, None) or (None, why not), from the remote itself."""
+    lines, why = ls_remote(git, "--symref", remote, "HEAD")
+    for line in lines or []:
+        m = re.match(r"ref:\s+refs/heads/(\S+)\s+HEAD$", line.strip())
+        if m:
+            return m.group(1), None
+    return None, ("the remote `%s` could not be reached, or its HEAD names no branch, to find its default branch "
+                  "(%s) — the check refuses rather than trust local refs" % (remote, why or "no answer"))
+
+
 def branch_ref(git):
-    """-> (the branchFrom ref, the config read there). The ref comes from the project's own config as
-    the remote has it, never from the card's working tree."""
-    for start in ("origin/HEAD", "origin/main", "origin/master", "main", "master"):
-        if git.sha(start):
-            cfg, why = read_config(git, start)
-            if why:
-                return None, why
-            want = ((cfg or {}).get("git") or {}).get("branchFrom")
-            for ref in ([want] if want else []) + [start]:
-                if git.sha(ref):
-                    return ref, None
-    return None, "no branchFrom ref (origin/main, main) exists in %s" % git.where
+    """-> (the branchFrom ref as `<remote>/<branch>`, None) or (None, why not). The config is read where
+    the remote's default branch is, never from the card's working tree: `branchFrom` absent → the remote's
+    default branch; `main` → `<remote>/main`; `origin/HEAD` → what the remote's HEAD names."""
+    remotes = [r for r in (git("remote")[0] or []) if r.strip()]
+    if not remotes:
+        return None, "%s has no remote: the base must be checked against the remote" % git.where
+    remote = "origin" if "origin" in remotes else remotes[0]
+    home, why = default_branch(git, remote)
+    if why:
+        return None, why
+    start = "%s/%s" % (remote, home)
+    if not git.sha(start):
+        return None, "the remote's default branch %s is not in this clone — `git fetch %s` first" % (start, remote)
+    cfg, why = read_config(git, start)
+    if why:
+        return None, why
+    want = str(((cfg or {}).get("git") or {}).get("branchFrom") or "").strip()
+    if want.startswith("refs/remotes/"):
+        want = want[len("refs/remotes/"):]
+    elif want.startswith("refs/heads/"):
+        want = want[len("refs/heads/"):]
+    if not want:
+        return start, None
+    owner = next((r for r in remotes if want.startswith(r + "/")), None)
+    if owner is None:
+        owner, branch = remote, want             # a bare branch name is that branch as the remote has it
+    else:
+        branch = want[len(owner) + 1:]
+    if branch == "HEAD":
+        branch, why = default_branch(git, owner)
+        if why:
+            return None, why
+    ref = "%s/%s" % (owner, branch)
+    if not git.sha(ref):
+        return None, ("branchFrom `%s` is %s, which this clone does not hold — `git fetch %s` first"
+                      % (want, ref, owner))
+    return ref, None
 
 
 def remote_tip(git, ref):
     """-> (the sha the real remote holds for a remote-tracking ref, None) or (None, why not). Never the
     local ref's word: a ref moved locally could hide code under the card's base."""
-    import subprocess
     remotes, _ = git("remote")
     remote = next((r for r in remotes or [] if ref.startswith(r + "/")), None)
     if not remote:
         return None, ("branchFrom `%s` is not a remote-tracking ref (e.g. origin/main): the base must be checked "
                       "against the remote" % ref)
     branch = ref[len(remote) + 1:]
-    try:
-        out = subprocess.run(["git", "-C", git.where, "ls-remote", "--exit-code", remote, "refs/heads/%s" % branch],
-                             capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL,
-                             env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
-    except (OSError, subprocess.TimeoutExpired) as e:
-        return None, "the remote `%s` could not be reached to confirm the base (%s) — the check refuses rather than trust local refs" % (remote, e)
-    if out.returncode != 0 or not out.stdout.split():
+    lines, why = ls_remote(git, "--exit-code", remote, "refs/heads/%s" % branch)
+    if why or not lines or not lines[0].split():
         return None, ("the remote `%s` could not be reached, or has no branch `%s` (%s) — the check refuses rather "
-                      "than trust local refs" % (remote, branch, (out.stderr or "").strip()[:120]))
-    tip = out.stdout.split()[0]
+                      "than trust local refs" % (remote, branch, why or "no answer"))
+    tip = lines[0].split()[0]
     if not git.sha(tip):
         return None, "the remote's %s is at %s, which this clone does not hold — `git fetch %s` first" % (ref, tip[:12], remote)
     return tip, None
@@ -447,7 +555,7 @@ def areas_of(names, cfg, task_glob):
             continue
         low = name.lower()
         for area, pattern in AREA_PATHS.items():
-            if re.search(pattern, low):
+            if area not in extra and re.search(pattern, low):
                 areas.add(area)
         if "tenant" not in extra and re.search(TENANT_DEFAULT, low):
             areas.add("tenant")
@@ -678,7 +786,7 @@ def signed_by_a_reviewer(where, rec, agent, sessions_seen):
         sessions_seen.add(session)
         calls = tool_uses(session) + [c for f in sorted(os.listdir(os.path.dirname(real))) if f.endswith(".jsonl")
                                       for c in tool_uses(os.path.join(os.path.dirname(real), f))]
-        hand = [inp.get("command") for n, inp, _ in calls if n == "Bash" and FORGE.search(str(inp.get("command") or ""))]
+        hand = [inp.get("command") for n, inp, _ in calls if n == "Bash" and runs_the_engine(str(inp.get("command") or ""))]
         if hand:
             wrong.append("the session %s ran the stamping engine by hand (`%s`) — its stamps are the builder's"
                          % (os.path.basename(session), str(hand[0])[:120]))
@@ -702,6 +810,10 @@ def stamped(worktree, run_id, wrong, sessions_seen):
         try:
             rec = json.loads(read_text(path))
         except (ValueError, OSError):
+            continue
+        if isinstance(rec, dict) and rec.get("schema") == NO_FINDINGS and rec.get("run_id") == run_id:
+            wrong.append("reviewer `%s` returned no findings object — dispatch it again (%s; its brief names run %s and "
+                         "it ended without the `%s` object)" % (rec.get("agent") or agent_base(rec.get("agent_type")), where, run_id, MARKER))
             continue
         if not isinstance(rec, dict) or rec.get("schema") != MARKER:
             continue
@@ -1011,7 +1123,9 @@ def check_record(folder, base_arg, worktree, test_root=False):
 
     def holds(key, rec):
         """-> (ok, the stale paths). A stamp holds when every file of the card it judged is as it judged
-        it. When not: an area reviewer still holds if the changed files are outside its area; the second
+        it. When not: an area reviewer still holds if the changed files are outside its area — and an
+        area reviewer that only the brief's `touches` names (no card path in its area) holds only while
+        no code changes; the second
         reader and test-reviewer (for non-test files) are carried by a later fresh code-reviewer stamp;
         nothing else carries a review — code-reviewer and every area reviewer whose area the change
         touched run again."""
@@ -1020,6 +1134,12 @@ def check_record(folder, base_arg, worktree, test_root=False):
             return True, None
         agent = key[0] if key[1] != READER_LENS else "second-reader"
         if agent in area_of:
+            if not (areas & area_of[agent]):
+                # in `touches` by the brief's word, and no path of the card names its area: its area is
+                # wherever the card is, so any change to code after its review runs it again
+                if [p for p in gap if not TEST_PATH.search(p) and not DOC_PATH.search(p)]:
+                    return False, sorted(gap)
+                return True, None
             in_area, _ = areas_of(sorted(gap), cfg, task_glob)
             if not (in_area & area_of[agent]):
                 return True, None
