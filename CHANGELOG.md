@@ -60,6 +60,19 @@ in the scripts, not in prose:
   rules and lenses get deployed snippet links, so a second run writes nothing; workspace members
   come from the declared globs (depth scan only when none, never test/, fixtures/, docs/,
   examples/).
+- **The whole order, measured** (review round 3): the base of every three-way merge is EXACT — the
+  pack version a version of the project's file equals in the project's own git history, and only one
+  that existed at that commit (a pack that later mined the project's line cannot be its base); no
+  exact base → the edited file is listed, not woven. The ledger stamp and the "most shared lines"
+  guess are gone. The project block is held out of `git merge-file` (a pack section added beside it
+  arrives); a pack section whose topic a section the project wrote already covers is listed, not
+  merged beside it; a superseded command keeps its project block whole, hand-written facets
+  included. AGENTS.md's discipline block is merged three-way against the template version it was
+  copied from (`_merge-marked-block.py`), never overwritten; Phase 4.8 composes before it compares,
+  so an unchanged tree is a no-op with no backup. Preflight selects only the packs the profile
+  names plus the always-on ones; a detected pack it does not have is `PROPOSED` in the ledger. The
+  proposed hook wiring goes per (event, matcher, hook), so test-lock on `Bash` and the
+  `Read|Grep|Glob|Agent|Task` group are proposed.
 ### Agents say when not to use them, judges hold no Write/Edit, and two baseline rows widen (2026-12-20)
 
 An installed project measured over a month showed the agent layer failing in four ways, each fixed
