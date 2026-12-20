@@ -29,26 +29,59 @@
 #     session project, or in this checkout but outside the session project's sub-path.
 #     A file in an UNRELATED repository resolves against that repository's root with
 #     HOOK_SAME_REPO=0: its own `.claude/` decides, the session's never does.
-#     Given a session_id, a worktree of the same repository is recorded once in
-#     $TMPDIR/claude-edit-roots/<session_id>; verify-gate.sh reads that list to gate every
-#     checkout this session changed, not only the one it was opened in.
+#     A file in a git SUBMODULE resolves against the superproject that holds it (nested ones
+#     climb to the top): the superproject's rules and catalog name paths inside the submodule,
+#     and treating the submodule as an unrelated repository dropped them all. A session opened
+#     inside that very submodule keeps the submodule as its project, as before.
+#     Given a session_id, an edit in a worktree of the same repository is recorded as
+#     `<HOOK_PROJECT><TAB><HOOK_REL>` in $TMPDIR/claude-edit-roots/<session_id>; verify-gate.sh
+#     reads that list to gate the worktrees THIS session changed, not only the one it was opened in.
 #
-#   refract_session_checkouts [session_id]
-#     prints the session project, then each recorded worktree still on disk — verify-gate.sh's list.
+#   refract_session_edits [session_id]
+#     prints the recorded `<checkout><TAB><file>` lines of the session, newest first, each once
+#     (two hooks fire on one edit and may append the same line at once), for checkouts still on disk.
 #
 #   refract_edit_path <relpath>
-#     prints HOOK_PROJECT/<relpath> when it exists; else, for a worktree of the same repository
-#     only, HOOK_SESSION/<relpath> — a gitignored file (`.claude/_graph.json`, a rule kept out of
-#     git) exists in the main checkout alone; else returns 1. The worktree's own copy always wins:
-#     it is the branch being built, and its rules are the ones that branch is written against.
+#     prints HOOK_PROJECT/<relpath> when it exists; else, for a worktree of the same repository,
+#     HOOK_SESSION/<relpath> when the main checkout does NOT track it — a gitignored file
+#     (`.claude/_graph.json`, a rule kept out of git) exists in the main checkout alone; else
+#     returns 1. A file the main checkout tracks and the worktree lacks was deleted on the card's
+#     branch, or never existed there: the session's copy must not stand in, or a rule the branch
+#     removed still fires. The worktree's own copy always wins: it is the branch being built.
+#
+#   refract_may_borrow <session_dir> <relpath>
+#     returns 0 when <session_dir>/<relpath> may stand in for a file a worktree lacks — it exists
+#     and git does not track it there. verify-gate.sh uses it for the gate scripts.
+#
+#   refract_safe_id <id>
+#     prints <id> with every character outside [A-Za-z0-9_-] replaced by `_`. A session_id is
+#     used as a file name under $TMPDIR; `../` in it must not reach another directory.
 #
 # Paths are compared physically (`cd -P`): the payload may carry `/var/…` where git prints
 # `/private/var/…`, or a symlinked home. A file that does not exist yet (a Write creating it) is
 # resolved from its nearest existing ancestor. Without git every file resolves to the session
 # project when it lies under it — the behaviour these hooks had before this file existed.
+#
+# BLIND SPOT, stated rather than guessed around: an edit made through the Bash tool (`sed -i`,
+# a generator, `git apply`) reaches no Edit|Write hook, so it is neither resolved nor recorded —
+# no path rule is injected for it (true in the main checkout too) and the Stop gate does not gate
+# a worktree this session changed ONLY through Bash. A command's payload names no files, and
+# guessing them from the command text would record the wrong ones.
+#
+# A hook that sources this file and finds it missing says so on stderr and exits 1 (Claude Code
+# shows a non-blocking hook error) — it never turns itself off in silence.
+
+refract_safe_id() {
+  printf '%s' "$1" | LC_ALL=C tr -c 'A-Za-z0-9_-' '_'
+}
+
+refract_may_borrow() {
+  [ -e "$1/$2" ] || return 1
+  ! git -C "$1" ls-files --error-unmatch -- "$2" >/dev/null 2>&1
+}
 
 refract_edit_root() {
-  local f="$1" sid="${2:-}" d tail out top_s top_f common_s common_f prefix rel_dir rec
+  local f="$1" sid="${2:-}" d tail out top_s top_f common_s common_f sup_f prefix rel_dir rec
   HOOK_SESSION=""; HOOK_PROJECT=""; HOOK_REL=""; HOOK_SAME_REPO=0
   [ -n "$f" ] || return 1
   HOOK_SESSION=$(pwd -P 2>/dev/null) || return 1
@@ -60,9 +93,10 @@ refract_edit_root() {
   done
   d=$(cd -P -- "$d" 2>/dev/null && pwd) || return 1
 
-  # One git call per side: the checkout's top level and the repository's common git dir.
-  out=$(cd -- "$d" 2>/dev/null && git rev-parse --show-toplevel --git-common-dir 2>/dev/null) || out=""
-  top_f=$(printf '%s\n' "$out" | sed -n 1p); common_f=$(printf '%s\n' "$out" | sed -n 2p)
+  # One git call per side: the checkout's top level, the repository's common git dir and, for a
+  # submodule, the superproject's working tree.
+  out=$(cd -- "$d" 2>/dev/null && git rev-parse --show-toplevel --git-common-dir --show-superproject-working-tree 2>/dev/null) || out=""
+  top_f=$(printf '%s\n' "$out" | sed -n 1p); common_f=$(printf '%s\n' "$out" | sed -n 2p); sup_f=$(printf '%s\n' "$out" | sed -n 3p)
   out=$(git rev-parse --show-toplevel --git-common-dir 2>/dev/null) || out=""
   top_s=$(printf '%s\n' "$out" | sed -n 1p); common_s=$(printf '%s\n' "$out" | sed -n 2p)
   [ -n "$top_f" ] && top_f=$(cd -P -- "$top_f" 2>/dev/null && pwd)
@@ -70,6 +104,14 @@ refract_edit_root() {
   # --git-common-dir may be printed relative to the directory git ran in.
   [ -n "$common_f" ] && common_f=$(cd -- "$d" 2>/dev/null && cd -P -- "$common_f" 2>/dev/null && pwd)
   [ -n "$common_s" ] && common_s=$(cd -P -- "$common_s" 2>/dev/null && pwd)
+  # A submodule: climb to the superproject that holds it, unless the session is the submodule.
+  while [ -n "$sup_f" ] && [ "$top_f" != "$top_s" ]; do
+    out=$(cd -- "$sup_f" 2>/dev/null && git rev-parse --show-toplevel --git-common-dir --show-superproject-working-tree 2>/dev/null) || break
+    top_f=$(cd -P -- "$(printf '%s\n' "$out" | sed -n 1p)" 2>/dev/null && pwd) || break
+    common_f=$(printf '%s\n' "$out" | sed -n 2p)
+    common_f=$(cd -- "$sup_f" 2>/dev/null && cd -P -- "$common_f" 2>/dev/null && pwd)
+    sup_f=$(printf '%s\n' "$out" | sed -n 3p)
+  done
 
   if [ -z "$top_f" ] || [ "$top_f" = "$top_s" ]; then
     HOOK_PROJECT="$HOOK_SESSION"; HOOK_SAME_REPO=1
@@ -87,10 +129,9 @@ refract_edit_root() {
   HOOK_REL="${rel_dir:+$rel_dir/}$tail"
 
   if [ -n "$sid" ] && [ "$HOOK_SAME_REPO" = 1 ] && [ "$HOOK_PROJECT" != "$HOOK_SESSION" ]; then
-    rec="${TMPDIR:-/tmp}/claude-edit-roots/$sid"
+    rec="${TMPDIR:-/tmp}/claude-edit-roots/$(refract_safe_id "$sid")"
     mkdir -p "${rec%/*}" 2>/dev/null || true
-    grep -qxF -- "$HOOK_PROJECT" "$rec" 2>/dev/null \
-      || printf '%s\n' "$HOOK_PROJECT" >> "$rec" 2>/dev/null || true
+    printf '%s\t%s\n' "$HOOK_PROJECT" "$HOOK_REL" >> "$rec" 2>/dev/null || true
   fi
   return 0
 }
@@ -98,24 +139,21 @@ refract_edit_root() {
 refract_edit_path() {
   [ -n "$HOOK_PROJECT" ] || return 1
   if [ -e "$HOOK_PROJECT/$1" ]; then printf '%s' "$HOOK_PROJECT/$1"; return 0; fi
-  if [ "$HOOK_SAME_REPO" = 1 ] && [ -e "$HOOK_SESSION/$1" ]; then
+  if [ "$HOOK_SAME_REPO" = 1 ] && [ "$HOOK_PROJECT" != "$HOOK_SESSION" ] && refract_may_borrow "$HOOK_SESSION" "$1"; then
     printf '%s' "$HOOK_SESSION/$1"; return 0
   fi
   return 1
 }
 
-# refract_session_checkouts [session_id] — the checkouts a Stop gate must check: the session
-# project first, then every worktree of this repository that refract_edit_root recorded for the
-# session and that is still on disk. One per line, physical paths, no duplicates.
-refract_session_checkouts() {
-  local here rec r
-  here=$(pwd -P 2>/dev/null) || return 1
-  printf '%s\n' "$here"
+# refract_session_edits [session_id] — what a Stop gate must check beyond the session's checkout:
+# each `<checkout><TAB><file>` this session recorded, newest first, once, checkout still on disk.
+refract_session_edits() {
+  local rec
   [ -n "${1:-}" ] || return 0
-  rec="${TMPDIR:-/tmp}/claude-edit-roots/$1"
+  rec="${TMPDIR:-/tmp}/claude-edit-roots/$(refract_safe_id "$1")"
   [ -f "$rec" ] || return 0
-  while IFS= read -r r; do
-    [ -n "$r" ] && [ "$r" != "$here" ] && [ -d "$r" ] && printf '%s\n' "$r"
-  done < "$rec"
+  awk -F '\t' 'NF >= 2 { n[$0] = NR } END { for (l in n) print n[l] "\t" l }' "$rec" \
+    | sort -rn | cut -f2- \
+    | while IFS= read -r line; do [ -d "${line%%$'\t'*}" ] && printf '%s\n' "$line"; done
   return 0
 }

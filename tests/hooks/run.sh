@@ -1640,16 +1640,89 @@ MODEOF
   : > "$WT/pyproject.toml"; : > "$WT/RED"; printf 'x = 1\n' > "$WT/app.py"
   # The edit hook records the worktree for this session; a different session recorded nothing.
   inject "$M" "$WT/app.py" v1 >/dev/null
+  # R1: two hooks fire on one edit and append the same line at once — still one gate run.
+  local WTP; WTP=$(cd -P "$WT" && pwd)
+  printf '%s\tapp.py\n%s\tapp.py\n' "$WTP" "$WTP" >> "${TMPDIR:-/tmp}/claude-edit-roots/$S-v1"
   rc=0; err=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v1","hook_event_name":"Stop"}' \
                  | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" 2>&1 >/dev/null ) || rc=$?
-  wt_ok "$rc/$(printf '%s' "$err" | grep -c "^\[$(cd -P "$WT" && pwd)\] Verification gate: tests are FAILING")" "2/1" "verify-gate-blocks-on-the-worktree-the-session-edited"
+  wt_ok "$rc/$(printf '%s' "$err" | grep -c "^\[$WTP\] Verification gate: tests are FAILING")" "2/1" "verify-gate-blocks-on-the-worktree-the-session-edited-once"
   rc=0; ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-other","hook_event_name":"Stop"}' \
             | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" >/dev/null 2>&1 ) || rc=$?
   wt_ok "$rc" 0 "verify-gate-ignores-a-worktree-another-session-edited"
 
-  ( cd "$M" && git worktree remove --force "$WT" && git worktree remove --force "$WI" ) >/dev/null 2>&1
+
+  # ---- review round 1 ----
+  # R2: a worktree this session recorded but whose recorded file is not dirty is not gated, though
+  # it holds another session's red change (app.py, recorded by v1 only).
+  inject "$M" "$WT/never-written.py" v2 >/dev/null
+  rc=0; ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v2","hook_event_name":"Stop"}' \
+            | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" >/dev/null 2>&1 ) || rc=$?
+  wt_ok "$rc" 0 "verify-gate-skips-a-worktree-whose-recorded-file-is-clean"
+  # R2: bounded. A suite that would run 30s is stopped at a 2s budget: allowed, reported NOT verified.
+  printf '#!/bin/sh\n[ -f SLOW ] && sleep 30\n[ -f RED ] && { echo "test_app.py::test_x FAILED"; exit 1; }\nexit 0\n' > "$bin/pytest"
+  : > "$WT/SLOW"
+  rc=0; SECONDS=0
+  out=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v1","hook_event_name":"Stop"}' \
+           | CLAUDE_VERIFY_GATE_BUDGET=2 PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" 2>/dev/null ) || rc=$?
+  wt_ok "$rc/$([ "$SECONDS" -lt 15 ] && echo fast)/$(printf '%s' "$out" | jq -r '.systemMessage' 2>/dev/null | grep -c "NOT verified within the 2s budget.*$WTP")" \
+    "0/fast/1" "verify-gate-stops-a-worktree-at-the-budget-and-says-so"
+  rm -f "$WT/SLOW"
+
+  # B1: the main checkout's copy never stands in for a file the card's branch deleted. WI's branch
+  # removes the rules and the catalog; the main checkout still tracks both.
+  ( cd "$WI" && git rm -rq .claude/rules ai/modules.md ) >/dev/null 2>&1
+  wt_ok "$(inject "$M" "$WI/apps/api/src/a.ts" b1)" "" "rules-the-branch-deleted-are-not-read-from-the-main-checkout"
+  wt_ok "$(bound "$WI/src/orders/service.ts")" 0 "catalog-the-branch-deleted-is-not-read-from-the-main-checkout"
+  # …and verify-gate does not borrow a gate script the branch lacks: the main checkout's tracked
+  # gate-check.py would pass, the worktree's own runner fails on RED.
+  mkdir -p "$M/.claude/scripts"
+  printf 'import json\nprint(json.dumps({"systemMessage": "MAIN-GATE"}))\n' > "$M/.claude/scripts/gate-check.py"
+  ( cd "$M" && git add .claude/scripts/gate-check.py && gitq commit -qm gate )
+  rc=0; out=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v1","hook_event_name":"Stop"}' \
+                 | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" 2>/dev/null ) || rc=$?
+  wt_ok "$rc/$(printf '%s' "$out" | grep -c MAIN-GATE)" "2/0" "verify-gate-does-not-borrow-a-gate-the-branch-lacks"
+  ( cd "$M" && git rm -q .claude/scripts/gate-check.py && gitq commit -qm nogate )
+
+  # R3: a file in a git submodule keeps the superproject's rules, in the main checkout and a worktree.
+  local L="$work/libsrc" WS="$work/elsewhere/card-s"
+  mkdir -p "$L/lib" && printf 'x\n' > "$L/lib/x.ts" && ( cd "$L" && git init -q && git add -A && gitq commit -qm lib )
+  printf -- '---\npaths:\n  - "vendor/lib/**"\n---\nvendor scoped\n' > "$M/.claude/rules/vendor.md"
+  if ( cd "$M" && gitq -c protocol.file.allow=always submodule add -q "$L" vendor/lib && git add -A && gitq commit -qm sub \
+         && git worktree add -q -b card-s "$WS" && cd "$WS" && gitq -c protocol.file.allow=always submodule update -q --init ) >/dev/null 2>&1; then
+    wt_ok "$(inject "$M" "$M/vendor/lib/lib/x.ts" sm)" "vendor.md " "submodule-file-gets-the-superprojects-rules"
+    wt_ok "$(inject "$M" "$WS/vendor/lib/lib/x.ts" sw)" "vendor.md " "submodule-file-in-a-worktree-gets-the-superprojects-rules"
+  else
+    echo "SKIP  worktrees/submodule (git submodule add failed)"
+  fi
+
+  # Nit: session_id is a file name — `../` in it stays inside the hook's own directory.
+  ( cd "$M" && printf '%s' '{"session_id":"../esc'"$S"'","tool_input":{"file_path":"'"$WT/app.py"'"}}' \
+      | bash "$HOOKS/inject-path-rules.sh" >/dev/null 2>&1 )
+  wt_ok "$([ -e "${TMPDIR:-/tmp}/esc$S" ] && echo escaped)" "" "session-id-cannot-climb-out-of-the-hook-directory"
+  rm -rf "${TMPDIR:-/tmp}/esc$S"
+
+  # Nit: auto-test runs for a file in an agent's worktree, which lives under `.claude/worktrees/`.
+  mkdir -p "$WI/src" && printf 'x = 1\n' > "$WI/src/calc.py" && printf 'def test_x(): pass\n' > "$WI/src/test_calc.py" && : > "$WI/RED"
+  : > "$M/.claude/.auto-test"
+  out=$( cd "$M" && printf '%s' '{"tool_input":{"file_path":"'"$WI/src/calc.py"'"}}' | PATH="$bin:$PATH" bash "$HOOKS/auto-test.sh" 2>/dev/null )
+  wt_ok "$(printf '%s' "$out" | grep -c '^auto-test: failures in src/test_calc.py')" 1 "auto-test-runs-in-a-worktree-under-dot-claude"
+  rm -f "$M/.claude/.auto-test"
+
+  # R4: without _edit-root.sh the edit hooks fail loud (exit 1, stderr names it), and verify-gate
+  # says the worktrees were not gated.
+  local NH="$work/hooks-no-helper"; mkdir -p "$NH"
+  for h in inject-path-rules inject-blast-radius module-boundaries verify-gate; do cp "$HOOKS/$h.sh" "$NH/"; done
+  for h in inject-path-rules inject-blast-radius module-boundaries; do
+    rc=0; err=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-nh","tool_input":{"file_path":"'"$WT/app.py"'","content":"x"}}' \
+                   | bash "$NH/$h.sh" 2>&1 >/dev/null ) || rc=$?
+    wt_ok "$rc/$(printf '%s' "$err" | grep -c '_edit-root.sh is missing')" "1/1" "$h-fails-loud-without-the-helper"
+  done
+  out=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v1","hook_event_name":"Stop"}' | bash "$NH/verify-gate.sh" 2>/dev/null )
+  wt_ok "$(printf '%s' "$out" | grep -c '_edit-root.sh is missing')" 1 "verify-gate-says-worktrees-were-not-gated-without-the-helper"
+
+  ( cd "$M" && git worktree remove --force "$WT" && git worktree remove --force "$WI" && git worktree remove --force "$WS" ) >/dev/null 2>&1
   rm -rf "$work" "${TMPDIR:-/tmp}/claude-edit-roots/$S"-* "${TMPDIR:-/tmp}/claude-pathrules/$S"-* \
-    "${TMPDIR:-/tmp}/claude-blastradius/$S"-*
+    "${TMPDIR:-/tmp}/claude-blastradius/$S"-* "${TMPDIR:-/tmp}/claude-edit-roots/"*"esc$S" "${TMPDIR:-/tmp}/claude-pathrules/"*"esc$S"
 }
 run_worktrees
 

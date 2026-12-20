@@ -77,7 +77,10 @@
 set -uo pipefail
 
 [ -f ".claude/.no-module-boundaries" ] && exit 0
-. "$(dirname "${BASH_SOURCE[0]}")/_edit-root.sh" 2>/dev/null || exit 0
+. "$(dirname "${BASH_SOURCE[0]}")/_edit-root.sh" 2>/dev/null || {
+  echo "module-boundaries: .claude/hooks/_edit-root.sh is missing — no module boundary was checked for this edit. Re-run apply-baseline-sync.sh to restore it." >&2
+  exit 1
+}
 
 payload=$(cat)
 

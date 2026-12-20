@@ -36,6 +36,17 @@ worktree with red tests stopped clean.
   into its header. `post-commit-learn.sh` / `post-merge-learn.sh` are on by default where setup can
   wire them; their headers now say why a project's own `core.hooksPath` is left for a person to
   wire, and that a commit in a linked worktree queues into that worktree only.
+- Review round 1. The session's copy of a file stands in for a worktree only when git does not
+  track it in the main checkout: a rule, catalog or gate script the card's branch deleted no longer
+  comes back from the main checkout. A file in a git submodule resolves against its superproject
+  (it lost every superproject rule). The Stop gate gates a worktree only while a file THIS session
+  recorded there is uncommitted source, reads the record once per line, and holds every worktree
+  to one wall-clock budget (`CLAUDE_VERIFY_GATE_BUDGET`, default 480s; the run's process group is
+  killed at the deadline and the worktree reported NOT verified) — several card worktrees could
+  otherwise hold a stop for half an hour. Without `_edit-root.sh` the edit hooks exit 1 naming it
+  instead of going quiet. `session_id` is sanitised before it names a file; `auto-test.sh` no
+  longer skips every file in an agent's `.claude/worktrees/<id>/`. Edits made through the Bash
+  tool stay unseen — stated in `_edit-root.sh`. +13 assertions (429).
 
 ### Agents say when not to use them, judges hold no Write/Edit, and two baseline rows widen (2026-12-20)
 

@@ -24,11 +24,15 @@ set -uo pipefail
 
 [ -f ".claude/.no-path-rules" ] && exit 0
 command -v jq >/dev/null 2>&1 || exit 0
-. "$(dirname "${BASH_SOURCE[0]}")/_edit-root.sh" 2>/dev/null || exit 0
+. "$(dirname "${BASH_SOURCE[0]}")/_edit-root.sh" 2>/dev/null || {
+  echo "inject-path-rules: .claude/hooks/_edit-root.sh is missing — no path rule was injected for this edit. Re-run apply-baseline-sync.sh to restore it." >&2
+  exit 1
+}
 
 payload=$(cat)
 file_path=$(printf '%s' "$payload" | jq -r '.tool_input.file_path // empty' 2>/dev/null || true)
 session_id=$(printf '%s' "$payload" | jq -r '.session_id // empty' 2>/dev/null || true)
+session_id=$(refract_safe_id "$session_id")   # used as a directory name below
 [ -z "$file_path" ] && exit 0
 
 # Repo-relative to the checkout holding the file, so globs like "src/api/**" match in a worktree.
