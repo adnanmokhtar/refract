@@ -175,6 +175,10 @@ PYR5
 )"
 if [ -n "$r5" ]; then while IFS= read -r l; do fail "$l"; done <<< "$r5"; fi
 
+# A scan that read no agent proves nothing about agents: a moved directory or a broken find
+# would otherwise print a green line over an empty set.
+[ "$AGENTS" -gt 0 ] || fail "read 0 agents under $REPO_ROOT — the scan found nothing to check, which is not a pass"
+
 if [ "$ERRORS" -eq 0 ]; then
   green "✓ tool scoping: $AGENTS agents, $SKILLS skills, $CMDS commands all declare a scoped tool set"
   exit 0
