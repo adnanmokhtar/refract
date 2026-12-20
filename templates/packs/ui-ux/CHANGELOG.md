@@ -16,7 +16,7 @@ JSON line. Each telling is preserved below under the version it describes, verba
 
 ## 1.36.3 — 2026-12-20
 
-- **`/redesign`, `/art-direct`, `lenses/design-system.md`:** read the idiom extraction at `.claude/_extracted-idioms.md`, where Phase 2 writes it (`phase-2-profile.md` outputs). They cited `ai/_extracted-idioms.md`, a path no phase produces, so the read found nothing on every install.
+- **`/redesign`, `/art-direct`, `lenses/design-system.md`, `@design-system-architect`, `@design-system-guardian`, `@ux-designer`:** read the idiom extraction at `.claude/_extracted-idioms.md`, where Phase 2 writes it (`phase-2-profile.md` outputs). They cited `ai/_extracted-idioms.md`, a path no phase produces, so the read found nothing on every install.
 
 ## 1.36.2 — 2026-12-20
 
