@@ -43,6 +43,15 @@ in the scripts, not in prose:
   `verify-sync.sh` reports it as `DANGLING`. `merge-decide.py` reads history from a linked worktree
   (`.git` is a file there) instead of degrading to packs-only. `/refactor`, `/optimize` and
   `/upgrade-dep` say where `characterize`, `baseline-capture.sh` and `behavior-diff.py` come from.
+- **A refresh is a three-way merge** (review round 2): against the pack version each file was
+  made from (the ledger's last RESOLVED stamp, else history), only what the pack changed since is
+  offered; a line the project changed or removed stays as the project has it even when the pack
+  later rewords it; a clash keeps the project's side and is listed for a person. Without history a
+  file the project edited is not woven at all. Frontmatter is merged key by key, and
+  `merge-decide.py --check-frontmatter` gates every artifact's frontmatter after the refresh.
+  apply-anchors keeps a facet line a person wrote (`HAND-KEPT`) and records what it writes in
+  `.claude/_anchor-manifest.tsv`. Unwired hooks become `.claude/_proposed-settings-hooks.diff`,
+  named in the ledger; settings.json is not written. The proof of a refresh includes Phase 4.1.
 - **Nothing of the project's comes back changed or lost** (measured on a second refresh of the same
   project): a skill sidecar the project edited is kept (file by file; an older version we shipped
   is backed up and updated); a file the project deleted in its git history, or one that `extends:`
