@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.5.4 — 2026-12-20
+
+- **`characterize`:** `/migrate`, `/port-feature` and `parity-test-generate` are named with their pack, "(migration pack)". A project that retired the migration pack (its port finished) read them as its own commands.
+
 ## 2.5.3 — 2026-12-20
 
 - **Routing descriptions:** every agent description in this pack now says when to use the agent AND when not to, naming the agent or command that owns the neighbouring ask (`Not for … (@other)`). The harness picks an agent by its description alone; a description that only said what the agent does let two agents claim one ask. `lint-description-budget.sh` § AGENT ROUTING now fails an agent description with no when-not clause, or an unquoted one YAML would cut.

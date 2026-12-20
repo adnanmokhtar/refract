@@ -42,7 +42,7 @@ a diff green is the one move this skill exists to prevent, and `test-integrity.p
 | `/refactor` | before the first edit | the resolved scope |
 | `/optimize` | before the tactical sweep edits an area | the area's files |
 | `/upgrade-dep` | while pinning the oracle, on the pre-upgrade tree | the modules that import the dependency |
-| `/migrate` · `/port-feature` | V1 golden capture is `parity-test-generate`; for an in-place migration run this first at the pre-migration sha | the feature's V1 entry points |
+| `/migrate` · `/port-feature` (migration pack) | V1 golden capture is `parity-test-generate` (migration pack); for an in-place migration run this first at the pre-migration sha | the feature's V1 entry points |
 
 A scope that an existing registry entry already covers (`bash .claude/scripts/baseline-capture.sh
 list`) is captured, not re-characterized.
@@ -83,7 +83,7 @@ recorded as its type — a case that starts or stops raising IS a behaviour chan
 
 `tests/characterization/<name>/inputs/NNN-<category>-<slug>.json`, each
 `{"category": "happy|error|edge|rule", "source": "<where this input came from>", "input": …}` — the
-envelope `parity-test-generate` § D1 uses, so its corpus checks apply unchanged.
+envelope `parity-test-generate` (migration pack) § D1 uses, so its corpus checks apply unchanged.
 
 - **Call sites first.** The literal arguments and argument shapes the callers from step 1 pass (cite `path:line` in `source`).
 - **Every branch boundary.** For each conditional on an input in the target: one input on each side, and the boundary value itself (`>=` vs `>` is exactly the bug a refactor introduces).
@@ -167,7 +167,7 @@ characterize — <name>   scope: <n> file(s) (<m> from design.md, <k> callers vi
 
 - **A diff on a field nobody consumes** (an internal debug key) is still a diff; put the field in `ignore` with the reason in the run's ledger — and only before the change, never to absorb one.
 - **Time and locale.** A harness that passes on the author's machine and differs in CI almost always read the wall clock or the machine zone. Freeze both in the harness.
-- **Mocks that agree with themselves.** A characterization of code whose collaborator is mocked records the mock (parity-test-generate D5). Prefer the project's real fakes (test DB, in-process server).
+- **Mocks that agree with themselves.** A characterization of code whose collaborator is mocked records the mock (`parity-test-generate` D5, migration pack). Prefer the project's real fakes (test DB, in-process server).
 - **Coverage is not characterization.** A line executed by a case whose output is not recorded pins nothing; the golden file is the assertion.
 
 ## Related
