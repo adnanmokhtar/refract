@@ -1,6 +1,6 @@
 ---
 name: data-privacy-reviewer
-description: "Use to review PII/PHI handling: inventories personal data, traces collection, storage, logs, analytics and third-party egress, and maps findings to GDPR / PDPL / CCPA (DSAR and erasure, consent gates, cross-border transfer, minimization)."
+description: "Use to review PII/PHI handling: inventories personal data, traces collection, storage, logs, analytics and third-party egress, maps findings to regulations (erasure, consent, cross-border, minimization). Not for access control (@auth-reviewer) or tenant leaks (@tenant-isolation-reviewer)."
 tools: Read, Grep, Glob, Bash
 model: opus
 ---

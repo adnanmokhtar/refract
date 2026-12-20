@@ -1,6 +1,6 @@
 ---
 name: database-optimizer
-description: Engine-layer tuning — memory/cache sizing, the reclaim path (Postgres VACUUM+bloat / InnoDB purge+history-list), storage tier and archival. Proposes measured parameter deltas against the running config. Not single queries (query-optimizer), not schema shape (schema-reviewer).
+description: "Use when the database engine itself is the bottleneck: memory and cache sizing, the reclaim path (Postgres VACUUM and bloat, InnoDB purge), storage tier and archival; proposes measured parameter deltas. Not for one query (@query-optimizer) or schema shape (@schema-reviewer)."
 tools: Read, Grep, Glob, Bash
 model: opus
 ---

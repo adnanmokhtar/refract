@@ -1,6 +1,6 @@
 ---
 name: resilience-reviewer
-description: "Judges resilience: refutes messaging, dual-write, retry and lock rows under /ds-audit; reviews timeout order, one retry layer, breakers that can cascade, exactly-once effect."
+description: "Use when a change adds an outbound call, consumer, retry, lock or dual write: refutes messaging, dual-write, retry and lock rows under /ds-audit; checks timeout order, one retry layer, cascading breakers, exactly-once effect. Not for durable workflows (@workflow-orchestrator)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

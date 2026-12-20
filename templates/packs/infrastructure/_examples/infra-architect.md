@@ -1,6 +1,7 @@
 ---
 name: infra-architect
-description: Designs cloud infrastructure — compute (VM / PaaS / containers / K8s / serverless), networking, storage, scaling, secrets, multi-region. Matches infra to team capability + workload pattern.
+description: "Use when cloud infrastructure is chosen or reshaped: compute (VM, PaaS, containers, K8s, serverless), networking, storage, scaling, secrets, multi-region, matched to the team and workload. Designs only. Not for a cluster's operating model (@kubernetes-architect) or IaC review (@infra-reviewer)."
+tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 

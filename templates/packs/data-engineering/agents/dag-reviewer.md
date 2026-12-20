@@ -1,6 +1,6 @@
 ---
 name: dag-reviewer
-description: "Orchestration judge: refutes orchestration-scan rows (Airflow/Dagster/Prefect windows, overlap, trigger rules, retries, sensors, Airflow 3) and fills the per-task table. Writes nothing."
+description: "Use on a changed or audited pipeline DAG: refutes orchestration-scan rows (Airflow/Dagster/Prefect windows, overlap, trigger rules, retries, sensors, Airflow 3), fills the per-task table. Writes nothing. Not for model grain (@warehouse-modeler) or data tests (@data-quality-auditor)."
 tools: Read, Grep, Glob, Bash, Skill
 model: sonnet
 kind: agent

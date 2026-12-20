@@ -1,6 +1,7 @@
 ---
 name: migration-architect
-description: Plans a per-feature V1→V2 port — V2 module shape, parity strategy, slicing decisions, dependency ordering, perf-uplift candidates, cutover plan, rollback path. Operates underneath legacy-modernizer's strategic plan; consumes the contract from extract-v1-contract; produces the plan that port-feature executes.
+description: "Use to plan one feature's V1-to-V2 port: V2 module shape, parity strategy, slicing, dependency order, perf-uplift candidates, cutover and rollback; produces the plan port-feature executes. Not for the whole-program strategy (@legacy-modernizer) or parity checks (@parity-auditor)."
+tools: Read, Grep, Glob
 model: opus
 ---
 

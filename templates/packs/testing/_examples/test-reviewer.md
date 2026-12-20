@@ -1,6 +1,7 @@
 ---
 name: test-reviewer
-description: Reviews tests — coverage of behavior, quality of assertions, flakiness, mock correctness, meaningful regression catches. Framework-agnostic.
+description: "Use when a diff adds or changes tests: behaviour coverage, assertion strength, flakiness, mock correctness, regression value; grades the testing detectors' rows and owns the mutation-verified APPROVE. Not for writing tests (@test-engineer) or product code (@code-reviewer)."
+tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---
 

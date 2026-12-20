@@ -1,6 +1,6 @@
 ---
 name: warehouse-modeler
-description: "Model and load judge: declares grains; refutes grain, contract, cost, lineage and incremental-load rows; keeps the grain ledger. Writes nothing."
+description: "Use when a warehouse model or load is built or audited: declares grains; refutes grain, contract, cost, lineage and incremental-load rows; keeps the grain ledger. Writes nothing. Not for scheduling (@dag-reviewer) or building the models (@analytics-engineer)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 kind: agent

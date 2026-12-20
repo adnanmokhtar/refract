@@ -1,6 +1,6 @@
 ---
 name: ui-designer
-description: Grades ONE rendered screen and proposes the specific changes that would raise it. Per-screen craft — not the app's language (creative-director), not the usability floor (ux-reviewer).
+description: "Use to grade ONE rendered screen and propose the specific changes that would raise it: per-screen craft. Not for the app's visual language (@creative-director) or the usability and WCAG floor (@ux-reviewer)."
 tools: Read, Grep, Glob, Bash, Skill
 model: sonnet
 ---

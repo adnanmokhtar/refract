@@ -18,6 +18,12 @@ JSON line. Each telling is preserved below under the version it describes, verba
 
 - **`/enhance-ui`, under `/task`:** it dispatched no reviewer at all. Now the card's run record goes into `record=` (`templates/snippets/card-run-record.md`): the tier is the scope tier (only `leaf-local` is trivial); `design.md` (scope tier, variant, files, states) read by `plan-critic` before the change above `leaf-local`; and `review.md` from `code-reviewer`, `test-reviewer`, `ui-reviewer`, `accessibility-auditor` and `i18n-auditor` for what the diff touches, at every tier. `allowed-tools` gains `Task` and `Skill` so it can dispatch them.
 
+## 1.36.2 — 2026-12-20
+
+- **`/enhance-ui` gets an independent UI reviewer.** It dispatched no agent: the cleanup and the variant were judged only by the session that made them. Phase 6 now dispatches `@ux-reviewer` on the changed surfaces (WCAG 2.2 AA, loading / empty / error states); its verdict closes WEB-5 and WEB-8, and an unfixed finding makes the run INCOMPLETE. `allowed-tools` gains `Task`.
+- **Routing descriptions:** every agent description in this pack now says when to use the agent AND when not to, naming the agent or command that owns the neighbouring ask (`Not for … (@other)`). The harness picks an agent by its description alone; a description that only said what the agent does let two agents claim one ask. `lint-description-budget.sh` § AGENT ROUTING now fails an agent description with no when-not clause, or an unquoted one YAML would cut.
+- **Fallbacks carry the source's `tools:` and `description:`:** the `_examples/` copy of each agent — installed verbatim when extraction has no signal — had no `tools:` line (so the installed agent held every tool, Write and Edit included) or an older description. Both lines now equal the source's, and `validate-pack-consistency.sh` 8b FRONTMATTER-LOSS fails a fallback whose `tools:` or `description:` differs from its source.
+
 ## 1.36.1 — 2026-12-10
 
 - **`/redesign`, `/ui-crawl-fix`, `/art-direct`, `/add-theme-variant`:** a dirty tree is committed first, or the run goes in a fresh worktree; never `git stash` (one stash serves every worktree, and parallel agents lose each other's work).

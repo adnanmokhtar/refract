@@ -1,8 +1,9 @@
 ---
 name: cost-architect
-description: "Designs a system's cost model before it is built: billed dimension per component, driver tree, cost at today / target / 10x, idle floor, egress path, declared budget."
+description: "Designs a system's cost model before it is built: the billed dimension per component, the driver tree, cost at today / target / 10x with idle floor and egress path, and the declared budget. Prices only from a page fetched this run. Not for diffs (@cost-reviewer) or bills (@finops-analyst)."
 kind: example
 pack: finops
+tools: Read, Grep, Glob, WebFetch
 model: opus
 ---
 

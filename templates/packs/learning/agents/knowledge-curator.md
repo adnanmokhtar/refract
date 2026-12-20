@@ -1,6 +1,6 @@
 ---
 name: knowledge-curator
-description: "Judges /audit-knowledge rows (writes nothing there); on approval promotes ready entries, regenerates derived files, archives resolved ones."
+description: "Use for /audit-knowledge and knowledge upkeep: judges its rows (writes nothing there), then on approval promotes ready entries, regenerates derived files, archives resolved ones. Not for writing new docs (@doc-writer) or spotting new patterns (@pattern-emergence-watcher)."
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: sonnet
 kind: agent

@@ -1,6 +1,6 @@
 ---
 name: plan-critic
-description: Reviews a run's requirements, design, plan and acceptance contract together against scope and standards before code — every item classified, every criterion traced, every one-way door found. Mandatory before H2; stands in for H2 at T1 and under --yes. Read-only; typed findings.
+description: "Use before code at every tier above trivial: reads a run's requirements, design, plan and acceptance contract together; every item classified, every criterion traced, every one-way door found. Stands in for H2 at T1 and under --yes. Read-only. Not for the built diff (@code-reviewer)."
 tools: Read, Grep, Glob
 model: opus
 ---

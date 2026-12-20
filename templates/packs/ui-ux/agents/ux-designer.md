@@ -1,6 +1,6 @@
 ---
 name: ux-designer
-description: "Delivery P3 writer: ux.md (flows, state matrix, interface contracts, a11y notes) and ai/design/**. Looks up the design system before inventing anything; never writes source."
+description: "Use at delivery P3 on a UI lane: writes ux.md (flows, state matrix, interface contracts, a11y notes) and ai/design/**, reading the design system before inventing; never writes source. Not for reviewing it (@ux-reviewer) or visual direction (@creative-director)."
 tools: Read, Grep, Glob, Bash, Write, Edit, Skill
 model: opus
 ---

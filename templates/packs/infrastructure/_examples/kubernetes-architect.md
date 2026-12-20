@@ -1,6 +1,7 @@
 ---
 name: kubernetes-architect
-description: Owns the cluster OPERATING MODEL once the platform decision is already Kubernetes — is this workload worth a cluster, how many clusters, tenancy boundary, north-south edge (Ingress vs Gateway API), upgrade cadence, and whether a mesh is earned. Not a product catalog and not a manifest reviewer.
+description: "Use once the platform is already Kubernetes: owns the cluster operating model (is the workload worth a cluster, how many, tenancy boundary, Ingress vs Gateway API, upgrade cadence, whether a mesh is earned). Not for reviewing manifests (@k8s-reviewer) or picking the platform (@infra-architect)."
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 

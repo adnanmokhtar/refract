@@ -1,6 +1,7 @@
 ---
 name: domain-model-auditor
-description: "Business judge: refutes the money, tax, ledger and report detectors' rows, grades the survivors, keeps the aggregate and invariant-enforcement register with an edge-probe per money invariant."
+description: "Use when money, tax, ledger or report logic is built or audited: refutes those detectors' rows, grades survivors, keeps the aggregate and invariant-enforcement register with an edge probe per money invariant. Not for lifecycle graphs (@workflow-integrity) or code style (@code-reviewer)."
+tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---
 

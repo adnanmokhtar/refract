@@ -1,6 +1,7 @@
 ---
 name: security-auditor
-description: Audits code / infra / config for security issues. OWASP Top 10 + auth + tenant isolation + secrets + supply chain. Returns a GO/NO-GO verdict for shipping.
+description: "Use for a broad security pass or a shipping verdict: OWASP Top 10, auth, tenant isolation, secrets, supply chain, a new dependency; returns GO / NO-GO and hands depth to the specialists. Not for depth on one axis (@auth-reviewer, @tenant-isolation-reviewer, @api-security-reviewer)."
+tools: Read, Grep, Glob, Bash, Skill
 ---
 
 # Security Auditor

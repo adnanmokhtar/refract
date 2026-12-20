@@ -1,6 +1,6 @@
 ---
 name: ui-architect
-description: "Use to design a frontend feature before code ('design the X page', the design step of /add-feature, /add-page, /add-crud-page): files, component API, state, services, rendering boundary, i18n keys, budgets, the four async states. Designs only; a diff is @ui-reviewer."
+description: "Use to design a frontend feature before code ('design the X page', the design step of /add-feature, /add-page, /add-crud-page): files, component API, state, services, rendering boundary, i18n keys, budgets, async states. Designs only. Not for a diff (@ui-reviewer)."
 tools: Read, Grep, Glob, Skill
 model: opus
 ---

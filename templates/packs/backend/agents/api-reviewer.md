@@ -1,6 +1,6 @@
 ---
 name: api-reviewer
-description: "Judges backend endpoints: refutes the six backend detectors' rows, grades contract, validation, edge-error, wire, job and transition rows, keeps the production-readiness table; routes other axes."
+description: "Use after a backend diff exists, before merge: refutes the backend detectors' rows, grades contract, validation, edge-error, wire, job and transition rows, keeps the production-readiness table. Not for designing (@api-architect) or root-causing a live failure (@bug-investigator)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

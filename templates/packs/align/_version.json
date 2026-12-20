@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "align",
-  "version": "2.1.1",
-  "released": "2026-12-10",
+  "version": "2.1.2",
+  "released": "2026-12-20",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`/align-gate` never suggests `git stash`.",
+  "summary": "`@align-gate-auditor` is read-only (its PASS line is appended by `/align-gate`); agent descriptions say when not to use them.",
   "changelog": "CHANGELOG.md"
 }

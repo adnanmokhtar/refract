@@ -1,6 +1,6 @@
 ---
 name: operability-reviewer
-description: "Use to judge whether a change can run in production: jobs, integrations, real-time, scheduling, event stores, notifications, delivery, read through the lenses its brief names. Read-only; returns cited findings. Roster judge (Phase 6); the pack specialists stay until merged."
+description: "Use to judge whether a change can run in production (jobs, integrations, real-time, scheduling, event stores, notifications, delivery) through the lenses its brief names. Read-only, cited findings. Not for speed (@performance-reviewer) or designing signals (@telemetry-architect, observability pack)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

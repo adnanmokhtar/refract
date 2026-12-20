@@ -1,6 +1,6 @@
 ---
 name: data-quality-auditor
-description: "Data-trust judge: refutes data-test, derived-data, time-bucket, extract and analytical-PII rows; keeps the four-floor table. Writes nothing."
+description: "Use when data trust is in question: refutes data-test, derived-data, time-bucket, extract and analytical-PII rows; keeps the four-floor table. Writes nothing. Not for DAG scheduling (@dag-reviewer) or model grain (@warehouse-modeler)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 kind: agent

@@ -1,6 +1,6 @@
 ---
 name: ux-reviewer
-description: "Single WCAG 2.2 AA judge and usability reviewer: dispatches the a11y and state detectors, refutes, prints one coverage line per SC."
+description: "Use on every UI diff, any tier, and on ux.md at P4: the one WCAG 2.2 AA judge and usability reviewer; dispatches the a11y and state detectors, refutes, one coverage line per SC; loading, empty and error states. Not for code shape (@ui-reviewer, frontend pack) or tokens (@design-system-guardian)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

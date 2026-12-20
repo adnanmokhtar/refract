@@ -3,6 +3,7 @@ name: scope-arbiter
 description: "Classifies every scope item must/should/could/won't against the brief's metric and kill criteria; flags items with no evidence or metric link, one row per item. Not for whether to build (@product-strategist) or spec quality (@requirements-reviewer)."
 kind: example
 pack: product
+tools: Read, Grep, Glob
 model: sonnet
 ---
 

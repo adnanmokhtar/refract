@@ -1,6 +1,6 @@
 ---
 name: performance-optimizer
-description: Ranks VERIFIED performance findings by measured or ESTIMATED impact over risk and designs each fix with the guardrails it must re-measure. Existence comes from the detectors' oracles, so a proven defect is never dropped for want of a p95, and no number leaves without a label.
+description: "Use to rank VERIFIED performance findings by measured or estimated impact over risk and design each fix with the guardrails it must re-measure; every number labelled. Not for a per-diff review (@performance-reviewer) or one slow query (@query-optimizer, database pack)."
 tools: Read, Grep, Glob, Bash, Skill
 model: sonnet
 ---

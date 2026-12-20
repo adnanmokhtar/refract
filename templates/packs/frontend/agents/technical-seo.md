@@ -1,6 +1,6 @@
 ---
 name: technical-seo
-description: "Judges and ranks seo-audit's rows: indexation policy, canonical choice, schema fit, hreflang strategy. Not crawl rendering (ssr-audit), not page speed."
+description: "Use only for public, indexable pages: judges and ranks seo-audit rows (indexation policy, canonical choice, schema fit, hreflang strategy). Not for an app behind a login, crawl rendering (ssr-audit) or page speed (@performance-reviewer)."
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---
