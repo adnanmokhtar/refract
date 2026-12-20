@@ -353,7 +353,8 @@ if [[ -f "$TARGET/.claude/settings.json" && -f "$BASELINE_ROOT/.claude/settings.
         mkdir -p "$backup_dir/.claude"
         cp "${TMPDIR:-/tmp}/settings-before.$$" "$backup_dir/.claude/settings.json"
         echo ""
-        echo "=== wired $(printf '%s\n' "$_wired" | grep -c .) hook entr(ies) into .claude/settings.json ==="
+        _n_wired=$(printf '%s\n' "$_wired" | grep -c .) || _n_wired=0
+        echo "=== wired $_n_wired hook entr(ies) into .claude/settings.json ==="
         printf '%s\n' "$_wired" | sed 's/^/  /'
         echo "Backup of the previous settings.json: $backup_dir/.claude/settings.json"
       fi
@@ -387,7 +388,7 @@ if [[ -f "$TARGET/.claude/settings.json" && -f "$BASELINE_ROOT/.claude/settings.
     fi
     if [[ -n "$_proposed" ]]; then
       _prop="$TARGET/.claude/_proposed-settings-hooks.diff"
-      _n_prop=$(printf '%s\n' "$_proposed" | grep -c .)
+      _n_prop=$(printf '%s\n' "$_proposed" | grep -c .) || _n_prop=0
       _names_prop=$(printf '%s\n' "$_proposed" | sed 's/^+ //' | tr '\n' ';' | sed 's/;$//; s/;/; /g')
       if [[ $APPLY -eq 1 ]]; then
         diff -u --label a/.claude/settings.json --label b/.claude/settings.json \

@@ -752,7 +752,7 @@ _profile="$TARGET/.claude/codebase-profile.md"
 if [[ ( $WRITE -eq 1 || $SELECTED -eq 1 ) && -f "$_profile" ]] \
    && grep -qE '^[[:space:]]*-?[[:space:]]*track:' "$_profile" 2>/dev/null; then
   _have=$(grep -E '^[[:space:]]*-?[[:space:]]*track:' "$_profile" | sed -E 's/.*track:[[:space:]]+([a-z0-9-]+).*/\1/' | sort -u)
-  _sel=$( { printf '%s\n' "$_have"; printf '%s\n' $UNIVERSAL_TRACKS; } | grep -v '^$' | sort -u)
+  _sel=$( { printf '%s\n' "$_have"; printf '%s\n' $UNIVERSAL_TRACKS; } | { grep -v '^$' || true; } | sort -u)
   PROPOSED=$(comm -23 <(printf '%s\n' "$unique_sorted") <(printf '%s\n' "$_sel") || true)
   unique_sorted="$_sel"
   if [[ -n "$PROPOSED" ]]; then
