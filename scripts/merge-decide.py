@@ -957,6 +957,45 @@ def keep_rule_loading(result_text, tgt_raw, kind):
     return "\n".join(l for i, l in enumerate(r_lines) if i not in drop), globs or ["(inline)"]
 
 
+class _WithBase(object):
+    """A corpus that also knows the base version's lines (pack text by definition)."""
+    def __init__(self, corpus, base_text):
+        self._c = corpus
+        self._b = {lhash(l) for l in base_text.split("\n") if l.strip()}
+        self.pack_paths, self.pack_idents = corpus.pack_paths, corpus.pack_idents
+        self.pack_paths_current = corpus.pack_paths_current
+
+    def wrote(self, line):
+        return self._c.wrote(line) or lhash(line) in self._b
+
+    def __getattr__(self, k):
+        return getattr(self._c, k)
+
+
+def ledger_resolved_sha(ledger_lines, key):
+    """The pack@sha8 of the last RESOLVED stamp for `key` (its live half), or None."""
+    for l in reversed(ledger_lines):
+        if ("`%s`" % key) in l and "→ RESOLVED (" in l:
+            live = l.split("[supersedes:", 1)[0]
+            m_ = re.search(r"→ RESOLVED \([^)]*pack@([0-9a-f]{8})", live)
+            return m_.group(1) if m_ else None
+    return None
+
+
+def merge3_note(rec):
+    """The ledger's half of a three-way merge: what a person should look at, so it outlives the
+    run's record (R3: a pack line that asks the person is listed, never silent)."""
+    bits = []
+    if rec.get("merge_conflicts"):
+        bits.append("%d conflict(s) kept the project's side" % len(rec["merge_conflicts"]))
+    if rec.get("ask_lines_added"):
+        bits.append("pack lines that ask or wait for the person arrived: %s"
+                    % " | ".join(rec["ask_lines_added"][:3]))
+    if rec.get("must_changed"):
+        bits.append("a MUST the pack changed: %s" % " | ".join(rec["must_changed"][:2]))
+    return ("; DECISIONS FOR THE PERSON: " + "; ".join(bits)) if bits else ""
+
+
 def scope_note(rec):
     """The ledger's half of a declined rescoping (see keep_rule_loading)."""
     g = rec.get("scope_decision")
@@ -1439,6 +1478,83 @@ def replaced_pack_lines(pack_chunk, tgt_chunk, corpus, base=None):
 
 
 _HISTORY_BASE = {}
+_HISTORY_TEXT = {}
+
+
+_HISTORY_BLOBS = {}
+
+
+def _history_blobs(src):
+    """Every version of pack file `src` in git history, newest first ([] without history)."""
+    real = os.path.realpath(src)
+    if real in _HISTORY_BLOBS:
+        return _HISTORY_BLOBS[real]
+    _HISTORY_BLOBS[real] = []
+    try:
+        top = subprocess.run(["git", "-C", os.path.dirname(real), "rev-parse", "--show-toplevel"],
+                             capture_output=True, text=True, timeout=30).stdout.strip()
+        if not top:
+            return []
+        rel = os.path.relpath(real, top)
+        shas = subprocess.run(["git", "-C", top, "log", "--format=%H", "--", rel],
+                              capture_output=True, text=True, timeout=60).stdout.split()
+        if len(shas) < 2:
+            return []
+        raw = subprocess.run(["git", "-C", top, "cat-file", "--batch"],
+                             input="".join("%s:%s\n" % (c, rel) for c in shas).encode(),
+                             capture_output=True, timeout=120).stdout
+    except Exception:
+        return []
+    out, pos = [], 0
+    while pos < len(raw):
+        nl = raw.find(b"\n", pos)
+        if nl < 0:
+            break
+        head = raw[pos:nl].split()
+        if len(head) < 3 or head[1] != b"blob":
+            pos = nl + 1
+            continue
+        size = int(head[2])
+        out.append(raw[nl + 1:nl + 1 + size].decode("utf-8", "replace"))
+        pos = nl + 1 + size + 1
+    _HISTORY_BLOBS[real] = out
+    return out
+
+
+def _substantive_sha8_text(text):
+    import tempfile
+    fd, pth = tempfile.mkstemp(prefix="sub.", dir=os.environ.get("TMPDIR") or None)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        return pack_substantive_sha8(pth)
+    finally:
+        os.unlink(pth)
+
+
+def pack_history_text(src, tgt_body, use_git=True, base_root=None, rel_key=None, ledger_sha8=None):
+    """The TEXT of the version of pack file `src` the installed copy was made from, or None.
+
+    `--base-root=<dir>` (a tree shaped like the packs root holding the versions an install was
+    made from) wins when it has the file: an offline refresh, and the fixtures, name the base
+    instead of mining it. Otherwise git history of that one path, as pack_history_base."""
+    if base_root and rel_key:
+        bp = os.path.join(base_root, rel_key)
+        if os.path.isfile(bp):
+            return _read_text(bp)
+    # THE LEDGER NAMES THE BASE when the last refresh merged this file: its RESOLVED stamp is the
+    # substantive hash of the pack version merged in. Best-overlap guesses; this one knows.
+    # MEASURED: for one project's fix-bug.md best-overlap picked a version two months older than
+    # the one its ledger recorded, and a line the project had deleted read as never there.
+    if use_git and ledger_sha8:
+        for body in _history_blobs(src):
+            if _substantive_sha8_text(body) == ledger_sha8:
+                return body
+    pack_history_base(src, tgt_body, use_git)
+    real = os.path.realpath(src)
+    t = {canon(l) for l in tgt_body.split("\n") if l.strip()}
+    key = (real, hashlib.sha1("\n".join(sorted(t)).encode("utf-8", "replace")).hexdigest())
+    return _HISTORY_TEXT.get(key)
 
 
 def pack_history_base(src, tgt_body, use_git=True):
@@ -1483,11 +1599,162 @@ def pack_history_base(src, tgt_body, use_git=True):
         v = {canon(l) for l in body.split("\n") if l.strip()}
         n = len(t & v)
         if n > best_n:                       # log order is newest first: ties keep the newest
-            best, best_n = v, n
+            best, best_n, best_text = v, n, body
     if best is None or not t or best_n < 0.3 * len(t):
         return None
     _HISTORY_BASE[key] = best
+    _HISTORY_TEXT[key] = best_text
     return best
+
+
+# ---------------------------------------------------------------------------------------
+# § Three-way merge — the refresh's merge when the base is known
+# ---------------------------------------------------------------------------------------
+# A REFRESH IS A THREE-WAY MERGE. Ours is the installed file, theirs the current pack, and the
+# base the pack version ours was made from. MEASURED on a project's refresh, the two-way weave
+# (pack body + the owner's lines carried into it) put back 2,848 lines in 58 files — among them
+# the pack's REWORDED successors of rules the project had rewritten or removed ("dated TODO",
+# "or ask before editing", "Boy Scout", "wait for the OK"), each beside the project's own answer.
+# A two-way merge cannot see that a pack line is the successor of a line the project removed;
+# a three-way merge sees it as a change both sides made to one line — a conflict.
+#
+# So: only what changed in the pack between base and now is offered. A line the project deleted
+# or rewrote stays as the project has it, whatever the pack later did to it. A pack change that
+# touches a line the project changed is a conflict: the project's side wins and the pair is listed
+# for a person. The body goes through `git merge-file` (diff3); the frontmatter is merged key by
+# key, never line by line, so a YAML block value is never split.
+MERGE3_VERB = "MERGE3"
+_ASK_RE = re.compile(r"\b(ask(?:s|ed|ing)?|wait(?:s|ing)? for|confirm|question back|halt)\b", re.I)
+
+
+def _split_fm(text):
+    lines = text.split("\n")
+    if lines and lines[0].strip() == "---":
+        for i in range(1, len(lines)):
+            if lines[i].strip() == "---":
+                return lines[1:i], "\n".join(lines[i + 1:])
+    return None, text
+
+
+def _fm_blocks(fm):
+    out, order = {}, []
+    for k, a, b in (_frontmatter_entries(["---"] + fm + ["---"]) or []):
+        out[k] = fm[a - 1:b - 1]
+        order.append(k)
+    return out, order
+
+
+def merge_frontmatter3(ours, base, theirs):
+    """Key-wise three-way merge of three frontmatter line lists. Returns (lines, conflicts)."""
+    o, o_order = _fm_blocks(ours)
+    b, _ = _fm_blocks(base or [])
+    t, t_order = _fm_blocks(theirs or [])
+    out, conflicts = [], []
+    for k in o_order:
+        ov, bv, tv = o[k], b.get(k), t.get(k)
+        if bv is not None and tv is not None:
+            if ov == bv:
+                out += tv
+            elif tv == bv or tv == ov:
+                out += ov
+            else:
+                out += ov
+                conflicts.append(("\n".join(tv), "\n".join(ov)))
+        elif bv is None and tv is not None:
+            out += ov
+            if tv != ov:
+                conflicts.append(("\n".join(tv), "\n".join(ov)))
+        elif bv is not None and tv is None:
+            if ov != bv:
+                out += ov                      # the pack dropped a key the project changed: kept
+                conflicts.append(("(key `%s` removed by the pack)" % k, "\n".join(ov)))
+        else:
+            out += ov                          # the project's own key
+    for k in t_order:
+        if k not in o and k not in b:
+            out += t[k]                        # a key the pack added
+        elif k not in o and k in b and t[k] != b[k]:
+            conflicts.append(("\n".join(t[k]), "(key `%s` removed by the project)" % k))
+    return out, conflicts
+
+
+def merge3(ours, base, theirs):
+    """(result, conflicts, error). conflicts: [(theirs_text, ours_text)] — the project's side was
+    kept for each. error is set (and result None) when git merge-file is unavailable."""
+    o_fm, o_body = _split_fm(ours)
+    b_fm, b_body = _split_fm(base)
+    t_fm, t_body = _split_fm(theirs)
+    import tempfile
+    d = tempfile.mkdtemp(prefix="merge3.", dir=os.environ.get("TMPDIR") or None)
+    try:
+        paths = []
+        for name, body in (("ours", o_body), ("base", b_body), ("theirs", t_body)):
+            pth = os.path.join(d, name)
+            with open(pth, "w", encoding="utf-8") as f:
+                f.write(body if body.endswith("\n") else body + "\n")
+            paths.append(pth)
+        r_ = subprocess.run(["git", "merge-file", "-p", "--diff3", "-L", "ours", "-L", "base",
+                             "-L", "theirs"] + paths, capture_output=True, text=True, timeout=60)
+        if r_.returncode < 0 or r_.returncode > 127:
+            return None, [], "git merge-file failed: %s" % r_.stderr.strip()[:200]
+        merged = r_.stdout
+    except Exception as e:
+        return None, [], "git merge-file unavailable: %s" % e
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    out, conflicts, state, cur_o, cur_b, cur_t = [], [], None, [], [], []
+    for l in merged.split("\n"):
+        if state is None and l.startswith("<<<<<<< ours"):
+            state, cur_o, cur_b, cur_t = "o", [], [], []
+            continue
+        if state == "o" and l.startswith("||||||| base"):
+            state = "b"
+            continue
+        if state in ("o", "b") and l.startswith("======="):
+            state = "t"
+            continue
+        if state == "t" and l.startswith(">>>>>>> theirs"):
+            if not any(x.strip() for x in cur_b):
+                # Both sides ADDED at one place and no base line is touched: nothing conflicts and
+                # both arrive. A side that opens a new section goes second, so the other side's
+                # lines stay under the heading they continue.
+                o_set = {canon(x) for x in cur_o if x.strip()}
+                t_set = {canon(x) for x in cur_t if x.strip()}
+                if t_set <= o_set:            # the pack's addition is already there (a re-run)
+                    out += cur_o
+                    state = None
+                    continue
+                if o_set <= t_set:
+                    out += cur_t
+                    state = None
+                    continue
+                first, second = cur_o, cur_t
+                o_head = next((x for x in cur_o if x.strip()), "").startswith("#")
+                t_head = next((x for x in cur_t if x.strip()), "").startswith("#")
+                if o_head and not t_head:
+                    first, second = cur_t, cur_o
+                out += first
+                if first and first[-1].strip() and second and second[0].strip():
+                    out.append("")
+                out += second
+            else:
+                out += cur_o                   # both changed a base line: the project wins
+                conflicts.append(("\n".join(cur_t), "\n".join(cur_o)))
+            state = None
+            continue
+        if state == "o":
+            cur_o.append(l)
+        elif state == "b":
+            cur_b.append(l)
+        elif state == "t":
+            cur_t.append(l)
+        elif state is None:
+            out.append(l)
+    body = "\n".join(out)
+    if o_fm is None:
+        return body, conflicts, None
+    fm, fm_conf = merge_frontmatter3(o_fm, b_fm, t_fm)
+    return "\n".join(["---"] + fm + ["---"]) + "\n" + body, fm_conf + conflicts, None
 
 
 def weave_section(pack_chunk, tgt_chunk, corpus, base=None):
@@ -2095,22 +2362,78 @@ def _frontmatter_broken(text):
     else:
         return "the opening `---` is never closed"
     seen = set()
+    open_block = False          # the last key had no inline value, so list/indented lines belong to it
     for l in lines[1:body_start]:
-        if not l.strip():
+        if not l.strip() or l.lstrip().startswith("#"):
             continue
         if _FM_KEY_RE.match(l):
             key = l.split(":", 1)[0]
             if key in seen:
                 return "duplicated key `%s`" % key
             seen.add(key)
+            val = l.split(":", 1)[1].strip()
+            open_block = val in ("", "|", ">", "|-", ">-") or val.startswith(("[", "{")) and not val.endswith(("]", "}"))
             continue
         if l.startswith((" ", "\t")) or l.lstrip().startswith("- "):
+            # MEASURED: a merge that dropped `paths:` but kept its items left `  - "apps/api/src/**"`
+            # as the first lines of the frontmatter — a YAML list, not a mapping; the rule's scope
+            # was gone and every reader refused the file. A value line needs a key that opened it.
+            if not open_block:
+                return "a value line sits under no key that takes one (not a mapping): %s" % l.strip()[:120]
             continue
         return "a non-key line sits inside the frontmatter: %s" % l.strip()[:120]
     return None
 
 
-def verify_invariant(original_text, result_text, corpus, target_root):
+def frontmatter_keys(text):
+    """Top-level frontmatter keys, or None when there is no frontmatter."""
+    fm, _b = _split_fm(text)
+    if fm is None:
+        return None
+    return {l.split(":", 1)[0] for l in fm if _FM_KEY_RE.match(l)}
+
+
+def check_frontmatter_tree(target, against=None):
+    """The post-refresh gate: every rule, command, agent, lens and skill file's frontmatter parses as
+    a mapping, and (with `against`, a git ref of the target) still has every key it had there.
+    Returns a list of problems, empty when clean. A file already broken at `against` is reported
+    once as pre-existing, never charged to the refresh."""
+    problems = []
+    roots = [os.path.join(target, ".claude", d) for d in ("rules", "commands", "agents", "lenses", "skills")]
+    for root in roots:
+        for dirpath, _dirs, files in os.walk(root):
+            if os.sep + "backups" in dirpath:
+                continue
+            for fn in files:
+                if not fn.endswith(".md"):
+                    continue
+                path = os.path.join(dirpath, fn)
+                rel = os.path.relpath(path, target)
+                if rel.startswith(os.path.join(".claude", "skills")) and fn != "SKILL.md" \
+                        and os.path.dirname(rel) != os.path.join(".claude", "skills"):
+                    continue                    # a skill's sidecar, not an artifact
+                text = _read_text(path)
+                before = None
+                if against:
+                    r_ = subprocess.run(["git", "-C", target, "show", "%s:%s" % (against, rel)],
+                                        capture_output=True, text=True)
+                    before = r_.stdout if r_.returncode == 0 else None
+                why = _frontmatter_broken(text)
+                if why:
+                    if before is not None and _frontmatter_broken(before):
+                        problems.append("pre-existing  %s — %s" % (rel, why))
+                    else:
+                        problems.append("BROKEN  %s — %s" % (rel, why))
+                    continue
+                if before is not None and _frontmatter_broken(before) is None:
+                    kb, ka = frontmatter_keys(before) or set(), frontmatter_keys(text) or set()
+                    lost = sorted(kb - ka)
+                    if lost:
+                        problems.append("KEYS-LOST  %s — %s" % (rel, ", ".join(lost)))
+    return problems
+
+
+def verify_invariant(original_text, result_text, corpus, target_root, fm_may_drop=()):
     """Return (ok, [violations]). Runs on the RESULT, never on the intent.
 
     FIVE CHECKS OVER THE THREE LEGS. The first draft compared SETS of canonical lines, which
@@ -2213,6 +2536,13 @@ def verify_invariant(original_text, result_text, corpus, target_root):
     fm_broken = None
     if _frontmatter_broken(original_text) is None:
         fm_broken = _frontmatter_broken(result_text)
+        if fm_broken is None:
+            kb, ka = frontmatter_keys(original_text) or set(), frontmatter_keys(result_text) or set()
+            # `paths` / `globs` may only go where keep_rule_loading declined a pack default, and
+            # then the original had none; a key the original had is never silently dropped.
+            gone = sorted(kb - ka - set(fm_may_drop))
+            if gone:
+                fm_broken = "frontmatter key(s) the file had are gone: %s" % ", ".join(gone)
 
     v = []
     if fm_broken:
@@ -2400,7 +2730,7 @@ def record_ledger(ledger_path, entries, bak_dir=None):
 # ---------------------------------------------------------------------------------------
 # § Main
 # ---------------------------------------------------------------------------------------
-WRITE_VERBS = ("OVERRIDE", "ENHANCE", "ADJUST")
+WRITE_VERBS = ("OVERRIDE", "ENHANCE", "ADJUST", "MERGE3")
 # REPLACE-OR-ENHANCE and ADOPT-PACK-TRIM are handled here TOO, and that is a fix, not a
 # widening. apply-study-decisions.sh's blind-replace path has no invariant: it backs the file
 # up and copies the pack over it. When the installed file carries a project-specific block the
@@ -2493,6 +2823,16 @@ def main(argv):
     if "--self-test" in argv:
         return self_test()
     for a in argv:
+        if a.startswith("--check-frontmatter="):
+            against = next((b[len("--against="):] for b in argv if b.startswith("--against=")), None)
+            probs = check_frontmatter_tree(a[len("--check-frontmatter="):], against)
+            for pr in probs:
+                print(pr)
+            bad = [pr for pr in probs if not pr.startswith("pre-existing")]
+            print("frontmatter: %d problem(s) from this change, %d pre-existing"
+                  % (len(bad), len(probs) - len(bad)))
+            return 1 if bad else 0
+    for a in argv:
         if a.startswith("--verify-pairs="):
             pr = os.path.join(REPO_ROOT, "templates", "packs")
             tgt = None
@@ -2527,6 +2867,7 @@ def main(argv):
     only = None
     verbs = set(WRITE_VERBS) | {SUPERSEDE_VERB}
     packs_root = os.path.join(REPO_ROOT, "templates", "packs")
+    base_root = None
     for o in opts:
         if o.startswith("--report="):
             report = o[len("--report="):]
@@ -2538,6 +2879,8 @@ def main(argv):
             verbs = {v.strip().upper() for v in o[len("--verbs="):].split(",") if v.strip()}
         elif o.startswith("--packs-root="):
             packs_root = o[len("--packs-root="):]
+        elif o.startswith("--base-root="):
+            base_root = o[len("--base-root="):]
         elif o.startswith("--record="):
             pass
         elif o not in ("--apply", "--dry-run", "--quiet", "--no-ledger", "--conservative",
@@ -2616,6 +2959,10 @@ def main(argv):
         }
     ts = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     bak_dir = os.path.join(target, ".claude", "backups", "merge-decide-%s" % ts)
+    try:
+        ledger_lines = _read_text(os.path.join(target, ".claude", "_refresh-decisions.md")).split("\n")
+    except OSError:
+        ledger_lines = []
     counts = {}
     written = rolled_back = 0
     ledger_entries = []
@@ -2759,13 +3106,60 @@ def main(argv):
                 rec["why"] = ("%d unknown-origin line(s) sit INSIDE a section the pack also changed — "
                               "a real merge, not a mechanical one" % rec["unknown_shared"])
 
+            # § Three-way — with the base known, EVERY write (and the bucket-E DEFER) is a
+            # three-way merge; without it, a file the project edited is not woven at all.
+            merged3 = None
+            if verb != "NO-OP":
+                base_text = pack_history_text(src, tgt_body, use_git, base_root,
+                                              "%s/%s/%s" % (r["pack"], r["kind"], r["base"]),
+                                              ledger_resolved_sha(ledger_lines, key))
+                if base_text is not None:
+                    base_norm = rewrite_deployed(base_text, r["kind"], target, tgt)
+                    m_res, m_conf, m_err = merge3(tgt_raw, base_norm, pack_norm)
+                    if m_err is None:
+                        merged3 = m_res
+                        rec["merge_conflicts"] = m_conf
+                        rec["base_known"] = True
+                        b_canon = {canon(l) for l in base_norm.split("\n") if l.strip()}
+                        o_canon = {canon(l) for l in tgt_raw.split("\n") if l.strip()}
+                        added = [l for l in m_res.split("\n") if l.strip() and canon(l) not in o_canon]
+                        rec["pack_added_lines"] = len(added)
+                        rec["ask_lines_added"] = [l.strip()[:200] for l in added if _ASK_RE.search(l)]
+                        # N5 — a MUST the project had verbatim and the pack changed or dropped.
+                        t_canon = {canon(l) for l in pack_norm.split("\n") if l.strip()}
+                        rec["must_changed"] = [l.strip()[:200] for l in base_norm.split("\n")
+                                               if re.search(r"\bMUST\b", l) and canon(l) in o_canon
+                                               and canon(l) not in t_canon and canon(l) in b_canon]
+                        _o_fm, _b_fm, _t_fm = (frontmatter_keys(tgt_raw) or set(),
+                                               frontmatter_keys(base_norm) or set(),
+                                               frontmatter_keys(pack_norm) or set())
+                        rec["fm_dropped_by_pack"] = sorted((_o_fm & _b_fm) - _t_fm)
+                        rec["verb"] = verb = MERGE3_VERB
+                        rec["why"] = ("three-way merge against the pack version this copy was made "
+                                      "from: %d pack line(s) arrive, every line the project changed "
+                                      "or removed stays as the project has it, %d conflict(s) kept "
+                                      "the project's side" % (len(added), len(m_conf)))
+                elif rec.get("loss_unknown", 0) > 0:
+                    o_canon = {canon(l) for l in tgt_raw.split("\n") if l.strip()}
+                    offered = [l.strip()[:200] for l in pack_norm.split("\n")
+                               if l.strip() and canon(l) not in o_canon]
+                    rec.update(verb="DEFER", downgraded_from=verb, pack_lines_offered=offered[:60],
+                               why=("no history of this pack file to merge against, and the project "
+                                    "edited it (%d line(s) no pack wrote): nothing is woven into it. "
+                                    "The pack's %d line(s) it does not have are listed for a person "
+                                    "in _merge-decisions.md" % (rec["loss_unknown"], len(offered))))
+                    verb = "DEFER"
+
             if conservative and verb in WRITE_VERBS:
                 rec["verb"], rec["downgraded_from"] = "DEFER", verb
                 rec["why"] = "--conservative: automatic merges disabled, listed for human review"
                 verb = "DEFER"
 
             if verb in WRITE_VERBS and verb in verbs:
-                if verb == "ADJUST":
+                if verb == MERGE3_VERB:
+                    result = merged3
+                    rec["added"] = "%d pack line(s) the pack changed since this copy was made" % rec["pack_added_lines"]
+                elif verb == "ADJUST":
                     result = compose_adjust(pack_norm, tgt_body, anchors, s_keys, proj_keys, corpus,
                                             pack_history_base(src, tgt_body, use_git))
                     rec["added"] = "pack body for %d shared section(s)" % len(s_keys)
@@ -2802,8 +3196,16 @@ def main(argv):
                                       if kd == "heading" and k not in s_keys]
                     result = compose_override(pack_norm, anchors, heading_blocks)
                     rec["added"] = "pack body (%d line(s) the target lacked)" % rec["gain_lines"]
-                result = rewrite_deployed(result, r["kind"], target, tgt)
-                result = finish_frontmatter(result, pack_norm, r["kind"], target, tgt, tgt_raw, rec)
+                if verb == MERGE3_VERB:
+                    # The frontmatter was merged key by key: only the loading guard applies.
+                    result, left_out = keep_rule_loading(result, tgt_raw, r["kind"])
+                    if left_out:
+                        rec["scope_decision"] = left_out
+                    if not result.endswith("\n"):
+                        result += "\n"
+                else:
+                    result = rewrite_deployed(result, r["kind"], target, tgt)
+                    result = finish_frontmatter(result, pack_norm, r["kind"], target, tgt, tgt_raw, rec)
 
                 if result == tgt_raw:
                     # Idempotency: a second run recomposes the same bytes and must not churn the
@@ -2821,12 +3223,19 @@ def main(argv):
                     if apply_:
                         ledger_entries.append((key, "RESOLVED", pack_substantive_sha8(src),
                                                "auto-no-op by merge-decide.py (already converged; "
-                                               "differs from pack by design)%s" % scope_note(rec)))
+                                               "differs from pack by design)%s%s" % (scope_note(rec),
+                                                                                    merge3_note(rec))))
                     out.append(rec)
                     continue
 
                 rec["new_dangling_refs"] = new_dangling_refs(tgt_raw, result, target, ridx)
-                ok, viol = verify_invariant(tgt_raw, result, corpus, target)
+                # A three-way merge may drop a line the BASE had and the pack removed: that line is
+                # pack text by definition, even when no corpus is reachable to say so.
+                v_corpus = corpus
+                if verb == MERGE3_VERB:
+                    v_corpus = _WithBase(corpus, base_norm)
+                ok, viol = verify_invariant(tgt_raw, result, v_corpus, target,
+                                            rec.get("fm_dropped_by_pack", ()))
                 rec["invariant_checked"] = True
                 _pl, _pt, _pr = fingerprint(tgt_raw, corpus, target)
                 rec["preserved_lines"], rec["preserved_tokens"], rec["preserved_regions"] = len(_pl), len(_pt), len(_pr)
@@ -2873,6 +3282,11 @@ def main(argv):
                     # line of defence and it is deliberately blunt.
                     rec.update(verb="DEFER", downgraded_from=verb, invariant_violations=viol,
                                why="INVARIANT FAILED before write (%d violation(s)) — refused and deferred" % len(viol))
+                    if viol and all(v.startswith("ORDER") for v in viol):
+                        # The cheapest refusal to read: nothing is lost and nothing conflicts.
+                        rec["why"] = ("a project line would move; nothing conflicts — take the pack body "
+                                      "and put the project's line back where it stood: %s"
+                                      % viol[0].split(":", 1)[-1].strip()[:160])
                     counts["DEFER"] = counts.get("DEFER", 0) + 1
                     rolled_back += 1
                     out.append(rec)
@@ -2919,7 +3333,8 @@ def main(argv):
                     # Re-verify against what is ON DISK, not against the string we intended.
                     with open(tgt, encoding="utf-8", errors="replace") as f:
                         ondisk = f.read()
-                    ok2, viol2 = verify_invariant(tgt_raw, ondisk, corpus, target)
+                    ok2, viol2 = verify_invariant(tgt_raw, ondisk, v_corpus, target,
+                                                 rec.get("fm_dropped_by_pack", ()))
                     if not ok2:
                         shutil.copy2(bpath, tgt)
                         rec.update(verb="DEFER", downgraded_from=verb, invariant_violations=viol2,
@@ -2937,7 +3352,7 @@ def main(argv):
                 rec["net_lines"] = _after_n - _before_n
                 rec["why"] = "%s; NET file length %+d line(s)" % (rec["why"], rec["net_lines"])
                 rec["applied"] = apply_
-                if apply_ and (verb in ("ENHANCE", "ADJUST") or rec.get("scope_decision")):
+                if apply_ and (verb in ("ENHANCE", "ADJUST", MERGE3_VERB) or rec.get("scope_decision")):
                     # A declined rescoping is a decision for the person, and it must outlive this
                     # run's record: the file now reads IDENTICAL to the pack (study-existing drops
                     # `paths:` before comparing), so without a ledger row it vanished on run 2.
@@ -2946,8 +3361,8 @@ def main(argv):
                     # file that still differs by design, so without a RESOLVED stamp the row would
                     # be re-proposed forever and C2k could never reach zero.
                     ledger_entries.append((key, "RESOLVED", pack_substantive_sha8(src),
-                                           "auto-%s by merge-decide.py (%s)%s" % (
-                                               verb.lower(), rec["why"], scope_note(rec))))
+                                           "auto-%s by merge-decide.py (%s)%s%s" % (
+                                               verb.lower(), rec["why"], scope_note(rec), merge3_note(rec))))
             elif verb in WRITE_VERBS:
                 rec["verb"], rec["skipped_by_verbs_filter"] = "SKIP", True
 
@@ -3509,7 +3924,7 @@ def print_table(out, counts, corpus, apply_, conservative, written, rolled_back,
              "  [DEGRADED: no git history reachable; every decision is more conservative]" if corpus.degraded else ""))
     print("Rows:      %d" % len(out))
     print("")
-    order = ["NO-OP", "OVERRIDE", "ENHANCE", "ADJUST", SUPERSEDE_VERB, "DEFER", "SKIP"]
+    order = ["NO-OP", "OVERRIDE", "ENHANCE", "ADJUST", MERGE3_VERB, SUPERSEDE_VERB, "DEFER", "SKIP"]
     for v in order:
         if counts.get(v):
             print("  %-9s %4d" % (v, counts[v]))
@@ -3563,9 +3978,9 @@ def print_table(out, counts, corpus, apply_, conservative, written, rolled_back,
             print("           !! %s" % x)
     print("")
     print("=== summary ===")
-    n_auto = sum(counts.get(v, 0) for v in ("OVERRIDE", "ENHANCE", "ADJUST", SUPERSEDE_VERB))
-    n_all = sum(counts.get(v, 0) for v in ("NO-OP", "OVERRIDE", "ENHANCE", "ADJUST", SUPERSEDE_VERB,
-                                           "DEFER"))
+    n_auto = sum(counts.get(v, 0) for v in ("OVERRIDE", "ENHANCE", "ADJUST", MERGE3_VERB, SUPERSEDE_VERB))
+    n_all = sum(counts.get(v, 0) for v in ("NO-OP", "OVERRIDE", "ENHANCE", "ADJUST", MERGE3_VERB,
+                                           SUPERSEDE_VERB, "DEFER"))
     print("Closed automatically:      %d" % (n_auto + counts.get("NO-OP", 0)))
     print("Left for a human (DEFER):  %d%s" % (counts.get("DEFER", 0),
           "  (%.1f%% of %d)" % (100.0 * counts.get("DEFER", 0) / n_all, n_all) if n_all else ""))
@@ -3668,6 +4083,42 @@ def write_record(target, out, corpus, bak_dir, ts, aborted=None):
             for r in sd:
                 f.write("- `%s` — pack scope: %s\n" % (r.get("rel", r["key"]), ", ".join(
                     "`%s`" % g for g in r["scope_decision"][:8])))
+
+        mc = [r for r in out if r.get("merge_conflicts") and r["verb"] in (MERGE3_VERB, "NO-OP")]
+        if mc:
+            f.write("\n## Decisions for you — pack changes to lines the project changed (the project's kept)\n\n")
+            f.write("A three-way merge against the pack version each file was made from. Where the pack "
+                    "changed a line the project had changed or removed, the project's side was kept; the "
+                    "pack's side is below, so you can take it by hand if it is better.\n\n")
+            for r in mc:
+                f.write("- `%s`\n" % r.get("rel", r["key"]))
+                for theirs, ours in r["merge_conflicts"][:12]:
+                    f.write("  - pack: `%s` | kept: `%s`\n" % (
+                        (theirs.strip() or "(removed)").replace("\n", " ⏎ ")[:220].replace("`", "'"),
+                        (ours.strip() or "(removed by the project)").replace("\n", " ⏎ ")[:220].replace("`", "'")))
+        ak = [r for r in out if r.get("ask_lines_added") and r["verb"] == MERGE3_VERB]
+        if ak:
+            f.write("\n## Decisions for you — new pack lines that ask or wait for the person\n\n")
+            f.write("They are new in the pack (not a line the project changed), so they arrived. If this "
+                    "project decides such things itself, delete them.\n\n")
+            for r in ak:
+                for l in r["ask_lines_added"][:8]:
+                    f.write("- `%s` — %s\n" % (r.get("rel", r["key"]), l.replace("|", "\\|")))
+        mu = [r for r in out if r.get("must_changed") and r["verb"] == MERGE3_VERB]
+        if mu:
+            f.write("\n## Decisions for you — a MUST the pack changed or dropped\n\n")
+            for r in mu:
+                for l in r["must_changed"][:6]:
+                    f.write("- `%s` — was: %s\n" % (r.get("rel", r["key"]), l.replace("|", "\\|")))
+        po = [r for r in out if r.get("pack_lines_offered")]
+        if po:
+            f.write("\n## Decisions for you — no history to merge against (nothing was woven)\n\n")
+            f.write("The project edited these files and the pack version they were made from is not "
+                    "known, so nothing was woven into them. The pack's lines they do not have:\n\n")
+            for r in po:
+                f.write("- `%s` — %d line(s), first: %s\n" % (
+                    r.get("rel", r["key"]), len(r["pack_lines_offered"]),
+                    " | ".join(x.replace("|", "\\|") for x in r["pack_lines_offered"][:3])))
 
         sp = [r for r in out if r["verb"] == SUPERSEDE_VERB]
         if sp:

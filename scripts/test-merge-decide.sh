@@ -109,6 +109,24 @@ TGT
 
 cp -R "$TD/proj" "$TD/proj.orig"
 
+# The pack version the installed copy was made from (the three-way merge's base): the installed
+# file minus what the project added. `--base-root` names it, as history would on a real refresh.
+mkdir -p "$TD/base/fixture/commands"
+cat > "$TD/base/fixture/commands/thing.md" <<'BASE'
+---
+name: thing
+description: Generic pack description.
+---
+
+# Thing
+
+Generic pack preamble that the framework wrote.
+
+## Steps
+
+1. Do the generic first step.
+BASE
+
 cat > "$TD/proj/.claude/_study-existing-report.md" <<'RPT'
 # Study-existing report
 
@@ -120,10 +138,10 @@ cat > "$TD/proj/.claude/_study-existing-report.md" <<'RPT'
 ## Summary
 RPT
 
-# ── 3. the honest run — ADJUST ───────────────────────────────────────────────────────────
+# ── 3. the honest run — a three-way merge against the base ───────────────────────────────
 say ""
-say "fixture: ADJUST keeps the project section and takes the pack's version elsewhere"
-out=$(python3 "$ENGINE" "$TD/proj" --packs-root="$TD/packs" --apply --no-git --quiet 2>&1); rc=$?
+say "fixture: the three-way merge keeps the project section and takes the pack's changes"
+out=$(python3 "$ENGINE" "$TD/proj" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git --quiet 2>&1); rc=$?
 [ $rc -eq 0 ] && ok "engine exited 0" || bad "engine exit code" "rc=$rc: $out"
 
 R="$TD/proj/.claude/commands/thing.md"
@@ -139,12 +157,12 @@ grep -qF 'Do the generic second step.' "$R" \
   && ok "pack depth was actually brought in" || bad "pack depth brought in"
 grep -qF 'A generic report.' "$R" \
   && ok "the pack-only section was adopted" || bad "pack-only section adopted"
-grep -qF 'setup-project:kept-project-section' "$R" \
-  && ok "the seam is marked for a human" || bad "seam marked"
+grep -q '^| MERGE3 | `.claude/commands/thing.md`' "$TD/proj/.claude/_merge-decisions.md" \
+  && ok "the record names it a three-way merge" || bad "MERGE3 recorded" "$(grep thing.md "$TD/proj/.claude/_merge-decisions.md" | head -2)"
 
 # ── 4. idempotency ───────────────────────────────────────────────────────────────────────
 before=$(shasum "$R" | cut -d' ' -f1)
-out2=$(python3 "$ENGINE" "$TD/proj" --packs-root="$TD/packs" --apply --no-git 2>&1)
+out2=$(python3 "$ENGINE" "$TD/proj" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git 2>&1)
 after=$(shasum "$R" | cut -d' ' -f1)
 [ "$before" = "$after" ] && ok "second run is a byte-for-byte no-op" || bad "idempotent" "$out2"
 printf '%s' "$out2" | grep -q 'Files written:             0' \
@@ -284,7 +302,7 @@ say ""
 say "fixture: --conservative writes nothing"
 rm -rf "$TD/proj3"; cp -R "$TD/proj.orig" "$TD/proj3"
 cp "$TD/proj/.claude/_study-existing-report.md" "$TD/proj3/.claude/_study-existing-report.md"
-out4=$(python3 "$ENGINE" "$TD/proj3" --packs-root="$TD/packs" --apply --no-git --conservative 2>&1)
+out4=$(python3 "$ENGINE" "$TD/proj3" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git --conservative 2>&1)
 cmp -s "$TD/proj.orig/.claude/commands/thing.md" "$TD/proj3/.claude/commands/thing.md" \
   && ok "--conservative left the file untouched" || bad "--conservative is read-only on artifacts"
 printf '%s' "$out4" | grep -q 'DEFER' && ok "--conservative reports the row as DEFER" || bad "--conservative defers"
@@ -317,7 +335,7 @@ cat > "$TD/proj6/.claude/_study-existing-report.md" <<'RPT2'
 ### commands
   - `linky.md` — target 5 / pack 7 lines → **MERGE**
 RPT2
-python3 "$ENGINE" "$TD/proj6" --packs-root="$TD/packs" --apply --no-git --quiet >/dev/null 2>&1
+python3 "$ENGINE" "$TD/proj6" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git --quiet >/dev/null 2>&1
 if grep -q '\.\./templates/snippets/x\.md' "$TD/proj6/.claude/commands/linky.md" \
    && grep -q '\.\./templates/governance/y\.md' "$TD/proj6/.claude/commands/linky.md" \
    && ! grep -q '\.\./\.\./\.\./' "$TD/proj6/.claude/commands/linky.md"; then
@@ -378,7 +396,7 @@ for shape in folder flat; do
 ### agents
   - `linkagent.md` — target 5 / pack 7 lines → **MERGE**
 RPT9
-  python3 "$ENGINE" "$P" --packs-root="$TD/packs" --apply --no-git --quiet >/dev/null 2>&1
+  python3 "$ENGINE" "$P" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git --quiet >/dev/null 2>&1
   [ -f "$P/.claude/skills/linkskill/SKILL.md" ] && [ -f "$P/.claude/skills/linkskill.md" ] \
     && bad "9b ($shape) the engine wrote a SECOND shape of the skill"
   if grep -q 'snippets/x\.md' "$SKF" && grep -q 'precedents/data\.md' "$SKF" && grep -q 'governance/y\.md' "$SKF"; then
@@ -401,7 +419,7 @@ RPT9
   fi
   # And the next run is a no-op: the file it wrote is the deployed shape it compares against.
   cp "$SKF" "$TD/skf.before"
-  python3 "$ENGINE" "$P" --packs-root="$TD/packs" --apply --no-git --quiet >/dev/null 2>&1
+  python3 "$ENGINE" "$P" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git --quiet >/dev/null 2>&1
   cmp -s "$SKF" "$TD/skf.before" && ok "9b ($shape shape) a second run leaves the skill byte-identical" \
                                  || bad "9b ($shape shape) second run churned the skill" "$(diff "$TD/skf.before" "$SKF" | head -6)"
 done
@@ -441,7 +459,7 @@ say "fixture: an unwritable target is refused, not crashed through"
 rm -rf "$TD/proj7"; cp -R "$TD/proj.orig" "$TD/proj7"
 cp "$TD/proj/.claude/_study-existing-report.md" "$TD/proj7/.claude/_study-existing-report.md"
 chmod 444 "$TD/proj7/.claude/commands/thing.md"
-out7=$(python3 "$ENGINE" "$TD/proj7" --packs-root="$TD/packs" --apply --no-git 2>&1); rc7=$?
+out7=$(python3 "$ENGINE" "$TD/proj7" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git 2>&1); rc7=$?
 chmod 644 "$TD/proj7/.claude/commands/thing.md"
 [ "$rc7" -eq 3 ] && ok "an unwritable target exits 3, never 0" || bad "exit 3 on unwritable target" "rc=$rc7"
 printf '%s' "$out7" | grep -q 'WRITE REFUSED' \
@@ -470,7 +488,10 @@ def boom(*a, **kw):
     raise RuntimeError("simulated mid-run engine crash")
 md.compose_adjust = boom
 md.compose_override = boom
-sys.exit(md.main([proj, "--packs-root=" + packs, "--apply", "--no-git"]))
+md.merge3 = boom
+import os
+sys.exit(md.main([proj, "--packs-root=" + packs, "--base-root=" + os.path.join(os.path.dirname(packs), "base"),
+                  "--apply", "--no-git"]))
 DRIVER
 rc8=$?
 [ "$rc8" -eq 3 ] && ok "a mid-run crash exits 3" || bad "exit 3 on crash" "rc=$rc8 $(tail -4 "$TD/out8.txt")"
@@ -638,7 +659,7 @@ cp "$TD/proj/.claude/_study-existing-report.md" "$TD/proj11/.claude/_study-exist
 printf '# Refresh decisions ledger (M35)\n\n---\n\n- `fixture/commands/thing.md` → KEEP-OURS (2026-01-01) — hand-written rationale the owner typed\n' \
   > "$TD/proj11/.claude/_refresh-decisions.md"
 cp "$TD/proj11/.claude/_refresh-decisions.md" "$TD/ledger.before"
-python3 "$ENGINE" "$TD/proj11" --packs-root="$TD/packs" --apply --no-git --quiet >/dev/null 2>&1
+python3 "$ENGINE" "$TD/proj11" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git --quiet >/dev/null 2>&1
 lb=$(ls "$TD/proj11"/.claude/backups/merge-decide-*/.claude/_refresh-decisions.md 2>/dev/null | head -1)
 [ -n "$lb" ] && ok "the ledger is backed up at its OWN relative path (so cp -R restores it)" || bad "ledger backed up"
 [ -n "$lb" ] && cmp -s "$TD/ledger.before" "$lb" \
@@ -1801,6 +1822,179 @@ for want in DELETED_STAYS_OUT NEW_PACK_LINE_ARRIVES REPLACED_STAYS_OUT; do
   printf '%s' "$out24" | grep -qx "$want" && ok "with the base version: $want" \
     || bad "with the base version: $want" "$(printf '%s' "$out24" | tr '\n' ' ')"
 done
+
+# ── 25. a refresh is a three-way merge: what the project changed or removed stays out ────────
+# MEASURED on a project's refresh: the two-way weave put back, beside the project's own answers,
+# the pack's REWORDED successors of rules the project had rewritten or removed — "dated TODO",
+# "read more, or ask", "Boy Scout", an advisory length cap, "print the brief and wait for the OK",
+# and a line naming a rule file the project had deleted. Against the base (the pack version the
+# copy was made from) each of those is a change both sides made to one line: the project keeps it.
+say ""
+say "fixture: reworded pack successors of lines the project changed or removed stay out"
+M3P="$TD/m3-packs"; M3B="$TD/m3-base"
+mkdir -p "$M3P/code-quality/rules" "$M3B/code-quality/rules" "$M3P/backend/commands" "$M3B/backend/commands"
+cat > "$M3B/code-quality/rules/quality.md" <<'BASE'
+---
+name: quality
+description: Quality rules.
+---
+
+# Quality
+
+> **Hard rule.** Functions stay under the cap; TODOs are forbidden.
+
+## Must
+
+- Read more, or ask, before editing.
+- Boy Scout Rule: leave the code cleaner than you found it.
+- No cap configured: the length rule is advisory.
+- See `rules/migration-frontend.md` for the V1 anti-pattern.
+- Name things well.
+BASE
+cat > "$M3P/code-quality/rules/quality.md" <<'PACK'
+---
+name: quality
+description: Quality rules, sharper.
+---
+
+# Quality
+
+> **Hard rule.** Functions stay under the configured cap (`THR-FN-LEN`); undated or unowned TODOs are forbidden.
+
+## Must
+
+- Read more, or ask the person, before editing.
+- Boy Scout Rule (reworded): leave every file you touch cleaner than you found it.
+- No cap configured → the length rule is advisory; say so in the report.
+- See `rules/migration-frontend.md` for the V1 anti-pattern it names.
+- Name things well.
+- Keep business logic in pure functions where you can.
+PACK
+cat > "$M3B/backend/commands/fix.md" <<'BASE'
+---
+description: Fix a bug.
+---
+
+# /fix
+
+## Steps
+
+1. Reproduce it with a failing test.
+2. The agent ONLY asks the user when the fault cannot be reproduced.
+3. Fix the root cause.
+
+## After
+
+- Add the regression test to the suite.
+BASE
+cat > "$M3P/backend/commands/fix.md" <<'PACK'
+---
+description: Fix a bug.
+---
+
+# /fix
+
+## Steps
+
+1. Reproduce it with a failing test.
+2. The agent asks the user, before any code: print the brief and wait for the OK.
+3. Fix the root cause.
+
+## After
+
+- Add the regression test to the suite, named for the bug it holds.
+PACK
+W25="$TD/w25"; mkdir -p "$W25/.claude/rules" "$W25/.claude/commands" "$W25/apps/api/src"
+cat > "$W25/.claude/rules/quality.md" <<'TGT'
+---
+name: quality
+description: Quality rules.
+paths:
+  - "apps/api/src/**"
+---
+
+# Quality
+
+> **Hard rule.** Functions stay under 150 lines; a TODO in source is forbidden (here none).
+
+## Must
+
+- Read more before editing.
+- Clean-up of what was wrong before you is its own commit.
+- Name things well.
+TGT
+cat > "$W25/.claude/commands/fix.md" <<'TGT'
+---
+description: Fix a bug.
+---
+
+# /fix
+
+## Steps
+
+1. Reproduce it with a failing test.
+3. Fix the root cause.
+
+## After
+
+- Add the regression test to the suite.
+TGT
+cat > "$W25/.claude/_study-existing-report.md" <<'RPT'
+## code-quality
+
+### rules
+  - `quality.md` — target 14 / pack 16 lines → **MERGE**
+
+## backend
+
+### commands
+  - `fix.md` — target 9 / pack 10 lines → **MERGE**
+RPT
+cp -R "$W25" "$TD/w25-nohist"
+out25=$(python3 "$ENGINE" "$W25" --packs-root="$M3P" --base-root="$M3B" --apply --no-git 2>&1); rc25=$?
+Q25="$W25/.claude/rules/quality.md"; F25="$W25/.claude/commands/fix.md"
+[ $rc25 -eq 0 ] && ok "engine exited 0" || bad "three-way exit" "rc=$rc25 $(printf '%s' "$out25" | tail -5)"
+_back=""
+for pat in 'THR-FN-LEN' 'or ask the person' 'Boy Scout' 'advisory' 'migration-frontend' 'wait for the OK'; do
+  grep -qF "$pat" "$Q25" "$F25" && _back="$_back [$pat]"
+done
+[ -z "$_back" ] && ok "no reworded successor of a line the project changed or removed came back" \
+  || bad "pack successors came back" "$_back"
+grep -qF 'Read more before editing.' "$Q25" && grep -qF 'Clean-up of what was wrong before you is its own commit.' "$Q25" \
+  && grep -qF '(here none)' "$Q25" && ok "every line the project wrote is there" || bad "project lines" "$(cat "$Q25")"
+grep -qF 'Keep business logic in pure functions where you can.' "$Q25" \
+  && grep -qF 'named for the bug it holds.' "$F25" \
+  && ok "what the pack changed and the project did not touch arrives" || bad "pack changes" "$(cat "$Q25" "$F25")"
+grep -qF 'description: Quality rules, sharper.' "$Q25" && grep -qF '  - "apps/api/src/**"' "$Q25" \
+  && ok "frontmatter merged by key: the pack's description, the project's paths: block" \
+  || bad "frontmatter by key" "$(head -8 "$Q25")"
+python3 "$ENGINE" --check-frontmatter="$W25" >/dev/null 2>&1 \
+  && ok "every frontmatter still parses as a mapping" || bad "frontmatter gate" "$(python3 "$ENGINE" --check-frontmatter="$W25")"
+grep -q 'Decisions for you — pack changes to lines the project changed' "$W25/.claude/_merge-decisions.md" \
+  && grep -qF 'wait for the OK' "$W25/.claude/_merge-decisions.md" \
+  && ok "each conflict is listed for a person, the pack's side shown" \
+  || bad "conflicts not listed" "$(grep -A4 'Decisions for you' "$W25/.claude/_merge-decisions.md" | head -8)"
+grep -q '`code-quality/rules/quality.md` → RESOLVED .*conflict(s) kept the project' "$W25/.claude/_refresh-decisions.md" \
+  && ok "the ledger row carries the conflicts, so they outlive the run's record" \
+  || bad "ledger row" "$(cat "$W25/.claude/_refresh-decisions.md" 2>/dev/null | tail -3)"
+
+say ""
+say "fixture: no history to merge against — a file the project edited is not woven, it is listed"
+N25="$TD/w25-nohist"; cp "$N25/.claude/rules/quality.md" "$TD/w25-q.orig"
+python3 "$ENGINE" "$N25" --packs-root="$M3P" --apply --no-git >/dev/null 2>&1
+cmp -s "$N25/.claude/rules/quality.md" "$TD/w25-q.orig" \
+  && grep -q 'no history to merge against' "$N25/.claude/_merge-decisions.md" \
+  && grep -q '`.claude/rules/quality.md` — 7 line(s)' "$N25/.claude/_merge-decisions.md" \
+  && ok "the file is untouched and the pack's lines are listed for a person" \
+  || bad "no-history edited file" "$(diff "$TD/w25-q.orig" "$N25/.claude/rules/quality.md" | head -4)"
+
+say ""
+say "fixture: the frontmatter gate refuses a value line under no key"
+G25="$TD/g25"; mkdir -p "$G25/.claude/rules"
+printf -- '---\n  - "apps/api/src/**"\nname: broken\n---\n\nbody\n' > "$G25/.claude/rules/broken.md"
+out25g=$(python3 "$ENGINE" --check-frontmatter="$G25" 2>&1)
+printf '%s' "$out25g" | grep -q 'BROKEN  .claude/rules/broken.md' \
+  && ok "a list item before any key is reported BROKEN" || bad "frontmatter gate missed a broken file"
 
 say ""
 printf '%d passed, %d failed\n' "$pass" "$fail"
