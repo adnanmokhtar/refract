@@ -148,6 +148,7 @@ Supporting files (referenced from SKILL.md via standard Markdown links):
 | `test-lane.sh` | `PreToolUse` — exit `2` + `decision:"deny"` on a full-suite or e2e command (`npm test`, `pytest`, `go test ./...`), `reason` = the script's `test-lane.sh run '<cmd>'` re-run line; light runs pass. The lane is per machine, shared with every other tool's suites | ✓ native |
 | `module-boundaries.sh` | `PreToolUse` (matcher `Edit\|Write\|MultiEdit`) — `decision:"deny"` on an import that crosses a boundary declared in `ai/modules.md` | ✓ native |
 | `post-edit-check.sh` + format-on-save + `auto-test.sh` | `PostToolUse` (matcher `Edit\|Write`) | ✓ native |
+| `record-edit.sh` | not needed — it only writes down, per Claude Code `session_id`, a file edited in another git worktree so `verify-gate.sh` can gate that worktree at Stop; a tool without session ids gates the checkout it runs in | ✗ |
 | `inject-path-rules.sh` | `PreToolUse` returning `hookSpecificOutput.additionalContext` | ✓ native — **CONFIRMED** current: Qwen's PreToolUse supports `additionalContext`, so the `paths:` rule injection works exactly like Claude Code. The adapter's earlier "verify, else degrade to a global `QWEN.md` section" fallback is no longer required. |
 | `notify.sh` | `Notification` (or `Stop`) | ✓ native |
 | `session-start.sh` | `SessionStart` → `hookSpecificOutput.additionalContext` | ✓ native |

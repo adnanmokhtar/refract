@@ -62,6 +62,75 @@ PR could be opened, and the card moved to review, with no check run at all.
 - Review round 4. A head pattern checks only the cards whose branch is checked out: a shipped card,
   whose brief stays and whose worktree is gone, no longer blocks `--head "fix/$(cat slug.txt)"`. The
   head is read as one shell word (`"f""eat/x"`, `feat/x\y`). Hook suite 457 → 461.
+- Merged with #8 (main c97d9173): the hook-suite count is both PRs' additions over 399 (509). Two
+  of #8's review nits folded in: `verify-gate.sh`'s no-python3 dependency check joins package.json
+  into one line before matching (a multi-line `"dependencies": {` was never seen), and CONTRIBUTING's
+  gate loop runs `gen-baseline-hashes.py --check` on its own line (inside the `for` list it ran as
+  three words and printed three false FAILs).
+
+### Edit hooks answer in a git worktree as they do in the main checkout (2026-12-20)
+
+Claude Code runs every hook in the checkout the session was opened in, and card work edits a git
+worktree somewhere else. `inject-path-rules.sh`, `module-boundaries.sh` and `inject-blast-radius.sh`
+made the edited path relative to `$PWD` only, so in a worktree it stayed absolute and matched
+nothing: MEASURED on the reference monorepo, an API file drew 11 path-scoped rules in the main
+checkout and 0 in a worktree, beside the repository or inside it. Every rule with `paths:`, every
+declared module boundary and the blast radius were off for all card work, silently — a context hook
+that says nothing exits 0 like one that works. `verify-gate.sh` gated the main checkout alone, so a
+worktree with red tests stopped clean.
+
+- NEW `templates/repo-baseline/.claude/hooks/_edit-root.sh`, sourced (not wired): finds the
+  checkout that holds the edited file and the same sub-path there; the hook reads that checkout's
+  rules, catalog, graph and linter, falling back to the session's copy only for a file the worktree
+  lacks (the gitignored graph). A file in no repository, or in an unrelated repository with no
+  `.claude/`, gets nothing. It records each worktree of the repository a session edits.
+- `inject-path-rules.sh`, `module-boundaries.sh`, `inject-blast-radius.sh`, `post-edit-check.sh`
+  use it. `verify-gate.sh` gates the session's checkout and then every worktree the session edited,
+  each with its own gates; a block anywhere blocks, and each report names its checkout.
+- `tests/hooks/run.sh` +17 assertions: the same rules and the same boundary refusal in a worktree
+  beside the repository and inside it; the worktree's own rule text and catalog over the main
+  checkout's (a hook that falls back to the main checkout fails); a sub-directory session; nothing
+  for a file outside every repository; verify-gate blocking on the edited worktree only. 8 of them
+  fail against the previous hooks.
+- Learning hooks, decided rather than left ambiguous: `recall-inject.sh` stays opt-in even when a
+  project has `ai/dynamic/` (benefit unmeasured, the same marker turns on prompt recording, and a
+  lesson that must not be missed needs a deterministic read where the work is studied) — written
+  into its header. `post-commit-learn.sh` / `post-merge-learn.sh` are on by default where setup can
+  wire them; their headers now say why a project's own `core.hooksPath` is left for a person to
+  wire, and that a commit in a linked worktree queues into that worktree only.
+- Review round 1. The session's copy of a file stands in for a worktree only when git does not
+  track it in the main checkout: a rule, catalog or gate script the card's branch deleted no longer
+  comes back from the main checkout. A file in a git submodule resolves against its superproject
+  (it lost every superproject rule). The Stop gate gates a worktree only while a file THIS session
+  recorded there is uncommitted source, reads the record once per line, and holds every worktree
+  to one wall-clock budget (`CLAUDE_VERIFY_GATE_BUDGET`, default 480s; the run's process group is
+  killed at the deadline and the worktree reported NOT verified) — several card worktrees could
+  otherwise hold a stop for half an hour. Without `_edit-root.sh` the edit hooks exit 1 naming it
+  instead of going quiet. `session_id` is sanitised before it names a file; `auto-test.sh` no
+  longer skips every file in an agent's `.claude/worktrees/<id>/`. Edits made through the Bash
+  tool stay unseen — stated in `_edit-root.sh`. +13 assertions (429).
+- Review round 2. A recorded worktree whose tests could not run (no `node_modules`, a runner exiting
+  126/127 or "command not found", a test script that refuses an uncommitted tree, and the same in
+  gate-check's G1 when G1 alone blocks) is reported "NOT verified — could not run: <reason>", never
+  "tests are FAILING" and never a block — card and agent worktrees are often fresh, and a stop the
+  session cannot clear by fixing code must not hold it. The session's checkout now runs inside the
+  same budget; a missing temp directory is reported NOT verified; an edit is recorded by
+  `post-edit-check.sh` once it happened, so an edit another guard refused is not. +8 assertions (437).
+- Review round 3. "Could not run" is decided by what cannot be a test result, never by the
+  output's words (a red suite prints "Cannot find module" and "command not found" too): a runner
+  exit 126/127, a line starting `refract-cannot-run: <reason>` (what a project's test script that
+  refuses a dirty tree should print), or a node test command with no `node_modules` and no Yarn PnP
+  files — checked after the run, so a Python or PnP project's suite always runs. The gate-check
+  path reads gate-check's `--json` verdict (the stderr summary carries a shadow-count suffix that
+  hid G1). Recording moved to a new, uncustomised `record-edit.sh` (PostToolUse): a project's
+  customised `post-edit-check.sh` is kept by sync and never gained the line. A missing temp
+  directory has its own message. +8 assertions (445).
+- Review round 4. The missing-dependency reason applies only when package.json declares
+  dependencies or devDependencies: a dependency-free `node --test` project, or one whose test
+  script runs pytest, is red when it fails. The header names the accepted limit of the
+  `refract-cannot-run:` marker. `tests/hooks/run.sh` runs in one scratch TMPDIR removed on exit —
+  `run_dir` left one directory per fixture (about 200 a run) in the shared temp directory —
+  and `tests/findings-check/run.sh` removes its temp directory. +2 assertions (447).
 
 ### `/task` runs the routed command or the card stops; design and review are never skipped (2026-12-20)
 

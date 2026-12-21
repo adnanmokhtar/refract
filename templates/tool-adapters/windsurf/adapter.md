@@ -184,6 +184,7 @@ trigger_words: ["scaffold module", "new module", "module-scaffold"]
 - `test-lane.sh` → **native** `pre_run_command` — `exit 2` on a full-suite or e2e command (`npm test`, `pytest`, `go test ./...`), stderr carrying the script's `test-lane.sh run '<cmd>'` re-run line; one named test file, type-check and lint pass. The lane is per machine, so Cascade's suites take turns with every other tool's.
 - `module-boundaries.sh` → **native** `pre_write_code` — `exit 2` when the incoming edit adds an import that crosses a boundary declared in `ai/modules.md`; stderr carries the rule + the offending specifier. Cascade's stdin `tool_info` must supply the pending content, or the shim has nothing to inspect.
 - `post-edit-check.sh` + `format-on-save.sh` + `auto-test.sh` → **native** `post_write_code` — lint/format/test after each edit.
+- `record-edit.sh` (PostToolUse — edits) → **not needed** — it only writes down, per Claude Code `session_id`, a file edited in another git worktree so `verify-gate.sh` can gate that worktree at Stop; a tool without session ids gates the checkout it runs in.
 - `inject-path-rules.sh` → keep as **path-scoped activation-mode rules** (`.windsurf/rules/*.md`, `activation_mode: glob`); Cascade hooks block/log but do not inject conversation context.
 - `session-start.sh` (SessionStart) → **no session-start event** — nearest is `pre_user_prompt` (fires each turn) or keep the always-apply `00-project.md` "read `ai/status.md`" rule.
 - `update-session-log.sh` (Stop) → **native** `post_cascade_response` (fires after each response completes).

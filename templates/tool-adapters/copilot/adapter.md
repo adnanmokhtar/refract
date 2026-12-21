@@ -242,6 +242,7 @@ If the project has no agents flagged for chatmode translation, the adapter write
 - `test-lane.sh` → **`preToolUse`** returning `deny` for a full-suite or e2e shell command (`npm test`, `pytest`, `go test ./...`), with the script's `test-lane.sh run '<cmd>'` re-run line as the reason; one named test file, type-check and lint pass. The lane is per machine, so a local Copilot CLI suite and a Claude one take turns.
 - `module-boundaries.sh` → **`preToolUse`** returning `deny` when the incoming edit adds an import that crosses a boundary declared in `ai/modules.md`. The Cloud Agent reads `.github/hooks/*.json` too, so the boundary holds for background agents, not only the CLI.
 - `post-edit-check.sh` + `format-on-save` + `auto-test.sh` → **`postToolUse`** (run formatter/linter/tests after a tool completes; inject results as context).
+- `record-edit.sh` (PostToolUse — edits) → **not needed** — it only writes down, per Claude Code `session_id`, a file edited in another git worktree so `verify-gate.sh` can gate that worktree at Stop; a tool without session ids gates the checkout it runs in.
 - `inject-path-rules.sh` → path-scoped `.github/instructions/*.instructions.md` (`applyTo` globs, native N — unchanged) or a `sessionStart` context injection for dynamic rules.
 - `notify.sh` → **`agentStop`**.
 - `session-start.sh` → **`sessionStart`** — inject `ai/status.md` / current phase as context, or use a `prompt`-type entry to auto-submit the briefing.

@@ -238,6 +238,7 @@ Path: `.continue/prompts/skill-<name>.md`.
   ```
 - `module-boundaries.sh` → **not enforceable in-loop.** `.continueignore` cannot express it (that file hides paths; the rule is about the imports *inside* a file). Restate the declared boundaries as an always-apply `.continue/rules/` rule so the model is discouraged, and back it with a Husky `pre-commit` scan of the staged diff — the shipped script reads the pending edit, so the commit-time port must work from files on disk.
 - `post-edit-check.sh` + `format-on-save` + `auto-test.sh` → **IDE-level** (VS Code / JetBrains format-on-save + ESLint-on-save) and Husky `pre-commit` for the test/lint gate.
+- `record-edit.sh` (PostToolUse — edits) → **not needed** — it only writes down, per Claude Code `session_id`, a file edited in another git worktree so `verify-gate.sh` can gate that worktree at Stop; a tool without session ids gates the checkout it runs in.
 - `inject-path-rules.sh` → **NOT ported** — Continue's native `globs:` frontmatter in `.continue/rules/*.md` is the path-scoping equivalent (see § Translation recipe).
 - `notify.sh` → git `post-commit` hook, or omit (no in-agent notification surface).
 - `update-session-log.sh` → **no Stop event** — git `post-commit` hook, or the manual discipline rule ("append a bullet to `ai/dynamic/session-log.md`") in an always-apply `.continue/rules/` file.

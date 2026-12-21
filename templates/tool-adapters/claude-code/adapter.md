@@ -58,6 +58,7 @@ Plain markdown. Rules are project conventions Claude consults when editing code.
 ### `.claude/hooks/*.sh`
 POSIX shell. Must be executable. Common hooks:
 - `post-edit-check.sh` / `format-on-save.sh` / `auto-test.sh` — run after Edit/Write/MultiEdit (lint/typecheck, format, run matching test; `auto-test` is opt-in via `.claude/.auto-test`).
+- `record-edit.sh` — PostToolUse (Edit/Write/MultiEdit): records a file this session edited in another git worktree of the repository (`$TMPDIR/claude-edit-roots/<session_id>`, via `_edit-root.sh`), after the edit happened, so `verify-gate.sh` gates that worktree at Stop. Says nothing and blocks nothing; its own file so a customised `post-edit-check.sh` cannot drop it.
 - `pre-edit-guard.sh` — blocks edits to sensitive/generated/binary paths (.env, keys/certs, lock files, `*.gen.*`/`*.min.*`, build output, hook scripts).
 - `secret-scan.sh` — blocks writes that introduce credentials (keys, tokens, connection strings).
 - `module-boundaries.sh` — blocks an edit whose new import crosses a boundary declared in `ai/modules.md` (`A MUST NOT import from B`, `A MAY import from B only via <facade>`). Reads the incoming edit; TS/JS, Vue/Svelte, Python and Dart; silent when no boundary is declared.
