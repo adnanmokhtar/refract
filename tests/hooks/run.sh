@@ -1725,9 +1725,34 @@ MODEOF
   # it holds another session's red change (app.py, recorded by v1 only).
   printf 'y = 2\n' > "$WT/clean.py"; ( cd "$WT" && git add clean.py && gitq commit -qm clean )
   record "$M" "$WT/clean.py" v2
+  # COMMITTED WORK: the recorded file is clean because it was COMMITTED, and no gate ever ran on that
+  # commit: the worktree is gated (the red marker blocks). The hook gated only uncommitted changes, so
+  # a routed command that commits its work stopped clean.
+  rc=0; err=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v2","hook_event_name":"Stop"}' \
+            | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" 2>&1 >/dev/null ) || rc=$?
+  wt_ok "$rc/$(printf '%s' "$err" | grep -c "^\[$WTP\] Verification gate: tests are FAILING")" "2/1" "verify-gate-gates-committed-work-no-gate-verified"
+  # …a green run there records the HEAD it verified, and the next stop on that HEAD runs nothing,
+  # though the tree is red again (another session's untracked marker).
+  rm -f "$WT/RED"
   rc=0; ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v2","hook_event_name":"Stop"}' \
             | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" >/dev/null 2>&1 ) || rc=$?
-  wt_ok "$rc" 0 "verify-gate-skips-a-worktree-whose-recorded-file-is-clean"
+  wt_ok "$rc/$(cd "$WT" && cat "$(git rev-parse --git-path refract-verified-head)" 2>/dev/null)" "0/$(git -C "$WT" rev-parse HEAD)" \
+    "verify-gate-records-the-head-it-verified"
+  : > "$WT/RED"
+  rc=0; ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v2","hook_event_name":"Stop"}' \
+            | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" >/dev/null 2>&1 ) || rc=$?
+  wt_ok "$rc" 0 "verify-gate-skips-a-worktree-whose-recorded-file-is-clean-and-verified"
+  # …and a commit after the verified HEAD is unverified again.
+  printf 'y = 3\n' > "$WT/clean.py"; ( cd "$WT" && git add clean.py && gitq commit -qm again )
+  rc=0; ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v2","hook_event_name":"Stop"}' \
+            | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" >/dev/null 2>&1 ) || rc=$?
+  wt_ok "$rc" 2 "verify-gate-gates-a-commit-after-the-verified-head"
+  # The session's own checkout: a commit on its branch beyond the base, never verified, is gated too.
+  ( cd "$M" && git switch -qc side && printf 'z = 1\n' > side.py && git add side.py && gitq commit -qm side && : > RED )
+  rc=0; ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-none","hook_event_name":"Stop"}' \
+            | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" >/dev/null 2>&1 ) || rc=$?
+  wt_ok "$rc" 2 "verify-gate-gates-the-sessions-own-committed-work"
+  ( cd "$M" && rm -f RED && git switch -q - )
   # R2: bounded. A suite that would run 30s is stopped at a 2s budget: allowed, reported NOT verified.
   printf '#!/bin/sh\n[ -f SLOW ] && sleep 30\n[ -f RED ] && { echo "test_app.py::test_x FAILED"; exit 1; }\nexit 0\n' > "$bin/pytest"
   : > "$WT/SLOW"

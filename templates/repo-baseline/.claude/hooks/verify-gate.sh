@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Stop hook — the deterministic "done" gate.
-# Closes the "looks done" gap: when this session left uncommitted source changes, run the
-# project's gates and block the stop (exit 2) on a gate in `block` mode that FAILs, so the agent
+# Closes the "looks done" gap: when this session left uncommitted source changes, or committed
+# source no gate run verified (§ COMMITTED WORK), run the project's gates and block the stop (exit 2) on a gate in `block` mode that FAILs, so the agent
 # fixes the cause instead of declaring success.
 #
 # The gates live in .claude/scripts/gate-check.py (--local): G1 tests, G2 test integrity,
@@ -51,6 +51,16 @@
 # started is reported NOT verified in the systemMessage, never passed in silence and never blocked
 # on (a block would only re-run it).
 #
+# COMMITTED WORK. Routed commands commit as they go, so a session can end with a clean tree and a
+# branch full of code no gate ran on. A checkout whose branch has commits beyond its base (the
+# merge-base with origin/HEAD, origin/main, origin/master, main or master — gate-check.py's order)
+# that change source is gated too, unless its HEAD is the last one this hook verified there: after a
+# gate run that blocked nothing (and not on the stop that follows a block), the HEAD is written to
+# `git rev-parse --git-path refract-verified-head` — per worktree, never committed. Commits after
+# that HEAD are the unverified ones; a HEAD that is not a descendant of it (a rebase, a reset) is
+# judged from the base. A recorded worktree is gated on its recorded files the same way: dirty, or
+# committed since its last verified HEAD.
+#
 # Not seen: a worktree changed ONLY through the Bash tool — no edit hook fires, so nothing is
 # recorded (see `_edit-root.sh`). Without `_edit-root.sh` only the session's checkout is gated and
 # the systemMessage says so.
@@ -79,13 +89,51 @@ own_or_session() {
   else return 1; fi
 }
 
-# Uncommitted source, or a file that decides whether tests run (CI config, coverage floors), among
-# the given pathspecs — the whole tree with none. `-uall` lists untracked files one by one: without
-# it a new file in a new directory shows as `?? src/`, which matches no extension, so a change made
-# only of new files skipped the gate entirely.
+# A source file, or a file that decides whether tests run (CI config, coverage floors).
+SOURCE_RE='\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|rb|java|kt|kts|scala|swift|php|cs|fs|vue|svelte|dart|ex|exs|c|cc|cpp|h|hpp|m|mm)$|\.github/workflows/|\.gitlab-ci\.yml$|(jest|vitest)\.config\.|codecov\.ya?ml$|\.coveragerc$'
+
+# Uncommitted source among the given pathspecs — the whole tree with none. `-uall` lists untracked
+# files one by one: without it a new file in a new directory shows as `?? src/`, which matches no
+# extension, so a change made only of new files skipped the gate entirely.
 changed_source() {
-  git status --porcelain -uall -- ${1+"$@"} 2>/dev/null \
-    | grep -E '\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|rb|java|kt|kts|scala|swift|php|cs|fs|vue|svelte|dart|ex|exs|c|cc|cpp|h|hpp|m|mm)$|\.github/workflows/|\.gitlab-ci\.yml$|(jest|vitest)\.config\.|codecov\.ya?ml$|\.coveragerc$' || true
+  git status --porcelain -uall -- ${1+"$@"} 2>/dev/null | grep -E "$SOURCE_RE" || true
+}
+
+# Where this checkout records the last HEAD the gate verified (per worktree, inside its git dir).
+verified_file() { git rev-parse --git-path refract-verified-head 2>/dev/null; }
+
+# Committed source among the given pathspecs that no gate run verified: the files changed between the
+# last verified HEAD (when HEAD descends from it) or the base, and HEAD. Nothing when HEAD is verified
+# or the branch has no commit beyond its base.
+committed_source() {
+  local head base c vf last start
+  head=$(git rev-parse -q --verify HEAD 2>/dev/null) || return 0
+  base=""
+  for c in origin/HEAD origin/main origin/master main master; do
+    base=$(git merge-base HEAD "$c" 2>/dev/null) && [ -n "$base" ] && break
+    base=""
+  done
+  [ -n "$base" ] && [ "$base" != "$head" ] || return 0
+  start=$base
+  vf=$(verified_file)
+  if [ -n "$vf" ] && [ -f "$vf" ]; then
+    last=$(head -n1 "$vf" 2>/dev/null)
+    [ "$last" = "$head" ] && return 0
+    git merge-base --is-ancestor "$base" "$last" 2>/dev/null && git merge-base --is-ancestor "$last" "$head" 2>/dev/null \
+      && start=$last
+  fi
+  git diff --name-only "$start" "$head" -- ${1+"$@"} 2>/dev/null | grep -E "$SOURCE_RE" || true
+}
+
+# The gate ran here and blocked nothing: this HEAD is verified. Not on the stop that follows a block
+# (gate-check lets an unchanged tree through then, unverified), and not for a run that could not start.
+mark_verified() {
+  local vf head
+  [ "${REFRACT_STOP_HOOK_ACTIVE:-}" = 1 ] && return 0
+  [ -n "${VG_CANNOT:-}" ] && [ -s "$VG_CANNOT" ] && return 0
+  head=$(git rev-parse -q --verify HEAD 2>/dev/null) || return 0
+  vf=$(verified_file) && [ -n "$vf" ] && printf '%s\n' "$head" > "$vf" 2>/dev/null
+  return 0
 }
 
 # Why a FAILED run in a recorded worktree could not run its tests — decided by what cannot be a test
@@ -136,7 +184,9 @@ git rev-parse --git-dir >/dev/null 2>&1 || return 0
 
 # Only gate when this session actually touched source — never run the suite for doc/no-op turns.
 # A worktree passes the files this session recorded there; the session's checkout passes none.
+# Source left uncommitted, or committed beyond the base and never verified (§ COMMITTED WORK).
 changed=$(changed_source ${1+"$@"})
+[ -z "$changed" ] && changed=$(committed_source ${1+"$@"})
 [ -z "$changed" ] && return 0
 
 GATE=$(own_or_session ".claude/scripts/gate-check.py") || GATE=""
@@ -179,6 +229,8 @@ print(json.dumps({"systemMessage": "gate-check %s — %s" % (d.get("verdict"), "
   if [ "$status" -eq 2 ]; then
     echo "Fix the cause (root cause — don't suppress a check, skip a test or lower a threshold) and try again." >&2
     echo "Modes: .claude/gates.json · evidence: .claude/evidence/ · to bypass this hook: create .claude/.no-verify-gate." >&2
+  else
+    mark_verified
   fi
   return "$status"
 fi
@@ -206,7 +258,7 @@ fi
 
 LANE=$(own_or_session ".claude/hooks/test-lane.sh") || LANE=""
 if [ -n "$LANE" ] && [ ! -f ".claude/.no-test-lane" ]; then
-  bash "$LANE" verified "$TEST_CMD" && return 0
+  bash "$LANE" verified "$TEST_CMD" && { mark_verified; return 0; }
   out=$(CLAUDE_TEST_LANE_WAIT="${CLAUDE_VERIFY_GATE_WAIT:-240}" bash "$LANE" run "$TEST_CMD" 2>&1)
   status=$?
   if [ "$status" -eq 75 ]; then
@@ -232,6 +284,7 @@ if [ "$status" -ne 0 ]; then
   echo "Fix the failures (root cause, don't suppress) and try again. To bypass: create .claude/.no-verify-gate." >&2
   return 2
 fi
+mark_verified
 return 0
 }
 
@@ -312,7 +365,7 @@ else
     done <<FILES
 $(printf '%s\n' "$edits" | C="$checkout" awk -F '\t' '$1 == ENVIRON["C"] { sub(/^[^\t]*\t/, ""); print }')
 FILES
-    [ "$#" -gt 0 ] && [ -n "$(cd "$checkout" 2>/dev/null && changed_source "$@")" ] || continue
+    [ "$#" -gt 0 ] && [ -n "$(cd "$checkout" 2>/dev/null && { changed_source "$@"; committed_source "$@"; })" ] || continue
     left=$(( budget - SECONDS ))
     if [ "$left" -lt 1 ]; then
       unverified="${unverified:+$unverified, }$checkout (not started)"; continue
