@@ -288,7 +288,7 @@ Facts the arithmetic needs: the JVM's container support is on by default and its
 
 ## Output
 
-```
+```text
 memory-growth-scan — lanes: node 22 (package.json engines), nestjs 11 on fastify, mikro-orm 6.6; go, jvm, python absent
 Context: 2 long-running processes (api, worker; 1 per container) · limit 1 GiB, heap cap 700 MiB (deploy/k8s/api-deployment.yaml:58)
 

@@ -301,6 +301,64 @@ bash .claude/skills/k8s-render-scan/scripts/render.sh . --out="$SCAN"
 fi
 
 
+# ══ PART F — C2y: a probe's operands, in one unit of code, with its root resolved ═══════
+#
+# 📏 On an installed NestJS monorepo C2y reported 33 probes over missing directories; 30 were the check's
+# reading: 18 joined two spans of one sentence (`(\`benchmarks/fixtures/*\`, 24 trees): 0 \`rg\` errors`),
+# 5 were a sed script or replacement after the pipe (`s/`, `restrictions/`), one was a regex in double
+# quotes (`react-hooks/`), two were report examples quoting a probe, one was kubectl's `job/`. The real
+# ones it must keep: a probe's own operand over a missing root.
+say ""
+say "part F — C2y reads a probe's own operands"
+FNO="$(awk '/^c2y_operands\(\) \{$/{f=1} f{print} f&&/^\}$/{exit}' "$AUDIT")"
+FNU="$(awk '/^c2y_unresolved\(\) \{$/{f=1} f{print} f&&/^\}$/{exit}' "$AUDIT")"
+if [ -z "$FNO" ] || [ -z "$FNU" ]; then
+  bad "§25 c2y_operands / c2y_unresolved not found in the audit" "C2y harvests every path-shaped word on the line"
+else
+  eval "$FNO"; eval "$FNU"
+  PY2="$TMP/probe2"; mkdir -p "$PY2/.claude/skills/s" "$PY2/.claude/agents" "$PY2/.claude/commands" "$PY2/.claude/rules" "$PY2/ai/runbooks" "$PY2/apps/web"
+  : > "$PY2/apps/web/main.ts"
+  cat > "$PY2/.claude/skills/s/SKILL.md" <<'FIX'
+# Skill
+
+```bash
+rg -n --pcre2 'eslint-disable' -g '!**/node_modules/**' . | sed -E 's/^[^:]+://; s/--file[ =]/-f /g' | sed 's/$/: check the API-key restrictions/'
+rg -n --pcre2 "(?:@typescript-eslint/|react-hooks/)?no-floating" .
+tail -F logs/app.log | grep -E 'ERROR|FATAL'
+[ -d tests ] && rg -n 'describe\(' tests/ || echo "n-a (no tests/)"
+rg "SELECT.*FROM (orders|products)" src/ | grep -v "tenant_id"
+```
+
+- **Fixtures** (`benchmarks/fixtures/*`, 24 trees): 0 `rg` errors on any root.
+
+```text
+Unproven link: a nightly reset may exist outside the file. Settling probe: rg -n 'snapshots' lib/
+```
+FIX
+  printf '# Runbook\n\n```bash\nrg -n "Job" job/\n```\n' > "$PY2/ai/runbooks/r.md"
+  rows_f="$(CL="$PY2/.claude" TARGET="$PY2" c2y_unresolved)"
+  inst="$(printf '%s\n' "$rows_f" | awk -F'\t' '$1 == "installed" { print $3 }' | tr '\n' ' ')"
+  [ "$inst" = "src/ " ] && ok "§25 only the probe's own operand over a missing root is reported (src/), once" \
+    || bad "§25 C2y reported something that is not a probe operand over a missing root, or missed src/" "installed: [$inst]"
+  leak=""
+  for w in s/ restrictions/ react-hooks/ logs/app.log tests/ 'benchmarks/fixtures/*' lib/; do
+    printf '%s\n' "$rows_f" | awk -F'\t' '{ print $3 }' | grep -qxF -- "$w" && leak="$leak $w"
+  done
+  [ -z "$leak" ] && ok "§26 a sed script, a quoted regex, another command's path, a guarded root, a sentence and an output block are not probes" \
+    || bad "§26 not a probe operand, reported" "$leak"
+  docs="$(printf '%s\n' "$rows_f" | awk -F'\t' '$1 == "doc" { print $2 " " $3 }')"
+  [ "$docs" = "ai/runbooks/r.md:4 job/" ] && ok "§27 a probe in the project's own ai/ docs is scoped doc, never counted as installed" \
+    || bad "§27 ai/ docs scope" "got: [$docs]"
+  PY3="$TMP/probe3"; mkdir -p "$PY3/.claude/agents" "$PY3/.claude/commands" "$PY3/.claude/rules" "$PY3/ai" "$PY3/apps/web"
+  : > "$PY3/apps/web/main.ts"
+  for sk in backend/skills/log-tail-method testing/skills/assertion-strength-scan performance/skills/memory-growth-scan; do
+    mkdir -p "$PY3/.claude/skills/${sk##*/}"; cp "$REPO_ROOT/templates/packs/$sk/SKILL.md" "$PY3/.claude/skills/${sk##*/}/SKILL.md"
+  done
+  shipped="$(CL="$PY3/.claude" TARGET="$PY3" c2y_unresolved)"
+  [ -z "$shipped" ] && ok "§28 log-tail-method finds its log file, and the two report examples are labelled output" \
+    || bad "§28 a shipped skill still probes a root it did not resolve" "$shipped"
+fi
+
 say ""
 say "  $pass passed, $fail failed"
 [ $fail -eq 0 ]

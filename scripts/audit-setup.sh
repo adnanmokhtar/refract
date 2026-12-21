@@ -1992,7 +1992,6 @@ fi
 echo ""
 
 echo "C2y: shell probes in artifacts cite directories that exist"
-c2w_hits=""; c2w_n=0
 # The real top-level source directories, computed the same way apply-anchors.sh computes them:
 # a top-level dir that holds at least one source file.
 c2w_real=""
@@ -2048,7 +2047,15 @@ c2y_code_probes() {
       | grep -vE '/backups/|/ai/audits/|/ai/decisions/|/ai/failures/' || true; } | sort | while IFS= read -r _file; do
     [[ -f "$_file" ]] || continue
     awk -v F="$_file" '
-      /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
+      # 🔴 A BLOCK LABELLED AS OUTPUT IS SOMETHING TO READ. A report example that quotes the probe
+      # it ran (`Settling probe: rg -n … src/`) names the layout of the repo the example came from.
+      # 📏 Two of the 33 hits on an installed NestJS monorepo were such examples. Only an opening
+      # fence labelled text / txt / console / output / log is skipped; an unlabelled one is still read.
+      /^[[:space:]]*(```|~~~)/ {
+        if (fence) { fence = 0; out = 0 } else { fence = 1; out = ($0 ~ /^[[:space:]]*(```|~~~)[[:space:]]*(text|txt|console|output|log|plaintext)[[:space:]]*$/) }
+        next
+      }
+      out { next }
       # A MARKDOWN TABLE ROW IS A CATALOGUE, NOT AN INSTRUCTION.
       #
       # MEASURED on a real Vite SPA: 5 of 7 reported probes were rows of a per-framework table in
@@ -2064,43 +2071,97 @@ c2y_code_probes() {
       # A probe that genuinely must be verified therefore belongs in a fenced block, which is also
       # where a reader expects to find a command they are meant to run.
       !fence && /^[[:space:]]*\|/ { next }
-      {
-        code = ""
-        if (fence || $0 ~ /^(    |\t)/) { code = $0 }
-        else {
-          # every inline `…` span on the line, concatenated: one command may be split
-          # across two spans, and a path in one span belongs to a command in another.
-          s = $0
-          while (match(s, /`[^`]*`/)) {
-            code = code " " substr(s, RSTART + 1, RLENGTH - 2)
-            s = substr(s, RSTART + RLENGTH)
-          }
-        }
-        if (code == "") next
+      function probe(code) {
         if (code ~ /(^|[[:space:](|`"'"'"'])(rg|grep|find|ls|fd)[[:space:]]/) printf "%s:%d\t%s\n", F, NR, code
+      }
+      fence || /^(    |\t)/ { probe($0); next }
+      {
+        # 🔴 EACH INLINE `…` SPAN IS ITS OWN UNIT OF CODE.
+        #
+        # The spans of a line used to be joined so a command split across two spans read as one.
+        # In prose that join manufactured probes: "(`benchmarks/fixtures/*`, 24 trees): 0 `rg`
+        # errors" is a sentence naming a tool and, elsewhere, a folder, and the join made it
+        # `rg benchmarks/fixtures/*`. 📏 MEASURED on an installed NestJS monorepo: 18 of the 33
+        # reported probes were two spans of one sentence (`tests/`, `infra/`, `pages/`, `dist/`,
+        # `precedents/business.md` …), and no reported probe needed the join to be found.
+        s = $0
+        while (match(s, /`[^`]*`/)) {
+          probe(substr(s, RSTART + 1, RLENGTH - 2))
+          s = substr(s, RSTART + RLENGTH)
+        }
       }
     ' "$_file"
   done
 }
 
-_c2y_self="$(basename "$TARGET")"
-while IFS=$'\t' read -r loc code; do
-  [[ -z "$loc" ]] && continue
-  f="${loc%:*}"; lno="${loc##*:}"
-  # Every path-shaped operand of the probe, e.g. `src/`, `src/modules/*/infrastructure/`
-  while IFS= read -r dir; do
-    [[ -z "$dir" ]] && continue
+# The OPERANDS of each probe command in one unit of code — never another command's words. Reads
+# `<file>:<line> TAB <code>` rows (c2y_code_probes) and prints `<file>:<line> TAB <operand> TAB <code>`
+# for every path-shaped operand, in one awk pass: bash 3.2 (the macOS system shell) segfaults on a
+# shell function called inside a process substitution in a loop over three thousand rows (exit 139,
+# measured on the first version of this check).
+#
+# 📏 Five of the 33 hits on an installed NestJS monorepo were a sed script after the pipe:
+# `rg … | sed -E 's/^[^:]+://; s/--file[ =]/-f /g'` reported `s/` as a missing directory, and a sed
+# replacement text ("… check API-key restrictions/") reported `restrictions/`. Single-quoted text is a
+# pattern or a script and is dropped; a double-quoted word is kept as an operand (`"src/"`, `"$SCAN/x"`)
+# unless it holds a space or a regex character — then it is a pattern, and `react-hooks/` inside
+# "(?:@typescript-eslint/|react-hooks/)?" is not a directory.
+# Then the code is cut at `|`, `;`, `&`, `(`, `)`, and only the words after a probe word in a piece
+# are its operands: `tail -F logs/app.log | grep -E …` probes nothing, since the path is tail's.
+#
+# A URL is not a probe target. 📏 `https://www.w3.org/WAI/WCAG22/Understanding/…` in a pattern file was
+# harvested as a path rooted at `org/`, and the repo was told it lacked a directory nobody ever meant.
+# URLs are stripped before harvesting: by then the scheme is gone and `org/WAI/...` looks like a path.
+c2y_operands() {
+  awk -F'\t' '
+    {
+      loc = $1; code = substr($0, length($1) + 2); s = code
+      gsub(/[a-z][a-z0-9+.-]*:\/\/[^[:space:]"\047`)]*/, "", s)
+      out = ""; q = ""; buf = ""; n = length(s)
+      for (i = 1; i <= n; i++) {
+        c = substr(s, i, 1)
+        if (q == "s") { if (c == "\047") { q = ""; out = out " " }; continue }
+        if (q == "d") {
+          if (c == "\\") { i++; continue }
+          if (c == "\"") { q = ""; out = out " " (buf ~ /[[:space:]()|\\^?+{}[\]]/ ? "" : buf) " "; continue }
+          buf = buf c; continue
+        }
+        if (c == "\047") { q = "s"; continue }
+        if (c == "\"") { q = "d"; buf = ""; continue }
+        out = out c
+      }
+      m = split(out, seg, /[|;&()]/)
+      for (k = 1; k <= m; k++) {
+        nw = split(seg[k], w, " "); on = 0
+        for (j = 1; j <= nw; j++) {
+          if (!on) { if (w[j] ~ /^(rg|grep|egrep|fgrep|find|ls|fd)$/) on = 1; continue }
+          if (match(w[j], /^[A-Za-z0-9_][A-Za-z0-9_.*-]*\/[A-Za-z0-9_.\/*-]*/)) printf "%s\t%s\t%s\n", loc, substr(w[j], 1, RLENGTH), code
+        }
+      }
+    }'
+}
+
+# Every probe operand that names a top-level directory this repo does not have, one per line:
+#   <scope> TAB <file>:<line> TAB <operand> TAB <root>
+# scope `installed` is an artifact the installer wrote (.claude/commands|agents|skills|rules); `doc` is
+# the project's own ai/ knowledge. Reads TARGET; c2y_code_probes reads CL. One row per unit of code.
+c2y_unresolved() {
+  local self last="" loc dir code f lno root scope
+  self="$(basename "$TARGET")"
+  c2y_code_probes | c2y_operands | while IFS=$'\t' read -r loc dir code; do
+    [[ -z "$loc" || "$loc" == "$last" ]] && continue
+    f="${loc%:*}"; lno="${loc##*:}"
+    case "${f#"$TARGET"/}" in ai/*) scope=doc ;; *) scope=installed ;; esac
     root="${dir%%/*}"
     [[ -z "$root" ]] && continue
     # only judge a REPO-ROOT-relative first segment, and only when it is plainly a directory
     case "$root" in .|..|\$*|\**|-*|/*) continue ;; esac
     # 🔴 A SLASH IS NOT A PATH. `tag/component` IS ENGLISH.
     #
-    # The extractor concatenates every inline `…` span on a line so a command split across two
-    # spans still reads as one command — deliberate, and it is why prose written inside code
-    # spans can reach this loop. 📏 Four survivors across seven repos were compounds, not paths:
-    # `tag/component`, `derived/computed`, `tenant/ACL`, `try/catch/finally` (the last one 72
-    # times in one repo, because an anchor block copied it into every artifact).
+    # Prose written inside code spans can reach this loop. 📏 Four survivors across seven repos
+    # were compounds, not paths: `tag/component`, `derived/computed`, `tenant/ACL`,
+    # `try/catch/finally` (the last one 72 times in one repo, because an anchor block copied it
+    # into every artifact).
     #
     # A path an operator actually typed carries one of three marks: a trailing `/` (a directory),
     # a file extension, or a glob. None of the four has any. The recall this gives up is a probe
@@ -2115,7 +2176,7 @@ while IFS=$'\t' read -r loc code; do
     # A path written from the PARENT of this repo — `the sibling repo/src/utils/x.ts` inside
     # the sibling repo — resolves fine for the human who wrote it. Three such hits on that
     # project, and none of them a missing directory.
-    [[ "$root" == "$_c2y_self" ]] && continue
+    [[ "$root" == "$self" ]] && continue
     # …and the same sentence applies to a path naming a DIFFERENT sibling, which the self-name
     # test above cannot see. 📏 On one repo of a seven-repo workspace, 5 of the 8 surviving hits
     # were `product-theme-pages/…`, `store/…` and `<sibling>/src/modules/…` — every one of them
@@ -2124,20 +2185,29 @@ while IFS=$'\t' read -r loc code; do
     # directory that is a real sibling counts; an invented name still fails.
     [[ -d "$TARGET/../$root" ]] && continue
     [[ -e "$TARGET/$root" ]] && continue
-    c2w_n=$((c2w_n + 1))
-    c2w_hits="$c2w_hits"$'\n'"      ${f#$TARGET/}:$lno probes \`$dir\` — no \`$root\` in this repo"
-    break
-    # A URL is not a probe target. 📏 `https://www.w3.org/WAI/WCAG22/Understanding/…` in a
-    # pattern file was harvested as a path rooted at `org/`, and the repo was told it lacked a
-    # directory nobody ever meant. Strip URLs before harvesting rather than trying to recognise
-    # them afterwards — by then the scheme is gone and `org/WAI/...` looks like any other path.
-  done < <(printf '%s\n' "$code" | sed -E 's#[a-z][a-z0-9+.-]*://[^[:space:]"'"'"'`)]*##g' \
-            | grep -oE '(^|[[:space:]])[A-Za-z0-9_][A-Za-z0-9_.*-]*/[A-Za-z0-9_./*-]*' 2>/dev/null | sed 's/^[[:space:]]*//')
-done < <(c2y_code_probes)
+    # A PROBE THAT TESTS ITS ROOT FIRST IS RESOLVED. `[ -d tests ] && rg … tests/ || echo "n-a (no
+    # tests/)"` searches nothing that is missing and says so; that is the shape a pack probe takes
+    # when its root may be absent, and it is not a false negative.
+    case "$code" in *"-d $root"*|*"-d \"$root"*|*"-e $root"*|*"-e \"$root"*) continue ;; esac
+    printf '%s\t%s:%s\t%s\t%s\n' "$scope" "${f#"$TARGET"/}" "$lno" "$dir" "$root"
+    last="$loc"
+  done
+}
+
+# 🔴 ONLY WHAT THE INSTALLER WROTE IS COUNTED. The ERR names installed artifacts whose probe is still
+# unresolved; a probe in the project's own ai/ docs (a runbook, a learned pattern) is the project's
+# text, listed as a WARN so it is seen and never counted as an install defect.
+c2y_rows="$(c2y_unresolved)"
+c2w_n=$(printf '%s\n' "$c2y_rows" | grep -c '^installed' || true)
+c2y_docs=$(printf '%s\n' "$c2y_rows" | grep -c '^doc' || true)
+c2w_hits="$(printf '%s\n' "$c2y_rows" | awk -F'\t' '$1 == "installed" { printf "\n      %s probes `%s` — no `%s` in this repo", $2, $3, $4 }')"
 if [[ "$c2w_n" -gt 0 ]]; then
-  err "$c2w_n shell probe(s) in installed artifacts name a top-level directory that does NOT exist here. A probe over a missing directory returns zero hits, and zero hits reads as CLEAN — this is a false negative, not a broken command. Real top-level source dirs:${c2w_real:- (none detected)}. Edit the probes (they are project-authored content; nothing rewrites them for you):$(printf '%s' "$c2w_hits" | head -12)"
+  err "$c2w_n shell probe(s) in installed artifacts name a top-level directory that does NOT exist here. A probe over a missing directory returns zero hits, and zero hits reads as CLEAN — this is a false negative, not a broken command. Real top-level source dirs:${c2w_real:- (none detected)}. Resolve the root from this layout, or test it first and print n-a (\`[ -d <dir> ] && rg … <dir>/ || echo \"n-a (no <dir>/)\"\`):$(printf '%s' "$c2w_hits" | head -12)"
 else
-  ok "every shell probe in an installed artifact names a directory that exists"
+  ok "every shell probe in an installed artifact names a directory that exists, or tests its root first"
+fi
+if [[ "$c2y_docs" -gt 0 ]]; then
+  warn_msg "$c2y_docs probe(s) in the project's own ai/ docs name a top-level directory that does not exist here (not counted above — the project's text):$(printf '%s\n' "$c2y_rows" | awk -F'\t' '$1 == "doc" { printf "\n      %s probes `%s`", $2, $3 }' | head -6)"
 fi
 echo ""
 
