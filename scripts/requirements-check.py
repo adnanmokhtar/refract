@@ -146,15 +146,16 @@ KINDS_OUT = re.compile(r"^\s*(?:[-*]\s+)?kinds not touched\s*:\s*(.+?)\s+[—–
 REASON = re.compile(r"\w{2,}.*\w{2,}")
 GAP_STATE = re.compile(r"^(decided|answered|asked)\s*[—–:-]+\s*(\S.*)$", re.I)
 # A template's own placeholder left unfilled: one of the words the templates use alone (`<why>`, `<Z>`,
-# `<path:line>`), or `<` and a lowercase word followed by a space (`<the search, or file:line>`). Text,
+# `<path:line>`), or `<` and a lowercase word followed by a space or a comma (`<the search, or
+# file:line>`, `<gap, with an example>`) where no word runs into the `<` (`Map<string, number>`). Text,
 # not a placeholder: HTML (`<br>`, `<b>bold</b>`, `<a href…>`), an autolink (`<https://…>`), an email
 # (`<me@ex.com>`), a generic type (`Promise<void>`, `Map<string, number>`, `<T, U>`), and anything in
 # backticks, curly quotes or guillemets. Straight quotes are not skipped: one left open would hide the
 # rest of the line.
 _PLACEHOLDER = re.compile(r"<(?i:why|place|gap|proposal|n|z|x|y|role|action|kind|group|answer|requirement|"
                           r"card|slug|branch|sha|key|title|yyyy-mm-dd|path:line|file:line)>"
-                          r"|<(?!(?:a|abbr|b|br|code|div|em|i|img|kbd|p|pre|small|span|strong|sub|sup|u)\b)"
-                          r"(?![a-z][a-z0-9+.-]*://)[a-z][a-z-]* [^<>|@]*>")
+                          r"|(?<!\w)<(?!(?:a|abbr|b|br|code|details|div|em|font|i|img|kbd|p|pre|small|span|strong|"
+                          r"sub|summary|sup|td|th|tr|u)\b)(?![a-z][a-z0-9+.-]*://)[a-z][a-z-]*[ ,][^<>|@]*>")
 _QUOTED = re.compile(r"`[^`]*`|“[^”]*”|«[^»]*»")
 
 
@@ -1621,7 +1622,9 @@ def check_list(path, required, change_record=False):
     # `Started:` (task-file.py record copies it); one with none was written now, by hand.
     started = STARTED.search(read_text(path))
     # `Started: undated` is a copy of a list that carried no date, which is an old list.
-    undated = change_record and not started and bool(UNDATED.search(read_text(path)))
+    # Only a copy: a file that says undated and holds none of the copied sections is a record written now.
+    undated = change_record and not started and bool(UNDATED.search(read_text(path))) and any(
+        find_section(read_text(path).split("\n"), h) for h in (r"^actions\b|^الحركات", r"^gaps\b", EXISTING_HEADING))
     late = bool(started.group(1) >= SECTIONS_FROM) if started else (change_record and not undated)
     open_cells, cell_count, actions_wrong, uncovered = read_actions(path, rows, config, late)
     if change_record and actions_wrong is None and not cell_count and not undated \

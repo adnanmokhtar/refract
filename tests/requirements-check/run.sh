@@ -38,6 +38,8 @@
 #      approves; a change record keeps the rules of the `Started:` date it carries.
 #  16. Round 3: `<b>`, a bare `<a>`, an autolink, an email and `Map<string, number>` are text; an
 #      unbalanced `"` hides nothing; `<path:line>` is still the template's; `Started: undated` is old.
+#  17. Round 4: `<details open>` is HTML; `<gap, with …>` is the template's; `Started: undated` with no
+#      copied section is judged as new.
 #  13. --change-record: a record with no numbered lines needs Actions, Gaps and What already exists,
 #      and refuses a folder.
 #  10. The run record (card-run-record.md), on whole cards built in git by cards.py: each
@@ -253,6 +255,13 @@ expect 1 "an unbalanced quote does not hide a placeholder" "$d" "still holds the
 d=$(A_DATE=2027-01-02 act x3 '| copy it | R1 | built <path:line> + <the test> |'); expect 1 "the template's <path:line> still fails" "$d" "still holds the template's <path:line>"
 d=$(rec x4 "# x" "Started: undated" "## Actions" "$HEAD" "$RULE" '| copy it | built src/copy.ts:12 + "t" | not affected — a partner cannot copy |' "## Gaps" "- returns — keep the price")
 xr 0 "a copy of an undated list keeps the old rules" "$d" "PASS"
+# 17 review round 4: <details open> is HTML; a first word followed by a comma is the template's;
+#    `Started: undated` relaxes a copy only when it holds a copied section
+d=$(card y1 "${NEW[@]}" "${NOGAPS[@]}" "## Places" "${PL[@]}" "| <details open><summary>the list</summary></details> | rg x | inherits |" "## Requirements" "$R1")
+expect 0 "a <details open> block is HTML" "$d" "PASS"
+d=$(card y2 "${NEW[@]}" "## Gaps" "$GAPH" "$G4" "| G1 | <gap, with an example in numbers> | keep the price | decided — the freeze rule |" "${NOGAPS[@]:2}" "## Requirements" "$R1")
+expect 1 "a placeholder whose first word is followed by a comma" "$d" "still holds the template's <gap, with an example in numbers>"
+d=$(rec y3 "# x" "Started: undated"); xr 1 "an undated record with no section is not an old list's copy" "$d" "has no Actions section"
 # 10 the run record — usage, then whole cards in git (cards.py)
 mkdir -p "$T/folder"
 out="$(python3 "$S" "$T/folder" 2>&1)"; rc=$?
