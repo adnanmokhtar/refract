@@ -95,9 +95,12 @@ POLICY = {"technical": ("ask", "decide"), "business": ("ask", "decide-and-report
           "plan": ("approve", "no"), "midRun": ("ask", "park"), "report": ("none", "end")}
 RECOMMENDED = {"technical": "decide", "business": "ask", "plan": "approve", "midRun": "park", "report": "end"}
 ASK_WORDS = (("ask", "me"), ("ask", "first"), ("اسأل",), ("اسألني",))  # read from the end of the request
-# A word right before the phrase that turns it around: "don't ask me", "never ask first", «بلاش اسألني».
-# The person's own negative forms («ما تسألنيش», «متسألنيش», «من غير ما تسأل») are not the phrase.
-NOT_ASK = {"not", "never", "no", "dont", "without", "ما", "بلاش", "غير", "مش", "متسأل"}
+# A negation counts only where it touches the phrase: "not ask" / "don't ask", "never ask",
+# «بلاش اسألني», or the explicit "no need to ask" / "don't need to ask". A negator further back ("if
+# not sure, ask me", «لو مش فاهم اسألني») does not turn it around: unclear reads as ask, the safe
+# side. The person's own negative forms («ما تسألنيش», «متسألنيش») are not the phrase at all.
+NOT_ASK_TOUCHING = {"not", "never", "بلاش"}
+NOT_ASK_NEED = (("no", "need", "to"), ("not", "need", "to"))
 STORES = ("ai/optimize/decisions.md", "ai/audit/decisions.md", "ai/dynamic/decisions-pending.md")
 BY_THE_RUN = re.compile(r"decided by the run", re.I)
 DECISION_KINDS = ("technical", "business", "finding")
@@ -368,8 +371,9 @@ def asks_in(words):
     tokens = re.findall(r"\w+", text)
     for phrase in ASK_WORDS:
         if len(tokens) >= len(phrase) and tuple(tokens[-len(phrase):]) == phrase:
-            before = tokens[-len(phrase) - 2:-len(phrase)]
-            return not (set(before) & NOT_ASK)
+            before = tokens[:-len(phrase)]
+            negated = before[-1:] and before[-1] in NOT_ASK_TOUCHING or tuple(before[-3:]) in NOT_ASK_NEED
+            return not negated
     return False
 
 
@@ -445,28 +449,54 @@ def decision_rows(sections):
     return [r + [""] * (6 - len(r)) for r in table(sections.get("Decisions", []))[1]]
 
 
+def run_id_of(record):
+    """This task's run: `run_id` in the record folder's run.json, else brief.md's `run:` line."""
+    try:
+        with open(os.path.join(record, "run.json"), encoding="utf-8") as f:
+            run_id = json.load(f).get("run_id")
+        if run_id:
+            return str(run_id)
+    except (OSError, ValueError, AttributeError):
+        pass
+    brief = os.path.join(record, "brief.md")
+    found = re.search(r"^\s*run:\s*([\w.-]+)", read(brief), re.M) if os.path.exists(brief) else None
+    return found.group(1) if found else None
+
+
+def branch_lines(top, planned, path):
+    """Lines this branch's own commits added to <path> since <planned>: the first-parent commits that
+    are not merges (a merge brings another branch's lines), plus what is uncommitted."""
+    added = []
+    commits = git(top, "rev-list", "--first-parent", "--no-merges", f"{planned}..HEAD", check=False).stdout.split()
+    for sha in commits + [None]:
+        diff = git(top, "show", "--format=", sha, "--", path, check=False) if sha else git(top, "diff", "HEAD", "--", path, check=False)
+        added += [l[1:] for l in diff.stdout.split("\n") if l.startswith("+") and not l.startswith("+++")]
+    return added
+
+
 def by_the_run(top, record, planned):
     """(where, line) of every line saying `decided by the run` that this task wrote: every file of its
-    record folder, and the lines the decision stores (decide-before-change.md § 9) gained since the
-    plan's commit — a store is shared by every run, so an older run's entries are not this task's."""
+    record folder, its own run folder (ai/runs/<run_id>/), and the lines this branch's own commits
+    added to the decision stores (decide-before-change.md § 9) since the plan's commit — a store is
+    shared by every run, so another run's entries, and those a merge brought in, are not this task's."""
     found = []
     if record and os.path.isdir(record):
         for name in sorted(os.listdir(record)):
             path = os.path.join(record, name)
             if name.endswith(".md") and name != "decisions.md" and os.path.isfile(path):
                 found += [(f"{record}/{name}", line) for line in read(path).split("\n") if BY_THE_RUN.search(line)]
-    stores = list(STORES) + sorted(rel_of(top, os.path.join(dirpath, f)) for dirpath, _, files
-                                   in os.walk(os.path.join(top, "ai", "runs")) for f in files
-                                   if f in ("decision.md", "decisions.md"))
-    for store in stores:
-        if not os.path.exists(os.path.join(top, store)):
+    run_id = run_id_of(record) if record and os.path.isdir(record) else None
+    if run_id:
+        own = os.path.join(top, "ai", "runs", run_id)
+        for name in ("decision.md", "decisions.md"):
+            path = os.path.join(own, name)
+            if os.path.isfile(path):
+                found += [(rel_of(top, path), line) for line in read(path).split("\n") if BY_THE_RUN.search(line)]
+    for store in STORES:
+        if not os.path.exists(os.path.join(top, store)) or not planned:
             continue
         tracked = git(top, "ls-files", "--error-unmatch", "--", store, check=False).returncode == 0
-        if tracked and planned:
-            added = [l[1:] for l in git(top, "diff", planned, "--", store, check=False).stdout.split("\n")
-                     if l.startswith("+") and not l.startswith("+++")]
-        else:
-            added = read(os.path.join(top, store)).split("\n")
+        added = branch_lines(top, planned, store) if tracked else read(os.path.join(top, store)).split("\n")
         found += [(store, line) for line in added if BY_THE_RUN.search(line)]
     return found
 
@@ -509,12 +539,16 @@ def decision_problems(sections, questions, top, record, closing, planned=None):
                 problems.append(f'{did} was sent back: build what it asks, then write "· resolved <sha>" on its verdict')
             elif git(top, "merge-base", "--is-ancestor", resolved.group(1), "HEAD", check=False).returncode != 0:
                 problems.append(f"{did} is resolved by {resolved.group(1)}, which is not in this branch")
+            elif planned and (git(top, "merge-base", "--is-ancestor", planned, resolved.group(1), check=False).returncode != 0
+                              or git(top, "rev-parse", resolved.group(1), check=False).stdout.strip()
+                              == git(top, "rev-parse", planned, check=False).stdout.strip()):
+                problems.append(f"{did} is resolved by {resolved.group(1)}, which is not a commit made after the plan")
     listed = [" ".join(r) for r in rows]
     for where, line in by_the_run(top, record, planned):
         keys = re.findall(r"`([^`]+)`", line)
         if not keys:
             problems.append(f'{where}: a "decided by the run" line names no key in backticks: {line.strip()[:80]}')
-        elif not any(any(k in r for r in listed) for k in keys):
+        elif not any(any(f"`{k}`" in r for r in listed) for k in keys):
             problems.append(f'{where}: `{keys[0]}` was decided by the run and is not in "## Decisions"')
     for q, row in questions.items():
         if row[3].strip().lower().startswith("the run") and not row[2].lower().startswith("parked") \
@@ -608,7 +642,12 @@ def init_policy(top, apply):
 
 
 def cmd_policy(args):
-    top = top_of(args.repo)
+    try:
+        top = top_of(args.repo)
+    except RuntimeError:  # a JSON file needs no git: a CREATE on a folder not yet a repository still gets its policy
+        if not os.path.isdir(args.repo):
+            raise
+        top = os.path.abspath(args.repo)
     if args.init:
         init_policy(top, args.apply)
         return

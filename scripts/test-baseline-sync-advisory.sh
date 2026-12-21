@@ -252,6 +252,10 @@ outJ="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$J" --apply --mode=cre
 cmp -s "$J/.claude/task-flow.json" "$TMP/flow.orig" \
   && ok "even CREATE keeps the project's own askPolicy" || bad "the sync rewrote the project's askPolicy"
 grep -q "askPolicy: kept" <<<"$outJ" && ok "the run says it kept it" || bad "the run did not say it kept the askPolicy"
+N="$TMP/not-a-repo"; mkdir -p "$N"
+bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$N" --apply --mode=create >/dev/null 2>&1 || true
+python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["askPolicy"]["midRun"]=="park" else 1)' "$N/.claude/task-flow.json" 2>/dev/null \
+  && ok "a CREATE run on a folder that is not a git repository still gets its askPolicy" || bad "no askPolicy on a CREATE target that is not a git repository"
 K="$TMP/dry-policy"; mkdir -p "$K"
 ( cd "$K" && git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m base ) >/dev/null 2>&1
 outK="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$K" --mode=create 2>&1)" || true

@@ -156,11 +156,13 @@ own, each to approve or send back, then every parked question. It is written in 
 - **Where:** the `path:line` it landed in, or `none — <why>` for a decision to leave something.
 - **Verdict:** `awaiting` until the person reads it; then `approved <role> <date>`, or
   `sent back — <what to change>`, which reopens the card as a new step (`State: returned`) and
-  blocks the close until the verdict also reads `· resolved <sha>` (the commit that did it).
+  blocks the close until the verdict also reads `· resolved <sha>`: a commit of this branch made
+  after the plan's commit.
 - **`None: <why>`** when the run decided nothing on its own — never beside rows, never without why.
-- **Every line saying `decided by the run`** carries its key in backticks, and the row naming that
-  key is in the list: the record folder's files, and what the decision stores gained since the
-  plan's commit (`decide-before-change.md` § 9).
+- **Every line saying `decided by the run`** carries its key in backticks, and a row names that key
+  in backticks: the record folder's files, this run's own `ai/runs/<run_id>/`, and what this
+  branch's own commits added to the decision stores since the plan's commit (`decide-before-change.md`
+  § 9). Another run's folder, and store lines a merge brought in, are not this task's.
 
 Under it, the parked questions, each in § 3's question form, with what waits on it. The chat gets
 the same, short: the decisions numbered, one line each, then "approve all, or send back by
@@ -197,9 +199,10 @@ task while:
 - the task file has no `## Decisions` section (a list, or `None: <why>`), or says `None` beside
   rows or without a reason;
 - a `## Questions` row answered by `the run` (or `the run (…)`) is not in it;
-- a `decided by the run` line in the record folder, or added to a decision store since the plan's
-  commit, names no key in backticks, or its key is not in it;
-- a `sent back —` verdict has no `· resolved <sha>` in this branch;
+- a `decided by the run` line in the record folder, this run's `ai/runs/<run_id>/`, or added to a
+  decision store by this branch's own commits since the plan's, names no key in backticks, or no
+  row names its key in backticks;
+- a `sent back —` verdict has no `· resolved <sha>` made after the plan's commit, in this branch;
 - a reviewer finding closed `decided —` in `<folder>/review.md` is not in it;
 - a row has no reason, names a place that is not in the tree, or carries a verdict outside § 5;
 - `<folder>/decisions.md` is missing or does not list every row (`task-file.py report` writes it).

@@ -359,7 +359,7 @@ python3 "$S" report "$F" --record="$REC" >/dev/null 2>&1
 expect 1 "a sent-back decision blocks the close" "D2 was sent back" -- check ai/tasks/K1.md --stage=close --record="$REC"
 sed -i.bak "s/| sent back — keep one module |/| sent back — keep one module · resolved deadbee |/" "$F" && rm -f "$F.bak"
 expect 1 "a resolution that is not in the branch" "resolved by deadbee, which is not in this branch" -- check ai/tasks/K1.md --stage=close --record="$REC"
-sed -i.bak "s/· resolved deadbee |/· resolved $SHA |/" "$F" && rm -f "$F.bak"
+sed -i.bak "s/· resolved deadbee |/· resolved $(git -C "$R" rev-parse --short HEAD) |/" "$F" && rm -f "$F.bak"
 expect 0 "every pick listed and the sent-back one resolved" "holds \(close\)" -- check ai/tasks/K1.md --stage=close --record="$REC"
 for words in "don't ask me" "do not ask me" "please never ask first" "fix the list, ما تسألنيش" "متسألنيش" \
              "من غير ما تسأل" "بلاش اسألني"; do
@@ -379,6 +379,57 @@ grep -q "connecting to, or running any statement on, a target that may be produc
   && awk '/^\*\*Always asked, whatever the project.s `askPolicy` says\*\*/ { f=1; next } f && /^\*\*/ { f=0 } f' \
      "$ROOT/templates/packs/database/commands/db-audit.md" | grep -q 'confirm `<host>/<db>` before connecting' \
   && ok || bad "db-audit's production confirm still sits under the askPolicy list, or section 6 does not name it"
+# 24 review round 2: a negation touches the phrase; another run's or a merged-in key is not this
+#    task's; a resolution comes after the plan; a key is matched in backticks; --init needs no git
+repo p24
+for words in "if not sure, ask me" "لو مش فاهم اسألني" "لو مش متأكد اسأل" "و ما تنساش اسألني"; do
+  policy_is "a negator not touching the phrase still asks: $words" '"override": "ask"' -- --words "$words"
+done
+for words in "no need to ask me" "you don't need to ask me"; do
+  policy_is "no need to ask is no override: $words" '"override": null' -- --words "$words"
+done
+SHA0=$(git -C "$R" rev-parse --short HEAD); F="$R/ai/tasks/K1.md"; REC="$T/p24-record"; mkdir -p "$REC" "$R/ai/runs/R2" "$R/ai/runs/R1" "$R/ai/optimize"
+mkdir -p "$R/.claude"; echo '{"askPolicy": {"technical": "decide", "midRun": "park", "report": "end"}}' > "$R/.claude/task-flow.json"
+echo "Decision: x — decided by the run (askPolicy) · \`add-cache:GET /seed\`" > "$R/ai/optimize/decisions.md"
+git -C "$R" add -A; git -C "$R" commit -qm "policy and a store"; SHA=$(git -C "$R" rev-parse --short HEAD)
+git -C "$R" checkout -qb feat/k1
+plan "$F" "$SHA" "1. [x] write the sum — check: \`grep 3 app.txt\` — done 2026-12-21 10:00 · $SHA · 3 found"
+sed -i.bak 's/^State: planned$/State: done/' "$F" && rm -f "$F.bak"
+printf '%s\n' "" "## What happened" "Done: 2026-12-21" "For the user: the sheet sums the pieces" \
+  "Differs from the plan: none" "Rules: none" "" "## Decisions" "None: nothing chosen" "" "## What we learned" "None." >> "$F"
+echo '{"run_id": "R1"}' > "$REC/run.json"
+echo "Decision: y — decided by the run (askPolicy) · \`split-module:src/other\`" > "$R/ai/runs/R2/decisions.md"
+git -C "$R" add -A; git -C "$R" commit -qm "docs(task): K1, and another run's folder"
+python3 "$S" report "$F" --record="$REC" >/dev/null 2>&1
+expect 0 "another run's key in ai/runs/<other>/ is not this task's" "holds \(close\)" -- check ai/tasks/K1.md --stage=close --record="$REC"
+echo "Decision: z — decided by the run (askPolicy) · \`add-index:t(c)\`" > "$R/ai/runs/R1/decision.md"
+expect 1 "this run's own folder is read" '`add-index:t\(c\)` was decided by the run' -- check ai/tasks/K1.md --stage=close --record="$REC"
+rm "$R/ai/runs/R1/decision.md"
+git -C "$R" checkout -q main
+echo "Decision: w — decided by the run (askPolicy) · \`upgrade:react@19\`" >> "$R/ai/optimize/decisions.md"
+git -C "$R" commit -qam "main: another card's pick"; git -C "$R" checkout -q feat/k1
+git -C "$R" merge -q --no-edit main >/dev/null 2>&1
+expect 0 "a store entry a merge of main brought in is not this task's" "holds \(close\)" -- check ai/tasks/K1.md --stage=close --record="$REC"
+echo "Decision: v — decided by the run (askPolicy) · \`a\`" >> "$R/ai/optimize/decisions.md"
+git -C "$R" commit -qam "this branch: a one-letter key"
+awk '/^None: nothing chosen$/ { print "| # | Decision | Kind | Why | Where | Verdict |"; print "|---|---|---|---|---|---|";
+  print "| D1 | a cache was added | technical | the measured plan | `app.txt` | sent back — keep it out |"; next } { print }' "$F" > "$F.new" && mv "$F.new" "$F"
+python3 "$S" report "$F" --record="$REC" >/dev/null 2>&1
+expect 1 "a key is matched in backticks, never as a substring" '`a` was decided by the run' -- check ai/tasks/K1.md --stage=close --record="$REC"
+sed -i.bak 's/| D1 | a cache was added |/| D1 | `a`: a cache was added |/' "$F" && rm -f "$F.bak"
+python3 "$S" report "$F" --record="$REC" >/dev/null 2>&1
+ROOT0=$(git -C "$R" rev-list --max-parents=0 HEAD | cut -c1-7)
+sed -i.bak "s/| sent back — keep it out |/| sent back — keep it out · resolved $ROOT0 |/" "$F" && rm -f "$F.bak"
+expect 1 "a resolution older than the plan" "is not a commit made after the plan" -- check ai/tasks/K1.md --stage=close --record="$REC"
+sed -i.bak "s/· resolved $ROOT0 |/· resolved $SHA |/" "$F" && rm -f "$F.bak"
+expect 1 "a resolution that is the plan's own commit" "is not a commit made after the plan" -- check ai/tasks/K1.md --stage=close --record="$REC"
+AFTER=$(git -C "$R" rev-parse --short HEAD)
+sed -i.bak "s/· resolved $SHA |/· resolved $AFTER |/" "$F" && rm -f "$F.bak"
+expect 0 "a resolution made after the plan" "holds \(close\)" -- check ai/tasks/K1.md --stage=close --record="$REC"
+NOGIT="$T/p24-nogit"; mkdir -p "$NOGIT"
+(cd "$T" && python3 "$S" policy --init --apply --repo="$NOGIT" >/dev/null 2>&1)
+python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["askPolicy"]["report"]=="end" else 1)' "$NOGIT/.claude/task-flow.json" 2>/dev/null \
+  && ok || bad "policy --init --apply wrote nothing in a folder that is not a git repository"
 # 12 control
 repo p12; plan "$R/ai/tasks/K1.md" "$(git -C "$R" rev-parse --short HEAD)" "1. [x] a tick with nothing behind it — check: \`true\`"
 out="$(cd "$R" && run check ai/tasks/K1.md)"; rc=$?
