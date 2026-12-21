@@ -1605,9 +1605,13 @@ def _exact_base(src, kind, target_root, tgt_path, base_root=None, rel_key=None):
         cands[k_now] = (0 if not pack_versions else time.time(), current_pack)
     ttop, trel = _repo_of(tgt_path)
     tv = _git_versions(ttop, trel) if ttop else []
-    now_text = _read_text(tgt_path)
-    if not tv or tv[0][1] != now_text:     # an edit not committed yet is the newest version, dated now
-        tv = [(time.time(), now_text)] + tv
+    # A version with no commit has no date, and the time test is what keeps a pack version that
+    # later absorbed the project's line from posing as its base. So a file with no history, or
+    # with an edit not committed yet, has no exact base: DEFER, listed (commit, then refresh).
+    if not tv:
+        return None, "the file has no git history in the project, so no version of it can be dated"
+    if tv[0][1] != _read_text(tgt_path):
+        return None, "the file has an edit that is not committed yet — commit it, then refresh"
     for t_ct, t_txt in tv:
         hit = cands.get(_base_norm(t_txt))
         if hit and hit[0] <= t_ct:
@@ -1817,22 +1821,57 @@ def _hold_covered_sections(result, ours, base, theirs):
     return "\n".join(lines), conflicts
 
 
-def _as_base_spells(ours_body, base_body):
-    """The project's lines that EQUAL a base line once canonical (a link the installer wrote at a
-    depth since fixed, a probe root it retargeted) take the base's spelling before the merge, so
-    the pack's later change to that line is a clean update and not a clash with the project.
-    MEASURED: dlq-replay kept a dead `../../../../snippets/` link the pack had long fixed, listed
-    as the project's choice. Lines the project really changed are untouched (not canon-equal)."""
+_LINK_TARGET = re.compile(r"\]\(([^)\s]+)\)")
+
+
+def _link_resolves(target, from_dir):
+    t = target.split("#", 1)[0]
+    if not t or re.match(r"^[a-z]+://", t):
+        return None
+    p = os.path.expanduser(t) if t.startswith("~") else os.path.join(from_dir, t)
+    return os.path.realpath(p) if os.path.exists(p) else None
+
+
+def _base_spelling_wins(o_line, b_line, from_dir):
+    """True when the base's spelling of a canonically equal line may be written instead of the
+    project's: the two differ only in link targets, and each differing pair points at the SAME
+    file from the installed file's folder, or the project's points nowhere and the base's does
+    (a dead link the installer wrote at a depth since fixed). A home-folder target and a target
+    in the repository are two files: the project moved the citation, and its spelling stays."""
+    if from_dir is None:
+        return False
+    ol, bl = _LINK_TARGET.findall(o_line), _LINK_TARGET.findall(b_line)
+    if not ol or len(ol) != len(bl) or _LINK_TARGET.sub("]()", o_line) != _LINK_TARGET.sub("]()", b_line):
+        return False
+    for ot, bt in zip(ol, bl):
+        if ot == bt:
+            continue
+        o_r, b_r = _link_resolves(ot, from_dir), _link_resolves(bt, from_dir)
+        if not ((o_r and o_r == b_r) or (o_r is None and b_r is not None)):
+            return False
+    return True
+
+
+def _as_base_spells(ours_body, base_body, from_dir=None):
+    """A project line canonically equal to its aligned base line is read as the base's line when
+    the two spell the SAME thing (_base_spelling_wins), so the pack's later change to that line is
+    a clean update and not a clash: dlq-replay kept a dead `../../../../snippets/` link the pack
+    had long fixed, listed as the project's choice. Every other canonically equal line keeps the
+    project's spelling — compared normalised, written as the project wrote it — so a citation the
+    project moved from the home folder into its repository never reverts, whether or not the pack
+    changed the line (it is then a conflict, the project's side kept)."""
     import difflib
     o, b = ours_body.split("\n"), base_body.split("\n")
     sm = difflib.SequenceMatcher(None, [canon(x) for x in o], [canon(x) for x in b], autojunk=False)
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
         if tag == "equal":
-            o[i1:i2] = b[j1:j2]
+            for k in range(i2 - i1):
+                if o[i1 + k] != b[j1 + k] and _base_spelling_wins(o[i1 + k], b[j1 + k], from_dir):
+                    o[i1 + k] = b[j1 + k]
     return "\n".join(o)
 
 
-def merge3(ours, base, theirs):
+def merge3(ours, base, theirs, tgt_path=None):
     """(result, conflicts, error). conflicts: [(theirs_text, ours_text)] — the project's side was
     kept for each. error is set (and result None) when git merge-file is unavailable."""
     o_fm, o_body = _split_fm(ours)
@@ -1841,7 +1880,7 @@ def merge3(ours, base, theirs):
     o_body, held = _hold_anchors(o_body)
     b_body = split_anchors(b_body)[0]
     t_body = split_anchors(t_body)[0]
-    o_body = _as_base_spells(o_body, b_body)
+    o_body = _as_base_spells(o_body, b_body, os.path.dirname(tgt_path) if tgt_path else None)
     import tempfile
     d = tempfile.mkdtemp(prefix="merge3.", dir=os.environ.get("TMPDIR") or None)
     try:
@@ -2837,6 +2876,79 @@ def pack_substantive_sha8(path):
     return hashlib.sha1(body.encode("utf-8", "replace")).hexdigest()[:8]
 
 
+# ---------------------------------------------------------------------------------------
+# § Contract sections — they arrive even where the body does not
+# ---------------------------------------------------------------------------------------
+# A few paragraphs of a pack file are not prose a project may disagree with: they are the
+# file's half of a contract another component checks. The findings clause in each reviewer is
+# the one /task depends on: under a run record the reviewer ends with a `refract/findings/v1`
+# object, `persist-review.sh` stamps only that object, and the card's closure check refuses a
+# review without it. MEASURED on a months-old install: seven reviewers kept their old body
+# (longer than the pack, or no exact base), none carried the clause, and every card touching an
+# API, a screen, tenant data, a schema or money would have been refused after its whole build.
+# So a contract paragraph the installed file lacks is INSERTED, whatever the row's verdict
+# (merged, conflict kept, deferred, no-op): added under the same `## ` heading the pack has it
+# in (appended under that heading when the file has none), and no line of the file is touched.
+# A pack marks a paragraph as a contract by the line `<!-- refract:required-contract -->` right
+# above it; the findings clause is recognised by its lead, as every reviewer already carries it.
+CONTRACT_MARK = "<!-- refract:required-contract -->"
+CONTRACT_LEADS = (("**Under a run record (`/task`).**", "refract/findings/v1"),)
+
+
+def contract_paragraphs(pack_text):
+    """[(heading_line_or_None, [paragraph lines], key)] — key is the text whose presence in a file
+    means it carries the contract."""
+    lines, out, head, fence, i = pack_text.split("\n"), [], None, False, 0
+    while i < len(lines):
+        l = lines[i]
+        if l.lstrip().startswith(("```", "~~~")):
+            fence = not fence
+        elif not fence and H2.match(l):
+            head = l
+        lead = None if fence else next(((ld, k) for ld, k in CONTRACT_LEADS if l.startswith(ld)), None)
+        marked = not fence and l.strip() == CONTRACT_MARK
+        if lead or marked:
+            a = i + 1 if marked else i
+            j = a
+            while j < len(lines) and lines[j].strip():
+                j += 1
+            para = lines[a:j]
+            if para:
+                out.append((head, para, lead[1] if lead else para[0].strip()))
+            i = j
+            continue
+        i += 1
+    return out
+
+
+def add_missing_contracts(text, pack_text):
+    """(text, [keys added]). Inserts each contract paragraph of `pack_text` that `text` lacks."""
+    added = []
+    for head, para, key in contract_paragraphs(pack_text):
+        if key in text:
+            continue
+        lines = text.split("\n")
+        at, fence = None, False
+        if head is not None:
+            for k, l in enumerate(lines):
+                if l.lstrip().startswith(("```", "~~~")):
+                    fence = not fence
+                elif not fence and H2.match(l) and sec_key(H2.match(l).group(1)) == sec_key(H2.match(head).group(1)):
+                    at = k + 1
+                    if at < len(lines) and not lines[at].strip():
+                        at += 1
+                    break
+        if at is not None:
+            lines[at:at] = para + [""]
+        else:
+            while lines and not lines[-1].strip():
+                lines.pop()
+            lines += [""] + ([head, ""] if head else []) + para + [""]
+        text = "\n".join(lines)
+        added.append(key)
+    return text, added
+
+
 def record_ledger(ledger_path, entries, bak_dir=None):
     """entries: [(key, verb, sha8_or_None, why)] — one line per key, last write wins.
 
@@ -2883,8 +2995,16 @@ def record_ledger(ledger_path, entries, bak_dir=None):
     while kept and not kept[-1].strip():
         kept.pop()
     today = datetime.date.today().isoformat()
+    prior_line = {k: l for l in existing for k in keys if ("`%s`" % k) in l and "→" in l}
     for k, verb, sha, why in entries:
         stamp = "(%s, pack@%s)" % (today, sha) if sha else "(%s)" % today
+        # The SAME decision again (a DEFER re-listed on every run) keeps its line as it is: a
+        # re-dated, re-wrapped "[supersedes: …]" line every run made a second refresh dirty.
+        m_ = re.match(r"\s*(\S+) \((?:[0-9-]+)(?:, pack@([0-9a-f]+))?\) — (.*)$", prior.get(k, ""))
+        if m_ and m_.group(1) == verb and (m_.group(2) or None) == (sha or None) \
+                and m_.group(3).split(" [supersedes: ", 1)[0] == why:
+            kept.append(prior_line[k])
+            continue
         if k in prior:
             why = "%s [supersedes: %s]" % (why, prior[k])
         kept.append("- `%s` → %s %s — %s" % (k, verb, stamp, why))
@@ -3281,7 +3401,7 @@ def main(argv):
                 rec["base"] = base_how
                 if base_text is not None:
                     base_norm = rewrite_deployed(base_text, r["kind"], target, tgt)
-                    m_res, m_conf, m_err = merge3(tgt_raw, base_norm, pack_norm)
+                    m_res, m_conf, m_err = merge3(tgt_raw, base_norm, pack_norm, tgt)
                     if m_err is None and _marker_pairs_ok(tgt_raw) and not _marker_pairs_ok(m_res):
                         m_err = "the merge would leave more than one project-specific pair"
                     if m_err is None:
@@ -3541,6 +3661,35 @@ def main(argv):
             counts[rec["verb"]] = counts.get(rec["verb"], 0) + 1
             out.append(rec)
 
+        # ---- contracts, and an honest ledger row for what was not merged ----------------------
+        for rec in out:
+            src_, tgt_ = rec.get("src"), rec.get("target")
+            if rec.get("verb") == "SKIP" or not (src_ and tgt_ and os.path.isfile(src_) and os.path.isfile(tgt_)):
+                continue
+            cur = _read_text(tgt_)
+            new, keys = add_missing_contracts(cur, rewrite_deployed(_read_text(src_), rec["kind"], target, tgt_))
+            if keys:
+                rec["contracts_added"] = keys
+                if apply_:
+                    bpath = os.path.join(bak_dir, os.path.relpath(tgt_, target))
+                    if not os.path.exists(bpath):
+                        os.makedirs(os.path.dirname(bpath), exist_ok=True)
+                        shutil.copy2(tgt_, bpath)
+                    tmp = tgt_ + ".merge-decide.tmp"
+                    with open(tmp, "w", encoding="utf-8") as f:
+                        f.write(new)
+                    shutil.copystat(tgt_, tmp)
+                    os.replace(tmp, tgt_)
+                    if rec.get("verb") not in WRITE_VERBS:
+                        written += 1
+            if apply_ and rec.get("verb") == "DEFER" and rec.get("key"):
+                # The September RESOLVED stamp must not read as current for a file this run did
+                # not merge: the row says what happened, and re-opens on every study.
+                # Counts are spelled N: they move as the file does (a contract paragraph added),
+                # and a row that changes on every run would dirty a second refresh.
+                ledger_entries.append((rec["key"], "DEFER", None, "not merged by merge-decide.py — %s; "
+                                       "listed for a person in _merge-decisions.md" % re.sub(
+                                           r"\d+", "N", re.sub(r"\s+", " ", rec.get("why", "")))[:300]))
     except Exception as _e:
         import traceback
         aborted = "%s: %s" % (type(_e).__name__, _e)
@@ -4329,6 +4478,15 @@ def write_record(target, out, corpus, bak_dir, ts, aborted=None):
                 f.write("- `%s` — %d line(s), first: %s\n" % (
                     r.get("rel", r["key"]), len(r["pack_lines_offered"]),
                     " | ".join(x.replace("|", "\\|") for x in r["pack_lines_offered"][:3])))
+
+        ca = [r for r in out if r.get("contracts_added")]
+        if ca:
+            f.write("\n## Contract sections added (the file's body was not otherwise changed for them)\n\n")
+            f.write("A paragraph another component checks (the reviewers' `refract/findings/v1` clause "
+                    "/task's closure check needs) was missing and was inserted, whatever the row's "
+                    "verdict; no line of the file was touched.\n\n")
+            for r in ca:
+                f.write("- `%s` (%s): %s\n" % (r.get("rel", r["key"]), r["verb"], ", ".join(r["contracts_added"])))
 
         sp = [r for r in out if r["verb"] == SUPERSEDE_VERB]
         if sp:

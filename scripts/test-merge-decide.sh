@@ -2105,19 +2105,105 @@ l4 = res4.split("\n")
 fences = [i for i, x in enumerate(l4) if x == F]
 print("Q4B-FENCE" if len(fences) == 2 and l4.index("<!-- project-specific:start -->") > fences[1]
       and "- x2" in l4 else "Q4B-IN-FENCE")
-# A line the installer spelled differently from the base (a link at a depth since fixed) is the
-# base's line: the pack's later change to it arrives, it is not a clash kept as the project's.
+# A line the installer spelled differently from the base, its link dead where the base's resolves,
+# is the base's line: the pack's later change to it arrives, it is not a clash kept as the project's.
+import os, tempfile
+D = tempfile.mkdtemp(dir=os.environ.get("TMPDIR"))
+os.makedirs(D + "/snippets"); os.makedirs(D + "/a/b"); open(D + "/snippets/c.md", "w").close()
 base5 = "# S\n\nContract: [c](../../snippets/c.md). Pre.\n\n## Steps\n\n- one\n"
 ours5 = base5.replace("../../snippets/c.md", "../../../../snippets/c.md")
 theirs5 = base5.replace("Contract: [c](../../snippets/c.md). Pre.", "Contract: [c](../../snippets/c.md). Pre, and post.")
-res5, c5, _e5 = md.merge3(ours5, base5, theirs5)
+res5, c5, _e5 = md.merge3(ours5, base5, theirs5, D + "/a/b/x.md")
 print("SPELL-CLEAN" if not c5 and "Pre, and post." in res5 else "SPELL-CLASH")
+# Q2-a: the project moved a citation from the home folder to its own copy. Both resolve, to two
+# files: the project's spelling is written, whether or not the pack changed the line.
+H = tempfile.mkdtemp(dir=os.environ.get("TMPDIR"))
+os.makedirs(H + "/.claude/templates/snippets"); open(H + "/.claude/templates/snippets/t.md", "w").close()
+os.makedirs(D + "/a/templates/snippets"); open(D + "/a/templates/snippets/t.md", "w").close()
+os.environ["HOME"] = H
+base6 = "# S\n\n- Levels: see [t](~/.claude/templates/snippets/t.md).\n\n## Steps\n\n- one\n"
+ours6 = base6.replace("~/.claude/templates/snippets/t.md", "../templates/snippets/t.md")
+r6a, c6a, _e = md.merge3(ours6, base6, base6.replace("- one", "- one, two"), D + "/a/b/x.md")
+r6b, c6b, _e = md.merge3(ours6, base6, base6.replace("- Levels: see", "- The levels: see"), D + "/a/b/x.md")
+print("SPELL-KEPT" if "(../templates/snippets/t.md)" in r6a and "~/.claude" not in r6a
+      and "(../templates/snippets/t.md)" in r6b and "~/.claude" not in r6b and c6b else "SPELL-REVERTED")
 print("R2-NO-SWALLOW" if "- Our own line a conflict kept." in res3 and "- Print it." not in res3 else "R2-SWALLOWED")
 DRIVER
 )
-for k in Q4B-SECTION Q4B-BLOCK Q4B-CONFLICTS=0 Q4B-REWORD Q4B-FENCE SPELL-CLEAN R2-KEPT R2-HELD R2-LISTED R2-NO-SWALLOW; do
+for k in Q4B-SECTION Q4B-BLOCK Q4B-CONFLICTS=0 Q4B-REWORD Q4B-FENCE SPELL-CLEAN SPELL-KEPT R2-KEPT R2-HELD R2-LISTED R2-NO-SWALLOW; do
   printf '%s\n' "$q4out" | grep -qx "$k" && ok "merge3: $k" || bad "merge3: $k" "$q4out"
 done
+
+say ""
+say "fixture: a reviewer's findings clause arrives whatever the row's verdict (B1-r4)"
+# /task's closure check refuses a review with no `refract/findings/v1` object, and a reviewer
+# whose body was kept (it was longer than the pack's) or deferred (no exact base) never got the
+# clause: every card touching its area was refused. The clause is a contract paragraph: inserted
+# under its heading if absent, no project line touched; a deferred row's ledger line says DEFER.
+B4="$TD/b4"; mkdir -p "$B4/packs/backend/agents" "$B4/long/.claude/agents" "$B4/def/.claude/agents"
+_b4v1='---
+name: api-reviewer
+description: Reviews APIs.
+---
+
+# api-reviewer
+
+## Scope
+
+- Every route.
+
+## Output
+
+```
+/api-reviewer — <scope>
+```'
+_b4clause='**Under a run record (`/task`).** When your brief names a `run_id`, end your final message with
+ONE JSON object: `{"schema": "refract/findings/v1", "run_id": "<run_id>", "lens": "api", "findings": []}`.'
+BP="$B4/packs/backend/agents/api-reviewer.md"
+git -C "$B4/packs" init -q
+printf '%s\n' "$_b4v1" > "$BP"; _g "$B4/packs" 2026-01-01T00:00:00 add -A; _g "$B4/packs" 2026-01-01T00:00:00 commit -m v1
+printf '%s\n' "$_b4v1" | perl -pe 's/^## Output$/## Output\n\n'"$(printf '%s' "$_b4clause" | perl -pe 's/\n/\\n/g; s/([\$\@\/])/\\$1/g')"'/' > "$BP"
+_g "$B4/packs" 2026-05-01T00:00:00 commit -am "findings clause"
+# The long one: installed from v1, then the project wrote 40 lines of its own.
+BL="$B4/long/.claude/agents/api-reviewer.md"
+git -C "$B4/long" init -q
+printf '%s\n' "$_b4v1" > "$BL"; _g "$B4/long" 2026-02-01T00:00:00 add -A; _g "$B4/long" 2026-02-01T00:00:00 commit -m install
+{ printf '%s\n' "$_b4v1" | sed 's/^- Every route\.$/- Every route, and every webhook this project receives./'
+  i=0; while [ $i -lt 40 ]; do printf -- '- Our rule %s: a check this project added.\n' "$i"; i=$((i+1)); done; } > "$BL"
+_g "$B4/long" 2026-03-01T00:00:00 commit -am "our own review rules"
+# The deferred one: no history (copied in by hand), the project edited a line.
+BD="$B4/def/.claude/agents/api-reviewer.md"
+printf '%s\n' "$_b4v1" | sed 's/^- Every route\.$/- Every route we own./' > "$BD"
+printf -- '- `backend/agents/api-reviewer.md` → RESOLVED (2026-09-01, pack@deadbeef) — auto-merge3 in September\n' \
+  > "$B4/def/.claude/_refresh-decisions.md"
+for t in long def; do
+  printf '## backend\n\n### agents\n  - `api-reviewer.md` — target 50 / pack 18 lines → **MERGE**\n' > "$B4/$t/.claude/_study-existing-report.md"
+done
+cp "$BL" "$TD/b4-long.orig"; cp "$BD" "$TD/b4-def.orig"
+python3 "$ENGINE" "$B4/long" --packs-root="$B4/packs" --apply --no-git >/dev/null 2>&1
+python3 "$ENGINE" "$B4/def" --packs-root="$B4/packs" --apply --no-git >/dev/null 2>&1
+_b4_kept() {  # every line of $1 is still in $2, in order
+  python3 -c 'import sys; a=[l for l in open(sys.argv[1]).read().split("\n") if l.strip()]; b=open(sys.argv[2]).read().split("\n"); i=0
+for l in b:
+    if i < len(a) and l == a[i]: i += 1
+sys.exit(0 if i == len(a) else 1)' "$1" "$2"; }
+grep -q 'refract/findings/v1' "$BL" && _b4_kept "$TD/b4-long.orig" "$BL" \
+  && ok "a reviewer longer than the pack is merged: the clause arrives, all 41 project lines stay" \
+  || bad "long reviewer" "$(grep -c findings "$BL") $(diff "$TD/b4-long.orig" "$BL" | head -5)"
+[ "$(grep -c 'refract/findings/v1' "$BD")" = "1" ] && _b4_kept "$TD/b4-def.orig" "$BD" \
+  && awk '/^## Output$/{o=1} o&&/refract\/findings\/v1/{f=1} END{exit !f}' "$BD" \
+  && ok "a deferred reviewer gets the clause under its Output heading, no project line touched" \
+  || bad "deferred reviewer" "$(diff "$TD/b4-def.orig" "$BD" | head -6)"
+grep -q '`backend/agents/api-reviewer.md` → DEFER' "$B4/def/.claude/_refresh-decisions.md" \
+  && ! grep -q '→ RESOLVED (2026-09-01' "$B4/def/.claude/_refresh-decisions.md" \
+  && grep -q 'Contract sections added' "$B4/def/.claude/_merge-decisions.md" \
+  && ok "the deferred row's ledger line says DEFER, not the stale September stamp; the record lists the clause" \
+  || bad "deferred ledger row" "$(cat "$B4/def/.claude/_refresh-decisions.md")"
+cp "$B4/def/.claude/_refresh-decisions.md" "$TD/b4-ledger.1"; cp "$BD" "$TD/b4-def.1"
+python3 "$ENGINE" "$B4/def" --packs-root="$B4/packs" --apply --no-git >/dev/null 2>&1
+cmp -s "$TD/b4-ledger.1" "$B4/def/.claude/_refresh-decisions.md" && cmp -s "$TD/b4-def.1" "$BD" \
+  && ok "a second run changes neither the deferred file nor its ledger line" \
+  || bad "second run" "$(diff "$TD/b4-ledger.1" "$B4/def/.claude/_refresh-decisions.md")"
 
 say ""
 printf '%d passed, %d failed\n' "$pass" "$fail"

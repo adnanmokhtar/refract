@@ -67,6 +67,8 @@ else
     printf '%s\n' "$old_block"
     printf '\n## Architecture\n\nAlso written by a human. Also must survive verbatim.\n'; } > "$T/AGENTS.md"
   before_outside=$(sed '/discipline-enforcement:start/,/discipline-enforcement:end/d' "$T/AGENTS.md")
+  # Committed, dated after the template version: a block with no history has no exact base.
+  git -C "$T" init -q; _g "$T" "$old_when" add -A; _g "$T" "$old_when" commit -m install
   out=$(bash "$SYNC" "$T" --adapters=opencode --apply 2>&1)
   got=$(printf '%s\n' "$out" | grep -c 'REFRESH  AGENTS.md discipline-enforcement block')
   assert_eq "an old block the project left alone is refreshed" "$got" "1"
@@ -78,6 +80,7 @@ else
   printf '%s\n' "$after_outside" | grep -q 'Also written by a human' \
     && ok "user content AFTER the block is still there" \
     || bad "user content after the block was dropped"
+  _g "$T" "$(date -u +%Y-%m-%dT%H:%M:%S)" commit -qam refreshed
   out2=$(bash "$SYNC" "$T" --adapters=opencode --apply 2>&1)
   got2=$(printf '%s\n' "$out2" | grep -c 'NO-OP    AGENTS.md discipline-enforcement block')
   assert_eq "a second run is a NO-OP" "$got2" "1"
@@ -102,6 +105,7 @@ else
   { [ -z "$new_line" ] || grep -qxF -- "$new_line" "$H/AGENTS.md"; } \
     && ok "a template change the project did not touch arrives" \
     || bad "the template's new line did not arrive: $new_line"
+  _g "$H" "$(date -u +%Y-%m-%dT%H:%M:%S)" commit -qam refreshed
   out3b=$(bash "$SYNC" "$H" --adapters=opencode --apply 2>&1)
   printf '%s\n' "$out3b" | grep -q 'NO-OP    AGENTS.md discipline-enforcement block' \
     && ok "the merged block is a NO-OP on the next run" || bad "the merged block churns on the next run"

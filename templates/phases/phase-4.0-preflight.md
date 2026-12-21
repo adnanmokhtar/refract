@@ -63,6 +63,11 @@ This is the gate that everything downstream assumes has run. It validates that e
 - For KEEP-OURS-DEEP / IDENTICAL-NO-OP → no action.
 - For *-BY-LEDGER rows → no action (reconciled by `.claude/_refresh-decisions.md`).
 
+**There is no size ladder any more.** `study-existing.sh` reads every installed file that differs
+from its pack file as `MERGE`, whatever the two lengths, and the merge engine decides it from the
+file's exact base (three-way merge, or DEFER when the file has none). The verdicts below are kept
+for reports written before that, and the history explains why size was never evidence:
+
 **M36 — a shorter file is not a worse file.** `REPLACE-OR-ENHANCE` is a *size* verdict: target ≤ 50% of the pack. Size cannot see that the target's 54 lines are the only written record of this repo's tenant-resolution chain. On 2026-08-22 an ENHANCE run against an 8,151-file repo replaced three such files from the pack — `ai/patterns/multi-tenancy.md` (project identifiers 9 → 0, the real 6-step `DomainMiddleware` chain swapped for generic guidance that contradicts the shipped system), `ai/patterns/error-handling.md` (18 → 0), `.claude/skills/endpoint-test/SKILL.md` (2 → 0).
 
 `study-existing.sh` now tests project knowledge **before** the ratio ladder and withholds `REPLACE-OR-ENHANCE` from any file that carries it — the `<!-- project-specific:start -->` anchor, a real project file path absent from the pack, or ≥3 code identifiers absent from the pack. Those rows arrive as:

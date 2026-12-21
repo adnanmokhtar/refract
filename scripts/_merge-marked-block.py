@@ -63,9 +63,8 @@ def exact_block_base(template, target, start, end):
         cands[key_of(now_b)] = (time.time() if tv else 0, now_b)
     gtop, grel = md._repo_of(target)
     gv = md._git_versions(gtop, grel) if gtop else []
-    now_t = md._read_text(target)
-    if not gv or gv[0][1] != now_t:
-        gv = [(time.time(), now_t)] + gv
+    if not gv or gv[0][1] != md._read_text(target):
+        return None        # no history, or an edit not committed yet: no version can be dated
     for ct, txt in gv:
         b = block_of(txt, start, end)[0]
         if b is None:
@@ -118,14 +117,14 @@ def main(argv):
         return 0
     base = exact_block_base(template, target, start, end)
     if base is None:
-        why = ("the project edited this block and no version of it in the project's history "
-               "equals a template version that existed at the time")
+        why = ("no version of this block in the project's committed history equals a template "
+               "version that existed at the time (or AGENTS.md has an edit not committed yet)")
         print("DEFER " + why)
         if apply_ and ledger and key:
             ledger_row(ledger, key, "- `%s` → DEFER (%s) — %s: nothing was written; DECISION FOR THE "
                        "PERSON — compare it with the template's block" % (key, time.strftime("%Y-%m-%d"), why))
         return 0
-    merged, conflicts, err = md.merge3(ours + "\n", base + "\n", theirs + "\n")
+    merged, conflicts, err = md.merge3(ours + "\n", base + "\n", theirs + "\n", target)
     if err is not None:
         print("DEFER " + err)
         return 0

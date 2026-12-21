@@ -661,62 +661,17 @@ decide() {
     return
   fi
 
-  local ratio=$(( target_size * 100 / pack_size ))
-
-  # M36 — PROJECT KNOWLEDGE DOMINATES THE RATIO, and this test is hoisted ABOVE
-  # the whole ladder so no future ladder edit can slip past it. REPLACE-OR-ENHANCE
-  # is the only verdict below that discards target bytes (apply-study-decisions.sh
-  # copies the pack over the file; MERGE and every KEEP-OURS-* verdict are listed
-  # for review and never auto-applied). It is never correct for a file whose
-  # content the pack cannot regenerate, at ANY ratio. Downgrade to MERGE: still
-  # actionable — Phase 4 must bring the pack's depth in — but merged INTO the
-  # file rather than pasted OVER it.
-  if [[ "$has_knowledge" == "1" && $ratio -lt 50 ]]; then
-    echo "MERGE"
-    return
-  fi
-
-  # DELIBERATE PACK TRIM — the case the ratio ladder below cannot see.
-  #
-  # HISTORY. The ladder reads "target is bigger than pack" as "target is richer" and keeps the
-  # target, permanently. That makes a deliberate SHRINK of a pack rule structurally incapable
-  # of reaching any existing project: the smaller the pack gets, the higher the ratio climbs,
-  # and the more certainly the fat old copy is preserved. Measured after a rule-shrink
-  # programme: all 15 pack rules overlapping one live repo were LARGER on disk than the current
-  # pack source — 141,393 B on disk vs 93,406 B in the packs, ~12,000 tokens of shrink stranded
-  # — and this engine's own report explained why, twelve times over:
-  #     "backend-principles.md — target 102 / pack 70 lines -> KEEP-OURS-ANCHORED"
-  # A KEEP-OURS is permanent, so those twelve would never be re-proposed. The mirror failure
-  # showed up in the other repo: a rule that had been ENLARGED in the pack sat on disk in its
-  # thinner old form and never received the richer version either.
-  #
-  # The distinguishing fact is not size, it is PROVENANCE. `has_knowledge` is already computed
-  # by the caller with the same predicate C2n uses: does the target carry ≥1 resolving project
-  # path or ≥3 code identifiers OUTSIDE its anchor block? If it does not, the target is pack
-  # prose plus a generated anchor — there is nothing project-specific to protect, and a smaller
-  # pack file is a deliberate editorial decision the project has no reason to resist. If it
-  # does, the ladder below still protects it, unchanged.
-  if [[ "$has_knowledge" != "1" && $ratio -ge 130 ]]; then
-    echo "ADOPT-PACK-TRIM"
-    return
-  fi
-
-  if [[ $ratio -ge 200 ]]; then
-    echo "KEEP-OURS-DEEP"
-  elif [[ $ratio -ge 130 ]]; then
-    # "target deeper but MISSING project-specific anchor → inject" is the whole
-    # point of KEEP-OURS-PLUS-INJECT. When the anchor is ALREADY present the
-    # inject is a no-op, so this is a non-actionable keeper — flagging it
-    # actionable is a false positive (deeper+anchored files re-flagged every run
-    # until a ledger row lands; observed 2026-07-14).
-    if [[ "$has_anchor" == "1" ]]; then echo "KEEP-OURS-ANCHORED"; else echo "KEEP-OURS-PLUS-INJECT"; fi
-  elif [[ $ratio -ge 70 ]]; then
-    echo "MERGE"
-  elif [[ $ratio -ge 50 ]]; then
-    echo "KEEP-OURS-ADD-SIDE-DOC"
-  else
-    echo "REPLACE-OR-ENHANCE"
-  fi
+  # NO SIZE LADDER. A differing file is MERGE, whatever its length against the pack: the merge
+  # engine decides it from the file's exact base (merge-decide.py § The base) — three-way merged
+  # when a version of it is a Refract version, DEFER when none is. The ladder that used to sit
+  # here read "longer than the pack" as "deeper" and kept the file (KEEP-OURS-DEEP / -ANCHORED /
+  # -ADD-SIDE-DOC) or read "much shorter" as "replace it" (REPLACE-OR-ENHANCE, ADOPT-PACK-TRIM).
+  # MEASURED on a months-old install: five reviewers kept their old body that way ("target 410 /
+  # pack 223 lines"), never reached the three-way merge, and missed the findings clause /task
+  # needs, so every card touching an API, a screen or tenant data would have been refused. Size
+  # says nothing about who wrote a line; history does. The verdict names below are still read
+  # from older reports (apply-study-decisions.sh), never produced.
+  echo "MERGE"
 }
 
 # ---------- Build report ----------
