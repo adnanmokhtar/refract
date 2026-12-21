@@ -803,6 +803,9 @@ End-to-end:
   → ingest attachments → .claude/tasks/trello-NBswBsfN/
   → move card → "in progress"
   → /do <synthesized description> → /add-feature (or /fix-bug, …)
+  → close against requirements.md: every line built / answered / skipped by a role; every action ×
+    kind of record, the card's gaps, the records that already exist (requirements-check.py)
+  → task-file.py record → Actions, Gaps, What already exists committed in the task file
   → verify each AC → how-to-test comment (✓/✗ + commit/PR to you) → move card → "Need Testing"
 ```
 

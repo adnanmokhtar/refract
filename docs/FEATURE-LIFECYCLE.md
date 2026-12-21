@@ -75,7 +75,8 @@ Six detectors reconstruct "done" for a project with no V1 to copy: stubs, dangli
 | A one-line ticket | `/expand-task "<brief>"` | an implementer-ready prompt + ONE suggested next command |
 | A clear feature to build | `/add-feature "<desc>"` ·or· `/add-feature specs/<file>` | scaffold + implement + tests |
 | One specific artifact | `/add-module` · `/add-endpoint` · `/add-component` · `/add-page` · `/add-crud-page` · `/add-screen` | just that piece |
-| A bug | `/fix-bug "<desc>"` | failing test → fix → postmortem |
+| A bug | `/fix-bug "<desc>"` | failing test → fix → every place of the thing walked for the same bug (every tier) → postmortem |
+| A card on the board | `/task <ref>` | brief → plan in the task file → the routed command builds → closed against its requirement list (every action × kind of record, gaps, existing records counted) → record committed in the task file |
 | Not sure which | `/do "<anything>"` | routes to the right execution command |
 
 **Step 1 — `/add-feature` auto-tiers (it never pre-inflates):**
