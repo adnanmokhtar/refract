@@ -588,6 +588,9 @@ printf '%s' "$out10" | grep -q 'CROSS-PACK NAME COLLISION' \
 python3 "$ENGINE" "$TD/proj10" --packs-root="$TD/packs" --no-git --quiet --apply >/dev/null 2>&1
 grep -q 'CROSS-PACK NAME COLLISION' "$TD/proj10/.claude/_merge-decisions.md" \
   && ok "the SKIP is in the durable record" || bad "collision SKIP recorded"
+grep -q '`alpha/commands/dup.md` → KEEP-OURS (.*pack@[0-9a-f]\{8\}) — cross-pack name collision: `zeta/commands/dup.md` owns' "$TD/proj10/.claude/_refresh-decisions.md" \
+  && ok "the losing pack's row is settled in the ledger, so a later run cannot write it over the winner" \
+  || bad "collision ledger row" "$(cat "$TD/proj10/.claude/_refresh-decisions.md" 2>/dev/null)"
 
 # ── 13c. the owner need not be a row this run ────────────────────────────────────────────
 # MEASURED on a real repo: backend + frontend `add-feature.md` both MERGE in run 1 → backend won,

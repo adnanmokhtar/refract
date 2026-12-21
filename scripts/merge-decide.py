@@ -3670,6 +3670,16 @@ def main(argv):
         # ---- contracts, and an honest ledger row for what was not merged ----------------------
         for rec in out:
             src_, tgt_ = rec.get("src"), rec.get("target")
+            if apply_ and rec.get("collision_winner") and rec.get("key") and src_:
+                # Which pack owns a file two packs ship is decided once and kept: without a row,
+                # the next run saw only the loser (the winner's row was settled by the ledger),
+                # found the file to be all pack text and wrote the other pack's version over it
+                # (MEASURED: ai/patterns/sharding-partitioning.md flipped from database to
+                # distributed-systems on a second refresh).
+                ledger_entries.append((rec["key"], "KEEP-OURS", pack_substantive_sha8(src_),
+                                       "cross-pack name collision: `%s` owns the installed file; "
+                                       "this pack's version is not written over it"
+                                       % rec["collision_winner"]))
             if rec.get("verb") == "SKIP" or not (src_ and tgt_ and os.path.isfile(src_) and os.path.isfile(tgt_)):
                 continue
             cur = _read_text(tgt_)
