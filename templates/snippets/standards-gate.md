@@ -105,9 +105,11 @@ One ledger row per fired ID:
 **The requirement list closes here too.** When the change has a `requirements.md`
 ([`study-before-build.md`](study-before-build.md) § 6) — in the record folder, or the run folder of
 a direct run — every numbered line is ticked `built` (`file:line` + the test that holds it),
-`question` with its answer, or `skipped` (approved by name), by a reader who did not build it; and
-`python3 .claude/scripts/requirements-check.py <folder>` (`~/.claude/scripts/` where the project
-has no copy) exits 0. A non-zero exit makes the run INCOMPLETE, naming each open line. Whatever the
+`question` with its answer, or `skipped` (approved by name) — ticked by the builder, checked by a
+reader who did not build it; and
+`python3 .claude/scripts/requirements-check.py <folder>/requirements.md` (`~/.claude/scripts/` where
+the project has no copy; the file, not the folder — a folder is a card's and is checked for its run
+record too, `card-run-record.md`) exits 0. A non-zero exit makes the run INCOMPLETE, naming each open line. Whatever the
 build left out — a "not done" in a PR body, a notes file, a slice's report or a `Follow-ups:` line
 — is copied to the list as it is read and said to the person in that turn, as a question: it is
 never the record. A command that splits the work (lanes, slices, a plan's executors) hands each

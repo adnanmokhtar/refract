@@ -48,6 +48,137 @@ worktree with red tests stopped clean.
   longer skips every file in an agent's `.claude/worktrees/<id>/`. Edits made through the Bash
   tool stay unseen — stated in `_edit-root.sh`. +13 assertions (429).
 
+### `/task` runs the routed command or the card stops; design and review are never skipped (2026-12-20)
+
+MEASURED on a project that used `/task` daily for a month, from its session transcripts: 0 of 22
+card runs reached the command `/task` routes to (`/add-feature`, `/fix-bug`, `/do`), 0 of 238
+card-building agents did, no architect or plan critic ever read a design, a second reader ran on 2
+cards in 21, and every card still closed — the closure check read only the requirement list, which
+a hand build ticks as easily as a routed one. `/task`'s `allowed-tools` did not even carry `Skill`.
+
+- **The dispatch is a hard step.** `/task` (and `/do`) carry `Skill` and `Task` (the agent tool); Phase 4
+  invokes the routed command with the Skill tool and refuses to build the card in the session or
+  through an agent briefed by hand. Cards run side by side only as `--sessions` (a subagent cannot
+  start the reviewers a card needs), and one card is one run: never sliced across agents, never
+  split across two routed commands.
+- **The route is settled first, then the install is checked.** A card no label routes is routed by
+  `/do --route-only` and dispatched to that command directly; under `card=` the target must be one
+  of the five commands that keep a record, else the card stops. A stale install stops the card
+  before it is moved: no delivery pack or `plan-critic`, a routed command that does not cite the
+  run record, no `code-reviewer` / `test-reviewer`, or a `requirements-check.py` whose `--version`
+  is older than `record 3` (an older copy dropped every flag and passed). A touched area's reviewer
+  that is not installed is named before the build.
+- **A run record every routed command writes** into the card's record folder
+  (`templates/snippets/card-run-record.md`): `run.json` (command and one of its own tiers, the
+  reason, the dispatch it belongs to, the areas the diff touches, each stage with its time, each
+  reviewer with its `review-<agent>.json`), `design.md`, and `review.md` (every finding `fixed
+  <sha>`, `decided — <reason>` or `asked — <where>`). Before each build `/task` moves the previous
+  build's record to `runs/<n>/` and writes `dispatched: <time> <head sha>` to `brief.md`, so a card
+  back from QA never closes on its first build's record. `/task` itself writes only that line, the
+  archive and the second reader's part. Wired into the delivery `/add-feature` (T0 too, under
+  `/task`), both `/fix-bug`s and the backend fallback, `/enhance-ui`, `/refactor` and `/optimize`;
+  `/review-changes` reports in its format.
+- **The closure check refuses.** `requirements-check.py <record folder>` exits 1 with no `run.json`,
+  a command/tier pair that is not the command's own, an earlier dispatch's record, a stage missing
+  or out of order, a required reviewer absent, `UNREVIEWED` or without a non-empty
+  `review-<agent>.json` naming it, an unfinished second reader or one of its findings unrecorded, a
+  `review.md` item that is neither a finding nor `- none`, or a finding with no outcome.
+  Each `review-<agent>.json` is JSON naming its agent, with a verdict and its findings by id, and
+  every id must be a line of that agent's section: a reported finding cannot be dropped. No F-id
+  repeats in a section or hides in a quote, heading, paragraph, bold or code fence; the second
+  reader writes a line per check and a true count. `--diff=<base> --worktree=<card worktree>`
+  (`git -C`) requires the card's branch and a non-empty diff, derives the areas from the changed
+  paths (and a project's `areaPaths` globs) and fails an area `touches` leaves out, holds a
+  trivial tier to one file and away from schema/security/tenant paths, requires every `fixed
+  <sha>` to be a commit of the card, and refuses code committed after the last `review` stage (a
+  fix appends a later one; `/task` commits only the task file). An unknown flag is refused
+  (exit 2); `--json` prints one object; `--version` names the record format. Pinned by `tests/requirements-check/run.sh` (the gap cases, `--diff`, the tier table,
+  the trivial tier, and that every routed command and the snippets carry the record) and by
+  validator fixtures (`tests/validators/requirements-check.py/`: two whole records, 23 broken ones,
+  each one defect a review found).
+- **The record rests on what the builder cannot write** (review round 3: a reviewer wrote 19 records
+  by hand that passed). Each reviewer is briefed with the card's `run_id`; its own
+  `refract/findings/v1` output, stamped by `persist-review.sh` (signer, agent id, the scope it
+  judged), is the verdict, read where the hook writes it and required fresh against the tree, not
+  authored by its signer, copied unchanged into the record. `run.json` carries `run_id` and each
+  stage's `head`; git, not dates, decides: no product commit before the `design-review` head or after
+  the last `review` head (merges against their first parent), no stage later than now, the dispatch
+  head a real ancestor (the fork point on a first build), the `--diff` base the card's merge-base,
+  `--diff` required on a record folder. The second reader is stamped too (lens `second-reader`), one
+  check per line, no F-id in prose. Areas gain `money` (`domain-model-auditor`), `tenant` by default
+  from repository/query/entity paths (`"multiTenant": true` needs `areaPaths.tenant`), style sheets
+  as `ui`; T0 is documentation only; `src/spec/` is product code; a `fixed <sha>` must change product
+  code. The baseline settings deny tool writes to stamped reviews and their copies.
+  `tests/requirements-check/cards.py` builds every case as a real card in git — the honest card
+  passes, each probe is refused — and the validator fixtures name those cases.
+- **Round 4: honest work closes, and the stamp rests on Claude Code's own files.** A stamp counts only
+  when `signer.transcript` is Claude Code's subagent transcript for that `agent_id`, its meta names the
+  agent and `finished`, the parent session dispatched it with that tool-use id, its last
+  `refract/findings/v1` object is the stamp's findings, and the session never ran the stamping engine
+  by hand; `persist-review` refuses a transcript path that is not a subagent's. The check imports no
+  code from the card's worktree (and refuses its own copy there unless it is the base's), reads
+  `task-flow.json` as the card's base holds it, takes the base from the remote's branchFrom (named in
+  the PASS line) and refuses a branchFrom ref moved onto the card. The first dispatch must be on
+  branchFrom; an earlier build is proved by its archived record and its plan-critic stamp, not by a
+  `runs/` folder. Findings are `F<round>.<n>`, so a re-review's F-1 is never an earlier one. A stamp is
+  good when the files it judged are unchanged or a later stamp judged them — a fix is reviewed by the
+  lens that found it. No copies of stamps (the guard refused the documented `cp`). /fix-bug Phase 5 and
+  add-feature P12 rule updates run before the last review; a failing test may come before the design
+  read; money and every area skip documentation and the task file; the card's commits are its
+  first-parent line since the first dispatch, so merging branchFrom is fine. `cards.py` stamps through
+  the real persist-review from a fake Claude Code layout, builds its 74 cases once (cached) and shares
+  them with the validator harness.
+- **Round 5: the real hook path, and the last hardening round.** `persist-review` finds the run's
+  worktree by `run_id` (`git worktree list`), so the SubagentStop hook — which runs where the session
+  was launched, the main checkout under /task — stamps the card's worktree; `cards.py` now runs the
+  hook from a separate main checkout. A stale area review is carried by nothing: after a fix,
+  `code-reviewer` and the reviewer of every area the fix's files are in run again (test-reviewer and
+  the second reader are carried by the later code review). The base must be on the real remote
+  (`git ls-remote`; unreachable → refused). A reviewer started by an agent is read from its parent
+  agent's transcript; one launched with no subagent_type is refused with the fix named. The
+  engine-by-hand scan matches execution, not a grep of the hook's name. A config root under a temp
+  dir or the worktree is refused unless `--test-config-root` (printed in the PASS line). The card
+  cache keys on every input and the CI run. Deliberate fabrication beyond this is named in HONEST
+  LIMITS and left to the gate hook (owner approval). Record format 6.
+- **Review round 6 — what a session can skip without fabricating anything.** An area in `touches`
+  that no card path reaches (money declared, the COD rule in `order.financial-policy.ts`) re-runs
+  its reviewer after any code change that follows its review. `areaPaths.<area>` replaces that
+  area's default for every area (`[]` switches it off), and the `security` default is access
+  control and secrets only — auth / permission / session / crypto / secret folders and names that
+  say so as a word; a business `*.policy.ts` or a `guard` in an ordinary name no longer requires
+  `security-auditor`. The engine-by-hand scan reads only the commands a shell line runs at a
+  command position — heredoc bodies, quoted strings, `echo` and commit messages run nothing, and
+  `refract_records.py scope` (read-only) is fine; on the owner's long session it found 0 of 73
+  commands that mention the hook, where the old regex refused 14. `branchFrom` absent → the
+  remote's default branch (`git ls-remote --symref`); a bare `main` → `<remote>/main`. A reviewer
+  briefed with the run that ends without its findings object is recorded by `persist-review.sh`
+  (`reviews/<agent>.no-findings.json`, a message to the session) and the check says "dispatch it
+  again"; the ten reviewers the check can require say so in their own `## Output`. `/task` Phase 6
+  fetches before the check. Record format 7.
+- **Review round 7.** Every framework access guard (`*.guard.*`) and every `api-key` file reaches
+  `security` again, wherever it sits (`merchant-grant.guard.ts`, `order-api-key.guard.ts`), while
+  `order.guards.ts` and `merchant-catalog-guard.ts` stay out. `areaPaths` globs match whatever the
+  case (`*financ*` reaches `FinancialBreakdown.tsx`).
+- **`onlyMembers` by script**: `task-briefs.py members --me=<id>` prints `take`/`skip` per card.
+- **One review rule** (§ 5 of the snippet), cited by `/task`, `/add-feature`, `/fix-bug`,
+  `/enhance-ui`, `/refactor`, `/optimize` and `/review-changes`: under `/task`, `code-reviewer`,
+  `test-reviewer` and the reviewer of every area the diff touches (api, ui, i18n, a11y, tenant,
+  schema, security) at every tier, trivial included. Removed the contradictions: `/fix-bug`'s Heavy
+  row owning "reviewer dispatch" while § Review said "Always", and `/review-changes`' "skip trivial
+  diffs" applied to cards.
+- **The design read** (§ 6): under `/task`, `plan-critic` reads the technical design before code at
+  every tier but trivial (T3 included); trivial is the only thing a tier may skip.
+- **A fixed second-reader prompt** (`templates/snippets/second-reader-build.md`) the dispatcher fills
+  with paths only: behaviour against the requirement list AND the build — every reader of a fact,
+  one source per fact, the server holding what the screen refuses, reuse over rewrite, an edit log
+  for money fields, comments the diff made false. It writes into the card folder, never under the
+  home folder (where the sandbox refused the one reader that ran, and its eighth finding was lost).
+  The builder ticks; the second reader checks; its findings are fixed by resuming the routed
+  command, never by `/task`.
+- **`onlyMembers`** in `task-flow.json`: `next`, `--drain` and `refine` take only cards whose
+  members are exactly the provider token's account, compared by id per provider (`task-providers.md`
+  names each **me** call); every other card is listed as skipped.
+
 ### Agents say when not to use them, judges hold no Write/Edit, and two baseline rows widen (2026-12-20)
 
 An installed project measured over a month showed the agent layer failing in four ways, each fixed

@@ -235,8 +235,7 @@ done
 
 # Three marker tokens must each map to at least one phase that owns it
 # (project-specific → 4.6-DEEP, refine-enriched → 4.7-DEEP, generated → 4.8-DEEP).
-SKILL_TEXT="$(cat "$ROOT/templates/packs/learning/skills/apply-pack-adaptation/SKILL.md")"
-if echo "$SKILL_TEXT" | grep -qF "Cross-mode marker semantics"; then
+if grep -qF "Cross-mode marker semantics" "$ROOT/templates/packs/learning/skills/apply-pack-adaptation/SKILL.md"; then
   pass "skill documents three-marker partition (project-specific / refine-enriched / generated)"
 else
   fail "skill missing 'Cross-mode marker semantics' section"

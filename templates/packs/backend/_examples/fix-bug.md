@@ -59,9 +59,11 @@ That's it: the brief, plus three escalation triggers. Once the brief is approved
 |---|---|---|---|
 | **Trivial** (default) | 1 site, 1-line fix, root-cause obvious from the stack trace | failing test → fix → test passes | plan, ADR, investigation doc, postmortem |
 | **Standard** | ≥2 sites of same pattern OR fix touches ≥3 lines OR root-cause requires reading 2+ files | + similar-bugs scan with `N_found == N_fixed` ledger; + 1-paragraph "what was wrong" note in PR | ADR, investigation doc (unless new pattern) |
-| **Heavy** | library-level pattern, race condition, security implication, data-loss, prod-affecting outage | + ADR if introducing new defensive pattern; + investigation doc; + reviewer dispatch (security/resilience/etc.); + postmortem if prod-affecting | — (full ceremony) |
+| **Heavy** | library-level pattern, race condition, security implication, data-loss, prod-affecting outage | + ADR if introducing new defensive pattern; + investigation doc; + the extra lenses the signal fires (security, resilience, business); + postmortem if prod-affecting | — (full ceremony) |
 
 The standards gate's Step 1b security and performance reviews are not part of this ceremony: they run at every tier, Trivial included, whenever the diff triggers them (§ Standards gate).
+
+**Review is not ceremony either.** `code-reviewer` and `test-reviewer` run at every tier, Trivial included (§ Review). Under `/task` the one review rule holds — [`card-run-record.md`](../../../snippets/card-run-record.md) § 5: at every tier, Trivial included, also the reviewer of every area the diff touches — and the tier table never removes a reviewer. Trivial skips only the design read.
 
 Trivial-tier is the default. Promote to Standard or Heavy only when a trigger actually fires. Bundling a 1-line null-check fix into the heavy ceremony is the same anti-pattern as shipping a fix that ignores siblings — both waste the run.
 
@@ -124,7 +126,12 @@ State the success criteria: failing regression test in place, fix applied, simil
 - **Open the run here.** Run id `<YYYYMMDD>-<slug>-<4hex>`; create `ai/runs/<run-id>/`. Under
   `/task` (`brief=approved`, `record=<folder>`), copy `brief.md` and `study.md` from the record
   folder into the run and go to Phase 2. The card was studied and approved, and `/task` has
-  already settled whether it is a bug.
+  already settled whether it is a bug. Under `/task`, keep the card's run record in `record=` as
+  you go ([`card-run-record.md`](../../../snippets/card-run-record.md)): `run.json` with the tier
+  from the closure-verb table (`trivial`, `standard`, `heavy`) and its reason, the `dispatch` from
+  `brief.md`'s last `dispatched:` line, each stage as it ends, every reviewer with its
+  stamped review: the reviewer's own output as `persist-review.sh` stamps it under `ai/runs/<run_id>/reviews/<agent>-<lens>.json` (the reviewer is dispatched with the Agent tool, briefed with the run's `run_id`, and ends with its `refract/findings/v1` object), read there by the closure check, every finding of it a line of
+  `review.md`; the `run_id` and each stage's `head` in `run.json`. On a resume (`--resume=<run-id>` or `resume=1`) the command appends to the record — new stages, new findings, a new `review` stage after a fix — and never reopens or rewrites what is there. Its other files: `design.md` and `review.md` as below.
 - **Study the area** with [`study-before-build.md`](../../../snippets/study-before-build.md)
   § 0–6:
   - the rules of the area (§ 1, read from the code where `ai/business-rules.md` has no section);
@@ -280,6 +287,7 @@ Requirements:
 
 ### Minimal fix
 
+- **Under `/task`, above Trivial, the fix is read before it is written.** The diagnosis, every site of the similar-bugs ledger, the fix's shape and where its guard lives go into `record=`'s `design.md`, and `@plan-critic` (delivery pack) reads it before the first production line, its output stamped by `persist-review.sh` ([`card-run-record.md`](../../../snippets/card-run-record.md) § 6).
 - Change only what's needed to make the test pass.
 - No incidental cleanup / refactor. File separately.
 - Match existing code style exactly.
@@ -287,7 +295,14 @@ Requirements:
 
 ## Phase 5 — Update (persist changes to the knowledge base)
 
-- **The record — every run, direct or under `/task`** (`study-before-build.md` § 9):
+> **Under `/task` this phase runs before 4e's reviewers, not after them.** The knowledge files below
+> (the failures index, the changelog, a changed rule, a pattern, a decision) are written and
+> committed with the fix, so the reviewers judge them with it; a commit after the last `review` stage
+> is refused by the closure check ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5). The record
+> itself (`brief.md`, `study.md`, `design.md`, `acceptance.md`) goes into `record=`, not into
+> `ai/features/`: the card's task file is its committed record.
+
+- **The record** (`study-before-build.md` § 9) — a direct run's, in the project:
   `ai/features/<YYYY-MM-DD>-<slug>/` with:
   - `brief.md` and `study.md`;
   - `design.md` — the cause, and what the fix changed, where and why;
@@ -366,9 +381,11 @@ metric and tracing primitives (`references/<framework>.md`) and record the instr
 
 ### Review (parallel, signal-aware)
 
-**Always**:
+**Always** (every tier, Trivial included):
 - `code-reviewer`
 - `test-reviewer` — does the regression test genuinely catch the bug?
+
+Under `/task`, the table below is the floor of the one review rule ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5) at every tier, each one's the reviewer's own output as `persist-review.sh` stamps it under `ai/runs/<run_id>/reviews/<agent>-<lens>.json` (the reviewer is dispatched with the Agent tool, briefed with the run's `run_id`, and ends with its `refract/findings/v1` object), read there by the closure check, and every finding of every reviewer goes into `record=`'s `review.md` with its outcome — `fixed <sha>`, `decided — <reason>` or `asked — <where>`.
 
 **Based on area touched**:
 | Touched | Agent |
@@ -456,7 +473,7 @@ Next:
 - No skipping review.
 - The standards gate runs at every tier; a bug that violated a baseline row is fixed with that row's mechanism.
 - Prod-affecting bugs get a write-up.
-- Trivial-tier is the default. Heavy ceremony (ADR + investigation doc + reviewer dispatch) is opt-in for library-level / race / security / data-loss bugs. The standards gate's Step 1b reviews are not ceremony: they run at every tier when the diff triggers them.
+- Trivial-tier is the default. Heavy ceremony (ADR + investigation doc + postmortem) is opt-in for library-level / race / security / data-loss bugs. Review is not ceremony: `code-reviewer` and `test-reviewer` run at every tier, the standards gate's Step 1b reviews whenever the diff triggers them, and under `/task` the reviewer of every area the diff touches, at every tier.
 
 ## Related
 

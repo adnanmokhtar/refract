@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "ui-ux",
-  "version": "1.36.2",
+  "version": "1.37.0",
   "released": "2026-12-20",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`/enhance-ui` has `@ux-reviewer` judge every change it makes; every agent says when not to use it; fallbacks carry their source's tools and description.",
+  "summary": "`/enhance-ui` under `/task` keeps the card's run record, has `plan-critic` read the chosen variant before it is applied, and runs the one review rule's reviewers.",
   "changelog": "CHANGELOG.md"
 }

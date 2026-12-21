@@ -14,6 +14,12 @@ each release inside the `_version.json` `summary` string, and every release appe
 v1.24.0 it had reached 22,498 characters nested nine `[prior <version>: …]` levels deep, all on one
 JSON line. Each telling is preserved below under the version it describes, verbatim and unabridged.
 
+## 1.37.0 — 2026-12-20
+
+- **`/enhance-ui`, review round 4:** stamps are read where the hook writes them; no copies.
+- **`/enhance-ui`, review round 3:** reviewers' stamped output, copied unchanged, is the card's verdict.
+- **`/enhance-ui`, under `/task`:** it dispatched no reviewer at all. Now the card's run record goes into `record=` (`templates/snippets/card-run-record.md`): the tier is the scope tier (only `leaf-local` is trivial); `design.md` (scope tier, variant, files, states) read by `plan-critic` before the change above `leaf-local`; and `review.md` from `code-reviewer`, `test-reviewer`, `ui-reviewer`, `accessibility-auditor` and `i18n-auditor` for what the diff touches, at every tier. `allowed-tools` gains `Task` and `Skill` so it can dispatch them.
+
 ## 1.36.2 — 2026-12-20
 
 - **`/enhance-ui` gets an independent UI reviewer.** It dispatched no agent: the cleanup and the variant were judged only by the session that made them. Phase 6 now dispatches `@ux-reviewer` on the changed surfaces (WCAG 2.2 AA, loading / empty / error states); its verdict closes WEB-5 and WEB-8, and an unfixed finding makes the run INCOMPLETE. `allowed-tools` gains `Task`.

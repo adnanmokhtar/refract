@@ -4,6 +4,8 @@
 Usage:  task-briefs.py pull [--repo=<dir>] [--remote=origin] [--branch=task-briefs]
         task-briefs.py push <card-key>…|--all [--repo=<dir>] [--remote=origin] [--branch=task-briefs]
         task-briefs.py path <card-key> [--repo=<dir>]   → the card's brief folder (main checkout)
+        task-briefs.py members --me=<account id> | --only=<id>[,<id>…]   < cards.json
+                       → one line per card, `take <key>` or `skip <key> — <its members>` (onlyMembers)
 Exit:   0  done, or nothing to do (no remote, sharing off, no shared branch yet, nothing changed)
         1  conflict: this machine and the branch both changed the same file since the last sync
            (push: the other cards named were still pushed)
@@ -380,7 +382,43 @@ def push(repo, local, remote, branch, keys):
     return 3
 
 
+def members(argv):
+    """onlyMembers (task.md § Board flow): a card is taken only when its members are exactly the
+    accounts named — `--me=<id>` (the provider token's own account, from its me call) or
+    `--only=<id>,…` (onlyMembers written as a list). stdin: a JSON list of cards, each with `key` and
+    `members` (ids, as task-providers.md maps them). A card with no members, another person, or one
+    more person is skipped; a card whose members could not be read (`members` missing) is skipped."""
+    want = None
+    for a in argv:
+        if a.startswith("--me="):
+            want = {a.split("=", 1)[1]}
+        elif a.startswith("--only="):
+            want = {x for x in a.split("=", 1)[1].split(",") if x}
+        else:
+            usage("members takes --me=<id> or --only=<id>[,<id>…], and the cards on stdin")
+    if not want or "" in want:
+        usage("members needs --me=<account id> or --only=<ids>")
+    try:
+        cards = json.load(sys.stdin)
+    except ValueError as e:
+        usage("members: the cards on stdin are not JSON: %s" % e)
+    if not isinstance(cards, list):
+        usage("members: stdin is a JSON list of cards")
+    for card in cards:
+        key = str((card or {}).get("key") or (card or {}).get("id") or "?")
+        got = (card or {}).get("members")
+        if not isinstance(got, list):
+            print("skip %s — its members could not be read" % key)
+        elif set(map(str, got)) == want:
+            print("take %s" % key)
+        else:
+            print("skip %s — %s" % (key, ", ".join(map(str, got)) or "no member"))
+    return 0
+
+
 def main(argv):
+    if argv and argv[0] == "members":
+        return members(argv[1:])
     if not argv or argv[0] not in ("pull", "push", "path"):
         usage()
     cmd, rest = argv[0], argv[1:]
