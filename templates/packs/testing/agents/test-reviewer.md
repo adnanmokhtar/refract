@@ -256,6 +256,14 @@ Fix: wrap in transaction + rollback, OR truncate tables in afterEach.
 
 ## Output
 
+**Under a run record (`/task`).** When your brief names a `run_id`, end your final message, after
+the block below, with ONE JSON object: `{"schema": "refract/findings/v1", "run_id": "<run_id>",
+"lens": "test", "findings": [{"id": "F-1", "severity": "IMPORTANT|NIT|PRE-EXISTING", "kind":
+"test/<class>", "file": "<path>", "line": <n>, "claim": "When <condition>, <file:line> produces
+<wrong outcome> instead of <expected>"}]}` — `[]` when you found nothing. `persist-review.sh` stamps
+that object; without it the card is refused ("returned no findings object — dispatch it again").
+`templates/snippets/card-run-record.md` § 4.
+
 ```
 /test-reviewer — <scope>
 

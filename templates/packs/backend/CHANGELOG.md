@@ -9,6 +9,15 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.6.0 — 2026-12-20
+
+- **Reviewers end with their findings object under a run record:** `@api-reviewer`: each one's own `## Output` now says that a brief naming a `run_id` (a `/task` card) is answered with one `refract/findings/v1` object last in the final message (lens `api`), and the `_examples/` fallback carries the same clause. A brief that forgot to ask for it used to get markdown, which `persist-review.sh` ignored in silence and the card's check then refused as "no stamp"; now the hook records "returned no findings object — dispatch it again".
+- **`/fix-bug`, review round 4:** under `/task` Phase 5 runs before 4e's reviewers and its record goes into `record=`; findings are `F<round>.<n>`.
+- **`/fix-bug`, review round 3:** the record carries `run_id` and stage heads; reviewers' stamped output is copied unchanged as `review-<agent>-<lens>.json`.
+- **`/fix-bug`:** review is not tier ceremony. The Heavy row no longer owns "reviewer dispatch" while § Review said "Always" — `code-reviewer`, `test-reviewer` and, under `/task`, the reviewer of every area the diff touches run at every tier, Trivial included (the one review rule, `templates/snippets/card-run-record.md` § 5). The fallback `_examples/fix-bug.md` carries the same change.
+- **`/fix-bug`, under `/task`:** the card's run record goes into `record=` (`run.json`, `design.md` with the diagnosis and the fix's shape, `review.md` with every finding's outcome); above Trivial, `@plan-critic` reads the fix before it is written.
+- **`/add-feature.backend`:** says the run record is the orchestrator's, so no card is built through an install without the delivery pack.
+
 ## 2.5.3 — 2026-12-20
 
 - **Routing descriptions:** every agent description in this pack now says when to use the agent AND when not to, naming the agent or command that owns the neighbouring ask (`Not for … (@other)`). The harness picks an agent by its description alone; a description that only said what the agent does let two agents claim one ask. `lint-description-budget.sh` § AGENT ROUTING now fails an agent description with no when-not clause, or an unquoted one YAML would cut.

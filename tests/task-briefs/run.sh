@@ -262,6 +262,16 @@ G="$WORK/g"; git clone -q "$WORK/remote.git" "$G"; printf 'ops-local/\n' > "$G/.
 tb pull --repo="$G" >/dev/null
 expect "already ignored: no exclude line added"  "$(grep -c '^ops-local/$' "$G/.git/info/exclude")" "0"
 
+# ── 23. onlyMembers: a card is taken only when its members are exactly the account ──────────────
+CARDS='[{"key":"C1","members":["me1"]},{"key":"C2","members":["me1","other"]},{"key":"C3","members":[]},{"key":"C4","members":["other"]},{"key":"C5"}]'
+got="$(printf '%s' "$CARDS" | python3 "$TB" members --me=me1)"
+expect "members: only the token's own card is taken" "$(printf '%s\n' "$got" | grep -c '^take ')" "1"
+expect "members: C1 taken"                       "$(printf '%s\n' "$got" | grep -c '^take C1$')" "1"
+expect "members: shared, empty, another, unread skipped" "$(printf '%s\n' "$got" | grep -cE '^skip C[2345] ')" "4"
+got="$(printf '%s' "$CARDS" | python3 "$TB" members --only=me1,other)"
+expect "members: a written list is taken as written" "$(printf '%s\n' "$got" | grep '^take ' | tr '\n' ' ')" "take C2 "
+expect "members: no account named is a usage error" "$(printf '%s' "$CARDS" | python3 "$TB" members >/dev/null 2>&1; echo $?)" "2"
+
 # ── 10. the two copies ────────────────────────────────────────────────────────────────────────
 cmp -s "$TB" "$ROOT/scripts/task-briefs.py" && ok "project and global copies are identical" \
   || bad "scripts/task-briefs.py differs from templates/repo-baseline/.claude/scripts/task-briefs.py"
