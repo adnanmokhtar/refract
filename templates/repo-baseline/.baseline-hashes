@@ -66,6 +66,7 @@
 .claude/commands/fix-bug.md  56566e124812581843bc3547909fc860e399675297ecd51a14630599cfb03154
 .claude/commands/fix-bug.md  59acb22daa67dc568563eb91e3e06e98ce96d8a5ef1b9700f2e6695a4f94ee41
 .claude/commands/fix-bug.md  5ca405f88c6e865a1889dfd1f0fe3b3d0ccc584027be3784268ce14d0906186e
+.claude/commands/fix-bug.md  743946fd415564e2b55cefb5954daddaae18d26146f3cc69bc6008a6b8865dda
 .claude/commands/fix-bug.md  788f88caf999af77c0d977ba977f0fa422d9716a09b0adbffa94e5ed9925521e
 .claude/commands/fix-bug.md  78bc6719a9a81d0c4f3fb392a3d5e06a7d34fe223d145905a44b15303753426b
 .claude/commands/fix-bug.md  89cb7cca7aae2629b24e32bdd6f16c6acd2324920ce8d76e46efdcd797fc9b55
@@ -351,6 +352,7 @@
 .claude/statusline.sh  7f83f67e9eeab7f32b5400d8f827ef1113eb77b7e4cf701400bb4ee5e1120e43
 .claude/templates/card/record.md  6ca9a9a543deccc51914e94029008610d899ba9638fad2fdcd10661b3c3752ec
 .claude/templates/card/requirements.md  a39a5c926b815c933cd19f371300eacebabf5febf1bdbd78b0a1d78a383716ec
+.claude/templates/card/requirements.md  b265d2841c3de22fb5ba5857ed457ec7c5d5bcfbe6a5ddfa91f5b08a18d4bb19
 .claude/templates/governance/core-discipline.md  2c08b0e3cd442d611843509f9e303df83be544dc37a830df49786469eccda3a8
 .claude/templates/governance/core-discipline.md  dce30da93d5388915cda50928f2da4bb793dc266051f00eacca9aaece4ed7a32
 .claude/templates/governance/engineering-baseline/README.md  44cc0593cd60252f3e8d82de6657a2465e65506a79c140462e06630ba518468c
@@ -567,12 +569,14 @@
 .claude/templates/snippets/standards-gate.md  449e792340546647f8169286ecff67ea23d5c6ee5156838db15c76c8c3f5fabe
 .claude/templates/snippets/standards-gate.md  4b3235547298e86f05df230955c508ecd5f86efb7d680dad2486fee77202389c
 .claude/templates/snippets/standards-gate.md  762d47d0be31c7998872e141bbc743f6ba7c1a3be5b63d394a8e783309fa3123
+.claude/templates/snippets/standards-gate.md  b20fa00d978b6c64fc1ccab7f8994582e0086e1b9382bf7e8c79cca299e92a6c
 .claude/templates/snippets/standards-gate.md  d7376c69bda562934ae54ed5051df660e7e9375b04de47cba92a56deba699b05
 .claude/templates/snippets/standards-gate.md  dc9dceaf19249dab93fd6610bbe057480a50116b305e1678c7a4fce389ea6dd6
 .claude/templates/snippets/standards-gate.md  f0d764162fce02a289003df530702775369f0bbb9e2b83cd6bb190d0eda37603
 .claude/templates/snippets/study-before-build.md  0ccb0431f5ba0a7a733c61621fe6265af0eb650f8bf32d549e24bf1bc4d308a2
 .claude/templates/snippets/study-before-build.md  18f23e42d733e6924188595321ba35232aa6edae88cb81ab0fbf25c9c30d27bb
 .claude/templates/snippets/study-before-build.md  9c8e11a262a0130dd190b9017e8cc41741de1b8157915717c71d1989004c0c71
+.claude/templates/snippets/study-before-build.md  a0ed6e64ac5c131b609a8a5bf55d31916a073fb8b77ca37b4678aa322287d78e
 .claude/templates/snippets/study-before-build.md  b14007a54378cc98b1cf2746fac9a0a9e46d773d6f857d0e8f204741a08dedc6
 .claude/templates/snippets/study-before-build.md  bbf3f7fcff3387f0231f22c58cb4c2e4e25a5c341e58abbf803e71738580fd75
 .claude/templates/snippets/study-before-build.md  c54ef4dac61704bb4cb8b315a6441e03b00eb4200c60bcfd902229fe3bf607ce
