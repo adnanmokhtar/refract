@@ -81,7 +81,10 @@ in the scripts, not in prose:
   install check names a reviewer without the clause. A file with no history or an uncommitted
   edit has no exact base. The base's spelling of a line is taken only when both spellings reach
   the same file. The pack `/refactor` overlays cite the card run record; a retired pack gets no
-  precedent file; the settings proposal carries the review-stamp denials.
+  precedent file; the settings proposal carries the review-stamp denials. A project block whose
+  neighbours both changed goes back before the first heading (not at the end, where apply-anchors
+  injected a second one), and the loser of a cross-pack name collision is settled in the ledger
+  (a second refresh had written the other pack's version over the winner).
 
 ### `/task` runs the routed command or the card stops; design and review are never skipped (2026-12-20)
 
