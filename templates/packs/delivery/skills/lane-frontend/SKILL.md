@@ -37,7 +37,7 @@ orchestrator (which lenses to dispatch, what to validate). Tier words below are 
 
 **Why.** Most of any page in this project is scaffolding its siblings already settled — routing entry, layout import, fetch call site, loading/error/empty states, permission gate, locale-key path. A page that re-decides them produces one micro-divergence, and micro-divergences compound: nothing is shared, so nothing can be fixed once. The cost surfaces months later as a refactor budget nobody can fund. Measure the claim on THIS repo rather than quoting a ratio — diff two sibling pages and count what differs; that count is the real delta this lane is allowed to add.
 
-**The agent ONLY asks the user when:**
+**The agent ONLY asks the user when** (the project's `askPolicy` decides which of these are asked, and when: [`ask-policy.md`](../../../../snippets/ask-policy.md)):
 - **No sibling page exists** (truly new shape — first list page, first wizard, first chart panel).
 - **Requirements need a new shared wrapper** that doesn't exist yet (e.g., `<BaseDateRangePicker>` when only `<BaseDatePicker>` exists).
 - **Framework-level decision** (new state library, new router pattern, switch from CSR to SSR).
