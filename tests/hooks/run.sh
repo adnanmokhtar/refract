@@ -865,6 +865,12 @@ run_gate_check() {
   printf '#!/bin/sh\n[ "${STUB_MYPY_RC:-0}" = 0 ] || echo "app.py:2: error: Incompatible return value type"\nexit "${STUB_MYPY_RC:-0}"\n' > "$bin/mypy"
   chmod +x "$bin/pytest" "$bin/mypy"
   gc_ok() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  gate-check/$3 — expected $2, got $1"; fi; }
+  # --help prints the usage and exits 0; a bad flag prints the same usage and exits 1 (it raised
+  # IndexError on both: the docstring's first paragraph is one line).
+  rc=0; out=$(python3 "$B/scripts/gate-check.py" --help 2>&1) || rc=$?
+  gc_ok "$rc/$(printf '%s' "$out" | grep -c '^Usage:  gate-check.py')/$(printf '%s' "$out" | grep -c Traceback)" "0/1/0" "help-prints-the-usage"
+  rc=0; out=$(python3 "$B/scripts/gate-check.py" --nope 2>&1) || rc=$?
+  gc_ok "$rc/$(printf '%s' "$out" | grep -c '^Usage:  gate-check.py')/$(printf '%s' "$out" | grep -c Traceback)" "1/1/0" "an-unknown-flag-prints-the-usage-and-exits-1"
   # The gate's own files are committed in the base, so the change under test is only the seeded one.
   gc_project() {
     mkdir -p "$1/.claude/scripts" "$1/.claude/hooks" "$1/tests"

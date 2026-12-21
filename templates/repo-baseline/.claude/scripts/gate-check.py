@@ -823,12 +823,20 @@ def load_modes(repo, override):
     return modes, src
 
 
+def usage():
+    """The Usage and Exit block of the docstring (its second paragraph)."""
+    return next(p for p in __doc__.split("\n\n") if p.lstrip().startswith("Usage:"))
+
+
 def main(argv):
+    if argv and argv[0] in ("--help", "-h"):
+        print(usage())
+        return 0
     opts = dict(a[2:].split("=", 1) for a in argv if a.startswith("--") and "=" in a)
     flags = {a for a in argv if a.startswith("--") and "=" not in a}
     bad = (set(opts) - {"base", "repo", "only", "mode"}) | (flags - {"--local", "--ci", "--json", "--hook-json", "--no-evidence"})
     if bad or opts.get("mode", "shadow") not in MODES or {"--local", "--ci"} <= flags or any(not a.startswith("--") for a in argv):
-        print(__doc__.split("\n\n")[0].split("\n", 1)[1], file=sys.stderr)
+        print(usage(), file=sys.stderr)
         return 1
     repo = git(os.path.abspath(opts.get("repo", ".")), "rev-parse", "--show-toplevel")
     if not repo:
