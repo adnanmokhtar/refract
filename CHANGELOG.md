@@ -47,6 +47,13 @@ worktree with red tests stopped clean.
   instead of going quiet. `session_id` is sanitised before it names a file; `auto-test.sh` no
   longer skips every file in an agent's `.claude/worktrees/<id>/`. Edits made through the Bash
   tool stay unseen — stated in `_edit-root.sh`. +13 assertions (429).
+- Review round 2. A recorded worktree whose tests could not run (no `node_modules`, a runner exiting
+  126/127 or "command not found", a test script that refuses an uncommitted tree, and the same in
+  gate-check's G1 when G1 alone blocks) is reported "NOT verified — could not run: <reason>", never
+  "tests are FAILING" and never a block — card and agent worktrees are often fresh, and a stop the
+  session cannot clear by fixing code must not hold it. The session's checkout now runs inside the
+  same budget; a missing temp directory is reported NOT verified; an edit is recorded by
+  `post-edit-check.sh` once it happened, so an edit another guard refused is not. +8 assertions (437).
 
 ### `/task` runs the routed command or the card stops; design and review are never skipped (2026-12-20)
 

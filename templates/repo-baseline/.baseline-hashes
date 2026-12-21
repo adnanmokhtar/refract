@@ -19,6 +19,7 @@
 .claude/GUIDE.md  21e47128b8c86de56b28ab90c3da0865c7342028529b000184c99487c93791e1
 .claude/GUIDE.md  3040d21500dad756abcbb17ecf6df6d611bc755b36157ab4268f8b36d9d3a063
 .claude/GUIDE.md  470208dab07ee9e21df34108f1bbcb9766a8540f8c4ce07e79aa5cc2f5660260
+.claude/GUIDE.md  4cfb24440053bf99af110b64723c5ed0d6333a8e7b9a1a7736dcc9e122b6d78b
 .claude/GUIDE.md  50b5c631eb9d843e13e159c5bdb7d5986c3f0ef54c5282dcd380d1fc3ba2d798
 .claude/GUIDE.md  62569a5dd13b2074da856129dd1dac92f574585e5d87e924eed17dd22e368ec4
 .claude/GUIDE.md  6385a072797713dac7f97885516e97b452e7ac6cfbf2fe2cf5614b95c79f2073
@@ -88,6 +89,7 @@
 .claude/git-hooks/post-merge  38eefe0bc193491e4570a18464af120e4f3aa2edc8ee2d66f1459879c8b9a8c5
 .claude/hooks/_edit-root.sh  4246151be877ee7fc054cc07d05aab5318593e6c376bf58710f51b9a635d6e0f
 .claude/hooks/_edit-root.sh  7c5ad2db47f585037238f35bf742854dbb7cf0cc3eae3d69581122688a0af217
+.claude/hooks/_edit-root.sh  9f80ce8ef813585edf362c0b2a313449d5a7913cc2794c48f7e04bca3ba8bd6d
 .claude/hooks/artifact-ownership.sh  3a1cca12a8e6983a8190be61aded461a19e9ae87697c152c8aa6828d1a3b06ef
 .claude/hooks/artifact-ownership.sh  8d9e40e138c8e7201ed54586ae07bd2e561c663591c639034450a1b6ee3b5d46
 .claude/hooks/artifact-ownership.sh  91f9422ee6caa763bff8be8b4d508994be261b0d11131bd068afb8585d0855b0
@@ -103,11 +105,13 @@
 .claude/hooks/guard-irreversible.sh  4857c0b7087a7de21b2b03ffc44a69f7773cb2c658d94fc0e4a121579c453783
 .claude/hooks/inject-blast-radius.sh  03a4c0ae9bb0fc79039e7807c0d2bc10afffda0565d444637607cb8e41bb9151
 .claude/hooks/inject-blast-radius.sh  04757a79e6161a0315e2bf69a943172e0a335606061453bfbe2366a471e87750
+.claude/hooks/inject-blast-radius.sh  237d5b587ac443d7bce866f851170048c7714494bb9e9046b8fc1a029319ac24
 .claude/hooks/inject-blast-radius.sh  4225413d1ebda95b35aaac49d9d77e1bb6ce9d112a2120242de6de98fee91409
 .claude/hooks/inject-blast-radius.sh  b300ca552a5d7214585a8e2eb5265b8d8903557f5de32b3df1344cee4e432102
 .claude/hooks/inject-path-rules.sh  0047a576219f6219bfafce99b6771189c433715bd2f133c5d1aa99ffa49815ce
 .claude/hooks/inject-path-rules.sh  06ad45fd46a2180f458ae3adc57b19300d53382820f9fba5acd3f0b4f05d64dd
 .claude/hooks/inject-path-rules.sh  5252deaa6ed6154bfa1704d4448ecc7e5f0cb262b8c6453d98591d9237cf9cb3
+.claude/hooks/inject-path-rules.sh  91623f9866f7c4c124aa97cb304212230741fa7c57e22425168b2779f9a15377
 .claude/hooks/inject-path-rules.sh  98cb15c1af1e2cceccaeee805d04f8703935f14e5a19b7c15289b8ccac0dfc6d
 .claude/hooks/inject-path-rules.sh  cbdfbb65a867fdbff92fe220bb6be8b82cfcd403d589a1c0ebfa787858507f11
 .claude/hooks/inject-path-rules.sh  ce9b97c656fe500363be06cb9d92cf205786d1dd3d957964bd05352c5d66b2f8
@@ -119,6 +123,7 @@
 .claude/hooks/module-boundaries.sh  56d5154a614bea4dc733e362a57a802bba79280d7ea05d4b5a44b53d38451b2e
 .claude/hooks/module-boundaries.sh  65e88d3797a05d4b0244cfb7f45899a7874929a305dd9efa9a830a16cae96c2e
 .claude/hooks/module-boundaries.sh  820a56046132d28723a1b0753cc2e81931a013e34d16609506050bbd914e6084
+.claude/hooks/module-boundaries.sh  92fe7207b84ed25ea93590ef12955693c4f6b9cb0ef98b19e933952f18ea57bc
 .claude/hooks/module-boundaries.sh  9c37cc04a4920cb7fc0e2943f99842f660153e2c46fd7f977292d6e079acd2ad
 .claude/hooks/module-boundaries.sh  f414e9532b8d10d7ccc2647d73ff202118cb7a6e49cc5aa96e4c284697a1f3d7
 .claude/hooks/module-boundaries.sh  f72902c8db13594a8fef54524f61c586e42ecfd9cab0e2d74ef5813f032bddd8
@@ -133,6 +138,7 @@
 .claude/hooks/post-commit-learn.sh  1f3ff67148af36c5b7561d7f18edebbd335eaf6fd6e72ece97aeeb4f504b020d
 .claude/hooks/post-commit-learn.sh  7975757cf4b8ce79187ed45cdd9c049679a327cff561d80021e104bafb5810ca
 .claude/hooks/post-commit-learn.sh  be93eb042d26feede649ac40ec5e511cf6de8c953bec4e02cfd1ba9af8ebbe78
+.claude/hooks/post-edit-check.sh  05d7640555da9b4ad8add451385c2efd785398a66585b3aa5568173a417fb490
 .claude/hooks/post-edit-check.sh  506cc1e711b16ec8dea48dbdd16a26f28b547de60beba56db68bdde484c578a4
 .claude/hooks/post-edit-check.sh  d26c584d1c1bbe8bcebbdf998a8ad3717b1d4773dd9c3d09ac684ed0a82ccdb6
 .claude/hooks/post-edit-check.sh  e15c30f31a3fad499c94ca016d8e427c9d7fd032a8973c6bb519146b715beb0c
@@ -165,6 +171,7 @@
 .claude/hooks/update-session-log.sh  beae73fb2a97b4822632b8f6724c583a0e1e1ea3660e7acdd8f39298ee57fce9
 .claude/hooks/update-session-log.sh  cc88ab49a57d3ed68fc268c6cfbb2d60589fadc028fcf7adf18c32012c8dede2
 .claude/hooks/update-session-log.sh  f4475d3f4ea685245b784d55eced05bd4e88bd04a75df7ccf74a55b6fbbd600e
+.claude/hooks/verify-gate.sh  0f5bd9ed418817e6dcadbcfe9872e9a8d2c528ef104e71333bb29eeee82322d7
 .claude/hooks/verify-gate.sh  76bae877a2c05d4d0ec57bed1619137f301b3a50d19ecdf75802e9f003e61d18
 .claude/hooks/verify-gate.sh  847002176c00b9a67b516a3ed0230d8173d140da84ada966461558b369d6a7de
 .claude/hooks/verify-gate.sh  b21bce26d7ff6c68a4c1c604f31672c8b17d1d56dbcadbd15f50c6df540b8482

@@ -36,6 +36,8 @@
 #     Given a session_id, an edit in a worktree of the same repository is recorded as
 #     `<HOOK_PROJECT><TAB><HOOK_REL>` in $TMPDIR/claude-edit-roots/<session_id>; verify-gate.sh
 #     reads that list to gate the worktrees THIS session changed, not only the one it was opened in.
+#     Only post-edit-check.sh (PostToolUse) passes it: an edit is recorded once it happened, never
+#     one another PreToolUse guard refused.
 #
 #   refract_session_edits [session_id]
 #     prints the recorded `<checkout><TAB><file>` lines of the session, newest first, each once

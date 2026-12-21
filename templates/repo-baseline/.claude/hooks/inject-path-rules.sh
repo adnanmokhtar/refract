@@ -36,7 +36,7 @@ session_id=$(refract_safe_id "$session_id")   # used as a directory name below
 [ -z "$file_path" ] && exit 0
 
 # Repo-relative to the checkout holding the file, so globs like "src/api/**" match in a worktree.
-refract_edit_root "$file_path" "$session_id" || exit 0
+refract_edit_root "$file_path" || exit 0
 [ -f "$HOOK_PROJECT/.claude/.no-path-rules" ] && exit 0
 RULES_DIR=$(refract_edit_path ".claude/rules") || exit 0
 [ -d "$RULES_DIR" ] || exit 0

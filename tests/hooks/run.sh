@@ -1638,8 +1638,13 @@ MODEOF
   printf '#!/bin/sh\n[ -f RED ] && { echo "test_app.py::test_x FAILED"; exit 1; }\nexit 0\n' > "$bin/pytest"; chmod +x "$bin/pytest"
   : > "$M/pyproject.toml"; ( cd "$M" && git add pyproject.toml && gitq commit -qm runner )
   : > "$WT/pyproject.toml"; : > "$WT/RED"; printf 'x = 1\n' > "$WT/app.py"
-  # The edit hook records the worktree for this session; a different session recorded nothing.
-  inject "$M" "$WT/app.py" v1 >/dev/null
+  # post-edit-check (PostToolUse) records the edited file for this session, once the edit happened;
+  # a different session recorded nothing.
+  record() {  # cwd | file_path | session suffix
+    ( cd "$1" && printf '%s' '{"session_id":"'"$S-$3"'","tool_input":{"file_path":"'"$2"'"}}' \
+        | PATH="/nonexistent-linters:$PATH" bash "$HOOKS/post-edit-check.sh" >/dev/null 2>&1 ) || true
+  }
+  record "$M" "$WT/app.py" v1
   # R1: two hooks fire on one edit and append the same line at once — still one gate run.
   local WTP; WTP=$(cd -P "$WT" && pwd)
   printf '%s\tapp.py\n%s\tapp.py\n' "$WTP" "$WTP" >> "${TMPDIR:-/tmp}/claude-edit-roots/$S-v1"
@@ -1654,7 +1659,8 @@ MODEOF
   # ---- review round 1 ----
   # R2: a worktree this session recorded but whose recorded file is not dirty is not gated, though
   # it holds another session's red change (app.py, recorded by v1 only).
-  inject "$M" "$WT/never-written.py" v2 >/dev/null
+  printf 'y = 2\n' > "$WT/clean.py"; ( cd "$WT" && git add clean.py && gitq commit -qm clean )
+  record "$M" "$WT/clean.py" v2
   rc=0; ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v2","hook_event_name":"Stop"}' \
             | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" >/dev/null 2>&1 ) || rc=$?
   wt_ok "$rc" 0 "verify-gate-skips-a-worktree-whose-recorded-file-is-clean"
@@ -1695,6 +1701,48 @@ MODEOF
     echo "SKIP  worktrees/submodule (git submodule add failed)"
   fi
 
+  # ---- review round 2 ----
+  # Nit: an edit is recorded only once it happened — a PreToolUse hook (here inject-path-rules, which
+  # runs before another guard may refuse the edit) records nothing.
+  inject "$M" "$WT/app.py" r1 >/dev/null
+  wt_ok "$([ -s "${TMPDIR:-/tmp}/claude-edit-roots/$S-r1" ] && echo recorded)" "" "a-pretooluse-hook-records-no-edit"
+  # BLOCKER: a recorded worktree whose tests could not run is NOT verified, never FAILING, never a block.
+  cnr() {  # name · setup (run in the new worktree) · runner script · expected message part · session
+    local d="$work/elsewhere/$1" b2="$work/bin-$1" rc out
+    ( cd "$M" && git worktree add -q -b "$1" "$d" ) >/dev/null 2>&1
+    ( cd "$d" && eval "$2" )
+    mkdir -p "$b2"; printf '%s\n' "$3" > "$b2/pytest"; chmod +x "$b2/pytest"
+    record "$M" "$d/$4" "$1"
+    rc=0; out=$( cd "$M" && printf '%s' '{"session_id":"'"$S-$1"'","hook_event_name":"Stop"}' \
+                   | PATH="$b2:$PATH" bash "$HOOKS/verify-gate.sh" 2>/dev/null ) || rc=$?
+    printf '%s/%s' "$rc" "$(printf '%s' "$out" | jq -r '.systemMessage' 2>/dev/null | grep -c "\] NOT verified — could not run: $5")"
+  }
+  wt_ok "$(cnr cn-deps 'printf "{\"scripts\":{\"test\":\"exit 1\"}}\n" > package.json; printf "export const a = 1;\n" > a.ts' '#!/bin/sh' a.ts 'package.json but no node_modules')" \
+    "0/1" "worktree-without-node-modules-is-not-verified-not-failing"
+  wt_ok "$(cnr cn-127 ': > pyproject.toml; printf "x = 1\n" > b.py' '#!/bin/sh
+exit 127' b.py '`pytest -q` exited 127')" "0/1" "worktree-runner-exit-127-is-not-verified"
+  wt_ok "$(cnr cn-dirty ': > pyproject.toml; printf "x = 1\n" > c.py' '#!/bin/sh
+echo "| ✗ tracked files are modified — commit first"; exit 1' c.py 'tracked files are modified')" "0/1" "worktree-test-script-refusing-a-dirty-tree-is-not-verified"
+  wt_ok "$(cnr cn-g1 'mkdir -p .claude/scripts; printf "import sys\nsys.stderr.write(\"  G1   tests           FAIL        block   stage1 \`bash scripts/t.sh\` exited 127\\\\nverdict: FAIL — blocking: G1 tests · evidence x/\\\\n\")\nsys.exit(2)\n" > .claude/scripts/gate-check.py; printf "x = 1\n" > d.py' '#!/bin/sh' d.py 'G1: ')" \
+    "0/1" "worktree-gate-check-g1-that-could-not-run-is-not-verified"
+  wt_ok "$(cnr cn-g7 'mkdir -p .claude/scripts; printf "import sys\nsys.stderr.write(\"  G1   tests           FAIL        block   stage1 exited 127\\\\n  G7   typecheck       FAIL        block   tsc\\\\nverdict: FAIL — blocking: G1 tests, G7 typecheck · evidence x/\\\\n\")\nsys.exit(2)\n" > .claude/scripts/gate-check.py; printf "x = 1\n" > e.py' '#!/bin/sh' e.py 'G1: ')" \
+    "2/0" "worktree-with-another-blocking-gate-still-blocks"
+  # Nit: the session's own checkout runs inside the same budget.
+  : > "$M/SLOW"; printf 'x = 1\n' > "$M/slow_session.py"
+  rc=0; SECONDS=0
+  out=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-none","hook_event_name":"Stop"}' \
+           | CLAUDE_VERIFY_GATE_BUDGET=2 PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" 2>/dev/null ) || rc=$?
+  wt_ok "$rc/$([ "$SECONDS" -lt 15 ] && echo fast)/$(printf '%s' "$out" | jq -r '.systemMessage' 2>/dev/null | grep -c "this session's checkout) (stopped at the deadline)")" \
+    "0/fast/1" "the-sessions-own-checkout-runs-inside-the-budget"
+  rm -f "$M/SLOW" "$M/slow_session.py"
+  # Nit: no temp directory to run a worktree's gate in → NOT verified, never a silent pass.
+  local RO="$work/ro"; mkdir -p "$RO/claude-edit-roots"
+  cp "${TMPDIR:-/tmp}/claude-edit-roots/$S-v1" "$RO/claude-edit-roots/$S-v1"; chmod 555 "$RO" "$RO/claude-edit-roots"
+  out=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v1","hook_event_name":"Stop"}' \
+           | TMPDIR="$RO" PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" 2>/dev/null ) || true
+  chmod 755 "$RO" "$RO/claude-edit-roots"
+  wt_ok "$(printf '%s' "$out" | jq -r '.systemMessage' 2>/dev/null | grep -c "$WTP (no temp directory to run in)")" 1 "no-temp-directory-is-reported-not-verified"
+
   # Nit: session_id is a file name — `../` in it stays inside the hook's own directory.
   ( cd "$M" && printf '%s' '{"session_id":"../esc'"$S"'","tool_input":{"file_path":"'"$WT/app.py"'"}}' \
       | bash "$HOOKS/inject-path-rules.sh" >/dev/null 2>&1 )
@@ -1720,7 +1768,7 @@ MODEOF
   out=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v1","hook_event_name":"Stop"}' | bash "$NH/verify-gate.sh" 2>/dev/null )
   wt_ok "$(printf '%s' "$out" | grep -c '_edit-root.sh is missing')" 1 "verify-gate-says-worktrees-were-not-gated-without-the-helper"
 
-  ( cd "$M" && git worktree remove --force "$WT" && git worktree remove --force "$WI" && git worktree remove --force "$WS" ) >/dev/null 2>&1
+  ( cd "$M" && for w in "$WT" "$WI" "$WS" "$work"/elsewhere/cn-*; do git worktree remove --force "$w"; done ) >/dev/null 2>&1
   rm -rf "$work" "${TMPDIR:-/tmp}/claude-edit-roots/$S"-* "${TMPDIR:-/tmp}/claude-pathrules/$S"-* \
     "${TMPDIR:-/tmp}/claude-blastradius/$S"-* "${TMPDIR:-/tmp}/claude-edit-roots/"*"esc$S" "${TMPDIR:-/tmp}/claude-pathrules/"*"esc$S"
 }

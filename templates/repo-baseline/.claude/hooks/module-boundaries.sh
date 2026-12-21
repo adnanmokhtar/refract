@@ -89,7 +89,6 @@ needs_unescape=1
 if command -v jq >/dev/null 2>&1; then
   needs_unescape=0          # jq -r already emits the decoded string
   file_path=$(printf '%s' "$payload" | jq -r '.tool_input.file_path // empty' 2>/dev/null || true)
-  session_id=$(printf '%s' "$payload" | jq -r '.session_id // empty' 2>/dev/null || true)
   content=$(printf '%s' "$payload" | jq -r '
       [ .tool_input.content // empty,
         .tool_input.new_string // empty,
@@ -97,7 +96,6 @@ if command -v jq >/dev/null 2>&1; then
       ] | join("\n")' 2>/dev/null || true)
 else
   file_path=$(printf '%s' "$payload" | sed -n 's/.*"file_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
-  session_id=$(printf '%s' "$payload" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
   # `sed -E`, not BRE. The original used `\|` for alternation — a GNU extension BSD sed does not
   # support, so on macOS this branch matched NOTHING and the guard was a silent no-op whenever jq
   # was absent. The `"$` anchor was wrong too: after splitting on commas the last field ends in `"}}`,
@@ -127,7 +125,7 @@ fi
 
 # Repo-relative to the checkout that holds the file — the catalog's paths are repo-relative —
 # and every relative read below happens in that checkout.
-refract_edit_root "$file_path" "${session_id:-}" || exit 0
+refract_edit_root "$file_path" || exit 0
 [ -f "$HOOK_PROJECT/.claude/.no-module-boundaries" ] && exit 0
 MODULES=$(refract_edit_path "ai/modules.md") || exit 0
 [ -f "$MODULES" ] || exit 0

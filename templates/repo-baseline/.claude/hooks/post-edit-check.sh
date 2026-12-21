@@ -11,13 +11,16 @@ set -uo pipefail
 # Read hook payload from stdin (Claude Code passes JSON)
 payload=$(cat)
 file_path=$(echo "$payload" | sed -n 's/.*"file_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
+session_id=$(echo "$payload" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
 
 [ -z "$file_path" ] && exit 0
 [ ! -f "$file_path" ] && exit 0
 
 if . "$(dirname "${BASH_SOURCE[0]}")/_edit-root.sh" 2>/dev/null; then
   case "$file_path" in /*) ;; *) file_path="$PWD/$file_path" ;; esac
-  refract_edit_root "$file_path" || exit 0
+  # PostToolUse: the edit happened, so this is where a worktree edit is recorded for verify-gate.sh
+  # (a PreToolUse hook would record an edit another guard then refused).
+  refract_edit_root "$file_path" "$session_id" || exit 0
   cd "$HOOK_PROJECT" || exit 0
   file_path="$HOOK_REL"
 fi

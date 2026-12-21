@@ -49,7 +49,7 @@ session_id=$(printf '%s' "$payload" | jq -r '.session_id // empty' 2>/dev/null |
 session_id=$(refract_safe_id "$session_id")   # used as a directory name below
 [ -z "$file_path" ] && exit 0
 
-refract_edit_root "$file_path" "$session_id" || exit 0
+refract_edit_root "$file_path" || exit 0
 [ -f "$HOOK_PROJECT/.claude/.no-blast-radius" ] && exit 0
 GRAPH=$(refract_edit_path ".claude/_graph.json") || exit 0
 [ -f "$GRAPH" ] || exit 0
