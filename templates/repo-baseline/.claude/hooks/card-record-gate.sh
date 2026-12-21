@@ -28,7 +28,9 @@
 #     b=feat/x; git push …; gh pr create --head $b` is gated. A branch no brief names — a docs PR, a
 #     merge/conflict branch — is not a card: allowed. A head that is partly literal
 #     (`merge/main-into-staging-$S`, `${rest%%:*}` after a literal) is a pattern — each unknown part
-#     `*` — and only the cards whose branch matches it are checked. When nothing names the branch at
+#     `*` — and only the checked-out cards whose branch matches it are checked (a shipped card whose
+#     worktree is gone is no candidate). The head is read as one shell word: `"f""eat/x"` and
+#     `feat/x\y` are what the shell passes. When nothing names the branch at
 #     all, every card whose branch is checked out in a worktree must hold, or the PR is refused with
 #     "name --head literally". A `cd` into a directory that is no repository (`cd /tmp && gh -R …`)
 #     falls back to the payload cwd's repository.
@@ -143,6 +145,22 @@ def as_pattern(tok, known):
     return re.sub(r"\*+", "*", t)
 
 
+def shell_word(raw):
+    """A word as the shell reads it: quoted parts joined, quotes and backslashes removed. A $ inside
+    single quotes, or escaped, is kept literal (as \x00, restored by the caller)."""
+    out = []
+    for m in re.finditer(r"\"((?:[^\"\\]|\\.)*)\"|\x27([^\x27]*)\x27|\\(.)|([^\"\x27\\]+)", raw):
+        if m.group(1) is not None:
+            out.append(re.sub(r"\\(.)", r"\1", m.group(1)))
+        elif m.group(2) is not None:
+            out.append(m.group(2).replace("$", "\x00"))
+        elif m.group(3) is not None:
+            out.append("\x00" if m.group(3) == "$" else m.group(3))
+        else:
+            out.append(m.group(4))
+    return "".join(out)
+
+
 kind, where, heads, hints, listed, unresolved, head_glob = None, cwd, [], [], "", False, ""
 if tool == "Bash":
     cmd = str(ti.get("command") or "")
@@ -162,15 +180,17 @@ if tool == "Bash":
                 d = os.path.expanduser(d)
                 d = d if os.path.isabs(d) else os.path.join(cwd, d)
                 where = d if os.path.isdir(d) else cwd
-        h = re.search(r"(?:--head[ =]|-H\s+)(\"[^\"]*\"|\x27[^\x27]*\x27|\S+)", seg)
+        # the head as ONE shell word: `"f""eat/x"`, `feat/x\y` and `"$b"` read as the shell reads them
+        h = re.search(r"(?:--head[ =]|-H\s+)((?:\"(?:[^\"\\]|\\.)*\"|\x27[^\x27]*\x27|\\.|[^\s;&|()\"\x27\\])+)", seg)
         if h:
-            v = expand(h.group(1), known)
+            word = shell_word(h.group(1))
+            v = expand(word, known)
             if v is None:
                 unresolved = True
-                g = as_pattern(h.group(1), known).split(":")[-1]
+                g = as_pattern(word, known).replace("\x00", "$").split(":")[-1]
                 head_glob = g if g.strip("*") else ""       # partly literal: a pattern of the branch
             else:
-                heads.append(v.split(":")[-1])
+                heads.append(v.replace("\x00", "$").split(":")[-1])
     else:
         c = re.search(r"api\.trello\.com/1/cards/([A-Za-z0-9]+)(/idList\b)?", cmd)
         lst = re.search(r"\bidList[=\"\x27:\s]+([A-Za-z0-9]+)", cmd)
@@ -296,7 +316,7 @@ if card_brief is not None:
 if kind == "pr" and head_glob:
     import fnmatch
     for b in briefs:
-        if b["branch"] and fnmatch.fnmatchcase(b["branch"], head_glob):
+        if b["branch"] in checked_out and fnmatch.fnmatchcase(b["branch"], head_glob):   # a shipped card has no worktree
             why = check(b)
             if why:
                 block(b["name"], ["the --head `%s` of this PR may be the branch `%s` of this card, and its record does not hold. "

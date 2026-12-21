@@ -59,6 +59,9 @@ PR could be opened, and the card moved to review, with no check run at all.
   longer refused because some other card is unfinished; `${v%%pat}`-style trims of a known variable
   resolve. A `cd` into a directory that is no repository (`cd /tmp && gh -R …`) falls back to the
   session's repository. Hook suite 451 → 457.
+- Review round 4. A head pattern checks only the cards whose branch is checked out: a shipped card,
+  whose brief stays and whose worktree is gone, no longer blocks `--head "fix/$(cat slug.txt)"`. The
+  head is read as one shell word (`"f""eat/x"`, `feat/x\y`). Hook suite 457 → 461.
 
 ### `/task` runs the routed command or the card stops; design and review are never skipped (2026-12-20)
 

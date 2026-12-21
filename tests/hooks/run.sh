@@ -1671,6 +1671,13 @@ PY
   SR='rest=feat/x:y; gh pr create --base main --head ${rest%%:*}'
   SP='X=$(date +%s); gh pr create --base main --head "feat/ref$X"'
   SG='cd /tmp \&\& gh -R o/r pr create --base main --head feat/refund'
+  # a shipped card keeps its brief and loses its worktree: it is no candidate for a head pattern
+  mkdir -p "$C/main/ops-local/refine/OLD-1" && printf '# OLD-1\nbranch: fix/old-merged-card\n' > "$C/main/ops-local/refine/OLD-1/brief.md"
+  SF='gh pr create --base main --head "fix/$(cat slug.txt)"'
+  SC='gh pr create --base main --head "feat/$(cat slug.txt)"'
+  # the head as the shell reads it: concatenated quotes, a backslash
+  SQ='gh pr create --base main --head "f""eat/refund"'
+  SB='gh pr create --base main --head feat/ref\und'
   bj() { python3 -c 'import json,sys; print(json.dumps({"command": sys.argv[1].replace("\\&", "&")}))' "$1"; }
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B6")")" 2 "pr-after-export-and-a-guard-cd-with-a-head-variable-is-gated"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B7")")" 2 "pr-with-a-head-variable-and-git-C-is-gated"
@@ -1681,6 +1688,10 @@ PY
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SR")")" 0 "pr-head-from-a-trimmed-known-variable-that-is-no-card-passes"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SP")")" 2 "pr-head-pattern-matching-a-failing-card-is-gated"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SG")")" 2 "pr-from-a-directory-that-is-no-repo-with-gh-R-is-gated"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SF")")" 0 "head-pattern-matching-only-a-shipped-card-passes"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SC")")" 2 "head-pattern-matching-a-checked-out-unfinished-card-is-gated"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SQ")")" 2 "head-in-concatenated-quotes-is-read-as-the-shell-reads-it"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SB")")" 2 "head-with-a-backslash-is-read-as-the-shell-reads-it"
   # a move is matched by the card's own id only: a card with no folder moved by list name passes, though
   # ABC-1's header names that list
   cg_ok "$(gate mcp__clickup__update_task s-0001 "$TP" "$C/main" '{"task_id":"ZZZ-9","status":"Testing"}')" 0 "move-of-a-card-with-no-folder-passes"
