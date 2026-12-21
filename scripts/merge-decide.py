@@ -1756,9 +1756,11 @@ def _restore_anchors(body, held):
         elif nxt is not None and nxt in lines:
             at = lines.index(nxt)
         if at is None:
-            if lines and lines[-1].strip():
-                lines.append("")
-            lines += block
+            # Neither neighbour survived the merge: the block goes where apply-anchors.sh puts
+            # one (before the first `## `), never at the end. MEASURED (bundle-perf): at the end
+            # it sat after an odd fence count, apply-anchors read the file as unanchored and
+            # injected a second block.
+            lines = _insert_block("\n".join(lines), "\n".join(block)).split("\n")
             continue
         lines[at:at] = block + ([""] if at < len(lines) and lines[at].strip() else [])
     return "\n".join(lines)

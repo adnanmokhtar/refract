@@ -2127,10 +2127,17 @@ r6a, c6a, _e = md.merge3(ours6, base6, base6.replace("- one", "- one, two"), D +
 r6b, c6b, _e = md.merge3(ours6, base6, base6.replace("- Levels: see", "- The levels: see"), D + "/a/b/x.md")
 print("SPELL-KEPT" if "(../templates/snippets/t.md)" in r6a and "~/.claude" not in r6a
       and "(../templates/snippets/t.md)" in r6b and "~/.claude" not in r6b and c6b else "SPELL-REVERTED")
+# The block's neighbour reworded by the pack: it goes back where apply-anchors puts a block
+# (before the first `## `), never at the end where an odd fence count hides it.
+base7 = "# T\n\nIntro.\n\n## A\n\n- a\n\nEnd line.\n"
+ours7 = base7 + "\n" + block
+r7, _c7, _e7 = md.merge3(ours7, base7, base7.replace("End line.", "End line, reworded."))
+l7 = r7.split("\n")
+print("Q4B-TOP" if l7.index("<!-- project-specific:start -->") < l7.index("## A") and "End line, reworded." in l7 else "Q4B-END")
 print("R2-NO-SWALLOW" if "- Our own line a conflict kept." in res3 and "- Print it." not in res3 else "R2-SWALLOWED")
 DRIVER
 )
-for k in Q4B-SECTION Q4B-BLOCK Q4B-CONFLICTS=0 Q4B-REWORD Q4B-FENCE SPELL-CLEAN SPELL-KEPT R2-KEPT R2-HELD R2-LISTED R2-NO-SWALLOW; do
+for k in Q4B-SECTION Q4B-BLOCK Q4B-CONFLICTS=0 Q4B-REWORD Q4B-FENCE Q4B-TOP SPELL-CLEAN SPELL-KEPT R2-KEPT R2-HELD R2-LISTED R2-NO-SWALLOW; do
   printf '%s\n' "$q4out" | grep -qx "$k" && ok "merge3: $k" || bad "merge3: $k" "$q4out"
 done
 
