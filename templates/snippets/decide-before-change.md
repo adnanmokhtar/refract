@@ -143,7 +143,7 @@ which key it matched.
 
 - **Who picks is the project's `askPolicy`** ([`ask-policy.md`](ask-policy.md) § 3). Under
   `technical: decide` the run takes the card's `Recommend:` option, writes it to the store as
-  `Decision: <option> — decided by the run (askPolicy)`, builds it, and the end report lists it
+  ``Decision: <option> — decided by the run (askPolicy) · `<key>` ``, builds it, and the end report lists it
   for the person to approve or send back. An option that is one-way, or costs money every month,
   is asked under any policy (`ask-policy.md` § 6). Under `technical: ask` the lines below hold.
 - **A direct run** prints the card and waits for the person to pick an option. A sweep shows its
@@ -152,6 +152,9 @@ which key it matched.
 - **Under `/task`,** the brief's card is approved with the brief (`study-before-build.md` § 6). The
   routed command reads the brief in the record folder (`record=`) before raising a card: a card with
   the same key is already picked, and is built without asking again.
+- **Under `technical: decide` a dispatched run decides too:** it takes each technical card's
+  `Recommend:`, writes it to the store as decided by the run with its key, builds it and lists it; only a
+  business card or an `ask-policy.md` § 6 one is held out as below.
 - **A dispatched run decides nothing new** under `technical: ask`: `drain=1`, or any `brief=approved` dispatch. A card the
   command raises there (from its diagnosis, a vendor guide or a design) is held out, together with
   the work that pick would change: what depends on it, and the tactical work in the modules a
@@ -170,8 +173,9 @@ which key it matched.
   `## Outputs`. A card answered before the plan is written becomes Steps and Outputs, and its
   pick is written to the command's store, beside the writes `plan-flag.md` step 1 and the
   command's own plan contract allow. An unanswered one is a
-  `## Known unknowns` row reading `Decide first:` with the card. `/execute-plan` reports it as open
-  and never resolves it.
+  `## Known unknowns` row reading `Decide first:` with the card. `/execute-plan` resolves it as `askPolicy`
+  says: its `Recommend:` under `technical: decide` (listed for approval), else reported as open and
+  never built.
 - **Leave it chosen, or every option declined:** nothing is built. The card is kept with the
   decision.
 
