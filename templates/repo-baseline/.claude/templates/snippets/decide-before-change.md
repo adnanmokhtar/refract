@@ -1,8 +1,8 @@
 ---
-purpose: The decision every improvement goes through before any code — performance, refactor, scale, database, architecture, a new technology. The measured problem, where the cost really is, two or three options with leaving it as one, cost against gain, what it delays, the risks, and a recommendation the person approves.
+purpose: The decision every improvement goes through before any code — performance, refactor, scale, database, architecture, a new technology. The measured problem, where the cost really is, two or three options with leaving it as one, cost against gain, what it delays, the risks, and a recommendation — picked by the person, or by the run and listed for approval, as the project's askPolicy says.
 ---
 
-# Decide before you change — evidence, options, then the person's OK
+# Decide before you change — evidence, options, then the pick
 
 An improvement is a choice, not a fix with one answer. The first solution that comes to mind is
 not the decision, and a sophisticated option is not better for being sophisticated. **No measured
@@ -141,19 +141,24 @@ routed command will. A pick is matched to its card by the key, never by a run's 
 change on the same target under a differently spelled key is the same card, and the report says
 which key it matched.
 
+- **Who picks is the project's `askPolicy`** ([`ask-policy.md`](ask-policy.md) § 3). Under
+  `technical: decide` the run takes the card's `Recommend:` option, writes it to the store as
+  `Decision: <option> — decided by the run (askPolicy)`, builds it, and the end report lists it
+  for the person to approve or send back. An option that is one-way, or costs money every month,
+  is asked under any policy (`ask-policy.md` § 6). Under `technical: ask` the lines below hold.
 - **A direct run** prints the card and waits for the person to pick an option. A sweep shows its
   cards in at most two rounds — before its first edit, and at the end for what its scan found —
   each answered in one reply.
 - **Under `/task`,** the brief's card is approved with the brief (`study-before-build.md` § 6). The
   routed command reads the brief in the record folder (`record=`) before raising a card: a card with
   the same key is already picked, and is built without asking again.
-- **A dispatched run decides nothing new:** `drain=1`, or any `brief=approved` dispatch. A card the
+- **A dispatched run decides nothing new** under `technical: ask`: `drain=1`, or any `brief=approved` dispatch. A card the
   command raises there (from its diagnosis, a vendor guide or a design) is held out, together with
   the work that pick would change: what depends on it, and the tactical work in the modules a
   carded foundation would move. Picks already made, in the store or the brief, are built. The
   command finishes everything else and returns `NEEDS_INPUT` with the new cards.
-  `/task` asks the person in the session when one is there, and otherwise parks the card (`/task`
-  § Parking); the pick resumes it.
+  `/task` asks the person in the session when one is there under `midRun: ask`, and otherwise
+  parks the card (`/task` § Parking); the pick resumes it.
 - **`--yes`** accepts the recommendation only when it adds no moving part and is not one-way.
   Otherwise the card waits.
 - **A pick that needs a primitive the project does not have** (a cache client, a queue, a store)

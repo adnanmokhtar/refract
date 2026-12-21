@@ -9,7 +9,9 @@ and what stays the same. **No assumption fills a gap.** A gap becomes a question
 code, together with every other question about the task. Nothing is built while a question is
 open. A question that appears only during the build stops the piece of work it changes and goes
 back to the person; it is never answered by a guess, and the pieces it does not change are built.
-A card that reaches QA with an open question was not ready to build.
+A card that reaches QA with an open question was not ready to build. Which points are asked at
+all, whether the brief waits for an OK, and what a mid-build question does are the project's
+`askPolicy` ([`ask-policy.md`](ask-policy.md)).
 
 Used by:
 - `/task`: § *Refine mode* and every single-card run;
@@ -330,14 +332,19 @@ a spec line with no list line is a gap.
 **An improvement task** carries its decision card in the brief, after `We will`
 (`decide-before-change.md` § 8). That covers performance, refactor, scale, database, architecture
 and a new technology, and any task whose solution needs something the project does not run today.
-Which option to take is one of the brief's questions, and the brief's approval approves the card.
-Under `--yes`, a recommendation that adds no moving part and is not one-way is not an open question
-(`decide-before-change.md` § 8).
+Under `technical: ask` which option to take is one of the brief's questions, and the brief's
+approval approves the card; under `technical: decide` the brief carries the recommended option as
+decided, and the end report lists it (`ask-policy.md` § 3, § 5). Under `--yes`, a recommendation
+that adds no moving part and is not one-way is not an open question (`decide-before-change.md` § 8).
 
 ## 7. Answers and approval
 - **Answers go into `brief.md`**: each question gets its answer, who gave it, and when. The brief's
   lines change to match.
-- **Approval is the person's OK on the brief as it stands.** An answer can count as approval:
+- **Approval is the person's OK on the brief as it stands**, asked under `askPolicy` `plan:
+  approve` in the same batch as the questions. Under `plan: no` the brief is shown and nothing
+  waits on it: once its questions are answered (or it had none) its status is `approved`,
+  recorded `approved by askPolicy <date> (plan: no)` (`ask-policy.md` § 3–4). Under `plan: approve`
+  an answer can count as approval:
   - **It counts** when it settles only what was asked and adds no work. The revised brief is shown
     back in one line, and the status becomes `approved`. The record says `answers added no work`,
     never that the person said OK.
@@ -351,7 +358,8 @@ Under `--yes`, a recommendation that adds no moving part and is not one-way is n
   - a comment that only answers the brief's own questions;
   - a gate approval;
   - a tester's comment reporting the approved brief not met.
-- **A direct run** (`/add-feature`, `/fix-bug`): print the brief and wait.
+- **A direct run** (`/add-feature`, `/fix-bug`): print the brief, and wait as `askPolicy` says:
+  for its questions, and under `plan: approve` for the OK.
 - **Under `/task`:** the brief is shown to the person, never posted. Only its questions go on the
   card, and each answer given in the chat is posted under them in one short line (`/task`
   § *Board comments*). The brief, the answers and the approval are recorded in `brief.md` and
@@ -363,7 +371,8 @@ Under `--yes`, a recommendation that adds no moving part and is not one-way is n
   and, when the brief changes a rule, the two rules files (`plan-flag.md`). The brief is for the
   person; the plan file is for the executor.
 - **`/fix-bug --fast`** (typed by the person: production is down): prints a one-line brief and
-  skips the wait unless it has an open question. Nothing else skips the wait on its own judgement.
+  skips the wait unless it has an open question. Nothing else skips the wait on its own judgement;
+  the project's `askPolicy` is not the run's judgement but the team's written choice.
 - **No brief at all:** only for a change with no runtime effect, such as a typo or docs.
 
 ## 8. Business rules — keep them current

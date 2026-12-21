@@ -3,7 +3,7 @@ description: Execute ONE tracker item end to end and write its status back to th
 compatibility: Requires a task-provider MCP in .mcp.json OR that provider's credentials in .env. A healthy MCP is used first; on 401 or a missing MCP it falls back to the provider's REST API over the .env creds, and it halts only when neither exists. Several providers configured plus an ambiguous ref costs one question. Write-back only moves a card forward or comments — it never deletes or downgrades.
 kind: command
 pack: orchestration
-version: 1.15.0
+version: 1.16.0
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Skill, Task]
 ---
 
@@ -41,7 +41,8 @@ that keeps the plan, the ticked steps and what happened (§ *The task file*).
 >    body or a notes file;
 > 3. every test expectation the diff changed mapped to a requirement line or a brief decision;
 > 4. the project's closure check, else `python3 .claude/scripts/requirements-check.py <record folder> --diff=<base> --worktree=<card worktree> [--required]`, passing,
->    and the task file closed (`task-file.py check <file> --stage=close`);
+>    and the task file closed (`task-file.py check <file> --stage=close --record=<record folder>`),
+>    which under `askPolicy` `report: end` also refuses a decision the run made and did not list;
 > 5. the tester's steps written from the list, with its «مش في الجولة دي» block for the lines
 >    skipped or deferred by an answer;
 > 6. the run record the routed command wrote in the record folder
@@ -78,7 +79,13 @@ reads the same flow:
   "done":     null,
   "addTo":    "Backlog",
   "waitIn":   "On Hold",
-  "planApproval": "person",
+  "askPolicy": {
+    "technical": "decide",
+    "business":  "ask",
+    "plan":      "approve",
+    "midRun":    "park",
+    "report":    "end"
+  },
   "git": {
     "branchFrom":     "origin/main",
     "branch":         "<type>/<slug>",
@@ -140,9 +147,14 @@ reads the same flow:
   public; elsewhere the person is asked once and the answer is written here.
 - **`taskFile`** — where each card's task file lives, `<key>` for the card key; absent →
   `ai/tasks/<key>.md` (§ *The task file*).
-- **`planApproval`** — `person` (default): a card is built only after a person approved its brief.
-  `none`: a brief with no open question is built at once. A brief with an open question is never
-  built, whatever this says.
+- **`askPolicy`** — when a run stops to ask the person, for every command a card goes through:
+  `technical` (`decide` | `ask`), `business` (`ask` | `decide-and-report`), `plan` (`approve`: a
+  card is built only after a person approved its brief | `no`: a brief with no open question is
+  built at once), `midRun` (`park` | `ask`) and `report` (`end` | `none`). Its meaning, its
+  defaults and the one end-of-run list of the run's own decisions are
+  [`ask-policy.md`](../templates/snippets/ask-policy.md); `task-file.py policy` prints the one in
+  force. The older **`planApproval`** still reads (`person` = `plan: approve`, `none` = `plan: no`).
+  A brief with an open question is never built, whatever this says.
 - **`addTo`** — the list `add` creates cards in (§ *Add mode*). Absent → the board's first list
   outside `pickFrom`. Never a pick list unless the person names one in the call.
 - **`reviewListId`** (optional) — the tracker's id of the `review` list (Trello: `GET
@@ -199,7 +211,8 @@ reads the same flow:
   states on top of this block (an env file to copy into the worktree, who may push `main`) still
   apply; where the two disagree, name it in the echo and follow `CLAUDE.md`.
 - **File absent** → the adapter defaults in the provider reference (Trello `next` = leftmost
-  list; start/review/done resolved by name).
+  list; start/review/done resolved by name). A key absent from a file that exists takes the same
+  default.
 
 ## Words after the ref — test level and comments
 
@@ -256,7 +269,8 @@ each card (a human may have moved one meanwhile).
 **Only approved briefs are built.** A card is built only when its `brief.md` status is `approved`
 with no open question (§ *Refine mode*). Any other card is briefed and the drain goes on: a brief
 with questions gets them posted on the card and moves to `waitIn`; a brief with none waits for the
-person's OK, which the drain's summary asks for. `/task refine` first, answered once, is the fast
+person's OK under `askPolicy` `plan: approve`, which the drain's summary asks for, and is built
+under `plan: no`. `/task refine` first, answered once, is the fast
 path.
 
 **A card is seen once per drain.** The drain keeps the keys of the cards it has already taken,
@@ -289,8 +303,10 @@ from any routed command — `/optimize`, `/audit`, `/polish`, `/upgrade-dep`, `/
 after it finished everything that needed no card; `decide-before-change.md` § 8). A question holds
 out only the piece of work its answer changes, the work that depends on it included: the routed
 command builds the rest first, as it does around a decision card, and the resumed run builds that
-piece alone. In a single-card session the person is asked there first. The card
-is parked when no answer comes in that session, or at once inside a drain (`drain=1`):
+piece alone. Under `askPolicy` `midRun: ask` a single-card session asks the person there first,
+and the card is parked when no answer comes; under `midRun: park`, and at once inside a drain
+(`drain=1`), it is parked without a prompt, and the question is in the run's end report
+([`ask-policy.md`](../templates/snippets/ask-policy.md) § 3, § 5):
 1. **Keep the worktree.** It is not removed, so the run folder, the baseline
    (`.claude/baselines/<sha>/`), the holdouts and the red-run log stay where the run left them.
    Commit the code so far as a local WIP commit, without `ai/runs/`. Push it **only** to
@@ -369,7 +385,8 @@ session is the **dispatcher**: it understands, opens, checks and reports, and bu
    its commit and proof or skipped with why, what happened, every decision the brief did not name.
 5. **Wait without polling by hand**: one background command reads `claude agents --json --all` and ends
    when a card's `state` leaves `working`.
-   - `blocked` → the session waits for the person. Tell them at once, in one line: the card, the
+   - `blocked` → the session waits for the person (under `midRun: park` a card's session parks the
+     piece instead and goes on, so `blocked` is only § 6 of `ask-policy.md`). Tell them at once, in one line: the card, the
      question, and where to answer it (`claude attach <id>`, the `claude agents` list, or that session on
      the phone when Remote Control is on). Never answer for them. The other cards go on.
    - `done` → step 6. `failed`, `stopped`, or a task file not `done` → say so, with the last lines of
@@ -445,7 +462,7 @@ builds nothing.
    without the shared briefs: that comment's id goes into `posted:` instead. It is re-briefed only when a
    human comment changed what is asked (§ 7).
 5. **A card with open questions** moves to `waitIn`. A card without any stays where it is, with
-   status `awaiting approval` (or `approved` under `planApproval: none`). The origin list in its header is
+   status `awaiting approval` (or `approved` under `askPolicy` `plan: no`). The origin list in its header is
    the pick list it was in. A card read from `waitIn` keeps the origin it had (§ 0).
 6. **One page for the person**, in `ops-local/refine/<YYYY-MM-DD>.md`, in the language the person
    writes in:
@@ -729,11 +746,11 @@ time. Scheduled: `/schedule` → "every Sunday 09:00, run `/task status`".
      which is told to the person, and the build goes on from the next step (§ *The task file*).
    - **Approved with no open question** → go on to Phase 2. Otherwise:
      - **a single card in a session:** post its questions on the card (none → nothing posted),
-       print the brief, and wait. A card `parked at gate` prints its gate's summary from
+       print the brief, and wait for its answers, and under `plan: approve` its OK. A card `parked at gate` prints its gate's summary from
        `brief.md` and waits for the person's approval in the chat. Answers and the OK are recorded as in § *Refine mode* step 7;
      - **in a drain:** post its questions on the card (never one already there, § *Refine mode*
        step 4) and move it to `waitIn`; a brief with no
-       question waits for the person's OK. Take the next unseen card.
+       question waits for the person's OK under `plan: approve`. Take the next unseen card.
 
    **No assumption ever fills a gap**: a gap is a question in the brief, and the card waits.
 
@@ -955,6 +972,7 @@ Runs BEFORE Phase 5's finish write-back: the on-start move happens before the wo
 - Tests run green (or explicitly report which fail) — with a `testing.json`, exactly the stages the test level names, via `test-level.py run`, and no more. Attachment-derived specs honored (e.g. screenshot layout matched).
 - When the project has `.claude/scripts/gate-check.py`, run `python3 .claude/scripts/gate-check.py --local` once the change is committed and keep its last line (`verdict: PASS | FAIL | UNVERIFIED`) — it is the only verdict that can move the card to Done. No gate script → nothing to run and nothing to report on the card; the card stops at Review. The routed command's own "COMPLETE" is a claim; the gate's verdict is evidence.
 - The ✓/✗ list in the person's report must reflect reality — never report an unmet AC as met.
+- **The run's own decisions, under `askPolicy` `report: end`** ([`ask-policy.md`](../templates/snippets/ask-policy.md) § 5): the task file's `## Decisions` lists every choice the run made without asking, then `python3 .claude/scripts/task-file.py report <task file> --record=<record folder>` writes the one end report to the record folder and prints it; the person gets it with the ✓/✗ list, each line to approve or send back by number, then the parked questions. `task-file.py check <task file> --stage=close --record=<record folder>` refuses the close while a question the run answered itself, or a finding closed `decided`, is off the list.
 - When the brief says a business rule changes, the commit updates `ai/business-rules.md` in place and appends to `ai/business-rules-history.md` (`study-before-build.md` § 8); otherwise the card is not done.
 
 ## Phase 7 — Improve (feed the loop)

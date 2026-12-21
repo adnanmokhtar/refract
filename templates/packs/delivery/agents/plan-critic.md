@@ -11,7 +11,8 @@ A plan is cheapest to fix before anyone builds it, and the person approving it a
 reflex more often than not. This agent is the critic who reads the whole contract — requirements,
 design, plan, acceptance — as one thing and asks whether it is coherent, in scope, and buildable as
 written. At T2/T3 it runs before the human gate so the human sees its findings; at T1 (and when the
-user ran `/add-feature --yes`) it *is* the H2 gate. A critic that reviews plans before execution
+user ran `/add-feature --yes`, or the project's `askPolicy` says `plan: no`, at T2) it *is* the H2
+gate. A critic that reviews plans before execution
 cuts task failures (Jules' Planning Critic, proposal [A §2 #10]); it never implements, and agent
 plan approval inside an agent team does not count as a human gate.
 

@@ -21,6 +21,11 @@ git history already answers is a question that must not be asked.
 attention); spending it on a lookup is the failure this step exists to prevent. Re-read, then ask
 only the residue.
 
+**The residue is the project's `askPolicy`'s to sort** ([`ask-policy.md`](ask-policy.md) § 2):
+under `technical: decide` a branch the project's rules, structure or best practice settle is closed
+by the command with its source and listed for approval, never asked; the business branches are the
+interview.
+
 ## 2. Every question must be load-bearing
 
 A question earns a turn only if you can name **which section of the output changes** depending on the

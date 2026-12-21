@@ -33,7 +33,10 @@ next:       <who owns the follow-up>
 | `severity` | `IMPORTANT` · `NIT` · `PRE-EXISTING` | BLOCKER/HIGH→IMPORTANT · LOW/STYLE→NIT |
 
 - **`NEEDS_INPUT`** replaces "ask the user" inside a subagent: a subagent cannot ask, so it returns
-  `NEEDS_INPUT` with the exact question and the options, and the main session asks.
+  `NEEDS_INPUT` with the exact question and the options, and the main session asks — or, under
+  the project's `askPolicy`, decides a technical one itself or parks the piece the question holds
+  ([`ask-policy.md`](ask-policy.md) § 3). The agent returns the question either way; what happens
+  to it is the policy's, never the agent's.
 - **`SPEC_CONFLICT`** is the implementer's abort when a locked acceptance test and the requirement
   disagree — the alternative to bending the test (`acceptance-contract.md`).
 - **`UNREVIEWED(<axis>)`** is what a missing reviewer produces. It is never replaced by the builder
