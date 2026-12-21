@@ -73,6 +73,15 @@ in the scripts, not in prose:
   names plus the always-on ones; a detected pack it does not have is `PROPOSED` in the ledger. The
   proposed hook wiring goes per (event, matcher, hook), so test-lock on `Bash` and the
   `Read|Grep|Glob|Agent|Task` group are proposed.
+- **Every reviewer /task dispatches can close a card** (review round 4): the study has no size
+  ladder — every installed file that differs from its pack file is MERGE, and the engine decides
+  it from its exact base; a contract paragraph (the reviewers' `refract/findings/v1` clause, or one
+  a pack marks `<!-- refract:required-contract -->`) is inserted whatever the row's verdict, no
+  project line touched; a deferred row's ledger line says DEFER instead of a stale stamp; /task's
+  install check names a reviewer without the clause. A file with no history or an uncommitted
+  edit has no exact base. The base's spelling of a line is taken only when both spellings reach
+  the same file. The pack `/refactor` overlays cite the card run record; a retired pack gets no
+  precedent file; the settings proposal carries the review-stamp denials.
 
 ### `/task` runs the routed command or the card stops; design and review are never skipped (2026-12-20)
 
