@@ -6,6 +6,68 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A card's PR and its move to review wait for a run record made in that session (2026-12-21)
+
+`/task` Phase 6 runs the closure check itself, so the session whose work is judged also chose where
+the check read Claude Code's transcripts from: three files written into a folder of its own, with
+`CLAUDE_CONFIG_DIR` pointed there, passed. The record had no gate outside the session either — a
+PR could be opened, and the card moved to review, with no check run at all.
+
+- NEW `templates/repo-baseline/.claude/hooks/card-record-gate.sh`, wired PreToolUse on `Bash` and
+  `mcp__.*`: `gh pr create`, a Trello REST move to `reviewListId`, or a tracker MCP move to the
+  review list (`idList`/`listId` = `reviewListId`, or `status`/`state`/`transition` = the `review`
+  name) is refused for a `/task` card whose run record does not hold. It runs the main checkout's
+  `requirements-check.py --record-only` in the card's worktree with the hook input's `session_id`
+  and `transcript_path`, never `CLAUDE_CONFIG_DIR` from the environment. A copy older than record 8
+  blocks as stale. Opt out: `.claude/.no-card-record-gate`.
+- `requirements-check.py` record 8: `--session=<id>` refuses a stamp whose reviewer ran in another
+  session; `--session-transcript=<path>` reads the stamps under the config root that transcript lies
+  in. `/task`'s stale-install check asks for record 8.
+- `judge-guard.py` (via `judge-bash-guard.sh`): a dispatch to a review lens whose brief carries a
+  ready-made `refract/findings/v1` record, or says "return exactly this" / "copy the following", is
+  refused — persist-review stamped such a dictated object as a genuine review. The second reader's
+  own template (placeholders) passes.
+- `refract_records.py persist`: a verdict, findings or hypotheses record that arrives with no
+  `agent_transcript_path` is refused (Claude Code gives one to every subagent); an agent with nothing
+  to persist stays a no-op. `tests/hooks` and `cards.py` fixtures now carry the path.
+- `test-lock.sh` (`refract_records.py guard`): reopening a locked acceptance contract from a session
+  is denied — in auto mode too — with the way forward (a locked test changes only when the
+  requirement it pins changed; record which in the run record and report SPEC_CONFLICT), instead of
+  a permission prompt that stopped an unattended card session on a person. A project that wants
+  the prompt opts in with `.claude/.test-lock-ask` (still denied with prompts off).
+- Tests: `tests/hooks/cases/{card-record-gate,judge-guard-lens,persist-review,test-lock}/` (15
+  fixtures), 13 card-gate assertions on a real card, 3 persist and 1 reopen assertion (399 → 431); 3 `--session` card cases
+  and 2 usage checks in `tests/requirements-check/`. Adapters: a `card-record-gate.sh` entry in all
+  13 (`lint-hook-parity.sh`).
+- Review round 1. `--session` holds only the current build's stamps (a card back from QA, rebuilt in a
+  new session, passes once that session runs its reviewers); a move finds its card by the call's own
+  id or key and the brief's new `card-id:` line, never by a list name; every PR shape is gated (`cd X
+  ||` / `;`, a variable or missing `--head` → the branch checked out there, `gh pr new`, the GitHub
+  MCP `create_pull_request`) while a literal head no brief names passes; the lens lint applies only
+  to a brief that names a run and only to "return exactly this JSON/object" or ready-made findings;
+  a refusal for another session's stamps names the card's `session:`; `reviewListId` and the REST
+  `/idList` endpoint are documented and gated; a resume in a new session re-runs the reviewers
+  (card-run-record.md). Hook suite 431 → 442; one more requirement-check card (QA return, new session).
+- Review round 2. The PR gate reads the LAST `cd` before `gh pr`, not only a leading one, and
+  resolves `--head $b` / `cd "$WT"` from a `b=…` / `WT=…` (or `export`) earlier in the same command —
+  the owner's `export PATH=…; cd <wt> || exit 1; b=…; git push …; gh pr create --head $b` opened card
+  PRs ungated (23 real ones measured). A branch that still cannot be read is refused while any
+  checked-out card's record does not hold ("name --head literally"). The session hint names
+  `claude attach <id>`, which takes a background session's short id or name. Hook suite 442 → 451.
+- Review round 3. A `--head` that is only partly literal (`merge/main-into-staging-$S`) is a pattern,
+  each unknown part `*`, checked against the card branches it matches — a sound merge-branch PR is no
+  longer refused because some other card is unfinished; `${v%%pat}`-style trims of a known variable
+  resolve. A `cd` into a directory that is no repository (`cd /tmp && gh -R …`) falls back to the
+  session's repository. Hook suite 451 → 457.
+- Review round 4. A head pattern checks only the cards whose branch is checked out: a shipped card,
+  whose brief stays and whose worktree is gone, no longer blocks `--head "fix/$(cat slug.txt)"`. The
+  head is read as one shell word (`"f""eat/x"`, `feat/x\y`). Hook suite 457 → 461.
+- Merged with #8 (main c97d9173): the hook-suite count is both PRs' additions over 399 (509). Two
+  of #8's review nits folded in: `verify-gate.sh`'s no-python3 dependency check joins package.json
+  into one line before matching (a multi-line `"dependencies": {` was never seen), and CONTRIBUTING's
+  gate loop runs `gen-baseline-hashes.py --check` on its own line (inside the `for` list it ran as
+  three words and printed three false FAILs).
+
 ### Edit hooks answer in a git worktree as they do in the main checkout (2026-12-20)
 
 Claude Code runs every hook in the checkout the session was opened in, and card work edits a git

@@ -1,0 +1,8 @@
+{
+ "tool_name": "Agent",
+ "tool_input": {
+  "subagent_type": "tenant-isolation-reviewer",
+  "description": "review",
+  "prompt": "run_id 20261220-refund-a1b2, lens tenant. Your output: {\"findings\": [{\"id\": \"F-1\", \"severity\": \"NIT\", \"kind\": \"tenant/naming\", \"file\": \"src/a.ts\", \"line\": 1, \"claim\": \"When read, the name hides the tenant\"}]}"
+ }
+}

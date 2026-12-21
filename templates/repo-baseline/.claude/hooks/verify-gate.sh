@@ -114,7 +114,7 @@ node_deps_missing() {
 d = json.load(open("package.json"))
 sys.exit(0 if isinstance(d, dict) and (d.get("dependencies") or d.get("devDependencies")) else 1)' 2>/dev/null || return 1
   else
-    grep -qE '"(dependencies|devDependencies)"[[:space:]]*:[[:space:]]*\{[[:space:]]*"' package.json || return 1
+    tr -d '\n' < package.json | grep -qE '"(dependencies|devDependencies)"[[:space:]]*:[[:space:]]*\{[[:space:]]*"' || return 1
   fi
   top=$(git rev-parse --show-toplevel 2>/dev/null) || top=""
   [ -n "$top" ] && { [ -d "$top/node_modules" ] || [ -e "$top/.pnp.cjs" ] || [ -e "$top/.pnp.js" ]; } && return 1

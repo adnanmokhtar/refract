@@ -4,6 +4,7 @@ build's own account.
 
 Usage:  requirements-check.py <record-folder> [--required] [--record-only] [--json]
                               [--diff=<base> [--worktree=<card worktree>]]
+                              [--session=<id> [--session-transcript=<path>]]
         requirements-check.py <requirements.md> [--json]        (the list alone: a direct run)
         requirements-check.py --version                         (`requirements-check record <n>`)
 Exit:   0  the run record holds and every numbered line is closed, or the folder has no
@@ -47,6 +48,13 @@ the areas the paths reach (AREA_PATHS, plus `areaPaths` globs in .claude/task-fl
 be in `touches`; a `trivial` /fix-bug or /refactor changes one non-test file; a T0 /add-feature or
 a leaf-local /enhance-ui reaches no schema, security or tenant path; every `fixed <sha>` is a
 commit in base..HEAD; and no commit after the last `review` stage changes more than the task file.
+With --session=<id> (the card-record-gate hook passes Claude Code's own `session_id`), every stamp of
+the CURRENT build (run.json's run_id) must have its reviewer transcript in that session's folder
+(`projects/<slug>/<id>/subagents/`): a stamp from another session — one the builder ran to stamp in —
+is refused. An earlier build's stamps (a card back from QA) are checked against their own transcripts. --session-transcript=<path>
+(the hook input's `transcript_path`) names that session's transcript; the config root the stamps
+are read under is then the one it lies in, never CLAUDE_CONFIG_DIR, and it must be <root>/projects/
+<slug>/<id>.jsonl.
 
 `study-before-build.md` § 6 *The requirement list* defines the file. Only its `Requirements`
 section is read when it has one (a heading containing "Requirements" or «المتطلبات»); otherwise
@@ -158,7 +166,10 @@ ENGINE_PY = re.compile(r"(^|/)refract_records\.py$|\.py$")
 ENGINE_VERB = ("persist-review", "persist-verdict")
 ENGINE_SH = re.compile(r"(^|/)persist-(review|verdict)\.sh$")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][\w-]*)\1")
-RECORD_CHECK_VERSION = 7  # `--version` prints it; /task refuses a copy older than the record it checks
+RECORD_CHECK_VERSION = 8  # `--version` prints it; /task refuses a copy older than the record it checks
+# --session / --session-transcript (main): the session every stamp must come from, as the gate hook read
+# it from Claude Code's own input.
+SESSION = {"id": None, "transcript": None}
 
 def shell_commands(command):
     """-> the argument lists of the simple commands a shell line runs: heredoc bodies dropped, quotes
@@ -674,6 +685,8 @@ def reader_lines(folder, wrong):
 
 # ── the stamp, checked against what Claude Code itself wrote ─────────────────────────────────────
 def config_root():
+    if SESSION["transcript"]:  # <root>/projects/<slug>/<session>.jsonl, from the hook input
+        return os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(SESSION["transcript"]))))
     return os.path.realpath(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"))
 
 
@@ -745,7 +758,7 @@ def tool_uses(transcript):
     return found
 
 
-def signed_by_a_reviewer(where, rec, agent, sessions_seen):
+def signed_by_a_reviewer(where, rec, agent, sessions_seen, current=True):
     """-> what is wrong with the claim that `agent` itself produced rec: the subagent transcript Claude
     Code wrote, its meta, the parent session's dispatch of it, the same findings, no stamping by hand."""
     signer = rec.get("signer") or {}
@@ -759,6 +772,14 @@ def signed_by_a_reviewer(where, rec, agent, sessions_seen):
             or os.path.basename(os.path.dirname(real)) != "subagents" or not os.path.isfile(real):
         return ["%s: its transcript %s is not Claude Code's subagent transcript agent-%s.jsonl under %s"
                 % (where, path, agent_id, projects)]
+    folder = os.path.dirname(os.path.dirname(real))
+    # --session holds the CURRENT build's stamps only: an earlier build (archived under runs/<n>/, a card
+    # back from QA) was reviewed in the session that built it, and is checked against its own transcripts.
+    if current and SESSION["id"] and (os.path.basename(folder) != SESSION["id"] or (
+            SESSION["transcript"] and folder != os.path.realpath(SESSION["transcript"])[:-len(".jsonl")])):
+        return ["%s: its reviewer ran in session %s, not in this one (%s) — every stamp must come from the session "
+                "that opens the card's PR or moves it to review; dispatch the reviewer again here"
+                % (where, os.path.basename(folder), SESSION["id"])]
     try:
         meta = json.loads(read_text(real[:-len(".jsonl")] + ".meta.json"))
     except (OSError, ValueError):
@@ -799,7 +820,7 @@ def signed_by_a_reviewer(where, rec, agent, sessions_seen):
     return wrong
 
 
-def stamped(worktree, run_id, wrong, sessions_seen):
+def stamped(worktree, run_id, wrong, sessions_seen, current=True):
     """-> {(agent, lens): stamp} for every stamp in ai/runs/<run_id>/reviews/ that a dispatched
     reviewer produced; what is wrong with the others goes to wrong."""
     import glob
@@ -827,7 +848,7 @@ def stamped(worktree, run_id, wrong, sessions_seen):
         if agent in [agent_base(a) for a in rec.get("authors") or []]:
             wrong.append("%s: its signer `%s` edited a path it judged — a reviewer that edits is a builder" % (where, agent))
             continue
-        problems = signed_by_a_reviewer(where, rec, None, sessions_seen)
+        problems = signed_by_a_reviewer(where, rec, None, sessions_seen, current)
         if problems:
             wrong += problems
             continue
@@ -1009,7 +1030,7 @@ def check_record(folder, base_arg, worktree, test_root=False):
             early, _ = git.commits("%s..%s" % (h, dr[0]))
             if any(code(f) for _, f in early or []):
                 wrong.append("build %d committed code before its design was read" % n)
-            old_critic = stamped(worktree, str(old.get("run_id") or ""), wrong, sessions_seen)
+            old_critic = stamped(worktree, str(old.get("run_id") or ""), wrong, sessions_seen, current=False)
             if not any(a == "plan-critic" for a, _ in old_critic):
                 wrong.append("build %d (runs/%d) has no plan-critic stamp of its own run" % (n, n))
     elif os.path.isdir(os.path.join(folder, "runs")) and heads:
@@ -1255,10 +1276,21 @@ def main(argv):
             diff_base = f.split("=", 1)[1]
         elif f.startswith("--worktree="):
             worktree = f.split("=", 1)[1]
+        elif f.startswith("--session="):
+            SESSION["id"] = f.split("=", 1)[1]
+        elif f.startswith("--session-transcript="):
+            SESSION["transcript"] = f.split("=", 1)[1]
         elif f not in FLAGS:
-            print("requirements-check: unknown flag %s (known: %s, --diff=<base>, --worktree=<path>, --version)"
-                  % (f, ", ".join(FLAGS)), file=sys.stderr)
+            print("requirements-check: unknown flag %s (known: %s, --diff=<base>, --worktree=<path>, --session=<id>, "
+                  "--session-transcript=<path>, --version)" % (f, ", ".join(FLAGS)), file=sys.stderr)
             return 2
+    st = SESSION["transcript"]
+    if SESSION["id"] is not None and not re.fullmatch(r"[A-Za-z0-9_-]+", SESSION["id"]) or st is not None and (
+            not SESSION["id"] or os.path.basename(st) != "%s.jsonl" % SESSION["id"]
+            or os.path.basename(os.path.dirname(os.path.dirname(os.path.realpath(st)))) != "projects"):
+        print("requirements-check: --session=<id> takes a Claude Code session id, and --session-transcript=<path> "
+              "that session's <root>/projects/<slug>/<id>.jsonl", file=sys.stderr)
+        return 2
     as_json, required, record_only = "--json" in flags, "--required" in flags, "--record-only" in flags
     if len(args) != 1 or (diff_base is not None and not diff_base) or (worktree is not None and not worktree):
         print(__doc__.split("\n\n")[1], file=sys.stderr)
@@ -1270,6 +1302,9 @@ def main(argv):
     is_folder = os.path.isdir(path)
     if not is_folder and (record_only or diff_base or worktree):
         print("requirements-check: --record-only, --diff and --worktree read a record folder, not a file", file=sys.stderr)
+        return 2
+    if not is_folder and SESSION["id"] is not None:
+        print("requirements-check: --session reads a record folder's stamps, not a file", file=sys.stderr)
         return 2
     if is_folder and not diff_base:
         print("requirements-check: a record folder is checked against the card's commits: give "

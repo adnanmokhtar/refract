@@ -65,7 +65,8 @@ another criterion — so no correct implementation can pass it — **stop**. Rep
 `SPEC_CONFLICT: <AC-id> — <the requirement it contradicts> — <evidence>` and end the run
 `BLOCKED`. Do not edit the test, weaken the assertion, special-case the test input in production
 code, or skip it. A human decides: either the code is wrong (keep building) or the contract is
-(`lock-acceptance.sh --reopen <run_id> --reason=…` — a permission prompt the human approves — then
+(`lock-acceptance.sh --reopen <run_id> --reason=…`, run outside the session — test-lock.sh denies it
+from one, and asks only where the project opts in with `.claude/.test-lock-ask` — then
 the editor it names changes the contract and re-seals it).
 
 ## 5. Judge — the verifier, never the builder

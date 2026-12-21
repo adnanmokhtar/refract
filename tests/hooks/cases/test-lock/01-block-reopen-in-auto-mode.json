@@ -1,0 +1,7 @@
+{
+ "tool_name": "Bash",
+ "permission_mode": "auto",
+ "tool_input": {
+  "command": ".claude/scripts/lock-acceptance.sh --reopen 20261220-refund-a1b2 --reason='the criterion is wrong'"
+ }
+}

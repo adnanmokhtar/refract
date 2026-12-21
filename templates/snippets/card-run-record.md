@@ -45,7 +45,12 @@ committed record. A direct run (no `card=`) writes none of the record.
   `run_id`. The routed command copies the line into `run.json` as `"dispatch": {"at", "head"}`. A
   resume (`--resume=<run-id>`, or a re-dispatch carrying `resume=1` to fix a finding) is not a new
   build: nothing moves, and the command appends to the record — new stages, new findings, a new
-  `review` stage after a fix — never reopening or rewriting what is there;
+  `review` stage after a fix — never reopening or rewriting what is there. A resume in a NEW
+  session (a parked card picked up later, a session that died) dispatches plan-critic and every
+  reviewer of the current build again in that session: `card-record-gate.sh` holds the current
+  build's stamps to the session that opens the PR or moves the card to review, and names the build
+  session (`session:` in `brief.md`) when they are another's. An earlier build's stamps (`runs/<n>/`,
+  a card back from QA) are checked against their own transcripts and need nothing re-run;
 - **after the routed command returns**: the second reader (§ 7) — `second-reader.md` (the reader
   writes it), the `second-reader` stage and agent in `run.json`, and the `## second-reader` section
   of `review.md`, each finding with its outcome.

@@ -9,8 +9,12 @@
 #   Read|Grep|Glob  no builder narrative: run ledgers, commit messages, session logs, status entries.
 #   Agent|Task      brief-lint on a dispatch TO a judge: run_id + mode + paths, never "I implemented…",
 #                   "all tests pass", "safe to merge", a ledger or PR text
-#                   (templates/snippets/delegation-brief.md).
-# Every other agent, and the main session, passes untouched (fast path below: no python started).
+#                   (templates/snippets/delegation-brief.md). A dispatch TO a review lens
+#                   (code-reviewer, test-reviewer, plan-critic, the area reviewers, any `*-reviewer` /
+#                   `*-auditor`, a brief naming `lens: second-reader`) is refused when it dictates the
+#                   findings: a ready-made refract/findings/v1 record, or "return exactly this".
+# Every other agent, and the main session, passes untouched (fast path below: no python started for
+# a payload that names no agent at all).
 # Exit 2 = deny (stderr says why). Opt out per project: .claude/.no-judge-guard
 # Engine: .claude/scripts/judge-guard.py — no python3 → a judge's Bash is refused (fail closed).
 set -uo pipefail
