@@ -75,7 +75,9 @@ found. A site with the same literal expression is the same bug: fixed and listed
 question. A broader or different fix is a question (`study-before-build.md` § 3).
 
 1. **Grep the codebase** for the literal root-cause pattern (the actual buggy expression — `if (user)` not `null check`; `.map(x => x.toLowerCase())` not `case insensitivity`).
+
 1b. **Walk the places of the thing, at every tier.** Every list, filter, report, print, export, log and portal that shows or counts what the bug is about ([`study-before-build.md`](../templates/snippets/study-before-build.md) § 2b lists them) is checked for the same wrong behaviour. A place that does the same wrong thing is a hit, whatever its code looks like: the reported screen is one example of the class, not its scope. A sibling whose behaviour depends on outside data is measured against that data, not judged by reading its code (`fix-bug-core.md` § 2).
+
 2. **Count hits.** Each hit is one of three:
    - **Fixed** — same fix applied in this PR.
    - **Explained** — 1-line note in PR: "this hit is intentionally different because X" (e.g., this site has a non-null guarantee from upstream).

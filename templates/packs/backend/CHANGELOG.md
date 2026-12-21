@@ -11,7 +11,7 @@ condensed.
 
 ## 2.6.2 — 2026-12-21
 
-- **`/fix-bug` walks the places of the thing at every tier.** The similar-bugs scan grepped the literal expression only, and Trivial skipped it "because there's one site by definition". A one-line fix on the reported screen is one site only after the walk says so: every list, filter, report, print, export, log and portal that shows or counts the thing is checked for the same wrong behaviour (step 1b, `study-before-build.md` § 2b). MEASURED on a live product: a carrier kind fixed on the waybill and one filter still fell into a generic bucket in five other places, and needed a second fix the same day. The Trivial opt-out now runs the `rg` and the walk; `_examples/fix-bug.md` carries the same step.
+- **`/fix-bug` walks the places of the thing at every tier.** The similar-bugs scan grepped the literal expression only, and Trivial skipped it "because there's one site by definition". A one-line fix on the reported screen is one site only after the walk says so: every list, filter, report, print, export, log and portal that shows or counts the thing is checked for the same wrong behaviour (step 1b, `study-before-build.md` § 2b). MEASURED on a live product: a new kind of record fixed on the screen it was reported on still fell into the generic bucket in four other places, and needed a second fix the same day. The Trivial opt-out now runs the `rg` and the walk; `_examples/fix-bug.md` carries the same step.
 
 ## 2.6.1 — 2026-12-21
 
