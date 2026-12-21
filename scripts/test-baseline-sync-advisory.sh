@@ -238,7 +238,7 @@ grep -q "live in the project, never in this file" "$BASELINE/$SHIP" \
 prev="$(git -C "$REPO_ROOT" log --format=%H -- "templates/repo-baseline/$SHIP" | sed -n 2p)"
 J="$TMP/delivery"; mkdir -p "$J/.claude/commands"
 git -C "$REPO_ROOT" show "$prev:templates/repo-baseline/$SHIP" > "$J/$SHIP"
-printf '# Project\n\n## Delivery\n- release: scripts/release.sh, never /ship\n- PRs into staging and main\n' > "$J/CLAUDE.md"
+printf '# Project\n\n## Delivery\n- release: the project release script, never /ship\n- PRs into staging and main\n' > "$J/CLAUDE.md"
 cp "$J/CLAUDE.md" "$TMP/claude.orig"
 outj="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$J" --apply 2>&1)" || true
 echo "$outj" | grep -q "UPDATE    $SHIP" \
