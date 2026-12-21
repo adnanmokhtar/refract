@@ -257,6 +257,8 @@ After fixing the reported site, the auditor:
    # for each hit: does the use case guard `!= null`, and is the column nullable?
    ```
 
+1b. **Walks the places of the thing, at every tier.** Every list, filter, report, print, export, log and portal that shows or counts what the bug is about ([`study-before-build.md`](../../../snippets/study-before-build.md) § 2b lists them) is checked for the same wrong behaviour. A place that does the same wrong thing is a hit, whatever its code looks like: the reported screen is one example of the class, not its scope. MEASURED on a live product: a carrier kind fixed on the waybill and one filter still fell into a generic bucket in the analytics, the dispatch strip, the logs, a rescue filter and the settlement day, and needed a second fix the same day. A sibling whose behaviour depends on outside data (a provider's answer, a store's catalogue) is measured against that data, never judged by reading its code (`fix-bug-core.md` § 2).
+
 2. **Counts hits.** Record `N_found = <count>` in the PR description — for a detector-owned class, the candidates that survived the detector's read step, with the § that produced them.
 
 3. **Each hit gets one of three closure verbs:**
@@ -268,7 +270,7 @@ After fixing the reported site, the auditor:
 
 5. **RE-DETECT after the fix.** Re-run the same pre-flight block and read step on `"${ROOTS[@]}"`: every fixed site must drop out, and any hit that was not in the first run (a sibling the fix created or moved) joins `N_found` before merge.
 
-**Trivial-tier opt-out:** if the closure-verb table places this fix at trivial (1 site, 1-line fix, root-cause obvious), the scan is a quick `rg` confirming `N_found == 1`; no ledger required. The mechanical halt activates the moment a second hit appears — at which point the row promotes to standard-tier.
+**Trivial-tier opt-out:** if the closure-verb table places this fix at trivial (1 site, 1-line fix, root-cause obvious), the scan is a quick `rg` plus the places walk (1b) confirming `N_found == 1`; no ledger required. One site is what the walk finds, not what the diff looks like. The mechanical halt activates the moment a second hit appears — at which point the row promotes to standard-tier.
 
 Plan the fix accordingly — sometimes a broader fix, sometimes just this file + tickets for others, sometimes a mix. A broader fix than the approved brief names is a question back to the person, asked before it is built. Whichever path, every hit is accounted for.
 
