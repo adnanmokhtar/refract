@@ -146,7 +146,7 @@ line at the bottom.
 
 ## The commands
 
-Sixteen global commands. Each takes an optional scope — omit it for the whole project, or pass a
+Seventeen global commands. Each takes an optional scope — omit it for the whole project, or pass a
 path or a plain-English description of the area you mean.
 
 ![The seventeen global commands grouped by intent — /do routes to the rest; create, plan, improve, integrate and maintain groups; plus the --plan handoff to /execute-plan and /verify-plan, and the /task card chain from the routed command to stamped reviews and the card gate](assets/command-map.svg)
@@ -169,6 +169,7 @@ path or a plain-English description of the area you mean.
 | `/setup-project-adapters` | Re-sync tool adapters for the current repository. |
 | `/setup-project-health` | Read-only health report — drift, staleness, budget breaches, missing ADRs. |
 | `/upgrade-dep` | Upgrade one dependency, framework or runtime to a named version, with the official guide and codemod, and parity proved against a named oracle. |
+| `/merge-to <target> [<PRs>]` | Merge open PRs into the branch you name, after checking what they break together — migration order, conflicts, the tests the incoming diff reaches, an overlap review. Typed by a person only. |
 
 Another 171 commands ship inside the packs and install per-project when their pack is selected.
 
