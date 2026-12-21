@@ -60,8 +60,8 @@ with where it came from. A value outside the table is a config error (exit 2), n
   questions and trusts the plan sets `plan: no`.
 - **`planApproval`** (the older key): `person` reads as `plan: approve`, `none` as `plan: no`;
   `askPolicy.plan` wins where both are set.
-- **One run may ask more, never less.** The person's words for this run — a request ending in
-  "ask me" or "ask first", or the same in their language (for example «اسألني»), or `--ask` —
+- **One run may ask more, never less.** The person's words for this run — "ask me" or "ask
+  first" anywhere in the request, or the same in their language (for example «اسألني»), or `--ask` —
   set `technical: ask`, `business: ask`, `plan: approve` and `midRun: ask` for that run only
   (`policy --words="<the request>"` reads it). Nothing in a request loosens the setting: a team that
   wants fewer stops changes the file, where it is reviewed.
@@ -157,12 +157,14 @@ own, each to approve or send back, then every parked question. It is written in 
 - **Verdict:** `awaiting` until the person reads it; then `approved <role> <date>`, or
   `sent back — <what to change>`, which reopens the card as a new step (`State: returned`) and
   blocks the close until the verdict also reads `· resolved <sha>`: a commit of this branch made
-  after the plan's commit.
+  after the commit that wrote the send-back, changing more than the task file.
 - **`None: <why>`** when the run decided nothing on its own — never beside rows, never without why.
 - **Every line saying `decided by the run`** carries its key in backticks, and a row names that key
   in backticks: the record folder's files, this run's own `ai/runs/<run_id>/`, and what this
   branch's own commits added to the decision stores since the plan's commit (`decide-before-change.md`
-  § 9). Another run's folder, and store lines a merge brought in, are not this task's.
+  § 9). Another run's folder, and store lines a merge brought in, are not this task's; in a store
+  git does not track, only lines naming this run or card count, and a store without them is
+  skipped, said in one line. A record with no run id (run.json `run_id`, brief.md `run:`) is refused.
 
 Under it, the parked questions, each in § 3's question form, with what waits on it. The chat gets
 the same, short: the decisions numbered, one line each, then "approve all, or send back by
@@ -202,7 +204,9 @@ task while:
 - a `decided by the run` line in the record folder, this run's `ai/runs/<run_id>/`, or added to a
   decision store by this branch's own commits since the plan's, names no key in backticks, or no
   row names its key in backticks;
-- a `sent back —` verdict has no `· resolved <sha>` made after the plan's commit, in this branch;
+- a `sent back —` verdict has no `· resolved <sha>` in this branch made after the commit that wrote
+  it and changing more than the task file;
+- the record folder names no run id;
 - a reviewer finding closed `decided —` in `<folder>/review.md` is not in it;
 - a row has no reason, names a place that is not in the tree, or carries a verdict outside § 5;
 - `<folder>/decisions.md` is missing or does not list every row (`task-file.py report` writes it).

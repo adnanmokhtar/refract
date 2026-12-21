@@ -219,7 +219,7 @@ policy_is "askPolicy wins over planApproval" '"technical": "decide"' '"plan": "n
 policy_is "ask me at the end asks more for this run" '"technical": "ask"' '"midRun": "ask"' '"plan": "approve"' \
   '"report": "end"' '"override": "ask"' -- --words "fix the order list, ask me"
 policy_is "the example phrase in the person's language" '"override": "ask"' -- --words "fix the order list, اسألني"
-policy_is "ask me mid-sentence is not an override" '"technical": "decide"' '"override": null' \
+policy_is "ask me mid-sentence asks: unclear reads as ask, the safe side" '"override": "ask"' \
   -- --words "the buyer should ask me about refunds today"
 policy_is "--ask" '"midRun": "ask"' '"override": "ask"' -- --ask
 echo '{"askPolicy": {"technical": "maybe"}}' > "$R/.claude/task-flow.json"
@@ -243,7 +243,7 @@ cp "$R/.claude/task-flow.json" "$T/own.json"
 expect 0 "init keeps a project's own askPolicy" 'kept — the project.s own: \{"technical": "ask"\}' -- policy --init --apply
 cmp -s "$R/.claude/task-flow.json" "$T/own.json" && ok || bad "init touched a project's own askPolicy"
 # 21 report: end — the Decisions list
-repo p21; SHA=$(git -C "$R" rev-parse --short HEAD); F="$R/ai/tasks/K1.md"; REC="$T/p21-record"; mkdir -p "$REC"
+repo p21; SHA=$(git -C "$R" rev-parse --short HEAD); F="$R/ai/tasks/K1.md"; REC="$T/p21-record"; mkdir -p "$REC"; echo '{"run_id": "R21"}' > "$REC/run.json"
 mkdir -p "$R/.claude"; echo '{"askPolicy": {"technical": "decide", "midRun": "park", "report": "end"}}' > "$R/.claude/task-flow.json"
 git -C "$R" add -A; git -C "$R" commit -qm "policy"
 plan "$F" "$SHA" "1. [x] write the sum — check: \`grep 3 app.txt\` — done 2026-12-21 10:00 · $SHA · 3 found"
@@ -317,7 +317,7 @@ expect 1 "park: a step parked on a question that is not there" "parked on Q9, wh
 cp "$T/p22.md" "$F"; sed -i.bak 's/· parked on Q2 — gathering waits on the split-order rule$/· no sheet here/' "$F" && rm -f "$F.bak"
 expect 1 "park: a parked question no step names" "Q2 is parked and no step says what waits" -- report ai/tasks/K1.md
 # 23 review round: the close gate is not easy to pass, "don't ask me" asks nothing more
-repo p23; SHA=$(git -C "$R" rev-parse --short HEAD); F="$R/ai/tasks/K1.md"; REC="$T/p23-record"; mkdir -p "$REC" "$R/ai/optimize"
+repo p23; SHA=$(git -C "$R" rev-parse --short HEAD); F="$R/ai/tasks/K1.md"; REC="$T/p23-record"; mkdir -p "$REC" "$R/ai/optimize"; echo '{"run_id": "R23"}' > "$REC/run.json"
 mkdir -p "$R/.claude"; echo '{"askPolicy": {"technical": "decide", "midRun": "park", "report": "end"}}' > "$R/.claude/task-flow.json"
 printf '%s\n' "## add-cache:GET /old" "Decision: option 1 — decided by the run (askPolicy) · \`add-cache:GET /old\`" > "$R/ai/optimize/decisions.md"
 git -C "$R" add -A; git -C "$R" commit -qm "policy, and a store an older run wrote"; SHA=$(git -C "$R" rev-parse --short HEAD)
@@ -357,8 +357,10 @@ awk '/^None: nothing chosen$/ { print "| # | Decision | Kind | Why | Where | Ver
   print "| D2 | `split-module:src/orders` | technical | the cycle it breaks | `app.txt` | sent back — keep one module |"; next } { print }' "$F" > "$F.new" && mv "$F.new" "$F"
 python3 "$S" report "$F" --record="$REC" >/dev/null 2>&1
 expect 1 "a sent-back decision blocks the close" "D2 was sent back" -- check ai/tasks/K1.md --stage=close --record="$REC"
+git -C "$R" add -A; git -C "$R" commit -qm "docs(task): D2 sent back"
 sed -i.bak "s/| sent back — keep one module |/| sent back — keep one module · resolved deadbee |/" "$F" && rm -f "$F.bak"
 expect 1 "a resolution that is not in the branch" "resolved by deadbee, which is not in this branch" -- check ai/tasks/K1.md --stage=close --record="$REC"
+echo "one module" >> "$R/app.txt"; git -C "$R" commit -qam "fix: keep one module"
 sed -i.bak "s/· resolved deadbee |/· resolved $(git -C "$R" rev-parse --short HEAD) |/" "$F" && rm -f "$F.bak"
 expect 0 "every pick listed and the sent-back one resolved" "holds \(close\)" -- check ai/tasks/K1.md --stage=close --record="$REC"
 for words in "don't ask me" "do not ask me" "please never ask first" "fix the list, ما تسألنيش" "متسألنيش" \
@@ -415,21 +417,55 @@ git -C "$R" commit -qam "this branch: a one-letter key"
 awk '/^None: nothing chosen$/ { print "| # | Decision | Kind | Why | Where | Verdict |"; print "|---|---|---|---|---|---|";
   print "| D1 | a cache was added | technical | the measured plan | `app.txt` | sent back — keep it out |"; next } { print }' "$F" > "$F.new" && mv "$F.new" "$F"
 python3 "$S" report "$F" --record="$REC" >/dev/null 2>&1
-expect 1 "a key is matched in backticks, never as a substring" '`a` was decided by the run' -- check ai/tasks/K1.md --stage=close --record="$REC"
+expect 1 "a key is matched in backticks, never as a substring" 'names `a` without backticks — name it as `a`' -- check ai/tasks/K1.md --stage=close --record="$REC"
 sed -i.bak 's/| D1 | a cache was added |/| D1 | `a`: a cache was added |/' "$F" && rm -f "$F.bak"
 python3 "$S" report "$F" --record="$REC" >/dev/null 2>&1
+PLANC=$(git -C "$R" log -1 --format=%h -- ai/tasks/K1.md)
 ROOT0=$(git -C "$R" rev-list --max-parents=0 HEAD | cut -c1-7)
 sed -i.bak "s/| sent back — keep it out |/| sent back — keep it out · resolved $ROOT0 |/" "$F" && rm -f "$F.bak"
-expect 1 "a resolution older than the plan" "is not a commit made after the plan" -- check ai/tasks/K1.md --stage=close --record="$REC"
-sed -i.bak "s/· resolved $ROOT0 |/· resolved $SHA |/" "$F" && rm -f "$F.bak"
-expect 1 "a resolution that is the plan's own commit" "is not a commit made after the plan" -- check ai/tasks/K1.md --stage=close --record="$REC"
-AFTER=$(git -C "$R" rev-parse --short HEAD)
-sed -i.bak "s/· resolved $SHA |/· resolved $AFTER |/" "$F" && rm -f "$F.bak"
-expect 0 "a resolution made after the plan" "holds \(close\)" -- check ai/tasks/K1.md --stage=close --record="$REC"
+expect 1 "a send-back not yet committed cannot be resolved" "commit the sent-back verdict first" -- check ai/tasks/K1.md --stage=close --record="$REC"
+sed -i.bak "s/ · resolved $ROOT0 |/ |/" "$F" && rm -f "$F.bak"
+git -C "$R" add -A; git -C "$R" commit -qm "docs(task): D1 sent back"; WRITER=$(git -C "$R" rev-parse --short HEAD)
+for old in "$ROOT0" "$PLANC" "$WRITER"; do
+  sed -i.bak "s/| sent back — keep it out[^|]*|/| sent back — keep it out · resolved $old |/" "$F" && rm -f "$F.bak"
+  expect 1 "a resolution before or at the send-back ($old)" "is not a commit made after the send-back" -- check ai/tasks/K1.md --stage=close --record="$REC"
+done
+git -C "$R" commit -qam "docs(task): only the task file"; ONLYTASK=$(git -C "$R" rev-parse --short HEAD)
+sed -i.bak "s/| sent back — keep it out[^|]*|/| sent back — keep it out · resolved $ONLYTASK |/" "$F" && rm -f "$F.bak"
+expect 1 "a resolution that changes only the task file" "changes nothing but the task file" -- check ai/tasks/K1.md --stage=close --record="$REC"
+echo "no cache" >> "$R/app.txt"; git -C "$R" commit -qam "fix: keep the cache out"; AFTER=$(git -C "$R" rev-parse --short HEAD)
+sed -i.bak "s/| sent back — keep it out[^|]*|/| sent back — keep it out · resolved $AFTER |/" "$F" && rm -f "$F.bak"
+expect 0 "a resolution made after the send-back that changes the code" "holds \(close\)" -- check ai/tasks/K1.md --stage=close --record="$REC"
 NOGIT="$T/p24-nogit"; mkdir -p "$NOGIT"
 (cd "$T" && python3 "$S" policy --init --apply --repo="$NOGIT" >/dev/null 2>&1)
 python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["askPolicy"]["report"]=="end" else 1)' "$NOGIT/.claude/task-flow.json" 2>/dev/null \
   && ok || bad "policy --init --apply wrote nothing in a folder that is not a git repository"
+# 25 review round 3: ask anywhere in the request; an untracked store counts only this run's or card's
+#    lines; a record with no run id is refused
+repo p25
+for words in "ask me if unsure" "build it, ask me first" "ask me before you delete anything" "not now, ask me later" \
+             "اسألني لو في حاجة" "ما تتردّدش تسألني" "لو احتجت حاجة يسألني"; do
+  policy_is "ask anywhere in the request: $words" '"override": "ask"' -- --words "$words"
+done
+for words in "don't ask me" "no need to ask me" "never ask me again" "ما تسألني"; do
+  policy_is "a touching negation is still no override: $words" '"override": null' -- --words "$words"
+done
+SHA=$(git -C "$R" rev-parse --short HEAD); F="$R/ai/tasks/K1.md"; REC="$T/p25-record"; mkdir -p "$REC" "$R/ai/optimize" "$R/.claude"
+echo '{"askPolicy": {"technical": "decide", "midRun": "park", "report": "end"}}' > "$R/.claude/task-flow.json"
+echo "ai/optimize/" > "$R/.gitignore"
+echo "Decision: x — decided by the run (askPolicy) · \`old-pick\`" > "$R/ai/optimize/decisions.md"
+git -C "$R" add -A; git -C "$R" commit -qm "policy; ai/optimize is ignored"; SHA=$(git -C "$R" rev-parse --short HEAD)
+plan "$F" "$SHA" "1. [x] write the sum — check: \`grep 3 app.txt\` — done 2026-12-21 10:00 · $SHA · 3 found"
+sed -i.bak 's/^State: planned$/State: done/' "$F" && rm -f "$F.bak"
+printf '%s\n' "" "## What happened" "Done: 2026-12-21" "For the user: the sheet sums the pieces" \
+  "Differs from the plan: none" "Rules: none" "" "## Decisions" "None: nothing chosen" "" "## What we learned" "None." >> "$F"
+printf '%s\n' "# brief" "status: approved" > "$REC/brief.md"
+expect 1 "a record with no run id is refused" "no run_id .* the run's own decisions cannot be read" -- check ai/tasks/K1.md --stage=close --record="$REC"
+echo "run: R25" >> "$REC/brief.md"
+python3 "$S" report "$F" --record="$REC" >/dev/null 2>&1
+expect 0 "an ignored store's older entry is not demanded, and the skip is said" "skipped ai/optimize/decisions.md: not tracked" -- check ai/tasks/K1.md --stage=close --record="$REC"
+echo "Decision: y — decided by the run (askPolicy) · run R25 · \`mine:x\`" >> "$R/ai/optimize/decisions.md"
+expect 1 "an ignored store's line naming this run is demanded" '`mine:x` was decided by the run' -- check ai/tasks/K1.md --stage=close --record="$REC"
 # 12 control
 repo p12; plan "$R/ai/tasks/K1.md" "$(git -C "$R" rev-parse --short HEAD)" "1. [x] a tick with nothing behind it — check: \`true\`"
 out="$(cd "$R" && run check ai/tasks/K1.md)"; rc=$?

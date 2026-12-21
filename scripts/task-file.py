@@ -94,12 +94,12 @@ NOT_A_PERSON = re.compile(r"bot\b|\[bot\]|github|noreply|copilot|claude|dependab
 POLICY = {"technical": ("ask", "decide"), "business": ("ask", "decide-and-report"),
           "plan": ("approve", "no"), "midRun": ("ask", "park"), "report": ("none", "end")}
 RECOMMENDED = {"technical": "decide", "business": "ask", "plan": "approve", "midRun": "park", "report": "end"}
-ASK_WORDS = (("ask", "me"), ("ask", "first"), ("اسأل",), ("اسألني",))  # read from the end of the request
+ASK_WORDS = (("ask", "me"), ("ask", "first"), ("اسأل",), ("اسألني",), ("تسأل",), ("تسألني",), ("يسألني",))
 # A negation counts only where it touches the phrase: "not ask" / "don't ask", "never ask",
 # «بلاش اسألني», or the explicit "no need to ask" / "don't need to ask". A negator further back ("if
 # not sure, ask me", «لو مش فاهم اسألني») does not turn it around: unclear reads as ask, the safe
 # side. The person's own negative forms («ما تسألنيش», «متسألنيش») are not the phrase at all.
-NOT_ASK_TOUCHING = {"not", "never", "بلاش"}
+NOT_ASK_TOUCHING = {"not", "never", "بلاش", "ما"}
 NOT_ASK_NEED = (("no", "need", "to"), ("not", "need", "to"))
 STORES = ("ai/optimize/decisions.md", "ai/audit/decisions.md", "ai/dynamic/decisions-pending.md")
 BY_THE_RUN = re.compile(r"decided by the run", re.I)
@@ -254,7 +254,7 @@ def private_problems(text, names):
 
 # ---------- check ----------
 
-def check_text(text, top, stage="build", record=None):
+def check_text(text, top, stage="build", record=None, rel=None):
     head, title, sections = parse(text)
     problems = []
     if not title:
@@ -315,7 +315,8 @@ def check_text(text, top, stage="build", record=None):
             problems.append(f"line {at} still holds the template's {left.group(0)}")
     if stage == "close":
         problems += close_problems(head, sections, steps, top)
-        problems += end_problems(sections, steps, top, record, closing=True, head=head)
+        problems += end_problems(sections, steps, top, record, closing=True, head=head, rel=rel,
+                                 key=key_of(rel, title) if rel else None)
     return problems + private_problems(text, names_of(top))
 
 
@@ -367,13 +368,18 @@ def flow_of(top):
 
 
 def asks_in(words):
+    """True when the request asks to be asked anywhere in it ("ask me if unsure", «اسألني لو في حاجة»).
+    An occurrence is negated only by a word touching it; one occurrence not negated reads as ask."""
     text = re.sub(r"n['’]t\b", " not", (words or "").lower())
     tokens = re.findall(r"\w+", text)
-    for phrase in ASK_WORDS:
-        if len(tokens) >= len(phrase) and tuple(tokens[-len(phrase):]) == phrase:
-            before = tokens[:-len(phrase)]
-            negated = before[-1:] and before[-1] in NOT_ASK_TOUCHING or tuple(before[-3:]) in NOT_ASK_NEED
-            return not negated
+    for at in range(len(tokens)):
+        for phrase in ASK_WORDS:
+            if tuple(tokens[at:at + len(phrase)]) != phrase:
+                continue
+            before = tokens[:at]
+            negated = bool(before) and before[-1] in NOT_ASK_TOUCHING or tuple(before[-3:]) in NOT_ASK_NEED
+            if not negated:
+                return True
     return False
 
 
@@ -474,7 +480,7 @@ def branch_lines(top, planned, path):
     return added
 
 
-def by_the_run(top, record, planned):
+def by_the_run(top, record, planned, key=None):
     """(where, line) of every line saying `decided by the run` that this task wrote: every file of its
     record folder, its own run folder (ai/runs/<run_id>/), and the lines this branch's own commits
     added to the decision stores (decide-before-change.md § 9) since the plan's commit — a store is
@@ -496,12 +502,44 @@ def by_the_run(top, record, planned):
         if not os.path.exists(os.path.join(top, store)) or not planned:
             continue
         tracked = git(top, "ls-files", "--error-unmatch", "--", store, check=False).returncode == 0
-        added = branch_lines(top, planned, store) if tracked else read(os.path.join(top, store)).split("\n")
-        found += [(store, line) for line in added if BY_THE_RUN.search(line)]
+        if tracked:
+            found += [(store, line) for line in branch_lines(top, planned, store) if BY_THE_RUN.search(line)]
+            continue
+        # Untracked or ignored: git cannot say which lines are this task's, so only the lines that name
+        # this run or this card count; a store with no such marker is skipped, and said so.
+        markers = [m for m in (run_id, key) if m]
+        lines = [l for l in read(os.path.join(top, store)).split("\n") if BY_THE_RUN.search(l)]
+        mine = [l for l in lines if any(re.search(rf"(?<![\w-]){re.escape(m)}(?![\w-])", l) for m in markers)]
+        if lines and not mine:
+            print(f"skipped {store}: not tracked by git, and none of its decided-by-the-run lines names this "
+                  f"run ({run_id or 'no run_id'}) or card ({key or 'no key'})", file=sys.stderr)
+        found += [(store, line) for line in mine]
     return found
 
 
-def decision_problems(sections, questions, top, record, closing, planned=None):
+def sent_back_problems(top, did, verdict, rel):
+    """A send-back clears only with a commit made after the verdict was written that changes more than
+    the task file — never the plan's own commit, never one that only edits the verdict."""
+    resolved = RESOLVED.search(verdict)
+    if not resolved:
+        return [f'{did} was sent back: build what it asks, then write "· resolved <sha>" on its verdict']
+    sha = resolved.group(1)
+    if git(top, "merge-base", "--is-ancestor", sha, "HEAD", check=False).returncode != 0:
+        return [f"{did} is resolved by {sha}, which is not in this branch"]
+    needle = re.split(r"\s*·\s*resolved\b", verdict.strip())[0]
+    writers = git(top, "log", "--format=%H", "-S" + needle, "--", rel, check=False).stdout.split() if rel else []
+    if not writers:
+        return [f"{did}: commit the sent-back verdict first, then the fix that resolves it"]
+    writer, full = writers[-1], git(top, "rev-parse", sha, check=False).stdout.strip()
+    if full == writer or git(top, "merge-base", "--is-ancestor", writer, full, check=False).returncode != 0:
+        return [f"{did} is resolved by {sha}, which is not a commit made after the send-back ({writer[:7]})"]
+    changed = [f for f in git(top, "show", "--format=", "--name-only", full, check=False).stdout.split("\n") if f]
+    if not [f for f in changed if f != rel]:
+        return [f"{did} is resolved by {sha}, which changes nothing but the task file"]
+    return []
+
+
+def decision_problems(sections, questions, top, record, closing, planned=None, rel=None, key=None):
     lines = sections.get("Decisions")
     if lines is None:
         return ['no "## Decisions" section (askPolicy report: end — every decision the run made on its own, '
@@ -534,22 +572,18 @@ def decision_problems(sections, questions, top, record, closing, planned=None):
         if not VERDICT.match(verdict.strip()):
             problems.append(f'{did}: "Verdict" says "{verdict}" — awaiting, approved <role> <date>, or sent back — <what>')
         elif closing and verdict.strip().lower().startswith("sent back"):
-            resolved = RESOLVED.search(verdict)
-            if not resolved:
-                problems.append(f'{did} was sent back: build what it asks, then write "· resolved <sha>" on its verdict')
-            elif git(top, "merge-base", "--is-ancestor", resolved.group(1), "HEAD", check=False).returncode != 0:
-                problems.append(f"{did} is resolved by {resolved.group(1)}, which is not in this branch")
-            elif planned and (git(top, "merge-base", "--is-ancestor", planned, resolved.group(1), check=False).returncode != 0
-                              or git(top, "rev-parse", resolved.group(1), check=False).stdout.strip()
-                              == git(top, "rev-parse", planned, check=False).stdout.strip()):
-                problems.append(f"{did} is resolved by {resolved.group(1)}, which is not a commit made after the plan")
+            problems += sent_back_problems(top, did, verdict, rel)
     listed = [" ".join(r) for r in rows]
-    for where, line in by_the_run(top, record, planned):
+    if record and os.path.isdir(record) and not run_id_of(record):
+        problems.append(f"{record}: no run_id (run.json `run_id`, or brief.md `run:`) — the run's own decisions cannot be read")
+    for where, line in by_the_run(top, record, planned, key):
         keys = re.findall(r"`([^`]+)`", line)
         if not keys:
             problems.append(f'{where}: a "decided by the run" line names no key in backticks: {line.strip()[:80]}')
         elif not any(any(f"`{k}`" in r for r in listed) for k in keys):
-            problems.append(f'{where}: `{keys[0]}` was decided by the run and is not in "## Decisions"')
+            bare = next((k for k in keys if any(re.search(rf"(?<![\w`]){re.escape(k)}(?![\w`])", r) for r in listed)), None)
+            problems.append(f'{where}: "## Decisions" names `{bare}` without backticks — name it as `{bare}`' if bare
+                            else f'{where}: `{keys[0]}` was decided by the run and is not in "## Decisions"')
     for q, row in questions.items():
         if row[3].strip().lower().startswith("the run") and not row[2].lower().startswith("parked") \
                 and not any(re.search(rf"\b{re.escape(q)}\b", r) for r in listed):
@@ -568,14 +602,14 @@ def decision_problems(sections, questions, top, record, closing, planned=None):
     return problems
 
 
-def end_problems(sections, steps, top, record, closing=False, head=None):
+def end_problems(sections, steps, top, record, closing=False, head=None, rel=None, key=None):
     """The end of a run, done or parked: parked steps name their question; under `report: end`,
     every decision the run made on its own is listed (ask-policy.md § 5)."""
     questions = questions_of(sections)
     problems = parked_problems(steps, questions, closing)
     if resolve_policy(top)[0]["report"] == "end":
         planned = re.search(r"from ([0-9a-f]{7,40})", (head or {}).get("Planned", ""))
-        problems += decision_problems(sections, questions, top, record, closing, planned and planned.group(1))
+        problems += decision_problems(sections, questions, top, record, closing, planned and planned.group(1), rel, key)
     return problems
 
 
@@ -601,8 +635,9 @@ def end_report(text, top):
 
 def cmd_report(args):
     top, text = top_of(args.file), read(args.file)
-    head, _, sections = parse(text)
-    problems = end_problems(sections, steps_of(sections), top, args.record, head=head)
+    head, title, sections = parse(text)
+    rel = rel_of(top, args.file)
+    problems = end_problems(sections, steps_of(sections), top, args.record, head=head, rel=rel, key=key_of(rel, title))
     if problems:
         raise Refused(f"{rel_of(top, args.file)}: the end report is not whole:\n" + "\n".join(f"  - {p}" for p in problems))
     report = end_report(text, top)
@@ -716,7 +751,7 @@ def cmd_new(args):
 
 def cmd_check(args):
     top = top_of(args.file)
-    problems = check_text(read(args.file), top, args.stage, args.record)
+    problems = check_text(read(args.file), top, args.stage, args.record, rel_of(top, args.file))
     if problems:
         raise Refused(f"{rel_of(top, args.file)} does not hold:\n" + "\n".join(f"  - {p}" for p in problems))
     print(f"{rel_of(top, args.file)} holds ({args.stage})")
