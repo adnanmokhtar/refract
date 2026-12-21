@@ -267,7 +267,7 @@ git diff -U0 "$B" -- ai/migration/pair-map.tsv | grep -nE '^\+[^+]' | grep -vE '
 
 The first grep reads modified, deleted and renamed files only (`--diff-filter=MDR`), so the new failing-first test step 2 adds under `parity/` is not refused. Every `ignore`, skip, `@Public()`, `whitelist: false` or ADR-less `pair-map` row is a symptom fix: it makes the lane or the suite quiet without making V2 do what V1 did.
 
-**STOP and ask before** (asked, or parked with its piece, as the project's `askPolicy` says, [`ask-policy.md`](../../../snippets/ask-policy.md))**:**
+**STOP and ask before** (asked, or parked with its piece, as the project's `askPolicy` says; an item [`ask-policy.md`](../../../snippets/ask-policy.md) § 6 names — data deleted, production, money moved, a live migration, a one-way door — is asked under any policy)**:**
 - **a public-contract change:** a status, `code`, envelope, enum value or route shape that clients read, even back toward V1 when V2 has shipped it;
 - **a money-path change:** rounding mode or order, allocation, a stored amount;
 - **a guard change:** adding or removing a guard, role or ability, or a tenant or owner filter on a live route;

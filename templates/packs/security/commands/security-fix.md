@@ -25,7 +25,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 - "Fix" by suppressing the scanner, widening a catch to swallow, or editing the detector. A suppression comment on a security rule is itself a blocker, not a fix.
 - Fix the reported instance and leave the class. One report is a sample; the sibling sweep is mandatory.
 
-**The agent STOPS and asks the user before** (asked, or parked with its piece, as the project's `askPolicy` says, [`ask-policy.md`](../../../snippets/ask-policy.md))**:**
+**The agent STOPS and asks the user before** (asked, or parked with its piece, as the project's `askPolicy` says; an item [`ask-policy.md`](../../../snippets/ask-policy.md) § 6 names — data deleted, production, money moved, a live migration, a one-way door — is asked under any policy)**:**
 - Changing the **auth scheme** (algorithm, session model, token lifetime) — blast radius beyond one finding.
 - A **data migration** — a fix that rewrites stored data is a reviewed change, not a quiet patch.
 - **Secret rotation** — operational; a leaked credential is closed by rotation first, removal second. Hand it to `/secret-scan` (its rotation playbook), which this command does not reimplement.

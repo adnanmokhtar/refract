@@ -374,6 +374,11 @@ TASK="$ROOT/commands/task.md"; EP="$ROOT/templates/repo-baseline/.claude/command
   && ok || bad "execute-plan still never resolves a Decide first row"
 [[ -z "$(grep -n 'task-file.py check [^`]*--stage=close' "$TASK" | grep -v -- '--record=')" ]] \
   && ok || bad "task.md runs the close without --record: $(grep -n 'stage=close' "$TASK" | grep -v -- '--record=')"
+# a target that may be production is asked under any policy, and db-audit says so outside its policy list
+grep -q "connecting to, or running any statement on, a target that may be production" "$ROOT/templates/snippets/ask-policy.md" \
+  && awk '/^\*\*Always asked, whatever the project.s `askPolicy` says\*\*/ { f=1; next } f && /^\*\*/ { f=0 } f' \
+     "$ROOT/templates/packs/database/commands/db-audit.md" | grep -q 'confirm `<host>/<db>` before connecting' \
+  && ok || bad "db-audit's production confirm still sits under the askPolicy list, or section 6 does not name it"
 # 12 control
 repo p12; plan "$R/ai/tasks/K1.md" "$(git -C "$R" rev-parse --short HEAD)" "1. [x] a tick with nothing behind it — check: \`true\`"
 out="$(cd "$R" && run check ai/tasks/K1.md)"; rc=$?

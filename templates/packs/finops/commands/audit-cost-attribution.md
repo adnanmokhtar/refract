@@ -32,7 +32,7 @@ Measure how much of the bill has an owner. Unattributed spend is not merely unme
 
 **Closure verb (default): report-and-propose.** Measure coverage, list the gaps, and propose the enforcement change. Do not retag resources as a side effect of an audit.
 
-**Escalation triggers** (asked, or parked with their piece, as the project's `askPolicy` says, [`ask-policy.md`](../../../snippets/ask-policy.md))**:**
+**Escalation triggers** (asked, or parked with their piece, as the project's `askPolicy` says; an item [`ask-policy.md`](../../../snippets/ask-policy.md) § 6 names is asked under any policy)**:**
 - The allocation policy is undeclared — there is nothing to audit against. Propose one from `ai/patterns/spend-allocation.md` and stop.
 - Required tag keys are declared but have no allowed-value set, so correctness is unassessable.
 - The shared-cost allocation basis is undeclared.

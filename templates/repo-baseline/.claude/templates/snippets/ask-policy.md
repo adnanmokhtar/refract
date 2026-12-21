@@ -173,7 +173,9 @@ decided by the run, and never listed as done:
 
 - deleting or overwriting data or history: rows, a table, a file a person wrote, a branch, a
   force push, a hard reset;
-- production: a deploy, a write to production data, a change to a live system or account;
+- production: a deploy, a write to production data, a change to a live system or account, and
+  connecting to, or running any statement on, a target that may be production (a host that may
+  alias it, an `EXPLAIN ANALYZE`, a live probe);
 - money moved: a charge, a refund or a payout run against real accounts, a paid service, capacity
   raised at a monthly cost;
 - a migration that rewrites, locks or cannot undo live data — applying it to a live database, not
@@ -183,8 +185,10 @@ decided by the run, and never listed as done:
 - a gate a command reserves to a human by tier (`/add-feature` H1 and H2 at T3, H3, H4), and
   anything the project's own rules reserve to a person.
 
-The hooks (`guard-destructive.sh`, `guard-irreversible.sh`) still ask on their own; this list is
-what the run asks before it reaches them.
+A command's own "asks the user when" or "STOPS before" list is read through this policy, except
+its items this section names: those are asked under any policy, wherever the list sits. The hooks
+(`guard-destructive.sh`, `guard-irreversible.sh`) still ask on their own; this list is what the run
+asks before it reaches them.
 
 ## 7. The gate
 
