@@ -236,6 +236,7 @@ Cursor surfaces this skill in its Skills picker. When the user activates it, Cur
 - `secret-scan` → `beforeReadFile` (redact / deny reads of `.env`, `*.key`, `*.pem`) — returns `permission: "deny"` or redacted content.
 - `module-boundaries.sh` → `preToolUse` with `matcher: "Write"`, returning `permission: "deny"` when the incoming edit adds an import that crosses a boundary declared in `ai/modules.md`. `afterFileEdit` is the wrong event — it cannot block, and by then the crossing is written.
 - `post-edit-check.sh` + `format-on-save` → `afterFileEdit` (informational — run the formatter/linter on the edited file; note it cannot block, so a hard lint gate must use `preToolUse`).
+- `record-edit.sh` (PostToolUse — edits) → **not needed** — it only writes down, per Claude Code `session_id`, a file edited in another git worktree so `verify-gate.sh` can gate that worktree at Stop; a tool without session ids gates the checkout it runs in.
 - `auto-test.sh` → `postToolUse` (audit result / inject coverage into `additional_context`) or `stop` (`followup_message: "run the test suite"`).
 - `inject-path-rules.sh` → **NOT a hook.** Cursor's native `globs:` in `.cursor/rules/*.mdc` is the path-scoping equivalent (see § Rules). A `sessionStart` `additional_context` payload is the fallback if a rule must be injected dynamically.
 - `notify.sh` → `stop` or `sessionEnd`.

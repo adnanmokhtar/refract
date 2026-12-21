@@ -54,6 +54,15 @@ worktree with red tests stopped clean.
   session cannot clear by fixing code must not hold it. The session's checkout now runs inside the
   same budget; a missing temp directory is reported NOT verified; an edit is recorded by
   `post-edit-check.sh` once it happened, so an edit another guard refused is not. +8 assertions (437).
+- Review round 3. "Could not run" is decided by what cannot be a test result, never by the
+  output's words (a red suite prints "Cannot find module" and "command not found" too): a runner
+  exit 126/127, a line starting `refract-cannot-run: <reason>` (what a project's test script that
+  refuses a dirty tree should print), or a node test command with no `node_modules` and no Yarn PnP
+  files — checked after the run, so a Python or PnP project's suite always runs. The gate-check
+  path reads gate-check's `--json` verdict (the stderr summary carries a shadow-count suffix that
+  hid G1). Recording moved to a new, uncustomised `record-edit.sh` (PostToolUse): a project's
+  customised `post-edit-check.sh` is kept by sync and never gained the line. A missing temp
+  directory has its own message. +8 assertions (445).
 
 ### `/task` runs the routed command or the card stops; design and review are never skipped (2026-12-20)
 

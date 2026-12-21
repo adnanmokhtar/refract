@@ -1638,11 +1638,11 @@ MODEOF
   printf '#!/bin/sh\n[ -f RED ] && { echo "test_app.py::test_x FAILED"; exit 1; }\nexit 0\n' > "$bin/pytest"; chmod +x "$bin/pytest"
   : > "$M/pyproject.toml"; ( cd "$M" && git add pyproject.toml && gitq commit -qm runner )
   : > "$WT/pyproject.toml"; : > "$WT/RED"; printf 'x = 1\n' > "$WT/app.py"
-  # post-edit-check (PostToolUse) records the edited file for this session, once the edit happened;
+  # record-edit.sh (PostToolUse) records the edited file for this session, once the edit happened;
   # a different session recorded nothing.
   record() {  # cwd | file_path | session suffix
     ( cd "$1" && printf '%s' '{"session_id":"'"$S-$3"'","tool_input":{"file_path":"'"$2"'"}}' \
-        | PATH="/nonexistent-linters:$PATH" bash "$HOOKS/post-edit-check.sh" >/dev/null 2>&1 ) || true
+        | bash "$HOOKS/record-edit.sh" >/dev/null 2>&1 ) || true
   }
   record "$M" "$WT/app.py" v1
   # R1: two hooks fire on one edit and append the same line at once — still one gate run.
@@ -1701,32 +1701,68 @@ MODEOF
     echo "SKIP  worktrees/submodule (git submodule add failed)"
   fi
 
-  # ---- review round 2 ----
-  # Nit: an edit is recorded only once it happened — a PreToolUse hook (here inject-path-rules, which
-  # runs before another guard may refuse the edit) records nothing.
+  # ---- review rounds 2 and 3 ----
+  # An edit is recorded only once it happened, and only by record-edit.sh: a PreToolUse hook (here
+  # inject-path-rules, which runs before another guard may refuse the edit) and the linter hook a
+  # project is told to customise (post-edit-check.sh) record nothing.
   inject "$M" "$WT/app.py" r1 >/dev/null
   wt_ok "$([ -s "${TMPDIR:-/tmp}/claude-edit-roots/$S-r1" ] && echo recorded)" "" "a-pretooluse-hook-records-no-edit"
-  # BLOCKER: a recorded worktree whose tests could not run is NOT verified, never FAILING, never a block.
-  cnr() {  # name · setup (run in the new worktree) · runner script · expected message part · session
+  ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-r2","tool_input":{"file_path":"'"$WT/app.py"'"}}' \
+      | PATH="/nonexistent-linters:$PATH" bash "$HOOKS/post-edit-check.sh" >/dev/null 2>&1 ) || true
+  wt_ok "$([ -s "${TMPDIR:-/tmp}/claude-edit-roots/$S-r2" ] && echo recorded)" "" "the-customisable-linter-hook-records-nothing"
+  # A FAILED run in a recorded worktree is "could not run" — NOT verified, allowed — only by what
+  # cannot be a test result: exit 126/127, a `refract-cannot-run:` line, a node command with no
+  # dependencies installed. A red suite blocks whatever its output says. cnr <name> <runner> <file>
+  # <message part, or "" to expect none>; the worktree's files and the runner stub come from
+  # cn_<name> (a function writing into the new worktree and printing the stub's body).
+  cnr() {
     local d="$work/elsewhere/$1" b2="$work/bin-$1" rc out
     ( cd "$M" && git worktree add -q -b "$1" "$d" ) >/dev/null 2>&1
-    ( cd "$d" && eval "$2" )
-    mkdir -p "$b2"; printf '%s\n' "$3" > "$b2/pytest"; chmod +x "$b2/pytest"
-    record "$M" "$d/$4" "$1"
+    mkdir -p "$b2"; ( cd "$d" && "cn_${1//-/_}" ) > "$b2/$2"; chmod +x "$b2/$2"
+    record "$M" "$d/$3" "$1"
     rc=0; out=$( cd "$M" && printf '%s' '{"session_id":"'"$S-$1"'","hook_event_name":"Stop"}' \
                    | PATH="$b2:$PATH" bash "$HOOKS/verify-gate.sh" 2>/dev/null ) || rc=$?
-    printf '%s/%s' "$rc" "$(printf '%s' "$out" | jq -r '.systemMessage' 2>/dev/null | grep -c "\] NOT verified — could not run: $5")"
+    printf '%s/%s' "$rc" "$(printf '%s' "$out" | jq -r '.systemMessage' 2>/dev/null | grep -c "\] NOT verified — could not run: ${4:-NOTHING-EXPECTED}")"
   }
-  wt_ok "$(cnr cn-deps 'printf "{\"scripts\":{\"test\":\"exit 1\"}}\n" > package.json; printf "export const a = 1;\n" > a.ts' '#!/bin/sh' a.ts 'package.json but no node_modules')" \
-    "0/1" "worktree-without-node-modules-is-not-verified-not-failing"
-  wt_ok "$(cnr cn-127 ': > pyproject.toml; printf "x = 1\n" > b.py' '#!/bin/sh
-exit 127' b.py '`pytest -q` exited 127')" "0/1" "worktree-runner-exit-127-is-not-verified"
-  wt_ok "$(cnr cn-dirty ': > pyproject.toml; printf "x = 1\n" > c.py' '#!/bin/sh
-echo "| ✗ tracked files are modified — commit first"; exit 1' c.py 'tracked files are modified')" "0/1" "worktree-test-script-refusing-a-dirty-tree-is-not-verified"
-  wt_ok "$(cnr cn-g1 'mkdir -p .claude/scripts; printf "import sys\nsys.stderr.write(\"  G1   tests           FAIL        block   stage1 \`bash scripts/t.sh\` exited 127\\\\nverdict: FAIL — blocking: G1 tests · evidence x/\\\\n\")\nsys.exit(2)\n" > .claude/scripts/gate-check.py; printf "x = 1\n" > d.py' '#!/bin/sh' d.py 'G1: ')" \
-    "0/1" "worktree-gate-check-g1-that-could-not-run-is-not-verified"
-  wt_ok "$(cnr cn-g7 'mkdir -p .claude/scripts; printf "import sys\nsys.stderr.write(\"  G1   tests           FAIL        block   stage1 exited 127\\\\n  G7   typecheck       FAIL        block   tsc\\\\nverdict: FAIL — blocking: G1 tests, G7 typecheck · evidence x/\\\\n\")\nsys.exit(2)\n" > .claude/scripts/gate-check.py; printf "x = 1\n" > e.py' '#!/bin/sh' e.py 'G1: ')" \
-    "2/0" "worktree-with-another-blocking-gate-still-blocks"
+  pkg() { printf '{"scripts":{"test":"jest"}}\n' > package.json; printf 'export const a = 1;\n' > a.ts; }
+  cn_cn_deps()   { pkg; printf '#!/bin/sh\necho "sh: jest: command not found"; exit 1\n'; }
+  cn_cn_127()    { : > pyproject.toml; printf 'x = 1\n' > b.py; printf '#!/bin/sh\nexit 127\n'; }
+  cn_cn_marker() { : > pyproject.toml; printf 'x = 1\n' > c.py
+                   printf '#!/bin/sh\necho "refract-cannot-run: tracked files are modified — commit first"; exit 1\n'; }
+  cn_cn_red1()   { pkg; mkdir node_modules; printf '#!/bin/sh\necho "Cannot find module '"'"'./order'"'"' from '"'"'src/order.spec.ts'"'"'"; exit 1\n'; }
+  cn_cn_red2()   { pkg; mkdir node_modules; printf '#!/bin/sh\necho "expected exit 0, got 127: sh: gen-types: command not found"; exit 1\n'; }
+  cn_cn_red3()   { pkg; mkdir node_modules; printf '#!/bin/sh\necho "  x refuses when there are uncommitted changes"; echo "AssertionError: expected 2"; exit 1\n'; }
+  cn_cn_pnp()    { pkg; : > .pnp.cjs; printf '#!/bin/sh\necho "Expected: 2 Received: 3"; exit 1\n'; }
+  cn_cn_pytool() { : > pyproject.toml; printf '{"devDependencies":{"prettier":"3"}}\n' > package.json; printf 'x = 1\n' > f.py
+                   printf '#!/bin/sh\necho "test_f.py::test_x FAILED"; exit 1\n'; }
+  wt_ok "$(cnr cn-deps npm a.ts 'dependencies not installed')" "0/1" "node-worktree-without-node-modules-is-not-verified"
+  wt_ok "$(cnr cn-127 pytest b.py '`pytest -q` exited 127')" "0/1" "runner-exit-127-is-not-verified"
+  wt_ok "$(cnr cn-marker pytest c.py 'tracked files are modified')" "0/1" "a-refract-cannot-run-line-is-not-verified"
+  wt_ok "$(cnr cn-red1 npm a.ts)" "2/0" "red-suite-printing-cannot-find-module-blocks"
+  wt_ok "$(cnr cn-red2 npm a.ts)" "2/0" "red-suite-printing-command-not-found-blocks"
+  wt_ok "$(cnr cn-red3 npm a.ts)" "2/0" "red-suite-whose-test-names-uncommitted-changes-blocks"
+  wt_ok "$(cnr cn-pnp npm a.ts)" "2/0" "red-suite-in-a-yarn-pnp-worktree-blocks"
+  wt_ok "$(cnr cn-pytool pytest f.py)" "2/0" "python-project-with-a-tooling-package-json-runs-and-blocks"
+  # The same through the REAL gate-check.py (its --json verdict), the worktree's own copy.
+  gc_setup() { mkdir -p .claude; cp -R "$REPO_ROOT/templates/repo-baseline/.claude/scripts" .claude/; : > pyproject.toml; printf 'x = 1\n' > "$1"; }
+  cn_cn_gc127()    { gc_setup g.py; printf '#!/bin/sh\nexit 127\n'; }
+  cn_cn_gcmarker() { gc_setup h.py; printf '#!/bin/sh\necho "refract-cannot-run: tracked files are modified — commit first"; exit 1\n'; }
+  cn_cn_gcred()    { gc_setup i.py; printf '#!/bin/sh\necho "Cannot find module x — command not found — uncommitted changes"; echo "test_i.py::test_x FAILED"; exit 1\n'; }
+  wt_ok "$(cnr cn-gc127 pytest g.py 'G1: `pytest -q` exited 127')" "0/1" "gate-check-g1-runner-exit-127-is-not-verified"
+  wt_ok "$(cnr cn-gcmarker pytest h.py 'G1: tracked files are modified')" "0/1" "gate-check-g1-refract-cannot-run-line-is-not-verified"
+  wt_ok "$(cnr cn-gcred pytest i.py)" "2/0" "gate-check-g1-red-suite-blocks-whatever-it-prints"
+  # Another blocking gate beside G1 still blocks: gate-check's real --json shape, from a stub.
+  cn_cn_g7() { mkdir -p .claude/scripts; printf 'x = 1\n' > e.py
+    cat > .claude/scripts/gate-check.py <<'PY'
+import json, sys
+recs = [{"gate": "G1", "check": "tests", "verdict": "FAIL", "mode": "block", "exit_code": 127, "command": "pytest -q", "output_tail": ""},
+        {"gate": "G7", "check": "typecheck", "verdict": "FAIL", "mode": "block", "exit_code": 2, "command": "tsc", "output_tail": "a.ts:1 error"}]
+sys.stderr.write("verdict: FAIL — blocking: G1 tests, G7 typecheck (8 shadow check(s) not counted) · evidence x/\n")
+print(json.dumps({"verdict": "FAIL", "blocking": ["G1 tests", "G7 typecheck"], "records": recs}, indent=2))
+sys.exit(2)
+PY
+    printf '#!/bin/sh\nexit 0\n'; }
+  wt_ok "$(cnr cn-g7 pytest e.py 'G1')" "2/0" "another-blocking-gate-beside-g1-still-blocks"
   # Nit: the session's own checkout runs inside the same budget.
   : > "$M/SLOW"; printf 'x = 1\n' > "$M/slow_session.py"
   rc=0; SECONDS=0
@@ -1741,7 +1777,7 @@ echo "| ✗ tracked files are modified — commit first"; exit 1' c.py 'tracked 
   out=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v1","hook_event_name":"Stop"}' \
            | TMPDIR="$RO" PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" 2>/dev/null ) || true
   chmod 755 "$RO" "$RO/claude-edit-roots"
-  wt_ok "$(printf '%s' "$out" | jq -r '.systemMessage' 2>/dev/null | grep -c "$WTP (no temp directory to run in)")" 1 "no-temp-directory-is-reported-not-verified"
+  wt_ok "$(printf '%s' "$out" | jq -r '.systemMessage' 2>/dev/null | grep -c "no usable temp directory (TMPDIR) to run the gate in: .*$WTP")" 1 "no-temp-directory-is-reported-not-verified"
 
   # Nit: session_id is a file name — `../` in it stays inside the hook's own directory.
   ( cd "$M" && printf '%s' '{"session_id":"../esc'"$S"'","tool_input":{"file_path":"'"$WT/app.py"'"}}' \

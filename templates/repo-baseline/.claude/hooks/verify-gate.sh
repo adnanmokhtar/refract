@@ -20,8 +20,8 @@
 # EVERY CHECKOUT THE SESSION CHANGED. Claude Code runs this in the checkout the session was opened
 # in, but card work edits a git worktree elsewhere on disk; gating only `$PWD` let a worktree with
 # red tests stop clean. The edit hooks record each file this session edits in a worktree of this
-# repository (`_edit-root.sh`, keyed on session_id; recorded after the edit, so a refused edit is
-# not). This hook gates the session's checkout as before, then each recorded worktree — newest
+# repository (`record-edit.sh`, PostToolUse, through `_edit-root.sh`, keyed on session_id; recorded
+# after the edit, so a refused edit is not). This hook gates the session's checkout as before, then each recorded worktree — newest
 # first — in which a file THIS session recorded is still uncommitted source. Those files only
 # DECIDE whether a worktree is gated: another session's work, or a worktree this session only read,
 # never starts a suite. The run itself judges the whole worktree, as the session's checkout is
@@ -32,11 +32,13 @@
 #
 # COULD NOT RUN. A recorded worktree is often fresh — a card's, or an agent's isolated one — with no
 # dependencies installed, and a project's own test script may refuse an uncommitted tree. In a
-# recorded worktree (never the session's checkout) tests that could not run — `package.json` with no
-# `node_modules` there or at its top, a runner that exits 126/127 or prints "command not found",
-# a script that refuses a dirty tree, and the same seen in gate-check's G1 when G1 is the only
-# blocking gate — are reported "NOT verified — could not run: <reason>", never "tests are FAILING"
-# and never a block: a stop the session cannot clear by fixing code must not hold it.
+# recorded worktree (never the session's checkout) a FAILED run whose tests could not run is
+# reported "NOT verified — could not run: <reason>", never "tests are FAILING" and never a block. It
+# is decided by what cannot be a test result, never by the output's words (a red suite prints
+# "Cannot find module" and "command not found" too): the runner exited 126/127; a project script
+# printed a line starting `refract-cannot-run: <reason>` (what a test script that refuses a dirty
+# tree should print); or a node test command ran with no node_modules and no Yarn Plug'n'Play files.
+# On the gate-check path the same is read from its --json verdict, and only when G1 alone blocks.
 #
 # BOUNDED. Every gate command may run up to its own timeout, so several card worktrees could hold
 # the stop for half an hour. The session's checkout and the worktrees share one wall-clock budget,
@@ -83,20 +85,27 @@ changed_source() {
     | grep -E '\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|rb|java|kt|kts|scala|swift|php|cs|fs|vue|svelte|dart|ex|exs|c|cc|cpp|h|hpp|m|mm)$|\.github/workflows/|\.gitlab-ci\.yml$|(jest|vitest)\.config\.|codecov\.ya?ml$|\.coveragerc$' || true
 }
 
-# Why tests could not run, read from a run's output: a missing runner or dependency, or a project
-# script that refuses an uncommitted tree. Prints the first such line; nothing when the output is a
-# real result.
+# Why a FAILED run in a recorded worktree could not run its tests — decided by what cannot be a test
+# result, never by the words of the output (a red suite prints "Cannot find module", "command not
+# found", "uncommitted changes" too): the runner exited 126/127; a project script said so on a line
+# of its own starting `refract-cannot-run:` (a test script that refuses an uncommitted tree prints
+# it); or a node test command ran in a worktree whose dependencies are not installed — no
+# node_modules here or at its top, and no Yarn Plug'n'Play (.pnp.cjs / .pnp.js).
+# Usage: cannot_run <exit code> <output> <test command>; prints the reason, or nothing.
 cannot_run() {
-  printf '%s\n' "$1" | grep -iE "exited 12[67]\b|command not found|not found in PATH|cannot find module|node_modules (is )?missing|commit first|tracked files are modified|working tree (is )?(not clean|dirty)|uncommitted changes|unstaged changes|refus[a-z]* (to run )?(on )?a dirty" \
-    | head -1 | LC_ALL=C sed 's/^[^[:alnum:]`]*//' | cut -c1-160
+  local m
+  case "$1" in 126|127) printf '%s' "\`$3\` exited $1 (runner not found or not executable)"; return 0 ;; esac
+  m=$(printf '%s\n' "$2" | sed -n 's/^refract-cannot-run:[[:space:]]*//p' | head -1 | cut -c1-160)
+  [ -n "$m" ] && { printf '%s' "$m"; return 0; }
+  case "$3" in npm\ *|pnpm\ *|yarn\ *|bun\ *|npx\ *) node_deps_missing && printf '%s' "dependencies not installed in this worktree (package.json, no node_modules)" ;; esac
+  return 0
 }
 
-# A recorded worktree with a package.json and no node_modules (here or at its top) cannot run them.
-deps_missing() {
+node_deps_missing() {
   local top
-  [ -f package.json ] && [ ! -d node_modules ] || return 1
+  [ -f package.json ] && [ ! -d node_modules ] && [ ! -e .pnp.cjs ] && [ ! -e .pnp.js ] || return 1
   top=$(git rev-parse --show-toplevel 2>/dev/null) || top=""
-  [ -n "$top" ] && [ -d "$top/node_modules" ] && return 1
+  [ -n "$top" ] && { [ -d "$top/node_modules" ] || [ -e "$top/.pnp.cjs" ] || [ -e "$top/.pnp.js" ]; } && return 1
   return 0
 }
 
@@ -118,23 +127,39 @@ git rev-parse --git-dir >/dev/null 2>&1 || return 0
 changed=$(changed_source ${1+"$@"})
 [ -z "$changed" ] && return 0
 
-if [ -n "${VG_RECORDED:-}" ] && deps_missing; then
-  could_not_run "package.json but no node_modules (dependencies not installed in this worktree)"; return 0
-fi
-
 GATE=$(own_or_session ".claude/scripts/gate-check.py") || GATE=""
 if [ -n "$GATE" ] && command -v python3 >/dev/null 2>&1; then
   if [ -n "${VG_RECORDED:-}" ]; then
+    # The verdict as data (--json): only G1 blocking, and G1's own run unable to start, is "could
+    # not run". Anything else blocking blocks, with gate-check's report.
     gerr=$(mktemp "${TMPDIR:-/tmp}/verify-gate-err.XXXXXX") || gerr=/dev/null
-    python3 "$GATE" --local --hook-json 2>"$gerr"
+    gjson=$(python3 "$GATE" --local --hook-json --json 2>"$gerr")
     status=$?
     report=$(cat "$gerr" 2>/dev/null); [ "$gerr" = /dev/null ] || rm -f "$gerr"
-    blocking=$(printf '%s\n' "$report" | sed -n 's/.*blocking: \([^·]*\).*/\1/p' | tail -1 | sed 's/[[:space:]]*$//')
-    if [ "$status" -eq 2 ] && [ "$blocking" = "G1 tests" ]; then
-      why=$(cannot_run "$(printf '%s\n' "$report" | sed -n '/^  G1 /,/^  G[0-9]/p')")
+    g1=$(printf '%s' "$gjson" | python3 -c 'import json,sys
+try: d = json.load(sys.stdin)
+except ValueError: sys.exit(0)
+g = [r for r in d.get("records") or [] if r.get("gate") == "G1" and r.get("check") == "tests"]
+if d.get("blocking") == ["G1 tests"] and g:
+    print("%s\t%s" % (g[0].get("exit_code"), (g[0].get("command") or "").replace("\t", " ")))
+    print(g[0].get("output_tail") or "")' 2>/dev/null)
+    if [ "$status" -eq 2 ] && [ -n "$g1" ]; then
+      why=$(cannot_run "$(printf '%s\n' "$g1" | awk -F '\t' 'NR == 1 { print $1 }')" "$(printf '%s\n' "$g1" | sed 1d)" \
+                       "$(printf '%s\n' "$g1" | awk -F '\t' 'NR == 1 { print $2 }')")
       [ -n "$why" ] && { could_not_run "G1: $why"; return 0; }
     fi
     printf '%s\n' "$report" >&2
+    # Not blocking: the message gate-check's --hook-json gives (it prints --json instead when both).
+    printf '%s' "$gjson" | python3 -c 'import json,sys
+try: d = json.load(sys.stdin)
+except ValueError: sys.exit(0)
+if "systemMessage" in d: print(json.dumps(d)); sys.exit(0)
+if d.get("blocking") or d.get("verdict") == "PASS": sys.exit(0)
+recs = d.get("records") or []
+scoped = [r for r in recs if r.get("mode") != "shadow"] or recs
+notes = ["%s %s %s%s" % (r["gate"], r["check"], r["verdict"], ": " + (r.get("reason") or "")[:90] if r.get("reason") else "")
+         for r in scoped if r.get("verdict") in ("FAIL", "UNVERIFIED")]
+print(json.dumps({"systemMessage": "gate-check %s — %s" % (d.get("verdict"), "; ".join(notes))}))' 2>/dev/null
   else
     python3 "$GATE" --local --hook-json
     status=$?
@@ -185,9 +210,7 @@ else
 fi
 
 if [ "$status" -ne 0 ] && [ -n "${VG_RECORDED:-}" ]; then
-  why=""
-  case "$status" in 126|127) why="\`$TEST_CMD\` exited $status (runner not found or not executable)" ;; esac
-  [ -n "$why" ] || why=$(cannot_run "$out")
+  why=$(cannot_run "$status" "$out" "$TEST_CMD")
   [ -n "$why" ] && { could_not_run "$why"; return 0; }
 fi
 if [ "$status" -ne 0 ]; then
@@ -232,7 +255,7 @@ gate_checkout() {  # checkout left recorded(0|1) pathspec... → wt_status, wt_o
   wt_status=0; wt_out=""
   tag=$checkout; [ "$recorded" = 1 ] || tag="$checkout (this session's checkout)"
   tmp=$(mktemp -d "${TMPDIR:-/tmp}/verify-gate.XXXXXX") \
-    || { unverified="${unverified:+$unverified, }$tag (no temp directory to run in)"; return 0; }
+    || { notmp="${notmp:+$notmp, }$tag"; return 0; }
   VG_CANNOT="$tmp/cannot" run_bounded "$2" "$tmp/killed" gate_in "$@" >"$tmp/out" 2>"$tmp/err" || wt_status=$?
   if [ -e "$tmp/killed" ] && [ "$wt_status" -gt 128 ]; then
     wt_status=0; : > "$tmp/out"
@@ -253,7 +276,7 @@ gate_checkout() {  # checkout left recorded(0|1) pathspec... → wt_status, wt_o
   fi
 }
 
-final=0; messages=""; unverified=""; unrunnable=""
+final=0; messages=""; unverified=""; unrunnable=""; notmp=""
 note() {  # status output
   if [ "$1" -eq 2 ]; then final=2; elif [ "$1" -ne 0 ] && [ "$final" -eq 0 ]; then final=$1; fi
   [ -n "$2" ] && messages="${messages:+$messages
@@ -295,6 +318,10 @@ say() {  # a systemMessage, through jq when it is there
 if [ -n "$unverified" ]; then
   echo "Verification gate: NOT verified within the ${budget}s budget — $unverified." >&2
   say "Verification gate: NOT verified within the ${budget}s budget (CLAUDE_VERIFY_GATE_BUDGET) — $unverified. Run their tests before calling the work done."
+fi
+if [ -n "$notmp" ]; then
+  echo "Verification gate: NOT verified — no usable temp directory (TMPDIR) to run the gate in: $notmp." >&2
+  say "Verification gate: NOT verified — no usable temp directory (TMPDIR) to run the gate in: $notmp. Fix TMPDIR, then run the tests before calling the work done."
 fi
 if [ -n "$unrunnable" ]; then
   echo "Verification gate: $unrunnable." >&2
