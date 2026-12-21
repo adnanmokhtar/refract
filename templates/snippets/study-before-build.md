@@ -293,7 +293,8 @@ empty:
   an empty cell is open. A task that changes no record writes `none — <why>`. The project names its
   actions and kinds of record once, as `actions` and `recordKinds` in `.claude/task-flow.json`; then
   every action is a row or is named on one `Left out: <a>, <b> — <why>` line under the table, and
-  every kind a column or on one `Kinds not touched: <a>, <b> — <why>` line. Without that list a
+  every kind a column or on one `Kinds not touched: <a>, <b> — <why>` line; a `none — <why>` table
+  still needs the `Left out:` line naming every action. Without that list a
   forgotten action leaves no empty cell for anyone to find, so the project writes it once.
 - **What already exists** — § 4's counts, and what happens to each group: a table `| <group> | <how
   many> | <what happens to it> |`, every count a number, or `none — <why>`.
