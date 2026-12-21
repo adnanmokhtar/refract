@@ -192,8 +192,8 @@ start → `in progress`, review → `Need Testing`, done → `done`. If your boa
 names, `/task` matches case-insensitively; rename or tell it which list maps to which.
 
 A move to the review list is gated: `card-record-gate.sh` refuses it, and `gh pr create`, while the
-card's run record does not hold. A move by status name needs nothing more; for a move by list id
-(Trello's `idList`), add `"reviewListId": "<the review list's id>"` to `.claude/task-flow.json`
+card's run record does not hold. A move by status name is recognised from the `review` name in
+`.claude/task-flow.json`; for a move by list id (Trello's `idList`, and every Trello REST move), add `"reviewListId": "<the review list's id>"` to `.claude/task-flow.json`
 (`GET /1/boards/<board>/lists`) — without it a list-id move is not recognised.
 
 ---
@@ -214,7 +214,7 @@ card's run record does not hold. A move by status name needs nothing more; for a
 | `/mcp` shows the server disconnected | wrong env-var names, or creds invalid | Verify names against the server README; test creds directly (e.g. `curl "https://api.trello.com/1/members/me?key=$K&token=$T"` → expect `200`). |
 | MCP server "setup issues" for github/postgres | those servers wired but their secrets (`GITHUB_TOKEN`/`DATABASE_URL`) missing | Add the secret, or remove the unused server from `.mcp.json`. |
 | `/task` halts: "Provider not configured" | no MCP **and** no `.env` creds | Add creds to `.env` + run `detect-mcp.sh --apply`. |
-| `Stale install: … — run /setup-project --refresh.` | the project lacks the delivery pack or `plan-critic`, a routed command predates the run record, a reviewer lacks its `refract/findings/v1` clause, or `requirements-check.py` is older than record 8 | `/setup-project --refresh`, then run the card again — nothing was moved or built. |
+| `Stale install: … — run /setup-project --refresh.` | a piece of the chain is missing or old — among them the delivery pack or `plan-critic`, a routed command that predates the run record, a reviewer without its `refract/findings/v1` clause, a `requirements-check.py` older than record 8 | `/setup-project --refresh`, then run the card again — nothing was moved or built. |
 | `Blocked by card-record-gate: …` on `gh pr create` or the move to review | the card's run record does not hold for this session (the `RECORD …` lines say what) | Build through the routed command in this session and close each finding; reviewers from another session → open the PR there. |
 
 ---
