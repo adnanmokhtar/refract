@@ -1,0 +1,7 @@
+{
+ "tool_name": "Bash",
+ "session_id": "s-1",
+ "tool_input": {
+  "command": "gh pr create --base main --fill"
+ }
+}

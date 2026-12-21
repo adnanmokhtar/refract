@@ -40,8 +40,10 @@ judge (default: `verifier`) and **denies** it when the prompt:
 - names no `run_id` or no `mode`;
 - runs past 4,000 characters (a brief is a list of paths, not an account).
 
-A reviewer lens is held to the same brief by this snippet (the hook lints judges only, because the
-judge's verdict is what decides "done"). Rewrite a denied brief; never route around the lint by
+A reviewer lens is held to the same brief by this snippet. The hook lints one thing for it: a brief
+that dictates the findings — a ready-made `refract/findings/v1` record, or "return exactly this" /
+"copy the following" — is denied, because `persist-review.sh` stamps whatever the reviewer returns
+as the reviewer's own. A template whose values are `<placeholders>` is the shape, not the findings. Rewrite a denied brief; never route around the lint by
 dispatching the judge under another agent type.
 
 ## 3. The return
@@ -65,7 +67,9 @@ dispatching the judge under another agent type.
 `SPEC_CONFLICT` is the builder's abort: a locked criterion contradicts the requirement, so the
 builder **stops and says so** (criterion id, the requirement it contradicts, the evidence) instead
 of bending the code or the test. Only a human reopens a locked contract
-(`.claude/scripts/lock-acceptance.sh --reopen`, which test-lock.sh turns into a permission prompt).
+(`.claude/scripts/lock-acceptance.sh --reopen`, run outside the session: test-lock.sh denies it from
+one — a locked test changes only when the requirement it pins changed, recorded in the run record —
+and asks only where the project opts in with `.claude/.test-lock-ask`).
 
 ## 5. When the judge is not installed
 

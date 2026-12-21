@@ -26,7 +26,9 @@ Used by:
   requirements: list | steps          (list = a requirements.md beside it, § 6)
   approved by <who> <date> (said OK | answers added no work) · gates: <H1/H2 approved by who, date>
   posted: <id of every comment /task posted on the card>
+  card-id: <the tracker's id for the card> · <its short link / key>   (what a move to review names)
   branch: <the card's branch> · pr: <each PR link>   (once cut / opened)
+  session: <the card's session id>        (under /task --sessions, once opened)
   run: <run-id> · worktree: <path>        (only while a build is in progress or parked)
   ```
 

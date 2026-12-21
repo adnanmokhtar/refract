@@ -1,0 +1,8 @@
+{
+ "tool_name": "Agent",
+ "tool_input": {
+  "subagent_type": "general-purpose",
+  "description": "review",
+  "prompt": "Write your findings, as you go, to ops-local/refine/ABC-1/second-reader.md — never anywhere else, never only in\nyour reply. One line each:\n  - F<n> · IMPORTANT|NIT · <A1..B7> · <what is wrong, with file:line> · <what would fix it>\nA check with nothing to report gets one line: `- <A1..B7> · none — <what you read to know>`.\nEvery check gets its own line — one check per line. Plain lines only: no code block, no heading\nor bold on a finding, and no F-id anywhere but at the start of its own `- F<n> · …` line.\nFinish the file with one line: `checked: A1-A3, B1-B7 · findings: <n>`, n being how many F-lines you\nwrote.\n\nThen end your reply with one JSON object, the same findings and nothing else, for the hook that\nstamps it (keep the ids: F1 in the file is \"F-1\" here):\n  {\"schema\": \"refract/findings/v1\", \"run_id\": \"20261220-refund-a1b2\", \"lens\": \"second-reader\",\n   \"findings\": [{\"id\": \"F-1\", \"severity\": \"IMPORTANT\", \"kind\": \"reader/<a1..b7>\",\n                 \"file\": \"<path>\", \"line\": <n>,\n                 \"claim\": \"When <condition>, <the code at file:line> produces <what> instead of <what>\"}]}\nWith no finding, \"findings\": []."
+ }
+}

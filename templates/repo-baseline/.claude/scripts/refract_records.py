@@ -653,10 +653,16 @@ def persist(kind, hook, repo):
         return 0
     if not is_verdict and (not agent or agent in judges):
         return 0
-    if not is_verdict and HYPOTHESES in output_text(hook, HYPOTHESES):
-        return persist_hypotheses(hook, repo)
     marker = "refract/verdict/v1" if is_verdict else "refract/findings/v1"
     tp = hook.get("agent_transcript_path")
+    if not tp:                                                      # Claude Code gives every subagent one
+        hyp = not is_verdict and HYPOTHESES in output_text(hook, HYPOTHESES)
+        if is_verdict or hyp or marker in output_text(hook, marker):
+            return reject(["the hook input names no agent_transcript_path — Claude Code gives one to every subagent "
+                           "it ran, so a record without it was piped in by hand, not returned by a dispatched agent"])
+        return 0                                                    # no record to persist
+    if not is_verdict and HYPOTHESES in output_text(hook, HYPOTHESES):
+        return persist_hypotheses(hook, repo)
     if tp:                                                          # the path Claude Code gives a real subagent
         real = os.path.realpath(os.path.expanduser(tp))
         if not os.path.isfile(real) or os.path.basename(real) != "agent-%s.jsonl" % hook.get("agent_id") \
@@ -892,11 +898,19 @@ def guard(hook, repo):
     if tool == "Bash":
         cmd = ti.get("command") or ""
         if re.search(r"(lock-acceptance\.sh|refract_records\.py)\b.*\b(--reopen|reopen)\b", cmd):
-            if hook.get("permission_mode") in ("bypassPermissions", "dontAsk"):
-                return deny("Blocked by test-lock: reopening a locked acceptance contract needs a human, and this "
-                            "session runs with permission prompts off. Report SPEC_CONFLICT with the criterion and the "
-                            "evidence; the owner runs `.claude/scripts/lock-acceptance.sh --reopen <run> --reason=…` "
-                            "in a terminal.")
+            # Denied, never asked, unless the project opts in (.claude/.test-lock-ask): an unattended
+            # session (auto mode, a background card) must not stop on a question to a person, and a
+            # project whose rules make test changes technical calls has no one to ask.
+            if hook.get("permission_mode") in ("bypassPermissions", "dontAsk") \
+                    or not os.path.isfile(os.path.join(repo, ".claude", ".test-lock-ask")):
+                return deny("Blocked by test-lock: a locked acceptance contract is not reopened from a session, "
+                            "and the question is not put to anyone. A locked test changes only when the requirement "
+                            "it pins changed. If one did: record it in the run record — the criterion id, the "
+                            "requirement that changed and where it changed (spec line, card comment, decision) — "
+                            "and report SPEC_CONFLICT; the contract is reopened outside this session "
+                            "(`.claude/scripts/lock-acceptance.sh --reopen <run> --reason=…`). If it did not, the "
+                            "test is right: change the code. (A project that wants this asked instead: "
+                            "`touch .claude/.test-lock-ask`.)")
             print(json.dumps({"hookSpecificOutput": {
                 "hookEventName": "PreToolUse", "permissionDecision": "ask",
                 "permissionDecisionReason": "test-lock: this REOPENS a locked acceptance contract so its criteria or "

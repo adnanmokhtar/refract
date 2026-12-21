@@ -1,6 +1,17 @@
 #!/usr/bin/env bash
 # post-merge-learn.sh — runs after `git merge` (including merge from pull/fetch)
 # Same intent as post-commit-learn but scans the entire merged range, not just one commit.
+#
+# HOW IT RUNS, AND THE ONE CASE LEFT TO A PERSON. This is a GIT hook, not a Claude Code hook:
+# `.claude/git-hooks/post-merge` execs it, and `/setup-project` Phase 4.1 wires that shim ON by
+# default — `core.hooksPath=.claude/git-hooks`, or a managed block in `.husky/post-merge`. It needs
+# no marker: a project with `ai/dynamic/` gets it, one without exits on the first check below.
+# Setup does NOT wire it when `core.hooksPath` already points at the project's own directory, or a
+# hand-written `.git/hooks/post-merge` exists: that file is the project's code, and appending to it
+# unasked could change what its other steps do. Setup prints the line to add there instead; until
+# a person adds it, this never runs, and `ai/dynamic/.review-queue` stays empty.
+# A merge made in a linked worktree runs that worktree's copy and appends to that worktree's
+# gitignored `ai/dynamic/changelog.md` and `.review-queue`, which go when the worktree is removed.
 
 set -uo pipefail
 

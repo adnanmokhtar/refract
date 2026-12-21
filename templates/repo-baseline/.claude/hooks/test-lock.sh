@@ -9,8 +9,13 @@
 #     --reopen <run> --reason=…`) AND the editing agent is the one the reopen names (default
 #     `test-engineer`; the human may name `main`). Agent identity is the `agent_type` Claude Code puts
 #     in every hook input fired inside a subagent (absent = the main session, recorded as `main`).
-#   * reopening is ASKED, never auto-approved: the hook returns permissionDecision "ask" so the human
-#     sees the prompt even in auto mode; with prompts off (bypassPermissions / dontAsk) it is denied.
+#   * reopening from a session is DENIED, never auto-approved and — by default — never asked: the
+#     reason says the test changes only when the requirement it pins changed, to record that
+#     requirement in the run record and report SPEC_CONFLICT. An unattended session (auto mode, a
+#     background card) would otherwise stop on a question to a person, and a project whose rules make
+#     test changes technical calls has no one to ask. A project that wants the prompt opts in with
+#     .claude/.test-lock-ask: then the hook returns permissionDecision "ask" (still denied with prompts
+#     off — bypassPermissions / dontAsk).
 #   * hook-owned records — .claude/locks/, .claude/evidence/, ai/runs/*/verdict*.json,
 #     ai/runs/*/reviews/, ai/dynamic/review-dismissals.jsonl — are never written through a tool.
 #   * a human dismissal (`review-dismissals.py dismiss`) is ASKED like a reopen, denied with prompts off.

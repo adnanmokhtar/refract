@@ -11,6 +11,13 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# One scratch directory per run, removed on exit — a failed or interrupted run too. Every mktemp in
+# this file, and every temp file a hook writes ($TMPDIR/claude-*), lands in it: run_dir alone used to
+# leave one directory per fixture behind, about 200 a run, in the shared temp directory.
+SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/hooks-run.XXXXXX")" || { echo "FAIL  no scratch directory"; exit 1; }
+trap 'chmod -R u+w "$SCRATCH" 2>/dev/null; rm -rf "$SCRATCH"' EXIT
+trap 'exit 130' INT TERM
+export TMPDIR="$SCRATCH"
 HOOKS="$REPO_ROOT/templates/repo-baseline/.claude/hooks"
 CASES="$REPO_ROOT/tests/hooks/cases"
 
@@ -48,6 +55,39 @@ run_dir guard-destructive
 run_dir pre-edit-guard
 run_dir secret-scan
 run_dir test-lane
+run_dir card-record-gate
+
+# Cases whose hook reads the project's own `.claude/` (an engine script, a schema): each runs from a
+# throwaway git project holding the baseline `.claude/`, with the run folder the fixtures name.
+# `run_dir_project <case dir> <hook>`; the filename encodes the exit as in run_dir.
+run_dir_project() {
+  local dir="$CASES/$1" hook="$2" work p f base want got
+  [ -d "$dir" ] || return 0
+  command -v python3 >/dev/null 2>&1 || { echo "SKIP  $1 (needs python3)"; return 0; }
+  work=$(mktemp -d); p="$work/proj"; mkdir -p "$p/ai/runs/20261220-refund-a1b2"
+  cp -R "$REPO_ROOT/templates/repo-baseline/.claude" "$p/"
+  ( cd "$p" && git init -q ) || { echo "SKIP  $1 (git init failed)"; rm -rf "$work"; return 0; }
+  for f in "$dir"/*.json; do
+    [ -e "$f" ] || continue
+    base=$(basename "$f")
+    case "$base" in
+      *block*) want=2 ;;
+      *allow*) want=0 ;;
+      *) echo "SKIP  $1/$base (no block/allow in name)"; continue ;;
+    esac
+    got=0
+    ( cd "$p" && bash ".claude/hooks/$hook.sh" < "$f" >/dev/null 2>&1 ) || got=$?
+    if [ "$got" = "$want" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  $1/$base — expected exit $want, got $got"; fi
+  done
+  rm -rf "$work"
+}
+# A dispatch to a review lens that dictates its findings is refused (judge-bash-guard.sh → judge-guard.py);
+# the honest briefs — paths only, the second reader's own template with its run_id — pass.
+run_dir_project judge-guard-lens judge-bash-guard
+# persist-review refuses a typed record that arrives with no agent_transcript_path.
+run_dir_project persist-review persist-review
+# test-lock: a reopen from a session is denied in every mode by default (no .claude/.test-lock-ask).
+run_dir_project test-lock test-lock
 
 # guard-irreversible (H3) has THREE outcomes, so an exit code alone cannot tell ask from allow:
 #   "*-ask-*"   exit 0 AND stdout carries permissionDecision "ask" (the human approves)
@@ -103,12 +143,15 @@ run_hypotheses() {
   cp -R "$B/scripts" "$B/hooks" "$B/schemas" "$p/.claude/"
   ( cd "$p" && git init -q && git add -A && git -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -qm base )
   hy_ok() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  hypotheses/$3 — expected $2, got $1"; fi; }
+  # Claude Code gives every subagent its transcript path; persist-review refuses a record without one.
+  mkdir -p "$work/subagents" && : > "$work/subagents/agent-a1.jsonl"
   sub() {  # $1 = hypothesis JSON object → a SubagentStop payload from an investigator instance
-    python3 - "$RID" "$1" <<'PY'
+    python3 - "$RID" "$1" "$work/subagents/agent-a1.jsonl" <<'PY'
 import json, sys
 rid, h = sys.argv[1], json.loads(sys.argv[2])
 rec = {"schema": "refract/hypotheses/v1", "run_id": rid, "incident": "checkout-5xx 2026-10-19T09:12Z", "hypotheses": [h]}
-print(json.dumps({"hook_event_name": "SubagentStop", "agent_type": "incident-responder",
+print(json.dumps({"hook_event_name": "SubagentStop", "agent_type": "incident-responder", "agent_id": "a1",
+                  "agent_transcript_path": sys.argv[3],
                   "last_assistant_message": "H done.\n```json\n" + json.dumps(rec) + "\n```"}))
 PY
   }
@@ -1023,10 +1066,15 @@ JEOF
   p2_ok "$rc" 2 "shell-write-to-locked-test-is-denied"
   rc=0; hook test-lock.sh '{"tool_name":"Bash","tool_input":{"command":"cat tests/test_refund.py"}}' || rc=$?
   p2_ok "$rc" 0 "shell-read-of-locked-test-is-allowed"
+  # A reopen from a session is denied, never put to a person, unless the project opts in to the prompt.
+  rc=0; hook test-lock.sh '{"tool_name":"Bash","permission_mode":"auto","tool_input":{"command":".claude/scripts/lock-acceptance.sh --reopen '"$RID"' --reason=x"}}' || rc=$?
+  p2_ok "$rc/$(grep -c 'only when the requirement' "$work/err")" "2/1" "reopen-in-auto-mode-is-denied-with-the-way-forward"
+  touch "$p/.claude/.test-lock-ask"
   out=$( cd "$p" && printf '%s' '{"tool_name":"Bash","permission_mode":"default","tool_input":{"command":".claude/scripts/lock-acceptance.sh --reopen '"$RID"' --reason=x"}}' | bash .claude/hooks/test-lock.sh 2>/dev/null )
-  p2_ok "$(printf '%s' "$out" | grep -c '"permissionDecision": "ask"')" 1 "reopen-asks-the-human"
+  p2_ok "$(printf '%s' "$out" | grep -c '"permissionDecision": "ask"')" 1 "reopen-asks-the-human-where-the-project-opts-in"
   rc=0; hook test-lock.sh '{"tool_name":"Bash","permission_mode":"bypassPermissions","tool_input":{"command":".claude/scripts/lock-acceptance.sh --reopen '"$RID"' --reason=x"}}' || rc=$?
   p2_ok "$rc" 2 "reopen-with-prompts-off-is-denied"
+  rm -f "$p/.claude/.test-lock-ask"
   ( cd "$p" && bash .claude/scripts/lock-acceptance.sh --reopen "$RID" --reason="criterion contradicts spec" >/dev/null 2>&1 )
   rc=0; hook test-lock.sh '{"tool_name":"Edit","tool_input":{"file_path":"tests/test_refund.py","old_string":"a","new_string":"b"}}' || rc=$?
   p2_ok "$rc" 2 "reopened-lock-still-denies-the-builder"
@@ -1061,7 +1109,8 @@ return: one JSON object, schema refract/verdict/v1")}}" || rc=$?
   p2_ok "$rc" 0 "paths-only-brief-is-allowed"
 
   # persist-verdict: the record is stamped by the hook, and a kept finding needs proof.
-  ss() { python3 -c 'import json,sys; print(json.dumps({"hook_event_name":"SubagentStop","agent_type":sys.argv[1],"agent_id":"a1","last_assistant_message":sys.argv[2]}))' "$1" "$2"; }
+  mkdir -p "$work/subagents" && : > "$work/subagents/agent-a1.jsonl"
+  ss() { python3 -c 'import json,sys; print(json.dumps({"hook_event_name":"SubagentStop","agent_type":sys.argv[1],"agent_id":"a1","agent_transcript_path":sys.argv[3],"last_assistant_message":sys.argv[2]}))' "$1" "$2" "$work/subagents/agent-a1.jsonl"; }
   REF='{"schema":"refract/verdict/v1","run_id":"'"$RID"'","mode":"refute","verdict":"FAIL","summary":"one confirmed",
         "findings":[{"id":"F-1","bucket":"confirmed","severity":"IMPORTANT","file":"src/refund.py","line":2,
         "claim":"When a refund is retried, src/refund.py:2 records a second refund instead of one","proof":null}]}'
@@ -1095,6 +1144,14 @@ $ACC
   p2_ok "$rc/$(test -f "$p/ai/runs/$RID/reviews/code-reviewer-correctness.json" && echo written)" "0/written" "review-within-the-bar-is-persisted"
   rc=0; hook persist-review.sh "$(ss code-reviewer "$(nits 1)")" || rc=$?
   p2_ok "$rc" 2 "round-two-admits-important-only"
+  # A record piped in with no agent_transcript_path is refused: Claude Code gives every subagent one.
+  nott() { python3 -c 'import json,sys; print(json.dumps({"hook_event_name":"SubagentStop","agent_type":sys.argv[1],"agent_id":"a1","last_assistant_message":sys.argv[2]}))' "$1" "$2"; }
+  rc=0; hook persist-review.sh "$(nott test-reviewer "$(nits 1)")" || rc=$?
+  p2_ok "$rc/$(test -f "$p/ai/runs/$RID/reviews/test-reviewer-correctness.json" && echo written)" "2/" "review-without-a-transcript-path-is-refused"
+  rc=0; hook persist-verdict.sh "$(nott verifier "$REF")" || rc=$?
+  p2_ok "$rc" 2 "verdict-without-a-transcript-path-is-refused"
+  rc=0; hook persist-review.sh "$(nott test-reviewer "Read the diff; nothing to record.")" || rc=$?
+  p2_ok "$rc" 0 "agent-with-no-record-and-no-transcript-path-is-a-no-op"
 
   # gate-check v2: fresh verdict PASSes; a code change after it makes it STALE → FAIL.
   printf '#!/bin/sh\necho "collected 1 items"\nexit 0\n' > "$work/pytest"; chmod +x "$work/pytest"
@@ -1470,7 +1527,8 @@ run_dismissals() {
   work=$(mktemp -d); p="$work/proj"
   rd_ok() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  review-dismissals/$3 — expected $2, got $1"; fi; }
   hook() { local h="$1"; shift; ( cd "$p" && printf '%s' "$1" | bash ".claude/hooks/$h" >/dev/null 2>"$work/err" ); }
-  ss() { python3 -c 'import json,sys; print(json.dumps({"hook_event_name":"SubagentStop","agent_type":sys.argv[1],"agent_id":"a1","last_assistant_message":sys.argv[2]}))' "$1" "$2"; }
+  mkdir -p "$work/subagents" && : > "$work/subagents/agent-a1.jsonl"
+  ss() { python3 -c 'import json,sys; print(json.dumps({"hook_event_name":"SubagentStop","agent_type":sys.argv[1],"agent_id":"a1","agent_transcript_path":sys.argv[3],"last_assistant_message":sys.argv[2]}))' "$1" "$2" "$work/subagents/agent-a1.jsonl"; }
   mkdir -p "$p/.claude" "$p/src" "$p/ai/runs/$RID"
   cp -R "$B/scripts" "$B/hooks" "$B/schemas" "$p/.claude/"
   printf 'const rows = await db.order.findMany();\nfor (const r of rows) { await db.item.find(r.id); }\n' > "$p/src/orders.ts"
@@ -1538,6 +1596,410 @@ run_session_log() {
   rm -rf "$w"
 }
 run_session_log
+
+# ---- edit hooks in a git WORKTREE: the same answer as in the main checkout -------------------
+# Claude Code runs every hook in the checkout the session was opened in, and card work edits a
+# worktree somewhere else. inject-path-rules, module-boundaries and inject-blast-radius made the
+# path relative to `$PWD` only, so in a worktree the path stayed absolute and matched nothing:
+# MEASURED on the reference monorepo, 11 path-scoped rules in the main checkout, 0 for the same
+# file in a worktree, and verify-gate.sh gated the main checkout alone. Each edit hook now
+# resolves the checkout that holds the file (`_edit-root.sh`). Asserted, for a worktree beside the
+# repository and one inside it (`.claude/worktrees/<id>`): the same rules are injected and the same
+# boundary refuses; the WORKTREE's own rule text and catalog decide, never the main checkout's (the
+# fallback fixtures); a gitignored file the worktree lacks (the graph) is read from the session;
+# a session opened in a sub-directory maps to the same sub-directory; a file in no repository, or
+# in an unrelated repository with no `.claude/`, gets nothing; verify-gate.sh blocks on red tests
+# in a worktree this session edited, and only on one it edited.
+run_worktrees() {
+  command -v jq >/dev/null 2>&1 || { echo "SKIP  worktrees (needs jq)"; return 0; }
+  command -v python3 >/dev/null 2>&1 || { echo "SKIP  worktrees (needs python3)"; return 0; }
+  local work M WT WI U OUT S rc out err a
+  work=$(mktemp -d); M="$work/main"; WT="$work/elsewhere/card-x"; WI="$M/.claude/worktrees/z51"
+  U="$work/unrelated"; OUT="$work/no-repo"; S="wt$$-$(date +%s)"
+  wt_ok() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  worktrees/$3 — expected $2, got $1"; fi; }
+  gitq() { git -c user.email=t@t -c user.name=t -c commit.gpgsign=false "$@"; }
+
+  mkdir -p "$M/.claude/rules" "$M/ai" "$M/apps/api/src" "$M/apps/web/.claude/rules" "$M/src/orders" "$M/src/billing" "$OUT" "$U/apps/api/src"
+  printf -- '---\npaths:\n  - "apps/api/src/**"\n---\nMAIN-API-RULE api scoped\n' > "$M/.claude/rules/api.md"
+  printf -- '---\npaths:\n  - "**/*.sql"\n---\nsql scoped\n' > "$M/.claude/rules/sql.md"
+  printf -- '---\npaths:\n  - "src/**"\n---\nWEB-APP-RULE web scoped\n' > "$M/apps/web/.claude/rules/web.md"
+  cat > "$M/ai/modules.md" <<'MODEOF'
+## Module catalog
+
+| Module | Path | Owns | Public surface | Cross-cuts |
+|---|---|---|---|---|
+| orders | `src/orders/` | order lifecycle | createOrder | auth |
+| billing | `src/billing/` | invoicing | chargeCard | auth |
+
+## Module boundaries (which modules MUST NOT import which)
+
+- `orders` MUST NOT import from `billing` — reason: billing owns money movement
+MODEOF
+  printf 'pass\n' > "$M/src/orders/service.ts"; printf 'pass\n' > "$M/src/billing/charge.ts"
+  printf 'x\n' > "$M/apps/api/src/a.ts"
+  printf '.claude/_graph.json\n.claude/worktrees/\n' > "$M/.gitignore"
+  ( cd "$M" && git init -q && git add -A && gitq commit -qm base ) || { echo "SKIP  worktrees (git init failed)"; rm -rf "$work"; return 0; }
+  ( cd "$M" && git worktree add -q -b card-x "$WT" && git worktree add -q -b card-z "$WI" ) >/dev/null 2>&1 \
+    || { echo "SKIP  worktrees (git worktree add failed)"; rm -rf "$work"; return 0; }
+  ( cd "$U" && git init -q ) >/dev/null 2>&1
+
+  # The session runs in the main checkout, as Claude Code's `cd "$CLAUDE_PROJECT_DIR"` puts it.
+  inject() {  # cwd | file_path | session suffix → the injected rule names, sorted, one line
+    ( cd "$1" && printf '%s' '{"session_id":"'"$S-$3"'","tool_input":{"file_path":"'"$2"'"}}' \
+        | bash "$HOOKS/inject-path-rules.sh" 2>/dev/null ) \
+      | jq -r '.hookSpecificOutput.additionalContext' 2>/dev/null \
+      | grep -oE '^\[[a-z-]+\.md' | tr -d '[' | sort | tr '\n' ' '
+  }
+  a=$(inject "$M" "$M/apps/api/src/a.ts" m1)
+  wt_ok "$a" "api.md " "main-checkout-gets-the-scoped-rule"
+  wt_ok "$(inject "$M" "$WT/apps/api/src/a.ts" w1)" "$a" "worktree-elsewhere-gets-the-same-rules"
+  wt_ok "$(inject "$M" "$WI/apps/api/src/a.ts" i1)" "$a" "worktree-inside-the-repo-gets-the-same-rules"
+  wt_ok "$(inject "$M" "$WT/db/new/0001.sql" w2)" "sql.md " "worktree-new-file-in-a-new-directory-matches"
+  wt_ok "$(inject "$M/apps/web" "$WT/apps/web/src/b.tsx" s1)" "web.md " "sub-directory-session-maps-to-the-same-sub-directory"
+  wt_ok "$(inject "$M" "$OUT/apps/api/src/a.ts" o1)" "" "file-in-no-repository-gets-nothing"
+  wt_ok "$(inject "$M" "$U/apps/api/src/a.ts" u1)" "" "unrelated-repository-gets-nothing-of-ours"
+
+  # Falls back to the main checkout → FAILS. The worktree's branch rewrote the rule, and the main
+  # checkout holds a rule the branch does not: the edit must see the branch's text and only its rules.
+  printf -- '---\npaths:\n  - "apps/api/src/**"\n---\nWORKTREE-API-RULE api scoped\n' > "$WT/.claude/rules/api.md"
+  printf -- '---\npaths:\n  - "apps/**"\n---\nmain only\n' > "$M/.claude/rules/main-only.md"
+  out=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-w3","tool_input":{"file_path":"'"$WT/apps/api/src/a.ts"'"}}' \
+           | bash "$HOOKS/inject-path-rules.sh" 2>/dev/null | jq -r '.hookSpecificOutput.additionalContext' 2>/dev/null )
+  wt_ok "$(printf '%s' "$out" | grep -c 'WORKTREE-API-RULE')/$(printf '%s' "$out" | grep -c 'MAIN-API-RULE')" "1/0" "worktree-rule-text-wins-over-the-main-checkout"
+  wt_ok "$(printf '%s' "$out" | grep -c 'main-only.md')" 0 "main-checkout-only-rule-is-not-injected-in-a-worktree"
+  rm -f "$M/.claude/rules/main-only.md"
+
+  # module-boundaries: the crossing that refuses in the main checkout refuses in either worktree,
+  # and the worktree's own catalog decides — a branch that dropped the boundary is not refused.
+  bound() {  # file_path → exit status, session in the main checkout
+    local rc=0
+    ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-b","tool_input":{"file_path":"'"$1"'","content":"import { chargeCard } from \"../billing/charge\";"}}' \
+        | bash "$HOOKS/module-boundaries.sh" >/dev/null 2>&1 ) || rc=$?
+    printf '%s' "$rc"
+  }
+  wt_ok "$(bound "$M/src/orders/service.ts")" 2 "boundary-refuses-in-the-main-checkout"
+  wt_ok "$(bound "$WT/src/orders/service.ts")" 2 "boundary-refuses-in-a-worktree-elsewhere"
+  wt_ok "$(bound "$WI/src/orders/service.ts")" 2 "boundary-refuses-in-a-worktree-inside-the-repo"
+  grep -v 'MUST NOT import from `billing`' "$WT/ai/modules.md" > "$WT/ai/modules.tmp" && mv "$WT/ai/modules.tmp" "$WT/ai/modules.md"
+  wt_ok "$(bound "$WT/src/orders/service.ts")" 0 "worktree-catalog-wins-over-the-main-checkout"
+  wt_ok "$(bound "$OUT/src/orders/service.ts")" 0 "boundary-silent-for-a-file-in-no-repository"
+
+  # inject-blast-radius: the graph is gitignored, so a worktree has none and the session's is read.
+  printf '{"format":1,"nodes":["hub.ts"],"edges":[%s]}' \
+    "$(for n in a b c d e f; do printf '{"from":"%s.ts","to":"hub.ts"},' "$n"; done | sed 's/,$//')" > "$M/.claude/_graph.json"
+  out=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-g","tool_input":{"file_path":"'"$WT/hub.ts"'"}}' | bash "$HOOKS/inject-blast-radius.sh" 2>/dev/null )
+  wt_ok "$(printf '%s' "$out" | grep -c 'blast radius — hub.ts')" 1 "blast-radius-in-a-worktree-reads-the-sessions-graph"
+
+  # verify-gate.sh: red tests in the worktree this session edited block the stop; the main checkout
+  # is clean. The runner is a stub that fails wherever a RED marker sits, so the main checkout passes.
+  local bin="$work/bin"; mkdir -p "$bin"
+  printf '#!/bin/sh\n[ -f RED ] && { echo "test_app.py::test_x FAILED"; exit 1; }\nexit 0\n' > "$bin/pytest"; chmod +x "$bin/pytest"
+  : > "$M/pyproject.toml"; ( cd "$M" && git add pyproject.toml && gitq commit -qm runner )
+  : > "$WT/pyproject.toml"; : > "$WT/RED"; printf 'x = 1\n' > "$WT/app.py"
+  # record-edit.sh (PostToolUse) records the edited file for this session, once the edit happened;
+  # a different session recorded nothing.
+  record() {  # cwd | file_path | session suffix
+    ( cd "$1" && printf '%s' '{"session_id":"'"$S-$3"'","tool_input":{"file_path":"'"$2"'"}}' \
+        | bash "$HOOKS/record-edit.sh" >/dev/null 2>&1 ) || true
+  }
+  record "$M" "$WT/app.py" v1
+  # R1: two hooks fire on one edit and append the same line at once — still one gate run.
+  local WTP; WTP=$(cd -P "$WT" && pwd)
+  printf '%s\tapp.py\n%s\tapp.py\n' "$WTP" "$WTP" >> "${TMPDIR:-/tmp}/claude-edit-roots/$S-v1"
+  rc=0; err=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v1","hook_event_name":"Stop"}' \
+                 | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" 2>&1 >/dev/null ) || rc=$?
+  wt_ok "$rc/$(printf '%s' "$err" | grep -c "^\[$WTP\] Verification gate: tests are FAILING")" "2/1" "verify-gate-blocks-on-the-worktree-the-session-edited-once"
+  rc=0; ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-other","hook_event_name":"Stop"}' \
+            | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" >/dev/null 2>&1 ) || rc=$?
+  wt_ok "$rc" 0 "verify-gate-ignores-a-worktree-another-session-edited"
+
+
+  # ---- review round 1 ----
+  # R2: a worktree this session recorded but whose recorded file is not dirty is not gated, though
+  # it holds another session's red change (app.py, recorded by v1 only).
+  printf 'y = 2\n' > "$WT/clean.py"; ( cd "$WT" && git add clean.py && gitq commit -qm clean )
+  record "$M" "$WT/clean.py" v2
+  rc=0; ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v2","hook_event_name":"Stop"}' \
+            | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" >/dev/null 2>&1 ) || rc=$?
+  wt_ok "$rc" 0 "verify-gate-skips-a-worktree-whose-recorded-file-is-clean"
+  # R2: bounded. A suite that would run 30s is stopped at a 2s budget: allowed, reported NOT verified.
+  printf '#!/bin/sh\n[ -f SLOW ] && sleep 30\n[ -f RED ] && { echo "test_app.py::test_x FAILED"; exit 1; }\nexit 0\n' > "$bin/pytest"
+  : > "$WT/SLOW"
+  rc=0; SECONDS=0
+  out=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v1","hook_event_name":"Stop"}' \
+           | CLAUDE_VERIFY_GATE_BUDGET=2 PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" 2>/dev/null ) || rc=$?
+  wt_ok "$rc/$([ "$SECONDS" -lt 15 ] && echo fast)/$(printf '%s' "$out" | jq -r '.systemMessage' 2>/dev/null | grep -c "NOT verified within the 2s budget.*$WTP")" \
+    "0/fast/1" "verify-gate-stops-a-worktree-at-the-budget-and-says-so"
+  rm -f "$WT/SLOW"
+
+  # B1: the main checkout's copy never stands in for a file the card's branch deleted. WI's branch
+  # removes the rules and the catalog; the main checkout still tracks both.
+  ( cd "$WI" && git rm -rq .claude/rules ai/modules.md ) >/dev/null 2>&1
+  wt_ok "$(inject "$M" "$WI/apps/api/src/a.ts" b1)" "" "rules-the-branch-deleted-are-not-read-from-the-main-checkout"
+  wt_ok "$(bound "$WI/src/orders/service.ts")" 0 "catalog-the-branch-deleted-is-not-read-from-the-main-checkout"
+  # …and verify-gate does not borrow a gate script the branch lacks: the main checkout's tracked
+  # gate-check.py would pass, the worktree's own runner fails on RED.
+  mkdir -p "$M/.claude/scripts"
+  printf 'import json\nprint(json.dumps({"systemMessage": "MAIN-GATE"}))\n' > "$M/.claude/scripts/gate-check.py"
+  ( cd "$M" && git add .claude/scripts/gate-check.py && gitq commit -qm gate )
+  rc=0; out=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v1","hook_event_name":"Stop"}' \
+                 | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" 2>/dev/null ) || rc=$?
+  wt_ok "$rc/$(printf '%s' "$out" | grep -c MAIN-GATE)" "2/0" "verify-gate-does-not-borrow-a-gate-the-branch-lacks"
+  ( cd "$M" && git rm -q .claude/scripts/gate-check.py && gitq commit -qm nogate )
+
+  # R3: a file in a git submodule keeps the superproject's rules, in the main checkout and a worktree.
+  local L="$work/libsrc" WS="$work/elsewhere/card-s"
+  mkdir -p "$L/lib" && printf 'x\n' > "$L/lib/x.ts" && ( cd "$L" && git init -q && git add -A && gitq commit -qm lib )
+  printf -- '---\npaths:\n  - "vendor/lib/**"\n---\nvendor scoped\n' > "$M/.claude/rules/vendor.md"
+  if ( cd "$M" && gitq -c protocol.file.allow=always submodule add -q "$L" vendor/lib && git add -A && gitq commit -qm sub \
+         && git worktree add -q -b card-s "$WS" && cd "$WS" && gitq -c protocol.file.allow=always submodule update -q --init ) >/dev/null 2>&1; then
+    wt_ok "$(inject "$M" "$M/vendor/lib/lib/x.ts" sm)" "vendor.md " "submodule-file-gets-the-superprojects-rules"
+    wt_ok "$(inject "$M" "$WS/vendor/lib/lib/x.ts" sw)" "vendor.md " "submodule-file-in-a-worktree-gets-the-superprojects-rules"
+  else
+    echo "SKIP  worktrees/submodule (git submodule add failed)"
+  fi
+
+  # ---- review rounds 2 and 3 ----
+  # An edit is recorded only once it happened, and only by record-edit.sh: a PreToolUse hook (here
+  # inject-path-rules, which runs before another guard may refuse the edit) and the linter hook a
+  # project is told to customise (post-edit-check.sh) record nothing.
+  inject "$M" "$WT/app.py" r1 >/dev/null
+  wt_ok "$([ -s "${TMPDIR:-/tmp}/claude-edit-roots/$S-r1" ] && echo recorded)" "" "a-pretooluse-hook-records-no-edit"
+  ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-r2","tool_input":{"file_path":"'"$WT/app.py"'"}}' \
+      | PATH="/nonexistent-linters:$PATH" bash "$HOOKS/post-edit-check.sh" >/dev/null 2>&1 ) || true
+  wt_ok "$([ -s "${TMPDIR:-/tmp}/claude-edit-roots/$S-r2" ] && echo recorded)" "" "the-customisable-linter-hook-records-nothing"
+  # A FAILED run in a recorded worktree is "could not run" — NOT verified, allowed — only by what
+  # cannot be a test result: exit 126/127, a `refract-cannot-run:` line, a node command with no
+  # dependencies installed. A red suite blocks whatever its output says. cnr <name> <runner> <file>
+  # <message part, or "" to expect none>; the worktree's files and the runner stub come from
+  # cn_<name> (a function writing into the new worktree and printing the stub's body).
+  cnr() {
+    local d="$work/elsewhere/$1" b2="$work/bin-$1" rc out
+    ( cd "$M" && git worktree add -q -b "$1" "$d" ) >/dev/null 2>&1
+    mkdir -p "$b2"; ( cd "$d" && "cn_${1//-/_}" ) > "$b2/$2"; chmod +x "$b2/$2"
+    record "$M" "$d/$3" "$1"
+    rc=0; out=$( cd "$M" && printf '%s' '{"session_id":"'"$S-$1"'","hook_event_name":"Stop"}' \
+                   | PATH="$b2:$PATH" bash "$HOOKS/verify-gate.sh" 2>/dev/null ) || rc=$?
+    printf '%s/%s' "$rc" "$(printf '%s' "$out" | jq -r '.systemMessage' 2>/dev/null | grep -c "\] NOT verified — could not run: ${4:-NOTHING-EXPECTED}")"
+  }
+  pkg() { printf '{"scripts":{"test":"jest"},"devDependencies":{"jest":"29"}}\n' > package.json; printf 'export const a = 1;\n' > a.ts; }
+  cn_cn_deps()   { pkg; printf '#!/bin/sh\necho "sh: jest: command not found"; exit 1\n'; }
+  cn_cn_127()    { : > pyproject.toml; printf 'x = 1\n' > b.py; printf '#!/bin/sh\nexit 127\n'; }
+  cn_cn_marker() { : > pyproject.toml; printf 'x = 1\n' > c.py
+                   printf '#!/bin/sh\necho "refract-cannot-run: tracked files are modified — commit first"; exit 1\n'; }
+  cn_cn_red1()   { pkg; mkdir node_modules; printf '#!/bin/sh\necho "Cannot find module '"'"'./order'"'"' from '"'"'src/order.spec.ts'"'"'"; exit 1\n'; }
+  cn_cn_red2()   { pkg; mkdir node_modules; printf '#!/bin/sh\necho "expected exit 0, got 127: sh: gen-types: command not found"; exit 1\n'; }
+  cn_cn_red3()   { pkg; mkdir node_modules; printf '#!/bin/sh\necho "  x refuses when there are uncommitted changes"; echo "AssertionError: expected 2"; exit 1\n'; }
+  cn_cn_pnp()    { pkg; : > .pnp.cjs; printf '#!/bin/sh\necho "Expected: 2 Received: 3"; exit 1\n'; }
+  cn_cn_pytool() { : > pyproject.toml; printf '{"devDependencies":{"prettier":"3"}}\n' > package.json; printf 'x = 1\n' > f.py
+                   printf '#!/bin/sh\necho "test_f.py::test_x FAILED"; exit 1\n'; }
+  # a project whose package.json declares no dependencies needs nothing installed: its red run is red
+  cn_cn_nodetest() { printf '{"scripts":{"test":"node --test"}}\n' > package.json; printf 'export const a = 1;\n' > a.ts
+                     printf '#!/bin/sh\necho "not ok 1 - adds"; exit 1\n'; }
+  cn_cn_pkgpytest() { printf '{"scripts":{"test":"pytest"}}\n' > package.json; printf 'x = 1\n' > a.py
+                      printf '#!/bin/sh\necho "test_a.py::test_x FAILED"; exit 1\n'; }
+  wt_ok "$(cnr cn-deps npm a.ts 'dependencies not installed')" "0/1" "node-worktree-without-node-modules-is-not-verified"
+  wt_ok "$(cnr cn-nodetest npm a.ts)" "2/0" "dependency-free-node-test-project-red-blocks"
+  wt_ok "$(cnr cn-pkgpytest npm a.py)" "2/0" "package-json-running-pytest-with-no-dependencies-red-blocks"
+  wt_ok "$(cnr cn-127 pytest b.py '`pytest -q` exited 127')" "0/1" "runner-exit-127-is-not-verified"
+  wt_ok "$(cnr cn-marker pytest c.py 'tracked files are modified')" "0/1" "a-refract-cannot-run-line-is-not-verified"
+  wt_ok "$(cnr cn-red1 npm a.ts)" "2/0" "red-suite-printing-cannot-find-module-blocks"
+  wt_ok "$(cnr cn-red2 npm a.ts)" "2/0" "red-suite-printing-command-not-found-blocks"
+  wt_ok "$(cnr cn-red3 npm a.ts)" "2/0" "red-suite-whose-test-names-uncommitted-changes-blocks"
+  wt_ok "$(cnr cn-pnp npm a.ts)" "2/0" "red-suite-in-a-yarn-pnp-worktree-blocks"
+  wt_ok "$(cnr cn-pytool pytest f.py)" "2/0" "python-project-with-a-tooling-package-json-runs-and-blocks"
+  # The same through the REAL gate-check.py (its --json verdict), the worktree's own copy.
+  gc_setup() { mkdir -p .claude; cp -R "$REPO_ROOT/templates/repo-baseline/.claude/scripts" .claude/; : > pyproject.toml; printf 'x = 1\n' > "$1"; }
+  cn_cn_gc127()    { gc_setup g.py; printf '#!/bin/sh\nexit 127\n'; }
+  cn_cn_gcmarker() { gc_setup h.py; printf '#!/bin/sh\necho "refract-cannot-run: tracked files are modified — commit first"; exit 1\n'; }
+  cn_cn_gcred()    { gc_setup i.py; printf '#!/bin/sh\necho "Cannot find module x — command not found — uncommitted changes"; echo "test_i.py::test_x FAILED"; exit 1\n'; }
+  wt_ok "$(cnr cn-gc127 pytest g.py 'G1: `pytest -q` exited 127')" "0/1" "gate-check-g1-runner-exit-127-is-not-verified"
+  wt_ok "$(cnr cn-gcmarker pytest h.py 'G1: tracked files are modified')" "0/1" "gate-check-g1-refract-cannot-run-line-is-not-verified"
+  wt_ok "$(cnr cn-gcred pytest i.py)" "2/0" "gate-check-g1-red-suite-blocks-whatever-it-prints"
+  # Another blocking gate beside G1 still blocks: gate-check's real --json shape, from a stub.
+  cn_cn_g7() { mkdir -p .claude/scripts; printf 'x = 1\n' > e.py
+    cat > .claude/scripts/gate-check.py <<'PY'
+import json, sys
+recs = [{"gate": "G1", "check": "tests", "verdict": "FAIL", "mode": "block", "exit_code": 127, "command": "pytest -q", "output_tail": ""},
+        {"gate": "G7", "check": "typecheck", "verdict": "FAIL", "mode": "block", "exit_code": 2, "command": "tsc", "output_tail": "a.ts:1 error"}]
+sys.stderr.write("verdict: FAIL — blocking: G1 tests, G7 typecheck (8 shadow check(s) not counted) · evidence x/\n")
+print(json.dumps({"verdict": "FAIL", "blocking": ["G1 tests", "G7 typecheck"], "records": recs}, indent=2))
+sys.exit(2)
+PY
+    printf '#!/bin/sh\nexit 0\n'; }
+  wt_ok "$(cnr cn-g7 pytest e.py 'G1')" "2/0" "another-blocking-gate-beside-g1-still-blocks"
+  # Nit: the session's own checkout runs inside the same budget.
+  : > "$M/SLOW"; printf 'x = 1\n' > "$M/slow_session.py"
+  rc=0; SECONDS=0
+  out=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-none","hook_event_name":"Stop"}' \
+           | CLAUDE_VERIFY_GATE_BUDGET=2 PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" 2>/dev/null ) || rc=$?
+  wt_ok "$rc/$([ "$SECONDS" -lt 15 ] && echo fast)/$(printf '%s' "$out" | jq -r '.systemMessage' 2>/dev/null | grep -c "this session's checkout) (stopped at the deadline)")" \
+    "0/fast/1" "the-sessions-own-checkout-runs-inside-the-budget"
+  rm -f "$M/SLOW" "$M/slow_session.py"
+  # Nit: no temp directory to run a worktree's gate in → NOT verified, never a silent pass.
+  local RO="$work/ro"; mkdir -p "$RO/claude-edit-roots"
+  cp "${TMPDIR:-/tmp}/claude-edit-roots/$S-v1" "$RO/claude-edit-roots/$S-v1"; chmod 555 "$RO" "$RO/claude-edit-roots"
+  out=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v1","hook_event_name":"Stop"}' \
+           | TMPDIR="$RO" PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" 2>/dev/null ) || true
+  chmod 755 "$RO" "$RO/claude-edit-roots"
+  wt_ok "$(printf '%s' "$out" | jq -r '.systemMessage' 2>/dev/null | grep -c "no usable temp directory (TMPDIR) to run the gate in: .*$WTP")" 1 "no-temp-directory-is-reported-not-verified"
+
+  # Nit: session_id is a file name — `../` in it stays inside the hook's own directory.
+  ( cd "$M" && printf '%s' '{"session_id":"../esc'"$S"'","tool_input":{"file_path":"'"$WT/app.py"'"}}' \
+      | bash "$HOOKS/inject-path-rules.sh" >/dev/null 2>&1 )
+  wt_ok "$([ -e "${TMPDIR:-/tmp}/esc$S" ] && echo escaped)" "" "session-id-cannot-climb-out-of-the-hook-directory"
+  rm -rf "${TMPDIR:-/tmp}/esc$S"
+
+  # Nit: auto-test runs for a file in an agent's worktree, which lives under `.claude/worktrees/`.
+  mkdir -p "$WI/src" && printf 'x = 1\n' > "$WI/src/calc.py" && printf 'def test_x(): pass\n' > "$WI/src/test_calc.py" && : > "$WI/RED"
+  : > "$M/.claude/.auto-test"
+  out=$( cd "$M" && printf '%s' '{"tool_input":{"file_path":"'"$WI/src/calc.py"'"}}' | PATH="$bin:$PATH" bash "$HOOKS/auto-test.sh" 2>/dev/null )
+  wt_ok "$(printf '%s' "$out" | grep -c '^auto-test: failures in src/test_calc.py')" 1 "auto-test-runs-in-a-worktree-under-dot-claude"
+  rm -f "$M/.claude/.auto-test"
+
+  # R4: without _edit-root.sh the edit hooks fail loud (exit 1, stderr names it), and verify-gate
+  # says the worktrees were not gated.
+  local NH="$work/hooks-no-helper"; mkdir -p "$NH"
+  for h in inject-path-rules inject-blast-radius module-boundaries verify-gate; do cp "$HOOKS/$h.sh" "$NH/"; done
+  for h in inject-path-rules inject-blast-radius module-boundaries; do
+    rc=0; err=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-nh","tool_input":{"file_path":"'"$WT/app.py"'","content":"x"}}' \
+                   | bash "$NH/$h.sh" 2>&1 >/dev/null ) || rc=$?
+    wt_ok "$rc/$(printf '%s' "$err" | grep -c '_edit-root.sh is missing')" "1/1" "$h-fails-loud-without-the-helper"
+  done
+  out=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v1","hook_event_name":"Stop"}' | bash "$NH/verify-gate.sh" 2>/dev/null )
+  wt_ok "$(printf '%s' "$out" | grep -c '_edit-root.sh is missing')" 1 "verify-gate-says-worktrees-were-not-gated-without-the-helper"
+
+  ( cd "$M" && for w in "$WT" "$WI" "$WS" "$work"/elsewhere/cn-*; do git worktree remove --force "$w"; done ) >/dev/null 2>&1
+  rm -rf "$work" "${TMPDIR:-/tmp}/claude-edit-roots/$S"-* "${TMPDIR:-/tmp}/claude-pathrules/$S"-* \
+    "${TMPDIR:-/tmp}/claude-blastradius/$S"-* "${TMPDIR:-/tmp}/claude-edit-roots/"*"esc$S" "${TMPDIR:-/tmp}/claude-pathrules/"*"esc$S"
+}
+run_worktrees
+
+# ---- card-record-gate: the PR and the review-list move wait for a whole run record -------------
+# A real card built by tests/requirements-check/cards.py (main checkout, the card in its worktree,
+# Claude Code's transcripts for session s-0001, every reviewer stamped by the real persist-review),
+# under the repo's ignored tmp/ — the check refuses a config root under a temp directory. The hook
+# runs from the main checkout as Claude Code runs it. Asserted: a whole record opens the PR and
+# moves the card; the same stamps from another session are refused, and so is a CLAUDE_CONFIG_DIR
+# pointing at the real transcripts when the hook input names none (the environment is not read); a
+# missing run.json blocks the PR, the MCP move by list id and by status name, and the Trello REST
+# move (query and /idList endpoint, card id and short link from the brief's `card-id:` line), while a
+# move to another list passes; every PR shape is gated (a variable --head, `cd X ||` with no --head,
+# `gh pr new`, the GitHub MCP create tool) and a head no brief names passes; a move is matched by the
+# card's own id, never by the list name another brief's header mentions; a refusal for another
+# session's stamps names the card's own session; a check older than record 8 blocks as stale; the
+# opt-out flag lets it through.
+run_card_gate() {
+  command -v python3 >/dev/null 2>&1 || { echo "SKIP  card-record-gate (needs python3)"; return 0; }
+  local W="$REPO_ROOT/tmp/card-gate-$$" C TP rc err
+  rm -rf "$W"; mkdir -p "$W"
+  cg_ok() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  card-record-gate/$3 — expected $2, got $1"; fi; }
+  if ! python3 - "$REPO_ROOT" "$W" >/dev/null 2>"$W/build.err" <<'PY'
+import os, shutil, sys
+sys.path.insert(0, os.path.join(sys.argv[1], "tests", "requirements-check"))
+import cards
+c = cards.Card(os.path.join(sys.argv[2], "card")).build()
+shutil.copytree(c.rec, os.path.join(c.main, "ops-local", "refine", "ABC-1"))
+PY
+  then echo "SKIP  card-record-gate (card build failed: $(tail -1 "$W/build.err"))"; rm -rf "$W"; return 0; fi
+  C="$W/card"; TP="$C/claude/projects/-card/s-0001.jsonl"
+  # the brief header /task writes: the tracker's card id and short link, the build session, the list
+  python3 - "$C/main/ops-local/refine/ABC-1/brief.md" <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read().split("\n")
+s[1:1] = ["card-id: 5f1a2b3c4d5e · AbCd1234", "session: s-0001", "card list: Testing (moved here at review)"]
+open(p, "w").write("\n".join(s))
+PY
+  gate() {  # tool · session · transcript · cwd · tool_input JSON [env…] → exit status
+    local rc=0 pl
+    pl=$(python3 -c 'import json,sys; print(json.dumps({"tool_name":sys.argv[1],"session_id":sys.argv[2],"transcript_path":sys.argv[3],"cwd":sys.argv[4],"tool_input":json.loads(sys.argv[5])}))' \
+           "$1" "$2" "$3" "$4" "$5"); shift 5
+    ( cd "$C/main" && env "$@" bash "$HOOKS/card-record-gate.sh" <<<"$pl" >/dev/null 2>"$W/err" ) || rc=$?
+    printf '%s' "$rc"
+  }
+  PR='{"command":"gh pr create --base main --fill"}'
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$PR")" 0 "whole-record-opens-the-pr"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"cd '"$C/wt"' && gh pr create --fill"}')" 0 "pr-from-the-main-checkout-via-cd"
+  : > "$C/claude/projects/-card/s-0002.jsonl"
+  rc=$(gate Bash s-0002 "$C/claude/projects/-card/s-0002.jsonl" "$C/wt" "$PR")
+  cg_ok "$rc/$(grep -q 'not in this one (s-0002)' "$W/err" && echo named)/$(grep -q 'claude --resume s-0001' "$W/err" && echo own)" \
+    "2/named/own" "stamps-from-another-session-are-refused-naming-the-cards-session"
+  cg_ok "$(grep -q 'claude attach s-0001' "$W/err" && echo attach)" "attach" "the-refusal-names-claude-attach-for-a-short-session-id"
+  mkdir -p "$W/home"
+  cg_ok "$(gate Bash s-0001 "" "$C/wt" "$PR" CLAUDE_CONFIG_DIR="$C/claude" HOME="$W/home")" 2 "claude-config-dir-from-the-environment-is-not-read"
+  # the flow names the review list: by id (Trello) and by name (status-based trackers)
+  python3 - "$C/main/.claude/task-flow.json" <<'PY'
+import json, sys
+f = json.load(open(sys.argv[1])); f.update(review="Testing", reviewListId="L0review"); json.dump(f, open(sys.argv[1], "w"))
+PY
+  cg_ok "$(gate mcp__trello__update_card s-0001 "$TP" "$C/main" '{"cardId":"ABC-1","idList":"L0review"}')" 0 "whole-record-moves-the-card"
+  mv "$C/main/ops-local/refine/ABC-1/run.json" "$W/run.json"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$PR")" 2 "no-run-record-blocks-the-pr"
+  cg_ok "$(gate mcp__trello__update_card s-0001 "$TP" "$C/main" '{"cardId":"ABC-1","idList":"L0review"}')" 2 "no-run-record-blocks-the-mcp-move-by-list-id"
+  cg_ok "$(gate mcp__clickup__update_task s-0001 "$TP" "$C/main" '{"task_id":"ABC-1","status":"testing"}')" 2 "no-run-record-blocks-the-mcp-move-by-status-name"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"curl -s -X PUT \"https://api.trello.com/1/cards/5f1a2b3c4d5e?idList=L0review&key=$K&token=$T\""}')" 2 "no-run-record-blocks-the-trello-rest-move"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"curl -s -X PUT \"https://api.trello.com/1/cards/AbCd1234/idList?value=L0review&key=$K\""}')" 2 "no-run-record-blocks-the-rest-idlist-endpoint-by-short-link"
+  # every PR-opening shape is gated: a variable --head, no --head after `cd X ||`, gh pr new, the GitHub MCP
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"cd '"$C/wt"' && B=feat/refund; gh pr create --base main --head $B"}')" 2 "pr-with-a-variable-head-is-gated"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"cd '"$C/wt"' || exit 1; gh pr create --base main --fill"}')" 2 "pr-after-a-guard-cd-with-no-head-is-gated"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr new --base main --fill"}')" 2 "gh-pr-new-is-gated"
+  cg_ok "$(gate mcp__github__create_pull_request s-0001 "$TP" "$C/main" '{"owner":"o","repo":"r","head":"feat/refund","base":"main","title":"x"}')" 2 "github-mcp-create-pull-request-is-gated"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head docs/readme"}')" 0 "pr-whose-literal-head-is-no-card-passes"
+  # the owner's own PR idioms: a `cd` that is not first, `--head $b` from an assignment, a cd through
+  # a variable; and a branch the gate cannot read while a card is checked out
+  B6='export PATH="/opt/homebrew/bin:$PATH"; cd '"$C/wt"' || exit 1; b=feat/refund; git push -q -u origin $b; gh pr create --base main --head $b'
+  B7='b=feat/refund \&\& git -C '"$C/wt"' push -q \&\& gh pr create --base main --head $b'
+  B8='WT='"$C/wt"'; cd "$WT" \&\& gh pr create --base main --fill'
+  BU='cd "$CARD_WT" \&\& gh pr create --base main --fill'
+  # a head that is partly literal is a pattern; a known variable with ${v%%…} resolves; `cd` into no repo
+  SM='S=$(date +%H%M%S); git worktree add -q -b "merge/main-into-staging-$S" /x origin/staging; gh pr create --base staging --head "merge/main-into-staging-$S"'
+  SR='rest=feat/x:y; gh pr create --base main --head ${rest%%:*}'
+  SP='X=$(date +%s); gh pr create --base main --head "feat/ref$X"'
+  SG='cd /tmp \&\& gh -R o/r pr create --base main --head feat/refund'
+  # a shipped card keeps its brief and loses its worktree: it is no candidate for a head pattern
+  mkdir -p "$C/main/ops-local/refine/OLD-1" && printf '# OLD-1\nbranch: fix/old-merged-card\n' > "$C/main/ops-local/refine/OLD-1/brief.md"
+  SF='gh pr create --base main --head "fix/$(cat slug.txt)"'
+  SC='gh pr create --base main --head "feat/$(cat slug.txt)"'
+  # the head as the shell reads it: concatenated quotes, a backslash
+  SQ='gh pr create --base main --head "f""eat/refund"'
+  SB='gh pr create --base main --head feat/ref\und'
+  bj() { python3 -c 'import json,sys; print(json.dumps({"command": sys.argv[1].replace("\\&", "&")}))' "$1"; }
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B6")")" 2 "pr-after-export-and-a-guard-cd-with-a-head-variable-is-gated"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B7")")" 2 "pr-with-a-head-variable-and-git-C-is-gated"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B8")")" 2 "pr-after-a-cd-through-a-variable-is-gated"
+  rc=$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$BU")")
+  cg_ok "$rc/$(grep -q 'Name the branch literally' "$W/err" && echo named)" "2/named" "pr-whose-branch-cannot-be-read-is-refused-while-a-card-fails"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SM")")" 0 "merge-branch-pr-with-a-timestamp-head-passes-beside-a-failing-card"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SR")")" 0 "pr-head-from-a-trimmed-known-variable-that-is-no-card-passes"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SP")")" 2 "pr-head-pattern-matching-a-failing-card-is-gated"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SG")")" 2 "pr-from-a-directory-that-is-no-repo-with-gh-R-is-gated"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SF")")" 0 "head-pattern-matching-only-a-shipped-card-passes"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SC")")" 2 "head-pattern-matching-a-checked-out-unfinished-card-is-gated"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SQ")")" 2 "head-in-concatenated-quotes-is-read-as-the-shell-reads-it"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SB")")" 2 "head-with-a-backslash-is-read-as-the-shell-reads-it"
+  # a move is matched by the card's own id only: a card with no folder moved by list name passes, though
+  # ABC-1's header names that list
+  cg_ok "$(gate mcp__clickup__update_task s-0001 "$TP" "$C/main" '{"task_id":"ZZZ-9","status":"Testing"}')" 0 "move-of-a-card-with-no-folder-passes"
+  cg_ok "$(gate mcp__trello__update_card s-0001 "$TP" "$C/main" '{"cardId":"ABC-1","idList":"L0other"}')" 0 "move-to-another-list-passes"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"gh pr create --base main --fill"}')" 0 "pr-for-a-branch-that-is-no-card-passes"
+  : > "$C/main/.claude/.no-card-record-gate"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$PR")" 0 "opt-out-flag-lets-it-through"
+  rm -f "$C/main/.claude/.no-card-record-gate"; mv "$W/run.json" "$C/main/ops-local/refine/ABC-1/run.json"
+  # the honest twins: the same shapes on a whole record pass
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B6")")" 0 "honest-pr-after-export-and-a-guard-cd-passes"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B7")")" 0 "honest-pr-with-a-head-variable-passes"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B8")")" 0 "honest-pr-after-a-cd-through-a-variable-passes"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$BU")")" 0 "honest-pr-whose-branch-cannot-be-read-passes-when-every-card-holds"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SP")")" 0 "honest-pr-head-pattern-matching-a-whole-card-passes"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SG")")" 0 "honest-pr-from-a-directory-that-is-no-repo-passes"
+  cp "$C/main/.claude/scripts/requirements-check.py" "$W/rc.py"
+  printf 'import sys\nprint("requirements-check record 7"); sys.exit(0)\n' > "$C/main/.claude/scripts/requirements-check.py"
+  rc=$(gate Bash s-0001 "$TP" "$C/wt" "$PR")
+  cg_ok "$rc/$(grep -q 'Stale install' "$W/err" && echo named)" "2/named" "a-check-before-record-8-blocks-as-stale"
+  cp "$W/rc.py" "$C/main/.claude/scripts/requirements-check.py"
+  rm -rf "$W"
+}
+run_card_gate
 
 echo "----"
 echo "hooks fixtures: $pass passed, $fail failed"

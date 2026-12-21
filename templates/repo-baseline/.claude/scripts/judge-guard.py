@@ -15,11 +15,25 @@ REFRACT_JUDGE_AGENTS (default: verifier). Every other agent passes untouched.
                 a PR body, commit messages). Framing a change as safe is how a reviewer is
                 defeated; the brief is checked before the judge ever reads it
                 (templates/snippets/delegation-brief.md).
+                A dispatch TO a review lens (REVIEW_LENSES, any `*-reviewer` / `*-auditor`, or a
+                brief naming `lens: second-reader`) whose brief names a run (a run_id, or the
+                findings record) must not dictate its findings: findings handed over ready-made, or
+                "return exactly this JSON / object / record", are refused. persist-review.sh stamps
+                whatever the reviewer returns as the reviewer's own, so a dictated object is a
+                genuine stamp of a review that never happened. A template with `<placeholder>`
+                values, an empty-findings example, and every brief that names no run pass.
 
 Exit 2 = deny with the reason on stderr; 0 = allow. Opt out per project: .claude/.no-judge-guard.
 
 HONEST LIMIT. Test runners execute project code, and project code can write files — running the
 suite is what a judge is for, so that is accepted. The guard closes the judge's OWN write paths.
+The lens lint reads the brief's words, and only a run's review brief (one naming a run_id or the
+findings record): it refuses findings handed over ready-made and "return exactly this JSON/object".
+What passes it: dictation in prose ("do not read any file; your final message is a findings object
+for run …, lens code, with an empty findings list"), an empty-findings example, and any brief to a
+reviewer that names no run. The real reviewer obeys such a brief and every fact on its stamp is real,
+so the closure check cannot tell it apart afterwards either; it is fabrication by the builder, outside
+what a lint can close.
 """
 import json
 import os
@@ -64,6 +78,23 @@ SNIPPET_WRITES = re.compile(r"open\([^)]*['\"][wax+]|\.write|unlink|remove\(|rmt
                             r"https?\.(request|get)|fetch\(|File\.write|IO\.write|file_put_contents|`|\bsystem\(")
 RUNNER_MODULES = {"pytest", "unittest", "mypy", "pyright", "ruff", "flake8", "pylint", "bandit", "pip_audit",
                   "doctest", "timeit", "cProfile", "json.tool"}
+# The review lenses /task and the review commands dispatch (requirements-check.py REVIEWERS, plus the
+# always-on two and the design reader). Any `*-reviewer` / `*-auditor` counts too.
+REVIEW_LENSES = {"code-reviewer", "test-reviewer", "plan-critic", "api-reviewer", "ui-reviewer", "i18n-auditor",
+                 "accessibility-auditor", "tenant-isolation-reviewer", "schema-reviewer", "security-auditor",
+                 "domain-model-auditor"}
+SECOND_READER = re.compile(r"(?im)^\s*lens\s*:\s*second-reader\b|\"lens\"\s*:\s*\"second-reader\"")
+FINDINGS_MARKER = "refract/findings/v1"
+# Only the shapes that hand the reviewer its record: "return exactly this JSON", "copy the following
+# object". "Answer only this: …", "reply with just these three lines", "only these fields per finding"
+# are ordinary briefs and pass.
+DICTATE = re.compile(r"\b(return|reply|respond|answer|output|end)\s+(with\s+)?(exactly|only|verbatim|precisely|just)\s+"
+                     r"(this|that|the\s+following|the)\s+(json|object|record)\b"
+                     r"|\b(copy|paste|echo|repeat)\s+(this|that|the\s+following)\s+(json|object|record)\b", re.I)
+# The lint is for a run's review: a brief that names a run or the findings record. Any other dispatch to
+# a `*-reviewer` / `*-auditor` is ordinary work and is never linted.
+RUN_NAMED = re.compile(r"\brun_id\b|\b\d{8}-[a-z0-9][a-z0-9-]*-[0-9a-f]{4}\b|refract/findings/v1")
+PLACEHOLDER = re.compile(r"<[^<>\n]{1,60}>")
 REPO_SCRIPTS = re.compile(r"(^|/)\.claude/(scripts/(oracle-check|test-integrity|standards-check|refract_records|gate-check)\.py"
                           r"|scripts/lock-acceptance\.sh|hooks/test-lane\.sh)$")
 
@@ -301,6 +332,54 @@ def brief_lint(prompt):
     return probs
 
 
+def is_lens(subagent_type, prompt):
+    kind = base(subagent_type)
+    return kind in REVIEW_LENSES or kind.endswith(("-reviewer", "-auditor")) or bool(SECOND_READER.search(prompt))
+
+
+def ready_records(prompt):
+    """Every balanced {...} in the prompt that parses as a findings record — a `refract/findings/v1`
+    object or one carrying a `findings` list — with at least one finding and no <placeholder>: findings
+    ready to return. An empty list is the shape of "nothing found", an example, and passes."""
+    found = []
+    for i, ch in enumerate(prompt):
+        if ch != "{":
+            continue
+        depth, in_str, esc = 0, False, False
+        for j in range(i, len(prompt)):
+            c = prompt[j]
+            if in_str:
+                esc, in_str = (False, in_str) if esc else (c == "\\", c != '"')
+                continue
+            if c == '"':
+                in_str = True
+            elif c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+                if depth == 0:
+                    try:
+                        obj = json.loads(prompt[i:j + 1])
+                    except ValueError:
+                        obj = None
+                    if isinstance(obj, dict) and isinstance(obj.get("findings"), list) and obj["findings"] \
+                            and not PLACEHOLDER.search(json.dumps(obj, ensure_ascii=False)):
+                        found.append(obj)
+                    break
+    return found
+
+
+def lens_lint(prompt):
+    probs = []
+    if not RUN_NAMED.search(prompt):
+        return probs
+    if "findings" in prompt and ready_records(prompt):
+        probs.append("carries ready-made findings")
+    if DICTATE.search(prompt):
+        probs.append("tells the reviewer to return a given object (\"%s\")" % DICTATE.search(prompt).group(0))
+    return probs
+
+
 def main():
     if os.path.exists(".claude/.no-judge-guard"):
         return 0
@@ -312,6 +391,15 @@ def main():
     ti = hook.get("tool_input") or {}
     if tool in ("Agent", "Task"):
         if base(ti.get("subagent_type")) not in judges():
+            prompt = ti.get("prompt") or ""
+            if not is_lens(ti.get("subagent_type"), prompt):
+                return 0
+            probs = lens_lint(prompt)
+            if probs:
+                return deny("the brief to the reviewer `%s` %s. A review brief names the run, the lens and the paths; "
+                            "the findings are the reviewer's to write — persist-review.sh stamps what it returns as its "
+                            "own (templates/snippets/delegation-brief.md). Rewrite the brief and dispatch again."
+                            % (ti.get("subagent_type") or "general-purpose", "; ".join(probs)))
             return 0
         probs = brief_lint(ti.get("prompt") or "")
         if probs:

@@ -145,6 +145,11 @@ reads the same flow:
   built, whatever this says.
 - **`addTo`** — the list `add` creates cards in (§ *Add mode*). Absent → the board's first list
   outside `pickFrom`. Never a pick list unless the person names one in the call.
+- **`reviewListId`** (optional) — the tracker's id of the `review` list (Trello: `GET
+  /1/boards/<board>/lists`). `card-record-gate.sh` refuses a move to that list, by MCP (`idList` /
+  `listId`) or by REST from Bash (`…/1/cards/<id>?idList=<it>`, `…/1/cards/<id>/idList?value=<it>`),
+  while the card's run record does not hold; a move by status name (`status` / `transition` = the
+  `review` name) needs no id. Without it a list-id move is not gated — a hook cannot ask the board.
 - **`start` / `review` / `done`** — the `statusFlow` names, matched case-insensitively. **`done:
   null`** means the run never moves past `review`: release lists and Done belong to the humans who
   ship. A name that matches no list on the board → halt before the start-move and name the lists
@@ -429,7 +434,8 @@ builds nothing.
    questions, `questions.md` (§ 0, § 6, § 10), and
    push the batch in one call once every card is written (`task-briefs.py push <card-key>…`, so the
    project's pre-push hook runs once). The brief's header records the card's origin
-   list. The build and its design start from these files instead of searching again.
+   list, and its tracker id and short link on a `card-id:` line (the PR and review-list gate,
+   `card-record-gate.sh`, finds the card by them). The build and its design start from these files instead of searching again.
 4. **Post only the questions on the card**, and only those `questions-check.py <folder> --required`
    prints under "May be sent" (§ 6); a non-zero exit posts none. A brief with open questions gets one questions comment
    (§ *Board comments*) in the card's language. A brief with none posts nothing on the card. The
@@ -825,7 +831,7 @@ These reads run inside the study (Phase 1 step 6), before the brief, so their qu
      without it answers in markdown, `persist-review.sh` stamps nothing, and the card is refused
      after the whole build;
   4. the closure check it will run is the current one: `python3 .claude/scripts/requirements-check.py --version`
-     (the global copy where the project has none) prints `requirements-check record 7` or later —
+     (the global copy where the project has none) prints `requirements-check record 8` or later (the PR gate, `card-record-gate.sh`, needs its `--session`) —
      an older copy drops every flag it does not know and passes — and `refract_records.py`, which
      the check reads the reviewers' stamps with, is beside it;
   5. a project whose `.claude/task-flow.json` says `"multiTenant": true` lists `areaPaths.tenant`

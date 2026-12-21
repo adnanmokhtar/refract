@@ -7,6 +7,17 @@
 # MUST be .gitignored. A post-commit hook that writes a TRACKED file makes a clean
 # working tree impossible (commit -> this appends -> dirty -> commit -> ...).
 # setup-project Phase 4.1 enforces those .gitignore entries.
+#
+# HOW IT RUNS, AND THE ONE CASE LEFT TO A PERSON. This is a GIT hook, not a Claude Code hook:
+# `.claude/git-hooks/post-commit` execs it, and `/setup-project` Phase 4.1 wires that shim ON by
+# default — `core.hooksPath=.claude/git-hooks`, or a managed block in `.husky/post-commit`. It needs
+# no marker: a project with `ai/dynamic/` gets it, one without exits on the first check below.
+# Setup does NOT wire it when `core.hooksPath` already points at the project's own directory, or a
+# hand-written `.git/hooks/post-commit` exists: that file is the project's code, and appending to it
+# unasked could change what its other steps do. Setup prints the line to add there instead; until
+# a person adds it, this never runs, and `ai/dynamic/.review-queue` stays empty.
+# A commit made in a linked worktree runs that worktree's copy and appends to that worktree's
+# gitignored `ai/dynamic/changelog.md` and `.review-queue`, which go when the worktree is removed.
 
 set -uo pipefail
 
