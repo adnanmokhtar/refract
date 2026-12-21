@@ -86,6 +86,12 @@ in the scripts, not in prose:
   neighbours both changed goes back before the first heading (not at the end, where apply-anchors
   injected a second one), and the loser of a cross-pack name collision is settled in the ledger
   (a second refresh had written the other pack's version over the winner).
+- **A second refresh writes nothing** (review round 5): ledger lines are replaced where they stand
+  (only a new key is appended), and the settings proposal's row is updated in place and only when
+  it changed, so the two writers no longer reorder each other's lines and no backup is taken for
+  an unchanged ledger. The findings clause goes under the project's own Output heading (`Output
+  format`, `Return`); a probe the installer moved onto the project's root keeps that root when the
+  pack rewords it.
 
 ### `/task` runs the routed command or the card stops; design and review are never skipped (2026-12-20)
 
