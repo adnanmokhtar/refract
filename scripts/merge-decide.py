@@ -1832,6 +1832,10 @@ def _hold_covered_sections(result, ours, base, theirs):
     return "\n".join(lines), conflicts
 
 
+# (base line, the project's spelling of it) for each installer-spelled line this merge read as
+# the base's; merge3 writes the project's spelling back where the pack left the line alone, and
+# the invariant excuses one the pack changed (its words are the base's).
+RESPELLED = []
 _LINK_TARGET = re.compile(r"\]\(([^)\s]+)\)")
 
 
@@ -1889,8 +1893,13 @@ def _as_base_spells(ours_body, base_body, from_dir=None, installed_lines=None):
             continue
         if tag == "equal":
             for k in range(i2 - i1):
-                if o[i1 + k] != b[j1 + k] and ((installed_lines is not None and o[i1 + k] in installed_lines)
-                                               or _base_spelling_wins(o[i1 + k], b[j1 + k], from_dir)):
+                if o[i1 + k] != b[j1 + k] and installed_lines is not None and o[i1 + k] in installed_lines \
+                        and not _base_spelling_wins(o[i1 + k], b[j1 + k], from_dir):
+                    # The installer's spelling: merged as the base's line, written back as it
+                    # is spelled here when the pack left the line alone (merge3).
+                    RESPELLED.append((b[j1 + k], o[i1 + k]))
+                    out.append(b[j1 + k])
+                elif o[i1 + k] != b[j1 + k] and _base_spelling_wins(o[i1 + k], b[j1 + k], from_dir):
                     out.append(b[j1 + k])
                 else:
                     out.append(o[i1 + k])
@@ -1906,6 +1915,7 @@ def merge3(ours, base, theirs, tgt_path=None, installed=None):
     o_body, held = _hold_anchors(o_body)
     b_body = split_anchors(b_body)[0]
     t_body = split_anchors(t_body)[0]
+    del RESPELLED[:]
     o_body = _as_base_spells(o_body, b_body, os.path.dirname(tgt_path) if tgt_path else None,
                              set(installed.split("\n")) if installed else None)
     import tempfile
@@ -1975,6 +1985,14 @@ def merge3(ours, base, theirs, tgt_path=None, installed=None):
             cur_t.append(l)
         elif state is None:
             out.append(l)
+    if RESPELLED:
+        back = {}
+        for b_l, o_l in RESPELLED:
+            back.setdefault(b_l, []).append(o_l)
+        t_set = set(t_body.split("\n"))
+        for i, l in enumerate(out):
+            if back.get(l) and l in t_set:      # the pack still has the base's line: unchanged
+                out[i] = back[l].pop(0)
     body, covered = _hold_covered_sections("\n".join(out), o_body, b_body, t_body)
     conflicts += covered
     body = _restore_anchors(body, held)
@@ -3557,7 +3575,7 @@ def main(argv):
                 # pack text by definition, even when no corpus is reachable to say so.
                 v_corpus = corpus
                 if verb == MERGE3_VERB:
-                    v_corpus = _WithBase(corpus, base_norm)
+                    v_corpus = _WithBase(corpus, base_norm + "\n" + "\n".join(o for _b, o in RESPELLED))
                 ok, viol = verify_invariant(tgt_raw, result, v_corpus, target,
                                             rec.get("fm_dropped_by_pack", ()))
                 rec["invariant_checked"] = True

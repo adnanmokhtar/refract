@@ -2143,10 +2143,14 @@ base8 = "# P\n\n- Probe: `rg -n foo src/`\n\n## Next\n\n- one\n"
 inst8 = base8.replace("src/", "apps/")
 r8, c8, _e8 = md.merge3(inst8, base8, base8.replace("rg -n foo src/", "rg -n foo src/ --type ts"), None, inst8)
 print("SPELL-INSTALLED" if not c8 and "--type ts" in r8 else "SPELL-INSTALLED-CLASH")
+# ...and where the pack left that line alone, the file keeps its own spelling (compared
+# normalised, written as it is): only the pack's other change arrives.
+r9, c9, _e9 = md.merge3(inst8, base8, base8.replace("- one", "- one, two"), None, inst8)
+print("SPELL-WRITTEN-BACK" if not c9 and "`rg -n foo apps/`" in r9 and "src/" not in r9 and "- one, two" in r9 else "SPELL-WRITTEN-BASE")
 print("R2-NO-SWALLOW" if "- Our own line a conflict kept." in res3 and "- Print it." not in res3 else "R2-SWALLOWED")
 DRIVER
 )
-for k in Q4B-SECTION Q4B-BLOCK Q4B-CONFLICTS=0 Q4B-REWORD Q4B-FENCE Q4B-TOP SPELL-CLEAN SPELL-KEPT SPELL-INSTALLED R2-KEPT R2-HELD R2-LISTED R2-NO-SWALLOW; do
+for k in Q4B-SECTION Q4B-BLOCK Q4B-CONFLICTS=0 Q4B-REWORD Q4B-FENCE Q4B-TOP SPELL-CLEAN SPELL-KEPT SPELL-INSTALLED SPELL-WRITTEN-BACK R2-KEPT R2-HELD R2-LISTED R2-NO-SWALLOW; do
   printf '%s\n' "$q4out" | grep -qx "$k" && ok "merge3: $k" || bad "merge3: $k" "$q4out"
 done
 
