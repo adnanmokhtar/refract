@@ -2137,10 +2137,16 @@ ours7 = base7 + "\n" + block
 r7, _c7, _e7 = md.merge3(ours7, base7, base7.replace("End line.", "End line, reworded."))
 l7 = r7.split("\n")
 print("Q4B-TOP" if l7.index("<!-- project-specific:start -->") < l7.index("## A") and "End line, reworded." in l7 else "Q4B-END")
+# A line still spelled as the installed version had it (the installer retargeted a probe root)
+# is the installer's spelling: the pack's later change to it arrives, it is not a clash.
+base8 = "# P\n\n- Probe: `rg -n foo src/`\n\n## Next\n\n- one\n"
+inst8 = base8.replace("src/", "apps/")
+r8, c8, _e8 = md.merge3(inst8, base8, base8.replace("rg -n foo src/", "rg -n foo src/ --type ts"), None, inst8)
+print("SPELL-INSTALLED" if not c8 and "--type ts" in r8 else "SPELL-INSTALLED-CLASH")
 print("R2-NO-SWALLOW" if "- Our own line a conflict kept." in res3 and "- Print it." not in res3 else "R2-SWALLOWED")
 DRIVER
 )
-for k in Q4B-SECTION Q4B-BLOCK Q4B-CONFLICTS=0 Q4B-REWORD Q4B-FENCE Q4B-TOP SPELL-CLEAN SPELL-KEPT R2-KEPT R2-HELD R2-LISTED R2-NO-SWALLOW; do
+for k in Q4B-SECTION Q4B-BLOCK Q4B-CONFLICTS=0 Q4B-REWORD Q4B-FENCE Q4B-TOP SPELL-CLEAN SPELL-KEPT SPELL-INSTALLED R2-KEPT R2-HELD R2-LISTED R2-NO-SWALLOW; do
   printf '%s\n' "$q4out" | grep -qx "$k" && ok "merge3: $k" || bad "merge3: $k" "$q4out"
 done
 

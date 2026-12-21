@@ -1494,6 +1494,11 @@ _BASE_SRC_ROOT = re.compile(r"(?<![\w.*/-])(?:apps/\*/src|[\w-]+/\*/src|src|apps
 _BASE_ONE_ROOT = re.compile(r"(?<![\w/.-])[\w.-]+/(?=[\s|`\"')\]]|$)")
 
 
+def _norm_line(l):
+    """One line as the base match reads it: canonical, probe roots folded."""
+    return _BASE_ONE_ROOT.sub("ROOT/", _BASE_SRC_ROOT.sub("SRC/", canon(l.rstrip())))
+
+
 def _base_norm(text):
     body, _a = split_anchors(text)
     lines = body.split("\n")
@@ -1503,7 +1508,7 @@ def _base_norm(text):
     for i, l in enumerate(lines):
         if i in drop or not l.strip():
             continue
-        x = _BASE_ONE_ROOT.sub("ROOT/", _BASE_SRC_ROOT.sub("SRC/", canon(l.rstrip())))
+        x = _norm_line(l)
         if not out or out[-1] != x:          # a retargeted probe can be written once per root
             out.append(x)
     return tuple(out)
@@ -1577,6 +1582,9 @@ def _history_blobs(src):
 
 
 _EXACT_BASE = {}
+# The version of the project's file that matched the base: the text as it was installed. A line
+# still spelled as it was then is the installer's spelling, not a choice the project made.
+INSTALLED_TEXT = {}
 
 
 def exact_base(src, kind, target_root, tgt_path, base_root=None, rel_key=None):
@@ -1615,6 +1623,7 @@ def _exact_base(src, kind, target_root, tgt_path, base_root=None, rel_key=None):
     for t_ct, t_txt in tv:
         hit = cands.get(_base_norm(t_txt))
         if hit and hit[0] <= t_ct:
+            INSTALLED_TEXT[tgt_path] = t_txt
             return hit[1], "a version of this file equals a pack version that existed at the time"
     return None, ("no version of this file in its own history equals a pack version that existed "
                   "at the time (the project, or the installer, edited it from the first commit)")
@@ -1854,26 +1863,41 @@ def _base_spelling_wins(o_line, b_line, from_dir):
     return True
 
 
-def _as_base_spells(ours_body, base_body, from_dir=None):
+def _as_base_spells(ours_body, base_body, from_dir=None, installed_lines=None):
     """A project line canonically equal to its aligned base line is read as the base's line when
     the two spell the SAME thing (_base_spelling_wins), so the pack's later change to that line is
     a clean update and not a clash: dlq-replay kept a dead `../../../../snippets/` link the pack
-    had long fixed, listed as the project's choice. Every other canonically equal line keeps the
-    project's spelling — compared normalised, written as the project wrote it — so a citation the
+    had long fixed, listed as the project's choice. A line still spelled exactly as the matched
+    installed version had it is the installer's spelling (a link depth, a retargeted probe root),
+    so it is read as the base's too. Every other canonically equal line — one the project
+    re-spelled after the install — keeps the project's spelling — compared normalised, written as the project wrote it — so a citation the
     project moved from the home folder into its repository never reverts, whether or not the pack
     changed the line (it is then a conflict, the project's side kept)."""
     import difflib
     o, b = ours_body.split("\n"), base_body.split("\n")
-    sm = difflib.SequenceMatcher(None, [canon(x) for x in o], [canon(x) for x in b], autojunk=False)
+    key = _norm_line if installed_lines is not None else canon
+    sm = difflib.SequenceMatcher(None, [key(x) for x in o], [key(x) for x in b], autojunk=False)
+    out = []
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag != "equal" and not any(x.strip() for x in o[i1:i2]) and not any(x.strip() for x in b[j1:j2]):
+            # Blank lines only, on both sides (the blank the anchor injection left): the base's
+            # layout, or a pack change next to it clashes with nothing the project wrote.
+            out += b[j1:j2]
+            continue
+        if tag != "equal":
+            out += o[i1:i2]
+            continue
         if tag == "equal":
             for k in range(i2 - i1):
-                if o[i1 + k] != b[j1 + k] and _base_spelling_wins(o[i1 + k], b[j1 + k], from_dir):
-                    o[i1 + k] = b[j1 + k]
-    return "\n".join(o)
+                if o[i1 + k] != b[j1 + k] and ((installed_lines is not None and o[i1 + k] in installed_lines)
+                                               or _base_spelling_wins(o[i1 + k], b[j1 + k], from_dir)):
+                    out.append(b[j1 + k])
+                else:
+                    out.append(o[i1 + k])
+    return "\n".join(out)
 
 
-def merge3(ours, base, theirs, tgt_path=None):
+def merge3(ours, base, theirs, tgt_path=None, installed=None):
     """(result, conflicts, error). conflicts: [(theirs_text, ours_text)] — the project's side was
     kept for each. error is set (and result None) when git merge-file is unavailable."""
     o_fm, o_body = _split_fm(ours)
@@ -1882,7 +1906,8 @@ def merge3(ours, base, theirs, tgt_path=None):
     o_body, held = _hold_anchors(o_body)
     b_body = split_anchors(b_body)[0]
     t_body = split_anchors(t_body)[0]
-    o_body = _as_base_spells(o_body, b_body, os.path.dirname(tgt_path) if tgt_path else None)
+    o_body = _as_base_spells(o_body, b_body, os.path.dirname(tgt_path) if tgt_path else None,
+                             set(installed.split("\n")) if installed else None)
     import tempfile
     d = tempfile.mkdtemp(prefix="merge3.", dir=os.environ.get("TMPDIR") or None)
     try:
@@ -3407,7 +3432,8 @@ def main(argv):
                 rec["base"] = base_how
                 if base_text is not None:
                     base_norm = rewrite_deployed(base_text, r["kind"], target, tgt)
-                    m_res, m_conf, m_err = merge3(tgt_raw, base_norm, pack_norm, tgt)
+                    m_res, m_conf, m_err = merge3(tgt_raw, base_norm, pack_norm, tgt,
+                                                  INSTALLED_TEXT.get(tgt) if not base_root else None)
                     if m_err is None and _marker_pairs_ok(tgt_raw) and not _marker_pairs_ok(m_res):
                         m_err = "the merge would leave more than one project-specific pair"
                     if m_err is None:
