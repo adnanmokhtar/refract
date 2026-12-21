@@ -1533,25 +1533,59 @@ for fname in "${FOUNDATIONAL[@]}"; do
   fi
 done
 # --- every OTHER baseline-derived ai/ file (derived list; see § SECONDARY_AI above) --------
-sec_stub=0; sec_thin=0
+#
+# Two kinds of file are not knowledge somebody failed to write, and the check now tells them apart:
+#
+# 🔴 A REGISTRY STARTS EMPTY. `ai/declared-idioms.md` and `ai/features/_index.md` are tables that rows
+# are added to as work happens; a project that has built no wrapper and closed no card has an empty
+# one, byte-identical to the baseline, and that is its correct state. The check could not tell "empty
+# by design" from "nobody wrote it". 📏 On an installed NestJS monorepo both were ERRs no action
+# could clear. A registry now says so in its own header — `<!-- refract:registry … -->`, which the
+# baseline template carries and so the installer writes — and the check also reads the marker from
+# the baseline source, so a copy installed before the marker existed is recognised too.
+#
+# 🔴 A GITIGNORED FILE IS THIS CHECKOUT'S RUNTIME STATE. `ai/dynamic/session-log.md` must be
+# gitignored (C2z), and so is a hook's changelog in most installs: a hook appends to the copy in this
+# checkout, and a new worktree starts from the stub by construction. 📏 Both were ERRs on a fresh
+# worktree of that same project. Knowledge is what the repository carries; what git ignores is not
+# shipped, so it is skipped and counted, never judged.
+REGISTRY_MARK='<!-- refract:registry'
+# $1 = ai-relative name (no .md), $2 = target file, $3 = baseline file
+#   -> prints one word: ignored | registry | stub | thin:<pct> | ok
+c2i_classify() {
+  local name="$1" tgt="$2" base="$3" dens
+  if git -C "$TARGET" check-ignore -q -- "ai/$name.md" 2>/dev/null; then echo ignored; return; fi
+  if grep -qF -- "$REGISTRY_MARK" "$tgt" 2>/dev/null || { [[ -f "$base" ]] && grep -qF -- "$REGISTRY_MARK" "$base" 2>/dev/null; }; then
+    echo registry; return
+  fi
+  if [[ -f "$base" ]] && diff -q "$base" "$tgt" >/dev/null 2>&1; then echo stub; return; fi
+  dens=$(placeholder_density "$tgt"); dens="${dens:-0}"
+  if [[ "$dens" -ge 25 ]]; then echo "thin:$dens"; else echo ok; fi
+}
+sec_stub=0; sec_thin=0; sec_reg=0; sec_ign=0
 for fname in ${SECONDARY_AI[@]+"${SECONDARY_AI[@]}"}; do
   tgt="$TARGET/ai/$fname.md"
   [[ -f "$tgt" ]] || continue          # absent is a coverage question, not a stub question
   base="$BASELINE_AI/$fname.md"
-  if [[ -f "$base" ]] && diff -q "$base" "$tgt" >/dev/null 2>&1; then
-    C2I_REPORT "UNPOPULATED_STUB: ai/$fname.md is byte-identical to the repo-baseline template — it was shipped, never written"
-    sec_stub=$((sec_stub + 1)); continue
-  fi
-  dens=$(placeholder_density "$tgt"); dens="${dens:-0}"
-  if [[ "$dens" -ge 25 ]]; then
-    warn_msg "ai/$fname.md is ${dens}% placeholder prose lines — still largely an unfilled template"
-    sec_thin=$((sec_thin + 1))
-  fi
+  c2i_kind="$(c2i_classify "$fname" "$tgt" "$base")"
+  case "$c2i_kind" in
+    ignored)  sec_ign=$((sec_ign + 1)) ;;
+    registry) sec_reg=$((sec_reg + 1)) ;;
+    stub)
+      C2I_REPORT "UNPOPULATED_STUB: ai/$fname.md is byte-identical to the repo-baseline template — it was shipped, never written"
+      sec_stub=$((sec_stub + 1)) ;;
+    thin:*)
+      warn_msg "ai/$fname.md is ${c2i_kind#thin:}% placeholder prose lines — still largely an unfilled template"
+      sec_thin=$((sec_thin + 1)) ;;
+  esac
 done
+c2i_skipped=""
+[[ $sec_reg -gt 0 ]] && c2i_skipped="$c2i_skipped; $sec_reg registr$([[ $sec_reg -eq 1 ]] && echo y || echo ies) (empty by design until a row is added)"
+[[ $sec_ign -gt 0 ]] && c2i_skipped="$c2i_skipped; $sec_ign gitignored runtime file(s) not judged"
 if [[ $stub_count -eq 0 && $sec_stub -eq 0 && $sec_thin -eq 0 ]]; then
-  ok "all foundational ai/ files populated (7 mandatory + ${#SECONDARY_AI[@]} baseline-derived checked)"
+  ok "all foundational ai/ files populated (7 mandatory + ${#SECONDARY_AI[@]} baseline-derived checked$c2i_skipped)"
 elif [[ $stub_count -eq 0 && $sec_stub -eq 0 ]]; then
-  ok "7 mandatory ai/ files populated; $sec_thin baseline-derived file(s) still thin (WARN above)"
+  ok "7 mandatory ai/ files populated; $sec_thin baseline-derived file(s) still thin (WARN above$c2i_skipped)"
 fi
 echo ""
 

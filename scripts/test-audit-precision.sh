@@ -216,6 +216,44 @@ else
   bad "§13 the audit calls it and reports through err" "C2x is advisory again, or no longer wired"
 fi
 
+
+# ══ PART D — C2i: an empty registry and a gitignored log are not unwritten knowledge ═══
+#
+# 📏 On an installed NestJS monorepo, C2i raised four ERRs no action could clear: two registries
+# (`ai/declared-idioms.md`, `ai/features/_index.md`) that are empty until the first row, and two
+# gitignored hook logs that a new worktree starts from the stub. A registry declares itself with
+# `<!-- refract:registry … -->` (read from the target OR its baseline source, so an older copy is
+# recognised); a gitignored file is skipped. The recall half: an unmarked, tracked copy of a template
+# is still a stub.
+say ""
+say "part D — C2i tells a registry and a runtime log from an unwritten file"
+FNI="$(awk '/^c2i_classify\(\) \{$/{f=1} f{print} f&&/^\}$/{exit}' "$AUDIT")"
+FND="$(awk '/^placeholder_density\(\) \{$/{f=1} f{print} f&&/^\}$/{exit}' "$AUDIT")"
+MARK_LINE="$(grep -m1 '^REGISTRY_MARK=' "$AUDIT")"
+if [ -z "$FNI" ] || [ -z "$FND" ] || [ -z "$MARK_LINE" ]; then
+  bad "§14 c2i_classify / REGISTRY_MARK not found in the audit" "C2i judges every byte-identical copy as a stub"
+else
+  eval "$FND"; eval "$MARK_LINE"; eval "$FNI"
+  CI="$TMP/c2i"; mkdir -p "$CI/t/ai/dynamic" "$CI/b/ai/dynamic"
+  ( cd "$CI/t" && git init -q && printf 'ai/dynamic/session-log.md\n' > .gitignore )
+  printf '# Idioms\n<!-- refract:registry — x -->\n\n| kind | path |\n|---|---|\n' > "$CI/t/ai/idioms.md"; cp "$CI/t/ai/idioms.md" "$CI/b/ai/idioms.md"
+  printf '# Index\n\nOne folder per card.\n' > "$CI/t/ai/index.md"
+  printf '# Index\n<!-- refract:registry — x -->\n\nOne folder per card.\n' > "$CI/b/ai/index.md"
+  printf '# Notes\n\nWrite the notes here.\n' > "$CI/t/ai/notes.md"; cp "$CI/t/ai/notes.md" "$CI/b/ai/notes.md"
+  printf '# Session log\n\n---\n' > "$CI/t/ai/dynamic/session-log.md"; cp "$CI/t/ai/dynamic/session-log.md" "$CI/b/ai/dynamic/session-log.md"
+  k() { TARGET="$CI/t" c2i_classify "$1" "$CI/t/ai/$1.md" "$CI/b/ai/$1.md"; }
+  [ "$(k idioms)" = registry ] && ok "§14 a registry marked in its own header is not a stub" || bad "§14 a marked registry was judged" "got $(k idioms)"
+  [ "$(k index)" = registry ] && ok "§15 a copy installed before the marker is a registry when its baseline source carries it" || bad "§15 an older registry copy was judged" "got $(k index)"
+  [ "$(k notes)" = stub ] && ok "§16 an unmarked, tracked copy of its template is still a stub" || bad "§16 recall lost: an unwritten file passed" "got $(k notes)"
+  [ "$(k dynamic/session-log)" = ignored ] && ok "§17 a gitignored runtime log is skipped, not judged" || bad "§17 a gitignored log was judged" "got $(k dynamic/session-log)"
+fi
+miss=""
+for f in declared-idioms.md features/_index.md dynamic/changelog.md dynamic/session-log.md; do
+  grep -qF '<!-- refract:registry' "$REPO_ROOT/templates/repo-baseline/ai/$f" || miss="$miss $f"
+done
+[ -z "$miss" ] && ok "§18 the four shipped registries carry the marker the installer writes" || bad "§18 a shipped registry has no marker" "$miss"
+
+
 say ""
 say "  $pass passed, $fail failed"
 [ $fail -eq 0 ]
