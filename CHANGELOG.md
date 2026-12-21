@@ -61,7 +61,8 @@ the project's copies can now be dropped for these.
   answers for every action the project names; a broken task-flow.json is one line naming it;
   `task-file.py record` reads the checker's headings. `/ship` no longer holds a slot for the
   project's rules (once filled it was KEEP-OURS on every refresh): it reads them from the project's
-  `CLAUDE.md` and task-flow.json's `git` block (`test-baseline-sync-advisory.sh` case J).
+  `CLAUDE.md` and task-flow.json's `git` block (`test-baseline-sync-advisory.sh` case J, 26 → 30).
+  Tests after the round: `tests/requirements-check/` 110 → 134, `tests/task-file/` 70 → 74.
 - A project that already keeps its own `.claude/templates/card/requirements.md` keeps it: the
   baseline's copy differs and its hash is unknown, so a refresh reports it KEEP-OURS. Compare the
   two by hand, or delete the project's copy to take the baseline's.
