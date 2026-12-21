@@ -48,6 +48,12 @@ PR could be opened, and the card moved to review, with no check run at all.
   a refusal for another session's stamps names the card's `session:`; `reviewListId` and the REST
   `/idList` endpoint are documented and gated; a resume in a new session re-runs the reviewers
   (card-run-record.md). Hook suite 431 → 442; one more requirement-check card (QA return, new session).
+- Review round 2. The PR gate reads the LAST `cd` before `gh pr`, not only a leading one, and
+  resolves `--head $b` / `cd "$WT"` from a `b=…` / `WT=…` (or `export`) earlier in the same command —
+  the owner's `export PATH=…; cd <wt> || exit 1; b=…; git push …; gh pr create --head $b` opened card
+  PRs ungated (23 real ones measured). A branch that still cannot be read is refused while any
+  checked-out card's record does not hold ("name --head literally"). The session hint names
+  `claude attach <id>`, which takes a background session's short id or name. Hook suite 442 → 451.
 
 ### `/task` runs the routed command or the card stops; design and review are never skipped (2026-12-20)
 

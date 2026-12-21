@@ -21,11 +21,14 @@
 #     `review` list name (case-insensitive) — both read from `.claude/task-flow.json`. No
 #     `reviewListId` → a list-id move is not recognised (the name → id lookup is the tracker's).
 # WHICH CARD. A record folder in the main checkout's `ops-local/refine/<card-key>/`.
-#   - A PR: the folder whose brief.md says `branch: <b>`, b being a literal `--head`/`-H` (or the MCP
-#     call's `head`), else the branch checked out where the command runs — the directory a leading
-#     `cd <dir> &&` / `cd <dir> ||` / `cd <dir>;` names, else the payload `cwd`. So `--head "$B"`, no
-#     `--head`, and `cd <wt> || exit 1; gh pr create` are all gated. A branch no brief names — a docs PR,
-#     a merge/conflict branch — is not a card: allowed.
+#   - A PR: the folder whose brief.md says `branch: <b>`, b being the `--head`/`-H` (or the MCP call's
+#     `head`), else the branch checked out where the command runs — the directory of the LAST `cd
+#     <dir>` before `gh pr`, else the payload `cwd`. A `$v` / `${v}` in either is read from a `v=<literal>`
+#     (or `export v=`) earlier in the same command, so the owner's `export PATH=…; cd "$WT" || exit 1;
+#     b=feat/x; git push …; gh pr create --head $b` is gated. A branch no brief names — a docs PR, a
+#     merge/conflict branch — is not a card: allowed. When a variable stays unresolved, the gate cannot
+#     tell the branch: every card whose branch is checked out in a worktree must then hold, or the PR is
+#     refused with "name --head literally".
 #   - A move: the folder named by an IDENTIFYING field of the call only — the REST URL's card id, or the
 #     MCP call's cardId / idCard / card_id / id / shortLink / issueKey / issueId / key / task_id / taskId
 #     / number — equal to the folder name or to a value on the brief's `card-id:` header line. Never a
@@ -37,8 +40,7 @@
 # Only the CURRENT build's stamps are held to this session (an earlier build — a card back from QA —
 # was reviewed in its own session). A card whose current build ran in another session is refused, and
 # the message names that session (brief.md `session:`): the PR and the move belong there, or the
-# reviewers run again here. Not seen: a `cd` whose directory is a shell variable (`cd "$WT" && …`)
-# resolves to the payload cwd.
+# reviewers run again here (`claude attach <id>` takes a background session's short id or name).
 # Opt out per project: create .claude/.no-card-record-gate
 
 set -uo pipefail
@@ -94,19 +96,52 @@ def load(path):
 
 ID_KEYS = ("cardId", "idCard", "card_id", "id", "shortLink", "issueKey", "issueId", "issue_id", "key",
            "task_id", "taskId", "number", "issue_number")
-kind, where, heads, hints, listed = None, cwd, [], [], ""
+
+
+def expand(tok, known):
+    """A shell word with its $v / ${v} replaced from `v=<literal>` assignments seen earlier in the same
+    command (HOME from the environment); None when anything stays unresolved."""
+    if len(tok) > 1 and tok[0] == tok[-1] == "\x27":
+        return tok[1:-1]
+    t = tok[1:-1] if len(tok) > 1 and tok[0] == tok[-1] == "\"" else tok
+    miss = []
+    def sub(m):
+        n = m.group(1) or m.group(2)
+        v = known.get(n, os.environ.get("HOME") if n == "HOME" else None)
+        if v is None:
+            miss.append(n)
+            return ""
+        return v
+    t = re.sub(r"\$\{(\w+)\}|\$(\w+)", sub, t)
+    return None if miss or "$" in t or "`" in t else t
+
+
+kind, where, heads, hints, listed, unresolved = None, cwd, [], [], "", False
 if tool == "Bash":
     cmd = str(ti.get("command") or "")
-    m = re.match(r"\s*cd\s+(\"[^\"]+\"|\x27[^\x27]+\x27|[^\s;&|]+)\s*(?:&&|\|\||;)", cmd)
-    if m:
-        d = os.path.expanduser(m.group(1).strip("\"\x27"))
-        d = d if os.path.isabs(d) else os.path.join(cwd, d)
-        where = d if os.path.isdir(d) else cwd
-    if re.search(r"(^|[;&|(]\s*|\s)gh\s+(?:(?:-R|--repo)[ =]\S+\s+)?pr\s+(?:create|new)\b", cmd):
+    pr = re.search(r"(^|[;&|(]\s*|\s)gh\s+(?:(?:-R|--repo)[ =]\S+\s+)?pr\s+(?:create|new)\b", cmd)
+    if pr:
         kind = "pr"
-        h = re.search(r"(?:--head[ =]|-H\s+)(\S+)", cmd)
-        if h and not re.search(r"[$`]", h.group(1)):
-            heads.append(h.group(1).strip("\"\x27").split(":")[-1])
+        before, seg = cmd[:pr.start()], cmd[pr.start():]
+        known = {}
+        for a in re.finditer(r"(?:^|[;&|(\s])(?:export\s+)?([A-Za-z_]\w*)=(\"[^\"]*\"|\x27[^\x27]*\x27|[^\s;&|()]*)", before):
+            known[a.group(1)] = expand(a.group(2), known)
+        cds = list(re.finditer(r"(?:^|[;&|(]\s*|\s)cd\s+(\"[^\"]+\"|\x27[^\x27]+\x27|[^\s;&|()]+)", before))
+        if cds:                                               # the LAST cd before the PR is where it runs
+            d = expand(cds[-1].group(1), known)
+            if d is None:
+                unresolved = True
+            else:
+                d = os.path.expanduser(d)
+                d = d if os.path.isabs(d) else os.path.join(cwd, d)
+                where = d if os.path.isdir(d) else cwd
+        h = re.search(r"(?:--head[ =]|-H\s+)(\"[^\"]*\"|\x27[^\x27]*\x27|\S+)", seg)
+        if h:
+            v = expand(h.group(1), known)
+            if v is None:
+                unresolved = True
+            else:
+                heads.append(v.split(":")[-1])
     else:
         c = re.search(r"api\.trello\.com/1/cards/([A-Za-z0-9]+)(/idList\b)?", cmd)
         lst = re.search(r"\bidList[=\"\x27:\s]+([A-Za-z0-9]+)", cmd)
@@ -165,61 +200,78 @@ else:
         card_brief = next((b for b in briefs if b["branch"] == cand), None)
         if card_brief:
             break
-if card_brief is None:
-    sys.exit(0)
-folder, branch = card_brief["path"], card_brief["branch"]
 
 what = "the PR" if kind == "pr" else "the move to the review list"
-card = os.path.basename(folder)
+checked_out = {}
+cur = None
+for line in git(main, "worktree", "list", "--porcelain").split("\n"):
+    if line.startswith("worktree "):
+        cur = line[len("worktree "):]
+    elif line.startswith("branch refs/heads/") and cur:
+        checked_out[line[len("branch refs/heads/"):]] = cur
 
 
-def block(lines):
+def block(card, lines):
     print("Blocked by card-record-gate: %s for card %s — %s" % (what, card, lines[0]), file=sys.stderr)
     for l in lines[1:]:
         print(l, file=sys.stderr)
     sys.exit(2)
 
 
-# the worktree that has the card branch checked out
-wt = ""
-cur = None
-for line in git(main, "worktree", "list", "--porcelain").split("\n"):
-    if line.startswith("worktree "):
-        cur = line[len("worktree "):]
-    elif line == "branch refs/heads/%s" % branch and cur:
-        wt = cur
-if not wt:
-    block(["its branch `%s` is checked out in no worktree of %s, and the check reads the card commits there." % (branch, main)])
+def check(b):
+    """-> [] when the run record of card b holds, else the lines that say why (a stale install blocks here)."""
+    folder, branch, card = b["path"], b["branch"], b["name"]
+    wt = checked_out.get(branch, "")
+    if not wt:
+        return ["its branch `%s` is checked out in no worktree of %s, and the check reads the card commits there." % (branch, main)]
+    script = os.path.join(main, ".claude", "scripts", "requirements-check.py")
+    if not os.path.isfile(script):
+        script = os.path.expanduser("~/.claude/scripts/requirements-check.py")
+    ver = subprocess.run([sys.executable, script, "--version"], capture_output=True, text=True).stdout if os.path.isfile(script) else ""
+    m = re.match(r"requirements-check record (\d+)\s*$", ver)
+    if not m or int(m.group(1)) < 8:
+        block(card, ["the closure check here (%s) predates the session-bound record (record 8)." % script,
+                     "Stale install: run /setup-project --refresh, then try again."])
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", sid):
+        block(card, ["the hook input carries no session id, so the stamps cannot be held to this session."])
+    ref = str((flow.get("git") or {}).get("branchFrom") or "origin/main")
+    fork = git(wt, "merge-base", "HEAD", ref) or ref
+    args = [sys.executable, script, folder, "--record-only", "--diff=" + fork, "--worktree=" + wt, "--session=" + sid]
+    if transcript and os.path.basename(transcript) == sid + ".jsonl" and os.path.isfile(transcript):
+        args.append("--session-transcript=" + transcript)
+    env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
+    r = subprocess.run(args, capture_output=True, text=True, env=env, cwd=main)
+    if r.returncode == 0:
+        return []
+    out = [l for l in (r.stdout + r.stderr).split("\n") if l.startswith(("RECORD", "run record:", "requirements-check:"))]
+    lines = ["its run record does not hold:"] + (out[:20] or [(r.stdout + r.stderr).strip()[-600:]])
+    if any("not in this one" in l for l in out):
+        own = b["session"]
+        lines.append("Its reviewers ran in another session%s. Open the PR or move the card from the session that built "
+                     "it%s, or dispatch plan-critic and every reviewer again in this one." % (
+                         " (brief.md `session: %s`)" % own if own else "",
+                         " — `claude attach %s` for a background session (an id, a short id or its name), "
+                         "`claude --resume %s` for a full session id" % (own, own) if own else ""))
+    else:
+        lines.append("Build the card through its routed command (/task Phase 4) in this session, close each finding, then try again.")
+    return lines
 
-script = os.path.join(main, ".claude", "scripts", "requirements-check.py")
-if not os.path.isfile(script):
-    script = os.path.expanduser("~/.claude/scripts/requirements-check.py")
-ver = subprocess.run([sys.executable, script, "--version"], capture_output=True, text=True).stdout if os.path.isfile(script) else ""
-m = re.match(r"requirements-check record (\d+)\s*$", ver)
-if not m or int(m.group(1)) < 8:
-    block(["the closure check here (%s) predates the session-bound record (record 8)." % script,
-           "Stale install: run /setup-project --refresh, then try again."])
-if not re.fullmatch(r"[A-Za-z0-9_-]+", sid):
-    block(["the hook input carries no session id, so the stamps cannot be held to this session."])
 
-ref = str((flow.get("git") or {}).get("branchFrom") or "origin/main")
-fork = git(wt, "merge-base", "HEAD", ref) or ref
-args = [sys.executable, script, folder, "--record-only", "--diff=" + fork, "--worktree=" + wt, "--session=" + sid]
-if transcript and os.path.basename(transcript) == sid + ".jsonl" and os.path.isfile(transcript):
-    args.append("--session-transcript=" + transcript)
-env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
-r = subprocess.run(args, capture_output=True, text=True, env=env, cwd=main)
-if r.returncode == 0:
+if card_brief is not None:
+    why = check(card_brief)
+    if why:
+        block(card_brief["name"], why)
     sys.exit(0)
-out = [l for l in (r.stdout + r.stderr).split("\n") if l.startswith(("RECORD", "run record:", "requirements-check:"))]
-lines = ["its run record does not hold:"] + (out[:20] or [(r.stdout + r.stderr).strip()[-600:]])
-if any("not in this one" in l for l in out):
-    own = card_brief["session"]
-    lines.append("Its reviewers ran in another session%s. Open the PR or move the card from the session that built it%s, "
-                 "or dispatch plan-critic and every reviewer again in this one." % (
-                     " (brief.md `session: %s`)" % own if own else "",
-                     " (`claude --resume %s`)" % own if own else ""))
-else:
-    lines.append("Build the card through its routed command (/task Phase 4) in this session, close each finding, then try again.")
-block(lines)
+# A PR whose branch could not be read (a `cd` or `--head` through a variable this command does not
+# set): it may be any card checked out here. Every card whose branch is checked out must hold.
+if kind == "pr" and unresolved:
+    for b in briefs:
+        if b["branch"] in checked_out:
+            why = check(b)
+            if why:
+                block(b["name"], ["this command opens a PR whose branch the gate cannot read (a variable in `cd` or "
+                                  "`--head` that the command does not set), and this card, checked out at %s, does not "
+                                  "hold. Name the branch literally — `gh pr create --head <branch>` — or close the run record of "
+                                  "this card." % checked_out[b["branch"]]] + why[1:])
+sys.exit(0)
 '

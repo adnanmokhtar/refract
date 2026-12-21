@@ -29,6 +29,7 @@
 .claude/GUIDE.md  a04539093bebaa736f4015c082409b92a75f97f8288a6ca54c290435964c1cd3
 .claude/GUIDE.md  ac1218999f501cf52110c41f6153dd2c2e2c16dca889dee0a84570a958377849
 .claude/GUIDE.md  cef6d6316b81b05843db34a0a1cb1db0561e35092169ac474c866cbbf75d8ceb
+.claude/GUIDE.md  d48592487cc071d25183d14e7e1d0348958a288993712bceb26d056153d82fcf
 .claude/GUIDE.md  d82236dbecebca59172a16b183a761ef124fa8b53993ad0642a45fe6b8c90368
 .claude/GUIDE.md  e22639b71c428ca0c7ca285307421c8b7782bd91b819589f4df560961f8facf5
 .claude/GUIDE.md  e2e56d6aefdccd617c0c1fd5b5d94eb476b40310dff07c9deb6713730f6146fd
@@ -94,6 +95,7 @@
 .claude/hooks/auto-test.sh  48dd81361593ba4dd82141c2b90d7121d05d05d90b1eed0e6e2d3e4f0d32e245
 .claude/hooks/auto-test.sh  cdd8ed931137a0bc40f9842a197183b6d9f85e24c34b70e82e7d7b0c03f900e4
 .claude/hooks/card-record-gate.sh  1cd72826114e0bd93d00709c757ca84f61f1eb78b7360b55bf2c6397a7c04b50
+.claude/hooks/card-record-gate.sh  97ae6885ad968bf18483dd3893bc4ec2aa0476993f4982804dc1154c4dae6cc8
 .claude/hooks/card-record-gate.sh  af634c7d5d4c70227de8745a7252ec11b94a449c6572677afc5e57912243e919
 .claude/hooks/card-record-gate.sh  d5f305563ed8a2a18efccbb410ca83e34defeeb1092c42e971942d0d82a5a390
 .claude/hooks/format-on-save.sh  80b959134fcf412e62cf71df8594b1c4f7aa26efff17139c07cc37976a15a7db

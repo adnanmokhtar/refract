@@ -1639,6 +1639,7 @@ PY
   rc=$(gate Bash s-0002 "$C/claude/projects/-card/s-0002.jsonl" "$C/wt" "$PR")
   cg_ok "$rc/$(grep -q 'not in this one (s-0002)' "$W/err" && echo named)/$(grep -q 'claude --resume s-0001' "$W/err" && echo own)" \
     "2/named/own" "stamps-from-another-session-are-refused-naming-the-cards-session"
+  cg_ok "$(grep -q 'claude attach s-0001' "$W/err" && echo attach)" "attach" "the-refusal-names-claude-attach-for-a-short-session-id"
   mkdir -p "$W/home"
   cg_ok "$(gate Bash s-0001 "" "$C/wt" "$PR" CLAUDE_CONFIG_DIR="$C/claude" HOME="$W/home")" 2 "claude-config-dir-from-the-environment-is-not-read"
   # the flow names the review list: by id (Trello) and by name (status-based trackers)
@@ -1659,6 +1660,18 @@ PY
   cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr new --base main --fill"}')" 2 "gh-pr-new-is-gated"
   cg_ok "$(gate mcp__github__create_pull_request s-0001 "$TP" "$C/main" '{"owner":"o","repo":"r","head":"feat/refund","base":"main","title":"x"}')" 2 "github-mcp-create-pull-request-is-gated"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head docs/readme"}')" 0 "pr-whose-literal-head-is-no-card-passes"
+  # the owner's own PR idioms: a `cd` that is not first, `--head $b` from an assignment, a cd through
+  # a variable; and a branch the gate cannot read while a card is checked out
+  B6='export PATH="/opt/homebrew/bin:$PATH"; cd '"$C/wt"' || exit 1; b=feat/refund; git push -q -u origin $b; gh pr create --base main --head $b'
+  B7='b=feat/refund \&\& git -C '"$C/wt"' push -q \&\& gh pr create --base main --head $b'
+  B8='WT='"$C/wt"'; cd "$WT" \&\& gh pr create --base main --fill'
+  BU='cd "$CARD_WT" \&\& gh pr create --base main --fill'
+  bj() { python3 -c 'import json,sys; print(json.dumps({"command": sys.argv[1].replace("\\&", "&")}))' "$1"; }
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B6")")" 2 "pr-after-export-and-a-guard-cd-with-a-head-variable-is-gated"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B7")")" 2 "pr-with-a-head-variable-and-git-C-is-gated"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B8")")" 2 "pr-after-a-cd-through-a-variable-is-gated"
+  rc=$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$BU")")
+  cg_ok "$rc/$(grep -q 'Name the branch literally' "$W/err" && echo named)" "2/named" "pr-whose-branch-cannot-be-read-is-refused-while-a-card-fails"
   # a move is matched by the card's own id only: a card with no folder moved by list name passes, though
   # ABC-1's header names that list
   cg_ok "$(gate mcp__clickup__update_task s-0001 "$TP" "$C/main" '{"task_id":"ZZZ-9","status":"Testing"}')" 0 "move-of-a-card-with-no-folder-passes"
@@ -1667,6 +1680,11 @@ PY
   : > "$C/main/.claude/.no-card-record-gate"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$PR")" 0 "opt-out-flag-lets-it-through"
   rm -f "$C/main/.claude/.no-card-record-gate"; mv "$W/run.json" "$C/main/ops-local/refine/ABC-1/run.json"
+  # the honest twins: the same shapes on a whole record pass
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B6")")" 0 "honest-pr-after-export-and-a-guard-cd-passes"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B7")")" 0 "honest-pr-with-a-head-variable-passes"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B8")")" 0 "honest-pr-after-a-cd-through-a-variable-passes"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$BU")")" 0 "honest-pr-whose-branch-cannot-be-read-passes-when-every-card-holds"
   cp "$C/main/.claude/scripts/requirements-check.py" "$W/rc.py"
   printf 'import sys\nprint("requirements-check record 7"); sys.exit(0)\n' > "$C/main/.claude/scripts/requirements-check.py"
   rc=$(gate Bash s-0001 "$TP" "$C/wt" "$PR")
