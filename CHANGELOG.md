@@ -54,6 +54,11 @@ PR could be opened, and the card moved to review, with no check run at all.
   PRs ungated (23 real ones measured). A branch that still cannot be read is refused while any
   checked-out card's record does not hold ("name --head literally"). The session hint names
   `claude attach <id>`, which takes a background session's short id or name. Hook suite 442 → 451.
+- Review round 3. A `--head` that is only partly literal (`merge/main-into-staging-$S`) is a pattern,
+  each unknown part `*`, checked against the card branches it matches — a sound merge-branch PR is no
+  longer refused because some other card is unfinished; `${v%%pat}`-style trims of a known variable
+  resolve. A `cd` into a directory that is no repository (`cd /tmp && gh -R …`) falls back to the
+  session's repository. Hook suite 451 → 457.
 
 ### `/task` runs the routed command or the card stops; design and review are never skipped (2026-12-20)
 

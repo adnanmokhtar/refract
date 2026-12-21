@@ -1666,12 +1666,21 @@ PY
   B7='b=feat/refund \&\& git -C '"$C/wt"' push -q \&\& gh pr create --base main --head $b'
   B8='WT='"$C/wt"'; cd "$WT" \&\& gh pr create --base main --fill'
   BU='cd "$CARD_WT" \&\& gh pr create --base main --fill'
+  # a head that is partly literal is a pattern; a known variable with ${v%%…} resolves; `cd` into no repo
+  SM='S=$(date +%H%M%S); git worktree add -q -b "merge/main-into-staging-$S" /x origin/staging; gh pr create --base staging --head "merge/main-into-staging-$S"'
+  SR='rest=feat/x:y; gh pr create --base main --head ${rest%%:*}'
+  SP='X=$(date +%s); gh pr create --base main --head "feat/ref$X"'
+  SG='cd /tmp \&\& gh -R o/r pr create --base main --head feat/refund'
   bj() { python3 -c 'import json,sys; print(json.dumps({"command": sys.argv[1].replace("\\&", "&")}))' "$1"; }
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B6")")" 2 "pr-after-export-and-a-guard-cd-with-a-head-variable-is-gated"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B7")")" 2 "pr-with-a-head-variable-and-git-C-is-gated"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B8")")" 2 "pr-after-a-cd-through-a-variable-is-gated"
   rc=$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$BU")")
   cg_ok "$rc/$(grep -q 'Name the branch literally' "$W/err" && echo named)" "2/named" "pr-whose-branch-cannot-be-read-is-refused-while-a-card-fails"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SM")")" 0 "merge-branch-pr-with-a-timestamp-head-passes-beside-a-failing-card"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SR")")" 0 "pr-head-from-a-trimmed-known-variable-that-is-no-card-passes"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SP")")" 2 "pr-head-pattern-matching-a-failing-card-is-gated"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SG")")" 2 "pr-from-a-directory-that-is-no-repo-with-gh-R-is-gated"
   # a move is matched by the card's own id only: a card with no folder moved by list name passes, though
   # ABC-1's header names that list
   cg_ok "$(gate mcp__clickup__update_task s-0001 "$TP" "$C/main" '{"task_id":"ZZZ-9","status":"Testing"}')" 0 "move-of-a-card-with-no-folder-passes"
@@ -1685,6 +1694,8 @@ PY
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B7")")" 0 "honest-pr-with-a-head-variable-passes"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B8")")" 0 "honest-pr-after-a-cd-through-a-variable-passes"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$BU")")" 0 "honest-pr-whose-branch-cannot-be-read-passes-when-every-card-holds"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SP")")" 0 "honest-pr-head-pattern-matching-a-whole-card-passes"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SG")")" 0 "honest-pr-from-a-directory-that-is-no-repo-passes"
   cp "$C/main/.claude/scripts/requirements-check.py" "$W/rc.py"
   printf 'import sys\nprint("requirements-check record 7"); sys.exit(0)\n' > "$C/main/.claude/scripts/requirements-check.py"
   rc=$(gate Bash s-0001 "$TP" "$C/wt" "$PR")

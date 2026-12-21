@@ -26,9 +26,12 @@
 #     <dir>` before `gh pr`, else the payload `cwd`. A `$v` / `${v}` in either is read from a `v=<literal>`
 #     (or `export v=`) earlier in the same command, so the owner's `export PATH=…; cd "$WT" || exit 1;
 #     b=feat/x; git push …; gh pr create --head $b` is gated. A branch no brief names — a docs PR, a
-#     merge/conflict branch — is not a card: allowed. When a variable stays unresolved, the gate cannot
-#     tell the branch: every card whose branch is checked out in a worktree must then hold, or the PR is
-#     refused with "name --head literally".
+#     merge/conflict branch — is not a card: allowed. A head that is partly literal
+#     (`merge/main-into-staging-$S`, `${rest%%:*}` after a literal) is a pattern — each unknown part
+#     `*` — and only the cards whose branch matches it are checked. When nothing names the branch at
+#     all, every card whose branch is checked out in a worktree must hold, or the PR is refused with
+#     "name --head literally". A `cd` into a directory that is no repository (`cd /tmp && gh -R …`)
+#     falls back to the payload cwd's repository.
 #   - A move: the folder named by an IDENTIFYING field of the call only — the REST URL's card id, or the
 #     MCP call's cardId / idCard / card_id / id / shortLink / issueKey / issueId / key / task_id / taskId
 #     / number — equal to the folder name or to a value on the brief's `card-id:` header line. Never a
@@ -112,11 +115,35 @@ def expand(tok, known):
             miss.append(n)
             return ""
         return v
+    def trim(m):                                          # ${v%%pat} ${v%pat} ${v##pat} ${v#pat}
+        import fnmatch
+        v = known.get(m.group(1))
+        if v is None:
+            miss.append(m.group(1))
+            return ""
+        op, pat = m.group(2), m.group(3)
+        cuts = range(len(v) + 1)
+        if op.startswith("%"):
+            hits = [i for i in cuts if fnmatch.fnmatchcase(v[i:], pat)]
+            return v[:hits[0] if op == "%%" else hits[-1]] if hits else v
+        hits = [i for i in cuts if fnmatch.fnmatchcase(v[:i], pat)]
+        return v[hits[-1] if op == "##" else hits[0]:] if hits else v
+    t = re.sub(r"\$\{(\w+)(%%|%|##|#)([^}]*)\}", trim, t)
     t = re.sub(r"\$\{(\w+)\}|\$(\w+)", sub, t)
     return None if miss or "$" in t or "`" in t else t
 
 
-kind, where, heads, hints, listed, unresolved = None, cwd, [], [], "", False
+def as_pattern(tok, known):
+    """The same word as a glob: each part the command does not set — $v, ${v…}, $(…), `…` — becomes *."""
+    t = tok[1:-1] if len(tok) > 1 and tok[0] == tok[-1] and tok[0] in "\"\x27" else tok
+    def sub(m):
+        n = m.group(1) or m.group(2)
+        return known.get(n) or "*" if n else "*"
+    t = re.sub(r"\$\{(\w+)\}|\$(\w+)|\$\{[^}]*\}|\$\([^)]*\)|`[^`]*`", sub, t)
+    return re.sub(r"\*+", "*", t)
+
+
+kind, where, heads, hints, listed, unresolved, head_glob = None, cwd, [], [], "", False, ""
 if tool == "Bash":
     cmd = str(ti.get("command") or "")
     pr = re.search(r"(^|[;&|(]\s*|\s)gh\s+(?:(?:-R|--repo)[ =]\S+\s+)?pr\s+(?:create|new)\b", cmd)
@@ -140,6 +167,8 @@ if tool == "Bash":
             v = expand(h.group(1), known)
             if v is None:
                 unresolved = True
+                g = as_pattern(h.group(1), known).split(":")[-1]
+                head_glob = g if g.strip("*") else ""       # partly literal: a pattern of the branch
             else:
                 heads.append(v.split(":")[-1])
     else:
@@ -158,7 +187,7 @@ elif tool.startswith("mcp__"):
     hints = [str(ti[k]).strip() for k in ID_KEYS if isinstance(ti.get(k), (str, int)) and str(ti[k]).strip()]
 if not kind or not os.path.isdir(where):
     sys.exit(0)
-main = main_of(where)
+main = main_of(where) or main_of(cwd)        # `cd /tmp && gh -R o/r pr create …`: the repository of the session
 if not main:
     sys.exit(0)
 flow = load(os.path.join(main, ".claude", "task-flow.json"))
@@ -194,7 +223,7 @@ for name in sorted(os.listdir(refine)) if os.path.isdir(refine) else []:
 card_brief = None
 if kind == "move":
     card_brief = next((b for b in briefs if any(h in b["ids"] for h in hints)), None)
-else:
+elif not head_glob:
     here = git(where, "rev-parse", "--abbrev-ref", "HEAD")
     for cand in heads or ([here] if here and here != "HEAD" else []):   # a literal head names the PR exactly
         card_brief = next((b for b in briefs if b["branch"] == cand), None)
@@ -262,8 +291,20 @@ if card_brief is not None:
     if why:
         block(card_brief["name"], why)
     sys.exit(0)
-# A PR whose branch could not be read (a `cd` or `--head` through a variable this command does not
-# set): it may be any card checked out here. Every card whose branch is checked out must hold.
+# A head that is partly literal (`merge/main-into-staging-$S`): only the cards whose branch matches it
+# as a pattern can be this PR — none, and it is the PR of no card.
+if kind == "pr" and head_glob:
+    import fnmatch
+    for b in briefs:
+        if b["branch"] and fnmatch.fnmatchcase(b["branch"], head_glob):
+            why = check(b)
+            if why:
+                block(b["name"], ["the --head `%s` of this PR may be the branch `%s` of this card, and its record does not hold. "
+                                  "Name the branch literally, or close the run record of this card." % (head_glob, b["branch"])]
+                      + why[1:])
+    sys.exit(0)
+# A PR whose branch could not be read at all (a `cd` or `--head` through a variable this command does
+# not set): it may be any card checked out here. Every card whose branch is checked out must hold.
 if kind == "pr" and unresolved:
     for b in briefs:
         if b["branch"] in checked_out:
