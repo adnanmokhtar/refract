@@ -132,6 +132,97 @@ worktree with red tests stopped clean.
   `run_dir` left one directory per fixture (about 200 a run) in the shared temp directory —
   and `tests/findings-check/run.sh` removes its temp directory. +2 assertions (447).
 
+### `/setup-project --refresh` brings an old install to the current Refract (2026-12-20)
+
+A refresh of a project installed months earlier kept its September backend `/add-feature` and put the
+delivery agents beside a command that never calls them, read a React + NestJS monorepo as `server`,
+and would have made an always-loaded rule path-scoped. Measured on that project, each is now fixed
+in the scripts, not in prose:
+
+- **Delivery is studied.** `study-existing.sh` adds the always-on tracks (detect-tracks.sh's own
+  answer for a repo with no signals) when it reads the packs from the profile, `delivery` first.
+- **A restructured procedure is replaced, never kept.** A stack pack's `add-feature.md` that carries
+  "Where the procedure that lived here went" is a lane preset: it is compared against, and installed
+  as, `add-feature.<pack>.md`. The installed bare file without the orchestrator's `pack:` is
+  `REPLACE-SUPERSEDED`: `merge-decide.py` replaces it with the pack file and moves only the
+  project's own lines, by who reads them — the preamble, the hand-written lines of the old project
+  block and every section the orchestrator has (Premise, Output, Hard rules…) into a
+  `## Project-specific — carried …` section of the command, which every run reads at every tier;
+  lane-procedure lines into every installed lane skill with that section. Verbatim apart from the
+  link depth a skill needs; generator-owned anchor lines are left to apply-anchors.sh, and no
+  marker pair is written, so each file keeps one clean block. The lineage proves whose procedure
+  it was, or the row is DEFER; the ledger records the replacement with its backups. Lane skills
+  follow the selected stack tracks
+  (`DECLINED-TRACK-NOT-SELECTED`). Fixtures: `test-merge-decide.sh` § 20.
+- **A rule's loading never changes by a merge.** The ADJUST fallback now keeps a rule's own `paths:`
+  like every other compose; a rule with no `paths:` is not given the pack's default — the record
+  lists it under "Decisions for you"; the copy path hands a rule whose scope differs to the engine.
+  Fixtures: § 21.
+- **`detect-project-kind.sh`** reads workspace members (`apps/*`, `packages/*`) and no longer returns
+  141 under `pipefail` when a repo has many matching files (`find -print -quit`); a monorepo with an
+  API and a web app reads `browser server`. Fixtures: `tests/stack-conformance` § kind.
+- **Installer homes.** Skill sidecars (`references/*.md`) get their snippet links rewritten for their
+  depth; the baseline's `ai/decisions/` scaffold is not created where the project keeps its ADRs
+  elsewhere (the folder holding the most records wins); `/redesign`, `/art-direct` and the
+  design-system lens read `.claude/_extracted-idioms.md`, where Phase 2 writes it.
+- **Global install.** `sync-to-global.sh` prunes a link into this repo whose source is gone;
+  `verify-sync.sh` reports it as `DANGLING`. `merge-decide.py` reads history from a linked worktree
+  (`.git` is a file there) instead of degrading to packs-only. `/refactor`, `/optimize` and
+  `/upgrade-dep` say where `characterize`, `baseline-capture.sh` and `behavior-diff.py` come from.
+- **A refresh is a three-way merge** (review round 2): against the pack version each file was
+  made from (the ledger's last RESOLVED stamp, else history), only what the pack changed since is
+  offered; a line the project changed or removed stays as the project has it even when the pack
+  later rewords it; a clash keeps the project's side and is listed for a person. Without history a
+  file the project edited is not woven at all. Frontmatter is merged key by key, and
+  `merge-decide.py --check-frontmatter` gates every artifact's frontmatter after the refresh.
+  apply-anchors keeps a facet line a person wrote (`HAND-KEPT`) and records what it writes in
+  `.claude/_anchor-manifest.tsv`. Unwired hooks become `.claude/_proposed-settings-hooks.diff`,
+  named in the ledger; settings.json is not written. The proof of a refresh includes Phase 4.1.
+- **Nothing of the project's comes back changed or lost** (measured on a second refresh of the same
+  project): a skill sidecar the project edited is kept (file by file; an older version we shipped
+  is backed up and updated); a file the project deleted in its git history, or one that `extends:`
+  a retired pack, is declined instead of re-added; a pack line the project replaced in a section it
+  rewrote stays out of the weave (from the version the copy was made from, when history exists);
+  rules and lenses get deployed snippet links, so a second run writes nothing; workspace members
+  come from the declared globs (depth scan only when none, never test/, fixtures/, docs/,
+  examples/).
+- **The whole order, measured** (review round 3): the base of every three-way merge is EXACT — the
+  pack version a version of the project's file equals in the project's own git history, and only one
+  that existed at that commit (a pack that later mined the project's line cannot be its base); no
+  exact base → the edited file is listed, not woven. The ledger stamp and the "most shared lines"
+  guess are gone. The project block is held out of `git merge-file` (a pack section added beside it
+  arrives); a pack section whose topic a section the project wrote already covers is listed, not
+  merged beside it; a superseded command keeps its project block whole, hand-written facets
+  included. AGENTS.md's discipline block is merged three-way against the template version it was
+  copied from (`_merge-marked-block.py`), never overwritten; Phase 4.8 composes before it compares,
+  so an unchanged tree is a no-op with no backup. Preflight selects only the packs the profile
+  names plus the always-on ones; a detected pack it does not have is `PROPOSED` in the ledger. The
+  proposed hook wiring goes per (event, matcher, hook), so test-lock on `Bash` and the
+  `Read|Grep|Glob|Agent|Task` group are proposed.
+- **Every reviewer /task dispatches can close a card** (review round 4): the study has no size
+  ladder — every installed file that differs from its pack file is MERGE, and the engine decides
+  it from its exact base; a contract paragraph (the reviewers' `refract/findings/v1` clause, or one
+  a pack marks `<!-- refract:required-contract -->`) is inserted whatever the row's verdict, no
+  project line touched; a deferred row's ledger line says DEFER instead of a stale stamp; /task's
+  install check names a reviewer without the clause. A file with no history or an uncommitted
+  edit has no exact base. A line is compared normalised and written as the project has it: the
+  base's spelling is taken only when both links reach the same file or the installer wrote the line,
+  and the project's spelling is written back wherever the pack left the line alone. The pack `/refactor` overlays cite the card run record; a retired pack gets no
+  precedent file; the settings proposal carries the review-stamp denials. A project block whose
+  neighbours both changed goes back before the first heading (not at the end, where apply-anchors
+  injected a second one), and the loser of a cross-pack name collision is settled in the ledger
+  (a second refresh had written the other pack's version over the winner).
+- **A second refresh writes nothing** (review round 5): ledger lines are replaced where they stand
+  (only a new key is appended), and the settings proposal's row is updated in place and only when
+  it changed, so the two writers no longer reorder each other's lines and no backup is taken for
+  an unchanged ledger. The findings clause goes under the project's own Output heading (`Output
+  format`, `Return`); a probe the installer moved onto the project's root keeps that root when the
+  pack rewords it.
+- **A ledger row belongs to the key at its start** (review round 6): a cross-pack collision row
+  names the winning file, and a substring match read it as the winner's row, losing the winner's
+  hand-written reason and choosing between rows by Python's hash seed. The merge engine and the
+  study now read a row's key from its own `- `<key>` →` prefix.
+
 ### `/task` runs the routed command or the card stops; design and review are never skipped (2026-12-20)
 
 MEASURED on a project that used `/task` daily for a month, from its session transcripts: 0 of 22

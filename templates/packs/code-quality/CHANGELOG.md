@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.4.1 — 2026-12-21
+
+- **`/refactor` under `/task`:** the pack overlay cites [`card-run-record.md`](../../snippets/card-run-record.md) like `/fix-bug` and `/enhance-ui` do, so a card routed to this copy writes its run record. Without it `/task` stopped every refactor card as a stale install, and a refresh installed a copy that still failed.
+
 ## 2.4.0 — 2026-12-20
 
 - **Reviewers end with their findings object under a run record:** `@code-reviewer`: each one's own `## Output` now says that a brief naming a `run_id` (a `/task` card) is answered with one `refract/findings/v1` object last in the final message (lens `code`), and the `_examples/` fallback carries the same clause. A brief that forgot to ask for it used to get markdown, which `persist-review.sh` ignored in silence and the card's check then refused as "no stamp"; now the hook records "returned no findings object — dispatch it again".

@@ -14,6 +14,10 @@ each release inside the `_version.json` `summary` string, and every release appe
 v1.24.0 it had reached 22,498 characters nested nine `[prior <version>: …]` levels deep, all on one
 JSON line. Each telling is preserved below under the version it describes, verbatim and unabridged.
 
+## 1.37.1 — 2026-12-21
+
+- **`/redesign`, `/art-direct`, `lenses/design-system.md`, `@design-system-architect`, `@design-system-guardian`, `@ux-designer`:** read the idiom extraction at `.claude/_extracted-idioms.md`, where Phase 2 writes it (`phase-2-profile.md` outputs). They cited `ai/_extracted-idioms.md`, a path no phase produces, so the read found nothing on every install.
+
 ## 1.37.0 — 2026-12-20
 
 - **`/enhance-ui`, review round 4:** stamps are read where the hook writes them; no copies.

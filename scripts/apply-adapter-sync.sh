@@ -129,6 +129,7 @@ fi
 total_added=0
 total_refreshed=0
 total_nooped=0
+total_deferred=0
 total_missing_author=0
 
 # ── Helpers ────────────────────────────────────────────────────────────────
@@ -204,7 +205,7 @@ reinject_frontmatter_agent_line() {
   [[ -n "$line" ]] || return 0
   [[ -f "$f" ]] || return 0
   grep -q '^agent:' "$f" 2>/dev/null && return 0
-  local tmp; tmp=$(mktemp)
+  local tmp; tmp=$(mktemp "${TMPDIR:-/tmp}/refract.XXXXXX")
   awk -v al="$line" 'NR==1 && /^---[[:space:]]*$/ { print; print al; next } { print }' "$f" > "$tmp"
   mv "$tmp" "$f"
 }
@@ -220,7 +221,7 @@ reinject_frontmatter_agent_line() {
 strip_claude_command_fields() {
   local f="$1"
   [[ -f "$f" ]] || return 0
-  local tmp; tmp=$(mktemp)
+  local tmp; tmp=$(mktemp "${TMPDIR:-/tmp}/refract.XXXXXX")
   awk '
     NR==1 && /^---[[:space:]]*$/ { fm=1; print; next }
     fm && /^---[[:space:]]*$/    { fm=0; print; next }
@@ -254,7 +255,7 @@ reinject_injected_preamble() {
   [[ -f "$f" ]] || return 0
   grep -q "<!-- EXECUTE NOW preamble" "$f" 2>/dev/null && return 0
   grep -qE '^>[[:space:]]*#[[:space:]]*EXECUTE NOW' "$f" 2>/dev/null && return 0
-  local tmp; tmp=$(mktemp)
+  local tmp; tmp=$(mktemp "${TMPDIR:-/tmp}/refract.XXXXXX")
   awk -v pf="$pre_file" '
     function emit(   line) { print ""; while ((getline line < pf) > 0) print line; close(pf) }
     BEGIN { state="start"; done=0 }
@@ -281,7 +282,7 @@ reinject_project_specific_block() {
   if grep -qE '^<!-- project-specific:start -->[[:space:]]*$' "$f" 2>/dev/null; then
     return 0
   fi
-  local tmp; tmp=$(mktemp)
+  local tmp; tmp=$(mktemp "${TMPDIR:-/tmp}/refract.XXXXXX")
   awk -v bf="$block_file" '
     function emit_block(   line) {
       print ""
@@ -332,7 +333,7 @@ sync_file() {
   local oc_agent=0 cmp_src="$src" cmp_tmp=""
   [[ "$dst" == *"/.opencode/agents/"* ]] && oc_agent=1
   if [[ $oc_agent -eq 1 ]]; then
-    cmp_tmp=$(mktemp); cp "$src" "$cmp_tmp"; opencode_normalize_agent_frontmatter "$cmp_tmp"; cmp_src="$cmp_tmp"
+    cmp_tmp=$(mktemp "${TMPDIR:-/tmp}/adapter-cmp.XXXXXX"); cp "$src" "$cmp_tmp"; opencode_normalize_agent_frontmatter "$cmp_tmp"; cmp_src="$cmp_tmp"
   fi
   if [[ ! -f "$dst" ]]; then
     if [[ $APPLY -eq 1 ]]; then
@@ -351,25 +352,47 @@ sync_file() {
     # Real body drift. Extract the project-specific block, any injected preamble, AND
     # (for OpenCode commands) the agent: field from dst BEFORE overwrite, then re-inject
     # after copying the fresh source — so a legitimate refresh never strips them.
-    local block_tmp pre_tmp agent_line=""
-    block_tmp=$(mktemp); pre_tmp=$(mktemp)
+    #
+    # The result is COMPOSED first and compared with what is on disk: the compare above discounts
+    # only some of the transforms, so a file a previous run wrote read as drift on every run after
+    # (MEASURED: a second refresh re-copied all 223 `.opencode/` files and wrote an 11 MB backup
+    # with nothing changed). A file whose composed result is byte-identical is a NO-OP, and no
+    # backup is made.
+    local block_tmp pre_tmp new_tmp agent_line=""
+    block_tmp=$(mktemp "${TMPDIR:-/tmp}/adapter-blk.XXXXXX"); pre_tmp=$(mktemp "${TMPDIR:-/tmp}/adapter-pre.XXXXXX")
+    new_tmp=$(mktemp "${TMPDIR:-/tmp}/adapter-new.XXXXXX")
     extract_project_specific_block "$dst" > "$block_tmp"
     extract_injected_preamble "$dst" > "$pre_tmp"
     [[ $oc_cmd -eq 1 ]] && agent_line=$(extract_frontmatter_agent_line "$dst")
-    if [[ $APPLY -eq 1 ]]; then
-      mkdir -p "$backup_dir/$(dirname "${dst#$TARGET/}")"
-      cp "$dst" "$backup_dir/${dst#$TARGET/}"
-      cp "$src" "$dst"
-      # Strip Claude-only orchestrator fields so the translated OpenCode command stays clean.
-      [[ $strip_claude -eq 1 ]] && strip_claude_command_fields "$dst"
-      # Re-inject extracted block + preamble + agent field (each a no-op if src already carries one OR empty).
-      reinject_project_specific_block "$dst" "$block_tmp"
-      reinject_injected_preamble "$dst" "$pre_tmp"
-      [[ $oc_cmd -eq 1 ]] && reinject_frontmatter_agent_line "$dst" "$agent_line"
+    cp "$src" "$new_tmp"
+    # Strip Claude-only orchestrator fields so the translated OpenCode command stays clean.
+    [[ $strip_claude -eq 1 ]] && strip_claude_command_fields "$new_tmp"
+    # Re-inject extracted block + preamble + agent field (each a no-op if src already carries one OR empty).
+    reinject_project_specific_block "$new_tmp" "$block_tmp"
+    reinject_injected_preamble "$new_tmp" "$pre_tmp"
+    [[ $oc_cmd -eq 1 ]] && reinject_frontmatter_agent_line "$new_tmp" "$agent_line"
+    local same=0
+    if [[ $oc_agent -eq 1 ]]; then
+      # sync_opencode normalizes the agent after this copy; compare the normalized form.
+      local norm_tmp; norm_tmp=$(mktemp "${TMPDIR:-/tmp}/adapter-norm.XXXXXX")
+      cp "$new_tmp" "$norm_tmp"; opencode_normalize_agent_frontmatter "$norm_tmp"
+      cmp -s "$norm_tmp" "$dst" && same=1
+      rm -f "$norm_tmp"
+    else
+      cmp -s "$new_tmp" "$dst" && same=1
     fi
-    rm -f "$block_tmp" "$pre_tmp"
-    echo "    REFRESH   $(rel_to_target "$dst")"
-    total_refreshed=$((total_refreshed + 1))
+    if [[ $same -eq 1 ]]; then
+      total_nooped=$((total_nooped + 1))
+    else
+      if [[ $APPLY -eq 1 ]]; then
+        mkdir -p "$backup_dir/$(dirname "${dst#$TARGET/}")"
+        cp "$dst" "$backup_dir/${dst#$TARGET/}"
+        cp "$new_tmp" "$dst"
+      fi
+      echo "    REFRESH   $(rel_to_target "$dst")"
+      total_refreshed=$((total_refreshed + 1))
+    fi
+    rm -f "$block_tmp" "$pre_tmp" "$new_tmp"
   fi
   # Use an `if` (not `&&`) so an empty cmp_tmp can't return non-zero and trip `set -e`.
   if [[ -n "$cmp_tmp" ]]; then rm -f "$cmp_tmp"; fi
@@ -436,7 +459,7 @@ report_hooks_missing() {
 opencode_normalize_agent_frontmatter() {
   local f="$1"
   [[ -f "$f" ]] || return 0
-  local tmp; tmp=$(mktemp)
+  local tmp; tmp=$(mktemp "${TMPDIR:-/tmp}/refract.XXXXXX")
   awk '
     BEGIN { fm=0; has_mode=0 }
     # ONLY the first two `---` lines are frontmatter fences, and only when the first is line 1.
@@ -486,7 +509,7 @@ opencode_normalize_agent_frontmatter() {
 # command line (evaluated), $2 = destination.
 sync_generated() {  # $1 = emitter function, $2 = destination, $3.. = emitter args
   local gen="$1" dst="$2"; shift 2
-  local tmp; tmp=$(mktemp)
+  local tmp; tmp=$(mktemp "${TMPDIR:-/tmp}/refract.XXXXXX")
   if ! "$gen" "$@" > "$tmp"; then
     echo "  WARN  $gen failed for $dst — destination left as it was." >&2
     rm -f "$tmp"; return 1
@@ -1015,44 +1038,41 @@ sync_discipline_block() {
       "no <!-- discipline-enforcement:start --> markers — paste the block from templates/tool-adapters/_discipline-enforcement.md after Project overview, before Architecture"
     return 0
   fi
-  local blk; blk=$(mktemp "${TMPDIR:-/tmp}/disc-blk.XXXXXX")
-  # The canonical copy lives inside a ```markdown fence; the markers themselves delimit it, so
-  # the fence never enters the extract.
-  sed -n '/^<!-- discipline-enforcement:start -->$/,/^<!-- discipline-enforcement:end -->$/p' \
-      "$src" > "$blk"
-  if [[ ! -s "$blk" ]]; then rm -f "$blk"; return 0; fi
-  if awk '/^<!-- discipline-enforcement:start -->$/{f=1} f{print} /^<!-- discipline-enforcement:end -->$/{f=0}' \
-       "$tgt" | diff -q - "$blk" >/dev/null 2>&1; then
-    echo "  [shared] NO-OP    AGENTS.md discipline-enforcement block"
-    total_nooped=$((total_nooped + 1)); rm -f "$blk"; return 0
+  # THE BLOCK IS MERGED, NEVER OVERWRITTEN. MEASURED on a months-old install: replacing it whole
+  # from the template brought back three commands the project had taken out of its list and two
+  # lines it had deleted. It is a three-way merge against the template version the project's block
+  # was copied from (exact, from both git histories); a block the project edited with no such
+  # version is listed, not written. _merge-marked-block.py holds the rule.
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "  [shared] DEFER    AGENTS.md discipline-enforcement block — no python3 to merge it; left untouched"
+    return 0
   fi
-  if [[ $APPLY -eq 0 ]]; then
-    echo "  [shared] REFRESH  AGENTS.md discipline-enforcement block (dry-run)"
-    total_refreshed=$((total_refreshed + 1)); rm -f "$blk"; return 0
-  fi
-  local out; out=$(mktemp "${TMPDIR:-/tmp}/agents-md.XXXXXX")
-  # The block is passed as a FILE, never through `awk -v`: a multi-line -v assignment is
-  # escape-processed by awk and mangles or empties it (the same shortcut truncated a CLAUDE.md
-  # to zero bytes in wire-rule-imports.sh during development).
-  awk -v blkfile="$blk" '
-    /^<!-- discipline-enforcement:start -->$/ {
-      while ((getline line < blkfile) > 0) print line
-      close(blkfile); skip = 1; next
-    }
-    /^<!-- discipline-enforcement:end -->$/ { if (skip) { skip = 0; next } }
-    !skip { print }
-  ' "$tgt" > "$out"
-  if [[ -s "$out" ]] && grep -qF '<!-- discipline-enforcement:end -->' "$out"; then
-    mv "$out" "$tgt"
-    echo "  [shared] REFRESH  AGENTS.md discipline-enforcement block"
-    total_refreshed=$((total_refreshed + 1))
-  else
-    # Never leave AGENTS.md worse than it was. An empty or marker-less result means the rewrite
-    # went wrong, and the original is still the better file.
-    rm -f "$out"
-    echo "  [shared] WARN     AGENTS.md rewrite produced an unusable file — left untouched"
-  fi
-  rm -f "$blk"
+  local res status
+  local args=("$src" "$tgt" "--start=<!-- discipline-enforcement:start -->"
+              "--end=<!-- discipline-enforcement:end -->"
+              "--ledger=$TARGET/.claude/_refresh-decisions.md" "--key=AGENTS.md/discipline-enforcement")
+  [[ $APPLY -eq 1 && -d "$TARGET/.claude" ]] || args=("${args[@]:0:4}")
+  [[ $APPLY -eq 1 ]] && args+=("--apply")
+  res=$(python3 "$SCRIPT_ROOT/scripts/_merge-marked-block.py" "${args[@]}") || {
+    echo "  [shared] WARN     AGENTS.md discipline-enforcement block — the merge failed; left untouched"
+    return 0
+  }
+  status=$(printf '%s\n' "$res" | head -1)
+  local dry=""; [[ $APPLY -eq 0 ]] && dry=" (dry-run)"
+  case "$status" in
+    NO-OP*)
+      echo "  [shared] NO-OP    AGENTS.md discipline-enforcement block"
+      total_nooped=$((total_nooped + 1)) ;;
+    REFRESH*)
+      echo "  [shared] REFRESH  AGENTS.md discipline-enforcement block — merged with the project's edits$dry"
+      total_refreshed=$((total_refreshed + 1)) ;;
+    DEFER*)
+      echo "  [shared] DEFER    AGENTS.md discipline-enforcement block — ${status#DEFER }; left untouched, listed"
+      total_deferred=$((total_deferred + 1)) ;;
+    *)
+      echo "  [shared] NO-OP    AGENTS.md discipline-enforcement block ($status)" ;;
+  esac
+  printf '%s\n' "$res" | sed -n '2,$p' | sed 's/^/           /'
 }
 sync_discipline_block
 
@@ -1080,6 +1100,7 @@ echo "=== summary ==="
 echo "ADD:                  $total_added"
 echo "REFRESH (overwrite):  $total_refreshed"
 echo "NO-OP:                $total_nooped"
+if [[ $total_deferred -gt 0 ]]; then echo "DEFER (listed):       $total_deferred  (a block the project edited with no exact base — nothing written)"; fi
 echo "MISSING-AUTHOR:       $total_missing_author  (need /setup-project-adapters for format conversions)"
 if [[ $total_dual_form -gt 0 ]]; then echo "DUAL-FORM SKILLS:     $total_dual_form  (same-named flat + folder skill collide on one adapter target — reconcile to one form)"; fi
 # THE SUMMARY MUST NOT NAME A CAUSE IT DID NOT MEASURE.

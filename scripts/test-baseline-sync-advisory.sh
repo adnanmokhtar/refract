@@ -112,14 +112,19 @@ bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$E" --apply --wire-hooks >/dev
 python3 - "$E/.claude/settings.json" <<'PYCHK'
 import json, re, sys
 d = json.load(open(sys.argv[1]))
-names = []
+names, runs_for = [], []
 for ev, gs in (d.get("hooks") or {}).items():
     for g in gs:
         for e in g.get("hooks") or []:
-            names += re.findall(r"hooks/([a-z0-9-]+\.sh)", e.get("command", ""))
+            hs = re.findall(r"hooks/([a-z0-9-]+\.sh)", e.get("command", ""))
+            names += hs
+            for t in (g.get("matcher") or "*").split("|"):
+                runs_for += [(ev, t, h) for h in hs]
 checks = {
     "permissions survived": d.get("permissions", {}).get("allow") == ["Bash(ls:*)"],
-    "no duplicate hook": len(names) == len(set(names)),
+    # A hook may sit in two groups (test-lock on the edit tools AND on Bash, as the baseline wires
+    # it); what must never happen is one hook running twice for the same tool.
+    "no hook runs twice for one tool": len(runs_for) == len(set(runs_for)),
     "user's own command form kept": any(
         e.get("command") == "bash .claude/hooks/post-edit-check.sh"
         for gs in d["hooks"].values() for g in gs for e in (g.get("hooks") or [])),
@@ -165,6 +170,61 @@ echo "$outF" | grep -q "INCOMPLETE" \
 grep -q 'wire_rc=\$?' "$REPO_ROOT/scripts/apply-baseline-sync.sh" \
   && ok "wire-rule-imports status is captured before it is tested" \
   || bad "exit status read after the test — it can only ever report 0"
+
+# ---- case H: unwired hooks become a proposed settings.json diff, named in the ledger -----------
+# settings.json is the project's: a refresh never writes it without --wire-hooks. The merge it
+# would make is written as a diff beside the ledger, the ledger names it, and the diff applies.
+H="$TMP/unwired"; mkdir -p "$H/.claude"
+# inject-path-rules is pre-wired: wire-rule-imports.sh registers that one hook itself (announced,
+# backed up), which is a separate, older contract from the proposal this case pins.
+printf '{\n  "permissions": { "allow": ["Bash(ls:*)"] },\n  "hooks": { "PreToolUse": [ { "matcher": "Edit|Write|MultiEdit", "hooks": [ { "type": "command", "command": ".claude/hooks/inject-path-rules.sh" } ] } ] }\n}\n' > "$H/.claude/settings.json"
+cp "$H/.claude/settings.json" "$TMP/settings.orig"
+( cd "$H" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm base ) >/dev/null 2>&1
+bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$H" --apply >/dev/null 2>&1 || true
+cmp -s "$H/.claude/settings.json" "$TMP/settings.orig" \
+  && ok "settings.json was not written" || bad "settings.json was written without --wire-hooks"
+[ -s "$H/.claude/_proposed-settings-hooks.diff" ] \
+  && ok "the proposed wiring is a diff file" || bad "no proposed diff written"
+grep -q '`settings/hooks` → PROPOSED' "$H/.claude/_refresh-decisions.md" 2>/dev/null \
+  && ok "the ledger names the proposal for a person" || bad "ledger does not name the proposal"
+( cd "$H" && git apply --check .claude/_proposed-settings-hooks.diff ) >/dev/null 2>&1 \
+  && ok "the proposal applies cleanly with git apply" || bad "the proposed diff does not apply"
+
+# ---- case I: a hook wired for SOME of its tools is proposed for the rest (Q3-b) -----------------
+# The baseline wires test-lock on the edit tools AND on Bash, and artifact-ownership on the edit
+# tools AND on Read|Grep|Glob|Agent|Task. A dedupe by hook name proposed neither second entry: a
+# test lock a Bash `sed -i` walks past. The proposal goes per (event, matcher, hook).
+I="$TMP/partial"; mkdir -p "$I/.claude/hooks"
+for h in test-lock artifact-ownership inject-path-rules judge-bash-guard; do
+  printf '#!/bin/sh\nexit 0\n' > "$I/.claude/hooks/$h.sh"
+done
+printf '{\n  "hooks": { "PreToolUse": [ { "matcher": "Edit|Write|MultiEdit", "hooks": [ { "type": "command", "command": ".claude/hooks/inject-path-rules.sh" }, { "type": "command", "command": ".claude/hooks/test-lock.sh" }, { "type": "command", "command": ".claude/hooks/artifact-ownership.sh" } ] } ] }\n}\n' > "$I/.claude/settings.json"
+( cd "$I" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm base ) >/dev/null 2>&1
+bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$I" --apply >/dev/null 2>&1 || true
+( cd "$I" && git apply .claude/_proposed-settings-hooks.diff ) >/dev/null 2>&1
+python3 - "$I/.claude/settings.json" <<'PYCHK'
+import json, sys
+d = json.load(open(sys.argv[1]))
+def runs(hook, tool):
+    return any(tool in (g.get("matcher") or "*").split("|") and
+               any(hook in (e.get("command") or "") for e in g.get("hooks") or [])
+               for g in d["hooks"].get("PreToolUse", []))
+def count(hook, tool):
+    return sum(1 for g in d["hooks"].get("PreToolUse", []) if tool in (g.get("matcher") or "").split("|")
+               for e in g.get("hooks") or [] if hook in (e.get("command") or ""))
+checks = {
+    "test-lock proposed on Bash": runs("test-lock.sh", "Bash"),
+    "artifact-ownership proposed on Read": runs("artifact-ownership.sh", "Read"),
+    "judge-bash-guard proposed on Task": runs("judge-bash-guard.sh", "Task"),
+    "test-lock not doubled on Edit": count("test-lock.sh", "Edit") == 1,
+    # The review stamps' write denials ride in the same proposal (a permissions hunk).
+    "reviews/** write denial proposed": "Write(ai/runs/**/reviews/**)" in d.get("permissions", {}).get("deny", []),
+}
+for k, v in checks.items():
+    print(("ok   " if v else "FAIL ") + k)
+sys.exit(0 if all(checks.values()) else 1)
+PYCHK
+if [ $? -eq 0 ]; then pass=$((pass+4)); else fail=$((fail+1)); fi
 
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -46,3 +46,7 @@ Follow [`commands/refactor.md`](../../../../commands/refactor.md); the `refactor
 ### When NOT
 
 Visual redesign → `/enhance-ui` *(ui-ux pack)* or `/polish` *(core, always present)*. Bundle perf → `/optimize` *(core)* or `/bundle-perf` *(performance pack)*. Name the owner before you route: a redirect into an uninstalled pack is a dead end. Absent the pack, use the core command on the same line.
+
+### Under `/task`
+
+**Dispatched by `/task`** (`card=`, `record=`): the card's run record goes into `record=` as the run goes ([`card-run-record.md`](../../../snippets/card-run-record.md)) — `run.json` with the tier and the `dispatch`, `design.md` read by `plan-critic` before the first edit above trivial, and `review.md` from the one review rule's reviewers (§ 5 there), each stamped by `persist-review.sh` — exactly as the canonical [`commands/refactor.md`](../../../../commands/refactor.md) says. This overlay adds a gate to the refactor, never a way around the record: a copy without it builds and writes no record, and `/task` stops the card as a stale install.

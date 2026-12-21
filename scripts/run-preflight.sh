@@ -324,7 +324,10 @@ elif [[ ( "$MODE" == "refresh" || "$MODE" == "refine" || "$MODE" == "enhance" ) 
 fi
 
 if [[ $run_detection -eq 1 ]]; then
-  echo "[0/5] detect-tracks.sh (union with any --include packs)"
+  # With a profile that names its tracks, detect-tracks --write answers the SELECTION (the profile's
+  # tracks + the always-on ones); a pack only detected is written to the ledger as PROPOSED for a
+  # person and never installed here.
+  echo "[0/5] detect-tracks.sh (selected tracks, union with any --include packs)"
   detected_tracks=()
   while IFS= read -r t; do
     [[ -n "$t" ]] && detected_tracks+=("$t")
@@ -344,7 +347,7 @@ if [[ $run_detection -eq 1 ]]; then
   if [[ ${#PACKS[@]} -eq 0 ]]; then
     echo "  WARN detect-tracks returned nothing — falling back to all packs"
   else
-    echo "  tracks (detected ∪ --include): ${PACKS[*]}"
+    echo "  tracks (selected ∪ --include): ${PACKS[*]}"
   fi
   echo ""
 fi

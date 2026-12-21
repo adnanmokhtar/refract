@@ -64,6 +64,16 @@ for entry in "${SYNC_MAP[@]}"; do
     [[ "$name" == ".DS_Store" ]] && continue
     check_child "$child" "$dst_dir/$name"
   done < <(find "$src_dir" -mindepth 1 -maxdepth 1 \( -type f -o -type d \) | sort)
+
+  # The other direction: a link into this repo whose source is gone. Walking the repo's files
+  # cannot see it, and it is drift all the same (sync-to-global.sh --apply prunes it).
+  while IFS= read -r link; do
+    [[ -z "$link" ]] && continue
+    case "$(readlink "$link")" in "$REPO_ROOT"/*) ;; *) continue ;; esac
+    [[ -e "$link" ]] && continue
+    echo "DANGLING $link -> $(readlink "$link") (source removed; sync-to-global.sh --apply prunes it)"
+    drift=1
+  done < <(find "$dst_dir" -mindepth 1 -maxdepth 1 -type l 2>/dev/null | sort)
 done
 
 echo ""

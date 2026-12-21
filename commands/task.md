@@ -753,7 +753,7 @@ time. Scheduled: `/schedule` → "every Sunday 09:00, run `/task status`".
 2. INGEST    — download attachments, read specs/screenshots
 3. STUDY     — study-before-build § 0–6: rules, what exists, precedent, what it is (§ 2b: kind of what, the inherits table, every action, the walk), places, what exists counted, conflicts, the card's gaps → study.md + brief.md; questions in two stages → questions.md + questions-check.py; a second reader on the brief (§ 6)
 4. APPROVE   — the brief approved with no open question, or the card waits (Phase 1 step 6)
-4b. INSTALL  — the routed build can run and leave its record: the delivery pack (`plan-critic`, the delivery `/add-feature`), the routed command citing card-run-record.md, code-reviewer and test-reviewer, the current requirements-check.py — else stop: stale install (Phase 4)
+4b. INSTALL  — the routed build can run and leave its record: the delivery pack (`plan-critic`, the delivery `/add-feature`), the routed command citing card-run-record.md, code-reviewer and test-reviewer, every reviewer it may dispatch carrying the findings clause, the current requirements-check.py — else stop: stale install (Phase 4)
 5. BRANCH    — with task-flow.json `git`: cut the card's branch (and worktree) from branchFrom — a parked card reuses its kept worktree (on another machine: the card's remote branch, or branchFrom), a fixLists card its branch, named in brief.md's `branch:` line (no brief on this machine: the head branch of the PR whose body carries the card link, `gh pr list --state all --search "<card-url> in:body"`); write `branch:` to brief.md and push it
 6. PLAN      — the task file (§ The task file): AC + subtasks → ordered steps, each with its check; read-only, committed by `task-file.py plan-commit`. `/task plan` stops here
 7. MARK      — write-back: move source to "In Progress" (unless --no-writeback)
@@ -825,7 +825,11 @@ These reads run inside the study (Phase 1 step 6), before the brief, so their qu
      design above trivial before code;
   2. the command the card is routed to cites `card-run-record.md` — an older copy builds and
      writes no record;
-  3. `code-reviewer` and `test-reviewer` are installed (`.claude/agents/`) — they run at every tier;
+  3. `code-reviewer` and `test-reviewer` are installed (`.claude/agents/`) — they run at every tier —
+     and every reviewer the card may dispatch (these two and the area reviewers of item 6) carries
+     the findings clause: `grep -q 'refract/findings/v1' .claude/agents/<agent>.md`. A reviewer
+     without it answers in markdown, `persist-review.sh` stamps nothing, and the card is refused
+     after the whole build;
   4. the closure check it will run is the current one: `python3 .claude/scripts/requirements-check.py --version`
      (the global copy where the project has none) prints `requirements-check record 8` or later (the PR gate, `card-record-gate.sh`, needs its `--session`) —
      an older copy drops every flag it does not know and passes — and `refract_records.py`, which
@@ -837,7 +841,9 @@ These reads run inside the study (Phase 1 step 6), before the brief, so their qu
      without it.
 
   Any of 1–5 missing → say `Stale install: <what> — run /setup-project --refresh.` (for 2:
-  `Stale install: /<command> predates the run record — run /setup-project --refresh.`), and stop,
+  `Stale install: /<command> predates the run record — run /setup-project --refresh.`; for a
+  reviewer in 3: `Stale install: <agent> lacks the findings clause — run /setup-project --refresh.`,
+  one line per reviewer, naming its file), and stop,
   as `/do` does for a pre-delivery `/add-feature` (`do.md` § *Variants*). The card is not moved and
   nothing is built, so the check's "built outside the routed command" never fires on a card that
   was routed to a stale command.

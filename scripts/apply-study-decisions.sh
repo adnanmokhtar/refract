@@ -280,6 +280,20 @@ artifact_identity() {
   if [[ "$base" == */SKILL.md ]]; then printf '%s' "${base%/SKILL.md}"; else printf '%s' "${base%.md}"; fi
 }
 
+# A LANE PRESET (a stack pack's thin entry point onto the orchestrator that owns the bare name)
+# installs as `<name>.<pack>.md`, never at the bare name — phase-4.2-apply.md § Track order. It
+# declares itself with this heading; study-existing.sh and merge-decide.py read the same one.
+MOVED_PROCEDURE_HEADING='## Where the procedure that lived here went'
+is_lane_preset() { [[ -f "$1" ]] && grep -qxF "$MOVED_PROCEDURE_HEADING" "$1" 2>/dev/null; }
+
+# The `paths:` / `globs:` block of a file's frontmatter, verbatim ("" when there is none).
+frontmatter_scope() {
+  awk 'NR==1 && $0!="---"{exit} NR>1 && $0=="---"{exit}
+       /^(paths|globs):/ {on=1; print; next}
+       on && (/^[ \t]/ || /^[ \t]*-/) {print; next}
+       {on=0}' "$1" 2>/dev/null
+}
+
 # check_skill_shape_twin — the pre-write guard. Resolves ONE pack artifact against the
 # target by identity and reports which shape (if any) already carries it. Sets:
 #   SHAPE_VERDICT  absent | canonical | legacy-flat | twin
@@ -327,7 +341,7 @@ check_skill_shape_twin() {
 SKILL_SIDECAR_DIRS='references scripts assets'
 
 sync_skill_sidecars() {  # $1=pack_src  $2=installed target path
-  local src="$1" tgt="$2" src_dir tgt_dir d
+  local src="$1" tgt="$2" src_dir tgt_dir d sf rel tf dep
   [[ "$src" == */SKILL.md ]] || return 0
   src_dir="$(dirname "$src")"
   for d in $SKILL_SIDECAR_DIRS; do
@@ -340,10 +354,49 @@ sync_skill_sidecars() {  # $1=pack_src  $2=installed target path
       continue
     fi
     tgt_dir="$(dirname "$tgt")"
-    mkdir -p "$tgt_dir/$d"
-    cp -R "$src_dir/$d/." "$tgt_dir/$d/" 2>/dev/null || true
+    # FILE BY FILE, NEVER `cp -R` OVER WHAT IS THERE. The bulk copy overwrote a sidecar the
+    # project had edited, with no backup — MEASURED on a real refresh: a hand-written line in
+    # `ui-design-sweep/references/measured-from-the-render.md` was gone. A file the project does
+    # not have is added; one equal to the pack's is left; one that is an older version WE shipped
+    # (any version in this repo's history) is backed up and updated; anything else is the
+    # project's, kept and named.
+    while IFS= read -r sf; do
+      [[ -n "$sf" ]] || continue
+      rel="${sf#"$src_dir"/}"; tf="$tgt_dir/$rel"
+      if [[ ! -e "$tf" ]]; then
+        mkdir -p "$(dirname "$tf")"; cp "$sf" "$tf"
+        [[ "$tf" == *.md ]] && rewrite_sidecar_snippet_links "$tf"
+        continue
+      fi
+      dep="$(mktemp "${TMPDIR:-/tmp}/sidecar.XXXXXX")"; cp "$sf" "$dep"
+      [[ "$tf" == *.md ]] && rewrite_sidecar_snippet_links "$dep" "$tf"
+      if cmp -s "$dep" "$tf"; then rm -f "$dep"; continue; fi
+      if sidecar_is_shipped_version "$sf" "$tf"; then
+        mkdir -p "$bak_dir/$(dirname "${tf#$TARGET/}")"; cp "$tf" "$bak_dir/${tf#$TARGET/}"
+        cp "$dep" "$tf"
+        echo "  sidecar-update: ${tf#$TARGET/}  (an older version we shipped; backup: ${bak_dir#$TARGET/}/${tf#$TARGET/})"
+      else
+        echo "  sidecar-kept: ${tf#$TARGET/}  (the project changed it; the pack's version was not written over it)"
+      fi
+      rm -f "$dep"
+    done < <(find "$src_dir/$d" -type f 2>/dev/null | sort)
     echo "  sidecar: ${tgt_dir#$TARGET/}/$d/"
   done
+}
+
+# 0 when the installed sidecar is byte-equal to a version of the pack file this repo shipped —
+# as copied raw by older installers, or with its links deployed. Without git history (a shallow
+# clone) nothing is provably ours, so the file is kept: the safe direction.
+sidecar_is_shipped_version() {  # $1=pack source  $2=installed file
+  local sf="$1" tf="$2" relp h_raw h_und und
+  git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1 || return 1
+  relp="${sf#"$REPO_ROOT"/}"
+  h_raw=$(git hash-object "$tf" 2>/dev/null) || return 1
+  und="$(mktemp "${TMPDIR:-/tmp}/sidecar-und.XXXXXX")"
+  undeploy_sidecar_snippet_links "$tf" > "$und"
+  h_und=$(git hash-object "$und" 2>/dev/null || true); rm -f "$und"
+  git -C "$REPO_ROOT" log --format= --raw --no-abbrev -- "$relp" 2>/dev/null \
+    | awk '{print $3; print $4}' | grep -qxE "${h_raw}|${h_und:-none}"
 }
 
 # row_would_write — does THIS loop write a file for this decision, given --include?
@@ -664,6 +717,35 @@ rewrite_skill_snippet_links() {   # $1 = file to rewrite in place, $2 = installe
   ' "$f"
 }
 
+# A SIDECAR sits below its skill's folder (`references/x.md`), so the pack writes its snippet links
+# one `../` deeper per level — `](../../../../../snippets/x.md)` from `references/` — and the
+# installed copy needs two fewer plus `templates/`: `](../../../templates/snippets/x.md)`. The
+# sidecar copy used to be raw, so every installed reference file's snippet links pointed at nothing.
+sidecar_depth() {  # $1 = installed path → levels below its skill folder (references/x.md = 1)
+  local rel="${1#"$TARGET"/.claude/skills/*/}"
+  printf '%s' "$rel" | tr -cd '/' | wc -c | tr -d ' '
+}
+# The inverse of the rewrite below, to stdout: what an older installer's raw copy looked like.
+undeploy_sidecar_snippet_links() {  # $1 = installed sidecar file
+  local f="$1" depth src="" dst="" i
+  depth=$(sidecar_depth "$f")
+  for (( i = 0; i < depth + 2; i++ )); do dst="$dst../"; done
+  for (( i = 0; i < depth + 4; i++ )); do src="$src../"; done
+  DST="$dst" SRC="$src" perl -pe 's{\]\(\Q$ENV{DST}\Etemplates/(snippets|governance)/}{]($ENV{SRC}$1/}g' "$f" 2>/dev/null || cat "$f"
+}
+rewrite_sidecar_snippet_links() {  # $1 = file to rewrite, $2 = installed path it is for (default $1)
+  local f="$1" at="${2:-$1}" rel depth src="" dst="" i
+  [[ -f "$f" ]] || return 0
+  rel="${at#"$TARGET"/.claude/skills/*/}"
+  depth=$(printf '%s' "$rel" | tr -cd '/' | wc -c | tr -d ' ')
+  [[ "$depth" -ge 1 ]] || return 0
+  for (( i = 0; i < depth + 4; i++ )); do src="$src../"; done
+  for (( i = 0; i < depth + 2; i++ )); do dst="$dst../"; done
+  grep -qE "\]\($(printf '%s' "$src" | sed 's/\./\\./g')(snippets|governance)/" "$f" 2>/dev/null || return 0
+  command -v perl >/dev/null 2>&1 || { echo "  WARN perl missing — cannot rewrite snippet links in ${f#$TARGET/}" >&2; return 0; }
+  SRC="$src" DST="$dst" perl -i -pe 's{\]\(\Q$ENV{SRC}\E(snippets|governance)/}{]($ENV{DST}templates/$1/}g' "$f"
+}
+
 rewrite_deployed_skill_links() {
   local f="$1"
   [[ -f "$f" ]] || return 0
@@ -744,7 +826,7 @@ sweep_deployed_links() {
     # braces: it rewrites too) and the folder a --migrate-skill-shape move just created.
     case "$f" in
       "$TARGET/.claude/skills/"*/SKILL.md) rewrite_skill_snippet_links "$f" ;;
-      "$TARGET/.claude/skills/"*/*) ;;
+      "$TARGET/.claude/skills/"*/*) rewrite_sidecar_snippet_links "$f" ;;
       "$TARGET/.claude/skills/"*.md) rewrite_skill_snippet_links "$f" ;;
     esac
     rewrite_ai_pattern_links "$f"
@@ -1293,8 +1375,12 @@ for action in "${actions[@]:-}"; do
   # M40: resolve the target by IDENTITY, not by path. `tgt` is the file that ALREADY
   # carries this artifact in whichever shape the project uses; only when nothing
   # carries it does `tgt` fall back to the pack's own (canonical) shape.
-  check_skill_shape_twin "$kind" "$tgt_dir" "$base"
-  tgt="${SHAPE_PATH:-$tgt_dir/$base}"
+  inst_base="$base"; LANE_PRESET=0
+  if [[ "$kind" == "commands" ]] && is_lane_preset "$pack_src"; then
+    inst_base="${base%.md}.$pack.md"; LANE_PRESET=1
+  fi
+  check_skill_shape_twin "$kind" "$tgt_dir" "$inst_base"
+  tgt="${SHAPE_PATH:-$tgt_dir/$inst_base}"
   # Belt and braces: the preflight above already halted on a twin that blocks a write, so
   # reaching here with one means the row set changed under us. A twin that blocks nothing was
   # reported by the preflight and falls through — MERGE rows still reach the engine, which
@@ -1314,6 +1400,10 @@ for action in "${actions[@]:-}"; do
       # shape is not an add — it is the 56-duplicate bug arriving one row at a time.
       if [[ "$SHAPE_VERDICT" == "legacy-flat" ]]; then
         echo "  SHAPE-SKIP $pack/$kind/$base — already installed as ${SHAPE_PATH#$TARGET/} (legacy flat shape of the same skill). Copying the pack file would create a same-\`name:\` twin. Migrate instead: apply-study-decisions.sh \"$TARGET\" --migrate-skill-shape --apply"
+        skipped=$((skipped + 1)); continue
+      fi
+      if [[ "$SHAPE_VERDICT" == "canonical" && "$LANE_PRESET" -eq 1 ]]; then
+        echo "  SHAPE-SKIP $pack/$kind/$base — lane preset already present at ${SHAPE_PATH#$TARGET/}; ADD row is stale (re-run study-existing.sh)."
         skipped=$((skipped + 1)); continue
       fi
       if [[ "$SHAPE_VERDICT" == "canonical" ]]; then
@@ -1336,7 +1426,9 @@ for action in "${actions[@]:-}"; do
       # M41 — a second pack's command of the same name becomes a variant, never an overwrite.
       # (For commands the canonical branch above may already have resolved it; resolving twice
       # is harmless because the owner table short-circuits on the same pack.)
-      if [[ "$kind" != "commands" || -z "${VARIANT_NOTE:-}" ]]; then
+      if [[ "$LANE_PRESET" -eq 1 ]]; then
+        VARIANT_NOTE=""
+      elif [[ "$kind" != "commands" || -z "${VARIANT_NOTE:-}" ]]; then
         resolve_variant_path "$kind" "$tgt_dir" "$base" "$pack" "$pack_src"; tgt="$VARIANT_PATH"
       fi
       if [[ -n "${VARIANT_NOTE:-}" ]]; then
@@ -1404,6 +1496,27 @@ for action in "${actions[@]:-}"; do
         tgt_has_region=1
       else
         tgt_has_region=0
+      fi
+      # A RULE'S `paths:` DECIDES WHEN IT LOADS. Copying the pack over it either drops a scope the
+      # project wrote (the rule then loads on every turn, or — imported nowhere — on none) or adds
+      # the pack's default scope to a rule the project loads always. The ledger of one real project
+      # records 7 rules kept by hand for exactly this. The engine keeps the owner's scope and lists
+      # any change of loading as a decision; so a rule whose scope differs goes there.
+      tgt_scope_differs=0
+      if [[ "$kind" == "rules" && "$tgt_has_region" -eq 0 ]] \
+         && [[ "$(frontmatter_scope "$tgt")" != "$(frontmatter_scope "$pack_src")" ]]; then
+        tgt_scope_differs=1
+      fi
+      if [[ "$tgt_scope_differs" -eq 1 ]]; then
+        if merge_engine_enabled; then
+          echo "  ENGINE  $pack/$kind/$base — the installed rule's paths: scope differs from the pack's; the engine keeps the owner's scope."
+          delegated=$((delegated + 1))
+        else
+          echo "  REFUSED $pack/$kind/$base — the installed rule's paths: scope differs from the pack's and the merge"
+          echo "          engine is not running: $MERGE_ENGINE_WHY. A copy would change when the rule loads."
+          listed=$((listed + 1))
+        fi
+        continue
       fi
       if [[ "$tgt_has_region" -eq 1 ]]; then
         if merge_engine_enabled; then
@@ -1474,8 +1587,24 @@ for action in "${actions[@]:-}"; do
         listed=$((listed + 1))
       fi
       ;;
+    REPLACE-SUPERSEDED)
+      # The installed command is a procedure the packs restructured away (study-existing.sh §
+      # superseded_procedure). Only the engine writes it: it replaces the file AND carries the
+      # project's block into the lane skill, verified across both files, or defers. A blind copy
+      # here would delete the project block with the old procedure.
+      if merge_engine_enabled; then
+        echo "  ENGINE  $pack/$kind/$base — superseded procedure: replaced by the pack file, project block carried to its lane skill."
+        delegated=$((delegated + 1))
+      else
+        echo "  REVIEW  $pack/$kind/$base  (REPLACE-SUPERSEDED; the merge engine is not running: $MERGE_ENGINE_WHY)"
+        listed=$((listed + 1))
+      fi
+      ;;
     KEEP-OURS-DEEP|KEEP-OURS-ANCHORED|KEEP-OURS-ADD-SIDE-DOC|IDENTICAL-NO-OP)
       # No action needed
+      ;;
+    DECLINED-*)
+      # Not for this project (study-existing.sh says why on the row) — nothing to install.
       ;;
     REJECTED-BY-LEDGER|KEEP-OURS-BY-LEDGER|RESOLVED-BY-LEDGER|KEEP-BY-LEDGER)
       # M35: reconciled by the decisions ledger — nothing to do

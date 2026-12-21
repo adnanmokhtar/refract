@@ -240,6 +240,8 @@ echo "[3] a retargeted probe and a widened paths: block still read as the pack's
 S="$WORK/study"; mkdir -p "$S/.claude/commands" "$S/.claude/rules" "$S/apps/api"
 cp "$ROOT/templates/packs/migration/commands/migrate.md" "$S/.claude/commands/"
 cp "$ROOT/templates/packs/migration/rules/migration-discipline.md" "$S/.claude/rules/"
+# Installed as every writer installs a rule: its snippet links deployed (`../templates/snippets/`).
+perl -pi -e 's{\]\(\.\./\.\./\.\./(snippets|governance)/}{](../templates/$1/}g' "$S/.claude/rules/migration-discipline.md"
 bash "$ROOT/scripts/retarget-probes.sh" "$S" --apply --root=apps/ >/dev/null 2>&1
 perl -0pi -e 's{(paths:\n(?:  - [^\n]*\n)+)}{$1  - "apps/**"\n}' "$S/.claude/rules/migration-discipline.md"
 if grep -q 'apps/' "$S/.claude/commands/migrate.md" && grep -qF '"apps/**"' "$S/.claude/rules/migration-discipline.md"; then

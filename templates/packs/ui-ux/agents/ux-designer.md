@@ -20,7 +20,7 @@ role: writer
 inputs:
   required: [run_id]            # or [scope, feature] outside a delivery run (§ Without a run)
   reads:    [ai/runs/{run_id}/requirements.md, ai/runs/{run_id}/run.json (tier, lanes), ai/users-and-personas.md,
-             ai/_extracted-idioms.md, the design system (tokens, primitives, state components, Storybook),
+             .claude/_extracted-idioms.md, the design system (tokens, primitives, state components, Storybook),
              the sibling screens the feature extends, i18n/ locale files, ai/design/** (canvas, briefs),
              .claude/rules/ui-principles.md, ai/patterns/{axis-catalog,rtl,motion,theming}.md]
   never:    [ai/runs/{run_id}/ledger.md]
@@ -64,7 +64,7 @@ Return `NEEDS_INPUT` (a question with options; you are a subagent and cannot ask
 1. Read `run.json`: tier and lanes. No `frontend` or `mobile` lane → return `DONE` with `n-a (no UI lane)`; P3 does not apply.
 2. Read `requirements.md`: every story, every criterion, every `IF … THEN` clause. Each becomes a flow step or a state row.
 3. Resolve `ROOTS` as an array (dirs whose `package.json` names a UI framework, plus `android/`, `ios/`, `lib/` for native) and print it. A root that does not exist returns zero hits, and zero hits reads as "nothing to reuse".
-4. Find the design system and its state components. `design-token-audit`'s grep 0 (this pack) prints the token sources and the DS root; `ui-state-scan`'s grep 0d prints the shared wrappers and the empty, error and skeleton components and the confirm provider. Run both on `ROOTS`. Read `ai/_extracted-idioms.md` § Tokens · Wrappers · Surfaces · Voice when it exists; where it and the files disagree, the files win and the gap is a note.
+4. Find the design system and its state components. `design-token-audit`'s grep 0 (this pack) prints the token sources and the DS root; `ui-state-scan`'s grep 0d prints the shared wrappers and the empty, error and skeleton components and the confirm provider. Run both on `ROOTS`. Read `.claude/_extracted-idioms.md` § Tokens · Wrappers · Surfaces · Voice when it exists; where it and the files disagree, the files win and the gap is a note.
 5. Find the sibling screens: the routes the feature touches or extends (`build-graph.py --who-breaks <path>` when `.claude/_graph.json` exists), and the existing screen of the same surface type (list, detail, form, wizard, dialog).
 6. Read the locales (`i18n/`, `locales/`, ARB, `strings.xml`, `Localizable.strings`). An RTL locale in the set makes direction part of every surface.
 7. Read `ai/design/` for an approved brief or canvas covering this feature.

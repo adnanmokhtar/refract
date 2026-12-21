@@ -283,6 +283,56 @@ fi
 
 block+=$'\n'"$MARK_CLOSE"
 
+# AN EXISTING BLOCK IS UPDATED BY ITS IMPORT LINES ONLY. Its other lines — the comment, the graph
+# pointer — were written once and may since have been edited by the project; and the import ORDER
+# it already has is kept, new imports appended. MEASURED on a real refresh: the rewrite reverted the
+# project's own wording inside the block ("On a machine that has the script… Without it, search
+# the imports by hand."), and two rules of near-equal size swapped places on every run, so a
+# second refresh always changed CLAUDE.md.
+if [[ -f "$CLAUDE_MD" ]] && grep -qF "$MARK_OPEN" "$CLAUDE_MD"; then
+  have_list=$(awk -v mopen="$MARK_OPEN" -v mclose="$MARK_CLOSE" '
+    index($0, mopen) { inb=1; next } inb && index($0, mclose) { inb=0 }
+    inb && /^@\.claude\/rules\// { print }' "$CLAUDE_MD")
+  if [[ -n "$have_list" ]]; then
+    want_list=""
+    for row in ${IMPORT_LIST[@]+"${IMPORT_LIST[@]}"}; do want_list="$want_list@.claude/rules/${row%%|*}"$'\n'; done
+    merged_list=""
+    while IFS= read -r l; do
+      [[ -n "$l" ]] && printf '%s' "$want_list" | grep -qxF -- "$l" && merged_list="$merged_list$l"$'\n'
+    done <<< "$have_list"
+    while IFS= read -r l; do
+      [[ -n "$l" ]] && ! printf '%s' "$merged_list" | grep -qxF -- "$l" && merged_list="$merged_list$l"$'\n'
+    done <<< "$want_list"
+    if [[ "$merged_list" == "$have_list"$'\n' ]]; then
+      echo ""
+      echo "  CURRENT  CLAUDE.md  (managed block id=rule-imports; imports unchanged — nothing written)"
+      exit $rc
+    fi
+    if [[ "$APPLY" -eq 0 ]]; then
+      echo ""
+      echo "Dry run — pass --apply to rewrite the block's import lines in CLAUDE.md."
+      exit $rc
+    fi
+    ts=$(date +%Y%m%d-%H%M%S)
+    mkdir -p "$TARGET/.claude/backups/rule-imports-$ts"
+    cp "$CLAUDE_MD" "$TARGET/.claude/backups/rule-imports-$ts/CLAUDE.md"
+    tmp=$(mktemp "${TMPDIR:-/tmp}/wire-imports.XXXXXX")
+    lstfile=$(mktemp "${TMPDIR:-/tmp}/wire-list.XXXXXX")
+    printf '%s' "$merged_list" > "$lstfile"
+    awk -v mopen="$MARK_OPEN" -v mclose="$MARK_CLOSE" -v lf="$lstfile" '
+      index($0, mopen) { inb=1; print; next }
+      inb && index($0, mclose) { inb=0 }
+      inb && /^@\.claude\/rules\// { if (!done) { while ((getline l < lf) > 0) print l; close(lf); done=1 } next }
+      { print }' "$CLAUDE_MD" > "$tmp"
+    if [[ -s "$tmp" ]]; then mv "$tmp" "$CLAUDE_MD"; else rm -f "$tmp"; echo "  ERR  empty result — CLAUDE.md untouched" >&2; rm -f "$lstfile"; exit 1; fi
+    rm -f "$lstfile"
+    echo ""
+    echo "  UPDATE  CLAUDE.md  (managed block id=rule-imports: import lines only; ${#IMPORT_LIST[@]} import(s), ~$total tok/turn)"
+    echo "  Backup: .claude/backups/rule-imports-$ts/CLAUDE.md"
+    exit $rc
+  fi
+fi
+
 if [[ "$APPLY" -eq 0 ]]; then
   echo ""
   echo "Dry run — pass --apply to write the block into CLAUDE.md."

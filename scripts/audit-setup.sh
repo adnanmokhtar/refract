@@ -1020,7 +1020,7 @@ if [[ "$MODE" != "create" && -x "$SCRIPTS_DIR/study-existing.sh" ]]; then
   # falls back to ALL packs, inflating actionable counts with never-selected packs.
   c2k_packs=""
   if [[ -x "$SCRIPTS_DIR/detect-tracks.sh" ]]; then
-    c2k_packs=$("$SCRIPTS_DIR/detect-tracks.sh" "$TARGET" --quiet 2>/dev/null | tr '\n' ' ' || true)
+    c2k_packs=$("$SCRIPTS_DIR/detect-tracks.sh" "$TARGET" --quiet --selected 2>/dev/null | tr '\n' ' ' || true)
   fi
   # shellcheck disable=SC2086  # pack names are single safe words; word-splitting intended
   "$SCRIPTS_DIR/study-existing.sh" "$TARGET" $c2k_packs ${RO_STUDY_ARGS[@]+"${RO_STUDY_ARGS[@]}"} >/dev/null 2>&1 || true

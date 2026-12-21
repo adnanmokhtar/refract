@@ -147,9 +147,9 @@ Phase 4 MUST run this. It reads `_study-existing-report.md` and closes every row
 | row | what happens |
 |---|---|
 | `ADD` | copy the pack file (shape- and variant-aware) |
-| `REPLACE-OR-ENHANCE`, `ADOPT-PACK-TRIM` | replace from pack source, after a backup |
-| `MERGE`, `KEEP-OURS-PLUS-INJECT` | handed to `scripts/merge-decide.py`, which decides **NO-OP / OVERRIDE / ENHANCE / ADJUST / DEFER** per file |
-| `KEEP-OURS-*`, `IDENTICAL-NO-OP` | nothing to do |
+| `MERGE` — every installed file that differs from its pack file, whatever its length | handed to `scripts/merge-decide.py`: three-way merged against its exact base (the Refract version a committed version of the file equals), **DEFER** when it has none; a contract paragraph the pack marks (the reviewers' `refract/findings/v1` clause) is inserted whatever the verdict |
+| `IDENTICAL-NO-OP` | nothing to do |
+| `REPLACE-OR-ENHANCE`, `ADOPT-PACK-TRIM`, `KEEP-OURS-*` | read from reports written before the size ladder was removed; no current study produces them |
 
 LLM judgment cannot skip these — the scripts are deterministic.
 

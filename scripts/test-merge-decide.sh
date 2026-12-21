@@ -109,6 +109,24 @@ TGT
 
 cp -R "$TD/proj" "$TD/proj.orig"
 
+# The pack version the installed copy was made from (the three-way merge's base): the installed
+# file minus what the project added. `--base-root` names it, as history would on a real refresh.
+mkdir -p "$TD/base/fixture/commands"
+cat > "$TD/base/fixture/commands/thing.md" <<'BASE'
+---
+name: thing
+description: Generic pack description.
+---
+
+# Thing
+
+Generic pack preamble that the framework wrote.
+
+## Steps
+
+1. Do the generic first step.
+BASE
+
 cat > "$TD/proj/.claude/_study-existing-report.md" <<'RPT'
 # Study-existing report
 
@@ -120,10 +138,10 @@ cat > "$TD/proj/.claude/_study-existing-report.md" <<'RPT'
 ## Summary
 RPT
 
-# ── 3. the honest run — ADJUST ───────────────────────────────────────────────────────────
+# ── 3. the honest run — a three-way merge against the base ───────────────────────────────
 say ""
-say "fixture: ADJUST keeps the project section and takes the pack's version elsewhere"
-out=$(python3 "$ENGINE" "$TD/proj" --packs-root="$TD/packs" --apply --no-git --quiet 2>&1); rc=$?
+say "fixture: the three-way merge keeps the project section and takes the pack's changes"
+out=$(python3 "$ENGINE" "$TD/proj" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git --quiet 2>&1); rc=$?
 [ $rc -eq 0 ] && ok "engine exited 0" || bad "engine exit code" "rc=$rc: $out"
 
 R="$TD/proj/.claude/commands/thing.md"
@@ -139,12 +157,12 @@ grep -qF 'Do the generic second step.' "$R" \
   && ok "pack depth was actually brought in" || bad "pack depth brought in"
 grep -qF 'A generic report.' "$R" \
   && ok "the pack-only section was adopted" || bad "pack-only section adopted"
-grep -qF 'setup-project:kept-project-section' "$R" \
-  && ok "the seam is marked for a human" || bad "seam marked"
+grep -q '^| MERGE3 | `.claude/commands/thing.md`' "$TD/proj/.claude/_merge-decisions.md" \
+  && ok "the record names it a three-way merge" || bad "MERGE3 recorded" "$(grep thing.md "$TD/proj/.claude/_merge-decisions.md" | head -2)"
 
 # ── 4. idempotency ───────────────────────────────────────────────────────────────────────
 before=$(shasum "$R" | cut -d' ' -f1)
-out2=$(python3 "$ENGINE" "$TD/proj" --packs-root="$TD/packs" --apply --no-git 2>&1)
+out2=$(python3 "$ENGINE" "$TD/proj" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git 2>&1)
 after=$(shasum "$R" | cut -d' ' -f1)
 [ "$before" = "$after" ] && ok "second run is a byte-for-byte no-op" || bad "idempotent" "$out2"
 printf '%s' "$out2" | grep -q 'Files written:             0' \
@@ -284,7 +302,7 @@ say ""
 say "fixture: --conservative writes nothing"
 rm -rf "$TD/proj3"; cp -R "$TD/proj.orig" "$TD/proj3"
 cp "$TD/proj/.claude/_study-existing-report.md" "$TD/proj3/.claude/_study-existing-report.md"
-out4=$(python3 "$ENGINE" "$TD/proj3" --packs-root="$TD/packs" --apply --no-git --conservative 2>&1)
+out4=$(python3 "$ENGINE" "$TD/proj3" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git --conservative 2>&1)
 cmp -s "$TD/proj.orig/.claude/commands/thing.md" "$TD/proj3/.claude/commands/thing.md" \
   && ok "--conservative left the file untouched" || bad "--conservative is read-only on artifacts"
 printf '%s' "$out4" | grep -q 'DEFER' && ok "--conservative reports the row as DEFER" || bad "--conservative defers"
@@ -317,7 +335,7 @@ cat > "$TD/proj6/.claude/_study-existing-report.md" <<'RPT2'
 ### commands
   - `linky.md` — target 5 / pack 7 lines → **MERGE**
 RPT2
-python3 "$ENGINE" "$TD/proj6" --packs-root="$TD/packs" --apply --no-git --quiet >/dev/null 2>&1
+python3 "$ENGINE" "$TD/proj6" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git --quiet >/dev/null 2>&1
 if grep -q '\.\./templates/snippets/x\.md' "$TD/proj6/.claude/commands/linky.md" \
    && grep -q '\.\./templates/governance/y\.md' "$TD/proj6/.claude/commands/linky.md" \
    && ! grep -q '\.\./\.\./\.\./' "$TD/proj6/.claude/commands/linky.md"; then
@@ -378,7 +396,7 @@ for shape in folder flat; do
 ### agents
   - `linkagent.md` — target 5 / pack 7 lines → **MERGE**
 RPT9
-  python3 "$ENGINE" "$P" --packs-root="$TD/packs" --apply --no-git --quiet >/dev/null 2>&1
+  python3 "$ENGINE" "$P" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git --quiet >/dev/null 2>&1
   [ -f "$P/.claude/skills/linkskill/SKILL.md" ] && [ -f "$P/.claude/skills/linkskill.md" ] \
     && bad "9b ($shape) the engine wrote a SECOND shape of the skill"
   if grep -q 'snippets/x\.md' "$SKF" && grep -q 'precedents/data\.md' "$SKF" && grep -q 'governance/y\.md' "$SKF"; then
@@ -401,7 +419,7 @@ RPT9
   fi
   # And the next run is a no-op: the file it wrote is the deployed shape it compares against.
   cp "$SKF" "$TD/skf.before"
-  python3 "$ENGINE" "$P" --packs-root="$TD/packs" --apply --no-git --quiet >/dev/null 2>&1
+  python3 "$ENGINE" "$P" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git --quiet >/dev/null 2>&1
   cmp -s "$SKF" "$TD/skf.before" && ok "9b ($shape shape) a second run leaves the skill byte-identical" \
                                  || bad "9b ($shape shape) second run churned the skill" "$(diff "$TD/skf.before" "$SKF" | head -6)"
 done
@@ -441,7 +459,7 @@ say "fixture: an unwritable target is refused, not crashed through"
 rm -rf "$TD/proj7"; cp -R "$TD/proj.orig" "$TD/proj7"
 cp "$TD/proj/.claude/_study-existing-report.md" "$TD/proj7/.claude/_study-existing-report.md"
 chmod 444 "$TD/proj7/.claude/commands/thing.md"
-out7=$(python3 "$ENGINE" "$TD/proj7" --packs-root="$TD/packs" --apply --no-git 2>&1); rc7=$?
+out7=$(python3 "$ENGINE" "$TD/proj7" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git 2>&1); rc7=$?
 chmod 644 "$TD/proj7/.claude/commands/thing.md"
 [ "$rc7" -eq 3 ] && ok "an unwritable target exits 3, never 0" || bad "exit 3 on unwritable target" "rc=$rc7"
 printf '%s' "$out7" | grep -q 'WRITE REFUSED' \
@@ -470,7 +488,10 @@ def boom(*a, **kw):
     raise RuntimeError("simulated mid-run engine crash")
 md.compose_adjust = boom
 md.compose_override = boom
-sys.exit(md.main([proj, "--packs-root=" + packs, "--apply", "--no-git"]))
+md.merge3 = boom
+import os
+sys.exit(md.main([proj, "--packs-root=" + packs, "--base-root=" + os.path.join(os.path.dirname(packs), "base"),
+                  "--apply", "--no-git"]))
 DRIVER
 rc8=$?
 [ "$rc8" -eq 3 ] && ok "a mid-run crash exits 3" || bad "exit 3 on crash" "rc=$rc8 $(tail -4 "$TD/out8.txt")"
@@ -567,6 +588,9 @@ printf '%s' "$out10" | grep -q 'CROSS-PACK NAME COLLISION' \
 python3 "$ENGINE" "$TD/proj10" --packs-root="$TD/packs" --no-git --quiet --apply >/dev/null 2>&1
 grep -q 'CROSS-PACK NAME COLLISION' "$TD/proj10/.claude/_merge-decisions.md" \
   && ok "the SKIP is in the durable record" || bad "collision SKIP recorded"
+grep -q '`alpha/commands/dup.md` → KEEP-OURS (.*pack@[0-9a-f]\{8\}) — cross-pack name collision: `zeta/commands/dup.md` owns' "$TD/proj10/.claude/_refresh-decisions.md" \
+  && ok "the losing pack's row is settled in the ledger, so a later run cannot write it over the winner" \
+  || bad "collision ledger row" "$(cat "$TD/proj10/.claude/_refresh-decisions.md" 2>/dev/null)"
 
 # ── 13c. the owner need not be a row this run ────────────────────────────────────────────
 # MEASURED on a real repo: backend + frontend `add-feature.md` both MERGE in run 1 → backend won,
@@ -638,7 +662,7 @@ cp "$TD/proj/.claude/_study-existing-report.md" "$TD/proj11/.claude/_study-exist
 printf '# Refresh decisions ledger (M35)\n\n---\n\n- `fixture/commands/thing.md` → KEEP-OURS (2026-01-01) — hand-written rationale the owner typed\n' \
   > "$TD/proj11/.claude/_refresh-decisions.md"
 cp "$TD/proj11/.claude/_refresh-decisions.md" "$TD/ledger.before"
-python3 "$ENGINE" "$TD/proj11" --packs-root="$TD/packs" --apply --no-git --quiet >/dev/null 2>&1
+python3 "$ENGINE" "$TD/proj11" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git --quiet >/dev/null 2>&1
 lb=$(ls "$TD/proj11"/.claude/backups/merge-decide-*/.claude/_refresh-decisions.md 2>/dev/null | head -1)
 [ -n "$lb" ] && ok "the ledger is backed up at its OWN relative path (so cp -R restores it)" || bad "ledger backed up"
 [ -n "$lb" ] && cmp -s "$TD/ledger.before" "$lb" \
@@ -1263,6 +1287,1053 @@ for want in OWNER_KEPT MARKER_DROPPED PACK_WINS_REST DEFAULT_TAKES_PACK EDITED_K
     && ok "owner scope: $want" \
     || bad "owner scope: $want" "$(printf '%s' "$out23" | tr '\n' ' ')"
 done
+
+# ── 20. a restructured procedure is REPLACED, and the project's words move by who reads them ──
+# MEASURED on a project installed before the delivery split: `.claude/commands/add-feature.md`
+# was the backend pack's 556-line procedure with the project's block in it. The current packs cut
+# that procedure into lane skills and gave the bare name to the delivery orchestrator, and the
+# ratio ladder kept the old file (KEEP-OURS-ANCHORED). The engine replaces it and moves only the
+# project's own lines: run-wide ones (preamble, the hand-written block lines, sections the
+# orchestrator has, sections no lane has) into the command, which every run reads at every tier;
+# lane-procedure ones into EVERY installed lane with that section — a frontend-only run must still
+# see the project's close-out and its copy rules. No marker pair is written: apply-anchors.sh owns
+# the one block per file.
+SP="$TD/sup-packs"
+mkdir -p "$SP/delivery/commands" "$SP/delivery/skills/lane-backend" "$SP/delivery/skills/lane-frontend" \
+         "$SP/backend/commands" "$SP/frontend/commands"
+cat > "$SP/delivery/commands/add-feature.md" <<'PACK'
+---
+description: Build a feature as a run.
+kind: command
+pack: delivery
+allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
+---
+
+# /add-feature
+
+The orchestrator: risk tier first, then requirements, design, a locked contract, one writer.
+
+## Phases
+
+P1 to P12, every tier.
+
+## Output
+
+The run's verdict and its record.
+PACK
+# The old output template is pack text from history. --no-git sees only the current packs, so the
+# fixture keeps it in one (a vendored copy), as a full-history corpus would know it.
+mkdir -p "$SP/delivery/templates"
+printf 'Feature: <name>\nPhase 1 (Understand): goal confirmed.\nPhase 7 (Improved): learn-from-task queued.\n' \
+  > "$SP/delivery/templates/old-output.md"
+for st in backend frontend; do
+cat > "$SP/$st/commands/add-feature.md" <<PACK
+---
+description: ${st} lane preset of the delivery /add-feature.
+---
+
+# /add-feature.${st}
+
+Hands the ask to \`/add-feature --lane=${st}\`.
+
+## Where the procedure that lived here went
+
+The ${st} procedure this file used to hold was cut into the lane skill
+\`.claude/skills/lane-${st}/SKILL.md\` (delivery pack).
+PACK
+done
+cat > "$SP/delivery/skills/lane-backend/SKILL.md" <<'PACK'
+---
+name: lane-backend
+description: Backend build lane of a delivery run.
+---
+
+# lane-backend
+
+## Prior-art gate
+
+Search for an existing implementation first.
+
+## Sibling-shape halt
+
+Read two siblings in the same layer before writing the first line of a new file.
+Halt when no sibling exists and say which layer is missing one.
+
+## Phase 4 — Generate
+
+Write the domain aggregate first, then the repository, then the use-case.
+Every use-case is wired with an explicit factory.
+
+## Phase 5 — Update (run P6b)
+
+Record the change in the module index.
+PACK
+cat > "$SP/delivery/skills/lane-frontend/SKILL.md" <<'PACK'
+---
+name: lane-frontend
+description: Frontend build lane of a delivery run.
+---
+
+# lane-frontend
+
+## Phase 1 — Understand (run P0–P2 — what this lane adds)
+
+Read the screen the change lands on.
+
+### Prior-art gate
+
+Search the component library first.
+
+## Phase 5 — Update (run P6b)
+
+Record the new screen in the route index.
+PACK
+sup_target() {  # $1 = dir — the September procedure, the project's block, its own words
+  mkdir -p "$1/.claude/commands" "$1/.claude/skills/lane-backend" "$1/.claude/skills/lane-frontend" "$1/src/modules/orders"
+  : > "$1/src/modules/orders/order.repository.ts"
+  cp "$SP/delivery/skills/lane-backend/SKILL.md" "$1/.claude/skills/lane-backend/SKILL.md"
+  cp "$SP/delivery/skills/lane-frontend/SKILL.md" "$1/.claude/skills/lane-frontend/SKILL.md"
+  cat > "$1/.claude/commands/add-feature.md" <<'TGT'
+---
+description: Comprehensive orchestration for a new feature.
+allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
+---
+
+# /add-feature
+
+> Closes with the close-out snippet in this project, at every tier, before Status.
+
+<!-- project-specific:start -->
+## Project-specific (auto-generated, regenerate with `/setup-project --refine`)
+
+> - **Data access** (`.claude/codebase-profile.md:19`): MikroORM with a tenant filter.
+> - Our tenant rule: every query filters by the session tenant, never by client input.
+<!-- project-specific:end -->
+
+## Phase 1 — Understand (the ask)
+
+The spec is the contract for what it states, not the boundary of what the thing is.
+
+## Prior-art gate
+
+Near-duplicate found: extend it, one way to do each thing.
+
+## Sibling-shape halt
+
+Read two siblings in the same layer before writing the first line of a new file.
+Halt when no sibling exists and say which layer is missing one.
+Our money modules mirror src/modules/orders/order.repository.ts and nothing else.
+
+## Phase 4 — Generate
+
+Write the domain aggregate first, then the repository, then the use-case.
+Every use-case is wired with an explicit factory.
+
+## Phase 5 — Update (persist changes)
+
+Record the change in the module index.
+Every new user-facing key lands in both ar and en, and the new copy is listed for approval.
+
+## Output
+
+```
+Feature: <name>
+Phase 1 (Understand): goal confirmed.
+Phase 7 (Improved): learn-from-task queued.
+Questions for the person go last, each with today's answer and an example.
+```
+TGT
+  cat > "$1/.claude/_study-existing-report.md" <<'RPT'
+## delivery
+
+### commands
+  - `add-feature.md` — target 30 / pack 18 lines; the installed file predates the delivery orchestrator → **REPLACE-SUPERSEDED**
+RPT
+}
+
+say ""
+say "fixture: a superseded procedure is replaced; the project's words move by who reads them"
+S1="$TD/sup1"; sup_target "$S1"
+cp "$S1/.claude/skills/lane-backend/SKILL.md" "$TD/sup1-lane.orig"
+out20=$(python3 "$ENGINE" "$S1" --packs-root="$SP" --apply --no-git 2>&1); rc20=$?
+[ $rc20 -eq 0 ] && ok "engine exited 0" || bad "supersede exit code" "rc=$rc20: $(printf '%s' "$out20" | tail -8)"
+C1="$S1/.claude/commands/add-feature.md"; L1="$S1/.claude/skills/lane-backend/SKILL.md"; F1="$S1/.claude/skills/lane-frontend/SKILL.md"
+_pack_prefix=1
+while IFS= read -r _l; do grep -qxF -- "$_l" "$C1" || { _pack_prefix=0; break; }; done < "$SP/delivery/commands/add-feature.md"
+[ "$_pack_prefix" -eq 1 ] && ! grep -qF 'Comprehensive orchestration for a new feature' "$C1" \
+  && ok "the command IS the orchestrator now (never kept as the old procedure)" \
+  || bad "command replaced by the pack file" "$(head -8 "$C1")"
+grep -qF 'Closes with the close-out snippet in this project' "$C1" \
+  && ok "the preamble's close-out line is in the command — every run, every tier, any lane" \
+  || bad "close-out line not in the command" "$(cat "$C1")"
+grep -qF 'Questions for the person go last' "$C1" && ! grep -qF 'Questions for the person go last' "$L1" \
+  && ok "an Output line (a section the orchestrator has) went to the command, not a lane" \
+  || bad "Output line routing" "$(grep -l 'Questions for the person' "$S1"/.claude/*/*.md "$S1"/.claude/skills/*/SKILL.md)"
+grep -qF '> - Our tenant rule: every query filters by the session tenant' "$C1" \
+  && ok "the block's hand-written line moved to the command" || bad "hand-written block line" "$(cat "$C1")"
+_blk_c1=$(sed -n '/^<!-- project-specific:start -->/,/^<!-- project-specific:end -->/p' "$C1")
+printf '%s' "$_blk_c1" | grep -qF 'MikroORM with a tenant filter' && ! grep -qF 'MikroORM with a tenant filter' "$L1" \
+  && ok "the project block moved into the command whole, its facets with it (R3-r3), not into a lane" \
+  || bad "project block not carried" "$(grep -rn MikroORM "$S1/.claude")"
+grep -qF 'Our money modules mirror src/modules/orders/order.repository.ts and nothing else.' "$L1" \
+  && ! grep -qF 'Our money modules mirror' "$F1" \
+  && ok "a backend-only lane line went to lane-backend only" || bad "lane routing" "$(cat "$L1")"
+grep -qF 'Every new user-facing key lands in both ar and en' "$L1" \
+  && grep -qF 'Every new user-facing key lands in both ar and en' "$F1" \
+  && ok "a Phase 5 line reaches EVERY lane that has Phase 5 — a frontend-only run sees it" \
+  || bad "Phase 5 line routing" "$(cat "$F1")"
+grep -qF 'From § Sibling-shape halt:' "$L1" \
+  && ok "a moved line says which section it stood in" || bad "section label" "$(cat "$L1")"
+grep -qF 'The spec is the contract for what it states' "$C1" && ! grep -qF 'The spec is the contract' "$F1" \
+  && ok "a Phase 1 (Understand) line is run-wide: the command, not one lane" \
+  || bad "Phase 1 routing" "$(grep -l 'The spec is the contract' "$C1" "$L1" "$F1")"
+grep -qF 'Near-duplicate found: extend it' "$L1" && grep -qF 'Near-duplicate found: extend it' "$F1" \
+  && ok "a lane line reaches a lane whose section is an ### heading too" \
+  || bad "### routing" "$(grep -l 'Near-duplicate' "$C1" "$L1" "$F1")"
+_carried_c1=$(sed -n '/Project-specific — carried/,$p' "$C1")
+! printf '%s' "$_carried_c1" | grep -qF 'Phase 7 (Improved): learn-from-task queued.' \
+  && ! printf '%s\n' "$_carried_c1" | grep -q '^```$' \
+  && printf '%s' "$_carried_c1" | grep -qF 'Questions for the person go last' \
+  && ok "from an old output template only the project's line moves, not the template" \
+  || bad "fence carried whole" "$_carried_c1"
+[ "$(grep -cF 'Read two siblings in the same layer' "$L1")" = "1" ] \
+  && ok "the old procedure's own text was NOT copied in beside the lane's" \
+  || bad "old procedure duplicated into the lane skill" "$(grep -c 'Read two siblings' "$L1")"
+_lane_body_kept=1
+while IFS= read -r _l; do
+  [ -z "$_l" ] && continue
+  grep -qxF -- "$_l" "$L1" || { _lane_body_kept=0; break; }
+done < "$TD/sup1-lane.orig"
+[ "$_lane_body_kept" -eq 1 ] && ok "every line of the lane skill itself is still there" \
+  || bad "lane skill lost its own text" "$_l"
+_pairs_bad=""
+for _f in "$C1" "$L1" "$F1"; do
+  _s=$(grep -c '^<!-- project-specific:start -->' "$_f"); _e=$(grep -c '^<!-- project-specific:end -->' "$_f")
+  [ "$_s" -le 1 ] && [ "$_s" = "$_e" ] || _pairs_bad="$_pairs_bad ${_f##*/}($_s/$_e)"
+done
+[ -z "$_pairs_bad" ] && ok "no file carries more than one project-specific pair" || bad "marker pairs" "$_pairs_bad"
+if [ -x "$REPO_ROOT/scripts/apply-anchors.sh" ]; then
+  bash "$REPO_ROOT/scripts/apply-anchors.sh" "$S1" --apply >/dev/null 2>&1
+  anc=$(bash "$REPO_ROOT/scripts/apply-anchors.sh" "$S1" --check 2>&1); arc=$?
+  _c1_starts=$(grep -c '^<!-- project-specific:start -->' "$C1")
+  ! printf '%s' "$anc" | grep -q 'MARKER-CORRUPT' && [ "$_c1_starts" -le 1 ] \
+    && ok "apply-anchors.sh after the supersede: one clean block per file, no MARKER-CORRUPT" \
+    || bad "apply-anchors after supersede" "rc=$arc $(printf '%s' "$anc" | grep -E 'CORRUPT|STALE' | head -3)"
+  grep -qF '> - Our tenant rule: every query filters by the session tenant' "$C1" \
+    && [ "$(grep -cF 'Our tenant rule: every query filters' "$C1")" = "1" ] \
+    && ok "apply-anchors.sh keeps the carried block's hand-written line, once" \
+    || bad "hand line after apply-anchors" "$(sed -n '/project-specific:start/,/project-specific:end/p' "$C1")"
+fi
+ls "$S1"/.claude/backups/merge-decide-*/.claude/commands/add-feature.md >/dev/null 2>&1 \
+  && ls "$S1"/.claude/backups/merge-decide-*/.claude/skills/lane-backend/SKILL.md >/dev/null 2>&1 \
+  && ok "every file written was backed up first" || bad "supersede backups"
+grep -q 'Superseded procedures' "$S1/.claude/_merge-decisions.md" 2>/dev/null \
+  && ok "the record names the replacement and where the lines went" || bad "supersede record"
+grep -q '`delivery/commands/add-feature.md` → RESOLVED .*superseded by merge-decide.py.*backups:' "$S1/.claude/_refresh-decisions.md" 2>/dev/null \
+  && grep -q '`delivery/skills/lane-backend/SKILL.md` → RESOLVED' "$S1/.claude/_refresh-decisions.md" \
+  && ok "the ledger records the supersede (destinations + backups), so the next study does not reopen it" \
+  || bad "supersede ledger" "$(cat "$S1/.claude/_refresh-decisions.md" 2>/dev/null | tail -4)"
+
+say ""
+say "fixture: no lane skill installed — the lane's lines stay with the command, nothing is lost"
+S2="$TD/sup2"; sup_target "$S2"; rm -r "$S2/.claude/skills/lane-backend" "$S2/.claude/skills/lane-frontend"
+python3 "$ENGINE" "$S2" --packs-root="$SP" --apply --no-git >/dev/null 2>&1
+grep -qF 'pack: delivery' "$S2/.claude/commands/add-feature.md" \
+  && grep -qF 'Our money modules mirror src/modules/orders/order.repository.ts' "$S2/.claude/commands/add-feature.md" \
+  && ok "the command is the orchestrator and carries the lane lines itself" \
+  || bad "no-lane supersede" "$(cat "$S2/.claude/commands/add-feature.md")"
+
+say ""
+say "fixture: a body nobody can trace to a lane is not replaced"
+S3="$TD/sup3"; sup_target "$S3"
+printf -- '---\ndescription: ours\n---\n\n# Our feature flow\n\nOur own feature flow, written here, about nothing a pack ships.\nStep one is ours.\nStep two is ours too.\n' \
+  > "$S3/.claude/commands/add-feature.md"
+cp "$S3/.claude/commands/add-feature.md" "$TD/sup3-cmd.orig"
+python3 "$ENGINE" "$S3" --packs-root="$SP" --apply --no-git >/dev/null 2>&1
+cmp -s "$S3/.claude/commands/add-feature.md" "$TD/sup3-cmd.orig" \
+  && grep -q 'not proven' "$S3/.claude/_merge-decisions.md" \
+  && ok "unproven lineage is DEFER, the file untouched" \
+  || bad "unproven lineage must DEFER" "$(grep -i 'add-feature' "$S3/.claude/_merge-decisions.md" | head -2)"
+
+say ""
+say "fixture: an older copy of the orchestrator (no pack: line) is merged, not superseded"
+S6="$TD/sup6"; sup_target "$S6"
+grep -v '^pack: delivery$' "$SP/delivery/commands/add-feature.md" > "$S6/.claude/commands/add-feature.md"
+cp "$S6/.claude/skills/lane-backend/SKILL.md" "$TD/sup6-lane.orig"
+out26=$(python3 "$ENGINE" "$S6" --packs-root="$SP" --apply --no-git 2>&1); rc26=$?
+[ $rc26 -eq 0 ] && ! printf '%s' "$out26" | grep -q 'SUPERSEDE ' \
+  && cmp -s "$S6/.claude/skills/lane-backend/SKILL.md" "$TD/sup6-lane.orig" \
+  && grep -qF 'The orchestrator: risk tier first' "$S6/.claude/commands/add-feature.md" \
+  && ok "own lineage → MERGE path, exit 0, no lane touched, nothing of the command lost" \
+  || bad "own-version branch" "rc=$rc26 $(printf '%s' "$out26" | grep -E 'SUPERSEDE|ENHANCE|ADJUST|DEFER|NO-OP' | head -3)"
+
+say ""
+say "fixture: a lane preset is installed as <name>.<pack>.md, never at the bare name"
+S4="$TD/sup4"; mkdir -p "$S4/.claude/commands"
+printf 'installed orchestrator\n' > "$S4/.claude/commands/add-feature.md"
+cat > "$S4/.claude/_study-existing-report.md" <<'RPT'
+## backend
+
+### commands
+  - `add-feature.md` — target MISSING / pack 40 lines (lane preset: installs as `add-feature.backend.md`) → **ADD**
+RPT
+if [ -f "$REPO_ROOT/templates/packs/backend/commands/add-feature.md" ]; then
+  out24=$(bash "$REPO_ROOT/scripts/apply-study-decisions.sh" "$S4" --apply 2>&1)
+  [ -f "$S4/.claude/commands/add-feature.backend.md" ] \
+    && [ "$(cat "$S4/.claude/commands/add-feature.md")" = "installed orchestrator" ] \
+    && ok "the backend preset landed as add-feature.backend.md and the bare name is untouched" \
+    || bad "lane preset destination" "$(printf '%s' "$out24" | grep -i 'add-feature' | head -3)"
+else
+  bad "SKIPPED — templates/packs/backend/commands/add-feature.md is gone; update this fixture"
+fi
+
+say ""
+say "fixture: study-existing reads a pre-delivery /add-feature as REPLACE-SUPERSEDED"
+S5="$TD/sup5"; mkdir -p "$S5/.claude/commands" "$S5/.claude/skills"
+printf -- '- track: backend\n' > "$S5/.claude/codebase-profile.md"
+printf -- '---\ndescription: the September procedure\n---\n\n# /add-feature\n\nOld procedure.\n' \
+  > "$S5/.claude/commands/add-feature.md"
+out25=$(bash "$REPO_ROOT/scripts/study-existing.sh" "$S5" --stdout 2>/dev/null)
+_sec_delivery=$(printf '%s\n' "$out25" | awk '/^## delivery$/{f=1;next} /^## /{f=0} f')
+_sec_backend=$(printf '%s\n' "$out25" | awk '/^## backend$/{f=1;next} /^## /{f=0} f')
+printf '%s' "$_sec_delivery" | grep -q '`add-feature.md`.*\*\*REPLACE-SUPERSEDED\*\*' \
+  && ok "delivery is studied although the profile never listed it, and the old file is superseded" \
+  || bad "delivery add-feature verdict" "$(printf '%s' "$_sec_delivery" | grep add-feature)"
+printf '%s' "$_sec_backend" | grep -q 'installs as `add-feature.backend.md`.*\*\*ADD\*\*' \
+  && ok "the backend preset is compared against add-feature.backend.md (an ADD here)" \
+  || bad "backend preset row" "$(printf '%s' "$_sec_backend" | grep add-feature)"
+printf '%s' "$_sec_delivery" | grep -q '`lane-mobile/SKILL.md`.*DECLINED-TRACK-NOT-SELECTED' \
+  && printf '%s' "$_sec_delivery" | grep -q '`lane-backend/SKILL.md`.*\*\*ADD\*\*' \
+  && ok "lane skills follow the stack tracks (backend proposed, mobile declined)" \
+  || bad "lane skill selection" "$(printf '%s' "$_sec_delivery" | grep lane-)"
+
+# ── 21. a rule's loading is never changed by a merge ────────────────────────────────────────
+say ""
+say "fixture: an always-loaded rule stays always-loaded; the pack's scope is listed for the person"
+out26=$(python3 - "$ENGINE" <<'PYEOF'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("md", sys.argv[1])
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+pack = '---\npaths:\n  - "**/*.ts"\npaths-origin: pack-default-00000000\nname: r\ndescription: new\n---\n\nbody\n'
+unscoped = '---\nname: r\ndescription: old\n---\n\nbody\n'
+rec = {}
+got = m.finish_frontmatter(pack, pack, "rules", "/nonexistent", None, unscoped, rec)
+print("STAYS_ALWAYS" if "paths" not in got else "RESCOPED")
+print("LISTED" if rec.get("scope_decision") == ["**/*.ts"] else "NOT_LISTED %r" % rec)
+rec2 = {}
+owner = '---\npaths:\n  - "apps/api/src/**"\nname: r\n---\n\nbody\n'
+got2 = m.finish_frontmatter('---\nname: r\ndescription: new\n---\n\nbody\n', pack, "rules", "/nonexistent", None, owner, rec2)
+print("OWNER_SCOPE_KEPT" if '- "apps/api/src/**"' in got2 else "OWNER_SCOPE_LOST")
+print("NOTHING_TO_DECIDE" if "scope_decision" not in rec2 else "SPURIOUS_DECISION")
+rec3 = {}
+got3 = m.finish_frontmatter(pack, pack, "commands", "/nonexistent", None, unscoped, rec3)
+print("NOT_A_RULE_UNTOUCHED" if "paths:" in got3 and "scope_decision" not in rec3 else "NON_RULE_CHANGED")
+PYEOF
+)
+for want in STAYS_ALWAYS LISTED OWNER_SCOPE_KEPT NOTHING_TO_DECIDE NOT_A_RULE_UNTOUCHED; do
+  printf '%s' "$out26" | grep -qx "$want" \
+    && ok "rule loading: $want" || bad "rule loading: $want" "$(printf '%s' "$out26" | tr '\n' ' ')"
+done
+
+say ""
+say "fixture: the engine run lists a rescoping it declined in the record"
+RP="$TD/rule-packs"; mkdir -p "$RP/ui-ux/rules"
+cat > "$RP/ui-ux/rules/ui-principles.md" <<'PACK'
+---
+paths:
+  - "**/*.{ts,tsx}"
+name: ui-principles
+description: UI rules.
+---
+
+# UI principles
+
+Every input has a label.
+Every async surface has loading, empty and error states.
+PACK
+R1="$TD/rule1"; mkdir -p "$R1/.claude/rules"
+cat > "$R1/.claude/rules/ui-principles.md" <<'TGT'
+---
+name: ui-principles
+description: UI rules.
+---
+
+# UI principles
+
+Every input has a label.
+TGT
+cat > "$R1/.claude/_study-existing-report.md" <<'RPT'
+## ui-ux
+
+### rules
+  - `ui-principles.md` — target 8 / pack 12 lines → **MERGE**
+RPT
+python3 "$ENGINE" "$R1" --packs-root="$RP" --apply --no-git >/dev/null 2>&1
+! grep -q '^paths:' "$R1/.claude/rules/ui-principles.md" \
+  && grep -qF 'Every async surface has loading' "$R1/.claude/rules/ui-principles.md" \
+  && ok "the pack's body arrived and the rule still loads on every turn" \
+  || bad "always-loaded rule rescoped by the merge" "$(head -6 "$R1/.claude/rules/ui-principles.md")"
+grep -q 'Decisions for you' "$R1/.claude/_merge-decisions.md" 2>/dev/null \
+  && grep -qF '**/*.{ts,tsx}' "$R1/.claude/_merge-decisions.md" \
+  && ok "the record lists the declined scope as a decision for the person" \
+  || bad "scope decision not listed" "$(grep -A3 -i 'decision' "$R1/.claude/_merge-decisions.md" | head -6)"
+
+# ── 22. a lens or a rule is written with deployed snippet links, and a second run is a no-op ─────
+# rewrite_deployed covered commands and agents only. A merged lens kept the pack's
+# `](../../../snippets/…)`, which is dead from `.claude/lenses/`, and the next refresh read the
+# file as drift and OVERRODE it again (measured: `.claude/lenses/review-backend.md`).
+say ""
+say "fixture: a merged lens gets deployed links and converges"
+LP="$TD/lens-packs"; mkdir -p "$LP/backend/lenses"
+cat > "$LP/backend/lenses/review-backend.md" <<'PACK'
+---
+name: review-backend
+---
+
+# Backend review lens
+
+Read [`proof-oracles.md`](../../../snippets/proof-oracles.md) before a verdict.
+
+## Checks
+
+Every handler validates its input at the boundary.
+Every list endpoint is paged.
+PACK
+L22="$TD/lens1"; mkdir -p "$L22/.claude/lenses"
+cat > "$L22/.claude/lenses/review-backend.md" <<'TGT'
+---
+name: review-backend
+---
+
+# Backend review lens
+
+Read [`proof-oracles.md`](../templates/snippets/proof-oracles.md) before a verdict.
+
+## Checks
+
+Every handler validates its input at the boundary.
+
+## Our tenant check
+
+Every query in apps/api filters by the session tenant.
+TGT
+cat > "$L22/.claude/_study-existing-report.md" <<'RPT'
+## backend
+
+### lenses
+  - `review-backend.md` — target 14 / pack 13 lines → **MERGE**
+RPT
+python3 "$ENGINE" "$L22" --packs-root="$LP" --apply --no-git >/dev/null 2>&1
+grep -qF '](../templates/snippets/proof-oracles.md)' "$L22/.claude/lenses/review-backend.md" \
+  && ! grep -qF '](../../../snippets/' "$L22/.claude/lenses/review-backend.md" \
+  && ok "the merged lens links the snippets where they are installed" \
+  || bad "lens deploy rewrite" "$(grep -n snippets "$L22/.claude/lenses/review-backend.md")"
+cp "$L22/.claude/lenses/review-backend.md" "$TD/lens1.after"
+out22b=$(python3 "$ENGINE" "$L22" --packs-root="$LP" --apply --no-git 2>&1)
+cmp -s "$L22/.claude/lenses/review-backend.md" "$TD/lens1.after" \
+  && printf '%s' "$out22b" | grep -q 'Files written: *0' \
+  && ok "a second run writes nothing" \
+  || bad "lens not converged" "$(printf '%s' "$out22b" | grep -E 'Files written|OVERRIDE|ADJUST' | head -3)"
+
+# ── 23. a skill's sidecar the project edited is never written over ───────────────────────────
+# The sidecar copy was `cp -R` over whatever was there, with no backup: a hand-written line in an
+# installed `references/*.md` was lost on a real refresh. File by file now: a missing file is
+# added, an older version we shipped is backed up and updated, the project's edit is kept.
+SC_SRC="$REPO_ROOT/templates/packs/ui-ux/skills/ui-design-sweep"
+if [ -f "$SC_SRC/SKILL.md" ] && [ -f "$SC_SRC/references/measured-from-the-render.md" ]; then
+  say ""
+  say "fixture: an edited sidecar is kept, the skill is added"
+  W23="$TD/w23"; mkdir -p "$W23/.claude/skills/ui-design-sweep/references"
+  { cat "$SC_SRC/references/measured-from-the-render.md"; printf '\nOur own render rule: every table is measured at 390 px.\n'; } \
+    > "$W23/.claude/skills/ui-design-sweep/references/measured-from-the-render.md"
+  cp "$W23/.claude/skills/ui-design-sweep/references/measured-from-the-render.md" "$TD/w23-sidecar.orig"
+  cat > "$W23/.claude/_study-existing-report.md" <<'RPT'
+## ui-ux
+
+### skills
+  - `ui-design-sweep/SKILL.md` — target MISSING / pack 5 lines → **ADD**
+RPT
+  out23=$(bash "$REPO_ROOT/scripts/apply-study-decisions.sh" "$W23" --apply 2>&1)
+  grep -qF 'Our own render rule: every table is measured at 390 px.' \
+      "$W23/.claude/skills/ui-design-sweep/references/measured-from-the-render.md" \
+    && ok "the project's line in the sidecar survives the refresh" \
+    || bad "edited sidecar overwritten" "$(diff "$TD/w23-sidecar.orig" "$W23/.claude/skills/ui-design-sweep/references/measured-from-the-render.md" | head -4)"
+  printf '%s' "$out23" | grep -q 'sidecar-kept: .claude/skills/ui-design-sweep/references/measured-from-the-render.md' \
+    && ok "and the run names it as kept" || bad "sidecar-kept not reported" "$(printf '%s' "$out23" | grep sidecar)"
+  [ -f "$W23/.claude/skills/ui-design-sweep/SKILL.md" ] && ok "the skill itself was added" || bad "skill ADD"
+else
+  bad "SKIPPED — ui-ux/skills/ui-design-sweep or its reference file is gone; update § 23"
+fi
+
+# ── 24. a pack line the project replaced does not come back beside the project's ─────────────
+# MEASURED on a real refresh of an always-loaded rule: the project had replaced "type DELETE to
+# confirm or a 5-second undo", "320 / 768 / 1280 breakpoints" and "page lists over 50 items" with
+# its own rules; the weave returned each generic line next to the project's — two answers to one
+# question. Without history the pack line paired with the project's own line goes; with the
+# version the copy was made from, every pack line the project took out stays out.
+say ""
+say "fixture: a section the project rewrote keeps the project's answer only"
+WP="$TD/weave-packs"; mkdir -p "$WP/ui-ux/rules"
+cat > "$WP/ui-ux/rules/ui.md" <<'PACK'
+---
+name: ui
+---
+
+# UI
+
+## Should
+
+- Use 3 baseline breakpoints: 320, 768, 1280.
+- Run inline validation on blur.
+- Add Lighthouse CI to every pull request.
+PACK
+W24="$TD/w24"; mkdir -p "$W24/.claude/rules"
+cat > "$W24/.claude/rules/ui.md" <<'TGT'
+---
+name: ui
+---
+
+# UI
+
+## Should
+
+- Breakpoints come from theme.css; check a screen at 390 and 1440.
+- Run inline validation on blur.
+TGT
+cat > "$W24/.claude/_study-existing-report.md" <<'RPT'
+## ui-ux
+
+### rules
+  - `ui.md` — target 10 / pack 11 lines → **MERGE**
+RPT
+python3 "$ENGINE" "$W24" --packs-root="$WP" --apply --no-git >/dev/null 2>&1
+R24="$W24/.claude/rules/ui.md"
+grep -qF 'Breakpoints come from theme.css' "$R24" && ! grep -qF 'Use 3 baseline breakpoints' "$R24" \
+  && ok "the generic line the project replaced did not come back" \
+  || bad "replaced pack line returned" "$(cat "$R24")"
+[ "$(grep -n 'Breakpoints come from' "$R24" | cut -d: -f1)" -lt "$(grep -n 'Run inline validation' "$R24" | cut -d: -f1)" ] \
+  && ok "the project's line stays where it stood (first under the heading)" \
+  || bad "project line moved" "$(cat "$R24")"
+out24=$(python3 - "$ENGINE" <<'PYEOF'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("md", sys.argv[1])
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+class C:
+    def wrote(self, l): return "theme.css" not in l
+pack = ["## Should", "", "- Use 3 baseline breakpoints: 320, 768, 1280.", "- Run inline validation on blur.",
+        "- Add Lighthouse CI to every pull request.", "- Name every new pack rule.", ""]
+tgt = ["## Should", "", "- Breakpoints come from theme.css; check a screen at 390 and 1440.",
+       "- Run inline validation on blur.", ""]
+base = {m.canon(l) for l in pack[:5]}
+got = m.weave_section(pack, tgt, C(), base)
+print("DELETED_STAYS_OUT" if not any("Lighthouse" in l for l in got) else "DELETED_BACK")
+print("NEW_PACK_LINE_ARRIVES" if any("Name every new pack rule" in l for l in got) else "NEW_LINE_LOST")
+print("REPLACED_STAYS_OUT" if not any("320, 768" in l for l in got) else "REPLACED_BACK")
+PYEOF
+)
+for want in DELETED_STAYS_OUT NEW_PACK_LINE_ARRIVES REPLACED_STAYS_OUT; do
+  printf '%s' "$out24" | grep -qx "$want" && ok "with the base version: $want" \
+    || bad "with the base version: $want" "$(printf '%s' "$out24" | tr '\n' ' ')"
+done
+
+# ── 25. a refresh is a three-way merge: what the project changed or removed stays out ────────
+# MEASURED on a project's refresh: the two-way weave put back, beside the project's own answers,
+# the pack's REWORDED successors of rules the project had rewritten or removed — "dated TODO",
+# "read more, or ask", "Boy Scout", an advisory length cap, "print the brief and wait for the OK",
+# and a line naming a rule file the project had deleted. Against the base (the pack version the
+# copy was made from) each of those is a change both sides made to one line: the project keeps it.
+say ""
+say "fixture: reworded pack successors of lines the project changed or removed stay out"
+M3P="$TD/m3-packs"; M3B="$TD/m3-base"
+mkdir -p "$M3P/code-quality/rules" "$M3B/code-quality/rules" "$M3P/backend/commands" "$M3B/backend/commands"
+cat > "$M3B/code-quality/rules/quality.md" <<'BASE'
+---
+name: quality
+description: Quality rules.
+---
+
+# Quality
+
+> **Hard rule.** Functions stay under the cap; TODOs are forbidden.
+
+## Must
+
+- Read more, or ask, before editing.
+- Boy Scout Rule: leave the code cleaner than you found it.
+- No cap configured: the length rule is advisory.
+- See `rules/migration-frontend.md` for the V1 anti-pattern.
+- Name things well.
+BASE
+cat > "$M3P/code-quality/rules/quality.md" <<'PACK'
+---
+name: quality
+description: Quality rules, sharper.
+---
+
+# Quality
+
+> **Hard rule.** Functions stay under the configured cap (`THR-FN-LEN`); undated or unowned TODOs are forbidden.
+
+## Must
+
+- Read more, or ask the person, before editing.
+- Boy Scout Rule (reworded): leave every file you touch cleaner than you found it.
+- No cap configured → the length rule is advisory; say so in the report.
+- See `rules/migration-frontend.md` for the V1 anti-pattern it names.
+- Name things well.
+- Keep business logic in pure functions where you can.
+PACK
+cat > "$M3B/backend/commands/fix.md" <<'BASE'
+---
+description: Fix a bug.
+---
+
+# /fix
+
+## Steps
+
+1. Reproduce it with a failing test.
+2. The agent ONLY asks the user when the fault cannot be reproduced.
+3. Fix the root cause.
+
+## After
+
+- Add the regression test to the suite.
+BASE
+cat > "$M3P/backend/commands/fix.md" <<'PACK'
+---
+description: Fix a bug.
+---
+
+# /fix
+
+## Steps
+
+1. Reproduce it with a failing test.
+2. The agent asks the user, before any code: print the brief and wait for the OK.
+3. Fix the root cause.
+
+## After
+
+- Add the regression test to the suite, named for the bug it holds.
+PACK
+W25="$TD/w25"; mkdir -p "$W25/.claude/rules" "$W25/.claude/commands" "$W25/apps/api/src"
+cat > "$W25/.claude/rules/quality.md" <<'TGT'
+---
+name: quality
+description: Quality rules.
+paths:
+  - "apps/api/src/**"
+---
+
+# Quality
+
+> **Hard rule.** Functions stay under 150 lines; a TODO in source is forbidden (here none).
+
+## Must
+
+- Read more before editing.
+- Clean-up of what was wrong before you is its own commit.
+- Name things well.
+TGT
+cat > "$W25/.claude/commands/fix.md" <<'TGT'
+---
+description: Fix a bug.
+---
+
+# /fix
+
+## Steps
+
+1. Reproduce it with a failing test.
+3. Fix the root cause.
+
+## After
+
+- Add the regression test to the suite.
+TGT
+cat > "$W25/.claude/_study-existing-report.md" <<'RPT'
+## code-quality
+
+### rules
+  - `quality.md` — target 14 / pack 16 lines → **MERGE**
+
+## backend
+
+### commands
+  - `fix.md` — target 9 / pack 10 lines → **MERGE**
+RPT
+cp -R "$W25" "$TD/w25-nohist"
+out25=$(python3 "$ENGINE" "$W25" --packs-root="$M3P" --base-root="$M3B" --apply --no-git 2>&1); rc25=$?
+Q25="$W25/.claude/rules/quality.md"; F25="$W25/.claude/commands/fix.md"
+[ $rc25 -eq 0 ] && ok "engine exited 0" || bad "three-way exit" "rc=$rc25 $(printf '%s' "$out25" | tail -5)"
+_back=""
+for pat in 'THR-FN-LEN' 'or ask the person' 'Boy Scout' 'advisory' 'migration-frontend' 'wait for the OK'; do
+  grep -qF "$pat" "$Q25" "$F25" && _back="$_back [$pat]"
+done
+[ -z "$_back" ] && ok "no reworded successor of a line the project changed or removed came back" \
+  || bad "pack successors came back" "$_back"
+grep -qF 'Read more before editing.' "$Q25" && grep -qF 'Clean-up of what was wrong before you is its own commit.' "$Q25" \
+  && grep -qF '(here none)' "$Q25" && ok "every line the project wrote is there" || bad "project lines" "$(cat "$Q25")"
+grep -qF 'Keep business logic in pure functions where you can.' "$Q25" \
+  && grep -qF 'named for the bug it holds.' "$F25" \
+  && ok "what the pack changed and the project did not touch arrives" || bad "pack changes" "$(cat "$Q25" "$F25")"
+grep -qF 'description: Quality rules, sharper.' "$Q25" && grep -qF '  - "apps/api/src/**"' "$Q25" \
+  && ok "frontmatter merged by key: the pack's description, the project's paths: block" \
+  || bad "frontmatter by key" "$(head -8 "$Q25")"
+python3 "$ENGINE" --check-frontmatter="$W25" >/dev/null 2>&1 \
+  && ok "every frontmatter still parses as a mapping" || bad "frontmatter gate" "$(python3 "$ENGINE" --check-frontmatter="$W25")"
+grep -q 'Decisions for you — pack changes to lines the project changed' "$W25/.claude/_merge-decisions.md" \
+  && grep -qF 'wait for the OK' "$W25/.claude/_merge-decisions.md" \
+  && ok "each conflict is listed for a person, the pack's side shown" \
+  || bad "conflicts not listed" "$(grep -A4 'Decisions for you' "$W25/.claude/_merge-decisions.md" | head -8)"
+grep -q '`code-quality/rules/quality.md` → RESOLVED .*conflict(s) kept the project' "$W25/.claude/_refresh-decisions.md" \
+  && ok "the ledger row carries the conflicts, so they outlive the run's record" \
+  || bad "ledger row" "$(cat "$W25/.claude/_refresh-decisions.md" 2>/dev/null | tail -3)"
+
+say ""
+say "fixture: no exact base to merge against — a file the project edited is not woven, it is listed"
+N25="$TD/w25-nohist"; cp "$N25/.claude/rules/quality.md" "$TD/w25-q.orig"
+python3 "$ENGINE" "$N25" --packs-root="$M3P" --apply --no-git >/dev/null 2>&1
+cmp -s "$N25/.claude/rules/quality.md" "$TD/w25-q.orig" \
+  && grep -q 'no exact base to merge against' "$N25/.claude/_merge-decisions.md" \
+  && grep -q '`.claude/rules/quality.md` — 7 line(s)' "$N25/.claude/_merge-decisions.md" \
+  && ok "the file is untouched and the pack's lines are listed for a person" \
+  || bad "no-history edited file" "$(diff "$TD/w25-q.orig" "$N25/.claude/rules/quality.md" | head -4)"
+
+say ""
+say "fixture: the frontmatter gate refuses a value line under no key"
+G25="$TD/g25"; mkdir -p "$G25/.claude/rules"
+printf -- '---\n  - "apps/api/src/**"\nname: broken\n---\n\nbody\n' > "$G25/.claude/rules/broken.md"
+out25g=$(python3 "$ENGINE" --check-frontmatter="$G25" 2>&1)
+printf '%s' "$out25g" | grep -q 'BROKEN  .claude/rules/broken.md' \
+  && ok "a list item before any key is reported BROKEN" || bad "frontmatter gate missed a broken file"
+
+say ""
+say "fixture: the base is EXACT — the project's own line survives a pack that later mined it (Q5)"
+# The pack's v2 copied the project's line in; v3 reworded it. The version sharing the most lines
+# with the project's file is v2, and taking it as the base would read the project's line as pack
+# text it left alone and replace it with v3's wording. The exact base is v1: the version the
+# project's install commit equals, and the only one that existed when it was made.
+Q5="$TD/q5"; mkdir -p "$Q5/packs/code-quality/rules" "$Q5/t1/.claude/rules"
+_g() { local d="$1" when="$2"; shift 2
+  GIT_AUTHOR_DATE="$when" GIT_COMMITTER_DATE="$when" git -C "$d" -c user.name=t -c user.email=t@t \
+    -c core.hooksPath=/dev/null -c commit.gpgsign=false "$@" >/dev/null 2>&1; }
+_q5v1='---
+name: quality
+description: Quality rules.
+---
+
+# Quality
+
+## Must
+
+- Read more before editing.
+- Validate inputs at the boundary.
+
+## Should
+
+- Name things well.'
+_q5p='- Keep each commit to one concern.'
+_q5v2=$(printf '%s\n' "$_q5v1" | perl -pe 's/^(- Read more before editing\.)$/$1\n- Keep each commit to one concern./')
+_q5v3=$(printf '%s\n' "$_q5v2" | perl -pe 's/^- Keep each commit to one concern\.$/- Keep each commit small./;
+  s/^- Name things well\.$/- Name things for what they mean.\n- Prefer pure functions./')
+QP="$Q5/packs/code-quality/rules/quality.md"
+git -C "$Q5/packs" init -q
+printf '%s\n' "$_q5v1" > "$QP"; _g "$Q5/packs" 2026-01-01T00:00:00 add -A; _g "$Q5/packs" 2026-01-01T00:00:00 commit -m v1
+printf '%s\n' "$_q5v2" > "$QP"; _g "$Q5/packs" 2026-04-01T00:00:00 commit -am v2
+printf '%s\n' "$_q5v3" > "$QP"; _g "$Q5/packs" 2026-05-01T00:00:00 commit -am v3
+QT="$Q5/t1/.claude/rules/quality.md"
+git -C "$Q5/t1" init -q
+printf '%s\n' "$_q5v1" > "$QT"; _g "$Q5/t1" 2026-02-01T00:00:00 add -A; _g "$Q5/t1" 2026-02-01T00:00:00 commit -m install
+printf '%s\n' "$_q5v2" > "$QT"; _g "$Q5/t1" 2026-03-01T00:00:00 commit -am "our own line"
+printf '## code-quality\n\n### rules\n  - `quality.md` — target 14 / pack 15 lines → **MERGE**\n' \
+  > "$Q5/t1/.claude/_study-existing-report.md"
+cp -R "$Q5/t1" "$Q5/t2"
+python3 "$ENGINE" "$Q5/t1" --packs-root="$Q5/packs" --apply --no-git >/dev/null 2>&1
+grep -qxF -- "$_q5p" "$QT" && grep -qxF -- '- Prefer pure functions.' "$QT" \
+  && grep -qxF -- '- Name things for what they mean.' "$QT" \
+  && ok "the project's line is kept and the pack's other changes arrive (base = the install's v1)" \
+  || bad "Q5 mined line" "$(cat "$QT")"
+# Same pack history; this time the project was installed from v2, so the line IS untouched pack
+# text: the exact base is v2 and v3's rewording is a clean pack update.
+QT2="$Q5/t2/.claude/rules/quality.md"
+git -C "$Q5/t2" checkout -q --orphan fresh; printf '%s\n' "$_q5v2" > "$QT2"
+_g "$Q5/t2" 2026-04-02T00:00:00 add -A; _g "$Q5/t2" 2026-04-02T00:00:00 commit -m "install from v2"
+python3 "$ENGINE" "$Q5/t2" --packs-root="$Q5/packs" --apply --no-git >/dev/null 2>&1
+cmp -s "$QT2" "$QP" \
+  && ok "untouched old pack text becomes the pack's new text (base = v2, the install's version)" \
+  || bad "Q5 clean update" "$(diff "$QP" "$QT2" | head -6)"
+
+say ""
+say "fixture: a pack section added beside the project's block arrives; a section the project covers is listed (Q4-b, R2-r3)"
+q4out=$(python3 - "$ENGINE" <<'DRIVER' 2>&1
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("md", sys.argv[1])
+md = importlib.util.module_from_spec(spec); spec.loader.exec_module(md)
+base = "# Agent\n\n## Scope\n\n- one\n- two\n\n## Output\n\n- the verdict\n"
+block = ("<!-- project-specific:start -->\n## Project-specific\n\n- Our tests run with the stage-two lane.\n"
+         "<!-- project-specific:end -->\n")
+ours = base.replace("- two\n\n", "- two\n\n" + block + "\n")
+# The pack rewords the line the block follows AND adds its section there: one diff3 hunk, in which
+# the block, left in, would be the project's side and win.
+theirs = base.replace("- two\n\n", "- two, said better.\n\n## Routing\n\n- A live route goes to the endpoint tester.\n\n")
+res, conf, err = md.merge3(ours, base, theirs)
+assert err is None, err
+print("Q4B-SECTION" if "- A live route goes to the endpoint tester." in res else "Q4B-LOST")
+print("Q4B-BLOCK" if block.strip() in res else "Q4B-BLOCK-LOST")
+print("Q4B-CONFLICTS=%d" % len(conf))
+print("Q4B-REWORD" if "- two, said better." in res else "Q4B-REWORD-LOST")
+# R2-r3: the project wrote its own brief section; the pack adds another one for the same step.
+base2 = "# /fix\n\n## Steps\n\n### Reproduce\n\n- Write the failing test.\n\n## After\n\n- Done.\n"
+ours2 = base2.replace("## After", "### The study and the brief\n\n- The OK on the brief is the one approval.\n\n## After")
+theirs2 = base2.replace("## After", "### Is it a bug? Then the brief (before any code)\n\n- Print it and wait for the OK.\n\n## After")
+res2, conf2, err2 = md.merge3(ours2, base2, theirs2)
+print("R2-KEPT" if "- The OK on the brief is the one approval." in res2 else "R2-OURS-LOST")
+print("R2-HELD" if "wait for the OK" not in res2 else "R2-TWO-BRIEFS")
+print("R2-LISTED" if any("wait for the OK" in t for t, _o in conf2) else "R2-UNLISTED")
+# The held section ends where the PACK's section ends: a project line a conflict kept right
+# below it (no heading between) stays. MEASURED: an end read off the result took 61 lines.
+res3, held3 = md._hold_covered_sections(
+    "# A\n\n### The brief first\n\n- Print it.\n- Our own line a conflict kept.\n",
+    "# A\n\n### Our brief\n\n- Our own line a conflict kept.\n", "# A\n",
+    "# A\n\n### The brief first\n\n- Print it.\n\n### Next\n")
+# The block goes back after the line it followed even when that line occurs twice: after a code
+# block's CLOSING fence, never inside the block after its opening one (MEASURED: /eval).
+F = chr(96) * 3   # a fence, spelled so the shell's $( ) around this here-doc never sees a backtick
+base4 = "# E\n\nLoop:\n\n" + F + "\na\nb\n" + F + "\n\n## Scope\n\n- x\n"
+ours4 = base4.replace(F + "\n\n## Scope", F + "\n\n" + block + "\n## Scope")
+res4, _c4, _e4 = md.merge3(ours4, base4, base4.replace("- x\n", "- x2\n"))
+l4 = res4.split("\n")
+fences = [i for i, x in enumerate(l4) if x == F]
+print("Q4B-FENCE" if len(fences) == 2 and l4.index("<!-- project-specific:start -->") > fences[1]
+      and "- x2" in l4 else "Q4B-IN-FENCE")
+# A line the installer spelled differently from the base, its link dead where the base's resolves,
+# is the base's line: the pack's later change to it arrives, it is not a clash kept as the project's.
+import os, tempfile
+D = tempfile.mkdtemp(dir=os.environ.get("TMPDIR"))
+os.makedirs(D + "/snippets"); os.makedirs(D + "/a/b"); open(D + "/snippets/c.md", "w").close()
+base5 = "# S\n\nContract: [c](../../snippets/c.md). Pre.\n\n## Steps\n\n- one\n"
+ours5 = base5.replace("../../snippets/c.md", "../../../../snippets/c.md")
+theirs5 = base5.replace("Contract: [c](../../snippets/c.md). Pre.", "Contract: [c](../../snippets/c.md). Pre, and post.")
+res5, c5, _e5 = md.merge3(ours5, base5, theirs5, D + "/a/b/x.md")
+print("SPELL-CLEAN" if not c5 and "Pre, and post." in res5 else "SPELL-CLASH")
+# Q2-a: the project moved a citation from the home folder to its own copy. Both resolve, to two
+# files: the project's spelling is written, whether or not the pack changed the line.
+H = tempfile.mkdtemp(dir=os.environ.get("TMPDIR"))
+os.makedirs(H + "/.claude/templates/snippets"); open(H + "/.claude/templates/snippets/t.md", "w").close()
+os.makedirs(D + "/a/templates/snippets"); open(D + "/a/templates/snippets/t.md", "w").close()
+os.environ["HOME"] = H
+base6 = "# S\n\n- Levels: see [t](~/.claude/templates/snippets/t.md).\n\n## Steps\n\n- one\n"
+ours6 = base6.replace("~/.claude/templates/snippets/t.md", "../templates/snippets/t.md")
+r6a, c6a, _e = md.merge3(ours6, base6, base6.replace("- one", "- one, two"), D + "/a/b/x.md")
+r6b, c6b, _e = md.merge3(ours6, base6, base6.replace("- Levels: see", "- The levels: see"), D + "/a/b/x.md")
+print("SPELL-KEPT" if "(../templates/snippets/t.md)" in r6a and "~/.claude" not in r6a
+      and "(../templates/snippets/t.md)" in r6b and "~/.claude" not in r6b and c6b else "SPELL-REVERTED")
+# The block's neighbour reworded by the pack: it goes back where apply-anchors puts a block
+# (before the first `## `), never at the end where an odd fence count hides it.
+base7 = "# T\n\nIntro.\n\n## A\n\n- a\n\nEnd line.\n"
+ours7 = base7 + "\n" + block
+r7, _c7, _e7 = md.merge3(ours7, base7, base7.replace("End line.", "End line, reworded."))
+l7 = r7.split("\n")
+print("Q4B-TOP" if l7.index("<!-- project-specific:start -->") < l7.index("## A") and "End line, reworded." in l7 else "Q4B-END")
+# A line still spelled as the installed version had it (the installer retargeted a probe root)
+# is the installer's spelling: the pack's later change to it arrives, it is not a clash.
+base8 = "# P\n\n- Probe: `rg -n foo src/`\n\n## Next\n\n- one\n"
+inst8 = base8.replace("src/", "apps/")
+r8, c8, _e8 = md.merge3(inst8, base8, base8.replace("rg -n foo src/", "rg -n foo src/ --type ts"), None, inst8)
+print("SPELL-INSTALLED" if not c8 and "--type ts" in r8 else "SPELL-INSTALLED-CLASH")
+# ...and where the pack left that line alone, the file keeps its own spelling (compared
+# normalised, written as it is): only the pack's other change arrives.
+r9, c9, _e9 = md.merge3(inst8, base8, base8.replace("- one", "- one, two"), None, inst8)
+print("SPELL-WRITTEN-BACK" if not c9 and "`rg -n foo apps/`" in r9 and "src/" not in r9 and "- one, two" in r9 else "SPELL-WRITTEN-BASE")
+print("R2-NO-SWALLOW" if "- Our own line a conflict kept." in res3 and "- Print it." not in res3 else "R2-SWALLOWED")
+DRIVER
+)
+for k in Q4B-SECTION Q4B-BLOCK Q4B-CONFLICTS=0 Q4B-REWORD Q4B-FENCE Q4B-TOP SPELL-CLEAN SPELL-KEPT SPELL-INSTALLED SPELL-WRITTEN-BACK R2-KEPT R2-HELD R2-LISTED R2-NO-SWALLOW; do
+  printf '%s\n' "$q4out" | grep -qx "$k" && ok "merge3: $k" || bad "merge3: $k" "$q4out"
+done
+
+say ""
+say "fixture: a reviewer's findings clause arrives whatever the row's verdict (B1-r4)"
+# /task's closure check refuses a review with no `refract/findings/v1` object, and a reviewer
+# whose body was kept (it was longer than the pack's) or deferred (no exact base) never got the
+# clause: every card touching its area was refused. The clause is a contract paragraph: inserted
+# under its heading if absent, no project line touched; a deferred row's ledger line says DEFER.
+B4="$TD/b4"; mkdir -p "$B4/packs/backend/agents" "$B4/long/.claude/agents" "$B4/def/.claude/agents"
+_b4v1='---
+name: api-reviewer
+description: Reviews APIs.
+---
+
+# api-reviewer
+
+## Scope
+
+- Every route.
+
+## Output
+
+```
+/api-reviewer — <scope>
+```'
+_b4clause='**Under a run record (`/task`).** When your brief names a `run_id`, end your final message with
+ONE JSON object: `{"schema": "refract/findings/v1", "run_id": "<run_id>", "lens": "api", "findings": []}`.'
+BP="$B4/packs/backend/agents/api-reviewer.md"
+git -C "$B4/packs" init -q
+printf '%s\n' "$_b4v1" > "$BP"; _g "$B4/packs" 2026-01-01T00:00:00 add -A; _g "$B4/packs" 2026-01-01T00:00:00 commit -m v1
+printf '%s\n' "$_b4v1" | perl -pe 's/^## Output$/## Output\n\n'"$(printf '%s' "$_b4clause" | perl -pe 's/\n/\\n/g; s/([\$\@\/])/\\$1/g')"'/' > "$BP"
+_g "$B4/packs" 2026-05-01T00:00:00 commit -am "findings clause"
+# The long one: installed from v1, then the project wrote 40 lines of its own.
+BL="$B4/long/.claude/agents/api-reviewer.md"
+git -C "$B4/long" init -q
+printf '%s\n' "$_b4v1" > "$BL"; _g "$B4/long" 2026-02-01T00:00:00 add -A; _g "$B4/long" 2026-02-01T00:00:00 commit -m install
+{ printf '%s\n' "$_b4v1" | sed 's/^- Every route\.$/- Every route, and every webhook this project receives./'
+  i=0; while [ $i -lt 40 ]; do printf -- '- Our rule %s: a check this project added.\n' "$i"; i=$((i+1)); done; } > "$BL"
+_g "$B4/long" 2026-03-01T00:00:00 commit -am "our own review rules"
+# The deferred one: no history (copied in by hand), the project edited a line.
+BD="$B4/def/.claude/agents/api-reviewer.md"
+printf '%s\n' "$_b4v1" | sed 's/^- Every route\.$/- Every route we own./' > "$BD"
+printf -- '- `backend/agents/api-reviewer.md` → RESOLVED (2026-09-01, pack@deadbeef) — auto-merge3 in September\n' \
+  > "$B4/def/.claude/_refresh-decisions.md"
+for t in long def; do
+  printf '## backend\n\n### agents\n  - `api-reviewer.md` — target 50 / pack 18 lines → **MERGE**\n' > "$B4/$t/.claude/_study-existing-report.md"
+done
+cp "$BL" "$TD/b4-long.orig"; cp "$BD" "$TD/b4-def.orig"
+python3 "$ENGINE" "$B4/long" --packs-root="$B4/packs" --apply --no-git >/dev/null 2>&1
+python3 "$ENGINE" "$B4/def" --packs-root="$B4/packs" --apply --no-git >/dev/null 2>&1
+_b4_kept() {  # every line of $1 is still in $2, in order
+  python3 -c 'import sys; a=[l for l in open(sys.argv[1]).read().split("\n") if l.strip()]; b=open(sys.argv[2]).read().split("\n"); i=0
+for l in b:
+    if i < len(a) and l == a[i]: i += 1
+sys.exit(0 if i == len(a) else 1)' "$1" "$2"; }
+grep -q 'refract/findings/v1' "$BL" && _b4_kept "$TD/b4-long.orig" "$BL" \
+  && ok "a reviewer longer than the pack is merged: the clause arrives, all 41 project lines stay" \
+  || bad "long reviewer" "$(grep -c findings "$BL") $(diff "$TD/b4-long.orig" "$BL" | head -5)"
+[ "$(grep -c 'refract/findings/v1' "$BD")" = "1" ] && _b4_kept "$TD/b4-def.orig" "$BD" \
+  && awk '/^## Output$/{o=1} o&&/refract\/findings\/v1/{f=1} END{exit !f}' "$BD" \
+  && ok "a deferred reviewer gets the clause under its Output heading, no project line touched" \
+  || bad "deferred reviewer" "$(diff "$TD/b4-def.orig" "$BD" | head -6)"
+grep -q '`backend/agents/api-reviewer.md` → DEFER' "$B4/def/.claude/_refresh-decisions.md" \
+  && ! grep -q '→ RESOLVED (2026-09-01' "$B4/def/.claude/_refresh-decisions.md" \
+  && grep -q 'Contract sections added' "$B4/def/.claude/_merge-decisions.md" \
+  && ok "the deferred row's ledger line says DEFER, not the stale September stamp; the record lists the clause" \
+  || bad "deferred ledger row" "$(cat "$B4/def/.claude/_refresh-decisions.md")"
+cp "$B4/def/.claude/_refresh-decisions.md" "$TD/b4-ledger.1"; cp "$BD" "$TD/b4-def.1"
+python3 "$ENGINE" "$B4/def" --packs-root="$B4/packs" --apply --no-git >/dev/null 2>&1
+cmp -s "$TD/b4-ledger.1" "$B4/def/.claude/_refresh-decisions.md" && cmp -s "$TD/b4-def.1" "$BD" \
+  && ok "a second run changes neither the deferred file nor its ledger line" \
+  || bad "second run" "$(diff "$TD/b4-ledger.1" "$B4/def/.claude/_refresh-decisions.md")"
+
+say ""
+say "fixture: the findings clause goes under the project's own Output heading, or before Related (N1-r5)"
+n1out=$(python3 - "$ENGINE" <<'DRIVER' 2>&1
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("md", sys.argv[1])
+md = importlib.util.module_from_spec(spec); spec.loader.exec_module(md)
+F = chr(96) * 3
+pack = ("# r\n\n## Output\n\n**Under a run record (`/task`).** End with ONE `refract/findings/v1` object.\n\n"
+        + F + "\n/r — <scope>\n" + F + "\n\n## Related\n\n- x\n")
+a = "# r\n\n## Output format\n\n" + F + "\n/r — ours\n" + F + "\n\n## Related\n\n- x\n"
+ra, ka = md.add_missing_contracts(a, pack)
+la = ra.split("\n")
+c = next(i for i, l in enumerate(la) if "refract/findings/v1" in l)
+print("N1-UNDER-OUTPUT-FORMAT" if ka and la.index("## Output format") < c < la.index(F)
+      and la.count("## Output") == 0 else "N1-WRONG-PLACE")
+b = "# r\n\n## Steps\n\n- one\n\n## Related\n\n- x\n"
+rb, kb = md.add_missing_contracts(b, pack)
+lb = rb.split("\n")
+print("N1-BEFORE-RELATED" if kb and lb.index("## Output") < lb.index("## Related") else "N1-AFTER-RELATED")
+DRIVER
+)
+for k in N1-UNDER-OUTPUT-FORMAT N1-BEFORE-RELATED; do
+  printf '%s\n' "$n1out" | grep -qx "$k" && ok "contract: $k" || bad "contract: $k" "$n1out"
+done
+
+say ""
+say "fixture: a probe the installer moved onto the project's root keeps it when the pack rewords it (N2-r5)"
+N2="$TD/n2"; mkdir -p "$N2/apps/web" "$N2/.claude/agents"; git -C "$N2" init -q
+n2out=$(python3 - "$ENGINE" "$N2" <<'DRIVER' 2>&1
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("md", sys.argv[1])
+md = importlib.util.module_from_spec(spec); spec.loader.exec_module(md)
+tgt = sys.argv[2] + "/.claude/agents/ui.md"
+base = "# ui\n\n## Probes\n\n  rg \"color:\" src/\n  rg \"fetch\\(\" src/components/\n\n## End\n\n- one\n"
+inst = base.replace(" src/", " apps/")
+theirs = base.replace("rg \"color:\" src/", "rg -n \"color:\" src/").replace("src/components/", "src/components/ src/pages/")
+r, c, e = md.merge3(inst, base, theirs, tgt, inst)
+print("N2-KEPT-ROOT" if "rg -n \"color:\" apps/" in r and "apps/components/ apps/pages/" in r and " src/" not in r and not c else "N2-BACK-TO-SRC:" + r)
+# A conflict that keeps the project's side keeps its spelling too, and the record shows it so.
+base2 = "# ui\n\n## Probes\n\n  rg a src/\n  rg b src/\n\n## End\n\n- one\n"
+inst2 = base2.replace(" src/", " apps/")
+ours2 = inst2.replace("  rg b apps/\n", "  rg b apps/\n  rg ours apps/\n")
+theirs2 = base2.replace("  rg a src/\n  rg b src/\n", "  rg -n a src/\n")
+r2, c2, e2 = md.merge3(ours2, base2, theirs2, tgt, inst2)
+print("N2-CONFLICT-KEPT-ROOT" if c2 and "  rg a apps/" in r2 and "  rg b apps/" in r2 and "rg a src/" not in r2
+      and all("src/" not in o for _t, o in c2) else "N2-CONFLICT-SRC:" + r2 + repr(c2))
+DRIVER
+)
+printf '%s\n' "$n2out" | grep -qx "N2-KEPT-ROOT" && ok "the pack's reworded probes search the project's apps/, not src/" || bad "N2 probe root" "$n2out"
+printf '%s\n' "$n2out" | grep -qx "N2-CONFLICT-KEPT-ROOT" && ok "a conflict-kept probe keeps apps/, in the file and in the record" || bad "N2 conflict probe root" "$n2out"
+
+say ""
+say "fixture: three runs on one input — runs 2 and 3 write and back up nothing (R1-r5)"
+L5="$TD/l5"; mkdir -p "$L5/.claude/hooks" "$L5/packs/alpha/commands" "$L5/base/alpha/commands" "$L5/.claude/commands"
+printf '{\n  "hooks": { "PreToolUse": [ { "matcher": "Edit|Write|MultiEdit", "hooks": [ { "type": "command", "command": ".claude/hooks/test-lock.sh" } ] } ] }\n}\n' > "$L5/.claude/settings.json"
+printf -- '---\nname: one\n---\n\n# one\n\n- pack line.\n- pack line two, reworded.\n' > "$L5/packs/alpha/commands/one.md"
+printf -- '---\nname: one\n---\n\n# one\n\n- pack line.\n- pack line two.\n' > "$L5/base/alpha/commands/one.md"
+printf -- '---\nname: one\n---\n\n# one\n\n- pack line.\n- pack line two.\n- our own line.\n' > "$L5/.claude/commands/one.md"
+printf -- '---\nname: two\n---\n\n# two\n\n- pack line.\n' > "$L5/packs/alpha/commands/two.md"
+printf -- '---\nname: two\n---\n\n# two\n\n- our version.\n' > "$L5/.claude/commands/two.md"
+printf '## alpha\n\n### commands\n  - `one.md` — target 9 / pack 8 lines → **MERGE**\n  - `two.md` — target 6 / pack 6 lines → **MERGE**\n' > "$TD/l5-report.md"
+_l5run() {
+  bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$L5" --apply >>"$TD/l5-bsync.log" 2>&1
+  python3 "$ENGINE" "$L5" --packs-root="$L5/packs" --base-root="$L5/base" --report="$TD/l5-report.md" --apply --no-git >/dev/null 2>&1
+}
+_l5run
+cp "$L5/.claude/_refresh-decisions.md" "$TD/l5-ledger.1"; _b1=$(ls "$L5/.claude/backups" | wc -l | tr -d ' ')
+_l5run; cp "$L5/.claude/_refresh-decisions.md" "$TD/l5-ledger.2"; _b2=$(ls "$L5/.claude/backups" | wc -l | tr -d ' ')
+_l5run; _b3=$(ls "$L5/.claude/backups" | wc -l | tr -d ' ')
+grep -q '`settings/hooks` → PROPOSED' "$TD/l5-ledger.1" && grep -q '`alpha/commands/two.md` → DEFER' "$TD/l5-ledger.1" \
+  && ok "run 1 records the proposal and the deferred row" || bad "run 1 ledger" "$(cat "$TD/l5-ledger.1")"
+cmp -s "$TD/l5-ledger.1" "$TD/l5-ledger.2" && cmp -s "$TD/l5-ledger.2" "$L5/.claude/_refresh-decisions.md" \
+  && ok "runs 2 and 3 leave the ledger byte-identical (no line moves)" \
+  || bad "ledger churn" "$(diff "$TD/l5-ledger.1" "$L5/.claude/_refresh-decisions.md" | head -6)"
+[ "$_b1" = "$_b2" ] && [ "$_b2" = "$_b3" ] \
+  && ok "runs 2 and 3 make no backup ($_b1 backup dir(s) after every run)" || bad "backups per run" "$_b1 / $_b2 / $_b3"
+
+say ""
+say "fixture: a ledger row is found by its own key, never by a key its text names (R1-r6)"
+R6="$TD/r6"; mkdir -p "$R6"
+cat > "$R6/ledger.md" <<'L6'
+# Refresh decisions ledger (M35)
+
+---
+- `zeta/commands/dup.md` → KEEP-OURS (2026-09-01, pack@aaaaaaaa) — kept by hand: our dup carries the refund rule the pack lacks
+- `alpha/commands/dup.md` → KEEP-OURS (2026-12-21, pack@bbbbbbbb) — cross-pack name collision: `zeta/commands/dup.md` owns the installed file; this pack's version is not written over it
+- `other/rules/x.md` → RESOLVED (2026-12-01, pack@cccccccc) — merged
+L6
+_r6() {  # $1 = hash seed, $2 = output
+  cp "$R6/ledger.md" "$2"
+  PYTHONHASHSEED="$1" python3 - "$ENGINE" "$2" <<'DRIVER'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("md", sys.argv[1])
+md = importlib.util.module_from_spec(spec); spec.loader.exec_module(md)
+md.record_ledger(sys.argv[2], [
+    ("zeta/commands/dup.md", "RESOLVED", "dddddddd", "auto-merge3 by merge-decide.py"),
+    ("alpha/commands/dup.md", "KEEP-OURS", "bbbbbbbb", "cross-pack name collision: `zeta/commands/dup.md` owns the installed file; this pack's version is not written over it"),
+])
+DRIVER
+}
+_r6 1 "$TD/r6-seed1.md"; _r6 2 "$TD/r6-seed2.md"; _r6 7 "$TD/r6-seed7.md"
+grep -q '^- `zeta/commands/dup.md` → RESOLVED .*\[supersedes: KEEP-OURS (2026-09-01, pack@aaaaaaaa) — kept by hand: our dup carries the refund rule' "$TD/r6-seed1.md" \
+  && ok "the winner's hand-written reason survives its re-merge, read from its own row" \
+  || bad "winner's reason" "$(cat "$TD/r6-seed1.md")"
+[ "$(grep -n 'alpha/commands/dup.md` →' "$TD/r6-seed1.md" | cut -d: -f1)" = "5" ] \
+  && grep -qxF -- "$(sed -n 5p "$R6/ledger.md")" "$TD/r6-seed1.md" \
+  && ok "the collision row stays where it was, unchanged" || bad "collision row moved" "$(cat "$TD/r6-seed1.md")"
+cmp -s "$TD/r6-seed1.md" "$TD/r6-seed2.md" && cmp -s "$TD/r6-seed2.md" "$TD/r6-seed7.md" \
+  && ok "three hash seeds give a byte-identical ledger" || bad "hash-seed dependence" "$(diff "$TD/r6-seed1.md" "$TD/r6-seed2.md")"
 
 say ""
 printf '%d passed, %d failed\n' "$pass" "$fail"

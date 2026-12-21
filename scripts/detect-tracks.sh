@@ -48,10 +48,12 @@ TARGET="$1"; shift
 . "$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_repo-shape.sh"
 
 WRITE=0
+SELECTED=0
 QUIET=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --write) WRITE=1; shift ;;
+    --selected) SELECTED=1; shift ;;
     --quiet) QUIET=1; shift ;;
     *)       echo "unknown arg: $1" >&2; exit 2 ;;
   esac
@@ -737,6 +739,27 @@ fi
 # ---------- De-duplicate + sort ----------
 unique_sorted=$(printf '%s\n' "${TRACKS[@]}" | sort -u)
 
+# ---------- A refresh never installs a pack the project has not selected ----------
+# MEASURED on a real refresh: preflight's `--write` added two tracks the project had never selected
+# (an LLM endpoint read as ai-engineering, a paid API as finops), and the study then installed 39
+# files and a rule whose default `paths:` matched every source file. A detected track is a
+# PROPOSAL once the project has a track list: with --write or --selected, the answer is the
+# project's own tracks plus the always-on ones, and anything else detected is listed for a person
+# (the profile's managed block and the decisions ledger), never installed by the refresh.
+UNIVERSAL_TRACKS="delivery security code-quality business learning documentation testing"
+PROPOSED=""
+_profile="$TARGET/.claude/codebase-profile.md"
+if [[ ( $WRITE -eq 1 || $SELECTED -eq 1 ) && -f "$_profile" ]] \
+   && grep -qE '^[[:space:]]*-?[[:space:]]*track:' "$_profile" 2>/dev/null; then
+  _have=$(grep -E '^[[:space:]]*-?[[:space:]]*track:' "$_profile" | sed -E 's/.*track:[[:space:]]+([a-z0-9-]+).*/\1/' | sort -u)
+  _sel=$( { printf '%s\n' "$_have"; printf '%s\n' $UNIVERSAL_TRACKS; } | { grep -v '^$' || true; } | sort -u)
+  PROPOSED=$(comm -23 <(printf '%s\n' "$unique_sorted") <(printf '%s\n' "$_sel") || true)
+  unique_sorted="$_sel"
+  if [[ -n "$PROPOSED" ]]; then
+    [[ $QUIET -eq 0 ]] && echo "  ! detected but not selected (a person decides): $(printf '%s ' $PROPOSED)" >&2
+  fi
+fi
+
 if [[ $QUIET -eq 0 ]]; then
   echo "" >&2
   echo "Detected $(echo "$unique_sorted" | wc -l | tr -d ' ') track(s):" >&2
@@ -755,6 +778,16 @@ if [[ $WRITE -eq 1 ]]; then
   block_start='<!-- detect-tracks:start -->'
   block_end='<!-- detect-tracks:end -->'
   block_body=$(printf '%s\n' "$unique_sorted" | sed 's/^/- track: /')
+  if [[ -n "$PROPOSED" ]]; then
+    block_body="$block_body"$'\n'$(printf '%s\n' "$PROPOSED" | sed 's/^/- proposed-track: /; s/$/ (detected, not selected — add a `- track:` line to take it)/')
+    _ledger="$TARGET/.claude/_refresh-decisions.md"
+    [[ -f "$_ledger" ]] || printf '# Refresh decisions ledger (M35)\n\n---\n' > "$_ledger"
+    for _p in $PROPOSED; do
+      grep -qF "\`track/$_p\` →" "$_ledger" 2>/dev/null && continue
+      printf -- '- `track/%s` → PROPOSED (%s) — detected on this project and not selected: DECISION FOR THE PERSON — add `- track: %s` to .claude/codebase-profile.md to install the pack; the refresh installed nothing of it\n' \
+        "$_p" "$(date +%Y-%m-%d)" "$_p" >> "$_ledger"
+    done
+  fi
   managed_block=$(cat <<MGD
 $block_start
 ## Tracks (auto-detected by scripts/detect-tracks.sh)
@@ -771,9 +804,9 @@ MGD
     # FILE + getline — NOT `-v body=…`, which errors ("newline in string") on
     # BSD awk when the value contains embedded newlines.
     before_md5=$(md5 -q "$PROFILE" 2>/dev/null || md5sum "$PROFILE" 2>/dev/null | awk '{print $1}')
-    body_file=$(mktemp)
+    body_file=$(mktemp "${TMPDIR:-/tmp}/refract.XXXXXX")
     printf '%s\n' "$managed_block" > "$body_file"
-    tmp=$(mktemp)
+    tmp=$(mktemp "${TMPDIR:-/tmp}/refract.XXXXXX")
     awk -v start="$block_start" -v end="$block_end" -v bodyfile="$body_file" '
       $0 ~ start {
         while ((getline line < bodyfile) > 0) print line

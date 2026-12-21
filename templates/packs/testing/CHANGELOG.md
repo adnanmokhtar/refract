@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.6.1 — 2026-12-21
+
+- **`characterize`:** `/migrate`, `/port-feature` and `parity-test-generate` are named with their pack, "(migration pack)". A project that retired the migration pack (its port finished) read them as its own commands.
+
 ## 2.6.0 — 2026-12-21
 
 - **Reviewers end with their findings object under a run record:** `@test-reviewer`: each one's own `## Output` now says that a brief naming a `run_id` (a `/task` card) is answered with one `refract/findings/v1` object last in the final message (lens `test`), and the `_examples/` fallback carries the same clause. A brief that forgot to ask for it used to get markdown, which `persist-review.sh` ignored in silence and the card's check then refused as "no stamp"; now the hook records "returned no findings object — dispatch it again".

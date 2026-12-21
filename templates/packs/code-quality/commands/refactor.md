@@ -45,6 +45,10 @@ What the overlay contributes, and the only reason it exists:
 - A subtraction-only pass that may not create a symbol → **`/simplify`** (see above).
 - Applying an idiom the project already documents to a site that drifted → **`/align`** (global).
 
+## Under `/task`
+
+**Dispatched by `/task`** (`card=`, `record=`): the card's run record goes into `record=` as the run goes ([`card-run-record.md`](../../../snippets/card-run-record.md)) — `run.json` with the tier and the `dispatch`, `design.md` read by `plan-critic` before the first edit above trivial, and `review.md` from the one review rule's reviewers (§ 5 there), each stamped by `persist-review.sh` — exactly as the canonical [`commands/refactor.md`](../../../../commands/refactor.md) says. This overlay adds a gate to the refactor, never a way around the record: a copy without it builds and writes no record, and `/task` stops the card as a stale install.
+
 ## Related
 
 ### Canonical command
