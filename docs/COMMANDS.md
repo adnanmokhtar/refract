@@ -88,7 +88,7 @@ The orchestrator. Detects mode, runs phases, applies tracks, generates project-s
 |-----------|------------------------------------------------|-------------------------------------------------------------------------------|
 | `CREATE`  | Empty folder + prompt                          | Full scaffold from prompt. Architecture, schema, phase plan, all tooling.     |
 | `ENHANCE` | Existing codebase, no prior setup OR partial   | **Adds what's missing.** Doesn't overwrite custom work. Round one.            |
-| `REFRESH` | Existing setup is stale or pre-dates this cmd  | Backup (deterministic, in preflight) → extract knowledge → re-detect → study → apply or ledger-reject every flagged row → reconciliation audit. Preserves ADRs + corrections. Rejections persist in `.claude/_refresh-decisions.md` — never re-proposed; kept-ours/resolved rows re-open only when the pack source actually changes. |
+| `REFRESH` | Existing setup is stale or pre-dates this cmd  | Backup (deterministic, in preflight) → extract knowledge → re-detect → study → apply or ledger-reject every flagged row → reconciliation audit. Brings the install to the current Refract: every installed file that differs from its pack file is three-way merged (`merge-decide.py`) against its exact base — the pack version a committed version of the file equals — so every project line is kept and a clash keeps the project's side, listed in `.claude/_merge-decisions.md`; no exact base → DEFER, listed. Preserves ADRs + corrections. Rejections persist in `.claude/_refresh-decisions.md` — never re-proposed; kept-ours/resolved rows re-open only when the pack source actually changes; each row is updated where it stands, so a second refresh writes nothing. `.claude/settings.json` is not written: missing hook entries and permission denials go to `.claude/_proposed-settings-hooks.diff`. |
 | `REFINE`  | Round-two deepening pass                       | Reads code deeply (Phases 2.7–2.12). Rewrites only `## Project-specific` blocks. Idempotent — exits with "plateau reached" when no further refinement available. Never a bare `## Plateau reached`: the verdict is always tagged `PLATEAU-DEEP` / `PLATEAU-WEAK`, and every WEAK carries `reason: signal \| score \| coverage`. |
 | `UPGRADE` | `--upgrade` **and** an existing `.claude/`      | Runs `~/.claude/scripts/migrate-setup.sh` first to migrate the setup artifacts from their recorded version to the current schema (idempotent, backs up first), **then continues as REFRESH**. It is not a silent fall-through to ENHANCE. `--upgrade` with no existing `.claude/` is a user error — use plain `/setup-project` (CREATE). |
 
@@ -317,8 +317,10 @@ Use when you don't remember the exact command. If you want a prompt artifact to 
 1. **Resolve** the provider from the ref (URL host / `jira:`-`linear:`-`trello:`-`gh:` prefix / bare key / the single provider MCP in `.mcp.json` for `next`).
 2. **Fetch + normalize** the card/issue to a canonical **TaskSpec** (title, description, acceptance-criteria, subtasks, attachments, status-flow) via that provider's adapter.
 3. **Ingest attachments** → `.claude/tasks/<provider>-<key>/`, classified (image→design/repro ref, `.md`/`.pdf`→spec, data→fixtures).
-4. **Execute** by dispatching the synthesized description to `/do` → the right specialist (`/add-feature`, `/fix-bug`, `/enhance-ui`, …).
+4. **Execute** by invoking the routed command with the Skill tool — `/add-feature`, `/fix-bug`, `/enhance-ui`, `/refactor` or `/optimize`, the five that keep a run record (a card with no label route is routed by `/do --route-only` first). `/task` never builds the card itself.
 5. **Write back**: move source to In-Progress on start → the how-to-test steps as the one finish comment (the summary, per-AC ✓/✗ and commit/PR go to the person) → move to Review (or Done). Never deletes.
+
+**The chain runs, or the card stops.** A stale install — no delivery pack or `plan-critic`, a routed command that predates the run record, a reviewer without its `refract/findings/v1` clause, a `requirements-check.py` older than the current record — stops the card before it is moved. The routed command writes the run record into the card's record folder (`run.json`, `design.md`, `review.md`; [`card-run-record.md`](../templates/snippets/card-run-record.md)): `plan-critic` reads the design before any code above trivial, and `code-reviewer`, `test-reviewer` and the reviewer of every area the diff touches run at every tier. Each reviewer briefed with the card's `run_id` ends with a `refract/findings/v1` object, which `persist-review.sh` (SubagentStop) validates and stamps into `ai/runs/<run_id>/reviews/` in the card's worktree; the baseline settings deny any tool write there. Phase 6 runs a second reader with a fixed prompt, then `requirements-check.py <record folder> --diff=<base> --worktree=<card worktree>`, which holds each stamp to the reviewer's own Claude Code transcript and refuses a missing stage, a design read after the build began, an absent reviewer or a finding with no outcome. `gh pr create` and the move to the review list then pass `card-record-gate.sh`, which runs the same check bound to the current session.
 
 **Per-repo, swappable backend.** Each repo declares its provider + creds in its own `.env`; the matching MCP is wired by `scripts/detect-mcp.sh` (gated on those creds). Adding a provider = one adapter block in [`templates/integrations/task-providers.md`](../templates/integrations/task-providers.md) + one `detect-mcp.sh` entry; the command never changes.
 
@@ -1439,10 +1441,15 @@ When the existing setup is older than this command, has accumulated drift, or ne
 What happens:
 1. **Phase 0 — Backup** to `.claude/backups/<YYYYMMDD-HHmm>/`. Always.
 2. **Phase 0 — Extract** prior knowledge: ADRs, validated corrections, project intent. Read into memory.
-3. **Phase 2 — Re-detect** the current codebase.
+3. **Phase 2 — Re-detect** the current codebase. Preflight selects only the packs the profile names plus the always-on ones (`delivery` among them); a pack that is detected but not in the profile is `PROPOSED` in the ledger, not installed.
 4. **Phase 3 — Plan** with old + new merged. Annotates "from prior" vs "from code" per item.
-5. **Phase 4 — Regenerate** generic packs + conventions. ADRs + user content preserved verbatim.
+5. **Phase 4 — Bring every file to the current Refract, keeping the project's lines.**
+   - **4.1** `apply-baseline-sync.sh` updates the baseline files Refract shipped and keeps the ones you edited. It never writes an existing `.claude/settings.json`: missing hook entries and permission denials go to `.claude/_proposed-settings-hooks.diff`, named in the ledger — `git apply` it, or re-run the script with `--apply --wire-hooks`.
+   - **4.2** `apply-study-decisions.sh` hands every installed file that differs from its pack file to `merge-decide.py`: a three-way merge against its exact base (the pack version a committed version of the file equals). A line you changed or removed stays as you have it; a clash keeps your side and is listed in `.claude/_merge-decisions.md`; no exact base → DEFER, listed, never woven. A contract paragraph the pack marks — the reviewers' `refract/findings/v1` clause — is inserted whatever the verdict. A pre-orchestrator `add-feature.md` is superseded by the delivery command, its project lines carried into it and into the lane skills.
+   - **4.6 / 4.8** anchors and adapters; the AGENTS.md discipline block is merged three-way too.
 6. **Phase 5 — Audit** vs the backup; reports preserved-vs-dropped.
+
+Every decision is a row in `.claude/_refresh-decisions.md`, keyed by its own prefix and updated where it stands, so a second refresh on an unchanged tree writes nothing.
 
 To preview:
 
@@ -1784,6 +1791,8 @@ The 10 highest-leverage rules. Full table at `templates/governance/hard-rules.md
 | Capabilities (cross-cutting)       | `templates/capabilities/`                                         |
 | Migrations (setup-project schema)  | `templates/migrations/`                                           |
 | Workflow scripts                   | `scripts/`                                                        |
+| Baseline hooks (installed per repo) | `templates/repo-baseline/.claude/hooks/`, wired in `templates/repo-baseline/.claude/settings.json` |
+| Card run record format             | `templates/snippets/card-run-record.md` (record in a project: `ops-local/refine/<card-key>/`; stamps: `ai/runs/<run_id>/reviews/`) |
 | Tests + fixtures                   | `tests/setup-project/`                                            |
 | Archived monolith                  | `.archive/setup-project.M1.monolith.md`                           |
 | Sync state (machine)               | `~/.claude/commands/`, `~/.claude/templates/` (symlinks)          |
