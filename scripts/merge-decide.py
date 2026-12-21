@@ -3014,18 +3014,6 @@ def record_ledger(ledger_path, entries, bak_dir=None):
     if not os.path.isfile(ledger_path):
         with open(ledger_path, "w", encoding="utf-8") as f:
             f.write(LEDGER_HDR)
-    elif bak_dir:
-        try:
-            # SAME RELATIVE PATH AS EVERY OTHER BACKED-UP FILE. Putting it at the backup
-            # root instead made `cp -R <backup>/. <repo>/` restore it to the wrong place,
-            # which is the one operation a backup exists for.
-            lb = os.path.join(bak_dir, os.path.relpath(ledger_path, os.path.dirname(os.path.dirname(ledger_path))))
-            os.makedirs(os.path.dirname(lb), exist_ok=True)
-            shutil.copy2(ledger_path, lb)
-        except OSError as e:
-            sys.stderr.write("WARN could not back up the decisions ledger (%s) — refusing to "
-                             "rewrite it without a restore path\n" % e)
-            return 0
     with open(ledger_path, encoding="utf-8") as f:
         existing = f.read().split("\n")
     keys = {k for (k, _v, _s, _w) in entries}
@@ -3057,8 +3045,23 @@ def record_ledger(ledger_path, entries, bak_dir=None):
         if k in prior:
             why = "%s [supersedes: %s]" % (why, prior[k])
         kept.append("- `%s` → %s %s — %s" % (k, verb, stamp, why))
+    new_text = "\n".join(kept) + "\n"
+    if new_text == "\n".join(existing):
+        return len(entries)        # the same decisions again: no write, no backup
+    if bak_dir:
+        try:
+            # SAME RELATIVE PATH AS EVERY OTHER BACKED-UP FILE. Putting it at the backup
+            # root instead made `cp -R <backup>/. <repo>/` restore it to the wrong place,
+            # which is the one operation a backup exists for.
+            lb = os.path.join(bak_dir, os.path.relpath(ledger_path, os.path.dirname(os.path.dirname(ledger_path))))
+            os.makedirs(os.path.dirname(lb), exist_ok=True)
+            shutil.copy2(ledger_path, lb)
+        except OSError as e:
+            sys.stderr.write("WARN could not back up the decisions ledger (%s) — refusing to "
+                             "rewrite it without a restore path\n" % e)
+            return 0
     with open(ledger_path, "w", encoding="utf-8") as f:
-        f.write("\n".join(kept) + "\n")
+        f.write(new_text)
     return len(entries)
 
 
