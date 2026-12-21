@@ -113,8 +113,9 @@ any line of it still holding a template's own placeholder fails:
 --change-record checks one file that has no numbered lines — the record of a change with no card
 (`.claude/templates/card/record.md`), or a task file the list's sections were copied into
 (`task-file.py record`, which carries the list's `Started:`) — and judges it by the rules of that
-date: Actions, Gaps and What already exists from 2026-12-22 on (or with no date), Actions alone
-from 2026-12-19, none before.
+date: Actions, Gaps and What already exists from 2026-12-22 on (or with no date: written by hand,
+now), Actions alone from 2026-12-19, none before or with `Started: undated` (a copy of a list that
+carried no date).
 
 The `skipped` and answered `question` lines are printed as "Not in this round" — the block that
 opens the tester comment. `/task` Phase 6 runs this on every card's record folder: the whole check
@@ -137,19 +138,24 @@ _NOBODY = r"(?!(?:pending|nobody|tbd|later)\b)"
 SKIP_OK = re.compile(r"approved by\s+" + _NOBODY + r"(?:(?:the|a|an)\s+" + _NOBODY + r"[^\s,;)]+|(?!(?:the|a|an)(?:\s|$))[^\s,;)]+)", re.I)
 STARTED = re.compile(r"^\s*(?:[-*]\s+)?started\s*:\s*(\d{4}-\d{2}-\d{2})(?:T[\d:.]+Z?)?(?![\w-])", re.I | re.M)
 ACTIONS_FROM = "2026-12-19"
+UNDATED = re.compile(r"^\s*started\s*:\s*undated\b", re.I | re.M)
 # A list started from this day on carries `Gaps` and `What already exists` too (study-before-build § 6).
 SECTIONS_FROM = "2026-12-22"
 LEFT_OUT = re.compile(r"^\s*(?:[-*]\s+)?left out\s*:\s*(.+?)\s+[—–-]+\s+(.*\S.*)$", re.I)
 KINDS_OUT = re.compile(r"^\s*(?:[-*]\s+)?kinds not touched\s*:\s*(.+?)\s+[—–-]+\s+(.*\S.*)$", re.I)
 REASON = re.compile(r"\w{2,}.*\w{2,}")
 GAP_STATE = re.compile(r"^(decided|answered|asked)\s*[—–:-]+\s*(\S.*)$", re.I)
-# A template's own placeholder left unfilled: one of the single words the templates use, or `<` and a
-# word followed by more words (`<the search, or file:line>`, `<path:line>`). HTML (`<br>`, `<a href…>`),
-# a generic type (`Promise<void>`) and anything inside backticks or quotes is text, not a placeholder.
-_PLACEHOLDER = re.compile(r"<(?:why|place|gap|proposal|n|z|x|y|role|action|kind|group|answer|requirement|a|b|"
-                          r"card|slug|branch|sha|key|title|yyyy-mm-dd)>|<(?!(?:a|abbr|b|br|code|div|em|i|img|kbd|p|"
-                          r"pre|small|span|strong|sub|sup|u)\b)[a-z][a-z-]*[ ,:/][^<>|]*>", re.I)
-_QUOTED = re.compile(r"`[^`]*`|\"[^\"]*\"|“[^”]*”|«[^»]*»")
+# A template's own placeholder left unfilled: one of the words the templates use alone (`<why>`, `<Z>`,
+# `<path:line>`), or `<` and a lowercase word followed by a space (`<the search, or file:line>`). Text,
+# not a placeholder: HTML (`<br>`, `<b>bold</b>`, `<a href…>`), an autolink (`<https://…>`), an email
+# (`<me@ex.com>`), a generic type (`Promise<void>`, `Map<string, number>`, `<T, U>`), and anything in
+# backticks, curly quotes or guillemets. Straight quotes are not skipped: one left open would hide the
+# rest of the line.
+_PLACEHOLDER = re.compile(r"<(?i:why|place|gap|proposal|n|z|x|y|role|action|kind|group|answer|requirement|"
+                          r"card|slug|branch|sha|key|title|yyyy-mm-dd|path:line|file:line)>"
+                          r"|<(?!(?:a|abbr|b|br|code|div|em|i|img|kbd|p|pre|small|span|strong|sub|sup|u)\b)"
+                          r"(?![a-z][a-z0-9+.-]*://)[a-z][a-z-]* [^<>|@]*>")
+_QUOTED = re.compile(r"`[^`]*`|“[^”]*”|«[^»]*»")
 
 
 def placeholder(text):
@@ -1614,9 +1620,12 @@ def check_list(path, required, change_record=False):
     # A list is judged by the rules of the day it started. A change record carries its list's
     # `Started:` (task-file.py record copies it); one with none was written now, by hand.
     started = STARTED.search(read_text(path))
-    late = bool(started.group(1) >= SECTIONS_FROM) if started else change_record
+    # `Started: undated` is a copy of a list that carried no date, which is an old list.
+    undated = change_record and not started and bool(UNDATED.search(read_text(path)))
+    late = bool(started.group(1) >= SECTIONS_FROM) if started else (change_record and not undated)
     open_cells, cell_count, actions_wrong, uncovered = read_actions(path, rows, config, late)
-    if change_record and actions_wrong is None and not cell_count and (not started or started.group(1) >= ACTIONS_FROM) \
+    if change_record and actions_wrong is None and not cell_count and not undated \
+            and (not started or started.group(1) >= ACTIONS_FROM) \
             and not find_section(read_text(path).split("\n"), r"^actions\b|^الحركات"):
         actions_wrong = "a change record has no Actions section: the table, or `none — <why>`"
     sections_wrong = uncovered + read_sections(path, late)

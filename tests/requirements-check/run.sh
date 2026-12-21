@@ -36,6 +36,8 @@
 #  15. Round 2: a placeholder is only the template's own (`<why>`, `<Z>`, `<the search, …>`), outside
 #      backticks and quotes, and only on a new list; `started:` may carry a time; an initial
 #      approves; a change record keeps the rules of the `Started:` date it carries.
+#  16. Round 3: `<b>`, a bare `<a>`, an autolink, an email and `Map<string, number>` are text; an
+#      unbalanced `"` hides nothing; `<path:line>` is still the template's; `Started: undated` is old.
 #  13. --change-record: a record with no numbered lines needs Actions, Gaps and What already exists,
 #      and refuses a folder.
 #  10. The run record (card-run-record.md), on whole cards built in git by cards.py: each
@@ -240,6 +242,17 @@ d=$(rec w8 "# x" "Started: 2026-12-20" "## Actions" "$HEAD" "$RULE" '| copy it |
 xr 0 "a change record copied from a 12-20 list keeps that list's rules" "$d" "PASS"
 d=$(rec w9 "# x" "Started: 2026-12-10")
 xr 0 "a change record from a list older than the Actions table" "$d" "PASS"
+# 16 review round 3: HTML, autolinks and generics with commas are text; an unbalanced quote hides no
+#    placeholder; an undated copy keeps the rules of an old list
+PL=("| Place | Found by | Verdict |" "|---|---|---|")
+d=$(card x1 "${NEW[@]}" "${NOGAPS[@]}" "## Places" "${PL[@]}" "| <b>bold</b> and a bare <a> | rg x | inherits |" \
+  "| see <https://ex.com/a> or <dev@ex.com> | rg y | inherits |" "| Map<string, number> and <T, U> | rg z | inherits |" "## Requirements" "$R1")
+expect 0 "HTML, an autolink, an email and generics with commas are text" "$d" "PASS"
+d=$(card x2 "${NEW[@]}" "${NOGAPS[@]}" "## Places" "${PL[@]}" "| 5\" screen <why> 6\" tab | rg x | inherits |" "## Requirements" "$R1")
+expect 1 "an unbalanced quote does not hide a placeholder" "$d" "still holds the template's <why>"
+d=$(A_DATE=2027-01-02 act x3 '| copy it | R1 | built <path:line> + <the test> |'); expect 1 "the template's <path:line> still fails" "$d" "still holds the template's <path:line>"
+d=$(rec x4 "# x" "Started: undated" "## Actions" "$HEAD" "$RULE" '| copy it | built src/copy.ts:12 + "t" | not affected — a partner cannot copy |' "## Gaps" "- returns — keep the price")
+xr 0 "a copy of an undated list keeps the old rules" "$d" "PASS"
 # 10 the run record — usage, then whole cards in git (cards.py)
 mkdir -p "$T/folder"
 out="$(python3 "$S" "$T/folder" 2>&1)"; rc=$?
