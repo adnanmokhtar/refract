@@ -6,6 +6,7 @@
 #   2. A ledger_path that is gone → the same.
 #   3. A port still running (ledger present, another status) → migration is studied.
 #   4. Named explicitly (`study-existing.sh <t> migration`) → studied, whatever the status.
+#   7. apply-baseline-sync.sh adds no precedent file of a retired pack.
 # An auto-detected list also carries the always-on tracks, delivery first (the profile here
 # names only backend and migration), so the pack list is read as a set, not as one string.
 set -uo pipefail
@@ -57,6 +58,15 @@ printf 'x\n' > "$G/.claude/rules/backend-principles.md"
 r=$(bash "$S" "$G" --stdout 2>/dev/null)
 grep -q '`backend-principles.md` — → \*\*DECLINED-DELETED-BY-PROJECT\*\* — the project deleted it ([0-9a-f]* drop the rule)' <<<"$r" && ok \
   || bad "6b deleted in history: $(grep backend-principles <<<"$r")"
+# 7. 4.1 adds no file of a retired pack: precedents/migration.md is skipped where the port is
+#    finished, added where it runs.
+o=$(bash "$ROOT/scripts/apply-baseline-sync.sh" "$T/b" 2>&1)
+grep -q 'SKIP-RETIRED  .claude/templates/snippets/precedents/migration.md' <<<"$o" \
+  && ! grep -q 'ADD       .claude/templates/snippets/precedents/migration.md' <<<"$o" && ok \
+  || bad "7a precedents/migration.md offered for a retired pack: $(grep 'precedents/migration' <<<"$o")"
+o=$(bash "$ROOT/scripts/apply-baseline-sync.sh" "$T/c" 2>&1)
+grep -q 'ADD       .claude/templates/snippets/precedents/migration.md' <<<"$o" && ok \
+  || bad "7b a running port gets its precedent file: $(grep 'precedents/migration' <<<"$o")"
 o=$(scan "$T/a" backend migration)
 grep -q '^Scanning packs: backend migration$' <<<"$o" && ok || bad "4 named explicitly: $o"
 

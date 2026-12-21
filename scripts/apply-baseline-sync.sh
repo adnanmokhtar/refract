@@ -210,6 +210,18 @@ for _h in docs/decisions docs/adr docs/adrs doc/adr doc/architecture/decisions d
   if [[ "$_n" -gt "$_best" ]]; then ADR_HOME="$_h"; _best="$_n"; fi
 done
 
+# A RETIRED PACK GETS NO NEW FILES. A finished port retires the migration pack (study-existing.sh
+# § A FINISHED PORT, the same test): its precedent file `precedents/migration.md` is the pack's
+# own guidance, and ADDing it to a project whose port is over put it back beside commands the
+# project had removed. An existing copy is the project's and is left as it is.
+RETIRED_PACKS=""
+_mig="$TARGET/ai/migration/_v2-anchors.md"
+if [[ -f "$_mig" ]]; then
+  _st=$(sed -nE 's/^v1_status:[[:space:]]*([A-Za-z-]+).*/\1/p' "$_mig" | head -1)
+  _lg=$(sed -nE 's/^ledger_path:[[:space:]]*([^[:space:]#]+).*/\1/p' "$_mig" | head -1)
+  if [[ "$_st" == "reference" || ( -n "$_lg" && ! -e "$TARGET/$_lg" ) ]]; then RETIRED_PACKS="migration"; fi
+fi
+
 echo "=== apply-baseline-sync ==="
 echo "Target:   $TARGET"
 echo "Baseline: $BASELINE_ROOT"
@@ -230,6 +242,13 @@ while IFS= read -r src; do
 
   if [[ "$ADR_HOME" != "ai/decisions" && "$rel" == ai/decisions/* && ! -f "$tgt" ]]; then
     echo "  SKIP-ADR  $rel  (this project keeps its ADRs in $ADR_HOME/)"
+    nooped=$((nooped + 1))
+    continue
+  fi
+
+  if [[ ! -f "$tgt" && -n "$RETIRED_PACKS" && "$rel" == .claude/templates/snippets/precedents/* ]] \
+     && [[ " $RETIRED_PACKS " == *" $(basename "$rel" .md) "* ]]; then
+    echo "  SKIP-RETIRED  $rel  (the $(basename "$rel" .md) pack is retired here)"
     nooped=$((nooped + 1))
     continue
   fi
@@ -376,7 +395,7 @@ if [[ -f "$TARGET/.claude/settings.json" && -f "$BASELINE_ROOT/.claude/settings.
   if [[ ! ( $WIRE -eq 1 && $APPLY -eq 1 ) && -f "$TARGET/.claude/settings.json" ]] && command -v python3 >/dev/null 2>&1; then
     _prop_dir=$(mktemp -d "${TMPDIR:-/tmp}/settings-proposal.XXXXXX")
     cp "$TARGET/.claude/settings.json" "$_prop_dir/settings.json"
-    _proposed=$(python3 "$SELF_DIR/_merge-hook-wiring.py" --only-present="$TARGET/.claude/hooks" \
+    _proposed=$(python3 "$SELF_DIR/_merge-hook-wiring.py" --only-present="$TARGET/.claude/hooks" --with-deny \
       "$BASELINE_ROOT/.claude/settings.json" "$_prop_dir/settings.json") || _proposed=""
     if [[ -z "$_proposed" && $APPLY -eq 1 && -f "$TARGET/.claude/_proposed-settings-hooks.diff" ]]; then
       # Applied (or wired by hand) since the last run: the proposal and its ledger row are spent.
@@ -396,7 +415,7 @@ if [[ -f "$TARGET/.claude/settings.json" && -f "$BASELINE_ROOT/.claude/settings.
         _ledger="$TARGET/.claude/_refresh-decisions.md"
         [[ -f "$_ledger" ]] || printf '# Refresh decisions ledger (M35)\n\n---\n' > "$_ledger"
         grep -vF '`settings/hooks` →' "$_ledger" > "$_prop_dir/ledger" 2>/dev/null || true
-        printf -- '- `settings/hooks` → PROPOSED (%s) — %d baseline hook entr(ies) not wired for their tools (%s): DECISION FOR THE PERSON — `git apply .claude/_proposed-settings-hooks.diff` wires them; settings.json was not written\n' \
+        printf -- '- `settings/hooks` → PROPOSED (%s) — %d baseline hook entr(ies) not wired for their tools, or permission denial(s) missing (%s): DECISION FOR THE PERSON — `git apply .claude/_proposed-settings-hooks.diff` wires them; settings.json was not written\n' \
           "$(date +%Y-%m-%d)" "$_n_prop" "$_names_prop" >> "$_prop_dir/ledger"
         cp "$_prop_dir/ledger" "$_ledger"
         echo ""

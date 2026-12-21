@@ -217,6 +217,8 @@ checks = {
     "artifact-ownership proposed on Read": runs("artifact-ownership.sh", "Read"),
     "judge-bash-guard proposed on Task": runs("judge-bash-guard.sh", "Task"),
     "test-lock not doubled on Edit": count("test-lock.sh", "Edit") == 1,
+    # The review stamps' write denials ride in the same proposal (a permissions hunk).
+    "reviews/** write denial proposed": "Write(ai/runs/**/reviews/**)" in d.get("permissions", {}).get("deny", []),
 }
 for k, v in checks.items():
     print(("ok   " if v else "FAIL ") + k)

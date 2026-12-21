@@ -16,7 +16,12 @@ narrow on purpose:
     alone, a project with the first entry never got the second: a lock a Bash `sed -i` walks past.
     A tool the target's groups already run the hook for is not added again; only the tools of the
     baseline's matcher the target does not cover are, in a group of exactly those tools.
-  * nothing outside `hooks` is read or written — `permissions` is copied through untouched.
+  * nothing outside `hooks` is read or written — `permissions` is copied through untouched —
+    unless `--with-deny` is given (the PROPOSAL only, never --wire-hooks): then a baseline
+    `permissions.deny` entry the target lacks is added too. The review stamps live under
+    `ai/runs/**/reviews/**`, and the baseline denies Write/Edit there so a session cannot write
+    its own verdict; a project whose settings predate that never got it. An entry the project
+    spells differently (`Bash(*:--no-verify:*)` for `Bash(*--no-verify*)`) counts as present.
   * a matcher group is reused when one with the same matcher already exists, so events do not
     accumulate near-duplicate groups on repeated runs.
   * the write is atomic (temp file + replace), so an interrupted run cannot truncate settings.json.
@@ -58,11 +63,12 @@ def wired_in(settings):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--only-present=")]
+    with_deny = "--with-deny" in sys.argv[1:]
+    args = [a for a in sys.argv[1:] if not a.startswith("--only-present=") and a != "--with-deny"]
     present = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--only-present=")), None)
     if len(args) != 2:
         print("usage: _merge-hook-wiring.py <baseline-settings> <target-settings> "
-              "[--only-present=<hooks-dir>]", file=sys.stderr)
+              "[--only-present=<hooks-dir>] [--with-deny]", file=sys.stderr)
         return 1
     base_path, tgt_path = args
     try:
@@ -111,6 +117,17 @@ def main():
                     have.setdefault((event, b), set()).update(missing)
                 print("+ %s[%s] %s" % (event, matcher if matcher is not None else "*",
                                         " ".join(sorted(names))))
+                added += 1
+
+    if with_deny:
+        same = lambda e: re.sub(r"[*:]", "", e)
+        tgt_deny = tgt.setdefault("permissions", {}).setdefault("deny", [])
+        have_deny = {same(e) for e in tgt_deny}
+        for e in (base.get("permissions") or {}).get("deny") or []:
+            if same(e) not in have_deny:
+                tgt_deny.append(e)
+                have_deny.add(same(e))
+                print("+ permissions.deny %s" % e)
                 added += 1
 
     if added == 0:
