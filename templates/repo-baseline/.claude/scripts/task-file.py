@@ -103,6 +103,7 @@ NOT_ASK_TOUCHING = {"not", "never", "بلاش", "ما"}
 NOT_ASK_NEED = (("no", "need", "to"), ("not", "need", "to"))
 STORES = ("ai/optimize/decisions.md", "ai/audit/decisions.md", "ai/dynamic/decisions-pending.md")
 BY_THE_RUN = re.compile(r"decided by the run", re.I)
+RUN_MARK = re.compile(r"\brun\s+`([^`]+)`")  # `· run \`<run_id>\`` on a store line (ask-policy.md § 3)
 DECISION_KINDS = ("technical", "business", "finding")
 PARKED_STEP = re.compile(r"^parked on (Q\d+)\b")
 VERDICT = re.compile(r"^(awaiting|approved\s+(the|a|an)\s+\w.*\d{4}-\d{2}-\d{2}.*|sent back\s*[—–:-]+\s*\S.*)$", re.I)
@@ -509,7 +510,8 @@ def by_the_run(top, record, planned, key=None):
         # this run or this card count; a store with no such marker is skipped, and said so.
         markers = [m for m in (run_id, key) if m]
         lines = [l for l in read(os.path.join(top, store)).split("\n") if BY_THE_RUN.search(l)]
-        mine = [l for l in lines if any(re.search(rf"(?<![\w-]){re.escape(m)}(?![\w-])", l) for m in markers)]
+        mine = [l for l in lines if run_id and run_id in RUN_MARK.findall(l)
+                or any(re.search(rf"(?<![\w-]){re.escape(m)}(?![\w-])", RUN_MARK.sub("", l)) for m in markers)]
         if lines and not mine:
             print(f"skipped {store}: not tracked by git, and none of its decided-by-the-run lines names this "
                   f"run ({run_id or 'no run_id'}) or card ({key or 'no key'})", file=sys.stderr)
@@ -577,7 +579,7 @@ def decision_problems(sections, questions, top, record, closing, planned=None, r
     if record and os.path.isdir(record) and not run_id_of(record):
         problems.append(f"{record}: no run_id (run.json `run_id`, or brief.md `run:`) — the run's own decisions cannot be read")
     for where, line in by_the_run(top, record, planned, key):
-        keys = re.findall(r"`([^`]+)`", line)
+        keys = re.findall(r"`([^`]+)`", RUN_MARK.sub("", line))
         if not keys:
             problems.append(f'{where}: a "decided by the run" line names no key in backticks: {line.strip()[:80]}')
         elif not any(any(f"`{k}`" in r for r in listed) for k in keys):

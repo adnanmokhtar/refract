@@ -466,6 +466,16 @@ python3 "$S" report "$F" --record="$REC" >/dev/null 2>&1
 expect 0 "an ignored store's older entry is not demanded, and the skip is said" "skipped ai/optimize/decisions.md: not tracked" -- check ai/tasks/K1.md --stage=close --record="$REC"
 echo "Decision: y — decided by the run (askPolicy) · run R25 · \`mine:x\`" >> "$R/ai/optimize/decisions.md"
 expect 1 "an ignored store's line naming this run is demanded" '`mine:x` was decided by the run' -- check ai/tasks/K1.md --stage=close --record="$REC"
+printf '%s\n' "Decision: x — decided by the run (askPolicy) · \`old-pick\`" \
+  "Decision: z — decided by the run (askPolicy) · run \`R9\` · \`other:z\`" \
+  "Decision: y — decided by the run (askPolicy) · run \`R25\` · \`mine:y\`" > "$R/ai/optimize/decisions.md"
+expect 1 "this run's pick in the documented line format, in an ignored store, is demanded by its key" \
+  '`mine:y` was decided by the run' -- check ai/tasks/K1.md --stage=close --record="$REC"
+out="$(cd "$R" && run check ai/tasks/K1.md --stage=close --record="$REC")"
+grep -q 'other:z' <<<"$out" && bad "another run's line in the documented format was demanded: $out" || ok
+grep -q '`R25` was decided' <<<"$out" && bad "the run marker was read as the pick's key: $out" || ok
+grep -qF '· run `<run_id>` · `<key>`' "$ROOT/templates/snippets/ask-policy.md" && grep -qF '· run `<run_id>` · `<key>`' "$ROOT/templates/snippets/decide-before-change.md" \
+  && ok || bad "the documented store line does not name the run"
 # 12 control
 repo p12; plan "$R/ai/tasks/K1.md" "$(git -C "$R" rev-parse --short HEAD)" "1. [x] a tick with nothing behind it — check: \`true\`"
 out="$(cd "$R" && run check ai/tasks/K1.md)"; rc=$?

@@ -143,7 +143,7 @@ which key it matched.
 
 - **Who picks is the project's `askPolicy`** ([`ask-policy.md`](ask-policy.md) § 3). Under
   `technical: decide` the run takes the card's `Recommend:` option, writes it to the store as
-  ``Decision: <option> — decided by the run (askPolicy) · `<key>` ``, builds it, and the end report lists it
+  ``Decision: <option> — decided by the run (askPolicy) · run `<run_id>` · `<key>` ``, builds it, and the end report lists it
   for the person to approve or send back. An option that is one-way, or costs money every month,
   is asked under any policy (`ask-policy.md` § 6). Under `technical: ask` the lines below hold.
 - **A direct run** prints the card and waits for the person to pick an option. A sweep shows its

@@ -91,7 +91,7 @@ the code or an earlier answer settles. It is decided, with its source written be
 - **`technical: decide`** — the run takes the option the rules above give and builds it. A
   decision card ([`decide-before-change.md`](decide-before-change.md)) is still written whole,
   evidence and options included; the run takes its `Recommend:` line, writes the pick to the
-  card's store as ``Decision: <option> — decided by the run (askPolicy) · `<key>` `` (its
+  card's store as ``Decision: <option> — decided by the run (askPolicy) · run `<run_id>` · `<key>` `` (its
   `decide-before-change.md` § 8 key, in backticks), and lists it (§ 5). The
   pick that would be one-way, or cost money every month, is § 6's and is asked.
 - **`technical: ask`** — the card or question goes into the start batch (§ 4), as the command
@@ -157,7 +157,9 @@ own, each to approve or send back, then every parked question. It is written in 
 - **Verdict:** `awaiting` until the person reads it; then `approved <role> <date>`, or
   `sent back — <what to change>`, which reopens the card as a new step (`State: returned`) and
   blocks the close until the verdict also reads `· resolved <sha>`: a commit of this branch made
-  after the commit that wrote the send-back, changing more than the task file.
+  after the commit that wrote the send-back, changing more than the task file. That check only
+  proves something changed after it; what clears a send-back is the person re-reading the row and
+  changing its verdict to `approved`.
 - **`None: <why>`** when the run decided nothing on its own — never beside rows, never without why.
 - **Every line saying `decided by the run`** carries its key in backticks, and a row names that key
   in backticks: the record folder's files, this run's own `ai/runs/<run_id>/`, and what this
