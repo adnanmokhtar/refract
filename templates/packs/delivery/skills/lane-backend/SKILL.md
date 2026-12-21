@@ -41,7 +41,7 @@ orchestrator (which lenses to dispatch, what to validate). Tier words below are 
 - Draft an ADR to legitimize a one-off shape. **Mirror the sibling, no ADR.**
 - Reach for a pattern from training data when the codebase already has one. **Sibling wins.**
 
-**The agent ONLY asks the user when:**
+**The agent ONLY asks the user when** (the project's `askPolicy` decides which of these are asked, and when: [`ask-policy.md`](../../../../snippets/ask-policy.md)):
 - **No siblings exist** — this is genuinely the first feature in a new module / new layer / new primitive class. Ask once, get the shape blessed, then mirror it forever after.
 - **Requirements conflict with existing patterns** — the new feature's shape genuinely cannot be expressed in the project's existing primitives (e.g., first async job in a sync-only codebase).
 - **Cross-module dependency requires architecture decision** — a new coupling between modules that didn't talk before; this is an ADR, not a code question.

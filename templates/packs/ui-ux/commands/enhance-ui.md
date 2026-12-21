@@ -103,7 +103,7 @@ Resolves the description to file paths via the same semantic flow as `/align-rec
 | Tier | When | Where iterate applies styles | Iterate behaviour |
 |---|---|---|---|
 | **`token`** | Change is purely visual (color / spacing / radius / shadow / motion) and maps to existing tokens in `_extracted-idioms.md`. | Theme / tokens file (`_tokens.scss`, `tailwind.config`, CSS variables module — path from idioms). | `design-iterate` edits token values; screenshots **every consumer route** listed below. |
-| **`wrapper-variant`** | A shared wrapper in idioms already owns the surface (`AppButton`, `BaseCard`, …). | That wrapper component file. | `design-iterate` edits wrapper (scoped styles + optional variant props **with user confirmation** for template/script). Screenshots every consumer route. |
+| **`wrapper-variant`** | A shared wrapper in idioms already owns the surface (`AppButton`, `BaseCard`, …). | That wrapper component file. | `design-iterate` edits wrapper (scoped styles + optional variant props; a template/script change is a technical call `askPolicy` decides — confirmed by the user under `technical: ask`, made and listed under `technical: decide`). Screenshots every consumer route. |
 | **`wrapper-extract`** | Same affordance appears on **≥ 2** leaf pages / routes, **no** shared wrapper in idioms yet. | N/A until extraction completes. | **Halt** iterate; emit duplicate map + recommend `/add-component <WrapperName>` (or run extraction inline if `--auto-extract`). After wrapper exists, re-enter this command at **`wrapper-variant`**. |
 | **`leaf-local`** | Exactly **one** meaningful call site for this surface (true one-off page chrome). | Resolved leaf page / component only. | Same as legacy: scoped `<style>` variants only; `design-iterate` with `$SCOPE_TIER=leaf-local`. |
 
@@ -154,7 +154,7 @@ Enhancement here means **better within the existing system** (legend contrast �
                     $CONSUMER_ROUTES (token / wrapper-variant only).
                     Render contract per Pre-requisites: no harness -> SKIPPED (steps 2/4/5
                     skipped, 1/3/6/7 run); render BLOCKED -> HALT. Mode:
-                    - ATTENDED (default) → $MODE=pick (3 variants, the user pick IS the quality bar)
+                    - ATTENDED (default; `askPolicy` `midRun: ask`) → $MODE=pick (3 variants, the user pick IS the quality bar)
                     - UNATTENDED (--yes / no interactive pick) → $MODE=refine — the render→
                       self-critique-from-pixels→fix-weakest-lens→re-render loop with the ui-principles
                       lens scorecard, so an unattended run still has an OWN quality bar, not zero.
@@ -257,9 +257,9 @@ Revert:                    git reset --hard <pre-run HEAD>   (or git revert the 
 - **Cleanup before iterate.** Don't polish on top of drift. The order is fixed (tier lock → cleanup → iterate → re-enforce).
 - **Never apply the same style change to ≥ 2 leaf pages** when those pages share one affordance. If duplicate surfaces are detected, route to `token`, `wrapper-variant`, or `wrapper-extract` — not repeated `leaf-local` iterate on each page.
 - **Iterate runs at exactly one tier.** The tier is decided in Phase 1.5 (or `--scope`) and survives the whole run.
-- **`leaf-local` template/script lock.** When `$SCOPE_TIER == leaf-local`, `design-iterate` must not change template or script — style-only. For `wrapper-variant`, template/prop changes require explicit user confirmation (see `design-iterate` skill).
+- **`leaf-local` template/script lock.** When `$SCOPE_TIER == leaf-local`, `design-iterate` must not change template or script — style-only. For `wrapper-variant`, template/prop changes are a technical call: explicit user confirmation under `askPolicy` `technical: ask`, made and listed in the end report under `technical: decide` ([`ask-policy.md`](../../../snippets/ask-policy.md) § 3; see `design-iterate` skill).
 - **`wrapper-extract` default is halt** — user runs `/add-component` or passes `--auto-extract`.
-- **User picks the variant.** This command does NOT auto-pick. The skill pauses for user input.
+- **User picks the variant.** This command does NOT auto-pick: a look is what a customer sees, a business pick ([`ask-policy.md`](../../../snippets/ask-policy.md) § 2). Attended (`midRun: ask`), the skill pauses for user input. With nobody there under `midRun: park`, the cleanup commits stand, the apply step parks, and the three variants are the end report's parked question; only `business: decide-and-report` applies the unattended refine result, listed for approval.
 - **Re-enforce always runs.** Even if iterate produced no diff, and even when iterate was `SKIPPED (no harness)`.
 - **The harness is optional; honesty about it is not.** Missing → skip and say so; blocked → halt. The summary must say which.
 

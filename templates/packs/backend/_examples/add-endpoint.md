@@ -87,7 +87,7 @@ tool: it spends the user's attention on answers the run will discard.
 user can override in one sentence costs less of their attention than a four-part question, and it is
 the difference between a tool and a form.
 
-**The agent ONLY asks the user when:**
+**The agent ONLY asks the user when** (the project's `askPolicy` decides which of these are asked, and when: [`ask-policy.md`](../../../snippets/ask-policy.md)):
 - **No sibling exists** on the module (first endpoint on a fresh module — nothing to mirror).
 - **New auth surface** — the route needs a role, scope or guard no sibling on this module uses. A
   new authorization boundary is never inferred; guessing it wrong is a security defect, not a nit.

@@ -80,7 +80,7 @@ Format the clustered results (see Output).
 ## Phase 6 — Validate
 
 - Cross-check: `ai/modules.md` says registered — does the directory exist?
-- For "not found" verdict: ask user for synonyms (concept aliases — "subscription" might be "membership" or "plan") before declaring final.
+- For a "not found" verdict: search the synonyms yourself first (concept aliases — "subscription" might be "membership" or "plan"), then report what was searched; never ask before the verdict.
 
 ## Phase 7 — N/A
 

@@ -63,7 +63,7 @@ Read the project markers before choosing a command — the wrong launcher produc
 | A native iOS project only | `xcodebuild` for the simulator destination, then install |
 | A native Android project only | The Gradle install task for the debug variant |
 
-If the stack cannot be determined from markers, halt and ask — do not guess a build command.
+If the stack cannot be determined from markers, halt this lane and ask — do not guess a build command. With nobody there (`askPolicy` `midRun: park`) the lane is parked and named in the run's end report while the other lanes run.
 
 **The iOS half is unverified.** Every command tagged `[K]` below comes from the research catalog and has not been executed by any run of this skill: the authoring host had Command Line Tools only, no Xcode (checked 2026-10-05: `xcrun --find simctl` fails). Before relying on one, run `xcrun simctl help <subcommand>` (or `xcrun xctrace help`) on the Mac with Xcode; a command that errors is `SKIPPED (<command> unavailable)` for that row, never a pass and never replaced by a description of what it would have shown.
 

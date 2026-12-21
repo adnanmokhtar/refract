@@ -33,7 +33,7 @@ A migration review without locations is theatre. "Consider expand-contract" is n
 - Approve without confirming prod row count — review against dev's empty table is meaningless.
 - Draft an ADR to legitimize a `synchronize: true` config — that is always a BLOCKER.
 
-**The agent ONLY asks the user when:**
+**The agent ONLY asks the user when** (the project's `askPolicy` decides which of these are asked, and when: [`ask-policy.md`](../../../snippets/ask-policy.md)):
 - Prod row count is unknown AND no sibling migration on the same table exists for inference (default-pessimistic if unsure, but flag it).
 - A finding contradicts a prior accepted ADR (e.g., team accepted single-migration risk for a one-off batch table).
 - The migration is irreversible by design and the rationale is not in the file's comment header.

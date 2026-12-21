@@ -19,7 +19,7 @@ Build command. Generates a presentational component matching the repo's framewor
 2. Mirror their authoring style: `<script setup>` vs Options API, `function Foo(): JSX.Element` vs `forwardRef`, prop-types convention, default-true wrapper-prop convention, slot/children naming, test-file layout, Storybook story shape.
 3. Add only the delta the new component actually needs. Everything else: copy the sibling shape silently.
 
-**The agent ONLY asks the user when:**
+**The agent ONLY asks the user when** (the project's `askPolicy` decides which of these are asked, and when: [`ask-policy.md`](../../../snippets/ask-policy.md)):
 - **No sibling exists** in the target folder (truly new primitive — first card, first dialog, first picker).
 - **Generic name** (`Box`, `Wrapper`, `Container`) — reject and require a purpose-driven name.
 - **New styling system** would be needed (the repo uses Tailwind; component requires CSS-in-JS).
@@ -109,7 +109,7 @@ Before declaring success, compare the new component against ≥2 sibling files i
 
 **Creation-time only.** This gate compares the NEW component against its siblings. Consolidating raw-primitive drift that already shipped across many files is not this command's job — that is `ui-design-sweep`'s `unify-component` verb *(ui-ux pack)* or the core `/unify-surfaces`.
 
-**Hard rule:** `gap_count_in != gap_count_closed` → HALT. Surface the open list and ask the user: refix, escalate to next tier, or accept. Any `regressed` → HALT.
+**Hard rule:** `gap_count_in != gap_count_closed` → HALT. Under the project's `askPolicy` `technical: decide`, refix the open rows once; a row still open is parked and its choice (refix, escalate to next tier, accept) goes in the end report. Under `technical: ask`, surface the open list and ask the user: refix, escalate to next tier, or accept. Accepting a gap is never the run's call. Any `regressed` → HALT.
 
 ### Standards gate (mandatory, all tiers)
 

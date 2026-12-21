@@ -24,7 +24,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 - Surface "do you want option A, B, or C" prompts mid-run. **V1 wins. Edit V2.**
 - Draft an ADR to legitimize V2's deviation. **V1 wins. Edit V2.**
 
-**The agent ONLY asks the user when:**
+**The agent ONLY asks the user when** (the project's `askPolicy` decides which of these are asked, and when: [`ask-policy.md`](../../../snippets/ask-policy.md)):
 - The fix needs another repo (cross-repo blocker — genuinely cannot proceed without external confirmation).
 - V1 has a known security/privacy/legal regression (V2's deviation is the auth-correct side; rare).
 - V1 source is genuinely ambiguous (file missing, no caller, contradictory signals).
@@ -164,7 +164,7 @@ Apply the closure verb for each gap. Rules:
 - **No consumer compensation for provider gaps.** If the upstream returns wrong field names / missing fields / different shape, file the upstream ticket and mark the row `status: halted` with the explicit dependency. Do NOT map fields locally to "make it work". Triggers the Consumer Compensation anti-pattern.
 - **Lifecycle / data-fetch hooks must match the component's actual mount semantics** (per the project's framework conventions in CLAUDE.md / `_extracted-idioms.md`). A page-level hook chosen for a nested child component that mounts under different conditions never fires. Triggers the Wrong Lifecycle Hook on Nested Child anti-pattern.
 - **Any NEW file added to V2 MUST follow V2's structure — never V1's.** This applies to every layer: frontend (pages, components, composables, locales), backend (controllers, services, repositories, DTOs, modules), and AI (agents, skills, commands, rules). Before writing a new file:
-  1. **Find V2's gold-standard equivalent** for the same shape (e.g., V2's CRUD page for a new CRUD page; V2's service + repository pair for a new service; V2's agent definition for a new agent). The blob's `gold_standard_v2_files:` field names them; if missing, halt and ask the user to point at one.
+  1. **Find V2's gold-standard equivalent** for the same shape (e.g., V2's CRUD page for a new CRUD page; V2's service + repository pair for a new service; V2's agent definition for a new agent). The blob's `gold_standard_v2_files:` field names them; if missing, ask the user to point at one under `askPolicy` `technical: ask`, or take the closest V2 file of the same kind by path and layer under `technical: decide`, listing the pick.
   2. **Mirror its shape**: same module path (`<v2-root>/<layer>/<module>/<kind>/...`), same file naming (PascalCase / camelCase / kebab-case per V2 convention), same layer boundaries (domain framework-free, application uses ports, infrastructure is the adapter), same DI / ORM / error envelope / validation / logging primitives, same shared wrappers and base classes.
   3. **Forbidden**: copy-pasting a V1 file and renaming it; placing a new file at V1's path; importing V1 utilities into V2; using a primitive V2 doesn't use (e.g., raw `axios` when V2 has a typed client; raw `try/catch` when V2 has a Result envelope).
   4. The RE-DETECT step (3.5) flags any new file whose shape diverges from the named gold-standard as a `regressed` finding — the row halts.
@@ -180,7 +180,7 @@ After step 3 (FIX), re-dispatch `parity-auditor` against the now-edited V2, with
 3. Surface any NEW gaps the edits introduced (e.g., a wrapper-prop change that hid a sibling button by accident).
 
 **Halt rules**:
-- `gap_count_in != gap_count_closed` → HALT. Do not advance to VERIFY. Surface the open list and ask the user: refix, escalate, or accept.
+- `gap_count_in != gap_count_closed` → HALT. Do not advance to VERIFY. Under the project's `askPolicy` `technical: decide`, refix the open rows once; a row still open is parked with its piece, and its choice (refix, escalate, accept) is a parked question in the end report. Under `technical: ask`, surface the open list and ask the user: refix, escalate, or accept. Accepting a gap is never the run's call.
 - Any `regressed` → HALT. The fix introduced a new break.
 - Any NEW gap surfaced → HALT. Either fold into this run (one more FIX → RE-DETECT cycle) or escalate.
 
@@ -267,7 +267,7 @@ git diff -U0 "$B" -- ai/migration/pair-map.tsv | grep -nE '^\+[^+]' | grep -vE '
 
 The first grep reads modified, deleted and renamed files only (`--diff-filter=MDR`), so the new failing-first test step 2 adds under `parity/` is not refused. Every `ignore`, skip, `@Public()`, `whitelist: false` or ADR-less `pair-map` row is a symptom fix: it makes the lane or the suite quiet without making V2 do what V1 did.
 
-**STOP and ask before:**
+**STOP and ask before** (asked, or parked with its piece, as the project's `askPolicy` says; an item [`ask-policy.md`](../../../snippets/ask-policy.md) § 6 names — data deleted, production, money moved, a live migration, a one-way door — is asked under any policy)**:**
 - **a public-contract change:** a status, `code`, envelope, enum value or route shape that clients read, even back toward V1 when V2 has shipped it;
 - **a money-path change:** rounding mode or order, allocation, a stored amount;
 - **a guard change:** adding or removing a guard, role or ability, or a tenant or owner filter on a live route;
@@ -318,7 +318,7 @@ Cap at 5K tokens. The agent does NOT receive full V1+V2 files in the prompt — 
 
 ## Halt conditions
 
-The command halts (refuses to advance, surfaces options, waits for user) on:
+The command halts (refuses to advance, surfaces options) on these, and asks or parks each as the project's `askPolicy` says ([`ask-policy.md`](../../../snippets/ask-policy.md); an item § 6 there names is asked under any policy):
 
 1. **P0 finding** — security regression, data-loss, auth bypass, tenant-leak. Surface; user routes to `/port-feature --heavy` or accepts P0.
 2. **Cross-repo blocker** — V2 fix needs API or sibling-repo change. Surface; user routes to `/cross-repo-task` (workspace-level orchestrator).

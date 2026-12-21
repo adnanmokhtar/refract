@@ -25,7 +25,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 **Closure verb (default): match-sibling-thresholds.** Auto-apply parity edits silently; batch into the end-of-run summary. Only halt on the three escalation triggers below.
 
-**Escalation triggers (halt and ask):**
+**Escalation triggers** (asked, or parked with their piece, as the project's `askPolicy` says; an item [`ask-policy.md`](../../../snippets/ask-policy.md) § 6 names is asked under any policy)**:**
 - No sibling alerts exist (greenfield alerting — user picks the convention).
 - The new signal genuinely has no comparable sibling (novel domain — user picks threshold).
 - Historical data (past incidents) shows sibling threshold would have missed a real outage — surface evidence and propose divergence.

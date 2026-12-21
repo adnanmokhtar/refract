@@ -23,7 +23,7 @@ Setup command. Two modes, detected — never asked:
 4. Write the stories — in parallel batches when there are more than ~12 — then prove them: the project's typecheck, lint, FULL unit suite, and the full story run.
 5. Wire and probe the MCP (§ MCP).
 
-**The agent ONLY asks the user when:**
+**The agent ONLY asks the user when** (the project's `askPolicy` decides which of these are asked, and when: [`ask-policy.md`](../../../snippets/ask-policy.md)):
 - The repo already ships a **different** component explorer — Histoire, Ladle, or an in-app gallery (§ Prior art). Adding Storybook beside it means two places to keep in sync; the user decides migrate / coexist / stop.
 - The inventory is ready (CREATE, or an UPDATE gap over ~12): print it and let the user strike or add before any story is written.
 - The newest Storybook release is younger than the package manager's release-age window and no older release in the same major exists.

@@ -14,6 +14,11 @@ each release inside the `_version.json` `summary` string, and every release appe
 v1.24.0 it had reached 22,498 characters nested nine `[prior <version>: …]` levels deep, all on one
 JSON line. Each telling is preserved below under the version it describes, verbatim and unabridged.
 
+## 1.38.0 — 2026-12-21
+
+- **askPolicy.** `/enhance-ui` and `design-iterate`: a variant pick is a business pick under `askPolicy` (parked with the variants in the end report when nobody is there); a wrapper's template change is a technical call; `/ui-crawl-fix` and `/redesign` point their asking at the policy.
+- **askPolicy, review round.** Mid-run technical stops in this pack (a first-of-its-kind shape, a gap-count halt, a name collision, an undetectable field) now follow the policy: asked under `technical: ask`, decided from the documented default and listed under `technical: decide`; a § 6 item (data deleted, production, money, a live migration, a one-way door, a target that may be production) is asked under any policy.
+
 ## 1.37.1 — 2026-12-21
 
 - **`/redesign`, `/art-direct`, `lenses/design-system.md`, `@design-system-architect`, `@design-system-guardian`, `@ux-designer`:** read the idiom extraction at `.claude/_extracted-idioms.md`, where Phase 2 writes it (`phase-2-profile.md` outputs). They cited `ai/_extracted-idioms.md`, a path no phase produces, so the read found nothing on every install.

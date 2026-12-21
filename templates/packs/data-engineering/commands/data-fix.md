@@ -27,7 +27,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 - Fix the reported site and leave the class.
 - Close a routed row (business, distributed-systems, backend, database, security, finops): those go to their owner's fix command when installed (`/business-fix`, `/ds-fix`, `/backend-fix`, `/db-fix`, `/security-fix`); without the owner pack, the row is closed here only when the user says so, tagged `<class> (owner pack not installed)`.
 
-**The agent STOPS and asks the user before:**
+**The agent STOPS and asks the user before** (asked, or parked with its piece, as the project's `askPolicy` says; an item [`ask-policy.md`](../../../snippets/ask-policy.md) § 6 names — data deleted, production, money moved, a live migration, a one-way door — is asked under any policy)**:**
 - **Restating history** — a backfill, a full refresh, a re-run of closed periods, a snapshot rebuild. Route to `/backfill-plan` (shadow target, before-snapshot, cutover) and put the plan to the user.
 - **A published shape change** — a contract version bump, a dropped or renamed column a reader uses, a new `deprecation_date`. Name the readers (`lineage-trace`) and the notice window.
 - **An OLTP migration** — a trigger, a unique index on a populated table, a column type change. Route through `/add-migration` (database pack) or the project's migration process.

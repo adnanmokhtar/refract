@@ -42,7 +42,7 @@ orchestrator (which lenses to dispatch, what to validate). Tier words below are 
 
 **Why this matters more on mobile than web:** mobile features carry more cross-cutting platform concerns simultaneously — accessibility + i18n + native config + permissions + offline + push + deep links. Skipping any one because "the sibling has it covered" is the exact failure mode the cascading reviewers were designed to catch. The sibling is not magic; it's a checklist.
 
-**The agent ONLY asks the user when:**
+**The agent ONLY asks the user when** (the project's `askPolicy` decides which of these are asked, and when: [`ask-policy.md`](../../../../snippets/ask-policy.md)):
 - **No sibling screen exists** in the module (genuinely new pattern — escalate to design + ADR).
 - **Requirements need a new native bridge OR a new permission class** (camera-where-no-camera-existed, biometric-where-none-existed, background-location-where-none-existed).
 - **Cross-platform behavior diverges** in a way that requires an ADR (iOS-only feature when project is universal, or vice versa).

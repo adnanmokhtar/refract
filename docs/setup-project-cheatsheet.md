@@ -13,6 +13,18 @@ Detects mode automatically:
 - **REFRESH** *(opt-in via `--refresh`)* — backup → extract → study → three-way merge each changed file against the version it was installed from (every project line kept; a clash keeps the project's side and is listed) → audit.
 - **REFINE** *(opt-in via `--refine`)* — round two: deepen existing artifacts via deep code analysis (no overwrite of user-authored content).
 
+## What it writes about asking you
+
+**CREATE only:** `.claude/task-flow.json` gets the recommended `askPolicy` —
+`{"technical": "decide", "business": "ask", "plan": "approve", "midRun": "park", "report": "end"}`
+(`apply-baseline-sync.sh --apply --mode=create` runs `task-file.py policy --init --apply`).
+**REFRESH, ENHANCE and REFINE never set it:** a project's own value is kept byte for byte, and a
+project with none stays on today's ask-and-wait behaviour while the final report carries one line —
+`askPolicy: not set — … To set the recommended policy: python3 <path>/task-file.py policy --init --apply --repo=<target>` — so the team turns it on when it chooses, not as a side effect of a refresh. It decides when
+every command stops for the person: questions once at the start, a mid-run question parks its piece,
+one list of the run's own decisions at the end. A project with no `askPolicy` keeps the old
+ask-and-wait behaviour. See [`templates/snippets/ask-policy.md`](../templates/snippets/ask-policy.md).
+
 ## Flags — the ones you type most
 
 | Flag | Purpose | Default |

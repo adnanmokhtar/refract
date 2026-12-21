@@ -258,5 +258,41 @@ echo "$outj2" | grep -A1 "KEEP-OURS $SHIP" | grep -q "move them into CLAUDE.md, 
   && ok "the run says how to move the note and take the baseline's /ship" || bad "SILENT: nothing tells the project to move its ship.md note"
 echo "$out2" | grep -q "move them into CLAUDE.md" && bad "the move advice printed for a project with no note" || ok "no move advice without the note"
 
+# ---- case K: the ask policy (templates/snippets/ask-policy.md) ----------------------------------
+# Only a CREATE run writes the recommended askPolicy into the tracked .claude/task-flow.json. A
+# refresh or an enhance (any other mode, or none) that set one would switch an existing project to
+# decide/park/end mid-work, and its cards in flight would fail the close for a Decisions list they
+# never kept: it writes nothing and names the command that sets it. A project's own askPolicy is
+# kept byte for byte, and a dry run writes nothing. Case H above was synced with --apply and no
+# mode, the way a refresh runs.
+[ ! -e "$H/.claude/task-flow.json" ] \
+  && ok "a refresh with --apply sets no askPolicy" || bad "a refresh wrote an askPolicy: $(cat "$H/.claude/task-flow.json")"
+outH="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$H" --apply --mode=refresh 2>&1)" || true
+[ ! -e "$H/.claude/task-flow.json" ] && grep -q "askPolicy: not set .* policy --init --apply --repo=" <<<"$outH" \
+  && ok "a refresh names the command that sets the policy" || bad "a refresh set the policy or did not name the command"
+C="$TMP/created"; mkdir -p "$C"
+( cd "$C" && git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m base ) >/dev/null 2>&1
+bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$C" --apply --mode=CREATE >/dev/null 2>&1 || true
+python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["askPolicy"]; sys.exit(0 if p=={"technical":"decide","business":"ask","plan":"approve","midRun":"park","report":"end"} else 1)' \
+  "$C/.claude/task-flow.json" 2>/dev/null \
+  && ok "a CREATE run writes the recommended askPolicy" || bad "no recommended askPolicy after --apply --mode=create"
+JP="$TMP/own-policy"; mkdir -p "$JP/.claude"
+printf '{\n  "pickFrom": ["Approved"],\n  "askPolicy": {"technical": "ask", "midRun": "ask"}\n}\n' > "$JP/.claude/task-flow.json"
+cp "$JP/.claude/task-flow.json" "$TMP/flow.orig"
+( cd "$JP" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm base ) >/dev/null 2>&1
+outJ="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$JP" --apply --mode=create 2>&1)" || true
+cmp -s "$JP/.claude/task-flow.json" "$TMP/flow.orig" \
+  && ok "even CREATE keeps the project's own askPolicy" || bad "the sync rewrote the project's askPolicy"
+grep -q "askPolicy: kept" <<<"$outJ" && ok "the run says it kept it" || bad "the run did not say it kept the askPolicy"
+N="$TMP/not-a-repo"; mkdir -p "$N"
+bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$N" --apply --mode=create >/dev/null 2>&1 || true
+python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["askPolicy"]["midRun"]=="park" else 1)' "$N/.claude/task-flow.json" 2>/dev/null \
+  && ok "a CREATE run on a folder that is not a git repository still gets its askPolicy" || bad "no askPolicy on a CREATE target that is not a git repository"
+KP="$TMP/dry-policy"; mkdir -p "$KP"
+( cd "$KP" && git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m base ) >/dev/null 2>&1
+outK="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$KP" --mode=create 2>&1)" || true
+[ ! -e "$KP/.claude/task-flow.json" ] && grep -q "askPolicy: would write" <<<"$outK" \
+  && ok "a dry run says what it would write and writes nothing" || bad "a dry run wrote task-flow.json or said nothing"
+
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -6,6 +6,56 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### One setting decides when a run asks the person — askPolicy (2026-12-21)
+
+About 360 lines across the commands, agents and snippets told a run to stop and ask: before a
+technical choice, a shared-utility change, a plan, a refactor. Each was right alone; together they
+kept a person at the keyboard for the whole run, answering questions the project's own rules
+already settled, and a project that wanted to answer once at the start and walk away had no way to
+say so.
+
+- NEW `templates/snippets/ask-policy.md` (and its baseline copy): `askPolicy` in the tracked
+  `.claude/task-flow.json` — `technical` (`decide` | `ask`), `business` (`ask` |
+  `decide-and-report`), `plan` (`approve` | `no`), `midRun` (`park` | `ask`), `report` (`end` |
+  `none`). It defines technical against business, every question in one batch at the start, a
+  mid-run question that parks only its piece while the rest is built, the end-of-task list of the
+  run's own decisions (each with why and where, to approve or send back), and the list that asks
+  under any policy: data deleted, production, money moved, a live migration, a one-way door, a
+  tier's human gate.
+- No `askPolicy` keeps today's behaviour (`ask`, `ask`, `approve`, `ask`, `none`): the global
+  commands are live symlinks, so a project that never chose does not start deciding on its own.
+  `/setup-project` writes the recommended policy (`decide`, `ask`, `approve`, `park`, `end`) only in
+  CREATE mode (`apply-baseline-sync.sh --apply --mode=create`); a refresh or an enhance never sets
+  one — it keeps a project's own, and on a project with none its final report names the command
+  that sets it, so cards in flight are never switched to a close they did not prepare for. `planApproval` still
+  reads as `plan`. "ask me" anywhere in a request (a negation touching it aside), or `--ask`, asks more for that run, never less.
+- `task-file.py policy` prints the policy in force (`--init [--apply]` writes the recommended one);
+  `task-file.py report <file> --record=<folder>` prints the end report and writes it to the record
+  folder's `decisions.md`; under `report: end`, `check --stage=close --record=<folder>` refuses a
+  task with no `## Decisions` list, a question the run answered itself or a reviewer finding closed
+  `decided` that the list leaves out, a row with no reason or a place not in the tree, and a record
+  folder with no `decisions.md`; a step parked on a question holds only itself, and the close
+  refuses while the question is still parked; it also refuses a `None` beside rows or without a
+  reason, a `decided by the run` line (record folder, or a decision store since the plan's commit)
+  whose backticked key is not listed, and a `sent back` verdict without `· resolved <sha>`. "Don't
+  ask me" and its like are no override. `tests/task-file/run.sh` 59 → 159 checks (blocks 20–25);
+  `test-baseline-sync-advisory.sh` case J (CREATE writes; a refresh with no policy writes nothing and names the command; a dry run writes nothing; a refresh keeps a project's own).
+- The card run's asking lines go through the policy: `/task` (board flow, parking, the end report
+  in Phase 6, `--ask`), `/add-feature`, `/fix-bug` (baseline and backend), `/enhance-ui`,
+  `/optimize`, `/audit`, `/upgrade-dep`, `/do`, `plan-critic`, and the study-before-build,
+  decide-before-change, interview-loop, contract-block and sibling-shape-halt snippets. The
+  standard "asks the user only when / STOPS and asks the user before / halt and ask" lead-ins of 58
+  pack commands and three lane skills name the policy; the always-loaded `think-simplify-surgical`
+  rule points every ask, wait and confirm at it (5,995 → 5,994 of 6,000 tokens). Each line keeps
+  the decision it is about; the mid-run technical stops (a first-of-its-kind shape, a gap-count
+  halt, a name collision, a --max-matches cut) ask under `technical: ask` and take the documented
+  default under `decide`. A target that may be production is asked under any policy. 24 packs
+  bumped a minor. Known gap: a direct run's `ai/runs/<id>/decisions.md` is written by instruction;
+  no script checks it yet.
+- README, `docs/COMMANDS.md`, `docs/REFERENCE.md`, `docs/FEATURE-LIFECYCLE.md`,
+  `docs/setup-project-cheatsheet.md` and `assets/command-map.svg` say when a run stops for the
+  person; `docs/CHEATSHEET.md` regenerated.
+
 ### A project's card method comes back: every action, every kind, the gaps and what exists (2026-12-21)
 
 An installed project kept improving the card method it got from Refract, and Refract never got the

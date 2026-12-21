@@ -125,8 +125,10 @@ input paths, the mode or lens, the return shape — never your narrative, never 
    - **Run directly:** run [`study-before-build.md`](../../../snippets/study-before-build.md)
      § 0–7, covering the rules of the area, what exists and the precedent, every place the change
      applies, existing data, and conflicts. Write `ai/runs/<run-id>/brief.md` and `study.md`.
-     Then print the brief and wait for the person's OK on it, per the snippet's § 7: an answer
-     counts as approval only when it adds no work.
+     Then print the brief and wait as the project's `askPolicy` says
+     ([`ask-policy.md`](../../../snippets/ask-policy.md) § 4): for its questions, and under
+     `plan: approve` for the OK, per the snippet's § 7: an answer counts as approval only when it
+     adds no work.
 
    Every later phase gets `study.md` and `brief.md` in its dispatch. P1–P5 start from them: a
    search the study recorded is not run again.
@@ -135,8 +137,9 @@ input paths, the mode or lens, the return shape — never your narrative, never 
    - **T1:** the approved brief is the only gate before code. H4, the merge, stays human.
    - **T2:** H2's plain half is the brief. Under `/task` or `--yes`, `@plan-critic` takes H2's
      technical half.
-   - **T3:** H1 and H2 stay human. Run directly, it waits for them in the session. Under `/task`,
-     the person is asked in the session first. Otherwise, as in a drain, the run stops at the gate
+   - **T3:** H1 and H2 stay human under any `askPolicy` (`ask-policy.md` § 6). Run directly, it
+     waits for them in the session. Under `/task` with `midRun: ask`, the person is asked in the
+     session first. Otherwise (`midRun: park`, or a drain), the run stops at the gate
      and `/task` parks the card (its § *Parking*): the worktree, with this run folder, is kept; the
      WIP code is pushed without `ai/runs/`. When the person approves, the gate is recorded in
      `run.json` and `brief.md`, and `/task` dispatches `--resume=<run-id>`. The run continues at
@@ -144,11 +147,14 @@ input paths, the mode or lens, the return shape — never your narrative, never 
    - **`--yes`** skips the brief's wait only when the brief has no open question.
 
    **No open question is ever answered by an assumption.** A question that appears after the
-   brief, in any phase, stops the run with `NEEDS_INPUT` and goes back to the person. Under
-   `/task`, the card stops and waits. When `@architect`'s `NEEDS_INPUT` is a decision card
-   (`decide-before-change.md`), you write the card to `ai/runs/<run-id>/decision.md`, read first
-   so nothing decided is asked again, and add the person's pick beside it; under `/task`, the pick
-   also goes into `brief.md`. H2 shows it, and P12 carries it into the record's `design.md`.
+   brief, in any phase, returns `NEEDS_INPUT` for the piece its answer changes; `askPolicy`
+   `midRun` decides what happens next (`ask-policy.md` § 3): `ask` asks the person in the session,
+   `park` holds that piece and builds the rest, and the question goes in the end report. When
+   `@architect`'s `NEEDS_INPUT` is a decision card (`decide-before-change.md`), you write the card
+   to `ai/runs/<run-id>/decision.md`, read first so nothing decided is asked again, and add the
+   pick beside it: the person's under `technical: ask`, its `Recommend:` option under
+   `technical: decide` (listed in the task file's `## Decisions`); under `/task`, the pick also
+   goes into `brief.md`. H2 shows it, and P12 carries it into the record's `design.md`.
 
 **Phases by tier** (`tiers.json`; ✓ runs, L = lite, – skipped with `covered_by: tier T<n>`):
 
@@ -193,7 +199,7 @@ close (`requirements-check.py` refuses a card with none). On a resume (`--resume
 - Dispatch `@requirements-reviewer` (run mode, lens `requirements`); read
   `reviews/requirements-reviewer-requirements.json`. IMPORTANT findings go back to the writer;
   round 2 admits IMPORTANT only; a third round escalates to the human (`posting-bar.md`).
-- **Exit:** ears-lint green · no IMPORTANT finding standing · **no open question at all**. A question the brief did not settle → `NEEDS_INPUT`: ask the person now, with options, and wait. It is never carried into design. A new T3 signal in the
+- **Exit:** ears-lint green · no IMPORTANT finding standing · **no open question at all**. A question the brief did not settle → `NEEDS_INPUT`, with options: asked now under `askPolicy` `midRun: ask`, or its requirement held out and parked under `midRun: park` (`ask-policy.md` § 3). It is never answered by an assumption and never carried into design. A new T3 signal in the
   requirements → `risk-tier.py --run=<id> --request-file=ai/runs/<id>/requirements.md --write`.
 
 ## P2 — Analysis (T2, T3)
@@ -201,7 +207,8 @@ close (`requirements-check.py` refuses a card with none). On a resume (`--resume
 Dispatch `@product-analyst` again for `## Impact`, starting from `study.md`, whose precedent, places and existing data are the prior-art search already done (prior-art search beyond it, affected modules — from
 `build-graph.py --who-breaks` when the graph exists —, NFR → QA refs) and the draft
 `quality-attributes.md`. A near-duplicate capability the study's precedent did not already settle is `NEEDS_INPUT`: extend, replace, or a
-deliberate parallel — asked, then waited on. Then `python3 .claude/scripts/trace-matrix.py <run-id> --phase=analysis` and
+deliberate parallel — a technical choice under `askPolicy`: `technical: ask` asks it and waits;
+`technical: decide` takes the one the project's rules and the study's precedent give, and lists it. Then `python3 .claude/scripts/trace-matrix.py <run-id> --phase=analysis` and
 `@plan-critic` (`phase: P2`).
 **H1 (T3):** show the human `requirements.md` and `quality-attributes.md`; on approval append
 `approvals[]` `{gate: H1, by: human, artifacts: [{path, sha256}]}` (`shasum -a 256 <file>`).
@@ -213,7 +220,7 @@ flows, the `## State matrix` (the `state-matrix` skill's design mode: a row per 
 `THR-UI-STATES`, each `n-a` with a reason or naming the story or test that will force it, one row per
 `IF … THEN` clause), interface contracts, a11y and i18n notes — and lints it before it returns:
 `python3 .claude/skills/state-matrix/scripts/state-matrix-lint.py --run=ai/runs/<run-id> --phase=design`.
-`NEEDS_INPUT` → ask the human; the architect then reads `ux.md` at P4.
+`NEEDS_INPUT` → asked or parked as `askPolicy` `midRun` says; the architect then reads `ux.md` at P4.
 
 **Without it:** the UI design lives in the lane skill's *Phase 2 design slice* that `@architect`
 writes into `design.md`, with the same `## State matrix` section in the same format. Record
@@ -273,12 +280,12 @@ per new primitive or dependency. Then:
    Baseline:     <n> entries captured @<base-sha>; <d> declared changes     .claude/baselines/<base-sha>/
    Plan:         <tasks by lane>                                           plan.md
    Critic:       <plan-critic's top findings, or none>                     reviews/plan-critic-plan.json
-   Open:         none — a run reaches H2 only with every question answered (P1 exit)
+   Open:         none, or the parked questions and what waits on each (`askPolicy` `midRun: park`)
    ```
 
    On approval: `approvals[]` `{gate: H2, by: human, artifacts: [requirements.md, design.md,
    acceptance.json, plan.md with sha256]}`, then `.claude/scripts/lock-acceptance.sh <run-id>`.
-   **T1, `--yes` at T2, and `/task` (`brief=approved`) at T2:** `@plan-critic` stands in — PASS (no IMPORTANT finding) is recorded as
+   **T1, `--yes` at T2, `askPolicy` `plan: no` at T2, and `/task` (`brief=approved`) at T2:** `@plan-critic` stands in — PASS (no IMPORTANT finding) is recorded as
    `{gate: H2, by: plan-critic}`; the person's approved brief is the consent. Nothing stands in for H2 at T3, nor for H1, H3 or H4.
 7. Building against an unlocked contract, or before the baseline is captured, is not allowed. `--plan` stops here, after the brief (P0 step 6) was approved: the plan file carries it and lists `brief.md` and `study.md` (`plan-flag.md`).
 
@@ -301,7 +308,7 @@ per new primitive or dependency. Then:
 - **T1:** you may build directly, following the lane skill's Phase 3–4.
 - Returns: `DONE` → next task; `SPEC_CONFLICT` → stop, end the run **BLOCKED**, show the human the
   criterion, the requirement and the evidence (only a human reopens the lock);
-  `NEEDS_INPUT` → stop the run and ask the person. Under `/task`, when no answer comes in the session, `/task` parks the card the same way as at a T3 gate, and the run resumes from `run.json` in its kept worktree (`--resume=<run-id>`) once the answer is in. A red criterion after `THR-LOOP.fix_loops_max` fix loops → INCOMPLETE.
+  `NEEDS_INPUT` → asked, or that task parked and the next one built, as `askPolicy` `midRun` says. Under `/task`, when no answer comes in the session, `/task` parks the card the same way as at a T3 gate, and the run resumes from `run.json` in its kept worktree (`--resume=<run-id>`) once the answer is in. A red criterion after `THR-LOOP.fix_loops_max` fix loops → INCOMPLETE.
 - After the last task: `python3 .claude/scripts/risk-tier.py --run=<id> --diff --write`. A promotion
   back-fills the phases it re-opened before P7.
 - **P6b docs:** the lane skill's Phase 5 Update, by `@doc-writer` *(documentation pack)* — the
@@ -394,7 +401,8 @@ compaction `precompact-handoff.sh` writes `handoff.json` and steers the summary;
 ```
 /add-feature — <feature>   Status: COMPLETE | INCOMPLETE | BLOCKED (SPEC_CONFLICT) | NEEDS_INPUT
 Run:        ai/runs/<run-id>/   tier <T> (<reasons>)   lanes <lanes>      (T0: "no run — T0")
-Brief:      approved by <person | the /task card> · questions <n asked, all answered>
+Brief:      approved by <person | the /task card | askPolicy plan: no> · questions <n asked, all answered>
+Decisions:  <n> made by the run, for approval — the task file's ## Decisions (direct: ai/runs/<run-id>/decisions.md) · parked <n>
 Spec:       <Spec-ID>                                    (when built from a spec — every tier)
 Phases:     P0 ✓ · P1 ✓ · … · skipped: <phase → covered_by>
 Gates:      H1 <–|human> · H2 <human|plan-critic> · H4 pending
@@ -418,7 +426,9 @@ Next:       /ship (commit + PR) · a human merges
 - A missing reviewer is `UNREVIEWED(<axis>)` and the run is INCOMPLETE — never an inline self-review.
 - COMPLETE only from a fresh PASS `verdict.json` signed by the verifier.
 - `SPEC_CONFLICT` ends the run BLOCKED; only a human reopens a locked contract.
-- `--yes` never replaces H1, H3, H4, or H2 at T3.
+- `--yes` never replaces H1, H3, H4, or H2 at T3, and neither does any `askPolicy`.
+- Under `askPolicy` `report: end` the run ends with one list of every decision it made without
+  asking, each to approve or send back ([`ask-policy.md`](../../../snippets/ask-policy.md) § 5).
 
 ## Related
 

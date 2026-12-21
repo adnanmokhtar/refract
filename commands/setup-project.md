@@ -176,8 +176,16 @@ file that would fail its own check is never left on disk. Records land in
 **Hard contract (M44) — baseline sync, and the rules that nothing else makes load:**
 
 ```bash
-~/.claude/scripts/apply-baseline-sync.sh "$TARGET_REPO" --apply
+~/.claude/scripts/apply-baseline-sync.sh "$TARGET_REPO" --apply --mode=$MODE
 ```
+
+`--mode` decides one thing there: the project's `askPolicy` (`templates/snippets/ask-policy.md`,
+when a run stops to ask the person). CREATE writes the recommended policy into the tracked
+`.claude/task-flow.json`. Every other mode leaves a project without one on today's behaviour (ask
+and wait), never touches a project's own, and prints `askPolicy: not set — … To set the recommended
+policy: python3 <path>/task-file.py policy --init --apply --repo=<target>`. **That line goes into
+this run's final report word for word**, so the team sets the policy when it chooses to, never as a
+side effect of a refresh.
 
 Phase 4.1. Run it AFTER `apply-study-decisions.sh` and BEFORE `apply-anchors.sh`. It does two
 jobs no other step does, and until 2026-08-23 it was named in `templates/phases/phase-4.0-preflight.md`

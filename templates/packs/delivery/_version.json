@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "delivery",
-  "version": "1.7.0",
-  "released": "2026-12-20",
+  "version": "1.8.0",
+  "released": "2026-12-21",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "Under `/task`, `/add-feature` keeps the card's run record (`run.json`, `design.md`, `review.md`), runs `test-reviewer` and the touched areas' reviewers at T1, and has `plan-critic` read the design at every tier.",
+  "summary": "Asking goes through the project's `askPolicy` (`templates/snippets/ask-policy.md`): technical points decided by the run and listed for approval, business gaps asked once at the start, mid-run questions parked with their piece.",
   "changelog": "CHANGELOG.md"
 }

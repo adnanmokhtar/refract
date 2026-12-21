@@ -93,6 +93,14 @@ Six detectors reconstruct "done" for a project with no V1 to copy: stubs, dangli
 2. **Sibling-shape halt** — new code must match an existing sibling's layout/naming/errors; invented shapes rejected.
 3. **New-dependency gate** — a new dependency needs explicit justification.
 
+**When it stops for you** — the project's `askPolicy` (`.claude/task-flow.json`,
+[`ask-policy.md`](../templates/snippets/ask-policy.md)): its questions and, under `plan: approve`,
+the brief's OK come in one batch before any code; after that nothing stops the run but deleted
+data, production, money moved, a live migration, a one-way door or T3's H1/H2. A question met mid-build parks only
+its piece (`midRun: park`), a technical choice is taken from the project's rules
+(`technical: decide`), and the run ends with one list of its own decisions to approve or send back
+(`report: end`). No setting keeps the old ask-and-wait behaviour.
+
 > `/add-feature` accepts either a free-text description **or** a `specs/<file>` path. Given a spec, it consumes it as-is (no re-derivation) and threads the spec's **Spec-ID** into the PR title + commits for traceability back to `/analyze-task`.
 
 ## Scenario C — A card from the board (`/task`)

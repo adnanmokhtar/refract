@@ -30,7 +30,7 @@ A new environment tier is high-leverage but easy to ship wrong: over-provisioned
 10. **Version-constraint halt**: no `required_version` / `required_providers` constraint, or a missing/uncommitted `.terraform.lock.hcl` → halt. Without them the plan reviewed and the plan applied can resolve different provider versions — the IaC analogue of an unpinned image tag, which this pack forbids everywhere else.
 11. **Cost-ceiling halt**: the tier's worst-case monthly spend must be computable BEFORE apply — every autoscaling module's `max_size` × instance price, plus the fixed per-tier charges (NAT, LB, control plane, managed DB). If it cannot be stated, the tier is unbounded cost → halt. `/k8s-generate` already halts on this for one service; a whole cloud tier gets no weaker a gate.
 
-If no sibling tier exists, halt and ask the user to point at a gold-standard tier OR confirm this tier is the new gold standard (then the IaC is reviewed by `infra-architect` + `tf-plan-review` before apply).
+If no sibling tier exists, this tier is the new gold standard: under the project's `askPolicy` `technical: ask`, halt and ask the user to point at a gold-standard tier or confirm that; under `technical: decide`, take it as the new gold standard and list that in the end report. Either way the IaC is reviewed by `infra-architect` + `tf-plan-review`, and the apply itself is asked under any policy ([`ask-policy.md`](../../../snippets/ask-policy.md) § 6).
 
 **The agent does NOT:**
 - Compose a tier from scratch when a sibling exists in the same repo.

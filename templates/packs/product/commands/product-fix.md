@@ -27,7 +27,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 - Close a class another pack owns. PII in events, consent ordering and server-side entitlement enforcement go to `/security-fix`; flags to `/devops-fix`; UI states, copy and routing behaviour to `/frontend-fix`; SLOs and alerts to `/obs-fix` (each when installed; listed as `routed → <command>` and untouched).
 - Write to an analytics vendor, a billing provider or a tracking-plan SaaS, or commit against repo policy.
 
-**The agent STOPS and asks the user before:**
+**The agent STOPS and asks the user before** (asked, or parked with its piece, as the project's `askPolicy` says; an item [`ask-policy.md`](../../../snippets/ask-policy.md) § 6 names — data deleted, production, money moved, a live migration, a one-way door — is asked under any policy)**:**
 - **FS §4 shipped placeholder or mock rows:** build the real data path, hide the surface behind a flag that is off in production, or remove the surface. Each is a product decision; the test is written for the chosen one.
 - **FS §1 / §2 where the fix is not obvious:** serve the route (new API surface) or correct the client (the call was wrong); remove an uncalled route (a public or partner consumer may exist, `precedents/product.md` § 1).
 - **Any EN change to what a plan grants or costs** (a limit, a price, an included feature, a gate's default): the matrix test shows both values; which one is right is the owner's call. Grandfathered plans are never changed silently (`precedents/product.md` § 20).

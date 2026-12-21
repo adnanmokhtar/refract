@@ -70,6 +70,11 @@ For the user: <what changed for the people who use it>
 Differs from the plan: <step, what and why> | none
 Rules: <the rule> → `<the file it went to>` | none
 
+## Decisions                                  (askPolicy report: end — ask-policy.md § 5)
+| # | Decision | Kind | Why | Where | Verdict |
+|---|---|---|---|---|---|
+| D1 | <what the run chose> | technical, business or finding | <the rule or sibling that settled it> | `<path:line>` | awaiting |
+
 ## What we learned
 - asked-though-written: <the question> — answered in `<file>` <§ or line>
 - redone: step <n> — <why>
@@ -126,6 +131,12 @@ Rules: <the rule> → `<the file it went to>` | none
    sections records nothing, and there is no copy to check. A change with no
    card writes the same three sections into its small task file by hand
    (`.claude/templates/card/record.md`).
+   **Decisions and parked questions** follow [`ask-policy.md`](ask-policy.md): a question met
+   mid-build under `midRun: park` is a `Questions` row answered `parked — <what waits>` by `the
+   run`, and the steps it holds are ticked `--skipped "parked on Q<n> — <what waits>"` while the
+   rest are built. Under `report: end`, `task-file.py report <file> --record=<record folder>` writes
+   the one end report (the `Decisions` list, then the parked questions) to the record folder and
+   prints it for the person, and the close (`--record` too) refuses a decision left off the list.
 4. **What we learned** — one line per lesson, of the three kinds above, or `None.` A
    `found-after-done` line is added when the card comes back (`State: returned`, new steps
    numbered after the last).

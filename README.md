@@ -204,6 +204,33 @@ card before it is moved. The routed command keeps a run record beside the card's
 A step that was skipped fails a check rather than a sentence. The record format is
 [`card-run-record.md`](templates/snippets/card-run-record.md).
 
+### When a run stops to ask you
+
+One setting in the project decides it, instead of a line in each command: `askPolicy` in the
+tracked `.claude/task-flow.json`.
+
+```json
+"askPolicy": { "technical": "decide", "business": "ask", "plan": "approve", "midRun": "park", "report": "end" }
+```
+
+- **Technical points are decided by the run** (`technical: decide`) from the project's own rules,
+  its structure and best practice. `ask` keeps the person in the loop for them.
+- **Business gaps are asked once, at the start**: a rule nothing written settles, money, who may do
+  what. Each comes with what the system does today and an example.
+- **Nothing stops the run mid-way** (`midRun: park`): a question met during the build holds only the
+  piece it changes, and the rest is built. Deleting data, production, money moved, a live
+  migration and a one-way door are asked under any policy.
+- **At the end, one list** (`report: end`) of every decision the run made on its own, each with why
+  and where it is in the code, for you to approve or send back. `task-file.py check --stage=close`
+  refuses to close a task while a decision is missing from it.
+
+No `askPolicy` keeps the old behaviour (ask, wait, approve). `/setup-project` writes the
+recommended one only when it creates a project. A refresh or an enhance never sets one: it keeps
+yours, and on a project without one its final report says the policy is not set and names the
+command that sets it (`task-file.py policy --init --apply`); "ask me" anywhere in a request asks more
+for that run only. [templates/snippets/ask-policy.md](templates/snippets/ask-policy.md) is the
+whole contract.
+
 ---
 
 ## Supported tools

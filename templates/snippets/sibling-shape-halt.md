@@ -13,7 +13,7 @@ Before declaring success / before merge, compare the new file(s) against **≥2 
 |---|---|---|
 | `aligned` | Matches ≥2 siblings on every axis the command checks. | Pass. Ship. |
 | `drifted` | One or more axes diverge from siblings. | **HALT before merge.** Re-shape to match siblings (default), OR — if the deviation is intentional and load-bearing — write an ADR and promote the row to heavy tier. Drift without an ADR is forbidden. |
-| `no-siblings` | First feature of its kind in the module; no sibling to mirror. | **Escalate to the user** to get the new shape blessed before it becomes the template others mirror. |
+| `no-siblings` | First feature of its kind in the module; no sibling to mirror. | **Escalate to the user** to get the new shape blessed before it becomes the template others mirror — a technical call, so under the project's `askPolicy` `technical: decide` the run takes the shape the project's rules and best practice give and lists it in the end report for approval ([`ask-policy.md`](ask-policy.md) § 3). |
 
 ## Per-gap parity rule
 

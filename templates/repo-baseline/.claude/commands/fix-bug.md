@@ -38,13 +38,13 @@ A reported bug is a sample, not the population. The same root cause that broke s
 - Draft an ADR for a trivial fix. ADRs document new defensive patterns; a 1-line null check is not a new pattern.
 - Ask the user "are these really the same bug?" — apply the literal-expression test: same buggy expression = same bug, for the kinds it was proved for (`fix-bug-core.md` § 2).
 
-**The agent asks the user, before any code:**
+**Asked once, before any code, as the project's `askPolicy` says** ([`ask-policy.md`](../templates/snippets/ask-policy.md) § 4):
 - **The brief and its questions** (Phase 1, `study-before-build.md`): is it a bug or a recorded rule, every other place with the same behaviour, existing records, conflicts. The brief is approved before the fix, and nothing in it is assumed.
 
-**On top of the brief, the agent asks only when:**
+**On top of the brief, only these reach the person** (asked, or parked with their piece under `midRun: park`):
 - The fix needs another repo (cross-repo blocker).
-- Root cause sits in a shared utility / library and some caller relies on the old behaviour as a business rule. A ripple that is only technical is fixed at the root, every caller's tests run, and the callers are listed in the summary.
-- The bug reveals a missing test class that needs a new tool or dependency — a decision card (`.claude/templates/snippets/decide-before-change.md` § 8). A missing class the project's own tooling can run is added in this change and named in the summary.
+- Root cause sits in a shared utility / library and some caller relies on the old behaviour as a business rule. A ripple that is only technical is fixed at the root, every caller's tests run, and the callers are listed in the summary (and, under `report: end`, in the run's decisions).
+- The bug reveals a missing test class that needs a new tool or dependency — a decision card (`.claude/templates/snippets/decide-before-change.md` § 8), picked as `askPolicy` `technical` says. A missing class the project's own tooling can run is added in this change and named in the summary.
 
 That's it: the brief, plus three escalation triggers. Once the brief is approved, everything else — sibling-scan, fix-all-N, verify with the project's existing tests — is one diff with no further questions. Default is **trivial-tier**: a short brief, then the fix.
 
@@ -183,7 +183,7 @@ If user provides a stack trace, error message, log line, or screenshot, treat as
     "intended?" in the brief; never decide it alone.
 - **The brief** (§ 6): the cause when it is already known, what will change and where, every site
   with the same cause, what stays, how to test, and the questions. Run directly by a person:
-  print it and wait for the OK, per § 7. An answer that adds work needs the revised brief
+  print it and wait for its questions, and under `askPolicy` `plan: approve` for the OK, per § 7. An answer that adds work needs the revised brief
   approved. An open question is asked, never assumed. Only `--fast`, typed by the person, skips
   the wait, and only when the brief has no open question.
 
@@ -287,7 +287,7 @@ The fix should be:
 - **Reversible** — safe to revert if the fix has unintended consequences.
 - **Anchored** to existing conventions (don't introduce new patterns to fix one bug).
 
-If the fix needs something the project does not run today (a dependency, a store, a queue, a cache, a scheduled job) or a new pattern, stop and show a decision card first (`.claude/templates/snippets/decide-before-change.md`): the ways to fix it, the existing primitive first, with no "leave it" option, since a bug is fixed. The card and the person's pick go to `ai/runs/<run-id>/decision.md`, and the pick gets an ADR before merging.
+If the fix needs something the project does not run today (a dependency, a store, a queue, a cache, a scheduled job) or a new pattern, write a decision card first (`.claude/templates/snippets/decide-before-change.md`): the ways to fix it, the existing primitive first, with no "leave it" option, since a bug is fixed. The person picks under `askPolicy` `technical: ask`; under `technical: decide` its `Recommend:` option is built and listed in the end report. The card and the pick go to `ai/runs/<run-id>/decision.md`, and the pick gets an ADR before merging.
 
 ### 4e. Verify
 

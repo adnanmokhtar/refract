@@ -23,7 +23,7 @@ All 7. Standard build/add command.
 2. Mirror their structure: composables (`useCrud`, `useForm`), Base*-wrappers (`<BaseModal>`, `<BaseForm>`, `<CrudPaginator>`), `onActivated` for KeepAlive caching (NOT `onMounted`), shared service-layer (`BaseCrudService`), permission-gate import, locale-key naming, lazy-load convention.
 3. Add only the delta the new page actually needs. Everything else: copy the sibling shape silently.
 
-**The agent ONLY asks the user when:**
+**The agent ONLY asks the user when** (the project's `askPolicy` decides which of these are asked, and when: [`ask-policy.md`](../../../snippets/ask-policy.md)):
 - **No sibling page exists** in the area (truly new shape — first list page, first wizard, first chart panel).
 - **State location is genuinely ambiguous** (no sibling answers it — page-local vs store).
 - **New permission gate** (route requires a role/scope that no sibling uses).
@@ -135,7 +135,7 @@ Before declaring success, compare the new page against ≥2 sibling pages in the
 - SSR route blocks TTFB on a below-the-fold query when siblings stream the shell behind a Suspense/await boundary.
 - An unconditional `unload` / `beforeunload` listener was introduced (bfcache evictor) where it should be `pagehide`.
 
-**Hard rule:** `gap_count_in != gap_count_closed` → HALT. Surface the open list and ask the user: refix, escalate to next tier, or accept. Any `regressed` → HALT.
+**Hard rule:** `gap_count_in != gap_count_closed` → HALT. Under the project's `askPolicy` `technical: decide`, refix the open rows once; a row still open is parked and its choice (refix, escalate to next tier, accept) goes in the end report. Under `technical: ask`, surface the open list and ask the user: refix, escalate to next tier, or accept. Accepting a gap is never the run's call. Any `regressed` → HALT.
 
 ### Standards gate (mandatory, all tiers)
 

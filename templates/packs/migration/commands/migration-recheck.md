@@ -126,7 +126,7 @@ Optional flags:
 **Resolution flags** (description-input behavior):
 - `--no-confirm` — never confirm ambiguous matches; pick the highest-scoring candidate silently. Use only in scripted contexts.
 - `--always-confirm` — show the resolution table even for high-confidence matches. Verify what the agent picked.
-- `--max-matches=<N>` — cap the candidate set (default: 8). Above the cap, halt and ask user to narrow.
+- `--max-matches=<N>` — cap the candidate set (default: 8). Above the cap, ask the user to narrow before any edit (the start batch, `ask-policy.md` § 4); with nobody there (`askPolicy` `midRun: park`), take the first N in the command's own order and list the rest in the end report.
 
 **Ledger flags** (best-effort, not required):
 - `--register-ledger` — if a matching ledger row doesn't exist, create one for the area as part of the recheck. Default: leave the ledger alone (recheck stays "off the books"). Use this when you're spot-checking an area that SHOULD be tracked going forward.

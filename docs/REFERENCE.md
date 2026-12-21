@@ -26,6 +26,7 @@ The manual you read when something refuses, surprises, or fails. Companion to `R
 - [Migration end-to-end](#migration-end-to-end)
 - [Align (declared-convention enforcement) end-to-end](#align-declared-convention-enforcement-end-to-end)
 - [Universal commands (`/do`, `/task`, intent gates, gap-fill commands)](#universal-commands)
+  - [When a run asks you — `askPolicy`](#when-a-run-asks-you--askpolicy)
 - [`/delegate` — refusals, exit codes, and the empty diff that isn't](#delegate--refusals-exit-codes-and-the-empty-diff-that-isnt)
 - [`/ui-sweep` — project-wide UI/UX specialist](#ui-sweep--project-wide-uiux-specialist)
 - [`/ui-crawl` + `/ui-crawl-fix` — paired QA crawler + auto-fixer](#ui-crawl--ui-crawl-fix--paired-qa-crawler--auto-fixer-v12)
@@ -848,11 +849,13 @@ End-to-end:
   → fetch + normalize → TaskSpec (title, description, AC, subtasks, attachments, statusFlow)
   → ingest attachments → .claude/tasks/trello-NBswBsfN/
   → move card → "in progress"
-  → route (labels / fixLists / /do --route-only) → the routed command via the Skill tool (/add-feature, /fix-bug, …)
+  → study + brief → questions (and, under plan: approve, the OK) asked ONCE, here
+  → route (labels / fixLists / /do --route-only) → the routed command via the Skill tool (/add-feature, /fix-bug, …)   — no stop mid-run (askPolicy)
   → close against requirements.md: every line built / answered / skipped by a role; every action ×
     kind of record, the card's gaps, the records that already exist (requirements-check.py)
   → task-file.py record → Actions, Gaps, What already exists committed in the task file
   → verify each AC → how-to-test comment (✓/✗ + commit/PR to you) → move card → "Need Testing"
+  → one end report: the run's own decisions (approve / send back) + the parked questions
 ```
 
 Flags: `--prompt-only` (emit a paste-ready prompt and stop — no run, no write-back),
@@ -881,6 +884,37 @@ A card whose reviewers ran in another session is refused, and the message names 
 (`claude attach <id>`, `claude --resume <id>`). A copy of the check older than record 8 blocks as a
 stale install. The record format, every refusal and the limits of what is caught:
 [`card-run-record.md`](../templates/snippets/card-run-record.md) § 8.
+
+### When a run asks you — `askPolicy`
+
+One project setting, `askPolicy` in the tracked `.claude/task-flow.json`, decides every stop for the
+person, in every command and agent ([`ask-policy.md`](../templates/snippets/ask-policy.md)):
+
+| Field | Values | Says |
+|---|---|---|
+| `technical` | `decide` · `ask` | a technical choice is made from the project's rules, structure and best practice, or asked |
+| `business` | `ask` · `decide-and-report` | a rule nothing written settles, money, who may do what: asked, or decided and listed |
+| `plan` | `approve` · `no` | the brief waits for the person's OK at the start, or not |
+| `midRun` | `park` · `ask` | a question met mid-build holds only its piece while the rest is built, or waits in the session |
+| `report` | `end` · `none` | one list of the run's own decisions at the end, each to approve or send back |
+
+- **Absent → today's behaviour** (`ask`, `ask`, `approve`, `ask`, `none`): the global commands are
+  live symlinks, so a project that never chose does not start deciding on its own. `/setup-project`
+  writes the recommended policy (`decide`, `ask`, `approve`, `park`, `end`) only in CREATE mode
+  (`task-file.py policy --init --apply`, from `apply-baseline-sync.sh --mode=create`); a refresh or
+  an enhance never sets one, names the command that does in its final report, and keeps a project's
+  own. `planApproval` still reads as `plan`.
+- **Always asked, whatever the policy:** deleting data or history, production, money moved, a
+  migration on live data, a one-way door, and a tier's human gate (`/add-feature` T3 H1/H2).
+- **The gate:** under `report: end`, `task-file.py check <file> --stage=close --record=<folder>`
+  refuses a task with no `## Decisions` list (or `None` beside rows, or with no reason), a
+  `decided by the run` line whose backticked key is not listed, a `sent back` verdict with no
+  `· resolved <sha>`, a `## Questions` row answered by `the run` or a review
+  finding closed `decided` that the list leaves out, and a record folder without the
+  `decisions.md` that `task-file.py report` writes. A step parked on a question (`--skipped
+  "parked on Q<n> — …"`) holds only itself; the close refuses while the question is still parked.
+- **One run, more questions:** "ask me" anywhere in a request (a negation touching it aside), or
+  `--ask`, asks more for that run only; nothing in a request asks less.
 
 ### `/merge-to <target> [<PRs>]` — merge when you decide, check the combination first
 

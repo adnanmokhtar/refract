@@ -71,8 +71,8 @@ Refine mode never invents a NEW visual language (that is `creative-director` / `
 
 ## Rules
 
-- **Template / script:** **NEVER** change template or script when `$SCOPE_TIER == leaf-local`. For **`wrapper-variant`**, template / prop-API changes require **explicit user confirmation** before applying the picked variant.
-- **NEVER** leave a variant applied without user confirmation (pick step). The variants are a look for the person: shown on the real app, nothing applied before an explicit go.
+- **Template / script:** **NEVER** change template or script when `$SCOPE_TIER == leaf-local`. For **`wrapper-variant`**, template / prop-API changes require **explicit user confirmation** before applying the picked variant under the project's `askPolicy` `technical: ask`; under `technical: decide` they are made and listed in the run's end report (`.claude/templates/snippets/ask-policy.md` § 3), the same call `/enhance-ui` makes.
+- **NEVER** leave a variant applied without user confirmation (pick step). The variants are a look for the person: shown on the real app, nothing applied before an explicit go. A look is a business pick under the project's `askPolicy` (`.claude/templates/snippets/ask-policy.md` § 2): with nobody there (`midRun: park`) the apply step parks and the variants go in the run's end report.
 - **A handed design is matched, never re-varied.** A screen built to a design someone handed over (a design file, a mock, an approved shot) is matched element for element — drop nothing, add nothing; a case the design does not show is decided by its own logic or asked ([`study-before-build.md`](../../../../snippets/study-before-build.md) § 6 *The requirement list*, Design elements). `pick` mode does not run on it.
 - Use design tokens — no hardcoded raw values where the project supplies a token.
 - **Stay scoped** — no global style bleed unless `$SCOPE_TIER == token` and the tokens file is the intentional global surface.

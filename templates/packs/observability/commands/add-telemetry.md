@@ -34,8 +34,8 @@ let the narrow ones drift into weaker gates.
 
 **Closure verb (default): mirror-sibling.** Auto-apply parity edits silently; batch into the end-of-run summary. Only halt on the three escalation triggers below.
 
-**Escalation triggers (halt and ask):**
-- No sibling instrumented module exists anywhere in the repo (greenfield). Do NOT halt empty-handed — present the greenfield convention ledger below and ask the user to pick four values.
+**Escalation triggers** (asked, or parked with their piece, as the project's `askPolicy` says; an item [`ask-policy.md`](../../../snippets/ask-policy.md) § 6 names is asked under any policy)**:**
+- No sibling instrumented module exists anywhere in the repo (greenfield). Do NOT halt empty-handed — present the greenfield convention ledger below and ask the user to pick four values (`askPolicy` `technical: ask`), or take the ledger's recommended four and list them in the end report (`technical: decide`).
 - Sibling conventions are internally inconsistent across modules (two patterns coexist — user picks).
 - The new instrumentation genuinely cannot fit sibling shape (different telemetry layer, different SDK) — surface and ask.
 

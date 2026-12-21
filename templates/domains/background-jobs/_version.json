@@ -1,12 +1,18 @@
 {
   "kind": "domain",
   "name": "background-jobs",
-  "version": "1.1.0",
-  "released": "2026-10-19",
+  "version": "1.1.1",
+  "released": "2026-12-21",
   "min_setup_command": "3.0.0",
   "deprecated": false,
   "summary": "Phase 6: the domain's reviewer agent became lenses/background-jobs-review.md, read by @operability-reviewer (delivery pack). The agent file is retired; /setup-project --refresh retires an unedited installed copy behind a one-release stub (scripts/retire-merged-agents.sh).",
   "changelog": {
+    "1.1.1": {
+      "released": "2026-12-21",
+      "changes": [
+        "The review lens reports the queue axis UNVERIFIED when the queue tech is not detectable under askPolicy technical: decide, instead of stopping to ask; under technical: ask it still asks."
+      ]
+    },
     "1.1.0": {
       "released": "2026-10-19",
       "changes": [

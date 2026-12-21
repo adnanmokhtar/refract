@@ -25,7 +25,7 @@ Build command. Full CRUD bundle: list with pagination/filter, create/edit form, 
 3. Mirror EXACTLY: form library (zod/yup/vee-validate/react-hook-form), table library (PrimeVue DataTable, AG Grid, TanStack Table), the project's list/form composables, its shared CRUD service extension, dialog vs page for create/edit, server-side vs client-side pagination, optimistic-update pattern (or its absence), the cache-aware activate hook siblings use for list caching, permission-gate copy from sibling routes.
 4. Add only the delta the new entity actually needs (its DTO fields, its column set, its filter list). Everything else: copy the sibling shape silently.
 
-**The agent ONLY asks the user when:**
+**The agent ONLY asks the user when** (the project's `askPolicy` decides which of these are asked, and when: [`ask-policy.md`](../../../snippets/ask-policy.md)):
 - **Sibling count is 0** — no sibling CRUD exists in this admin area (first CRUD in the module). See Phase 1 § Sibling census for what it asks and what it records.
 - **API endpoints missing** (`POST/PATCH/DELETE` not implemented) — STOP, route to `/add-feature`.
 - **Bespoke flow** required (multi-step wizard, kanban, drag-drop) — reject; route to `/add-feature`.
@@ -175,7 +175,7 @@ Before declaring success, compare the new CRUD bundle against ≥2 sibling CRUD 
 - **Table semantics missing on the list surface** — a data table with no `<caption>` (or `aria-label`), no `scope="col"`/`scope="row"` on its header cells, and no `aria-sort` on the column the user just sorted by. Sighted users read the sort arrow; screen-reader users get nothing. If siblings ship a shared table wrapper that already handles this, the halt is "you bypassed the wrapper"; if nothing in the repo does it, this is the first table to fix it and it says so in the report.
 - **Creation-time only.** This gate compares the NEW bundle against its siblings. Consolidating drift that already shipped across many files is not this command's job — that is `ui-design-sweep`'s `unify-component` verb *(ui-ux pack)* or the core `/unify-surfaces`.
 
-**Hard rule:** `gap_count_in != gap_count_closed` → HALT. Surface the open list and ask the user: refix, escalate to next tier, or accept. Any `regressed` → HALT.
+**Hard rule:** `gap_count_in != gap_count_closed` → HALT. Under the project's `askPolicy` `technical: decide`, refix the open rows once; a row still open is parked and its choice (refix, escalate to next tier, accept) goes in the end report. Under `technical: ask`, surface the open list and ask the user: refix, escalate to next tier, or accept. Accepting a gap is never the run's call. Any `regressed` → HALT.
 
 **Whether that rule is evaluable is set by the Phase 1 sibling census, and the mode is printed either way:**
 

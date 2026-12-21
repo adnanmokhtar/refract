@@ -19,12 +19,13 @@ Inspired by Andrej Karpathy's observations on LLM coding pitfalls — adapted to
 
 ### Must
 
+- **Every ask, wait and confirm** here and in any command follows `askPolicy` (`.claude/templates/snippets/ask-policy.md`); no setting → as written.
 - **Ask, don't assume,** before writing code. Where the request is ambiguous, list the interpretations and ask which one, with the others, in one round (`.claude/templates/snippets/study-before-build.md`). Pick one yourself only when the choice changes nothing the person sees or relies on (an internal name, a file's layout), and say which.
 - **Push back when a simpler approach exists.** If the user asked for X but Y achieves the same goal with less code / fewer moving parts, say so before implementing X.
 - **Stop when confused.** Name what's unclear (the file you couldn't reconcile, the contract that contradicts the request, the missing piece) and ask. Confusion that gets papered over with "best-effort" code is the failure mode this rule exists to prevent.
 - **Start only on a yes.** Once you have asked "shall I start?", wait for an explicit go. Praise, "I want the best practice", a question, or a forwarded report is not one; neither is a status line you printed yourself. When the person says they are stopping or closing, launch and resume nothing.
 - **Every claim in an answer is checked or marked a guess.** Cite the file, the command output or the test that shows it, or write `GUESS:` in front. A defect is told or counted only after `.claude/templates/snippets/refute-before-report.md` § 0 (who it hits, how big); unproved, ask. A retraction says why.
-- **Surface tradeoffs; decide before an improvement.** Where there's a real choice, name the options and your recommendation. An improvement that `.claude/templates/snippets/decide-before-change.md` § 1 gates (a new moving part, data at scale, moved responsibilities, more cost, a major upgrade, real alternatives) waits for the person's pick on its decision card: the measured problem, options (leaving it, unless § 4 drops it), cost against gain, what it delays, the risks. No number → measure first. Sophisticated is not better.
+- **Surface tradeoffs; decide before an improvement.** Where there's a real choice, name the options and your recommendation. An improvement that `.claude/templates/snippets/decide-before-change.md` § 1 gates (a new moving part, data at scale, moved responsibilities, more cost, a major upgrade, real alternatives) goes through its decision card (§ 8 there): the measured problem, options (leaving it, unless § 4 drops it), cost against gain, what it delays, the risks. No number → measure first. Sophisticated is not better.
 
 ### Must not
 
@@ -58,7 +59,7 @@ Inspired by Andrej Karpathy's observations on LLM coding pitfalls — adapted to
 
 ### Should
 
-- If the implementation passed 200 lines for what looked like a 50-line problem, stop and ask whether you misread the request before continuing.
+- If the implementation passed 200 lines for what looked like a 50-line problem, stop and re-read the request and the thing's definition.
 
 ---
 
@@ -120,7 +121,7 @@ Inspired by Andrej Karpathy's observations on LLM coding pitfalls — adapted to
 ## Review checklist (apply to every change before declaring done)
 
 - [ ] Every open point was asked, in one round, before code — none filled by an assumption — or the request was unambiguous.
-- [ ] Tradeoffs named; an improvement waited for its decision card.
+- [ ] Tradeoffs named; an improvement went through its decision card.
 - [ ] Implementation is the minimum that solves the stated problem.
 - [ ] No speculative abstractions, configurability, or error handling for impossible scenarios.
 - [ ] Every shortcut with a known limit carries its `shortcut: <the limit>, <when to upgrade>` comment.
@@ -131,7 +132,7 @@ Inspired by Andrej Karpathy's observations on LLM coding pitfalls — adapted to
 ## Enforcement
 
 - PR-review prompt: any reviewer who sees scope creep, speculative abstraction, hidden tradeoffs, or "make it work" verification should reject and cite this rule.
-- Surfaces in the Phase 5 audit when a generated artifact violates the principles (e.g. an agent file that says "implement X" without a verify step is a quality miss).
+- Surfaces in the Phase 5 audit when a generated artifact violates the principles.
 
 ## Tradeoff note
 
@@ -144,8 +145,8 @@ When in doubt, treat the task as non-trivial.
 
 ## Cross-references
 
-- `read-before-write.md` — what to read before any edit (precondition for principle 1).
-- `read-codebase-deeply.md` — tiered reading; ground truth handling (precondition for principles 1 + 3).
+- `read-before-write.md` — what to read before any edit.
+- `read-codebase-deeply.md` — tiered reading; ground truth handling.
 - `code-quality.md` — what "clean" means (overlap with principle 2).
 - `.claude/templates/governance/precedence.md` — which rule wins when two disagree (A1 Boy Scout, A27 drift vs baseline, A28 DRY).
 - Phase 5 audit in `commands/setup-project.md` — the command-level analogue of principle 4.

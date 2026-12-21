@@ -25,7 +25,7 @@ Diagnostic / read-only command. Streams JSON logs from the dev server with `jq` 
 **The agent ONLY escalates to the user when:**
 - The user names a prod aggregator (Loki / CloudWatch / Datadog) — refuse, dev only.
 - Logs are plaintext with no structure — propose `/add-telemetry` *(observability pack, when co-installed; otherwise propose adopting the project's logger's structured mode directly)* and stop. A redirect must land somewhere.
-- Correlation field name cannot be auto-detected after probing common keys — ask the user.
+- Correlation field name cannot be auto-detected after probing common keys — ask the user under `askPolicy` `technical: ask`; under `technical: decide`, follow raw lines unfiltered and say in the output that no correlation field was found.
 - `.level` is numeric and the logger's scale direction cannot be established — ask, do not guess (see Phase 2).
 
 ## Closure verbs (complexity → ceremony)
@@ -167,7 +167,7 @@ Open follow-ups:
 - Targeting prod aggregator → refuse.
 - Embedded newlines in JSON stack traces break `grep` → always use `jq` when format is JSON.
 - `tail -f` (lowercase) doesn't follow rotations → always use `-F`.
-- Correlation field name mismatch → try `correlationId | request_id | traceId`; ask user if all miss.
+- Correlation field name mismatch → try `correlationId | request_id | traceId`; if all miss, ask the user (`technical: ask`) or show raw lines and say so (`technical: decide`).
 - High-volume output overwhelms terminal → pipe through `head -n 200` for one-shot, `less +F` for paged following.
 - Plaintext logs with no structure → propose `/add-telemetry` to switch the project to structured logging.
 
