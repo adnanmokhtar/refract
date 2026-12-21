@@ -457,7 +457,8 @@ def cmd_redo(args):
     print(where_line(top, rel, text)[0])
 
 
-RECORD = re.compile(r"^(actions|gaps\b.*|what (is )?already (exists|there)|existing)$", re.I)
+# The headings requirements-check.py reads these sections under (its Actions alias included).
+RECORD = re.compile(r"^(actions\b.*|الحركات.*|gaps\b.*|(what (is )?already (exists|there)|existing records)\b.*)$", re.I)
 
 
 def cmd_record(args):

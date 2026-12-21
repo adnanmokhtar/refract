@@ -23,7 +23,8 @@
 #      a file named by two tasks marked repeated; neither page shows in git status.
 #  13. record: the list's Actions, Gaps and What already exists join the file before Steps, once,
 #      committed; uncommitted work or a list with none of them refuses; the copy passes
-#      requirements-check.py --change-record.
+#      requirements-check.py --change-record, which judges an asked gap as the list does; the
+#      Arabic Actions heading the checker reads is recorded too.
 #  11. The project copy and the global copy are byte-identical.
 #  12. Control: a wrong expectation must fail.
 #
@@ -207,6 +208,19 @@ expect 0 "the file still holds" "holds" -- check ai/tasks/K1.md
 out="$(python3 "$ROOT/scripts/requirements-check.py" "$F" --change-record 2>&1)" && ok || bad "requirements-check --change-record on the task file: $out"
 expect 0 "record again" "recorded" -- record ai/tasks/K1.md --from "$L"
 [[ "$(grep -c '^## Actions$' "$F")" == 1 ]] && ok || bad "a second record doubled the Actions section"
+# the copy is judged as the list is: an asked gap is open in both, never "questions.md has no Q1" in the copy alone
+L2="$T/list13c/requirements.md"; mkdir -p "$(dirname "$L2")"
+printf '%s\n' "started: 2027-01-02" "## Actions" "none — a label" "## Gaps" "| # | Gap | Our proposal | State |" "|---|---|---|---|" \
+  "| G1 | returns | keep the price | asked — Q1 |" "" "## What already exists" "none — no record changes" "## Requirements" "- R1 · x · built app.txt:1 + t" > "$L2"
+printf '%s\n' "## Q1 · does a return keep the price?" "- second reader: open — nothing says (a reviewer)" > "$(dirname "$L2")/questions.md"
+expect 0 "record a list with an asked gap" "recorded" -- record ai/tasks/K1.md --from "$L2"
+lo="$(python3 "$ROOT/scripts/requirements-check.py" "$L2" 2>&1 | grep '^OPEN' | sed 's/ (.*//')"
+co="$(python3 "$ROOT/scripts/requirements-check.py" "$F" --change-record 2>&1 | grep '^OPEN' | sed 's/ (.*//')"
+[[ -n "$lo" && "$lo" == "$co" ]] && ok || bad "the list and its copy disagree on an asked gap — list: $lo — copy: $co"
+# the checker's Arabic Actions heading is a record section too
+printf '%s\n' "## الحركات" "| Action | own order |" "|---|---|" '| copy | built app.txt:1 + "t" |' "## Gaps" "none — nothing open" > "$T/list13d.md"
+expect 0 "record the Actions section under its Arabic heading" "2 section" -- record ai/tasks/K1.md --from "$T/list13d.md"
+grep -q "^## الحركات$" "$F" && ok || bad "the Arabic Actions heading was not recorded"
 printf '%s\n' "## Requirements" "- R1 · x · built a.ts:1 + t" > "$T/list13b.md"
 expect 1 "record from a list with none of the sections" "has no Actions, Gaps or What already exists" -- record ai/tasks/K1.md --from "$T/list13b.md"
 # 11
