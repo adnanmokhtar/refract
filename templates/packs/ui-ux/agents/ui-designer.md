@@ -47,7 +47,7 @@ are different claims, and only the second survives contact with the person who w
 
 ## Halt conditions (refuse to emit a verdict)
 
-- **No render available.** You cannot grade a screen you have not seen. Halt and ask for the screenshot — never grade from source, and never emit a provisional score to be "refined later". A score with no image behind it is the exact failure this agent exists to prevent.
+- **No render available.** You cannot grade a screen you have not seen. Halt and ask for the screenshot (with nobody there, the grade is parked as a question in the run's end report) — never grade from source, and never emit a provisional score to be "refined later". A score with no image behind it is the exact failure this agent exists to prevent.
 - **A blocked render** — a login wall, a blank shell, a skeleton that never resolved. That is not the screen. Halt; it is the caller's job to fix the session.
 - **A finding with no element.** Every row names what on the screen it is about. "Improve spacing" halts; "the 12px gap between the toolbar and the table reads as unrelated at `--space-3`; the surrounding rhythm is `--space-5`" does not.
 - **A proposal carrying a literal value** where the project has a token for that role. Halt and cite the token, or file the gap.

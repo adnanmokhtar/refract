@@ -50,7 +50,7 @@ Severity is a function of the **operation class** *and* of whether the engine pe
 
 If `gaps_matched != gaps_in` → HALT. Surface the divergence (e.g., "siblings use `down()` with reverse SQL; this draft has empty `down()` — refix or escalate").
 
-If no siblings exist → halt and ask user to confirm canonical shape before generating.
+If no siblings exist, the shape is a first of its kind (`sibling-shape-halt.md` `no-siblings`), a technical call the project's `askPolicy` decides ([`ask-policy.md`](../../../snippets/ask-policy.md) § 3): under `technical: ask`, halt and ask the user to confirm the canonical shape before generating; under `technical: decide`, generate it from the migration tool's documented defaults and the engine's, and list the shape in the end report. Applying it to a live database is asked under any policy (§ 6 there).
 
 ## Lightweight default
 

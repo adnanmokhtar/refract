@@ -11,6 +11,6 @@ purpose: Canonical mechanical halt — grep draft output for vague tokens; cite 
 3. Re-grep. If any hand-wave token survives without an anchor on the same line → **HALT**.
 4. Optional domain-specific check: `findings_emitted == findings_with_anchors` (or equivalent) — if unequal → **HALT**.
 
-If hand-waves persist after one rewrite cycle → halt and ask whether to drop unanchored lines or gather more evidence.
+If hand-waves persist after one rewrite cycle → under the project's `askPolicy` `technical: ask`, halt and ask whether to drop unanchored lines or gather more evidence; under `technical: decide`, drop them and list each dropped line in the end report.
 
 Commands that use this block SHOULD link here instead of pasting these four steps verbatim.

@@ -164,7 +164,7 @@ Apply the closure verb for each gap. Rules:
 - **No consumer compensation for provider gaps.** If the upstream returns wrong field names / missing fields / different shape, file the upstream ticket and mark the row `status: halted` with the explicit dependency. Do NOT map fields locally to "make it work". Triggers the Consumer Compensation anti-pattern.
 - **Lifecycle / data-fetch hooks must match the component's actual mount semantics** (per the project's framework conventions in CLAUDE.md / `_extracted-idioms.md`). A page-level hook chosen for a nested child component that mounts under different conditions never fires. Triggers the Wrong Lifecycle Hook on Nested Child anti-pattern.
 - **Any NEW file added to V2 MUST follow V2's structure — never V1's.** This applies to every layer: frontend (pages, components, composables, locales), backend (controllers, services, repositories, DTOs, modules), and AI (agents, skills, commands, rules). Before writing a new file:
-  1. **Find V2's gold-standard equivalent** for the same shape (e.g., V2's CRUD page for a new CRUD page; V2's service + repository pair for a new service; V2's agent definition for a new agent). The blob's `gold_standard_v2_files:` field names them; if missing, halt and ask the user to point at one.
+  1. **Find V2's gold-standard equivalent** for the same shape (e.g., V2's CRUD page for a new CRUD page; V2's service + repository pair for a new service; V2's agent definition for a new agent). The blob's `gold_standard_v2_files:` field names them; if missing, ask the user to point at one under `askPolicy` `technical: ask`, or take the closest V2 file of the same kind by path and layer under `technical: decide`, listing the pick.
   2. **Mirror its shape**: same module path (`<v2-root>/<layer>/<module>/<kind>/...`), same file naming (PascalCase / camelCase / kebab-case per V2 convention), same layer boundaries (domain framework-free, application uses ports, infrastructure is the adapter), same DI / ORM / error envelope / validation / logging primitives, same shared wrappers and base classes.
   3. **Forbidden**: copy-pasting a V1 file and renaming it; placing a new file at V1's path; importing V1 utilities into V2; using a primitive V2 doesn't use (e.g., raw `axios` when V2 has a typed client; raw `try/catch` when V2 has a Result envelope).
   4. The RE-DETECT step (3.5) flags any new file whose shape diverges from the named gold-standard as a `regressed` finding — the row halts.
@@ -180,7 +180,7 @@ After step 3 (FIX), re-dispatch `parity-auditor` against the now-edited V2, with
 3. Surface any NEW gaps the edits introduced (e.g., a wrapper-prop change that hid a sibling button by accident).
 
 **Halt rules**:
-- `gap_count_in != gap_count_closed` → HALT. Do not advance to VERIFY. Surface the open list and ask the user: refix, escalate, or accept.
+- `gap_count_in != gap_count_closed` → HALT. Do not advance to VERIFY. Under the project's `askPolicy` `technical: decide`, refix the open rows once; a row still open is parked with its piece, and its choice (refix, escalate, accept) is a parked question in the end report. Under `technical: ask`, surface the open list and ask the user: refix, escalate, or accept. Accepting a gap is never the run's call.
 - Any `regressed` → HALT. The fix introduced a new break.
 - Any NEW gap surfaced → HALT. Either fold into this run (one more FIX → RE-DETECT cycle) or escalate.
 
@@ -318,7 +318,7 @@ Cap at 5K tokens. The agent does NOT receive full V1+V2 files in the prompt — 
 
 ## Halt conditions
 
-The command halts (refuses to advance, surfaces options, waits for user) on:
+The command halts (refuses to advance, surfaces options) on these, and asks or parks each as the project's `askPolicy` says ([`ask-policy.md`](../../../snippets/ask-policy.md); an item § 6 there names is asked under any policy):
 
 1. **P0 finding** — security regression, data-loss, auth bypass, tenant-leak. Surface; user routes to `/port-feature --heavy` or accepts P0.
 2. **Cross-repo blocker** — V2 fix needs API or sibling-repo change. Surface; user routes to `/cross-repo-task` (workspace-level orchestrator).

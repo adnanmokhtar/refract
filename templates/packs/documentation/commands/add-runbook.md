@@ -207,7 +207,7 @@ A runbook that reads correctly but was never executed is the *floor*, not the fi
 
 ## Failure modes
 
-- **Name collides with existing runbook** → halt; ask user (rename or update existing).
+- **Name collides with existing runbook** → under `askPolicy` `technical: ask`, halt and ask the user (rename or update existing); under `technical: decide`, update the existing runbook when it covers the same flow, else add a `-<qualifier>` suffix, and list the choice in the end report.
 - **No siblings exist** (first runbook in project) → seed from this command's template, surface "first runbook in project" note.
 - **Description suggests not-a-runbook** (e.g., "explain how X works" — that's documentation, not a runbook) → halt; route to `/doc-refresh` or ADR.
 

@@ -12,6 +12,7 @@ condensed.
 ## 2.7.0 — 2026-12-21
 
 - **askPolicy.** `/fix-bug` and the pack's commands ask as the project's `askPolicy` says; the brief's OK waits only under `plan: approve`, and a decision card is picked by the person or by its recommendation.
+- **askPolicy, review round.** Mid-run technical stops in this pack (a first-of-its-kind shape, a gap-count halt, a name collision, an undetectable field) now follow the policy: asked under `technical: ask`, decided from the documented default and listed under `technical: decide`; a § 6 item (data deleted, production, money, a live migration, a one-way door, a target that may be production) is asked under any policy.
 
 ## 2.6.1 — 2026-12-21
 

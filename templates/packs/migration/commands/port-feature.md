@@ -363,7 +363,7 @@ Revert:         git revert <sha>   (one commit for this feature)
 
 - **No feature inventory** — `/setup-project` hasn't been run since the migration pack was loaded. Run `/setup-project --refresh`.
 - **Dependency not ready** — feature depends on something still in V1; refuse to proceed; suggest porting the dependency first OR using `--depend-on-v1` with rationale.
-- **Contract extraction yields ambiguities** — pause; ask user.
+- **Contract extraction yields ambiguities** — what V1 means is a business question: pause that piece and ask the user, or, with nobody there (`askPolicy` `midRun: park`), park it with its question in the end report and port the rest.
 - **Parity tests can't be made green** — investigate. Likely: (a) V2 has a bug, (b) contract is incomplete (re-extract), (c) V1 has non-determinism (mock / strip), (d) a fundamental contract break is required (ADR).
 - **Auditor halts** — produce remediation list; user fixes; re-invoke.
 - **User asks to bundle features** — refuse; explain one ledger row per port; offer to split.

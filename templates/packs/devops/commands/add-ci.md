@@ -41,7 +41,7 @@ Detect platform:
 - `.gitlab-ci.yml` → GitLab CI
 - `bitbucket-pipelines.yml` → Bitbucket
 - `.circleci/config.yml` → CircleCI
-- None → ask user; default `github`.
+- None → under `askPolicy` `technical: ask`, ask the user (default `github`); under `technical: decide`, take `github` and list it in the end report.
 
 Detect stack commands:
 - `package.json` scripts (`lint`, `test`, `build`, `typecheck`).

@@ -56,7 +56,7 @@ the **full list** to every parallel sub-agent along with only that agent's slice
 recipe read before its prohibitions is a recipe read twice. The two optional sections have fixed
 positions for the same reason — `## Approach` explains the choice before the mechanics, and
 `## Known unknowns` sits before `## Verification` because an unresolved one can stop the run
-(`/execute-plan` Phase 4: no stated criterion → stop and ask), so it must be read before anyone
+(`/execute-plan` Phase 4: no stated criterion → stop and ask, or under `askPolicy` `technical: decide` settle it from the project's rules and list it), so it must be read before anyone
 starts checking whether the work passed.
 
 **Readers stay tolerant.** `/execute-plan` and `/verify-plan` validate PRESENCE, not order, so a

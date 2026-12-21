@@ -17,6 +17,7 @@ JSON line. Each telling is preserved below under the version it describes, verba
 ## 1.38.0 — 2026-12-21
 
 - **askPolicy.** `/enhance-ui` and `design-iterate`: a variant pick is a business pick under `askPolicy` (parked with the variants in the end report when nobody is there); a wrapper's template change is a technical call; `/ui-crawl-fix` and `/redesign` point their asking at the policy.
+- **askPolicy, review round.** Mid-run technical stops in this pack (a first-of-its-kind shape, a gap-count halt, a name collision, an undetectable field) now follow the policy: asked under `technical: ask`, decided from the documented default and listed under `technical: decide`; a § 6 item (data deleted, production, money, a live migration, a one-way door, a target that may be production) is asked under any policy.
 
 ## 1.37.1 — 2026-12-21
 

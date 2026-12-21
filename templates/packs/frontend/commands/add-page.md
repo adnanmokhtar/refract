@@ -135,7 +135,7 @@ Before declaring success, compare the new page against ≥2 sibling pages in the
 - SSR route blocks TTFB on a below-the-fold query when siblings stream the shell behind a Suspense/await boundary.
 - An unconditional `unload` / `beforeunload` listener was introduced (bfcache evictor) where it should be `pagehide`.
 
-**Hard rule:** `gap_count_in != gap_count_closed` → HALT. Surface the open list and ask the user: refix, escalate to next tier, or accept. Any `regressed` → HALT.
+**Hard rule:** `gap_count_in != gap_count_closed` → HALT. Under the project's `askPolicy` `technical: decide`, refix the open rows once; a row still open is parked and its choice (refix, escalate to next tier, accept) goes in the end report. Under `technical: ask`, surface the open list and ask the user: refix, escalate to next tier, or accept. Accepting a gap is never the run's call. Any `regressed` → HALT.
 
 ### Standards gate (mandatory, all tiers)
 

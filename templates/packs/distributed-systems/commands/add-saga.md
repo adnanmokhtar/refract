@@ -37,7 +37,7 @@ All 7.
 
 ## Phase 1 — Understand
 
-**Pre-flight (infrastructure check)**: Verify the project's saga infrastructure exists (the durable workflow engine's worker config / state-machine ARN / event broker URL — per the project's stack) in `.claude/codebase-profile.md` or env. If absent, halt and ask the user to confirm the saga runtime before generating saga code.
+**Pre-flight (infrastructure check)**: Verify the project's saga infrastructure exists (the durable workflow engine's worker config / state-machine ARN / event broker URL — per the project's stack) in `.claude/codebase-profile.md` or env. If absent, the saga runtime is a new moving part: a decision card (`decide-before-change.md` § 1) picked as the project's `askPolicy` says; halt saga code until it is picked, or, under `technical: decide`, build on its `Recommend:` and list it. A runtime that costs money every month is asked under any policy.
 
 Confirm:
 - The flow's steps (each = a service call OR DB write).

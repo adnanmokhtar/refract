@@ -24,7 +24,7 @@ Nothing below repeats those. What is below is what a *screen* adds on top.
 - NOT: editing an existing screen → edit, then `/review-changes`.
 
 The premise is `lane-mobile`'s: **the closest sibling screen is the truth.** Derive the shape, do
-not invent it. If no sibling exists in the same stack — HALT and ask for the gold-standard screen.
+not invent it. If no sibling exists in the same stack, the screen is a first of its kind: under the project's `askPolicy` `technical: ask`, HALT and ask for the gold-standard screen; under `technical: decide`, build it in the platform's documented conventions for the stack and list the shape in the end report ([`ask-policy.md`](../../../snippets/ask-policy.md) § 3).
 
 ### Screen-scoped mirror axes (added to `lane-mobile`'s sibling-shape halt)
 
