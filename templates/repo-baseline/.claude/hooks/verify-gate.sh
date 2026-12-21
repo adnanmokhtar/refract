@@ -37,7 +37,10 @@
 # is decided by what cannot be a test result, never by the output's words (a red suite prints
 # "Cannot find module" and "command not found" too): the runner exited 126/127; a project script
 # printed a line starting `refract-cannot-run: <reason>` (what a test script that refuses a dirty
-# tree should print); or a node test command ran with no node_modules and no Yarn Plug'n'Play files.
+# tree should print); or a node test command ran in a project whose package.json declares
+# dependencies, with no node_modules and no Yarn Plug'n'Play files. Accepted limit: the marker is a
+# line of output, so a test that itself prints an unindented `refract-cannot-run:` line passes as
+# could-not-run — a test does not print that by accident.
 # On the gate-check path the same is read from its --json verdict, and only when G1 alone blocks.
 #
 # BOUNDED. Every gate command may run up to its own timeout, so several card worktrees could hold
@@ -89,8 +92,10 @@ changed_source() {
 # result, never by the words of the output (a red suite prints "Cannot find module", "command not
 # found", "uncommitted changes" too): the runner exited 126/127; a project script said so on a line
 # of its own starting `refract-cannot-run:` (a test script that refuses an uncommitted tree prints
-# it); or a node test command ran in a worktree whose dependencies are not installed — no
-# node_modules here or at its top, and no Yarn Plug'n'Play (.pnp.cjs / .pnp.js).
+# it); or a node test command ran in a worktree whose declared dependencies are not installed —
+# package.json lists dependencies or devDependencies, no node_modules here or at its top, and no
+# Yarn Plug'n'Play (.pnp.cjs / .pnp.js). A project with no dependencies (`node --test`, or a
+# package.json whose test script runs pytest) needs nothing installed: its red run is red.
 # Usage: cannot_run <exit code> <output> <test command>; prints the reason, or nothing.
 cannot_run() {
   local m
@@ -104,6 +109,13 @@ cannot_run() {
 node_deps_missing() {
   local top
   [ -f package.json ] && [ ! -d node_modules ] && [ ! -e .pnp.cjs ] && [ ! -e .pnp.js ] || return 1
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import json, sys
+d = json.load(open("package.json"))
+sys.exit(0 if isinstance(d, dict) and (d.get("dependencies") or d.get("devDependencies")) else 1)' 2>/dev/null || return 1
+  else
+    grep -qE '"(dependencies|devDependencies)"[[:space:]]*:[[:space:]]*\{[[:space:]]*"' package.json || return 1
+  fi
   top=$(git rev-parse --show-toplevel 2>/dev/null) || top=""
   [ -n "$top" ] && { [ -d "$top/node_modules" ] || [ -e "$top/.pnp.cjs" ] || [ -e "$top/.pnp.js" ]; } && return 1
   return 0

@@ -11,6 +11,13 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# One scratch directory per run, removed on exit — a failed or interrupted run too. Every mktemp in
+# this file, and every temp file a hook writes ($TMPDIR/claude-*), lands in it: run_dir alone used to
+# leave one directory per fixture behind, about 200 a run, in the shared temp directory.
+SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/hooks-run.XXXXXX")" || { echo "FAIL  no scratch directory"; exit 1; }
+trap 'chmod -R u+w "$SCRATCH" 2>/dev/null; rm -rf "$SCRATCH"' EXIT
+trap 'exit 130' INT TERM
+export TMPDIR="$SCRATCH"
 HOOKS="$REPO_ROOT/templates/repo-baseline/.claude/hooks"
 CASES="$REPO_ROOT/tests/hooks/cases"
 
@@ -1724,7 +1731,7 @@ MODEOF
                    | PATH="$b2:$PATH" bash "$HOOKS/verify-gate.sh" 2>/dev/null ) || rc=$?
     printf '%s/%s' "$rc" "$(printf '%s' "$out" | jq -r '.systemMessage' 2>/dev/null | grep -c "\] NOT verified — could not run: ${4:-NOTHING-EXPECTED}")"
   }
-  pkg() { printf '{"scripts":{"test":"jest"}}\n' > package.json; printf 'export const a = 1;\n' > a.ts; }
+  pkg() { printf '{"scripts":{"test":"jest"},"devDependencies":{"jest":"29"}}\n' > package.json; printf 'export const a = 1;\n' > a.ts; }
   cn_cn_deps()   { pkg; printf '#!/bin/sh\necho "sh: jest: command not found"; exit 1\n'; }
   cn_cn_127()    { : > pyproject.toml; printf 'x = 1\n' > b.py; printf '#!/bin/sh\nexit 127\n'; }
   cn_cn_marker() { : > pyproject.toml; printf 'x = 1\n' > c.py
@@ -1735,7 +1742,14 @@ MODEOF
   cn_cn_pnp()    { pkg; : > .pnp.cjs; printf '#!/bin/sh\necho "Expected: 2 Received: 3"; exit 1\n'; }
   cn_cn_pytool() { : > pyproject.toml; printf '{"devDependencies":{"prettier":"3"}}\n' > package.json; printf 'x = 1\n' > f.py
                    printf '#!/bin/sh\necho "test_f.py::test_x FAILED"; exit 1\n'; }
+  # a project whose package.json declares no dependencies needs nothing installed: its red run is red
+  cn_cn_nodetest() { printf '{"scripts":{"test":"node --test"}}\n' > package.json; printf 'export const a = 1;\n' > a.ts
+                     printf '#!/bin/sh\necho "not ok 1 - adds"; exit 1\n'; }
+  cn_cn_pkgpytest() { printf '{"scripts":{"test":"pytest"}}\n' > package.json; printf 'x = 1\n' > a.py
+                      printf '#!/bin/sh\necho "test_a.py::test_x FAILED"; exit 1\n'; }
   wt_ok "$(cnr cn-deps npm a.ts 'dependencies not installed')" "0/1" "node-worktree-without-node-modules-is-not-verified"
+  wt_ok "$(cnr cn-nodetest npm a.ts)" "2/0" "dependency-free-node-test-project-red-blocks"
+  wt_ok "$(cnr cn-pkgpytest npm a.py)" "2/0" "package-json-running-pytest-with-no-dependencies-red-blocks"
   wt_ok "$(cnr cn-127 pytest b.py '`pytest -q` exited 127')" "0/1" "runner-exit-127-is-not-verified"
   wt_ok "$(cnr cn-marker pytest c.py 'tracked files are modified')" "0/1" "a-refract-cannot-run-line-is-not-verified"
   wt_ok "$(cnr cn-red1 npm a.ts)" "2/0" "red-suite-printing-cannot-find-module-blocks"

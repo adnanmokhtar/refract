@@ -63,6 +63,12 @@ worktree with red tests stopped clean.
   hid G1). Recording moved to a new, uncustomised `record-edit.sh` (PostToolUse): a project's
   customised `post-edit-check.sh` is kept by sync and never gained the line. A missing temp
   directory has its own message. +8 assertions (445).
+- Review round 4. The missing-dependency reason applies only when package.json declares
+  dependencies or devDependencies: a dependency-free `node --test` project, or one whose test
+  script runs pytest, is red when it fails. The header names the accepted limit of the
+  `refract-cannot-run:` marker. `tests/hooks/run.sh` runs in one scratch TMPDIR removed on exit —
+  `run_dir` left one directory per fixture (about 200 a run) in the shared temp directory —
+  and `tests/findings-check/run.sh` removes its temp directory. +2 assertions (447).
 
 ### `/task` runs the routed command or the card stops; design and review are never skipped (2026-12-20)
 
