@@ -1606,6 +1606,68 @@ echo ""
 # tells the user to run a file, and the file is not there, is mechanically detectable. This
 # check reads what commands tell the user to EXECUTE and asks whether it exists.
 echo "C2w: installed commands' own instructions resolve"
+# One installed command file → one row per executable it tells the reader to run that is not in the
+# target:  <ERR|WARN> TAB <ref> TAB <owner pack, or empty>. Nothing for a ref that resolves, is
+# materialised by the command itself, or is GUARDED.
+#
+# 🔴 A COMMAND THAT CHECKS FOR A HELPER BEFORE RUNNING IT HAS MADE NO BROKEN PROMISE.
+# `/deploy-stage` and `/release` (devops pack) render with `k8s-render-scan/scripts/render.sh`, which
+# the infrastructure pack ships. 📏 On an installed NestJS monorepo with devops and no infrastructure,
+# both were ERRs. The commands now read `RS=<path>; if [ -f "$RS" ]; then …; else echo "<how to get
+# it>"; fi`, and a ref the file tests with `-f` / `-e` / `-x` (directly, or through the variable it was
+# assigned to) is resolved. An unguarded ref whose owner is another pack the target lacks is a WARN
+# when its line names that pack ("infrastructure pack"): the reader is told whose it is, and a
+# refresh brings the guarded line. With no owner named it stays an ERR, and the ERR names the owner.
+c2w_command_refs() {   # $1 = command file, $2 = target
+  local cf="$1" tgt="$2" ref re var owner line packs
+  packs="$(framework_path templates/packs)"
+  while IFS= read -r ref; do
+    [[ -z "$ref" ]] && continue
+    ref="${ref#./}"
+    [[ -e "$tgt/$ref" ]] && continue
+    # A path under templates/ or ~/.claude/ is a FRAMEWORK reference, not a target file.
+    case "$ref" in templates/*|~/*|/*) continue ;; esac
+    re="$(printf '%s' "$ref" | sed 's/[.[\*^$]/\\&/g')"
+    # MATERIALIZE-ON-FIRST-USE IS NOT A DEAD PATH. `/grab-site` ships its whole mirror
+    # script inside the command file and tells the reader to "write verbatim to
+    # .claude/scripts/grab-site.py", then run it — so the file legitimately does not exist
+    # until the command is first used. MEASURED: this check raised a hard ERR on
+    # the sibling repo for exactly that, and the printed remedy ("ship the helper") would have
+    # duplicated a script the command already carries. A command that CONTAINS the bytes and
+    # says where to put them has not made a broken promise.
+    # NB `.*`, not `[^\\n]*`: inside an ERE bracket expression `\\n` is the two characters
+    # backslash and n, so `[^\\n]*` means "not a backslash and not the letter n", which matches
+    # almost nothing in English prose. grep is line-oriented anyway.
+    if grep -qiE '(materiali[sz]e|write (it )?verbatim( to)?|writes? (it )?to).*'"$(printf '%s' "${ref##*/}" | sed 's/[.[\*^$]/\\&/g')" "$cf" 2>/dev/null; then
+      continue
+    fi
+    grep -qE -- "-[efx][[:space:]]+[\"']?${re}[\"']?([[:space:]]|\\]|$)" "$cf" 2>/dev/null && continue
+    var="$(grep -oE "[A-Za-z_][A-Za-z0-9_]*=[\"']?${re}" "$cf" 2>/dev/null | head -1)"; var="${var%%=*}"
+    if [[ -n "$var" ]] && grep -qE -- "-[efx][[:space:]]+\"?\\\$\\{?${var}\\}?\"?" "$cf" 2>/dev/null; then continue; fi
+    owner=""
+    case "$ref" in
+      .claude/skills/*)
+        owner="$({ ls -d "$packs"/*/skills/"$(printf '%s' "${ref#.claude/skills/}" | cut -d/ -f1)" 2>/dev/null || true; } | head -1)"
+        owner="${owner#"$packs"/}"; owner="${owner%%/*}" ;;
+    esac
+    line="$(grep -F -- "$ref" "$cf" 2>/dev/null | head -1)"
+    if [[ -n "$owner" ]] && printf '%s' "$line" | grep -qiE "\b${owner} pack\b"; then
+      printf 'WARN\t%s\t%s\n' "$ref" "$owner"
+    else
+      printf 'ERR\t%s\t%s\n' "$ref" "$owner"
+    fi
+  done < <({ awk '
+               # Skip the generated anchor block: its provenance line names
+               # `scripts/apply-anchors.sh`, a FRAMEWORK script that lives at ~/.claude/scripts
+               # and is not expected under the target. Reading it here produced one false ERR
+               # per anchored command — caught by an end-to-end smoke test.
+               /^<!-- project-specific:start -->[[:space:]]*$/ { anc=1; next }
+               anc { if (/^<!-- project-specific:end -->[[:space:]]*$/) anc=0; next }
+               { print }
+             ' "$cf" 2>/dev/null \
+             | { grep -ohE '(^|[[:space:]`(])((\.claude|ai)/[A-Za-z0-9_./-]+\.(sh|py|js|mjs))([^A-Za-z0-9]|$)' 2>/dev/null || true; } \
+           ; } | sed -E 's/^[[:space:]`(]+//; s/[^A-Za-z0-9]+$//' | sort -u)
+}
 cmd_broken=0; cmd_checked=0
 if [[ -d "$TARGET/.claude/commands" ]]; then
   while IFS= read -r cf; do
@@ -1623,43 +1685,23 @@ if [[ -d "$TARGET/.claude/commands" ]]; then
     # a whole 149-file merge run introduced on the reference monorepo (audit fail 38 -> 39), and the pack
     # sentence it fired on explicitly handles the file's absence ("If the graph artifact is
     # absent, record diagram UNVERIFIED"). `grep -o` prints the guard character too, so the sed
-    # below strips it from both ends.
-    while IFS= read -r ref; do
-      [[ -z "$ref" ]] && continue
-      ref="${ref#./}"
-      [[ -e "$TARGET/$ref" ]] && continue
-      # A path under templates/ or ~/.claude/ is a FRAMEWORK reference, not a target file.
-      case "$ref" in templates/*|~/*|/*) continue ;; esac
-      # MATERIALIZE-ON-FIRST-USE IS NOT A DEAD PATH. `/grab-site` ships its whole mirror
-      # script inside the command file and tells the reader to "write verbatim to
-      # .claude/scripts/grab-site.py", then run it — so the file legitimately does not exist
-      # until the command is first used. MEASURED: this check raised a hard ERR on
-      # the sibling repo for exactly that, and the printed remedy ("ship the helper") would have
-      # duplicated a script the command already carries. A command that CONTAINS the bytes and
-      # says where to put them has not made a broken promise.
-      # NB `.*`, not `[^\\n]*`: inside an ERE bracket expression `\\n` is the two characters
-      # backslash and n, so `[^\\n]*` means "not a backslash and not the letter n", which matches
-      # almost nothing in English prose. grep is line-oriented anyway.
-      if grep -qiE '(materiali[sz]e|write (it )?verbatim( to)?|writes? (it )?to).*'"$(printf '%s' "${ref##*/}" | sed 's/[.[\*^$]/\\&/g')" "$cf" 2>/dev/null; then
-        continue
+    # strips it from both ends.
+    # A here-string, not `< <(c2w_command_refs …)`: bash 3.2 segfaults on a shell function called in a
+    # process substitution inside a loop (exit 139, measured on C2y's first rewrite).
+    c2w_rows="$(c2w_command_refs "$cf" "$TARGET")"
+    while IFS=$'\t' read -r sev ref owner; do
+      [[ -z "$sev" ]] && continue
+      if [[ "$sev" == WARN ]]; then
+        warn_msg "$crel runs \`$ref\` without checking for it; its line names the $owner pack, which is not installed. Install it (/setup-project --include=$owner), or refresh: the current command checks for the helper and says how to get it."
+      else
+        err "$crel instructs the reader to run \`$ref\`, which does not exist in this target. A command whose first instruction is a dead path is worse than no command — the reader trusts it. ${owner:+It ships with the $owner pack (/setup-project --include=$owner). }Either ship the helper, or rewrite the step to check for it (\`[ -f <path> ]\`) and say how to get it."
+        cmd_broken=$((cmd_broken + 1))
       fi
-      err "$crel instructs the reader to run \`$ref\`, which does not exist in this target. A command whose first instruction is a dead path is worse than no command — the reader trusts it. Either ship the helper, or rewrite the step to something this repo can run."
-      cmd_broken=$((cmd_broken + 1))
-    done < <({ awk '
-                 # Skip the generated anchor block: its provenance line names
-                 # `scripts/apply-anchors.sh`, a FRAMEWORK script that lives at ~/.claude/scripts
-                 # and is not expected under the target. Reading it here produced one false ERR
-                 # per anchored command — caught by an end-to-end smoke test.
-                 /^<!-- project-specific:start -->[[:space:]]*$/ { anc=1; next }
-                 anc { if (/^<!-- project-specific:end -->[[:space:]]*$/) anc=0; next }
-                 { print }
-               ' "$cf" 2>/dev/null \
-               | { grep -ohE '(^|[[:space:]`(])((\.claude|ai)/[A-Za-z0-9_./-]+\.(sh|py|js|mjs))([^A-Za-z0-9]|$)' 2>/dev/null || true; } \
-             ; } | sed -E 's/^[[:space:]`(]+//; s/[^A-Za-z0-9]+$//' | sort -u)
+    done <<< "$c2w_rows"
   done < <({ find "$TARGET/.claude/commands" -maxdepth 1 -name '*.md' -not -name '_*' 2>/dev/null || true; } | sort)
 fi
 if [[ "$cmd_broken" -eq 0 ]]; then
-  ok "$cmd_checked installed command(s) — every executable they name resolves"
+  ok "$cmd_checked installed command(s) — every executable they name resolves, is checked for first, or names the pack that ships it"
 fi
 echo ""
 

@@ -132,7 +132,9 @@ plan's defaults; a project changes them in `release.md` § Analysis, never per s
 
 ```bash
 export KUBECONFIG="$SCRATCH/empty-kubeconfig"; : > "$KUBECONFIG"    # always first: a plan never reaches a cluster
-bash .claude/skills/k8s-render-scan/scripts/render.sh . --out="$SCRATCH"   # infrastructure pack, when installed
+RS=.claude/skills/k8s-render-scan/scripts/render.sh                # the infrastructure pack's renderer
+if [ -f "$RS" ]; then bash "$RS" . --out="$SCRATCH"
+else echo "render.sh absent: the infrastructure pack ships it (/setup-project --include=infrastructure) — rendering by hand"; fi
 # without it: kubectl --kubeconfig="$KUBECONFIG" kustomize <prod overlay> > "$SCRATCH/render-production.yaml"
 #             helm template --kubeconfig "$KUBECONFIG" <chart> -f <prod values> > "$SCRATCH/render-production.yaml"
 ```

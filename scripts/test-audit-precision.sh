@@ -254,6 +254,53 @@ done
 [ -z "$miss" ] && ok "§18 the four shipped registries carry the marker the installer writes" || bad "§18 a shipped registry has no marker" "$miss"
 
 
+# ══ PART E — C2w: a helper another pack ships is checked for, never run blind ═══════════
+#
+# `/deploy-stage` and `/release` (devops) run the infrastructure pack's `render.sh`. 📏 Installed
+# without infrastructure, both were ERRs. A command that tests the helper before running it (directly
+# or through the variable holding it) has made no broken promise; one that runs it blind but names its
+# owner pack on the line is a WARN; one that names no owner stays an ERR and the ERR names the owner.
+say ""
+say "part E — C2w knows a guarded helper and the pack that ships it"
+FNP="$(awk '/^framework_path\(\) \{/{f=1} f{print} f&&/^\}$/{exit}' "$AUDIT")"
+FNW="$(awk '/^c2w_command_refs\(\) \{/{f=1} f{print} f&&/^\}$/{exit}' "$AUDIT")"
+if [ -z "$FNW" ]; then
+  bad "§19 c2w_command_refs not found in the audit" "C2w cannot tell a guarded helper from a dead path"
+else
+  SCRIPTS_DIR="$REPO_ROOT/scripts"; eval "$FNP"; eval "$FNW"
+  CW="$TMP/c2w"; mkdir -p "$CW/.claude/commands"
+  w() { printf '%s\n' "$2" > "$CW/.claude/commands/$1.md"; c2w_command_refs "$CW/.claude/commands/$1.md" "$CW"; }
+  got="$(w plain 'Run `bash .claude/scripts/missing.sh` first.')"
+  [ "$(printf '%s' "$got" | cut -f1)" = ERR ] && ok "§19 an unguarded helper nobody ships is an ERR" || bad "§19 recall lost on a dead path" "got: $got"
+  got="$(w direct '```bash
+[ -f .claude/skills/k8s-render-scan/scripts/render.sh ] && bash .claude/skills/k8s-render-scan/scripts/render.sh .
+```')"
+  [ -z "$got" ] && ok "§20 a helper tested with -f before it runs is resolved" || bad "§20 a guarded helper was reported" "got: $got"
+  got="$(w viavar '```bash
+RS=.claude/skills/k8s-render-scan/scripts/render.sh
+if [ -f "$RS" ]; then bash "$RS" .; else echo "absent"; fi
+```')"
+  [ -z "$got" ] && ok "§21 a helper tested through the variable it was assigned to is resolved" || bad "§21 a helper guarded through a variable was reported" "got: $got"
+  got="$(w named '```bash
+bash .claude/skills/k8s-render-scan/scripts/render.sh . --out="$SCAN"   # infrastructure pack, when installed
+```')"
+  [ "$got" = "$(printf 'WARN\t.claude/skills/k8s-render-scan/scripts/render.sh\tinfrastructure')" ] \
+    && ok "§22 a blind run whose line names the owner pack is a WARN naming it" || bad "§22 a declared cross-pack helper" "got: $got"
+  got="$(w unnamed '```bash
+bash .claude/skills/k8s-render-scan/scripts/render.sh . --out="$SCAN"
+```')"
+  [ "$got" = "$(printf 'ERR\t.claude/skills/k8s-render-scan/scripts/render.sh\tinfrastructure')" ] \
+    && ok "§23 a blind run naming no owner is an ERR, and the row names the owner pack" || bad "§23 an undeclared cross-pack helper" "got: $got"
+  rows=""
+  for c in deploy-stage release; do
+    cp "$REPO_ROOT/templates/packs/devops/commands/$c.md" "$CW/.claude/commands/$c.md"
+    rows="$rows$(c2w_command_refs "$CW/.claude/commands/$c.md" "$CW" | grep -F 'k8s-render-scan' || true)"
+  done
+  [ -z "$rows" ] && ok "§24 the shipped /deploy-stage and /release check for render.sh before running it" \
+    || bad "§24 a shipped devops command runs another pack's helper blind" "$rows"
+fi
+
+
 say ""
 say "  $pass passed, $fail failed"
 [ $fail -eq 0 ]
