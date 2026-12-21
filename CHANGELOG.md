@@ -147,6 +147,10 @@ a hand build ticks as easily as a routed one. `/task`'s `allowed-tools` did not 
   (`reviews/<agent>.no-findings.json`, a message to the session) and the check says "dispatch it
   again"; the ten reviewers the check can require say so in their own `## Output`. `/task` Phase 6
   fetches before the check. Record format 7.
+- **Review round 7.** Every framework access guard (`*.guard.*`) and every `api-key` file reaches
+  `security` again, wherever it sits (`merchant-grant.guard.ts`, `order-api-key.guard.ts`), while
+  `order.guards.ts` and `merchant-catalog-guard.ts` stay out. `areaPaths` globs match whatever the
+  case (`*financ*` reaches `FinancialBreakdown.tsx`).
 - **`onlyMembers` by script**: `task-briefs.py members --me=<id>` prints `take`/`skip` per card.
 - **One review rule** (§ 5 of the snippet), cited by `/task`, `/add-feature`, `/fix-bug`,
   `/enhance-ui`, `/refactor`, `/optimize` and `/review-changes`: under `/task`, `code-reviewer`,

@@ -123,7 +123,8 @@ REVIEWERS = {"api": "api-reviewer", "ui": "ui-reviewer", "i18n": "i18n-auditor",
 # default (`[]` switches the area off: `"tenant": []` for a project that holds one tenant's data).
 # `security` is access control and secrets: auth / permission / session / crypto directories and the
 # file names that say so as a word (`auth.service.ts`, `jwt.strategy.ts`, `refresh-token.ts`,
-# `admin.guard.ts` under auth) — never a business `*.policy.ts` or a `guard` inside an ordinary name.
+# `api-key.service.ts`, any framework `*.guard.ts`) — never a business `*.policy.ts` or a `guard`
+# inside an ordinary name (`order.guards.ts`, `merchant-catalog-guard.ts`). Globs match case-insensitively.
 AREA_PATHS = {
     "api": r"(^|/)(controllers?|routes?|handlers?|endpoints?|resolvers?)/|\.(controller|route|routes|handler|dto|resolver)\.[a-z]+$",
     "schema": r"(^|/)(migrations?|entities|schema)/|\.(entity|orm-entity)\.[a-z]+$|\.sql$|schema\.prisma$",
@@ -132,7 +133,8 @@ AREA_PATHS = {
     "i18n": r"(^|/)(i18n|locales?|lang|translations?)/|\.(po|xlf|arb)$",
     "security": r"(^|/)(auth|authn|authz|authentication|authorization|oauth|permissions?|rbac|acl|sessions?|security|crypto|secrets?)/"
                 r"|(^|/)[\w-]*\b(auth|authn|authz|authentication|authorization|oauth|oidc|saml|jwt|passwords?|permissions?|rbac|sessions?|crypto|secrets?|csrf|mfa|totp)\b[\w.-]*\.[a-z]+$"
-                r"|(^|/)[\w-]*\b(access|refresh|api|auth|csrf|session|bearer)[-_.]tokens?\b[\w.-]*\.[a-z]+$",
+                r"|(^|/)[\w-]*\b(access|refresh|api|auth|csrf|session|bearer)[-_.]tokens?\b[\w.-]*\.[a-z]+$"
+                r"|(^|/)[\w-]*\bapi[-_]keys?\b[\w.-]*\.[a-z]+$|\.guard\.[a-z]+$",
     "money": r"(^|/)[\w./-]*(wallet|payment|payout|refund|invoice|billing|balance|ledger|settlement|price|pricing|money|commission)[\w.-]*$",
 }
 TENANT_DEFAULT = r"(^|/)(repositor(y|ies)|queries|entities)/|\.(repository|queries|query|entity|orm-entity)\.[a-z]+$"
@@ -570,7 +572,7 @@ def areas_of(names, cfg, task_glob):
         if "tenant" not in extra and re.search(TENANT_DEFAULT, low):
             areas.add("tenant")
         for area, globs in extra.items():
-            if area in REVIEWERS and any(fnmatch.fnmatch(name, g) for g in globs or []):
+            if area in REVIEWERS and any(fnmatch.fnmatchcase(low, str(g).lower()) for g in globs or []):
                 areas.add(area)
     return areas, code
 

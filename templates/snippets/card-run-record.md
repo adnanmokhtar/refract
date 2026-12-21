@@ -198,8 +198,9 @@ from `controllers/`, `routes/`, `handlers/`, `endpoints/`, `resolvers/` and `*.c
 `translations/` and message catalogs; `security` from `auth/`, `authn/`, `authz/`, `oauth/`,
 `permissions/`, `rbac/`, `acl/`, `sessions/`, `security/`, `crypto/`, `secrets/` and file names that
 say so as a word (`auth.service.ts`, `jwt.strategy.ts`, `user-permissions.ts`, `refresh-token.ts`,
-`password-reset.ts`) — a business `*.policy.ts` or a `guard` inside an ordinary name is not
-security, and a guard is security when it sits under one of those folders; `money` from the words
+`password-reset.ts`, `order-api-key.service.ts`), and every framework access guard `*.guard.*`
+(`merchant-grant.guard.ts`) — a business `*.policy.ts` or a `guard` inside an ordinary name
+(`order.guards.ts`, `merchant-catalog-guard.ts`) is not security; `money` from the words
 in the table;
 `tenant`, by default, from `repositories/`, `queries/`, `entities/`, `*.repository.*`, `*.queries.*`,
 `*.query.*`, `*.entity.*`. A project names its own paths in `.claude/task-flow.json` — read as the
@@ -210,7 +211,8 @@ card's base holds it, never from the card's working tree:
 "multiTenant": true
 ```
 
-`areaPaths.<area>` REPLACES that area's default, for every area: a project whose security lives
+`areaPaths.<area>` REPLACES that area's default, for every area, and its globs match whatever the
+case (`*financ*` reaches `FinancialBreakdown.tsx`): a project whose security lives
 in `src/access/**` lists it, and the default words stop counting; `[]` switches an area off
 (`"tenant": []` for a project that holds one tenant's data). A project that
 says `"multiTenant": true` must list `areaPaths.tenant`: `/task` stops before the build without it
@@ -329,8 +331,12 @@ gate hook rather than from the session (`hook-changes.proposed.md`, awaiting the
   hook input's `session_id`, and requires every stamp to come from that session;
 - **a reviewer briefed to return dictated JSON** gets a genuine stamp of a review that did not
   happen; the fix is a brief lint in the judge guard (a hook change);
-- **the engine run through an indirection** (`P=persist-review; … $P`, `eval`, a script file) is
-  not seen by the scan, which reads only the commands a shell line runs at a command position;
+- **the engine run through an indirection** (`P=persist-review; … $P`, `eval`, a script file,
+  `env A=1 python3 …`) is not seen by the scan, which reads only the commands a shell line runs at a
+  command position;
+- **a run reviewer asked a side question** later in the card (no findings object in its answer)
+  leaves a `no-findings` record, and the card is refused until that reviewer is dispatched once more
+  and returns its object — a re-run, never a wrong pass;
 - **earlier rounds' findings** are read from `review.md` only, since the hook keeps a reviewer's
   latest round;
 - **a fix outside an area's paths, on a card whose other paths do reach it**, re-runs

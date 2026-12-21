@@ -767,6 +767,8 @@ CASES = [
     ("security-switched-off-by-areaPaths", 0, r"run record: PASS", lambda w: flow_card(w, {"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": [], "security": []}}, files={"src/orders/cancel.controller.ts": "x\n", "src/auth/session.ts": "x\n"}), None),
     ("reviewer-dispatched-again-after-no-object", 0, r"run record: PASS", h_no_object_then_again, None),
     ("builder-agent-without-an-object", 0, r"run record: PASS", h_builder_without_object, None),
+    ("business-guard-names-are-not-security", 0, r"run record: PASS", lambda w: Card(w, files={"src/orders/cancel.controller.ts": "x\n", "src/orders/order.guards.ts": "x\n", "src/merchants/merchant-catalog-guard.ts": "x\n"}).build(), None),
+    ("areaPaths-glob-any-case-reviewed", 0, r"run record: PASS", lambda w: flow_card(w, {"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": [], "money": ["*financ*"]}}, touches=("api", "money"), files={"src/orders/cancel.controller.ts": "x\n", "src/orders/FinancialBreakdown.ts": "x\n"}), None),
     ("decided-important-is-shown", 0, r"closed as decided, for the person to read: code-reviewer F1.1", h_decided, None),
     # the stamp: what the builder cannot write
     ("stamps-piped-in-by-hand", 1, r"has no stamp in ai/runs/.* that it produced itself", f_stdin_stamps, None),
@@ -787,6 +789,9 @@ CASES = [
     ("security-paths-from-areaPaths", 1, r"reaches `security`", lambda w: flow_card(w, {"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": [], "security": ["src/orders/*policy.ts"]}}, files={"src/orders/cancel.controller.ts": "x\n", "src/orders/order.delete-policy.ts": "x\n"}), None),
     ("auth-path-reaches-security", 1, r"reaches `security`", lambda w: Card(w, files={"src/orders/cancel.controller.ts": "x\n", "src/auth/jwt.strategy.ts": "x\n"}).build(), None),
     ("reviewer-returned-no-object", 1, r"reviewer `test-reviewer` returned no findings object — dispatch it again", f_no_object, None),
+    ("guard-outside-auth-reaches-security", 1, r"reaches `security`", lambda w: Card(w, files={"src/orders/cancel.controller.ts": "x\n", "src/merchants/merchant-grant.guard.ts": "x\n"}).build(), None),
+    ("api-key-file-reaches-security", 1, r"reaches `security`", lambda w: Card(w, files={"src/orders/cancel.controller.ts": "x\n", "src/order-api/order-api-key.service.ts": "x\n"}).build(), None),
+    ("areaPaths-glob-any-case", 1, r"reaches `money`", lambda w: flow_card(w, {"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": [], "money": ["*financ*"]}}, files={"src/orders/cancel.controller.ts": "x\n", "src/orders/FinancialBreakdown.ts": "x\n"}), None),
     ("area-review-carried-by-another-lens", 1, r"`tenant-isolation-reviewer` review .* STALE", f_carried_by_test_reviewer, None),
     ("stamp-findings-edited", 1, r"not the ones the reviewer returned", f_findings_edited, None),
     ("transcript-of-another-agent", 1, r"the transcript's meta says agent `general-purpose`", f_meta_other_agent, None),
