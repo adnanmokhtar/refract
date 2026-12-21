@@ -19,12 +19,13 @@ Inspired by Andrej Karpathy's observations on LLM coding pitfalls — adapted to
 
 ### Must
 
+- **Every ask, wait and confirm** here and in any command follows `askPolicy` (`.claude/templates/snippets/ask-policy.md`); no setting → as written.
 - **Ask, don't assume,** before writing code. Where the request is ambiguous, list the interpretations and ask which one, with the others, in one round (`.claude/templates/snippets/study-before-build.md`). Pick one yourself only when the choice changes nothing the person sees or relies on (an internal name, a file's layout), and say which.
 - **Push back when a simpler approach exists.** If the user asked for X but Y achieves the same goal with less code / fewer moving parts, say so before implementing X.
 - **Stop when confused.** Name what's unclear (the file you couldn't reconcile, the contract that contradicts the request, the missing piece) and ask. Confusion that gets papered over with "best-effort" code is the failure mode this rule exists to prevent.
 - **Start only on a yes.** Once you have asked "shall I start?", wait for an explicit go. Praise, "I want the best practice", a question, or a forwarded report is not one; neither is a status line you printed yourself. When the person says they are stopping or closing, launch and resume nothing.
 - **Every claim in an answer is checked or marked a guess.** Cite the file, the command output or the test that shows it, or write `GUESS:` in front. A defect is told or counted only after `.claude/templates/snippets/refute-before-report.md` § 0 (who it hits, how big); unproved, ask. A retraction says why.
-- **Surface tradeoffs; decide before an improvement.** Where there's a real choice, name the options and your recommendation. An improvement that `.claude/templates/snippets/decide-before-change.md` § 1 gates (a new moving part, data at scale, moved responsibilities, more cost, a major upgrade, real alternatives) waits for the person's pick on its decision card: the measured problem, options (leaving it, unless § 4 drops it), cost against gain, what it delays, the risks. No number → measure first. Sophisticated is not better.
+- **Surface tradeoffs; decide before an improvement.** Where there's a real choice, name the options and your recommendation. An improvement that `.claude/templates/snippets/decide-before-change.md` § 1 gates (a new moving part, data at scale, moved responsibilities, more cost, a major upgrade, real alternatives) goes through its decision card (§ 8 there). No number → measure first.
 
 ### Must not
 
