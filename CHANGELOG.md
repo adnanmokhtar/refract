@@ -6,6 +6,47 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### One setting decides when a run asks the person — askPolicy (2026-12-21)
+
+About 360 lines across the commands, agents and snippets told a run to stop and ask: before a
+technical choice, a shared-utility change, a plan, a refactor. Each was right alone; together they
+kept a person at the keyboard for the whole run, answering questions the project's own rules
+already settled, and a project that wanted to answer once at the start and walk away had no way to
+say so.
+
+- NEW `templates/snippets/ask-policy.md` (and its baseline copy): `askPolicy` in the tracked
+  `.claude/task-flow.json` — `technical` (`decide` | `ask`), `business` (`ask` |
+  `decide-and-report`), `plan` (`approve` | `no`), `midRun` (`park` | `ask`), `report` (`end` |
+  `none`). It defines technical against business, every question in one batch at the start, a
+  mid-run question that parks only its piece while the rest is built, the end-of-task list of the
+  run's own decisions (each with why and where, to approve or send back), and the list that asks
+  under any policy: data deleted, production, money moved, a live migration, a one-way door, a
+  tier's human gate.
+- No `askPolicy` keeps today's behaviour (`ask`, `ask`, `approve`, `ask`, `none`): the global
+  commands are live symlinks, so a project that never chose does not start deciding on its own.
+  `/setup-project` writes the recommended policy (`decide`, `ask`, `approve`, `park`, `end`) on
+  install through `apply-baseline-sync.sh`; a refresh keeps a project's own. `planApproval` still
+  reads as `plan`. A request ending in "ask me", or `--ask`, asks more for that run, never less.
+- `task-file.py policy` prints the policy in force (`--init [--apply]` writes the recommended one);
+  `task-file.py report <file> --record=<folder>` prints the end report and writes it to the record
+  folder's `decisions.md`; under `report: end`, `check --stage=close --record=<folder>` refuses a
+  task with no `## Decisions` list, a question the run answered itself or a reviewer finding closed
+  `decided` that the list leaves out, a row with no reason or a place not in the tree, and a record
+  folder with no `decisions.md`; a step parked on a question holds only itself, and the close
+  refuses while the question is still parked. `tests/task-file/run.sh` 59 → 99 checks;
+  `test-baseline-sync-advisory.sh` case J (install writes, dry run writes nothing, refresh keeps).
+- The card run's asking lines go through the policy: `/task` (board flow, parking, the end report
+  in Phase 6, `--ask`), `/add-feature`, `/fix-bug` (baseline and backend), `/enhance-ui`,
+  `/optimize`, `/audit`, `/upgrade-dep`, `/do`, `plan-critic`, and the study-before-build,
+  decide-before-change, interview-loop, contract-block and sibling-shape-halt snippets. The
+  standard "asks the user only when / STOPS and asks the user before / halt and ask" lead-ins of 58
+  pack commands and three lane skills name the policy; the always-loaded `think-simplify-surgical`
+  rule points every ask, wait and confirm at it (token-neutral: 5,997 of 6,000). Each line keeps
+  the decision it is about. 24 packs bumped a minor.
+- README, `docs/COMMANDS.md`, `docs/REFERENCE.md`, `docs/FEATURE-LIFECYCLE.md`,
+  `docs/setup-project-cheatsheet.md` and `assets/command-map.svg` say when a run stops for the
+  person; `docs/CHEATSHEET.md` regenerated.
+
 ### A card's PR and its move to review wait for a run record made in that session (2026-12-21)
 
 `/task` Phase 6 runs the closure check itself, so the session whose work is judged also chose where

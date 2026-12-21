@@ -13,6 +13,16 @@ Detects mode automatically:
 - **REFRESH** *(opt-in via `--refresh`)* — backup → extract → wipe → regenerate from latest templates.
 - **REFINE** *(opt-in via `--refine`)* — round two: deepen existing artifacts via deep code analysis (no overwrite of user-authored content).
 
+## What it writes about asking you
+
+`.claude/task-flow.json` gets the recommended `askPolicy` on install —
+`{"technical": "decide", "business": "ask", "plan": "approve", "midRun": "park", "report": "end"}` —
+and a refresh keeps the project's own value byte for byte (`apply-baseline-sync.sh` runs
+`task-file.py policy --init`; without `--apply` it only says what it would write). It decides when
+every command stops for the person: questions once at the start, a mid-run question parks its piece,
+one list of the run's own decisions at the end. A project with no `askPolicy` keeps the old
+ask-and-wait behaviour. See [`templates/snippets/ask-policy.md`](../templates/snippets/ask-policy.md).
+
 ## Flags — the ones you type most
 
 | Flag | Purpose | Default |

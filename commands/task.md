@@ -7,7 +7,7 @@ version: 1.16.0
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Skill, Task]
 ---
 
-# /task <ref> | plan <ref> | refine | add <source> | status [--since=7d] [--drain [--max=N]] [--sessions] [--from=<list>[,<list>]] [--prompt-only] [--to=<command>] [--no-writeback] [--review-only] [test word] [«من غير كومنت»]
+# /task <ref> | plan <ref> | refine | add <source> | status [--since=7d] [--drain [--max=N]] [--sessions] [--from=<list>[,<list>]] [--prompt-only] [--to=<command>] [--no-writeback] [--review-only] [--ask] [test word] [«من غير كومنت»]
 
 Pull ONE task from your project-management tool and do it. `<ref>` is a card/issue
 **URL**, a **key** (`PROJ-123`, `#42`, `trello:<id>`), or **`next`** (the top card of the
@@ -1080,6 +1080,7 @@ file*). Besides them:
 | `--test=<level>` · «جاهز» · «من غير تيست» · «تيست كامل» | Test level for every card in the call: testing.json's `default` else `stage2`, `ready`, `no-test`, `full`. See `templates/snippets/test-level.md`. |
 | `--test=once` · «مرة واحدة» · «التيست في الاخر» | A batch: each card runs its own checks only; the batch is tested once after it merges onto the integration branch (§ *Words after the ref*). Asked once when a batch says no word. |
 | `--no-comment` · «من غير كومنت» | Post no tester comment and no PR comment; moves still happen. Questions and answer comments are still posted. |
+| `--ask` · "ask me" | For this call only, ask more than the project's `askPolicy`: technical points, the brief's OK and a mid-run question are asked in the session (`task-file.py policy --ask`). Nothing asks less; the setting itself is changed in `.claude/task-flow.json` ([`ask-policy.md`](../templates/snippets/ask-policy.md) § 1). |
 
 ## Related
 - **Routes to**: `/add-feature`, `/fix-bug`, `/enhance-ui`, `/refactor`, `/optimize` — the commands that keep a run record; `/do --route-only` names the one when no label or rule does.

@@ -23,6 +23,7 @@ The manual you read when something refuses, surprises, or fails. Companion to `R
 - [Migration end-to-end](#migration-end-to-end)
 - [Align (declared-convention enforcement) end-to-end](#align-declared-convention-enforcement-end-to-end)
 - [Universal commands (`/do`, `/task`, intent gates, gap-fill commands)](#universal-commands)
+  - [When a run asks you — `askPolicy`](#when-a-run-asks-you--askpolicy)
 - [`/delegate` — refusals, exit codes, and the empty diff that isn't](#delegate--refusals-exit-codes-and-the-empty-diff-that-isnt)
 - [`/ui-sweep` — project-wide UI/UX specialist](#ui-sweep--project-wide-uiux-specialist)
 - [`/ui-crawl` + `/ui-crawl-fix` — paired QA crawler + auto-fixer](#ui-crawl--ui-crawl-fix--paired-qa-crawler--auto-fixer-v12)
@@ -802,8 +803,10 @@ End-to-end:
   → fetch + normalize → TaskSpec (title, description, AC, subtasks, attachments, statusFlow)
   → ingest attachments → .claude/tasks/trello-NBswBsfN/
   → move card → "in progress"
-  → /do <synthesized description> → /add-feature (or /fix-bug, …)
+  → study + brief → questions (and, under plan: approve, the OK) asked ONCE, here
+  → /do <synthesized description> → /add-feature (or /fix-bug, …)   — no stop mid-run (askPolicy)
   → verify each AC → how-to-test comment (✓/✗ + commit/PR to you) → move card → "Need Testing"
+  → one end report: the run's own decisions (approve / send back) + the parked questions
 ```
 
 Flags: `--prompt-only` (emit a paste-ready prompt and stop — no run, no write-back),
@@ -812,6 +815,34 @@ Flags: `--prompt-only` (emit a paste-ready prompt and stop — no run, no write-
 Setup once per repo: creds in `.env` → `scripts/detect-mcp.sh <repo> --apply` → launch with
 `set -a; source .env; set +a` (the editor expands `${VAR}` from the shell, not `.env`). Drain a
 queue by looping `/task next`.
+
+### When a run asks you — `askPolicy`
+
+One project setting, `askPolicy` in the tracked `.claude/task-flow.json`, decides every stop for the
+person, in every command and agent ([`ask-policy.md`](../templates/snippets/ask-policy.md)):
+
+| Field | Values | Says |
+|---|---|---|
+| `technical` | `decide` · `ask` | a technical choice is made from the project's rules, structure and best practice, or asked |
+| `business` | `ask` · `decide-and-report` | a rule nothing written settles, money, who may do what: asked, or decided and listed |
+| `plan` | `approve` · `no` | the brief waits for the person's OK at the start, or not |
+| `midRun` | `park` · `ask` | a question met mid-build holds only its piece while the rest is built, or waits in the session |
+| `report` | `end` · `none` | one list of the run's own decisions at the end, each to approve or send back |
+
+- **Absent → today's behaviour** (`ask`, `ask`, `approve`, `ask`, `none`): the global commands are
+  live symlinks, so a project that never chose does not start deciding on its own. `/setup-project`
+  writes the recommended policy (`decide`, `ask`, `approve`, `park`, `end`) on install
+  (`task-file.py policy --init --apply`, from `apply-baseline-sync.sh`); a refresh keeps a project's
+  own. `planApproval` still reads as `plan`.
+- **Always asked, whatever the policy:** deleting data or history, production, money moved, a
+  migration on live data, a one-way door, and a tier's human gate (`/add-feature` T3 H1/H2).
+- **The gate:** under `report: end`, `task-file.py check <file> --stage=close --record=<folder>`
+  refuses a task with no `## Decisions` list, a `## Questions` row answered by `the run` or a review
+  finding closed `decided` that the list leaves out, and a record folder without the
+  `decisions.md` that `task-file.py report` writes. A step parked on a question (`--skipped
+  "parked on Q<n> — …"`) holds only itself; the close refuses while the question is still parked.
+- **One run, more questions:** a request ending in "ask me" (or `--ask`) asks more for that run
+  only; nothing in a request asks less.
 
 ### `/merge-to <target> [<PRs>]` — merge when you decide, check the combination first
 
