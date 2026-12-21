@@ -82,6 +82,7 @@
 .claude/commands/fix-bug.md  eb9fc0fb5d1de9a7043cc868c83767ae279623f42557ee3fcaee9a5328271329
 .claude/commands/fix-bug.md  eccbe8d6ef01c351d79f5c02cbb2f502c856b4854a57464b32aa498d313101f1
 .claude/commands/fix-bug.md  f060a9a81eab78e6497463bd8f7d2c8d62929fe280a88cc600fa311332f66e4a
+.claude/commands/ship.md  5c7d6d1adf963d9b9d280b36c57a0ddd49eee40f145c426aefe563bf7b4089ef
 .claude/commands/ship.md  6b7b19e1ac3bfbfb99effd3c4516b38c508a3ac0940018a14fa8cdf18e1174d6
 .claude/commands/ship.md  8f25cd4f90df6e66c4b09292fc05ffdaef20f2a82c81d3d0b90870e820d6dc89
 .claude/commands/ship.md  c04babddec6920775348b685a72a95c45fbc9d42039e6d42cc81beb3beaa567f
@@ -294,6 +295,7 @@
 .claude/scripts/refract_records.py  8d6a6830bc05ac312aa3810251e325ab07144f96a88812ff2b656f9ec1fbb13f
 .claude/scripts/refract_records.py  960e61cceb367f4c81fc073b5e26ddfecfacbe00ec96a747b0d5dc68f03bf39b
 .claude/scripts/requirements-check.py  2609c4148411ad4154058bec11928890c9b19bac3be79452930b32c431c1a080
+.claude/scripts/requirements-check.py  28c4fdefc3b57a144ad9f5e669e33364e693b2dd14018a7293dce9fbf790f90f
 .claude/scripts/requirements-check.py  47688eacf160e3423df762503928e6e35e8675bcc4de9a14804e5b5c735cc1c5
 .claude/scripts/requirements-check.py  5b9b33300b50b042aeda8a44e0d2ab80d28c71dd52eb6acfe8940cf7d84627b7
 .claude/scripts/requirements-check.py  5fcbf570b81912333772f4a1603ac8efbb8117ad008fd4edd21d93baa9152dd3
@@ -317,6 +319,7 @@
 .claude/scripts/task-briefs.py  0d38264e0c815b3056bf24a5bed3cdf997420310e5a3085d055873c97b924dd0
 .claude/scripts/task-briefs.py  6323e28dffc37914b93aa2e240947a7c9d53db72dd2c17c553d649c2efd5a7d4
 .claude/scripts/task-file.py  1cc7835bfaf507c829134e7eda0a9171d08f4b6949ab2fa879a00aa36b06e1bc
+.claude/scripts/task-file.py  be377bedf1c5f6889f5f975d3bb978eba6426e0c4d1bd504631d38cb753ad8c1
 .claude/scripts/task-file.py  c5cc83d93764cca330a37a6884a6cc064a940e0f360eb2e6f89355b63aa8cbd4
 .claude/scripts/task-file.py  cb09bf18b13a5529c9fcc422415444f08da882501eb1023a231f5999b20a5003
 .claude/scripts/task-file.py  cbcf4b6bc238a843e86d4b229dc6ce554cac637799b385a1922c73ccc0d8e684
