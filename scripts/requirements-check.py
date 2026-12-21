@@ -90,18 +90,24 @@ empty, `gap` and anything else is open.
 
 With `actions` and `recordKinds` in the project's .claude/task-flow.json (found upward from the list),
 the table answers for each of them: every action is a row or is named on a `Left out: <a>, <b> — <why>`
-line under the table, every kind a column or on a `Kinds not touched: <a>, <b> — <why>` line; a name
-on either line that the project does not list, or that is also in the table, fails. A column headed
-`Named by the card` is read as no kind. Without the two keys the table is read as it stands.
+line under the table, every kind a column or on a `Kinds not touched: <a>, <b> — <why>` line (names
+split on commas only); a name on either line that the project does not list, or that is also in the
+table, fails. `none — <why>` still names every action on a `Left out` line. A column headed `Named by
+the card` is read as no kind. Without the two keys the table is read as it stands. A task-flow.json
+that does not parse fails the list in one line that names it. A cell still holding a template's
+`<…>` is open.
 
-SECTIONS (study-before-build § 2b, § 4, § 5), read when the list has them and required from 2026-12-22:
+SECTIONS (study-before-build § 2b, § 4, § 5), read and required only on a list started from 2026-12-22
+on (an older list keeps the shape the § 6 of its day allowed); a section may hold several tables, and
+any line of it still holding a template's `<…>` fails:
   Places                — each table row names the search that found it and a verdict: `inherits`,
                           `differs because <Z>` or `question`.
   Gaps («Gaps in the card») — `none — <why>`, or a table `| G<n> | <gap> | <proposal> | <state> |`
                           whose state is `decided — <the sentence, rule or precedent>`, `answered — …`
-                          or `asked — Q<n>`. An asked gap's Q<n> is in questions.md beside the list,
-                          and one its second reader `answered` is decided, not asked.
-  What already exists   — `none — <why>`, or a table `| <group> | <how many> | <what happens to it> |`
+                          or `asked — Q<n>`. This runs at the close, so an asked gap is open until
+                          its answer is written on the row (`answered — <answer> (<role> <date>)`),
+                          and one questions.md's second reader `answered` is decided, not asked.
+  What already exists   — (`What is already there`, `Existing records`) `none — <why>`, or a table `| <group> | <how many> | <what happens to it> |`
                           whose every count holds a number and every group its fate.
 --change-record checks one file that has no numbered lines — the record of a change with no card
 (`.claude/templates/card/record.md`), or a task file the list's sections were copied into
@@ -124,7 +130,8 @@ HEADING = re.compile(r"^\s{0,3}(#{1,6})\s+(.*)$")
 FILE_LINE = re.compile(r"[\w./@-]*\.[A-Za-z][\w]*:\d+")
 NEGATIVE = re.compile(r"\b(not built|not done|partly|partial(ly)?|missing|todo|tbd|not yet)\b", re.I)
 # The approver is a role ("the product owner", "a developer") or a name: task-file.md writes roles.
-SKIP_OK = re.compile(r"approved by\s+(?!(?:pending|nobody|tbd|later)\b)[^\s,;)]+", re.I)
+_NOBODY = r"(?!(?:pending|nobody|tbd|later)\b)"
+SKIP_OK = re.compile(r"approved by\s+" + _NOBODY + r"(?:(?:the|a|an)\s+" + _NOBODY + r"[^\s,;)]+|(?!(?:the|a|an)\b)[^\s,;)]+)", re.I)
 STARTED = re.compile(r"^\s*(?:[-*]\s+)?started\s*:\s*(\d{4}-\d{2}-\d{2})\b", re.I | re.M)
 ACTIONS_FROM = "2026-12-19"
 # A list started from this day on carries `Gaps` and `What already exists` too (study-before-build § 6).
@@ -133,6 +140,7 @@ LEFT_OUT = re.compile(r"^\s*(?:[-*]\s+)?left out\s*:\s*(.+?)\s+[—–-]+\s+(.*\
 KINDS_OUT = re.compile(r"^\s*(?:[-*]\s+)?kinds not touched\s*:\s*(.+?)\s+[—–-]+\s+(.*\S.*)$", re.I)
 REASON = re.compile(r"\w{2,}.*\w{2,}")
 GAP_STATE = re.compile(r"^(decided|answered|asked)\s*[—–:-]+\s*(\S.*)$", re.I)
+PLACEHOLDER = re.compile(r"<[a-z][^<>|]*>", re.I)  # a template's `<…>` left unfilled
 PLACE_VERDICT = re.compile(r"^(inherits\b.*|differs because\s+\S.*|question\b.*)$", re.I)
 NONE = re.compile(r"^\s*(?:[-*]\s+)?none\s*[—–:-]+\s*\S", re.I)
 UNAFFECTED = re.compile(r"^not affected\s*[—–:-]+\s*\w", re.I)
@@ -314,8 +322,9 @@ def section(lines):
 
 
 def names_in(value):
-    """`a, b and c` -> ["a", "b", "c"], each lower-cased, quotes and backticks dropped."""
-    return [n.strip(" `*\"'").lower() for n in re.split(r",|\band\b", value) if n.strip(" `*\"'")]
+    """`a, b, c` -> ["a", "b", "c"], each lower-cased, quotes and backticks dropped. Commas only: an
+    action may hold "and" in its name (`cancel and reopen`)."""
+    return [n.strip(" `*\"'").lower() for n in value.split(",") if n.strip(" `*\"'")]
 
 
 def read_actions(path, rows, config=None):
@@ -342,6 +351,8 @@ def read_actions(path, rows, config=None):
         raw = lines[idx]
         if not raw.lstrip().startswith("|"):
             none = none or bool(NONE.match(raw))
+            if (NONE.match(raw) or LEFT_OUT.match(raw) or KINDS_OUT.match(raw)) and PLACEHOLDER.search(raw):
+                covered.append("`%s` still holds the template's %s (%s:%d)" % (raw.strip()[:60], PLACEHOLDER.search(raw).group(0), path, idx + 1))
             for pattern, into in ((LEFT_OUT, left_out), (KINDS_OUT, kinds_out)):
                 m = pattern.match(raw)
                 if m:
@@ -360,6 +371,10 @@ def read_actions(path, rows, config=None):
         for at, kind in kinds:
             cells_read += 1
             value = (cs[at] if at < len(cs) else "").strip("`* ")
+            if PLACEHOLDER.search(value):
+                open_cells.append({"action": cs[0], "kind": kind, "line": idx + 1,
+                                   "why": "still holds the template's %s" % PLACEHOLDER.search(value).group(0)})
+                continue
             if UNAFFECTED.match(value):
                 continue
             if re.fullmatch(r"R\d+", value):
@@ -372,6 +387,8 @@ def read_actions(path, rows, config=None):
         return [], 0, "the Actions section has no table and no `none — <why>`", covered
     if cells_read:
         covered += coverage(config or {}, actions, [k.lower() for _, k in kinds or []], left_out, kinds_out, path)
+    else:  # `none — <why>`: no record changes, yet every action the project names is still answered for
+        covered += coverage({"actions": (config or {}).get("actions")}, [], [], left_out, {}, path)
     return open_cells, cells_read, None, covered
 
 
@@ -395,11 +412,13 @@ def coverage(config, actions, kinds, left_out, kinds_out, path):
 
 
 def table_rows(lines, span):
-    """-> (header cells lower-cased, [(line no, cells)]) of the first table in lines[span]."""
+    """-> [(line no, cells, its table's header cells lower-cased)] of every table in lines[span]. A
+    section may hold several tables (one per portal, say): each one's first row is its header."""
     head, out = None, []
     for idx in range(*span):
         raw = lines[idx]
         if not raw.lstrip().startswith("|"):
+            head = None
             continue
         cs = cells(raw)
         if all(re.fullmatch(r":?-{2,}:?", c) for c in cs if c):
@@ -407,8 +426,8 @@ def table_rows(lines, span):
         if head is None:
             head = [c.lower().strip("* ") for c in cs]
             continue
-        out.append((idx + 1, cs))
-    return head or [], out
+        out.append((idx + 1, cs, head))
+    return out
 
 
 def column(head, pattern, default):
@@ -433,72 +452,88 @@ def second_readings(folder):
     return out
 
 
-def read_sections(path, require):
+EXISTING_HEADING = r"^(what (is )?already (exists|there)|existing records)\b"
+
+
+def read_sections(path, late):
     """-> what is wrong with the list's Places, Gaps and What already exists (study-before-build § 2b,
-    § 4, § 5). `require` names the sections that must be there."""
-    text = read_text(path)
-    lines = text.split("\n")
+    § 4, § 5). Read only on a list from SECTIONS_FROM on (`late`): an older list wrote them as the § 6
+    of its day allowed — bullets, a prose count — and a card in flight is not refused for it."""
+    if not late:
+        return []
+    lines = read_text(path).split("\n")
     wrong = []
 
     def none_line(span):
         return any(NONE.match(lines[i]) for i in range(*span))
 
+    def cell(cs, at):
+        return cs[at] if at < len(cs) else ""
+
+    def unfilled(name, span):
+        for i in range(*span):
+            m = PLACEHOLDER.search(lines[i]) if lines[i].lstrip().startswith("|") or NONE.match(lines[i]) else None
+            if m and not re.fullmatch(r"\s*\|?(\s*:?-{2,}:?\s*\|)+\s*", lines[i]):
+                wrong.append("the %s section still holds the template's %s (%s:%d)" % (name, m.group(0), path, i + 1))
+
     found = find_section(lines, r"^places\b")
     if found:
-        head, rows = table_rows(lines, found)
-        by, verdict = column(head, r"found|search", 1), column(head, r"verdict", 2)
-        for n, cs in rows:
-            if not (cs[by] if by < len(cs) else "").strip(" `"):
+        unfilled("Places", found)
+        for n, cs, head in table_rows(lines, found):
+            by, verdict = column(head, r"found|search", 1), column(head, r"verdict", 2)
+            if not cell(cs, by).strip(" `"):
                 wrong.append("the place `%s` does not say the search that found it (%s:%d)" % (cs[0][:50], path, n))
-            if not PLACE_VERDICT.match((cs[verdict] if verdict < len(cs) else "").strip(" `*")):
+            if not PLACE_VERDICT.match(cell(cs, verdict).strip(" `*")):
                 wrong.append("the place `%s` has no verdict: inherits / differs because <Z> / question (%s:%d)"
                              % (cs[0][:50], path, n))
 
     found = find_section(lines, r"^gaps\b")
     if not found:
-        if "gaps" in require:
-            wrong.append("no `Gaps` section: the card's own gaps, or `none — <why>`")
+        wrong.append("no `Gaps` section: the card's own gaps, or `none — <why>`")
     else:
-        head, rows = table_rows(lines, found)
+        unfilled("Gaps", found)
+        rows = table_rows(lines, found)
         if not rows and not none_line(found):
             wrong.append("the Gaps section has no table and no `none — <why>`")
-        proposal, state = column(head, r"proposal", 2), column(head, r"^state|^status", 3)
-        asked = second_readings(os.path.dirname(path))
-        for n, cs in rows:
+        readings = second_readings(os.path.dirname(path))
+        for n, cs, head in rows:
+            proposal, state = column(head, r"proposal", 2), column(head, r"^state|^status", 3)
             gid = cs[0].strip(" `*")
             if not re.fullmatch(r"G\d+", gid) or len(cs) < 2 or not cs[1]:
                 wrong.append("a gap with no `G<n>` or no text (%s:%d)" % (path, n))
                 continue
-            if not (cs[proposal] if proposal < len(cs) else "").strip():
+            if not cell(cs, proposal).strip():
                 wrong.append("%s has no proposal (%s:%d)" % (gid, path, n))
-            m = GAP_STATE.match((cs[state] if state < len(cs) else "").strip(" `*"))
+            m = GAP_STATE.match(cell(cs, state).strip(" `*"))
             if not m:
                 wrong.append("%s is neither `decided — <the sentence, rule or precedent>`, `answered — <…>` nor "
                              "`asked — Q<n>` (%s:%d)" % (gid, path, n))
                 continue
             if m.group(1).lower() != "asked":
                 continue
+            # This check runs at the close: a gap still asked is a question with no answer, and keeps the
+            # card open as an unanswered `question` line does. Its answer is written on the row.
             q = re.search(r"\bQ\d+\b", m.group(2))
-            if not q or q.group(0) not in asked:
-                wrong.append("%s is asked, but %s (%s:%d)" % (gid, "questions.md beside the list has no %s" % q.group(0)
-                             if q else "its state names no `Q<n>` of questions.md", path, n))
-            elif asked[q.group(0)] == "answered":
+            if q and readings.get(q.group(0)) == "answered":
                 wrong.append("%s is asked, but the second reader answered %s from the files: it is `decided` with "
                              "that quote (%s:%d)" % (gid, q.group(0), path, n))
+            else:
+                wrong.append("%s is still asked (%s): the card waits for its answer — write it on the row as "
+                             "`answered — <answer> (<role> <date>)` (%s:%d)" % (gid, q.group(0) if q else "no Q<n>", path, n))
 
-    found = find_section(lines, r"^(what (is )?already (exists|there)|existing)\b")
+    found = find_section(lines, EXISTING_HEADING)
     if not found:
-        if "existing" in require:
-            wrong.append("no `What already exists` section: the live records the rule meets, counted, or `none — <why>`")
+        wrong.append("no `What already exists` section: the live records the rule meets, counted, or `none — <why>`")
     else:
-        head, rows = table_rows(lines, found)
+        unfilled("What already exists", found)
+        rows = table_rows(lines, found)
         if not rows and not none_line(found):
             wrong.append("the What already exists section has no table and no `none — <why>`")
-        count, fate = column(head, r"how many|count", 1), column(head, r"happens|fate", 2)
-        for n, cs in rows:
-            if not re.search(r"\d", cs[count] if count < len(cs) else ""):
+        for n, cs, head in rows:
+            count, fate = column(head, r"how many|count", 1), column(head, r"happens|fate", 2)
+            if not re.search(r"\d", cell(cs, count)):
                 wrong.append("what already exists: `%s` is not counted (%s:%d)" % (cs[0][:50], path, n))
-            if not (cs[fate] if fate < len(cs) else "").strip():
+            if not cell(cs, fate).strip():
                 wrong.append("what already exists: `%s` does not say what happens to it (%s:%d)" % (cs[0][:50], path, n))
     return wrong
 
@@ -511,8 +546,8 @@ def project_config(path):
         if os.path.isfile(f):
             try:
                 cfg = json.loads(read_text(f))
-            except ValueError:
-                return {}, "%s does not parse" % f
+            except ValueError as e:
+                return {}, "%s does not parse as JSON (%s)" % (f, e)
             return (cfg if isinstance(cfg, dict) else {}), None
         if os.path.isdir(os.path.join(d, ".git")) or os.path.isfile(os.path.join(d, ".git")) or os.path.dirname(d) == d:
             return {}, None
@@ -1554,6 +1589,9 @@ def check_list(path, required, change_record=False):
             return 1, ["requirements: FAIL — this card needs a requirement list and %s has none" % path], {"file": None}
         return 0, ["requirements: none (a small card: the brief's Steps are its list)"], {"file": None}
     config, config_wrong = project_config(path)
+    if config_wrong:
+        return 1, ["requirements: FAIL — %s: fix it, the list's actions and kinds of record are read from it"
+                   % config_wrong], {"file": path, "config": config_wrong}
     rows, fence_at = ([], None) if change_record else read_rows(path)
     for r in rows:
         r["verdict"], r["why"] = judge(r.pop("status"))
@@ -1563,8 +1601,7 @@ def check_list(path, required, change_record=False):
         actions_wrong = "a change record has no Actions section: the table, or `none — <why>`"
     started = STARTED.search(read_text(path))
     late = change_record or bool(started and started.group(1) >= SECTIONS_FROM)
-    sections_wrong = ([config_wrong] if config_wrong else []) + uncovered + read_sections(
-        path, ("gaps", "existing") if late else ())
+    sections_wrong = uncovered + read_sections(path, late)
     later = [r for r in rows if r["verdict"] in ("QUESTION", "SKIPPED")]
     data = {"file": path, "rows": rows, "open": len(open_rows) + len(open_cells) + len(sections_wrong),
             "open_actions": open_cells, "sections": sections_wrong,

@@ -28,6 +28,11 @@
 #      a proposal and a state, an asked one a Q<n> its second reader did not answer; What already
 #      exists a count and a fate; a list started from 2026-12-22 needs both sections. An approver
 #      may be a role; `approved by pending` is open.
+#  14. Review round: format checks only on a list from 2026-12-22 on; `Existing behaviour` is not the
+#      existing-records section; an action named with "and" can be left out; an asked gap is open at
+#      the close and an answered one closes; a cell still holding a template `<…>` fails; a second
+#      table's header row is a header; `approved by the` is open; `none` with `actions` named needs
+#      each on a Left out line; a broken task-flow.json is one line naming the file.
 #  13. --change-record: a record with no numbered lines needs Actions, Gaps and What already exists,
 #      and refuses a folder.
 #  10. The run record (card-run-record.md), on whole cards built in git by cards.py: each
@@ -158,9 +163,9 @@ expect 1 "a gap with no state" "$d" "G1 is neither"
 d=$(card s6 "${NEW[@]}" "## Gaps" "$GAPH" "$G4" "| G1 | returns | | decided — the freeze rule |" "${NOGAPS[@]:2}" "## Requirements" "$R1")
 expect 1 "a gap with no proposal" "$d" "G1 has no proposal"
 d=$(card s7 "${NEW[@]}" "## Gaps" "$GAPH" "$G4" "| G1 | returns | keep the price | asked — Q2 |" "${NOGAPS[@]:2}" "## Requirements" "$R1")
-expect 1 "an asked gap with no question read twice" "$d" "questions.md beside the list has no Q2"
+expect 1 "an asked gap with no question read twice" "$d" "G1 is still asked \(Q2\)"
 printf '%s\n' "## Q2 · does a return keep the price?" "- second reader: open — the card and the rules say nothing (a reviewer)" > "$(dirname "$d")/questions.md"
-expect 0 "an asked gap its second reader left open" "$d" "PASS"
+expect 1 "at the close, an asked gap still waits for its answer" "$d" "G1 is still asked \(Q2\)"
 printf '%s\n' "## Q2 · does a return keep the price?" "- second reader: answered — \"a return never reprices\" — rules.md § 3 (a reviewer)" > "$(dirname "$d")/questions.md"
 expect 1 "an asked gap the second reader answered" "$d" "is \`decided\` with that quote"
 d=$(card s8 "${NEW[@]}" "${NOGAPS[@]:0:2}" "## What already exists" "$EXH" "$E3" "| open orders | many | kept |" "## Requirements" "$R1")
@@ -172,6 +177,37 @@ expect 1 "a place with no search, a place with no verdict" "$d" "the place \`the
 expect 1 "a place with no verdict" "$d" "the place \`the filter\` has no verdict"
 d=$(card s11 "## Requirements" "- R1 · § 1 · x · skipped — approved by pending")
 expect 1 "skipped, approved by nobody yet" "$d" "OPEN R1"
+# 14 review round: the format gate, the heading, names with "and", asked gaps, placeholders,
+#    two tables in one section, a bare article as approver, `none` with actions named, a broken task-flow.json
+OLD=("started: 2026-12-10" "## Actions" "none — no record changes")
+d=$(card v1 "${OLD[@]}" "## Places" "- the invoice · inherits" "## Gaps" "- returns are not named — a return keeps the price, decided by the freeze rule" \
+  "## What already exists" "- about forty open orders, kept" "## Requirements" "$R1")
+expect 0 "an older list keeps the bullet sections the old § 6 allowed" "$d" "PASS"
+d=$(card v2 "${NEW[@]}" "## Gaps" "- returns are not named — keep the price" "${NOGAPS[@]:2}" "## Requirements" "$R1")
+expect 1 "a new list with bullet Gaps" "$d" "the Gaps section has no table"
+d=$(card v3 "${NEW[@]}" "${NOGAPS[@]:0:2}" "## Existing behaviour" "The export sums the lines today." "## What already exists" "$EXH" "$E3" "| open orders | 41 | kept |" "## Requirements" "$R1")
+expect 0 "an 'Existing behaviour' section is not What already exists" "$d" "PASS"
+d=$(proj v4 '{"actions": ["create", "cancel and reopen"]}' "## Actions" "$HEAD" "$RULE" "$ROW_C" "Left out: cancel and reopen — reopening never reprices" "## Requirements" "$R1")
+expect 0 "an action whose name holds 'and' can be left out" "$d" "PASS"
+d=$(card v5 "${NEW[@]}" "## Gaps" "$GAPH" "$G4" "| G1 | returns | keep the price | answered — a return keeps the price (the product owner 2027-01-03) |" "${NOGAPS[@]:2}" "## Requirements" "$R1")
+expect 0 "an answered gap closes" "$d" "PASS"
+d=$(card v6 "${NEW[@]}" "${NOGAPS[@]}" "## Places" "| Place | Found by | Verdict |" "|---|---|---|" "| <place> | \`<the search, or file:line>\` | inherits |" "## Requirements" "$R1")
+expect 1 "a Places row still holding the template" "$d" "still holds the template's <place>"
+d=$(card v7 "${NEW[@]}" "## Gaps" "$GAPH" "$G4" "| G1 | returns | keep the price | decided — <the sentence and where it stands> |" "${NOGAPS[@]:2}" "## Requirements" "$R1")
+expect 1 "a decided gap still holding the template" "$d" "still holds the template's <the sentence"
+d=$(act v8 '| copy it | R1 | not affected — <why> |'); expect 1 "an Actions cell still holding the template" "$d" "still holds the template's <why>"
+d=$(card v9 "${NEW[@]}" "${NOGAPS[@]}" "## Places" "### Web" "| Place | Found by | Verdict |" "|---|---|---|" "| the list | \`rg list web/\` | inherits |" \
+  "### API" "| Place | Found by | Verdict |" "|---|---|---|" "| the endpoint | \`rg list api/\` | inherits |" "## Requirements" "$R1")
+expect 0 "two tables in one section: the second header is a header" "$d" "PASS"
+d=$(card v10 "## Requirements" "- R1 · § 1 · x · skipped — approved by the"); expect 1 "approved by a bare article" "$d" "OPEN R1"
+d=$(card v11 "## Requirements" "- R1 · § 1 · x · skipped — approved by the product owner 2027-01-03"); expect 0 "approved by a role" "$d" "PASS"
+d=$(proj v12 "$FLOW" "## Actions" "none — a label only" "## Requirements" "$R1")
+expect 1 "none with the project's actions named: each needs its Left out line" "$d" "does not answer for the action"
+d=$(proj v13 "$FLOW" "## Actions" "none — a label only" "Left out: create, copy it, return — a label changes no record" "## Requirements" "$R1")
+expect 0 "none, with every action left out and why" "$d" "PASS"
+d=$(proj v14 '{"actions": [' "## Requirements" "$R1"); out="$(python3 "$S" "$d" 2>&1)"; rc=$?
+[[ $rc -eq 1 && "$(wc -l <<<"$out" | tr -d ' ')" == 1 ]] && grep -qE "^requirements: FAIL — .*/\.claude/task-flow\.json does not parse as JSON" <<<"$out" \
+  && ok || bad "a broken task-flow.json is one clear line naming the file: rc $rc — $out"
 # 13 a change record: Actions, Gaps and What already exists, no numbered lines
 rec() { mkdir -p "$T/$1"; printf '%s\n' "${@:2}" > "$T/$1/record.md"; echo "$T/$1/record.md"; }
 xr() { local want="$1" name="$2" path="$3" pat="$4" out rc; out="$(python3 "$S" "$path" --change-record 2>&1)"; rc=$?
