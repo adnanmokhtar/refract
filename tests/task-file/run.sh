@@ -443,7 +443,7 @@ done
 for words in "no need to ask me" "you don't need to ask me"; do
   policy_is "no need to ask is no override: $words" '"override": null' -- --words "$words"
 done
-SHA0=$(git -C "$R" rev-parse --short HEAD); F="$R/ai/tasks/K1.md"; REC="$T/p24-record"; mkdir -p "$REC" "$R/ai/runs/R2" "$R/ai/runs/R1" "$R/ai/optimize"
+F="$R/ai/tasks/K1.md"; REC="$T/p24-record"; mkdir -p "$REC" "$R/ai/runs/R2" "$R/ai/runs/R1" "$R/ai/optimize"
 mkdir -p "$R/.claude"; echo '{"askPolicy": {"technical": "decide", "midRun": "park", "report": "end"}}' > "$R/.claude/task-flow.json"
 echo "Decision: x — decided by the run (askPolicy) · \`add-cache:GET /seed\`" > "$R/ai/optimize/decisions.md"
 git -C "$R" add -A; git -C "$R" commit -qm "policy and a store"; SHA=$(git -C "$R" rev-parse --short HEAD)
