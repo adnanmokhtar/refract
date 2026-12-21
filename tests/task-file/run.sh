@@ -24,7 +24,8 @@
 #  13. record: the list's Actions, Gaps and What already exists join the file before Steps, once,
 #      committed; uncommitted work or a list with none of them refuses; the copy passes
 #      requirements-check.py --change-record, which judges an asked gap as the list does; the
-#      Arabic Actions heading the checker reads is recorded too.
+#      Arabic Actions heading the checker reads is recorded too; the copy carries the list's start
+#      date, and a list with none of the sections records nothing (exit 0).
 #  11. The project copy and the global copy are byte-identical.
 #  12. Control: a wrong expectation must fail.
 #
@@ -222,7 +223,14 @@ printf '%s\n' "## الحركات" "| Action | own order |" "|---|---|" '| copy |
 expect 0 "record the Actions section under its Arabic heading" "2 section" -- record ai/tasks/K1.md --from "$T/list13d.md"
 grep -q "^## الحركات$" "$F" && ok || bad "the Arabic Actions heading was not recorded"
 printf '%s\n' "## Requirements" "- R1 · x · built a.ts:1 + t" > "$T/list13b.md"
-expect 1 "record from a list with none of the sections" "has no Actions, Gaps or What already exists" -- record ai/tasks/K1.md --from "$T/list13b.md"
+expect 0 "record from a list with none of the sections is a no-op" "nothing to record" -- record ai/tasks/K1.md --from "$T/list13b.md"
+# a list started before the Gaps and What-already-exists rule: the copy carries its date and is judged by it
+repo p14; F="$R/ai/tasks/K1.md"; plan "$F" "$(git -C "$R" rev-parse --short HEAD)"; git -C "$R" add -A; git -C "$R" commit -qm plan
+printf '%s\n' "started: 2026-12-20" "## Actions" "| Action | own order |" "|---|---|" '| copy | built app.txt:1 + "t" |' "" "## Gaps" "- returns — keep the price" \
+  "## Requirements" "- R1 · x · built app.txt:1 + t" > "$T/list14.md"
+expect 0 "record an older list" "recorded" -- record ai/tasks/K1.md --from "$T/list14.md"
+grep -q "^Started: 2026-12-20$" "$F" && ok || bad "the copy does not carry the list's start date"
+out="$(python3 "$ROOT/scripts/requirements-check.py" "$F" --change-record 2>&1)" && ok || bad "the copy of a 12-20 list fails --change-record: $out"
 # 11
 if cmp -s "$S" "$ROOT/templates/repo-baseline/.claude/scripts/task-file.py"; then ok; else bad "project copy differs from scripts/task-file.py"; fi
 # 12 control

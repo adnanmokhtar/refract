@@ -38,7 +38,8 @@ tick         marks step <n> done with the time, the commit the check ran on (HEA
              not committed yet) or an earlier step is still open.
 redo         reopens a ticked step and writes its `redone` lesson.
 record       copies the requirement list's Actions, Gaps and What already exists into the file, before
-             Steps (a section already there is replaced), and commits it: what the change does beyond
+             Steps (a section already there is replaced), with the list's `started:` as `Started:`,
+             and commits it; a list with none of them records nothing (exit 0): what the change does beyond
              its own words is then in the project with its code, not only in the working folder.
              `requirements-check.py <file> --change-record` checks the copy.
 where        one line: how many steps are done and which is next; checks every ticked commit is in
@@ -464,16 +465,23 @@ RECORD = re.compile(r"^(actions\b.*|الحركات.*|gaps\b.*|(what (is )?alread
 def cmd_record(args):
     top, text = top_of(args.file), read(args.file)
     rel = rel_of(top, args.file)
-    blocks = re.split(r"^(?=## )", read(getattr(args, "from")), flags=re.M)
+    source = read(getattr(args, "from"))
+    blocks = re.split(r"^(?=## )", source, flags=re.M)
     fresh = [b.rstrip("\n") for b in blocks if re.match(r"^## (.+?)\s*$", b, re.M)
              and RECORD.match(re.match(r"^## (.+?)\s*$", b, re.M).group(1))]
     if not fresh:
-        raise Refused(f"{getattr(args, 'from')} has no Actions, Gaps or What already exists section")
+        # A list written before these sections existed has nothing to record, and is not a failure.
+        print(f"{rel}: nothing to record — {getattr(args, 'from')} has no Actions, Gaps or What already exists "
+              "section; skip --change-record")
+        return
+    started = re.search(r"^\s*(?:[-*]\s+)?started\s*:\s*(\d{4}-\d{2}-\d{2}\S*)", source, re.I | re.M)
     first = text.find("\n## ")
     head, rest = (text, "") if first < 0 else (text[:first + 1], text[first + 1:])
     kept = [b.rstrip("\n") for b in re.split(r"^(?=## )", rest, flags=re.M) if b.strip()
             and not RECORD.match(re.match(r"^## (.+?)\s*$", b, re.M).group(1))]
     at = next((i for i, b in enumerate(kept) if b.startswith("## Steps")), len(kept))
+    if started:  # the copy is judged by the rules of the day its list started
+        head = set_header(head.rstrip("\n") + "\n", "Started", started.group(1))
     text = head.rstrip("\n") + "\n\n" + "\n\n".join(kept[:at] + fresh + kept[at:]) + "\n"
     others = outside_changes(top, rel)
     if others:

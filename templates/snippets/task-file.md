@@ -120,7 +120,9 @@ Rules: <the rule> → `<the file it went to>` | none
    `Gaps` and `What already exists` in before `Steps` (replacing an earlier copy) and commits the
    file, so what the change does beyond its own words (every action, every kind of record, what
    the card left open, the live records it meets) is in the project with the code, not only in the
-   working folder; `requirements-check.py <file> --change-record` checks the copy. A change with no
+   working folder. The copy carries the list's `started:` as `Started:`, and `requirements-check.py
+   <file> --change-record` checks it by the rules of that date; a list with none of the three
+   sections records nothing, and there is no copy to check. A change with no
    card writes the same three sections into its small task file by hand
    (`.claude/templates/card/record.md`).
 4. **What we learned** — one line per lesson, of the three kinds above, or `None.` A
