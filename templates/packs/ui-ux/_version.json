@@ -1,8 +1,8 @@
 {
   "kind": "pack",
   "name": "ui-ux",
-  "version": "1.36.3",
-  "released": "2026-12-20",
+  "version": "1.37.1",
+  "released": "2026-12-21",
   "min_setup_command": "3.0.0",
   "deprecated": false,
   "summary": "`/redesign`, `/art-direct`, the design-system lens and three agents read the idiom extraction where Phase 2 writes it: `.claude/_extracted-idioms.md`.",

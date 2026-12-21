@@ -14,9 +14,15 @@ each release inside the `_version.json` `summary` string, and every release appe
 v1.24.0 it had reached 22,498 characters nested nine `[prior <version>: …]` levels deep, all on one
 JSON line. Each telling is preserved below under the version it describes, verbatim and unabridged.
 
-## 1.36.3 — 2026-12-20
+## 1.37.1 — 2026-12-21
 
 - **`/redesign`, `/art-direct`, `lenses/design-system.md`, `@design-system-architect`, `@design-system-guardian`, `@ux-designer`:** read the idiom extraction at `.claude/_extracted-idioms.md`, where Phase 2 writes it (`phase-2-profile.md` outputs). They cited `ai/_extracted-idioms.md`, a path no phase produces, so the read found nothing on every install.
+
+## 1.37.0 — 2026-12-20
+
+- **`/enhance-ui`, review round 4:** stamps are read where the hook writes them; no copies.
+- **`/enhance-ui`, review round 3:** reviewers' stamped output, copied unchanged, is the card's verdict.
+- **`/enhance-ui`, under `/task`:** it dispatched no reviewer at all. Now the card's run record goes into `record=` (`templates/snippets/card-run-record.md`): the tier is the scope tier (only `leaf-local` is trivial); `design.md` (scope tier, variant, files, states) read by `plan-critic` before the change above `leaf-local`; and `review.md` from `code-reviewer`, `test-reviewer`, `ui-reviewer`, `accessibility-auditor` and `i18n-auditor` for what the diff touches, at every tier. `allowed-tools` gains `Task` and `Skill` so it can dispatch them.
 
 ## 1.36.2 — 2026-12-20
 

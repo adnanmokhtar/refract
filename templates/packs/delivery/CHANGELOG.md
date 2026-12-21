@@ -6,6 +6,15 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 1.7.0 — 2026-12-20
+
+- **Review round 5:** under `/task` a fix re-runs `@code-reviewer` and every area reviewer whose area the fix touches, with the lens that found it.
+- **Review round 4:** under `/task` the P12 rule updates are committed before P8–P11; stamps stay where the hook writes them (no copies); findings are `F<round>.<n>`.
+- **Review round 3:** under `/task` every reviewer, `@plan-critic` included, is briefed with the run's `run_id`; its stamped `reviews/<agent>-<lens>.json` is copied unchanged into `record=`; a P12 fix loop appends a later `review` stage; under `/task` the feature record is not committed (the task file is). `money` joins the touched areas.
+- **`/add-feature`, under `/task`:** the run keeps the card's run record in `record=` stage by stage (`templates/snippets/card-run-record.md`): `run.json` with the tier and its reason, the areas the diff touches, each stage's time and each reviewer's verdict file; `design.md` copied before P6; `review.md` with every finding's outcome. The closure check (`requirements-check.py`) refuses a card without it, so a card built outside the command cannot close.
+- **The one review rule:** under `/task`, `@test-reviewer` runs beside `@code-reviewer` at every tier, T0 included, with the reviewer of every area the diff touches (api, ui, i18n, a11y, tenant, schema, security). Under `/task` T0 still writes the card's record (no `ai/runs/` folder); it skips only the design read. MEASURED on a project using `/task` daily: a second reader ran on 2 cards in 21, `test-reviewer` never.
+- **The design read:** under `/task`, `@plan-critic` reads the design before code at every tier, T3 included (beside H1/H2, never instead of them).
+
 ## 1.6.5 — 2026-12-20
 
 - **`lane-frontend`: `@ux-reviewer` at every tier.** T1 ran `@ui-reviewer` only, so a sibling-mirrored screen never had its states or WCAG judged. `@ux-reviewer` (fallback `@accessibility-auditor`) now runs at T1 beside `@ui-reviewer`, and stays on at T2 and T3; `tiers.json` T1 `lite.P10` says the same.

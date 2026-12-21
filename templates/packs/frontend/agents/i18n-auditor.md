@@ -99,6 +99,14 @@ apps/web/src/i18n/{L}.json :: cart.count [ar]    REQUEST   §4 plural forms — 
 
 ## Output
 
+**Under a run record (`/task`).** When your brief names a `run_id`, end your final message, after
+the block below, with ONE JSON object: `{"schema": "refract/findings/v1", "run_id": "<run_id>",
+"lens": "i18n", "findings": [{"id": "F-1", "severity": "IMPORTANT|NIT|PRE-EXISTING", "kind":
+"i18n/<class>", "file": "<path>", "line": <n>, "claim": "When <condition>, <file:line> produces
+<wrong outcome> instead of <expected>"}]}` — `[]` when you found nothing. `persist-review.sh` stamps
+that object; without it the card is refused ("returned no findings object — dispatch it again").
+`templates/snippets/card-run-record.md` § 4.
+
 ```
 /i18n-auditor — <scope>
 Gate: ON (ar, en; ar RTL) · ROOTS: apps/web/src · lanes: i18next 26 (lint blocked: plugin not installed)
