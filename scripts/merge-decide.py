@@ -2030,8 +2030,15 @@ def merge3(ours, base, theirs, tgt_path=None, installed=None):
             back.setdefault(b_l, []).append(o_l)
         t_set = set(t_body.split("\n"))
         for i, l in enumerate(out):
-            if back.get(l) and l in t_set:      # the pack still has the base's line: unchanged
+            # The base's line is in the result because the pack left it alone or because a
+            # conflict kept the project's side: either way it is the project's line, spelled
+            # as the project has it (MEASURED: ui-reviewer's conflict-kept probes came back as
+            # the pack's `src/`).
+            if back.get(l):
                 out[i] = back[l].pop(0)
+        spelled = dict(reversed(RESPELLED))
+        conflicts = [(t_side, "\n".join(spelled.get(x, x) for x in o_side.split("\n")))
+                     for t_side, o_side in conflicts]
         # A line the pack CHANGED arrives in the pack's spelling; where the installer had moved
         # a probe's placeholder root onto this project's real one (`src/` → `apps/`), the new
         # line gets the same move, so it does not search a folder the project lacks (MEASURED:

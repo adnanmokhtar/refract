@@ -2263,9 +2263,18 @@ inst = base.replace(" src/", " apps/")
 theirs = base.replace("rg \"color:\" src/", "rg -n \"color:\" src/").replace("src/components/", "src/components/ src/pages/")
 r, c, e = md.merge3(inst, base, theirs, tgt, inst)
 print("N2-KEPT-ROOT" if "rg -n \"color:\" apps/" in r and "apps/components/ apps/pages/" in r and " src/" not in r and not c else "N2-BACK-TO-SRC:" + r)
+# A conflict that keeps the project's side keeps its spelling too, and the record shows it so.
+base2 = "# ui\n\n## Probes\n\n  rg a src/\n  rg b src/\n\n## End\n\n- one\n"
+inst2 = base2.replace(" src/", " apps/")
+ours2 = inst2.replace("  rg b apps/\n", "  rg b apps/\n  rg ours apps/\n")
+theirs2 = base2.replace("  rg a src/\n  rg b src/\n", "  rg -n a src/\n")
+r2, c2, e2 = md.merge3(ours2, base2, theirs2, tgt, inst2)
+print("N2-CONFLICT-KEPT-ROOT" if c2 and "  rg a apps/" in r2 and "  rg b apps/" in r2 and "rg a src/" not in r2
+      and all("src/" not in o for _t, o in c2) else "N2-CONFLICT-SRC:" + r2 + repr(c2))
 DRIVER
 )
 printf '%s\n' "$n2out" | grep -qx "N2-KEPT-ROOT" && ok "the pack's reworded probes search the project's apps/, not src/" || bad "N2 probe root" "$n2out"
+printf '%s\n' "$n2out" | grep -qx "N2-CONFLICT-KEPT-ROOT" && ok "a conflict-kept probe keeps apps/, in the file and in the record" || bad "N2 conflict probe root" "$n2out"
 
 say ""
 say "fixture: three runs on one input — runs 2 and 3 write and back up nothing (R1-r5)"
