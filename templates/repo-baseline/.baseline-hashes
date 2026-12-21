@@ -248,6 +248,7 @@
 .claude/rules/think-simplify-surgical.md  639f1e8fb91cee3280890ed2e8f26fa067ae4cd85eb7d5e7855b6f5807d4d907
 .claude/rules/think-simplify-surgical.md  6e3e17ae271106adee7b39b05a07da33ddb84a6e52db730c5336e3a22a7d16f7
 .claude/rules/think-simplify-surgical.md  94f43539c181a60bd1b2469efff289195a511ecdbb0af91d54e7de219eb9ed0c
+.claude/rules/think-simplify-surgical.md  9a75e4105cc942b33c97e4fb17b7f6d4380b3896df35f6691c5484195a658e02
 .claude/rules/think-simplify-surgical.md  a75da708d852d9cf5db20f56143b80ebfa29e492bcea296b4be1518c312eb696
 .claude/rules/think-simplify-surgical.md  b396368029f7f9127be3234b084dccbd52567464c4b9e151dd736fc0be29d950
 .claude/rules/think-simplify-surgical.md  b876c5d9215598537ba71d35dba23805c9db4667a03fa18acd134aa841736841
@@ -319,6 +320,7 @@
 .claude/scripts/task-briefs.py  0d38264e0c815b3056bf24a5bed3cdf997420310e5a3085d055873c97b924dd0
 .claude/scripts/task-briefs.py  6323e28dffc37914b93aa2e240947a7c9d53db72dd2c17c553d649c2efd5a7d4
 .claude/scripts/task-file.py  1cc7835bfaf507c829134e7eda0a9171d08f4b6949ab2fa879a00aa36b06e1bc
+.claude/scripts/task-file.py  4f04b88de3d54338178f2ca88ed2bcc4c44f7e21b9fead999c6f8e4f11d9e522
 .claude/scripts/task-file.py  711db84c34966c3631db75f0fab4a992ce6f2bfe017479a68358c6e905357359
 .claude/scripts/task-file.py  cb09bf18b13a5529c9fcc422415444f08da882501eb1023a231f5999b20a5003
 .claude/scripts/task-file.py  cbcf4b6bc238a843e86d4b229dc6ce554cac637799b385a1922c73ccc0d8e684
@@ -413,6 +415,7 @@
 .claude/templates/snippets/ask-policy.md  1c0deb0f71eb388e375a70a293fd8e40e91c9c25e38272b1c2256ed0cf991188
 .claude/templates/snippets/ask-policy.md  595ad67d1fc465e688f47674a24a6da74838035a09e2693b45c2710c0efc7243
 .claude/templates/snippets/ask-policy.md  a4f343f1222abb4b5c7bcd3a3293a3437c870cf3efc1444e927422911520c3b1
+.claude/templates/snippets/ask-policy.md  aebba90d6d5b77bed2969d350e8e8e22fef4e75191fb277dc254b87ee28029fd
 .claude/templates/snippets/ask-policy.md  e94e1c192784c0f573b01ab0807efc8b517297ce589149822961a96c7e0e8f29
 .claude/templates/snippets/broker-semantics.md  5a48dac3100b0fbdb74efba75b932ab8e72434f544f49612f8bc8634da416258
 .claude/templates/snippets/broker-semantics.md  772fc8975847d5fac795572d8c0bcb4f292bac39822537ac3747f5e42b9957ab
