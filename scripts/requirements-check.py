@@ -48,9 +48,10 @@ the areas the paths reach (AREA_PATHS, plus `areaPaths` globs in .claude/task-fl
 be in `touches`; a `trivial` /fix-bug or /refactor changes one non-test file; a T0 /add-feature or
 a leaf-local /enhance-ui reaches no schema, security or tenant path; every `fixed <sha>` is a
 commit in base..HEAD; and no commit after the last `review` stage changes more than the task file.
-With --session=<id> (the card-record-gate hook passes Claude Code's own `session_id`), every stamp's
-reviewer transcript must sit in that session's folder (`projects/<slug>/<id>/subagents/`): a stamp
-from another session — one the builder ran to stamp in — is refused. --session-transcript=<path>
+With --session=<id> (the card-record-gate hook passes Claude Code's own `session_id`), every stamp of
+the CURRENT build (run.json's run_id) must have its reviewer transcript in that session's folder
+(`projects/<slug>/<id>/subagents/`): a stamp from another session — one the builder ran to stamp in —
+is refused. An earlier build's stamps (a card back from QA) are checked against their own transcripts. --session-transcript=<path>
 (the hook input's `transcript_path`) names that session's transcript; the config root the stamps
 are read under is then the one it lies in, never CLAUDE_CONFIG_DIR, and it must be <root>/projects/
 <slug>/<id>.jsonl.
@@ -757,7 +758,7 @@ def tool_uses(transcript):
     return found
 
 
-def signed_by_a_reviewer(where, rec, agent, sessions_seen):
+def signed_by_a_reviewer(where, rec, agent, sessions_seen, current=True):
     """-> what is wrong with the claim that `agent` itself produced rec: the subagent transcript Claude
     Code wrote, its meta, the parent session's dispatch of it, the same findings, no stamping by hand."""
     signer = rec.get("signer") or {}
@@ -772,7 +773,9 @@ def signed_by_a_reviewer(where, rec, agent, sessions_seen):
         return ["%s: its transcript %s is not Claude Code's subagent transcript agent-%s.jsonl under %s"
                 % (where, path, agent_id, projects)]
     folder = os.path.dirname(os.path.dirname(real))
-    if SESSION["id"] and (os.path.basename(folder) != SESSION["id"] or (
+    # --session holds the CURRENT build's stamps only: an earlier build (archived under runs/<n>/, a card
+    # back from QA) was reviewed in the session that built it, and is checked against its own transcripts.
+    if current and SESSION["id"] and (os.path.basename(folder) != SESSION["id"] or (
             SESSION["transcript"] and folder != os.path.realpath(SESSION["transcript"])[:-len(".jsonl")])):
         return ["%s: its reviewer ran in session %s, not in this one (%s) — every stamp must come from the session "
                 "that opens the card's PR or moves it to review; dispatch the reviewer again here"
@@ -817,7 +820,7 @@ def signed_by_a_reviewer(where, rec, agent, sessions_seen):
     return wrong
 
 
-def stamped(worktree, run_id, wrong, sessions_seen):
+def stamped(worktree, run_id, wrong, sessions_seen, current=True):
     """-> {(agent, lens): stamp} for every stamp in ai/runs/<run_id>/reviews/ that a dispatched
     reviewer produced; what is wrong with the others goes to wrong."""
     import glob
@@ -845,7 +848,7 @@ def stamped(worktree, run_id, wrong, sessions_seen):
         if agent in [agent_base(a) for a in rec.get("authors") or []]:
             wrong.append("%s: its signer `%s` edited a path it judged — a reviewer that edits is a builder" % (where, agent))
             continue
-        problems = signed_by_a_reviewer(where, rec, None, sessions_seen)
+        problems = signed_by_a_reviewer(where, rec, None, sessions_seen, current)
         if problems:
             wrong += problems
             continue
@@ -1027,7 +1030,7 @@ def check_record(folder, base_arg, worktree, test_root=False):
             early, _ = git.commits("%s..%s" % (h, dr[0]))
             if any(code(f) for _, f in early or []):
                 wrong.append("build %d committed code before its design was read" % n)
-            old_critic = stamped(worktree, str(old.get("run_id") or ""), wrong, sessions_seen)
+            old_critic = stamped(worktree, str(old.get("run_id") or ""), wrong, sessions_seen, current=False)
             if not any(a == "plan-critic" for a, _ in old_critic):
                 wrong.append("build %d (runs/%d) has no plan-critic stamp of its own run" % (n, n))
     elif os.path.isdir(os.path.join(folder, "runs")) and heads:

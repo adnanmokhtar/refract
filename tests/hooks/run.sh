@@ -1598,7 +1598,11 @@ run_session_log
 # moves the card; the same stamps from another session are refused, and so is a CLAUDE_CONFIG_DIR
 # pointing at the real transcripts when the hook input names none (the environment is not read); a
 # missing run.json blocks the PR, the MCP move by list id and by status name, and the Trello REST
-# move, while a move to another list passes; a check older than record 8 blocks as stale; the
+# move (query and /idList endpoint, card id and short link from the brief's `card-id:` line), while a
+# move to another list passes; every PR shape is gated (a variable --head, `cd X ||` with no --head,
+# `gh pr new`, the GitHub MCP create tool) and a head no brief names passes; a move is matched by the
+# card's own id, never by the list name another brief's header mentions; a refusal for another
+# session's stamps names the card's own session; a check older than record 8 blocks as stale; the
 # opt-out flag lets it through.
 run_card_gate() {
   command -v python3 >/dev/null 2>&1 || { echo "SKIP  card-record-gate (needs python3)"; return 0; }
@@ -1614,6 +1618,13 @@ shutil.copytree(c.rec, os.path.join(c.main, "ops-local", "refine", "ABC-1"))
 PY
   then echo "SKIP  card-record-gate (card build failed: $(tail -1 "$W/build.err"))"; rm -rf "$W"; return 0; fi
   C="$W/card"; TP="$C/claude/projects/-card/s-0001.jsonl"
+  # the brief header /task writes: the tracker's card id and short link, the build session, the list
+  python3 - "$C/main/ops-local/refine/ABC-1/brief.md" <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read().split("\n")
+s[1:1] = ["card-id: 5f1a2b3c4d5e · AbCd1234", "session: s-0001", "card list: Testing (moved here at review)"]
+open(p, "w").write("\n".join(s))
+PY
   gate() {  # tool · session · transcript · cwd · tool_input JSON [env…] → exit status
     local rc=0 pl
     pl=$(python3 -c 'import json,sys; print(json.dumps({"tool_name":sys.argv[1],"session_id":sys.argv[2],"transcript_path":sys.argv[3],"cwd":sys.argv[4],"tool_input":json.loads(sys.argv[5])}))' \
@@ -1626,7 +1637,8 @@ PY
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"cd '"$C/wt"' && gh pr create --fill"}')" 0 "pr-from-the-main-checkout-via-cd"
   : > "$C/claude/projects/-card/s-0002.jsonl"
   rc=$(gate Bash s-0002 "$C/claude/projects/-card/s-0002.jsonl" "$C/wt" "$PR")
-  cg_ok "$rc/$(grep -q 'not in this one (s-0002)' "$W/err" && echo named)" "2/named" "stamps-from-another-session-are-refused"
+  cg_ok "$rc/$(grep -q 'not in this one (s-0002)' "$W/err" && echo named)/$(grep -q 'claude --resume s-0001' "$W/err" && echo own)" \
+    "2/named/own" "stamps-from-another-session-are-refused-naming-the-cards-session"
   mkdir -p "$W/home"
   cg_ok "$(gate Bash s-0001 "" "$C/wt" "$PR" CLAUDE_CONFIG_DIR="$C/claude" HOME="$W/home")" 2 "claude-config-dir-from-the-environment-is-not-read"
   # the flow names the review list: by id (Trello) and by name (status-based trackers)
@@ -1639,7 +1651,17 @@ PY
   cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$PR")" 2 "no-run-record-blocks-the-pr"
   cg_ok "$(gate mcp__trello__update_card s-0001 "$TP" "$C/main" '{"cardId":"ABC-1","idList":"L0review"}')" 2 "no-run-record-blocks-the-mcp-move-by-list-id"
   cg_ok "$(gate mcp__clickup__update_task s-0001 "$TP" "$C/main" '{"task_id":"ABC-1","status":"testing"}')" 2 "no-run-record-blocks-the-mcp-move-by-status-name"
-  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"curl -s -X PUT \"https://api.trello.com/1/cards/ABC-1?idList=L0review&key=$K&token=$T\""}')" 2 "no-run-record-blocks-the-trello-rest-move"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"curl -s -X PUT \"https://api.trello.com/1/cards/5f1a2b3c4d5e?idList=L0review&key=$K&token=$T\""}')" 2 "no-run-record-blocks-the-trello-rest-move"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"curl -s -X PUT \"https://api.trello.com/1/cards/AbCd1234/idList?value=L0review&key=$K\""}')" 2 "no-run-record-blocks-the-rest-idlist-endpoint-by-short-link"
+  # every PR-opening shape is gated: a variable --head, no --head after `cd X ||`, gh pr new, the GitHub MCP
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"cd '"$C/wt"' && B=feat/refund; gh pr create --base main --head $B"}')" 2 "pr-with-a-variable-head-is-gated"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"cd '"$C/wt"' || exit 1; gh pr create --base main --fill"}')" 2 "pr-after-a-guard-cd-with-no-head-is-gated"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr new --base main --fill"}')" 2 "gh-pr-new-is-gated"
+  cg_ok "$(gate mcp__github__create_pull_request s-0001 "$TP" "$C/main" '{"owner":"o","repo":"r","head":"feat/refund","base":"main","title":"x"}')" 2 "github-mcp-create-pull-request-is-gated"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head docs/readme"}')" 0 "pr-whose-literal-head-is-no-card-passes"
+  # a move is matched by the card's own id only: a card with no folder moved by list name passes, though
+  # ABC-1's header names that list
+  cg_ok "$(gate mcp__clickup__update_task s-0001 "$TP" "$C/main" '{"task_id":"ZZZ-9","status":"Testing"}')" 0 "move-of-a-card-with-no-folder-passes"
   cg_ok "$(gate mcp__trello__update_card s-0001 "$TP" "$C/main" '{"cardId":"ABC-1","idList":"L0other"}')" 0 "move-to-another-list-passes"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"gh pr create --base main --fill"}')" 0 "pr-for-a-branch-that-is-no-card-passes"
   : > "$C/main/.claude/.no-card-record-gate"

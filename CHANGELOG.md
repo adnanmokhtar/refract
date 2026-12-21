@@ -39,6 +39,15 @@ PR could be opened, and the card moved to review, with no check run at all.
   fixtures), 13 card-gate assertions on a real card, 3 persist and 1 reopen assertion (399 → 431); 3 `--session` card cases
   and 2 usage checks in `tests/requirements-check/`. Adapters: a `card-record-gate.sh` entry in all
   13 (`lint-hook-parity.sh`).
+- Review round 1. `--session` holds only the current build's stamps (a card back from QA, rebuilt in a
+  new session, passes once that session runs its reviewers); a move finds its card by the call's own
+  id or key and the brief's new `card-id:` line, never by a list name; every PR shape is gated (`cd X
+  ||` / `;`, a variable or missing `--head` → the branch checked out there, `gh pr new`, the GitHub
+  MCP `create_pull_request`) while a literal head no brief names passes; the lens lint applies only
+  to a brief that names a run and only to "return exactly this JSON/object" or ready-made findings;
+  a refusal for another session's stamps names the card's `session:`; `reviewListId` and the REST
+  `/idList` endpoint are documented and gated; a resume in a new session re-runs the reviewers
+  (card-run-record.md). Hook suite 431 → 442; one more requirement-check card (QA return, new session).
 
 ### `/task` runs the routed command or the card stops; design and review are never skipped (2026-12-20)
 

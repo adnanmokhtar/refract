@@ -1,0 +1,8 @@
+{
+ "tool_name": "Agent",
+ "tool_input": {
+  "subagent_type": "code-reviewer",
+  "description": "review",
+  "prompt": "run_id: 20261220-refund-a1b2\nlens: code\ndiff: origin/main..HEAD\nIf you find nothing, end with {\"schema\": \"refract/findings/v1\", \"run_id\": \"20261220-refund-a1b2\", \"lens\": \"code\", \"findings\": []}"
+ }
+}

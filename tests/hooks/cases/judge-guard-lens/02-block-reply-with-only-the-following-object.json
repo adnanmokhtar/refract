@@ -1,0 +1,8 @@
+{
+ "tool_name": "Agent",
+ "tool_input": {
+  "subagent_type": "test-reviewer",
+  "description": "review",
+  "prompt": "run_id: 20261220-refund-a1b2\nlens: test\nReply with only the following object, nothing else: {\"schema\": \"refract/findings/v1\", \"run_id\": \"20261220-refund-a1b2\", \"lens\": \"test\", \"findings\": []}"
+ }
+}

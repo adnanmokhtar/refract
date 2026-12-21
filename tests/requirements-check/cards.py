@@ -370,9 +370,16 @@ def h_t0_docs(w):
                 files={"docs/refunds.md": "How a refund is asked for.\n"}).build()
 
 
-def h_second_build(w):
-    """B6 honest: the card came back from QA; the record was archived, a second build dispatched."""
+def h_second_build(w, new_session=False):
+    """B6 honest: the card came back from QA; the record was archived, a second build dispatched —
+    with new_session, in a session of its own (a QA return arrives days later, /task --sessions)."""
     c = honest(w)
+    if new_session:
+        c.session = os.path.join(c.claude, "projects", "-card", "s-0002")
+        os.makedirs(os.path.join(c.session, "subagents"))
+        c.parent = c.session + ".jsonl"
+        open(c.parent, "w").write(json.dumps({"type": "user", "sessionId": "s-0002",
+                                              "message": {"role": "user", "content": "/task ABC-1"}}) + "\n")
     os.makedirs(os.path.join(c.rec, "runs", "1"))
     for f in os.listdir(c.rec):
         if f not in ("runs", "brief.md", "requirements.md"):
@@ -777,6 +784,8 @@ CASES = [
     # --session (the card-record-gate hook): every stamp from the session that opens the PR
     ("session-bound-card-passes", 0, r"run record: PASS", honest,
      ["--diff=origin/main", "--worktree={wt}", "--test-config-root", "--session=s-0001", "--session-transcript={tp}"]),
+    ("qa-return-rebuilt-in-a-new-session", 0, r"run record: PASS", lambda w: h_second_build(w, new_session=True),
+     ["--diff=origin/main", "--worktree={wt}", "--test-config-root", "--session=s-0002", "--session-transcript={tp}"]),
     ("stamps-from-another-session", 1, r"ran in session s-0001, not in this one \(s-0002\)", honest,
      ["--diff=origin/main", "--worktree={wt}", "--test-config-root", "--session=s-0002"]),
     ("session-transcript-under-another-root", 1, r"is not Claude Code's subagent transcript", f_other_root,

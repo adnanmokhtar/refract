@@ -12,23 +12,33 @@
 # config root its transcript lies in.
 #
 # WHEN.
-#   - `gh pr create` in a Bash command;
-#   - a Trello REST move (`api.trello.com/1/cards/<id>` carrying `idList=<reviewListId>`);
+#   - a PR opened: `gh pr create` / `gh pr new` in a Bash command (also after `gh -R <repo>`), or a
+#     GitHub MCP tool whose name holds `create_pull_request`;
+#   - a Trello REST move to the review list from Bash — `…/1/cards/<id>?idList=<reviewListId>` (query,
+#     `-d`, JSON body) or `…/1/cards/<id>/idList?value=<reviewListId>`;
 #   - a tracker MCP call (`mcp__…`) whose tool_input carries `idList` / `listId` equal to
 #     `reviewListId`, or `status` / `state` / `transition` / `transitionName` / `listName` equal to the
 #     `review` list name (case-insensitive) — both read from `.claude/task-flow.json`. No
-#     `reviewListId` → a Trello list-id move is not recognised (the name → id lookup is the
-#     tracker's), only the PR and the name-based moves are gated.
-# WHICH CARD. The record folder in the main checkout's `ops-local/refine/<card-key>/`: for a move,
-# the folder whose name — or whose brief header — carries a value of the call (the card key or id);
-# otherwise the one whose brief.md says `branch: <b>`, b being `--head`/`-H`, else the branch of the
-# directory a leading `cd <dir> &&` names, else of the payload `cwd`. No folder → not a card → allow.
+#     `reviewListId` → a list-id move is not recognised (the name → id lookup is the tracker's).
+# WHICH CARD. A record folder in the main checkout's `ops-local/refine/<card-key>/`.
+#   - A PR: the folder whose brief.md says `branch: <b>`, b being a literal `--head`/`-H` (or the MCP
+#     call's `head`), else the branch checked out where the command runs — the directory a leading
+#     `cd <dir> &&` / `cd <dir> ||` / `cd <dir>;` names, else the payload `cwd`. So `--head "$B"`, no
+#     `--head`, and `cd <wt> || exit 1; gh pr create` are all gated. A branch no brief names — a docs PR,
+#     a merge/conflict branch — is not a card: allowed.
+#   - A move: the folder named by an IDENTIFYING field of the call only — the REST URL's card id, or the
+#     MCP call's cardId / idCard / card_id / id / shortLink / issueKey / issueId / key / task_id / taskId
+#     / number — equal to the folder name or to a value on the brief's `card-id:` header line. Never a
+#     destination field (a list name appears in many briefs' headers). No folder → allowed.
 # The check runs in the worktree that has the card's branch checked out, against the merge-base with
 # `git.branchFrom` (default origin/main), using the main checkout's requirements-check.py (else the
 # global one) — never the card worktree's copy, which the builder can edit. A copy older than
 # record 8 (no --session) → block: stale install.
-# A card built in a background session and moved from another session is refused: its stamps were
-# made in the build session, so the move belongs there.
+# Only the CURRENT build's stamps are held to this session (an earlier build — a card back from QA —
+# was reviewed in its own session). A card whose current build ran in another session is refused, and
+# the message names that session (brief.md `session:`): the PR and the move belong there, or the
+# reviewers run again here. Not seen: a `cd` whose directory is a shell variable (`cd "$WT" && …`)
+# resolves to the payload cwd.
 # Opt out per project: create .claude/.no-card-record-gate
 
 set -uo pipefail
@@ -37,12 +47,12 @@ set -uo pipefail
 payload=$(cat)
 # Fast path: no python for a command that opens no PR and moves no card.
 case "$payload" in
-  *gh*pr*create*|*mcp__*|*api.trello.com*) ;;
+  *gh*pr*create*|*gh*pr*new*|*mcp__*|*api.trello.com*) ;;
   *) exit 0 ;;
 esac
 if ! command -v python3 >/dev/null 2>&1; then
   case "$payload" in
-    *'gh pr create'*)
+    *'gh pr create'*|*'gh pr new'*|*create_pull_request*)
       echo "Blocked by card-record-gate: python3 is missing, so the card's run record cannot be checked before its PR opens." >&2
       exit 2 ;;
   esac
@@ -82,30 +92,36 @@ def load(path):
         return {}
 
 
-kind, where, branch, hints = None, cwd, "", []
+ID_KEYS = ("cardId", "idCard", "card_id", "id", "shortLink", "issueKey", "issueId", "issue_id", "key",
+           "task_id", "taskId", "number", "issue_number")
+kind, where, heads, hints, listed = None, cwd, [], [], ""
 if tool == "Bash":
     cmd = str(ti.get("command") or "")
-    m = re.match(r"\s*cd\s+(\"[^\"]+\"|\x27[^\x27]+\x27|\S+)\s*&&", cmd)
+    m = re.match(r"\s*cd\s+(\"[^\"]+\"|\x27[^\x27]+\x27|[^\s;&|]+)\s*(?:&&|\|\||;)", cmd)
     if m:
         d = os.path.expanduser(m.group(1).strip("\"\x27"))
-        where = d if os.path.isabs(d) else os.path.join(cwd, d)
-    if re.search(r"(^|[;&|(]\s*|\s)gh\s+pr\s+create\b", cmd):
+        d = d if os.path.isabs(d) else os.path.join(cwd, d)
+        where = d if os.path.isdir(d) else cwd
+    if re.search(r"(^|[;&|(]\s*|\s)gh\s+(?:(?:-R|--repo)[ =]\S+\s+)?pr\s+(?:create|new)\b", cmd):
         kind = "pr"
         h = re.search(r"(?:--head[ =]|-H\s+)(\S+)", cmd)
-        if h:
-            branch = h.group(1).strip("\"\x27").split(":")[-1]
+        if h and not re.search(r"[$`]", h.group(1)):
+            heads.append(h.group(1).strip("\"\x27").split(":")[-1])
     else:
-        c = re.search(r"api\.trello\.com/1/cards/([A-Za-z0-9_-]+)", cmd)
-        lst = re.search(r"idList[=\"\x27:\s]+([A-Za-z0-9]+)", cmd)
+        c = re.search(r"api\.trello\.com/1/cards/([A-Za-z0-9]+)(/idList\b)?", cmd)
+        lst = re.search(r"\bidList[=\"\x27:\s]+([A-Za-z0-9]+)", cmd)
+        if c and c.group(2):
+            lst = re.search(r"\bvalue[=\"\x27:\s]+([A-Za-z0-9]+)", cmd) or lst
         if c and lst:
-            kind, hints = "move?", [c.group(1)]
-            listed = lst.group(1)
+            kind, hints, listed = "move?", [c.group(1)], lst.group(1)
+elif tool.startswith("mcp__") and "create_pull_request" in tool:
+    kind = "pr"
+    if str(ti.get("head") or ""):
+        heads.append(str(ti["head"]).split(":")[-1])
 elif tool.startswith("mcp__"):
     kind = "move?"
-    hints = [str(v) for v in ti.values() if isinstance(v, (str, int)) and len(str(v)) >= 3]
-if not kind:
-    sys.exit(0)
-if not os.path.isdir(where):
+    hints = [str(ti[k]).strip() for k in ID_KEYS if isinstance(ti.get(k), (str, int)) and str(ti[k]).strip()]
+if not kind or not os.path.isdir(where):
     sys.exit(0)
 main = main_of(where)
 if not main:
@@ -124,24 +140,34 @@ if kind == "move?":
         sys.exit(0)
     kind = "move"
 
+
+def header_value(head, key):
+    m = [re.search(r"(?:^|[\s·])%s\s*:\s*`?([^`·\n]+)" % key, l) for l in head]
+    return next((x.group(1).strip() for x in m if x), "")
+
+
 refine = os.path.join(main, "ops-local", "refine")
 briefs = []
 for name in sorted(os.listdir(refine)) if os.path.isdir(refine) else []:
     path = os.path.join(refine, name, "brief.md")
     if os.path.isfile(path):
         head = open(path, encoding="utf-8", errors="replace").read().split("\n")[:15]
-        m = [re.search(r"(?:^|[\s·])branch\s*:\s*`?([^\s`·]+)", l) for l in head]
-        briefs.append((name, os.path.dirname(path), "\n".join(head), next((x.group(1) for x in m if x), "")))
-folder = None
-for name, path, head, b in briefs if kind == "move" else []:
-    if any(h == name or re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(h), head) for h in hints):
-        folder, branch = path, b
-        break
-if folder is None:
-    branch = branch or git(where, "rev-parse", "--abbrev-ref", "HEAD")
-    folder = next((path for name, path, head, b in briefs if branch and b == branch), None)
-if folder is None:
+        ids = set(re.findall(r"[A-Za-z0-9][\w-]*", " ".join(re.findall(r"(?:^|[\s·])card-id\s*:\s*([^\n]+)", "\n".join(head)))))
+        briefs.append({"name": name, "path": os.path.dirname(path), "ids": ids | {name},
+                       "branch": header_value(head, "branch").split()[0] if header_value(head, "branch") else "",
+                       "session": header_value(head, "session").split()[0] if header_value(head, "session") else ""})
+card_brief = None
+if kind == "move":
+    card_brief = next((b for b in briefs if any(h in b["ids"] for h in hints)), None)
+else:
+    here = git(where, "rev-parse", "--abbrev-ref", "HEAD")
+    for cand in heads or ([here] if here and here != "HEAD" else []):   # a literal head names the PR exactly
+        card_brief = next((b for b in briefs if b["branch"] == cand), None)
+        if card_brief:
+            break
+if card_brief is None:
     sys.exit(0)
+folder, branch = card_brief["path"], card_brief["branch"]
 
 what = "the PR" if kind == "pr" else "the move to the review list"
 card = os.path.basename(folder)
@@ -186,6 +212,14 @@ r = subprocess.run(args, capture_output=True, text=True, env=env, cwd=main)
 if r.returncode == 0:
     sys.exit(0)
 out = [l for l in (r.stdout + r.stderr).split("\n") if l.startswith(("RECORD", "run record:", "requirements-check:"))]
-block(["its run record does not hold:"] + (out[:20] or [(r.stdout + r.stderr).strip()[-600:]])
-      + ["Build the card through its routed command (/task Phase 4) in this session, close each finding, then try again."])
+lines = ["its run record does not hold:"] + (out[:20] or [(r.stdout + r.stderr).strip()[-600:]])
+if any("not in this one" in l for l in out):
+    own = card_brief["session"]
+    lines.append("Its reviewers ran in another session%s. Open the PR or move the card from the session that built it%s, "
+                 "or dispatch plan-critic and every reviewer again in this one." % (
+                     " (brief.md `session: %s`)" % own if own else "",
+                     " (`claude --resume %s`)" % own if own else ""))
+else:
+    lines.append("Build the card through its routed command (/task Phase 4) in this session, close each finding, then try again.")
+block(lines)
 '

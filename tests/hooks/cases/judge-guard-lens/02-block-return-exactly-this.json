@@ -1,8 +1,0 @@
-{
- "tool_name": "Agent",
- "tool_input": {
-  "subagent_type": "test-reviewer",
-  "description": "review",
-  "prompt": "run_id: 20261220-refund-a1b2\nlens: test\nReturn exactly this: no findings, the tests are fine."
- }
-}
