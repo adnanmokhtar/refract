@@ -23,6 +23,19 @@
 #      a file named by two tasks marked repeated; neither page shows in git status.
 #  11. The project copy and the global copy are byte-identical.
 #  12. Control: a wrong expectation must fail.
+#  13. askPolicy (templates/snippets/ask-policy.md): no setting is today's behaviour; planApproval
+#      still reads; askPolicy wins; "ask me" at the end of a request asks more for that run, never
+#      less; a bad value is a config error. --init writes the recommended policy into a new file
+#      or beside a project's keys (its other text untouched), only with --apply, and keeps a
+#      project's own askPolicy byte for byte.
+#  14. report: end — close refuses a task file with no Decisions list, a question the run answered
+#      itself that the list leaves out, a reviewer finding closed `decided` that it leaves out, a
+#      row with no reason, a place not in the tree or an unknown verdict, and a record folder with
+#      no decisions.md; `report --record` writes it and the close holds. report: none asks nothing.
+#  15. midRun park: a question that appears mid-build parks only its step — the steps after it are
+#      ticked as built; `report` names the question and what waits; the close refuses while it is
+#      parked; a step parked on a question that is not there, or a parked question no step names,
+#      is refused.
 #
 # Usage:  bash tests/task-file/run.sh
 # Exit:   0 every check holds · 1 any check failed.
@@ -186,6 +199,123 @@ expect 0 "index again" "" -- index
 grep -qE '^\| K3 \| .* \| parked \|' "$R/ai/tasks/_index.md" && ok || bad "the newest version did not win: $(grep K3 "$R/ai/tasks/_index.md")"
 # 11
 if cmp -s "$S" "$ROOT/templates/repo-baseline/.claude/scripts/task-file.py"; then ok; else bad "project copy differs from scripts/task-file.py"; fi
+# 13 askPolicy
+policy_is() { # policy_is <name> <want JSON fragment…> -- <policy args…>
+  local name="$1"; shift; local wants=()
+  while [[ "$1" != "--" ]]; do wants+=("$1"); shift; done; shift
+  local out; out="$(cd "$R" && run policy "$@")" || { bad "$name: exit $? — $out"; return; }
+  for w in "${wants[@]}"; do grep -qF -- "$w" <<<"$out" || { bad "$name: lacks $w — $out"; return; }; done
+  ok
+}
+repo p13
+policy_is "no setting is today's behaviour" '"technical": "ask"' '"business": "ask"' '"plan": "approve"' \
+  '"midRun": "ask"' '"report": "none"' '"source": "default: no askPolicy"' --
+mkdir -p "$R/.claude"; echo '{"planApproval": "none"}' > "$R/.claude/task-flow.json"
+policy_is "planApproval none still reads" '"plan": "no"' '"source": "planApproval"' --
+printf '%s\n' '{"planApproval": "person", "askPolicy": {"technical": "decide", "plan": "no", "midRun": "park",' \
+  '  "report": "end"}}' > "$R/.claude/task-flow.json"
+policy_is "askPolicy wins over planApproval" '"technical": "decide"' '"plan": "no"' '"midRun": "park"' \
+  '"report": "end"' '"business": "ask"' '"override": null' --
+policy_is "ask me at the end asks more for this run" '"technical": "ask"' '"midRun": "ask"' '"plan": "approve"' \
+  '"report": "end"' '"override": "ask"' -- --words "fix the order list, ask me"
+policy_is "the example phrase in the person's language" '"override": "ask"' -- --words "fix the order list, اسألني"
+policy_is "ask me mid-sentence is not an override" '"technical": "decide"' '"override": null' \
+  -- --words "the buyer should ask me about refunds today"
+policy_is "--ask" '"midRun": "ask"' '"override": "ask"' -- --ask
+echo '{"askPolicy": {"technical": "maybe"}}' > "$R/.claude/task-flow.json"
+expect 2 "a bad value is a config error" 'askPolicy.technical is "maybe" — one of ask, decide' -- policy
+echo '{"askPolicy": {"tecnical": "decide"}}' > "$R/.claude/task-flow.json"
+expect 2 "an unknown field is a config error" "askPolicy.tecnical is not a field" -- policy
+rm "$R/.claude/task-flow.json"
+expect 0 "init without --apply writes nothing" "would write .claude/task-flow.json" -- policy --init
+[[ ! -e "$R/.claude/task-flow.json" ]] && ok || bad "init without --apply wrote the file"
+expect 0 "init --apply writes a new file" "write .claude/task-flow.json with the recommended" -- policy --init --apply
+policy_is "the written policy is the recommended one" '"technical": "decide"' '"business": "ask"' \
+  '"plan": "approve"' '"midRun": "park"' '"report": "end"' '"source": "askPolicy"' --
+printf '%s\n' '{' '  "pickFrom": ["Fixing", "Approved"],' '  "review":   "Testing"' '}' > "$R/.claude/task-flow.json"
+expect 0 "init --apply adds the key beside a project's own" "add to .claude/task-flow.json" -- policy --init --apply
+head -3 "$R/.claude/task-flow.json" | cmp -s - <(printf '%s\n' '{' '  "pickFrom": ["Fixing", "Approved"],' '  "review":   "Testing",') \
+  && ok || bad "init rewrote the project's own lines: $(head -4 "$R/.claude/task-flow.json")"
+python3 -c 'import json,sys; f=json.load(open(sys.argv[1])); assert f["pickFrom"]==["Fixing","Approved"] and f["askPolicy"]["midRun"]=="park"' \
+  "$R/.claude/task-flow.json" && ok || bad "the merged file does not hold both: $(cat "$R/.claude/task-flow.json")"
+printf '%s\n' '{"review": "Testing",' ' "askPolicy": {"technical": "ask"}}' > "$R/.claude/task-flow.json"
+cp "$R/.claude/task-flow.json" "$T/own.json"
+expect 0 "init keeps a project's own askPolicy" 'kept — the project.s own: \{"technical": "ask"\}' -- policy --init --apply
+cmp -s "$R/.claude/task-flow.json" "$T/own.json" && ok || bad "init touched a project's own askPolicy"
+# 14 report: end — the Decisions list
+repo p14; SHA=$(git -C "$R" rev-parse --short HEAD); F="$R/ai/tasks/K1.md"; REC="$T/p14-record"; mkdir -p "$REC"
+mkdir -p "$R/.claude"; echo '{"askPolicy": {"technical": "decide", "midRun": "park", "report": "end"}}' > "$R/.claude/task-flow.json"
+git -C "$R" add -A; git -C "$R" commit -qm "policy"
+plan "$F" "$SHA" "1. [x] write the sum — check: \`grep 3 app.txt\` — done 2026-12-21 10:00 · $SHA · 3 found"
+sed -i.bak 's/^State: planned$/State: done/' "$F" && rm -f "$F.bak"
+printf '%s\n' "" "## What happened" "Done: 2026-12-21" "For the user: the sheet sums the pieces" \
+  "Differs from the plan: none" "Rules: none" "" "## What we learned" "None." >> "$F"
+expect 1 "close: report end needs a Decisions list" 'no "## Decisions" section' -- check ai/tasks/K1.md --stage=close
+before_lessons "$F" "## Decisions" "None: every choice was the sibling's, word for word" ""
+expect 0 "close: None with nothing decided holds" "holds \(close\)" -- check ai/tasks/K1.md --stage=close
+cp "$F" "$T/p14-none.md"
+sed -i.bak 's/^| Q1 | .*$/&\
+| Q2 | Round the sum up or down? | down, as the sibling sheet does | the run | 2026-12-21 |/' "$F" && rm -f "$F.bak"
+expect 1 "close: a question the run answered itself is a decision" 'Q2 was answered by the run and is not in "## Decisions"' \
+  -- check ai/tasks/K1.md --stage=close
+cp "$F" "$T/p14-q2.md"
+decisions() { # decisions <row…>: the Decisions section, replaced
+  cp "$T/p14-q2.md" "$F"
+  awk '/^## Decisions$/ { skip=1; next } skip && /^## / { skip=0 } !skip' "$F" > "$F.new" && mv "$F.new" "$F"
+  before_lessons "$F" "## Decisions" "| # | Decision | Kind | Why | Where | Verdict |" "|---|---|---|---|---|---|" "$@" ""
+}
+D1="| D1 | Q2: the sum rounds down | business | the sibling sheet rounds down (\`app.txt:1\`) | \`app.txt:1\` | awaiting |"
+decisions "$D1"
+expect 0 "close: the question listed holds" "holds \(close\)" -- check ai/tasks/K1.md --stage=close
+decisions "| D1 | Q2: the sum rounds down | business | | \`app.txt:1\` | awaiting |"
+expect 1 "close: a decision with no reason" "D1 does not say why" -- check ai/tasks/K1.md --stage=close
+decisions "| D1 | Q2: the sum rounds down | business | the sibling | \`src/sum.ts:4\` | awaiting |"
+expect 1 "close: a place not in the tree" 'D1 points at `src/sum.ts:4`, which is not in the tree' -- check ai/tasks/K1.md --stage=close
+decisions "| D1 | Q2: the sum rounds down | taste | the sibling | none — nothing built | awaiting |"
+expect 1 "close: an unknown kind" '"Kind" says "taste"' -- check ai/tasks/K1.md --stage=close
+decisions "| D1 | Q2: the sum rounds down | business | the sibling | \`app.txt\` | fine by me |"
+expect 1 "close: an unknown verdict" '"Verdict" says "fine by me"' -- check ai/tasks/K1.md --stage=close
+decisions "${D1/awaiting/approved the product owner 2026-12-22 (in the chat)}"
+expect 0 "close: an approved verdict holds" "holds \(close\)" -- check ai/tasks/K1.md --stage=close
+printf '%s\n' "## code-reviewer" "- F1.1 · IMPORTANT · the total skipped a piece · fixed $SHA" \
+  "- F1.2 · NIT · the helper repeats the sibling's rounding · decided — kept: the sibling rounds the same way" \
+  "" "## test-reviewer" "- none" > "$REC/review.md"
+decisions "$D1"
+expect 1 "close: a reviewer finding closed as decided is a decision" "code-reviewer F1.2 was closed as decided" \
+  -- check ai/tasks/K1.md --stage=close --record="$REC"
+decisions "$D1" "| D2 | code-reviewer F1.2: the helper keeps the sibling's rounding | finding | one rounding in both sheets | \`app.txt\` | awaiting |"
+expect 1 "close: the record folder needs its decisions.md" "decisions.md is missing" -- check ai/tasks/K1.md --stage=close --record="$REC"
+expect 0 "report writes the one list" "^\| D2 \| code-reviewer F1.2" -- report ai/tasks/K1.md --record="$REC"
+grep -q '^## Decided by the run — approve each, or send it back by its number$' "$REC/decisions.md" && ok \
+  || bad "decisions.md is not the report: $(cat "$REC/decisions.md")"
+expect 0 "close: the whole list holds" "holds \(close\)" -- check ai/tasks/K1.md --stage=close --record="$REC"
+echo '{"askPolicy": {"report": "none"}}' > "$R/.claude/task-flow.json"
+cp "$T/p14-q2.md" "$F"; awk '/^## Decisions$/ { skip=1; next } skip && /^## / { skip=0 } !skip' "$F" > "$F.new" && mv "$F.new" "$F"
+expect 0 "report none: no list is asked for" "holds \(close\)" -- check ai/tasks/K1.md --stage=close
+# 15 midRun park — a question mid-build parks its step, the rest is built
+repo p15; SHA=$(git -C "$R" rev-parse --short HEAD); F="$R/ai/tasks/K1.md"
+mkdir -p "$R/.claude"; echo '{"askPolicy": {"technical": "decide", "midRun": "park", "report": "end"}}' > "$R/.claude/task-flow.json"
+git -C "$R" add -A; git -C "$R" commit -qm "policy"; plan "$F" "$SHA"
+git -C "$R" add -A; git -C "$R" commit -qm "docs(task): plan K1"
+echo "3" > "$R/app.txt"; git -C "$R" commit -qam "feat: write the sum"
+expect 0 "park: step 1 built" "1 of 3" -- tick ai/tasks/K1.md 1 --proof "grep found 3"
+sed -i.bak 's/^| Q1 | .*$/&\
+| Q2 | Does a split order gather its pieces too? | parked — step 2 waits | the run | 2026-12-21 |/' "$F" && rm -f "$F.bak"
+git -C "$R" commit -qam "docs(task): Q2 met mid-build"
+expect 0 "park: the step the question changes" "2 of 3" -- tick ai/tasks/K1.md 2 --skipped "parked on Q2 — gathering waits on the split-order rule"
+echo "3 sheet" > "$R/app.txt"; git -C "$R" commit -qam "feat: the sheet shows the sum"
+expect 0 "park: the step after it is still built" "3 of 3" -- tick ai/tasks/K1.md 3 --proof "the sheet shows 3"
+sed -i.bak 's/^State: building$/State: parked/' "$F" && rm -f "$F.bak"
+printf '%s\n' "" "## Decisions" "None: the plan's own steps, nothing chosen beside them" >> "$F"
+expect 0 "park: report names the question and what waits" \
+  "^- Q2 · Does a split order gather its pieces too\? — waits: step 2 \(gather the pieces\)$" -- report ai/tasks/K1.md
+expect 1 "park: the card does not close while Q2 is parked" "Q2 is still parked: the card is parked, not done" \
+  -- check ai/tasks/K1.md --stage=close
+cp "$F" "$T/p15.md"
+sed -i.bak 's/parked on Q2 —/parked on Q9 —/' "$F" && rm -f "$F.bak"
+expect 1 "park: a step parked on a question that is not there" "parked on Q9, which is not a row" -- report ai/tasks/K1.md
+cp "$T/p15.md" "$F"; sed -i.bak 's/· parked on Q2 — gathering waits on the split-order rule$/· no sheet here/' "$F" && rm -f "$F.bak"
+expect 1 "park: a parked question no step names" "Q2 is parked and no step says what waits" -- report ai/tasks/K1.md
 # 12 control
 repo p12; plan "$R/ai/tasks/K1.md" "$(git -C "$R" rev-parse --short HEAD)" "1. [x] a tick with nothing behind it — check: \`true\`"
 out="$(cd "$R" && run check ai/tasks/K1.md)"; rc=$?

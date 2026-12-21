@@ -360,6 +360,21 @@ if [[ -d "$TARGET/.claude/rules" ]]; then
   fi
 fi
 
+# --- When a run stops to ask the person: askPolicy (templates/snippets/ask-policy.md) ----------
+# A tracked setting in .claude/task-flow.json. A project with none is given the recommended policy,
+# in the diff where the team sees it; a project's own value is never touched, so a refresh keeps
+# it. Without --apply this only says what it would write. A refusal is reported, never swallowed.
+echo ""
+echo "=== ask policy (.claude/task-flow.json askPolicy) ==="
+if [[ -f "$SELF_DIR/task-file.py" ]] && command -v python3 >/dev/null 2>&1; then
+  policy_rc=0
+  policy_out="$(python3 "$SELF_DIR/task-file.py" policy --init --repo="$TARGET" $([[ $APPLY -eq 1 ]] && echo --apply) 2>&1)" || policy_rc=$?
+  printf '%s\n' "$policy_out" | sed 's/^/  /'
+  [[ $policy_rc -eq 0 ]] || echo "  WARN askPolicy not written (exit $policy_rc) — runs keep today's behaviour until it is set by hand."
+else
+  echo "  WARN task-file.py or python3 missing — askPolicy not written; runs keep today's behaviour."
+fi
+
 # KEEP-OURS is the right call for a file a human edited — but staying SILENT about it is not.
 # These are executable guards that run on every edit, not prose. Ours have changed since the
 # copy in this repo was taken, and a change to a guard is usually a fix to something it failed

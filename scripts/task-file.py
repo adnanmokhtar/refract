@@ -5,7 +5,10 @@ done, what happened, and what we learned (templates/snippets/task-file.md).
 Usage:  task-file.py path <key> [--repo=<dir>]
         task-file.py new <key> --title=<t> [--card=<link>] [--size=small|full] [--branch=<b>]
                          [--approved="<role> <date> (<what>)"] [--repo=<dir>]
-        task-file.py check <file> [--stage=plan|build|close]
+        task-file.py check <file> [--stage=plan|build|close] [--record=<folder>]
+        task-file.py report <file> [--record=<folder>]
+        task-file.py policy [--ask] [--words=<the request>] [--repo=<dir>]
+        task-file.py policy --init [--apply] [--repo=<dir>]
         task-file.py plan-commit <file>
         task-file.py tick <file> <n> (--proof=<what the check showed> [--commit=<sha>] | --skipped=<why>)
         task-file.py redo <file> <n> --why=<text>
@@ -29,7 +32,19 @@ check        the shape: the sections its size needs, a role (never a name) in ev
              behind every change, a check on every step, a commit, time and proof on every tick; no
              person's name, email, phone number or key-shaped string. --stage=close also wants
              every step ticked or skipped, What happened filled, every `Rules:` file in the tree,
-             and What we learned.
+             and What we learned; no step still parked on an unanswered question; and, under
+             askPolicy `report: end`, the Decisions list whole (below) and, with --record, its
+             copy in that folder's decisions.md.
+report       the end of a run, done or parked (templates/snippets/ask-policy.md § 5): checks the
+             Decisions list and the parked questions, prints the one report the person reads, and
+             with --record writes it to <folder>/decisions.md. Under `report: end` it refuses a
+             decision left unlisted: a `## Questions` row the run answered itself (`By` the run),
+             or, with --record, a reviewer finding closed `decided —` in <folder>/review.md.
+policy       the askPolicy in force, as one JSON line: .claude/task-flow.json `askPolicy`, the
+             older `planApproval`, the defaults for what is absent, and `--ask` or a request ending
+             in "ask me" for this run only (it asks more, never less). --init writes the
+             recommended askPolicy into the tracked file when it has none (a new file when there
+             is none), and keeps a project's own value; without --apply it only says what it would do.
 plan-commit  the plan stage only reads: commits the file, and refuses when anything else in the
              worktree changed, or a commit since `from` touched another path.
 tick         marks step <n> done with the time, the commit the check ran on (HEAD) and the proof,
@@ -73,6 +88,17 @@ SECRETS = [re.compile(p) for p in (
     r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.", r"\bATTA[0-9a-fA-F]{20,}",
     r"(?i)\b(token|secret|password|passwd|api[_-]?key)\s*[:=]\s*['\"]?[A-Za-z0-9_\-/+]{12,}")]
 NOT_A_PERSON = re.compile(r"bot\b|\[bot\]|github|noreply|copilot|claude|dependabot", re.I)
+
+# askPolicy (templates/snippets/ask-policy.md): each field's values, the first being what a project
+# with no setting gets — today's behaviour, so a pull never changes how an installed project runs.
+POLICY = {"technical": ("ask", "decide"), "business": ("ask", "decide-and-report"),
+          "plan": ("approve", "no"), "midRun": ("ask", "park"), "report": ("none", "end")}
+RECOMMENDED = {"technical": "decide", "business": "ask", "plan": "approve", "midRun": "park", "report": "end"}
+ASK_WORDS = (("ask", "me"), ("ask", "first"), ("اسأل",), ("اسألني",))  # read from the end of the request
+DECISION_KINDS = ("technical", "business", "finding")
+PARKED_STEP = re.compile(r"^parked on (Q\d+)\b")
+VERDICT = re.compile(r"^(awaiting|approved\s+(the|a|an)\s+\w.*\d{4}-\d{2}-\d{2}.*|sent back\s*[—–:-]+\s*\S.*)$", re.I)
+DECIDED = re.compile(r"\b(F\d+(?:\.\d+)?)\b.*\bdecided\s*[—–:-]", re.I)
 
 
 class Refused(Exception):
@@ -219,7 +245,7 @@ def private_problems(text, names):
 
 # ---------- check ----------
 
-def check_text(text, top, stage="build"):
+def check_text(text, top, stage="build", record=None):
     head, title, sections = parse(text)
     problems = []
     if not title:
@@ -280,6 +306,7 @@ def check_text(text, top, stage="build"):
             problems.append(f"line {at} still holds the template's {left.group(0)}")
     if stage == "close":
         problems += close_problems(head, sections, steps, top)
+        problems += end_problems(sections, steps, top, record, closing=True)
     return problems + private_problems(text, names_of(top))
 
 
@@ -312,6 +339,228 @@ def close_problems(head, sections, steps, top):
         elif kind.group(1) == "asked-though-written" and "`" not in line:
             problems.append("an asked-though-written lesson does not name, in backticks, the file that held the answer")
     return problems
+
+
+# ---------- the ask policy and the end of a run (templates/snippets/ask-policy.md) ----------
+
+def flow_of(top):
+    path = os.path.join(top, ".claude", "task-flow.json")
+    if not os.path.exists(path):
+        return None
+    try:
+        with open(path, encoding="utf-8") as f:
+            flow = json.load(f)
+    except ValueError as error:
+        raise RuntimeError(f".claude/task-flow.json does not parse: {error}")
+    if not isinstance(flow, dict):
+        raise RuntimeError(".claude/task-flow.json is not a JSON object")
+    return flow
+
+
+def asks_in(words):
+    tokens = re.findall(r"\w+", (words or "").lower())
+    return any(tuple(tokens[-len(phrase):]) == phrase for phrase in ASK_WORDS if len(tokens) >= len(phrase))
+
+
+def resolve_policy(top, ask=False, words=None):
+    """-> (policy, where it came from, the run's override or None). A bad value is a config error."""
+    flow = flow_of(top) or {}
+    policy, source = {field: values[0] for field, values in POLICY.items()}, "default: no askPolicy"
+    legacy = flow.get("planApproval")
+    if legacy is not None:
+        if legacy not in ("person", "none"):
+            raise RuntimeError(f'planApproval is "{legacy}" — person or none')
+        policy["plan"], source = ("approve" if legacy == "person" else "no"), "planApproval"
+    given = flow.get("askPolicy")
+    if given is not None:
+        if not isinstance(given, dict):
+            raise RuntimeError("askPolicy is not an object of fields")
+        for field, value in given.items():
+            if field not in POLICY:
+                raise RuntimeError(f"askPolicy.{field} is not a field ({', '.join(POLICY)})")
+            if value not in POLICY[field]:
+                raise RuntimeError(f'askPolicy.{field} is "{value}" — one of {", ".join(POLICY[field])}')
+            policy[field] = value
+        source = "askPolicy"
+    override = None
+    if ask or asks_in(words):  # one run may ask more, never less
+        policy.update(technical="ask", business="ask", plan="approve", midRun="ask")
+        override = "ask"
+    return policy, source, override
+
+
+def questions_of(sections):
+    lines = sections.get("Questions", [])
+    if none_of(lines) is not None:
+        return {}
+    return {row[0]: row for row in (r + [""] * (5 - len(r)) for r in table(lines)[1])}
+
+
+def decided_findings(record):
+    """(agent, F-id) of every reviewer finding closed `decided — <reason>` in <record>/review.md."""
+    path = os.path.join(record, "review.md")
+    found, agent = [], None
+    for line in (read(path).split("\n") if os.path.exists(path) else []):
+        heading = re.match(r"^##\s+(.+?)\s*$", line)
+        if heading:
+            agent = heading.group(1)
+            continue
+        hit = DECIDED.search(line)
+        if hit and agent:
+            found.append((agent, hit.group(1)))
+    return found
+
+
+def parked_problems(steps, questions, closing):
+    problems, named = [], set()
+    parked = {q for q, row in questions.items() if row[2].lower().startswith("parked")}
+    for step in steps:
+        found = PARKED_STEP.match(step["skipped"].group(2)) if step["skipped"] else None
+        if not found:
+            continue
+        named.add(found.group(1))
+        if found.group(1) not in questions:
+            problems.append(f'step {step["n"]} is parked on {found.group(1)}, which is not a row of "## Questions"')
+        elif found.group(1) not in parked and closing:
+            problems.append(f"step {step['n']} waited on {found.group(1)}, answered since: redo it and build it")
+    for q in sorted(parked - named):
+        problems.append(f'{q} is parked and no step says what waits on it (tick it --skipped "parked on {q} — <what waits>")')
+    if closing:
+        problems += [f"{q} is still parked: the card is parked, not done" for q in sorted(parked)]
+    return problems
+
+
+def decision_rows(sections):
+    lines = sections.get("Decisions", [])
+    return [] if none_of(lines) is not None else [r + [""] * (6 - len(r)) for r in table(lines)[1]]
+
+
+def decision_problems(sections, questions, top, record, closing):
+    lines = sections.get("Decisions")
+    if lines is None:
+        return ['no "## Decisions" section (askPolicy report: end — every decision the run made on its own, '
+                'or "None: <why>")']
+    if not meaningful(lines):
+        return ['"## Decisions" is empty (write "None: <why>" when the run decided nothing on its own)']
+    problems, rows = [], decision_rows(sections)
+    if none_of(lines) is None and not rows:
+        problems.append('"## Decisions" has no "| D1 | <decision> | <kind> | <why> | <where> | <verdict> |" row')
+    for at, (did, what, kind, why, where, verdict) in enumerate((r[:6] for r in rows), 1):
+        if did != f"D{at}":
+            problems.append(f'decision "{did}" is numbered out of order (expected D{at})')
+        if not what:
+            problems.append(f"{did} says no decision")
+        if kind not in DECISION_KINDS:
+            problems.append(f'{did}: "Kind" says "{kind}" — one of {", ".join(DECISION_KINDS)}')
+        if not why:
+            problems.append(f"{did} does not say why: the rule, the sibling or the practice that settled it")
+        paths = re.findall(r"`([^`]+)`", where)
+        if not paths and not re.match(r"^none\s*[—–:-]+\s*\S", where, re.I):
+            problems.append(f'{did} does not say where it is: a `path:line`, or "none — <why>"')
+        for path in paths:
+            file = re.sub(r":\d+(-\d+)?$", "", path)
+            if re.fullmatch(r"[\w./@-]*(/|\.[A-Za-z]\w*)[\w./@-]*", file) and not os.path.exists(os.path.join(top, file)):
+                problems.append(f"{did} points at `{path}`, which is not in the tree")
+        if not VERDICT.match(verdict.strip()):
+            problems.append(f'{did}: "Verdict" says "{verdict}" — awaiting, approved <role> <date>, or sent back — <what>')
+    listed = [" ".join(r) for r in rows]
+    for q, row in questions.items():
+        if row[3].strip().lower() == "the run" and not row[2].lower().startswith("parked") \
+                and not any(re.search(rf"\b{re.escape(q)}\b", r) for r in listed):
+            problems.append(f'{q} was answered by the run and is not in "## Decisions"')
+    for agent, fid in decided_findings(record) if record else []:
+        if not any(agent in r and re.search(rf"(?<![\w.]){re.escape(fid)}(?![\w.])", r) for r in listed):
+            problems.append(f'review.md: {agent} {fid} was closed as decided and is not in "## Decisions" (kind finding)')
+    copy = os.path.join(record, "decisions.md") if record else None
+    if closing and copy:
+        if not os.path.exists(copy):
+            problems.append(f"{copy} is missing: `task-file.py report <file> --record={record}` writes it")
+        else:
+            stale = [r[0] for r in rows if not re.search(rf"\|\s*{re.escape(r[0])}\s*\|", read(copy))]
+            if stale:
+                problems.append(f"{copy} does not list {', '.join(stale)}: run `task-file.py report` again")
+    return problems
+
+
+def end_problems(sections, steps, top, record, closing=False):
+    """The end of a run, done or parked: parked steps name their question; under `report: end`,
+    every decision the run made on its own is listed (ask-policy.md § 5)."""
+    questions = questions_of(sections)
+    problems = parked_problems(steps, questions, closing)
+    if resolve_policy(top)[0]["report"] == "end":
+        problems += decision_problems(sections, questions, top, record, closing)
+    return problems
+
+
+def end_report(text, top):
+    _, title, sections = parse(text)
+    policy, source, _ = resolve_policy(top)
+    steps, questions = steps_of(sections), questions_of(sections)
+    out = [f"# Decisions — {title}", "",
+           "askPolicy: " + " · ".join(f"{k} {v}" for k, v in policy.items()) + f" ({source})", ""]
+    if policy["report"] == "end":
+        out += ["## Decided by the run — approve each, or send it back by its number", ""]
+        out += meaningful(sections.get("Decisions", [])) + [""]
+    waits = {}
+    for step in steps:
+        found = PARKED_STEP.match(step["skipped"].group(2)) if step["skipped"] else None
+        if found:
+            waits.setdefault(found.group(1), []).append(f"step {step['n']} ({step['action']})")
+    parked = [(q, row) for q, row in questions.items() if row[2].lower().startswith("parked")]
+    out += ["## Parked — the questions that wait, and what waits on each", ""]
+    out += [f"- {q} · {row[1]} — waits: {', '.join(waits.get(q, ['nothing named']))}" for q, row in parked] or ["None."]
+    return "\n".join(out) + "\n"
+
+
+def cmd_report(args):
+    top, text = top_of(args.file), read(args.file)
+    sections = parse(text)[2]
+    problems = end_problems(sections, steps_of(sections), top, args.record)
+    if problems:
+        raise Refused(f"{rel_of(top, args.file)}: the end report is not whole:\n" + "\n".join(f"  - {p}" for p in problems))
+    report = end_report(text, top)
+    if args.record:
+        write(os.path.join(args.record, "decisions.md"), report)
+    print(report, end="")
+
+
+def init_policy(top, apply):
+    path = os.path.join(top, ".claude", "task-flow.json")
+    block = json.dumps(RECOMMENDED, indent=2).replace("\n", "\n  ")
+    flow = flow_of(top)
+    if flow is None:
+        text, action = '{\n  "askPolicy": ' + block + "\n}\n", "write .claude/task-flow.json with"
+    elif "askPolicy" in flow:
+        print(f"askPolicy: kept — the project's own: {json.dumps(flow['askPolicy'], ensure_ascii=False)}")
+        return
+    else:
+        raw = read(path)
+        end = raw.rstrip().rfind("}")
+        body = raw[:end].rstrip()
+        text = body + ("" if body.endswith("{") else ",") + '\n  "askPolicy": ' + block + "\n}" + raw[end + 1:]
+        action = "add to .claude/task-flow.json"
+        try:
+            merged = json.loads(text)
+        except ValueError:
+            merged = None
+        if merged is None or merged.get("askPolicy") != RECOMMENDED or \
+                {k: v for k, v in merged.items() if k != "askPolicy"} != flow:
+            raise Refused('askPolicy could not be added to .claude/task-flow.json safely: add "askPolicy": '
+                          + json.dumps(RECOMMENDED) + " by hand")
+    if not apply:
+        print(f"askPolicy: would {action} the recommended {json.dumps(RECOMMENDED)} (dry run; --apply writes it)")
+        return
+    write(path, text)
+    print(f"askPolicy: {action} the recommended {json.dumps(RECOMMENDED)} — the project's own value from now on")
+
+
+def cmd_policy(args):
+    top = top_of(args.repo)
+    if args.init:
+        init_policy(top, args.apply)
+        return
+    policy, source, override = resolve_policy(top, args.ask, args.words)
+    print(json.dumps(dict(policy, source=source, override=override), ensure_ascii=False))
 
 
 # ---------- writing ----------
@@ -375,7 +624,7 @@ def cmd_new(args):
 
 def cmd_check(args):
     top = top_of(args.file)
-    problems = check_text(read(args.file), top, args.stage)
+    problems = check_text(read(args.file), top, args.stage, args.record)
     if problems:
         raise Refused(f"{rel_of(top, args.file)} does not hold:\n" + "\n".join(f"  - {p}" for p in problems))
     print(f"{rel_of(top, args.file)} holds ({args.stage})")
@@ -614,7 +863,11 @@ def main(argv):
     p.add_argument("--card"); p.add_argument("--size", choices=("small", "full"), default="full")
     p.add_argument("--branch"); p.add_argument("--approved"); p.add_argument("--repo", default=".")
     p = sub.add_parser("check"); p.add_argument("file")
-    p.add_argument("--stage", choices=("plan", "build", "close"), default="build")
+    p.add_argument("--stage", choices=("plan", "build", "close"), default="build"); p.add_argument("--record")
+    p = sub.add_parser("report"); p.add_argument("file"); p.add_argument("--record")
+    p = sub.add_parser("policy"); p.add_argument("--ask", action="store_true"); p.add_argument("--words")
+    p.add_argument("--init", action="store_true"); p.add_argument("--apply", action="store_true")
+    p.add_argument("--repo", default=".")
     p = sub.add_parser("plan-commit"); p.add_argument("file")
     p = sub.add_parser("tick"); p.add_argument("file"); p.add_argument("n", type=int)
     p.add_argument("--proof"); p.add_argument("--skipped"); p.add_argument("--commit")
@@ -623,8 +876,11 @@ def main(argv):
     p = sub.add_parser("where"); p.add_argument("file")
     p = sub.add_parser("index"); p.add_argument("--repo", default="."); p.add_argument("--print", action="store_true")
     args = parser.parse_args(argv)
-    if args.command not in ("path", "new", "index") and not os.path.exists(args.file):
+    if args.command not in ("path", "new", "index", "policy") and not os.path.exists(args.file):
         print(f"no {args.file}", file=sys.stderr)
+        return 2
+    if getattr(args, "record", None) and not os.path.isdir(args.record):
+        print(f"no record folder {args.record}", file=sys.stderr)
         return 2
     try:
         if args.command == "path":
@@ -632,7 +888,8 @@ def main(argv):
             print(pattern_of(top).replace("<key>", args.key))
         else:
             {"new": cmd_new, "check": cmd_check, "plan-commit": cmd_plan_commit, "tick": cmd_tick,
-             "redo": cmd_redo, "where": cmd_where, "index": cmd_index}[args.command](args)
+             "redo": cmd_redo, "where": cmd_where, "index": cmd_index, "report": cmd_report,
+             "policy": cmd_policy}[args.command](args)
     except Refused as refused:
         print(str(refused), file=sys.stderr)
         return 1

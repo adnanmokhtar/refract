@@ -226,5 +226,26 @@ sys.exit(0 if all(checks.values()) else 1)
 PYCHK
 if [ $? -eq 0 ]; then pass=$((pass+4)); else fail=$((fail+1)); fi
 
+# ---- case J: the ask policy (templates/snippets/ask-policy.md) ----------------------------------
+# An install writes the recommended askPolicy into the tracked .claude/task-flow.json; a dry run
+# writes nothing; a refresh keeps a project's own askPolicy byte for byte. Case H above was synced
+# with --apply and had no task-flow.json.
+python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["askPolicy"]; sys.exit(0 if p=={"technical":"decide","business":"ask","plan":"approve","midRun":"park","report":"end"} else 1)' \
+  "$H/.claude/task-flow.json" 2>/dev/null \
+  && ok "an install writes the recommended askPolicy" || bad "no recommended askPolicy after --apply"
+J="$TMP/own-policy"; mkdir -p "$J/.claude"
+printf '{\n  "pickFrom": ["Approved"],\n  "askPolicy": {"technical": "ask", "midRun": "ask"}\n}\n' > "$J/.claude/task-flow.json"
+cp "$J/.claude/task-flow.json" "$TMP/flow.orig"
+( cd "$J" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm base ) >/dev/null 2>&1
+outJ="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$J" --apply 2>&1)" || true
+cmp -s "$J/.claude/task-flow.json" "$TMP/flow.orig" \
+  && ok "a refresh keeps the project's own askPolicy" || bad "a refresh rewrote the project's askPolicy"
+grep -q "askPolicy: kept" <<<"$outJ" && ok "the run says it kept it" || bad "the run did not say it kept the askPolicy"
+K="$TMP/dry-policy"; mkdir -p "$K"
+( cd "$K" && git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m base ) >/dev/null 2>&1
+outK="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$K" 2>&1)" || true
+[ ! -e "$K/.claude/task-flow.json" ] && grep -q "askPolicy: would write" <<<"$outK" \
+  && ok "a dry run says what it would write and writes nothing" || bad "a dry run wrote task-flow.json or said nothing"
+
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
