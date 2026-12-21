@@ -218,6 +218,10 @@ in the scripts, not in prose:
   an unchanged ledger. The findings clause goes under the project's own Output heading (`Output
   format`, `Return`); a probe the installer moved onto the project's root keeps that root when the
   pack rewords it.
+- **A ledger row belongs to the key at its start** (review round 6): a cross-pack collision row
+  names the winning file, and a substring match read it as the winner's row, losing the winner's
+  hand-written reason and choosing between rows by Python's hash seed. The merge engine and the
+  study now read a row's key from its own `- `<key>` →` prefix.
 
 ### `/task` runs the routed command or the card stops; design and review are never skipped (2026-12-20)
 
