@@ -309,6 +309,7 @@
 .claude/scripts/requirements-check.py  c5a307d882e5fa9d8c5cd67aa6686332ecf6720b188f307f96e330fe324905b4
 .claude/scripts/requirements-check.py  d0a1a4584553e042d764080808f75f47b3107087493cf0966830501d204a0b1b
 .claude/scripts/requirements-check.py  dc667ee5f21fc1c5652589018ee0e191062bbf2da39546b2349bdcfec72fde19
+.claude/scripts/requirements-check.py  e60b8153adbc1e9bf120c31be4ddfbabf28da0161e068c986332a9cc4620a27a
 .claude/scripts/requirements-check.py  ed05a8626c526b85c751b315df9b1d69aece50738f380c671e837d043c1538ca
 .claude/scripts/requirements-check.py  fa62ca1ecd97360bfe12bb1e829815b3279720309dde43aeab9af599541c0bc8
 .claude/scripts/review-dismissals.py  5e22125096fc32e61382d776808b076efce41c4307e7e12101a390f09f2a3e53
@@ -319,6 +320,7 @@
 .claude/scripts/standards-check.py  9afc33e152e70cc7263e68bc9168a48c533acc303f873f93ba571409a708c194
 .claude/scripts/task-briefs.py  0d38264e0c815b3056bf24a5bed3cdf997420310e5a3085d055873c97b924dd0
 .claude/scripts/task-briefs.py  6323e28dffc37914b93aa2e240947a7c9d53db72dd2c17c553d649c2efd5a7d4
+.claude/scripts/task-file.py  13ab21b740dea8ba4a606f24b5b56bcd9ba90ba43502f6ae3633e08c87b80843
 .claude/scripts/task-file.py  1cc7835bfaf507c829134e7eda0a9171d08f4b6949ab2fa879a00aa36b06e1bc
 .claude/scripts/task-file.py  be377bedf1c5f6889f5f975d3bb978eba6426e0c4d1bd504631d38cb753ad8c1
 .claude/scripts/task-file.py  c5cc83d93764cca330a37a6884a6cc064a940e0f360eb2e6f89355b63aa8cbd4
@@ -584,8 +586,10 @@
 .claude/templates/snippets/study-before-build.md  e722da36291d2a4ced4dc61c053d202308d225378d69e4129a76af65c3ee2d1c
 .claude/templates/snippets/study-before-build.md  f14b85443be6b081b6e9ac764e3a88522bd36d2a933a75ec1377a35d0c2a0782
 .claude/templates/snippets/study-before-build.md  f1b675668266142ca13176c9eb12206f00bd9947ee6d030919e47001ee915fd6
+.claude/templates/snippets/study-before-build.md  fd5e1caabea4a86c2178136c962299a8d8dc8361db4d05d0da8ff94964d923fb
 .claude/templates/snippets/study-before-build.md  ff388ff307a0edba8758eb3d24442ac82404802ef41065de65c45824956171cd
 .claude/templates/snippets/task-file.md  01d61dd84e4e85bc8c26035394472c1486dfae52c243f2cd84219abffe0bb759
+.claude/templates/snippets/task-file.md  0f1c8b104cfdf7161c94c2594691e360dca8b1453269abc70728071b2b4fc63c
 .claude/templates/snippets/task-file.md  3b50157250d5c4d0dcdf6b2b168901eb8593999712b28df07201b43dadd26c04
 .claude/templates/snippets/task-file.md  89790c249902c9c78816c37653c66e6ade8964d77c560230fcf3a594435f1b2d
 .claude/templates/snippets/task-file.md  cf775196fdfb95ac4af56349c9a31d446193e26f38d2df60ebf83d1efc58e5e8
