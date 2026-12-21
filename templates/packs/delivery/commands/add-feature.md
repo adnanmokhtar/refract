@@ -174,7 +174,11 @@ close (`requirements-check.py` refuses a card with none). On a resume (`--resume
   `dispatch` (`at`, `head`) from `brief.md`'s last `dispatched:` line; `touches` from P4's
   predicted files and then P6's diff; a stage appended as it ends — `design` when
   `design.md` (T1: `plan.md`) is written, `design-review` when the P5 plan-critic verdict is in,
+  `red` with its `cmd` once P5's acceptance tests are seen red through `test-lane.sh record` (T1–T3),
   `build` when P6 starts, `tests` at the end of P7, `review` when every P8–P11 finding has its outcome.
+  The P12 verdict (`ai/runs/<run-id>/verdict.json`, PASS, fresh) is part of the record at T1–T3: a
+  FAIL, a missing verdict (`persist-verdict.sh` not wired) or a STALE one stops the card
+  (`card-run-record.md` § 8).
 - **`design.md`** copied into `record=` at the end of P5, before P6 — the run's `design.md` (T2/T3)
   or `plan.md` (T1) — and rewritten as the record at P12 step 5.
 - **`review.md`**: every finding of the P5 critic and of the P7–P11 lenses, each `fixed <sha>`,

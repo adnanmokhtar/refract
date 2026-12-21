@@ -73,6 +73,7 @@ reviewer's outcome. What the routed command did not record did not happen.
   "stages": [
     {"stage": "design",        "at": "2026-12-20T10:00:00Z", "head": "3c4d5e6", "by": "architect"},
     {"stage": "design-review", "at": "2026-12-20T10:15:00Z", "head": "3c4d5e6", "by": "plan-critic"},
+    {"stage": "red",           "at": "2026-12-20T10:25:00Z", "head": "3c4d5e6", "cmd": "npm test -- refund.spec.ts"},
     {"stage": "build",         "at": "2026-12-20T10:30:00Z", "head": "3c4d5e6", "by": "implementer"},
     {"stage": "tests",         "at": "2026-12-20T11:20:00Z", "head": "9f8e7d6"},
     {"stage": "review",        "at": "2026-12-20T11:40:00Z", "head": "9f8e7d6"},
@@ -108,6 +109,20 @@ reviewer's outcome. What the routed command did not record did not happen.
   committed — a failing test may be (`/fix-bug` 4c writes it first) — and after the last `review`
   head nothing but the task file: a fix, a merge of `branchFrom`, a knowledge file is reviewed
   before the record closes, and appends a later `review` stage.
+- **`red`** — tests first. `/fix-bug` at every tier and `/add-feature` above `T0` run the new tests
+  red before the code, through `.claude/hooks/test-lane.sh record '<cmd>'` (it appends the run, its
+  exit code and `HEAD` to the worktree's `.claude/evidence/test-runs.jsonl`), and append a `red`
+  stage naming that `cmd`. The check finds a non-zero run of it between the dispatch and the stage,
+  at a `HEAD` no later than the stage's; the stage is no later than `build`, and no product code is
+  committed before its head. It may come before the design read (`/fix-bug` 4c writes the test
+  first). `/enhance-ui`, `/refactor` and `/optimize` keep behaviour and have no red stage.
+- **`verdict.json`** — at the same tiers the command dispatches `@verifier` in acceptance mode
+  (`/fix-bug` 4e, `/add-feature` P12), and `persist-verdict.sh` writes
+  `ai/runs/<run_id>/verdict.json` in the worktree. The card's record holds only with that verdict:
+  `PASS`, stamped by the hook for a dispatched `verifier` of this session, and fresh — a file of the
+  card changed after it judged it makes it STALE, and the command dispatches the verifier again. A
+  `FAIL` stops the card before the PR and the review move; so does no verdict at all, which is what
+  a project whose settings never wired `persist-verdict.sh` gets (the refresh says so loudly).
 - **`agents`** — every reviewer that ran, by its exact name. A reviewer whose pack is not installed
   is written with `"verdict": "UNREVIEWED — <agent> not installed (<pack> pack)"`: the record is
   honest, and the card does not close (§ 8).
@@ -172,7 +187,7 @@ build and before it returns, **at every tier, trivial included**:
 | `api` | a route, handler, controller, resolver, request or response shape | `api-reviewer` (backend) |
 | `ui` | a screen, page, component, layout, style sheet | `ui-reviewer` (frontend) |
 | `i18n` | a locale file or a user-facing string | `i18n-auditor` (frontend) |
-| `a11y` | a rendered component: an interactive element, a form, focus, colour | `accessibility-auditor` (frontend) |
+| `a11y` | a rendered component: an interactive element, a form, focus, colour | `ux-reviewer` (ui-ux) where that pack is installed — `accessibility-auditor` defers to it — else `accessibility-auditor` (frontend); either one's stamp holds the area |
 | `tenant` | a read or write of tenant-scoped data: a repository, a query, an entity, a cache key, a job | `tenant-isolation-reviewer` (security) |
 | `schema` | an entity, migration, index or constraint | `schema-reviewer` (database) |
 | `security` | authentication, permissions, sessions, tokens, crypto, secrets — the standards gate's Step 1b list | `security-auditor`, through the one `/security-audit --working-tree` run (security) |
@@ -299,6 +314,12 @@ over hours, while the remote moved, is refused until the clone holds the remote'
   anything but the task file after the last `review` head (merges read against their first parent);
 - `review.md`, `second-reader.md` or (above trivial) `design.md` is missing or empty;
 - the paths reach an area `touches` leaves out, or the tier is not what the paths allow (§ 2);
+- `/fix-bug` (every tier) or `/add-feature` (above `T0`) has no `red` stage, its `cmd` has no
+  non-zero run in `.claude/evidence/test-runs.jsonl` between the dispatch and the stage, the stage
+  is after `build`, or product code was committed before its head;
+- at those tiers, `ai/runs/<run_id>/verdict.json` is missing, is not an acceptance verdict stamped
+  by `persist-verdict.sh` for a dispatched `verifier` (held to its transcript and the session like
+  a reviewer's stamp), does not say `PASS`, or is STALE;
 - a required reviewer is not in `agents`, is `UNREVIEWED`, or has no stamp in
   `ai/runs/<run_id>/reviews/` that a dispatched reviewer produced: `stamped_by: persist-review.sh`,
   the signer not among the stamp's `authors`, and `signer.transcript` Claude Code's own
@@ -344,6 +365,10 @@ gate hook rather than from the session (`hook-changes.proposed.md`, awaiting the
   and returns its object — a re-run, never a wrong pass;
 - **earlier rounds' findings** are read from `review.md` only, since the hook keeps a reviewer's
   latest round;
+- **the red run is a line of a log file**: `test-runs.jsonl` is written by `test-lane.sh`, not by
+  a hook Claude Code runs, so a session set on fabricating could append one; the verifier, which
+  copies that record into its verdict and is checked against its own transcript, is the second
+  witness;
 - **a fix outside an area's paths, on a card whose other paths do reach it**, re-runs
   `code-reviewer` only: areas are read from paths, so a project lists its own (`areaPaths`).
 

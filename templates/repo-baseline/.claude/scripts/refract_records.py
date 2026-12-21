@@ -54,7 +54,7 @@ JUDGES_DEFAULT = "verifier"
 # them briefed with a run that ends without its findings object leaves a record saying so, never silence.
 RUN_REVIEWERS = ("code-reviewer", "test-reviewer", "plan-critic", "api-reviewer", "ui-reviewer", "i18n-auditor",
                  "accessibility-auditor", "tenant-isolation-reviewer", "schema-reviewer", "security-auditor",
-                 "domain-model-auditor")
+                 "domain-model-auditor", "ux-reviewer")
 NO_FINDINGS = "refract/no-findings/v1"
 FORMATTER_FILES = (".prettierrc", ".prettierrc.json", ".prettierrc.js", ".prettierrc.cjs", ".prettierrc.yaml",
                    ".prettierrc.yml", "prettier.config.js", "prettier.config.cjs", "prettier.config.mjs",

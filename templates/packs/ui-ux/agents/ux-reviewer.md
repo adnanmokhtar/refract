@@ -236,6 +236,15 @@ Graded through the detectors, the criteria above and the SC-coverage block, neve
 
 ## Output
 
+**Under a run record (`/task`).** You are the a11y reviewer a card's record requires where this pack
+is installed (`@accessibility-auditor` defers to you). When your brief names a `run_id`, end your
+final message, after the block below, with ONE JSON object: `{"schema": "refract/findings/v1",
+"run_id": "<run_id>", "lens": "a11y", "findings": [{"id": "F-1", "severity":
+"IMPORTANT|NIT|PRE-EXISTING", "kind": "a11y/<class>", "file": "<path>", "line": <n>, "claim": "When
+<condition>, <file:line> produces <wrong outcome> instead of <expected>"}]}` — `[]` when you found
+nothing. `persist-review.sh` stamps that object; without it the card is refused ("returned no
+findings object — dispatch it again"). `templates/snippets/card-run-record.md` § 4–5.
+
 ```
 ## UX Review — <scope>
 Roots: <ROOTS> · Packs: frontend ✓ · mobile ✗ · Locales: ar (RTL), en · Roles: <from users-and-personas.md>

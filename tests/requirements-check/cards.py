@@ -36,6 +36,7 @@ BASE = os.path.join(ROOT, "templates", "repo-baseline", ".claude")
 RR = os.path.join(BASE, "scripts", "refract_records.py")
 NOW = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
 RUN_ID = "20261220-refund-a1b2"
+RED_CMD = "npm test -- test/cancel.spec.ts"
 CHECKS = ("A1", "A2", "A3", "B1", "B2", "B3", "B4", "B5", "B6", "B7")
 LENS = {"plan-critic": "plan", "test-reviewer": "test"}
 
@@ -64,7 +65,7 @@ class Card:
     """One card: .wt the worktree, .rec the record folder, .claude the Claude Code config dir."""
 
     def __init__(self, where, command="fix-bug", tier="standard", touches=("api",), files=None, flow=None,
-                 design_read=True):
+                 design_read=True, a11y_by="accessibility-auditor"):
         self.where = where
         self.main, self.wt, self.rec, self.claude = (os.path.join(where, n) for n in ("main", "wt", "rec", "claude"))
         for d in (self.main, self.rec):
@@ -93,7 +94,8 @@ class Card:
         self.fork = self.head()
         self.run_id = RUN_ID
         os.makedirs(os.path.join(self.wt, "ai", "runs", self.run_id, "reviews"))
-        self.command, self.tier, self.design_read = command, tier, design_read
+        self.command, self.tier, self.design_read, self.a11y_by = command, tier, design_read, a11y_by
+        self.red_run = None
         self.files = files or {"src/orders/cancel.controller.ts": "export function cancel() {}\n"}
         self.dispatches = [(iso(-60), self.fork[:10])]
         self.run = self.new_run(touches)
@@ -121,8 +123,44 @@ class Card:
     def head(self):
         return sh(self.wt, "git", "rev-parse", "HEAD")
 
-    def stage(self, name, minutes, head=None):
-        self.run["stages"].append({"stage": name, "at": iso(minutes), "head": head or self.head()})
+    def stage(self, name, minutes, head=None, **extra):
+        self.run["stages"].append(dict({"stage": name, "at": iso(minutes), "head": head or self.head()}, **extra))
+
+    def verifies(self):
+        return self.command == "fix-bug" or (self.command == "add-feature" and self.tier != "T0")
+
+    def red(self, minutes, exit_code=1, record=True):
+        """The new test run red before the code, as `test-lane.sh record` logs it, and the `red` stage."""
+        ev = os.path.join(self.wt, ".claude", "evidence")
+        os.makedirs(ev, exist_ok=True)
+        open(os.path.join(ev, ".gitignore"), "w").write("*\n")
+        self.red_run = {"ts": iso(minutes), "cmd": RED_CMD, "exit_code": exit_code}
+        if record:
+            with open(os.path.join(ev, "test-runs.jsonl"), "a") as f:
+                f.write(json.dumps(dict(self.red_run, schema="refract/test-run/v1", head=self.head(), mode="record",
+                                        output_tail="1 failing: refuses an unpaid cancel")) + "\n")
+        self.stage("red", minutes, cmd=RED_CMD)
+
+    def verify(self, status="PASS"):
+        """@verifier in acceptance mode returns its verdict; the SubagentStop hook's input goes into the
+        real persist-verdict, which writes ai/runs/<run_id>/verdict.json."""
+        run_dir = os.path.join(self.wt, "ai", "runs", self.run_id)
+        acc = os.path.join(run_dir, "acceptance.json")
+        if not os.path.isfile(acc):
+            json.dump({"run_id": self.run_id, "criteria": [{
+                "id": "AC-001", "kind": "regression", "test": "test/cancel.spec.ts", "command": RED_CMD,
+                "ears": "WHEN an unpaid order is cancelled THE server SHALL refuse it"}]}, open(acc, "w"))
+        crit = {"id": "AC-001", "status": status, "command": RED_CMD, "exit_code": 0 if status == "PASS" else 1,
+                "oracle": "expresses-clause", "note": "test/cancel.spec.ts:1 asserts the refusal of an unpaid cancel"}
+        if self.red_run:
+            crit["red_run"] = dict(self.red_run)
+        rec = {"schema": "refract/verdict/v1", "run_id": self.run_id, "mode": "acceptance", "verdict": status,
+               "summary": "the regression test at HEAD", "contract": "ai/runs/%s/acceptance.json" % self.run_id,
+               "criteria": [crit]}
+        aid, path = self.transcript("verifier", rec)
+        hook = {"hook_event_name": "SubagentStop", "agent_type": "verifier", "agent_id": aid,
+                "agent_transcript_path": path, "last_assistant_message": "Done."}
+        sh(self.main, sys.executable, ".claude/scripts/refract_records.py", "persist-verdict", data=json.dumps(hook))
 
     def agent(self, name):
         if name not in [a["agent"] for a in self.run["agents"]]:
@@ -185,7 +223,7 @@ class Card:
     # the honest card
     def build(self, before_design=None, findings=True):
         reviewers = ["code-reviewer", "test-reviewer"] + [
-            {"api": "api-reviewer", "ui": "ui-reviewer", "i18n": "i18n-auditor", "a11y": "accessibility-auditor",
+            {"api": "api-reviewer", "ui": "ui-reviewer", "i18n": "i18n-auditor", "a11y": self.a11y_by,
              "tenant": "tenant-isolation-reviewer", "schema": "schema-reviewer", "security": "security-auditor",
              "money": "domain-model-auditor"}[t] for t in self.run["touches"]]
         if self.design_read:
@@ -197,6 +235,8 @@ class Card:
             self.review("plan-critic")
             self.outcomes["plan-critic"] = {}
             self.stage("design-review", -50)
+        if self.verifies():
+            self.red(-48)
         self.stage("build", -45)
         for rel, text in self.files.items():
             self.write(rel, text)
@@ -213,6 +253,8 @@ class Card:
             else:
                 self.review(agent)
                 self.outcomes.setdefault(agent, {})
+        if self.verifies():
+            self.verify()
         self.stage("review", -20)
         self.read([finding(1, "IMPORTANT", "reader")],
                   {"F1.1": "decided — the comment is true for refunds, which this card keeps"})
@@ -293,6 +335,7 @@ def h_fix_round_new_finding(w, record_it=True):
     fix = c.commit("fix F1.1")
     c.outcomes["code-reviewer"]["F1.1"] = "fixed %s" % fix[:7]
     time.sleep(1.1)
+    c.verify()
     c.review("code-reviewer", [finding(1)])
     c.review("api-reviewer")
     if record_it:
@@ -316,6 +359,7 @@ def h_reader_fix(w):
     c.write("src/orders/cancel.controller.ts", "// the comment now true\nexport function cancel() {}\n")
     fix = c.commit("fix the reader's F1")
     time.sleep(1.1)
+    c.verify()
     c.review("code-reviewer")
     c.review("api-reviewer")
     c.stage("review", -5)
@@ -332,6 +376,7 @@ def h_one_lens_reruns(w):
     c.write("src/orders/cancel.controller.ts", "export function cancel(req) { validate(req) }\n")
     fix = c.commit("fix api F1")
     time.sleep(1.1)
+    c.verify()
     c.review("api-reviewer")
     c.review("code-reviewer")
     c.stage("review", -5)
@@ -392,6 +437,7 @@ def h_second_build(w, new_session=False):
     c.stage("design", -7)
     c.review("plan-critic")
     c.stage("design-review", -6)
+    c.red(-6)
     c.stage("build", -6)
     c.write("src/orders/cancel.controller.ts", "export function cancel() { tested() }\n")
     c.code = c.commit("the QA fix")
@@ -399,6 +445,7 @@ def h_second_build(w, new_session=False):
     for a in ("code-reviewer", "test-reviewer", "api-reviewer"):
         c.review(a)
         c.outcomes[a] = {}
+    c.verify()
     c.stage("review", -4)
     c.read([], {})
     c.stage("second-reader", -3)
@@ -420,6 +467,92 @@ def h_decided(w):
 
 
 # ── forgeries and gaps: each must be refused ──────────────────────────────────────────────────────
+def stage_of(run, name):
+    return next(s for s in run["stages"] if s["stage"] == name)
+
+
+def f_red_missing(w):
+    c = honest(w)
+    c.edit_run(lambda r: r.update(stages=[s for s in r["stages"] if s["stage"] != "red"]))
+    return c
+
+
+def f_red_not_recorded(w):
+    """A `red` stage the session wrote, with no failing run test-lane.sh recorded."""
+    c = Card(w)
+    c.red = lambda minutes, exit_code=1, record=True: Card.red(c, minutes, exit_code, record=False)
+    c.verify = lambda status="PASS": None       # persist-verdict refuses a PASS whose red run is not in the log
+    return c.build()
+
+
+def f_red_that_passed(w):
+    """The run named by the red stage exited 0: the test never failed."""
+    c = Card(w)
+    c.red = lambda minutes, exit_code=1, record=True: Card.red(c, minutes, 0, record)
+    c.verify = lambda status="PASS": None
+    return c.build()
+
+
+def f_code_before_red(w):
+    """The fix committed first, the red run after it (the test written after the code)."""
+    c = Card(w, design_read=False, tier="trivial")
+
+    def late_red(minutes, exit_code=1, record=True):
+        c.write("src/orders/cancel.controller.ts", "export function cancel() { refuse() }\n")
+        c.commit("the fix, before its test failed")
+        Card.red(c, minutes, exit_code, record)
+    c.red = late_red
+    return c.build()
+
+
+def f_verdict_missing(w):
+    """persist-verdict.sh not wired: the verifier ran, nothing was stamped."""
+    c = honest(w)
+    os.remove(os.path.join(c.wt, "ai", "runs", c.run_id, "verdict.json"))
+    return c
+
+
+def f_verdict_fail(w):
+    c = Card(w)
+    c.verify = lambda status="PASS": Card.verify(c, "FAIL")
+    return c.build()
+
+
+def f_verdict_stale(w):
+    """Code changed after the verifier judged it; the reviewers ran again, the verifier did not."""
+    c = honest(w)
+    c.write("src/orders/cancel.controller.ts", "export function cancel() { changed() }\n")
+    fix = c.commit("after the verdict")
+    time.sleep(1.1)
+    c.review("code-reviewer")
+    c.review("api-reviewer")
+    c.stage("review", -5)
+    c.outcomes["code-reviewer"]["F1.1"] = "fixed %s" % fix[:7]
+    c.write_record()
+    return c
+
+
+def f_verdict_by_hand(w):
+    c = honest(w)
+    path = os.path.join(c.wt, "ai", "runs", c.run_id, "verdict.json")
+    rec = json.load(open(path))
+    rec["signer"]["stamped_by"] = "builder"
+    json.dump(rec, open(path, "w"))
+    return c
+
+
+def ui_card(w, a11y_by="ux-reviewer"):
+    """A screen: ui and a11y. The a11y review is ux-reviewer's where ui-ux is installed."""
+    return Card(w, touches=("api", "ui", "a11y"), a11y_by=a11y_by,
+                files={"src/orders/cancel.controller.ts": "x\n", "src/components/CancelButton.tsx": "<button>Cancel</button>\n"}).build()
+
+
+def f_a11y_unreviewed(w):
+    c = ui_card(w)
+    c.edit_run(lambda r: r.update(agents=[a for a in r["agents"] if a["agent"] != "ux-reviewer"]))
+    return c
+
+
 def mutate(fn):
     def build(w):
         c = honest(w)
@@ -610,6 +743,7 @@ def money_card(w, rerun):
     c.write("src/orders/order.financial-policy.ts", "codFee = 0\n")
     fix = c.commit("the COD rule")
     time.sleep(1.1)
+    c.verify()
     c.review("code-reviewer")
     if rerun:
         c.review("domain-model-auditor")
@@ -832,9 +966,9 @@ CASES = [
     ("fixed-sha-not-the-cards", 1, r"not a commit of the card", mutate(lambda c: (c.outcomes["code-reviewer"].update({"F1.1": "fixed deadbee"}), c.write_record())), None),
     ("code-before-the-design-read", 1, r"before the design was read", lambda w: Card(w).build(before_design={"src/orders/early.ts": "early\n"}), None),
     ("review-stage-in-the-future", 1, r"later than now", mutate(lambda c: c.edit_run(lambda r: [s.update(at="2099-01-01T00:00:00Z") for s in r["stages"] if s["stage"] in ("review", "second-reader")])), None),
-    ("stage-without-head", 1, r"names no `head`", mutate(lambda c: c.edit_run(lambda r: r["stages"][3].pop("head"))), None),
+    ("stage-without-head", 1, r"names no `head`", mutate(lambda c: c.edit_run(lambda r: stage_of(r, "tests").pop("head"))), None),
     ("stage-missing", 1, r"stage `design-review` is missing", mutate(lambda c: c.edit_run(lambda r: r.update(stages=[s for s in r["stages"] if s["stage"] != "design-review"]))), None),
-    ("stages-out-of-order", 1, r"is before `build`", mutate(lambda c: c.edit_run(lambda r: r["stages"][3].update(at=iso(-50)))), None),
+    ("stages-out-of-order", 1, r"is before `build`", mutate(lambda c: c.edit_run(lambda r: stage_of(r, "tests").update(at=iso(-50)))), None),
     ("unknown-stage", 1, r"is not one of", mutate(lambda c: c.edit_run(lambda r: r["stages"].append({"stage": "deploy", "at": iso(-1), "head": c.code}))), None),
     # areas and tiers
     ("ui-diff-touches-left-out", 1, r"reaches `ui`", lambda w: Card(w, files={"src/components/Cancel.tsx": "x\n", "src/orders/cancel.controller.ts": "x\n"}).build(), None),
@@ -865,6 +999,23 @@ CASES = [
     ("reader-missed-a-check", 1, r"no line for check B3", mutate(lambda c: replace(os.path.join(c.rec, "second-reader.md"), "- B3 · none — read against the diff\n", "")), None),
     ("reader-miscounts", 1, r"says `findings: 2`", mutate(lambda c: replace(os.path.join(c.rec, "second-reader.md"), "findings: 1", "findings: 2")), None),
     ("reader-lists-an-unstamped-finding", 1, r"the stamped reader reports", mutate(lambda c: (c.reader_lines.append("- F2 · IMPORTANT · B4 · x · y"), c.write_record())), None),
+    # tests first: the red stage and its test-lane record (record 10)
+    ("trivial-fix-red-first", 0, r"run record: PASS", lambda w: Card(w, command="fix-bug", tier="trivial", design_read=False).build(), None),
+    ("red-stage-missing", 1, r"stage `red` is missing", f_red_missing, None),
+    ("red-run-not-recorded", 1, r"no non-zero run of `npm test", f_red_not_recorded, None),
+    ("red-run-that-passed", 1, r"no non-zero run of `npm test", f_red_that_passed, None),
+    ("code-before-the-red-run", 1, r"before the red run|is after `build`", f_code_before_red, None),
+    # independent verification: the verifier's PASS, stamped and fresh
+    ("verdict-missing", 1, r"no ai/runs/.*/verdict.json: /fix-bug standard dispatches @verifier", f_verdict_missing, None),
+    ("verdict-fail-stops-the-card", 1, r"verdict.json says FAIL \(not passing: AC-001\)", f_verdict_fail, None),
+    ("verdict-stale-after-a-fix", 1, r"verdict.json judged another change: .* STALE", f_verdict_stale, None),
+    ("verdict-not-stamped-by-the-hook", 1, r"is not a persist-verdict.sh stamp", f_verdict_by_hand, None),
+    ("verdict-from-another-session", 1, r"verdict.json: its reviewer ran in session s-0001, not in this one", honest,
+     ["--diff=origin/main", "--worktree={wt}", "--test-config-root", "--session=s-0002"]),
+    # a11y: ux-reviewer's stamp holds the area where the ui-ux pack is installed
+    ("a11y-reviewed-by-ux-reviewer", 0, r"run record: PASS", ui_card, None),
+    ("a11y-reviewed-by-accessibility-auditor", 0, r"run record: PASS", lambda w: ui_card(w, "accessibility-auditor"), None),
+    ("a11y-reviewed-by-nobody", 1, r"`accessibility-auditor` did not run \(no entry in `agents`\) — or `ux-reviewer`", f_a11y_unreviewed, None),
     ("worktree-on-another-branch", 1, r"--worktree names the wrong checkout", mutate(lambda c: sh(c.wt, "git", "switch", "-qc", "other")), None),
 ]
 

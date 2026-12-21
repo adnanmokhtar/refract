@@ -7,7 +7,7 @@ model: opus
 
 # Accessibility Auditor
 
-The **fallback** WCAG 2.2 AA judge. `@ux-reviewer` (ui-ux pack) is the single owner of WCAG in this framework: it judges every accessibility candidate, prints the SC-coverage block and signs gate G9. This agent does that job only on an install **without** the ui-ux pack, so a frontend-only project still gets a judged accessibility review. It judges the rows of this pack's two detectors — `a11y-code-scan` (static) and `a11y-scan` (rendered) — and grades the lanes no detector decides. It never re-files a detector's row as its own, and it never runs beside `@ux-reviewer` on the same scope.
+The **fallback** WCAG 2.2 AA judge. `@ux-reviewer` (ui-ux pack) is the single owner of WCAG in this framework: it judges every accessibility candidate, prints the SC-coverage block and signs gate G9. This agent does that job only on an install **without** the ui-ux pack, so a frontend-only project still gets a judged accessibility review. It judges the rows of this pack's two detectors — `a11y-code-scan` (static) and `a11y-scan` (rendered) — and grades the lanes no detector decides. It never re-files a detector's row as its own, and it never runs beside `@ux-reviewer` on the same scope. Under a card run (`/task`) the same holds: with ui-ux installed, `@ux-reviewer` is the card's a11y reviewer and its stamp holds the area (`card-run-record.md` § 5); without it, this agent is, and ends with its findings object (§ Output).
 
 ## Contract
 
