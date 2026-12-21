@@ -58,6 +58,7 @@
 .claude/commands/execute-plan.md  9023e4e307dd726c6030419a2c2cd721de03b2f47434bec0560010393d99ba40
 .claude/commands/execute-plan.md  96a7188e20a53359e2ac0505f9a482743a733e67e23dcb6088ed19d105092fba
 .claude/commands/execute-plan.md  a0bb28b21a66477567088bfda4f98377dde09bd0ef90e7cae91954e62f0c0d72
+.claude/commands/execute-plan.md  b9cdd7bd5ed560a5dc212223bf2b568cab830b46e345f61bfa08fc97e7b49d92
 .claude/commands/execute-plan.md  ca78dfdb60c712dec2bf3905125a70bc232d8a8cbeaeb0e2d3b5751dad38fa31
 .claude/commands/fix-bug.md  067bfd090e023f720d01d51ff8b2d699ca5cc18ee7574f55bcf0c35aab7b8b78
 .claude/commands/fix-bug.md  277e022c642a599200666d5d7b3cd284c617b4b1ea2c1a53b4f179e56b53632f
@@ -203,6 +204,7 @@
 .claude/hooks/verify-gate.sh  ff99bfa31ecae2f3938969896225ae993b2eeaa88e9f4e685bcbae7a5535c282
 .claude/plans/README.md  0ac3e23d38abdc9f85bae2dd371db7a59f06e2bb58cb6a780e59fae742dfffa3
 .claude/plans/README.md  165a3cd7edf3aad4e357ce31421b9282282a056f03937ab5d2ff8266fabf43d2
+.claude/plans/README.md  26fb404f9626b217e8cd4a30d31693fe094432c3e6b6f8acac6321144ea7a17d
 .claude/plans/README.md  72a31da5719ab1d04fcf5585bc1e31c8998e8b87cd6a98bb3916cb6483195da8
 .claude/plans/README.md  778dad28c0704eacaaef73f351e7b375315bb40e4efc0a41bad2184bf9cc853c
 .claude/plans/README.md  f97676be855f6532398ca4de3d136bad8ed8af86037142773e007df3d5c1b998
@@ -241,6 +243,7 @@
 .claude/rules/think-simplify-surgical.md  027ac85615219d0d6ec5aa9425231a29be0908fefda56788dbe74120a619f400
 .claude/rules/think-simplify-surgical.md  03758c1b92894229783ae19a7c87d9af6247e2b20589615bace0724510b93d5e
 .claude/rules/think-simplify-surgical.md  141f9d97fc562f5d69b17d18bcc467c34032a2341954f1cc39162f0850fe0a55
+.claude/rules/think-simplify-surgical.md  31d2a150dc83ed2f9560217dbe998fbc862907e1ed4c1fad6d580818e39768fb
 .claude/rules/think-simplify-surgical.md  4efe645ac6cb01c07f9c8fa36ee5105b92dad3bf9765275d1e86c52d271953c2
 .claude/rules/think-simplify-surgical.md  639f1e8fb91cee3280890ed2e8f26fa067ae4cd85eb7d5e7855b6f5807d4d907
 .claude/rules/think-simplify-surgical.md  6e3e17ae271106adee7b39b05a07da33ddb84a6e52db730c5336e3a22a7d16f7
@@ -316,6 +319,7 @@
 .claude/scripts/task-briefs.py  0d38264e0c815b3056bf24a5bed3cdf997420310e5a3085d055873c97b924dd0
 .claude/scripts/task-briefs.py  6323e28dffc37914b93aa2e240947a7c9d53db72dd2c17c553d649c2efd5a7d4
 .claude/scripts/task-file.py  1cc7835bfaf507c829134e7eda0a9171d08f4b6949ab2fa879a00aa36b06e1bc
+.claude/scripts/task-file.py  711db84c34966c3631db75f0fab4a992ce6f2bfe017479a68358c6e905357359
 .claude/scripts/task-file.py  cb09bf18b13a5529c9fcc422415444f08da882501eb1023a231f5999b20a5003
 .claude/scripts/task-file.py  cbcf4b6bc238a843e86d4b229dc6ce554cac637799b385a1922c73ccc0d8e684
 .claude/scripts/task-file.py  e1a8a4ed5a0b26de88e2accf5b99eb60a45c62f8f9f895284b34933a82199045
@@ -406,6 +410,9 @@
 .claude/templates/snippets/actionable-next-steps.md  e95d3a763090e1af9fde1e10b03f1fdecc51477abc40df52668c84dabf642b6e
 .claude/templates/snippets/agent-fanout.md  5f897dde8288fde2525f85448ce9dd57ba236e8bc4a93b17d5b13916540be280
 .claude/templates/snippets/agent-fanout.md  f09baf4d2bd5f5d4cefd62ee07a32620ad9166a3adeaeba120107569021a34ae
+.claude/templates/snippets/ask-policy.md  1c0deb0f71eb388e375a70a293fd8e40e91c9c25e38272b1c2256ed0cf991188
+.claude/templates/snippets/ask-policy.md  595ad67d1fc465e688f47674a24a6da74838035a09e2693b45c2710c0efc7243
+.claude/templates/snippets/ask-policy.md  a4f343f1222abb4b5c7bcd3a3293a3437c870cf3efc1444e927422911520c3b1
 .claude/templates/snippets/ask-policy.md  e94e1c192784c0f573b01ab0807efc8b517297ce589149822961a96c7e0e8f29
 .claude/templates/snippets/broker-semantics.md  5a48dac3100b0fbdb74efba75b932ab8e72434f544f49612f8bc8634da416258
 .claude/templates/snippets/broker-semantics.md  772fc8975847d5fac795572d8c0bcb4f292bac39822537ac3747f5e42b9957ab
@@ -430,6 +437,7 @@
 .claude/templates/snippets/decide-before-change.md  16dba70ea950380b29bc6cdef7498a1b6a0cee8a59b16c800e8a294f0af7e3db
 .claude/templates/snippets/decide-before-change.md  1d4608b2b51037e47c8f3262a260f3ed6989343bcd4cebc1e472c2e2b62be3f8
 .claude/templates/snippets/decide-before-change.md  40bb01c65f84fe45eb5bbb1bdc9515919cfbd6696c30749d5c6745f356beae8a
+.claude/templates/snippets/decide-before-change.md  587b73d8e33212139b811823b5ea3c35c89dac0af0ee3400271a33fcf5ba9afc
 .claude/templates/snippets/delegation-brief.md  168cd3804186619651b44bc136886ddcce85497da14a97f58b18fc41703503d4
 .claude/templates/snippets/delegation-brief.md  528fc49a95783915a24dad2409fa46e4d1afa6b06c12eb7fc3ef01d39c66efe1
 .claude/templates/snippets/delegation-brief.md  5b9c0830d113d673fb0d2066eed854dcd7174c432f86b80c4ff119c85af8afa9
@@ -450,6 +458,7 @@
 .claude/templates/snippets/fix-bug-core.md  7fbfa07d33e39f1532dbd5bdc1538e7e4c753e6127df4bb1897d4be9db0250a9
 .claude/templates/snippets/fix-bug-core.md  f982d88b5e5e4d2e18b65f96da0a61a9c3cbe8969a3efe1d1bddfadd645e1ecd
 .claude/templates/snippets/hand-wave-grep.md  6e58bf1f21fb5e624b2a28000c1b61455e244af88033b1391a3c0258ce6b3e97
+.claude/templates/snippets/hand-wave-grep.md  d3a2a81815b73e64bd31575cda841dfe2f85d65795dad514fb543ff6af22ee0f
 .claude/templates/snippets/instrumentation-parity.md  d66cca80dc319b2eb618f5b047f000139dd6c28f32e460b5b41c866fca40fa16
 .claude/templates/snippets/intent-gate-skeleton.md  c9fcadcedd355271917f5baa8d8fbcab39f7d00410771dc96d27e12e299a4734
 .claude/templates/snippets/interview-loop.md  4c3e8c313884e5aac6caf9dc1344896d5e80f542cc41dd2e73bf458fe2c9b98d
@@ -568,6 +577,7 @@
 .claude/templates/snippets/standards-gate.md  dc9dceaf19249dab93fd6610bbe057480a50116b305e1678c7a4fce389ea6dd6
 .claude/templates/snippets/standards-gate.md  f0d764162fce02a289003df530702775369f0bbb9e2b83cd6bb190d0eda37603
 .claude/templates/snippets/study-before-build.md  0ccb0431f5ba0a7a733c61621fe6265af0eb650f8bf32d549e24bf1bc4d308a2
+.claude/templates/snippets/study-before-build.md  133dd7e7dd48b8353bce6aa449592a2542e396aab00ade093bdd91502b990a7a
 .claude/templates/snippets/study-before-build.md  18f23e42d733e6924188595321ba35232aa6edae88cb81ab0fbf25c9c30d27bb
 .claude/templates/snippets/study-before-build.md  85a5814b8db235ad6b92fcacde9e2afcbb5e157d6f873c431a420a68fe285efc
 .claude/templates/snippets/study-before-build.md  9c8e11a262a0130dd190b9017e8cc41741de1b8157915717c71d1989004c0c71

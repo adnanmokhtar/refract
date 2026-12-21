@@ -838,7 +838,9 @@ person, in every command and agent ([`ask-policy.md`](../templates/snippets/ask-
 - **Always asked, whatever the policy:** deleting data or history, production, money moved, a
   migration on live data, a one-way door, and a tier's human gate (`/add-feature` T3 H1/H2).
 - **The gate:** under `report: end`, `task-file.py check <file> --stage=close --record=<folder>`
-  refuses a task with no `## Decisions` list, a `## Questions` row answered by `the run` or a review
+  refuses a task with no `## Decisions` list (or `None` beside rows, or with no reason), a
+  `decided by the run` line whose backticked key is not listed, a `sent back` verdict with no
+  `· resolved <sha>`, a `## Questions` row answered by `the run` or a review
   finding closed `decided` that the list leaves out, and a record folder without the
   `decisions.md` that `task-file.py report` writes. A step parked on a question (`--skipped
   "parked on Q<n> — …"`) holds only itself; the close refuses while the question is still parked.
