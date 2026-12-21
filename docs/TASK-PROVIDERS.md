@@ -1,7 +1,7 @@
 # Task providers — set up `/task` for Trello / Jira / Linear / GitHub
 
 `/task` pulls ONE task from your project-management tool and runs it end-to-end:
-**fetch → normalize → execute (via `/do`) → write status back**. One command, swappable
+**fetch → normalize → execute (the routed command) → close its run record → write status back**. One command, swappable
 backend. This guide is the setup + usage + troubleshooting reference.
 
 - Command spec: [`commands/task.md`](../commands/task.md)
@@ -21,7 +21,9 @@ backend. This guide is the setup + usage + troubleshooting reference.
    fetch + normalize     ← provider MCP if healthy, else REST fallback over .env creds
        │  → canonical TaskSpec (title, description, AC, subtasks, attachments, statusFlow)
        │
-   execute via /do  ──→  /add-feature · /fix-bug · /enhance-ui · /optimize · …
+   route, then invoke    ──→  /add-feature · /fix-bug · /enhance-ui · /refactor · /optimize
+       │                     (Skill tool; each writes the card's run record, reviewers stamped)
+   close the record      ← requirements-check.py; the PR and the move to review pass card-record-gate.sh
        │
    write status back     ← in-progress → how-to-test comment → review/done
 ```
@@ -193,6 +195,11 @@ as it is built, what happened (`templates/snippets/task-file.md`). No comment ca
 start → `in progress`, review → `Need Testing`, done → `done`. If your board uses different
 names, `/task` matches case-insensitively; rename or tell it which list maps to which.
 
+A move to the review list is gated: `card-record-gate.sh` refuses it, and `gh pr create`, while the
+card's run record does not hold. A move by status name is recognised from the `review` name in
+`.claude/task-flow.json`; for a move by list id (Trello's `idList`, and every Trello REST move), add `"reviewListId": "<the review list's id>"` to `.claude/task-flow.json`
+(`GET /1/boards/<board>/lists`) — without it a list-id move is not recognised.
+
 ---
 
 ## How `/task` relates to `/do`
@@ -211,6 +218,8 @@ names, `/task` matches case-insensitively; rename or tell it which list maps to 
 | `/mcp` shows the server disconnected | wrong env-var names, or creds invalid | Verify names against the server README; test creds directly (e.g. `curl "https://api.trello.com/1/members/me?key=$K&token=$T"` → expect `200`). |
 | MCP server "setup issues" for github/postgres | those servers wired but their secrets (`GITHUB_TOKEN`/`DATABASE_URL`) missing | Add the secret, or remove the unused server from `.mcp.json`. |
 | `/task` halts: "Provider not configured" | no MCP **and** no `.env` creds | Add creds to `.env` + run `detect-mcp.sh --apply`. |
+| `Stale install: … — run /setup-project --refresh.` | a piece of the chain is missing or old — among them the delivery pack or `plan-critic`, a routed command that predates the run record, a reviewer without its `refract/findings/v1` clause, a `requirements-check.py` older than record 8 | `/setup-project --refresh`, then run the card again — nothing was moved or built. |
+| `Blocked by card-record-gate: …` on `gh pr create` or the move to review | the card's run record does not hold for this session (the `RECORD …` lines say what) | Build through the routed command in this session and close each finding; reviewers from another session → open the PR there. |
 
 ---
 
