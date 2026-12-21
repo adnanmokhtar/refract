@@ -75,7 +75,8 @@ Six detectors reconstruct "done" for a project with no V1 to copy: stubs, dangli
 | A one-line ticket | `/expand-task "<brief>"` | an implementer-ready prompt + ONE suggested next command |
 | A clear feature to build | `/add-feature "<desc>"` ·or· `/add-feature specs/<file>` | scaffold + implement + tests |
 | One specific artifact | `/add-module` · `/add-endpoint` · `/add-component` · `/add-page` · `/add-crud-page` · `/add-screen` | just that piece |
-| A bug | `/fix-bug "<desc>"` | failing test → fix → postmortem |
+| A bug | `/fix-bug "<desc>"` | failing test → fix → every place of the thing walked for the same bug (every tier) → postmortem |
+| A card on the board | `/task <ref>` | brief → plan in the task file → the routed command builds → closed against its requirement list (every action × kind of record, gaps, existing records counted) → record committed in the task file |
 | Not sure which | `/do "<anything>"` | routes to the right execution command |
 
 **Step 1 — `/add-feature` auto-tiers (it never pre-inflates):** `risk-tier.py` picks the tier before code and re-classifies from the design and the diff; it only ever promotes. The matrix is `templates/governance/tiers.json`.
@@ -110,7 +111,9 @@ Six detectors reconstruct "done" for a project with no V1 to copy: stubs, dangli
       └─ review.md: every finding fixed <sha>, decided — <reason>, or asked — <where>
 3. second reader                   fixed prompt (second-reader-build.md); its findings go back to the routed command
 4. requirements-check.py           the record holds — stages in order, design read before code, every required
-                                   reviewer stamped by its own transcript, every finding closed — or the card stops
+                                   reviewer stamped by its own transcript, every finding closed — and the requirement
+                                   list closes: every action × kind of record, no gap still asked, existing records
+                                   counted — or the card stops; task-file.py record commits that list's record
 5. gh pr create / move to review   card-record-gate.sh checks the record again (--record-only), held to this session's reviewers
 ```
 

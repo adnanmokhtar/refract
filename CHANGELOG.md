@@ -6,6 +6,86 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A project's card method comes back: every action, every kind, the gaps and what exists (2026-12-21)
+
+An installed project kept improving the card method it got from Refract, and Refract never got the
+improvements back, so the method lived in two copies. Four of them are generic and are taken here;
+the project's copies can now be dropped for these.
+
+- **The requirement list answers for every action and every kind of record.** The `Actions` table
+  was judged only for the cells it held, so an action nobody wrote down (a copy, a return, an
+  import) left no empty cell to find, and the rule shipped half built. A project now names its
+  `actions` and `recordKinds` once in `.claude/task-flow.json`; `requirements-check.py` (record 9)
+  refuses a table that neither holds each one nor names it on a `Left out: <a>, <b> — <why>` /
+  `Kinds not touched: <…> — <why>` line, a name there the project does not have, and a line with no
+  reason. A `Named by the card` column is not a kind.
+- **Gaps and What already exists are checked, not only asked for.** `study-before-build.md` § 4 and
+  § 5 asked for both; nothing read them. A gap is now a `G<n>` row with a proposal and a state
+  (`decided — <source>`, `answered — …`, `asked — Q<n>`); an asked gap's question must be in
+  `questions.md`, and one its second reader answered from the files is refused as asked. Every group
+  of existing records holds a count (a number) and its fate. Both sections are required on a list
+  started from 2026-12-22 on (Actions stays required from 2026-12-19). `Places` rows need the search
+  that found them and a verdict.
+- **The record is committed with the code.** `task-file.py record <file> --from=<requirements.md>`
+  copies the list's Actions, Gaps and What already exists into the card's task file before `Steps`
+  and commits it; `requirements-check.py <file> --change-record` checks a file that has those
+  sections and no numbered lines. NEW `templates/repo-baseline/.claude/templates/card/requirements.md`
+  (the list's default shape, which § 6 already read when a project shipped one) and `record.md`
+  (the record of a change with no card, kept as a small task file).
+- **`closureCheck`** is documented in `/task`'s board-flow keys, and the closure paragraph says the
+  list check is the default and a project's own check takes over the list half only.
+- **Roles, not names.** `requirements-check.py` refused `skipped — approved by the product owner`
+  (its pattern rejected `the` and `owner`) while `task-file.md` demands a role in every `By`; it now
+  takes a role or a name and still refuses `pending` / `nobody`. `study-before-build.md`,
+  `standards-gate.md` and `/task` say `approved by <role>`; an Arabic example word in § 2b is now
+  English.
+- **`/fix-bug` walks the places of the thing at every tier** (backend 2.6.2 and the baseline
+  command): the similar-bugs scan grepped the expression only, and Trivial skipped it by
+  definition. `fix-bug-core.md` § 2 already listed the walk; the commands now run it, Trivial
+  included, since a fix is one site because the walk found one.
+- **`/ship`** reads a project's own delivery rules (its release, branch base, PR targets,
+  person-only branches) from the project's `CLAUDE.md` and task-flow.json, and they win over the
+  generic flow.
+- Left, with the reason in the PR: the project's Arabic product-owner sheet (Refract's brief is that
+  page), its tester-comment heading count (the check's "Not in this round" block is the source), its
+  scan of working files for "not built" sentences (a record folder's review files say it honestly),
+  and its `close-out.md` (every row is already a Refract snippet). Merge-decide's `paths:` handling
+  was already fixed and pinned (`keep_owner_scope`, `keep_rule_loading`, 2026-12-20); run on the
+  project's seven KEEP-OURS rules it keeps every block byte-for-byte.
+- Review round (PR #10): the Places / Gaps / What already exists formats are read only on a list
+  started from 2026-12-22 on, so a card in flight keeps the bullet shape the old § 6 allowed; the
+  existing-records heading no longer catches `## Existing behaviour`; `Left out` names split on
+  commas only (`cancel and reopen`); an `asked` gap is open at the close until its answer is written
+  on the row, so a task-file copy is judged as its list; a line still holding a template `<…>` is
+  open; a section may hold several tables; `approved by the` is open; `Actions: none — <why>` still
+  answers for every action the project names; a broken task-flow.json is one line naming it;
+  `task-file.py record` reads the checker's headings. `/ship` no longer holds a slot for the
+  project's rules (once filled it was KEEP-OURS on every refresh): it reads them from the project's
+  `CLAUDE.md` and task-flow.json's `git` block (`test-baseline-sync-advisory.sh` case J, 26 → 30).
+  Tests after the round: `tests/requirements-check/` 110 → 134, `tests/task-file/` 70 → 74.
+- **Upgrade: a project that wrote its delivery rules into `.claude/commands/ship.md`** (the
+  `> **In this repo**` note this PR first proposed) keeps that file KEEP-OURS on every refresh and
+  takes no later `/ship` fix. Move the note into `CLAUDE.md`, then delete the local `ship.md` to
+  take the baseline's; `apply-baseline-sync.sh` prints that instruction under the KEEP-OURS row
+  when it finds the note (`test-baseline-sync-advisory.sh` case J2).
+- Round 2 of the review: only the templates' own placeholders are refused, outside code and
+  quotes, on lists from 2026-12-22 on (a `<br>` or `Promise<void>` is text); `task-file.py record`
+  carries the list's `started:` as `Started:` and `--change-record` judges the copy by that date; a
+  list with none of the sections records nothing (exit 0); `started:` may carry a time; an initial
+  approves (`A. Smith`).
+- A project that already keeps its own `.claude/templates/card/requirements.md` keeps it: the
+  baseline's copy differs and its hash is unknown, so a refresh reports it KEEP-OURS. Compare the
+  two by hand, or delete the project's copy to take the baseline's.
+- Docs: README's `/task` row, `docs/COMMANDS.md` (*Closed against its list* under `/task`, the
+  `/fix-bug` row), `docs/REFERENCE.md` (the `/task` end-to-end flow gains the close and the record),
+  `docs/FEATURE-LIFECYCLE.md` (a card row; the bug row walks the places), `docs/TASK-PROVIDERS.md`
+  (the two keys), `assets/command-map.svg` (the `/task` line), and `/task`'s description (1.16.0),
+  so `docs/CHEATSHEET.md` is regenerated.
+- Tests: `tests/requirements-check/` +27 checks (83 → 110) (every action and kind, left out with and without a
+  reason, an unknown name, a task-flow.json that does not parse, Places, Gaps with each state and
+  both second-reader verdicts, counts and fates, the 2026-12-22 cutoff, a role as approver,
+  `--change-record`); `tests/task-file/` +11 (`record`, 59 → 70).
+
 ### The docs and figures show the card chain, the guards and what a refresh keeps (2026-12-21)
 
 Five changes merged on 2026-12-20/21 (#5–#9) changed how a `/task` card runs, which hooks refuse,

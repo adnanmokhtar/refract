@@ -165,6 +165,10 @@ unlabelled cards, from any pick list. `git` gives every card its own branch cut 
 (in its own worktree when `worktree` is set), opens one PR into each `prTo` target and never merges
 them; a conflict with a target is resolved on a `conflictBranch` cut from that target, never on the
 card's branch. Without `git`, the run commits wherever the session stands.
+`actions` and `recordKinds` (optional) name every action the product has on the records cards
+change and every kind of record they meet; each card's requirement list then answers for all of
+them, and `requirements-check.py` refuses one that forgets an action or a kind
+([`study-before-build.md`](../templates/snippets/study-before-build.md) § 6).
 
 ### Test level and comments — words after the ref
 One word at the end of the call sets how much each card is tested on this machine: nothing said

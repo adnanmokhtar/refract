@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "backend",
-  "version": "2.6.1",
+  "version": "2.6.2",
   "released": "2026-12-21",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`/refactor` cites the card run record under `/task`, so a refactor card routed to this pack's copy writes its record instead of stopping as a stale install.",
+  "summary": "`/fix-bug` walks the places of the thing at every tier, Trivial included: a fix is one site because the walk found one, not because its diff is one line.",
   "changelog": "CHANGELOG.md"
 }

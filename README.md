@@ -164,7 +164,7 @@ path or a plain-English description of the area you mean.
 | `/refactor` | Behaviour-preserving refactor using a closed vocabulary. No architectural moves, no scope creep. |
 | `/polish` | Stack-conditional polish. Frontend → visual hierarchy, spacing, states, motion. Backend → API envelope, errors, pagination, idempotency. Data → schema consistency. Mobile → platform conventions. |
 | `/unify-surfaces` | Makes every surface of the same type behave the same — tables, forms, headers, tabs, filters, buttons, validation. Frontend only. |
-| `/task <ref>` | Pull one task from Trello, Jira, Linear or GitHub, execute it via `/do`, and write status back to the source. |
+| `/task <ref>` | Pull one task from Trello, Jira, Linear or GitHub, build it through its routed command, close it against its requirement list — every action on every kind of record, the card's own gaps, the records that already exist, counted — commit that record beside the code, and write status back to the source. |
 | `/delegate` | Dispatch one bounded task to a **different** AI CLI (Codex, Cursor, Aider, OpenCode…), then review its diff and commit it yourself. The relay never commits — that stays your call. |
 | `/setup-project-adapters` | Re-sync tool adapters for the current repository. |
 | `/setup-project-health` | Read-only health report — drift, staleness, budget breaches, missing ADRs. |
