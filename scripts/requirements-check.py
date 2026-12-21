@@ -94,12 +94,13 @@ line under the table, every kind a column or on a `Kinds not touched: <a>, <b> �
 split on commas only); a name on either line that the project does not list, or that is also in the
 table, fails. `none — <why>` still names every action on a `Left out` line. A column headed `Named by
 the card` is read as no kind. Without the two keys the table is read as it stands. A task-flow.json
-that does not parse fails the list in one line that names it. A cell still holding a template's
-`<…>` is open.
+that does not parse fails the list in one line that names it. On a list from 2026-12-22 on, a cell
+still holding one of the templates' own placeholders (`<why>`, `<Z>`, `<the search, or file:line>`;
+never HTML, a generic type, or text in backticks or quotes) is open. `started:` may carry a time.
 
 SECTIONS (study-before-build § 2b, § 4, § 5), read and required only on a list started from 2026-12-22
 on (an older list keeps the shape the § 6 of its day allowed); a section may hold several tables, and
-any line of it still holding a template's `<…>` fails:
+any line of it still holding a template's own placeholder fails:
   Places                — each table row names the search that found it and a verdict: `inherits`,
                           `differs because <Z>` or `question`.
   Gaps («Gaps in the card») — `none — <why>`, or a table `| G<n> | <gap> | <proposal> | <state> |`
@@ -111,7 +112,9 @@ any line of it still holding a template's `<…>` fails:
                           whose every count holds a number and every group its fate.
 --change-record checks one file that has no numbered lines — the record of a change with no card
 (`.claude/templates/card/record.md`), or a task file the list's sections were copied into
-(`task-file.py record`) — and requires all three of Actions, Gaps and What already exists.
+(`task-file.py record`, which carries the list's `Started:`) — and judges it by the rules of that
+date: Actions, Gaps and What already exists from 2026-12-22 on (or with no date), Actions alone
+from 2026-12-19, none before.
 
 The `skipped` and answered `question` lines are printed as "Not in this round" — the block that
 opens the tester comment. `/task` Phase 6 runs this on every card's record folder: the whole check
@@ -131,8 +134,8 @@ FILE_LINE = re.compile(r"[\w./@-]*\.[A-Za-z][\w]*:\d+")
 NEGATIVE = re.compile(r"\b(not built|not done|partly|partial(ly)?|missing|todo|tbd|not yet)\b", re.I)
 # The approver is a role ("the product owner", "a developer") or a name: task-file.md writes roles.
 _NOBODY = r"(?!(?:pending|nobody|tbd|later)\b)"
-SKIP_OK = re.compile(r"approved by\s+" + _NOBODY + r"(?:(?:the|a|an)\s+" + _NOBODY + r"[^\s,;)]+|(?!(?:the|a|an)\b)[^\s,;)]+)", re.I)
-STARTED = re.compile(r"^\s*(?:[-*]\s+)?started\s*:\s*(\d{4}-\d{2}-\d{2})\b", re.I | re.M)
+SKIP_OK = re.compile(r"approved by\s+" + _NOBODY + r"(?:(?:the|a|an)\s+" + _NOBODY + r"[^\s,;)]+|(?!(?:the|a|an)(?:\s|$))[^\s,;)]+)", re.I)
+STARTED = re.compile(r"^\s*(?:[-*]\s+)?started\s*:\s*(\d{4}-\d{2}-\d{2})(?:T[\d:.]+Z?)?(?![\w-])", re.I | re.M)
 ACTIONS_FROM = "2026-12-19"
 # A list started from this day on carries `Gaps` and `What already exists` too (study-before-build § 6).
 SECTIONS_FROM = "2026-12-22"
@@ -140,7 +143,19 @@ LEFT_OUT = re.compile(r"^\s*(?:[-*]\s+)?left out\s*:\s*(.+?)\s+[—–-]+\s+(.*\
 KINDS_OUT = re.compile(r"^\s*(?:[-*]\s+)?kinds not touched\s*:\s*(.+?)\s+[—–-]+\s+(.*\S.*)$", re.I)
 REASON = re.compile(r"\w{2,}.*\w{2,}")
 GAP_STATE = re.compile(r"^(decided|answered|asked)\s*[—–:-]+\s*(\S.*)$", re.I)
-PLACEHOLDER = re.compile(r"<[a-z][^<>|]*>", re.I)  # a template's `<…>` left unfilled
+# A template's own placeholder left unfilled: one of the single words the templates use, or `<` and a
+# word followed by more words (`<the search, or file:line>`, `<path:line>`). HTML (`<br>`, `<a href…>`),
+# a generic type (`Promise<void>`) and anything inside backticks or quotes is text, not a placeholder.
+_PLACEHOLDER = re.compile(r"<(?:why|place|gap|proposal|n|z|x|y|role|action|kind|group|answer|requirement|a|b|"
+                          r"card|slug|branch|sha|key|title|yyyy-mm-dd)>|<(?!(?:a|abbr|b|br|code|div|em|i|img|kbd|p|"
+                          r"pre|small|span|strong|sub|sup|u)\b)[a-z][a-z-]*[ ,:/][^<>|]*>", re.I)
+_QUOTED = re.compile(r"`[^`]*`|\"[^\"]*\"|“[^”]*”|«[^»]*»")
+
+
+def placeholder(text):
+    """-> the first template placeholder left in text outside code and quotes, or None."""
+    m = _PLACEHOLDER.search(_QUOTED.sub(" ", text))
+    return m.group(0) if m else None
 PLACE_VERDICT = re.compile(r"^(inherits\b.*|differs because\s+\S.*|question\b.*)$", re.I)
 NONE = re.compile(r"^\s*(?:[-*]\s+)?none\s*[—–:-]+\s*\S", re.I)
 UNAFFECTED = re.compile(r"^not affected\s*[—–:-]+\s*\w", re.I)
@@ -327,7 +342,7 @@ def names_in(value):
     return [n.strip(" `*\"'").lower() for n in value.split(",") if n.strip(" `*\"'")]
 
 
-def read_actions(path, rows, config=None):
+def read_actions(path, rows, config=None, late=False):
     """-> (open cells, how many cells, what is wrong with the section, coverage problems), each cell as
     read_rows gives one. A column headed `Named by the card` is the sheet's, not a kind of record.
 
@@ -342,8 +357,8 @@ def read_actions(path, rows, config=None):
     started = STARTED.search(text)
     found = find_section(lines, r"^actions\b|^الحركات")
     if not found:
-        late = started and started.group(1) >= ACTIONS_FROM
-        return [], 0, "this list started %s and has no Actions section" % started.group(1) if late else None, []
+        needs = started and started.group(1) >= ACTIONS_FROM
+        return [], 0, "this list started %s and has no Actions section" % started.group(1) if needs else None, []
     verdicts = {r["id"]: r["verdict"] for r in rows}
     kinds, cells_read, open_cells, none, covered = None, 0, [], False, []
     actions, left_out, kinds_out = [], {}, {}
@@ -351,8 +366,8 @@ def read_actions(path, rows, config=None):
         raw = lines[idx]
         if not raw.lstrip().startswith("|"):
             none = none or bool(NONE.match(raw))
-            if (NONE.match(raw) or LEFT_OUT.match(raw) or KINDS_OUT.match(raw)) and PLACEHOLDER.search(raw):
-                covered.append("`%s` still holds the template's %s (%s:%d)" % (raw.strip()[:60], PLACEHOLDER.search(raw).group(0), path, idx + 1))
+            if late and (NONE.match(raw) or LEFT_OUT.match(raw) or KINDS_OUT.match(raw)) and placeholder(raw):
+                covered.append("`%s` still holds the template's %s (%s:%d)" % (raw.strip()[:60], placeholder(raw), path, idx + 1))
             for pattern, into in ((LEFT_OUT, left_out), (KINDS_OUT, kinds_out)):
                 m = pattern.match(raw)
                 if m:
@@ -371,9 +386,9 @@ def read_actions(path, rows, config=None):
         for at, kind in kinds:
             cells_read += 1
             value = (cs[at] if at < len(cs) else "").strip("`* ")
-            if PLACEHOLDER.search(value):
+            if late and placeholder(value):
                 open_cells.append({"action": cs[0], "kind": kind, "line": idx + 1,
-                                   "why": "still holds the template's %s" % PLACEHOLDER.search(value).group(0)})
+                                   "why": "still holds the template's %s" % placeholder(value)})
                 continue
             if UNAFFECTED.match(value):
                 continue
@@ -472,9 +487,9 @@ def read_sections(path, late):
 
     def unfilled(name, span):
         for i in range(*span):
-            m = PLACEHOLDER.search(lines[i]) if lines[i].lstrip().startswith("|") or NONE.match(lines[i]) else None
-            if m and not re.fullmatch(r"\s*\|?(\s*:?-{2,}:?\s*\|)+\s*", lines[i]):
-                wrong.append("the %s section still holds the template's %s (%s:%d)" % (name, m.group(0), path, i + 1))
+            m = placeholder(lines[i]) if lines[i].lstrip().startswith("|") or NONE.match(lines[i]) else None
+            if m:
+                wrong.append("the %s section still holds the template's %s (%s:%d)" % (name, m, path, i + 1))
 
     found = find_section(lines, r"^places\b")
     if found:
@@ -1596,11 +1611,14 @@ def check_list(path, required, change_record=False):
     for r in rows:
         r["verdict"], r["why"] = judge(r.pop("status"))
     open_rows = [r for r in rows if r["verdict"] == "OPEN"]
-    open_cells, cell_count, actions_wrong, uncovered = read_actions(path, rows, config)
-    if change_record and actions_wrong is None and not cell_count and not find_section(read_text(path).split("\n"), r"^actions\b|^الحركات"):
-        actions_wrong = "a change record has no Actions section: the table, or `none — <why>`"
+    # A list is judged by the rules of the day it started. A change record carries its list's
+    # `Started:` (task-file.py record copies it); one with none was written now, by hand.
     started = STARTED.search(read_text(path))
-    late = change_record or bool(started and started.group(1) >= SECTIONS_FROM)
+    late = bool(started.group(1) >= SECTIONS_FROM) if started else change_record
+    open_cells, cell_count, actions_wrong, uncovered = read_actions(path, rows, config, late)
+    if change_record and actions_wrong is None and not cell_count and (not started or started.group(1) >= ACTIONS_FROM) \
+            and not find_section(read_text(path).split("\n"), r"^actions\b|^الحركات"):
+        actions_wrong = "a change record has no Actions section: the table, or `none — <why>`"
     sections_wrong = uncovered + read_sections(path, late)
     later = [r for r in rows if r["verdict"] in ("QUESTION", "SKIPPED")]
     data = {"file": path, "rows": rows, "open": len(open_rows) + len(open_cells) + len(sections_wrong),

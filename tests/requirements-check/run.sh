@@ -33,6 +33,9 @@
 #      the close and an answered one closes; a cell still holding a template `<…>` fails; a second
 #      table's header row is a header; `approved by the` is open; `none` with `actions` named needs
 #      each on a Left out line; a broken task-flow.json is one line naming the file.
+#  15. Round 2: a placeholder is only the template's own (`<why>`, `<Z>`, `<the search, …>`), outside
+#      backticks and quotes, and only on a new list; `started:` may carry a time; an initial
+#      approves; a change record keeps the rules of the `Started:` date it carries.
 #  13. --change-record: a record with no numbered lines needs Actions, Gaps and What already exists,
 #      and refuses a folder.
 #  10. The run record (card-run-record.md), on whole cards built in git by cards.py: each
@@ -195,7 +198,7 @@ d=$(card v6 "${NEW[@]}" "${NOGAPS[@]}" "## Places" "| Place | Found by | Verdict
 expect 1 "a Places row still holding the template" "$d" "still holds the template's <place>"
 d=$(card v7 "${NEW[@]}" "## Gaps" "$GAPH" "$G4" "| G1 | returns | keep the price | decided — <the sentence and where it stands> |" "${NOGAPS[@]:2}" "## Requirements" "$R1")
 expect 1 "a decided gap still holding the template" "$d" "still holds the template's <the sentence"
-d=$(act v8 '| copy it | R1 | not affected — <why> |'); expect 1 "an Actions cell still holding the template" "$d" "still holds the template's <why>"
+d=$(A_DATE=2027-01-02 act v8 '| copy it | R1 | not affected — <why> |'); expect 1 "an Actions cell still holding the template" "$d" "still holds the template's <why>"
 d=$(card v9 "${NEW[@]}" "${NOGAPS[@]}" "## Places" "### Web" "| Place | Found by | Verdict |" "|---|---|---|" "| the list | \`rg list web/\` | inherits |" \
   "### API" "| Place | Found by | Verdict |" "|---|---|---|" "| the endpoint | \`rg list api/\` | inherits |" "## Requirements" "$R1")
 expect 0 "two tables in one section: the second header is a header" "$d" "PASS"
@@ -220,6 +223,23 @@ d=$(rec r3 "# x" "${NOGAPS[@]}"); xr 1 "a change record with no Actions" "$d" "h
 d=$(rec r4 "# x" "## Actions" "none — a copy change only" "## Gaps" "none — nothing open"); xr 1 "a change record with no What already exists" "$d" "no \`What already exists\`"
 out="$(python3 "$S" "$T/r1" --change-record 2>&1)"; rc=$?
 [[ $rc -eq 2 ]] && ok || bad "--change-record on a folder is a usage error: rc $rc — $out"
+# 15 review round 2: only the template's own placeholders, and only on a new list; a started time;
+#    an initial as approver; a change record honours its Started date
+d=$(A_DATE=2026-12-10 act w1 '| copy it | R1 | not affected — a<br>b |'); expect 0 "an HTML break in an old list's cell" "$d" "PASS"
+d=$(A_DATE=2026-12-10 act w2 '| copy it | R1 | built src/a.ts:3 + "returns Promise<void>" |'); expect 0 "a generic type in an old list's test name" "$d" "PASS"
+d=$(card w3 "${NEW[@]}" "${NOGAPS[@]}" "## Places" "| Place | Found by | Verdict |" "|---|---|---|" "| the list<br>and the export | \`rg list\` | inherits |" "## Requirements" "$R1")
+expect 0 "an HTML break in a new list's Places cell" "$d" "PASS"
+d=$(card w4 "${NEW[@]}" "${NOGAPS[@]}" "## Places" "| Place | Found by | Verdict |" "|---|---|---|" "| the list | \`rg 'Map<string>' src/\` | inherits |" "## Requirements" "$R1")
+expect 0 "a generic type inside backticks on a new list" "$d" "PASS"
+d=$(card w5 "${NEW[@]}" "${NOGAPS[@]}" "## Places" "| Place | Found by | Verdict |" "|---|---|---|" "| the list | rg list | differs because <Z> |" "## Requirements" "$R1")
+expect 1 "the template's <Z> still fails on a new list" "$d" "still holds the template's <Z>"
+d=$(card w6 "started: 2026-12-22T10:00" "## Actions" "none — no record changes" "## Gaps" "- returns — keep the price" "${NOGAPS[@]:2}" "## Requirements" "$R1")
+expect 1 "a started date with a time is read" "$d" "the Gaps section has no table"
+d=$(card w7 "## Requirements" "- R1 · § 1 · x · skipped — approved by A. Smith 2026-12-20"); expect 0 "an initial as approver" "$d" "PASS"
+d=$(rec w8 "# x" "Started: 2026-12-20" "## Actions" "$HEAD" "$RULE" '| copy it | built src/copy.ts:12 + "t" | not affected — a partner cannot copy |' "## Gaps" "- returns — keep the price")
+xr 0 "a change record copied from a 12-20 list keeps that list's rules" "$d" "PASS"
+d=$(rec w9 "# x" "Started: 2026-12-10")
+xr 0 "a change record from a list older than the Actions table" "$d" "PASS"
 # 10 the run record — usage, then whole cards in git (cards.py)
 mkdir -p "$T/folder"
 out="$(python3 "$S" "$T/folder" 2>&1)"; rc=$?
@@ -260,6 +280,7 @@ cite commands/task.md "Run \`git fetch\`"
 cite templates/repo-baseline/.claude/templates/card/requirements.md "Copy the block only"
 cite commands/task.md "approved by a role or a name, with the date"
 cite templates/snippets/study-before-build.md "keeps the card open until its answer is written on the row"
+cite templates/snippets/study-before-build.md "still needs the \`Left out:\` line naming every action"
 cite docs/COMMANDS.md "\`decided\`, \`answered\` or \`asked — Q<n>\`"
 for f in commands/task.md templates/snippets/study-before-build.md; do
   ! grep -q "never a person's name" "$ROOT/$f" && ok || bad "$f still says an approver is never a name"
