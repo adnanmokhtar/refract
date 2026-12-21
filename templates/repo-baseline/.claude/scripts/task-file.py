@@ -7,6 +7,7 @@ Usage:  task-file.py path <key> [--repo=<dir>]
                          [--approved="<role> <date> (<what>)"] [--repo=<dir>]
         task-file.py check <file> [--stage=plan|build|close] [--record=<folder>]
         task-file.py report <file> [--record=<folder>]
+        task-file.py decisions <run-folder>
         task-file.py policy [--ask] [--words=<the request>] [--repo=<dir>]
         task-file.py policy --init [--apply] [--repo=<dir>]
         task-file.py plan-commit <file>
@@ -41,6 +42,12 @@ report       the end of a run, done or parked (templates/snippets/ask-policy.md 
              with --record writes it to <folder>/decisions.md. Under `report: end` it refuses a
              decision left unlisted: a `## Questions` row the run answered itself (`By` the run),
              or, with --record, a reviewer finding closed `decided —` in <folder>/review.md.
+decisions    a direct run's end list (no /task, no task file): under askPolicy `report: end`, checks
+             <run-folder>/decisions.md (ai/runs/<run_id>/) with the same rules as the task file's
+             `## Decisions` at close (ask-policy.md § 5, § 7): the file is there, every row is whole,
+             and every `decided by the run` line in the folder names a key a row lists. Prints `n-a: …`
+             and exits 0 when the policy asks for no end list. gate-check.py G1 decisions calls it on
+             every closed run of a change that has no task file.
 policy       the askPolicy in force, as one JSON line: .claude/task-flow.json `askPolicy`, the
              older `planApproval`, the defaults for what is absent, and `--ask` or a request ending
              in "ask me" for this run only (it asks more, never less). --init writes the
@@ -654,6 +661,27 @@ def cmd_report(args):
     print(report, end="")
 
 
+def cmd_decisions(args):
+    """A direct run keeps its end list in its own folder; the task file's rules hold it there."""
+    folder = os.path.abspath(args.file)
+    top = top_of(folder)
+    report = resolve_policy(top)[0]["report"]
+    if report != "end":
+        print(f"n-a: askPolicy report is {report} — no end list is asked for")
+        return
+    path = os.path.join(folder, "decisions.md")
+    rel = rel_of(top, path)
+    if not os.path.isfile(path):
+        raise Refused(f"{rel} is missing: a run with no task file lists every decision it made on its own "
+                      "there, under askPolicy report: end (ask-policy.md § 5)")
+    _, _, sections = parse(read(path))
+    problems = decision_problems(sections, questions_of(sections), top, folder, True, rel=rel)
+    if problems:
+        raise Refused(f"{rel}: the end list is not whole:\n" + "\n".join(f"  - {p}" for p in problems))
+    rows = decision_rows(sections)
+    print(f"holds: {rel} — {len(rows)} decision(s)" if rows else f"holds: {rel} — none, with its reason")
+
+
 def init_policy(top, apply):
     path = os.path.join(top, ".claude", "task-flow.json")
     block = json.dumps(RECOMMENDED, indent=2).replace("\n", "\n  ")
@@ -1036,6 +1064,7 @@ def main(argv):
     p = sub.add_parser("check"); p.add_argument("file")
     p.add_argument("--stage", choices=("plan", "build", "close"), default="build"); p.add_argument("--record")
     p = sub.add_parser("report"); p.add_argument("file"); p.add_argument("--record")
+    p = sub.add_parser("decisions"); p.add_argument("file")
     p = sub.add_parser("policy"); p.add_argument("--ask", action="store_true"); p.add_argument("--words")
     p.add_argument("--init", action="store_true"); p.add_argument("--apply", action="store_true")
     p.add_argument("--repo", default=".")
@@ -1061,7 +1090,7 @@ def main(argv):
         else:
             {"new": cmd_new, "check": cmd_check, "plan-commit": cmd_plan_commit, "tick": cmd_tick,
              "redo": cmd_redo, "where": cmd_where, "index": cmd_index, "record": cmd_record,
-             "report": cmd_report, "policy": cmd_policy}[args.command](args)
+             "report": cmd_report, "policy": cmd_policy, "decisions": cmd_decisions}[args.command](args)
     except Refused as refused:
         print(str(refused), file=sys.stderr)
         return 1

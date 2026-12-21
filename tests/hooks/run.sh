@@ -983,6 +983,34 @@ run_gate_check() {
   gc_run "$p" --local --only=G12 >/dev/null
   gc_ok "$(verdict "$p" G12-state-matrix)" "PASS" "G12-complete-matrix-passes"
 
+  # G1 decisions: a direct run (no /task, no task file) keeps its end list in ai/runs/<id>/decisions.md
+  # under askPolicy `report: end`, and its close is checked like a task file's (task-file.py decisions).
+  # A closed run with no list FAILs, a whole list PASSes, a broken row FAILs naming it; an open run, a
+  # change carrying a task file, and a project not on `report: end` are N-A.
+  p="$work/g1-decisions"; gc_project "$p"
+  printf '{"askPolicy": {"report": "end"}}\n' > "$p/.claude/task-flow.json"
+  ( cd "$p" && git add -A && git -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -qm policy )
+  mkdir -p "$p/ai/runs/r1"; add_feature "$p"
+  printf '{"run_id": "r1", "status": "open"}\n' > "$p/ai/runs/r1/run.json"
+  gc_run "$p" --local --only=G1 >/dev/null
+  gc_ok "$(verdict "$p" G1-decisions)" "N-A" "G1-decisions-open-run-is-n-a"
+  printf '{"run_id": "r1", "status": "closed"}\n' > "$p/ai/runs/r1/run.json"
+  rc=0; gc_run "$p" --local --only=G1 >/dev/null || rc=$?
+  gc_ok "$rc/$(verdict "$p" G1-decisions)/$(rules "$p" G1-decisions)" "0/FAIL/end-list@ai/runs/r1/decisions.md:None" "G1-decisions-closed-direct-run-without-a-list-fails-in-warn"
+  { printf '## Decisions\n| # | Decision | Kind | Why | Where | Verdict |\n|---|---|---|---|---|---|\n'
+    printf '| D1 | double() keeps total()s shape | technical | the sibling in `app.py` | `app.py:4` | awaiting |\n'; } > "$p/ai/runs/r1/decisions.md"
+  gc_run "$p" --local --only=G1 >/dev/null
+  gc_ok "$(verdict "$p" G1-decisions)" "PASS" "G1-decisions-whole-list-passes"
+  printf '| D2 | x | magic | | nowhere | ok |\n' >> "$p/ai/runs/r1/decisions.md"
+  rc=0; gc_run "$p" --local --only=G1 --mode=block >/dev/null || rc=$?
+  gc_ok "$rc/$(verdict "$p" G1-decisions)" "2/FAIL" "G1-decisions-broken-row-blocks-in-block-mode"
+  mkdir -p "$p/ai/tasks"; printf '# Task\n' > "$p/ai/tasks/card-1.md"
+  gc_run "$p" --local --only=G1 >/dev/null
+  gc_ok "$(verdict "$p" G1-decisions)" "N-A" "G1-decisions-a-task-change-is-held-by-its-task-file"
+  rm "$p/ai/tasks/card-1.md"; printf '{"askPolicy": {"report": "none"}}\n' > "$p/.claude/task-flow.json"
+  gc_run "$p" --local --only=G1 >/dev/null
+  gc_ok "$(verdict "$p" G1-decisions)" "N-A" "G1-decisions-no-end-list-under-report-none"
+
   # Every record written above must be the shape the schema promises (a subset validator: the
   # keywords evidence.schema.json uses — type, enum, const, required, properties,
   # additionalProperties, items, pattern, minimum).

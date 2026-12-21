@@ -216,3 +216,9 @@ task while:
 Under any policy it refuses a step parked on a question the file does not hold, a parked question
 no step names, and a close while a question is still parked: the card is parked, not done.
 `tests/task-file/run.sh` pins each of these.
+
+A direct run (no `/task`, no task file) is held at its close by `gate-check.py` G1 `decisions`: for
+every run of the change whose `run.json` says `closed`, `task-file.py decisions ai/runs/<run_id>`
+applies the same row rules to `ai/runs/<run_id>/decisions.md`, and refuses it missing. A change that
+carries a task file is the task's and is held by the check above instead. The gate ships in `warn`
+(`.claude/gates.json`): printed at Stop, blocking only when a project raises it to `block`.

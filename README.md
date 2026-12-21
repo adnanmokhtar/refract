@@ -222,7 +222,9 @@ tracked `.claude/task-flow.json`.
   migration and a one-way door are asked under any policy.
 - **At the end, one list** (`report: end`) of every decision the run made on its own, each with why
   and where it is in the code, for you to approve or send back. `task-file.py check --stage=close`
-  refuses to close a task while a decision is missing from it.
+  refuses to close a task while a decision is missing from it. A run with no task file keeps the list
+  in `ai/runs/<id>/decisions.md`, and `gate-check.py` G1 `decisions` checks it the same way when the
+  run closes (`warn` by default: printed at Stop, a block only where the project raises it).
 
 No `askPolicy` keeps the old behaviour (ask, wait, approve). `/setup-project` writes the
 recommended one only when it creates a project. A refresh or an enhance never sets one: it keeps
