@@ -226,5 +226,26 @@ sys.exit(0 if all(checks.values()) else 1)
 PYCHK
 if [ $? -eq 0 ]; then pass=$((pass+4)); else fail=$((fail+1)); fi
 
+# ---- case J: a project's delivery rules never freeze /ship ----------------------------------------
+# A slot for the project's release and branch rules inside commands/ship.md made the file the
+# project's the moment it was filled: KEEP-OURS on every refresh, never another /ship fix. The rules
+# live in the project (CLAUDE.md, task-flow.json's git block), and /ship reads them there, so a
+# project that wrote them still takes an upstream /ship change.
+SHIP=".claude/commands/ship.md"
+grep -q "live in the project, never in this file" "$BASELINE/$SHIP" \
+  && ok "/ship reads the project's delivery rules from the project, not from itself" \
+  || bad "/ship invites the project to write its rules into the baseline file"
+prev="$(git -C "$REPO_ROOT" log --format=%H -- "templates/repo-baseline/$SHIP" | sed -n 2p)"
+J="$TMP/delivery"; mkdir -p "$J/.claude/commands"
+git -C "$REPO_ROOT" show "$prev:templates/repo-baseline/$SHIP" > "$J/$SHIP"
+printf '# Project\n\n## Delivery\n- release: scripts/release.sh, never /ship\n- PRs into staging and main\n' > "$J/CLAUDE.md"
+cp "$J/CLAUDE.md" "$TMP/claude.orig"
+outj="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$J" --apply 2>&1)" || true
+echo "$outj" | grep -q "UPDATE    $SHIP" \
+  && ok "an older /ship is updated while the project's rules sit in CLAUDE.md" \
+  || bad "an older /ship was not updated: $(echo "$outj" | grep "$SHIP")"
+cmp -s "$J/$SHIP" "$BASELINE/$SHIP" && ok "/ship now carries the upstream change" || bad "/ship did not take the upstream change"
+cmp -s "$J/CLAUDE.md" "$TMP/claude.orig" && ok "the project's delivery rules are untouched" || bad "CLAUDE.md was changed"
+
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
