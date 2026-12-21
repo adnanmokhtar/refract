@@ -2069,7 +2069,7 @@ import importlib.util, sys
 spec = importlib.util.spec_from_file_location("md", sys.argv[1])
 md = importlib.util.module_from_spec(spec); spec.loader.exec_module(md)
 base = "# Agent\n\n## Scope\n\n- one\n- two\n\n## Output\n\n- the verdict\n"
-block = ("<!-- project-specific:start -->\n## Project-specific\n\n- Our tests run with scripts/test-branch.sh.\n"
+block = ("<!-- project-specific:start -->\n## Project-specific\n\n- Our tests run with the stage-two lane.\n"
          "<!-- project-specific:end -->\n")
 ours = base.replace("- two\n\n", "- two\n\n" + block + "\n")
 # The pack rewords the line the block follows AND adds its section there: one diff3 hunk, in which
