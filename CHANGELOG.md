@@ -6,6 +6,31 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### The docs and figures show the card chain, the guards and what a refresh keeps (2026-12-21)
+
+Five changes merged on 2026-12-20/21 (#5–#9) changed how a `/task` card runs, which hooks refuse,
+and what `/setup-project --refresh` does, and no reader-facing doc said so. Four docs still told
+a reader that `--refresh` regenerates from the templates (one said it wipes first) — the opposite
+of the three-way merge that keeps every project line — and `/task` was described as executing "via
+`/do`", where it now invokes the routed command through the Skill tool or stops the card.
+
+- README: a short `/task` chain (routed command → plan-critic → stamped reviews →
+  `requirements-check.py` → `card-record-gate.sh`); `card-record-gate` and `verify-gate` in the
+  guards table, with edits in a git worktree; what `--refresh` writes and leaves for you; five
+  troubleshooting entries (the hook proposal, the card gate, `Stale install`, a reviewer with no
+  findings object, a worktree `NOT verified`).
+- `docs/FEATURE-LIFECYCLE.md`: Scenario C, a card from the board; `/add-feature`'s tiers are T0–T3
+  (`risk-tier.py`), not trivial/standard/heavy.
+- `docs/COMMANDS.md`: the REFRESH mode row and the refresh workflow (three-way merge, DEFER, the
+  ledger, the settings proposal); `/task`'s dispatch, stale-install stop, run record and card gate.
+- `docs/REFERENCE.md`: what a refresh merges and leaves for you; the card's chain, step by step,
+  with what refuses each; a table of the guards that refuse and the way forward from each.
+- `docs/INSTALL.md`, `docs/setup-project-cheatsheet.md`, `docs/TASK-PROVIDERS.md`: the refresh,
+  `reviewListId`, the card gate, and two troubleshooting rows; the cheatsheet's stale "7 baseline
+  hooks" and line counts.
+- `assets/architecture.svg` gains a band for what each configured repository installs — the guards
+  and the `/task` card chain; `assets/command-map.svg` gains the card chain beside the plan handoff.
+
 ### A card's PR and its move to review wait for a run record made in that session (2026-12-21)
 
 `/task` Phase 6 runs the closure check itself, so the session whose work is judged also chose where
