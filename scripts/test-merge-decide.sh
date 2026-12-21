@@ -2095,10 +2095,20 @@ res3, held3 = md._hold_covered_sections(
     "# A\n\n### The brief first\n\n- Print it.\n- Our own line a conflict kept.\n",
     "# A\n\n### Our brief\n\n- Our own line a conflict kept.\n", "# A\n",
     "# A\n\n### The brief first\n\n- Print it.\n\n### Next\n")
+# The block goes back after the line it followed even when that line occurs twice: after a code
+# block's CLOSING fence, never inside the block after its opening one (MEASURED: /eval).
+F = chr(96) * 3   # a fence, spelled so the shell's $( ) around this here-doc never sees a backtick
+base4 = "# E\n\nLoop:\n\n" + F + "\na\nb\n" + F + "\n\n## Scope\n\n- x\n"
+ours4 = base4.replace(F + "\n\n## Scope", F + "\n\n" + block + "\n## Scope")
+res4, _c4, _e4 = md.merge3(ours4, base4, base4.replace("- x\n", "- x2\n"))
+l4 = res4.split("\n")
+fences = [i for i, x in enumerate(l4) if x == F]
+print("Q4B-FENCE" if len(fences) == 2 and l4.index("<!-- project-specific:start -->") > fences[1]
+      and "- x2" in l4 else "Q4B-IN-FENCE")
 print("R2-NO-SWALLOW" if "- Our own line a conflict kept." in res3 and "- Print it." not in res3 else "R2-SWALLOWED")
 DRIVER
 )
-for k in Q4B-SECTION Q4B-BLOCK Q4B-CONFLICTS=0 Q4B-REWORD R2-KEPT R2-HELD R2-LISTED R2-NO-SWALLOW; do
+for k in Q4B-SECTION Q4B-BLOCK Q4B-CONFLICTS=0 Q4B-REWORD Q4B-FENCE R2-KEPT R2-HELD R2-LISTED R2-NO-SWALLOW; do
   printf '%s\n' "$q4out" | grep -qx "$k" && ok "merge3: $k" || bad "merge3: $k" "$q4out"
 done
 

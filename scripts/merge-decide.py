@@ -1715,7 +1715,10 @@ def _hold_anchors(body):
                 j += 1
             prev = next((x for x in reversed(out) if x.strip()), None)
             nxt = next((x for x in lines[j:] if x.strip()), None)
-            held.append((prev, nxt, block))
+            # Which occurrence of `prev` it follows: a closing fence "```" is also the opening
+            # one, and the first match put the block INSIDE a code block (MEASURED: /eval).
+            nth = sum(1 for x in out if x == prev) - 1 if prev is not None else 0
+            held.append((prev, nxt, nth, block))
             i = j
             continue
         out.append(lines[i])
@@ -1725,13 +1728,25 @@ def _hold_anchors(body):
 
 def _restore_anchors(body, held):
     lines = body.split("\n")
-    for prev, nxt, block in held:
+
+    def after(i):
+        k = i + 1
+        while k < len(lines) and not lines[k].strip():
+            k += 1
+        return k
+
+    for prev, nxt, nth, block in held:
         at = None
         if prev is not None and prev in lines:
-            k = lines.index(prev) + 1
-            while k < len(lines) and not lines[k].strip():
-                k += 1
-            at = k
+            hits = [i for i, x in enumerate(lines) if x == prev]
+            # Prefer the occurrence still followed by the line the block preceded; then the same
+            # occurrence count; then the first.
+            same_next = [i for i in hits if after(i) < len(lines) and lines[after(i)] == nxt]
+            pick = (same_next[0] if len(same_next) == 1 else
+                    hits[nth] if nth < len(hits) else hits[0])
+            if len(same_next) > 1:
+                pick = min(same_next, key=lambda i: abs(hits.index(i) - nth))
+            at = after(pick)
         elif prev is None:
             at = next((k for k, x in enumerate(lines) if x.strip()), 0)
         elif nxt is not None and nxt in lines:
@@ -3251,6 +3266,8 @@ def main(argv):
                 if base_text is not None:
                     base_norm = rewrite_deployed(base_text, r["kind"], target, tgt)
                     m_res, m_conf, m_err = merge3(tgt_raw, base_norm, pack_norm)
+                    if m_err is None and _marker_pairs_ok(tgt_raw) and not _marker_pairs_ok(m_res):
+                        m_err = "the merge would leave more than one project-specific pair"
                     if m_err is None:
                         merged3 = m_res
                         rec["merge_conflicts"] = m_conf
@@ -3274,6 +3291,10 @@ def main(argv):
                                       "from: %d pack line(s) arrive, every line the project changed "
                                       "or removed stays as the project has it, %d conflict(s) kept "
                                       "the project's side" % (len(added), len(m_conf)))
+                    else:
+                        rec.update(verb="DEFER", downgraded_from=verb,
+                                   why="three-way merge not written: %s — listed for a person" % m_err)
+                        verb = "DEFER"
                 elif rec.get("loss_unknown", 0) > 0:
                     o_canon = {canon(l) for l in tgt_raw.split("\n") if l.strip()}
                     offered = [l.strip()[:200] for l in pack_norm.split("\n")
