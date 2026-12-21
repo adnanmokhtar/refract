@@ -480,8 +480,8 @@ def cmd_record(args):
     kept = [b.rstrip("\n") for b in re.split(r"^(?=## )", rest, flags=re.M) if b.strip()
             and not RECORD.match(re.match(r"^## (.+?)\s*$", b, re.M).group(1))]
     at = next((i for i, b in enumerate(kept) if b.startswith("## Steps")), len(kept))
-    if started:  # the copy is judged by the rules of the day its list started
-        head = set_header(head.rstrip("\n") + "\n", "Started", started.group(1))
+    # The copy is judged by the rules of the day its list started; a list with no date is an old one.
+    head = set_header(head.rstrip("\n") + "\n", "Started", started.group(1) if started else "undated")
     text = head.rstrip("\n") + "\n\n" + "\n\n".join(kept[:at] + fresh + kept[at:]) + "\n"
     others = outside_changes(top, rel)
     if others:

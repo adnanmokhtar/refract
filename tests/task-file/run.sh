@@ -231,6 +231,12 @@ printf '%s\n' "started: 2026-12-20" "## Actions" "| Action | own order |" "|---|
 expect 0 "record an older list" "recorded" -- record ai/tasks/K1.md --from "$T/list14.md"
 grep -q "^Started: 2026-12-20$" "$F" && ok || bad "the copy does not carry the list's start date"
 out="$(python3 "$ROOT/scripts/requirements-check.py" "$F" --change-record 2>&1)" && ok || bad "the copy of a 12-20 list fails --change-record: $out"
+# a list with no started: line is old: its copy says so, and is judged as old
+printf '%s\n' "## Actions" "| Action | own order |" "|---|---|" '| copy | built app.txt:1 + "t" |' "" "## Gaps" "- returns — keep the price" \
+  "## Requirements" "- R1 · x · built app.txt:1 + t" > "$T/list15.md"
+expect 0 "record an undated list" "recorded" -- record ai/tasks/K1.md --from "$T/list15.md"
+grep -q "^Started: undated$" "$F" && ok || bad "the copy of an undated list does not say it is undated"
+out="$(python3 "$ROOT/scripts/requirements-check.py" "$F" --change-record 2>&1)" && ok || bad "the copy of an undated list fails --change-record: $out"
 # 11
 if cmp -s "$S" "$ROOT/templates/repo-baseline/.claude/scripts/task-file.py"; then ok; else bad "project copy differs from scripts/task-file.py"; fi
 # 12 control
