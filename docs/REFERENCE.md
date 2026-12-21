@@ -11,6 +11,8 @@ The manual you read when something refuses, surprises, or fails. Companion to `R
 - A heading in `_extracted-codebase.md` says `[SAMPLED: 10/412 files]`, or `--refine` keeps returning `PLATEAU-WEAK` on a score you thought was fine.
 - `/delegate` refused with an exit code, or its `result.json` says `committed: false` and you cannot tell whether anything happened.
 - A pack edit turned `validate-pack-consistency.sh` check 8b red.
+- A hook refused: `card-record-gate` held a card's PR, the Stop gate blocked or said `NOT verified`, `persist-review` rejected a reviewer's output, or `/task` said `Stale install`.
+- `/setup-project --refresh` left DEFER rows, listed conflicts or a `_proposed-settings-hooks.diff`, and you want to know what it kept and why.
 - You moved to a new device and need the full restoration path.
 - You want to understand the discipline patterns every command + agent + skill follows.
 
@@ -20,6 +22,7 @@ The manual you read when something refuses, surprises, or fails. Companion to `R
 - [`<TBD>` lifecycle](#tbd-lifecycle)
 - [`[SAMPLED]` — extraction read part of your repo](#sampled--extraction-read-part-of-your-repo-and-said-so)
 - [Phase 5 audit failure modes](#phase-5-audit-failure-modes)
+- [`/setup-project --refresh` — what it merges, and what it leaves for you](#setup-project---refresh--what-it-merges-and-what-it-leaves-for-you)
 - [Migration end-to-end](#migration-end-to-end)
 - [Align (declared-convention enforcement) end-to-end](#align-declared-convention-enforcement-end-to-end)
 - [Universal commands (`/do`, `/task`, intent gates, gap-fill commands)](#universal-commands)
@@ -34,6 +37,7 @@ The manual you read when something refuses, surprises, or fails. Companion to `R
 - [`/grab-site` — faithfully mirror a live website](#grab-site--faithfully-mirror-a-live-website-v119)
 - [Memory system](#memory-system)
 - [Validator scripts](#validator-scripts)
+- [Guards that refuse — and how to read the refusal](#guards-that-refuse--and-how-to-read-the-refusal)
 - [Common pitfalls](#common-pitfalls)
 - [New device setup](#new-device-setup)
 
@@ -284,6 +288,46 @@ A pack file in `_pack-coverage-report.md` is marked `Missing` and was not addres
 #### `audit-setup.sh: command not found`
 
 `~/.claude/scripts/audit-setup.sh` symlink missing. Re-run `./scripts/sync-to-global.sh --apply` from this repo.
+
+---
+
+## `/setup-project --refresh` — what it merges, and what it leaves for you
+
+A refresh brings an installed project to the current Refract without losing a line the project
+wrote. Measured on a project installed months before the delivery split, the old refresh would
+have kept its backend `/add-feature` beside delivery agents it never calls; each fix below is in
+the scripts (`study-existing.sh`, `merge-decide.py`, `apply-study-decisions.sh`,
+`apply-baseline-sync.sh`).
+
+**The merge.** Every installed file that differs from its pack file is a MERGE row, whatever its
+length, and `merge-decide.py` decides it from its **exact base**: the pack version that a version of
+the project's file, in the project's own git history, equals. The body goes through a three-way
+merge against that base, so only what the pack changed since arrives:
+
+| What you see | What it means | What to do |
+|---|---|---|
+| a line you changed, unchanged by the refresh | the project's side of a line wins, even when the pack later rewords it | nothing |
+| a conflict listed in `.claude/_merge-decisions.md` | the pack changed a line you also changed; your side was kept | read the pack's side and take it by hand if you want it |
+| a `DEFER` ledger row, "not merged by merge-decide.py — …" | no exact base: the file has no history, or an uncommitted edit | commit the edit and refresh again; a file with no history is merged by hand and recorded with `apply-study-decisions.sh <target> --resolve='<pack/kind/file.md>:<note>'` |
+| a `refract/findings/v1` paragraph added to a reviewer you edited | a contract section the pack marks is inserted whatever the row's verdict, no project line touched | nothing — `/task` needs it (without it the reviewer's output is never stamped) |
+| `/add-feature` replaced, a `## Project-specific — carried …` section in it | the pre-orchestrator command was superseded by the delivery command; your lines moved into it and into the lane skills | check the carried lines read right where they landed |
+
+Frontmatter is merged key by key; `merge-decide.py --check-frontmatter=<target>` refuses a value
+under no key or a lost key. The AGENTS.md discipline block is merged three-way against the template
+version it was copied from (`_merge-marked-block.py`).
+
+**The ledger.** Every decision is a row in `.claude/_refresh-decisions.md`. A row is found by the
+key at its own start (`` - `<key>` → ``), replaced where it stands, and a new key is appended — so a
+second refresh on an unchanged tree rewrites nothing. A pack that is detected but not in the
+profile is a `track/<pack> → PROPOSED` row, not an install.
+
+**The settings.** `.claude/settings.json` is yours and a refresh does not write it. Hook entries
+the baseline wires and the project lacks — per event, matcher and hook — and missing permission
+denials (`Write/Edit(ai/runs/**/reviews/**)`) are written to `.claude/_proposed-settings-hooks.diff`
+with a `settings/hooks → PROPOSED` ledger row. Apply it with `git apply
+.claude/_proposed-settings-hooks.diff`, or run `apply-baseline-sync.sh <target> --apply
+--wire-hooks` (additive, backed up). Once it is applied, the next refresh removes the proposal and
+its row.
 
 ---
 
@@ -812,6 +856,26 @@ Flags: `--prompt-only` (emit a paste-ready prompt and stop — no run, no write-
 Setup once per repo: creds in `.env` → `scripts/detect-mcp.sh <repo> --apply` → launch with
 `set -a; source .env; set +a` (the editor expands `${VAR}` from the shell, not `.env`). Drain a
 queue by looping `/task next`.
+
+**Why the card's chain is checked, not trusted.** Measured on a project that ran `/task` daily for a
+month: 0 of 22 card runs reached the routed command, no plan critic read a design, a second reader
+ran on 2 cards in 21, and every card still closed — the closure check read only the requirement
+list. Then reviewers wrote records by hand that passed. So the record rests on what the builder
+does not write — git, and each reviewer's output as Claude Code recorded it:
+
+| Step | What holds it | What refuses |
+|---|---|---|
+| The routed command runs | `/task` invokes it with the Skill tool; it writes `run.json`, `design.md`, `review.md` into the record folder (`ops-local/refine/<card-key>/`) | no `run.json` → the card does not close; a stale command, reviewer or check → `Stale install: …`, before the card moves |
+| The design is read before code | `plan-critic`, every tier but trivial | code committed before the `design-review` stage's head |
+| Every reviewer ran | the reviewer ends with a `refract/findings/v1` object; `persist-review.sh` (SubagentStop) validates it against `.claude/schemas/findings.schema.json` and the posting bar, stamps signer, scope and round, and writes `ai/runs/<run_id>/reviews/<agent>-<lens>.json` | no object → `reviews/<agent>.no-findings.json` and "dispatch it again"; no `agent_transcript_path` (a record piped in by hand) → exit 2; a tool write under `ai/runs/**/reviews/**` → denied by the baseline settings |
+| No dictated review | `judge-bash-guard.sh` lints a dispatch to a review lens whose brief names a run | a brief that hands over ready-made findings or says "return exactly this JSON" |
+| The record holds | `requirements-check.py <record folder> --diff=<base> --worktree=<card worktree>` — each stamp held to the reviewer's own transcript, stages in git order, every finding `fixed <sha>`, `decided` or `asked` | exit 1 with a `RECORD …` line per gap |
+| It holds for this session | `card-record-gate.sh` (PreToolUse `Bash`, `mcp__.*`) runs the main checkout's check with the hook's own `session_id` and `transcript_path`, never `CLAUDE_CONFIG_DIR` | `gh pr create` / `gh pr new` / the GitHub MCP PR tool, a Trello REST move to `reviewListId`, a tracker MCP move to the review list |
+
+A card whose reviewers ran in another session is refused, and the message names that session
+(`claude attach <id>`, `claude --resume <id>`). A copy of the check older than record 8 blocks as a
+stale install. The record format, every refusal and the limits of what is caught:
+[`card-run-record.md`](../templates/snippets/card-run-record.md) § 8.
 
 ### `/merge-to <target> [<PRs>]` — merge when you decide, check the combination first
 
@@ -1463,6 +1527,33 @@ Every `ERR` line is anchored to a specific check function in the script. If you 
 
 ---
 
+## Guards that refuse — and how to read the refusal
+
+The baseline hooks live in `templates/repo-baseline/.claude/hooks/` and are wired in that folder's
+`settings.json`; each header says what it refuses and why. Claude Code runs every hook in the
+checkout the session was opened in, while card work edits a git worktree elsewhere — the hooks
+below were written for that.
+
+| Refusal | Hook | Why | Way forward |
+|---|---|---|---|
+| `Blocked by card-record-gate: … its run record does not hold:` + `RECORD …` lines | `card-record-gate.sh` (PreToolUse `Bash`, `mcp__.*`) | a PR or a move to review for a `/task` card whose record does not hold for this session | build through the routed command here and close each finding; reviewers from another session → act from that session (the message names it). Opt out: `.claude/.no-card-record-gate` |
+| `… Name the branch literally — gh pr create --head <branch> …` | `card-record-gate.sh` | `gh pr create` whose branch the gate cannot read while a checked-out card's record does not hold | `gh pr create --head <branch>` |
+| the stop blocked, the report naming a worktree | `verify-gate.sh` (Stop) | a block-mode gate failed in the session's checkout or in a worktree this session edited and left uncommitted | fix the cause; the next stop with nothing changed passes and tells the person |
+| `[<worktree>] NOT verified — could not run: <reason>` | `verify-gate.sh` | in a recorded worktree the runner exited 126/127, a test script printed `refract-cannot-run: <reason>`, or a node project declaring dependencies has no `node_modules` (and no Yarn PnP files) | install the dependencies there; nothing is passed in silence and nothing blocks |
+| checkouts `stopped at the deadline` | `verify-gate.sh` | all checkouts share one budget, `CLAUDE_VERIFY_GATE_BUDGET` (default 480 s) | run the suite yourself, or raise the budget below Claude Code's 600 s hook timeout |
+| `<hook>: .claude/hooks/_edit-root.sh is missing` | `inject-path-rules.sh`, `module-boundaries.sh`, `inject-blast-radius.sh` | the helper that finds the edited file's worktree is gone, so no rule would apply there | re-run `apply-baseline-sync.sh` (or `/setup-project --refresh`) |
+| exit 2 from `persist-review.sh` | `persist-review.sh` (SubagentStop) | a reviewer's `refract/findings/v1` object is malformed, breaks the posting bar, or arrived with no `agent_transcript_path` | the reviewer corrects its output; a record is never piped in by hand |
+| a review brief refused | `judge-bash-guard.sh` (PreToolUse `Agent\|Task`) | the brief to a review lens names a run and dictates its findings | brief with the run id and paths only |
+| reopening a locked acceptance test denied | `test-lock.sh` | a locked test changes only when the requirement it pins changed | record which requirement in the run record and report `SPEC_CONFLICT`; `.claude/.test-lock-ask` restores the prompt |
+
+Two recorders sit beside them and never refuse: `record-edit.sh` (PostToolUse) lists each file the
+session edits in a worktree, which is how `verify-gate.sh` knows which worktrees to gate, and
+`persist-review.sh` writes the stamps the card's check reads. An edit made through the Bash tool
+is seen by neither: no path rule is injected for it, and a worktree changed only through Bash is
+not gated.
+
+---
+
 ## Common pitfalls
 
 ### `--include=<pack>` skips deep extraction
@@ -1532,10 +1623,10 @@ cd ~/Workspace/Projects/refract
 Per-target-project setup:
 ```bash
 cd /path/to/some/project
-/setup-project --refresh    # pulls latest pack content into <project>/.claude/
+/setup-project --refresh    # brings <project>/.claude/ to the current Refract; project lines kept
 ```
 
-Target-project `.claude/` files are **copies, not symlinks** — they need re-sync after pack edits via `/setup-project --refresh`.
+Target-project `.claude/` files are **copies, not symlinks** — they need re-sync after pack edits via `/setup-project --refresh`, which three-way merges each file against the version it was installed from (see [`/setup-project --refresh`](#setup-project---refresh--what-it-merges-and-what-it-leaves-for-you)).
 
 ---
 
