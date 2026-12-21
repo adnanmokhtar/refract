@@ -10,7 +10,7 @@ Detects mode automatically:
 - **CREATE** — empty folder OR brand-new project (no `.claude/` / `ai/`).
 - **ENHANCE-retrofit** — code exists but no `.claude/` / `ai/`.
 - **ENHANCE-extend** — `.claude/` + `ai/` already exist (most common for established projects).
-- **REFRESH** *(opt-in via `--refresh`)* — backup → extract → study → three-way merge each installed file against the version it was installed from (every project line kept; a clash keeps the project's side and is listed) → audit.
+- **REFRESH** *(opt-in via `--refresh`)* — backup → extract → study → three-way merge each changed file against the version it was installed from (every project line kept; a clash keeps the project's side and is listed) → audit.
 - **REFINE** *(opt-in via `--refine`)* — round two: deepen existing artifacts via deep code analysis (no overwrite of user-authored content).
 
 ## Flags — the ones you type most
@@ -20,7 +20,7 @@ Detects mode automatically:
 | `--dry-run` | Preview the plan; write nothing | off |
 | `--create` | Force CREATE mode | auto |
 | `--enhance` | Force ENHANCE mode (additive — adds missing files only, never touches existing) | auto |
-| `--refresh` | Force REFRESH mode (backup → extract knowledge → three-way merge against each file's exact base; no exact base → DEFER, listed; `settings.json` not written — hook wiring proposed in `.claude/_proposed-settings-hooks.diff`) | auto |
+| `--refresh` | Force REFRESH mode (backup → extract knowledge → three-way merge against each file's exact base; an edited file with no exact base → DEFER, listed; no hook merged into an edited `settings.json` — the wiring is proposed in `.claude/_proposed-settings-hooks.diff`) | auto |
 | `--refine` | Force REFINE mode — round two (deepens existing artifacts via deep code analysis: entities / architecture / flows / emergent conventions / hot paths / failure history). Rewrites only auto-generated `## Project-specific` blocks; user-authored sections preserved verbatim. **Adapter sync (Phase 4.8-DEEP)**: every selected non-claude-code adapter (Cursor / OpenCode / Aider / Continue / Cline / Windsurf / Copilot / Codex / Gemini) is incrementally re-translated from the deepened `.claude/` + `ai/`. Idempotent — three-way plateau verdict (DEEP / WEAK / NOT). Emits `.claude/_setup-quality.md` with per-artifact 0-100 anchor-density scores. | auto |
 | `--max-subagents=<N>` | **REFINE-only cost cap.** Bounds the parallel Explore / re-anchor / adapter-sync subagents fanned out by Phases 2.7–2.12 + 4.6-DEEP + 4.8-DEEP. Lower for cost-sensitive runs / very large codebases; raise for time-sensitive runs on small codebases. | 8 (REFINE) |
 | `--include-incidents=<path>` | **REFINE-only opt-in** for failure-history extraction. Phase 2.12 reads postmortem/incident docs at `<path>` (e.g. `docs/postmortems/`) in addition to git log. Customer names + dollar amounts + individual blame are sanitized. | off (git log only) |
@@ -287,7 +287,7 @@ For each selected track, `--minimal` copies only files listed in the track's `_e
 | Mode | What it does | When |
 |---|---|---|
 | `--enhance` | **Add missing files only** — never touches existing ones. | Half-set-up project; pulling in newly-released packs. |
-| `--refresh` | **Backup → extract → three-way merge** every installed file against the pack version it was installed from: what the pack changed since arrives, every project line stays, a clash keeps the project's side and is listed in `.claude/_merge-decisions.md`. Each decision is a row in `.claude/_refresh-decisions.md`, so a second run writes nothing. `settings.json` is not written: the hook wiring it lacks is proposed in `.claude/_proposed-settings-hooks.diff`. | Pack version drift; structural upgrade; recover from accumulated drift. |
+| `--refresh` | **Backup → extract → three-way merge** each changed file against the pack version it was installed from: what the pack changed since arrives, every project line stays, a clash keeps the project's side and is listed in `.claude/_merge-decisions.md`. Each decision is a row in `.claude/_refresh-decisions.md`, so a second run writes nothing. No hook entry is merged into a `settings.json` you edited: the wiring it lacks is proposed in `.claude/_proposed-settings-hooks.diff`. | Pack version drift; structural upgrade; recover from accumulated drift. |
 | `--refine` | **Round two — deepen existing files** via deep code analysis. Rewrites only auto-generated `## Project-specific` blocks; user-authored content preserved verbatim. **Phase 4.8-DEEP propagates the deepening to every selected non-claude-code adapter** (`.cursor/`, `opencode.json`, `CONVENTIONS.md`, `AGENTS.md`, etc.) so Cursor / OpenCode / Aider / etc. all see the same deepened guidance, not just Claude. | After CREATE / ENHANCE when first-pass artifacts feel generic; periodically as the codebase grows. |
 
 Common pipeline: `--create` (round 1) → use the project for a while → `--refine` (round 2: deepen) → later `--refresh` (when packs ship a major upgrade).
