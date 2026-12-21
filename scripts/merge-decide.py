@@ -2402,7 +2402,11 @@ def fingerprint(original_text, corpus, target_root):
     # in § main, which recomposes and re-verifies before giving up on a row.
     pack_now = corpus.pack_paths_current or corpus.pack_paths
     toks = set()
-    whole = "\n".join(lines)
+    # With an exact base, a path only the base's lines carry is the pack's own text, which the
+    # pack has since removed (data-flow-auditor's `ai/patterns/realtime-client.md` example): not
+    # a project reference a merge destroys. A line the project wrote still protects its paths.
+    in_base = getattr(corpus, "in_base", None)
+    whole = "\n".join(l for l in lines if not (in_base and in_base(l)))
     for t in set(PATH_RE.findall(whole)) | set(FILE_RE.findall(whole)) | set(DOTFILE_RE.findall(whole)):
         tt = canon_token(t)
         if tt in pack_now:

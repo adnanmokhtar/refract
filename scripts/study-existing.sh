@@ -647,8 +647,7 @@ decide() {
     exit 2
   fi
   local target_path="$1" pack_path="$2" has_anchor="$3" has_knowledge="$4"
-  local target_size pack_size
-  target_size=$(wc -l < "$target_path" | tr -d ' ')
+  local pack_size
   pack_size=$(wc -l < "$pack_path" | tr -d ' ')
 
   if [[ "$pack_size" -eq 0 ]]; then echo "ERROR_DIVZERO"; return; fi
