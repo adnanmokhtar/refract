@@ -21,6 +21,9 @@
 #      is not there, or a lesson of no known kind fails; the finished file holds.
 #  10. index: one line per task from every branch, the newest version winning; lessons by kind,
 #      a file named by two tasks marked repeated; neither page shows in git status.
+#  13. record: the list's Actions, Gaps and What already exists join the file before Steps, once,
+#      committed; uncommitted work or a list with none of them refuses; the copy passes
+#      requirements-check.py --change-record.
 #  11. The project copy and the global copy are byte-identical.
 #  12. Control: a wrong expectation must fail.
 #
@@ -184,6 +187,28 @@ git -C "$R" checkout -q fix/other; sed -i.bak 's/^State: building/State: parked/
 sleep 1; git -C "$R" commit -qam "docs(task): K3 parked"; git -C "$R" checkout -q main
 expect 0 "index again" "" -- index
 grep -qE '^\| K3 \| .* \| parked \|' "$R/ai/tasks/_index.md" && ok || bad "the newest version did not win: $(grep K3 "$R/ai/tasks/_index.md")"
+# 13 record: the list's Actions, Gaps and What already exists join the task file before Steps
+repo p13; F="$R/ai/tasks/K1.md"; plan "$F" "$(git -C "$R" rev-parse --short HEAD)"; git -C "$R" add -A; git -C "$R" commit -qm plan
+L="$T/list13.md"
+printf '%s\n' "started: 2027-01-02" "## What it is" "x is a kind of y" "## Actions" "| Action | own order |" "|---|---|" \
+  '| change the count | built app.txt:1 + "sums" |' "Left out: return — a return keeps the count" "" \
+  "## Gaps" "none — the card says every case" "" "## What already exists" "| Group | How many | What happens to it |" "|---|---|---|" \
+  "| open sheets | 12, counted 2027-01-02 | rewritten on the next export |" "" "## Requirements" "- R1 · § 1 · x · built app.txt:1 + t" > "$L"
+echo "dirty" > "$R/app.txt"
+expect 1 "record refuses uncommitted work" "commit the card's work first" -- record ai/tasks/K1.md --from "$L"
+git -C "$R" checkout -q app.txt
+expect 0 "record" "3 section\(s\) of the list recorded" -- record ai/tasks/K1.md --from "$L"
+awk '/^## /{print $0}' "$F" | tr '\n' '|' | grep -q '## Risks|## Actions|## Gaps|## What already exists|## Steps|' && ok \
+  || bad "the record is not before Steps: $(awk '/^## /' "$F" | tr '\n' '|')"
+grep -q "^Left out: return" "$F" && ok || bad "the Left out line was not carried"
+! grep -q "^## Requirements\|^## What it is$.*kind of y" "$F" && ok || bad "a section the record does not carry was copied"
+[[ -z "$(git -C "$R" status --porcelain)" ]] && ok || bad "the record was not committed"
+expect 0 "the file still holds" "holds" -- check ai/tasks/K1.md
+out="$(python3 "$ROOT/scripts/requirements-check.py" "$F" --change-record 2>&1)" && ok || bad "requirements-check --change-record on the task file: $out"
+expect 0 "record again" "recorded" -- record ai/tasks/K1.md --from "$L"
+[[ "$(grep -c '^## Actions$' "$F")" == 1 ]] && ok || bad "a second record doubled the Actions section"
+printf '%s\n' "## Requirements" "- R1 · x · built a.ts:1 + t" > "$T/list13b.md"
+expect 1 "record from a list with none of the sections" "has no Actions, Gaps or What already exists" -- record ai/tasks/K1.md --from "$T/list13b.md"
 # 11
 if cmp -s "$S" "$ROOT/templates/repo-baseline/.claude/scripts/task-file.py"; then ok; else bad "project copy differs from scripts/task-file.py"; fi
 # 12 control

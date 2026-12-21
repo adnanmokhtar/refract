@@ -6,12 +6,15 @@ Usage:  requirements-check.py <record-folder> [--required] [--record-only] [--js
                               [--diff=<base> [--worktree=<card worktree>]]
                               [--session=<id> [--session-transcript=<path>]]
         requirements-check.py <requirements.md> [--json]        (the list alone: a direct run)
+        requirements-check.py <file> --change-record [--json]   (a change with no card, or a task file:
+                                                                 Actions, Gaps, What already exists)
         requirements-check.py --version                         (`requirements-check record <n>`)
 Exit:   0  the run record holds and every numbered line is closed, or the folder has no
            requirements.md and --required was not given (a small card: its brief's Steps are its list)
         1  the run record fails (RUN RECORD below), a line or an Actions cell is open, the file has
-           no numbered line, a list started from 2026-12-19 on has no Actions, a code fence is never
-           closed, or --required was given and the folder has no requirements.md
+           no numbered line, a list started from 2026-12-19 on has no Actions (from 2026-12-22 on,
+           no Gaps or What already exists either), a section is malformed (SECTIONS below), a code
+           fence is never closed, or --required was given and the folder has no requirements.md
         2  usage: an unknown flag, or the path does not exist
 --json prints one object (record, list, exit) and nothing else. `--version` is how /task tells a
 current copy from an older one, which dropped every flag it did not know and passed.
@@ -63,14 +66,15 @@ table row (`| R3 | … |`). Its status is the last ` · ` field, or the table's 
 column (the last cell when the table has no header naming one):
 
     R3 · § 3 · the image door asks the currency step · built apps/web/import.ts:88 + "asks currency"
-    R4 · § 3 · the AI-text door asks the header steps · question 2 — answered: next round (Sara 2026-12-09)
-    R5 · § 4 · the old CSV export · skipped — approved by Sara 2026-12-09
+    R4 · § 3 · the AI-text door asks the header steps · question 2 — answered: next round (the product owner 2026-12-09)
+    R5 · § 4 · the old CSV export · skipped — approved by the product owner 2026-12-09
 
 Closed:
   built <path:line> + <test>     — a path with a file extension, a line, and the test that holds it;
                                    never with "not built", "partly", "partial", "missing" or "todo"
   question <n> — answered …      — posted and answered; an unanswered question keeps the card open
-  skipped — approved by <name>   — never "not yet approved", "awaiting", "pending"
+  skipped — approved by <role>   — a role ("the product owner") or a name; never "not yet approved",
+                                   "awaiting", "pending"
 Everything else is open: empty, `open`, `not built`, `not done`, an unknown word.
 
 The `Actions` section («الحركات») is read when the file has one, and must be there when the list
@@ -83,6 +87,25 @@ empty, `gap` and anything else is open.
     |---|---|---|
     | change the count | R3 | built apps/api/edit.ts:40 + "keeps the price" |
     | copy it | R4 | not affected — a partner cannot copy |
+
+With `actions` and `recordKinds` in the project's .claude/task-flow.json (found upward from the list),
+the table answers for each of them: every action is a row or is named on a `Left out: <a>, <b> — <why>`
+line under the table, every kind a column or on a `Kinds not touched: <a>, <b> — <why>` line; a name
+on either line that the project does not list, or that is also in the table, fails. A column headed
+`Named by the card` is read as no kind. Without the two keys the table is read as it stands.
+
+SECTIONS (study-before-build § 2b, § 4, § 5), read when the list has them and required from 2026-12-22:
+  Places                — each table row names the search that found it and a verdict: `inherits`,
+                          `differs because <Z>` or `question`.
+  Gaps («Gaps in the card») — `none — <why>`, or a table `| G<n> | <gap> | <proposal> | <state> |`
+                          whose state is `decided — <the sentence, rule or precedent>`, `answered — …`
+                          or `asked — Q<n>`. An asked gap's Q<n> is in questions.md beside the list,
+                          and one its second reader `answered` is decided, not asked.
+  What already exists   — `none — <why>`, or a table `| <group> | <how many> | <what happens to it> |`
+                          whose every count holds a number and every group its fate.
+--change-record checks one file that has no numbered lines — the record of a change with no card
+(`.claude/templates/card/record.md`), or a task file the list's sections were copied into
+(`task-file.py record`) — and requires all three of Actions, Gaps and What already exists.
 
 The `skipped` and answered `question` lines are printed as "Not in this round" — the block that
 opens the tester comment. `/task` Phase 6 runs this on every card's record folder: the whole check
@@ -100,9 +123,17 @@ ROW = re.compile(r"^\s*\|\s*(?:\*\*)?(R\d+)(?:\*\*)?\s*\|")
 HEADING = re.compile(r"^\s{0,3}(#{1,6})\s+(.*)$")
 FILE_LINE = re.compile(r"[\w./@-]*\.[A-Za-z][\w]*:\d+")
 NEGATIVE = re.compile(r"\b(not built|not done|partly|partial(ly)?|missing|todo|tbd|not yet)\b", re.I)
-SKIP_OK = re.compile(r"approved by\s+(?!the\b|owner\b|pending\b)[^\s,;)]+", re.I)
+# The approver is a role ("the product owner", "a developer") or a name: task-file.md writes roles.
+SKIP_OK = re.compile(r"approved by\s+(?!(?:pending|nobody|tbd|later)\b)[^\s,;)]+", re.I)
 STARTED = re.compile(r"^\s*(?:[-*]\s+)?started\s*:\s*(\d{4}-\d{2}-\d{2})\b", re.I | re.M)
 ACTIONS_FROM = "2026-12-19"
+# A list started from this day on carries `Gaps` and `What already exists` too (study-before-build § 6).
+SECTIONS_FROM = "2026-12-22"
+LEFT_OUT = re.compile(r"^\s*(?:[-*]\s+)?left out\s*:\s*(.+?)\s+[—–-]+\s+(.*\S.*)$", re.I)
+KINDS_OUT = re.compile(r"^\s*(?:[-*]\s+)?kinds not touched\s*:\s*(.+?)\s+[—–-]+\s+(.*\S.*)$", re.I)
+REASON = re.compile(r"\w{2,}.*\w{2,}")
+GAP_STATE = re.compile(r"^(decided|answered|asked)\s*[—–:-]+\s*(\S.*)$", re.I)
+PLACE_VERDICT = re.compile(r"^(inherits\b.*|differs because\s+\S.*|question\b.*)$", re.I)
 NONE = re.compile(r"^\s*(?:[-*]\s+)?none\s*[—–:-]+\s*\S", re.I)
 UNAFFECTED = re.compile(r"^not affected\s*[—–:-]+\s*\w", re.I)
 SKIP_BAD = re.compile(r"\b(not|awaiting|pending|yet|waiting)\b[^.;]*\bapproved\b|\bapproved by\s+\S+\s+(pending|later)\b", re.I)
@@ -166,7 +197,8 @@ ENGINE_PY = re.compile(r"(^|/)refract_records\.py$|\.py$")
 ENGINE_VERB = ("persist-review", "persist-verdict")
 ENGINE_SH = re.compile(r"(^|/)persist-(review|verdict)\.sh$")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][\w-]*)\1")
-RECORD_CHECK_VERSION = 8  # `--version` prints it; /task refuses a copy older than the record it checks
+RECORD_CHECK_VERSION = 9  # `--version` prints it; /task refuses a copy older than the record it checks
+# 9: the list answers for every action and kind the project names, its Gaps and What already exists.
 # --session / --session-transcript (main): the session every stamp must come from, as the gate hook read
 # it from Claude Code's own input.
 SESSION = {"id": None, "transcript": None}
@@ -281,8 +313,20 @@ def section(lines):
     return find_section(lines, r"requirements|المتطلبات") or (0, len(lines))
 
 
-def read_actions(path, rows):
-    """-> (open cells, how many cells, what is wrong with the section), each cell as read_rows gives one."""
+def names_in(value):
+    """`a, b and c` -> ["a", "b", "c"], each lower-cased, quotes and backticks dropped."""
+    return [n.strip(" `*\"'").lower() for n in re.split(r",|\band\b", value) if n.strip(" `*\"'")]
+
+
+def read_actions(path, rows, config=None):
+    """-> (open cells, how many cells, what is wrong with the section, coverage problems), each cell as
+    read_rows gives one. A column headed `Named by the card` is the sheet's, not a kind of record.
+
+    With `actions` / `recordKinds` in the project's .claude/task-flow.json, the table answers for each:
+    an action is a row or is named on a `Left out: <a>, <b> — <why>` line, a kind is a column or is
+    named on a `Kinds not touched: <a>, <b> — <why>` line. A rule built for creating and lost on
+    editing, or for one kind of record and lost on another, is half built, and shows only after
+    release; without the project's list a forgotten action leaves no empty cell to find."""
     with open(path, encoding="utf-8") as f:
         text = f.read()
     lines = text.split("\n")
@@ -290,21 +334,30 @@ def read_actions(path, rows):
     found = find_section(lines, r"^actions\b|^الحركات")
     if not found:
         late = started and started.group(1) >= ACTIONS_FROM
-        return [], 0, "this list started %s and has no Actions section" % started.group(1) if late else None
+        return [], 0, "this list started %s and has no Actions section" % started.group(1) if late else None, []
     verdicts = {r["id"]: r["verdict"] for r in rows}
-    kinds, cells_read, open_cells, none = None, 0, [], False
+    kinds, cells_read, open_cells, none, covered = None, 0, [], False, []
+    actions, left_out, kinds_out = [], {}, {}
     for idx in range(*found):
         raw = lines[idx]
         if not raw.lstrip().startswith("|"):
             none = none or bool(NONE.match(raw))
+            for pattern, into in ((LEFT_OUT, left_out), (KINDS_OUT, kinds_out)):
+                m = pattern.match(raw)
+                if m:
+                    if not REASON.search(m.group(2)):
+                        covered.append("`%s` names no reason (%s:%d)" % (raw.strip()[:60], path, idx + 1))
+                    for n in names_in(m.group(1)):
+                        into[n] = idx + 1
             continue
         cs = cells(raw)
         if all(re.fullmatch(r":?-{2,}:?", c) for c in cs if c):
             continue
         if kinds is None:
-            kinds = cs[1:]
+            kinds = [(at, k) for at, k in enumerate(cs[1:], 1) if not re.fullmatch(r"named by the card", k, re.I)]
             continue
-        for at, kind in enumerate(kinds, 1):
+        actions.append(cs[0].strip(" `*").lower())
+        for at, kind in kinds:
             cells_read += 1
             value = (cs[at] if at < len(cs) else "").strip("`* ")
             if UNAFFECTED.match(value):
@@ -316,8 +369,154 @@ def read_actions(path, rows):
             if why:
                 open_cells.append({"action": cs[0], "kind": kind, "line": idx + 1, "why": why})
     if not cells_read and not none:
-        return [], 0, "the Actions section has no table and no `none — <why>`"
-    return open_cells, cells_read, None
+        return [], 0, "the Actions section has no table and no `none — <why>`", covered
+    if cells_read:
+        covered += coverage(config or {}, actions, [k.lower() for _, k in kinds or []], left_out, kinds_out, path)
+    return open_cells, cells_read, None, covered
+
+
+def coverage(config, actions, kinds, left_out, kinds_out, path):
+    """What the Actions table leaves unanswered of the project's own actions and kinds of record."""
+    out = []
+    for key, have, away, what, line in (("actions", actions, left_out, "action", "Left out"),
+                                        ("recordKinds", kinds, kinds_out, "kind of record", "Kinds not touched")):
+        named = [str(n).strip().lower() for n in config.get(key) or [] if str(n).strip()]
+        if not named:
+            continue
+        for n in sorted(set(have) & set(away)):
+            out.append("the %s `%s` is both in the table and on the `%s` line (%s:%d)" % (what, n, line, path, away[n]))
+        for n in sorted(set(away) - set(named)):
+            out.append("`%s` on the `%s` line is no %s of .claude/task-flow.json's `%s` (%s:%d)" % (n, line, what, key, path, away[n]))
+        missing = [n for n in named if n not in have and n not in away]
+        if missing:
+            out.append("the Actions table does not answer for the %s(s) %s: a %s, or the `%s: <…> — <why>` line (%s)"
+                       % (what, ", ".join("`%s`" % n for n in missing), "row" if key == "actions" else "column", line, path))
+    return out
+
+
+def table_rows(lines, span):
+    """-> (header cells lower-cased, [(line no, cells)]) of the first table in lines[span]."""
+    head, out = None, []
+    for idx in range(*span):
+        raw = lines[idx]
+        if not raw.lstrip().startswith("|"):
+            continue
+        cs = cells(raw)
+        if all(re.fullmatch(r":?-{2,}:?", c) for c in cs if c):
+            continue
+        if head is None:
+            head = [c.lower().strip("* ") for c in cs]
+            continue
+        out.append((idx + 1, cs))
+    return head or [], out
+
+
+def column(head, pattern, default):
+    return next((at for at, name in enumerate(head) if re.search(pattern, name)), default)
+
+
+def second_readings(folder):
+    """questions.md beside the list -> {Q<n>: its `second reader:` verdict word, or ""}."""
+    path = os.path.join(folder, "questions.md")
+    if not os.path.isfile(path):
+        return {}
+    out, current = {}, None
+    for raw in read_text(path).split("\n"):
+        m = re.match(r"^\s*#{2,}\s+(Q\d+)\b", raw)
+        if m:
+            current = m.group(1)
+            out[current] = ""
+            continue
+        m = re.match(r"^\s*[-*]\s*second reader\s*:\s*(\w+)", raw, re.I)
+        if m and current:
+            out[current] = m.group(1).lower()
+    return out
+
+
+def read_sections(path, require):
+    """-> what is wrong with the list's Places, Gaps and What already exists (study-before-build § 2b,
+    § 4, § 5). `require` names the sections that must be there."""
+    text = read_text(path)
+    lines = text.split("\n")
+    wrong = []
+
+    def none_line(span):
+        return any(NONE.match(lines[i]) for i in range(*span))
+
+    found = find_section(lines, r"^places\b")
+    if found:
+        head, rows = table_rows(lines, found)
+        by, verdict = column(head, r"found|search", 1), column(head, r"verdict", 2)
+        for n, cs in rows:
+            if not (cs[by] if by < len(cs) else "").strip(" `"):
+                wrong.append("the place `%s` does not say the search that found it (%s:%d)" % (cs[0][:50], path, n))
+            if not PLACE_VERDICT.match((cs[verdict] if verdict < len(cs) else "").strip(" `*")):
+                wrong.append("the place `%s` has no verdict: inherits / differs because <Z> / question (%s:%d)"
+                             % (cs[0][:50], path, n))
+
+    found = find_section(lines, r"^gaps\b")
+    if not found:
+        if "gaps" in require:
+            wrong.append("no `Gaps` section: the card's own gaps, or `none — <why>`")
+    else:
+        head, rows = table_rows(lines, found)
+        if not rows and not none_line(found):
+            wrong.append("the Gaps section has no table and no `none — <why>`")
+        proposal, state = column(head, r"proposal", 2), column(head, r"^state|^status", 3)
+        asked = second_readings(os.path.dirname(path))
+        for n, cs in rows:
+            gid = cs[0].strip(" `*")
+            if not re.fullmatch(r"G\d+", gid) or len(cs) < 2 or not cs[1]:
+                wrong.append("a gap with no `G<n>` or no text (%s:%d)" % (path, n))
+                continue
+            if not (cs[proposal] if proposal < len(cs) else "").strip():
+                wrong.append("%s has no proposal (%s:%d)" % (gid, path, n))
+            m = GAP_STATE.match((cs[state] if state < len(cs) else "").strip(" `*"))
+            if not m:
+                wrong.append("%s is neither `decided — <the sentence, rule or precedent>`, `answered — <…>` nor "
+                             "`asked — Q<n>` (%s:%d)" % (gid, path, n))
+                continue
+            if m.group(1).lower() != "asked":
+                continue
+            q = re.search(r"\bQ\d+\b", m.group(2))
+            if not q or q.group(0) not in asked:
+                wrong.append("%s is asked, but %s (%s:%d)" % (gid, "questions.md beside the list has no %s" % q.group(0)
+                             if q else "its state names no `Q<n>` of questions.md", path, n))
+            elif asked[q.group(0)] == "answered":
+                wrong.append("%s is asked, but the second reader answered %s from the files: it is `decided` with "
+                             "that quote (%s:%d)" % (gid, q.group(0), path, n))
+
+    found = find_section(lines, r"^(what (is )?already (exists|there)|existing)\b")
+    if not found:
+        if "existing" in require:
+            wrong.append("no `What already exists` section: the live records the rule meets, counted, or `none — <why>`")
+    else:
+        head, rows = table_rows(lines, found)
+        if not rows and not none_line(found):
+            wrong.append("the What already exists section has no table and no `none — <why>`")
+        count, fate = column(head, r"how many|count", 1), column(head, r"happens|fate", 2)
+        for n, cs in rows:
+            if not re.search(r"\d", cs[count] if count < len(cs) else ""):
+                wrong.append("what already exists: `%s` is not counted (%s:%d)" % (cs[0][:50], path, n))
+            if not (cs[fate] if fate < len(cs) else "").strip():
+                wrong.append("what already exists: `%s` does not say what happens to it (%s:%d)" % (cs[0][:50], path, n))
+    return wrong
+
+
+def project_config(path):
+    """.claude/task-flow.json of the project the list lives in, found upward from it -> (dict, error)."""
+    d = os.path.dirname(os.path.realpath(path))
+    while True:
+        f = os.path.join(d, ".claude", "task-flow.json")
+        if os.path.isfile(f):
+            try:
+                cfg = json.loads(read_text(f))
+            except ValueError:
+                return {}, "%s does not parse" % f
+            return (cfg if isinstance(cfg, dict) else {}), None
+        if os.path.isdir(os.path.join(d, ".git")) or os.path.isfile(os.path.join(d, ".git")) or os.path.dirname(d) == d:
+            return {}, None
+        d = os.path.dirname(d)
 
 
 def read_rows(path):
@@ -1261,7 +1460,7 @@ def check_record(folder, base_arg, worktree, test_root=False):
                    "config": config_root(), "test_root": test_root}
 
 
-FLAGS = ("--required", "--record-only", "--json", "--test-config-root")
+FLAGS = ("--required", "--record-only", "--json", "--test-config-root", "--change-record")
 
 
 def main(argv):
@@ -1300,6 +1499,9 @@ def main(argv):
         print("requirements-check: %s does not exist" % path, file=sys.stderr)
         return 2
     is_folder = os.path.isdir(path)
+    if "--change-record" in flags and (is_folder or required):
+        print("requirements-check: --change-record reads one file (a change record or a task file), not a folder", file=sys.stderr)
+        return 2
     if not is_folder and (record_only or diff_base or worktree):
         print("requirements-check: --record-only, --diff and --worktree read a record folder, not a file", file=sys.stderr)
         return 2
@@ -1329,7 +1531,8 @@ def main(argv):
         result.update({"folder": path, "record": record, "record_wrong": wrong})
         rc = 1 if wrong else 0
     if not record_only:
-        list_rc, list_lines, data = check_list(os.path.join(path, "requirements.md") if is_folder else path, required)
+        list_rc, list_lines, data = check_list(os.path.join(path, "requirements.md") if is_folder else path, required,
+                                               "--change-record" in flags)
         lines += list_lines
         result["list"] = data
         rc = rc or list_rc
@@ -1341,31 +1544,43 @@ def main(argv):
     return rc
 
 
-def check_list(path, required):
-    """-> (exit code, the lines to print, the list as data)."""
+def check_list(path, required, change_record=False):
+    """-> (exit code, the lines to print, the list as data). A change record (`--change-record`: the
+    record of a change with no card, or a task file's copy of its list) has no numbered lines; its
+    Actions, Gaps and What already exists are all required."""
     out = []
     if not os.path.exists(path):
         if required:
             return 1, ["requirements: FAIL — this card needs a requirement list and %s has none" % path], {"file": None}
         return 0, ["requirements: none (a small card: the brief's Steps are its list)"], {"file": None}
-    rows, fence_at = read_rows(path)
+    config, config_wrong = project_config(path)
+    rows, fence_at = ([], None) if change_record else read_rows(path)
     for r in rows:
         r["verdict"], r["why"] = judge(r.pop("status"))
     open_rows = [r for r in rows if r["verdict"] == "OPEN"]
-    open_cells, cell_count, actions_wrong = read_actions(path, rows)
+    open_cells, cell_count, actions_wrong, uncovered = read_actions(path, rows, config)
+    if change_record and actions_wrong is None and not cell_count and not find_section(read_text(path).split("\n"), r"^actions\b|^الحركات"):
+        actions_wrong = "a change record has no Actions section: the table, or `none — <why>`"
+    started = STARTED.search(read_text(path))
+    late = change_record or bool(started and started.group(1) >= SECTIONS_FROM)
+    sections_wrong = ([config_wrong] if config_wrong else []) + uncovered + read_sections(
+        path, ("gaps", "existing") if late else ())
     later = [r for r in rows if r["verdict"] in ("QUESTION", "SKIPPED")]
-    data = {"file": path, "rows": rows, "open": len(open_rows) + len(open_cells), "open_actions": open_cells,
+    data = {"file": path, "rows": rows, "open": len(open_rows) + len(open_cells) + len(sections_wrong),
+            "open_actions": open_cells, "sections": sections_wrong,
             "not_in_this_round": [r["id"] for r in later]}
     for r in open_rows:
         out.append("OPEN %s (%s:%d): %s" % (r["id"], path, r["line"], r["why"]))
     for c in open_cells:
         out.append("OPEN %s × %s (%s:%d): %s" % (c["action"], c["kind"], path, c["line"], c["why"]))
+    for w in sections_wrong:
+        out.append("OPEN %s" % w)
     if later:
         out.append("Not in this round:")
         out += ["  %s — %s" % (r["id"], r["text"][:160]) for r in later]
     if fence_at:
         return 1, out + ["requirements: FAIL — the code fence opened at %s:%d is never closed" % (path, fence_at)], data
-    if not rows:
+    if not rows and not change_record:
         return 1, out + ["requirements: FAIL — %s has no numbered line (R1, R2, …)" % path], data
     if actions_wrong:
         return 1, out + ["requirements: FAIL — %s: %s" % (path, actions_wrong)], data
@@ -1373,10 +1588,12 @@ def check_list(path, required):
     for r in rows:
         counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
     summary = " · ".join("%d %s" % (counts[k], k.lower()) for k in ("BUILT", "QUESTION", "SKIPPED", "OPEN")
-                         if k in counts)
+                         if k in counts) or "a change record"
     if cell_count:
         summary += " · actions: %d cell(s), %d open" % (cell_count, len(open_cells))
-    failed = bool(open_rows or open_cells)
+    if sections_wrong:
+        summary += " · %d section problem(s)" % len(sections_wrong)
+    failed = bool(open_rows or open_cells or sections_wrong)
     out.append("requirements: %s — %d line(s): %s" % ("FAIL" if failed else "PASS", len(rows), summary))
     return (1 if failed else 0), out, data
 
