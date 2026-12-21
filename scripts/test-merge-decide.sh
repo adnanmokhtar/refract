@@ -2105,10 +2105,17 @@ l4 = res4.split("\n")
 fences = [i for i, x in enumerate(l4) if x == F]
 print("Q4B-FENCE" if len(fences) == 2 and l4.index("<!-- project-specific:start -->") > fences[1]
       and "- x2" in l4 else "Q4B-IN-FENCE")
+# A line the installer spelled differently from the base (a link at a depth since fixed) is the
+# base's line: the pack's later change to it arrives, it is not a clash kept as the project's.
+base5 = "# S\n\nContract: [c](../../snippets/c.md). Pre.\n\n## Steps\n\n- one\n"
+ours5 = base5.replace("../../snippets/c.md", "../../../../snippets/c.md")
+theirs5 = base5.replace("Contract: [c](../../snippets/c.md). Pre.", "Contract: [c](../../snippets/c.md). Pre, and post.")
+res5, c5, _e5 = md.merge3(ours5, base5, theirs5)
+print("SPELL-CLEAN" if not c5 and "Pre, and post." in res5 else "SPELL-CLASH")
 print("R2-NO-SWALLOW" if "- Our own line a conflict kept." in res3 and "- Print it." not in res3 else "R2-SWALLOWED")
 DRIVER
 )
-for k in Q4B-SECTION Q4B-BLOCK Q4B-CONFLICTS=0 Q4B-REWORD Q4B-FENCE R2-KEPT R2-HELD R2-LISTED R2-NO-SWALLOW; do
+for k in Q4B-SECTION Q4B-BLOCK Q4B-CONFLICTS=0 Q4B-REWORD Q4B-FENCE SPELL-CLEAN R2-KEPT R2-HELD R2-LISTED R2-NO-SWALLOW; do
   printf '%s\n' "$q4out" | grep -qx "$k" && ok "merge3: $k" || bad "merge3: $k" "$q4out"
 done
 

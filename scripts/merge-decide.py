@@ -1817,6 +1817,21 @@ def _hold_covered_sections(result, ours, base, theirs):
     return "\n".join(lines), conflicts
 
 
+def _as_base_spells(ours_body, base_body):
+    """The project's lines that EQUAL a base line once canonical (a link the installer wrote at a
+    depth since fixed, a probe root it retargeted) take the base's spelling before the merge, so
+    the pack's later change to that line is a clean update and not a clash with the project.
+    MEASURED: dlq-replay kept a dead `../../../../snippets/` link the pack had long fixed, listed
+    as the project's choice. Lines the project really changed are untouched (not canon-equal)."""
+    import difflib
+    o, b = ours_body.split("\n"), base_body.split("\n")
+    sm = difflib.SequenceMatcher(None, [canon(x) for x in o], [canon(x) for x in b], autojunk=False)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            o[i1:i2] = b[j1:j2]
+    return "\n".join(o)
+
+
 def merge3(ours, base, theirs):
     """(result, conflicts, error). conflicts: [(theirs_text, ours_text)] — the project's side was
     kept for each. error is set (and result None) when git merge-file is unavailable."""
@@ -1826,6 +1841,7 @@ def merge3(ours, base, theirs):
     o_body, held = _hold_anchors(o_body)
     b_body = split_anchors(b_body)[0]
     t_body = split_anchors(t_body)[0]
+    o_body = _as_base_spells(o_body, b_body)
     import tempfile
     d = tempfile.mkdtemp(prefix="merge3.", dir=os.environ.get("TMPDIR") or None)
     try:
