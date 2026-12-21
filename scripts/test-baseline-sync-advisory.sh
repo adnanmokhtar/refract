@@ -245,7 +245,9 @@ echo "$outj" | grep -q "UPDATE    $SHIP" \
   && ok "an older /ship is updated while the project's rules sit in CLAUDE.md" \
   || bad "an older /ship was not updated: $(echo "$outj" | grep "$SHIP")"
 cmp -s "$J/$SHIP" "$BASELINE/$SHIP" && ok "/ship now carries the upstream change" || bad "/ship did not take the upstream change"
-cmp -s "$J/CLAUDE.md" "$TMP/claude.orig" && ok "the project's delivery rules are untouched" || bad "CLAUDE.md was changed"
+# The sync may add its own managed rule-import block to CLAUDE.md; the project's lines must all stay.
+missing="$(grep -vxF -f "$J/CLAUDE.md" "$TMP/claude.orig" || true)"
+[ -z "$missing" ] && ok "the project's delivery rules are untouched" || bad "CLAUDE.md lost the project's lines: $missing"
 
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
