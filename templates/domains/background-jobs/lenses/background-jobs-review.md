@@ -17,7 +17,7 @@ Background jobs fail silently more often than HTTP. A bad worker eats memory, bl
 **The six BLOCKER classes are concrete + greppable:** non-idempotent money job, infinite retry / no DLQ, secret in payload, tenant-unfair queue, DB-commit + queue race, sync background job for a request user waits on. Each has an automatic scan in this doc. Run the scans; cite the hits; don't speculate beyond them.
 
 **Halt conditions (refuse to issue a verdict):**
-- Queue tech not detectable (no BullMQ / SQS / Kafka / Sidekiq / Celery imports found) — ask the user; reviewer can't audit "some queue".
+- Queue tech not detectable (no BullMQ / SQS / Kafka / Sidekiq / Celery imports found) — reviewer can't audit "some queue": under the project's `askPolicy` `technical: decide` report the queue axis `UNVERIFIED (queue tech not detected)` and go on; under `technical: ask`, ask the user.
 - DLQ existence + ownership unverifiable from code or runbook — request the runbook, don't approve assuming one exists.
 - Producer change without seeing the matching worker (or vice versa) — request the other half before verdict.
 

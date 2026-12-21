@@ -59,7 +59,7 @@ Inspired by Andrej Karpathy's observations on LLM coding pitfalls — adapted to
 
 ### Should
 
-- If the implementation passed 200 lines for what looked like a 50-line problem, stop and ask whether you misread the request before continuing.
+- If the implementation passed 200 lines for what looked like a 50-line problem, stop and re-read the request and the thing's definition.
 
 ---
 
