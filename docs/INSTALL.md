@@ -143,8 +143,8 @@ repository — including the pack commands for the selected tracks and the per-p
 `.github/prompts/`, `CONVENTIONS.md`). It shows a plan and waits for approval before executing.
 
 Three modes, deliberately not redundant: `--enhance` adds missing files only, `--refresh` backs up
-and brings the install to the current Refract — each installed file three-way merged against the
-version it was installed from, every project line kept — and `--refine` deepens existing artifacts
+and brings the install to the current Refract — each changed file three-way merged against the
+version it was installed from, no project line lost — and `--refine` deepens existing artifacts
 against the real code.
 
 The hooks it installs guard every edit, shell command and stop in the repository — in each git
@@ -161,8 +161,8 @@ Companion commands: `/setup-project-health` for a read-only drift and staleness 
 - **It does not auto-upgrade.** Pulling a newer Refract never changes how an already-configured
   repository behaves; you opt in with `/setup-project --refresh` (`--enhance` only adds files the
   repository does not have yet).
-- **A refresh does not write your `.claude/settings.json`.** Hook entries and permission denials
-  the project lacks arrive as `.claude/_proposed-settings-hooks.diff`, named in
+- **A refresh does not merge hooks into a `.claude/settings.json` you edited.** Hook entries and
+  permission denials the project lacks arrive as `.claude/_proposed-settings-hooks.diff`, named in
   `.claude/_refresh-decisions.md`; `git apply` it to wire them.
 - **It is not a substitute for route 2.** The command reads its phase files from the framework tree.
 
