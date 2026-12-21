@@ -87,7 +87,7 @@ Six detectors reconstruct "done" for a project with no V1 to copy: stubs, dangli
 | **T2** | a write path or a UI surface | requirements, design, a locked acceptance contract, one writer, parallel read-only reviews, the verifier's verdict |
 | **T3** | money movement, auth and roles, PII, tenant isolation, a migration on a populated table, CI/infra, crypto, a breaking API, a wide blast radius | every phase + threat model + holdouts, and four human gates (H1–H4) |
 
-**Step 2 — three gates run at every tier** (the discipline that keeps the codebase coherent; they live in the lane skills, `lane-backend` / `lane-frontend` / `lane-mobile`):
+**Step 2 — three gates run at every tier that opens a run, T1–T3** (the discipline that keeps the codebase coherent; they live in the lane skills, `lane-backend` / `lane-frontend` / `lane-mobile`):
 1. **Prior-art gate** — HALT on duplicate capability (behaviour, not name).
 2. **Sibling-shape halt** — new code must match an existing sibling's layout/naming/errors; invented shapes rejected.
 3. **New-dependency gate** — a new dependency needs explicit justification.
@@ -100,7 +100,7 @@ Six detectors reconstruct "done" for a project with no V1 to copy: stubs, dangli
 
 ```
 1. /task <card>                    brief + plan in the task file; route settled (labels / fixLists / /do --route-only)
-      └─ stale install? (no delivery pack or plan-critic, a routed command without the record,
+      └─ stale install? (e.g. no delivery pack or plan-critic, a routed command without the record,
          a reviewer without its refract/findings/v1 clause, an old closure check) → the card stops, unmoved
 2. routed command (Skill tool)     /add-feature · /fix-bug · /enhance-ui · /refactor · /optimize
       ├─ design.md → plan-critic reads it before any code (every tier but trivial)
@@ -111,7 +111,7 @@ Six detectors reconstruct "done" for a project with no V1 to copy: stubs, dangli
 3. second reader                   fixed prompt (second-reader-build.md); its findings go back to the routed command
 4. requirements-check.py           the record holds — stages in order, design read before code, every required
                                    reviewer stamped by its own transcript, every finding closed — or the card stops
-5. gh pr create / move to review   card-record-gate.sh runs the same check, held to this session's reviewers
+5. gh pr create / move to review   card-record-gate.sh checks the record again (--record-only), held to this session's reviewers
 ```
 
 A reviewer that returns no findings object is recorded as `reviews/<agent>.no-findings.json`, and the check says "dispatch it again". Step 5 is a hook, so a card whose record does not hold cannot open its PR, or be moved to the review list, from the session (a move by list id is recognised once `reviewListId` is in `.claude/task-flow.json`; opt out per project with `.claude/.no-card-record-gate`).
