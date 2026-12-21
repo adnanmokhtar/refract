@@ -7,6 +7,8 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 > **Scope.** `/ship` is the *delivery* command: it turns whatever is in your working tree into a reviewed PR. It is NOT a code-quality gate — `/pre-commit` reviews a diff and returns APPROVED/REQUEST_CHANGES without ever staging or committing; `/ship` consumes that verdict and actually ships. Commands like `/fix-bug` / `/add-feature` end with their *own* commit+PR step for the work they authored; `/ship` exists for arbitrary hand-written or multi-command work that has no home flow.
 
+> **The project's own delivery rules win over the generic flow below, and they live in the project, never in this file.** Before the first step, read them: the `git` block of `.claude/task-flow.json` (`branchFrom`, `branch`, `prTo`) and the project's `CLAUDE.md` with what it imports — what its "release" means (never this command), the branch shape and base, the PR targets, the branches only a person touches. Where they and a step below disagree, they are followed and the step's difference is named in the output. This file is the baseline's: a refresh replaces it with each fix, so a project that wrote its rules here would stop receiving them.
+
 ## The Premise (read this first, internalize, do not deviate)
 
 **The working tree is the source of truth; every step is reversible until the push.** The agent's job is to package what exists into a clean commit and a reviewable PR — not to write code, not to "finish" the feature, not to fix lint it happens to notice. Confirmation is mandatory at each irreversible boundary (stage, commit, push, PR-open) because the human owns the delivery decision.

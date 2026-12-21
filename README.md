@@ -81,7 +81,7 @@ each tool's native format.
 One repo is the source of truth. A single sync command refracts it into every tool's native
 command surface, so `/audit` means the same thing whichever editor you happen to have open.
 
-![How Refract compiles one source of truth into twelve tools: six global-surface tools installed once via sync-to-global.sh, and six per-project tools installed into each repository by /setup-project](assets/architecture.svg)
+![How Refract compiles one source of truth into twelve tools: six global-surface tools installed once via sync-to-global.sh, and six per-project tools installed into each repository by /setup-project; below them, the hooks every configured repository installs and the checked /task card chain](assets/architecture.svg)
 
 Two surfaces, because the tools genuinely differ:
 
@@ -146,10 +146,10 @@ line at the bottom.
 
 ## The commands
 
-Sixteen global commands. Each takes an optional scope — omit it for the whole project, or pass a
+Seventeen global commands. Each takes an optional scope — omit it for the whole project, or pass a
 path or a plain-English description of the area you mean.
 
-![The seventeen global commands grouped by intent — /do routes to the rest; create, plan, improve, integrate and maintain groups; plus the --plan handoff to /execute-plan and /verify-plan](assets/command-map.svg)
+![The seventeen global commands grouped by intent — /do routes to the rest; create, plan, improve, integrate and maintain groups; plus the --plan handoff to /execute-plan and /verify-plan, and the /task card chain from the routed command to stamped reviews and the card gate](assets/command-map.svg)
 
 | Command | What it does |
 |---|---|
@@ -164,11 +164,12 @@ path or a plain-English description of the area you mean.
 | `/refactor` | Behaviour-preserving refactor using a closed vocabulary. No architectural moves, no scope creep. |
 | `/polish` | Stack-conditional polish. Frontend → visual hierarchy, spacing, states, motion. Backend → API envelope, errors, pagination, idempotency. Data → schema consistency. Mobile → platform conventions. |
 | `/unify-surfaces` | Makes every surface of the same type behave the same — tables, forms, headers, tabs, filters, buttons, validation. Frontend only. |
-| `/task <ref>` | Pull one task from Trello, Jira, Linear or GitHub, execute it via `/do`, and write status back to the source. |
+| `/task <ref>` | Pull one task from Trello, Jira, Linear or GitHub, build it through its routed command, close it against its requirement list — every action on every kind of record, the card's own gaps, the records that already exist, counted — commit that record beside the code, and write status back to the source. |
 | `/delegate` | Dispatch one bounded task to a **different** AI CLI (Codex, Cursor, Aider, OpenCode…), then review its diff and commit it yourself. The relay never commits — that stays your call. |
 | `/setup-project-adapters` | Re-sync tool adapters for the current repository. |
 | `/setup-project-health` | Read-only health report — drift, staleness, budget breaches, missing ADRs. |
 | `/upgrade-dep` | Upgrade one dependency, framework or runtime to a named version, with the official guide and codemod, and parity proved against a named oracle. |
+| `/merge-to <target> [<PRs>]` | Merge open PRs into the branch you name, after checking what they break together — migration order, conflicts, the tests the incoming diff reaches, an overlap review. Typed by a person only. |
 
 Another 171 commands ship inside the packs and install per-project when their pack is selected.
 
@@ -182,6 +183,26 @@ plan on a strong model, execute on a cheap one.
 ```
 
 The plan file is self-contained, so you can also hand it to Cursor, to Aider, or to a colleague.
+
+### A card from the board runs the whole chain, or it stops
+
+`/task` does not build a card itself. It invokes the routed command (`/add-feature`, `/fix-bug`,
+`/enhance-ui`, `/refactor` or `/optimize`) through the Skill tool, and a stale install stops the
+card before it is moved. The routed command keeps a run record beside the card's brief:
+
+```
+/task <card>
+  → routed command (Skill tool) → design.md → plan-critic reads it before any code
+  → build → code-reviewer, test-reviewer + the reviewer of every area the diff touches
+       each reviewer ends with a refract/findings/v1 object
+       → persist-review.sh stamps it into ai/runs/<run_id>/reviews/ (Write/Edit there is denied)
+  → second reader (fixed prompt) → every finding fixed, decided or asked in review.md
+  → requirements-check.py: the record holds, against git and the stamps, or the card stops
+  → gh pr create / move to review: card-record-gate.sh checks the record again, for this session
+```
+
+A step that was skipped fails a check rather than a sentence. The record format is
+[`card-run-record.md`](templates/snippets/card-run-record.md).
 
 ### When a run stops to ask you
 
@@ -206,7 +227,7 @@ tracked `.claude/task-flow.json`.
 No `askPolicy` keeps the old behaviour (ask, wait, approve). `/setup-project` writes the
 recommended one only when it creates a project. A refresh or an enhance never sets one: it keeps
 yours, and on a project without one its final report says the policy is not set and names the
-command that sets it (`task-file.py policy --init --apply`); "ask me" at the end of a request asks more
+command that sets it (`task-file.py policy --init --apply`); "ask me" anywhere in a request asks more
 for that run only. [templates/snippets/ask-policy.md](templates/snippets/ask-policy.md) is the
 whole contract.
 
@@ -252,8 +273,8 @@ re-verify rather than silently shipping a broken translation.
 
 ### The guards that install with it
 
-Setting up a project also installs hooks that run on every edit. Most are quiet; two can **refuse
-a write**, so they are worth knowing before one stops you:
+Setting up a project also installs hooks that run on every edit, every shell command and every
+stop. Most are quiet; these can **refuse**, so they are worth knowing before one stops you:
 
 | Guard | Refuses | Turn it off |
 |---|---|---|
@@ -261,10 +282,16 @@ a write**, so they are worth knowing before one stops you:
 | `secret-scan` | A write that **introduces** a credential — an API key, a token, a connection string. Removing one is always allowed | `.claude/.no-secret-scan` |
 | `guard-destructive` | `rm -rf /`, force-push to a protected branch, `DROP TABLE`, `curl \| sh`, writes to a raw device | `.claude/.no-guard-destructive` |
 | `module-boundaries` | An import that crosses a boundary **you declared** in `ai/modules.md` — `orders MUST NOT import from billing`. Silent until you declare one; it never invents a rule | `.claude/.no-module-boundaries` |
+| `card-record-gate` | `gh pr create`, or a move of the card to the review list, for a `/task` card whose run record does not hold — the stamps must come from this session's own reviewers | `.claude/.no-card-record-gate` |
+| `verify-gate` | The stop, while a blocking gate fails — in the session's checkout **and** in every git worktree the session edited (each edit is recorded by `record-edit`). A worktree whose tests could not run is reported NOT verified, never passed | `.claude/.no-verify-gate` |
 
-The last one is the only guard whose rules you write yourself. Nothing is enforced until
+`module-boundaries` is the only guard whose rules you write yourself. Nothing is enforced until
 `ai/modules.md` has a `## Module boundaries` section, and the block message always names the file
 and line the rule came from, so a refusal is arguable rather than mysterious.
+
+The edit hooks answer in a git worktree exactly as in the main checkout: path-scoped rules, module
+boundaries and the blast radius are read from the worktree that holds the edited file
+(`.claude/hooks/_edit-root.sh`). An edit made through the shell is not seen by them.
 
 ### MCP servers
 
@@ -352,8 +379,16 @@ without overwriting your work. It always shows a plan and waits for approval bef
 | Mode | What it does | When to use it |
 |---|---|---|
 | `--enhance` | Adds missing files only; never touches existing ones | First pass on a half-configured project |
-| `--refresh` | Backs up, extracts knowledge, regenerates from current templates | Pack version drift or structural upgrade |
+| `--refresh` | Backs up, then brings the install to the current Refract: each installed file that differs from its pack file is three-way merged against the version it was installed from, and no line the project wrote is lost | Pack version drift or structural upgrade |
 | `--refine` | Round two — deepens existing artifacts against the real code | When round-one output feels generic |
+
+**What `--refresh` writes, and what it leaves for you.** A line the project changed or removed stays
+as the project has it, even when the pack later rewords it; a clash keeps the project's side and
+is listed in `.claude/_merge-decisions.md`. A file the project edited that has no exact base in
+its git history is deferred and listed, never woven. Each decision is a row in
+`.claude/_refresh-decisions.md`, updated where it stands, so a second refresh writes nothing. No
+hook entry or permission denial is merged into a `.claude/settings.json` you edited: those the
+project lacks arrive as `.claude/_proposed-settings-hooks.diff`, which `git apply` wires in one step.
 
 **Domain tooling is generated from signals in your prompt.** Mention webhooks and you get
 `/simulate-webhook` plus a signature-verification reviewer; mention multi-tenancy and you get
@@ -432,6 +467,29 @@ editing `~/.claude/` directly. Re-run with `--apply --force`.
 
 **Hooks not running** → make them executable:
 `chmod +x templates/repo-baseline/.claude/hooks/*.sh`
+
+**A refresh installed hooks that never fire** → they are not wired yet. The refresh does not merge
+hook entries into a `settings.json` you edited; apply its proposal with
+`git apply .claude/_proposed-settings-hooks.diff`.
+
+**`Blocked by card-record-gate: … its run record does not hold`** → the lines after it are the
+closure check's own `RECORD …` reasons. Build the card through its routed command in this session
+and close each finding; if the reviewers ran in another session, open the PR from that one (the
+message names it). Opt out per project with `.claude/.no-card-record-gate`.
+
+**`Stale install: … — run /setup-project --refresh`** → `/task` found a piece of the chain missing or
+old — among them the delivery pack or `plan-critic`, a routed command without the run record, a
+reviewer without its `refract/findings/v1` clause, a closure check older than the current record
+format. It stops before moving the card; refresh the project, then run the card again.
+
+**`reviewer … returned no findings object — dispatch it again`** → that reviewer answered without
+its `refract/findings/v1` object, so `persist-review.sh` stamped nothing. Dispatch it again by its
+`subagent_type`.
+
+**The stop reports a worktree `NOT verified`** → `verify-gate` could not run its tests there (no
+installed dependencies, a runner that exits 126/127, or a test script that printed
+`refract-cannot-run: <reason>`). It is reported, not passed and not blocked: install the
+dependencies in that worktree and stop again.
 
 **Undo a scaffold** → delete `.claude/`, `ai/` and `CLAUDE.md` in the target project.
 Everything else is yours.

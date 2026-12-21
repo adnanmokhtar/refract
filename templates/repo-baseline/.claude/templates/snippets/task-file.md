@@ -120,7 +120,17 @@ Rules: <the rule> → `<the file it went to>` | none
    `task-file.py redo <file> <n> --why "<…>"` reopens it and writes its `redone` lesson.
 3. **What happened — at the end.** Filled before the closure check; `task-file.py check <file>
    --stage close` refuses a step still open, a `Done:` date missing, or a `Rules:` line naming a
-   file that is not in the tree.
+   file that is not in the tree. A card with a requirement list first gets its record:
+   `task-file.py record <file> --from=<record folder>/requirements.md` copies the list's `Actions`,
+   `Gaps` and `What already exists` in before `Steps` (replacing an earlier copy) and commits the
+   file, so what the change does beyond its own words (every action, every kind of record, what
+   the card left open, the live records it meets) is in the project with the code, not only in the
+   working folder. The copy carries the list's `started:` as `Started:` (`undated` for a list with none, which is an
+   old list), and `requirements-check.py
+   <file> --change-record` checks it by the rules of that date; a list with none of the three
+   sections records nothing, and there is no copy to check. A change with no
+   card writes the same three sections into its small task file by hand
+   (`.claude/templates/card/record.md`).
    **Decisions and parked questions** follow [`ask-policy.md`](ask-policy.md): a question met
    mid-build under `midRun: park` is a `Questions` row answered `parked — <what waits>` by `the
    run`, and the steps it holds are ticked `--skipped "parked on Q<n> — <what waits>"` while the

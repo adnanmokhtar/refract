@@ -10,7 +10,7 @@ Detects mode automatically:
 - **CREATE** — empty folder OR brand-new project (no `.claude/` / `ai/`).
 - **ENHANCE-retrofit** — code exists but no `.claude/` / `ai/`.
 - **ENHANCE-extend** — `.claude/` + `ai/` already exist (most common for established projects).
-- **REFRESH** *(opt-in via `--refresh`)* — backup → extract → wipe → regenerate from latest templates.
+- **REFRESH** *(opt-in via `--refresh`)* — backup → extract → study → three-way merge each changed file against the version it was installed from (every project line kept; a clash keeps the project's side and is listed) → audit.
 - **REFINE** *(opt-in via `--refine`)* — round two: deepen existing artifacts via deep code analysis (no overwrite of user-authored content).
 
 ## What it writes about asking you
@@ -32,7 +32,7 @@ ask-and-wait behaviour. See [`templates/snippets/ask-policy.md`](../templates/sn
 | `--dry-run` | Preview the plan; write nothing | off |
 | `--create` | Force CREATE mode | auto |
 | `--enhance` | Force ENHANCE mode (additive — adds missing files only, never touches existing) | auto |
-| `--refresh` | Force REFRESH mode (backup → extract knowledge → wipe → regenerate from latest templates) | auto |
+| `--refresh` | Force REFRESH mode (backup → extract knowledge → three-way merge against each file's exact base; an edited file with no exact base → DEFER, listed; no hook merged into an edited `settings.json` — the wiring is proposed in `.claude/_proposed-settings-hooks.diff`) | auto |
 | `--refine` | Force REFINE mode — round two (deepens existing artifacts via deep code analysis: entities / architecture / flows / emergent conventions / hot paths / failure history). Rewrites only auto-generated `## Project-specific` blocks; user-authored sections preserved verbatim. **Adapter sync (Phase 4.8-DEEP)**: every selected non-claude-code adapter (Cursor / OpenCode / Aider / Continue / Cline / Windsurf / Copilot / Codex / Gemini) is incrementally re-translated from the deepened `.claude/` + `ai/`. Idempotent — three-way plateau verdict (DEEP / WEAK / NOT). Emits `.claude/_setup-quality.md` with per-artifact 0-100 anchor-density scores. | auto |
 | `--max-subagents=<N>` | **REFINE-only cost cap.** Bounds the parallel Explore / re-anchor / adapter-sync subagents fanned out by Phases 2.7–2.12 + 4.6-DEEP + 4.8-DEEP. Lower for cost-sensitive runs / very large codebases; raise for time-sensitive runs on small codebases. | 8 (REFINE) |
 | `--include-incidents=<path>` | **REFINE-only opt-in** for failure-history extraction. Phase 2.12 reads postmortem/incident docs at `<path>` (e.g. `docs/postmortems/`) in addition to git log. Customer names + dollar amounts + individual blame are sanitized. | off (git log only) |
@@ -171,7 +171,7 @@ Values are **folder names under `~/.claude/templates/domains/`** only (technical
 # → reports: ✓ matched / ⚠ deviated / ✗ missing.  Verdict: PLAN FULFILLED|DRIFTED|VIOLATED.
 
 # 28. Retrofit --plan onto existing project (commands installed before --plan existed)
-/setup-project --refresh    # regenerates commands with --plan support; preserves project knowledge
+/setup-project --refresh    # merges in the current commands (--plan support included); keeps every project line
 
 # 29. Round two — deepen existing setup against the real codebase (after CREATE/ENHANCE)
 /setup-project --refine
@@ -241,7 +241,7 @@ Is this a new empty folder OR a folder where I want to start fresh?
             │
             └─ Pack version drift / structural upgrade
                → /setup-project --refresh
-                 (backup → extract knowledge → wipe → regenerate)
+                 (backup → extract knowledge → three-way merge; project lines kept)
 
 Want a focused setup (~30% of full pack — essentials manifest)?
 └─ Add --minimal
@@ -287,7 +287,7 @@ For each selected track, `--minimal` copies only files listed in the track's `_e
 | ui-ux | 4 / 11 | ~64% |
 
 **ALWAYS included regardless of `--minimal`** (foundational):
-- All 7 baseline hooks
+- Every baseline hook (`templates/repo-baseline/.claude/hooks/` — the edit guards, the Stop gate, the review stamps, the `/task` card gate)
 - ENTIRE `learning` track (Phase 6 needs the full set)
 - All baseline `ai/` files (status, stack, modules, conventions, business-domain, project-goals, etc.)
 - 3 compact derived files (`_session-digest.md`, `_decision-index.md`, `_convention-cheatsheet.md`)
@@ -299,7 +299,7 @@ For each selected track, `--minimal` copies only files listed in the track's `_e
 | Mode | What it does | When |
 |---|---|---|
 | `--enhance` | **Add missing files only** — never touches existing ones. | Half-set-up project; pulling in newly-released packs. |
-| `--refresh` | **Backup → extract → wipe → regenerate** all artifacts from latest templates. | Pack version drift; structural upgrade; recover from accumulated drift. |
+| `--refresh` | **Backup → extract → three-way merge** each changed file against the pack version it was installed from: what the pack changed since arrives, every project line stays, a clash keeps the project's side and is listed in `.claude/_merge-decisions.md`. Each decision is a row in `.claude/_refresh-decisions.md`, so a second run writes nothing. No hook entry is merged into a `settings.json` you edited: the wiring it lacks is proposed in `.claude/_proposed-settings-hooks.diff`. | Pack version drift; structural upgrade; recover from accumulated drift. |
 | `--refine` | **Round two — deepen existing files** via deep code analysis. Rewrites only auto-generated `## Project-specific` blocks; user-authored content preserved verbatim. **Phase 4.8-DEEP propagates the deepening to every selected non-claude-code adapter** (`.cursor/`, `opencode.json`, `CONVENTIONS.md`, `AGENTS.md`, etc.) so Cursor / OpenCode / Aider / etc. all see the same deepened guidance, not just Claude. | After CREATE / ENHANCE when first-pass artifacts feel generic; periodically as the codebase grows. |
 
 Common pipeline: `--create` (round 1) → use the project for a while → `--refine` (round 2: deepen) → later `--refresh` (when packs ship a major upgrade).
@@ -316,7 +316,7 @@ To skip a track entirely: run `--dry-run`, see the plan, request changes interac
 
 ## See also
 
-- `commands/setup-project.md` — the command entry point (375 lines). The spec itself lives in `templates/phases/` — 17 phase files, 3,927 lines, one 7-phase pipeline plus 6 round-two deep-extraction phases (2.7–2.12). The ~4,900-line single-file version is the pre-decomposition monolith and is archived, not shipped.
+- `commands/setup-project.md` — the command entry point (542 lines). The spec itself lives in `templates/phases/` — 17 phase files, 4,517 lines, one 7-phase pipeline plus 6 round-two deep-extraction phases (2.7–2.12). The ~4,900-line single-file version is the pre-decomposition monolith and is archived, not shipped.
 - `templates/packs/` — pack catalog (24 tracks including `delivery`, `ai-engineering`, `data-engineering`, `finops`, `product`, `align`, and `migration`, 171 commands, 99 agents) + per-track `_essentials.md` manifests. No generator emits those three figures; re-measure with `find templates/packs -mindepth 1 -maxdepth 1 -type d ! -name '_*' | wc -l`, `ls templates/packs/*/commands/*.md | grep -v '/_' | wc -l`, and `ls templates/packs/*/agents/*.md | wc -l`. All three are gate-enforced: the track count by `scripts/lint-tool-parity.sh`, the command and agent counts by `scripts/verify-readme-stats.sh`
 - `templates/packs/learning/skills/` — 12 skills. Round-one extraction: `extract-codebase-overview` (owns the `## Coverage` census and the `[SAMPLED]` markers), `extract-base-class-idiom`, `extract-business-context`, `extract-project-context`. Round-two: `extract-domain-entities-deeply`, `extract-architecture-deeply`, `extract-flows-deeply`, `extract-conventions-emerging`, `extract-hotpaths`, `extract-failures-from-history`. Scoring + application: `compute-anchor-density` (emits the plateau verdict and its `reason`), `apply-pack-adaptation` (writes the anchors, and inherits any `[SAMPLED]` qualification into them)
 - `templates/packs/learning/ai-patterns/setup-quality-scoring.md` — the four-axis anchor-density rubric used by `--refine` Phase 5.5

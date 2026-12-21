@@ -83,6 +83,8 @@
 .claude/commands/fix-bug.md  eb9fc0fb5d1de9a7043cc868c83767ae279623f42557ee3fcaee9a5328271329
 .claude/commands/fix-bug.md  eccbe8d6ef01c351d79f5c02cbb2f502c856b4854a57464b32aa498d313101f1
 .claude/commands/fix-bug.md  f060a9a81eab78e6497463bd8f7d2c8d62929fe280a88cc600fa311332f66e4a
+.claude/commands/fix-bug.md  fe89f747597342577f85dabc4afea753ed6dda6f02c09888bd157f01712d4b4c
+.claude/commands/ship.md  5c7d6d1adf963d9b9d280b36c57a0ddd49eee40f145c426aefe563bf7b4089ef
 .claude/commands/ship.md  6b7b19e1ac3bfbfb99effd3c4516b38c508a3ac0940018a14fa8cdf18e1174d6
 .claude/commands/ship.md  c04babddec6920775348b685a72a95c45fbc9d42039e6d42cc81beb3beaa567f
 .claude/commands/verify-plan.md  33299f83b0548fc710a79c10c36fce24cf7042ff0d319d13f41ea2bd26e352a9
@@ -301,6 +303,7 @@
 .claude/scripts/requirements-check.py  47688eacf160e3423df762503928e6e35e8675bcc4de9a14804e5b5c735cc1c5
 .claude/scripts/requirements-check.py  5b9b33300b50b042aeda8a44e0d2ab80d28c71dd52eb6acfe8940cf7d84627b7
 .claude/scripts/requirements-check.py  5fcbf570b81912333772f4a1603ac8efbb8117ad008fd4edd21d93baa9152dd3
+.claude/scripts/requirements-check.py  5ffd7bd627b9147d9486e778522fe55092495bc6bc97ad3c3b6233ba3cf05e97
 .claude/scripts/requirements-check.py  6b2fe8ea3cd45f1d9290b55929f68e9b787fd4dc613bb76e3835127bd54876e5
 .claude/scripts/requirements-check.py  7026a5cf7e6216a020ed083241f82a675556f97509f56103ff315374aa4cb150
 .claude/scripts/requirements-check.py  7b6d59b50a4e3d765ea3ec88ff063275b10334ad5d0aed2a97652f0acf98c1d1
@@ -326,6 +329,7 @@
 .claude/scripts/task-file.py  711db84c34966c3631db75f0fab4a992ce6f2bfe017479a68358c6e905357359
 .claude/scripts/task-file.py  cb09bf18b13a5529c9fcc422415444f08da882501eb1023a231f5999b20a5003
 .claude/scripts/task-file.py  cbcf4b6bc238a843e86d4b229dc6ce554cac637799b385a1922c73ccc0d8e684
+.claude/scripts/task-file.py  d618ac8b7548cc6b2ddd2f88fbb78078844977dedc76f026bd121b4f3bacc8e3
 .claude/scripts/task-file.py  e1a8a4ed5a0b26de88e2accf5b99eb60a45c62f8f9f895284b34933a82199045
 .claude/scripts/test-integrity.py  3ea2ac6f180e8b80553ab555a67ca58afd90ce8cca0a64b1d89c0ebcf0708d23
 .claude/scripts/test-integrity.py  cacb10625dcf4950cc226c567bfc74dc7f94ddf36c9720287630084d96420b58
@@ -353,6 +357,8 @@
 .claude/settings.json  f4c2d3c9d5b6cee171f056d1cdf645e6c4876d36cd861fe9f07eb1de8819d45a
 .claude/skills/.gitkeep  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 .claude/statusline.sh  7f83f67e9eeab7f32b5400d8f827ef1113eb77b7e4cf701400bb4ee5e1120e43
+.claude/templates/card/record.md  6ca9a9a543deccc51914e94029008610d899ba9638fad2fdcd10661b3c3752ec
+.claude/templates/card/requirements.md  b265d2841c3de22fb5ba5857ed457ec7c5d5bcfbe6a5ddfa91f5b08a18d4bb19
 .claude/templates/governance/core-discipline.md  2c08b0e3cd442d611843509f9e303df83be544dc37a830df49786469eccda3a8
 .claude/templates/governance/core-discipline.md  dce30da93d5388915cda50928f2da4bb793dc266051f00eacca9aaece4ed7a32
 .claude/templates/governance/engineering-baseline/README.md  44cc0593cd60252f3e8d82de6657a2465e65506a79c140462e06630ba518468c
@@ -460,6 +466,7 @@
 .claude/templates/snippets/finding-verification.md  67b72d6de2537e63acaeb3018ca342eae1a57d0805c32d0bc94469c8b0815e71
 .claude/templates/snippets/finding-verification.md  6bb58ac514ffa45c1424bf17a54e6649389f995e9530ae12f2090f47e43f3f95
 .claude/templates/snippets/finding-verification.md  73174329af1f10a2f9d402bf56515e15604170efbdf96aaed1ce92ff956e0449
+.claude/templates/snippets/fix-bug-core.md  444ed399c396ef1d03d31c7633d16574aac2998e03914f1ae743c08449bb812b
 .claude/templates/snippets/fix-bug-core.md  566bb6b4cfe5223d6745657a495895761b94fd53167b70b0b3ebecebef20ace5
 .claude/templates/snippets/fix-bug-core.md  6383e516dbf0e37112f149917f0667b929a70eac9f465fb02faff5b8882e07f0
 .claude/templates/snippets/fix-bug-core.md  6e975b0dfba92b0dd669ef3c49461e5deb31a488dd42b3ab8f55792b79094509
@@ -581,6 +588,7 @@
 .claude/templates/snippets/standards-gate.md  22bcbb632dd99e47614d83923f5ed239f94cd4e089c101e586da813100ca874f
 .claude/templates/snippets/standards-gate.md  449e792340546647f8169286ecff67ea23d5c6ee5156838db15c76c8c3f5fabe
 .claude/templates/snippets/standards-gate.md  762d47d0be31c7998872e141bbc743f6ba7c1a3be5b63d394a8e783309fa3123
+.claude/templates/snippets/standards-gate.md  b20fa00d978b6c64fc1ccab7f8994582e0086e1b9382bf7e8c79cca299e92a6c
 .claude/templates/snippets/standards-gate.md  d7376c69bda562934ae54ed5051df660e7e9375b04de47cba92a56deba699b05
 .claude/templates/snippets/standards-gate.md  dc9dceaf19249dab93fd6610bbe057480a50116b305e1678c7a4fce389ea6dd6
 .claude/templates/snippets/standards-gate.md  f0d764162fce02a289003df530702775369f0bbb9e2b83cd6bb190d0eda37603
@@ -592,6 +600,7 @@
 .claude/templates/snippets/study-before-build.md  b14007a54378cc98b1cf2746fac9a0a9e46d773d6f857d0e8f204741a08dedc6
 .claude/templates/snippets/study-before-build.md  bbf3f7fcff3387f0231f22c58cb4c2e4e25a5c341e58abbf803e71738580fd75
 .claude/templates/snippets/study-before-build.md  c54ef4dac61704bb4cb8b315a6441e03b00eb4200c60bcfd902229fe3bf607ce
+.claude/templates/snippets/study-before-build.md  ca2548f91e302eb54d3de4c80ea0a0a24e73512b49da190018027ac4c8889f9d
 .claude/templates/snippets/study-before-build.md  cbafcf4a9771c26daeefe463dae48443ab3653402ba14eb918618d3610f752d0
 .claude/templates/snippets/study-before-build.md  e722da36291d2a4ced4dc61c053d202308d225378d69e4129a76af65c3ee2d1c
 .claude/templates/snippets/study-before-build.md  f1b675668266142ca13176c9eb12206f00bd9947ee6d030919e47001ee915fd6
@@ -600,6 +609,7 @@
 .claude/templates/snippets/task-file.md  3b50157250d5c4d0dcdf6b2b168901eb8593999712b28df07201b43dadd26c04
 .claude/templates/snippets/task-file.md  cdaf67347b322bc834652939452761bcd82bdf722e5f61a1757c6b5a7a6bd239
 .claude/templates/snippets/task-file.md  cf775196fdfb95ac4af56349c9a31d446193e26f38d2df60ebf83d1efc58e5e8
+.claude/templates/snippets/task-file.md  e65ddf8cb6dbad49ec424aac9002ebc617be759ff507c3e4c603f8b33fa68d67
 .claude/templates/snippets/test-level.md  aabb8f7758cebbcc61d720a2ad9d4c51a7fe7e103329e76025babf3de7c737c1
 .claude/templates/snippets/test-level.md  ac3e6530f11d742fde7e16d6977878a0e71639b8ee6302cb4ac679b1fbd0521b
 CLAUDE.md  3c3cc4d9004f0ac52cd70fb9c1e0913a09146dabcbd9e079315d8fb5188cecc6

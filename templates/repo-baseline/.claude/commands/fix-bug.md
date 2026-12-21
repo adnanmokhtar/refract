@@ -52,7 +52,7 @@ That's it: the brief, plus three escalation triggers. Once the brief is approved
 
 | Tier | Trigger | Required artifacts | Skipped |
 |---|---|---|---|
-| **Trivial** (default) | 1 site, 1-line fix, root cause obvious from the report | Failing test → fix → test passes | Plan, ADR, investigation doc, similar-bugs scan (only because there's one site by definition) |
+| **Trivial** (default) | 1 site, 1-line fix, root cause obvious from the report | Failing test → fix → test passes | Plan, ADR, investigation doc, the similar-bugs ledger (one site — which the places walk below, run at every tier, confirms) |
 | **Standard** | ≥2 sites of the same pattern OR fix touches ≥3 lines OR root cause requires reading 2+ files to understand | Code edit + similar-bugs scan with `N_found == N_fixed + N_explained + N_followup` accounting + 1-paragraph "what was wrong" note in PR description | ADR (unless introducing a new defensive pattern), separate investigation doc |
 | **Heavy** | Library-level pattern, race condition, security/privacy/data-loss implication, schema migration | Code edit + ADR (new defensive pattern) + investigation doc + the extra lenses its signal fires (security, business) | — |
 
@@ -75,13 +75,16 @@ found. A site with the same literal expression is the same bug: fixed and listed
 question. A broader or different fix is a question (`study-before-build.md` § 3).
 
 1. **Grep the codebase** for the literal root-cause pattern (the actual buggy expression — `if (user)` not `null check`; `.map(x => x.toLowerCase())` not `case insensitivity`).
+
+1b. **Walk the places of the thing, at every tier.** Every list, filter, report, print, export, log and portal that shows or counts what the bug is about ([`study-before-build.md`](../templates/snippets/study-before-build.md) § 2b lists them) is checked for the same wrong behaviour. A place that does the same wrong thing is a hit, whatever its code looks like: the reported screen is one example of the class, not its scope. A sibling whose behaviour depends on outside data is measured against that data, not judged by reading its code (`fix-bug-core.md` § 2).
+
 2. **Count hits.** Each hit is one of three:
    - **Fixed** — same fix applied in this PR.
    - **Explained** — 1-line note in PR: "this hit is intentionally different because X" (e.g., this site has a non-null guarantee from upstream).
    - **Follow-up** — separate ticket created, ID referenced in PR. Used when fixing all hits would make this PR too large.
 3. **Mechanical halt:** PR refuses merge if `N_found != N_fixed + N_explained + N_followup`. Every hit is accounted for; no silent skips.
 
-**Trivial-tier exception:** by definition, trivial-tier fixes have only one site. The moment a 2nd hit appears, the row auto-promotes to standard-tier and the scan becomes mandatory.
+**Trivial-tier exception:** a trivial fix has one site, and the places walk (1b) is what says so: it runs at every tier, and the grep alone never makes a fix trivial. The moment a 2nd hit appears, the row auto-promotes to standard-tier and the scan becomes mandatory.
 
 ## Phases applied
 

@@ -226,7 +226,39 @@ sys.exit(0 if all(checks.values()) else 1)
 PYCHK
 if [ $? -eq 0 ]; then pass=$((pass+4)); else fail=$((fail+1)); fi
 
-# ---- case J: the ask policy (templates/snippets/ask-policy.md) ----------------------------------
+# ---- case J: a project's delivery rules never freeze /ship ----------------------------------------
+# A slot for the project's release and branch rules inside commands/ship.md made the file the
+# project's the moment it was filled: KEEP-OURS on every refresh, never another /ship fix. The rules
+# live in the project (CLAUDE.md, task-flow.json's git block), and /ship reads them there, so a
+# project that wrote them still takes an upstream /ship change.
+SHIP=".claude/commands/ship.md"
+grep -q "live in the project, never in this file" "$BASELINE/$SHIP" \
+  && ok "/ship reads the project's delivery rules from the project, not from itself" \
+  || bad "/ship invites the project to write its rules into the baseline file"
+prev="$(git -C "$REPO_ROOT" log --format=%H -- "templates/repo-baseline/$SHIP" | sed -n 2p)"
+J="$TMP/delivery"; mkdir -p "$J/.claude/commands"
+git -C "$REPO_ROOT" show "$prev:templates/repo-baseline/$SHIP" > "$J/$SHIP"
+printf '# Project\n\n## Delivery\n- release: the project release script, never /ship\n- PRs into staging and main\n' > "$J/CLAUDE.md"
+cp "$J/CLAUDE.md" "$TMP/claude.orig"
+outj="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$J" --apply 2>&1)" || true
+echo "$outj" | grep -q "UPDATE    $SHIP" \
+  && ok "an older /ship is updated while the project's rules sit in CLAUDE.md" \
+  || bad "an older /ship was not updated: $(echo "$outj" | grep "$SHIP")"
+cmp -s "$J/$SHIP" "$BASELINE/$SHIP" && ok "/ship now carries the upstream change" || bad "/ship did not take the upstream change"
+# The sync may add its own managed rule-import block to CLAUDE.md; the project's lines must all stay.
+missing="$(grep -vxF -f "$J/CLAUDE.md" "$TMP/claude.orig" || true)"
+[ -z "$missing" ] && ok "the project's delivery rules are untouched" || bad "CLAUDE.md lost the project's lines: $missing"
+
+# ---- case J2: a project that already wrote its rules into ship.md is told how to move them ------
+J2="$TMP/delivery-in-ship"; mkdir -p "$J2/.claude/commands"
+{ sed -n 1,7p "$BASELINE/$SHIP"; printf '> **In this repo (wins over the generic flow below).** Releases go through the project script.\n\n'; sed -n '8,$p' "$BASELINE/$SHIP"; } > "$J2/$SHIP"
+outj2="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$J2" 2>&1)" || true
+echo "$outj2" | grep -q "KEEP-OURS $SHIP" && ok "a ship.md holding the project's note is kept" || bad "a ship.md with the note was not kept"
+echo "$outj2" | grep -A1 "KEEP-OURS $SHIP" | grep -q "move them into CLAUDE.md, then delete" \
+  && ok "the run says how to move the note and take the baseline's /ship" || bad "SILENT: nothing tells the project to move its ship.md note"
+echo "$out2" | grep -q "move them into CLAUDE.md" && bad "the move advice printed for a project with no note" || ok "no move advice without the note"
+
+# ---- case K: the ask policy (templates/snippets/ask-policy.md) ----------------------------------
 # Only a CREATE run writes the recommended askPolicy into the tracked .claude/task-flow.json. A
 # refresh or an enhance (any other mode, or none) that set one would switch an existing project to
 # decide/park/end mid-work, and its cards in flight would fail the close for a Decisions list they
@@ -244,22 +276,22 @@ bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$C" --apply --mode=CREATE >/de
 python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["askPolicy"]; sys.exit(0 if p=={"technical":"decide","business":"ask","plan":"approve","midRun":"park","report":"end"} else 1)' \
   "$C/.claude/task-flow.json" 2>/dev/null \
   && ok "a CREATE run writes the recommended askPolicy" || bad "no recommended askPolicy after --apply --mode=create"
-J="$TMP/own-policy"; mkdir -p "$J/.claude"
-printf '{\n  "pickFrom": ["Approved"],\n  "askPolicy": {"technical": "ask", "midRun": "ask"}\n}\n' > "$J/.claude/task-flow.json"
-cp "$J/.claude/task-flow.json" "$TMP/flow.orig"
-( cd "$J" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm base ) >/dev/null 2>&1
-outJ="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$J" --apply --mode=create 2>&1)" || true
-cmp -s "$J/.claude/task-flow.json" "$TMP/flow.orig" \
+JP="$TMP/own-policy"; mkdir -p "$JP/.claude"
+printf '{\n  "pickFrom": ["Approved"],\n  "askPolicy": {"technical": "ask", "midRun": "ask"}\n}\n' > "$JP/.claude/task-flow.json"
+cp "$JP/.claude/task-flow.json" "$TMP/flow.orig"
+( cd "$JP" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm base ) >/dev/null 2>&1
+outJ="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$JP" --apply --mode=create 2>&1)" || true
+cmp -s "$JP/.claude/task-flow.json" "$TMP/flow.orig" \
   && ok "even CREATE keeps the project's own askPolicy" || bad "the sync rewrote the project's askPolicy"
 grep -q "askPolicy: kept" <<<"$outJ" && ok "the run says it kept it" || bad "the run did not say it kept the askPolicy"
 N="$TMP/not-a-repo"; mkdir -p "$N"
 bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$N" --apply --mode=create >/dev/null 2>&1 || true
 python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["askPolicy"]["midRun"]=="park" else 1)' "$N/.claude/task-flow.json" 2>/dev/null \
   && ok "a CREATE run on a folder that is not a git repository still gets its askPolicy" || bad "no askPolicy on a CREATE target that is not a git repository"
-K="$TMP/dry-policy"; mkdir -p "$K"
-( cd "$K" && git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m base ) >/dev/null 2>&1
-outK="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$K" --mode=create 2>&1)" || true
-[ ! -e "$K/.claude/task-flow.json" ] && grep -q "askPolicy: would write" <<<"$outK" \
+KP="$TMP/dry-policy"; mkdir -p "$KP"
+( cd "$KP" && git init -q && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m base ) >/dev/null 2>&1
+outK="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$KP" --mode=create 2>&1)" || true
+[ ! -e "$KP/.claude/task-flow.json" ] && grep -q "askPolicy: would write" <<<"$outK" \
   && ok "a dry run says what it would write and writes nothing" || bad "a dry run wrote task-flow.json or said nothing"
 
 printf '\n%s passed, %s failed\n' "$pass" "$fail"

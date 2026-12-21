@@ -13,6 +13,7 @@ Usage:  task-file.py path <key> [--repo=<dir>]
         task-file.py tick <file> <n> (--proof=<what the check showed> [--commit=<sha>] | --skipped=<why>)
         task-file.py redo <file> <n> --why=<text>
         task-file.py where <file>
+        task-file.py record <file> --from=<requirements.md>
         task-file.py index [--repo=<dir>] [--print]
 Exit:   0 holds, or done · 1 refused, one problem per line · 2 usage or git error
 
@@ -51,6 +52,11 @@ tick         marks step <n> done with the time, the commit the check ran on (HEA
              and commits the file at once. Refuses while other changes are uncommitted (the step is
              not committed yet) or an earlier step is still open.
 redo         reopens a ticked step and writes its `redone` lesson.
+record       copies the requirement list's Actions, Gaps and What already exists into the file, before
+             Steps (a section already there is replaced), with the list's `started:` as `Started:`,
+             and commits it; a list with none of them records nothing (exit 0): what the change does beyond
+             its own words is then in the project with its code, not only in the working folder.
+             `requirements-check.py <file> --change-record` checks the copy.
 where        one line: how many steps are done and which is next; checks every ticked commit is in
              this branch (exit 1 when one is not) and names the work after the last tick.
 index        writes _index.md (a line per task) and _lessons.md (the lessons by kind, repeated
@@ -830,6 +836,42 @@ def cmd_redo(args):
     print(where_line(top, rel, text)[0])
 
 
+# The headings requirements-check.py reads these sections under (its Actions alias included).
+RECORD = re.compile(r"^(actions\b.*|الحركات.*|gaps\b.*|(what (is )?already (exists|there)|existing records)\b.*)$", re.I)
+
+
+def cmd_record(args):
+    top, text = top_of(args.file), read(args.file)
+    rel = rel_of(top, args.file)
+    source = read(getattr(args, "from"))
+    blocks = re.split(r"^(?=## )", source, flags=re.M)
+    fresh = [b.rstrip("\n") for b in blocks if re.match(r"^## (.+?)\s*$", b, re.M)
+             and RECORD.match(re.match(r"^## (.+?)\s*$", b, re.M).group(1))]
+    if not fresh:
+        # A list written before these sections existed has nothing to record, and is not a failure.
+        print(f"{rel}: nothing to record — {getattr(args, 'from')} has no Actions, Gaps or What already exists "
+              "section; skip --change-record")
+        return
+    started = re.search(r"^\s*(?:[-*]\s+)?started\s*:\s*(\d{4}-\d{2}-\d{2}\S*)", source, re.I | re.M)
+    first = text.find("\n## ")
+    head, rest = (text, "") if first < 0 else (text[:first + 1], text[first + 1:])
+    kept = [b.rstrip("\n") for b in re.split(r"^(?=## )", rest, flags=re.M) if b.strip()
+            and not RECORD.match(re.match(r"^## (.+?)\s*$", b, re.M).group(1))]
+    at = next((i for i, b in enumerate(kept) if b.startswith("## Steps")), len(kept))
+    # The copy is judged by the rules of the day its list started; a list with no date is an old one.
+    head = set_header(head.rstrip("\n") + "\n", "Started", started.group(1) if started else "undated")
+    text = head.rstrip("\n") + "\n\n" + "\n\n".join(kept[:at] + fresh + kept[at:]) + "\n"
+    others = outside_changes(top, rel)
+    if others:
+        raise Refused("commit the card's work first; uncommitted: " + ", ".join(others))
+    if text == read(args.file):
+        print(f"{rel}: the list's {len(fresh)} section(s) are recorded already")
+        return
+    write(args.file, text)
+    sha = commit(top, rel, f"docs(task): {key_of(rel, parse(text)[1])} record")
+    print(f"{rel}: {len(fresh)} section(s) of the list recorded at {sha}")
+
+
 # ---------- where ----------
 
 def where_line(top, rel, text):
@@ -1003,6 +1045,7 @@ def main(argv):
     p = sub.add_parser("redo"); p.add_argument("file"); p.add_argument("n", type=int)
     p.add_argument("--why", required=True)
     p = sub.add_parser("where"); p.add_argument("file")
+    p = sub.add_parser("record"); p.add_argument("file"); p.add_argument("--from", required=True)
     p = sub.add_parser("index"); p.add_argument("--repo", default="."); p.add_argument("--print", action="store_true")
     args = parser.parse_args(argv)
     if args.command not in ("path", "new", "index", "policy") and not os.path.exists(args.file):
@@ -1017,8 +1060,8 @@ def main(argv):
             print(pattern_of(top).replace("<key>", args.key))
         else:
             {"new": cmd_new, "check": cmd_check, "plan-commit": cmd_plan_commit, "tick": cmd_tick,
-             "redo": cmd_redo, "where": cmd_where, "index": cmd_index, "report": cmd_report,
-             "policy": cmd_policy}[args.command](args)
+             "redo": cmd_redo, "where": cmd_where, "index": cmd_index, "record": cmd_record,
+             "report": cmd_report, "policy": cmd_policy}[args.command](args)
     except Refused as refused:
         print(str(refused), file=sys.stderr)
         return 1

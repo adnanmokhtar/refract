@@ -26,7 +26,7 @@ Used by:
   ```
   card · origin list · status: awaiting answers | awaiting approval | approved | parked at <gate|question|decision>
   requirements: list | steps          (list = a requirements.md beside it, § 6)
-  approved by <who> <date> (said OK | answers added no work) · gates: <H1/H2 approved by who, date>
+  approved by <role> <date> (said OK | answers added no work) · gates: <H1/H2 approved by role, date>
   posted: <id of every comment /task posted on the card>
   card-id: <the tracker's id for the card> · <its short link / key>   (what a move to review names)
   branch: <the card's branch> · pr: <each PR link>   (once cut / opened)
@@ -123,7 +123,7 @@ build.
 - **Walk it as the people who meet it.** Write the day of each person who touches it, end to end:
   the employee who creates it, the one who ships it, the merchant, the marketer, the customer who
   receives the parcel, the accountant at the end of the month. Every step must read right to
-  someone who knows the business. A waybill that says «يدوي» where the carrier's name belongs, or a
+  someone who knows the business. A waybill that says "manual" where the carrier's name belongs, or a
   filter that hides the thing from its siblings, fails this walk; fix it in the plan, before code.
 - **Decide like the product owner.** Most cards come from the product owner's files, and the
   product owner is not asked about every detail. Where the business answer is clear from the definition, today's rules
@@ -292,9 +292,20 @@ empty:
   `inherits` / `differs because <Z>` / `question`.
 - **Actions** — § 2b's table, one row per action and one column per kind of record. A cell closes as
   `R<n>` (the line that holds it), `built <path:line> + <test>`, or `not affected — <why>`; `gap` or
-  an empty cell is open. A task that changes no record writes `none — <why>`.
-- **What already exists** — § 4's counts, and what happens to each group.
-- **Gaps** — § 5's list, each with its proposal and what decided it, or its question.
+  an empty cell is open. A task that changes no record writes `none — <why>`. The project names its
+  actions and kinds of record once, as `actions` and `recordKinds` in `.claude/task-flow.json`; then
+  every action is a row or is named on one `Left out: <a>, <b> — <why>` line under the table, and
+  every kind a column or on one `Kinds not touched: <a>, <b> — <why>` line; a `none — <why>` table
+  still needs the `Left out:` line naming every action. Without that list a
+  forgotten action leaves no empty cell for anyone to find, so the project writes it once.
+- **What already exists** — § 4's counts, and what happens to each group: a table `| <group> | <how
+  many> | <what happens to it> |`, every count a number, or `none — <why>`.
+- **Gaps** — § 5's list: a table `| G<n> | <gap> | <proposal> | <state> |`, the state `decided —
+  <the sentence, rule or precedent and where it stands>`, `answered — <…>` or `asked — Q<n>`, or
+  `none — <why>`. An asked gap's question is in `questions.md` and went through both stages; one the
+  second reader answered from the files is decided, never asked. The list is checked at the close,
+  so a gap still `asked` keeps the card open until its answer is written on the row as `answered —
+  <answer> (<role> <date>)`.
 - **Doors and roles** — every way in (each screen, portal, scanner, import, API, webhook) and
   every role that meets it, with what each may and may not do.
 - **The walk** — the day of each person who meets it, a few lines each.
@@ -317,12 +328,24 @@ empty:
 
   The status starts `open` and closes as one of:
   - `built <path:line> + <the test that holds it>`;
-  - `question <n> — answered: <answer> (<who> <date>)`: an answer that brings the line into this
+  - `question <n> — answered: <answer> (<role> <date>)`: an answer that brings the line into this
     card turns it into a line to build; one that defers it leaves it here;
-  - `skipped — approved by <name> <date>`.
+  - `skipped — approved by <role> <date>`: who may approve it, a role (the product owner, the
+    owner) or a name; the task file writes a role ([`task-file.md`](task-file.md)).
 
   A table with a `Status` column works the same way. `requirements-check.py` reads this section and
-  the `Actions` table, and refuses a list started from 2026-12-19 on that has no `Actions`.
+  the `Actions` table, and refuses a list started from 2026-12-19 on that has no `Actions`, and one
+  started from 2026-12-22 on that has no `Gaps` or `What already exists`. On such a list it also
+  reads `Places` (every row a search and a verdict) and `Gaps` / `What already exists` as above, and
+  refuses a line still holding a template `<…>`; an older list keeps the shape it was written in.
+
+  The project's own shape is the fenced block of `.claude/templates/card/requirements.md` (the
+  baseline ships one; copy the block, not the file around it); at
+  the close, `task-file.py record` copies `Actions`, `Gaps` and `What already exists` into the card's
+  task file, so the record of what the change does beyond its own words is committed with the code
+  ([`task-file.md`](task-file.md)). A change with no card writes them into its own small task file
+  (`.claude/templates/card/record.md`) and is checked with `requirements-check.py <file>
+  --change-record`.
 
 The brief's `Steps` are the short form for the person; this list is what the build is checked
 against (`/task` Phase 6, and the standards gate's Step 2 for a direct run), whatever shape the

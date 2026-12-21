@@ -20,7 +20,7 @@ One page. How a new project or a new feature moves from idea → shipped, mapped
 ```
 
 - `/scaffold-project` **embeds** `/setup-project` — you do **not** run setup-project as a separate third step for a fresh scaffold. Its declared "next" is `/add-feature`.
-- Run `/setup-project` **standalone** only for an **existing** repo that needs the `.claude/` knowledge layer retrofitted (`--enhance` / `--refresh`).
+- Run `/setup-project` **standalone** only for an **existing** repo that needs the `.claude/` knowledge layer retrofitted (`--enhance`) or brought to the current Refract (`--refresh` — a three-way merge that keeps every project line).
 - Step 3 is **optional and frontend-only** — `/scaffold-project` already ships a *starter* design system, so you can skip straight to features. Run `/art-direct` when you want a real, ownable visual identity instead of the defaults. See the walkthrough below. Not sure whether the fault is the look or one screen's layout? `/design-first <scope>` runs the language-or-composition test and routes for you, rather than asking you to diagnose it.
 
 ### Designing the visual identity — the scaffold → art-direct → build loop (frontend)
@@ -75,18 +75,20 @@ Six detectors reconstruct "done" for a project with no V1 to copy: stubs, dangli
 | A one-line ticket | `/expand-task "<brief>"` | an implementer-ready prompt + ONE suggested next command |
 | A clear feature to build | `/add-feature "<desc>"` ·or· `/add-feature specs/<file>` | scaffold + implement + tests |
 | One specific artifact | `/add-module` · `/add-endpoint` · `/add-component` · `/add-page` · `/add-crud-page` · `/add-screen` | just that piece |
-| A bug | `/fix-bug "<desc>"` | failing test → fix → postmortem |
+| A bug | `/fix-bug "<desc>"` | failing test → fix → every place of the thing walked for the same bug (every tier) → postmortem |
+| A card on the board | `/task <ref>` | brief → plan in the task file → the routed command builds → closed against its requirement list (every action × kind of record, gaps, existing records counted) → record committed in the task file |
 | Not sure which | `/do "<anything>"` | routes to the right execution command |
 
-**Step 1 — `/add-feature` auto-tiers (it never pre-inflates):**
+**Step 1 — `/add-feature` auto-tiers (it never pre-inflates):** `risk-tier.py` picks the tier before code and re-classifies from the design and the diff; it only ever promotes. The matrix is `templates/governance/tiers.json`.
 
 | Tier | When | Ceremony |
 |---|---|---|
-| **Trivial** (default) | 1–2 files, mirrors a sibling exactly | Understand(light) → Generate → Validate. No plan/ADR/docs. |
-| **Standard** | new pattern element / reuses primitives | + 1-para plan + sibling-shape note + stack scan (N+1 / bundle / cold-start) |
-| **Heavy** (auto-promoted) | cross-module / new primitive / schema / auth / payment / native bridge | full 7 phases + architects + reviewers + ADR + security/observability/release pre-flights |
+| **T0** | documentation, a comment, configuration with no runtime effect | direct edit + checks, no run |
+| **T1** | no stronger signal | a lite run: the approved brief is the gate before code; `plan-critic` reads the plan |
+| **T2** | a write path or a UI surface | requirements, design, a locked acceptance contract, one writer, parallel read-only reviews, the verifier's verdict |
+| **T3** | money movement, auth and roles, PII, tenant isolation, a migration on a populated table, CI/infra, crypto, a breaking API, a wide blast radius | every phase + threat model + holdouts, and four human gates (H1–H4) |
 
-**Step 2 — three gates run at every tier** (the discipline that keeps the codebase coherent):
+**Step 2 — three gates run at every tier that opens a run, T1–T3** (the discipline that keeps the codebase coherent; they live in the lane skills, `lane-backend` / `lane-frontend` / `lane-mobile`):
 1. **Prior-art gate** — HALT on duplicate capability (behaviour, not name).
 2. **Sibling-shape halt** — new code must match an existing sibling's layout/naming/errors; invented shapes rejected.
 3. **New-dependency gate** — a new dependency needs explicit justification.
@@ -100,6 +102,30 @@ its piece (`midRun: park`), a technical choice is taken from the project's rules
 (`report: end`). No setting keeps the old ask-and-wait behaviour.
 
 > `/add-feature` accepts either a free-text description **or** a `specs/<file>` path. Given a spec, it consumes it as-is (no re-derivation) and threads the spec's **Spec-ID** into the PR title + commits for traceability back to `/analyze-task`.
+
+## Scenario C — A card from the board (`/task`)
+
+`/task` never builds a card in its own session. It routes the card, checks the install, and invokes the routed command through the Skill tool; the routed command writes the card's run record ([`card-run-record.md`](../templates/snippets/card-run-record.md)) and every step of it is checked afterwards against git and the reviewers' own output:
+
+```
+1. /task <card>                    brief + plan in the task file; route settled (labels / fixLists / /do --route-only)
+      └─ stale install? (e.g. no delivery pack or plan-critic, a routed command without the record,
+         a reviewer without its refract/findings/v1 clause, an old closure check) → the card stops, unmoved
+2. routed command (Skill tool)     /add-feature · /fix-bug · /enhance-ui · /refactor · /optimize
+      ├─ design.md → plan-critic reads it before any code (every tier but trivial)
+      ├─ build → code-reviewer + test-reviewer + the reviewer of every area the diff touches, at every tier
+      │    └─ each ends with a refract/findings/v1 object → persist-review.sh stamps it into
+      │       ai/runs/<run_id>/reviews/ (nothing else may write there)
+      └─ review.md: every finding fixed <sha>, decided — <reason>, or asked — <where>
+3. second reader                   fixed prompt (second-reader-build.md); its findings go back to the routed command
+4. requirements-check.py           the record holds — stages in order, design read before code, every required
+                                   reviewer stamped by its own transcript, every finding closed — and the requirement
+                                   list closes: every action × kind of record, no gap still asked, existing records
+                                   counted — or the card stops; task-file.py record commits that list's record
+5. gh pr create / move to review   card-record-gate.sh checks the record again (--record-only), held to this session's reviewers
+```
+
+A reviewer that returns no findings object is recorded as `reviews/<agent>.no-findings.json`, and the check says "dispatch it again". Step 5 is a hook, so a card whose record does not hold cannot open its PR, or be moved to the review list, from the session (a move by list id is recognised once `reviewListId` is in `.claude/task-flow.json`; opt out per project with `.claude/.no-card-record-gate`).
 
 ---
 
@@ -151,9 +177,12 @@ NEW PROJECT:   /refine-prompt → /scaffold-project (⤷ /setup-project) → [fr
 NEW FEATURE:   /do  ·or·  /analyze-task → specs/<file> → /add-feature specs/<file>   (Spec-ID threads into PR/commits)
                           ·or·  /expand-task → /add-feature
                                               │
-                         (tiers: trivial/standard/heavy · gates: prior-art/sibling-shape/new-dep)
+                         (tiers: T0–T3 · gates: prior-art/sibling-shape/new-dep)
                                               ↓
                [optional]  --plan → /execute-plan → /verify-plan
                                               ↓
                /polish · /audit · /optimize · /align   →   /learn-from-task (capture) → /eval (grade)
+
+A CARD:        /task → routed command (Skill) → plan-critic → build → stamped reviews → second reader
+                     → requirements-check.py → card-record-gate.sh at the PR / the move to review
 ```
