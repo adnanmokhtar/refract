@@ -249,5 +249,14 @@ cmp -s "$J/$SHIP" "$BASELINE/$SHIP" && ok "/ship now carries the upstream change
 missing="$(grep -vxF -f "$J/CLAUDE.md" "$TMP/claude.orig" || true)"
 [ -z "$missing" ] && ok "the project's delivery rules are untouched" || bad "CLAUDE.md lost the project's lines: $missing"
 
+# ---- case J2: a project that already wrote its rules into ship.md is told how to move them ------
+J2="$TMP/delivery-in-ship"; mkdir -p "$J2/.claude/commands"
+{ sed -n 1,7p "$BASELINE/$SHIP"; printf '> **In this repo (wins over the generic flow below).** Releases go through the project script.\n\n'; sed -n '8,$p' "$BASELINE/$SHIP"; } > "$J2/$SHIP"
+outj2="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$J2" 2>&1)" || true
+echo "$outj2" | grep -q "KEEP-OURS $SHIP" && ok "a ship.md holding the project's note is kept" || bad "a ship.md with the note was not kept"
+echo "$outj2" | grep -A1 "KEEP-OURS $SHIP" | grep -q "move them into CLAUDE.md, then delete" \
+  && ok "the run says how to move the note and take the baseline's /ship" || bad "SILENT: nothing tells the project to move its ship.md note"
+echo "$out2" | grep -q "move them into CLAUDE.md" && bad "the move advice printed for a project with no note" || ok "no move advice without the note"
+
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

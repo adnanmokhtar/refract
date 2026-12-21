@@ -63,6 +63,16 @@ the project's copies can now be dropped for these.
   project's rules (once filled it was KEEP-OURS on every refresh): it reads them from the project's
   `CLAUDE.md` and task-flow.json's `git` block (`test-baseline-sync-advisory.sh` case J, 26 → 30).
   Tests after the round: `tests/requirements-check/` 110 → 134, `tests/task-file/` 70 → 74.
+- **Upgrade: a project that wrote its delivery rules into `.claude/commands/ship.md`** (the
+  `> **In this repo**` note this PR first proposed) keeps that file KEEP-OURS on every refresh and
+  takes no later `/ship` fix. Move the note into `CLAUDE.md`, then delete the local `ship.md` to
+  take the baseline's; `apply-baseline-sync.sh` prints that instruction under the KEEP-OURS row
+  when it finds the note (`test-baseline-sync-advisory.sh` case J2).
+- Round 2 of the review: only the templates' own placeholders are refused, outside code and
+  quotes, on lists from 2026-12-22 on (a `<br>` or `Promise<void>` is text); `task-file.py record`
+  carries the list's `started:` as `Started:` and `--change-record` judges the copy by that date; a
+  list with none of the sections records nothing (exit 0); `started:` may carry a time; an initial
+  approves (`A. Smith`).
 - A project that already keeps its own `.claude/templates/card/requirements.md` keeps it: the
   baseline's copy differs and its hash is unknown, so a refresh reports it KEEP-OURS. Compare the
   two by hand, or delete the project's copy to take the baseline's.

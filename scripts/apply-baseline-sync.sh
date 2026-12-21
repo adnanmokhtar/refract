@@ -301,6 +301,11 @@ while IFS= read -r src; do
   fi
 
   echo "  KEEP-OURS $rel  (differs from every version we shipped — treated as yours)"
+  # /ship once offered a note slot inside the file for the project's delivery rules. A project that
+  # filled it keeps the file forever and takes no later /ship fix; the rules belong in CLAUDE.md.
+  if [[ "$rel" == .claude/commands/ship.md ]] && grep -qE '^> \*\*In this repo' "$tgt"; then
+    echo "            → its '> **In this repo**' note holds the project's delivery rules: move them into CLAUDE.md, then delete $rel to take the baseline's /ship"
+  fi
   kept=$((kept + 1))
   case "$rel" in
     .claude/hooks/*.sh|.claude/scripts/*.py) kept_executables+=("$rel") ;;
