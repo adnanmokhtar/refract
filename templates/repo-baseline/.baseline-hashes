@@ -319,6 +319,7 @@
 .claude/scripts/standards-check.py  9afc33e152e70cc7263e68bc9168a48c533acc303f873f93ba571409a708c194
 .claude/scripts/task-briefs.py  0d38264e0c815b3056bf24a5bed3cdf997420310e5a3085d055873c97b924dd0
 .claude/scripts/task-briefs.py  6323e28dffc37914b93aa2e240947a7c9d53db72dd2c17c553d649c2efd5a7d4
+.claude/scripts/task-file.py  101c247bef0ea48a0785ddc5d92ec8d69c1b3996511c45ec4792bda5a0532eca
 .claude/scripts/task-file.py  1cc7835bfaf507c829134e7eda0a9171d08f4b6949ab2fa879a00aa36b06e1bc
 .claude/scripts/task-file.py  4f04b88de3d54338178f2ca88ed2bcc4c44f7e21b9fead999c6f8e4f11d9e522
 .claude/scripts/task-file.py  711db84c34966c3631db75f0fab4a992ce6f2bfe017479a68358c6e905357359
@@ -412,6 +413,7 @@
 .claude/templates/snippets/actionable-next-steps.md  e95d3a763090e1af9fde1e10b03f1fdecc51477abc40df52668c84dabf642b6e
 .claude/templates/snippets/agent-fanout.md  5f897dde8288fde2525f85448ce9dd57ba236e8bc4a93b17d5b13916540be280
 .claude/templates/snippets/agent-fanout.md  f09baf4d2bd5f5d4cefd62ee07a32620ad9166a3adeaeba120107569021a34ae
+.claude/templates/snippets/ask-policy.md  1376b842b9d5f30e1de502615f6d4044bed0878f3fbb9e2f47f5bbb3805b6d81
 .claude/templates/snippets/ask-policy.md  1c0deb0f71eb388e375a70a293fd8e40e91c9c25e38272b1c2256ed0cf991188
 .claude/templates/snippets/ask-policy.md  595ad67d1fc465e688f47674a24a6da74838035a09e2693b45c2710c0efc7243
 .claude/templates/snippets/ask-policy.md  a4f343f1222abb4b5c7bcd3a3293a3437c870cf3efc1444e927422911520c3b1
