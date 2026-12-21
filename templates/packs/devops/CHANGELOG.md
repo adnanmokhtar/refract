@@ -9,6 +9,11 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.3.0 — 2026-12-22
+
+- **`/release` defers to the project's own release flow.** A project whose "release" is its own script, pipeline or command met a pack command of the same name that planned and executed one of its own. Before Phase 1, `/release` now reads the project's `CLAUDE.md` (with its imports) and the `git` block of `.claude/task-flow.json`, the way `/ship` does; where the project names its own release flow, its first line says so and names where the rule is written, and `--execute` is refused. No rule found: the line says so and the gate applies as written.
+- **The renderer is another pack's, and the commands now say so before they run it.** `/deploy-stage` § Reading the render and `/release` § Offline plan ran `.claude/skills/k8s-render-scan/scripts/render.sh`, which the infrastructure pack ships; installed without it, the first command of the render was a path that is not there (`audit-setup.sh` C2w raised both). Each now tests the file, says it is absent and how to get it (`/setup-project --include=infrastructure`), and renders with `kubectl kustomize` / `helm template` instead. `/deploy-stage`'s Pre-requisites names the dependency.
+
 ## 2.2.0 — 2026-12-21
 
 - **askPolicy.** The pack's "asks the user / STOPS and asks" lead-ins now name the project's `askPolicy` (`templates/snippets/ask-policy.md`): it decides which of the listed points are asked, and when — at the start, or parked with their piece mid-run. Each line keeps the decision it is about; what that snippet's § 6 reserves (data deleted, production, money moved, a live migration, a one-way door) is asked under any policy.
