@@ -2303,6 +2303,39 @@ cmp -s "$TD/l5-ledger.1" "$TD/l5-ledger.2" && cmp -s "$TD/l5-ledger.2" "$L5/.cla
   && ok "runs 2 and 3 make no backup ($_b1 backup dir(s) after every run)" || bad "backups per run" "$_b1 / $_b2 / $_b3"
 
 say ""
+say "fixture: a ledger row is found by its own key, never by a key its text names (R1-r6)"
+R6="$TD/r6"; mkdir -p "$R6"
+cat > "$R6/ledger.md" <<'L6'
+# Refresh decisions ledger (M35)
+
+---
+- `zeta/commands/dup.md` → KEEP-OURS (2026-09-01, pack@aaaaaaaa) — kept by hand: our dup carries the refund rule the pack lacks
+- `alpha/commands/dup.md` → KEEP-OURS (2026-12-21, pack@bbbbbbbb) — cross-pack name collision: `zeta/commands/dup.md` owns the installed file; this pack's version is not written over it
+- `other/rules/x.md` → RESOLVED (2026-12-01, pack@cccccccc) — merged
+L6
+_r6() {  # $1 = hash seed, $2 = output
+  cp "$R6/ledger.md" "$2"
+  PYTHONHASHSEED="$1" python3 - "$ENGINE" "$2" <<'DRIVER'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("md", sys.argv[1])
+md = importlib.util.module_from_spec(spec); spec.loader.exec_module(md)
+md.record_ledger(sys.argv[2], [
+    ("zeta/commands/dup.md", "RESOLVED", "dddddddd", "auto-merge3 by merge-decide.py"),
+    ("alpha/commands/dup.md", "KEEP-OURS", "bbbbbbbb", "cross-pack name collision: `zeta/commands/dup.md` owns the installed file; this pack's version is not written over it"),
+])
+DRIVER
+}
+_r6 1 "$TD/r6-seed1.md"; _r6 2 "$TD/r6-seed2.md"; _r6 7 "$TD/r6-seed7.md"
+grep -q '^- `zeta/commands/dup.md` → RESOLVED .*\[supersedes: KEEP-OURS (2026-09-01, pack@aaaaaaaa) — kept by hand: our dup carries the refund rule' "$TD/r6-seed1.md" \
+  && ok "the winner's hand-written reason survives its re-merge, read from its own row" \
+  || bad "winner's reason" "$(cat "$TD/r6-seed1.md")"
+[ "$(grep -n 'alpha/commands/dup.md` →' "$TD/r6-seed1.md" | cut -d: -f1)" = "5" ] \
+  && grep -qxF -- "$(sed -n 5p "$R6/ledger.md")" "$TD/r6-seed1.md" \
+  && ok "the collision row stays where it was, unchanged" || bad "collision row moved" "$(cat "$TD/r6-seed1.md")"
+cmp -s "$TD/r6-seed1.md" "$TD/r6-seed2.md" && cmp -s "$TD/r6-seed2.md" "$TD/r6-seed7.md" \
+  && ok "three hash seeds give a byte-identical ledger" || bad "hash-seed dependence" "$(diff "$TD/r6-seed1.md" "$TD/r6-seed2.md")"
+
+say ""
 printf '%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ] || exit 1
 exit 0

@@ -3075,6 +3075,9 @@ def add_missing_contracts(text, pack_text):
     return text, added
 
 
+_LEDGER_ROW = re.compile(r"\s*- `([^`]+)` →")
+
+
 def record_ledger(ledger_path, entries, bak_dir=None):
     """entries: [(key, verb, sha8_or_None, why)] — one line per key, last write wins.
 
@@ -3100,13 +3103,20 @@ def record_ledger(ledger_path, entries, bak_dir=None):
     # the reference monorepo, 22 lines were rewritten and 8 of them were hand-written KEEP-OURS entries
     # explaining WHY the project's version won. The verb is superseded; the reasoning is not,
     # so it is carried into the new line rather than deleted with it.
-    prior = {}
+    # A row's key is the one in ITS OWN prefix (`- `<key>` → …`), never a key its text mentions:
+    # a collision row names the winning file in backticks, and a substring search read it as the
+    # winner's row (its hand-written reason lost on the next re-merge) and, over a set of keys,
+    # chose between the two by Python's hash seed.
+    def row_key(l):
+        m_ = _LEDGER_ROW.match(l)
+        return m_.group(1) if m_ and m_.group(1) in keys else None
+    prior, prior_line = {}, {}
     for l in existing:
-        for k in keys:
-            if ("`%s`" % k) in l and "→" in l:
-                prior[k] = l.split("→", 1)[1].strip()
+        k = row_key(l)
+        if k is not None:
+            prior[k] = l.split("→", 1)[1].strip()
+            prior_line[k] = l
     today = datetime.date.today().isoformat()
-    prior_line = {k: l for l in existing for k in keys if ("`%s`" % k) in l and "→" in l}
     line_for = {}
     for k, verb, sha, why in entries:
         stamp = "(%s, pack@%s)" % (today, sha) if sha else "(%s)" % today
@@ -3125,7 +3135,7 @@ def record_ledger(ledger_path, entries, bak_dir=None):
     # a second refresh rewrote (and backed up) a ledger whose decisions had not changed.
     kept, placed = [], set()
     for l in existing:
-        k = next((k for k in keys if ("`%s`" % k) in l and "→" in l), None)
+        k = row_key(l)
         if k is None:
             kept.append(l)
         elif k not in placed:

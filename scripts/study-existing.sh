@@ -227,9 +227,11 @@ ledger_lookup() {
     skills/*.md)         alt="${key%.md}/SKILL.md" ;;
     *)                   alt="" ;;
   esac
-  line=$(grep -F "\`$key\`" "$LEDGER" 2>/dev/null | grep -E '→ (REJECTED|KEEP-OURS|RESOLVED|KEEP) \(' | tail -1 || true)
+  # The row's OWN key, at its start: a collision row names the winning file in backticks, and a
+  # substring match read it as the winner's decision.
+  line=$(grep -F -- "- \`$key\` →" "$LEDGER" 2>/dev/null | grep -E '→ (REJECTED|KEEP-OURS|RESOLVED|KEEP) \(' | tail -1 || true)
   if [[ -z "$line" && -n "$alt" ]]; then
-    line=$(grep -F "\`$alt\`" "$LEDGER" 2>/dev/null | grep -E '→ (REJECTED|KEEP-OURS|RESOLVED|KEEP) \(' | tail -1 || true)
+    line=$(grep -F -- "- \`$alt\` →" "$LEDGER" 2>/dev/null | grep -E '→ (REJECTED|KEEP-OURS|RESOLVED|KEEP) \(' | tail -1 || true)
   fi
   [[ -z "$line" ]] && return 0
   # A superseding row keeps its history inline: "→ RESOLVED (<new date>, pack@<new>) — … [supersedes: RESOLVED (<old date>, pack@<old>) — …]". `.*` is greedy, so every one of these
