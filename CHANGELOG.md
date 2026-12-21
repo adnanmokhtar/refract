@@ -6,6 +6,61 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A project's card method comes back: every action, every kind, the gaps and what exists (2026-12-21)
+
+An installed project kept improving the card method it got from Refract, and Refract never got the
+improvements back, so the method lived in two copies. Four of them are generic and are taken here;
+the project's copies can now be dropped for these.
+
+- **The requirement list answers for every action and every kind of record.** The `Actions` table
+  was judged only for the cells it held, so an action nobody wrote down (a copy, a return, an
+  import) left no empty cell to find, and the rule shipped half built. A project now names its
+  `actions` and `recordKinds` once in `.claude/task-flow.json`; `requirements-check.py` (record 9)
+  refuses a table that neither holds each one nor names it on a `Left out: <a>, <b> — <why>` /
+  `Kinds not touched: <…> — <why>` line, a name there the project does not have, and a line with no
+  reason. A `Named by the card` column is not a kind.
+- **Gaps and What already exists are checked, not only asked for.** `study-before-build.md` § 4 and
+  § 5 asked for both; nothing read them. A gap is now a `G<n>` row with a proposal and a state
+  (`decided — <source>`, `answered — …`, `asked — Q<n>`); an asked gap's question must be in
+  `questions.md`, and one its second reader answered from the files is refused as asked. Every group
+  of existing records holds a count (a number) and its fate. Both sections are required on a list
+  started from 2026-12-22 on (Actions stays required from 2026-12-19). `Places` rows need the search
+  that found them and a verdict.
+- **The record is committed with the code.** `task-file.py record <file> --from=<requirements.md>`
+  copies the list's Actions, Gaps and What already exists into the card's task file before `Steps`
+  and commits it; `requirements-check.py <file> --change-record` checks a file that has those
+  sections and no numbered lines. NEW `templates/repo-baseline/.claude/templates/card/requirements.md`
+  (the list's default shape, which § 6 already read when a project shipped one) and `record.md`
+  (the record of a change with no card, kept as a small task file).
+- **`closureCheck`** is documented in `/task`'s board-flow keys, and the closure paragraph says the
+  list check is the default and a project's own check takes over the list half only.
+- **Roles, not names.** `requirements-check.py` refused `skipped — approved by the product owner`
+  (its pattern rejected `the` and `owner`) while `task-file.md` demands a role in every `By`; it now
+  takes a role or a name and still refuses `pending` / `nobody`. `study-before-build.md`,
+  `standards-gate.md` and `/task` say `approved by <role>`; an Arabic example word in § 2b is now
+  English.
+- **`/fix-bug` walks the places of the thing at every tier** (backend 2.6.2 and the baseline
+  command): the similar-bugs scan grepped the expression only, and Trivial skipped it by
+  definition. `fix-bug-core.md` § 2 already listed the walk; the commands now run it, Trivial
+  included, since a fix is one site because the walk found one.
+- **`/ship`** names the slot for a project's own delivery rules (its release, branch base, PR
+  targets, person-only branches) above the generic flow.
+- Left, with the reason in the PR: the project's Arabic product-owner sheet (Refract's brief is that
+  page), its tester-comment heading count (the check's "Not in this round" block is the source), its
+  scan of working files for "not built" sentences (a record folder's review files say it honestly),
+  and its `close-out.md` (every row is already a Refract snippet). Merge-decide's `paths:` handling
+  was already fixed and pinned (`keep_owner_scope`, `keep_rule_loading`, 2026-12-20); run on the
+  project's seven KEEP-OURS rules it keeps every block byte-for-byte.
+- Docs: README's `/task` row, `docs/COMMANDS.md` (*Closed against its list* under `/task`, the
+  `/fix-bug` row), `docs/REFERENCE.md` (the `/task` end-to-end flow gains the close and the record),
+  `docs/FEATURE-LIFECYCLE.md` (a card row; the bug row walks the places), `docs/TASK-PROVIDERS.md`
+  (the two keys), `assets/command-map.svg` (the `/task` line), and `/task`'s description (1.16.0),
+  so `docs/CHEATSHEET.md` is regenerated.
+- Tests: `tests/requirements-check/` +27 checks (83 → 110) (every action and kind, left out with and without a
+  reason, an unknown name, a task-flow.json that does not parse, Places, Gaps with each state and
+  both second-reader verdicts, counts and fates, the 2026-12-22 cutoff, a role as approver,
+  `--change-record`); `tests/task-file/` +11 (`record`, 59 → 70).
+
 ### A card's PR and its move to review wait for a run record made in that session (2026-12-21)
 
 `/task` Phase 6 runs the closure check itself, so the session whose work is judged also chose where
