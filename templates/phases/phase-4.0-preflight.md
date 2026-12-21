@@ -99,7 +99,7 @@ The historic bug (M11 → M22 series): agent ran preflight, generated reports, t
 **Hard contract (M37) — Deterministic propagation tripod (now a quadruped — covers ALL selected tools):**
 
 ```bash
-~/.claude/scripts/apply-baseline-sync.sh "$TARGET_REPO" --apply        # Phase 4.1 — repo-baseline → target
+~/.claude/scripts/apply-baseline-sync.sh "$TARGET_REPO" --apply --mode=$MODE   # Phase 4.1 — repo-baseline → target (askPolicy written on CREATE only)
 ~/.claude/scripts/apply-study-decisions.sh "$TARGET_REPO" --apply      # Phase 4.2 — pack files → .claude/ (MERGE rows auto-decided; --conservative to list them instead)
 ~/.claude/scripts/apply-anchors.sh "$TARGET_REPO" --apply              # Phase 4.6 — anchor blocks
 ~/.claude/scripts/apply-adapter-sync.sh "$TARGET_REPO" --apply         # Phase 4.8 — .claude/ → every enabled adapter

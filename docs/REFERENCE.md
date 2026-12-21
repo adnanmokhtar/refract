@@ -831,8 +831,9 @@ person, in every command and agent ([`ask-policy.md`](../templates/snippets/ask-
 
 - **Absent → today's behaviour** (`ask`, `ask`, `approve`, `ask`, `none`): the global commands are
   live symlinks, so a project that never chose does not start deciding on its own. `/setup-project`
-  writes the recommended policy (`decide`, `ask`, `approve`, `park`, `end`) on install
-  (`task-file.py policy --init --apply`, from `apply-baseline-sync.sh`); a refresh keeps a project's
+  writes the recommended policy (`decide`, `ask`, `approve`, `park`, `end`) only in CREATE mode
+  (`task-file.py policy --init --apply`, from `apply-baseline-sync.sh --mode=create`); a refresh or
+  an enhance never sets one, names the command that does in its final report, and keeps a project's
   own. `planApproval` still reads as `plan`.
 - **Always asked, whatever the policy:** deleting data or history, production, money moved, a
   migration on live data, a one-way door, and a tier's human gate (`/add-feature` T3 H1/H2).

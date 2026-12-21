@@ -47,11 +47,14 @@ with where it came from. A value outside the table is a config error (exit 2), n
   reaches every installed project on its next turn; a project that never chose must not start
   deciding on its own because Refract was pulled. A field left out of `askPolicy` takes the same
   value.
-- **A new install is given the recommended policy:** `technical: decide`, `business: ask`,
-  `plan: approve`, `midRun: park`, `report: end`. `/setup-project` writes it into the tracked file
-  (`task-file.py policy --init --apply`, run by `apply-baseline-sync.sh --apply`), where the team
-  sees it in the diff and changes it. A refresh keeps a project's own `askPolicy` byte for byte;
-  a project that has none is given the recommended one, in the same visible way. Why this one:
+- **A new project is given the recommended policy:** `technical: decide`, `business: ask`,
+  `plan: approve`, `midRun: park`, `report: end`. `/setup-project` in CREATE mode writes it into the
+  tracked file (`task-file.py policy --init --apply`, run by `apply-baseline-sync.sh --apply
+  --mode=create`), where the team sees it in the diff and changes it. A refresh, an enhance or a
+  refine never sets one: it keeps a project's own `askPolicy` byte for byte, and a project with none
+  stays on today's behaviour while the run's final report names the command that sets it — a
+  refresh that switched policy would leave the cards in flight failing a close they were never
+  asked to prepare for. Why this one:
   technical calls follow written rules and are cheap to send back from a list, a business gap is
   not the run's to settle, and one OK at the start costs a team one reply. A team that answers the
   questions and trusts the plan sets `plan: no`.

@@ -204,7 +204,9 @@ tracked `.claude/task-flow.json`.
   refuses to close a task while a decision is missing from it.
 
 No `askPolicy` keeps the old behaviour (ask, wait, approve). `/setup-project` writes the
-recommended one on install and a refresh keeps yours; "ask me" at the end of a request asks more
+recommended one only when it creates a project. A refresh or an enhance never sets one: it keeps
+yours, and on a project without one its final report says the policy is not set and names the
+command that sets it (`task-file.py policy --init --apply`); "ask me" at the end of a request asks more
 for that run only. [templates/snippets/ask-policy.md](templates/snippets/ask-policy.md) is the
 whole contract.
 

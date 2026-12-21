@@ -24,8 +24,10 @@ say so.
   tier's human gate.
 - No `askPolicy` keeps today's behaviour (`ask`, `ask`, `approve`, `ask`, `none`): the global
   commands are live symlinks, so a project that never chose does not start deciding on its own.
-  `/setup-project` writes the recommended policy (`decide`, `ask`, `approve`, `park`, `end`) on
-  install through `apply-baseline-sync.sh`; a refresh keeps a project's own. `planApproval` still
+  `/setup-project` writes the recommended policy (`decide`, `ask`, `approve`, `park`, `end`) only in
+  CREATE mode (`apply-baseline-sync.sh --apply --mode=create`); a refresh or an enhance never sets
+  one — it keeps a project's own, and on a project with none its final report names the command
+  that sets it, so cards in flight are never switched to a close they did not prepare for. `planApproval` still
   reads as `plan`. A request ending in "ask me", or `--ask`, asks more for that run, never less.
 - `task-file.py policy` prints the policy in force (`--init [--apply]` writes the recommended one);
   `task-file.py report <file> --record=<folder>` prints the end report and writes it to the record
@@ -34,7 +36,7 @@ say so.
   `decided` that the list leaves out, a row with no reason or a place not in the tree, and a record
   folder with no `decisions.md`; a step parked on a question holds only itself, and the close
   refuses while the question is still parked. `tests/task-file/run.sh` 59 → 99 checks;
-  `test-baseline-sync-advisory.sh` case J (install writes, dry run writes nothing, refresh keeps).
+  `test-baseline-sync-advisory.sh` case J (CREATE writes; a refresh with no policy writes nothing and names the command; a dry run writes nothing; a refresh keeps a project's own).
 - The card run's asking lines go through the policy: `/task` (board flow, parking, the end report
   in Phase 6, `--ask`), `/add-feature`, `/fix-bug` (baseline and backend), `/enhance-ui`,
   `/optimize`, `/audit`, `/upgrade-dep`, `/do`, `plan-critic`, and the study-before-build,
