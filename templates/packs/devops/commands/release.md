@@ -8,6 +8,18 @@ disable-model-invocation: true
 
 # /release
 
+> **The project's own release rule wins over this command, and it lives in the project, never in
+> this file.** Before Phase 1, read the project's `CLAUDE.md` with what it imports, and the `git`
+> block of `.claude/task-flow.json` (`branchFrom`, `branch`, `prTo`): what the project calls a
+> release, the script, pipeline or command that ships production, the branches only a person
+> touches, and whose word starts it. Where the project names its own release flow, that flow is the
+> release: this command does not run it or replace it, and says so in its first line, naming the
+> project's flow and where the rule is written (`CLAUDE.md:<line>`); `--execute` is refused, and
+> the offline plan is offered only where that rule leaves room for one. Where the rule and a step
+> below disagree, the rule is followed and the step's difference is named in the output. No rule
+> found: the line says so, and the gate below applies as written. This file is the pack's: a
+> refresh replaces it, so a project that wrote its release rule here would lose it.
+
 ## The Premise (read this first)
 
 **A deploy puts an artifact on servers; a release puts users on it.** `/deploy-stage` proves an
