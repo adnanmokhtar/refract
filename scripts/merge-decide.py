@@ -1906,6 +1906,45 @@ def _as_base_spells(ours_body, base_body, from_dir=None, installed_lines=None):
     return "\n".join(out)
 
 
+_ROOT_TOKEN = re.compile(r"(?<![\w./-])([\w.-]+/)")
+
+
+def _root_moves(pairs, tgt_path):
+    """{placeholder root: the project's root} learned from installer-spelled lines: a base token
+    `src/x/` the installed line spells `apps/x/` moves `src/` to `apps/` — only when the
+    placeholder is not a folder of this project and the project's root is."""
+    if not tgt_path:
+        return {}
+    top = _repo_of(tgt_path)[0]
+    if not top:
+        return {}
+    votes = {}
+    for b_l, o_l in pairs:
+        for bt, ot in zip(b_l.split(), o_l.split()):
+            if bt == ot:
+                continue
+            mb, mo = _ROOT_TOKEN.match(bt.strip("`\"'(")), _ROOT_TOKEN.match(ot.strip("`\"'("))
+            if not (mb and mo) or bt.strip("`\"'(")[len(mb.group(1)):] != ot.strip("`\"'(")[len(mo.group(1)):]:
+                continue
+            votes[(mb.group(1), mo.group(1))] = votes.get((mb.group(1), mo.group(1)), 0) + 1
+    moves = {}
+    for (a, b), _n in sorted(votes.items(), key=lambda kv: -kv[1]):
+        if a not in moves and not os.path.isdir(os.path.join(top, a)) and os.path.isdir(os.path.join(top, b)):
+            moves[a] = b
+    return moves
+
+
+_CODE_LINE = re.compile(r"`|^\s*(?:rg|grep|find|ls|git grep|fd|ast-grep)\b")
+
+
+def _apply_root_moves(line, moves):
+    """Code only (a backtick span or a search command), as retarget-probes.sh: "src/" in prose is
+    a word, not a search root."""
+    if not _CODE_LINE.search(line):
+        return line
+    return _ROOT_TOKEN.sub(lambda m: moves.get(m.group(1), m.group(1)), line)
+
+
 def merge3(ours, base, theirs, tgt_path=None, installed=None):
     """(result, conflicts, error). conflicts: [(theirs_text, ours_text)] — the project's side was
     kept for each. error is set (and result None) when git merge-file is unavailable."""
@@ -1993,6 +2032,16 @@ def merge3(ours, base, theirs, tgt_path=None, installed=None):
         for i, l in enumerate(out):
             if back.get(l) and l in t_set:      # the pack still has the base's line: unchanged
                 out[i] = back[l].pop(0)
+        # A line the pack CHANGED arrives in the pack's spelling; where the installer had moved
+        # a probe's placeholder root onto this project's real one (`src/` → `apps/`), the new
+        # line gets the same move, so it does not search a folder the project lacks (MEASURED:
+        # ui-reviewer's five probes went back to `src/` on a repo without one).
+        moves = _root_moves(RESPELLED, tgt_path)
+        if moves:
+            o_set = set(o_body.split("\n"))
+            for i, l in enumerate(out):
+                if l in t_set and l not in o_set:
+                    out[i] = _apply_root_moves(l, moves)
     body, covered = _hold_covered_sections("\n".join(out), o_body, b_body, t_body)
     conflicts += covered
     body = _restore_anchors(body, held)
@@ -2970,6 +3019,19 @@ def contract_paragraphs(pack_text):
     return out
 
 
+_SECTION_SYNONYMS = {"output": ("output", "return", "returns", "report", "report format", "deliverable")}
+
+
+def _same_section(have, want):
+    """The project's heading for the pack's section: the same words, a longer form of them
+    (`Output format` for `Output`), or a synonym (`Return`). MEASURED: api-reviewer's clause was
+    appended in a new `## Output` after `## Related` because the project's heading is
+    `## Output format`, and its "the block below" then named nothing."""
+    if have == want or have.startswith(want + " ") or want.startswith(have + " "):
+        return True
+    return any(have == x or have.startswith(x + " ") for x in _SECTION_SYNONYMS.get(want, ()))
+
+
 def add_missing_contracts(text, pack_text):
     """(text, [keys added]). Inserts each contract paragraph of `pack_text` that `text` lacks."""
     added = []
@@ -2977,18 +3039,26 @@ def add_missing_contracts(text, pack_text):
         if key in text:
             continue
         lines = text.split("\n")
-        at, fence = None, False
-        if head is not None:
-            for k, l in enumerate(lines):
-                if l.lstrip().startswith(("```", "~~~")):
-                    fence = not fence
-                elif not fence and H2.match(l) and sec_key(H2.match(l).group(1)) == sec_key(H2.match(head).group(1)):
-                    at = k + 1
-                    if at < len(lines) and not lines[at].strip():
-                        at += 1
-                    break
+        at, fence, related = None, False, None
+        want = sec_key(H2.match(head).group(1)) if head is not None else None
+        for k, l in enumerate(lines):
+            if l.lstrip().startswith(("```", "~~~")):
+                fence = not fence
+                continue
+            m_ = None if fence else H2.match(l)
+            if not m_:
+                continue
+            have = sec_key(m_.group(1))
+            if related is None and have.startswith("related"):
+                related = k
+            if at is None and want is not None and _same_section(have, want):
+                at = k + 1
+                if at < len(lines) and not lines[at].strip():
+                    at += 1
         if at is not None:
-            lines[at:at] = para + [""]
+            lines[at:at] = para + [""]       # first under the heading, before the block it names
+        elif related is not None:
+            lines[related:related] = ([head, ""] if head else []) + para + [""]
         else:
             while lines and not lines[-1].strip():
                 lines.pop()
@@ -3028,11 +3098,9 @@ def record_ledger(ledger_path, entries, bak_dir=None):
         for k in keys:
             if ("`%s`" % k) in l and "→" in l:
                 prior[k] = l.split("→", 1)[1].strip()
-    kept = [l for l in existing if not any(("`%s`" % k) in l for k in keys)]
-    while kept and not kept[-1].strip():
-        kept.pop()
     today = datetime.date.today().isoformat()
     prior_line = {k: l for l in existing for k in keys if ("`%s`" % k) in l and "→" in l}
+    line_for = {}
     for k, verb, sha, why in entries:
         stamp = "(%s, pack@%s)" % (today, sha) if sha else "(%s)" % today
         # The SAME decision again (a DEFER re-listed on every run) keeps its line as it is: a
@@ -3040,11 +3108,25 @@ def record_ledger(ledger_path, entries, bak_dir=None):
         m_ = re.match(r"\s*(\S+) \((?:[0-9-]+)(?:, pack@([0-9a-f]+))?\) — (.*)$", prior.get(k, ""))
         if m_ and m_.group(1) == verb and (m_.group(2) or None) == (sha or None) \
                 and m_.group(3).split(" [supersedes: ", 1)[0] == why:
-            kept.append(prior_line[k])
+            line_for[k] = prior_line[k]
             continue
         if k in prior:
             why = "%s [supersedes: %s]" % (why, prior[k])
-        kept.append("- `%s` → %s %s — %s" % (k, verb, stamp, why))
+        line_for[k] = "- `%s` → %s %s — %s" % (k, verb, stamp, why)
+    # A key's line is replaced WHERE IT STANDS; only a key the ledger never had is appended.
+    # Moving every touched line to the end made the order depend on which writer ran last, so
+    # a second refresh rewrote (and backed up) a ledger whose decisions had not changed.
+    kept, placed = [], set()
+    for l in existing:
+        k = next((k for k in keys if ("`%s`" % k) in l and "→" in l), None)
+        if k is None:
+            kept.append(l)
+        elif k not in placed:
+            kept.append(line_for[k])
+            placed.add(k)
+    while kept and not kept[-1].strip():
+        kept.pop()
+    kept += [line_for[k] for k, _v, _s, _w in entries if k not in placed and not placed.add(k)]
     new_text = "\n".join(kept) + "\n"
     if new_text == "\n".join(existing):
         return len(entries)        # the same decisions again: no write, no backup

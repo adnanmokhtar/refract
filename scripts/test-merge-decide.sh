@@ -2226,6 +2226,74 @@ cmp -s "$TD/b4-ledger.1" "$B4/def/.claude/_refresh-decisions.md" && cmp -s "$TD/
   || bad "second run" "$(diff "$TD/b4-ledger.1" "$B4/def/.claude/_refresh-decisions.md")"
 
 say ""
+say "fixture: the findings clause goes under the project's own Output heading, or before Related (N1-r5)"
+n1out=$(python3 - "$ENGINE" <<'DRIVER' 2>&1
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("md", sys.argv[1])
+md = importlib.util.module_from_spec(spec); spec.loader.exec_module(md)
+F = chr(96) * 3
+pack = ("# r\n\n## Output\n\n**Under a run record (`/task`).** End with ONE `refract/findings/v1` object.\n\n"
+        + F + "\n/r — <scope>\n" + F + "\n\n## Related\n\n- x\n")
+a = "# r\n\n## Output format\n\n" + F + "\n/r — ours\n" + F + "\n\n## Related\n\n- x\n"
+ra, ka = md.add_missing_contracts(a, pack)
+la = ra.split("\n")
+c = next(i for i, l in enumerate(la) if "refract/findings/v1" in l)
+print("N1-UNDER-OUTPUT-FORMAT" if ka and la.index("## Output format") < c < la.index(F)
+      and la.count("## Output") == 0 else "N1-WRONG-PLACE")
+b = "# r\n\n## Steps\n\n- one\n\n## Related\n\n- x\n"
+rb, kb = md.add_missing_contracts(b, pack)
+lb = rb.split("\n")
+print("N1-BEFORE-RELATED" if kb and lb.index("## Output") < lb.index("## Related") else "N1-AFTER-RELATED")
+DRIVER
+)
+for k in N1-UNDER-OUTPUT-FORMAT N1-BEFORE-RELATED; do
+  printf '%s\n' "$n1out" | grep -qx "$k" && ok "contract: $k" || bad "contract: $k" "$n1out"
+done
+
+say ""
+say "fixture: a probe the installer moved onto the project's root keeps it when the pack rewords it (N2-r5)"
+N2="$TD/n2"; mkdir -p "$N2/apps/web" "$N2/.claude/agents"; git -C "$N2" init -q
+n2out=$(python3 - "$ENGINE" "$N2" <<'DRIVER' 2>&1
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("md", sys.argv[1])
+md = importlib.util.module_from_spec(spec); spec.loader.exec_module(md)
+tgt = sys.argv[2] + "/.claude/agents/ui.md"
+base = "# ui\n\n## Probes\n\n  rg \"color:\" src/\n  rg \"fetch\\(\" src/components/\n\n## End\n\n- one\n"
+inst = base.replace(" src/", " apps/")
+theirs = base.replace("rg \"color:\" src/", "rg -n \"color:\" src/").replace("src/components/", "src/components/ src/pages/")
+r, c, e = md.merge3(inst, base, theirs, tgt, inst)
+print("N2-KEPT-ROOT" if "rg -n \"color:\" apps/" in r and "apps/components/ apps/pages/" in r and " src/" not in r and not c else "N2-BACK-TO-SRC:" + r)
+DRIVER
+)
+printf '%s\n' "$n2out" | grep -qx "N2-KEPT-ROOT" && ok "the pack's reworded probes search the project's apps/, not src/" || bad "N2 probe root" "$n2out"
+
+say ""
+say "fixture: three runs on one input — runs 2 and 3 write and back up nothing (R1-r5)"
+L5="$TD/l5"; mkdir -p "$L5/.claude/hooks" "$L5/packs/alpha/commands" "$L5/base/alpha/commands" "$L5/.claude/commands"
+printf '{\n  "hooks": { "PreToolUse": [ { "matcher": "Edit|Write|MultiEdit", "hooks": [ { "type": "command", "command": ".claude/hooks/test-lock.sh" } ] } ] }\n}\n' > "$L5/.claude/settings.json"
+printf -- '---\nname: one\n---\n\n# one\n\n- pack line.\n- pack line two, reworded.\n' > "$L5/packs/alpha/commands/one.md"
+printf -- '---\nname: one\n---\n\n# one\n\n- pack line.\n- pack line two.\n' > "$L5/base/alpha/commands/one.md"
+printf -- '---\nname: one\n---\n\n# one\n\n- pack line.\n- pack line two.\n- our own line.\n' > "$L5/.claude/commands/one.md"
+printf -- '---\nname: two\n---\n\n# two\n\n- pack line.\n' > "$L5/packs/alpha/commands/two.md"
+printf -- '---\nname: two\n---\n\n# two\n\n- our version.\n' > "$L5/.claude/commands/two.md"
+printf '## alpha\n\n### commands\n  - `one.md` — target 9 / pack 8 lines → **MERGE**\n  - `two.md` — target 6 / pack 6 lines → **MERGE**\n' > "$TD/l5-report.md"
+_l5run() {
+  bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$L5" --apply >>"$TD/l5-bsync.log" 2>&1
+  python3 "$ENGINE" "$L5" --packs-root="$L5/packs" --base-root="$L5/base" --report="$TD/l5-report.md" --apply --no-git >/dev/null 2>&1
+}
+_l5run
+cp "$L5/.claude/_refresh-decisions.md" "$TD/l5-ledger.1"; _b1=$(ls "$L5/.claude/backups" | wc -l | tr -d ' ')
+_l5run; cp "$L5/.claude/_refresh-decisions.md" "$TD/l5-ledger.2"; _b2=$(ls "$L5/.claude/backups" | wc -l | tr -d ' ')
+_l5run; _b3=$(ls "$L5/.claude/backups" | wc -l | tr -d ' ')
+grep -q '`settings/hooks` → PROPOSED' "$TD/l5-ledger.1" && grep -q '`alpha/commands/two.md` → DEFER' "$TD/l5-ledger.1" \
+  && ok "run 1 records the proposal and the deferred row" || bad "run 1 ledger" "$(cat "$TD/l5-ledger.1")"
+cmp -s "$TD/l5-ledger.1" "$TD/l5-ledger.2" && cmp -s "$TD/l5-ledger.2" "$L5/.claude/_refresh-decisions.md" \
+  && ok "runs 2 and 3 leave the ledger byte-identical (no line moves)" \
+  || bad "ledger churn" "$(diff "$TD/l5-ledger.1" "$L5/.claude/_refresh-decisions.md" | head -6)"
+[ "$_b1" = "$_b2" ] && [ "$_b2" = "$_b3" ] \
+  && ok "runs 2 and 3 make no backup ($_b1 backup dir(s) after every run)" || bad "backups per run" "$_b1 / $_b2 / $_b3"
+
+say ""
 printf '%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ] || exit 1
 exit 0
