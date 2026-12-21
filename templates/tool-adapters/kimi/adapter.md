@@ -197,6 +197,7 @@ Kimi-specific addendum: a "Skills available" section pointing at `.kimi/skills/`
 | `test-lane.sh` | `PreToolUse` — exit `2` on a full-suite or e2e command (`npm test`, `pytest`, `go test ./...`); stderr carries the `test-lane.sh run '<cmd>'` re-run line as the LLM correction. Light runs pass; the lane is per machine, shared with every other tool's suites | ✓ native |
 | `module-boundaries.sh` | `PreToolUse` (matcher `Edit\|Write\|MultiEdit`) — exit `2`; stderr carries the declared boundary + the offending specifier, which Kimi feeds back as an LLM correction | ✓ native |
 | `post-edit-check.sh` + format-on-save + `auto-test.sh` | `PostToolUse` (matcher `Edit\|Write\|MultiEdit`) | ✓ native |
+| `record-edit.sh` | not needed — it only writes down, per Claude Code `session_id`, a file edited in another git worktree so `verify-gate.sh` can gate that worktree at Stop; a tool without session ids gates the checkout it runs in | ✗ |
 | `inject-path-rules.sh` | `PreToolUse` — emit the matched `paths:` rule on **stdout with exit 0** (Kimi appends non-empty stdout to context) | ~ works, but via stdout-append, NOT a structured `additionalContext` field — Kimi has no JSON control-output schema |
 | `inject-blast-radius.sh` | `PreToolUse` — emit the summary on **stdout with exit 0** (Kimi appends non-empty stdout to context) | Same stdout-append caveat as `inject-path-rules.sh`. Exit non-zero would read as a block, and this hook must never block. |
 | `notify.sh` | `Notification` (or `Stop`) | ✓ native |

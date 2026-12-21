@@ -10,6 +10,7 @@ export LC_ALL=C.UTF-8 2>/dev/null || export LC_ALL=C
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 S="$ROOT/scripts/findings-check.py"
 T="$(mktemp -d "${TMPDIR:-/tmp}/findings-check.XXXXXX")" || exit 1
+trap 'rm -rf "$T"' EXIT
 pass=0; fail=0
 ok()  { pass=$((pass+1)); }
 bad() { fail=$((fail+1)); echo "FAIL: $*"; }
