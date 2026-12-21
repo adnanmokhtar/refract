@@ -300,7 +300,9 @@ empty:
 - **Gaps** — § 5's list: a table `| G<n> | <gap> | <proposal> | <state> |`, the state `decided —
   <the sentence, rule or precedent and where it stands>`, `answered — <…>` or `asked — Q<n>`, or
   `none — <why>`. An asked gap's question is in `questions.md` and went through both stages; one the
-  second reader answered from the files is decided, never asked.
+  second reader answered from the files is decided, never asked. The list is checked at the close,
+  so a gap still `asked` keeps the card open until its answer is written on the row as `answered —
+  <answer> (<role> <date>)`.
 - **Doors and roles** — every way in (each screen, portal, scanner, import, API, webhook) and
   every role that meets it, with what each may and may not do.
 - **The walk** — the day of each person who meets it, a few lines each.
@@ -325,15 +327,17 @@ empty:
   - `built <path:line> + <the test that holds it>`;
   - `question <n> — answered: <answer> (<role> <date>)`: an answer that brings the line into this
     card turns it into a line to build; one that defers it leaves it here;
-  - `skipped — approved by <role> <date>`: the role that may approve it (the product owner, the
-    owner), never a person's name, as the task file writes it ([`task-file.md`](task-file.md)).
+  - `skipped — approved by <role> <date>`: who may approve it, a role (the product owner, the
+    owner) or a name; the task file writes a role ([`task-file.md`](task-file.md)).
 
   A table with a `Status` column works the same way. `requirements-check.py` reads this section and
   the `Actions` table, and refuses a list started from 2026-12-19 on that has no `Actions`, and one
-  started from 2026-12-22 on that has no `Gaps` or `What already exists`. It also reads `Places`
-  (every row a search and a verdict) and `Gaps` / `What already exists` as above.
+  started from 2026-12-22 on that has no `Gaps` or `What already exists`. On such a list it also
+  reads `Places` (every row a search and a verdict) and `Gaps` / `What already exists` as above, and
+  refuses a line still holding a template `<…>`; an older list keeps the shape it was written in.
 
-  The project's own shape is `.claude/templates/card/requirements.md` (the baseline ships one); at
+  The project's own shape is the fenced block of `.claude/templates/card/requirements.md` (the
+  baseline ships one; copy the block, not the file around it); at
   the close, `task-file.py record` copies `Actions`, `Gaps` and `What already exists` into the card's
   task file, so the record of what the change does beyond its own words is committed with the code
   ([`task-file.md`](task-file.md)). A change with no card writes them into its own small task file

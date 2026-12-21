@@ -1,12 +1,14 @@
 # Card requirements — template
 
-Copied beside the card's brief (`ops-local/refine/<card>/requirements.md` under `/task`, the run
-folder of a direct run) when a card that comes with a spec, or reaches more than one door or role,
-is studied (`.claude/templates/snippets/study-before-build.md` § 6). Filled before the brief asks
-for the OK, ticked before the card moves to review. `python3 .claude/scripts/requirements-check.py`
-reads it back and refuses a card it cannot close. Every section stays; one that truly has nothing
-says why in one line, `none — <why>`. Edit this file to give the project its own shape: the check
-reads the sections by their headings.
+Its fenced `markdown` block below is copied beside the card's brief
+(`ops-local/refine/<card>/requirements.md` under `/task`, the run folder of a direct run) when a
+card that comes with a spec, or reaches more than one door or role, is studied
+(`.claude/templates/snippets/study-before-build.md` § 6). Copy the block only: copied whole, this
+page's own heading and fence would end the list's sections and break the check. Filled before the
+brief asks for the OK, ticked before the card moves to review. `python3
+.claude/scripts/requirements-check.py` reads it back and refuses a card it cannot close. Every
+section stays; one that truly has nothing says why in one line, `none — <why>`. Edit this file to
+give the project its own shape: the check reads the sections by their headings.
 
 The returns this file exists for: a door, role or place the product owner assumed and the build
 missed; a rule built for creating a record and lost on editing, copying or returning it; a rule
@@ -32,8 +34,10 @@ Three sections close those last ones:
   the definition, a recorded rule or a precedent settles is `decided — <that sentence and where it
   stands>`, and is never asked. One that is `asked — Q<n>` names its question in `questions.md`
   beside this file, which the second reader fills (`question-second-reader.md`); a question the
-  second reader answered from the files is decided, not asked.
-- **What already exists** — the live records that do not meet the new rule and the open ones it
+  second reader answered from the files is decided, not asked. The list is checked at the close, so
+  an asked gap keeps the card open until its answer is written on the row: `answered — <answer>
+  (<role> <date>)`.
+- **What already exists** (or `What is already there`, `Existing records`) — the live records that do not meet the new rule and the open ones it
   would compute differently, counted on live data, read-only (§ 4), each with what happens to it.
 
 ```markdown

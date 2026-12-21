@@ -256,6 +256,19 @@ cite commands/task.md "task-briefs.py members"
 cite templates/snippets/second-reader-build.md "refract/findings/v1"
 cite commands/task.md "requirements-check record $(python3 "$S" --version | awk '{print $3}')"
 cite commands/task.md "Run \`git fetch\`"
+# review round: the texts say what the check does
+cite templates/repo-baseline/.claude/templates/card/requirements.md "Copy the block only"
+cite commands/task.md "approved by a role or a name, with the date"
+cite templates/snippets/study-before-build.md "keeps the card open until its answer is written on the row"
+cite docs/COMMANDS.md "\`decided\`, \`answered\` or \`asked — Q<n>\`"
+for f in commands/task.md templates/snippets/study-before-build.md; do
+  ! grep -q "never a person's name" "$ROOT/$f" && ok || bad "$f still says an approver is never a name"
+done
+for f in templates/packs/backend/commands/fix-bug.md templates/packs/backend/_examples/fix-bug.md templates/packs/backend/CHANGELOG.md; do
+  ! grep -qiE "waybill|dispatch strip|rescue filter|settlement day" "$ROOT/$f" && ok || bad "$f carries one project's incident in a generic pack"
+done
+[[ -z "$(grep -B1 '^1b\. ' "$ROOT/templates/repo-baseline/.claude/commands/fix-bug.md" | head -1)" ]] \
+  && ok || bad "baseline fix-bug: 1b is not its own item (no blank line before it)"
 # every reviewer the check can require ends with its findings object, in its own definition
 for a in code-quality/agents/code-reviewer testing/agents/test-reviewer backend/agents/api-reviewer \
          frontend/agents/ui-reviewer frontend/agents/i18n-auditor frontend/agents/accessibility-auditor \

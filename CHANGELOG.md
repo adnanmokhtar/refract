@@ -43,14 +43,28 @@ the project's copies can now be dropped for these.
   command): the similar-bugs scan grepped the expression only, and Trivial skipped it by
   definition. `fix-bug-core.md` § 2 already listed the walk; the commands now run it, Trivial
   included, since a fix is one site because the walk found one.
-- **`/ship`** names the slot for a project's own delivery rules (its release, branch base, PR
-  targets, person-only branches) above the generic flow.
+- **`/ship`** reads a project's own delivery rules (its release, branch base, PR targets,
+  person-only branches) from the project's `CLAUDE.md` and task-flow.json, and they win over the
+  generic flow.
 - Left, with the reason in the PR: the project's Arabic product-owner sheet (Refract's brief is that
   page), its tester-comment heading count (the check's "Not in this round" block is the source), its
   scan of working files for "not built" sentences (a record folder's review files say it honestly),
   and its `close-out.md` (every row is already a Refract snippet). Merge-decide's `paths:` handling
   was already fixed and pinned (`keep_owner_scope`, `keep_rule_loading`, 2026-12-20); run on the
   project's seven KEEP-OURS rules it keeps every block byte-for-byte.
+- Review round (PR #10): the Places / Gaps / What already exists formats are read only on a list
+  started from 2026-12-22 on, so a card in flight keeps the bullet shape the old § 6 allowed; the
+  existing-records heading no longer catches `## Existing behaviour`; `Left out` names split on
+  commas only (`cancel and reopen`); an `asked` gap is open at the close until its answer is written
+  on the row, so a task-file copy is judged as its list; a line still holding a template `<…>` is
+  open; a section may hold several tables; `approved by the` is open; `Actions: none — <why>` still
+  answers for every action the project names; a broken task-flow.json is one line naming it;
+  `task-file.py record` reads the checker's headings. `/ship` no longer holds a slot for the
+  project's rules (once filled it was KEEP-OURS on every refresh): it reads them from the project's
+  `CLAUDE.md` and task-flow.json's `git` block (`test-baseline-sync-advisory.sh` case J).
+- A project that already keeps its own `.claude/templates/card/requirements.md` keeps it: the
+  baseline's copy differs and its hash is unknown, so a refresh reports it KEEP-OURS. Compare the
+  two by hand, or delete the project's copy to take the baseline's.
 - Docs: README's `/task` row, `docs/COMMANDS.md` (*Closed against its list* under `/task`, the
   `/fix-bug` row), `docs/REFERENCE.md` (the `/task` end-to-end flow gains the close and the record),
   `docs/FEATURE-LIFECYCLE.md` (a card row; the bug row walks the places), `docs/TASK-PROVIDERS.md`
