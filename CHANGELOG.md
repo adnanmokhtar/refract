@@ -79,8 +79,9 @@ in the scripts, not in prose:
   a pack marks `<!-- refract:required-contract -->`) is inserted whatever the row's verdict, no
   project line touched; a deferred row's ledger line says DEFER instead of a stale stamp; /task's
   install check names a reviewer without the clause. A file with no history or an uncommitted
-  edit has no exact base. The base's spelling of a line is taken only when both spellings reach
-  the same file. The pack `/refactor` overlays cite the card run record; a retired pack gets no
+  edit has no exact base. A line is compared normalised and written as the project has it: the
+  base's spelling is taken only when both links reach the same file or the installer wrote the line,
+  and the project's spelling is written back wherever the pack left the line alone. The pack `/refactor` overlays cite the card run record; a retired pack gets no
   precedent file; the settings proposal carries the review-stamp denials. A project block whose
   neighbours both changed goes back before the first heading (not at the end, where apply-anchors
   injected a second one), and the loser of a cross-pack name collision is settled in the ledger
