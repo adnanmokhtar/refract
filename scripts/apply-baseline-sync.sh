@@ -322,6 +322,44 @@ echo "SYNC (managed):   $synced"
 echo "KEEP-OURS:        $kept"
 echo "NO-OP:            $nooped"
 
+# The rule imports run BEFORE the hook proposal below: wire-rule-imports.sh registers
+# inject-path-rules.sh itself, and a proposal computed before that offered it, then dropped it
+# on the next run — a second refresh that changed the ledger with nothing new decided.
+# --- Make the rules this script just installed actually LOAD -------------------------------
+# `.claude/rules/` is inert without `@.claude/rules/…` imports in the project CLAUDE.md — see
+# .claude/rules/README.md and scripts/wire-rule-imports.sh for the full history. Baseline sync
+# is where a CLAUDE.md is decided, so it is where the imports belong. This never rewrites the
+# user's CLAUDE.md: wire-rule-imports.sh only maintains one clearly-marked managed block.
+if [[ -d "$TARGET/.claude/rules" ]]; then
+  echo ""
+  echo "=== rule imports (the reviewable always-on list; Claude Code loads rules without paths: on its own) ==="
+  if [[ -x "$SELF_DIR/wire-rule-imports.sh" || -f "$SELF_DIR/wire-rule-imports.sh" ]]; then
+    # `|| true` swallowed everything, including wire-rule-imports.sh's DELIBERATE refusals — its
+    # "refusing to write an empty CLAUDE.md" guard exits 1, and this parent then printed a clean
+    # summary and exited 0 while the rules were never imported. A refusal that nobody can hear is
+    # not a guard. Report it and carry it into this script's exit status.
+    # Capture the status BEFORE testing it. Inside `if ! cmd; then`, `$?` is the result of the
+    # negated test — always 0 — so this line reported "exit 0" for every refusal and every crash
+    # alike. A diagnostic that cannot be right is worse than none: it says the run succeeded
+    # inside the sentence explaining that it failed.
+    wire_rc=0
+    bash "$SELF_DIR/wire-rule-imports.sh" "$TARGET" $([[ $APPLY -eq 1 ]] && echo --apply) || wire_rc=$?
+    # Exit 3 is DOCUMENTED as advisory: the foundational rules were wired and only the pack rules
+    # overflow the token budget — a deliberate refusal to import ~45k tokens on every turn, not a
+    # breakage. Escalating it to a failed run marked a healthy sync INCOMPLETE and returned 1, which
+    # is how a real failure stops being distinguishable from a working project with many rules.
+    if [[ $wire_rc -eq 3 ]]; then
+      echo "  NOTE wire-rule-imports.sh wired the foundational rules; pack rules exceed the budget"
+      echo "       and were deliberately NOT imported. See its output above to scope them by path."
+    elif [[ $wire_rc -ne 0 ]]; then
+      echo "  WARN wire-rule-imports.sh refused or failed (exit $wire_rc) — .claude/rules/ may not load."
+      wire_failed=1
+    fi
+  else
+    echo "  WARN wire-rule-imports.sh not found beside this script — run it manually or .claude/rules/ will not load."
+  fi
+fi
+
 # KEEP-OURS is the right call for a file a human edited — but staying SILENT about it is not.
 # These are executable guards that run on every edit, not prose. Ours have changed since the
 # copy in this repo was taken, and a change to a guard is usually a fix to something it failed
@@ -411,13 +449,34 @@ if [[ -f "$TARGET/.claude/settings.json" && -f "$BASELINE_ROOT/.claude/settings.
       _names_prop=$(printf '%s\n' "$_proposed" | sed 's/^+ //' | tr '\n' ';' | sed 's/;$//; s/;/; /g')
       if [[ $APPLY -eq 1 ]]; then
         diff -u --label a/.claude/settings.json --label b/.claude/settings.json \
-          "$TARGET/.claude/settings.json" "$_prop_dir/settings.json" > "$_prop" || true
+          "$TARGET/.claude/settings.json" "$_prop_dir/settings.json" > "$_prop_dir/proposal.diff" || true
+        cmp -s "$_prop_dir/proposal.diff" "$_prop" 2>/dev/null || cp "$_prop_dir/proposal.diff" "$_prop"
         _ledger="$TARGET/.claude/_refresh-decisions.md"
         [[ -f "$_ledger" ]] || printf '# Refresh decisions ledger (M35)\n\n---\n' > "$_ledger"
-        grep -vF '`settings/hooks` →' "$_ledger" > "$_prop_dir/ledger" 2>/dev/null || true
-        printf -- '- `settings/hooks` → PROPOSED (%s) — %d baseline hook entr(ies) not wired for their tools, or permission denial(s) missing (%s): DECISION FOR THE PERSON — `git apply .claude/_proposed-settings-hooks.diff` wires them; settings.json was not written\n' \
-          "$(date +%Y-%m-%d)" "$_n_prop" "$_names_prop" >> "$_prop_dir/ledger"
-        cp "$_prop_dir/ledger" "$_ledger"
+        # The row is updated WHERE IT STANDS, and only when its content changed (the date aside):
+        # deleting it and appending it at the end on every run moved it past the merge engine's
+        # rows, so each writer reordered what the other wrote and the ledger never settled.
+        _row=$(printf -- '- `settings/hooks` → PROPOSED (%s) — %d baseline hook entr(ies) not wired for their tools, or permission denial(s) missing (%s): DECISION FOR THE PERSON — `git apply .claude/_proposed-settings-hooks.diff` wires them; settings.json was not written' \
+          "$(date +%Y-%m-%d)" "$_n_prop" "$_names_prop")
+        python3 -c '
+import re, sys
+path, row = sys.argv[1], sys.argv[2]
+key = "`settings/hooks` →"
+lines = open(path, encoding="utf-8").read().split("\n")
+undated = lambda l: re.sub(r"\(\d{4}-\d{2}-\d{2}\)", "()", l)
+hit = [i for i, l in enumerate(lines) if key in l]
+if hit and undated(lines[hit[0]]) == undated(row):
+    sys.exit(0)
+if hit:
+    lines[hit[0]] = row
+    for i in reversed(hit[1:]):
+        del lines[i]
+else:
+    while lines and not lines[-1].strip():
+        lines.pop()
+    lines += [row, ""]
+open(path, "w", encoding="utf-8").write("\n".join(lines))
+' "$_ledger" "$_row"
         echo ""
         echo "=== proposed wiring written to .claude/_proposed-settings-hooks.diff (named in the ledger) ==="
       else
@@ -461,41 +520,6 @@ if [[ $APPLY -eq 1 && ($added -gt 0 || $synced -gt 0 || $updated -gt 0) ]]; then
     echo "Backups: $backup_dir/"
   else
     echo "Backups: (none taken — every change was an ADD of a file that did not exist)"
-  fi
-fi
-
-# --- Make the rules this script just installed actually LOAD -------------------------------
-# `.claude/rules/` is inert without `@.claude/rules/…` imports in the project CLAUDE.md — see
-# .claude/rules/README.md and scripts/wire-rule-imports.sh for the full history. Baseline sync
-# is where a CLAUDE.md is decided, so it is where the imports belong. This never rewrites the
-# user's CLAUDE.md: wire-rule-imports.sh only maintains one clearly-marked managed block.
-if [[ -d "$TARGET/.claude/rules" ]]; then
-  echo ""
-  echo "=== rule imports (the reviewable always-on list; Claude Code loads rules without paths: on its own) ==="
-  if [[ -x "$SELF_DIR/wire-rule-imports.sh" || -f "$SELF_DIR/wire-rule-imports.sh" ]]; then
-    # `|| true` swallowed everything, including wire-rule-imports.sh's DELIBERATE refusals — its
-    # "refusing to write an empty CLAUDE.md" guard exits 1, and this parent then printed a clean
-    # summary and exited 0 while the rules were never imported. A refusal that nobody can hear is
-    # not a guard. Report it and carry it into this script's exit status.
-    # Capture the status BEFORE testing it. Inside `if ! cmd; then`, `$?` is the result of the
-    # negated test — always 0 — so this line reported "exit 0" for every refusal and every crash
-    # alike. A diagnostic that cannot be right is worse than none: it says the run succeeded
-    # inside the sentence explaining that it failed.
-    wire_rc=0
-    bash "$SELF_DIR/wire-rule-imports.sh" "$TARGET" $([[ $APPLY -eq 1 ]] && echo --apply) || wire_rc=$?
-    # Exit 3 is DOCUMENTED as advisory: the foundational rules were wired and only the pack rules
-    # overflow the token budget — a deliberate refusal to import ~45k tokens on every turn, not a
-    # breakage. Escalating it to a failed run marked a healthy sync INCOMPLETE and returned 1, which
-    # is how a real failure stops being distinguishable from a working project with many rules.
-    if [[ $wire_rc -eq 3 ]]; then
-      echo "  NOTE wire-rule-imports.sh wired the foundational rules; pack rules exceed the budget"
-      echo "       and were deliberately NOT imported. See its output above to scope them by path."
-    elif [[ $wire_rc -ne 0 ]]; then
-      echo "  WARN wire-rule-imports.sh refused or failed (exit $wire_rc) — .claude/rules/ may not load."
-      wire_failed=1
-    fi
-  else
-    echo "  WARN wire-rule-imports.sh not found beside this script — run it manually or .claude/rules/ will not load."
   fi
 fi
 
