@@ -6,6 +6,10 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 1.8.0 — 2026-12-21
+
+- **askPolicy.** `/add-feature` asks as the project's `askPolicy` says: the brief's OK under `plan: approve`, a decision card's pick by the person or by its recommendation under `technical: decide`, a mid-run `NEEDS_INPUT` asked or parked under `midRun`, and an end list of the run's own decisions; T3's H1/H2 still ask. `plan-critic` stands in for H2 at T2 under `plan: no`.
+
 ## 1.7.0 — 2026-12-20
 
 - **Review round 5:** under `/task` a fix re-runs `@code-reviewer` and every area reviewer whose area the fix touches, with the lens that found it.

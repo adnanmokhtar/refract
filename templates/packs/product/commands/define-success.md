@@ -31,7 +31,7 @@ Turn "we think this will help" into two numbers, a threshold, a date, and an own
 
 **A threshold is a pre-commitment.** The rollback threshold is set before the result is known, because a threshold chosen afterwards is chosen to justify. Write it down and name who enforces it.
 
-**Escalation triggers (halt and ask):**
+**Escalation triggers** (asked, or parked with their piece, as the project's `askPolicy` says, [`ask-policy.md`](../../../snippets/ask-policy.md))**:**
 - No baseline exists for the proposed metric, and none can be computed — a target with no baseline is a wish.
 - The metric cannot be measured by anything the system emits or could emit — name the instrumentation gap and stop.
 - The change is expected to move a metric that another team owns — that is a negotiation, not a definition.

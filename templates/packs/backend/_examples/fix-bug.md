@@ -41,13 +41,13 @@ Bugs are undersold in reports. This flow prevents "fixed" bugs from reappearing 
 - Draft an ADR or investigation doc for a trivial 1-line null-check fix. Trivial-tier is default.
 - Ask the user to validate which sites are "really" the same pattern. Grep is the validator; the auditor counts hits. A hit that serves another kind of customer goes through `fix-bug-core.md` § 2.
 
-**The agent asks the user, before any code:**
+**Asked once, before any code, as the project's `askPolicy` says** ([`ask-policy.md`](../../../snippets/ask-policy.md) § 4):
 - **The brief and its questions** (Phase 1, `study-before-build.md`): is it a bug or a recorded rule, every other place with the same behaviour, existing records, conflicts. The brief is approved before the fix, and nothing in it is assumed.
 
-**On top of the brief, the agent asks only when:**
+**On top of the brief, only these reach the person** (asked, or parked with their piece under `midRun: park`):
 - The root cause sits in a shared utility / library / framework primitive and some caller relies on the old behaviour as a business rule. A ripple that is only technical is fixed at the root, every caller's tests run, and the callers are listed in the summary.
 - The fix needs another repo or service (cross-repo blocker — genuinely cannot proceed without external confirmation).
-- The bug reveals a missing test class that needs a new tool or dependency — a decision card ([`decide-before-change.md`](../../../snippets/decide-before-change.md) § 8). A missing class the project's own tooling can run is added in this change and named in the summary.
+- The bug reveals a missing test class that needs a new tool or dependency — a decision card ([`decide-before-change.md`](../../../snippets/decide-before-change.md) § 8), picked as `askPolicy` `technical` says. A missing class the project's own tooling can run is added in this change and named in the summary.
 
 That's it: the brief, plus three escalation triggers. Once the brief is approved, the fix, the similar-pattern scan and ALL occurrences fixed land in one diff, with no further questions, and one end-of-run summary.
 
@@ -151,7 +151,7 @@ State the success criteria: failing regression test in place, fix applied, simil
     "intended?" in the brief; never decide it alone.
 - **The brief** (§ 6): the cause when it is already known, what will change and where, every site
   with the same cause, what stays, how to test, and the questions. Run directly by a person:
-  print it and wait for the OK, per § 7. An answer that adds work needs the revised brief
+  print it and wait for its questions, and under `askPolicy` `plan: approve` for the OK, per § 7. An answer that adds work needs the revised brief
   approved. An open question is asked, never assumed. Only `--fast`, typed by the person, skips
   the wait, and only when the brief has no open question.
 

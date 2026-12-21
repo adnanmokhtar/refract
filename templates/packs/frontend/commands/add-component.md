@@ -19,7 +19,7 @@ Build command. Generates a presentational component matching the repo's framewor
 2. Mirror their authoring style: `<script setup>` vs Options API, `function Foo(): JSX.Element` vs `forwardRef`, prop-types convention, default-true wrapper-prop convention, slot/children naming, test-file layout, Storybook story shape.
 3. Add only the delta the new component actually needs. Everything else: copy the sibling shape silently.
 
-**The agent ONLY asks the user when:**
+**The agent ONLY asks the user when** (the project's `askPolicy` decides which of these are asked, and when: [`ask-policy.md`](../../../snippets/ask-policy.md)):
 - **No sibling exists** in the target folder (truly new primitive — first card, first dialog, first picker).
 - **Generic name** (`Box`, `Wrapper`, `Container`) — reject and require a purpose-driven name.
 - **New styling system** would be needed (the repo uses Tailwind; component requires CSS-in-JS).

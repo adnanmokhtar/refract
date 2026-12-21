@@ -28,7 +28,7 @@ Extract findings from material that already exists, at the strength the material
 
 **Report disconfirming material, or state its absence explicitly.** Silence reads as absence, and a corpus of any real size with no contradictions has been filtered.
 
-**Escalation triggers (halt and ask):**
+**Escalation triggers** (asked, or parked with their piece, as the project's `askPolicy` says, [`ask-policy.md`](../../../snippets/ask-policy.md))**:**
 - No raw material — name what would be needed.
 - Material is somebody's summary with no underlying record — their claim can be reported as a claim, never as evidence.
 - Participant provenance unknown (who, how selected, current/prospective/churned) — selection determines what the material can support.

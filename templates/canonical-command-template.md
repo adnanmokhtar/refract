@@ -45,7 +45,7 @@ description: <one line — first ≤90 chars front-load the matching keywords>
 
 ## Phase 1 — Understand (the ask)
 - Parse args, clarify ambiguity (ONE consolidated question if needed; never silently assume).
-- State the success criteria in your own words and confirm with the user before proceeding (unless trivial).
+- State the success criteria in your own words. Confirming them with the user, and any other stop to ask, goes through the project's `askPolicy` (`templates/snippets/ask-policy.md`): a command never carries its own hard-coded "ask the user" line.
 - Identify scope boundaries: what's IN, what's explicitly OUT.
 
 ## Phase 2 — Organize (decompose the work)

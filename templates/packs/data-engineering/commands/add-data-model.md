@@ -32,7 +32,7 @@ All 7.
 
 **Closure verb (default): match-sibling-shape.** Apply layering, naming, materialization, and assertion parity silently; batch into the end-of-run summary. Halt only on the escalation triggers.
 
-**Escalation triggers (halt and ask):**
+**Escalation triggers** (asked, or parked with their piece, as the project's `askPolicy` says, [`ask-policy.md`](../../../snippets/ask-policy.md))**:**
 - No sibling exists in the target layer (first model of its kind — the user picks the convention).
 - The declared grain cannot be proven unique with any candidate key in the source.
 - The model would duplicate a metric definition that already exists elsewhere in the repo.

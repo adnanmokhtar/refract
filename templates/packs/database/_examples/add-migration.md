@@ -27,7 +27,7 @@ The repo already has N migrations that shipped to prod and worked. Their shape â
 
 **The agent does NOT:** ask about file naming, batch size, `down()` shape, or transactional wrapping when â‰¥1 sibling migration exists. The sibling IS the answer. No ADR-as-closure for shape divergence.
 
-**The agent ONLY asks the user when:** no sibling migrations exist, sibling shapes contradict each other, or the change is irreversible by physics (DROP COLUMN with data loss) and `down()` cannot mirror sibling pattern. Three escalation triggers; everything else is silent shape-mirroring.
+**The agent ONLY asks the user when** (the project's `askPolicy` decides which of these are asked, and when: [`ask-policy.md`](../../../snippets/ask-policy.md)): no sibling migrations exist, sibling shapes contradict each other, or the change is irreversible by physics (DROP COLUMN with data loss) and `down()` cannot mirror sibling pattern. Three escalation triggers; everything else is silent shape-mirroring.
 
 ## Closure-verb tiers (mandatory dispatch table)
 

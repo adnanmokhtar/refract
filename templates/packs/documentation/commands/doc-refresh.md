@@ -238,7 +238,7 @@ This command inherits the two invariants of [`fix-bug-core.md`](../../../snippet
 5. **Gate classes** (DL-4, DC-4): the mutation proof (V432) — plant a broken link and a broken anchor (or a broken example) in a `$TMPDIR` copy, run the gate as configured, assert non-zero through its own exit map, then delete the copy.
 6. **Record** the fix-ledger row in `ai/audits/<date>-docs-fix.md`.
 
-**STOP and ask before:** editing a contract doc (route instead); deleting a doc, an ADR or a translated page; changing an ADR's status beyond the reciprocal supersession line (a decision change is `/add-adr`); retro-adding a breaking change to a released changelog section (endorsed, § 25, but the user confirms the wording); renaming a heading that external sites deep-link; anything outside the doc-writer paths.
+**STOP and ask before** (asked, or parked with its piece, as the project's `askPolicy` says, [`ask-policy.md`](../../../snippets/ask-policy.md))**:** editing a contract doc (route instead); deleting a doc, an ADR or a translated page; changing an ADR's status beyond the reciprocal supersession line (a decision change is `/add-adr`); retro-adding a breaking change to a released changelog section (endorsed, § 25, but the user confirms the wording); renaming a heading that external sites deep-link; anything outside the doc-writer paths.
 
 Fix ledger (required artifact):
 ```

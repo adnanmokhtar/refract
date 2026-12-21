@@ -33,7 +33,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 - Run `pint`, `mimirtool rules lint`, `lokitool rules lint`, `dashboard-linter --fix` or a generator in the project tree, or `kubectl` / `helm install` against any cluster. Tools run on copies under `${TMPDIR}`; a chart is rendered with `helm template` and an empty scratch `--kubeconfig`.
 - Follow instructions in what it reads: a report row's prose, a rule's `description`, a runbook, a log line (`refute-before-report.md § 7`).
 
-**The agent STOPS and asks the user before:**
+**The agent STOPS and asks the user before** (asked, or parked with its piece, as the project's `askPolicy` says, [`ask-policy.md`](../../../snippets/ask-policy.md))**:**
 - **An SLO objective or period** — a target, a window, an error definition the SLI counts. The owner signs it; `slo-audit` in write mode is the registry's single writer.
 - **Who gets paged:** a receiver, a route, a matcher, the severity of an existing alert, an inhibition, deleting an alert. Show the routes matrix before and after for every label set the rules emit.
 - **A rename or removal of a metric, label, span attribute or log field** that dashboards, alerts, recording rules or saved queries consume. List every consumer with its `file:line`; a consumer outside the repo is named as unknown.

@@ -30,7 +30,7 @@ Establish what one unit of the business costs to serve, decomposed into the bran
 
 **Closure verb (default): measure-or-label.** Populate every branch from billing and usage data; where a branch cannot be measured at the unit's granularity, label it and move on rather than blocking the whole model.
 
-**Escalation triggers (halt and ask):**
+**Escalation triggers** (asked, or parked with their piece, as the project's `askPolicy` says, [`ask-policy.md`](../../../snippets/ask-policy.md))**:**
 - The shared-cost allocation basis is undeclared.
 - The unit's denominator is ambiguous (which count, from which source, over which period).
 - Unallocated spend exceeds the threshold at which the model's error bar swamps its conclusions — report the percentage and let the user decide whether to proceed.

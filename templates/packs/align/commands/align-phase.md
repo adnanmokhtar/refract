@@ -28,7 +28,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 - Fill `approval:` on a VC row, or treat a visual diff as accepted. An agent never signs a visible change.
 - Close a row another pack owns, or draft an ADR to legitimize a deviation that should be aligned.
 
-**The agent ONLY asks the user when:**
+**The agent ONLY asks the user when** (the project's `askPolicy` decides which of these are asked, and when: [`ask-policy.md`](../../../snippets/ask-policy.md)):
 - The fix would change observable behaviour beyond the row's proof class (an EQ row that is not exact: reclassify VC; a behaviour change: route elsewhere).
 - The wrapper or helper the oracle names does not exist, or lacks the capability the raw call uses (oracle drift → `/setup-project --refine`; wrapper gap → `/unify-surfaces`).
 - A heavy-tier row's impact analysis surfaces a consumer the planner missed.

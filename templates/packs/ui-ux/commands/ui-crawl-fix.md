@@ -79,7 +79,7 @@ Bugs that need human judgment (broken dialog triggers, page won't load, network 
 - Group violations by class.
 - Compute the proposed wrapper-level fixes (which shared file to patch + count of cascading call sites).
 - Surface estimate: "Patching `<FormField>` will close 338 label violations across 38 routes."
-- Ask user to confirm before any edit (unless `--dry-run` skips, or `--safe-only` auto-confirms whitelist classes). Routed classes (contrast) print their destination command and the evidence it needs; they are never edited here.
+- Ask user to confirm before any edit (unless `--dry-run` skips, or `--safe-only` auto-confirms whitelist classes), or, under the project's `askPolicy` `technical: decide`, apply the mechanical classes and list each edit in the end report ([`ask-policy.md`](../../../snippets/ask-policy.md) § 3). Routed classes (contrast) print their destination command and the evidence it needs; they are never edited here.
 
 ### Phase 2 — Fix
 For each approved class:

@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.7.0 — 2026-12-21
+
+- **askPolicy.** The pack's "asks the user / STOPS and asks" lead-ins now name the project's `askPolicy` (`templates/snippets/ask-policy.md`): it decides which of the listed points are asked, and when — at the start, or parked with their piece mid-run. Each line keeps the decision it is about; what that snippet's § 6 reserves (data deleted, production, money moved, a live migration, a one-way door) is asked under any policy.
+
 ## 2.6.1 — 2026-12-21
 
 - **`characterize`:** `/migrate`, `/port-feature` and `parity-test-generate` are named with their pack, "(migration pack)". A project that retired the migration pack (its port finished) read them as its own commands.

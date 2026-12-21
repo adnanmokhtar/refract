@@ -24,7 +24,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 - Surface "do you want option A, B, or C" prompts mid-run. **V1 wins. Edit V2.**
 - Draft an ADR to legitimize V2's deviation. **V1 wins. Edit V2.**
 
-**The agent ONLY asks the user when:**
+**The agent ONLY asks the user when** (the project's `askPolicy` decides which of these are asked, and when: [`ask-policy.md`](../../../snippets/ask-policy.md)):
 - The fix needs another repo (cross-repo blocker — genuinely cannot proceed without external confirmation).
 - V1 has a known security/privacy/legal regression (V2's deviation is the auth-correct side; rare).
 - V1 source is genuinely ambiguous (file missing, no caller, contradictory signals).
@@ -267,7 +267,7 @@ git diff -U0 "$B" -- ai/migration/pair-map.tsv | grep -nE '^\+[^+]' | grep -vE '
 
 The first grep reads modified, deleted and renamed files only (`--diff-filter=MDR`), so the new failing-first test step 2 adds under `parity/` is not refused. Every `ignore`, skip, `@Public()`, `whitelist: false` or ADR-less `pair-map` row is a symptom fix: it makes the lane or the suite quiet without making V2 do what V1 did.
 
-**STOP and ask before:**
+**STOP and ask before** (asked, or parked with its piece, as the project's `askPolicy` says, [`ask-policy.md`](../../../snippets/ask-policy.md))**:**
 - **a public-contract change:** a status, `code`, envelope, enum value or route shape that clients read, even back toward V1 when V2 has shipped it;
 - **a money-path change:** rounding mode or order, allocation, a stored amount;
 - **a guard change:** adding or removing a guard, role or ability, or a tenant or owner filter on a live route;

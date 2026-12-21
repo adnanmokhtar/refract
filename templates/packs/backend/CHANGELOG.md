@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.7.0 — 2026-12-21
+
+- **askPolicy.** `/fix-bug` and the pack's commands ask as the project's `askPolicy` says; the brief's OK waits only under `plan: approve`, and a decision card is picked by the person or by its recommendation.
+
 ## 2.6.1 — 2026-12-21
 
 - **`/refactor` under `/task`:** the pack overlay cites [`card-run-record.md`](../../snippets/card-run-record.md) like `/fix-bug` and `/enhance-ui` do, so a card routed to this copy writes its run record. Without it `/task` stopped every refactor card as a stale install, and a refresh installed a copy that still failed.

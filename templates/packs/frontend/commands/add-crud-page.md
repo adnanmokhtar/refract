@@ -25,7 +25,7 @@ Build command. Full CRUD bundle: list with pagination/filter, create/edit form, 
 3. Mirror EXACTLY: form library (zod/yup/vee-validate/react-hook-form), table library (PrimeVue DataTable, AG Grid, TanStack Table), the project's list/form composables, its shared CRUD service extension, dialog vs page for create/edit, server-side vs client-side pagination, optimistic-update pattern (or its absence), the cache-aware activate hook siblings use for list caching, permission-gate copy from sibling routes.
 4. Add only the delta the new entity actually needs (its DTO fields, its column set, its filter list). Everything else: copy the sibling shape silently.
 
-**The agent ONLY asks the user when:**
+**The agent ONLY asks the user when** (the project's `askPolicy` decides which of these are asked, and when: [`ask-policy.md`](../../../snippets/ask-policy.md)):
 - **Sibling count is 0** — no sibling CRUD exists in this admin area (first CRUD in the module). See Phase 1 § Sibling census for what it asks and what it records.
 - **API endpoints missing** (`POST/PATCH/DELETE` not implemented) — STOP, route to `/add-feature`.
 - **Bespoke flow** required (multi-step wizard, kanban, drag-drop) — reject; route to `/add-feature`.

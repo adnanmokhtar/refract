@@ -198,7 +198,7 @@ If a named agent is not installed, that axis is **not reviewed** — report `UNR
 
 **No fix may hide the class.** Never catch a 400 and fall back silently to another model or parameter set; never widen a retry or a timeout to mask a failure; never lower an eval threshold or delete a failing case; never move a charge without the same idempotency key; never add a classifier, a prompt sentence or a guardrail library as the fix; never mock the code under test instead of the transport.
 
-**STOP and ask before:** a charging-policy change (what a failed, refused or truncated turn costs); choosing a fallback model or provider; a model id change on a production path (its eval runs first); an eval threshold change; a re-index or any rewrite of stored data; a change to an API contract clients read. The finding is listed with the decision owed, and the rest of the list proceeds.
+**STOP and ask before** (asked, or parked with its piece, as the project's `askPolicy` says, [`ask-policy.md`](../../../snippets/ask-policy.md))**:** a charging-policy change (what a failed, refused or truncated turn costs); choosing a fallback model or provider; a model id change on a production path (its eval runs first); an eval threshold change; a re-index or any rewrite of stored data; a change to an API contract clients read. The finding is listed with the decision owed, and the rest of the list proceeds.
 
 **Closure table (required artifact)** — appended to the report, or a `-fix.md` companion:
 

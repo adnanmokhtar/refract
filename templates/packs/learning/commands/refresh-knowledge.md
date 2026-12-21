@@ -143,7 +143,7 @@ probe() { python3 -I "$KS/$1/scripts/$2" . --only="$3"; echo "exit $? (1 fires Â
 5. **Derived files, twice.** Regenerate, snapshot (`shasum` of every file the generator touched), regenerate again, compare: the second run changes no byte (`cmp`, never mtime â€” a write that changes nothing still moves the mtime). A second run that changes a byte is a non-idempotent generator: record `INCOMPLETE` and report it.
 6. **Record** the fix-ledger row in `ai/runs/<date>-knowledge-fix-<4hex>/ledger.md`, with the probe output before and after.
 
-**STOP and ask before:** deleting an instruction line whose target was deleted with no successor; settling a contradiction no explicit user statement settles; changing an ADR status beyond the reciprocal link, or writing a superseding ADR (`/add-adr` or `/promote-decision`); promoting an entry (the promote commands carry their own approval); moving content out of a user-authored `CLAUDE.md` section; regenerating anchors when `apply-anchors.sh` prints `MARKER-CORRUPT`; anything outside the edit scope.
+**STOP and ask before** (asked, or parked with its piece, as the project's `askPolicy` says, [`ask-policy.md`](../../../snippets/ask-policy.md))**:** deleting an instruction line whose target was deleted with no successor; settling a contradiction no explicit user statement settles; changing an ADR status beyond the reciprocal link, or writing a superseding ADR (`/add-adr` or `/promote-decision`); promoting an entry (the promote commands carry their own approval); moving content out of a user-authored `CLAUDE.md` section; regenerating anchors when `apply-anchors.sh` prints `MARKER-CORRUPT`; anything outside the edit scope.
 
 Fix ledger (required artifact):
 ```

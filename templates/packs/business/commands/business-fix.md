@@ -26,7 +26,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 - Close a class another pack owns. Float arithmetic and calendar arithmetic → `/quality-fix` (code-quality); a float column, CASCADE or numbering → `/db-fix`; races, client-chosen prices and money-route idempotency → `/security-fix`; FSM library semantics and wire format → `/backend-fix` (each when installed; listed as `routed → <command>` and untouched).
 - Write to a payment provider, a tax engine, an authority's production endpoint or a shared database. Provider and authority oracles run against their sandbox or test mode, or are `NOT-RUN`.
 
-**The agent STOPS and asks the user before** (business decisions, not code fixes — the test is written for the chosen answer, never for a guess):
+**The agent STOPS and asks the user before** (asked, or parked with its piece, as the project's `askPolicy` says, [`ask-policy.md`](../../../snippets/ask-policy.md)) (business decisions, not code fixes — the test is written for the chosen answer, never for a guess):
 - **A rounding mode or rounding point**, a currency exponent, an FX conversion rule (MP §1–§3). Show both paths' outputs on the tie corpus.
 - **A tax rate, a tax point, a tax base or the inclusive flag**, a rounding level the authority permits, a jurisdiction rule (TX §1–§6). Cite the authority's document and its date; without one, ask for it.
 - **An issued-document format sent to an authority** — a field, a chaining rule, a numbering series (IV §9–§11) — and any credit-note or void policy.

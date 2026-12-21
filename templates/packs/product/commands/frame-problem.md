@@ -30,7 +30,7 @@ Turn a request, an idea, or a complaint into a refutable problem statement with 
 
 **Kill criteria before commitment.** A project with no stated failure condition cannot fail; it can only be quietly extended.
 
-**Escalation triggers (halt and ask):**
+**Escalation triggers** (asked, or parked with their piece, as the project's `askPolicy` says, [`ask-policy.md`](../../../snippets/ask-policy.md))**:**
 - The problem statement, after questioning twice, is still a solution.
 - The target segment is "everyone".
 - Success cannot be measured by anything the system emits or could emit.

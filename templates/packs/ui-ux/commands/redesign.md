@@ -74,7 +74,7 @@ This command composes the pack's design specialists — it does not hand-roll th
 
 **The agent does NOT:** keep the old layout "to be safe" (that's `/enhance-ui`); invent a new visual language / off-system colors / fonts; drop a feature or state without surfacing it; skip the approval gate; ship without verifying RTL / locale parity.
 
-**The agent ONLY asks the user when:** presenting the redesign proposal (mandatory gate), or when feature parity forces a UX decision ("the old page had X; the new layout has no obvious home for it — keep, move, or drop?").
+**The agent ONLY asks the user when** (the project's `askPolicy` decides which of these are asked, and when: [`ask-policy.md`](../../../snippets/ask-policy.md)): presenting the redesign proposal (mandatory gate), or when feature parity forces a UX decision ("the old page had X; the new layout has no obvious home for it — keep, move, or drop?").
 
 ## Design principles (the rubric — design against it, then score against it)
 

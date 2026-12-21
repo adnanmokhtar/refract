@@ -14,6 +14,10 @@ each release inside the `_version.json` `summary` string, and every release appe
 one JSON line. Each telling is preserved below under the version it describes, verbatim and
 unabridged.
 
+## 2.2.0 — 2026-12-21
+
+- **askPolicy.** The pack's "asks the user / STOPS and asks" lead-ins now name the project's `askPolicy` (`templates/snippets/ask-policy.md`): it decides which of the listed points are asked, and when — at the start, or parked with their piece mid-run. Each line keeps the decision it is about; what that snippet's § 6 reserves (data deleted, production, money moved, a live migration, a one-way door) is asked under any policy.
+
 ## 2.1.2 — 2026-12-20
 
 - **`@align-gate-auditor` is read-only.** It held `Write` to append its PASS line to `ai/align/gate-history.md`, the one auditor holding Write. It now returns the line and `/align-gate` appends it verbatim (one format, the auditor's); in `lint-tool-scoping.sh` no judge is exempt from the no-Write/Edit rule.

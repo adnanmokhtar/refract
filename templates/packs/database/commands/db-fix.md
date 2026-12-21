@@ -26,7 +26,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 - Apply a migration to a shared or production database, or run a backfill. It writes migration files, and runs them only on a local, CI or restored copy.
 - Close a security-class finding while the security pack is installed. Those go to `/security-fix`.
 
-**The agent STOPS and asks the user before:**
+**The agent STOPS and asks the user before** (asked, or parked with its piece, as the project's `askPolicy` says, [`ask-policy.md`](../../../snippets/ask-policy.md))**:**
 - **Any migration on a populated table.** It routes the change through `/add-migration`, rehearses it with `migration-rehearsal`, and puts the operation class, the measured lock budget and the deploy order to the user.
 - **Destructive DDL:** `DROP TABLE`, `DROP COLUMN`, `DROP INDEX` or a constraint drop, `TRUNCATE`, a type narrowing, a rename, or an `ON DELETE` change toward `CASCADE`.
 - **A data backfill or any rewrite of stored data.** This includes deduplicating before a unique constraint, removing orphans before an FK, and converting float money to integer minor units.

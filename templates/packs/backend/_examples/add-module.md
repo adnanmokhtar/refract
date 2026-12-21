@@ -28,7 +28,7 @@ Create a complete module. Called directly OR from inside `/add-feature`.
 - Reach for a layout from training data when a sibling exists. **Sibling wins.**
 - Draft an ADR to legitimize a deviation. **Mirror the sibling, no ADR.**
 
-**The agent ONLY asks the user when:**
+**The agent ONLY asks the user when** (the project's `askPolicy` decides which of these are asked, and when: [`ask-policy.md`](../../../snippets/ask-policy.md)):
 - **No sibling module exists** — this is the project's first module. Ask once, get the shape blessed, then mirror it forever after.
 - **The new module needs a primitive the project has never used** (first async queue, first webhook, first event-sourced aggregate).
 - **Cross-module coupling** — a new dependency between modules that didn't talk before; that's an ADR.
