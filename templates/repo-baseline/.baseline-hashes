@@ -321,6 +321,7 @@
 .claude/scripts/task-briefs.py  6323e28dffc37914b93aa2e240947a7c9d53db72dd2c17c553d649c2efd5a7d4
 .claude/scripts/task-file.py  101c247bef0ea48a0785ddc5d92ec8d69c1b3996511c45ec4792bda5a0532eca
 .claude/scripts/task-file.py  1cc7835bfaf507c829134e7eda0a9171d08f4b6949ab2fa879a00aa36b06e1bc
+.claude/scripts/task-file.py  4024ae5fc820dcb8baec925f354e193713e79aa20c6ec41e0bd97ab37f5a9b40
 .claude/scripts/task-file.py  4f04b88de3d54338178f2ca88ed2bcc4c44f7e21b9fead999c6f8e4f11d9e522
 .claude/scripts/task-file.py  711db84c34966c3631db75f0fab4a992ce6f2bfe017479a68358c6e905357359
 .claude/scripts/task-file.py  cb09bf18b13a5529c9fcc422415444f08da882501eb1023a231f5999b20a5003
@@ -418,6 +419,7 @@
 .claude/templates/snippets/ask-policy.md  595ad67d1fc465e688f47674a24a6da74838035a09e2693b45c2710c0efc7243
 .claude/templates/snippets/ask-policy.md  a4f343f1222abb4b5c7bcd3a3293a3437c870cf3efc1444e927422911520c3b1
 .claude/templates/snippets/ask-policy.md  aebba90d6d5b77bed2969d350e8e8e22fef4e75191fb277dc254b87ee28029fd
+.claude/templates/snippets/ask-policy.md  e388ffa219cb7983174655a9770a972b474024be2e445edda01812ac85857fcd
 .claude/templates/snippets/ask-policy.md  e94e1c192784c0f573b01ab0807efc8b517297ce589149822961a96c7e0e8f29
 .claude/templates/snippets/broker-semantics.md  5a48dac3100b0fbdb74efba75b932ab8e72434f544f49612f8bc8634da416258
 .claude/templates/snippets/broker-semantics.md  772fc8975847d5fac795572d8c0bcb4f292bac39822537ac3747f5e42b9957ab
@@ -442,6 +444,7 @@
 .claude/templates/snippets/decide-before-change.md  16dba70ea950380b29bc6cdef7498a1b6a0cee8a59b16c800e8a294f0af7e3db
 .claude/templates/snippets/decide-before-change.md  1d4608b2b51037e47c8f3262a260f3ed6989343bcd4cebc1e472c2e2b62be3f8
 .claude/templates/snippets/decide-before-change.md  40bb01c65f84fe45eb5bbb1bdc9515919cfbd6696c30749d5c6745f356beae8a
+.claude/templates/snippets/decide-before-change.md  4d02af91f7e6c0ba4c38663b0e3938dd25aeac79f259c60ee2ea8c6c416aeb56
 .claude/templates/snippets/decide-before-change.md  587b73d8e33212139b811823b5ea3c35c89dac0af0ee3400271a33fcf5ba9afc
 .claude/templates/snippets/delegation-brief.md  168cd3804186619651b44bc136886ddcce85497da14a97f58b18fc41703503d4
 .claude/templates/snippets/delegation-brief.md  528fc49a95783915a24dad2409fa46e4d1afa6b06c12eb7fc3ef01d39c66efe1
