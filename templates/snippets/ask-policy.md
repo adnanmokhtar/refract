@@ -91,7 +91,8 @@ the code or an earlier answer settles. It is decided, with its source written be
 - **`technical: decide`** — the run takes the option the rules above give and builds it. A
   decision card ([`decide-before-change.md`](decide-before-change.md)) is still written whole,
   evidence and options included; the run takes its `Recommend:` line, writes the pick to the
-  card's store as `Decision: <option> — decided by the run (askPolicy)`, and lists it (§ 5). The
+  card's store as ``Decision: <option> — decided by the run (askPolicy) · `<key>` `` (its
+  `decide-before-change.md` § 8 key, in backticks), and lists it (§ 5). The
   pick that would be one-way, or cost money every month, is § 6's and is asked.
 - **`technical: ask`** — the card or question goes into the start batch (§ 4), as the command
   describes it.
@@ -154,8 +155,12 @@ own, each to approve or send back, then every parked question. It is written in 
 - **Why:** the rule, the sibling, the precedent or the practice that settled it, cited.
 - **Where:** the `path:line` it landed in, or `none — <why>` for a decision to leave something.
 - **Verdict:** `awaiting` until the person reads it; then `approved <role> <date>`, or
-  `sent back — <what to change>`, which reopens the card as a new step (`State: returned`).
-- **`None: <why>`** when the run decided nothing on its own.
+  `sent back — <what to change>`, which reopens the card as a new step (`State: returned`) and
+  blocks the close until the verdict also reads `· resolved <sha>` (the commit that did it).
+- **`None: <why>`** when the run decided nothing on its own — never beside rows, never without why.
+- **Every line saying `decided by the run`** carries its key in backticks, and the row naming that
+  key is in the list: the record folder's files, and what the decision stores gained since the
+  plan's commit (`decide-before-change.md` § 9).
 
 Under it, the parked questions, each in § 3's question form, with what waits on it. The chat gets
 the same, short: the decisions numbered, one line each, then "approve all, or send back by
@@ -185,8 +190,12 @@ what the run asks before it reaches them.
 
 Under `report: end`, `task-file.py check <file> --stage=close --record=<folder>` refuses to close a
 task while:
-- the task file has no `## Decisions` section (a list, or `None: <why>`);
-- a `## Questions` row answered by `the run` is not in it;
+- the task file has no `## Decisions` section (a list, or `None: <why>`), or says `None` beside
+  rows or without a reason;
+- a `## Questions` row answered by `the run` (or `the run (…)`) is not in it;
+- a `decided by the run` line in the record folder, or added to a decision store since the plan's
+  commit, names no key in backticks, or its key is not in it;
+- a `sent back —` verdict has no `· resolved <sha>` in this branch;
 - a reviewer finding closed `decided —` in `<folder>/review.md` is not in it;
 - a row has no reason, names a place that is not in the tree, or carries a verdict outside § 5;
 - `<folder>/decisions.md` is missing or does not list every row (`task-file.py report` writes it).

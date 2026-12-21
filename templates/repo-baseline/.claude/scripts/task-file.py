@@ -95,9 +95,15 @@ POLICY = {"technical": ("ask", "decide"), "business": ("ask", "decide-and-report
           "plan": ("approve", "no"), "midRun": ("ask", "park"), "report": ("none", "end")}
 RECOMMENDED = {"technical": "decide", "business": "ask", "plan": "approve", "midRun": "park", "report": "end"}
 ASK_WORDS = (("ask", "me"), ("ask", "first"), ("اسأل",), ("اسألني",))  # read from the end of the request
+# A word right before the phrase that turns it around: "don't ask me", "never ask first", «بلاش اسألني».
+# The person's own negative forms («ما تسألنيش», «متسألنيش», «من غير ما تسأل») are not the phrase.
+NOT_ASK = {"not", "never", "no", "dont", "without", "ما", "بلاش", "غير", "مش", "متسأل"}
+STORES = ("ai/optimize/decisions.md", "ai/audit/decisions.md", "ai/dynamic/decisions-pending.md")
+BY_THE_RUN = re.compile(r"decided by the run", re.I)
 DECISION_KINDS = ("technical", "business", "finding")
 PARKED_STEP = re.compile(r"^parked on (Q\d+)\b")
 VERDICT = re.compile(r"^(awaiting|approved\s+(the|a|an)\s+\w.*\d{4}-\d{2}-\d{2}.*|sent back\s*[—–:-]+\s*\S.*)$", re.I)
+RESOLVED = re.compile(r"·\s*resolved\s+([0-9a-f]{7,40})\b", re.I)
 DECIDED = re.compile(r"\b(F\d+(?:\.\d+)?)\b.*\bdecided\s*[—–:-]", re.I)
 
 
@@ -306,7 +312,7 @@ def check_text(text, top, stage="build", record=None):
             problems.append(f"line {at} still holds the template's {left.group(0)}")
     if stage == "close":
         problems += close_problems(head, sections, steps, top)
-        problems += end_problems(sections, steps, top, record, closing=True)
+        problems += end_problems(sections, steps, top, record, closing=True, head=head)
     return problems + private_problems(text, names_of(top))
 
 
@@ -358,8 +364,13 @@ def flow_of(top):
 
 
 def asks_in(words):
-    tokens = re.findall(r"\w+", (words or "").lower())
-    return any(tuple(tokens[-len(phrase):]) == phrase for phrase in ASK_WORDS if len(tokens) >= len(phrase))
+    text = re.sub(r"n['’]t\b", " not", (words or "").lower())
+    tokens = re.findall(r"\w+", text)
+    for phrase in ASK_WORDS:
+        if len(tokens) >= len(phrase) and tuple(tokens[-len(phrase):]) == phrase:
+            before = tokens[-len(phrase) - 2:-len(phrase)]
+            return not (set(before) & NOT_ASK)
+    return False
 
 
 def resolve_policy(top, ask=False, words=None):
@@ -431,20 +442,49 @@ def parked_problems(steps, questions, closing):
 
 
 def decision_rows(sections):
-    lines = sections.get("Decisions", [])
-    return [] if none_of(lines) is not None else [r + [""] * (6 - len(r)) for r in table(lines)[1]]
+    return [r + [""] * (6 - len(r)) for r in table(sections.get("Decisions", []))[1]]
 
 
-def decision_problems(sections, questions, top, record, closing):
+def by_the_run(top, record, planned):
+    """(where, line) of every line saying `decided by the run` that this task wrote: every file of its
+    record folder, and the lines the decision stores (decide-before-change.md § 9) gained since the
+    plan's commit — a store is shared by every run, so an older run's entries are not this task's."""
+    found = []
+    if record and os.path.isdir(record):
+        for name in sorted(os.listdir(record)):
+            path = os.path.join(record, name)
+            if name.endswith(".md") and name != "decisions.md" and os.path.isfile(path):
+                found += [(f"{record}/{name}", line) for line in read(path).split("\n") if BY_THE_RUN.search(line)]
+    stores = list(STORES) + sorted(rel_of(top, os.path.join(dirpath, f)) for dirpath, _, files
+                                   in os.walk(os.path.join(top, "ai", "runs")) for f in files
+                                   if f in ("decision.md", "decisions.md"))
+    for store in stores:
+        if not os.path.exists(os.path.join(top, store)):
+            continue
+        tracked = git(top, "ls-files", "--error-unmatch", "--", store, check=False).returncode == 0
+        if tracked and planned:
+            added = [l[1:] for l in git(top, "diff", planned, "--", store, check=False).stdout.split("\n")
+                     if l.startswith("+") and not l.startswith("+++")]
+        else:
+            added = read(os.path.join(top, store)).split("\n")
+        found += [(store, line) for line in added if BY_THE_RUN.search(line)]
+    return found
+
+
+def decision_problems(sections, questions, top, record, closing, planned=None):
     lines = sections.get("Decisions")
     if lines is None:
         return ['no "## Decisions" section (askPolicy report: end — every decision the run made on its own, '
                 'or "None: <why>")']
     if not meaningful(lines):
         return ['"## Decisions" is empty (write "None: <why>" when the run decided nothing on its own)']
-    problems, rows = [], decision_rows(sections)
-    if none_of(lines) is None and not rows:
+    problems, rows, none = [], decision_rows(sections), none_of(lines)
+    if none is None and not rows:
         problems.append('"## Decisions" has no "| D1 | <decision> | <kind> | <why> | <where> | <verdict> |" row')
+    if none is not None and rows:
+        problems.append('"## Decisions" says "None" and lists rows: one or the other')
+    if none == "":
+        problems.append('"## Decisions" says "None" with no reason (write "None: <why>")')
     for at, (did, what, kind, why, where, verdict) in enumerate((r[:6] for r in rows), 1):
         if did != f"D{at}":
             problems.append(f'decision "{did}" is numbered out of order (expected D{at})')
@@ -463,9 +503,21 @@ def decision_problems(sections, questions, top, record, closing):
                 problems.append(f"{did} points at `{path}`, which is not in the tree")
         if not VERDICT.match(verdict.strip()):
             problems.append(f'{did}: "Verdict" says "{verdict}" — awaiting, approved <role> <date>, or sent back — <what>')
+        elif closing and verdict.strip().lower().startswith("sent back"):
+            resolved = RESOLVED.search(verdict)
+            if not resolved:
+                problems.append(f'{did} was sent back: build what it asks, then write "· resolved <sha>" on its verdict')
+            elif git(top, "merge-base", "--is-ancestor", resolved.group(1), "HEAD", check=False).returncode != 0:
+                problems.append(f"{did} is resolved by {resolved.group(1)}, which is not in this branch")
     listed = [" ".join(r) for r in rows]
+    for where, line in by_the_run(top, record, planned):
+        keys = re.findall(r"`([^`]+)`", line)
+        if not keys:
+            problems.append(f'{where}: a "decided by the run" line names no key in backticks: {line.strip()[:80]}')
+        elif not any(any(k in r for r in listed) for k in keys):
+            problems.append(f'{where}: `{keys[0]}` was decided by the run and is not in "## Decisions"')
     for q, row in questions.items():
-        if row[3].strip().lower() == "the run" and not row[2].lower().startswith("parked") \
+        if row[3].strip().lower().startswith("the run") and not row[2].lower().startswith("parked") \
                 and not any(re.search(rf"\b{re.escape(q)}\b", r) for r in listed):
             problems.append(f'{q} was answered by the run and is not in "## Decisions"')
     for agent, fid in decided_findings(record) if record else []:
@@ -482,13 +534,14 @@ def decision_problems(sections, questions, top, record, closing):
     return problems
 
 
-def end_problems(sections, steps, top, record, closing=False):
+def end_problems(sections, steps, top, record, closing=False, head=None):
     """The end of a run, done or parked: parked steps name their question; under `report: end`,
     every decision the run made on its own is listed (ask-policy.md § 5)."""
     questions = questions_of(sections)
     problems = parked_problems(steps, questions, closing)
     if resolve_policy(top)[0]["report"] == "end":
-        problems += decision_problems(sections, questions, top, record, closing)
+        planned = re.search(r"from ([0-9a-f]{7,40})", (head or {}).get("Planned", ""))
+        problems += decision_problems(sections, questions, top, record, closing, planned and planned.group(1))
     return problems
 
 
@@ -514,8 +567,8 @@ def end_report(text, top):
 
 def cmd_report(args):
     top, text = top_of(args.file), read(args.file)
-    sections = parse(text)[2]
-    problems = end_problems(sections, steps_of(sections), top, args.record)
+    head, _, sections = parse(text)
+    problems = end_problems(sections, steps_of(sections), top, args.record, head=head)
     if problems:
         raise Refused(f"{rel_of(top, args.file)}: the end report is not whole:\n" + "\n".join(f"  - {p}" for p in problems))
     report = end_report(text, top)

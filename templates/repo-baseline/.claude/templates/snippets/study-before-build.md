@@ -343,7 +343,7 @@ that adds no moving part and is not one-way is not an open question (`decide-bef
 - **Approval is the person's OK on the brief as it stands**, asked under `askPolicy` `plan:
   approve` in the same batch as the questions. Under `plan: no` the brief is shown and nothing
   waits on it: once its questions are answered (or it had none) its status is `approved`,
-  recorded `approved by askPolicy <date> (plan: no)` (`ask-policy.md` § 3–4). Under `plan: approve`
+  recorded `approved by the run (askPolicy: plan=no) <date>` (`ask-policy.md` § 3–4). Under `plan: approve`
   an answer can count as approval:
   - **It counts** when it settles only what was asked and adds no work. The revised brief is shown
     back in one line, and the status becomes `approved`. The record says `answers added no work`,
