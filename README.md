@@ -194,10 +194,10 @@ card before it is moved. The routed command keeps a run record beside the card's
   → routed command (Skill tool) → design.md → plan-critic reads it before any code
   → build → code-reviewer, test-reviewer + the reviewer of every area the diff touches
        each reviewer ends with a refract/findings/v1 object
-       → persist-review.sh stamps it into ai/runs/<run_id>/reviews/ (no tool may write there)
+       → persist-review.sh stamps it into ai/runs/<run_id>/reviews/ (Write/Edit there is denied)
   → second reader (fixed prompt) → every finding fixed, decided or asked in review.md
   → requirements-check.py: the record holds, against git and the stamps, or the card stops
-  → gh pr create / move to review: card-record-gate.sh runs the same check for this session
+  → gh pr create / move to review: card-record-gate.sh checks the record again, for this session
 ```
 
 A step that was skipped fails a check rather than a sentence. The record format is
@@ -351,16 +351,16 @@ without overwriting your work. It always shows a plan and waits for approval bef
 | Mode | What it does | When to use it |
 |---|---|---|
 | `--enhance` | Adds missing files only; never touches existing ones | First pass on a half-configured project |
-| `--refresh` | Backs up, then brings the install to the current Refract: every installed file is three-way merged against the version it was installed from, and every project line is kept | Pack version drift or structural upgrade |
+| `--refresh` | Backs up, then brings the install to the current Refract: each installed file that differs from its pack file is three-way merged against the version it was installed from, and no line the project wrote is lost | Pack version drift or structural upgrade |
 | `--refine` | Round two — deepens existing artifacts against the real code | When round-one output feels generic |
 
 **What `--refresh` writes, and what it leaves for you.** A line the project changed or removed stays
 as the project has it, even when the pack later rewords it; a clash keeps the project's side and
-is listed in `.claude/_merge-decisions.md`. A file with no exact base in its git history is
-deferred and listed, never woven. Each decision is a row in `.claude/_refresh-decisions.md`,
-updated where it stands, so a second refresh writes nothing. Your `.claude/settings.json` is not
-written: hook entries and permission denials the project lacks arrive as
-`.claude/_proposed-settings-hooks.diff`, which `git apply` wires in one step.
+is listed in `.claude/_merge-decisions.md`. A file the project edited that has no exact base in
+its git history is deferred and listed, never woven. Each decision is a row in
+`.claude/_refresh-decisions.md`, updated where it stands, so a second refresh writes nothing. No
+hook entry or permission denial is merged into a `.claude/settings.json` you edited: those the
+project lacks arrive as `.claude/_proposed-settings-hooks.diff`, which `git apply` wires in one step.
 
 **Domain tooling is generated from signals in your prompt.** Mention webhooks and you get
 `/simulate-webhook` plus a signature-verification reviewer; mention multi-tenancy and you get
@@ -440,17 +440,19 @@ editing `~/.claude/` directly. Re-run with `--apply --force`.
 **Hooks not running** → make them executable:
 `chmod +x templates/repo-baseline/.claude/hooks/*.sh`
 
-**A refresh installed hooks that never fire** → they are not wired yet. The refresh does not write
-your `settings.json`; apply its proposal with `git apply .claude/_proposed-settings-hooks.diff`.
+**A refresh installed hooks that never fire** → they are not wired yet. The refresh does not merge
+hook entries into a `settings.json` you edited; apply its proposal with
+`git apply .claude/_proposed-settings-hooks.diff`.
 
 **`Blocked by card-record-gate: … its run record does not hold`** → the lines after it are the
 closure check's own `RECORD …` reasons. Build the card through its routed command in this session
 and close each finding; if the reviewers ran in another session, open the PR from that one (the
 message names it). Opt out per project with `.claude/.no-card-record-gate`.
 
-**`Stale install: … — run /setup-project --refresh`** → `/task` found a routed command without the
-run record, a reviewer without its `refract/findings/v1` clause, or a closure check older than the
-current record format. It stops before moving the card; refresh the project, then run the card again.
+**`Stale install: … — run /setup-project --refresh`** → `/task` found a piece of the chain missing or
+old — among them the delivery pack or `plan-critic`, a routed command without the run record, a
+reviewer without its `refract/findings/v1` clause, a closure check older than the current record
+format. It stops before moving the card; refresh the project, then run the card again.
 
 **`reviewer … returned no findings object — dispatch it again`** → that reviewer answered without
 its `refract/findings/v1` object, so `persist-review.sh` stamped nothing. Dispatch it again by its
