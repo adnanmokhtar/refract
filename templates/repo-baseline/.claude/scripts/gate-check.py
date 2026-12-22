@@ -26,6 +26,10 @@ GATES (v2). Verdicts: PASS · FAIL · UNVERIFIED (could not be checked — never
                       (test-level.py beside this file) — the full suite only when the level is `full`
   G1  acceptance      INFERENTIAL — the verifier's verdict.json for each run contract: present, valid,
                       signed by a judge (stamped by persist-verdict.sh), fresh, and PASS
+  G1  decisions       under askPolicy `report: end`, every CLOSED run of a change with no task file (a
+                      direct run, no /task) keeps its end list whole in ai/runs/<id>/decisions.md:
+                      `task-file.py decisions` beside this file (ask-policy.md § 5). A /task change is
+                      held by `task-file.py check --stage=close` on its task file instead
   G2  test-integrity  test-integrity.py beside this file
   G2  oracle          oracle-check.py: new / changed test cases that assert nothing, or nothing that
                       could fail (QG-15)
@@ -91,10 +95,10 @@ try:
 except ImportError:          # an older install: the inferential gates report UNVERIFIED, nothing else changes
     rr = None
 VERSION = "2"
-CHECKS = [("G0", "acceptance-lock"), ("G1", "tests"), ("G1", "acceptance"), ("G2", "test-integrity"),
+CHECKS = [("G0", "acceptance-lock"), ("G1", "tests"), ("G1", "acceptance"), ("G1", "decisions"), ("G2", "test-integrity"),
           ("G2", "oracle"), ("G3", "secrets"), ("G4", "perf"), ("G7", "lint"), ("G7", "typecheck"), ("G7", "standards"),
           ("G7", "review"), ("G12", "state-matrix"), ("G14", "behaviour"), ("G15", "trailer"), ("G15", "signer")]
-DEFAULTS = {"G0": {"acceptance-lock": "block"}, "G1": {"tests": "block", "acceptance": "shadow"},
+DEFAULTS = {"G0": {"acceptance-lock": "block"}, "G1": {"tests": "block", "acceptance": "shadow", "decisions": "shadow"},
             "G2": {"test-integrity": "warn", "oracle": "shadow"}, "G3": {"secrets": "block"},
             "G4": {"perf": "shadow"},
             "G7": {"lint": "block", "typecheck": "block", "standards": "warn", "review": "shadow"},
@@ -632,6 +636,56 @@ def run_g1_acceptance(ctx):
                tool="refract_records.py", command="verdict.json × %d run(s)" % len(runs), findings=findings)
 
 
+def task_file_pattern(repo):
+    """The task files' path as a regex: .claude/task-flow.json `taskFile` (with <key>), else ai/tasks/<key>.md."""
+    pattern = (load(os.path.join(repo, ".claude", "task-flow.json")) or {}).get("taskFile") or "ai/tasks/<key>.md"
+    return re.compile("^" + re.escape(pattern).replace(re.escape("<key>"), "[^/]+") + "$")
+
+
+def run_g1_decisions(ctx):
+    """A direct run's end list (ask-policy.md § 5). The verifier cannot write it and has no say in it: the
+    list is the run's account of what it decided alone, for the person to approve, so its check sits at
+    the run's close, beside the verdict, as one `task-file.py decisions` call per closed run."""
+    runs = runs_in_change(ctx)
+    if not runs:
+        return rec("G1", "decisions", "N-A", "no run in this change")
+    tasks = [p for p in ctx.touched if task_file_pattern(ctx.repo).match(p)]
+    if tasks:
+        return rec("G1", "decisions", "N-A", "a /task change (%s): `task-file.py check --stage=close` holds its "
+                   "Decisions" % tasks[0])
+    closed = [r for r in runs if (load(os.path.join(ctx.repo, "ai", "runs", r, "run.json")) or {}).get("status") == "closed"]
+    if not closed:
+        return rec("G1", "decisions", "N-A", "no closed run in this change (%s): the end list is written at the close"
+                   % ", ".join(runs))
+    tf = os.path.join(HERE, "task-file.py")
+    if not os.path.isfile(tf):
+        return rec("G1", "decisions", "UNVERIFIED", "task-file.py is not installed beside gate-check.py — re-run "
+                   "apply-baseline-sync.sh", "SKIPPED")
+    findings, notes, outs, rcs, na = [], [], [], [], []
+    for r in closed:
+        rc, out, err = run([sys.executable, tf, "decisions", os.path.join("ai", "runs", r)], ctx.repo, timeout=TIMEOUT)
+        rcs.append(rc if rc is not None else -1)
+        outs.append((out or "") + (err or ""))
+        if rc == 0 and out.startswith("n-a:"):
+            na.append(out.strip()[5:])
+        elif rc == 0:
+            notes.append(out.strip())
+        elif rc == 1:
+            lines = [l.strip(" -") for l in err.strip().split("\n") if l.strip()]
+            findings += [{"file": "ai/runs/%s/decisions.md" % r, "line": None, "rule": "end-list", "message": m[:240]}
+                         for m in (lines[1:] if len(lines) > 1 else lines)]
+        else:
+            return rec("G1", "decisions", "UNVERIFIED", "task-file.py decisions ai/runs/%s exited %s: %s"
+                       % (r, rc, (err or out).strip()[-200:]), "SKIPPED")
+    shown = "task-file.py decisions ai/runs/<id> × %d closed run(s)" % len(closed)
+    if na and not notes and not findings:
+        return rec("G1", "decisions", "N-A", na[0], tool="task-file.py", command=shown)
+    return rec("G1", "decisions", "FAIL" if findings else "PASS",
+               "%d problem(s): %s" % (len(findings), "; ".join(f["message"] for f in findings[:2]))[:300] if findings
+               else "; ".join(notes)[:300], tool="task-file.py", command=shown, rc=max(rcs), out="\n".join(outs),
+               findings=findings)
+
+
 def run_g7_review(ctx):
     if not rr:
         return no_records("G7", "review")
@@ -794,6 +848,7 @@ def run_baseline_gate(ctx, gate):
 
 
 RUNNERS = {("G0", "acceptance-lock"): run_g0, ("G1", "acceptance"): run_g1_acceptance, ("G2", "oracle"): run_g2_oracle,
+           ("G1", "decisions"): run_g1_decisions,
            ("G7", "review"): run_g7_review, ("G15", "signer"): run_g15_signer,
            ("G1", "tests"): run_g1, ("G2", "test-integrity"): run_g2, ("G3", "secrets"): run_g3,
            ("G7", "lint"): lambda c: run_g7_tools(c, "lint"), ("G7", "typecheck"): lambda c: run_g7_tools(c, "typecheck"),

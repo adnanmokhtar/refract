@@ -1345,7 +1345,7 @@ For high-confidence intent, `/do` dispatches silently. For ambiguous, asks one q
 | `/add-ci`              | Add CI workflow. |
 | `/devops-audit` | Read-only CI/CD audit: gates, caches, releases, deploys, images, compose; verdict. |
 | `/devops-fix` | Close /devops-audit findings failing-first, diff-guarded. |
-| `/release` | Production progressive release (canary, blue-green, flag ramp, rolling) of a READY run. Refuses with `NOT READY` unless the run's verdict is PASS at HEAD, the baseline diff is explained and staging holds a `GREEN — PRODUCTION-GRADE` row for the artifact digest. Plans by default (writes the run's `release.md`, contacts nothing); `--execute` performs one H3-approved step at a time, `--resume` continues from the last PROMOTED step. `--run=<run-id>`, `--strategy=canary\|blue-green\|flag-ramp\|rolling`, `--steps=<pcts>`, `--hold=<duration>`. |
+| `/release` | Production progressive release (canary, blue-green, flag ramp, rolling) of a READY run. Reads the project's own release rule first (`CLAUDE.md` and its imports, the `git` block of `.claude/task-flow.json`): where the project names its own release flow, that flow is the release, `/release` says so in its first line, refuses `--execute` and `--resume`, and ends `Result: PROJECT-OWNED`. Refuses with `NOT READY` unless the run's verdict is PASS at HEAD, the baseline diff is explained and staging holds a `GREEN — PRODUCTION-GRADE` row for the artifact digest. Plans by default (writes the run's `release.md`, contacts nothing); `--execute` performs one H3-approved step at a time, `--resume` continues from the last PROMOTED step. `--run=<run-id>`, `--strategy=canary\|blue-green\|flag-ramp\|rolling`, `--steps=<pcts>`, `--hold=<duration>`. |
 
 ### Documentation track
 

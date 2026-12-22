@@ -300,7 +300,7 @@ probed files. A probe that turns the case red refutes the candidate.
 
 ## Output
 
-```
+```text
 assertion-strength-scan — lanes: jest 30.5 (apps/api), vitest 4.1 (apps/web), oracle-check (global copy); pytest, go, jvm absent
 
 Findings: 2 · Unconfirmed: 1

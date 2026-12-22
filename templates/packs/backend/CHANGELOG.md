@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.7.1 — 2026-12-22
+
+- **`log-tail-method` finds its log file.** Step 1 listed `logs/*.log 2>/dev/null` and every later step read `logs/app.log`: on a repo whose logs live elsewhere the list was empty and read as "no file logs". It now lists every `*.log` the repo holds (gitignored ones included), prints `file logs: n-a` when there is none, and every step reads `"$LOG"`, the file it chose.
+
 ## 2.7.0 — 2026-12-21
 
 - **askPolicy.** `/fix-bug` and the pack's commands ask as the project's `askPolicy` says; the brief's OK waits only under `plan: approve`, and a decision card is picked by the person or by its recommendation.

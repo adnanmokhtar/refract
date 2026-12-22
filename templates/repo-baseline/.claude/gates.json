@@ -3,7 +3,7 @@
   "version": 3,
   "gates": {
     "G0": { "acceptance-lock": "block" },
-    "G1": { "tests": "block", "acceptance": "shadow" },
+    "G1": { "tests": "block", "acceptance": "shadow", "decisions": "shadow" },
     "G2": { "test-integrity": "warn", "oracle": "shadow" },
     "G3": { "secrets": "block" },
     "G4": { "perf": "shadow" },

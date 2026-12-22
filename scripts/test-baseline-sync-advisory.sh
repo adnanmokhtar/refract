@@ -258,6 +258,23 @@ echo "$outj2" | grep -A1 "KEEP-OURS $SHIP" | grep -q "move them into CLAUDE.md, 
   && ok "the run says how to move the note and take the baseline's /ship" || bad "SILENT: nothing tells the project to move its ship.md note"
 echo "$out2" | grep -q "move them into CLAUDE.md" && bad "the move advice printed for a project with no note" || ok "no move advice without the note"
 
+# ---- case J3: the devops pack's /release never stands in for the project's own release ----------
+# A project whose "release" is its own script or pipeline met a pack command of the same name that
+# planned and executed a release of its own. /release now reads the project's rule where /ship does
+# (CLAUDE.md and its imports, task-flow.json's git block) and, where the project names its own flow,
+# says so first, refuses --execute and --resume (both move production traffic) and ends with a
+# PROJECT-OWNED result.
+REL="$REPO_ROOT/templates/packs/devops/commands/release.md"
+rel_head="$(sed -n '1,/^## The Premise/p' "$REL")"
+if printf '%s' "$rel_head" | grep -q "lives in the project, never in" \
+   && printf '%s' "$rel_head" | grep -q 'CLAUDE.md' && printf '%s' "$rel_head" | grep -q 'task-flow.json' \
+   && printf '%s' "$rel_head" | grep -q -- '`--execute` and `--resume`' && printf '%s' "$rel_head" | grep -q 'are refused' \
+   && grep -q '^- \*\*`PROJECT-OWNED`\*\*' "$REL"; then
+  ok "/release reads the project's release rule first, refuses --execute and --resume where the project names one, and ends PROJECT-OWNED"
+else
+  bad "/release runs its own flow without reading the project's release rule (CLAUDE.md, task-flow.json)"
+fi
+
 # ---- case K: the ask policy (templates/snippets/ask-policy.md) ----------------------------------
 # Only a CREATE run writes the recommended askPolicy into the tracked .claude/task-flow.json. A
 # refresh or an enhance (any other mode, or none) that set one would switch an existing project to
