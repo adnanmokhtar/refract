@@ -12,13 +12,19 @@
 # config root its transcript lies in.
 #
 # WHEN.
-#   - a PR opened: `gh pr create` / `gh pr new` in a Bash command — gh by any path
-#     (`/opt/homebrew/bin/gh`), escaped (`\gh`), quoted, through a variable (`$GH`), inside `bash -c "…"`
-#     / `$(…)` / backticks, with `-R`/`--repo` before or after `pr`; `gh api …/pulls` sending fields or
-#     `-X POST`; a GraphQL `createPullRequest` (`gh api graphql`, curl); curl POSTing to
-#     api.github.com/repos/…/pulls; or a GitHub MCP tool whose name holds `create_pull_request`. Where
-#     the call names its head (`-f head=…`, `"head": "…"`, `headRefName`) it is read as `--head` is;
-#     otherwise the branch cannot be read (§ WHICH CARD, "name --head literally");
+#   - a PR opened: `gh pr create` / `gh pr new` in a Bash command, in any form an ordinary shell
+#     command takes — gh by any path (`/opt/homebrew/bin/gh`), escaped (`\gh`), through a variable
+#     (`$GH`), inside `bash -c "…"` / `$(…)` / backticks, `-R`/`--repo` before or after `pr`, any
+#     whitespace, a `\` line continuation, quoted or escaped words (`gh "pr" create`, `cr\eate`: the
+#     command is matched with `\`+newline joined and every quote and backslash removed); `gh api
+#     …/pulls` sending fields (`-f head=x`, `-fhead=x`) or `-X POST`; a GraphQL `createPullRequest`
+#     (`gh api graphql`, curl); curl POSTing to api.github.com/repos/…/pulls; or a GitHub MCP tool
+#     whose name holds `create_pull_request`. Where the call names its head (`--head`, `-f head=…`,
+#     `"head": "…"`, `headRefName`) it is read from the command as written; otherwise the branch
+#     cannot be read (§ WHICH CARD, "name --head literally");
+#     NOT CAUGHT, by design: deliberate evasion — a shell function or alias wrapping gh, a script
+#     file, a python / node subprocess, an API call assembled at run time. The gate holds an honest
+#     session to the card's record; it is not a sandbox, and does not chase those;
 #   - a Trello REST move to the review list from Bash — `…/1/cards/<id>?idList=<reviewListId>` (query,
 #     `-d`, JSON body) or `…/1/cards/<id>/idList?value=<reviewListId>`;
 #   - a tracker MCP call (`mcp__…`) whose tool_input carries `idList` / `listId` equal to
@@ -87,15 +93,16 @@ set -uo pipefail
 
 [ -f ".claude/.no-card-record-gate" ] && exit 0
 payload=$(cat)
-# Fast path: no python for a command that opens no PR and moves no card. `pr` then a space: "improve
-# the create flow" is not worth a python start on every Bash call.
-case "$payload" in
-  *pr[[:space:]]*create*|*pr[[:space:]]*new*|*pulls*|*createPullRequest*|*mcp__*|*api.trello.com*) ;;
+# Fast path: no python for a command that opens no PR and moves no card. Matched with every quote and
+# backslash removed (no fork), so `gh pr cr\eate`, `gh "pr" create` and a JSON `\t` still reach python.
+flat=${payload//\\/}; flat=${flat//\"/}; flat=${flat//\'/}
+case "$flat" in
+  *pr*create*|*pr*new*|*pulls*|*createPullRequest*|*mcp__*|*api.trello.com*) ;;
   *) exit 0 ;;
 esac
 if ! command -v python3 >/dev/null 2>&1; then
-  case "$payload" in
-    *pr[[:space:]]*create*|*pr[[:space:]]*new*|*create_pull_request*|*/pulls*|*createPullRequest*)
+  case "$flat" in
+    *pr*create*|*pr*new*|*create_pull_request*|*/pulls*|*createPullRequest*)
       echo "Blocked by card-record-gate: python3 is missing, so the card's run record cannot be checked before its PR opens." >&2
       exit 2 ;;
   esac
@@ -254,7 +261,26 @@ FLAGS = r"(?:-[^\s;&|()]+(?:\s+[^-\s;&|()][^\s;&|()]*)?\s+)*"
 PR_CLI = re.compile(GH + r"\s+" + FLAGS + r"pr\s+" + FLAGS + r"(?:create|new)\b")
 PR_API = re.compile(GH + r"\s+" + FLAGS + r"api\b(?=[^;&|\n]*\brepos/[^\s/]+/[^\s/]+/pulls/?[\"\x27]?(?:[\s;&|)]|$))"
                     r"(?![^;&|\n]*\s(?:-X\s*|--method[\s=]+)[\"\x27]?GET\b)"
-                    r"(?=[^;&|\n]*(?:\s(?:-X\s*|--method[\s=]+)[\"\x27]?POST\b|\s(?:-f|-F|--field|--raw-field|--input)[\s=]))", re.I)
+                    r"(?=[^;&|\n]*(?:\s(?:-X\s*|--method[\s=]+)[\"\x27]?POST\b|\s(?:-f|-F)\S|\s(?:-f|-F|--field|--raw-field|--input)[\s=]))", re.I)
+
+
+def flatten(c):
+    """-> c with `\\`+newline as a space and every quote and backslash removed, and the index in c of
+    each kept character: what the shell runs, for matching; the head is still read from c."""
+    out, idx, i = [], [], 0
+    while i < len(c):
+        if c[i] == "\\" and c[i + 1:i + 2] == "\n":
+            out.append(" ")
+            idx.append(i)
+            i += 2
+            continue
+        if c[i] not in "\"\x27\\":
+            out.append(c[i])
+            idx.append(i)
+        i += 1
+    return "".join(out), idx
+
+
 PR_GRAPHQL = re.compile(r"(?:\bgh\s.*?\bgraphql\b|api\.github\.com/graphql).*?\bcreatePullRequest\b|\bcreatePullRequest\b.*?(?:\bgh\s.*?\bgraphql\b|api\.github\.com/graphql)", re.S)
 PR_CURL = re.compile(r"\bcurl\b(?=[^;&|\n]*api\.github\.com/repos/[^\s/]+/[^\s/]+/pulls/?[\"\x27?]?(?:[\s;&|)]|$))"
                      r"(?=[^;&|\n]*\s(?:-X\s*[\"\x27]?POST\b|--request[\s=]+[\"\x27]?POST\b|-d\b|--data\b|--data-\w+|--json\b))", re.I)
@@ -306,10 +332,12 @@ def title_refs(title, provider):
 kind, where, heads, hints, listed, unresolved, head_glob, title, head_given = None, cwd, [], [], "", False, "", "", False
 if tool == "Bash":
     cmd = str(ti.get("command") or "")
-    pr = PR_CLI.search(cmd) or PR_API.search(cmd) or PR_GRAPHQL.search(cmd) or PR_CURL.search(cmd)
+    flat, idx = flatten(cmd)
+    pr = PR_CLI.search(flat) or PR_API.search(flat) or PR_GRAPHQL.search(cmd) or PR_CURL.search(cmd)
     if pr:
         kind = "pr"
-        before, seg = cmd[:pr.start()], cmd[pr.start():]
+        at = idx[pr.start()] if pr.re in (PR_CLI, PR_API) else pr.start()
+        before, seg = cmd[:at], cmd[at:]
         known = {}
         for a in re.finditer(r"(?:^|[;&|(\s\"\x27`])(?:export\s+)?([A-Za-z_]\w*)=(\"[^\"]*\"|\x27[^\x27]*\x27|[^\s;&|()]*)", before):
             known[a.group(1)] = expand(a.group(2), known)
@@ -327,7 +355,7 @@ if tool == "Bash":
         if pr.re is PR_CLI:
             h = re.search(r"(?:--head[ =]|-H\s+)((?:\"(?:[^\"\\]|\\.)*\"|\x27[^\x27]*\x27|\\.|[^\s;&|()\"\x27\\])+)", seg)
         else:                                               # the API names its head in a field, or not at all
-            h = re.search(r"(?:\bhead=|\\?[\"\x27]head\\?[\"\x27]\s*:\s*|\bheadRefName\s*:\s*)((?:\\?\"[^\"\\\s]*\\?\"|[^\s;&|()\"\x27\\,}]+))", seg)
+            h = re.search(r"(?:(?:-[fF]|\b)head=|\\?[\"\x27]head\\?[\"\x27]\s*:\s*|\bheadRefName\s*:\s*)((?:\\?\"[^\"\\\s]*\\?\"|[^\s;&|()\"\x27\\,}]+))", seg)
             unresolved = unresolved or not h
         if h:
             head_given = True

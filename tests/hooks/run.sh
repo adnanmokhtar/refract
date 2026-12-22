@@ -2205,7 +2205,8 @@ PY
   # the head as the shell reads it: concatenated quotes, a backslash
   SQ='gh pr create --base main --head "f""eat/refund"'
   SB='gh pr create --base main --head feat/ref\und'
-  bj() { python3 -c 'import json,sys; print(json.dumps({"command": sys.argv[1].replace("\\&", "&")}))' "$1"; }
+  # <TAB> and <NL> stand for a tab and a newline, which the shape table below cannot hold
+  bj() { python3 -c 'import json,sys; print(json.dumps({"command": sys.argv[1].replace("\\&", "&").replace("<TAB>", "\t").replace("<NL>", "\n")}))' "$1"; }
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B6")")" 2 "pr-after-export-and-a-guard-cd-with-a-head-variable-is-gated"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B7")")" 2 "pr-with-a-head-variable-and-git-C-is-gated"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B8")")" 2 "pr-after-a-cd-through-a-variable-is-gated"
@@ -2233,6 +2234,16 @@ PY
   BY_APIX='gh api -X POST repos/{owner}/{repo}/pulls --input body.json'
   BY_GQL='gh api graphql -f query='"'"'mutation { createPullRequest(input: {repositoryId: \"R\", baseRefName: \"main\", headRefName: \"feat/refund\", title: \"x\"}) { pullRequest { url } } }'"'"
   BY_CURL='curl -s -X POST -H "Authorization: token $T" https://api.github.com/repos/o/r/pulls -d '"'"'{"head":"feat/refund","base":"main","title":"x"}'"'"
+  # any whitespace, a line continuation, quoted or escaped words, a field with its value attached
+  BY_TAB1='gh pr<TAB>create --base main --head feat/refund'
+  BY_TAB2='gh<TAB>pr create --base main --head feat/refund'
+  BY_CONT1='gh pr \<NL>create --base main --head feat/refund'
+  BY_CONT2='gh \<NL>--repo o/r pr create --head feat/refund'
+  BY_QSUB1='gh pr "create" --base main --head feat/refund'
+  BY_QSUB2='gh "pr" create --base main --head feat/refund'
+  BY_QSUB3="gh 'pr' 'create' --base main --head feat/refund"
+  BY_ESCSUB='gh pr cr\eate --base main --head feat/refund'
+  BY_APIF='gh api repos/o/r/pulls -fhead=feat/refund -fbase=main -ftitle=x'
   bypasses() {  # expected exit · name prefix · name suffix · [the shapes to run; all when none]
     local want=$1 pre=$2 suf=$3 n c; shift 3
     while IFS=$'\t' read -r n c; do
@@ -2248,6 +2259,15 @@ by-api	$BY_API
 by-apix	$BY_APIX
 by-gql	$BY_GQL
 by-curl	$BY_CURL
+by-tab-before-create	$BY_TAB1
+by-tab-before-pr	$BY_TAB2
+by-continuation-before-create	$BY_CONT1
+by-continuation-before-repo	$BY_CONT2
+by-quoted-create	$BY_QSUB1
+by-quoted-pr	$BY_QSUB2
+by-single-quoted-words	$BY_QSUB3
+by-escaped-create	$BY_ESCSUB
+by-api-attached-fields	$BY_APIF
 BYPASSES
   }
   bypasses 2 pr-opened -is-gated
@@ -2270,7 +2290,8 @@ BYPASSES
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$BU")")" 0 "honest-pr-whose-branch-cannot-be-read-passes-when-every-card-holds"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SP")")" 0 "honest-pr-head-pattern-matching-a-whole-card-passes"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SG")")" 0 "honest-pr-from-a-directory-that-is-no-repo-passes"
-  bypasses 0 honest-pr-opened -passes by-path by-wrap by-api by-gql by-curl
+  bypasses 0 honest-pr-opened -passes by-path by-wrap by-api by-gql by-curl by-tab-before-create by-continuation-before-repo \
+    by-single-quoted-words by-escaped-create by-api-attached-fields
   cp "$C/main/.claude/scripts/requirements-check.py" "$W/rc.py"
   printf 'import sys\nprint("requirements-check record 7"); sys.exit(0)\n' > "$C/main/.claude/scripts/requirements-check.py"
   rc=$(gate Bash s-0001 "$TP" "$C/wt" "$PR")
