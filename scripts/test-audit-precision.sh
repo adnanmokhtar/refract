@@ -267,7 +267,8 @@ FNW="$(awk '/^c2w_command_refs\(\) \{/{f=1} f{print} f&&/^\}$/{exit}' "$AUDIT")"
 if [ -z "$FNW" ]; then
   bad "§19 c2w_command_refs not found in the audit" "C2w cannot tell a guarded helper from a dead path"
 else
-  SCRIPTS_DIR="$REPO_ROOT/scripts"; eval "$FNP"; eval "$FNW"
+  export SCRIPTS_DIR="$REPO_ROOT/scripts"   # read by framework_path, which arrives through eval
+  eval "$FNP"; eval "$FNW"
   CW="$TMP/c2w"; mkdir -p "$CW/.claude/commands"
   w() { printf '%s\n' "$2" > "$CW/.claude/commands/$1.md"; c2w_command_refs "$CW/.claude/commands/$1.md" "$CW"; }
   got="$(w plain 'Run `bash .claude/scripts/missing.sh` first.')"
