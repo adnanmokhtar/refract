@@ -104,7 +104,7 @@ The commands are the project's; this snippet only decides which run and when. `b
 `task-flow.json`'s `git.branchFrom`, then `origin/main`. `default` (optional) is the level a request
 that says nothing gets, for a project whose owner set one: `stage2`, `ready` or `no-test`, never
 `full` (the full run only when named); absent or anything else → `stage2`. `envFiles` (optional) names
-the ignored files a new worktree lacks; one it already has is never overwritten.
+the ignored files a new worktree lacks, each a path from the folder that holds `.claude`; one it already has is never overwritten.
 
 ## The CI side — the project's, shown once
 

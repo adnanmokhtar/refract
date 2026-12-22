@@ -156,7 +156,8 @@ reads the same flow:
 - **`closureCheck`** — the command that closes a card in this project, run with the card's key in
   place of `<key>` and the card's worktree in place of `<worktree>`
   (`"node scripts/my-closure.mjs <key> --branch <worktree>"`). It runs in the main checkout, so a check
-  that reads the code or the task file needs `<worktree>`. Absent → a `.claude/scripts/card-closure-check.*`
+  that reads the code or the task file needs `<worktree>`. Neither is wrapped in quotes: each is filled in already
+  quoted for the shell. Absent → a `.claude/scripts/card-closure-check.*`
   the project ships, else `requirements-check.py` (Phase 6).
 - **`studyCheck`** — the same, run when the study ends, for a project whose list has its own shape: it
   reads the list before anything is built, so what only the build can close is allowed. Absent →
@@ -815,8 +816,8 @@ time. Scheduled: `/schedule` → "every Sunday 09:00, run `/task status`".
 6. PLAN      — the task file (§ The task file): AC + subtasks → ordered steps, each with its check; read-only, committed by `task-file.py plan-commit`. `/task plan` stops here
 7. MARK      — write-back: move source to "In Progress" (unless --no-writeback)
 8. EXECUTE   — `test-level.py set <level>` in the worktree; the previous build's record moved to `runs/<n>/` and `dispatched: <time> <head sha>` appended to brief.md (Phase 4); then dispatch the synthesized description with the Skill tool to the routed command (a /do route is settled first with `/do --route-only`) — never built in this session, with --test=<level>, card=<key>, brief=approved, record=<folder>, plan=<task file>, drain=1 in a drain, --resume=<run-id> for a parked /add-feature or /fix-bug card; each step committed and ticked as it is done
-9. VERIFY    — check each AC / subtask against the change; `test-level.py run` at the level (under `once`, the card's own checks; the batch is tested after its merge); run .claude/scripts/gate-check.py --local when the project has one; the second reader (second-reader-build.md); a returned card's PR already open: its title and body rewritten to what is built now (`gh pr edit`), then `pr text: <date>` in brief.md; the run record and the closure check (requirements-check.py on the record folder with the diff base, record-only beside the project's own closure check), and the task file's — a failure stops the card here
-10. CLOSE    — under `ready`: open PR → draft, push, `test-level.py mark`, then PRs opened / made ready — else push + one PR per `git.prTo` target; write each PR link to brief.md's `pr:` line and push it; the how-to-test comment on the source unless «من غير كومنت»; the rest of the summary to the person; move to Review (Done only on gate-check PASS)
+9. VERIFY    — check each AC / subtask against the change; `test-level.py run` at the level (under `once`, the card's own checks; the batch is tested after its merge); run .claude/scripts/gate-check.py --local when the project has one; the second reader (second-reader-build.md); a returned card's PR opened before its return and still open: its title and body rewritten to what is built now (`gh pr edit`), then `pr text: <date>` in brief.md; the run record and the closure check (requirements-check.py on the record folder with the diff base, record-only beside the project's own closure check), and the task file's — a failure stops the card here
+10. CLOSE    — under `ready`: open PR → draft, push, `test-level.py mark`, then PRs opened / made ready — else push + one PR per `git.prTo` target; write each PR link to brief.md's `pr:` line with its target and day, `(main, opened <YYYY-MM-DD>)`, later `(main, merged)`, and push it: the close reads there which PR is older than a return; the how-to-test comment on the source unless «من غير كومنت»; the rest of the summary to the person; move to Review (Done only on gate-check PASS)
 ```
 
 ## Phase 3 — Retrieve (ingest context)

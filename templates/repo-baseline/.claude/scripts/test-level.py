@@ -42,9 +42,10 @@ No file → `plan` says configured:false and runs nothing; the calling command k
 behaviour. A level whose stage has no command reports it MISSING and never earns the mark.
 
 ENV FILES. A new worktree holds no ignored file, so a run that needs an .env fails there, after the
-stages before it have run. `set` copies each `envFiles` entry the worktree lacks from the main
-checkout, never over one it has. It refuses (exit 2) a path outside the repository, a file git does
-not ignore (it would reach a commit), and one the main checkout lacks when the level runs a stage.
+stages before it have run. `set` copies each `envFiles` entry (a path from the folder that holds
+.claude) the worktree lacks from the main checkout, never over one it has, a link included. It
+refuses (exit 2) a path outside the repository, a file git does not ignore (it would reach a
+commit), and one the main checkout lacks when the level runs a stage.
 
 THE MARK IS ON THE COMMIT, NOT THE PR. A PR label survives the next push, so the commits that
 came after the tested one would ride it into main untested — and a CI job skipped by a label `if:`
@@ -263,18 +264,22 @@ def mark(repo):
 def copy_env_files(repo, level):
     """Bring testing.json's `envFiles` into a worktree from the main checkout; -> the names copied."""
     names = (load_config(repo) or {}).get("envFiles") or []
+    if not isinstance(names, list) or not all(isinstance(name, str) and name.strip() for name in names):
+        raise ValueError('envFiles is a list of paths, as ["api/.env"]')
     top = git_out(repo, "rev-parse", "--show-toplevel")
     main_top = git_out(repo, "worktree", "list", "--porcelain").split("\n")[0].replace("worktree ", "", 1)
     if not names or not top or os.path.realpath(top) == os.path.realpath(main_top):
         return []
+    # As the commands run there: from the folder that holds .claude, which may sit below the git root.
+    below = os.path.relpath(os.path.realpath(repo), os.path.realpath(top))
     copied = []
     for name in names:
-        source, target = os.path.join(main_top, name), os.path.join(top, name)
+        source, target = os.path.join(main_top, below, name), os.path.join(top, below, name)
         if os.path.isabs(name) or ".." in name.replace("\\", "/").split("/"):
             raise ValueError("envFiles: %s is not a path inside the repository" % name)
-        if os.path.exists(target):
+        if os.path.lexists(target):  # a dangling link too: a copy would be written where it points
             continue
-        if subprocess.run(["git", "check-ignore", "-q", "--", name], cwd=top).returncode != 0:
+        if subprocess.run(["git", "check-ignore", "-q", "--", name], cwd=repo).returncode != 0:
             raise ValueError("envFiles: git does not ignore %s, so a copy could be committed" % name)
         if not os.path.isfile(source):
             if STAGES[level]:

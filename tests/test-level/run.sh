@@ -201,12 +201,25 @@ expect "envFiles: with the main checkout's content"    "$(cat "$EW/api/.env")" "
 echo 'DB=mine' > "$EW/api/.env"
 expect "envFiles: one that is there is left alone"     "$(set_env stage2; cat "$EW/api/.env")" "rc 0"$'\n'"DB=mine"
 env_cfg '["web/.env"]'
-expect "envFiles: the main checkout lacks it"          "$(set_env stage2 | tail -1)" "rc 2"
+expect "envFiles: the main checkout lacks it"          "$(set_env stage2 | grep -c 'main checkout has no web/.env')" "1"
 expect "envFiles: no-test asks for none"               "$(set_env no-test | tail -1)" "rc 0"
 rm "$EW/open.txt"; env_cfg '["open.txt"]'
 expect "envFiles: a file git does not ignore"          "$(set_env stage2 | grep -c 'does not ignore')" "1"
 env_cfg '["../outside/.env"]'
-expect "envFiles: a path outside the repository"       "$(set_env stage2 | tail -1)" "rc 2"
+expect "envFiles: a path outside the repository"       "$(set_env stage2 | grep -c 'not a path inside the repository')" "1"
+env_cfg "[\"$E/api/.env\"]"
+expect "envFiles: an absolute path"                    "$(set_env stage2 | grep -c 'not a path inside the repository')" "1"
+for v in '"api/.env"' '[1]' '[null]' '[""]' 'true'; do
+  env_cfg "$v"; expect "envFiles: $v is no list of paths"     "$(set_env stage2 | grep -c 'envFiles is a list of paths')" "1"
+done
+mkdir "$WORK/outside"; rm "$EW/api/.env"; ln -s "$WORK/outside/planted" "$EW/api/.env"; env_cfg '["api/.env"]'
+expect "envFiles: a dangling link is never written through" "$(set_env stage2; ls -A "$WORK/outside")" "rc 0"
+rm "$EW/api/.env"
+# a project below the git root: its paths start where its .claude is, as its commands do
+mkdir -p "$E/app/.claude" "$EW/app/.claude"; echo 'DB=app' > "$E/app/.env"
+echo '{"stage2": "true", "envFiles": [".env"]}' > "$EW/app/.claude/testing.json"
+python3 "$TL" set stage2 --repo="$EW/app" >/dev/null 2>&1
+expect "envFiles: a project below the git root"        "$(cat "$EW/app/.env" 2>&1; ls "$EW/.env" 2>/dev/null)" "DB=app"
 echo '{"stage2": "true", "envFiles": ["web/.env"]}' > "$E/.claude/testing.json"
 expect "envFiles: the main checkout copies nothing"    "$(python3 "$TL" set stage2 --repo="$E" 2>&1; echo "rc $?")" "rc 0"
 
