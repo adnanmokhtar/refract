@@ -944,16 +944,17 @@ run_gate_check() {
   rc=0; err=$( cd "$p" && PATH="$bin:$PATH" bash .claude/hooks/verify-gate.sh </dev/null 2>&1 >/dev/null ) || rc=$?
   gc_ok "$rc/$(verdict "$p" G1-tests)" "2/FAIL" "gradle-red-blocks-through-verify-gate"
   gc_ok "$(printf '%s' "$err" | grep -c '| AppTest > adds FAILED')" 1 "fail-with-no-file-line-shows-the-output-tail"
-  # Blocks once per tree: the stop after a block (stop_hook_active) on an unchanged tree passes and
-  # tells the person; a changed tree, or a new turn's stop, runs the gates again.
+  # Blocks once: the stop after a block (stop_hook_active true) exits 0 and runs nothing, on an
+  # unchanged tree and a changed one alike (a second block only loops); a new turn's stop runs the
+  # gates again.
   active='{"session_id":"s","hook_event_name":"Stop","stop_hook_active": true}'
-  rc=0; out=$( cd "$p" && PATH="$bin:$PATH" bash .claude/hooks/verify-gate.sh <<<"$active" 2>/dev/null ) || rc=$?
-  gc_ok "$rc/$(printf '%s' "$out" | grep -c 'unchanged tree.*G1 tests FAIL.*AppTest > adds FAILED')" "0/1" "repeat-stop-on-same-tree-passes-and-says-why"
+  rc=0; out=$( cd "$p" && PATH="$bin:$PATH" bash .claude/hooks/verify-gate.sh <<<"$active" 2>&1 ) || rc=$?
+  gc_ok "$rc/${#out}" "0/0" "stop-hook-active-exits-0-and-runs-nothing"
   rc=0; ( cd "$p" && PATH="$bin:$PATH" bash .claude/hooks/verify-gate.sh <<<'{"stop_hook_active":false}' >/dev/null 2>&1 ) || rc=$?
   gc_ok "$rc" 2 "new-turn-stop-on-same-tree-blocks-again"
   printf 'class App { int add(int a, int b) { return a + b - 0; } }\n' > "$p/src/main/java/App.java"
   rc=0; ( cd "$p" && PATH="$bin:$PATH" bash .claude/hooks/verify-gate.sh <<<"$active" >/dev/null 2>&1 ) || rc=$?
-  gc_ok "$rc" 2 "repeat-stop-on-changed-tree-runs-the-gates"
+  gc_ok "$rc" 0 "stop-hook-active-on-a-changed-tree-still-exits-0"
 
   # The agent's own green lane run on exactly this tree is accepted, not repeated.
   p="$work/lane"; gc_project "$p"; add_feature "$p"
@@ -1769,8 +1770,8 @@ MODEOF
   # ---- review round 1 ----
   # R2: a worktree this session recorded but whose recorded file is not dirty is not gated, though
   # it holds another session's red change (app.py, recorded by v1 only).
-  printf 'y = 2\n' > "$WT/clean.py"; ( cd "$WT" && git add clean.py && gitq commit -qm clean )
-  record "$M" "$WT/clean.py" v2
+  printf 'y = 2\n' > "$WT/clean.py"; record "$M" "$WT/clean.py" v2
+  ( cd "$WT" && git add clean.py && gitq commit -qm clean )
   # COMMITTED WORK: the recorded file is clean because it was COMMITTED, and no gate ever ran on that
   # commit: the worktree is gated (the red marker blocks). The hook gated only uncommitted changes, so
   # a routed command that commits its work stopped clean.
@@ -1793,11 +1794,23 @@ MODEOF
   rc=0; ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v2","hook_event_name":"Stop"}' \
             | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" >/dev/null 2>&1 ) || rc=$?
   wt_ok "$rc" 2 "verify-gate-gates-a-commit-after-the-verified-head"
-  # The session's own checkout: a commit on its branch beyond the base, never verified, is gated too.
-  ( cd "$M" && git switch -qc side && printf 'z = 1\n' > side.py && git add side.py && gitq commit -qm side && : > RED )
-  rc=0; ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-none","hook_event_name":"Stop"}' \
+  # The session's own checkout: a commit this session made on its branch beyond the base, never
+  # verified, is gated too…
+  ( cd "$M" && git switch -qc side && printf 'z = 1\n' > side.py )
+  record "$M" "$M/side.py" own
+  ( cd "$M" && git add side.py && gitq commit -qm side && : > RED )
+  rc=0; ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-own","hook_event_name":"Stop"}' \
             | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" >/dev/null 2>&1 ) || rc=$?
   wt_ok "$rc" 2 "verify-gate-gates-the-sessions-own-committed-work"
+  # …but the same red branch does not hold a session that made no commit on it: it edited nothing
+  # here (none), or edited after the branch's commits and committed nothing (later).
+  rc=0; ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-none","hook_event_name":"Stop"}' \
+            | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" >/dev/null 2>&1 ) || rc=$?
+  wt_ok "$rc" 0 "verify-gate-passes-a-session-with-no-commits-on-a-red-branch"
+  printf 'notes\n' > "$M/NOTES.md"; record "$M" "$M/NOTES.md" later; rm -f "$M/NOTES.md"
+  rc=0; ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-later","hook_event_name":"Stop"}' \
+            | PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" >/dev/null 2>&1 ) || rc=$?
+  wt_ok "$rc" 0 "verify-gate-ignores-branch-commits-made-before-the-sessions-first-edit"
   ( cd "$M" && rm -f RED && git switch -q - )
   # R2: bounded. A suite that would run 30s is stopped at a 2s budget: allowed, reported NOT verified.
   printf '#!/bin/sh\n[ -f SLOW ] && sleep 30\n[ -f RED ] && { echo "test_app.py::test_x FAILED"; exit 1; }\nexit 0\n' > "$bin/pytest"

@@ -1579,7 +1579,7 @@ below were written for that.
 |---|---|---|---|
 | `Blocked by card-record-gate: … its run record or requirement list does not hold:` + `RECORD …` / `OPEN …` lines | `card-record-gate.sh` (PreToolUse `Bash`, `mcp__.*`) | a PR or a move to review for a `/task` card whose record does not hold for this session | build through the routed command here and close each finding; reviewers from another session → act from that session (the message names it). Opt out: `.claude/.no-card-record-gate` |
 | `… Name the branch literally — gh pr create --head <branch> …` | `card-record-gate.sh` | `gh pr create` whose branch the gate cannot read while a checked-out card's record does not hold | `gh pr create --head <branch>` |
-| the stop blocked, the report naming a worktree | `verify-gate.sh` (Stop) | a block-mode gate failed in the session's checkout or in a worktree this session edited and left uncommitted | fix the cause; the next stop with nothing changed passes and tells the person |
+| the stop blocked, the report naming a worktree | `verify-gate.sh` (Stop) | a block-mode gate failed in the session's checkout or in a worktree this session edited, left uncommitted or committed — only commits this session made after its first edit there count; a branch's earlier commits never hold an ordinary session's stop | fix the cause; the stop that follows a block (`stop_hook_active`) exits 0 and runs nothing |
 | `[<worktree>] NOT verified — could not run: <reason>` | `verify-gate.sh` | in a recorded worktree the runner exited 126/127, a test script printed `refract-cannot-run: <reason>`, or a node project declaring dependencies has no `node_modules` (and no Yarn PnP files) | install the dependencies there; nothing is passed in silence and nothing blocks |
 | checkouts `stopped at the deadline` | `verify-gate.sh` | all checkouts share one budget, `CLAUDE_VERIFY_GATE_BUDGET` (default 480 s) | run the suite yourself, or raise the budget below Claude Code's 600 s hook timeout |
 | `<hook>: .claude/hooks/_edit-root.sh is missing` — a warning, not a block (exit 1; the edit goes through) | `inject-path-rules.sh`, `module-boundaries.sh`, `inject-blast-radius.sh`, `record-edit.sh` | the helper that finds the edited file's worktree is gone, so no rule, boundary or record applied to this edit | re-run `apply-baseline-sync.sh` (or `/setup-project --refresh`) |
@@ -1588,7 +1588,8 @@ below were written for that.
 | reopening a locked acceptance test denied | `test-lock.sh` | a locked test changes only when the requirement it pins changed | record which requirement in the run record and report `SPEC_CONFLICT`; `.claude/.test-lock-ask` restores the prompt |
 
 `record-edit.sh` (PostToolUse) never refuses: it lists each file the session edits in a worktree,
-which is how `verify-gate.sh` knows which worktrees to gate. An edit made through the Bash tool is
+which is how `verify-gate.sh` knows which worktrees to gate, and the HEAD each checkout was on at
+the session's first edit there, which is how it knows which commits are the session's. An edit made through the Bash tool is
 not recorded: no path rule is injected for it, and a worktree changed only through Bash is not
 gated.
 

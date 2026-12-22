@@ -43,6 +43,13 @@
 #     prints the recorded `<checkout><TAB><file>` lines of the session, newest first, each once
 #     (two hooks fire on one edit and may append the same line at once), for checkouts still on disk.
 #
+#     It also records, once per checkout, the HEAD that checkout was on at the session's first edit
+#     there (`<session_id>.heads`, the session's own checkout included) — what
+#     refract_session_start_head prints, so the Stop gate gates only the commits made after it.
+#
+#   refract_session_start_head <session_id> <checkout>
+#     prints that recorded HEAD, or nothing when this session never edited the checkout.
+#
 #   refract_edit_path <relpath>
 #     prints HOOK_PROJECT/<relpath> when it exists; else, for a worktree of the same repository,
 #     HOOK_SESSION/<relpath> when the main checkout does NOT track it — a gitignored file
@@ -130,10 +137,15 @@ refract_edit_root() {
   esac
   HOOK_REL="${rel_dir:+$rel_dir/}$tail"
 
-  if [ -n "$sid" ] && [ "$HOOK_SAME_REPO" = 1 ] && [ "$HOOK_PROJECT" != "$HOOK_SESSION" ]; then
+  if [ -n "$sid" ] && [ "$HOOK_SAME_REPO" = 1 ]; then
     rec="${TMPDIR:-/tmp}/claude-edit-roots/$(refract_safe_id "$sid")"
     mkdir -p "${rec%/*}" 2>/dev/null || true
-    printf '%s\t%s\n' "$HOOK_PROJECT" "$HOOK_REL" >> "$rec" 2>/dev/null || true
+    [ "$HOOK_PROJECT" != "$HOOK_SESSION" ] && { printf '%s\t%s\n' "$HOOK_PROJECT" "$HOOK_REL" >> "$rec" 2>/dev/null || true; }
+    # The HEAD this session first edited this checkout on: the commits after it are the session's.
+    if [ -z "$(refract_session_start_head "$sid" "$HOOK_PROJECT")" ]; then
+      out=$(git -C "$HOOK_PROJECT" rev-parse -q --verify HEAD 2>/dev/null) \
+        && printf '%s\t%s\n' "$HOOK_PROJECT" "$out" >> "$rec.heads" 2>/dev/null
+    fi
   fi
   return 0
 }
@@ -157,5 +169,17 @@ refract_session_edits() {
   awk -F '\t' 'NF >= 2 { n[$0] = NR } END { for (l in n) print n[l] "\t" l }' "$rec" \
     | sort -rn | cut -f2- \
     | while IFS= read -r line; do [ -d "${line%%$'\t'*}" ] && printf '%s\n' "$line"; done
+  return 0
+}
+
+# refract_session_start_head <session_id> <checkout> — the HEAD the checkout was on when this session
+# first edited it; nothing when the session never edited it. verify-gate.sh gates only the commits
+# after it: a branch's earlier commits are not this session's work.
+refract_session_start_head() {
+  local rec
+  [ -n "${1:-}" ] && [ -n "${2:-}" ] || return 0
+  rec="${TMPDIR:-/tmp}/claude-edit-roots/$(refract_safe_id "$1").heads"
+  [ -f "$rec" ] || return 0
+  C="$2" awk -F '\t' '$1 == ENVIRON["C"] { print $2; exit }' "$rec" 2>/dev/null
   return 0
 }

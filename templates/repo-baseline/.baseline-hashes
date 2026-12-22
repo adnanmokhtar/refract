@@ -27,6 +27,7 @@
 .claude/GUIDE.md  6385a072797713dac7f97885516e97b452e7ac6cfbf2fe2cf5614b95c79f2073
 .claude/GUIDE.md  726a1cf4ea24e06c5de50face4a2112d2737b1a9efb58742ef2c87c2ad07b3d8
 .claude/GUIDE.md  795eceea0475ee885d626cafcfec9295b868ac9ba4e28b763179d0a5ee400a18
+.claude/GUIDE.md  8416fd5b6d18a6776d6161bde35e2f6e7ecf9cd58cc46f936e5e16e59a1c0c84
 .claude/GUIDE.md  8d7d9f3a21030d010d068da35e835e736ceb8f0a687c06bfe32a5f1742bca7d4
 .claude/GUIDE.md  8f9e5d8df220436c34320f90f05f5bf30e0f464c571e71313802b8457f2eb6f8
 .claude/GUIDE.md  976326bf7f28c01eb90cdc8314fea27acc617fe49dce69cdf8d814f9a9b23418
@@ -103,6 +104,7 @@
 .claude/gates.json  a74fed8558376f528bd9fd9bc9fb8876083dfc22924869e2e5b022d6d0292396
 .claude/git-hooks/post-commit  e572f8a54151c3fef52c19b3666fe484f762188f6e4ff2c7ddf7299980d68403
 .claude/git-hooks/post-merge  38eefe0bc193491e4570a18464af120e4f3aa2edc8ee2d66f1459879c8b9a8c5
+.claude/hooks/_edit-root.sh  129f8f6e6e9c83e49b2165024d891ced7addf02540b342aa7d29805f0942b2af
 .claude/hooks/_edit-root.sh  2d5220c1aa8dd2a29da14764389da7f01a409116febed41c2c1a1e1a579df0c2
 .claude/hooks/_edit-root.sh  4246151be877ee7fc054cc07d05aab5318593e6c376bf58710f51b9a635d6e0f
 .claude/hooks/_edit-root.sh  7c5ad2db47f585037238f35bf742854dbb7cf0cc3eae3d69581122688a0af217
@@ -182,6 +184,7 @@
 .claude/hooks/recall-inject.sh  f348759f993e09ce508464b37a039475a3d8a6f7d78be4adc7bebd7534b1fe0a
 .claude/hooks/record-edit.sh  326c23b20e133773b2a3b98d0aa3a556286d63e90d29eacf64764a3faddf2909
 .claude/hooks/record-edit.sh  75e721054d63f1941084ce9483e7928fa013f1f213c248f147fc1b15580a5b2a
+.claude/hooks/record-edit.sh  ce5ed0576472917c095bc6a330d0c53d64a2a27ea8d66d3fd48db8dbf00f5207
 .claude/hooks/secret-scan.sh  0b53f1496ec23e8f437791cc18160efb41fe71949062298e7db754ab55d6fca1
 .claude/hooks/secret-scan.sh  57ee2a1e53e13f0a388bf2f2b888303aad0c87d10c6c43e85055ed3f7af028b6
 .claude/hooks/secret-scan.sh  b9b0ca1ef3e6e58bbd7e6e5d620cf83e262301257612d99094606ca767303349
@@ -213,6 +216,7 @@
 .claude/hooks/verify-gate.sh  b21bce26d7ff6c68a4c1c604f31672c8b17d1d56dbcadbd15f50c6df540b8482
 .claude/hooks/verify-gate.sh  d2038e8f3d8ffeb40275d2eb4d7f063614cf077e54bfc2fd4e945e9a79acbab3
 .claude/hooks/verify-gate.sh  de1636f544f3e2d78867ed8046f5995b07c565b19d3e265bfce4c31468137fff
+.claude/hooks/verify-gate.sh  ec054d75a72671c9701883ee66ccbd5747c1c0c97e961d6573cf67231090d7ab
 .claude/hooks/verify-gate.sh  ff99bfa31ecae2f3938969896225ae993b2eeaa88e9f4e685bcbae7a5535c282
 .claude/plans/README.md  0ac3e23d38abdc9f85bae2dd371db7a59f06e2bb58cb6a780e59fae742dfffa3
 .claude/plans/README.md  165a3cd7edf3aad4e357ce31421b9282282a056f03937ab5d2ff8266fabf43d2
@@ -285,6 +289,7 @@
 .claude/scripts/ears-lint.py  968fa1f402caa8b8eabb8bba9e0ee77dd7ba6df7ccdd94bc4680d19236122280
 .claude/scripts/findings-check.py  d6d698c0c3ba33cf130d92a7588b53d20b4c3f5b8ac99387b9ebc4bcccafb7ae
 .claude/scripts/gate-check.py  2f2ce62fa4f92058ba4f3a26c4f4b5759a0b3556d12c9fdccc3e2891af11eda6
+.claude/scripts/gate-check.py  5c8674351e0314eb0e8a5fdcb370e2309d7f0195a88b9d663094c554d64d11a9
 .claude/scripts/gate-check.py  7b41391097d6b10ef157694bd9f20015434e5e249c251026863492e67c450f20
 .claude/scripts/gate-check.py  88323e0ab25eae7d17bc36e81725897e4e347f3e99666e761ea3735d31bf85e5
 .claude/scripts/gate-check.py  8f2b02e1f8e194dbaeaf30197e8157f5ae7849c458685d1843243673719176fd

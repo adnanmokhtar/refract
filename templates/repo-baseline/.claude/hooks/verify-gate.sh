@@ -12,10 +12,10 @@
 #   exit 0  allowed; a non-PASS verdict (UNVERIFIED, a warn-mode FAIL) still reaches the user as
 #           a `systemMessage` — a project with no test runner is reported UNVERIFIED, never
 #           passed in silence, which is what this hook did before gate-check.py existed.
-# It blocks once per tree: on the stop that follows a block (Claude Code's `stop_hook_active`) with
-# nothing changed since, gate-check.py lets the stop through and the verdict reaches the person as a
-# message — an agent waiting on the person's yes cannot fix it, and blocking again only re-runs the
-# same tests. It is advisory-strong, not a hard gate: CI (refract-gates) is that.
+# It blocks once: the stop that follows a block (Claude Code's `stop_hook_active` true) exits 0 at
+# once, gating nothing — an agent waiting on the person's yes cannot fix it, and blocking again only
+# re-runs the same tests and can hold the session in a loop. It is advisory-strong, not a hard gate:
+# CI (refract-gates) is that.
 #
 # EVERY CHECKOUT THE SESSION CHANGED. Claude Code runs this in the checkout the session was opened
 # in, but card work edits a git worktree elsewhere on disk; gating only `$PWD` let a worktree with
@@ -51,17 +51,20 @@
 # started is reported NOT verified in the systemMessage, never passed in silence and never blocked
 # on (a block would only re-run it).
 #
-# COMMITTED WORK. Routed commands commit as they go, so a session can end with a clean tree and a
-# branch full of code no gate ran on. A checkout whose branch has commits beyond its base (the
-# merge-base with origin/HEAD, origin/main, origin/master, main or master — gate-check.py's order)
-# that change source is gated too, unless its HEAD is the last one this hook verified there: after a
-# gate run that blocked nothing (and not on the stop that follows a block), the HEAD is written to
-# `git rev-parse --git-path refract-verified-head` — per worktree, never committed. Commits after
-# that HEAD are the unverified ones; a HEAD that is not a descendant of it (a rebase, a reset) is
-# judged from the base. A recorded worktree is gated on its recorded files the same way: dirty, or
-# committed since its last verified HEAD.
+# COMMITTED WORK — THIS SESSION'S ONLY. Routed commands commit as they go, so a session can end with
+# a clean tree and a branch full of code no gate ran on. The commits gated are the ones THIS session
+# made: those after the HEAD the checkout was on at the session's first edit there (recorded by
+# record-edit.sh through `_edit-root.sh`, `refract_session_start_head`), beyond the branch's base
+# (the merge-base with origin/HEAD, origin/main, origin/master, main or master — gate-check.py's
+# order), and not reachable from the last HEAD this hook verified there (written after a gate run
+# that blocked nothing to `git rev-parse --git-path refract-verified-head` — per worktree, never
+# committed). A session that edited nothing in a checkout gates none of its commits: a branch left
+# red by earlier work, or by another session, does not hold an ordinary session's stop. A recorded
+# worktree is gated on its recorded files the same way: dirty, or committed by this session and
+# not yet verified.
 #
-# Not seen: a worktree changed ONLY through the Bash tool — no edit hook fires, so nothing is
+# Not seen: a worktree changed ONLY through the Bash tool, and a commit of Bash-only changes made
+# before the session's first edit in that checkout — no edit hook fires, so nothing is
 # recorded (see `_edit-root.sh`). Without `_edit-root.sh` only the session's checkout is gated and
 # the systemMessage says so.
 #
@@ -71,9 +74,8 @@ set -uo pipefail
 
 [ -f ".claude/.no-verify-gate" ] && exit 0
 payload=""; [ -t 0 ] || payload=$(cat)
-if printf '%s' "$payload" | grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*true'; then
-  export REFRACT_STOP_HOOK_ACTIVE=1
-fi
+# The stop after a block: never block again (§ It blocks once).
+printf '%s' "$payload" | grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*true' && exit 0
 session_id=$(printf '%s' "$payload" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
 SESSION_DIR=$(pwd -P)
 
@@ -102,34 +104,32 @@ changed_source() {
 # Where this checkout records the last HEAD the gate verified (per worktree, inside its git dir).
 verified_file() { git rev-parse --git-path refract-verified-head 2>/dev/null; }
 
-# Committed source among the given pathspecs that no gate run verified: the files changed between the
-# last verified HEAD (when HEAD descends from it) or the base, and HEAD. Nothing when HEAD is verified
-# or the branch has no commit beyond its base.
+# Committed source among the given pathspecs that this session committed and no gate run verified:
+# the files of the commits reachable from HEAD and not from the HEAD the session started on here
+# (<start>, § COMMITTED WORK), the base, or the last verified HEAD. Nothing without a <start>.
+# Usage: committed_source <start> [pathspec...]
 committed_source() {
-  local head base c vf last start
+  local start=$1 head base c vf last
+  shift
+  [ -n "$start" ] && git rev-parse -q --verify "$start^{commit}" >/dev/null 2>&1 || return 0
   head=$(git rev-parse -q --verify HEAD 2>/dev/null) || return 0
-  base=""
+  [ "$start" = "$head" ] && return 0
+  set -- "$start" -- ${1+"$@"}
   for c in origin/HEAD origin/main origin/master main master; do
-    base=$(git merge-base HEAD "$c" 2>/dev/null) && [ -n "$base" ] && break
-    base=""
+    base=$(git merge-base HEAD "$c" 2>/dev/null) && [ -n "$base" ] && { set -- "$base" "$@"; break; }
   done
-  [ -n "$base" ] && [ "$base" != "$head" ] || return 0
-  start=$base
   vf=$(verified_file)
   if [ -n "$vf" ] && [ -f "$vf" ]; then
     last=$(head -n1 "$vf" 2>/dev/null)
     [ "$last" = "$head" ] && return 0
-    git merge-base --is-ancestor "$base" "$last" 2>/dev/null && git merge-base --is-ancestor "$last" "$head" 2>/dev/null \
-      && start=$last
+    git rev-parse -q --verify "$last^{commit}" >/dev/null 2>&1 && set -- "$last" "$@"
   fi
-  git diff --name-only "$start" "$head" -- ${1+"$@"} 2>/dev/null | grep -E "$SOURCE_RE" || true
+  git log --format= --name-only "$head" --not "$@" 2>/dev/null | grep -E "$SOURCE_RE" | sort -u || true
 }
 
-# The gate ran here and blocked nothing: this HEAD is verified. Not on the stop that follows a block
-# (gate-check lets an unchanged tree through then, unverified), and not for a run that could not start.
+# The gate ran here and blocked nothing: this HEAD is verified. Not for a run that could not start.
 mark_verified() {
   local vf head
-  [ "${REFRACT_STOP_HOOK_ACTIVE:-}" = 1 ] && return 0
   [ -n "${VG_CANNOT:-}" ] && [ -s "$VG_CANNOT" ] && return 0
   head=$(git rev-parse -q --verify HEAD 2>/dev/null) || return 0
   vf=$(verified_file) && [ -n "$vf" ] && printf '%s\n' "$head" > "$vf" 2>/dev/null
@@ -186,7 +186,7 @@ git rev-parse --git-dir >/dev/null 2>&1 || return 0
 # A worktree passes the files this session recorded there; the session's checkout passes none.
 # Source left uncommitted, or committed beyond the base and never verified (§ COMMITTED WORK).
 changed=$(changed_source ${1+"$@"})
-[ -z "$changed" ] && changed=$(committed_source ${1+"$@"})
+[ -z "$changed" ] && changed=$(committed_source "${VG_START:-}" ${1+"$@"})
 [ -z "$changed" ] && return 0
 
 GATE=$(own_or_session ".claude/scripts/gate-check.py") || GATE=""
@@ -321,7 +321,7 @@ gate_checkout() {  # checkout left recorded(0|1) pathspec... → wt_status, wt_o
   tag=$checkout; [ "$recorded" = 1 ] || tag="$checkout (this session's checkout)"
   tmp=$(mktemp -d "${TMPDIR:-/tmp}/verify-gate.XXXXXX") \
     || { notmp="${notmp:+$notmp, }$tag"; return 0; }
-  VG_CANNOT="$tmp/cannot" run_bounded "$2" "$tmp/killed" gate_in "$@" >"$tmp/out" 2>"$tmp/err" || wt_status=$?
+  VG_START=$(start_head "$checkout") VG_CANNOT="$tmp/cannot" run_bounded "$2" "$tmp/killed" gate_in "$@" >"$tmp/out" 2>"$tmp/err" || wt_status=$?
   if [ -e "$tmp/killed" ] && [ "$wt_status" -gt 128 ]; then
     wt_status=0; : > "$tmp/out"
     unverified="${unverified:+$unverified, }$tag (stopped at the deadline)"
@@ -339,6 +339,12 @@ gate_checkout() {  # checkout left recorded(0|1) pathspec... → wt_status, wt_o
     wt_out=$(printf '%s\n' "$wt_out" | jq -c --arg c "$checkout" \
             'if .systemMessage? then .systemMessage = "[" + $c + "] " + .systemMessage else . end' 2>/dev/null || printf '%s' "$wt_out")
   fi
+}
+
+# The HEAD this session first edited <checkout> on; nothing without _edit-root.sh or a session id.
+start_head() {
+  [ "$HELPER" = 1 ] && refract_session_start_head "$session_id" "$1"
+  return 0
 }
 
 final=0; messages=""; unverified=""; unrunnable=""; notmp=""
@@ -365,7 +371,7 @@ else
     done <<FILES
 $(printf '%s\n' "$edits" | C="$checkout" awk -F '\t' '$1 == ENVIRON["C"] { sub(/^[^\t]*\t/, ""); print }')
 FILES
-    [ "$#" -gt 0 ] && [ -n "$(cd "$checkout" 2>/dev/null && { changed_source "$@"; committed_source "$@"; })" ] || continue
+    [ "$#" -gt 0 ] && [ -n "$(cd "$checkout" 2>/dev/null && { changed_source "$@"; committed_source "$(start_head "$checkout")" "$@"; })" ] || continue
     left=$(( budget - SECONDS ))
     if [ "$left" -lt 1 ]; then
       unverified="${unverified:+$unverified, }$checkout (not started)"; continue

@@ -844,8 +844,9 @@ def main(argv):
         return 1
     scope = "ci" if "--ci" in flags else "local"
     ctx = Ctx(repo, scope, opts.get("base"))
-    # A Stop hook blocks once per tree. Claude Code sets stop_hook_active (verify-gate.sh passes it
-    # as REFRACT_STOP_HOOK_ACTIVE=1) on the stop that follows a block; on the same tree nothing was
+    # A Stop hook blocks once per tree. Claude Code sets stop_hook_active on the stop that follows a
+    # block (verify-gate.sh now exits 0 on it before calling this; a caller that passes it here as
+    # REFRACT_STOP_HOOK_ACTIVE=1 gets the message below); on the same tree nothing was
     # changed, so the same gates would fail the same way, and blocking again only loops — measured:
     # 9 blocks, each a test run, while the agent waited for the person's yes to commit.
     stop_state = None
