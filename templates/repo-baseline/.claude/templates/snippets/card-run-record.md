@@ -114,8 +114,12 @@ reviewer's outcome. What the routed command did not record did not happen.
   exit code and `HEAD` to the worktree's `.claude/evidence/test-runs.jsonl`), and append a `red`
   stage naming that `cmd`. The check finds a non-zero run of it between the dispatch and the stage,
   at a `HEAD` no later than the stage's; the stage is no later than `build`, and no product code is
-  committed before its head. It may come before the design read (`/fix-bug` 4c writes the test
-  first). `/enhance-ui`, `/refactor` and `/optimize` keep behaviour and have no red stage.
+  committed before its head. Its `cmd` names a test file of the card's diff — a command that fails
+  whatever the code does (`false`) proves nothing. It may come before the design read (`/fix-bug` 4c
+  writes the test first). `/enhance-ui`, `/refactor` and `/optimize` keep behaviour and have no red
+  stage. A change that runs nothing — documentation and configuration only — writes
+  `"red": "n-a — <reason>"` in `run.json` instead: no red stage, no regression verdict, and the
+  check's PASS line names it for the person; on a change that runs code it is refused.
 - **`verdict.json`** — at the same tiers the command dispatches `@verifier` in acceptance mode
   (`/fix-bug` 4e, `/add-feature` P12), and `persist-verdict.sh` writes
   `ai/runs/<run_id>/verdict.json` in the worktree. The card's record holds only with that verdict:

@@ -36,6 +36,9 @@ The record holds when:
     the new tests before the code — no later than `build`, with no product code committed before its
     head, naming the `cmd` whose non-zero run test-lane.sh recorded in the worktree's
     .claude/evidence/test-runs.jsonl between the dispatch and the stage;
+    Its `cmd` names a test file of the card's diff. A change that runs nothing — documentation and
+    configuration only — says `"red": "n-a — <reason>"` in run.json instead: no red stage and no
+    verdict, and the PASS line lists it for the person;
   - INDEPENDENT VERIFICATION (the same tiers: the ones where the command dispatches @verifier):
     ai/runs/<run_id>/verdict.json in acceptance mode, stamped by persist-verdict.sh for a dispatched
     `verifier` (its transcript held to the session like a reviewer's), PASS, and fresh — no file of
@@ -204,6 +207,10 @@ def verifies(command, trivial):
 # to it there — and accessibility-auditor (frontend pack) otherwise. Either one's stamp holds the area.
 STANDS_IN = {"accessibility-auditor": "ux-reviewer"}
 VERDICT_MARKER = "refract/verdict/v1"
+# `red: n-a — <reason>` in run.json: a change that runs nothing (documentation, configuration) has no
+# failing test to write first, and so no regression verdict; the PASS line lists it for the person.
+RED_NA = re.compile(r"^n-?a\s*[—–:-]+\s*\w.*\w", re.I)
+CONFIG_PATH = re.compile(r"\.(json|ya?ml|toml|ini|cfg|conf|properties|editorconfig)$|(^|/)\.[\w.-]*rc$", re.I)
 REVIEWERS = {"api": "api-reviewer", "ui": "ui-reviewer", "i18n": "i18n-auditor",
              "a11y": "accessibility-auditor", "tenant": "tenant-isolation-reviewer",
              "schema": "schema-reviewer", "security": "security-auditor", "money": "domain-model-auditor"}
@@ -1199,7 +1206,7 @@ def test_runs(worktree):
     return runs
 
 
-def red_problems(git, worktree, first, first_dict, d_head, dispatched, code, command, tier):
+def red_problems(git, worktree, first, first_dict, d_head, dispatched, code, command, tier, names=()):
     """Tests first: the `red` stage is there, no later than `build`, with no product code before its
     head, and its `cmd` failed in a run test-lane.sh recorded between the dispatch and the stage."""
     import datetime
@@ -1219,6 +1226,10 @@ def red_problems(git, worktree, first, first_dict, d_head, dispatched, code, com
     cmd = str(first_dict[RED].get("cmd") or "").strip()
     if not cmd:
         return wrong + ["stage `red` names no `cmd` — the test command whose failing run test-lane.sh recorded"]
+    tests = [n for n in names if TEST_PATH.search(n)]
+    if not any(t in cmd or os.path.basename(t) in cmd.split() or os.path.basename(t) in cmd for t in tests):
+        wrong.append("stage `red`: its `cmd` (`%s`) names no test file of the card's diff (%s) — the red run is the "
+                     "card's own new test, named in the command" % (cmd[:80], ", ".join(tests[:3]) or "the diff has none"))
     late = t + datetime.timedelta(seconds=60)
     found = False
     for rec in test_runs(worktree):
@@ -1465,8 +1476,6 @@ def check_record(folder, base_arg, worktree, test_root=False):
             elif first[name][2] and first[previous][2] and not git.ancestor(first[previous][2], first[name][2]):
                 wrong.append("stage `%s` head is not after `%s` head" % (name, previous))
         previous = name
-    if verifies(command, trivial):
-        wrong += red_problems(git, worktree, first, first_dict, d_head, dispatched, code, command, run.get("tier"))
     if not trivial and d_head and first.get("design-review", (0, 0, None))[2]:
         early, _ = git.commits("%s..%s" % (d_head, first["design-review"][2]))
         for sha, files in early or []:
@@ -1500,6 +1509,22 @@ def check_record(folder, base_arg, worktree, test_root=False):
         touches = []
     touches = [str(t) for t in touches]
     areas, changed = areas_of(names, cfg, task_glob)
+    # Tests first, or `red: n-a — <reason>` for a change that runs nothing (documentation, configuration)
+    red_na = str(run.get("red") or "").strip()
+    red_off = False
+    if verifies(command, trivial) and red_na:
+        runnable = [c for c in changed if not DOC_PATH.search(c) and not CONFIG_PATH.search(c)]
+        if not RED_NA.match(red_na):
+            wrong.append("run.json `red` is `%s` — the only value is `n-a — <reason>`" % red_na[:60])
+        elif runnable:
+            wrong.append("run.json says `red: %s`, and the change runs code (%s): only a documentation or configuration "
+                         "change has no failing test first" % (red_na[:60], ", ".join(runnable[:3])))
+        elif RED in first:
+            wrong.append("run.json says `red: n-a` and records a `red` stage: one or the other")
+        else:
+            red_off = True
+    elif verifies(command, trivial):
+        wrong += red_problems(git, worktree, first, first_dict, d_head, dispatched, code, command, run.get("tier"), names)
     for area in sorted(areas - set(touches)):
         wrong.append("the diff reaches `%s` and `touches` leaves it out, so %s never ran" % (area, REVIEWERS[area]))
     if trivial and command in ("fix-bug", "refactor") and len(changed) > 1:
@@ -1528,7 +1553,7 @@ def check_record(folder, base_arg, worktree, test_root=False):
     tracked, _ = git("diff", "--name-only", base or base_arg)
     card_paths = [p for p in (tracked or []) if p.strip() and not p.startswith(EXCLUDED) and not fnmatch.fnmatch(p, task_glob)]
     all_paths = set(card_paths)
-    verdict = read_verdict(worktree, run_id) if verifies(command, trivial) and run_id else None
+    verdict = read_verdict(worktree, run_id) if verifies(command, trivial) and run_id and not red_off else None
     for rec in list(stamps.values()) + ([verdict] if isinstance(verdict, dict) else []):
         all_paths |= {e.get("path") for e in (rec.get("scope") or {}).get("paths") or []}
     current = git.blobs(sorted(p for p in all_paths if p))
@@ -1594,7 +1619,7 @@ def check_record(folder, base_arg, worktree, test_root=False):
             ids.update(finding_ids("ai/runs/%s/reviews/%s-%s.json" % (run_id, name, key[1]), rec, wrong))
         reported[name] = ids
         severity.update({(name, k): v for k, v in ids.items()})
-    if verifies(command, trivial):
+    if verifies(command, trivial) and not red_off:
         wrong += verdict_problems(verdict, run_id, command, run.get("tier"), current, card_paths, task_glob, sessions_seen)
     if "second-reader" not in agents:
         wrong.append("`agents` has no `second-reader` entry")
@@ -1657,6 +1682,7 @@ def check_record(folder, base_arg, worktree, test_root=False):
     return wrong, {"command": command, "tier": run.get("tier"), "trivial": trivial, "reviewers": need,
                    "areas": sorted(areas), "findings": findings, "open_findings": open_findings,
                    "decided_important": decided_important, "base": base, "ref": ref, "tip": tip,
+                   "red_na": red_na if red_off else "",
                    "config": config_root(), "test_root": test_root}
 
 
@@ -1723,6 +1749,8 @@ def main(argv):
             note = ""
             if record["decided_important"]:
                 note = " — IMPORTANT finding(s) closed as decided, for the person to read: %s" % "; ".join(record["decided_important"])
+            if record.get("red_na"):
+                note += " — no red run and no verdict, for the person to read: red %s" % record["red_na"]
             lines.append("run record: PASS — /%s, tier %s, base %s (merge-base with %s; the remote's tip %s), "
                          "transcripts from %s%s, %d reviewer(s), %d finding(s), every one closed%s"
                          % (record["command"], record["tier"], record["base"][:12], record["ref"], record["tip"][:12],

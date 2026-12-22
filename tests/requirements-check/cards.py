@@ -131,6 +131,8 @@ class Card:
 
     def red(self, minutes, exit_code=1, record=True):
         """The new test run red before the code, as `test-lane.sh record` logs it, and the `red` stage."""
+        if not os.path.exists(os.path.join(self.wt, "test", "cancel.spec.ts")):
+            self.write("test/cancel.spec.ts", "it('refuses an unpaid cancel', () => expect(cancel()).toThrow())\n")
         ev = os.path.join(self.wt, ".claude", "evidence")
         os.makedirs(ev, exist_ok=True)
         open(os.path.join(ev, ".gitignore"), "w").write("*\n")
@@ -489,6 +491,28 @@ def f_red_that_passed(w):
     """The run named by the red stage exited 0: the test never failed."""
     c = Card(w)
     c.red = lambda minutes, exit_code=1, record=True: Card.red(c, minutes, 0, record)
+    c.verify = lambda status="PASS": None
+    return c.build()
+
+
+def f_red_cmd_names_no_test(w):
+    """`false` fails every time: a red run that names no test of the card proves nothing."""
+    c = Card(w)
+
+    def red(minutes, exit_code=1, record=True):
+        Card.red(c, minutes, exit_code, record)
+        c.run["stages"][-1]["cmd"] = "false"
+        with open(os.path.join(c.wt, ".claude", "evidence", "test-runs.jsonl"), "a") as f:
+            f.write(json.dumps({"ts": iso(minutes), "cmd": "false", "exit_code": 1, "head": c.head()}) + "\n")
+    c.red = red
+    return c.build()
+
+
+def docs_fix(w, files=None):
+    """A /fix-bug whose change runs nothing: `red: n-a — <reason>`, no red stage, no verdict."""
+    c = Card(w, command="fix-bug", tier="trivial", design_read=False, touches=(),
+             files=files or {"docs/cancel.md": "An unpaid order cannot be cancelled.\n"})
+    c.red = lambda minutes, exit_code=1, record=True: c.run.update(red="n-a — the help page was wrong; nothing runs")
     c.verify = lambda status="PASS": None
     return c.build()
 
@@ -1004,6 +1028,9 @@ CASES = [
     ("red-stage-missing", 1, r"stage `red` is missing", f_red_missing, None),
     ("red-run-not-recorded", 1, r"no non-zero run of `npm test", f_red_not_recorded, None),
     ("red-run-that-passed", 1, r"no non-zero run of `npm test", f_red_that_passed, None),
+    ("red-cmd-names-no-test-of-the-card", 1, r"its `cmd` \(`false`\) names no test file of the card's diff", f_red_cmd_names_no_test, None),
+    ("docs-fix-red-n-a-listed", 0, r"run record: PASS .* red n-a — the help page was wrong", docs_fix, None),
+    ("code-fix-red-n-a-refused", 1, r"the change runs code \(src/orders/cancel.controller.ts\)", lambda w: docs_fix(w, {"src/orders/cancel.controller.ts": "x\n"}), None),
     ("code-before-the-red-run", 1, r"before the red run|is after `build`", f_code_before_red, None),
     # independent verification: the verifier's PASS, stamped and fresh
     ("verdict-missing", 1, r"no ai/runs/.*/verdict.json: /fix-bug standard dispatches @verifier", f_verdict_missing, None),

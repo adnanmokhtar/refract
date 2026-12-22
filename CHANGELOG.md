@@ -22,9 +22,13 @@ relied on ran only when the model chose to run them.
   found in `.claude/evidence/test-runs.jsonl` — for `/fix-bug` and `/add-feature` above T0; at the
   same tiers the verifier's acceptance verdict, stamped by `persist-verdict.sh`, PASS and fresh; the
   a11y area held by `ux-reviewer` (now with a `refract/findings/v1` clause) where ui-ux is installed.
+- **The red run is the card's own test.** The `red` stage's `cmd` names a test file of the card's
+  diff; a documentation or configuration change says `red: n-a — <reason>` in `run.json` instead,
+  listed on the PASS line (refused on a change that runs code).
 - **Verification is off until wired, said loudly.** The refresh prints `VERIFICATION IS OFF` while
   `persist-verdict.sh` is unwired; a verifier sent back once and still without a verdict is recorded
-  (`verdict-not-persisted.json`, the run INCOMPLETE) instead of looped.
+  (`verdict-not-persisted.json`, the run INCOMPLETE, an earlier `verdict.json` moved to
+  `verdict.superseded.json`) instead of looped.
 - **`askPolicy.tierGates`** (`human` default | `brief`): under `brief` the approved brief and
   plan-critic stand in for `/add-feature` T3's H1 and H2, listed as one `gate` decision; H3 and H4
   stay human (`ask-policy.md` § 8).
