@@ -2011,6 +2011,8 @@ run_worktrees
 # --body-file) never makes a PR a card's (a release PR lists cards, a fix links the card it follows up):
 # only the branch or a title prefix does, and one naming a card no record folder holds is refused; a PR
 # that names no card passes. A card merged into the base, or checked out in no worktree, is not checked.
+# Every way of opening a PR is gated: gh by path, escaped, wrapped, through a variable, `pr --repo x
+# create`, `gh api …/pulls` with fields or POST, GraphQL createPullRequest, curl to the REST endpoint.
 run_card_gate() {
   command -v python3 >/dev/null 2>&1 || { echo "SKIP  card-record-gate (needs python3)"; return 0; }
   local W="$REPO_ROOT/tmp/card-gate-$$" C TP rc err
@@ -2192,6 +2194,24 @@ PY
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SC")")" 2 "head-pattern-matching-a-checked-out-unfinished-card-is-gated"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SQ")")" 2 "head-in-concatenated-quotes-is-read-as-the-shell-reads-it"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SB")")" 2 "head-with-a-backslash-is-read-as-the-shell-reads-it"
+  # …and every way around the literal `gh pr create`: a path, an escape, a wrapper, a variable, a flag
+  # before `create`, the REST and GraphQL APIs, curl. An API call that names no head cannot be read.
+  BY_PATH='/opt/homebrew/bin/gh pr create --base main --head feat/refund'
+  BY_ESC='\gh pr create --base main --head feat/refund'
+  BY_WRAP='bash -c "cd '"$C/wt"' \&\& gh pr create --base main --fill"'
+  BY_VAR='GH=gh; $GH pr create --base main --head feat/refund'
+  BY_REPO='gh pr --repo o/r create --base main --head feat/refund'
+  BY_API='gh api repos/o/r/pulls -f title=x -f head=feat/refund -f base=main'
+  BY_APIX='gh api -X POST repos/{owner}/{repo}/pulls --input body.json'
+  BY_GQL='gh api graphql -f query='"'"'mutation { createPullRequest(input: {repositoryId: \"R\", baseRefName: \"main\", headRefName: \"feat/refund\", title: \"x\"}) { pullRequest { url } } }'"'"
+  BY_CURL='curl -s -X POST -H "Authorization: token $T" https://api.github.com/repos/o/r/pulls -d '"'"'{"head":"feat/refund","base":"main","title":"x"}'"'"
+  for by in BY_PATH BY_ESC BY_WRAP BY_VAR BY_REPO BY_API BY_APIX BY_GQL BY_CURL; do
+    cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "${!by}")")" 2 "pr-opened-$(printf '%s' "$by" | tr 'A-Z_' 'a-z-')-is-gated"
+  done
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"gh api repos/o/r/pulls --jq .[].number"}')" 0 "gh-api-listing-pulls-passes"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"gh api repos/o/r/pulls/12/comments -f body=thanks"}')" 0 "gh-api-commenting-on-a-pull-passes"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"gh api --method GET repos/o/r/pulls -f state=open"}')" 0 "gh-api-get-with-fields-passes"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"gh api -X POST repos/o/r/pulls -f head=docs/readme -f base=main -f title=x"}')" 0 "gh-api-pr-whose-head-is-no-card-passes"
   # a move is matched by the card's own id only: a card with no folder moved by list name passes, though
   # ABC-1's header names that list
   cg_ok "$(gate mcp__clickup__update_task s-0001 "$TP" "$C/main" '{"task_id":"ZZZ-9","status":"Testing"}')" 0 "move-of-a-card-with-no-folder-passes"
@@ -2207,6 +2227,9 @@ PY
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$BU")")" 0 "honest-pr-whose-branch-cannot-be-read-passes-when-every-card-holds"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SP")")" 0 "honest-pr-head-pattern-matching-a-whole-card-passes"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SG")")" 0 "honest-pr-from-a-directory-that-is-no-repo-passes"
+  for by in BY_PATH BY_WRAP BY_API BY_GQL BY_CURL; do
+    cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "${!by}")")" 0 "honest-pr-opened-$(printf '%s' "$by" | tr 'A-Z_' 'a-z-')-passes"
+  done
   cp "$C/main/.claude/scripts/requirements-check.py" "$W/rc.py"
   printf 'import sys\nprint("requirements-check record 7"); sys.exit(0)\n' > "$C/main/.claude/scripts/requirements-check.py"
   rc=$(gate Bash s-0001 "$TP" "$C/wt" "$PR")
