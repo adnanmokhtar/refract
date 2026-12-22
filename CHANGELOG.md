@@ -6,6 +6,22 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### The card gate is quick, and reads a file being written as text (2026-12-22)
+
+`card-record-gate.sh` runs before every Bash command. An ordinary one, a long commit message or a file
+written from a heredoc, could hold the session for minutes; and one that only quoted `gh pr create` in
+the text it wrote was refused as if it opened a PR.
+
+- **The time grows with the length alone.** On macOS bash itself took minutes to drop the quotes of a
+  57 KB command, before anything was matched. After it, three patterns tried every way to split the
+  text, so each wrapper in a row (`env -i xargs -n 1 …`, `op run …`) nearly doubled the time. They are
+  now read one word at a time, each place once. A command never joins the line under it any more, as in the shell.
+- **A heredoc is text when no shell reads it.** For `cat`, `tee`, `python` and `node` its body opens no
+  PR; a call in it that runs a command (`os.system("gh pr create")`, `execSync(…)`) still does, and so
+  does a body read by a shell or piped to one.
+- The slow shapes are tests with a limit of 20 seconds each; at the limit the hook and its children are
+  stopped.
+
 ### What the first card built after the refine got wrong (2026-12-22)
 
 One card the tester had sent back was built with every step watched. Its code was right; six steps
