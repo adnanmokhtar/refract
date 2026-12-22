@@ -37,12 +37,18 @@ check        the shape: the sections its size needs, a role (never a name) in ev
              every step ticked or skipped, What happened filled, every `Rules:` file in the tree,
              and What we learned; no step still parked on an unanswered question; and, under
              askPolicy `report: end`, the Decisions list whole (below) and, with --record, its
-             copy in that folder's decisions.md.
+             copy in that folder's decisions.md. With --record it also refuses a file that lacks a
+             section `record` copies and that folder's requirements.md holds, and a card its brief
+             says came back (`returned: <date>`) with a pull request (`pr:`) and no
+             `pr text: <YYYY-MM-DD>` as new as the return: the title and body are read against what
+             is built now.
 brief        a card's brief before it is shown or pushed (study-before-build.md § 6): its status is
              one the project's askPolicy allows (`awaiting approval` is refused under `plan: no`), a
              `requirements: list` has its file, a `second read: <YYYY-MM-DD> · <n> findings, every one
              closed` line says a reader who did not write it read it, and no `.md` of the folder
-             holds a person's name, an email, a phone number or a key. A brief `replaced by <key>` is
+             holds a person's name, an email, a phone number or a key. A card whose `origin:` is one
+             of task-flow.json's `fixLists` also says what the record it came back for shows
+             (`returned: <YYYY-MM-DD> · <what>`, or `returned: no — <why>`). A brief `replaced by <key>` is
              read for the last of these only. More names to refuse (a customer, a shop, a teammate
              with no commit) go one per line in .git/info/task-file-names, which never travels.
 report       the end of a run, done or parked (templates/snippets/ask-policy.md § 5): checks the
@@ -341,6 +347,7 @@ def check_text(text, top, stage="build", record=None, rel=None):
             problems.append(f"line {at} still holds the template's {left.group(0)}")
     if stage == "close":
         problems += close_problems(head, sections, steps, top)
+        problems += record_problems(sections, record) if record else []
         problems += end_problems(sections, steps, top, record, closing=True, head=head, rel=rel,
                                  key=key_of(rel, title) if rel else None)
     return problems + private_problems(text, names_of(top))
@@ -629,6 +636,26 @@ def decision_problems(sections, questions, top, record, closing, planned=None, r
     return problems
 
 
+def record_problems(sections, record):
+    """What the close reads in the card's own folder, each written by nobody but the run: the list's
+    record is in the task file, and a pull request older than the card's return was read again."""
+    problems = []
+    listed = os.path.join(record, "requirements.md")
+    wanted = {part_of(name): name for name in parse(read(listed))[2] if part_of(name)} if os.path.exists(listed) else {}
+    held = {part_of(name) for name in sections}
+    missing = [name for part, name in wanted.items() if part not in held]
+    if missing:
+        problems.append(f"the file does not hold the requirement list's {', '.join(missing)}: record them "
+                        "(`task-file.py record <file> --from=<record folder>/requirements.md`, or the project's own writer)")
+    brief = os.path.join(record, "brief.md")
+    text = read(brief) if os.path.exists(brief) else ""
+    back, opened, read_on = RETURNED.search(text), PULL.search(text), PR_TEXT.search(text)
+    if back and back.group(1) and opened and not (read_on and read_on.group(1) >= back.group(1)):
+        problems.append("the card came back and has a pull request, and brief.md has no `pr text: <YYYY-MM-DD> · …` from "
+                        f"{back.group(1)} on: read its title and body against what is built now, and rewrite what is old")
+    return problems
+
+
 def end_problems(sections, steps, top, record, closing=False, head=None, rel=None, key=None):
     """The end of a run, done or parked: parked steps name their question; under `report: end`,
     every decision the run made on its own is listed (ask-policy.md § 5)."""
@@ -761,6 +788,10 @@ def cmd_policy(args):
 
 BRIEF_STATUS = re.compile(r"\bstatus:\s*(.+?)\s*$", re.M)
 SECOND_READ = re.compile(r"^second read:\s*\d{4}-\d{2}-\d{2}\b.*\bclosed\b", re.M)
+ORIGIN = re.compile(r"\borigin:\s*([^·\n]+?)\s*(?:·|$)", re.M)
+RETURNED = re.compile(r"^returned:\s*(?:(\d{4}-\d{2}-\d{2})\s*·\s*\S.{8,}|no\s*[—–-]\s*\S.*)$", re.M)
+PULL = re.compile(r"\bpr:.*(?:#\d+|/pull/\d+)")
+PR_TEXT = re.compile(r"^pr text:\s*(\d{4}-\d{2}-\d{2})\b", re.M)
 
 
 def brief_problems(folder, top):
@@ -780,6 +811,12 @@ def brief_problems(folder, top):
         if not SECOND_READ.search(text):
             problems.append("no `second read: <YYYY-MM-DD> · <n> findings, every one closed` line: a reader who did "
                             "not write the brief reads it first (study-before-build.md § 6)")
+        origin = ORIGIN.search(text)
+        fixes = [str(name).lower() for name in (flow_of(top) or {}).get("fixLists") or []]
+        if origin and origin.group(1).lower() in fixes and not RETURNED.search(text):
+            problems.append("no `returned: <YYYY-MM-DD> · <what the record it came back for shows>` line (or `returned: no — "
+                            "<why>`): read what happened to the tester's own record before the cause is written "
+                            "(study-before-build.md § 2)")
         if re.search(r"^requirements:\s*list\b", text, re.M) and not os.path.exists(os.path.join(folder, "requirements.md")):
             problems.append("`requirements: list`, and the folder has no requirements.md")
     names = names_of(top)
@@ -937,7 +974,14 @@ def cmd_redo(args):
 
 
 # The headings requirements-check.py reads these sections under (its Actions alias included).
-RECORD = re.compile(r"^(actions\b.*|الحركات.*|gaps\b.*|(what (is )?already (exists|there)|existing records)\b.*)$", re.I)
+RECORD = re.compile(r"^(?:(?P<actions>actions\b.*|الحركات.*)|(?P<gaps>gaps\b.*)"
+                    r"|(?P<existing>(?:what (?:is )?already (?:exists|there)|existing records)\b.*))$", re.I)
+
+
+def part_of(name):
+    """Which of the record's three sections a heading is, whatever its wording, or None."""
+    found = RECORD.match(name)
+    return found.lastgroup if found else None
 
 
 def cmd_record(args):

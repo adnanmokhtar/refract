@@ -6,6 +6,26 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### What the first card built after the refine got wrong (2026-12-22)
+
+One card the tester had sent back was built with every step watched. Its code was right; six steps
+around it were caught by hand.
+
+- **A returned card's study reads the tester's own record.** The study closed with "cause unknown" while
+  the record was readable. A brief whose origin is a `fixLists` list needs a `returned:` line: what that
+  record shows, or why there is none (`task-file.py brief`).
+- **A card does not close without its release record.** `task-file.py check --stage=close --record` refuses
+  a task file without the Actions, Gaps or What already exists its requirement list holds. The copy step
+  existed; nothing noticed when it was skipped.
+- **An old pull request says what is built now.** A returned card with a PR already open closes only once
+  `pr text:` is dated from its return on.
+- **A new worktree gets the ignored files its tests need.** `envFiles` in `.claude/testing.json`, copied
+  by `test-level.py set`; it refuses a file git does not ignore.
+- **A tooling change that touches a test runs the level.** A new spec broke a project's count of spec
+  files on its main branch, and the next card found it.
+- **The second reader compares with the base** any expectation about something the card does not name. A
+  test had pinned a defect for two other stores.
+
 ### A question explains itself before it goes out (2026-12-22)
 
 The rule was prose: `/task` and the study said a question tells what happens now, with an example and

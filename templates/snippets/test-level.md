@@ -34,8 +34,9 @@ words are `/task`'s to read.
    `--test=<level>`. Nothing said and a `default` in testing.json → `words` returns that level itself.
 2. Say it as the run's first line: `Test level: ready (from «جاهز»)`, or `Test level: stage2
    (default)`. A misread word is caught here, not after a full run.
-3. `test-level.py set <level>` — the Stop gate (`gate-check.py` G1) reads the level in force for
-   this worktree and runs the same stages instead of the whole suite. `test-level.py clear` when the
+3. `test-level.py set <level>` — run in the worktree the work is built in; it also copies the
+   config's `envFiles` there from the main checkout, and refuses when one is missing. The Stop gate
+   (`gate-check.py` G1) reads the level in force for this worktree and runs the same stages instead of the whole suite. `test-level.py clear` when the
    run ends, so the next session starts from the default.
 4. **No `.claude/testing.json`** → say `Test level: not configured — this command's own test step
    applies` and run the command exactly as it is written. The words change nothing.
@@ -48,6 +49,10 @@ words are `/task`'s to read.
 
 - **A red stage stops the task.** Fix the cause and run the level again, or stop and report what
   failed. Never open a PR, move a card or report success over a red stage this run executed.
+- **A change to tools or rules that adds, edits or removes a test runs the level too.** "No product
+  code" can decide who approves a merge, never that nothing runs: a project's rules that read the
+  whole tree (a count of test files, a list, a ceiling) break on the new file itself, and the next
+  card finds them red.
 - **Never raise the level yourself.** A red stage 2 is not a reason to run `full`; a missing
   stage is reported (`not configured: stage 1`), never replaced by the whole suite.
 - **The ready mark goes on the commit, never on the PR.** After a green `ready` run, commit, push,
@@ -90,14 +95,16 @@ is the run's business, not the reviewer's or the tester's.
   "full":   "<the full run>",
   "readyStatus": "tested-locally",
   "base": "origin/main",
-  "default": "ready"
+  "default": "ready",
+  "envFiles": ["<a file the tests need and git ignores, e.g. api/.env>"]
 }
 ```
 
 The commands are the project's; this snippet only decides which run and when. `base` defaults to
 `task-flow.json`'s `git.branchFrom`, then `origin/main`. `default` (optional) is the level a request
 that says nothing gets, for a project whose owner set one: `stage2`, `ready` or `no-test`, never
-`full` (the full run only when named); absent or anything else → `stage2`.
+`full` (the full run only when named); absent or anything else → `stage2`. `envFiles` (optional) names
+the ignored files a new worktree lacks; one it already has is never overwritten.
 
 ## The CI side — the project's, shown once
 

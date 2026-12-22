@@ -2,7 +2,8 @@
 """test-level.py — how much a build run tests on this machine, decided by one word.
 
 Usage:  test-level.py words [--prose] <text…>        → JSON {level, comment, rest, said}
-        test-level.py set <level> [--repo=<dir>]     → remember the level for this worktree
+        test-level.py set <level> [--repo=<dir>]     → remember the level for this worktree, and copy
+                                                       testing.json's `envFiles` into it
         test-level.py get [--repo=<dir>]             → print the level in force (default: testing.json's
                                                        `default`, else stage2)
         test-level.py clear [--repo=<dir>]
@@ -35,9 +36,15 @@ level something nobody reaches by default.
 CONFIG. .claude/testing.json in the project — the commands are the project's, this script only
 decides which run and in what order:
   {"stage1": "<routine checks>", "stage2": "<tests the change reaches; <base> is replaced>",
-   "full": "<the full run>", "readyStatus": "tested-locally", "base": "origin/main"}
+   "full": "<the full run>", "readyStatus": "tested-locally", "base": "origin/main",
+   "envFiles": ["<a file the tests need and git ignores, e.g. api/.env>"]}
 No file → `plan` says configured:false and runs nothing; the calling command keeps its own
 behaviour. A level whose stage has no command reports it MISSING and never earns the mark.
+
+ENV FILES. A new worktree holds no ignored file, so a run that needs an .env fails there, after the
+stages before it have run. `set` copies each `envFiles` entry the worktree lacks from the main
+checkout, never over one it has. It refuses (exit 2) a path outside the repository, a file git does
+not ignore (it would reach a commit), and one the main checkout lacks when the level runs a stage.
 
 THE MARK IS ON THE COMMIT, NOT THE PR. A PR label survives the next push, so the commits that
 came after the tested one would ride it into main untested — and a CI job skipped by a label `if:`
@@ -57,6 +64,7 @@ the git dir, so it is never committed, and each worktree has its own. gate-check
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -252,6 +260,32 @@ def mark(repo):
     return sha, last["mark"]
 
 
+def copy_env_files(repo, level):
+    """Bring testing.json's `envFiles` into a worktree from the main checkout; -> the names copied."""
+    names = (load_config(repo) or {}).get("envFiles") or []
+    top = git_out(repo, "rev-parse", "--show-toplevel")
+    main_top = git_out(repo, "worktree", "list", "--porcelain").split("\n")[0].replace("worktree ", "", 1)
+    if not names or not top or os.path.realpath(top) == os.path.realpath(main_top):
+        return []
+    copied = []
+    for name in names:
+        source, target = os.path.join(main_top, name), os.path.join(top, name)
+        if os.path.isabs(name) or ".." in name.replace("\\", "/").split("/"):
+            raise ValueError("envFiles: %s is not a path inside the repository" % name)
+        if os.path.exists(target):
+            continue
+        if subprocess.run(["git", "check-ignore", "-q", "--", name], cwd=top).returncode != 0:
+            raise ValueError("envFiles: git does not ignore %s, so a copy could be committed" % name)
+        if not os.path.isfile(source):
+            if STAGES[level]:
+                raise ValueError("envFiles: the main checkout has no %s, and the tests need it" % name)
+            continue
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        shutil.copy2(source, target)
+        copied.append(name)
+    return copied
+
+
 class Refused(Exception):
     pass
 
@@ -284,6 +318,9 @@ def main(argv):
                 raise ValueError("set needs one of %s" % ", ".join(LEVELS))
             with open(marker(repo), "w", encoding="utf-8") as f:
                 f.write(lv + "\n")
+            copied = copy_env_files(repo, lv)
+            if copied:
+                print("copied into this worktree: " + ", ".join(copied))
             return 0
         if cmd == "get":
             print(level_in_force(repo)); return 0
