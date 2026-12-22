@@ -16,7 +16,7 @@ else
 fi
 [ -z "$file_path" ] && exit 0
 
-base=$(basename -- "$file_path")
+base=${file_path##*/}
 
 block() {
   echo "Blocked by pre-edit-guard: $1" >&2
@@ -39,31 +39,53 @@ esac
 
 # ── Self-protection: hooks + settings that enforce boundaries ───────────
 # Only the hooks that run: this project's ($CLAUDE_PROJECT_DIR, else the directory the hook runs in)
-# and the user's ($HOME). The path is resolved first — relative to here, through symlinks and `..`,
-# from its nearest existing ancestor for a file not written yet — so `.claude/hooks/x`, a symlink into
-# them or `a/../.claude/hooks/x` is caught, while a `.claude/hooks/` in another repository or a
-# template folder (templates/repo-baseline/.claude/hooks/) is an ordinary file.
-physical() {
-  local f=$1 d tail p out
-  case "$f" in /*) ;; *) f="$PWD/$f" ;; esac
-  d=$(dirname -- "$f"); tail=$(basename -- "$f")
-  while [ ! -d "$d" ]; do tail="$(basename -- "$d")/$tail"; d=$(dirname -- "$d"); done
-  out=$(cd -P -- "$d" 2>/dev/null && pwd) || out=$d
-  while IFS= read -r p; do
-    case "$p" in ''|.) ;; ..) out=$(dirname -- "$out") ;; *) out="${out%/}/$p" ;; esac
-  done <<PARTS
-$(printf '%s\n' "$tail" | tr '/' '\n')
-PARTS
-  printf '%s' "$out"
+# and the user's ($HOME). A leading `~/` is $HOME, a relative path is from here. The target is taken
+# two ways — LEXICAL, `.` and `..` dropped as strings (what the editing tool writes: Node resolves
+# `out/../x` without reading the `out` symlink) and PHYSICAL (what the kernel opens: the nearest
+# existing ancestor through its symlinks, the rest appended) — and each existing ancestor of either
+# is compared with the two hook folders BY INODE (`-ef`), so `.Claude/Hooks/x` on a case-insensitive
+# volume, a symlink into them and `a/../.claude/hooks/x` are caught; a folder not created yet is
+# compared by its path. A `.claude/hooks/` in another repository or a template folder
+# (templates/repo-baseline/.claude/hooks/) is an ordinary file. Builtins only: no fork per edit.
+lexical() {  # $1 absolute → LEX
+  local IFS=/ p
+  LEX=""
+  set -f
+  for p in $1; do case "$p" in ''|.) ;; ..) LEX=${LEX%/*} ;; *) LEX="$LEX/$p" ;; esac; done
+  set +f
+  LEX=${LEX:-/}
 }
-target=$(physical "$file_path")
+physical() {  # $1 absolute → PHYS
+  local d=$1 tail="" here=$PWD
+  while [ ! -d "$d" ]; do tail="${d##*/}${tail:+/$tail}"; d=${d%/*}; d=${d:-/}; done
+  PHYS=$d
+  cd -P -- "$d" 2>/dev/null && PHYS=$PWD
+  cd -- "$here" 2>/dev/null
+  [ -n "$tail" ] && { lexical "$PHYS/$tail"; PHYS=$LEX; }
+}
+hook_dir() {  # $1 a path → 0 when it or an existing ancestor is one of the hook folders
+  local a=$1 r
+  while :; do
+    for r in "${roots[@]}"; do
+      case "$a/" in "$r"/*) return 0 ;; esac
+      [ -e "$a" ] && [ "$a" -ef "$r" ] && return 0
+    done
+    [ "$a" = / ] || [ -z "$a" ] && return 1
+    a=${a%/*}; a=${a:-/}
+  done
+}
+case "$file_path" in "~/"*) file_path="$HOME/${file_path#"~/"}" ;; esac
+case "$file_path" in /*) abs=$file_path ;; *) abs="$PWD/$file_path" ;; esac
+roots=()
 for root in "${CLAUDE_PROJECT_DIR:-$PWD}" "${HOME:-}"; do
   [ -n "$root" ] || continue
-  case "$target/" in
-    "$(physical "$root/.claude/hooks")"/*)
-      block "editing hook scripts ($file_path) — these enforce safety boundaries; edit them in the source repo" ;;
-  esac
+  lexical "$root/.claude/hooks"; roots+=("$LEX")
+  physical "$root/.claude/hooks"; [ "$PHYS" = "${roots[${#roots[@]}-1]}" ] || roots+=("$PHYS")
 done
+lexical "$abs"; target_lex=$LEX; physical "$abs"
+if hook_dir "$target_lex" || hook_dir "$PHYS"; then
+  block "editing hook scripts ($file_path) — these enforce safety boundaries; edit them in the source repo"
+fi
 
 # ── Generated / minified code (regenerate from source, don't hand-edit) ─
 case "$base" in

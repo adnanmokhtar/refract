@@ -34,6 +34,7 @@
 .claude/GUIDE.md  8d7d9f3a21030d010d068da35e835e736ceb8f0a687c06bfe32a5f1742bca7d4
 .claude/GUIDE.md  8f9e5d8df220436c34320f90f05f5bf30e0f464c571e71313802b8457f2eb6f8
 .claude/GUIDE.md  976326bf7f28c01eb90cdc8314fea27acc617fe49dce69cdf8d814f9a9b23418
+.claude/GUIDE.md  97c551cd5204945b1c83d17dcf83943b87e52785ef770901a26fbf7589ea773d
 .claude/GUIDE.md  a04539093bebaa736f4015c082409b92a75f97f8288a6ca54c290435964c1cd3
 .claude/GUIDE.md  a1ceb55efa99bc88363268f9ef01640495d4b9205ae2605ecf1c611423a92d87
 .claude/GUIDE.md  ac1218999f501cf52110c41f6153dd2c2e2c16dca889dee0a84570a958377849
@@ -188,6 +189,7 @@
 .claude/hooks/post-edit-check.sh  e5a55457af756f3fa6ca14bd89a5e4530424c0c28b0c8ac1d75ac6123fb917cc
 .claude/hooks/post-merge-learn.sh  7ff05464953f3c6190ae88c30640594000a3979ca51a69872d319f5ff079b0cc
 .claude/hooks/post-merge-learn.sh  82f074237663db9f93e3be32c575890ab301df146f7b423c0891651bf4e1082e
+.claude/hooks/pre-edit-guard.sh  5004adef499b38fd7fbab32091faf2bd542f09935a33e6284e7012a042a0f28a
 .claude/hooks/pre-edit-guard.sh  6e19bb3dfd3555ca0ef72503730769176800a9f02ce28e235a3ee688c4620b6e
 .claude/hooks/pre-edit-guard.sh  6ffc4c2d35511c0c4de20a0f8adcbd4f0d8eaf9fba1e449869b34c23f0593af0
 .claude/hooks/pre-edit-guard.sh  88f708db68966c7c9bbb64bdeefa0a66485483f27f03fa3ece0b37d46151708d

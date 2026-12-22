@@ -59,7 +59,8 @@ run_dir card-record-gate
 
 # pre-edit-guard self-protection: only the hooks that run are refused — the project's
 # ($CLAUDE_PROJECT_DIR/.claude/hooks/) and the user's ($HOME/.claude/hooks/), the path resolved first
-# (relative, through a symlink, through `..`, a file not written yet). A `.claude/hooks/` in another
+# (relative, `~/`, through a symlink, through `..` as the editing tool resolves it, a case variant
+# on a case-insensitive volume, a file not written yet). A `.claude/hooks/` in another
 # repository or a template folder is an ordinary file; the fixtures 09 and 12 hold that without a project.
 run_pre_edit_self() {
   local w P H rc
@@ -78,6 +79,16 @@ run_pre_edit_self() {
   pe_case "$w/other/.claude/hooks/guard-destructive.sh" 0 "hook-in-another-repository-is-allowed"
   pe_case "$P/templates/repo-baseline/.claude/hooks/verify-gate.sh" 0 "hook-in-a-template-folder-is-allowed"
   pe_case "$P/.claude/hooksx/a.sh" 0 "a-sibling-folder-named-like-hooks-is-allowed"
+  # a literal `~/`; a case variant, the same folder on a case-insensitive volume (an ordinary missing
+  # folder elsewhere); `out/../` through a symlink, which the editing tool resolves as a string
+  pe_case "~/.claude/hooks/notify.sh" 2 "user-hook-by-a-tilde-path-is-refused"
+  local ci=0; [ -d "$P/.CLAUDE/HOOKS" ] && ci=2
+  pe_case "$P/.Claude/Hooks/guard-destructive.sh" "$ci" "case-variant-claude-hooks-is-refused-where-the-volume-folds-case"
+  pe_case "$P/.CLAUDE/hooks/guard-destructive.sh" "$ci" "case-variant-CLAUDE-is-refused-where-the-volume-folds-case"
+  pe_case "$P/.claude/HOOKS/guard-destructive.sh" "$ci" "case-variant-HOOKS-is-refused-where-the-volume-folds-case"
+  mkdir -p "$w/other/deep/dir" "$P/src"; ln -s "$w/other/deep/dir" "$P/out"; ln -s "$w/other/deep/dir" "$P/src/out"
+  pe_case "out/../.claude/hooks/guard-destructive.sh" 2 "dot-dot-after-a-symlink-is-resolved-as-the-tool-writes-it"
+  pe_case "src/out/../../.claude/hooks/guard-destructive.sh" 2 "dot-dot-after-a-nested-symlink-is-resolved-as-the-tool-writes-it"
   # $w lies in the run's scratch TMPDIR, removed with it on exit
 }
 run_pre_edit_self

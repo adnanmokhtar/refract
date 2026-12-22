@@ -52,8 +52,9 @@ relied on ran only when the model chose to run them.
   of a quoted-delimiter heredoc whose consumer is `cat` or a git/gh `-F -` message with no pipe after
   its `<<` — while a double-quoted value, an unquoted heredoc (whose `$(…)` and backticks the shell
   runs) and a heredoc fed to anything else are still read; `pre-edit-guard.sh` refuses only the hooks that run
-  (`$CLAUDE_PROJECT_DIR/.claude/hooks/`, `~/.claude/hooks/`, the path resolved first), not every
-  path holding `.claude/hooks`; `judge-guard.py` lets the verifier run `pnpm --filter … test`, `pnpm typecheck`/`lint`,
+  (`$CLAUDE_PROJECT_DIR/.claude/hooks/`, `~/.claude/hooks/`, compared by inode on every existing
+  ancestor of the lexical and the physical target, `~/` expanded), not every path holding
+  `.claude/hooks`; `judge-guard.py` lets the verifier run `pnpm --filter … test`, `pnpm typecheck`/`lint`,
   `gh pr diff`/`checks` and `gh pr view --json <fields>`; `gate-check.py --help` prints its usage.
 - **The edit ledger is bounded:** `.claude/evidence/edits.jsonl` is trimmed past 1 MB to the last 30
   days and at most 10,000 lines.
