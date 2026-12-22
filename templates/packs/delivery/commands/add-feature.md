@@ -359,7 +359,7 @@ cap at `THR-LOOP.review_rounds_max`; a fix re-runs the lens that found it — un
    holdouts at T3) → `verdict.json`.
 3. `python3 .claude/scripts/gate-check.py --local` — G0 lock intact, G1 acceptance fresh PASS, G1
    decisions (a run with no task file, under askPolicy `report: end`: `ai/runs/<run-id>/decisions.md`
-   whole once `run.json` says `closed`; warn), G2,
+   whole once `run.json` says `closed`; shadow), G2,
    G3, G7 (lint, typecheck, standards, review), G12 state-matrix on a UI run (every touched surface has
    every state, each proof exists; shadow), G14 behaviour (every baseline entry in the touched scope
    re-run at HEAD; shadow), G15 signer ≠ author. G4 (performance entries, interleaved base/head) runs in CI.

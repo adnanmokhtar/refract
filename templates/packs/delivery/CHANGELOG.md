@@ -8,7 +8,7 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 
 ## 1.8.1 — 2026-12-22
 
-- **`/add-feature` P12 names G1 `decisions`.** A direct run's end list (`ai/runs/<run-id>/decisions.md`, askPolicy `report: end`) was written by instruction only and checked by nothing. `gate-check.py` G1 `decisions` now runs `task-file.py decisions` on every closed run of a change with no task file (warn by default); the close step lists it beside G1 acceptance.
+- **`/add-feature` P12 names G1 `decisions`.** A direct run's end list (`ai/runs/<run-id>/decisions.md`, askPolicy `report: end`) was written by instruction only and checked by nothing. `gate-check.py` G1 `decisions` now runs `task-file.py decisions` on every closed run of a change with no task file (shadow, as every new gate ships); the close step lists it beside G1 acceptance.
 
 ## 1.8.0 — 2026-12-21
 

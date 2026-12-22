@@ -995,8 +995,16 @@ run_gate_check() {
   gc_run "$p" --local --only=G1 >/dev/null
   gc_ok "$(verdict "$p" G1-decisions)" "N-A" "G1-decisions-open-run-is-n-a"
   printf '{"run_id": "r1", "status": "closed"}\n' > "$p/ai/runs/r1/run.json"
-  rc=0; gc_run "$p" --local --only=G1 >/dev/null || rc=$?
-  gc_ok "$rc/$(verdict "$p" G1-decisions)/$(rules "$p" G1-decisions)" "0/FAIL/end-list@ai/runs/r1/decisions.md:None" "G1-decisions-closed-direct-run-without-a-list-fails-in-warn"
+  rc=0; out=$(gc_run "$p" --local --only=G1) || rc=$?
+  gc_ok "$rc/$(verdict "$p" G1-decisions)/$(rules "$p" G1-decisions)" "0/FAIL/end-list@ai/runs/r1/decisions.md:None" "G1-decisions-closed-direct-run-without-a-list-fails-in-shadow"
+  # A new gate ships in shadow, as gates.json's own comment says (review of #14), in the shipped
+  # gates.json and in the defaults a project without one runs.
+  mode_rec=$(python3 -c 'import json,sys,glob; print(json.load(open(glob.glob(sys.argv[1]+"/.claude/evidence/*/G1-decisions.json")[0]))["mode"])' "$p" 2>/dev/null)
+  mv "$p/.claude/gates.json" "$p/.claude/gates.json.off"
+  gc_run "$p" --local --only=G1 >/dev/null
+  mode_def=$(python3 -c 'import json,sys,glob; print(json.load(open(glob.glob(sys.argv[1]+"/.claude/evidence/*/G1-decisions.json")[0]))["mode"])' "$p" 2>/dev/null)
+  mv "$p/.claude/gates.json.off" "$p/.claude/gates.json"
+  gc_ok "$mode_rec/$mode_def/$(printf '%s\n' "$out" | grep -c 'decisions' || true)" "shadow/shadow/0" "G1-decisions-ships-in-shadow"
   { printf '## Decisions\n| # | Decision | Kind | Why | Where | Verdict |\n|---|---|---|---|---|---|\n'
     printf '| D1 | double() keeps total()s shape | technical | the sibling in `app.py` | `app.py:4` | awaiting |\n'; } > "$p/ai/runs/r1/decisions.md"
   gc_run "$p" --local --only=G1 >/dev/null

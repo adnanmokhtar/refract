@@ -98,7 +98,7 @@ VERSION = "2"
 CHECKS = [("G0", "acceptance-lock"), ("G1", "tests"), ("G1", "acceptance"), ("G1", "decisions"), ("G2", "test-integrity"),
           ("G2", "oracle"), ("G3", "secrets"), ("G4", "perf"), ("G7", "lint"), ("G7", "typecheck"), ("G7", "standards"),
           ("G7", "review"), ("G12", "state-matrix"), ("G14", "behaviour"), ("G15", "trailer"), ("G15", "signer")]
-DEFAULTS = {"G0": {"acceptance-lock": "block"}, "G1": {"tests": "block", "acceptance": "shadow", "decisions": "warn"},
+DEFAULTS = {"G0": {"acceptance-lock": "block"}, "G1": {"tests": "block", "acceptance": "shadow", "decisions": "shadow"},
             "G2": {"test-integrity": "warn", "oracle": "shadow"}, "G3": {"secrets": "block"},
             "G4": {"perf": "shadow"},
             "G7": {"lint": "block", "typecheck": "block", "standards": "warn", "review": "shadow"},
