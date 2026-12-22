@@ -309,8 +309,45 @@ done
 # Fall back to the whole target (minus deps) if no conventional source root.
 [[ ${#LEAK_SRC_GREP_DIRS[@]} -eq 0 ]] && LEAK_SRC_GREP_DIRS=("$TARGET")
 
-# Returns 0 (token exists in target) / 1 (not found → leak candidate).
+# ⏱ ONE WALK OF THE TREE, AND EACH TOKEN DECIDED ONCE.
+#
+# token_in_target used to run a `find "$TARGET" -name <basename>` and a `grep -r` over the source
+# roots for EVERY citation of EVERY artifact. `-not -path` filters what find prints, it does not stop
+# the walk, so each call crossed node_modules, the pnpm store and every git worktree under
+# .claude/worktrees. 📏 MEASURED on an installed NestJS monorepo: 8,812 calls for 312 distinct tokens,
+# 2.6 s per find and up to 7.7 s per grep on a quiet machine (25–48 s under load); C2d of
+# audit-setup.sh ran for hours and never finished. Now the basenames come from one pruned walk
+# (BN_INDEX) and each token's answer is kept for the rest of the run (TOK_CACHE, one
+# `<0|1> TAB <token>` line each). Both are FILES made once in the main shell: scan_leaks_in_file
+# runs in a process substitution, a subshell, so a variable cache would be lost after every file,
+# and bash 3.2 has no associative arrays.
+#
+# Same answers as before for everything outside the pruned folders: node_modules, .git, vendor, dist
+# and build were already excluded (their own directory entry still counts, as it did); the two new
+# prunes are `.pnpm-store` and `.claude/worktrees`, a package cache and full copies of this repo whose
+# files the main tree already holds. Fixture: scripts/test-anchor-citations.sh § 8 (verdicts of the
+# cached run equal the per-call run's on one fixture).
+BN_INDEX=$(mktemp "${TMPDIR:-/tmp}/anchor-bn.XXXXXX")
+TOK_CACHE=$(mktemp "${TMPDIR:-/tmp}/anchor-tok.XXXXXX")
+token_basename_index() {
+  [[ -s "$BN_INDEX" ]] && return 0
+  { find "$TARGET" \( -name node_modules -o -name .git -o -name vendor -o -name dist -o -name build \
+        -o -name .pnpm-store -o -path "$TARGET/.claude/worktrees" \) -prune -print -o -print 2>/dev/null || true; } \
+    | sed 's|.*/||' | LC_ALL=C sort -u > "$BN_INDEX"
+}
+
+# Returns 0 (token exists in target) / 1 (not found → leak candidate). Cached per token.
 token_in_target() {
+  local tok="$1"
+  local hit
+  hit=$(awk -F'\t' -v t="$tok" 'substr($0, 3) == t { print $1; exit }' "$TOK_CACHE" 2>/dev/null || true)
+  [[ "$hit" == 0 ]] && return 0
+  [[ "$hit" == 1 ]] && return 1
+  if token_in_target_uncached "$tok"; then printf '0\t%s\n' "$tok" >> "$TOK_CACHE"; return 0; fi
+  printf '1\t%s\n' "$tok" >> "$TOK_CACHE"; return 1
+}
+
+token_in_target_uncached() {
   local tok="$1"
   # Strip a trailing :<line> citation suffix (numeric only) → resolve the file itself.
   # Done BEFORE the slash test so ROOT-level citations (package.json:14, vite.config.ts:97)
@@ -341,16 +378,16 @@ token_in_target() {
   # File-shaped token (has an extension): match by basename anywhere in the tree.
   if [[ "$pathpart" == *.* ]]; then
     local bn="${pathpart##*/}"
-    find "$TARGET" -name "$bn" -not -path '*/node_modules/*' -not -path '*/.git/*' \
-      -not -path '*/vendor/*' -not -path '*/dist/*' -not -path '*/build/*' \
-      2>/dev/null | grep -q . && return 0
+    token_basename_index
+    grep -qxF -- "$bn" "$BN_INDEX" 2>/dev/null && return 0
     return 1
   fi
 
   # identifier form: must appear literally in some source file
+  [[ "${TOK_LOCAL_ONLY:-0}" == 1 ]] && return 2
   grep -rqIF -- "$tok" "${LEAK_SRC_GREP_DIRS[@]}" \
     --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=vendor \
-    --exclude-dir=dist --exclude-dir=build 2>/dev/null && return 0
+    --exclude-dir=dist --exclude-dir=build --exclude-dir=.pnpm-store --exclude-dir=worktrees 2>/dev/null && return 0
   return 1
 }
 
@@ -440,8 +477,51 @@ scan_leaks_in_file() {
   anchor_placeholder_citations "$block"
 }
 
+# Every token every anchor block cites, decided before the scan: the local answers (a path that
+# exists, a basename in the index) one by one, and the identifier-form tokens in ONE grep pass over
+# the source roots. `grep -o -F -f` names the tokens it saw; a token it did not print may still be in
+# the tree under a longer overlapping match, so each of those is re-checked with the same per-token
+# grep as before — but only over the files the pass found to hold any token at all. Same answers,
+# one walk of the source instead of one per token. 📏 The per-token grep took up to 7.7 s on the
+# monorepo's 2.8 GB apps/ tree, for each of its identifier tokens.
+token_cache_prewarm() {
+  local kind dir f b tok rc toks ids hits files
+  toks=$(mktemp "${TMPDIR:-/tmp}/anchor-toks.XXXXXX"); ids=$(mktemp "${TMPDIR:-/tmp}/anchor-ids.XXXXXX")
+  hits=$(mktemp "${TMPDIR:-/tmp}/anchor-hits.XXXXXX"); files=$(mktemp "${TMPDIR:-/tmp}/anchor-files.XXXXXX")
+  for kind in commands agents skills rules ai-patterns; do
+    dir=$(target_dir_for_kind "$kind"); [[ -d "$dir" ]] || continue
+    while IFS= read -r f; do
+      b=$(extract_anchor_block "$f"); [[ -n "$b" ]] && anchor_citation_tokens "$b"
+    done < <(enumerate_kind_dir "$dir")
+  done | { grep -v '^$' || true; } | LC_ALL=C sort -u > "$toks"
+  while IFS= read -r tok; do
+    rc=0; TOK_LOCAL_ONLY=1 token_in_target_uncached "$tok" || rc=$?
+    case "$rc" in
+      0|1) printf '%s\t%s\n' "$rc" "$tok" >> "$TOK_CACHE" ;;
+      *)   printf '%s\n' "$tok" >> "$ids" ;;
+    esac
+  done < "$toks"
+  if [[ -s "$ids" ]]; then
+    local X=(--exclude-dir=node_modules --exclude-dir=.git --exclude-dir=vendor --exclude-dir=dist
+             --exclude-dir=build --exclude-dir=.pnpm-store --exclude-dir=worktrees)
+    { grep -rhoIF -f "$ids" "${LEAK_SRC_GREP_DIRS[@]}" "${X[@]}" 2>/dev/null || true; } | LC_ALL=C sort -u > "$hits"
+    { grep -rlIF -f "$ids" "${LEAK_SRC_GREP_DIRS[@]}" "${X[@]}" 2>/dev/null || true; } > "$files"
+    while IFS= read -r tok; do
+      if grep -qxF -- "$tok" "$hits" 2>/dev/null \
+         || { [[ -s "$files" ]] && tr '\n' '\0' < "$files" | xargs -0 grep -lIF -- "$tok" 2>/dev/null | grep -q .; }; then
+        printf '0\t%s\n' "$tok" >> "$TOK_CACHE"
+      else
+        printf '1\t%s\n' "$tok" >> "$TOK_CACHE"
+      fi
+    done < "$ids"
+  fi
+  rm -f "$toks" "$ids" "$hits" "$files"
+}
+
 UNIQ_TMP=$(mktemp "${TMPDIR:-/tmp}/anchor-uniq.XXXXXX")
-trap 'rm -f "$UNIQ_TMP"' EXIT
+trap 'rm -f "$UNIQ_TMP" "$BN_INDEX" "$TOK_CACHE"' EXIT
+token_basename_index
+token_cache_prewarm
 
 total_eligible=0
 total_anchored=0
