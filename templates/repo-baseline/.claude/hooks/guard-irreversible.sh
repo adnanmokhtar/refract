@@ -112,8 +112,8 @@ fi
 #     (the shell runs its `$(…)` and backticks), and one fed to anything else — `| /bin/bash`,
 #     `| "sh"`, `| fish`, `| python3 -c …`, a shell named by any path;
 #   - the SINGLE-quoted value of a message flag (-m / --message / -b / --body / --title / --notes)
-#     outside every double-quoted string, where the shell still runs `$(…)` inside the quotes.
-#     Unbalanced quotes empty nothing.
+#     outside every double-quoted string and every unquoted heredoc body, where the shell still runs
+#     `$(…)` inside the quotes. Unbalanced quotes empty nothing.
 # So `-m "see \`helm upgrade\`"` and `cat <<'EOF' | bash` ask; `-m 'see helm upgrade'` does not.
 strip_messages() {
   if command -v python3 >/dev/null 2>&1; then
@@ -181,7 +181,15 @@ def literal_messages(c):
     return re.sub(flag + r"(\x27[^\x27]*\x27)", lambda m: m.group(1) + "\"\"" if m.start(2) in lit else m.group(0), c)
 
 
-sys.stdout.write(literal_messages("\n".join(out)))
+# the scanner runs on each run of command lines; an unquoted heredoc body is never scanned or emptied
+res, run, kind = [], [], None
+for line, k in list(zip(out, kinds)) + [("", None)]:
+    if k != kind and run:
+        res.append(literal_messages("\n".join(run)) if kind == "cmd" else "\n".join(run))
+        run = []
+    kind = k
+    run.append(line)
+sys.stdout.write("\n".join(res))
 ' 2>/dev/null && return 0
   fi
   # no python3: a double quote or a heredoc anywhere means a single-quoted value may be expanded, so
