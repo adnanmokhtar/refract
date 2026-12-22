@@ -34,7 +34,7 @@ Used by:
   card-id: <the tracker's id for the card> · <its short link / key>   (what a move to review names)
   branch: <the card's branch> · pr: <each PR link> (<target>, opened <YYYY-MM-DD> | merged | closed)   (once cut / opened)
   pr text: <YYYY-MM-DD> · <read against what is built now>        (a returned card whose PR was opened before it came back)
-  session: <the card's session id>        (under /task --sessions, once opened)
+  session: <the card's session id>        (a card built in a session of its own, once opened)
   run: <run-id> · worktree: <path>        (only while a build is in progress or parked)
   ```
 

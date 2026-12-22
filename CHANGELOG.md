@@ -6,6 +6,24 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A session per card by itself, and what is settled before production (2026-12-22)
+
+A person who agreed to one session per card still had to type `--sessions`, and a batch started without
+it was built in one session, card after card. And a change that moves a saved figure was told in a
+report, or not at all, and met on release day.
+
+- **A call that builds more than one card opens a session for each**: `/task next --drain`, several
+  refs, or the batch `/task refine` prepared. The calling session understands, opens, checks and reports.
+  `--here` builds them in this session one after another; `"sessionPerCard": false` in
+  `.claude/task-flow.json` makes that the project's way, and `--sessions` then asks for sessions in one
+  call. A single ref is built where it is typed. Without `claude --bg` the cards are built here, and the
+  first line says so. The words of the call that apply to a card go to its session.
+- **`## Before production` in the task file**: what the person settles before a customer meets the
+  change, each note with an example in numbers, a count, a proposal and an answer, or `None: <why>`.
+  `task-file.py check --stage=close` refuses a file planned from 2026-12-23 on without it, and a note
+  missing one of them; an `open` note closes. `task-file.py report` asks the waiting ones, and
+  `--stage=release` refuses while one is `open` or `hold:`; `/release` runs it as G-R8.
+
 ### The card gate is quick, and reads a file being written as text (2026-12-22)
 
 `card-record-gate.sh` runs before every Bash command. An ordinary one, a long commit message or a file

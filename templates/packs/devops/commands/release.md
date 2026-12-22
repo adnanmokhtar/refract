@@ -83,6 +83,7 @@ Read the run first: `ai/runs/<run-id>/run.json` (tier, phase states, approvals),
 | **G-R5 release.md** | The run's `release.md` names: flag or kill switch, migration order, rollback, staging checks, SLO and alert links, success metric and counter-metric with their instrumentation (proposal §4.1). Required at T3; at T2 a missing section is listed | Write the missing sections as a draft from what the run holds, mark it `DRAFT`, and stop: `NOT READY (release.md incomplete)` |
 | **G-R6 SLO analysis source** | `ai/runtime/slos.md` has a row for every service the release touches, and its burn rules exist (`slo-rule-scan` §1 SLO-01 clean when the observability pack is installed) | Without an SLO the step analysis cannot be SLO-based: the plan falls back to explicit error-ratio and latency thresholds named in `release.md`, and the result can never be `RELEASED — SLO-VERIFIED` (§ Phase 6). `/add-slo` defines one |
 | **G-R7 Readiness** | product `launch-readiness` (`readiness-score.py --feature=<slug>`, when the product pack is installed) at the feature's stage target exits 0 | Listed with the failing rule ids; a GA feature below silver is `NOT READY` |
+| **G-R8 Notes answered** | `python3 .claude/scripts/task-file.py check <file> --stage=release` exits 0 for every task file the release carries: those changed since the production sha, `git diff --name-only --diff-filter=d <production sha>..HEAD -- <the folder of "taskFile" in .claude/task-flow.json, default ai/tasks>`. No task file changed, or no script: N-A, said | `NOT READY (a note waits)`, each printed whole for the person; their answer goes on its row, `go: <their words> (the <role> <date>)` |
 
 Any `NOT READY` ends the run after Phase 5's ledger line. The output names every failing gate, not
 the first one.
@@ -166,6 +167,7 @@ Release gate:
   G-R5 release.md     PASS  flag refund-v2 · migration 0042 expand-only · SLO checkout.success · metric refund_completed
   G-R6 SLO source     PASS  checkout.success 99.9 %/30d, Workbook set, fast factor 14.4 (burn-check exit 0)
   G-R7 Readiness      PASS  readiness-score --feature=refund-button exit 0 (silver)
+  G-R8 Notes          PASS  ai/tasks/refund-button.md --stage=release holds (B1 go, the product owner 2026-10-18)
 
 Strategy: flag ramp (refund-v2 guards the refund write; progressive-delivery §4 0 rows, §8 default false)
   Step 0  migrate      npx prisma migrate deploy (0042, expand)            H3   abort: none needed (additive)
@@ -208,7 +210,7 @@ Re-run the gate first (a plan is stale the moment HEAD or the ledger moves). The
 
 Every run ends with exactly one `Result:` line, and each gate and step line carries its evidence:
 
-- **`RELEASED — SLO-VERIFIED`** — G-R1..G-R7 PASS, every step `PROMOTE` on the SLO analysis, 100 %
+- **`RELEASED — SLO-VERIFIED`** — G-R1..G-R8 PASS (or N-A, said), every step `PROMOTE` on the SLO analysis, 100 %
   held for its final hold with no page-tier burn.
 - **`RELEASED — UNVERIFIED-ANALYSIS`** — traffic reached 100 % but G-R6 was unmet (no SLO): the
   thresholds were explicit, not SLO-derived. Name it; `/add-slo` before the next release.

@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "devops",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "released": "2026-12-22",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`/release` reads the project's own release rule first; `/deploy-stage` and `/release` check for the infrastructure pack's `render.sh` before running it.",
+  "summary": "`/release` gate G-R8: a note under a task file's `## Before production` that waits for its answer stops the release.",
   "changelog": "CHANGELOG.md"
 }

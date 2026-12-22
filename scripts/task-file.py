@@ -5,7 +5,7 @@ done, what happened, and what we learned (templates/snippets/task-file.md).
 Usage:  task-file.py path <key> [--repo=<dir>]
         task-file.py new <key> --title=<t> [--card=<link>] [--size=small|full] [--branch=<b>]
                          [--approved="<role> <date> (<what>)"] [--repo=<dir>]
-        task-file.py check <file> [--stage=plan|build|close] [--record=<folder>]
+        task-file.py check <file> [--stage=plan|build|close|release] [--record=<folder>]
         task-file.py brief <record-folder>
         task-file.py report <file> [--record=<folder>]
         task-file.py decisions <run-folder>
@@ -43,6 +43,10 @@ check        the shape: the sections its size needs, a role (never a name) in ev
              `(… merged)`, `(… closed)` or `(… opened <date since>)` after it, and no
              `pr text: <YYYY-MM-DD>` as new as the return: the title and body are read against what
              is built now. A `fixLists` card with no `returned:` line is refused here too.
+             A file planned from 2026-12-23 on also carries `## Before production`: what the person
+             settles before a release, a table of notes or `None: <why>`. A note with no number, no
+             count, no proposal or no known answer is refused at the close; an open one is not.
+             --stage=release reads those notes alone, and refuses while one is `open` or `hold:`.
 brief        a card's brief before it is shown or pushed (study-before-build.md § 6): its status is
              one the project's askPolicy allows (`awaiting approval` is refused under `plan: no`), a
              `requirements: list` has its file, a `second read: <YYYY-MM-DD> · <n> findings, every one
@@ -53,8 +57,9 @@ brief        a card's brief before it is shown or pushed (study-before-build.md 
              read for the last of these only. More names to refuse (a customer, a shop, a teammate
              with no commit) go one per line in .git/info/task-file-names, which never travels.
 report       the end of a run, done or parked (templates/snippets/ask-policy.md § 5): checks the
-             Decisions list and the parked questions, prints the one report the person reads, and
-             with --record writes it to <folder>/decisions.md. Under `report: end` it refuses a
+             Decisions list and the parked questions, prints the one report the person reads (with
+             the notes that wait before production), and with --record writes it to
+             <folder>/decisions.md. Under `report: end` it refuses a
              decision left unlisted: a `## Questions` row the run answered itself (`By` the run),
              or, with --record, a reviewer finding closed `decided —` in <folder>/review.md.
 decisions    a direct run's end list (no /task, no task file): under askPolicy `report: end`, checks
@@ -139,6 +144,11 @@ DECISION_KINDS = ("technical", "business", "finding", "gate")
 GATE_ROW = re.compile(r"\bH1\b.*\bH2\b|\bH2\b.*\bH1\b")
 PARKED_STEP = re.compile(r"^parked on (Q\d+)\b")
 VERDICT = re.compile(r"^(awaiting|approved\s+(the|a|an)\s+\w.*\d{4}-\d{2}-\d{2}.*|sent back\s*[—–:-]+\s*\S.*)$", re.I)
+# What the person settles before a release. NOTES_SINCE: a file planned before it owes no section.
+NOTES, NOTES_SINCE = "Before production", "2026-12-23"
+BY_A_ROLE = r":\s*\S.*\((?:(?:the|an?)\s+[^()]*\w|owner)\s+\d{4}-\d{2}-\d{2}\)\s*$"
+SETTLED = re.compile(rf"^(?:go{BY_A_ROLE}|fixed:\s*\S)", re.I)
+NOTE_ANSWER = re.compile(rf"^(?:open$|(?:go|hold){BY_A_ROLE}|fixed:\s*\S)", re.I)
 RESOLVED = re.compile(r"·\s*resolved\s+([0-9a-f]{7,40})\b", re.I)
 DECIDED = re.compile(r"\b(F\d+(?:\.\d+)?)\b.*\bdecided\s*[—–:-]", re.I)
 
@@ -186,7 +196,7 @@ def parse(text):
         heading = re.match(r"^##\s+(.+?)\s*$", line)
         if heading:
             current = heading.group(1)
-            sections[current] = []
+            sections.setdefault(current, [])
         elif current is not None:
             sections[current].append(line)
         elif line.startswith("# ") and not title:
@@ -227,7 +237,8 @@ def cells_of(row):
 
 def table(lines):
     rows = [line.strip() for line in lines if line.strip().startswith("|")]
-    return (cells_of(rows[0]) if rows else []), [cells_of(r) for r in rows[2:]]
+    ruled = len(rows) > 1 and re.fullmatch(r"\|[\s:|-]*-[\s:|-]*", rows[1])
+    return (cells_of(rows[0]) if rows else []), [cells_of(r) for r in rows[2 if ruled else 1:]]
 
 
 def none_of(lines):
@@ -348,6 +359,7 @@ def check_text(text, top, stage="build", record=None, rel=None):
             problems.append(f"line {at} still holds the template's {left.group(0)}")
     if stage == "close":
         problems += close_problems(head, sections, steps, top)
+        problems += note_problems(head, sections, top)
         problems += record_problems(sections, record, top) if record else []
         problems += end_problems(sections, steps, top, record, closing=True, head=head, rel=rel,
                                  key=key_of(rel, title) if rel else None)
@@ -383,6 +395,82 @@ def close_problems(head, sections, steps, top):
         elif kind.group(1) == "asked-though-written" and "`" not in line:
             problems.append("an asked-though-written lesson does not name, in backticks, the file that held the answer")
     return problems
+
+
+# ---------- what the person settles before production ----------
+
+def notes_of(sections):
+    """Every note, one written where the table's head should be included: none is passed over."""
+    head, rows = table(sections.get(NOTES, []))
+    rows = [head] + rows if head and re.match(r"B\d", head[0]) else rows
+    return [r + [""] * (6 - len(r)) for r in rows]
+
+
+def held(top, name):
+    """Whether the tree holds what a cell names in backticks: a path, a file by its bare name, a symbol by
+    its last part, in any file but a document. None for what is none of these (a phrase, a route)."""
+    file = re.sub(r":\d+(-\d+)?$", "", name)
+    if re.fullmatch(r"[\w.@-]+(/[\w.@-]+)+", file):
+        return os.path.exists(os.path.join(top, file))
+    if re.fullmatch(r"[\w.@-]+\.([cm]?[jt]sx?|json|md|py|sql|sh|txt|ya?ml|php|rb|go|rs|java|kt|swift|dart|vue|css|html)", file):
+        files = git(top, "ls-files", "-co", "--exclude-standard").splitlines()
+        return any(os.path.basename(f) == file and os.path.exists(os.path.join(top, f)) for f in files)
+    if not re.fullmatch(r"[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*(\(\))?", file):
+        return None
+    symbol = re.sub(r"\(\)$", "", file).split(".")[-1]
+    return git(top, "grep", "-qwF", "--untracked", "-e", symbol, "--", ":!*.md", check=False).returncode == 0
+
+
+def waiting_notes(sections):
+    return [row for row in notes_of(sections) if not SETTLED.match(row[5])]
+
+
+def note_text(row):
+    what, example, reaches, proposal, answer = row[1:6]
+    return f"{what} · example: {example} · reaches: {reaches} · proposal: {proposal} · answer: {answer}"
+
+
+def note_problems(head, sections, top):
+    """What is wrong with the notes themselves. An open one is whole: it stops a release, not the close."""
+    section, lines = f'"## {NOTES}"', sections.get(NOTES)
+    other = next((name for name in sections if name != NOTES and name.lower().startswith(NOTES.lower())), None)
+    if other:
+        return [f'"## {other}" is read as {section} only: write the heading so']
+    if lines is None:
+        due = head.get("Planned", "")[:10] >= NOTES_SINCE
+        return [f"no {section} section: a table of what the person settles before a release, or \"None: <why>\""] if due else []
+    none, rows = re.search(r"^none[.:]\s*(.*)$", "\n".join(lines), re.I | re.M), notes_of(sections)
+    loose = [f'{section} has a note outside its table: "{line.strip()}"' for line in lines if re.match(r"\s*[-*+>]?\s*\**B\d+\b", line)]
+    if none:
+        if rows:
+            return [f'{section} holds a table and a "None:" line: one or the other']
+        return loose if re.search(r"\w{2,}.*\w{2,}", none.group(1)) else loose + [f"{section} says none without saying why"]
+    problems = loose + ([] if rows else [f'{section} has no row (write "None: <why>" when nothing waits)'])
+    numbers = [row[0] for row in rows]
+    problems += [f"{n} is the number of two notes" for n in sorted(set(numbers)) if n and numbers.count(n) > 1]
+    for number, what, example, reaches, proposal, answer in (row[:6] for row in rows):
+        if not re.match(r"^B\d+$", number) or not what:
+            problems.append(f'a note has no B<n>, or does not say what happens: "{number}"')
+        if not re.search(r"\d", example):
+            problems.append(f"{number} has no example with numbers")
+        if not re.search(r"\d", re.sub(r"\d{4}-\d{2}-\d{2}", "", reaches)):
+            problems.append(f"{number} does not count what it reaches")
+        if not proposal:
+            problems.append(f"{number} has no proposal")
+        if not NOTE_ANSWER.match(answer):
+            problems.append(f"{number}'s answer is not `open`, `go: <their words> (the <role> <date>)`, "
+                            f'`hold: <what is fixed first> (the <role> <date>)` or `fixed: <where, in backticks>`: "{answer}"')
+        elif answer.lower().startswith("fixed:"):
+            named = re.findall(r"`([^`]+)`", answer)
+            problems += [] if named else [f"{number} is fixed but names no `symbol`, `path` or test"]
+            problems += [f"{number} is fixed by `{path}`, which is not in the tree" for path in named if held(top, path) is False]
+    return problems
+
+
+def release_problems(text, top):
+    """The notes alone: whatever else the file lacks was the close's to say."""
+    head, _, sections = parse(text)
+    return note_problems(head, sections, top) + [f"{row[0]} waits for its answer: {note_text(row)}" for row in waiting_notes(sections)]
 
 
 # ---------- the ask policy and the end of a run (templates/snippets/ask-policy.md) ----------
@@ -707,6 +795,10 @@ def end_report(text, top):
     parked = [(q, row) for q, row in questions.items() if row[2].lower().startswith("parked")]
     out += ["## Parked — the questions that wait, and what waits on each", ""]
     out += [f"- {q} · {row[1]} — waits: {', '.join(waits.get(q, ['nothing named']))}" for q, row in parked] or ["None."]
+    notes = waiting_notes(sections)
+    if notes:
+        out += ["", "## Before production — each waits for your answer before a release", ""]
+        out += [f"- {row[0]} · {note_text(row)}" for row in notes]
     return "\n".join(out) + "\n"
 
 
@@ -912,14 +1004,16 @@ def cmd_new(args):
         lines += ["## What it is", "", "## Questions", "| # | Question | Answer | By | On |", "|---|---|---|---|---|",
                   "", "## Changes", "| Where | Found by | What changes |", "|---|---|---|", "",
                   "## Not changing", "", "## Risks", ""]
-    lines += ["## Steps", "1. [ ] <action> — check: <proof>", ""]
+    lines += ["## Steps", "1. [ ] <action> — check: <proof>", "", f"## {NOTES}", ""]
     write(file, "\n".join(lines))
     print(rel_of(top, file))
 
 
 def cmd_check(args):
     top = top_of(args.file)
-    problems = check_text(read(args.file), top, args.stage, args.record, rel_of(top, args.file))
+    text = read(args.file)
+    problems = release_problems(text, top) if args.stage == "release" else \
+        check_text(text, top, args.stage, args.record, rel_of(top, args.file))
     if problems:
         raise Refused(f"{rel_of(top, args.file)} does not hold:\n" + "\n".join(f"  - {p}" for p in problems))
     print(f"{rel_of(top, args.file)} holds ({args.stage})")
@@ -1202,7 +1296,7 @@ def main(argv):
     p.add_argument("--card"); p.add_argument("--size", choices=("small", "full"), default="full")
     p.add_argument("--branch"); p.add_argument("--approved"); p.add_argument("--repo", default=".")
     p = sub.add_parser("check"); p.add_argument("file")
-    p.add_argument("--stage", choices=("plan", "build", "close"), default="build"); p.add_argument("--record")
+    p.add_argument("--stage", choices=("plan", "build", "close", "release"), default="build"); p.add_argument("--record")
     p = sub.add_parser("brief"); p.add_argument("file")
     p = sub.add_parser("report"); p.add_argument("file"); p.add_argument("--record")
     p = sub.add_parser("decisions"); p.add_argument("file")

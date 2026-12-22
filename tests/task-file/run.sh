@@ -33,6 +33,10 @@
 #  28. close with --record: a section the requirement list holds and the task file lacks is refused
 #      until it is recorded; a returned card with an open pull request needs a `pr text:` date no
 #      older than its return.
+#  29. Before production: a file planned from 2026-12-23 on carries what the person settles before a
+#      release, a table or "None: <why>"; a note with no number, no count, no proposal or an answer of
+#      no known kind is refused at the close; an open or held one passes the close and stops
+#      --stage=release; record keeps the section, report tells the notes that wait, new writes its heading.
 #  20. askPolicy (templates/snippets/ask-policy.md): no setting is today's behaviour; planApproval
 #      still reads; askPolicy wins; "ask me" at the end of a request asks more for that run, never
 #      less; a bad value is a config error. --init writes the recommended policy into a new file
@@ -512,6 +516,17 @@ TASK="$ROOT/commands/task.md"; EP="$ROOT/templates/repo-baseline/.claude/command
   && ok || bad "execute-plan still never resolves a Decide first row"
 [[ -z "$(grep -n 'task-file.py check [^`]*--stage=close' "$TASK" | grep -v -- '--record=')" ]] \
   && ok || bad "task.md runs the close without --record: $(grep -n 'stage=close' "$TASK" | grep -v -- '--record=')"
+# a call that builds more than one card opens a session for each unless told not to, and says which it did
+grep -q "A call that builds more than one card opens a session for each" "$TASK" && grep -q '"sessionPerCard": false. and the call has no .--sessions' "$TASK" \
+  && grep -q "the call says .--here." "$TASK" && grep -q "The run's first line says which it is, and why when it is here" "$TASK" \
+  && ok || bad "task.md does not open a session per card by default, with its way out and its reason said"
+[[ -z "$(grep -rnE "its own is sequential|runs cards sequentially|work the pick lists card by card" "$TASK" "$ROOT/docs" "$ROOT/README.md")" ]] \
+  && ok || bad "a drain is still said to be sequential: $(grep -rnE "its own is sequential|runs cards sequentially|work the pick lists card by card" "$TASK" "$ROOT/docs" "$ROOT/README.md" | cut -c1-160)"
+grep -q "This session is the card's own: build this one card here and open no session" "$TASK" && ok || bad "a card's own session is not told what it is, so several keys in its prompt can open sessions again"
+grep -q "every .open. note of every card, whole" "$TASK" && grep -q "writes the answer on its row" "$TASK" && ok || bad "the dispatcher's one report leaves out the cards' notes before production, or who writes the answer"
+grep -q "asked with the questions of step 1" "$TASK" && ok || bad "the test word of a batch is still asked after its sessions are open"
+grep -q "goes into the file's .## Before production. the moment you find it" "$TASK" && grep -q "Every .open. note under .## Before production. is asked there, whole" "$TASK" \
+  && ok || bad "task.md's dispatch or its finish report leaves out the notes before production"
 # a target that may be production is asked under any policy, and db-audit says so outside its policy list
 grep -q "connecting to, or running any statement on, a target that may be production" "$ROOT/templates/snippets/ask-policy.md" \
   && awk '/^\*\*Always asked, whatever the project.s `askPolicy` says\*\*/ { f=1; next } f && /^\*\*/ { f=0 } f' \
@@ -654,6 +669,92 @@ for lists in true '"Fixing"' '["Fixing", 3]'; do
 done
 rm "$B"; expect 1 "a folder with no brief" "no brief.md" -- brief ops-local/refine/K1
 expect 2 "a brief that is not a folder" "not a card's folder" -- brief app.txt
+# 29 what the person settles before production: a note stops the release, never the close
+repo p29; mkdir -p "$R/.claude"; F="$R/ai/tasks/K1.md"; SHA=$(git -C "$R" rev-parse --short HEAD)
+NOTE_HEAD='| # | What happens | Example | Reaches | Proposal | Answer |'
+closed() { # closed <planned day> [line under "## Before production"…]: a finished small file, with the section when a line is given
+  local day="$1"; shift; mkdir -p "$R/ai/tasks"
+  { printf '%s\n' "# K1 — The sheet writes one quantity" "" "Size: small" "State: done" "Planned: $day from $SHA" "" \
+      "## Asked" "The sheet should write 3." "" "## Steps" \
+      "1. [x] write the sum — check: \`grep 3 app.txt\` — done 2026-12-23 10:00 · $SHA · it shows 3" ""
+    if [[ $# -gt 0 ]]; then printf '%s\n' "## Before production" "$@" ""; fi
+    printf '%s\n' "## What happened" "Done: 2026-12-23" "For the user: the sheet sums the pieces" "Differs from the plan: none" \
+      "Rules: none" "" "## What we learned" "None."; } > "$F"
+}
+note() { # note <answer> [example] [reaches] [proposal] [number]: one row, whole unless a cell is given
+  closed 2026-12-23 "$NOTE_HEAD" "|---|---|---|---|---|---|" \
+    "| ${5-B1} | a saved total moves | ${2-an order of 3 pieces: 100 before, 300 after} | ${3-12 open orders, counted 2026-12-23} | ${4-tell the shops first} | $1 |"
+}
+at_close()   { expect "$1" "$2" "$3" -- check ai/tasks/K1.md --stage=close; }
+at_release() { expect "$1" "$2" "$3" -- check ai/tasks/K1.md --stage=release; }
+closed 2026-12-22; at_close 0 "a file planned before the rule needs no section" "holds \(close\)"
+at_release 0 "nor at the release" "holds \(release\)"
+closed 2026-12-23; at_close 1 "a file planned from the rule on needs the section" 'no "## Before production" section'
+at_release 1 "nor does it pass the release without it" 'no "## Before production" section'
+closed 2026-12-23 ""; at_close 1 "an empty section" '"## Before production" has no row'
+closed 2026-12-23 "None: a label, no saved figure moves"; at_close 0 "none, with why" "holds \(close\)"
+at_release 0 "none, at the release" "holds \(release\)"
+closed 2026-12-23 "None:"; at_close 1 "none without why" "says none without saying why"
+closed 2026-12-23 "None: a label only" "$NOTE_HEAD" "|---|---|---|---|---|---|" "| B1 | x | 1 | 2 | y | open |"
+at_close 1 "a table and none" "a table and a \"None:\" line"
+note open; at_close 0 "an open note does not stop the close" "holds \(close\)"
+at_release 1 "an open note stops the release, told whole" "B1 waits for its answer: a saved total moves .*300 after.*12 open orders.*tell the shops first.*open"
+note open "the total is higher"; at_close 1 "an example with no number" "B1 has no example with numbers"
+note open "3 before, 1 after" "many orders"; at_close 1 "a reach nobody counted" "B1 does not count what it reaches"
+note open "3 before, 1 after" "12 orders" ""; at_close 1 "no proposal" "B1 has no proposal"
+note open "3 before, 1 after" "12 orders" "tell them" "1"; at_close 1 "a note with no number of its own" 'a note has no B<n>'
+note "yes"; at_close 1 "an answer of no known kind" "B1's answer is not"
+note ""; at_close 1 "no answer at all" "B1's answer is not"
+note "go: take it (the owner 2026-12-24)"; at_close 0 "go, by a role with its day" "holds"; at_release 0 "go lets the release on" "holds \(release\)"
+note "go: take it (the product owner 2026-12-24)"; at_release 0 "any role may answer" "holds \(release\)"
+note "go: take it"; at_close 1 "go with no role and day" "B1's answer is not"
+note "go: take it (Sara 2026-12-24)"; at_close 1 "go by a person's name" "a person's name \(Sara\)"
+note "hold: the copy is reworded first (the owner 2026-12-24)"; at_close 0 "hold closes" "holds \(close\)"
+at_release 1 "hold stops the release" "B1 waits for its answer"
+note "fixed: \`app.txt\` keeps the old total"; at_release 0 "fixed, naming where" "holds \(release\)"
+note "fixed: \`keepTotal\`"; at_close 1 "fixed by a symbol no file holds" 'B1 is fixed by `keepTotal`, which is not in the tree'
+mkdir -p "$R/src/deep"; echo "class OrderTotals { keepTotal() {} }" > "$R/src/deep/totals.test.ts"
+note "fixed: \`keepTotal\`"; at_release 0 "fixed, naming a symbol" "holds \(release\)"
+note "fixed: \`OrderTotals.keepTotal\`"; at_release 0 "a dotted symbol is no file" "holds \(release\)"
+note "fixed: \`totals.test.ts\`"; at_release 0 "a file by its bare name, wherever it is" "holds \(release\)"
+note "fixed: \`src/deep/totals.test.ts:1\`"; at_release 0 "a path with its line" "holds \(release\)"
+note "fixed: \`other.test.ts\`"; at_close 1 "a bare name nothing has" 'fixed by `other.test.ts`, which is not in the tree'
+note "fixed: \`GET /orders\` keeps it"; at_release 0 "a phrase is not looked for" "holds \(release\)"
+rm "$R/src/deep/totals.test.ts"
+note "fixed: later"; at_close 1 "fixed, naming nothing" "B1 is fixed but names no"
+note "fixed: \`src/gone.ts\`"; at_close 1 "fixed by a file that is not there" 'B1 is fixed by `src/gone.ts`, which is not in the tree'
+# an open note is never passed over because of how it was written
+ROW='a saved total moves | 100 before, 300 after | 12 orders | tell them'
+closed 2026-12-23 "$NOTE_HEAD" "| B1 | $ROW | open |" "| B2 | $ROW | go: ok (the owner 2026-12-24) |"
+at_close 0 "a table with no line under its head" "holds \(close\)"; at_release 1 "its first note is still read" "B1 waits for its answer"
+closed 2026-12-23 "| B1 | $ROW | open |" "| B2 | $ROW | go: ok (the owner 2026-12-24) |"
+at_release 1 "a table with no head" "B1 waits for its answer"
+closed 2026-12-23 "$NOTE_HEAD" "|---|---|---|---|---|---|" "| B1 | $ROW | go: ok (the owner 2026-12-24) |" "| B1 | $ROW | open |"
+at_close 1 "two notes of one number" "B1 is the number of two notes"
+closed 2026-12-23 "None: only a label" "- B1 open: a saved total moves"; at_release 1 "a note outside the table" 'a note outside its table: "- B1 open'
+closed 2026-12-19 "None: only a label"; sed -i.bak 's/^## Before production$/## Before production (1 open)/' "$F" && rm -f "$F.bak"
+at_release 1 "another heading for it" '"## Before production \(1 open\)" is read as "## Before production" only'
+closed 2026-12-23 "$NOTE_HEAD" "|---|---|---|---|---|---|" "| B1 | $ROW | open |" "" "## Before production" "None: only a label"
+at_release 1 "the section written twice" 'a table and a "None:" line'
+closed 2026-12-23 "None: internal"; at_close 0 "a reason of one word, as the project's own check reads it" "holds \(close\)"
+note open "3 before, 1 after" "many, counted 2026-12-23"; at_close 1 "a day is not a count" "B1 does not count what it reaches"
+note "go: take it (product owner 2026-12-24)"; at_close 1 "a role with no article is told what to write" '\(the <role> <date>\)'
+note open; sed -i.bak 's/^Planned: 2026-12-23/Planned: 2026-12-19/; s/12 open orders, counted 2026-12-23/many orders/' "$F" && rm -f "$F.bak"
+at_close 1 "an older file that has the section is held to it" "B1 does not count what it reaches"
+printf '%s\n' "# K9 — a record written before there were task files" "" "## What it is" "a fix" > "$R/ai/tasks/K1.md"
+at_release 0 "the release reads the notes alone, so an old record passes" "holds \(release\)"
+# the notes are kept by record, told by report, and asked for by new
+note open; git -C "$R" add -A; git -C "$R" commit -qm "the file"
+expect 0 "record beside the notes" "recorded" -- record ai/tasks/K1.md --from "$T/list13.md"
+[[ "$(grep -c '^| B1 | a saved total moves |' "$F")" == 1 ]] && ok || bad "record dropped the notes: $(cat "$F")"
+at_close 0 "the file with its record and its notes holds" "holds \(close\)"
+expect 0 "report tells the open note" "B1 · a saved total moves" -- report ai/tasks/K1.md
+out="$(cd "$R" && run report ai/tasks/K1.md)"
+for said in "300 after" "12 open orders" "tell the shops first"; do grep -qF "$said" <<<"$out" && ok || bad "report leaves out: $said — $out"; done
+note "go: take it (the owner 2026-12-24)"; out="$(cd "$R" && run report ai/tasks/K1.md)"
+! grep -q "a saved total moves" <<<"$out" && ok || bad "report still asks an answered note: $out"
+rm "$F"; expect 0 "new" "K1.md" -- new K1 --title "One quantity"
+grep -q '^## Before production$' "$F" && ok || bad "new writes no Before production section"
 # 12 control
 repo p12; plan "$R/ai/tasks/K1.md" "$(git -C "$R" rev-parse --short HEAD)" "1. [x] a tick with nothing behind it — check: \`true\`"
 out="$(cd "$R" && run check ai/tasks/K1.md)"; rc=$?

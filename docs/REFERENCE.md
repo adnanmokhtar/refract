@@ -855,15 +855,17 @@ End-to-end:
     kind of record, the card's gaps, the records that already exist (requirements-check.py)
   → task-file.py record → Actions, Gaps, What already exists committed in the task file
   → verify each AC → how-to-test comment (✓/✗ + commit/PR to you) → move card → "Need Testing"
-  → one end report: the run's own decisions (approve / send back) + the parked questions
+  → one end report: the run's own decisions (approve / send back) + the parked questions + the
+    notes that wait before production
 ```
 
 Flags: `--prompt-only` (emit a paste-ready prompt and stop — no run, no write-back),
-`--to=<command>` (skip `/do`, dispatch directly), `--no-writeback`, `--review-only`.
+`--to=<command>` (skip `/do`, dispatch directly), `--no-writeback`, `--review-only`, `--here` (a call that
+builds more than one card builds them in this session instead of a session each).
 
 Setup once per repo: creds in `.env` → `scripts/detect-mcp.sh <repo> --apply` → launch with
 `set -a; source .env; set +a` (the editor expands `${VAR}` from the shell, not `.env`). Drain a
-queue by looping `/task next`.
+queue with `/task next --drain`: each card is built in a session of its own.
 
 **Why the card's chain is checked, not trusted.** Measured on a project that ran `/task` daily for a
 month: 0 of 22 card runs reached the routed command, no plan critic read a design, a second reader

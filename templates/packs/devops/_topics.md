@@ -78,7 +78,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   triggers: { deploy_target_detected: true }
   extracts_from: _extracted-codebase.md § Deploy (production deploy mechanism, progressive-delivery objects — Argo Rollouts, Flagger, mesh weights, cloud traffic splits — flag provider) + the deploy ledger + ai/runs/<run>/verdict.json
   sections: [premise, when_to_use, when_not_to_use, args, release_gate, strategy, step_analysis, plan_and_execute, update, result, hard_rules, failure_modes, related]
-  fallback: commands/release.md   # level D (disable-model-invocation); the source IS the fallback — the G-R1..G-R7 gate and one-H3-per-step are the contract
+  fallback: commands/release.md   # level D (disable-model-invocation); the source IS the fallback — the G-R1..G-R8 gate and one-H3-per-step are the contract
 
 - name: devops-audit
   kind: command

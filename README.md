@@ -203,6 +203,10 @@ card before it is moved. The routed command keeps a run record beside the card's
        the task file's close and gate-check again, for this session; a PR naming a card with no folder stops
 ```
 
+More than one card in a call opens a session for each, two at a time; `--here` builds them in this
+session one after another, and `"sessionPerCard": false` in `.claude/task-flow.json` makes that the
+project's way. A single card is built where you type it.
+
 A step that was skipped fails a check rather than a sentence. The record format is
 [`card-run-record.md`](templates/snippets/card-run-record.md).
 

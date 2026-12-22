@@ -132,7 +132,8 @@ After that start, nothing stops the run but § 6. A sweep that shows decision ca
 ## 5. The end report — the run's own decisions, for approval
 
 When the run ends, done or parked, it shows the person ONE report: every decision it made on its
-own, each to approve or send back, then every parked question. It is written in two places:
+own, each to approve or send back, then every parked question, then every note that waits before
+production (the task file's `## Before production`, [`task-file.md`](task-file.md)). It is written in two places:
 
 - the task file's `## Decisions` section ([`task-file.md`](task-file.md)), committed with the code
   (a direct run with no task file: `decisions.md` in its run folder, `ai/runs/<run-id>/`);
@@ -172,7 +173,7 @@ own, each to approve or send back, then every parked question. It is written in 
 
 Under it, the parked questions, each in § 3's question form, with what waits on it. The chat gets
 the same, short: the decisions numbered, one line each, then "approve all, or send back by
-number", then the parked questions.
+number", then the parked questions, then each waiting note with its example, count and proposal.
 
 ## 6. What always asks, whatever the policy says
 

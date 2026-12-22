@@ -7,7 +7,7 @@ purpose: The one file a task keeps in the project, from its plan to its end — 
 Each task has ONE file in the project, tracked in git on the task's branch and merged with its code.
 It is the approved brief grown into a plan (`study-before-build.md` § 6): it replaces the committed
 `brief.md`, `design.md`, `acceptance.md` and the typed `_index.md` line of the record folder (§ 9),
-and a `--sessions` card's `result.md`. `study.md`, `questions.md` and `requirements.md` stay the
+and the `result.md` of a card built in its own session. `study.md`, `questions.md` and `requirements.md` stay the
 working files beside the brief (`ops-local/refine/<card-key>/`, shared on `task-briefs`).
 
 `python3 .claude/scripts/task-file.py` (`~/.claude/scripts/` where the project has no copy) writes
@@ -64,6 +64,11 @@ Approved: <role> <YYYY-MM-DD> (<what the approval covered: the brief, new copy, 
 2. [x] <action> — check: `<command>` — done <YYYY-MM-DD HH:MM> · <sha> · <what the check showed>
 3. [-] <action> — check: <…> — skipped <YYYY-MM-DD HH:MM> · <why>
 
+## Before production
+| # | What happens | Example | Reaches | Proposal | Answer |
+|---|---|---|---|---|---|
+| B1 | <what a customer or a user would meet> | <before and after, in numbers> | <n, counted when and how> | <proposal> | open |
+
 ## What happened
 Done: <YYYY-MM-DD>
 For the user: <what changed for the people who use it>
@@ -91,6 +96,12 @@ Rules: <the rule> → `<the file it went to>` | none
 - **Steps**: in order, each with the check that proves it. The card's own checks at its test
   level (`/task` § *Words after the ref*) are the step before the last; the last step is the
   card's own proof (the reporter's steps, the e2e that reads the result back).
+- **Before production**: what the person settles before the change reaches a customer — a saved
+  figure that moves, something refused that was accepted, a door left half-made — one note each, or
+  `None: <why>`. Written the moment it is found, by whoever finds it. Answers: `open` · `go: <their
+  words> (the <role> <YYYY-MM-DD>)` · `hold: <what is fixed first> (the <role> <YYYY-MM-DD>)` · `fixed: <the
+  symbol, path or test that does it, in backticks>`. A file planned from 2026-12-23 on carries it, and
+  one that has it is held to it whatever its day. `record` leaves it as it stands.
 - **No person's name, no customer data, no secret.** `check` refuses an email, a phone number,
   a key-shaped string, and every name that has committed to the repository; a machine may add
   more names in `.git/info/task-file-names` (one per line, never committed).
@@ -120,7 +131,11 @@ Rules: <the rule> → `<the file it went to>` | none
    `task-file.py redo <file> <n> --why "<…>"` reopens it and writes its `redone` lesson.
 3. **What happened — at the end.** Filled before the closure check; `task-file.py check <file>
    --stage close` refuses a step still open, a `Done:` date missing, or a `Rules:` line naming a
-   file that is not in the tree. A card with a requirement list first gets its record:
+   file that is not in the tree, or a `Before production` that is missing, or holds a note with no
+   number in its example, no count, no proposal or no known answer. An `open` note closes: the end
+   report asks it, and it stops the release instead. The project's production release runs
+   `task-file.py check <file> --stage=release` on every task file it carries: that reads the notes
+   alone, and refuses while one is `open` or `hold:`. A card with a requirement list first gets its record:
    `task-file.py record <file> --from=<record folder>/requirements.md` copies the list's `Actions`,
    `Gaps` and `What already exists` in before `Steps` (replacing an earlier copy) and commits the
    file, so what the change does beyond its own words (every action, every kind of record, what
@@ -137,7 +152,7 @@ Rules: <the rule> → `<the file it went to>` | none
    mid-build under `midRun: park` is a `Questions` row answered `parked — <what waits>` by `the
    run`, and the steps it holds are ticked `--skipped "parked on Q<n> — <what waits>"` while the
    rest are built. Under `report: end`, `task-file.py report <file> --record=<record folder>` writes
-   the one end report (the `Decisions` list, then the parked questions) to the record folder and
+   the one end report (the `Decisions` list, the parked questions, then the notes that wait before production) to the record folder and
    prints it for the person, and the close (`--record` too) refuses a decision left off the list.
 4. **What we learned** — one line per lesson, of the three kinds above, or `None.` A
    `found-after-done` line is added when the card comes back (`State: returned`, new steps
