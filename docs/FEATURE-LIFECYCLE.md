@@ -127,8 +127,8 @@ its piece (`midRun: park`), a technical choice is taken from the project's rules
                                    counted — or the card stops; task-file.py record commits that list's record
 5. gh pr create / move to review   card-record-gate.sh runs it all again for this session's reviewers: the record, the
                                    list (the project's closureCheck, else requirements-check.py), the task file's
-                                   close, and gate-check (a FAIL, or G0 in any mode); a PR naming a card with no
-                                   record folder is refused
+                                   close, and gate-check (a FAIL, or G0 in any mode); a PR whose branch or title
+                                   prefix names a card with no record folder is refused
 ```
 
 A reviewer that returns no findings object is recorded as `reviews/<agent>.no-findings.json`, and the check says "dispatch it again". Step 5 is a hook, so a card whose record does not hold cannot open its PR, or be moved to the review list, from the session (a move by list id is recognised once `reviewListId` is in `.claude/task-flow.json`; opt out per project with `.claude/.no-card-record-gate`).

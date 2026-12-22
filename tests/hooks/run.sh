@@ -2007,8 +2007,10 @@ run_worktrees
 # The gate runs every check the close needs, not only the run record: the list (the project's
 # closureCheck, else requirements-check.py on the record folder's list), the task file's close
 # (task-file.py check --stage=close), and gate-check's FAILs (a block-mode FAIL recorded for the card's
-# HEAD, or G0 in any mode), each bounded by REFRACT_CARD_GATE_TIMEOUT. A PR whose title, body (or
-# --body-file) or branch names a card no record folder holds is refused; a PR that names no card passes.
+# HEAD, or G0 in any mode), each bounded by REFRACT_CARD_GATE_TIMEOUT. A PR's body (or
+# --body-file) never makes a PR a card's (a release PR lists cards, a fix links the card it follows up):
+# only the branch or a title prefix does, and one naming a card no record folder holds is refused; a PR
+# that names no card passes. A card merged into the base, or checked out in no worktree, is not checked.
 run_card_gate() {
   command -v python3 >/dev/null 2>&1 || { echo "SKIP  card-record-gate (needs python3)"; return 0; }
   local W="$REPO_ROOT/tmp/card-gate-$$" C TP rc err
@@ -2090,11 +2092,14 @@ PY
   printf '{"gate":"G1","check":"tests","verdict":"FAIL","mode":"block","reason":"2 failing"}\n' > "$EV/G1-tests.json"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$PR")" 2 "a-block-mode-gate-check-fail-stops-the-pr"
   mv "$EV/G1-tests.json" "$W/G1-tests.json"; rm -f "$EV/G1-acceptance.json"
-  # a card with no folder: a PR whose body or branch names a card no record folder holds is refused
-  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head docs/readme --title \"Refund\" --body \"Card: https://trello.com/c/Zz9Yx8Wv\""}')" 2 "pr-body-naming-a-card-with-no-folder-is-refused"
-  printf 'Fixes the cancel guard.\n\nhttps://trello.com/c/Zz9Yx8Wv/12-refund\n' > "$C/wt/pr-body.md"
-  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head docs/readme --body-file pr-body.md"}')" 2 "pr-body-file-naming-a-card-with-no-folder-is-refused"
-  cg_ok "$(gate mcp__github__create_pull_request s-0001 "$TP" "$C/main" '{"owner":"o","repo":"r","head":"docs/readme","base":"main","title":"x","body":"trello.com/c/Zz9Yx8Wv"}')" 2 "mcp-pr-body-naming-a-card-with-no-folder-is-refused"
+  # a card with no folder: only the branch or a title prefix makes a PR a card's, never its body — a
+  # release PR lists cards, a fix links the card it follows up
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head docs/readme --title \"Refund\" --body \"Follow-up to https://trello.com/c/Zz9Yx8Wv\""}')" 0 "pr-body-naming-a-card-does-not-make-a-card-pr"
+  printf 'Release 1.4\n\n- https://trello.com/c/Zz9Yx8Wv/12-refund\n- https://trello.com/c/Qq1Ww2Ee\n' > "$C/wt/pr-body.md"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head release/1.4 --title \"Release 1.4\" --body-file pr-body.md"}')" 0 "release-pr-listing-several-cards-passes"
+  cg_ok "$(gate mcp__github__create_pull_request s-0001 "$TP" "$C/main" '{"owner":"o","repo":"r","head":"docs/readme","base":"main","title":"x","body":"trello.com/c/Zz9Yx8Wv"}')" 0 "mcp-pr-body-naming-a-card-does-not-make-a-card-pr"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head docs/readme --title \"[trello:Zz9Yx8Wv] Refund\""}')" 2 "title-prefix-naming-a-card-with-no-folder-is-refused"
+  cg_ok "$(gate mcp__github__create_pull_request s-0001 "$TP" "$C/main" '{"owner":"o","repo":"r","head":"docs/readme","base":"main","title":"trello:Zz9Yx8Wv: refund","body":""}')" 2 "mcp-title-prefix-naming-a-card-with-no-folder-is-refused"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head docs/readme --title \"docs: the README install steps\" --body \"No card; UTF-8 and ISO-8601 are not keys.\""}')" 0 "docs-pr-naming-no-card-passes"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head docs/readme --body \"https://trello.com/c/AbCd1234\""}')" 0 "pr-body-naming-a-card-whose-folder-holds-is-checked-and-passes"
   python3 - "$C/main/.claude/task-flow.json" <<'PY'
@@ -2102,11 +2107,24 @@ import json, sys
 f = json.load(open(sys.argv[1])); f["provider"] = "jira"; json.dump(f, open(sys.argv[1], "w"))
 PY
   cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head feat/PAY-77-refund --fill"}')" 2 "branch-naming-a-jira-key-with-no-folder-is-refused"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head docs/readme --title \"PAY-77: refund\""}')" 2 "title-prefix-key-with-no-folder-is-refused"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head docs/readme --title \"feat(PAY-77): refund\""}')" 2 "title-scope-key-with-no-folder-is-refused"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head docs/readme --title \"Handle UTF-8 and ISO-8601 in exports\" --body \"Follow-up to PAY-9. Ships PAY-1, PAY-2.\""}')" 0 "keys-outside-the-title-prefix-are-not-read"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head release/1.4 --title \"Release 1.4\" --body \"PAY-1 PAY-2 https://x.atlassian.net/browse/PAY-3\""}')" 0 "jira-release-pr-listing-several-keys-passes"
   python3 - "$C/main/.claude/task-flow.json" <<'PY'
 import json, sys
 f = json.load(open(sys.argv[1])); f.pop("provider"); json.dump(f, open(sys.argv[1], "w"))
 PY
   cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head feat/PAY-77-refund --fill"}')" 0 "a-bare-key-is-no-card-without-a-provider-that-uses-keys"
+  python3 - "$C/main/.claude/task-flow.json" <<'PY'
+import json, sys
+f = json.load(open(sys.argv[1])); f["provider"] = "github"; json.dump(f, open(sys.argv[1], "w"))
+PY
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head fix/login --title \"#8817: the login redirect\" --body \"Fixes #8817, see #9931.\""}')" 0 "github-hash-references-are-not-cards"
+  python3 - "$C/main/.claude/task-flow.json" <<'PY'
+import json, sys
+f = json.load(open(sys.argv[1])); f.pop("provider"); json.dump(f, open(sys.argv[1], "w"))
+PY
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"cd '"$C/wt"' && gh pr create --fill"}')" 0 "pr-from-the-main-checkout-via-cd"
   : > "$C/claude/projects/-card/s-0002.jsonl"
   rc=$(gate Bash s-0002 "$C/claude/projects/-card/s-0002.jsonl" "$C/wt" "$PR")
@@ -2150,6 +2168,9 @@ PY
   # a shipped card keeps its brief and loses its worktree: it is no candidate for a head pattern
   mkdir -p "$C/main/ops-local/refine/OLD-1" && printf '# OLD-1\nbranch: fix/old-merged-card\n' > "$C/main/ops-local/refine/OLD-1/brief.md"
   SF='gh pr create --base main --head "fix/$(cat slug.txt)"'
+  # a card merged into the base but still checked out, and one with no worktree: neither is in progress
+  git -C "$C/main" worktree add -q -b fix/merged-card "$W/merged" origin/main >/dev/null 2>&1
+  mkdir -p "$C/main/ops-local/refine/MRG-1" && printf '# MRG-1\nbranch: fix/merged-card\n' > "$C/main/ops-local/refine/MRG-1/brief.md"
   SC='gh pr create --base main --head "feat/$(cat slug.txt)"'
   # the head as the shell reads it: concatenated quotes, a backslash
   SQ='gh pr create --base main --head "f""eat/refund"'
@@ -2165,6 +2186,9 @@ PY
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SP")")" 2 "pr-head-pattern-matching-a-failing-card-is-gated"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SG")")" 2 "pr-from-a-directory-that-is-no-repo-with-gh-R-is-gated"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SF")")" 0 "head-pattern-matching-only-a-shipped-card-passes"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"gh pr create --base main --head fix/merged-card --fill"}')" 0 "pr-for-a-card-merged-into-the-base-is-not-checked"
+  cg_ok "$(gate Bash s-0001 "$TP" "$W/merged" '{"command":"gh pr create --base main --fill"}')" 0 "pr-from-a-merged-cards-worktree-is-not-checked"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"gh pr create --base main --head fix/old-merged-card --fill"}')" 0 "pr-for-a-card-with-no-worktree-is-not-checked"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SC")")" 2 "head-pattern-matching-a-checked-out-unfinished-card-is-gated"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SQ")")" 2 "head-in-concatenated-quotes-is-read-as-the-shell-reads-it"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SB")")" 2 "head-with-a-backslash-is-read-as-the-shell-reads-it"

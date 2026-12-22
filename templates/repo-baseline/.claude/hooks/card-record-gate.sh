@@ -28,8 +28,7 @@
 #     b=feat/x; git push …; gh pr create --head $b` is gated. A branch no brief names — a docs PR, a
 #     merge/conflict branch — is not a card: allowed. A head that is partly literal
 #     (`merge/main-into-staging-$S`, `${rest%%:*}` after a literal) is a pattern — each unknown part
-#     `*` — and only the checked-out cards whose branch matches it are checked (a shipped card whose
-#     worktree is gone is no candidate). The head is read as one shell word: `"f""eat/x"` and
+#     `*` — and only the checked-out cards whose branch matches it are checked. The head is read as one shell word: `"f""eat/x"` and
 #     `feat/x\y` are what the shell passes. When nothing names the branch at
 #     all, every card whose branch is checked out in a worktree must hold, or the PR is refused with
 #     "name --head literally". A `cd` into a directory that is no repository (`cd /tmp && gh -R …`)
@@ -39,15 +38,20 @@
 #     / number — equal to the folder name or to a value on the brief's `card-id:` header line. Never a
 #     destination field (a list name appears in many briefs' headers). No folder → allowed (a move
 #     carries no title or body to tell a card from another list's).
-# A CARD WITH NO FOLDER. A PR whose title or body (`--title`/`-t`, `--body`/`-b`, `--body-file`/`-F`,
-# or the MCP call's `title`/`body`), or whose branch, names a card of the configured provider
-# (`provider` in .claude/task-flow.json; none → any tracker URL or `trello:`/`jira:`/`linear:`/
-# `clickup:`/`gh:` prefix, never a bare key) is that card's PR: the folder whose name or `card-id:`
-# holds the reference is checked, and no folder at all is refused — a card built without /task, or a
-# brief left on another machine, never reaches a PR unchecked. Refs (task-providers.md): a
+#   - A card that is no longer in progress here is no candidate, whichever way it was found: its branch
+#     checked out in no worktree, or already merged into `git.branchFrom` (default origin/main) — a
+#     shipped card keeps its brief.
+# A CARD WITH NO FOLDER. Only the PR's branch, or a card reference at the very start of its title, makes
+# it a card's PR — never its body: a release PR lists several cards, a fix links the card it follows
+# up, and prose holds `UTF-8` and `#12`. A branch (the head, else the checked-out branch) or a title
+# prefix (`[KEY-1] …`, `(KEY-1) …`, `KEY-1: …`, `feat(KEY-1): …`; `--title`/`-t`, or the MCP call's
+# `title`) naming a card of the configured provider (`provider` in .claude/task-flow.json; none → any
+# tracker URL or `trello:`/`jira:`/`linear:`/`clickup:`/`gh:` prefix, never a bare key) is that card's
+# PR: the folder whose name or `card-id:` holds the reference is checked, and no folder at all is
+# refused — a card built without /task never reaches a PR unchecked. Refs (task-providers.md): a
 # trello.com/c/<shortLink>, …/browse/KEY-1, linear.app/…/issue/KEY-1, github.com/…/issues/<n>,
-# app.clickup.com/t/<id> URL; with `provider` jira or linear a bare KEY-1, with github a `#<n>`. A PR
-# naming no card (a docs PR, a merge branch) is not a card's: allowed.
+# app.clickup.com/t/<id> URL; with `provider` jira or linear a bare KEY-1 (a GitHub `#<n>` is never
+# read: it is how a PR cites an issue it does not close). A PR naming no card is not a card's: allowed.
 # WHAT IS CHECKED, each from the main checkout's copy (else the global one) — never the card
 # worktree's, which the builder can edit — each bounded by REFRACT_CARD_GATE_TIMEOUT (default 120 s;
 # a check that does not finish refuses), every one exit 0 or the PR / the move is refused:
@@ -182,28 +186,20 @@ def shell_word(raw):
     return "".join(out)
 
 
-def pr_text(seg, where):
-    """The title and body a `gh pr create` passes: --title/-t, --body/-b, --body-file/-F (read here)."""
+def pr_title(seg):
+    """The title a `gh pr create` passes: --title/-t (never the body)."""
     import shlex
     try:
         words = shlex.split(seg)
     except ValueError:
         words = seg.split()
-    out = []
     for i, w in enumerate(words):
         if w in ("&&", "||", ";", "|"):
             break
         name, val = (w.split("=", 1) + [None])[:2] if w.startswith("--") else (w, None)
-        if name in ("--title", "-t", "--body", "-b", "--body-file", "-F"):
-            val = val if val is not None else (words[i + 1] if i + 1 < len(words) else "")
-            if name in ("--body-file", "-F"):
-                f = os.path.join(where, os.path.expanduser(val))
-                try:
-                    val = open(f, encoding="utf-8", errors="replace").read(200000) if val != "-" else ""
-                except OSError:
-                    val = ""
-            out.append(val)
-    return "\n".join(out)
+        if name in ("--title", "-t"):
+            return val if val is not None else (words[i + 1] if i + 1 < len(words) else "")
+    return ""
 
 
 URL_REFS = {"trello": r"trello\.com/c/([A-Za-z0-9]+)", "jira": r"/browse/([A-Z][A-Z0-9]+-\d+)",
@@ -212,8 +208,7 @@ URL_REFS = {"trello": r"trello\.com/c/([A-Za-z0-9]+)", "jira": r"/browse/([A-Z][
 PREFIX_REFS = {"trello": r"\btrello:([A-Za-z0-9]+)", "jira": r"\bjira:([A-Z][A-Z0-9]+-\d+)",
                "linear": r"\blinear:([A-Z][A-Z0-9]+-\d+)", "clickup": r"\bclickup:([A-Za-z0-9][A-Za-z0-9-]*)",
                "github": r"\bgh:[\w.-]+/[\w.-]+#(\d+)"}
-BARE_REFS = {"jira": r"(?<![\w-])([A-Z][A-Z0-9]{1,9}-\d+)(?![\w])", "linear": r"(?<![\w-])([A-Z][A-Z0-9]{1,9}-\d+)(?![\w])",
-             "github": r"(?<![\w&])#(\d+)\b"}
+BARE_REFS = {"jira": r"(?<![\w-])([A-Z][A-Z0-9]{1,9}-\d+)(?![\w])", "linear": r"(?<![\w-])([A-Z][A-Z0-9]{1,9}-\d+)(?![\w])"}
 
 
 def card_refs(text, provider):
@@ -228,7 +223,13 @@ def card_refs(text, provider):
     return list(dict.fromkeys(refs))
 
 
-kind, where, heads, hints, listed, unresolved, head_glob, pr_words = None, cwd, [], [], "", False, "", ""
+def title_refs(title, provider):
+    """-> the card references in the title\x27s prefix only: `[KEY-1] …`, `(KEY-1) …`, `feat(KEY-1): …`, `KEY-1: …`."""
+    m = re.match(r"\s*(?:\[([^\]]+)\]|\(([^)]+)\)|\w+\(([^)]+)\)!?:|([^\s\[\]()]+):(?:\s|$))", title or "")
+    return card_refs(next(g for g in m.groups() if g), provider) if m else []
+
+
+kind, where, heads, hints, listed, unresolved, head_glob, title, head_given = None, cwd, [], [], "", False, "", "", False
 if tool == "Bash":
     cmd = str(ti.get("command") or "")
     pr = re.search(r"(^|[;&|(]\s*|\s)gh\s+(?:(?:-R|--repo)[ =]\S+\s+)?pr\s+(?:create|new)\b", cmd)
@@ -248,9 +249,10 @@ if tool == "Bash":
                 d = d if os.path.isabs(d) else os.path.join(cwd, d)
                 where = d if os.path.isdir(d) else cwd
         # the head as ONE shell word: `"f""eat/x"`, `feat/x\y` and `"$b"` read as the shell reads them
-        pr_words = pr_text(seg, where)
+        title = pr_title(seg)
         h = re.search(r"(?:--head[ =]|-H\s+)((?:\"(?:[^\"\\]|\\.)*\"|\x27[^\x27]*\x27|\\.|[^\s;&|()\"\x27\\])+)", seg)
         if h:
+            head_given = True
             word = shell_word(h.group(1))
             v = expand(word, known)
             if v is None:
@@ -268,8 +270,9 @@ if tool == "Bash":
             kind, hints, listed = "move?", [c.group(1)], lst.group(1)
 elif tool.startswith("mcp__") and "create_pull_request" in tool:
     kind = "pr"
-    pr_words = "\n".join(str(ti.get(k) or "") for k in ("title", "body"))
+    title = str(ti.get("title") or "")
     if str(ti.get("head") or ""):
+        head_given = True
         heads.append(str(ti["head"]).split(":")[-1])
 elif tool.startswith("mcp__"):
     kind = "move?"
@@ -309,20 +312,38 @@ for name in sorted(os.listdir(refine)) if os.path.isdir(refine) else []:
         briefs.append({"name": name, "path": os.path.dirname(path), "ids": ids | {name}, "head": head,
                        "branch": header_value(head, "branch").split()[0] if header_value(head, "branch") else "",
                        "session": header_value(head, "session").split()[0] if header_value(head, "session") else ""})
+what = "the PR" if kind == "pr" else "the move to the review list"
+checked_out = {}
+cur = None
+for line in git(main, "worktree", "list", "--porcelain").split("\n"):
+    if line.startswith("worktree "):
+        cur = line[len("worktree "):]
+    elif line.startswith("branch refs/heads/") and cur:
+        checked_out[line[len("branch refs/heads/"):]] = cur
+base_ref = str((flow.get("git") or {}).get("branchFrom") or "origin/main")
+
+
+def live(b):
+    """A card still in progress here: its branch checked out in a worktree and not merged into the base."""
+    if b["branch"] not in checked_out:
+        return False
+    r = subprocess.run(["git", "-C", main, "merge-base", "--is-ancestor", "refs/heads/" + b["branch"], base_ref],
+                       capture_output=True, text=True)
+    return r.returncode != 0
+
+
 card_brief = None
 if kind == "move":
     card_brief = next((b for b in briefs if any(h in b["ids"] for h in hints)), None)
-elif not head_glob:
-    here = git(where, "rev-parse", "--abbrev-ref", "HEAD")
-    for cand in heads or ([here] if here and here != "HEAD" else []):   # a literal head names the PR exactly
-        card_brief = next((b for b in briefs if b["branch"] == cand), None)
-        if card_brief:
-            break
-# A PR that names a card — in its title, its body or its branch — belongs to that card, folder or not.
+else:
+    here = git(where, "rev-parse", "--abbrev-ref", "HEAD") if not head_given else ""
+    branches = heads or ([here] if here and here != "HEAD" else [])
+    if not head_glob:
+        card_brief = next((b for n in branches for b in briefs if b["branch"] == n), None)   # the branch names the PR exactly
+# Only the branch or a title prefix makes a PR a card\x27s — never its body (§ A CARD WITH NO FOLDER).
 if kind == "pr" and card_brief is None:
-    here = git(where, "rev-parse", "--abbrev-ref", "HEAD") if not heads else ""
-    named = card_refs("\n".join([pr_words] + heads + [head_glob, here if here != "HEAD" else ""]),
-                      str(flow.get("provider") or "").strip().lower())
+    provider = str(flow.get("provider") or "").strip().lower()
+    named = list(dict.fromkeys(card_refs("\n".join(branches + [head_glob]), provider) + title_refs(title, provider)))
     if named:
         card_brief = next((b for b in briefs for r in named if r in b["ids"] or r.upper() in {i.upper() for i in b["ids"]}
                            or any(r in l for l in b["head"])), None)
@@ -333,15 +354,8 @@ if kind == "pr" and card_brief is None:
             print("Build the card through /task (its brief, run record and task file), or bring its folder from the "
                   "task-briefs branch when it was built on another machine. A PR that is no card\x27s names no card.", file=sys.stderr)
             sys.exit(2)
-
-what = "the PR" if kind == "pr" else "the move to the review list"
-checked_out = {}
-cur = None
-for line in git(main, "worktree", "list", "--porcelain").split("\n"):
-    if line.startswith("worktree "):
-        cur = line[len("worktree "):]
-    elif line.startswith("branch refs/heads/") and cur:
-        checked_out[line[len("branch refs/heads/"):]] = cur
+if kind == "pr" and card_brief is not None and not live(card_brief):
+    sys.exit(0)        # shipped, or not checked out here: not a card in progress (§ WHICH CARD)
 
 
 def block(card, lines):
@@ -478,7 +492,7 @@ if card_brief is not None:
 if kind == "pr" and head_glob:
     import fnmatch
     for b in briefs:
-        if b["branch"] in checked_out and fnmatch.fnmatchcase(b["branch"], head_glob):   # a shipped card has no worktree
+        if live(b) and fnmatch.fnmatchcase(b["branch"], head_glob):
             why = check(b)
             if why:
                 block(b["name"], ["the --head `%s` of this PR may be the branch `%s` of this card, and its record does not hold. "
@@ -489,7 +503,7 @@ if kind == "pr" and head_glob:
 # not set): it may be any card checked out here. Every card whose branch is checked out must hold.
 if kind == "pr" and unresolved:
     for b in briefs:
-        if b["branch"] in checked_out:
+        if live(b):
             why = check(b)
             if why:
                 block(b["name"], ["this command opens a PR whose branch the gate cannot read (a variable in `cd` or "
