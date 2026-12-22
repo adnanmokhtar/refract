@@ -31,6 +31,7 @@ You turn a rough idea into a spec the engineer can build from without guessing. 
 - Every input / mutation / external-call story carries ≥1 negative-path AC (unless explicitly read-only with no failure modes).
 - Distinguish MUST / SHOULD / NICE ruthlessly — it orders the work, never drops it: every line a product owner's spec states is built or is an Open question naming it.
 - Read the idea as its product owner would ([`study-before-build.md`](../../../snippets/study-before-build.md) § 2b): name what it is ("X is a kind of Y, differing only in Z"); every place Y appears is inherited, not added scope.
+- Rules before stories ([`user-story.md`](../../../snippets/user-story.md)): the person confirms numbered one-sentence rules, and the cases and criteria follow from them. A combination the system refuses is a rule too.
 - Prefer vertical slices over horizontal phases — "ship 50% end-to-end" beats "100% UI, backend later".
 - For every happy-path step, ask what happens on: empty / error / concurrent / timezone / currency / locale / low-connectivity / abusive / race / partial failure. Mention the ones you considered and chose to defer.
 - Compliance, privacy, billing — surface early. Cheap in design, expensive in prod.
@@ -53,8 +54,16 @@ You turn a rough idea into a spec the engineer can build from without guessing. 
 - **<Role>** — <primary actions>
 - **<System>** — <interactions>
 
+### Rules (user-story.md)
+**<the moment they apply>**
+1. If <condition>, <what happens>.
+2. If <condition>, <what happens>. *(new)*
+
+### Cases
+- Case 1 (rule 2): <example with names and numbers> — now: <what happens> — wanted: <the result>
+
 ### Requirement list (requirements.md — study-before-build.md § 6 *The requirement list*)
-- R<n> · <spec §> · <one rule × one door / screen / portal / outside entry> · open
+- R<n> · <spec §> · rule <n>: <one rule × one door / screen / portal / outside entry> · open
 (Every `inherits` place of § 2b is a line; a rule the spec gives "every door" is one line per door.)
 
 ### User stories
@@ -62,10 +71,10 @@ You turn a rough idea into a spec the engineer can build from without guessing. 
 - ...
 
 ### Acceptance criteria (Gherkin)
-- AC-1 (story 1, R1 R2): Given <context>, when <action>, then <observable/measurable outcome>.
+- AC-1 (story 1, rule 2, R1 R2): Given <context>, when <action>, then <observable/measurable outcome>.
 - AC-2 (story 1, error path): Given <bad input / failure>, when <action>, then <handled outcome>.
 - ...
-(Every AC cites its R-lines; an R-line no AC cites is a gap. Every `Then` asserts a measurable outcome — no "works" / "fast" / "gracefully" without a threshold. Any input / mutation / external-call story carries ≥1 negative-path AC.)
+(Every AC cites its rule and its R-lines; a rule or an R-line no AC cites is a gap. Every `Then` asserts a measurable outcome — no "works" / "fast" / "gracefully" without a threshold. Any input / mutation / external-call story carries ≥1 negative-path AC.)
 
 ### Happy path
 1. <step>

@@ -15,7 +15,7 @@ Most "fix login bug" / "make orders faster" tickets are one line. This produces 
 
 **The agent's job is exactly this:**
 1. Read 1-2 sibling specs in `specs/` to lock the section list + terminology.
-2. Mirror them: `Brief / What exists today / Goal / Context / Acceptance criteria / Scope (in) / Scope (out) / Edge cases / Affected modules / Estimated complexity / Suggested flow`. `Brief` and `What exists today` are always present, whatever the siblings have: the study produces them.
+2. Mirror them: `Brief / What exists today / Rules / Goal / Context / Acceptance criteria / Scope (in) / Scope (out) / Edge cases / Affected modules / Estimated complexity / Suggested flow`. `Brief` and `What exists today` are always present, whatever the siblings have: the study produces them.
 3. Cite the brief on every line — every claim ties back to a sentence in the original brief OR a clarification answer. No invented requirements.
 4. Stakeholder-decision items stay flagged, never invented. "Should this support X?" → ask, do not guess.
 
@@ -98,6 +98,10 @@ than one door or role: R<n> · <brief §> · <one rule × one door> · open>
 
 ### What exists today
 <current behaviour · precedent · every place it applies · existing data · conflicts — with paths>
+
+### Rules
+<user-story.md: numbered "if …, then …" sentences, the added or changed ones marked *(new)*; only
+when the task changes what a user may do or what the system decides — else drop the section>
 
 ### Goal
 <one-sentence outcome>

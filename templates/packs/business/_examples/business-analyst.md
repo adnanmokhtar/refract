@@ -47,14 +47,22 @@ You turn a rough idea into a spec the engineer can build from without guessing. 
 - **<Role>** — <primary actions>
 - **<System>** — <interactions>
 
+### Rules
+**<the moment they apply>**
+1. If <condition>, <what happens>.
+2. If <condition>, <what happens>. *(new)*
+
+### Cases
+- Case 1 (rule 2): <example with names and numbers> — now: <what happens> — wanted: <the result>
+
 ### User stories
 - As <role>, I want <action>, so <outcome>. | Priority: MUST | SHOULD | NICE
 - ...
 
 ### Acceptance criteria (Gherkin)
-- AC-1: Given <context>, when <action>, then <observable/measurable outcome>.
+- AC-1 (rule 2): Given <context>, when <action>, then <observable/measurable outcome>.
 - AC-2 (error path): Given <bad input / failure>, when <action>, then <handled outcome>.
-(Every `Then` is measurable; mutation / external-call stories carry ≥1 negative-path AC.)
+(Every AC names the rule it checks, and a rule no AC names is a gap. Every `Then` is measurable; mutation / external-call stories carry ≥1 negative-path AC.)
 
 ### Happy path
 1. <step>

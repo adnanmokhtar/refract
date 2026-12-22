@@ -17,7 +17,8 @@ Used by:
 - `/task`: § *Refine mode* and every single-card run;
 - `/add-feature`: P0 step 6;
 - `/fix-bug`: Phase 1;
-- `/analyze-task` and `/expand-task`.
+- `/analyze-task` and `/expand-task`;
+- a user story, whoever asks for it ([`user-story.md`](user-story.md)).
 
 ## 0. Where the files go
 - **Under `/task`:** `ops-local/refine/<card-key>/brief.md` and `study.md`, `questions.md` when

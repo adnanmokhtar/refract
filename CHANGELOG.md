@@ -6,6 +6,23 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A user story is written rules first, one way everywhere (2026-12-22)
+
+A story written as prose cost four rounds before its readers agreed on what it said; rewritten as
+numbered rules, with cases and criteria that follow from them, it was confirmed point by point. A
+second reader then found, in the next story, rules no criterion checked and sentences about today the
+code did not support.
+
+- **`templates/snippets/user-story.md`** (+ project copy): study every door in the code; rules first,
+  one sentence each, numbered, the added or changed ones marked; cases with names and numbers;
+  criteria that each name their rule; what is left asked once; a reader who did not write it; the
+  card's own text kept; an answer goes back into the rules the same day. A project's own
+  `.claude/templates/card/story.md` adds its language, skeleton and kinds of record.
+- **`/task` 1.18.0:** a card that holds a story is written by it (§ *Add mode*), and so is the story of
+  an existing card when the person asks (§ *Refine mode*).
+- **business pack 2.6.0:** `/analyze-task`, `/expand-task` and `@business-analyst` write the `Rules`
+  section; a rule with no criterion halts the spec.
+
 ### The card chain holds at the PR, tests come first, and someone else verifies (2026-12-22)
 
 A lifecycle audit traced one card through `/task` on an installed project and found the checks it

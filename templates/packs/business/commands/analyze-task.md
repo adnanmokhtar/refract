@@ -24,7 +24,7 @@ Build command for the spec layer (not code yet). Two-pass: business spec → con
 4. Use the team's own vocabulary — if specs say "tenant" never write "workspace"; if specs say "owner-confirmed" never write "stakeholder-validated."
 
 **The agent does NOT:**
-- Invent sections that no sibling spec has (e.g., "Strategic alignment", "Vision statement"). If no sibling has it, the new spec doesn't either. Two sections are required whatever the siblings have, because the study produces them: **`Brief`** (at the top) and **`What exists today`**.
+- Invent sections that no sibling spec has (e.g., "Strategic alignment", "Vision statement"). If no sibling has it, the new spec doesn't either. Three sections are required whatever the siblings have, because the study produces them: **`Brief`** (at the top), **`What exists today`** and **`Rules`** (before the stories).
 - Drop required sections because the brief is short. `Out of scope` empty = scope creep guaranteed; force the section non-empty.
 - Skip the confirmation gate between 4a and 4b. The whole point of this command is the clarification round. **Exception:** when decisions are supplied up front via `--decisions` (e.g. a prior Plan Mode plan), the round is already complete — fold the answers into `Resolved decisions` and emit 4a+4b in one pass. Skipping the gate is legal ONLY when there are no open questions left to ask, never to save time.
 - Tag every criterion `MVP`. That's broken scope discipline; force a real MVP/v2 split.
@@ -39,7 +39,7 @@ Before dispatching `business-analyst`, the agent MUST:
 - Confirm the new spec will use that exact section list, in that order.
 - If no sibling specs exist, use the business pack's spec shape (the 4a list below, then 4b), and say so in one line at the top of the spec: `Shape: business-pack default (no sibling specs)`. Never halt for it: a project without `specs/` still needs its first spec.
 
-Section renaming or section invention without a sibling precedent is rejected; the spec is regenerated mirroring siblings. `Brief` and `What exists today` are the two exceptions, and are always present.
+Section renaming or section invention without a sibling precedent is rejected; the spec is regenerated mirroring siblings. `Brief`, `What exists today` and `Rules` are the three exceptions, and are always present.
 
 ## When to use / NOT to use
 - USE: owner / stakeholder gave a one-liner that needs unpacking before code.
@@ -89,8 +89,9 @@ people who meet it):
   - **Missing-agent fallback:** if `business-analyst` is not installed in this project, produce the 4a business spec inline against the business-pack spec checklist (problem / stories / G+W+T AC / out-of-scope / open questions) — never skip the structured pass. Note `inline:business-analyst` in the consolidation note.
 - Agent produces:
   - Problem statement (one sentence).
+  - **Rules** ([`user-story.md`](../../../snippets/user-story.md)), before any story: one plain "if …, then …" sentence each, numbered straight through, grouped by the moment they apply, the added or changed ones marked *(new)*. Then the cases, each with names and numbers: its rule, what happens now, what is wanted.
   - User stories (`As <role>, I want <action>, so that <outcome>`).
-  - Acceptance criteria per story (`Given/When/Then`).
+  - Acceptance criteria per story (`Given/When/Then`), each naming the rule it checks (`rule 3`).
   - Out of scope (explicit non-goals).
   - Open questions — every gap the study could not close, each with its options, what each changes, and the nearest sentence found. All of them now, in one list: a question found after the build costs a rebuild. Each passed both stages of `study-before-build.md` § 6 first: the writer's search, then a second reader with [`question-second-reader.md`](../../../snippets/question-second-reader.md), recorded in `specs/<YYYYMMDD>-<slug>.questions.md` and held by `questions-check.py`. The ones the files answered are listed under `Answered from the files`.
   - **The brief** (`study-before-build.md` § 6) at the top: problem, what we will do, steps, what will not change, where, how to test — in the person's language.
@@ -148,7 +149,7 @@ Each check below is the mechanical execution of one Hard rule (stated once, belo
 
 | # | Check (run it) | On failure |
 |---|---|---|
-| 1 | Every AC-ID appears in exactly one test-plan row AND ≥1 affected module; every affected module appears in ≥1 AC row | **HALT** — traceability open (an orphan AC does not constrain the build; a module with no AC was fabricated) |
+| 1 | Every rule is named by ≥1 AC and every AC names a rule; every AC-ID appears in exactly one test-plan row AND ≥1 affected module; every affected module appears in ≥1 AC row | **HALT** — traceability open (a rule with no AC is unchecked, an AC with no rule is a missing rule; an orphan AC does not constrain the build; a module with no AC was fabricated) |
 | 2 | Grep every `Then` clause for `works` / `good` / `fast` / `properly` / `gracefully` with no adjacent number or observable | **HALT** — vague AC; rewrite with a threshold or move to `Open questions` |
 | 3 | Every story that takes input, mutates state, or calls out has ≥1 negative-path AC | **HALT** — error-path floor unmet (unless the story is declared read-only with no failure modes) |
 | 4 | Check who / what / why / success-metric each answerable from the brief (the number of open questions alone never halts) | **HALT** — save the draft, then `INSUFFICIENT BRIEF` with its questions; do not ship a guessed spec as complete |
@@ -162,8 +163,9 @@ Each check below is the mechanical execution of one Hard rule (stated once, belo
   open questions is not filed; the run ends with the questions instead. It files the stories on
   the project's board through `/task`'s § *Add mode* steps 3–7:
   - one card per story, or per epic part when Phase 6 split it;
-  - the story in plain words (the problem and what is wanted), and its `Given/When/Then` as its
-    `## Acceptance Criteria` section. The card's brief (`We will`, `Steps`, `Where`, `Test it`)
+  - the story by `user-story.md`'s skeleton: the idea, the spec's rules this story owns, renumbered
+    from 1, their cases, and its `Given/When/Then` as its `## Acceptance Criteria` section, each
+    naming its rule. The card's brief (`We will`, `Steps`, `Where`, `Test it`)
     is never put on the card: it goes only in `brief.md` below;
   - the board's own labels, and `After: <card>` for dependencies;
   - `Source: specs/<file>` and the `Spec-ID`.
