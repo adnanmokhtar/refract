@@ -137,7 +137,10 @@ input paths, the mode or lens, the return shape — never your narrative, never 
    - **T1:** the approved brief is the only gate before code. H4, the merge, stays human.
    - **T2:** H2's plain half is the brief. Under `/task` or `--yes`, `@plan-critic` takes H2's
      technical half.
-   - **T3:** H1 and H2 stay human under any `askPolicy` (`ask-policy.md` § 6). Run directly, it
+   - **T3:** H1 and H2 stay human under any `askPolicy` (`ask-policy.md` § 6) unless it sets
+     `tierGates: brief` (§ 8): then the approved brief takes H1 and `@plan-critic`'s PASS takes H2,
+     recorded in `approvals[]` (`by: brief`, `by: plan-critic`) and as one `gate` row of the task
+     file's `## Decisions` naming H1, H2, the tier and its reason; H3 and H4 stay human. Otherwise: run directly, it
      waits for them in the session. Under `/task` with `midRun: ask`, the person is asked in the
      session first. Otherwise (`midRun: park`, or a drain), the run stops at the gate
      and `/task` parks the card (its § *Parking*): the worktree, with this run folder, is kept; the
@@ -290,7 +293,7 @@ per new primitive or dependency. Then:
    On approval: `approvals[]` `{gate: H2, by: human, artifacts: [requirements.md, design.md,
    acceptance.json, plan.md with sha256]}`, then `.claude/scripts/lock-acceptance.sh <run-id>`.
    **T1, `--yes` at T2, `askPolicy` `plan: no` at T2, and `/task` (`brief=approved`) at T2:** `@plan-critic` stands in — PASS (no IMPORTANT finding) is recorded as
-   `{gate: H2, by: plan-critic}`; the person's approved brief is the consent. Nothing stands in for H2 at T3, nor for H1, H3 or H4.
+   `{gate: H2, by: plan-critic}`; the person's approved brief is the consent. Nothing stands in for H2 at T3, nor for H1, H3 or H4 — except under `askPolicy` `tierGates: brief` (`ask-policy.md` § 8), where the approved brief takes H1 and plan-critic H2 at T3, listed as a `gate` decision; H3 and H4 never.
 7. Building against an unlocked contract, or before the baseline is captured, is not allowed. `--plan` stops here, after the brief (P0 step 6) was approved: the plan file carries it and lists `brief.md` and `study.md` (`plan-flag.md`).
 
 ## P6 — Implementation (one writer at a time)

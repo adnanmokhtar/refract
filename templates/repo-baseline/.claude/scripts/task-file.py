@@ -98,7 +98,8 @@ NOT_A_PERSON = re.compile(r"bot\b|\[bot\]|github|noreply|copilot|claude|dependab
 # askPolicy (templates/snippets/ask-policy.md): each field's values, the first being what a project
 # with no setting gets — today's behaviour, so a pull never changes how an installed project runs.
 POLICY = {"technical": ("ask", "decide"), "business": ("ask", "decide-and-report"),
-          "plan": ("approve", "no"), "midRun": ("ask", "park"), "report": ("none", "end")}
+          "plan": ("approve", "no"), "midRun": ("ask", "park"), "report": ("none", "end"),
+          "tierGates": ("human", "brief")}
 RECOMMENDED = {"technical": "decide", "business": "ask", "plan": "approve", "midRun": "park", "report": "end"}
 ASK_WORDS = (("ask", "me"), ("ask", "first"), ("اسأل",), ("اسألني",), ("تسأل",), ("تسألني",), ("يسألني",))
 # A negation counts only where it touches the phrase: "not ask" / "don't ask", "never ask",
@@ -110,7 +111,10 @@ NOT_ASK_NEED = (("no", "need", "to"), ("not", "need", "to"))
 STORES = ("ai/optimize/decisions.md", "ai/audit/decisions.md", "ai/dynamic/decisions-pending.md")
 BY_THE_RUN = re.compile(r"decided by the run", re.I)
 RUN_MARK = re.compile(r"\brun\s+`([^`]+)`")  # `· run \`<run_id>\`` on a store line (ask-policy.md § 3)
-DECISION_KINDS = ("technical", "business", "finding")
+DECISION_KINDS = ("technical", "business", "finding", "gate")
+# askPolicy tierGates: brief — at /add-feature T3 the approved brief and plan-critic's PASS stand in for
+# H1 and H2, and the run lists that as one `gate` row naming both, the tier and the reason (ask-policy § 8).
+GATE_ROW = re.compile(r"\bH1\b.*\bH2\b|\bH2\b.*\bH1\b")
 PARKED_STEP = re.compile(r"^parked on (Q\d+)\b")
 VERDICT = re.compile(r"^(awaiting|approved\s+(the|a|an)\s+\w.*\d{4}-\d{2}-\d{2}.*|sent back\s*[—–:-]+\s*\S.*)$", re.I)
 RESOLVED = re.compile(r"·\s*resolved\s+([0-9a-f]{7,40})\b", re.I)
@@ -412,7 +416,7 @@ def resolve_policy(top, ask=False, words=None):
         source = "askPolicy"
     override = None
     if ask or asks_in(words):  # one run may ask more, never less
-        policy.update(technical="ask", business="ask", plan="approve", midRun="ask")
+        policy.update(technical="ask", business="ask", plan="approve", midRun="ask", tierGates="human")
         override = "ask"
     return policy, source, override
 
@@ -615,10 +619,29 @@ def end_problems(sections, steps, top, record, closing=False, head=None, rel=Non
     every decision the run made on its own is listed (ask-policy.md § 5)."""
     questions = questions_of(sections)
     problems = parked_problems(steps, questions, closing)
-    if resolve_policy(top)[0]["report"] == "end":
+    policy = resolve_policy(top)[0]
+    if closing and policy["tierGates"] == "brief" and record and t3_record(record):
+        rows = decision_rows(sections) if "Decisions" in sections else []
+        if not any(r[2] == "gate" and GATE_ROW.search(r[1]) and "T3" in " ".join(r[1:4]) and r[3].strip()
+                   for r in (row + [""] * (6 - len(row)) for row in rows)):
+            problems.append('askPolicy tierGates: brief let the approved brief and plan-critic stand in for H1 and H2 '
+                            'at T3: "## Decisions" needs that `gate` row — "| D<n> | H1, H2 at T3 taken by the approved '
+                            'brief and plan-critic PASS | gate | <the tier reason> | <where> | awaiting |"')
+    if policy["report"] == "end":
         planned = re.search(r"from ([0-9a-f]{7,40})", (head or {}).get("Planned", ""))
         problems += decision_problems(sections, questions, top, record, closing, planned and planned.group(1), rel, key)
     return problems
+
+
+def t3_record(record):
+    """True when the record folder's run.json is an /add-feature run at tier T3."""
+    try:
+        with open(os.path.join(record, "run.json"), encoding="utf-8") as f:
+            run = json.load(f)
+    except (OSError, ValueError):
+        return False
+    return isinstance(run, dict) and str(run.get("command") or "").lstrip("/") == "add-feature" \
+        and str(run.get("tier") or "").upper() == "T3"
 
 
 def end_report(text, top):

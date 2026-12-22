@@ -159,7 +159,9 @@ reads the same flow:
 - **`askPolicy`** — when a run stops to ask the person, for every command a card goes through:
   `technical` (`decide` | `ask`), `business` (`ask` | `decide-and-report`), `plan` (`approve`: a
   card is built only after a person approved its brief | `no`: a brief with no open question is
-  built at once), `midRun` (`park` | `ask`) and `report` (`end` | `none`). Its meaning, its
+  built at once), `midRun` (`park` | `ask`), `report` (`end` | `none`) and `tierGates` (`human` |
+  `brief`: at `/add-feature` T3 the approved brief and plan-critic stand in for H1 and H2, listed as a
+  `gate` decision; H3 and H4 stay human). Its meaning, its
   defaults and the one end-of-run list of the run's own decisions are
   [`ask-policy.md`](../templates/snippets/ask-policy.md); `task-file.py policy` prints the one in
   force. The older **`planApproval`** still reads (`person` = `plan: approve`, `none` = `plan: no`).
