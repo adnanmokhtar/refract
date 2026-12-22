@@ -87,14 +87,15 @@ set -uo pipefail
 
 [ -f ".claude/.no-card-record-gate" ] && exit 0
 payload=$(cat)
-# Fast path: no python for a command that opens no PR and moves no card.
+# Fast path: no python for a command that opens no PR and moves no card. `pr` then a space: "improve
+# the create flow" is not worth a python start on every Bash call.
 case "$payload" in
-  *pr*create*|*pr*new*|*pulls*|*createPullRequest*|*mcp__*|*api.trello.com*) ;;
+  *pr[[:space:]]*create*|*pr[[:space:]]*new*|*pulls*|*createPullRequest*|*mcp__*|*api.trello.com*) ;;
   *) exit 0 ;;
 esac
 if ! command -v python3 >/dev/null 2>&1; then
   case "$payload" in
-    *pr*create*|*pr*new*|*create_pull_request*|*/pulls*|*createPullRequest*)
+    *pr[[:space:]]*create*|*pr[[:space:]]*new*|*create_pull_request*|*/pulls*|*createPullRequest*)
       echo "Blocked by card-record-gate: python3 is missing, so the card's run record cannot be checked before its PR opens." >&2
       exit 2 ;;
   esac
