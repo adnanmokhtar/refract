@@ -15,9 +15,14 @@ relied on ran only when the model chose to run them.
   `gh pr create` and the move to the review list it now also runs the list — the project's
   `closureCheck` with the card's key, else `requirements-check.py` on the record folder's list —
   `task-file.py check --stage=close`, and gate-check (a non-shadow FAIL recorded for the worktree's
-  HEAD, or G0 in any mode), each bounded by `REFRACT_CARD_GATE_TIMEOUT` (120 s). A PR whose title,
-  body, `--body-file` or branch names a card of the configured provider with no record folder is
-  refused; a PR naming no card passes. `/task` moves no card on a gate-check FAIL.
+  HEAD, or G0 in any mode), all inside one budget, `REFRACT_CARD_GATE_TIMEOUT` (240 s, at most
+  280 s, under the 300 s `timeout` its wiring now sets): a check still running at the end refuses.
+  A PR whose branch or title prefix (`[KEY-1] …`, `KEY-1: …`, `feat(KEY-1): …`) names a card of the
+  configured provider with no record folder is refused; the body is never read, and a PR naming no
+  card passes. A card merged into the base or checked out nowhere is not checked. Every way of
+  opening a PR is gated — gh by any path, escaped, inside `bash -c`, `gh pr --repo x create`,
+  `gh api …/pulls` with fields or POST, GraphQL `createPullRequest`, curl. `/task` moves no card on a
+  gate-check FAIL.
 - **requirements-check record 10.** A `red` stage — the failing run of the new tests before the code,
   found in `.claude/evidence/test-runs.jsonl` — for `/fix-bug` and `/add-feature` above T0; at the
   same tiers the verifier's acceptance verdict, stamped by `persist-verdict.sh`, PASS and fresh; the
@@ -32,13 +37,20 @@ relied on ran only when the model chose to run them.
 - **`askPolicy.tierGates`** (`human` default | `brief`): under `brief` the approved brief and
   plan-critic stand in for `/add-feature` T3's H1 and H2, listed as one `gate` decision; H3 and H4
   stay human (`ask-policy.md` § 8).
-- **The Stop gate sees committed work.** `verify-gate.sh` gates a branch's source commits beyond its
-  base until a gate run verified that HEAD (`refract-verified-head`, per worktree).
+- **The Stop gate sees committed work — this session's.** `verify-gate.sh` gates the source commits
+  this session made (after the HEAD of its first edit in that checkout, which `record-edit.sh` now
+  records) until a gate run verified that HEAD (`refract-verified-head`, per worktree); a branch left
+  red by earlier work never holds a session that made no commit on it. The stop that follows a block
+  (`stop_hook_active`) exits 0.
 - **Routes to opt-in packs name a fallback.** `/do`'s table tags each pack and states the not-installed
   rule; `/optimize` and `/add-feature` name theirs; `lint-command-routing.sh` check 5 refuses a new
   unguarded route (78 older pointers baselined with a reason).
-- **Hook false positives.** `guard-irreversible.sh` no longer reads commit or PR message text as a
-  command; `judge-guard.py` lets the verifier run `pnpm --filter … test`, `pnpm typecheck`/`lint`,
+- **Hook false positives.** `guard-irreversible.sh` no longer reads a literal commit or PR message as
+  a command — a single-quoted value, a quoted-delimiter heredoc fed to a message or `cat` — while a
+  double-quoted value or an unquoted heredoc, whose `$(…)` and backticks the shell runs, and any
+  heredoc feeding a shell are still read; `pre-edit-guard.sh` refuses only the hooks that run
+  (`$CLAUDE_PROJECT_DIR/.claude/hooks/`, `~/.claude/hooks/`, the path resolved first), not every
+  path holding `.claude/hooks`; `judge-guard.py` lets the verifier run `pnpm --filter … test`, `pnpm typecheck`/`lint`,
   `gh pr diff`/`checks` and `gh pr view --json <fields>`; `gate-check.py --help` prints its usage.
 - **The edit ledger is bounded:** `.claude/evidence/edits.jsonl` is trimmed past 1 MB to the last 30
   days and at most 10,000 lines.
