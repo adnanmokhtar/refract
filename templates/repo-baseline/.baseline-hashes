@@ -140,6 +140,7 @@
 .claude/hooks/card-record-gate.sh  c870fe38536866f45c2352d02e5778ea6ac29f64e0e86321d5b61053439b7c67
 .claude/hooks/card-record-gate.sh  d29f8818952363e5a878fbb1453174ef3467eaa4442ca368420094386aab3bed
 .claude/hooks/card-record-gate.sh  d5f305563ed8a2a18efccbb410ca83e34defeeb1092c42e971942d0d82a5a390
+.claude/hooks/card-record-gate.sh  ecb6c6ad3f922104ff8ea469b3cd11c5e226a9434e0fc4e4f54aabb8d36eb338
 .claude/hooks/card-record-gate.sh  f18f000518caa2eb4bea99667593db021db0ff42131303026cbc08d5b921a686
 .claude/hooks/card-record-gate.sh  fb567d5c1fc959446a1caeac4e771cc1ea5e9904b440cfde5951cf686259a451
 .claude/hooks/format-on-save.sh  80b959134fcf412e62cf71df8594b1c4f7aa26efff17139c07cc37976a15a7db
