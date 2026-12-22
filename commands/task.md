@@ -156,6 +156,9 @@ reads the same flow:
 - **`closureCheck`** — the command that closes a card in this project, run with the card's key in
   place of `<key>` (`"node scripts/my-closure.mjs <key>"`). Absent → a `.claude/scripts/card-closure-check.*`
   the project ships, else `requirements-check.py` (Phase 6).
+- **`studyCheck`** — the same, run when the study ends, for a project whose list has its own shape: it
+  reads the list before anything is built, so what only the build can close is allowed. Absent →
+  `requirements-check.py <list> --study`.
 - **`askPolicy`** — when a run stops to ask the person, for every command a card goes through:
   `technical` (`decide` | `ask`), `business` (`ask` | `decide-and-report`), `plan` (`approve`: a
   card is built only after a person approved its brief | `no`: a brief with no open question is
@@ -458,12 +461,23 @@ builds nothing.
 
    Cards in the same batch that touch the same flow are read together, and each brief names the
    other.
+
+   **More than four cards are studied by agents side by side**
+   ([`agent-fanout.md`](../templates/snippets/agent-fanout.md)), two to four cards each, cards on one
+   flow in the same group. Each agent gets its cards' keys and origin lists, this step and
+   `study-before-build.md`, the policy `task-file.py policy` printed, and a scratch folder of its own
+   (two agents reading live data through one shared file read each other's answer). It writes only its
+   cards' folders, and posts, moves and pushes nothing. The second readers (§ 6) are fresh agents; what
+   they find goes back to the agent that studied the card.
 3. **Write it once**, to `ops-local/refine/<card-key>/brief.md`, `study.md` and, when it has
    questions, `questions.md` (§ 0, § 6, § 10), and
    push the batch in one call once every card is written (`task-briefs.py push <card-key>…`, so the
    project's pre-push hook runs once). The brief's header records the card's origin
    list, and its tracker id and short link on a `card-id:` line (the PR and review-list gate,
    `card-record-gate.sh`, finds the card by them). The build and its design start from these files instead of searching again.
+   Before the push, **a second reader reads every brief** (§ 6), what it finds is closed in the
+   brief's own lines, and `task-file.py brief <folder>` and the list's study check run on each card: a
+   card that fails either is not ready, on the page or on the branch.
 4. **Post only the questions on the card**, and only those `questions-check.py <folder> --required`
    prints under "May be sent" (§ 6); a non-zero exit posts none. A brief with open questions gets one questions comment
    (§ *Board comments*) in the card's language. A brief with none posts nothing on the card. The
@@ -479,7 +493,10 @@ builds nothing.
    writes in:
    - every card's brief in three lines, with its § 2b sentence ("X is a kind of Y, differing only
      in Z") and its whole inherits table (the chat's short form names only the `question` lines);
-   - its `Existing` and `Gaps` lines (§ 4, § 5), each gap with our proposal;
+   - its `Existing` and `Gaps` lines (§ 4, § 5), each gap with our proposal, and its `To approve` line
+     (new copy, migrations) whole;
+   - each decision that is our own addition, said to be ours (§ 5);
+   - the cards another card replaced, to close, and finished work that is not in the tester's branch;
    - what the second reader (§ 6) found missing, and what became of it;
    - all the questions grouped by card, each with the nearest sentence and why it is not enough;
    - "Answered from the files": one line for each question the second reader dropped, with the
@@ -983,6 +1000,7 @@ Runs BEFORE Phase 5's finish write-back: the on-start move happens before the wo
 - The tester's steps (§ *Board comments*) are written from the requirement list, never from the diff — steps copied from the build cannot show what the build left out.
 - Tests run green (or explicitly report which fail) — with a `testing.json`, exactly the stages the test level names, via `test-level.py run`, and no more. Attachment-derived specs honored (e.g. screenshot layout matched).
 - When the project has `.claude/scripts/gate-check.py`, run `python3 .claude/scripts/gate-check.py --local` once the change is committed and keep its last line (`verdict: PASS | FAIL | UNVERIFIED`) — it is the only verdict that can move the card to Done, and a `FAIL` (or G0 failing in any mode) stops the card before the tester comment and the finish move, like a failing closure check. No gate script → nothing to run and nothing to report on the card; the card stops at Review. The routed command's own "COMPLETE" is a claim; the gate's verdict is evidence.
+- **The card's end is told to the person, in their language**, from the task file's `What happened`: what was done, what we met on the way, what differs from the plan and why (or that nothing does), and what is needed from them. The file on the branch is not the telling: a card closed with no such message is not finished.
 - The ✓/✗ list in the person's report must reflect reality — never report an unmet AC as met.
 - **The run's own decisions, under `askPolicy` `report: end`** ([`ask-policy.md`](../templates/snippets/ask-policy.md) § 5): the task file's `## Decisions` lists every choice the run made without asking, then `python3 .claude/scripts/task-file.py report <task file> --record=<record folder>` writes the one end report to the record folder and prints it; the person gets it with the ✓/✗ list, each line to approve or send back by number, then the parked questions. `task-file.py check <task file> --stage=close --record=<record folder>` refuses the close while a question the run answered itself, or a finding closed `decided`, is off the list.
 - When the brief says a business rule changes, the commit updates `ai/business-rules.md` in place and appends to `ai/business-rules-history.md` (`study-before-build.md` § 8); otherwise the card is not done.

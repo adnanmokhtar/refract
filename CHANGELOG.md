@@ -19,6 +19,29 @@ the options. Nothing held it, and a refine run wrote two questions with neither,
   reader answered needs none of them. A `questions.md` written before this and not sent yet gains the
   three lines first.
 
+### What the first watched refine run got wrong (2026-12-22)
+
+Fourteen cards were refined and every step watched. The second readers found real gaps in every brief
+they read, some of which would have stopped the build or brought the card back; the rest below was
+caught by hand.
+
+- **Every brief has a second reader, and the run proves it.** `task-file.py brief <folder>` refuses a
+  brief with no `second read:` line, a status `askPolicy` does not allow (`awaiting approval` under
+  `plan: no`), a `requirements: list` with no list, and a person's name, email, phone number or key in
+  any `.md` of the card's folder. Findings are closed in the line they are about, never appended.
+- **The list's shape is checked when the study ends.** `requirements-check.py <list> --study` allows
+  what only the build or an answer closes and refuses the rest; a project with its own list shape names
+  its check as `studyCheck`. An empty `Design elements` section is refused.
+- **"Answered" means this question was answered.** A sentence about something beside it is an
+  inference, and the question stays open.
+- **A decision of ours never widens a card over a recorded rule**; it is not built, and is named as our
+  addition.
+- **The study says who decided the line it changes**, lists every new string and migration in the brief
+  (`To approve`), names finished work the tester never received, stops at the list when the card asks
+  for an explanation, and marks a card another card replaced (`replaced by <key>`).
+- **A batch over four cards is split one way**, and the card's end is told to the person, not only
+  written on the branch.
+
 ### The card chain holds at the PR, tests come first, and someone else verifies (2026-12-22)
 
 A lifecycle audit traced one card through `/task` on an installed project and found the checks it

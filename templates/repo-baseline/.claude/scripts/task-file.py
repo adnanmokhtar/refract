@@ -6,6 +6,7 @@ Usage:  task-file.py path <key> [--repo=<dir>]
         task-file.py new <key> --title=<t> [--card=<link>] [--size=small|full] [--branch=<b>]
                          [--approved="<role> <date> (<what>)"] [--repo=<dir>]
         task-file.py check <file> [--stage=plan|build|close] [--record=<folder>]
+        task-file.py brief <record-folder>
         task-file.py report <file> [--record=<folder>]
         task-file.py decisions <run-folder>
         task-file.py policy [--ask] [--words=<the request>] [--repo=<dir>]
@@ -37,6 +38,13 @@ check        the shape: the sections its size needs, a role (never a name) in ev
              and What we learned; no step still parked on an unanswered question; and, under
              askPolicy `report: end`, the Decisions list whole (below) and, with --record, its
              copy in that folder's decisions.md.
+brief        a card's brief before it is shown or pushed (study-before-build.md § 6): its status is
+             one the project's askPolicy allows (`awaiting approval` is refused under `plan: no`), a
+             `requirements: list` has its file, a `second read: <YYYY-MM-DD> · <n> findings, every one
+             closed` line says a reader who did not write it read it, and no `.md` of the folder
+             holds a person's name, an email, a phone number or a key. A brief `replaced by <key>` is
+             read for the last of these only. More names to refuse (a customer, a shop, a teammate
+             with no commit) go one per line in .git/info/task-file-names, which never travels.
 report       the end of a run, done or parked (templates/snippets/ask-policy.md § 5): checks the
              Decisions list and the parked questions, prints the one report the person reads, and
              with --record writes it to <folder>/decisions.md. Under `report: end` it refuses a
@@ -749,6 +757,47 @@ def cmd_policy(args):
     print(json.dumps(dict(policy, source=source, override=override), ensure_ascii=False))
 
 
+# ---------- the brief ----------
+
+BRIEF_STATUS = re.compile(r"\bstatus:\s*(.+?)\s*$", re.M)
+SECOND_READ = re.compile(r"^second read:\s*\d{4}-\d{2}-\d{2}\b.*\bclosed\b", re.M)
+
+
+def brief_problems(folder, top):
+    problems = []
+    path = os.path.join(folder, "brief.md")
+    text = read(path) if os.path.exists(path) else ""
+    status = BRIEF_STATUS.search(text)
+    if not text:
+        problems.append("no brief.md")
+    elif not status:
+        problems.append("brief.md has no `status:` in its header")
+    elif not status.group(1).lower().startswith("replaced by"):
+        policy, _, _ = resolve_policy(top, False, None)
+        if policy["plan"] == "no" and status.group(1).lower().startswith("awaiting approval"):
+            problems.append("status `awaiting approval` under askPolicy `plan: no`: a brief with no open question is "
+                            "`approved`, by the run (ask-policy.md § 3)")
+        if not SECOND_READ.search(text):
+            problems.append("no `second read: <YYYY-MM-DD> · <n> findings, every one closed` line: a reader who did "
+                            "not write the brief reads it first (study-before-build.md § 6)")
+        if re.search(r"^requirements:\s*list\b", text, re.M) and not os.path.exists(os.path.join(folder, "requirements.md")):
+            problems.append("`requirements: list`, and the folder has no requirements.md")
+    names = names_of(top)
+    for name in sorted(os.listdir(folder)):
+        if name.endswith(".md") and os.path.isfile(os.path.join(folder, name)):
+            problems += [f"{name} {p}" for p in private_problems(read(os.path.join(folder, name)), names)]
+    return problems
+
+
+def cmd_brief(args):
+    if not os.path.isdir(args.file):
+        raise RuntimeError(f"{args.file} is not a card's folder")
+    problems = brief_problems(args.file, top_of(args.file))
+    if problems:
+        raise Refused(f"{args.file}: the brief is not ready\n" + "\n".join(f"  - {p}" for p in problems))
+    print(f"{args.file}: the brief holds")
+
+
 # ---------- writing ----------
 
 def read(file):
@@ -1086,6 +1135,7 @@ def main(argv):
     p.add_argument("--branch"); p.add_argument("--approved"); p.add_argument("--repo", default=".")
     p = sub.add_parser("check"); p.add_argument("file")
     p.add_argument("--stage", choices=("plan", "build", "close"), default="build"); p.add_argument("--record")
+    p = sub.add_parser("brief"); p.add_argument("file")
     p = sub.add_parser("report"); p.add_argument("file"); p.add_argument("--record")
     p = sub.add_parser("decisions"); p.add_argument("file")
     p = sub.add_parser("policy"); p.add_argument("--ask", action="store_true"); p.add_argument("--words")
@@ -1113,7 +1163,8 @@ def main(argv):
         else:
             {"new": cmd_new, "check": cmd_check, "plan-commit": cmd_plan_commit, "tick": cmd_tick,
              "redo": cmd_redo, "where": cmd_where, "index": cmd_index, "record": cmd_record,
-             "report": cmd_report, "policy": cmd_policy, "decisions": cmd_decisions}[args.command](args)
+             "report": cmd_report, "policy": cmd_policy, "decisions": cmd_decisions,
+             "brief": cmd_brief}[args.command](args)
     except Refused as refused:
         print(str(refused), file=sys.stderr)
         return 1

@@ -8,6 +8,7 @@ Usage:  requirements-check.py <record-folder> [--required] [--record-only] [--js
         requirements-check.py <requirements.md> [--json]        (the list alone: a direct run)
         requirements-check.py <file> --change-record [--json]   (a change with no card, or a task file:
                                                                  Actions, Gaps, What already exists)
+        requirements-check.py <requirements.md> --study [--json]  (the list as the study wrote it, below)
         requirements-check.py --version                         (`requirements-check record <n>`)
 Exit:   0  the run record holds and every numbered line is closed, or the folder has no
            requirements.md and --required was not given (a small card: its brief's Steps are its list)
@@ -130,6 +131,12 @@ any line of it still holding a template's own placeholder fails:
 date: Actions, Gaps and What already exists from 2026-12-22 on (or with no date: written by hand,
 now), Actions alone from 2026-12-19, none before or with `Started: undated` (a copy of a list that
 carried no date).
+
+--study checks the list when the study ends, before anything is built, so a list missing a section is
+found then and not at the close. What only the build or an answer can close is allowed: a line still
+`open` or a `question` waiting, an Actions cell on such a line, a gap `asked — Q<n>`. Everything else
+holds as at the close: the sections, a search behind each place, every action and kind, the counts. A
+`Design elements` section with no row is refused: the section is there only with a design file.
 
 The `skipped` and answered `question` lines are printed as "Not in this round" — the block that
 opens the tester comment. `/task` Phase 6 runs this on every card's record folder: the whole check
@@ -359,6 +366,10 @@ def judge(status):
     return "OPEN", "unknown status `%s`" % s[:60]
 
 
+# What a line may say before anything is built (`--study`).
+WAITS = re.compile(r"^(open\b|question\b)", re.I)
+
+
 def find_section(lines, names):
     """-> (start, end) of the first section whose heading holds one of the names, or None."""
     for i, raw in enumerate(lines):
@@ -439,7 +450,7 @@ def read_actions(path, rows, config=None, late=False):
             else:
                 why = "a gap" if value.lower().startswith("gap") else judge(value)[1]
             if why:
-                open_cells.append({"action": cs[0], "kind": kind, "line": idx + 1, "why": why})
+                open_cells.append({"action": cs[0], "kind": kind, "line": idx + 1, "why": why, "line_id": value})
     if not cells_read and not none:
         return [], 0, "the Actions section has no table and no `none — <why>`", covered
     if cells_read:
@@ -512,7 +523,7 @@ def second_readings(folder):
 EXISTING_HEADING = r"^(what (is )?already (exists|there)|existing records)\b"
 
 
-def read_sections(path, late):
+def read_sections(path, late, study=False):
     """-> what is wrong with the list's Places, Gaps and What already exists (study-before-build § 2b,
     § 4, § 5). Read only on a list from SECTIONS_FROM on (`late`): an older list wrote them as the § 6
     of its day allowed — bullets, a prose count — and a card in flight is not refused for it."""
@@ -571,6 +582,8 @@ def read_sections(path, late):
             # This check runs at the close: a gap still asked is a question with no answer, and keeps the
             # card open as an unanswered `question` line does. Its answer is written on the row.
             q = re.search(r"\bQ\d+\b", m.group(2))
+            if study and q and readings.get(q.group(0)) != "answered":
+                continue
             if q and readings.get(q.group(0)) == "answered":
                 wrong.append("%s is asked, but the second reader answered %s from the files: it is `decided` with "
                              "that quote (%s:%d)" % (gid, q.group(0), path, n))
@@ -1686,7 +1699,7 @@ def check_record(folder, base_arg, worktree, test_root=False):
                    "config": config_root(), "test_root": test_root}
 
 
-FLAGS = ("--required", "--record-only", "--json", "--test-config-root", "--change-record")
+FLAGS = ("--required", "--record-only", "--json", "--test-config-root", "--change-record", "--study")
 
 
 def main(argv):
@@ -1728,6 +1741,9 @@ def main(argv):
     if "--change-record" in flags and (is_folder or required):
         print("requirements-check: --change-record reads one file (a change record or a task file), not a folder", file=sys.stderr)
         return 2
+    if "--study" in flags and (is_folder or "--change-record" in flags):
+        print("requirements-check: --study reads one requirements.md, before the build", file=sys.stderr)
+        return 2
     if not is_folder and (record_only or diff_base or worktree):
         print("requirements-check: --record-only, --diff and --worktree read a record folder, not a file", file=sys.stderr)
         return 2
@@ -1760,7 +1776,7 @@ def main(argv):
         rc = 1 if wrong else 0
     if not record_only:
         list_rc, list_lines, data = check_list(os.path.join(path, "requirements.md") if is_folder else path, required,
-                                               "--change-record" in flags)
+                                               "--change-record" in flags, "--study" in flags)
         lines += list_lines
         result["list"] = data
         rc = rc or list_rc
@@ -1772,10 +1788,10 @@ def main(argv):
     return rc
 
 
-def check_list(path, required, change_record=False):
+def check_list(path, required, change_record=False, study=False):
     """-> (exit code, the lines to print, the list as data). A change record (`--change-record`: the
     record of a change with no card, or a task file's copy of its list) has no numbered lines; its
-    Actions, Gaps and What already exists are all required."""
+    Actions, Gaps and What already exists are all required. `study`: before the build (`--study`)."""
     out = []
     if not os.path.exists(path):
         if required:
@@ -1787,7 +1803,9 @@ def check_list(path, required, change_record=False):
                    % config_wrong], {"file": path, "config": config_wrong}
     rows, fence_at = ([], None) if change_record else read_rows(path)
     for r in rows:
-        r["verdict"], r["why"] = judge(r.pop("status"))
+        status = r.pop("status")
+        r["verdict"], r["why"] = judge(status)
+        r["waits"] = bool(WAITS.match(status.strip().strip("`*").strip()))
     open_rows = [r for r in rows if r["verdict"] == "OPEN"]
     # A list is judged by the rules of the day it started. A change record carries its list's
     # `Started:` (task-file.py record copies it); one with none was written now, by hand.
@@ -1797,12 +1815,23 @@ def check_list(path, required, change_record=False):
     undated = change_record and not started and bool(UNDATED.search(read_text(path))) and any(
         find_section(read_text(path).split("\n"), h) for h in (r"^actions\b|^الحركات", r"^gaps\b", EXISTING_HEADING))
     late = bool(started.group(1) >= SECTIONS_FROM) if started else (change_record and not undated)
+    if study:  # a line waits for its build or its answer; an unknown status is still wrong
+        open_rows = [r for r in open_rows if r["waits"] is False]
     open_cells, cell_count, actions_wrong, uncovered = read_actions(path, rows, config, late)
+    if study:
+        listed = {r["id"] for r in rows}
+        open_cells = [c for c in open_cells if c.get("line_id") not in listed]
     if change_record and actions_wrong is None and not cell_count and not undated \
             and (not started or started.group(1) >= ACTIONS_FROM) \
             and not find_section(read_text(path).split("\n"), r"^actions\b|^الحركات"):
         actions_wrong = "a change record has no Actions section: the table, or `none — <why>`"
-    sections_wrong = uncovered + read_sections(path, late)
+    sections_wrong = uncovered + read_sections(path, late, study)
+    if study:
+        lines = read_text(path).split("\n")
+        design = find_section(lines, r"^design elements\b")
+        if design and not table_rows(lines, design):
+            sections_wrong.append("the Design elements section has no row: it is there only with a design file, "
+                                  "take it out")
     later = [r for r in rows if r["verdict"] in ("QUESTION", "SKIPPED")]
     data = {"file": path, "rows": rows, "open": len(open_rows) + len(open_cells) + len(sections_wrong),
             "open_actions": open_cells, "sections": sections_wrong,

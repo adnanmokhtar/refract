@@ -24,15 +24,22 @@ Used by:
   there are questions, and `requirements.md` when the card has one (§ 6). The brief starts with a header:
 
   ```
-  card · origin list · status: awaiting answers | awaiting approval | approved | parked at <gate|question|decision>
+  card · origin list · status: awaiting answers | awaiting approval | approved | parked at <gate|question|decision> | replaced by <key>
   requirements: list | steps          (list = a requirements.md beside it, § 6)
   approved by <role> <date> (said OK | answers added no work) · gates: <H1/H2 approved by role, date>
+  second read: <YYYY-MM-DD> · <n> findings, every one closed      (the brief's second reader, § 6)
   posted: <id of every comment /task posted on the card>
   card-id: <the tracker's id for the card> · <its short link / key>   (what a move to review names)
   branch: <the card's branch> · pr: <each PR link>   (once cut / opened)
   session: <the card's session id>        (under /task --sessions, once opened)
   run: <run-id> · worktree: <path>        (only while a build is in progress or parked)
   ```
+
+  **The status follows the project's `askPolicy`** (`task-file.py policy`), read before it is
+  written: under `plan: no` a brief with no open question is `approved`, never `awaiting approval`
+  (§ 7). **A card another card replaces** is `replaced by <key>` from the moment that is known (a
+  comment, the new card's text, an answer): it is not studied, asked or built again, and the page
+  names it so the person can close it.
 
   The origin list is the pick list the card was in when `/task` took it. It is never `waitIn`: a
   card taken from `waitIn` keeps the origin it had. When the card carries none (filed by
@@ -93,6 +100,11 @@ For each noun in the task (a screen, a status, a role, a document, an integratio
 Also read, here and not later:
 - the task's attachments and linked specs, which are part of what is asked;
 - the tests and ADRs that assert something the task would change;
+- **who decided the line the task changes** (`git log -S`, the commit, the card it names). The brief
+  says it: a person's decision, by role and date, or a pick the build made and nobody was told of. A
+  person's decision changes only by the card's own words or an answer;
+- the card's own branches and PRs. Work that is finished and not in the branch the tester uses is the
+  brief's first line: a card can come back as "not solved" because it was tested without its fix;
 - under `/task` with a `git` block, the rules that exist only on a PR target branch (`/task`
   Phase 3).
 
@@ -125,6 +137,9 @@ build.
   receives the parcel, the accountant at the end of the month. Every step must read right to
   someone who knows the business. A waybill that says "manual" where the carrier's name belongs, or a
   filter that hides the thing from its siblings, fails this walk; fix it in the plan, before code.
+- **A card that asks for an explanation, a review or a list gets that, and stops there.** The study
+  answers it, with what it found as a list. No repair plan and no requirement list for a repair: what
+  to repair is the person's next word, and gets its own brief.
 - **Decide like the product owner.** Most cards come from the product owner's files, and the
   product owner is not asked about every detail. Where the business answer is clear from the definition, today's rules
   or a precedent, it is decided and written under the brief's decisions, not asked. Ask only what a
@@ -174,6 +189,10 @@ silently.
 - **The task states the new rule:** it is built. The task is the newer word; the brief lists the
   change as a decision, with the tests and ADRs that pinned the old rule, which the build updates in
   the same change. Migrations and new copy are built too and listed for the person's approval.
+- **A decision of ours never widens the card over a recorded rule.** The card grants an exception to
+  one case, a recorded rule covers its siblings: the siblings keep the rule. Taking the exception
+  further is not inheriting (§ 2b), it is a new rule: it is not built, and where it is worth telling
+  the brief names it as our own addition, not asked for by the card, with the rule it would change.
 - **Ask before building only when** (a) the change can break something outside the task: money
   already booked, someone seeing or doing what they may not, data lost, an outside system (a
   carrier, a store) behaving differently; or (b) the task leaves its rule unstated, so two readings
@@ -225,7 +244,9 @@ with the prompt in [`question-second-reader.md`](question-second-reader.md) word
 the brief or the writer's reasons. It tries to prove each question needless. Its verdict is copied
 into the last line as it gave it: `answered` drops the question and becomes a decision with that
 quote; `smaller — ask: <what is left> · "<quote>" — <place>` leaves only the uncovered part; `open`
-goes out. The writer never overrules a verdict: a disagreement is a new line of evidence and a new
+goes out. `answered` holds only when the quoted sentence answers this very question: put the two
+side by side. A sentence about something beside it (the price at the sale, when the question is who
+books the cost) is an inference, and the question goes back to the reader as open. Otherwise the writer never overrules a verdict: a disagreement is a new line of evidence and a new
 read.
 
 `python3 .claude/scripts/questions-check.py <folder>` (`~/.claude/scripts/` where the project has no
@@ -247,12 +268,14 @@ Existing:     <n rows do not meet it, n open records change, what happens to eac
 Gaps:         <what the card leaves unsaid, contradicts or would break — our proposal — decided by
               <source> | Q<n>>                                                          (§ 5)
 Where:        <the screens / portals / roles it reaches>
+To approve:   <every new or changed string, counted and written in each language · every migration by
+              name, those already on the card's branch included>
 Test it:      <how a person checks it>
 Questions:    1. … (options)        (none → "none")
 ```
 
 A small task (one label, one condition) keeps `Problem`, `We will` and `Questions`, and drops the
-rest. `Existing` and `Gaps` with nothing in them are dropped from any brief.
+rest. `Existing`, `Gaps` and `To approve` with nothing in them are dropped from any brief.
 
 Under `/task`, the approved brief grows into the plan of the card's task file
 ([`task-file.md`](task-file.md)): `Problem` and `We will` become `Asked`; `Where` becomes
@@ -271,8 +294,9 @@ second reader (a design reviewer, not the builder) signs it:
   fields keep their width; labels aligned, the field height and spacing of the sibling screens;
 - the primary action obvious; every state (empty, loading, error, long text) drawn.
 
-**A second reader for the brief.** Before the brief is shown for approval, an independent reader
-who did not write it reads the card, the files it came with and the brief, and does two things:
+**A second reader for the brief — every brief, under any `askPolicy`.** Before the brief is shown,
+approved or pushed as ready, an independent reader who did not write it reads the card, the files it
+came with, the brief and the code it names, and does two things:
 - answers "what would the product owner expect from this card that the brief does not cover?" Each
   gap becomes a line in the § 2b table, a decision, or a candidate question that goes through both
   stages;
@@ -281,8 +305,20 @@ who did not write it reads the card, the files it came with and the brief, and d
   not a conflict. An empty `Actions` cell is a gap, and so is an action the product has and the
   table does not name.
 
+Every finding is closed by the one who studied the card, with its evidence, **in the line it is
+about**: the line is rewritten, never a correction added under it, so the brief says one thing. What
+it said before goes to `study.md`. Then the header gets its `second read:` line, and two checks run
+before the brief is shown or pushed:
+- `python3 .claude/scripts/task-file.py brief <folder>`: the status, the second read, and no person's
+  name, email, phone number or key in the card's files (customers' and shops' names too, once they are
+  in `.git/info/task-file-names`);
+- the list's shape, when there is one: the project's `studyCheck` (`/task` § *Board flow*), else
+  `python3 .claude/scripts/requirements-check.py <folder>/requirements.md --study`. A section the close
+  would refuse is found now.
+
 The questions are stage two's, read before this one, since this reader sees the brief. A batch gets
-one reader of each kind for all its cards, so a question two cards share is asked once.
+one reader of the questions for all its cards, so a question two cards share is asked once, and one
+reader of the briefs for every six cards.
 
 **The requirement list.** A card that comes with a spec (a user story, an md file, a long
 description) or reaches more than one door or role gets, beside the brief, `requirements.md`. A
@@ -322,7 +358,7 @@ empty:
 - **Design elements** — only with a design file: one row per element of the file (`matches` or
   `question`; drop nothing, add nothing), a row per case the file does not show (decided by the
   file's own logic, or a question — never an invention), and the path of a shot of our render
-  beside the file.
+  beside the file. No design file, no section: an empty one is refused.
 - **Requirements** — the spec broken into numbered lines, one rule × one door each — every screen,
   door, portal and outside entry the rule reaches (a rule the spec gives "every door" is one line
   per door). One line each, its status last:
