@@ -12,8 +12,23 @@
 # config root its transcript lies in.
 #
 # WHEN.
-#   - a PR opened: `gh pr create` / `gh pr new` in a Bash command (also after `gh -R <repo>`), or a
-#     GitHub MCP tool whose name holds `create_pull_request`;
+#   - a PR opened: `gh pr create` / `gh pr new` run as a command in a Bash command line — gh where a
+#     command can start (the start, after a separator, assignments or a prefix word such as env, sudo,
+#     xargs, `bash -c`, eval), never gh named as text in a message, an echo or a grep pattern (a quoted
+#     string holding whitespace, or a heredoc that is a message or cat's data, is text unless
+#     `bash -c` / `eval` runs it) — in any form an ordinary shell command takes: gh by any path (`/opt/homebrew/bin/gh`), escaped (`\gh`), through a variable
+#     (`$GH`), inside `bash -c "…"` / `$(…)` / backticks, `-R`/`--repo` before or after `pr`, any
+#     whitespace, a `\` line continuation, quoted or escaped words (`gh "pr" create`, `cr\eate`: the
+#     command is matched with `\`+newline joined and every quote and backslash removed); `gh api
+#     …/pulls` sending fields (`-f head=x`, `-fhead=x`) or `-X POST`; a GraphQL `createPullRequest`
+#     (`gh api graphql`, curl); curl POSTing to api.github.com/repos/…/pulls; or a GitHub MCP tool
+#     whose name holds `create_pull_request`. Where the call names its head (`--head`, `-f head=…`,
+#     `"head": "…"`, `headRefName`) it is read from the command as written; otherwise — no head, or
+#     a `--head` only the flattened command shows (`--head \`+newline, a tab, `"--head"`, `--he\ad`) —
+#     the branch cannot be read (§ WHICH CARD, "name --head literally");
+#     NOT CAUGHT, by design: deliberate evasion — a shell function or alias wrapping gh, a script
+#     file, a python / node subprocess, an API call assembled at run time. The gate holds an honest
+#     session to the card's record; it is not a sandbox, and does not chase those;
 #   - a Trello REST move to the review list from Bash — `…/1/cards/<id>?idList=<reviewListId>` (query,
 #     `-d`, JSON body) or `…/1/cards/<id>/idList?value=<reviewListId>`;
 #   - a tracker MCP call (`mcp__…`) whose tool_input carries `idList` / `listId` equal to
@@ -28,8 +43,7 @@
 #     b=feat/x; git push …; gh pr create --head $b` is gated. A branch no brief names — a docs PR, a
 #     merge/conflict branch — is not a card: allowed. A head that is partly literal
 #     (`merge/main-into-staging-$S`, `${rest%%:*}` after a literal) is a pattern — each unknown part
-#     `*` — and only the checked-out cards whose branch matches it are checked (a shipped card whose
-#     worktree is gone is no candidate). The head is read as one shell word: `"f""eat/x"` and
+#     `*` — and only the checked-out cards whose branch matches it are checked. The head is read as one shell word: `"f""eat/x"` and
 #     `feat/x\y` are what the shell passes. When nothing names the branch at
 #     all, every card whose branch is checked out in a worktree must hold, or the PR is refused with
 #     "name --head literally". A `cd` into a directory that is no repository (`cd /tmp && gh -R …`)
@@ -37,11 +51,42 @@
 #   - A move: the folder named by an IDENTIFYING field of the call only — the REST URL's card id, or the
 #     MCP call's cardId / idCard / card_id / id / shortLink / issueKey / issueId / key / task_id / taskId
 #     / number — equal to the folder name or to a value on the brief's `card-id:` header line. Never a
-#     destination field (a list name appears in many briefs' headers). No folder → allowed.
-# The check runs in the worktree that has the card's branch checked out, against the merge-base with
-# `git.branchFrom` (default origin/main), using the main checkout's requirements-check.py (else the
-# global one) — never the card worktree's copy, which the builder can edit. A copy older than
-# record 8 (no --session) → block: stale install.
+#     destination field (a list name appears in many briefs' headers). No folder → allowed (a move
+#     carries no title or body to tell a card from another list's).
+#   - A card that is no longer in progress here is no candidate, whichever way it was found: its branch
+#     checked out in no worktree, or already merged into `git.branchFrom` (default origin/main) — a
+#     shipped card keeps its brief.
+# A CARD WITH NO FOLDER. Only the PR's branch, or a card reference at the very start of its title, makes
+# it a card's PR — never its body: a release PR lists several cards, a fix links the card it follows
+# up, and prose holds `UTF-8` and `#12`. A branch (the head, else the checked-out branch) or a title
+# prefix (`[KEY-1] …`, `(KEY-1) …`, `KEY-1: …`, `feat(KEY-1): …`; `--title`/`-t`, or the MCP call's
+# `title`) naming a card of the configured provider (`provider` in .claude/task-flow.json; none → any
+# tracker URL or `trello:`/`jira:`/`linear:`/`clickup:`/`gh:` prefix, never a bare key) is that card's
+# PR: the folder whose name or `card-id:` holds the reference is checked, and no folder at all is
+# refused — a card built without /task never reaches a PR unchecked. Refs (task-providers.md): a
+# trello.com/c/<shortLink>, …/browse/KEY-1, linear.app/…/issue/KEY-1, github.com/…/issues/<n>,
+# app.clickup.com/t/<id> URL; with `provider` jira or linear a bare KEY-1 (a GitHub `#<n>` is never
+# read: it is how a PR cites an issue it does not close). A PR naming no card is not a card's: allowed.
+# WHAT IS CHECKED, each from the main checkout's copy (else the global one) — never the card
+# worktree's, which the builder can edit — every one exit 0 or the PR / the move is refused.
+# ONE BUDGET, AND RUNNING OUT REFUSES. Every check, and every card a PR may be, shares one wall-clock
+# budget counted from the hook's start: REFRACT_CARD_GATE_TIMEOUT (default 240 s, at most 280 s),
+# below the 300 s `timeout` its wiring in settings.json sets. Claude Code kills a hook at that
+# timeout and a killed PreToolUse hook does not block, so the hook must answer first: a check still
+# running at the deadline is killed with its whole process group, one not started by then is not
+# started, and a watchdog refuses whatever else is still running — each says so and refuses.
+#   1. the run record, requirements-check.py --record-only, in the worktree that has the card's branch
+#      checked out, against the merge-base with `git.branchFrom` (default origin/main). A copy older
+#      than record 8 (no --session) → block: stale install;
+#   2. the list: the project's `closureCheck` (task-flow.json, `<key>` → the card's key, run in the main
+#      checkout) when it names one, else the same requirements-check.py run without --record-only, so
+#      the list in the record folder is read too (`--required` when brief.md says `requirements: list`);
+#   3. the task file (`taskFile`, default ai/tasks/<key>.md, in the card worktree):
+#      `task-file.py check <file> --stage=close --record=<folder>`; no task file refuses;
+#   4. gate-check: a FAIL recorded in the card worktree's .claude/evidence/<HEAD>/ by a check not in
+#      shadow mode, or G0 (the acceptance lock) FAILing in any mode — recorded, or run now
+#      (`gate-check.py --local --only=G0 --no-evidence`, cheap: hashes, no tests). /task Phase 5 moves
+#      no card on a FAIL; this is what holds a session that skips it.
 # Only the CURRENT build's stamps are held to this session (an earlier build — a card back from QA —
 # was reviewed in its own session). A card whose current build ran in another session is refused, and
 # the message names that session (brief.md `session:`): the PR and the move belong there, or the
@@ -52,14 +97,16 @@ set -uo pipefail
 
 [ -f ".claude/.no-card-record-gate" ] && exit 0
 payload=$(cat)
-# Fast path: no python for a command that opens no PR and moves no card.
-case "$payload" in
-  *gh*pr*create*|*gh*pr*new*|*mcp__*|*api.trello.com*) ;;
+# Fast path: no python for a command that opens no PR and moves no card. Matched with every quote and
+# backslash removed (no fork), so `gh pr cr\eate`, `gh "pr" create` and a JSON `\t` still reach python.
+flat=${payload//\\/}; flat=${flat//\"/}; flat=${flat//\'/}
+case "$flat" in
+  *pr*create*|*pr*new*|*pulls*|*createPullRequest*|*mcp__*|*api.trello.com*) ;;
   *) exit 0 ;;
 esac
 if ! command -v python3 >/dev/null 2>&1; then
-  case "$payload" in
-    *'gh pr create'*|*'gh pr new'*|*create_pull_request*)
+  case "$flat" in
+    *pr*create*|*pr*new*|*create_pull_request*|*/pulls*|*createPullRequest*)
       echo "Blocked by card-record-gate: python3 is missing, so the card's run record cannot be checked before its PR opens." >&2
       exit 2 ;;
   esac
@@ -67,7 +114,31 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 printf '%s' "$payload" | python3 -c '
-import json, os, re, subprocess, sys
+import json, os, re, signal, subprocess, sys, time
+
+# One budget for the whole hook, below its settings.json timeout (§ ONE BUDGET).
+try:
+    BUDGET = min(max(int(os.environ.get("REFRACT_CARD_GATE_TIMEOUT") or 240), 1), 280)
+except ValueError:
+    BUDGET = 240
+DEADLINE = time.monotonic() + BUDGET
+CHILD = []
+
+
+def out_of_time(*_):
+    for c in CHILD:
+        try:
+            os.killpg(c.pid, signal.SIGKILL)
+        except OSError:
+            pass
+    print("Blocked by card-record-gate: its checks did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT, the "
+          "whole hook\x27s budget) — a check that cannot finish refuses. Run them yourself (/task Phase 6), "
+          "then try again." % BUDGET, file=sys.stderr)
+    os._exit(2)
+
+
+signal.signal(signal.SIGALRM, out_of_time)
+signal.setitimer(signal.ITIMER_REAL, BUDGET + 5)
 
 try:
     p = json.loads(sys.stdin.read() or "{}")
@@ -81,6 +152,32 @@ sid, transcript = str(p.get("session_id") or ""), str(p.get("transcript_path") o
 def git(d, *a):
     r = subprocess.run(["git", "-C", d] + list(a), capture_output=True, text=True)
     return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def bounded(args, **kw):
+    """-> the CompletedProcess, or None when the budget ran out before it finished (it is killed, its
+    whole process group with it) or before it started."""
+    left = DEADLINE - time.monotonic()
+    if left <= 0:
+        return None
+    try:
+        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                start_new_session=True, **kw)
+    except OSError as e:
+        return subprocess.CompletedProcess(args, 127, "", str(e))
+    CHILD.append(proc)
+    try:
+        out, err = proc.communicate(timeout=left)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except OSError:
+            pass
+        proc.communicate()
+        return None
+    finally:
+        CHILD.remove(proc)
+    return subprocess.CompletedProcess(args, proc.returncode, out, err)
 
 
 def main_of(d):
@@ -161,17 +258,216 @@ def shell_word(raw):
     return "".join(out)
 
 
-kind, where, heads, hints, listed, unresolved, head_glob = None, cwd, [], [], "", False, ""
+# A PR opened from a shell (§ WHEN), matched on the flattened command: gh where a command can start —
+# the start, after ; & | ( ` $( && || or a newline — after VAR=val assignments and prefix words
+# (command, env, sudo, time, nohup, exec, nice, stdbuf, xargs, if / while / then / do / else, `{`, `!`, each
+# with its flags; `timeout 120`, `flock <file>`; `op run --`, `mise exec --`; `bash -c` / `sh -lc`; eval),
+# each by name or by path, or through a variable. Never after an ordinary argument:
+# `git commit -m "run gh pr create"`, `echo …`, `grep "gh pr create"` are text.
+BY_PATH = r"(?:[^\s;&|()`]*/)?"
+OPTS = r"(?:\s+-\S+(?:\s+[^-\s;&|()]\S*)?)*\s+"
+PREFIX = (r"(?:[A-Za-z_]\w*=[^\s;&|()`]*\s+"
+          r"|" + BY_PATH + r"(?:command|builtin|env|sudo|doas|time|nohup|exec|nice|ionice|caffeinate|xargs|stdbuf|setsid"
+          r"|unbuffer|noglob|if|while|until|then|do|else|elif|!|\{)" + OPTS +
+          r"|" + BY_PATH + r"(?:g?timeout|flock)" + OPTS + r"[^\s;&|()]+\s+"
+          r"|" + BY_PATH + r"(?:(?:op|doppler|infisical)\s+run|(?:mise|direnv|aws-vault)\s+exec)(?:\s+[^\s;&|()]+)*?\s+"
+          r"|" + BY_PATH + r"(?:bash|sh|zsh|dash|ksh)(?:\s+-\w+)*?\s+-\w*c\w*\s+"
+          r"|eval\s+)*")
+GH = r"(?:^|[;&|(`\n])\s*" + PREFIX + r"(?:[^\s;&|()`]*/)?(?:gh|\$\{?\w+\}?)"
+FLAGS = r"(?:-[^\s;&|()]+(?:\s+[^-\s;&|()][^\s;&|()]*)?\s+)*"
+PR_CLI = re.compile(GH + r"\s+" + FLAGS + r"pr\s+" + FLAGS + r"(?:create|new)\b")
+PR_API = re.compile(GH + r"\s+" + FLAGS + r"api\b(?=[^;&|\n]*\brepos/[^\s/]+/[^\s/]+/pulls/?[\"\x27]?(?:[\s;&|)]|$))"
+                    r"(?![^;&|\n]*\s(?:-X\s*|--method[\s=]+)[\"\x27]?GET\b)"
+                    r"(?=[^;&|\n]*(?:\s(?:-X\s*|--method[\s=]+)[\"\x27]?POST\b|\s(?:-f|-F)\S|\s(?:-f|-F|--field|--raw-field|--input)[\s=]))", re.I)
+
+
+def flatten(c):
+    """-> c with `\\`+newline as a space and every quote and backslash removed, and the index in c of
+    each kept character: what the shell runs, for matching; the head is still read from c."""
+    out, idx, i = [], [], 0
+    while i < len(c):
+        if c[i] == "\\" and c[i + 1:i + 2] == "\n":
+            out.append(" ")
+            idx.append(i)
+            i += 2
+            continue
+        if c[i] not in "\"\x27\\":
+            out.append(c[i])
+            idx.append(i)
+        i += 1
+    return "".join(out), idx
+
+
+HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(\\?)([\"\x27]?)([A-Za-z_][\w-]*)\2")
+SEP = re.compile(r"\|\||&&|[;&|(`]|\$\(")
+MESSAGE_FLAG = re.compile(r"(?:^|\s)(?:-m|--message|-b|--body|-t|--title|-F)(?:\s|=|$)")
+STDIN_MESSAGE = re.compile(r"(?:^|\s)(?:-F|--file|--body-file)(?:\s+|=)-(?:\s|$|<)")
+RUNS = re.compile(r"(?:(?:^|[\s;&|(`])(?:\S*/)?(?:bash|sh|zsh|dash|ksh)(?:\s+-\w+)*\s+-\w*c\w*|(?:^|[\s;&|(`])eval)\s*$")
+
+
+def first_word(t):
+    words = t.split()
+    while words and re.match(r"[A-Za-z_]\w*=", words[0]):
+        words.pop(0)
+    return words[0] if words else ""
+
+
+def open_substitution(t):
+    """-> the index of the innermost `$(`, `<(`, `>(` or backtick still open at the end of t, or -1."""
+    stack, j = [], 0
+    while j < len(t):
+        if t[j:j + 2] in ("$(", "<(", ">("):
+            stack.append((j, "sub"))
+            j += 2
+            continue
+        if t[j] == "(":
+            stack.append((j, "("))
+        elif t[j] == ")" and stack:
+            stack.pop()
+        elif t[j] == "`":
+            if stack and stack[-1][1] == "`":
+                stack.pop()
+            else:
+                stack.append((j, "`"))
+        j += 1
+    return next((pos for pos, k in reversed(stack) if k != "("), -1)
+
+
+def blank(c):
+    """-> c, the same length, with text that is not a command blanked: the body of a heredoc that is a
+    message or data for cat (its `$(…)` kept when the delimiter is unquoted), and the inside of a quoted
+    string holding whitespace (a message, a pattern, a sentence) unless `bash -c` / `eval` runs it
+    (a double-quoted one keeps its `$(…)` and backticks). One word in quotes — `"create"`, `"--head"` —
+    is kept: it is a word of the command. Unbalanced quotes blank no quoted string."""
+    b = list(c)
+
+    def wipe(i, j, keep_subs):
+        keep = set()
+        if keep_subs:
+            for m in re.finditer(r"\$\([^()]*\)|`[^`]*`", c[i:j]):
+                keep.update(range(i + m.start(), i + m.end()))
+        for k in range(i, j):
+            if c[k] != "\n" and k not in keep:
+                b[k] = " "
+    lines, offs, o = c.split("\n"), [], 0
+    for line in lines:
+        offs.append(o)
+        o += len(line) + 1
+    bodies, i = [], 0
+    while i < len(lines):
+        line, i = lines[i], i + 1
+        for m in HEREDOC.finditer(line):
+            quoted, before = bool(m.group(1) or m.group(2)), line[:m.start()]
+            seg = SEP.split(before)[-1]
+            word = first_word(seg)
+            message = word == "cat" or (word in ("git", "gh") and STDIN_MESSAGE.search(seg + " ") is not None)
+            op = open_substitution(before)
+            if op >= 0:
+                outer = SEP.split(before[:op])[-1]
+                message = message and first_word(outer) in ("git", "gh") and MESSAGE_FLAG.search(outer) is not None
+            message = message and not re.search(r"(?<!\|)\|(?!\|)|>\(", line[m.end():])
+            j = i
+            while j < len(lines) and lines[j].strip() != m.group(3):
+                j += 1
+            if j < len(lines) and j > i:
+                bodies.append((offs[i], offs[j]))
+                if message:
+                    wipe(offs[i], offs[j], not quoted)
+            i = j + 1 if j < len(lines) else j
+    quoted_b, k = list(b), 0
+    while k < len(c):
+        span = next(((x, y) for x, y in bodies if x <= k < y), None)
+        if span:
+            k = span[1]
+            continue
+        ch = c[k]
+        if ch == "\\":
+            k += 2
+            continue
+        if ch in "\"\x27":
+            end, depth, q = k + 1, 0, ch
+            while end < len(c):
+                if q == "\"" and c[end] == "\\":
+                    end += 2
+                    continue
+                if q == "\"" and c[end:end + 2] == "$(":
+                    depth, end = depth + 1, end + 2
+                    continue
+                if depth and c[end] == ")":
+                    depth -= 1
+                elif not depth and c[end] == q:
+                    break
+                end += 1
+            if end >= len(c):
+                return "".join(quoted_b)
+            if re.search(r"\s", c[k + 1:end]) and not RUNS.search(c[max(0, k - 200):k]):
+                wipe(k + 1, end, q == "\"")
+            k = end
+        k += 1
+    return "".join(b)
+
+
+PR_GRAPHQL = re.compile(r"(?:\bgh\s.*?\bgraphql\b|api\.github\.com/graphql).*?\bcreatePullRequest\b|\bcreatePullRequest\b.*?(?:\bgh\s.*?\bgraphql\b|api\.github\.com/graphql)", re.S)
+PR_CURL = re.compile(r"\bcurl\b(?=[^;&|\n]*api\.github\.com/repos/[^\s/]+/[^\s/]+/pulls/?[\"\x27?]?(?:[\s;&|)]|$))"
+                     r"(?=[^;&|\n]*\s(?:-X\s*[\"\x27]?POST\b|--request[\s=]+[\"\x27]?POST\b|-d\b|--data\b|--data-\w+|--json\b))", re.I)
+
+
+def pr_title(seg):
+    """The title a `gh pr create` passes: --title/-t (never the body)."""
+    import shlex
+    try:
+        words = shlex.split(seg)
+    except ValueError:
+        words = seg.split()
+    for i, w in enumerate(words):
+        if w in ("&&", "||", ";", "|"):
+            break
+        name, val = (w.split("=", 1) + [None])[:2] if w.startswith("--") else (w, None)
+        if name in ("--title", "-t"):
+            return val if val is not None else (words[i + 1] if i + 1 < len(words) else "")
+    return ""
+
+
+URL_REFS = {"trello": r"trello\.com/c/([A-Za-z0-9]+)", "jira": r"/browse/([A-Z][A-Z0-9]+-\d+)",
+            "linear": r"linear\.app/[^/\s]+/issue/([A-Z][A-Z0-9]+-\d+)", "github": r"github\.com/[^/\s]+/[^/\s]+/issues/(\d+)",
+            "clickup": r"app\.clickup\.com/t/(?:\d+/)?([A-Za-z0-9][A-Za-z0-9-]*)"}
+PREFIX_REFS = {"trello": r"\btrello:([A-Za-z0-9]+)", "jira": r"\bjira:([A-Z][A-Z0-9]+-\d+)",
+               "linear": r"\blinear:([A-Z][A-Z0-9]+-\d+)", "clickup": r"\bclickup:([A-Za-z0-9][A-Za-z0-9-]*)",
+               "github": r"\bgh:[\w.-]+/[\w.-]+#(\d+)"}
+BARE_REFS = {"jira": r"(?<![\w-])([A-Z][A-Z0-9]{1,9}-\d+)(?![\w])", "linear": r"(?<![\w-])([A-Z][A-Z0-9]{1,9}-\d+)(?![\w])"}
+
+
+def card_refs(text, provider):
+    """-> the card references in text for the configured provider (any tracker URL or prefix when none
+    is configured; a bare key only for the provider whose keys look so)."""
+    names = [provider] if provider in URL_REFS else list(URL_REFS)
+    refs = []
+    for n in names:
+        for table in (URL_REFS, PREFIX_REFS) + ((BARE_REFS,) if provider == n else ()):
+            if n in table:
+                refs += [m.group(1) for m in re.finditer(table[n], text or "")]
+    return list(dict.fromkeys(refs))
+
+
+def title_refs(title, provider):
+    """-> the card references in the title\x27s prefix only: `[KEY-1] …`, `(KEY-1) …`, `feat(KEY-1): …`, `KEY-1: …`."""
+    m = re.match(r"\s*(?:\[([^\]]+)\]|\(([^)]+)\)|\w+\(([^)]+)\)!?:|([^\s\[\]()]+):(?:\s|$))", title or "")
+    return card_refs(next(g for g in m.groups() if g), provider) if m else []
+
+
+kind, where, heads, hints, listed, unresolved, head_glob, title, head_given = None, cwd, [], [], "", False, "", "", False
 if tool == "Bash":
     cmd = str(ti.get("command") or "")
-    pr = re.search(r"(^|[;&|(]\s*|\s)gh\s+(?:(?:-R|--repo)[ =]\S+\s+)?pr\s+(?:create|new)\b", cmd)
+    flat, idx = flatten(blank(cmd))
+    pr = PR_CLI.search(flat) or PR_API.search(flat) or PR_GRAPHQL.search(cmd) or PR_CURL.search(cmd)
     if pr:
         kind = "pr"
-        before, seg = cmd[:pr.start()], cmd[pr.start():]
+        at = idx[pr.start()] if pr.re in (PR_CLI, PR_API) else pr.start()
+        before, seg = cmd[:at], cmd[at:]
         known = {}
-        for a in re.finditer(r"(?:^|[;&|(\s])(?:export\s+)?([A-Za-z_]\w*)=(\"[^\"]*\"|\x27[^\x27]*\x27|[^\s;&|()]*)", before):
+        for a in re.finditer(r"(?:^|[;&|(\s\"\x27`])(?:export\s+)?([A-Za-z_]\w*)=(\"[^\"]*\"|\x27[^\x27]*\x27|[^\s;&|()]*)", before):
             known[a.group(1)] = expand(a.group(2), known)
-        cds = list(re.finditer(r"(?:^|[;&|(]\s*|\s)cd\s+(\"[^\"]+\"|\x27[^\x27]+\x27|[^\s;&|()]+)", before))
+        cds = list(re.finditer(r"(?:^|[;&|(\"\x27`]\s*|\s)cd\s+(\"[^\"]+\"|\x27[^\x27]+\x27|[^\s;&|()]+)", before))
         if cds:                                               # the LAST cd before the PR is where it runs
             d = expand(cds[-1].group(1), known)
             if d is None:
@@ -181,8 +477,16 @@ if tool == "Bash":
                 d = d if os.path.isabs(d) else os.path.join(cwd, d)
                 where = d if os.path.isdir(d) else cwd
         # the head as ONE shell word: `"f""eat/x"`, `feat/x\y` and `"$b"` read as the shell reads them
-        h = re.search(r"(?:--head[ =]|-H\s+)((?:\"(?:[^\"\\]|\\.)*\"|\x27[^\x27]*\x27|\\.|[^\s;&|()\"\x27\\])+)", seg)
+        title = pr_title(seg)
+        if pr.re is PR_CLI:
+            h = re.search(r"(?:--head[ =]|-H\s+)((?:\"(?:[^\"\\]|\\.)*\"|\x27[^\x27]*\x27|\\.|[^\s;&|()\"\x27\\])+)", seg)
+            if not h and re.search(r"(?:^|\s)(?:--head|-H)(?:[\s=]|$)", flat[pr.start():]):
+                head_given = unresolved = True               # `--head \`+newline, a tab, `"--head"`, `--he\ad`
+        else:                                               # the API names its head in a field, or not at all
+            h = re.search(r"(?:(?:-[fF]|\b)head=|\\?[\"\x27]head\\?[\"\x27]\s*:\s*|\bheadRefName\s*:\s*)((?:\\?\"[^\"\\\s]*\\?\"|[^\s;&|()\"\x27\\,}]+))", seg)
+            unresolved = unresolved or not h
         if h:
+            head_given = True
             word = shell_word(h.group(1))
             v = expand(word, known)
             if v is None:
@@ -200,7 +504,9 @@ if tool == "Bash":
             kind, hints, listed = "move?", [c.group(1)], lst.group(1)
 elif tool.startswith("mcp__") and "create_pull_request" in tool:
     kind = "pr"
+    title = str(ti.get("title") or "")
     if str(ti.get("head") or ""):
+        head_given = True
         heads.append(str(ti["head"]).split(":")[-1])
 elif tool.startswith("mcp__"):
     kind = "move?"
@@ -237,19 +543,9 @@ for name in sorted(os.listdir(refine)) if os.path.isdir(refine) else []:
     if os.path.isfile(path):
         head = open(path, encoding="utf-8", errors="replace").read().split("\n")[:15]
         ids = set(re.findall(r"[A-Za-z0-9][\w-]*", " ".join(re.findall(r"(?:^|[\s·])card-id\s*:\s*([^\n]+)", "\n".join(head)))))
-        briefs.append({"name": name, "path": os.path.dirname(path), "ids": ids | {name},
+        briefs.append({"name": name, "path": os.path.dirname(path), "ids": ids | {name}, "head": head,
                        "branch": header_value(head, "branch").split()[0] if header_value(head, "branch") else "",
                        "session": header_value(head, "session").split()[0] if header_value(head, "session") else ""})
-card_brief = None
-if kind == "move":
-    card_brief = next((b for b in briefs if any(h in b["ids"] for h in hints)), None)
-elif not head_glob:
-    here = git(where, "rev-parse", "--abbrev-ref", "HEAD")
-    for cand in heads or ([here] if here and here != "HEAD" else []):   # a literal head names the PR exactly
-        card_brief = next((b for b in briefs if b["branch"] == cand), None)
-        if card_brief:
-            break
-
 what = "the PR" if kind == "pr" else "the move to the review list"
 checked_out = {}
 cur = None
@@ -258,6 +554,42 @@ for line in git(main, "worktree", "list", "--porcelain").split("\n"):
         cur = line[len("worktree "):]
     elif line.startswith("branch refs/heads/") and cur:
         checked_out[line[len("branch refs/heads/"):]] = cur
+base_ref = str((flow.get("git") or {}).get("branchFrom") or "origin/main")
+
+
+def live(b):
+    """A card still in progress here: its branch checked out in a worktree and not merged into the base."""
+    if b["branch"] not in checked_out:
+        return False
+    r = subprocess.run(["git", "-C", main, "merge-base", "--is-ancestor", "refs/heads/" + b["branch"], base_ref],
+                       capture_output=True, text=True)
+    return r.returncode != 0
+
+
+card_brief = None
+if kind == "move":
+    card_brief = next((b for b in briefs if any(h in b["ids"] for h in hints)), None)
+else:
+    here = git(where, "rev-parse", "--abbrev-ref", "HEAD") if not head_given else ""
+    branches = heads or ([here] if here and here != "HEAD" else [])
+    if not head_glob:
+        card_brief = next((b for n in branches for b in briefs if b["branch"] == n), None)   # the branch names the PR exactly
+# Only the branch or a title prefix makes a PR a card\x27s — never its body (§ A CARD WITH NO FOLDER).
+if kind == "pr" and card_brief is None:
+    provider = str(flow.get("provider") or "").strip().lower()
+    named = list(dict.fromkeys(card_refs("\n".join(branches + [head_glob]), provider) + title_refs(title, provider)))
+    if named:
+        card_brief = next((b for b in briefs for r in named if r in b["ids"] or r.upper() in {i.upper() for i in b["ids"]}
+                           or any(r in l for l in b["head"])), None)
+        if card_brief is None:
+            print("Blocked by card-record-gate: the PR names card %s and no record folder (ops-local/refine/<card-key>/ "
+                  "in %s) names that card or this PR\x27s branch, so its run record cannot be checked." % (", ".join(named[:3]), main),
+                  file=sys.stderr)
+            print("Build the card through /task (its brief, run record and task file), or bring its folder from the "
+                  "task-briefs branch when it was built on another machine. A PR that is no card\x27s names no card.", file=sys.stderr)
+            sys.exit(2)
+if kind == "pr" and card_brief is not None and not live(card_brief):
+    sys.exit(0)        # shipped, or not checked out here: not a card in progress (§ WHICH CARD)
 
 
 def block(card, lines):
@@ -265,6 +597,67 @@ def block(card, lines):
     for l in lines[1:]:
         print(l, file=sys.stderr)
     sys.exit(2)
+
+
+def tail(r, n=12):
+    return [l for l in (r.stdout + r.stderr).strip().split("\n") if l.strip()][-n:]
+
+
+def project_script(name):
+    script = os.path.join(main, ".claude", "scripts", name)
+    return script if os.path.isfile(script) else os.path.expanduser("~/.claude/scripts/" + name)
+
+
+def more_checks(b, wt):
+    """The list\x27s own closure check, the task file\x27s close and gate-check\x27s FAILs, each exit 0 or the lines why."""
+    folder, card = b["path"], b["name"]
+    closure = str(flow.get("closureCheck") or "").strip()
+    if closure:
+        import shlex
+        cmd = closure.replace("<key>", shlex.quote(card))
+        r = bounded(["bash", "-c", cmd], cwd=main)
+        if r is None:
+            return ["the project\x27s closureCheck (`%s`) did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT, the hook\x27s whole budget)." % (cmd, BUDGET)]
+        if r.returncode != 0:
+            return ["the project\x27s closureCheck (`%s`) exits %d:" % (cmd, r.returncode)] + tail(r)
+    tf = str(flow.get("taskFile") or "ai/tasks/<key>.md").replace("<key>", card)
+    path = os.path.join(wt, tf)
+    if not os.path.isfile(path):
+        return ["it has no task file at %s in its worktree — /task writes and closes one for every card "
+                "(`task-file.py check <file> --stage=close`)." % tf]
+    script = project_script("task-file.py")
+    if not os.path.isfile(script):
+        return ["task-file.py is not installed (%s), so the task file\x27s close cannot be checked. Stale install: run "
+                "/setup-project --refresh." % script]
+    r = bounded([sys.executable, script, "check", path, "--stage=close", "--record=" + folder], cwd=wt)
+    if r is None:
+        return ["the task file\x27s close check did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT, the hook\x27s whole budget)." % BUDGET]
+    if r.returncode != 0:
+        return ["its task file does not close (`task-file.py check %s --stage=close --record=%s`):" % (tf, folder)] + tail(r)
+    head = git(wt, "rev-parse", "HEAD")
+    edir = os.path.join(wt, ".claude", "evidence", head) if head else ""
+    failed = []
+    for f in sorted(os.listdir(edir)) if edir and os.path.isdir(edir) else []:
+        rec = load(os.path.join(edir, f)) if f.endswith(".json") else {}
+        if rec.get("verdict") == "FAIL" and (rec.get("mode") not in (None, "shadow") or rec.get("gate") == "G0"):
+            failed.append("%s %s FAIL (%s): %s" % (rec.get("gate"), rec.get("check"), rec.get("mode"), str(rec.get("reason") or "")[:150]))
+    gc = project_script("gate-check.py")
+    if os.path.isfile(gc):
+        r = bounded([sys.executable, gc, "--local", "--only=G0", "--no-evidence", "--json", "--repo=" + wt], cwd=wt)
+        if r is None:
+            return ["gate-check G0 (the acceptance lock) did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT, the hook\x27s "
+                    "whole budget) — a lock that cannot be read refuses." % BUDGET]
+        try:
+            recs = json.loads(r.stdout).get("records") or []
+        except ValueError:
+            recs = []
+        for rec in recs:
+            if rec.get("gate") == "G0" and rec.get("verdict") == "FAIL" and not any(x.startswith("G0 ") for x in failed):
+                failed.append("G0 %s FAIL (now): %s" % (rec.get("check"), str(rec.get("reason") or "")[:150]))
+    if failed:
+        return ["gate-check FAILs on its HEAD %s — /task moves no card on a FAIL; fix the cause (never the locked "
+                "tests), run `gate-check.py --local` again:" % (head or "?")[:12]] + failed
+    return []
 
 
 def check(b):
@@ -276,7 +669,10 @@ def check(b):
     script = os.path.join(main, ".claude", "scripts", "requirements-check.py")
     if not os.path.isfile(script):
         script = os.path.expanduser("~/.claude/scripts/requirements-check.py")
-    ver = subprocess.run([sys.executable, script, "--version"], capture_output=True, text=True).stdout if os.path.isfile(script) else ""
+    r = bounded([sys.executable, script, "--version"]) if os.path.isfile(script) else None
+    if os.path.isfile(script) and r is None:
+        return ["its closure check did not report its version in %ds (REFRACT_CARD_GATE_TIMEOUT, the hook\x27s whole budget)." % BUDGET]
+    ver = r.stdout if r is not None else ""
     m = re.match(r"requirements-check record (\d+)\s*$", ver)
     if not m or int(m.group(1)) < 8:
         block(card, ["the closure check here (%s) predates the session-bound record (record 8)." % script,
@@ -285,15 +681,22 @@ def check(b):
         block(card, ["the hook input carries no session id, so the stamps cannot be held to this session."])
     ref = str((flow.get("git") or {}).get("branchFrom") or "origin/main")
     fork = git(wt, "merge-base", "HEAD", ref) or ref
-    args = [sys.executable, script, folder, "--record-only", "--diff=" + fork, "--worktree=" + wt, "--session=" + sid]
+    # without the project own closure check, the list in the record folder is read in the same run
+    whole = not str(flow.get("closureCheck") or "").strip()
+    listed_req = header_value(b["head"], "requirements").lower().startswith("list")
+    args = [sys.executable, script, folder, "--diff=" + fork, "--worktree=" + wt, "--session=" + sid] + (
+        ["--required"] if whole and listed_req else [] if whole else ["--record-only"])
     if transcript and os.path.basename(transcript) == sid + ".jsonl" and os.path.isfile(transcript):
         args.append("--session-transcript=" + transcript)
     env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
-    r = subprocess.run(args, capture_output=True, text=True, env=env, cwd=main)
+    r = bounded(args, env=env, cwd=main)
+    if r is None:
+        return ["its closure check did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT, the hook\x27s whole budget)." % BUDGET]
     if r.returncode == 0:
-        return []
-    out = [l for l in (r.stdout + r.stderr).split("\n") if l.startswith(("RECORD", "run record:", "requirements-check:"))]
-    lines = ["its run record does not hold:"] + (out[:20] or [(r.stdout + r.stderr).strip()[-600:]])
+        return more_checks(b, wt)
+    out = [l for l in (r.stdout + r.stderr).split("\n")
+           if l.startswith(("RECORD", "run record:", "requirements-check:", "OPEN", "requirements:"))]
+    lines = ["its run record or requirement list does not hold:"] + (out[:20] or [(r.stdout + r.stderr).strip()[-600:]])
     if any("not in this one" in l for l in out):
         own = b["session"]
         lines.append("Its reviewers ran in another session%s. Open the PR or move the card from the session that built "
@@ -316,7 +719,7 @@ if card_brief is not None:
 if kind == "pr" and head_glob:
     import fnmatch
     for b in briefs:
-        if b["branch"] in checked_out and fnmatch.fnmatchcase(b["branch"], head_glob):   # a shipped card has no worktree
+        if live(b) and fnmatch.fnmatchcase(b["branch"], head_glob):
             why = check(b)
             if why:
                 block(b["name"], ["the --head `%s` of this PR may be the branch `%s` of this card, and its record does not hold. "
@@ -327,7 +730,7 @@ if kind == "pr" and head_glob:
 # not set): it may be any card checked out here. Every card whose branch is checked out must hold.
 if kind == "pr" and unresolved:
     for b in briefs:
-        if b["branch"] in checked_out:
+        if live(b):
             why = check(b)
             if why:
                 block(b["name"], ["this command opens a PR whose branch the gate cannot read (a variable in `cd` or "

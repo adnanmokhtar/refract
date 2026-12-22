@@ -29,7 +29,8 @@
 # What it allows: plan / diff / preview / template / lint / validate / get / describe / list / logs /
 # status / history, `--dry-run` (client, server or bare — never `--dry-run=none`), `--dryrun`,
 # `what-if`, `ansible-playbook --check`, preview deploys (vercel without --prod, netlify without
-# --prod), a local migration, a local `git tag`, and any mention inside echo / printf / a commit message.
+# --prod), a local migration, a local `git tag`, and any mention inside echo / printf / a literal commit
+# message (a `$(…)` or backtick the shell would run inside one is still asked about).
 #
 # THE SPLIT WITH guard-destructive.sh (no command is blocked twice). guard-destructive owns LOCAL and
 # git-history destruction and literal SQL: rm -rf, dd/mkfs, chmod 777, curl|sh, git reset --hard /
@@ -54,7 +55,9 @@
 # Honest limits: a wrapper that hides the tool (`make deploy`, `npm run release`, a script file) is
 # not opened — the step inside it is not seen; a DB URL that lives only in a .env file the tool reads
 # is not seen either (the environment marker and $DATABASE_URL are). Static text, not intent: a
-# heredoc body that spells `terraform apply` on its own line is asked about.
+# heredoc body that spells `terraform apply` on its own line is asked about — unless the heredoc has a
+# quoted delimiter, is a message (`-F -`, `--body-file -`) or `cat`'s, and feeds no shell
+# (§ MESSAGE TEXT IS NOT A COMMAND).
 #
 # Opt out per project: .claude/.no-guard-irreversible
 # Tests: tests/hooks/run.sh § guard-irreversible (ask / allow / block / malformed cases).
@@ -98,6 +101,140 @@ if [ "$parsed" = 0 ]; then
   agent=$(printf '%s' "$payload" | sed -n 's/.*"agent_type"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
 fi
 [ -z "$cmd" ] && exit 0
+
+# MESSAGE TEXT IS NOT A COMMAND — but only text the shell will not expand. A commit or PR message
+# names tools, and the segmenting below splits on backticks and newlines, so that text read as a
+# command: asked in the main session, refused in a subagent. Before segmenting, `\`+newline is joined
+# (outside heredoc bodies, as the shell does) and two literal forms are emptied, nothing else:
+#   - the body of a heredoc whose delimiter is quoted (<<'EOF', <<"EOF", <<\EOF), whose consumer is
+#     `cat` or a git / gh message read from stdin (`-F -`, `--file -`, `--body-file -`), after whose
+#     `<<` nothing on that logical line pipes (`|`, `>(…)`), and which — inside an open `$(`, `<(` or
+#     backtick — goes to a git / gh message flag (-m, --message, -b, --body, -t, --title, -F). Every
+#     other body is kept: an unquoted one (the shell runs its `$(…)` and backticks), and one fed to
+#     anything else — `| /bin/bash`, `| "sh"`, `| fish`, `| python3 -c …`, `> >(bash)`,
+#     `eval "$(cat <<…)"`, `bash -c "$(cat <<…)"`, `bash <(cat <<…)`;
+#   - the SINGLE-quoted value of a message flag (-m / --message / -b / --body / --title / --notes)
+#     outside every double-quoted string and every unquoted heredoc body, where the shell still runs
+#     `$(…)` inside the quotes. Unbalanced quotes empty nothing.
+# So `-m "see \`helm upgrade\`"` and `cat <<'EOF' | bash` ask; `-m 'see helm upgrade'` does not.
+strip_messages() {
+  if command -v python3 >/dev/null 2>&1; then
+    printf '%s' "$1" | python3 -c '
+import re, sys
+raw = sys.stdin.read().split("\n")
+HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(\\?)([\x27\"]?)([A-Za-z_][\w-]*)\2")
+SEP = re.compile(r"\|\||&&|[;&|(`]|\$\(")
+MESSAGE = re.compile(r"(?:^|\s)(?:-F|--file|--body-file)(?:\s+|=)-(?:\s|$|<)")
+MESSAGE_FLAG = re.compile(r"(?:^|\s)(?:-m|--message|-b|--body|-t|--title|-F)(?:\s|=|$)")
+
+
+def first_word(segtext):
+    words = segtext.split()
+    while words and re.match(r"[A-Za-z_]\w*=", words[0]):
+        words.pop(0)
+    return words[0] if words else ""
+
+
+def open_substitution(t):
+    """-> the index of the innermost `$(`, `<(`, `>(` or backtick still open at the end of t, or -1."""
+    stack, j = [], 0
+    while j < len(t):
+        if t[j:j + 2] in ("$(", "<(", ">("):
+            stack.append((j, "sub"))
+            j += 2
+            continue
+        if t[j] == "(":
+            stack.append((j, "("))
+        elif t[j] == ")" and stack:
+            stack.pop()
+        elif t[j] == "`":
+            if stack and stack[-1][1] == "`":
+                stack.pop()
+            else:
+                stack.append((j, "`"))
+        j += 1
+    return next((pos for pos, k in reversed(stack) if k != "("), -1)
+
+
+out, kinds = [], []            # kinds: "cmd" | "body" (an unquoted heredoc body, kept) per out line
+i = 0
+while i < len(raw):
+    line = raw[i]
+    i += 1
+    while re.search(r"(?<!\\)(?:\\\\)*\\$", line) and i < len(raw):   # `\`+newline: one logical line
+        line = line[:-1] + " " + raw[i]
+        i += 1
+    out.append(line)
+    kinds.append("cmd")
+    for m in HEREDOC.finditer(line):
+        quoted = bool(m.group(1) or m.group(2))
+        before = line[:m.start()]
+        segtext = SEP.split(before)[-1]
+        word = first_word(segtext)
+        consumer = word == "cat" or (word in ("git", "gh") and MESSAGE.search(segtext + " "))
+        # inside `$(…)`, `<(…)` or backticks the output goes to the command that opened it: only a git /
+        # gh message flag makes it a message (`eval "$(cat <<…)"`, `bash <(cat <<…)` run it)
+        o = open_substitution(before)
+        if o >= 0:
+            outer = SEP.split(before[:o])[-1]
+            consumer = consumer and first_word(outer) in ("git", "gh") and MESSAGE_FLAG.search(outer) is not None
+        piped = re.search(r"(?<!\|)\|(?!\|)|>\(", line[m.end():])
+        body = []
+        while i < len(raw) and raw[i].strip() != m.group(3):
+            body.append(raw[i])
+            i += 1
+        closed = i < len(raw)
+        if quoted and consumer and not piped and closed:
+            pass                                   # a literal message: dropped
+        else:
+            out += body
+            kinds += ["cmd" if quoted else "body"] * len(body)
+        if closed:
+            out.append(raw[i])
+            kinds.append("cmd")
+            i += 1
+flag = r"((?:^|\s)(?:-m|--message|-b|--body|--title|--notes)(?:\s+|=))"
+
+
+def literal_messages(c):
+    """Empty each single-quoted message value outside a double-quoted string."""
+    lit, j, dq = set(), 0, False
+    while j < len(c):
+        ch = c[j]
+        if ch == "\\":
+            j += 2
+            continue
+        if ch == "\"":
+            dq = not dq
+        elif ch == "\x27" and not dq:
+            k = c.find("\x27", j + 1)
+            if k < 0:
+                return c                           # unbalanced quotes: nothing is emptied
+            lit.add(j)
+            j = k
+        j += 1
+    if dq:
+        return c
+    return re.sub(flag + r"(\x27[^\x27]*\x27)", lambda m: m.group(1) + "\"\"" if m.start(2) in lit else m.group(0), c)
+
+
+# the scanner runs on each run of command lines; an unquoted heredoc body is never scanned or emptied
+res, run, kind = [], [], None
+for line, k in list(zip(out, kinds)) + [("", None)]:
+    if k != kind and run:
+        res.append(literal_messages("\n".join(run)) if kind == "cmd" else "\n".join(run))
+        run = []
+    kind = k
+    run.append(line)
+sys.stdout.write("\n".join(res))
+' 2>/dev/null && return 0
+  fi
+  # no python3: a double quote or a heredoc anywhere means a single-quoted value may be expanded, so
+  # keep all
+  case "$1" in *'"'*|*'<<'*) printf '%s' "$1"; return 0 ;; esac
+  printf '%s' "$1" | sed -E "s/((^|[[:space:]])(-m|--message|-b|--body|--title|--notes)[[:space:]=]+)'[^']*'/\1''/g"
+}
+cmd=$(strip_messages "$cmd")
 
 # Fast path: no tool this hook knows is named anywhere → nothing to judge.
 TOOLS='terraform|tofu|terragrunt|pulumi|cdk|serverless|sls|ansible-playbook|kubectl|oc|helm|helmfile|argocd|flux|aws|gcloud|gsutil|az|doctl|flyctl|fly|vercel|netlify|heroku|railway|wrangler|firebase|docker|podman|crane|skopeo|prisma|alembic|manage\.py|django-admin|rails|rake|knex|sequelize|typeorm|flyway|liquibase|goose|migrate|dbmate|sqlx|diesel|atlas|drizzle-kit|mikro-orm|ef|artisan|mix|supabase|redis-cli|git|gh'

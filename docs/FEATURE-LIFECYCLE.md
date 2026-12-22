@@ -113,16 +113,22 @@ its piece (`midRun: park`), a technical choice is taken from the project's rules
          a reviewer without its refract/findings/v1 clause, an old closure check) → the card stops, unmoved
 2. routed command (Skill tool)     /add-feature · /fix-bug · /enhance-ui · /refactor · /optimize
       ├─ design.md → plan-critic reads it before any code (every tier but trivial)
-      ├─ build → code-reviewer + test-reviewer + the reviewer of every area the diff touches, at every tier
+      ├─ red → the new tests fail first, through test-lane.sh record (/fix-bug, /add-feature above T0)
+      ├─ build → @verifier's acceptance verdict, stamped by persist-verdict.sh (the same tiers)
+      ├─ review → code-reviewer + test-reviewer + the reviewer of every area the diff touches, at every tier
       │    └─ each ends with a refract/findings/v1 object → persist-review.sh stamps it into
       │       ai/runs/<run_id>/reviews/ (nothing else may write there)
       └─ review.md: every finding fixed <sha>, decided — <reason>, or asked — <where>
 3. second reader                   fixed prompt (second-reader-build.md); its findings go back to the routed command
-4. requirements-check.py           the record holds — stages in order, design read before code, every required
+4. requirements-check.py           the record holds — stages in order, design read before code, the red run
+                                   recorded before the code, the verifier's PASS fresh, every required
                                    reviewer stamped by its own transcript, every finding closed — and the requirement
                                    list closes: every action × kind of record, no gap still asked, existing records
                                    counted — or the card stops; task-file.py record commits that list's record
-5. gh pr create / move to review   card-record-gate.sh checks the record again (--record-only), held to this session's reviewers
+5. gh pr create / move to review   card-record-gate.sh runs it all again for this session's reviewers: the record, the
+                                   list (the project's closureCheck, else requirements-check.py), the task file's
+                                   close, and gate-check (a FAIL, or G0 in any mode); a PR whose branch or title
+                                   prefix names a card with no record folder is refused
 ```
 
 A reviewer that returns no findings object is recorded as `reviews/<agent>.no-findings.json`, and the check says "dispatch it again". Step 5 is a hook, so a card whose record does not hold cannot open its PR, or be moved to the review list, from the session (a move by list id is recognised once `reviewListId` is in `.claude/task-flow.json`; opt out per project with `.claude/.no-card-record-gate`).
@@ -183,6 +189,6 @@ NEW FEATURE:   /do  ·or·  /analyze-task → specs/<file> → /add-feature spec
                                               ↓
                /polish · /audit · /optimize · /align   →   /learn-from-task (capture) → /eval (grade)
 
-A CARD:        /task → routed command (Skill) → plan-critic → build → stamped reviews → second reader
-                     → requirements-check.py → card-record-gate.sh at the PR / the move to review
+A CARD:        /task → routed command (Skill) → plan-critic → red → build → verifier → stamped reviews
+                     → second reader → requirements-check.py → card-record-gate.sh at the PR / the move to review
 ```

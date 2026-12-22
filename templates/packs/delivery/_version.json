@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "delivery",
-  "version": "1.8.1",
+  "version": "1.9.1",
   "released": "2026-12-22",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`/add-feature`'s close names the new G1 decisions gate for a run with no task file.",
+  "summary": "/add-feature records the red run and the verifier's PASS on a card; T3's H1 and H2 may be taken by the approved brief and plan-critic under `askPolicy` `tierGates: brief`; its close names the G1 decisions gate for a run with no task file.",
   "changelog": "CHANGELOG.md"
 }

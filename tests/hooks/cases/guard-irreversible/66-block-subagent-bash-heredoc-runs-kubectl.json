@@ -1,0 +1,1 @@
+{"tool_name": "Bash", "tool_input": {"command": "bash <<'EOF'\nkubectl delete deployment api -n prod\nEOF"}, "agent_type": "implementer"}

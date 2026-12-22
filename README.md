@@ -193,12 +193,14 @@ card before it is moved. The routed command keeps a run record beside the card's
 ```
 /task <card>
   → routed command (Skill tool) → design.md → plan-critic reads it before any code
-  → build → code-reviewer, test-reviewer + the reviewer of every area the diff touches
+  → red: the new tests fail first (test-lane.sh record) → build → @verifier's verdict (persist-verdict.sh)
+  → code-reviewer, test-reviewer + the reviewer of every area the diff touches
        each reviewer ends with a refract/findings/v1 object
        → persist-review.sh stamps it into ai/runs/<run_id>/reviews/ (Write/Edit there is denied)
   → second reader (fixed prompt) → every finding fixed, decided or asked in review.md
   → requirements-check.py: the record holds, against git and the stamps, or the card stops
-  → gh pr create / move to review: card-record-gate.sh checks the record again, for this session
+  → gh pr create / move to review: card-record-gate.sh checks the record, the list (closureCheck),
+       the task file's close and gate-check again, for this session; a PR naming a card with no folder stops
 ```
 
 A step that was skipped fails a check rather than a sentence. The record format is
@@ -226,6 +228,10 @@ tracked `.claude/task-flow.json`.
   in `ai/runs/<id>/decisions.md`, and `gate-check.py` G1 `decisions` checks it the same way when the
   run closes. Like every new gate it ships in `shadow` (recorded in `.claude/evidence/`, not printed)
   and moves to `warn`, then `block`, in `.claude/gates.json` once its false-block rate is measured.
+- **T3's two human gates, when your rules already decide them** (`tierGates: brief`): a money or
+  migration card scores T3, whose H1 and H2 wait for a person; with `brief` the approved brief and
+  plan-critic stand in, listed as one `gate` decision. H3 (production, data, money moved, a live
+  migration) and H4 (the merge) stay yours under every setting; absent, nothing changes.
 
 No `askPolicy` keeps the old behaviour (ask, wait, approve). `/setup-project` writes the
 recommended one only when it creates a project. A refresh or an enhance never sets one: it keeps
@@ -281,12 +287,12 @@ stop. Most are quiet; these can **refuse**, so they are worth knowing before one
 
 | Guard | Refuses | Turn it off |
 |---|---|---|
-| `pre-edit-guard` | Edits to `.env`, keys, certs, lockfiles, generated and build output | `.claude/.no-pre-edit-guard` |
+| `pre-edit-guard` | Edits to `.env`, keys, certs, lockfiles, generated and build output, and to the hooks that run (this project's and `~/.claude/hooks/`, compared by inode, so a symlink, `..` or a case variant reaches them too) | `.claude/.no-pre-edit-guard` |
 | `secret-scan` | A write that **introduces** a credential — an API key, a token, a connection string. Removing one is always allowed | `.claude/.no-secret-scan` |
 | `guard-destructive` | `rm -rf /`, force-push to a protected branch, `DROP TABLE`, `curl \| sh`, writes to a raw device | `.claude/.no-guard-destructive` |
 | `module-boundaries` | An import that crosses a boundary **you declared** in `ai/modules.md` — `orders MUST NOT import from billing`. Silent until you declare one; it never invents a rule | `.claude/.no-module-boundaries` |
-| `card-record-gate` | `gh pr create`, or a move of the card to the review list, for a `/task` card whose run record does not hold — the stamps must come from this session's own reviewers | `.claude/.no-card-record-gate` |
-| `verify-gate` | The stop, while a blocking gate fails — in the session's checkout **and** in every git worktree the session edited (each edit is recorded by `record-edit`). A worktree whose tests could not run is reported NOT verified, never passed | `.claude/.no-verify-gate` |
+| `card-record-gate` | A PR opened (gh run as a command, never gh named in a message, an echo or a grep pattern) in any form an ordinary shell command takes (`gh pr create` by any path, escaped, quoted, wrapped in `bash -c`, split by a `\` continuation, `gh api …/pulls` with fields or POST, GraphQL `createPullRequest`, curl to the REST endpoint, the GitHub MCP tool — not deliberate evasion such as a shell function wrapping gh or a python subprocess), or a move of the card to the review list, for a `/task` card whose run record, requirement list (the project's `closureCheck` when set), task file close or gate-check (a FAIL, or G0 in any mode) does not hold — the stamps must come from this session's own reviewers; a PR whose branch or title prefix (`[KEY-1] …`, `KEY-1: …`) names a card with no record folder — never its body, so a release PR listing cards or a follow-up link passes; a card merged into the base or checked out nowhere is not in progress and not checked | `.claude/.no-card-record-gate` |
+| `verify-gate` | The stop, while a blocking gate fails — in the session's checkout **and** in every git worktree the session edited (each edit is recorded by `record-edit`), on uncommitted source and on source this session committed that no gate run verified (commits after the session's first edit there; the last verified HEAD is kept per worktree). A branch's earlier commits never hold a session that made none; the stop after a block (`stop_hook_active`) is let through. A worktree whose tests could not run is reported NOT verified, never passed | `.claude/.no-verify-gate` |
 
 `module-boundaries` is the only guard whose rules you write yourself. Nothing is enforced until
 `ai/modules.md` has a `## Module boundaries` section, and the block message always names the file
@@ -475,8 +481,9 @@ editing `~/.claude/` directly. Re-run with `--apply --force`.
 hook entries into a `settings.json` you edited; apply its proposal with
 `git apply .claude/_proposed-settings-hooks.diff`.
 
-**`Blocked by card-record-gate: … its run record does not hold`** → the lines after it are the
-closure check's own `RECORD …` reasons. Build the card through its routed command in this session
+**`Blocked by card-record-gate: … its run record or requirement list does not hold`** → the lines
+after it are the closure check's own `RECORD …` / `OPEN …` reasons (the task file's close, the
+project's `closureCheck` and gate-check's FAILs are named the same way). Build the card through its routed command in this session
 and close each finding; if the reviewers ran in another session, open the PR from that one (the
 message names it). Opt out per project with `.claude/.no-card-record-gate`.
 

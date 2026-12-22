@@ -520,6 +520,23 @@ open(path, "w", encoding="utf-8").write("\n".join(lines))
     rm -r "$_prop_dir"
   fi
 
+  # VERIFICATION IS OFF until persist-verdict.sh runs. The verifier holds no Write tool: its verdict
+  # reaches ai/runs/<run_id>/verdict.json only through that SubagentStop hook, and the card's record
+  # (requirements-check record 10) refuses a card with none. A project whose settings.json is its
+  # own gets the wiring as a proposal above — said here once, loudly, never buried in the ledger.
+  _verdict_off=0
+  if printf '%s\n' "${unwired[@]:-}" | grep -qx 'persist-verdict.sh' \
+     || printf '%s\n' "$_proposed" | grep -q 'persist-verdict.sh'; then
+    _verdict_off=1
+  fi
+  if [[ $_verdict_off -eq 1 ]]; then
+    echo ""
+    echo "=== VERIFICATION IS OFF — persist-verdict.sh is not wired in .claude/settings.json ==="
+    echo "The verifier cannot write its verdict without it: /add-feature (T1-T3) and /fix-bug get no"
+    echo "verdict.json, and every card built under /task is refused at its PR and review move until it"
+    echo "is wired. Wire it: git apply .claude/_proposed-settings-hooks.diff (or --apply --wire-hooks)."
+  fi
+
   if [[ ${#unwired[@]} -gt 0 ]]; then
     echo ""
     echo "=== ${#unwired[@]} hook(s) on disk but NOT WIRED — they will never run ==="

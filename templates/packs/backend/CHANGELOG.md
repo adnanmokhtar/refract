@@ -9,9 +9,17 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
-## 2.7.1 — 2026-12-22
+## 2.8.1 — 2026-12-22
+
+Carries 2.7.1, released on main beside 2.8.0:
 
 - **`log-tail-method` finds its log file.** Step 1 listed `logs/*.log 2>/dev/null` and every later step read `logs/app.log`: on a repo whose logs live elsewhere the list was empty and read as "no file logs". It now lists every `*.log` the repo holds (gitignored ones included), prints `file logs: n-a` when there is none, and every step reads `"$LOG"`, the file it chose.
+
+## 2.8.0 — 2026-12-22
+
+- `/fix-bug` under `/task` (and its `_examples/` fallback): the card's run record carries a `red` stage
+  with its `cmd` once 4c's red run is recorded, before any line of the fix, and the verifier's PASS in
+  `verdict.json` before the last `review` — requirements-check record 10 refuses a card without either.
 
 ## 2.7.0 — 2026-12-21
 

@@ -65,6 +65,10 @@ TEST_TOOLS = {"jest", "vitest", "mocha", "ava", "tap", "playwright", "cypress", 
               "bandit", "hadolint", "shellcheck", "axe", "lighthouse", "lhci", "k6", "hyperfine", "stylelint",
               "squawk", "sqlfluff", "detox", "maestro", "swiftlint", "ktlint", "phpstan", "psalm", "brakeman",
               "standard", "xo", "c8", "nyc"}
+# npm / pnpm / yarn / bun's own verbs: a word that is one of these is never read as a script name.
+PM_VERBS = {"install", "i", "add", "remove", "rm", "uninstall", "un", "update", "up", "upgrade", "publish", "pack",
+            "link", "unlink", "ci", "init", "create", "dlx", "exec", "x", "run", "run-script", "patch", "patch-commit",
+            "deploy", "set", "config", "login", "logout", "version", "rebuild", "import", "prune", "dedupe", "store"}
 READ_HEADS = {"ls", "cat", "head", "tail", "wc", "grep", "egrep", "fgrep", "rg", "sort", "uniq", "cut", "tr", "diff",
               "cmp", "stat", "file", "tree", "pwd", "echo", "printf", "true", "false", "test", "[", "jq", "yq",
               "basename", "dirname", "realpath", "readlink", "which", "type", "date", "sha256sum", "shasum", "md5",
@@ -233,9 +237,22 @@ def check_segment(args):
         far = [h[0] or h[1] for h in hosts if (h[0] or h[1]) not in LOCAL_HOSTS]
         return "%s targets `%s` — probes run against a local copy only" % (head, far[0]) if far else None
     if head in ("npm", "pnpm", "yarn", "bun") and rest:
-        r = [a for a in rest if not a.startswith("-")]
+        # the value of a workspace / directory flag is not the verb: `pnpm --filter @x/api test`
+        r, skip = [], False
+        for a in rest:
+            if skip:
+                skip = False
+                continue
+            if a in ("--filter", "-F", "-C", "--dir", "--prefix", "--cwd", "--workspace", "-w"):
+                skip = True
+                continue
+            if not a.startswith("-"):
+                r.append(a)
         verb = r[0] if r else ""
         if verb in ("test", "t", "tst"):
+            return None
+        # a script run by its name (`pnpm typecheck`, `pnpm lint`, `yarn test:unit`), never an npm verb
+        if verb and verb not in PM_VERBS and re.search(r"test|spec|lint|type|check|e2e|vitest|jest|bench", verb):
             return None
         if verb in ("run", "run-script") and len(r) > 1:
             return None if re.search(r"test|spec|lint|type|check|e2e|vitest|jest|bench|audit", r[1]) else \
@@ -300,6 +317,21 @@ def check_segment(args):
         if REPO_SCRIPTS.search(script) or scratch(script) or re.search(r"(^|/)(tests?|spec|__tests__)/|[._-](test|spec)\.", script):
             return None
         return "`%s %s` — a judge runs test files, scratch probes (/tmp) and .claude/scripts checks only" % (head, script)
+    if head == "gh":
+        # read-only views of the change: the diff, the checks, and named fields of the PR — never its
+        # title, body, comments or commits, which are the builder's narrative
+        r = [a for a in rest if not a.startswith("-")]
+        sub = " ".join(r[:2])
+        if sub in ("pr diff", "pr checks"):
+            return None
+        if sub == "pr view":
+            fields = next((rest[i + 1] for i, a in enumerate(rest[:-1]) if a == "--json"), None) or \
+                next((a.split("=", 1)[1] for a in rest if a.startswith("--json=")), None)
+            told = set((fields or "").split(",")) & {"body", "title", "comments", "commits", "reviews", "latestReviews"}
+            if fields and not told:
+                return None
+            return "`gh pr view` prints the PR's title and body (the builder's narrative) — use `gh pr view --json files,headRefOid,…` without body/title/comments/commits, or `gh pr diff`"
+        return "`gh %s` — a judge runs only `gh pr diff`, `gh pr checks` and `gh pr view --json <fields>`" % sub
     if head.startswith("vendor/bin/") or head in ("phpunit", "pest"):
         return None
     if re.search(r"(^|/)node_modules/\.bin/", args[0]):

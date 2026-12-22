@@ -14,6 +14,13 @@ each release inside the `_version.json` `summary` string, and every release appe
 v1.24.0 it had reached 22,498 characters nested nine `[prior <version>: …]` levels deep, all on one
 JSON line. Each telling is preserved below under the version it describes, verbatim and unabridged.
 
+## 1.39.0 — 2026-12-22
+
+- `@ux-reviewer` § Output: under a run record it ends with one `refract/findings/v1` object (lens `a11y`).
+  The card's record required `accessibility-auditor` for the a11y area, which defers to `ux-reviewer`
+  whenever this pack is installed, and `ux-reviewer` had no findings clause: a UI card got no stamped
+  a11y review. Its stamp now holds the area (requirements-check record 10).
+
 ## 1.38.0 — 2026-12-21
 
 - **askPolicy.** `/enhance-ui` and `design-iterate`: a variant pick is a business pick under `askPolicy` (parked with the variants in the end report when nobody is there); a wrapper's template change is a technical call; `/ui-crawl-fix` and `/redesign` point their asking at the policy.

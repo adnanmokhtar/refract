@@ -10,7 +10,10 @@
 # scope fingerprint, and writes ai/runs/<run_id>/verdict.json (refute mode: verdict-refute.json).
 # Refute mode also appends each refuted candidate to ai/dynamic/review-dismissals.jsonl (spec § 5.8).
 #   exit 2  malformed or unsupported output — stderr goes back to the verifier, which redoes it
-#   exit 0  persisted, or not the verifier's stop
+#   exit 0  persisted, or not the verifier's stop, or the verifier was already sent back once
+#           (`stop_hook_active`) and still has no verdict that holds: the failure is written to
+#           ai/runs/<run_id>/verdict-not-persisted.json, no verdict.json exists, the run is INCOMPLETE,
+#           and the parent sees that — never a loop that sends the verifier back forever
 # Engine: .claude/scripts/refract_records.py persist-verdict. Contract: templates/snippets/delegation-brief.md.
 set -uo pipefail
 if ! command -v python3 >/dev/null 2>&1; then

@@ -6,6 +6,61 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### The card chain holds at the PR, tests come first, and someone else verifies (2026-12-22)
+
+A lifecycle audit traced one card through `/task` on an installed project and found the checks it
+relied on ran only when the model chose to run them.
+
+- **The gate runs every close check.** `card-record-gate.sh` ran the run record alone. Before
+  `gh pr create` and the move to the review list it now also runs the list — the project's
+  `closureCheck` with the card's key, else `requirements-check.py` on the record folder's list —
+  `task-file.py check --stage=close`, and gate-check (a non-shadow FAIL recorded for the worktree's
+  HEAD, or G0 in any mode), all inside one budget, `REFRACT_CARD_GATE_TIMEOUT` (240 s, at most
+  280 s, under the 300 s `timeout` its wiring now sets): a check still running at the end refuses.
+  A PR whose branch or title prefix (`[KEY-1] …`, `KEY-1: …`, `feat(KEY-1): …`) names a card of the
+  configured provider with no record folder is refused; the body is never read, and a PR naming no
+  card passes. A card merged into the base or checked out nowhere is not checked. gh counts only where
+  a command can start, so a commit message, an echo or a grep pattern naming `gh pr create` never
+  holds work on the card; a PR is caught in any form an ordinary shell command takes — gh by any path, escaped, quoted or through `$GH`,
+  inside `bash -c`, any whitespace, a `\` line continuation, `gh pr --repo x create`, `gh api
+  …/pulls` with fields (attached or not) or POST, GraphQL `createPullRequest`, curl — not deliberate
+  evasion (a shell function wrapping gh, a script, a python subprocess), which it does not chase.
+  `/task` moves no card on a gate-check FAIL.
+- **requirements-check record 10.** A `red` stage — the failing run of the new tests before the code,
+  found in `.claude/evidence/test-runs.jsonl` — for `/fix-bug` and `/add-feature` above T0; at the
+  same tiers the verifier's acceptance verdict, stamped by `persist-verdict.sh`, PASS and fresh; the
+  a11y area held by `ux-reviewer` (now with a `refract/findings/v1` clause) where ui-ux is installed.
+- **The red run is the card's own test.** The `red` stage's `cmd` names a test file of the card's
+  diff; a documentation or configuration change says `red: n-a — <reason>` in `run.json` instead,
+  listed on the PASS line (refused on a change that runs code).
+- **Verification is off until wired, said loudly.** The refresh prints `VERIFICATION IS OFF` while
+  `persist-verdict.sh` is unwired; a verifier sent back once and still without a verdict is recorded
+  (`verdict-not-persisted.json`, the run INCOMPLETE, an earlier `verdict.json` moved to
+  `verdict.superseded.json`) instead of looped.
+- **`askPolicy.tierGates`** (`human` default | `brief`): under `brief` the approved brief and
+  plan-critic stand in for `/add-feature` T3's H1 and H2, listed as one `gate` decision; H3 and H4
+  stay human (`ask-policy.md` § 8).
+- **The Stop gate sees committed work — this session's.** `verify-gate.sh` gates the source commits
+  this session made (after the HEAD of its first edit in that checkout, which `record-edit.sh` now
+  records) until a gate run verified that HEAD (`refract-verified-head`, per worktree); a branch left
+  red by earlier work never holds a session that made no commit on it. The stop that follows a block
+  (`stop_hook_active`) exits 0.
+- **Routes to opt-in packs name a fallback.** `/do`'s table tags each pack and states the not-installed
+  rule; `/optimize` and `/add-feature` name theirs; `lint-command-routing.sh` check 5 refuses a new
+  unguarded route (78 older pointers baselined with a reason).
+- **Hook false positives.** `guard-irreversible.sh` no longer reads a literal commit or PR message as
+  a command — a single-quoted value outside double quotes and unquoted heredoc bodies, and the body
+  of a quoted-delimiter heredoc whose consumer is `cat` or a git/gh `-F -` message, with no pipe or
+  `>(…)` after its `<<` and, inside `$(…)` / `<(…)` / backticks, going to a git/gh message flag —
+  while a double-quoted value, an unquoted heredoc (whose `$(…)` and backticks the shell runs) and a
+  heredoc fed to anything else (`| bash`, `eval "$(cat <<…)"`, `bash <(cat <<…)`) are still read; `pre-edit-guard.sh` refuses only the hooks that run
+  (`$CLAUDE_PROJECT_DIR/.claude/hooks/`, `~/.claude/hooks/`, compared by inode on every existing
+  ancestor of the lexical and the physical target, `~/` expanded), not every path holding
+  `.claude/hooks`; `judge-guard.py` lets the verifier run `pnpm --filter … test`, `pnpm typecheck`/`lint`,
+  `gh pr diff`/`checks` and `gh pr view --json <fields>`; `gate-check.py --help` prints its usage.
+- **The edit ledger is bounded:** `.claude/evidence/edits.jsonl` is trimmed past 1 MB to the last 30
+  days and at most 10,000 lines.
+
 ### The install audit stops reporting what no action can clear; a direct run's decisions are checked (2026-12-22)
 
 `audit-setup.sh` run read-only on an installed NestJS monorepo still raised errors that were Refract's

@@ -1,0 +1,1 @@
+{"tool_name": "Bash", "tool_input": {"command": "git commit -F - <<\"EOF\"\nfix(deploy): the chart\n\n- $(helm upgrade api ./chart) now waits\nEOF"}}

@@ -32,12 +32,26 @@ The record holds when:
     order design → design-review → build → tests → review → second-reader (a resumed run appends a
     later `review`). A trivial tier skips only the design read (design, design-review, design.md,
     plan-critic);
+  - TESTS FIRST (/fix-bug at every tier, /add-feature above T0): a `red` stage — the failing run of
+    the new tests before the code — no later than `build`, with no product code committed before its
+    head, naming the `cmd` whose non-zero run test-lane.sh recorded in the worktree's
+    .claude/evidence/test-runs.jsonl between the dispatch and the stage;
+    Its `cmd` names a test file of the card's diff. A change that runs nothing — documentation and
+    configuration only — says `"red": "n-a — <reason>"` in run.json instead: no red stage and no
+    verdict, and the PASS line lists it for the person;
+  - INDEPENDENT VERIFICATION (the same tiers: the ones where the command dispatches @verifier):
+    ai/runs/<run_id>/verdict.json in acceptance mode, stamped by persist-verdict.sh for a dispatched
+    `verifier` (its transcript held to the session like a reviewer's), PASS, and fresh — no file of
+    the card changed since it judged it. A FAIL, or no verdict (persist-verdict.sh not wired), stops
+    the card;
   - review.md, second-reader.md and (above trivial) design.md exist and are not empty;
   - every reviewer required is in `agents` (exact names) with its verdict at `review-<agent>.json`
     in the folder: JSON naming the agent, a `verdict`, and a `findings` list whose every `F<n>` id
     is in that agent's `## <agent>` section of review.md. Required: plan-critic above trivial,
     code-reviewer and test-reviewer always, and at EVERY tier the reviewer of each area in
-    `touches` (REVIEWERS). `UNREVIEWED` fails like a missing reviewer;
+    `touches` (REVIEWERS). `UNREVIEWED` fails like a missing reviewer. The a11y area is
+    `ux-reviewer`'s where the ui-ux pack is installed (accessibility-auditor defers to it) and
+    `accessibility-auditor`'s otherwise: either one's stamp holds it;
   - review.md has a section for each of them and for `second-reader`; each list item or table row
     in a section is a finding (`- F<n> · … · <outcome>`, `1. F<n> …`, `| F<n> | … |`) or `- none`,
     no F-id repeats in a section, no line that starts with an F-id is anything else (a quote, a
@@ -177,6 +191,26 @@ TIERS = {  # the routed command → its own tier words → is that tier trivial 
 }
 STAGES = ("design", "design-review", "build", "tests", "review", "second-reader")  # in the order they run
 DESIGN_READ = ("design", "design-review")
+# Tests first: the failing run of the new tests, before the code. It may come before the design read
+# (/fix-bug 4c writes the regression test first) and never after `build`.
+RED = "red"
+STAGE_NAMES = STAGES + (RED,)
+
+
+def verifies(command, trivial):
+    """The tiers whose command runs the new tests red first and dispatches @verifier: /fix-bug at every
+    tier (4c, 4e), /add-feature above T0 (P5, P12)."""
+    return command == "fix-bug" or (command == "add-feature" and not trivial)
+
+
+# The a11y area's judge: ux-reviewer (ui-ux pack) where it is installed — accessibility-auditor defers
+# to it there — and accessibility-auditor (frontend pack) otherwise. Either one's stamp holds the area.
+STANDS_IN = {"accessibility-auditor": "ux-reviewer"}
+VERDICT_MARKER = "refract/verdict/v1"
+# `red: n-a — <reason>` in run.json: a change that runs nothing (documentation, configuration) has no
+# failing test to write first, and so no regression verdict; the PASS line lists it for the person.
+RED_NA = re.compile(r"^n-?a\s*[—–:-]+\s*\w.*\w", re.I)
+CONFIG_PATH = re.compile(r"\.(json|ya?ml|toml|ini|cfg|conf|properties|editorconfig)$|(^|/)\.[\w.-]*rc$", re.I)
 REVIEWERS = {"api": "api-reviewer", "ui": "ui-reviewer", "i18n": "i18n-auditor",
              "a11y": "accessibility-auditor", "tenant": "tenant-isolation-reviewer",
              "schema": "schema-reviewer", "security": "security-auditor", "money": "domain-model-auditor"}
@@ -227,8 +261,9 @@ ENGINE_PY = re.compile(r"(^|/)refract_records\.py$|\.py$")
 ENGINE_VERB = ("persist-review", "persist-verdict")
 ENGINE_SH = re.compile(r"(^|/)persist-(review|verdict)\.sh$")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][\w-]*)\1")
-RECORD_CHECK_VERSION = 9  # `--version` prints it; /task refuses a copy older than the record it checks
+RECORD_CHECK_VERSION = 10  # `--version` prints it; /task refuses a copy older than the record it checks
 # 9: the list answers for every action and kind the project names, its Gaps and What already exists.
+# 10: the `red` stage and its test-lane record, the verifier's PASS verdict, ux-reviewer for a11y.
 # --session / --session-transcript (main): the session every stamp must come from, as the gate hook read
 # it from Claude Code's own input.
 SESSION = {"id": None, "transcript": None}
@@ -960,11 +995,12 @@ def config_root_wrong(worktree, test_root):
     return None
 
 
-def final_record(transcript):
-    """The reviewer's own last refract/findings/v1 object in its transcript, as persist-review reads it."""
+def final_record(transcript, marker=MARKER):
+    """The agent's own last `marker` object in its transcript (refract/findings/v1 for a reviewer, as
+    persist-review reads it; refract/verdict/v1 for the verifier, as persist-verdict reads it)."""
     found = None
     for line in open(transcript, encoding="utf-8", errors="replace"):
-        if MARKER not in line:
+        if marker not in line:
             continue
         try:
             content = (json.loads(line).get("message") or {}).get("content")
@@ -977,12 +1013,12 @@ def final_record(transcript):
                 t = c.get("text") or ""
             else:
                 continue
-            if MARKER in t:
+            if marker in t:
                 found = t
     if not found:
         return None
     blocks = re.findall(r"```(?:json)?[ \t]*\n(.*?)```", found, re.S)
-    cands = [b for b in blocks if MARKER in b][::-1]
+    cands = [b for b in blocks if marker in b][::-1]
     if found.strip().startswith("{"):
         cands.append(found.strip())
     i, j = found.find("{"), found.rfind("}")
@@ -993,7 +1029,7 @@ def final_record(transcript):
             obj = json.loads(c)
         except ValueError:
             continue
-        if isinstance(obj, dict) and obj.get("schema") == MARKER:
+        if isinstance(obj, dict) and obj.get("schema") == marker:
             return obj
     return None
 
@@ -1014,7 +1050,7 @@ def tool_uses(transcript):
     return found
 
 
-def signed_by_a_reviewer(where, rec, agent, sessions_seen, current=True):
+def signed_by_a_reviewer(where, rec, agent, sessions_seen, current=True, marker=MARKER):
     """-> what is wrong with the claim that `agent` itself produced rec: the subagent transcript Claude
     Code wrote, its meta, the parent session's dispatch of it, the same findings, no stamping by hand."""
     signer = rec.get("signer") or {}
@@ -1069,10 +1105,12 @@ def signed_by_a_reviewer(where, rec, agent, sessions_seen, current=True):
         if hand:
             wrong.append("the session %s ran the stamping engine by hand (`%s`) — its stamps are the builder's"
                          % (os.path.basename(session), str(hand[0])[:120]))
-    own = final_record(real)
-    if own is None or own.get("run_id") != rec.get("run_id") or own.get("lens") != rec.get("lens") \
-            or own.get("findings") != rec.get("findings"):
-        wrong.append("%s: its findings are not the ones the reviewer returned in its own transcript" % where)
+    own = final_record(real, marker)
+    fields = ("run_id", "mode", "verdict", "criteria") if marker == VERDICT_MARKER else ("run_id", "lens", "findings")
+    if own is None or any(own.get(f) != rec.get(f) for f in fields):
+        wrong.append("%s: its %s are not the ones the %s returned in its own transcript"
+                     % (where, "verdict and criteria" if marker == VERDICT_MARKER else "findings",
+                        "verifier" if marker == VERDICT_MARKER else "reviewer"))
     return wrong
 
 
@@ -1151,6 +1189,110 @@ def check_self(git, worktree, base):
         return ("this check is the card worktree's own %s, and it differs from the card's base — run the main "
                 "checkout's or the global copy, never the one the builder can edit" % rel)
     return None
+
+
+def test_runs(worktree):
+    """-> every record test-lane.sh wrote in the worktree's .claude/evidence/test-runs.jsonl."""
+    path = os.path.join(worktree, ".claude", "evidence", "test-runs.jsonl")
+    runs = []
+    if os.path.isfile(path):
+        for line in open(path, encoding="utf-8", errors="replace"):
+            try:
+                rec = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(rec, dict):
+                runs.append(rec)
+    return runs
+
+
+def red_problems(git, worktree, first, first_dict, d_head, dispatched, code, command, tier, names=()):
+    """Tests first: the `red` stage is there, no later than `build`, with no product code before its
+    head, and its `cmd` failed in a run test-lane.sh recorded between the dispatch and the stage."""
+    import datetime
+    if RED not in first:
+        return ["stage `red` is missing: /%s %s runs the new tests red before the code, through "
+                "`.claude/hooks/test-lane.sh record '<cmd>'`, and appends `red` with that `cmd`" % (command, tier)]
+    wrong = []
+    t, at, r_head = first[RED]
+    if "build" in first and t > first["build"][0]:
+        wrong.append("stage `red` (%s) is after `build` (%s): the failing run comes before the code" % (at, first["build"][1]))
+    if r_head and d_head:
+        early, _ = git.commits("%s..%s" % (d_head, r_head))
+        for sha, files in early or []:
+            if code(files):
+                wrong.append("commit %s changes %s before the red run (red head %s): the code comes after its failing test"
+                             % (sha[:8], ", ".join(code(files)[:3]), r_head[:8]))
+    cmd = str(first_dict[RED].get("cmd") or "").strip()
+    if not cmd:
+        return wrong + ["stage `red` names no `cmd` — the test command whose failing run test-lane.sh recorded"]
+    tests = [n for n in names if TEST_PATH.search(n)]
+    if not any(t in cmd or os.path.basename(t) in cmd.split() or os.path.basename(t) in cmd for t in tests):
+        wrong.append("stage `red`: its `cmd` (`%s`) names no test file of the card's diff (%s) — the red run is the "
+                     "card's own new test, named in the command" % (cmd[:80], ", ".join(tests[:3]) or "the diff has none"))
+    late = t + datetime.timedelta(seconds=60)
+    found = False
+    for rec in test_runs(worktree):
+        when_ = when(rec.get("ts"))
+        if rec.get("cmd") != cmd or not isinstance(rec.get("exit_code"), int) or rec["exit_code"] == 0 or when_ is None:
+            continue
+        if (dispatched and when_ < dispatched) or when_ > late:
+            continue
+        h = git.sha(str(rec.get("head") or "")) if rec.get("head") else None
+        if h and r_head and not git.ancestor(h, r_head):
+            continue
+        found = True
+        break
+    if not found:
+        wrong.append("stage `red`: no non-zero run of `%s` in %s between the dispatch and the stage — run the new tests "
+                     "through `.claude/hooks/test-lane.sh record '%s'` before the code"
+                     % (cmd[:80], os.path.join(".claude", "evidence", "test-runs.jsonl"), cmd[:80]))
+    return wrong
+
+
+def read_verdict(worktree, run_id):
+    """-> the parsed ai/runs/<run_id>/verdict.json, None when absent, or the parse error as a string."""
+    path = os.path.join(worktree, "ai", "runs", run_id, "verdict.json")
+    if not os.path.isfile(path):
+        return None
+    try:
+        rec = json.loads(read_text(path))
+    except (ValueError, OSError) as e:
+        return "does not parse: %s" % e
+    return rec if isinstance(rec, dict) else "is not an object"
+
+
+def verdict_problems(rec, run_id, command, tier, current, card_paths, task_glob, sessions_seen):
+    """The independent judge: the verifier's acceptance verdict, stamped by persist-verdict.sh from its
+    own transcript, PASS, and fresh."""
+    where = "ai/runs/%s/verdict.json" % (run_id or "<run_id>")
+    if not run_id:
+        return []
+    if rec is None:
+        return ["no %s: /%s %s dispatches @verifier in acceptance mode, and persist-verdict.sh (SubagentStop, "
+                "matcher verifier) writes its verdict — verification is off until that hook is wired "
+                "(.claude/_proposed-settings-hooks.diff, or apply-baseline-sync.sh --apply --wire-hooks); then "
+                "dispatch the verifier" % (where, command, tier)]
+    if isinstance(rec, str):
+        return ["%s %s" % (where, rec)]
+    signer = rec.get("signer") or {}
+    if rec.get("schema") != VERDICT_MARKER or rec.get("mode") != "acceptance" or rec.get("run_id") != run_id:
+        return ["%s is not an acceptance verdict of run %s" % (where, run_id)]
+    if signer.get("stamped_by") != "persist-verdict.sh" or agent_base(signer.get("agent_type")) != "verifier":
+        return ["%s is not a persist-verdict.sh stamp of the `verifier` (signer %s, stamped by %s)"
+                % (where, signer.get("agent_type"), signer.get("stamped_by"))]
+    if "verifier" in [agent_base(a) for a in rec.get("authors") or []]:
+        return ["%s: its signer edited a path it judged — a judge that edits is a builder" % where]
+    wrong = signed_by_a_reviewer(where, rec, "verifier", sessions_seen, marker=VERDICT_MARKER)
+    if rec.get("verdict") != "PASS":
+        failing = [str(c.get("id")) for c in rec.get("criteria") or [] if isinstance(c, dict) and c.get("status") != "PASS"]
+        wrong.append("%s says %s%s — the verifier's FAIL stops the card: fix the code (never the locked tests) "
+                     "and dispatch it again" % (where, rec.get("verdict"), " (not passing: %s)" % ", ".join(failing) if failing else ""))
+    gap = stale_paths(rec, current, card_paths, task_glob)
+    if gap:
+        wrong.append("%s judged another change: %s changed since — STALE: dispatch the verifier again on the change "
+                     "as it is" % (where, ", ".join(sorted(gap)[:3])))
+    return wrong
 
 
 def check_record(folder, base_arg, worktree, test_root=False):
@@ -1293,13 +1435,13 @@ def check_record(folder, base_arg, worktree, test_root=False):
         wrong.append("runs/ holds an earlier build, but brief.md names one dispatch only")
     # the stages: time, head, order
     now = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=5)
-    first, reviews = {}, []
+    first, first_dict, reviews = {}, {}, []
     for st in run.get("stages") or []:
         if not (isinstance(st, dict) and st.get("stage")):
             continue
         name, t = str(st["stage"]), when(st.get("at"))
-        if name not in STAGES:
-            wrong.append("stage `%s` is not one of %s" % (name, ", ".join(STAGES)))
+        if name not in STAGE_NAMES:
+            wrong.append("stage `%s` is not one of %s" % (name, ", ".join(STAGE_NAMES)))
             continue
         if t is None:
             wrong.append("stage `%s` has no `at` time" % name)
@@ -1317,6 +1459,7 @@ def check_record(folder, base_arg, worktree, test_root=False):
             wrong.append("stage `%s` head %s is not between the dispatch and HEAD" % (name, str(st.get("head"))[:12]))
             s_head = None
         first.setdefault(name, (t, st.get("at"), s_head))
+        first_dict.setdefault(name, st)
         if name == "review" and s_head:
             reviews.append(s_head)
     previous = None
@@ -1366,6 +1509,22 @@ def check_record(folder, base_arg, worktree, test_root=False):
         touches = []
     touches = [str(t) for t in touches]
     areas, changed = areas_of(names, cfg, task_glob)
+    # Tests first, or `red: n-a — <reason>` for a change that runs nothing (documentation, configuration)
+    red_na = str(run.get("red") or "").strip()
+    red_off = False
+    if verifies(command, trivial) and red_na:
+        runnable = [c for c in changed if not DOC_PATH.search(c) and not CONFIG_PATH.search(c)]
+        if not RED_NA.match(red_na):
+            wrong.append("run.json `red` is `%s` — the only value is `n-a — <reason>`" % red_na[:60])
+        elif runnable:
+            wrong.append("run.json says `red: %s`, and the change runs code (%s): only a documentation or configuration "
+                         "change has no failing test first" % (red_na[:60], ", ".join(runnable[:3])))
+        elif RED in first:
+            wrong.append("run.json says `red: n-a` and records a `red` stage: one or the other")
+        else:
+            red_off = True
+    elif verifies(command, trivial):
+        wrong += red_problems(git, worktree, first, first_dict, d_head, dispatched, code, command, run.get("tier"), names)
     for area in sorted(areas - set(touches)):
         wrong.append("the diff reaches `%s` and `touches` leaves it out, so %s never ran" % (area, REVIEWERS[area]))
     if trivial and command in ("fix-bug", "refactor") and len(changed) > 1:
@@ -1377,21 +1536,25 @@ def check_record(folder, base_arg, worktree, test_root=False):
     risky = areas & {"schema", "security", "tenant", "money"}
     if trivial and command == "enhance-ui" and risky:
         wrong.append("/enhance-ui `leaf-local` reaches %s: a trivial tier never does" % ", ".join(sorted(risky)))
+    agents = {str(a["agent"]).strip().lstrip("@"): a for a in run.get("agents") or [] if isinstance(a, dict) and a.get("agent")}
     need = ([] if trivial else ["plan-critic"]) + ["code-reviewer", "test-reviewer"]
     for t in touches:
         if t not in REVIEWERS:
             wrong.append("`touches` names `%s`, not one of %s" % (t, ", ".join(sorted(REVIEWERS))))
         elif REVIEWERS[t] not in need:
             need.append(REVIEWERS[t])
+    for canonical, other in STANDS_IN.items():
+        if canonical in need and canonical not in agents and other in agents:
+            need[need.index(canonical)] = other
     if cfg.get("multiTenant") and "tenant" not in (cfg.get("areaPaths") or {}):
         wrong.append("task-flow.json (at the base) says multiTenant and lists no areaPaths.tenant")
     # the reviewers: their own output, stamped by the hook, signed by what Claude Code wrote
-    agents = {str(a["agent"]).strip().lstrip("@"): a for a in run.get("agents") or [] if isinstance(a, dict) and a.get("agent")}
     stamps = stamped(worktree, run_id, wrong, sessions_seen)
     tracked, _ = git("diff", "--name-only", base or base_arg)
     card_paths = [p for p in (tracked or []) if p.strip() and not p.startswith(EXCLUDED) and not fnmatch.fnmatch(p, task_glob)]
     all_paths = set(card_paths)
-    for rec in stamps.values():
+    verdict = read_verdict(worktree, run_id) if verifies(command, trivial) and run_id and not red_off else None
+    for rec in list(stamps.values()) + ([verdict] if isinstance(verdict, dict) else []):
         all_paths |= {e.get("path") for e in (rec.get("scope") or {}).get("paths") or []}
     current = git.blobs(sorted(p for p in all_paths if p))
     fresh = {k: r for k, r in stamps.items() if not stale_paths(r, current, card_paths, task_glob)}
@@ -1399,6 +1562,8 @@ def check_record(folder, base_arg, worktree, test_root=False):
     area_of = {}
     for area, reviewer in REVIEWERS.items():
         area_of.setdefault(reviewer, set()).add(area)
+        if reviewer in STANDS_IN:
+            area_of.setdefault(STANDS_IN[reviewer], set()).add(area)
 
     def holds(key, rec):
         """-> (ok, the stale paths). A stamp holds when every file of the card it judged is as it judged
@@ -1433,7 +1598,8 @@ def check_record(folder, base_arg, worktree, test_root=False):
     severity, reported = {}, {}
     for name in need:
         if name not in agents:
-            wrong.append("reviewer `%s` did not run (no entry in `agents`)" % name)
+            wrong.append("reviewer `%s` did not run (no entry in `agents`)%s" % (
+                name, " — or `%s`, its judge where that pack is installed" % STANDS_IN[name] if name in STANDS_IN else ""))
             continue
         if str(agents[name].get("verdict") or "").upper().startswith("UNREVIEWED"):
             wrong.append("reviewer `%s` is UNREVIEWED: install its pack (/setup-project --include=<pack>)" % name)
@@ -1453,6 +1619,8 @@ def check_record(folder, base_arg, worktree, test_root=False):
             ids.update(finding_ids("ai/runs/%s/reviews/%s-%s.json" % (run_id, name, key[1]), rec, wrong))
         reported[name] = ids
         severity.update({(name, k): v for k, v in ids.items()})
+    if verifies(command, trivial) and not red_off:
+        wrong += verdict_problems(verdict, run_id, command, run.get("tier"), current, card_paths, task_glob, sessions_seen)
     if "second-reader" not in agents:
         wrong.append("`agents` has no `second-reader` entry")
     readers = {k: r for k, r in stamps.items() if k[1] == READER_LENS}
@@ -1514,6 +1682,7 @@ def check_record(folder, base_arg, worktree, test_root=False):
     return wrong, {"command": command, "tier": run.get("tier"), "trivial": trivial, "reviewers": need,
                    "areas": sorted(areas), "findings": findings, "open_findings": open_findings,
                    "decided_important": decided_important, "base": base, "ref": ref, "tip": tip,
+                   "red_na": red_na if red_off else "",
                    "config": config_root(), "test_root": test_root}
 
 
@@ -1580,6 +1749,8 @@ def main(argv):
             note = ""
             if record["decided_important"]:
                 note = " — IMPORTANT finding(s) closed as decided, for the person to read: %s" % "; ".join(record["decided_important"])
+            if record.get("red_na"):
+                note += " — no red run and no verdict, for the person to read: red %s" % record["red_na"]
             lines.append("run record: PASS — /%s, tier %s, base %s (merge-base with %s; the remote's tip %s), "
                          "transcripts from %s%s, %d reviewer(s), %d finding(s), every one closed%s"
                          % (record["command"], record["tier"], record["base"][:12], record["ref"], record["tip"][:12],

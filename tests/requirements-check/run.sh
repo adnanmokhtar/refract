@@ -313,7 +313,7 @@ done
 [[ -z "$(grep -B1 '^1b\. ' "$ROOT/templates/repo-baseline/.claude/commands/fix-bug.md" | head -1)" ]] \
   && ok || bad "baseline fix-bug: 1b is not its own item (no blank line before it)"
 # every reviewer the check can require ends with its findings object, in its own definition
-for a in code-quality/agents/code-reviewer testing/agents/test-reviewer backend/agents/api-reviewer \
+for a in code-quality/agents/code-reviewer testing/agents/test-reviewer backend/agents/api-reviewer ui-ux/agents/ux-reviewer \
          frontend/agents/ui-reviewer frontend/agents/i18n-auditor frontend/agents/accessibility-auditor \
          business/agents/domain-model-auditor security/agents/tenant-isolation-reviewer \
          database/agents/schema-reviewer security/agents/security-auditor delivery/agents/plan-critic; do

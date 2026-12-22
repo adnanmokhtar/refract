@@ -161,7 +161,9 @@ If user provides a stack trace, error message, log line, or screenshot, treat as
   already settled whether it is a bug. Under `/task`, keep the card's run record in `record=` as
   you go ([`card-run-record.md`](../templates/snippets/card-run-record.md)): `run.json` with the tier
   from the closure-verb table (`trivial`, `standard`, `heavy`) and its reason, the `dispatch` from
-  `brief.md`'s last `dispatched:` line, each stage as it ends, every reviewer with its
+  `brief.md`'s last `dispatched:` line, each stage as it ends — `red` with its `cmd` once 4c's
+  red run is recorded, before any line of the fix, and the verifier's PASS in
+  `ai/runs/<run_id>/verdict.json` before the last `review` (card-run-record.md § 8) — every reviewer with its
   stamped review: the reviewer's own output as `persist-review.sh` stamps it under `ai/runs/<run_id>/reviews/<agent>-<lens>.json` (the reviewer is dispatched with the Agent tool, briefed with the run's `run_id`, and ends with its `refract/findings/v1` object), read there by the closure check, every finding of it a line of
   `review.md`; the `run_id` and each stage's `head` in `run.json`. On a resume (`--resume=<run-id>` or `resume=1`) the command appends to the record — new stages, new findings, a new `review` stage after a fix — and never reopens or rewrites what is there. Its other files: `design.md` (4d) and `review.md` (4e).
 - **Study the area** with [`study-before-build.md`](../templates/snippets/study-before-build.md)

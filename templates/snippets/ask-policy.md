@@ -26,7 +26,8 @@ run needs, [`study-before-build.md`](study-before-build.md) § 6–7,
   "business":  "ask",
   "plan":      "approve",
   "midRun":    "park",
-  "report":    "end"
+  "report":    "end",
+  "tierGates": "human"
 }
 ```
 
@@ -37,13 +38,14 @@ run needs, [`study-before-build.md`](study-before-build.md) § 6–7,
 | `plan` | `approve` · `no` | the brief or plan waits for the person's OK at the start, or not |
 | `midRun` | `park` · `ask` | a question met during the build parks its piece, or waits in the session |
 | `report` | `end` · `none` | one list of the run's own decisions at the end, or none |
+| `tierGates` | `human` · `brief` | `/add-feature` T3's H1 and H2 wait for a person, or the approved brief and plan-critic stand in for them (§ 8). H3 and H4 stay human under both |
 
 **Read by a script, never by eye:** `python3 .claude/scripts/task-file.py policy` (the global
 `~/.claude/scripts/` copy where the project has none) prints the policy in force as one JSON line,
 with where it came from. A value outside the table is a config error (exit 2), never a guess.
 
 - **No `askPolicy` → today's behaviour:** `technical: ask`, `business: ask`, `plan: approve`,
-  `midRun: ask`, `report: none`. The global commands are symlinks into this repo, so a change here
+  `midRun: ask`, `report: none`, `tierGates: human`. The global commands are symlinks into this repo, so a change here
   reaches every installed project on its next turn; a project that never chose must not start
   deciding on its own because Refract was pulled. A field left out of `askPolicy` takes the same
   value.
@@ -62,7 +64,7 @@ with where it came from. A value outside the table is a config error (exit 2), n
   `askPolicy.plan` wins where both are set.
 - **One run may ask more, never less.** The person's words for this run — "ask me" or "ask
   first" anywhere in the request, or the same in their language (for example «اسألني»), or `--ask` —
-  set `technical: ask`, `business: ask`, `plan: approve` and `midRun: ask` for that run only
+  set `technical: ask`, `business: ask`, `plan: approve`, `midRun: ask` and `tierGates: human` for that run only
   (`policy --words="<the request>"` reads it). Nothing in a request loosens the setting: a team that
   wants fewer stops changes the file, where it is reviewed.
 
@@ -188,8 +190,8 @@ decided by the run, and never listed as done:
   writing and testing it;
 - a one-way door: a public contract changed, the first stored event, any option
   [`decide-before-change.md`](decide-before-change.md) § 4 marks one-way;
-- a gate a command reserves to a human by tier (`/add-feature` H1 and H2 at T3, H3, H4), and
-  anything the project's own rules reserve to a person.
+- a gate a command reserves to a human by tier (`/add-feature` H1 and H2 at T3 — unless
+  `tierGates: brief`, § 8 — H3 and H4), and anything the project's own rules reserve to a person.
 
 A command's own "asks the user when" or "STOPS before" list is read through this policy, except
 its items this section names: those are asked under any policy, wherever the list sits. The hooks
@@ -223,3 +225,25 @@ applies the same row rules to `ai/runs/<run_id>/decisions.md`, and refuses it mi
 carries a task file is the task's and is held by the check above instead. The gate ships in `shadow`, as every
 new gate does (`.claude/gates.json`): recorded in `.claude/evidence/`, and raised to `warn`, then
 `block`, once its false-block rate on real runs is measured.
+
+## 8. Tier gates — `tierGates`
+
+Money and migration cards score T3 (`risk-tier.py`), and T3 reserves H1 (the requirements) and H2
+(the design and plan) to a person. A project whose rules already say technical calls and migrations
+are written and tested without asking, and approved at release, stopped twice in every such run
+under `plan: no`. `tierGates` says which:
+
+- **`human`** (the default, and what a project with no setting gets): H1 and H2 at T3 wait for the
+  person, as `/add-feature` describes — asked in the session, or the card parked at the gate.
+- **`brief`**: at T3 the brief the person approved (under `plan: approve`) or the brief `/task`
+  built with no open question (under `plan: no`), together with `@plan-critic`'s PASS on the
+  design, plan and acceptance contract (no IMPORTANT finding standing), stand in for H1 and H2. The
+  run records `{gate: H1, by: brief}` and `{gate: H2, by: plan-critic}` in its `run.json`
+  `approvals[]`, and lists them as ONE row of `## Decisions`, kind `gate`, naming H1, H2 and the
+  tier, with the tier's reason in Why: `| D3 | H1, H2 at T3 taken by the approved brief and
+  plan-critic PASS | gate | T3 — risk-tier.py: money movement (refund) | ai/runs/<id>/design.md | awaiting |`.
+  `task-file.py check --stage=close` refuses a T3 card's close without that row (any `report`).
+- **Never under either value:** H3 — anything irreversible: production, a destructive change,
+  money moved against real accounts, a migration applied to live data (§ 6) — and H4, the merge,
+  stay with the person. A plan-critic IMPORTANT finding still stops the build as it does at T1–T2.
+- A run's "ask me" (§ 1) sets `tierGates: human` for that run.

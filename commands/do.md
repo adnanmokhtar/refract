@@ -37,8 +37,8 @@ The agent uses semantic understanding (not keyword matching) but here's the rout
 | Intent signal in description | Routes to |
 |---|---|
 | "polish" / "enhance" / "improve" / "tighten" / "consistent" + UI sweep / whole project / module / page (no explicit variant ask), **and the finish being asked for does not exist yet** — "consistent" here means a missing token / state / contract gets introduced, not that an existing one gets applied where it drifted (that is the `/align` rows below) | `/polish [<scope>]` |
-| "redesign" / "iterate" / "try variants" / "few options" / "different look" + single UI surface (creative iteration ask) | `/enhance-ui <description>` |
-| "match colors" / "fix padding" / "cleaner spacing" + single UI surface (mechanical cleanup) | `/enhance-ui <description>` |
+| "redesign" / "iterate" / "try variants" / "few options" / "different look" + single UI surface (creative iteration ask) | `/enhance-ui <description>` (ui-ux pack) |
+| "match colors" / "fix padding" / "cleaner spacing" + single UI surface (mechanical cleanup) | `/enhance-ui <description>` (ui-ux pack) |
 | "new project" / "from scratch" / "scaffold" / "start a new app / website / service" / "greenfield" / "build a \<product\> from nothing" | `/scaffold-project "<description>"` (run `/refine-prompt` first if the idea is still rough) |
 | "figure out what to build" / "requirements" / "user stories" / "turn this idea into a spec" / "what should this feature do" (vague / spec intent) | `/analyze-task "<description>"` (business pack) |
 | "write this idea as cards on Trello / ClickUp / Jira" / "put user stories for X on the board" | `/analyze-task "<description>" --to-board` (business pack) — studies what exists, asks once, files the stories |
@@ -47,12 +47,12 @@ The agent uses semantic understanding (not keyword matching) but here's the rout
 | "add" / "new" / "create" / "build" / "let <someone> do <something>" — **a feature** into an EXISTING app, any stack (a UI noun, an API noun, a screen, or both sides of a button that calls an API) | `/add-feature <description>` — the delivery orchestrator, with the **predicted tier** (§ Build asks) |
 | a **docs / copy / typo / label-text** change with no behaviour change ("fix the typo in…", "reword the empty-state copy", "update the README") | `/add-feature <description>` — predicted **T0**: a direct edit plus checks, no run directory |
 | "add **one** endpoint like <named sibling>" / "add **one** module" — single-file grain, mirrors a named sibling, no new behaviour beyond it | `/add-endpoint <description>` (backend) · `/add-module <description>` — leaves; anything larger is `/add-feature` |
-| "add migration" / "new migration" | `/add-migration <description>` |
+| "add migration" / "new migration" | `/add-migration <description>` (database pack) |
 | "fix" / "broken" / "crash" / "error" / "wrong" / "regression" | `/fix-bug <description>` |
-| "audit" / "review" + design / UX / a11y | `/design-review <path>` |
+| "audit" / "review" + design / UX / a11y | `/design-review <path>` (ui-ux pack) |
 | "audit" / "review" + security / vuln (security-only) | `/security-audit` |
-| "audit" / "review" + perf / slow (perf-only) | `/perf-audit` |
-| "audit" / "review" + i18n | `/i18n-audit` |
+| "audit" / "review" + perf / slow (perf-only) | `/perf-audit` (performance pack) |
+| "audit" / "review" + i18n | `/i18n-audit` (frontend pack) |
 | "what's left" / "what's missing" / "what do I still need to build" / "map the missing features" / "plan completion" / "what's left before this is shippable" / "build the next phase" / "where am I" + **capability that was never built** (not a defect in code that already exists) | `/roadmap [<scope>]` |
 | "audit" / "review" + **multi-axis** (architecture + SOLID + security + DB + perf + scale) / "engineering principles" / "system design" / "ready for traffic" / "scale to N RPS" / "production hardening" / "pre-launch **hardening** sweep" (an unqualified "pre-launch sweep" is ambiguous — see the sweep row below) | `/audit [<scope>] [--target-rps=<N>]` |
 | "align" / "convention drift" / "cleanup conventions" / "match design system" + whole-project / multi-area scope | `/align [<scope>]` |
@@ -63,22 +63,22 @@ The agent uses semantic understanding (not keyword matching) but here's the rout
 | "camelCase on some endpoints and snake_case on others" / "the response shape differs per endpoint" / "our error shape is different everywhere" / "pagination is inconsistent" / log-field / metric-name / envelope drift + **API-surface vocabulary** — API / endpoint / schema, and equally the contract nouns *envelope*, *response shape*, *error shape* / *error contract*, *pagination*, *log field*, *metric name*, each of which names the API surface on its own | `/polish [<scope>]` — envelope, error-contract and API-naming uniformity are `/polish`'s owned classes; `/align`'s closed verb set has no envelope verb, and its `rename` only applies a convention the project already documents rather than choosing one for an API surface, so it would accept the job and have nothing to close it with |
 | "drift" / "inconsistencies" / "fork(s) of the same thing" / "duplicate implementations of X" / "all over the place" / "inconsistent naming" / "mixed patterns" + multi-area scope, **and no API surface**, **and no one surface type that has to converge on one wrapper** (see the rows above) | `/align [<scope>]` |
 | "align" / "drift" / "unify" / "harmonize" / "make consistent" + **single area**, narrow scope (one page, one module, one file) | `/align-recheck <description>` (align pack) |
-| "port" / "migrate" / "match V1" / "compare V1" + whole-project / multi-feature scope | `/migrate [<scope>]` — **level D: print it for the user, never dispatch** (§ Level D) |
-| "upgrade X to N" / "bump the major" / "move to <framework> <N>" / "get us off the EOL runtime" / "take the security advisories" + a **named package, framework, SDK or runtime whose VERSION moves** | `/upgrade-dep <target>[@<version>]` — the ask is a version span under one app, not a port between two (`/migrate`) and not a read-only list of what is stale or vulnerable (`/dependency-vuln-check`, `/audit --focus=security`) |
+| "port" / "migrate" / "match V1" / "compare V1" + whole-project / multi-feature scope | `/migrate [<scope>]` (migration pack) — **level D: print it for the user, never dispatch** (§ Level D) |
+| "upgrade X to N" / "bump the major" / "move to <framework> <N>" / "get us off the EOL runtime" / "take the security advisories" + a **named package, framework, SDK or runtime whose VERSION moves** | `/upgrade-dep <target>[@<version>]` — the ask is a version span under one app, not a port between two (`/migrate` (migration pack)) and not a read-only list of what is stale or vulnerable (`/dependency-vuln-check`, `/audit --focus=security`) |
 | "upgrade" + **no version and no named package** ("modernise the codebase", "we are behind on everything") | Ask one question — a named package or runtime to move → `/upgrade-dep`; every outdated direct dependency in one batched sweep → `/upgrade-dep --all`; the code itself is dated rather than the dependencies → `/optimize` |
 | "pull the latest V1 changes" / "sync V2 with what V1 merged" / "absorb V1 commits" | `/migration-sync [<scope>]` (migration pack) — **level D: print it for the user, never dispatch** (§ Level D) |
 | "port" + single feature, narrow scope | `/migration-recheck <description>` (migration pack) |
 | "refactor" / "extract" / "rename" / "move" / "flatten" + **specific file / module / symbol** (narrow target) | `/refactor <target>` |
 | "optimize" / "clean up" / "improve quality" + whole-project / multi-area scope | `/optimize [<scope>]` |
-| "clean up" + **ambiguous** (could mean one named target vs one module vs the whole codebase) | Ask one question — `/optimize` owns the phrase "clean up" and is the default reading: one named file / symbol → `/refactor`; whole-project or multi-area sweep → `/optimize`; convention drift in one narrow area → `/align-recheck`; visual polish on one surface → `/enhance-ui` |
+| "clean up" + **ambiguous** (could mean one named target vs one module vs the whole codebase) | Ask one question — `/optimize` owns the phrase "clean up" and is the default reading: one named file / symbol → `/refactor`; whole-project or multi-area sweep → `/optimize`; convention drift in one narrow area → `/align-recheck` (align pack); visual polish on one surface → `/enhance-ui` (ui-ux pack) |
 | "pre-launch sweep" / "ship-readiness sweep" / "we ship <day> — sweep it" + **no axis noun** (neither hardening / security / scale nor finish / look-and-feel) | Ask one question: security / scale / correctness hardening → `/audit`; look-and-feel or API-surface finish → `/polish`; capability still missing → `/roadmap` |
 | "unify" / "consistent" / "harmonize" + **ambiguous** (could mean drift vs perf vs arch vs surface-type) | Ask one question: surface-type unification (tables / forms / headers / tabs / filters / buttons / validation across the project) → `/unify-surfaces`; convention drift / inconsistent patterns → `/align`; architecture / SOLID / clean code → `/optimize`; production-readiness / scale → `/audit` |
 | "iterate" / "try variants" / "few options" + visual | invoke `design-iterate` skill |
 | "playground" / "test in isolation" + component | invoke `component-playground` skill |
-| "deploy" / "ship to staging" + a **staging / preview** environment noun | `/deploy-stage` — **level D: print it for the user, never dispatch** (§ Level D) |
+| "deploy" / "ship to staging" + a **staging / preview** environment noun | `/deploy-stage` (devops pack) — **level D: print it for the user, never dispatch** (§ Level D) |
 | "release to production" / "roll out to prod" / "canary it" / "ramp the flag" + a **production** noun | `/release` (devops pack) — **level D: print it for the user, never dispatch** (§ Level D) |
 | "merge the PRs into staging" / "staging is ready, merge it to main" / "merge #41 and #44" + an **integration or release branch** | `/merge-to <target> [<PRs>]` — **level D: print it for the user, never dispatch** (§ Level D). Opening a PR is `/ship`; one PR's own code is `/review-changes` |
-| "rollback" / "revert deployment" | `/rollback-deploy` — **level D: print it for the user, never dispatch** (§ Level D) |
+| "rollback" / "revert deployment" | `/rollback-deploy` (devops pack) — **level D: print it for the user, never dispatch** (§ Level D) |
 | "provision a new environment / tier" / "stand up staging / prod / DR infra" | `/provision-tier <tier>` (infrastructure pack) — **level D: print it for the user, never dispatch** (§ Level D) |
 | "scan the live site / running API / deployed URL" (black-box, hosts you own) | `/security-live-scan` (security pack) — **level D: print it for the user, never dispatch** (§ Level D) |
 | "roll back migration phase N" / "park / unpark feature F" / "deprecate F" / "promote F's tier" / "run migration phase N" | `/migration-rollback` · `/migration-park` · `/migration-unpark` · `/migration-deprecate` · `/migration-promote-tier` · `/migration-phase` · `/migration-fast` (migration pack) — **level D: print it for the user, never dispatch** (§ Level D) |
@@ -87,10 +87,10 @@ The agent uses semantic understanding (not keyword matching) but here's the rout
 | "catch me up" / "where was I" / "after /clear" / "write a handoff before I stop" | `/catchup` (baseline; `/catchup handoff` for the write mode) |
 | "execute this plan" / a `.claude/plans/*.md` path | `/execute-plan <file>` (baseline) |
 | "did the build match the plan" / "verify the plan" + a plan path | `/verify-plan <file>` (baseline) |
-| "test" / "run tests" / "coverage" | `/run-tests` |
-| "walk the <flow> like a tester" / "what can go wrong in <flow>" / "what if the customer cancels after …" / "the edge cases of <flow>" + **one named flow, no code change asked** | `/walk-scenarios <flow>` (testing pack) — writes the cases and walks each through the code; a pattern sweep across the repo is `/audit-business`, one call path is `/trace-flow` |
-| "scan" / "inventory" + V1↔V2 | `/migration-scan` |
-| "scan" / "inventory" + alignment / drift | `/align-scan` |
+| "test" / "run tests" / "coverage" | `/run-tests` (testing pack) |
+| "walk the <flow> like a tester" / "what can go wrong in <flow>" / "what if the customer cancels after …" / "the edge cases of <flow>" + **one named flow, no code change asked** | `/walk-scenarios <flow>` (testing pack) — writes the cases and walks each through the code; a pattern sweep across the repo is `/audit-business` (business pack), one call path is `/trace-flow` (backend pack) |
+| "scan" / "inventory" + V1↔V2 | `/migration-scan` (migration pack) |
+| "scan" / "inventory" + alignment / drift | `/align-scan` (align pack) |
 | the user **names another AI coding CLI as the implementer** ("have Codex take a crack at it", "delegate this to Cursor", "run it through Aider", "get a second opinion from another CLI", "burn the cheap CLI's quota on this", "cross-tool diff") | `/delegate "<task>" --to=<cli>` — **level D: print it for the user, never dispatch** (§ Level D) |
 | "set up Claude orchestration here" / "analyze this codebase and generate tooling" / "refresh my setup" / "install the packs" | `/setup-project` — **level D: print it for the user, never dispatch** (§ Level D) |
 | "add Cursor / Windsurf / Cline support to this repo" / "re-sync the adapters" / "push my rule changes out to the other tools" / "make this repo work without .claude/" | `/setup-project-adapters` — **level D: print it for the user, never dispatch** (§ Level D) |
@@ -100,9 +100,11 @@ The agent uses semantic understanding (not keyword matching) but here's the rout
 | "understand all the cards before building" / "ask every question first" / "study the tasks" / «افهم التاسكات الأول» + **the cards in the pick lists, no code yet** | `/task refine` — shows each card's plain brief, posts only the questions on the cards; builds nothing |
 | "where are we" / "status report" / "what moved this week" / "what is stuck" / "lead time" / "how often do deploys fail" + **the team's work, not one plan** | `/task status [--since=<window>]` — a plan's progress is `/roadmap --status` |
 | "what broke in production" / "read the errors since yesterday" / "triage Sentry" / "new errors after the deploy" + **production errors, no single incident in progress** | `/triage-errors [--since=<window>]` (observability pack) — one incident in progress is `/investigate-incident` |
-| "a customer says …" / "answer this support ticket" / "is this a bug or user error" / a pasted customer message + **one message** | `/triage-support <message>` (product pack) — many messages read for themes is `/synthesize-research` |
+| "a customer says …" / "answer this support ticket" / "is this a bug or user error" / a pasted customer message + **one message** | `/triage-support <message>` (product pack) — many messages read for themes is `/synthesize-research` (product pack); without the product pack, a message that reports a defect goes to `/fix-bug`, any other prints `/setup-project --include=product` |
 | "write help for our users" / "a how-to page for <feature>" / "what's new in this release" / «دليل المستخدم» | `/doc-refresh --user[=<feature\|release>]` (documentation pack) — docs for developers are `/doc-refresh` without the flag |
-| "did the change work" / "read the experiment" / "should we keep it or roll back" + **a change with a success definition** | `/define-success --readout <slug>` (product pack) |
+| "did the change work" / "read the experiment" / "should we keep it or roll back" + **a change with a success definition** | `/define-success --readout <slug>` (product pack) — when it is not installed, print `/setup-project --include=product`; never read the experiment here |
+
+> **A route to a command that is not installed.** Each row's command carries the pack that ships it (`(<pack> pack)`; a row with no tag is a command every project has). A pack is installed per project, so before dispatching, look the command up in this project's `.claude/commands/`: when it is not installed, /do does not dispatch it and does not pick a neighbour instead — it takes the fallback the row names, else prints `/setup-project --include=<pack>` with the person's clause and stops. `scripts/lint-command-routing.sh` check 5 refuses a row whose pack is missing or wrong.
 
 For ambiguous descriptions, the agent asks one clarifying question. A routing question is asked before any work, so it is part of the start batch the project's `askPolicy` allows ([`ask-policy.md`](../templates/snippets/ask-policy.md) § 4); the routed command's own asking follows the same policy, and `/do` forwards the person's words that set it for the run ("ask me", `--ask`).
 
@@ -167,7 +169,7 @@ A feature or change ask (the `/add-feature` rows, and `/fix-bug`) gets a **predi
 python3 .claude/scripts/risk-tier.py --request="<the ask, verbatim>" --json   # → {"tier": "T0".."T3", "reasons": [...]}
 ```
 
-Print it in the preamble — `→ Routed to: /add-feature (predicted tier T3 — money-movement: 'refund')` — and forward the description verbatim; the tier is information, not a flag the user typed. The orchestrator re-runs the same classification at P0 and only ever promotes from there (`.claude/templates/governance/tiers.json`). A T3 prediction is never silent: say which trigger fired, because T3 means human gates H1–H4 are coming. No script on disk (an older install) → print `predicted tier: unknown (risk-tier.py not installed)` and dispatch anyway.
+Print it in the preamble — `→ Routed to: /add-feature (predicted tier T3 — money-movement: 'refund')` — and forward the description verbatim; the tier is information, not a flag the user typed. The orchestrator re-runs the same classification at P0 and only ever promotes from there (`.claude/templates/governance/tiers.json`). A T3 prediction is never silent: say which trigger fired, because T3 means human gates H1–H4 are coming (H1 and H2 are taken by the approved brief and plan-critic where `askPolicy` sets `tierGates: brief`; H3 and H4 always wait for the person). No script on disk (an older install) → print `predicted tier: unknown (risk-tier.py not installed)` and dispatch anyway.
 
 A test level rides along untouched: `--test=<level>`, or a level word ending the request («جاهز», «من غير تيست», «تيست كامل»), goes to the dispatched command as `--test=<level>` and is never read as part of the intent — [`templates/snippets/test-level.md`](../templates/snippets/test-level.md).
 
@@ -413,10 +415,10 @@ If one half matches no command, run the half that does and report the other as u
 - `/roadmap` — map what is INTENDED but not yet built, then phase the build order (the complement of `/audit`: what is *missing*, not what is *wrong*)
 - `/add-feature`, `/add-page`, `/add-component`, `/add-endpoint`, `/add-module`, `/add-migration`
 - `/enhance-ui`, `/fix-bug`, `/align-recheck`, `/migration-recheck`
-- `/analyze-task`, `/expand-task`, `/refine-prompt` — spec layer (business pack: idea → requirements / user stories → implementer-ready brief)
+- `/analyze-task`, `/expand-task`, `/refine-prompt` — spec layer (business pack: idea → requirements / user stories → implementer-ready brief; the first two when the business pack is installed, else `/refine-prompt`)
 - `/security-audit`, `/perf-audit`, `/i18n-audit`, `/a11y-audit`, `/design-review`
 - `/run-tests`; `/review-changes` (a front door); `/ship`, `/catchup`, `/execute-plan`, `/verify-plan` (baseline)
-- Level D — routed to, printed, never dispatched: `/deploy-stage`, `/rollback-deploy`, `/provision-tier`, `/security-live-scan`, the mutating `/migration-*` commands, `/migrate`, `/delegate`, `/merge-to`, `/setup-project`, `/setup-project-adapters`
+- Level D — routed to, printed, never dispatched: `/deploy-stage`, `/rollback-deploy`, `/provision-tier`, `/security-live-scan`, the mutating `/migration-*` commands, `/migrate`, `/delegate`, `/merge-to`, `/setup-project`, `/setup-project-adapters` (each pack command when its pack is installed; otherwise /do prints `/setup-project --include=<pack>`)
 - `/migration-scan`, `/migration-sync`, `/align-scan`
 - `/task` — provider-agnostic task executor (Trello / Jira / Linear / GitHub Issue → execute → write status back)
 - `/delegate` — hand ONE bounded task to a DIFFERENT AI coding CLI, then review its diff (routes here only when the human names the other tool)

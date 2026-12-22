@@ -1,0 +1,1 @@
+{"tool_name": "Bash", "tool_input": {"command": "git commit -m \"$(cat <<'EOF'\nchore: docs\n\nkubectl delete is asked now\nEOF\n)\""}}

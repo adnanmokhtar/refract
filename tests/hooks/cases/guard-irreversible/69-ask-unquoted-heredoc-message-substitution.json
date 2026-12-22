@@ -1,0 +1,1 @@
+{"tool_name": "Bash", "tool_input": {"command": "git commit -F - <<EOF\nfix: chart\n\n$(helm upgrade api ./chart)\nEOF"}}

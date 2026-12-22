@@ -75,7 +75,7 @@ input paths, the mode or lens, the return shape — never your narrative, never 
 ## P0 — Intake and risk
 
 1. **Is this a feature?** A bug report → `/fix-bug`; an enhancement of an existing surface's look →
-   `/enhance-ui` *(ui-ux)* or `/polish`; convention drift → `/align`; an audit → its audit command.
+   `/enhance-ui` *(ui-ux, when installed — otherwise `/polish`)* or `/polish`; convention drift → `/align`; an audit → its audit command.
    Each lane's § Intent gate (frontend) applies. Halt with the redirect; an explicit "run it anyway"
    proceeds and is recorded in the ledger.
 2. **Lanes.** `--lane=` when given (a stack pack's `/add-feature.<stack>` passes it); otherwise from
@@ -137,7 +137,10 @@ input paths, the mode or lens, the return shape — never your narrative, never 
    - **T1:** the approved brief is the only gate before code. H4, the merge, stays human.
    - **T2:** H2's plain half is the brief. Under `/task` or `--yes`, `@plan-critic` takes H2's
      technical half.
-   - **T3:** H1 and H2 stay human under any `askPolicy` (`ask-policy.md` § 6). Run directly, it
+   - **T3:** H1 and H2 stay human under any `askPolicy` (`ask-policy.md` § 6) unless it sets
+     `tierGates: brief` (§ 8): then the approved brief takes H1 and `@plan-critic`'s PASS takes H2,
+     recorded in `approvals[]` (`by: brief`, `by: plan-critic`) and as one `gate` row of the task
+     file's `## Decisions` naming H1, H2, the tier and its reason; H3 and H4 stay human. Otherwise: run directly, it
      waits for them in the session. Under `/task` with `midRun: ask`, the person is asked in the
      session first. Otherwise (`midRun: park`, or a drain), the run stops at the gate
      and `/task` parks the card (its § *Parking*): the worktree, with this run folder, is kept; the
@@ -174,7 +177,11 @@ close (`requirements-check.py` refuses a card with none). On a resume (`--resume
   `dispatch` (`at`, `head`) from `brief.md`'s last `dispatched:` line; `touches` from P4's
   predicted files and then P6's diff; a stage appended as it ends — `design` when
   `design.md` (T1: `plan.md`) is written, `design-review` when the P5 plan-critic verdict is in,
+  `red` with its `cmd` once P5's acceptance tests are seen red through `test-lane.sh record` (T1–T3),
   `build` when P6 starts, `tests` at the end of P7, `review` when every P8–P11 finding has its outcome.
+  The P12 verdict (`ai/runs/<run-id>/verdict.json`, PASS, fresh) is part of the record at T1–T3: a
+  FAIL, a missing verdict (`persist-verdict.sh` not wired) or a STALE one stops the card
+  (`card-run-record.md` § 8).
 - **`design.md`** copied into `record=` at the end of P5, before P6 — the run's `design.md` (T2/T3)
   or `plan.md` (T1) — and rewritten as the record at P12 step 5.
 - **`review.md`**: every finding of the P5 critic and of the P7–P11 lenses, each `fixed <sha>`,
@@ -286,7 +293,7 @@ per new primitive or dependency. Then:
    On approval: `approvals[]` `{gate: H2, by: human, artifacts: [requirements.md, design.md,
    acceptance.json, plan.md with sha256]}`, then `.claude/scripts/lock-acceptance.sh <run-id>`.
    **T1, `--yes` at T2, `askPolicy` `plan: no` at T2, and `/task` (`brief=approved`) at T2:** `@plan-critic` stands in — PASS (no IMPORTANT finding) is recorded as
-   `{gate: H2, by: plan-critic}`; the person's approved brief is the consent. Nothing stands in for H2 at T3, nor for H1, H3 or H4.
+   `{gate: H2, by: plan-critic}`; the person's approved brief is the consent. Nothing stands in for H2 at T3, nor for H1, H3 or H4 — except under `askPolicy` `tierGates: brief` (`ask-policy.md` § 8), where the approved brief takes H1 and plan-critic H2 at T3, listed as a `gate` decision; H3 and H4 never.
 7. Building against an unlocked contract, or before the baseline is captured, is not allowed. `--plan` stops here, after the brief (P0 step 6) was approved: the plan file carries it and lists `brief.md` and `study.md` (`plan-flag.md`).
 
 ## P6 — Implementation (one writer at a time)
@@ -428,7 +435,7 @@ Next:       /ship (commit + PR) · a human merges
 - A missing reviewer is `UNREVIEWED(<axis>)` and the run is INCOMPLETE — never an inline self-review.
 - COMPLETE only from a fresh PASS `verdict.json` signed by the verifier.
 - `SPEC_CONFLICT` ends the run BLOCKED; only a human reopens a locked contract.
-- `--yes` never replaces H1, H3, H4, or H2 at T3, and neither does any `askPolicy`.
+- `--yes` never replaces H1, H3, H4, or H2 at T3, and no `askPolicy` does either — except `tierGates: brief` for H1 and H2 at T3 (`ask-policy.md` § 8). H3 and H4 never.
 - Under `askPolicy` `report: end` the run ends with one list of every decision it made without
   asking, each to approve or send back ([`ask-policy.md`](../../../snippets/ask-policy.md) § 5).
 
@@ -436,7 +443,8 @@ Next:       /ship (commit + PR) · a human merges
 
 - Lane entry points: `/add-feature.backend`, `/add-feature.frontend`, `/add-feature.mobile` (the
   stack packs' thin presets of this command). Leaves: `/add-endpoint`, `/add-module`, `/add-page`,
-  `/add-component`, `/add-crud-page`, `/add-screen` — single-file grain; they stay as they are.
+  `/add-component`, `/add-crud-page`, `/add-screen` (mobile pack: routed to when installed, otherwise the screen is
+  built here on the mobile lane) — single-file grain; they stay as they are.
 - `/analyze-task` *(business pack)* — writes a spec this command consumes as its source.
 - `/fix-bug`, `/execute-plan`, `/verify-plan`, `/ship` (repo-baseline).
 - Snippets: [`run-ledger.md`](../../../snippets/run-ledger.md) · [`acceptance-contract.md`](../../../snippets/acceptance-contract.md) ·

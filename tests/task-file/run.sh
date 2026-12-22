@@ -41,6 +41,9 @@
 #      ticked as built; `report` names the question and what waits; the close refuses while it is
 #      parked; a step parked on a question that is not there, or a parked question no step names,
 #      is refused.
+#  26. tierGates: human with no setting; brief reads; "ask me" keeps it human; another value is a
+#      config error; under brief an /add-feature T3 record's close needs one `gate` decision naming H1,
+#      H2, T3 and the reason, and a T2 record needs none.
 #
 # Usage:  bash tests/task-file/run.sh
 # Exit:   0 every check holds · 1 any check failed.
@@ -295,6 +298,33 @@ printf '%s\n' '{"review": "Testing",' ' "askPolicy": {"technical": "ask"}}' > "$
 cp "$R/.claude/task-flow.json" "$T/own.json"
 expect 0 "init keeps a project's own askPolicy" 'kept — the project.s own: \{"technical": "ask"\}' -- policy --init --apply
 cmp -s "$R/.claude/task-flow.json" "$T/own.json" && ok || bad "init touched a project's own askPolicy"
+# 26 tierGates (ask-policy.md § 8): human by default; brief lets the approved brief and plan-critic take
+#    H1/H2 at /add-feature T3, listed as one `gate` decision with the tier and its reason; --ask keeps them human
+repo ptg; mkdir -p "$R/.claude"
+policy_is "tierGates is human with no setting" '"tierGates": "human"' --
+echo '{"askPolicy": {"plan": "no", "report": "end", "tierGates": "brief"}}' > "$R/.claude/task-flow.json"
+policy_is "tierGates brief reads" '"tierGates": "brief"' '"plan": "no"' --
+policy_is "ask me keeps T3's gates human for the run" '"tierGates": "human"' '"override": "ask"' -- --ask
+echo '{"askPolicy": {"tierGates": "skip"}}' > "$R/.claude/task-flow.json"
+expect 2 "tierGates takes human or brief" 'askPolicy.tierGates is "skip" — one of human, brief' -- policy
+echo '{"askPolicy": {"plan": "no", "report": "end", "tierGates": "brief"}}' > "$R/.claude/task-flow.json"
+git -C "$R" add -A; git -C "$R" commit -qm "policy"; SHA=$(git -C "$R" rev-parse --short HEAD); F="$R/ai/tasks/K1.md"
+REC="$T/ptg-record"; mkdir -p "$REC"; echo '{"run_id": "RTG", "command": "add-feature", "tier": "T3"}' > "$REC/run.json"
+plan "$F" "$SHA" "1. [x] write the sum — check: \`grep 3 app.txt\` — done 2026-12-21 10:00 · $SHA · 3 found"
+sed -i.bak 's/^State: planned$/State: done/' "$F" && rm -f "$F.bak"
+printf '%s\n' "" "## What happened" "Done: 2026-12-21" "For the user: the sheet sums the pieces" \
+  "Differs from the plan: none" "Rules: none" "" "## What we learned" "None." >> "$F"
+before_lessons "$F" "## Decisions" "None: every choice was the sibling's" ""
+printf '| D1 |\n' > "$REC/decisions.md"
+expect 1 "tierGates brief at T3: the gate row is required" "needs that \`gate\` row" -- check ai/tasks/K1.md --stage=close --record="$REC"
+awk '/^## Decisions$/ { skip=1; next } skip && /^## / { skip=0 } !skip' "$F" > "$F.new" && mv "$F.new" "$F"
+before_lessons "$F" "## Decisions" "| # | Decision | Kind | Why | Where | Verdict |" "|---|---|---|---|---|---|" \
+  "| D1 | H1, H2 at T3 taken by the approved brief and plan-critic PASS | gate | T3 — risk-tier.py: money movement (refund) | \`app.txt\` | awaiting |" ""
+expect 0 "tierGates brief at T3 with its gate row closes" "holds \(close\)" -- check ai/tasks/K1.md --stage=close --record="$REC"
+echo '{"run_id": "RTG", "command": "add-feature", "tier": "T2"}' > "$REC/run.json"
+echo '{"askPolicy": {"plan": "no", "tierGates": "brief"}}' > "$R/.claude/task-flow.json"
+awk '/^## Decisions$/ { skip=1; next } skip && /^## / { skip=0 } !skip' "$F" > "$F.new" && mv "$F.new" "$F"
+expect 0 "tierGates brief below T3 asks for no gate row" "holds \(close\)" -- check ai/tasks/K1.md --stage=close --record="$REC"
 # 21 report: end — the Decisions list
 repo p21; SHA=$(git -C "$R" rev-parse --short HEAD); F="$R/ai/tasks/K1.md"; REC="$T/p21-record"; mkdir -p "$REC"; echo '{"run_id": "R21"}' > "$REC/run.json"
 mkdir -p "$R/.claude"; echo '{"askPolicy": {"technical": "decide", "midRun": "park", "report": "end"}}' > "$R/.claude/task-flow.json"
