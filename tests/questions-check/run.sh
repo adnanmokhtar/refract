@@ -13,8 +13,11 @@
 #   4. Arabic quotes, curly quotes and a value wrapped over indented lines are read.
 #   5. A question inside a fenced example is not read; a fence never closed fails.
 #   6. --json lists what may be sent and exits like the text form.
-#   7. A missing path → exit 2. The project copy and the global copy are byte-identical.
-#   8. Control: a failing file must not pass.
+#   7. A question that goes out explains itself: no `today`, no `example`, no number in it, fewer than
+#      two options, none recommended, or "as today" (English, Arabic) in any part → FAIL. An
+#      answered one needs none of these. English and Arabic options are read; what explains it prints.
+#   8. A missing path → exit 2. The project copy and the global copy are byte-identical.
+#   9. Control: a failing file must not pass.
 #
 # Usage:  bash tests/questions-check/run.sh
 # Exit:   0 every check holds · 1 any check failed.
@@ -40,15 +43,18 @@ Q='## Q1 · Does a copied order keep its discount?'
 SE='- searched: the card, its 3 comments, orders.md · copy, repeat, discount'
 NE='- nearest: "a copied order is a new order" — orders.md § 4'
 NO='- not enough because: it says nothing about a discount typed by hand'
+TO='- today: the copy is made with every item and at the listed price; the typed discount is dropped'
+EX='- example: an order of 100 with 20 off is copied as 100'
+OT='- options: a) the copy keeps the discount: 80 (recommended) b) it is dropped: 100'
 OP='- second reader: open — § 4 covers the items only, no sentence names the discount (reader 2)'
 
 # 1
 mkdir -p "$T/none"; expect 0 "no file" "$T/none" "none"; expect 1 "required" "$T/none" "FAIL" --required
 # 2
-d=$(card three "$W" "" "$Q" "$SE" "$NE" "$NO" "$OP" "" \
+d=$(card three "$W" "" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" "$OP" "" \
   "## Q2 · Which roles may copy an order?" "$SE" "$NE" "$NO" \
   '- second reader: answered — "whoever may create an order may copy it" — roles.md § 2 (reader 2)' "" \
-  "## Q3 · What happens to the notes and the tags?" "$SE" "$NE" "$NO" \
+  "## Q3 · What happens to the notes and the tags?" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" \
   '- second reader: smaller — ask: are the tags copied? · "notes stay with the first order" — comment 2026-01-04 (reader 2)')
 expect 0 "three verdicts" "$d" "3 written, 1 dropped, 2 to send"
 expect 0 "open is sendable" "$d" "Q1 \(open\) — Does a copied order keep its discount"
@@ -61,45 +67,62 @@ broken() { # broken <name> <grep> <line>…
   n=$((n+1)); local name="$1" pat="$2" d; shift 2
   d=$(card "broken$n" "$@"); expect 1 "$name" "$d" "$pat"
 }
-broken "no searched line" "no .searched" "$W" "$Q" "$NE" "$NO" "$OP"
-broken "no nearest line" "no .nearest" "$W" "$Q" "$SE" "$NO" "$OP"
-broken "no reason line" "no .not enough because" "$W" "$Q" "$SE" "$NE" "$OP"
-broken "no second reader line" "no .second reader" "$W" "$Q" "$SE" "$NE" "$NO"
-broken "placeholder" "placeholder" "$W" "$Q" "$SE" "$NE" "- not enough because: <one line>" "$OP"
-broken "no words searched" "names no words" "$W" "$Q" "- searched: the card" "$NE" "$NO" "$OP"
-broken "nearest with no quote" "no quote with its place" "$W" "$Q" "$SE" "- nearest: orders.md § 4" "$NO" "$OP"
-broken "nearest with no place" "no quote with its place" "$W" "$Q" "$SE" '- nearest: "a copied order is a new order"' "$NO" "$OP"
-broken "no verdict" "no verdict" "$W" "$Q" "$SE" "$NE" "$NO" "- second reader: looked at it (reader 2)"
-broken "no reader named" "does not say who" "$W" "$Q" "$SE" "$NE" "$NO" "- second reader: open — no sentence names it"
-broken "the writer read it again" "is the writer" "$W" "$Q" "$SE" "$NE" "$NO" "- second reader: open — no sentence names it (Study Agent)"
-broken "no writer line" "no .writer:. line" "$Q" "$SE" "$NE" "$NO" "$OP"
-broken "answered with no quote" "answered. with no quote" "$W" "$Q" "$SE" "$NE" "$NO" "- second reader: answered — roles.md says so (reader 2)"
-broken "answered with no place" "answered. with no quote" "$W" "$Q" "$SE" "$NE" "$NO" '- second reader: answered — "whoever may create may copy" (reader 2)'
-broken "smaller with no ask" "what is left to ask" "$W" "$Q" "$SE" "$NE" "$NO" '- second reader: smaller — "notes stay" — orders.md § 5 (reader 2)'
-broken "smaller with no quote" "part that is answered" "$W" "$Q" "$SE" "$NE" "$NO" '- second reader: smaller — ask: are the tags copied? (reader 2)'
-broken "open with no reason" "open. with no reason" "$W" "$Q" "$SE" "$NE" "$NO" "- second reader: open (reader 2)"
-broken "number used twice" "used twice" "$W" "$Q" "$SE" "$NE" "$NO" "$OP" "$Q" "$SE" "$NE" "$NO" "$OP"
+broken "no searched line" "no .searched" "$W" "$Q" "$TO" "$EX" "$OT" "$NE" "$NO" "$OP"
+broken "no nearest line" "no .nearest" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NO" "$OP"
+broken "no reason line" "no .not enough because" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$OP"
+broken "no second reader line" "no .second reader" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO"
+broken "placeholder" "placeholder" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "- not enough because: <one line>" "$OP"
+broken "no words searched" "names no words" "$W" "$Q" "$TO" "$EX" "$OT" "- searched: the card" "$NE" "$NO" "$OP"
+broken "nearest with no quote" "no quote with its place" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "- nearest: orders.md § 4" "$NO" "$OP"
+broken "nearest with no place" "no quote with its place" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" '- nearest: "a copied order is a new order"' "$NO" "$OP"
+broken "no verdict" "no verdict" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" "- second reader: looked at it (reader 2)"
+broken "no reader named" "does not say who" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" "- second reader: open — no sentence names it"
+broken "the writer read it again" "is the writer" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" "- second reader: open — no sentence names it (Study Agent)"
+broken "no writer line" "no .writer:. line" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" "$OP"
+broken "answered with no quote" "answered. with no quote" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" "- second reader: answered — roles.md says so (reader 2)"
+broken "answered with no place" "answered. with no quote" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" '- second reader: answered — "whoever may create may copy" (reader 2)'
+broken "smaller with no ask" "what is left to ask" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" '- second reader: smaller — "notes stay" — orders.md § 5 (reader 2)'
+broken "smaller with no quote" "part that is answered" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" '- second reader: smaller — ask: are the tags copied? (reader 2)'
+broken "open with no reason" "open. with no reason" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" "- second reader: open (reader 2)"
+broken "number used twice" "used twice" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" "$OP" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" "$OP"
 broken "no question" "has no question" "$W" "nothing here"
-broken "one bad question stops them all" "nothing is sent" "$W" "$Q" "$SE" "$NE" "$NO" "$OP" "## Q2 · Who may copy?" "$SE" "$NE" "$NO"
+broken "one bad question stops them all" "nothing is sent" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" "$OP" "## Q2 · Who may copy?" "$SE" "$NE" "$NO"
 # 4
 d=$(card arabic "writer: الدارس" "## Q1 · هل النسخة تأخذ الخصم؟" "- searched: البطاقة وتعليقاتها · نسخة، خصم" \
   "- nearest: «النسخة طلب جديد» — ملف الطلبات § 4" "- not enough because: لا يذكر الخصم" \
   "- second reader: answered — «الخصم المكتوب يدويا لا ينسخ» — تعليق 2026-01-04 (قارئ ثان)")
 expect 0 "arabic quotes" "$d" "1 written, 1 dropped, 0 to send"
 LQ=$(printf '\342\200\234'); RQ=$(printf '\342\200\235')   # curly quotes, spelled out for shellcheck
-d=$(card wrapped "$W" "$Q" "$SE" "- nearest: ${LQ}a copied order" "  is a new order${RQ} — orders.md § 4" "$NO" "$OP")
+d=$(card wrapped "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "- nearest: ${LQ}a copied order" "  is a new order${RQ} — orders.md § 4" "$NO" "$OP")
 expect 0 "curly quotes, wrapped value" "$d" "a copied order is a new order — orders.md § 4"
 # 5
-d=$(card fenced "$W" '```' "## Q9 · an example" '```' "$Q" "$SE" "$NE" "$NO" "$OP"); expect 0 "fenced ignored" "$d" "1 written"
-d=$(card unclosed "$W" "$Q" "$SE" "$NE" "$NO" "$OP" '```' "## Q2 · x"); expect 1 "unclosed fence" "$d" "never closed"
+d=$(card fenced "$W" '```' "## Q9 · an example" '```' "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" "$OP"); expect 0 "fenced ignored" "$d" "1 written"
+d=$(card unclosed "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" "$OP" '```' "## Q2 · x"); expect 1 "unclosed fence" "$d" "never closed"
 # 6
 out="$(python3 "$S" "$T/three" --json)"; rc=$?
 if [[ $rc -eq 0 ]] && python3 -c 'import json,sys; d=json.load(sys.stdin); assert [q["id"] for q in d["send"]]==["Q1","Q3"] and d["answered"][0]["id"]=="Q2" and not d["problems"]' <<<"$out"; then ok; else bad "--json: rc $rc — $out"; fi
 python3 "$S" "$T/broken1" --json >/dev/null 2>&1; [[ $? -eq 1 ]] && ok || bad "--json does not fail a broken file"
 # 7
+SR=("$SE" "$NE" "$NO" "$OP")
+broken "no today line" "no .today:. line" "$W" "$Q" "$EX" "$OT" "${SR[@]}"
+broken "no example line" "no .example:. line" "$W" "$Q" "$TO" "$OT" "${SR[@]}"
+broken "no options line" "no .options:. line" "$W" "$Q" "$TO" "$EX" "${SR[@]}"
+broken "example with no number" "example:. has no number" "$W" "$Q" "$TO" "- example: an order is copied" "$OT" "${SR[@]}"
+broken "one option" "fewer than two choices" "$W" "$Q" "$TO" "$EX" "- options: a) keep it (recommended)" "${SR[@]}"
+broken "none recommended" "marks none" "$W" "$Q" "$TO" "$EX" "- options: a) keep it b) drop it" "${SR[@]}"
+broken "as today" "write what happens" "$W" "$Q" "$TO" "$EX" "- options: a) keep it (recommended) b) as today" "${SR[@]}"
+broken "as today in arabic" "write what happens" "$W" "$Q" "$TO" "$EX" "- options: أ) يتشال (المقترح) ب) يفضل زي النهارده" "${SR[@]}"
+broken "today is a placeholder" "today:. still holds" "$W" "$Q" "- today: <what the product does now>" "$EX" "$OT" "${SR[@]}"
+d=$(card answered-bare "$W" "$Q" "$SE" "$NE" "$NO" '- second reader: answered — "the copy has no discount" — orders.md § 5 (reader 2)')
+expect 0 "an answered question explains nothing" "$d" "1 dropped, 0 to send"
+d=$(card explained "$W" "## Q1 · الخصم يتنسخ؟" "- today: النسخة بتتعمل بالسعر الأصلي والخصم بيتشال" "- example: طلب بـ100 وخصم 20 بيتنسخ بـ100" \
+  "- options:" "  أ) الخصم يتنسخ: 80 (المقترح)" "  ب) الخصم يتشال: 100" "${SR[@]}")
+expect 0 "arabic options on their own lines" "$d" "options: أ\) الخصم يتنسخ"
+expect 0 "what explains it is printed" "$d" "today: النسخة"
+# 8
 expect 2 "missing path" "$T/does-not-exist/questions.md"
 if cmp -s "$S" "$ROOT/templates/repo-baseline/.claude/scripts/questions-check.py"; then ok; else bad "project copy differs from scripts/questions-check.py"; fi
-# 8 control
+# 9 control
 d=$(card control "$W" "$Q"); python3 "$S" "$d" >/dev/null 2>&1; [[ $? -ne 0 ]] && ok || bad "control: a bare question passed"
 
 echo "questions-check: $pass passed, $fail failed"

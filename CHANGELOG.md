@@ -6,6 +6,19 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A question explains itself before it goes out (2026-12-22)
+
+The rule was prose: `/task` and the study said a question tells what happens now, with an example and
+the options. Nothing held it, and a refine run wrote two questions with neither, and briefs that said
+"as today" to someone who does not know what today is.
+
+- **`questions-check.py` refuses a question that does not explain itself.** Three new lines in
+  `questions.md`: `today`, `example` (with a number) and `options` (two or more, one recommended).
+  "As today" («زي النهارده») is refused in any part of a question that goes out. The three print under
+  "May be sent", so the comment on the card is copied from what was checked. A question the second
+  reader answered needs none of them. A `questions.md` written before this and not sent yet gains the
+  three lines first.
+
 ### The card chain holds at the PR, tests come first, and someone else verifies (2026-12-22)
 
 A lifecycle audit traced one card through `/task` on an installed project and found the checks it

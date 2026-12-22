@@ -334,6 +334,7 @@
 .claude/scripts/ownership-guard.py  e4724ba3f7963e2695103a72c1a9f70e3628976f03c79acc1062da773f12dfca
 .claude/scripts/ownership-guard.py  ee479e3f239e12d2c1083bc6c86a98acdce8773c583b3383f1bac96109999928
 .claude/scripts/perf-compare.py  dfb0a1d20e8d85ed541258d26bbaff1135ec7fc9a2aac752f21f44fa675a334b
+.claude/scripts/questions-check.py  046b6b6e2b45b3c64f965aa331733517c295c0a0ef3b5f65cd583beb9a67d9d9
 .claude/scripts/questions-check.py  ab6457e5005b36c26b8ec41e455c8f302a8ebd997923a13b6e5f0d253670bd37
 .claude/scripts/refract_records.py  00e5af1f99ea656e2d9a698361fca15d8afa4c9af27279ce9fb901c8d92339cb
 .claude/scripts/refract_records.py  2741458c486ba95def60806d40b24deaa7b8d75775a8a981c07267db672a5f7b
@@ -667,6 +668,7 @@
 .claude/templates/snippets/study-before-build.md  85a5814b8db235ad6b92fcacde9e2afcbb5e157d6f873c431a420a68fe285efc
 .claude/templates/snippets/study-before-build.md  9c8e11a262a0130dd190b9017e8cc41741de1b8157915717c71d1989004c0c71
 .claude/templates/snippets/study-before-build.md  a0ed6e64ac5c131b609a8a5bf55d31916a073fb8b77ca37b4678aa322287d78e
+.claude/templates/snippets/study-before-build.md  af5d60ffa5e7c14e77229605c4249f4c6564c5bb672b84e77758b5b322aa3250
 .claude/templates/snippets/study-before-build.md  b14007a54378cc98b1cf2746fac9a0a9e46d773d6f857d0e8f204741a08dedc6
 .claude/templates/snippets/study-before-build.md  bbf3f7fcff3387f0231f22c58cb4c2e4e25a5c341e58abbf803e71738580fd75
 .claude/templates/snippets/study-before-build.md  c54ef4dac61704bb4cb8b315a6441e03b00eb4200c60bcfd902229fe3bf607ce

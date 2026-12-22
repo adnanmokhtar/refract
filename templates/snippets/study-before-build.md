@@ -202,13 +202,18 @@ linked file, the answers given so far (on sibling cards too), the business rules
 does today. Until the last one is read, note candidates, never questions. A candidate that the
 definition (§ 2b), a recorded rule, a precedent or a technical judgement settles is a decision, and
 goes in the brief as one; so is a point a spec leaves to the team. The rest become questions only
-once these lines can be written for each in `questions.md`, beside the brief. When the third cannot
-be written, the search is not finished:
+once these lines can be written for each in `questions.md`, beside the brief. When `not enough
+because` cannot be written, the search is not finished. When `today` cannot, the product was not
+read. `today` tells what happens now, step by step, to someone who has never seen the code; "as
+today" («زي النهارده») is refused anywhere in a question that goes out:
 
 ```
 writer: <who wrote the questions>
 
 ## Q1 · <the question>
+- today: <what the product does now, written out>
+- example: <a case with names and numbers>
+- options: a) <choice, and what it changes> (recommended) b) <choice, and what it changes>
 - searched: <sources> · <words>
 - nearest: "<quote>" — <file § or comment date>
 - not enough because: <one line>
