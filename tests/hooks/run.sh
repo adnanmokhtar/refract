@@ -81,6 +81,7 @@ run_pre_edit_self() {
   pe_case "$P/.claude/hooksx/a.sh" 0 "a-sibling-folder-named-like-hooks-is-allowed"
   # a literal `~/`; a case variant, the same folder on a case-insensitive volume (an ordinary missing
   # folder elsewhere); `out/../` through a symlink, which the editing tool resolves as a string
+  # shellcheck disable=SC2088  # the literal tilde is the case
   pe_case "~/.claude/hooks/notify.sh" 2 "user-hook-by-a-tilde-path-is-refused"
   local ci=0; [ -d "$P/.CLAUDE/HOOKS" ] && ci=2
   pe_case "$P/.Claude/Hooks/guard-destructive.sh" "$ci" "case-variant-claude-hooks-is-refused-where-the-volume-folds-case"

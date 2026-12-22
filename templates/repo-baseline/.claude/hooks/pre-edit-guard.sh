@@ -60,7 +60,7 @@ physical() {  # $1 absolute → PHYS
   while [ ! -d "$d" ]; do tail="${d##*/}${tail:+/$tail}"; d=${d%/*}; d=${d:-/}; done
   PHYS=$d
   cd -P -- "$d" 2>/dev/null && PHYS=$PWD
-  cd -- "$here" 2>/dev/null
+  cd -- "$here" 2>/dev/null || return 0
   [ -n "$tail" ] && { lexical "$PHYS/$tail"; PHYS=$LEX; }
 }
 hook_dir() {  # $1 a path → 0 when it or an existing ancestor is one of the hook folders
@@ -74,7 +74,7 @@ hook_dir() {  # $1 a path → 0 when it or an existing ancestor is one of the ho
     a=${a%/*}; a=${a:-/}
   done
 }
-case "$file_path" in "~/"*) file_path="$HOME/${file_path#"~/"}" ;; esac
+case "$file_path" in \~/*) file_path="$HOME/${file_path#\~/}" ;; esac   # a literal `~/`: the tool does not expand it
 case "$file_path" in /*) abs=$file_path ;; *) abs="$PWD/$file_path" ;; esac
 roots=()
 for root in "${CLAUDE_PROJECT_DIR:-$PWD}" "${HOME:-}"; do
