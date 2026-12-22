@@ -196,7 +196,7 @@ def parse(text):
         heading = re.match(r"^##\s+(.+?)\s*$", line)
         if heading:
             current = heading.group(1)
-            sections[current] = []
+            sections.setdefault(current, [])
         elif current is not None:
             sections[current].append(line)
         elif line.startswith("# ") and not title:
@@ -237,7 +237,8 @@ def cells_of(row):
 
 def table(lines):
     rows = [line.strip() for line in lines if line.strip().startswith("|")]
-    return (cells_of(rows[0]) if rows else []), [cells_of(r) for r in rows[2:]]
+    ruled = len(rows) > 1 and re.fullmatch(r"\|[\s:|-]*-[\s:|-]*", rows[1])
+    return (cells_of(rows[0]) if rows else []), [cells_of(r) for r in rows[2 if ruled else 1:]]
 
 
 def none_of(lines):
@@ -399,7 +400,25 @@ def close_problems(head, sections, steps, top):
 # ---------- what the person settles before production ----------
 
 def notes_of(sections):
-    return [r + [""] * (6 - len(r)) for r in table(sections.get(NOTES, []))[1]]
+    """Every note, one written where the table's head should be included: none is passed over."""
+    head, rows = table(sections.get(NOTES, []))
+    rows = [head] + rows if head and re.match(r"B\d", head[0]) else rows
+    return [r + [""] * (6 - len(r)) for r in rows]
+
+
+def held(top, name):
+    """Whether the tree holds what a cell names in backticks: a path, a file by its bare name, a symbol by
+    its last part, in any file but a document. None for what is none of these (a phrase, a route)."""
+    file = re.sub(r":\d+(-\d+)?$", "", name)
+    if re.fullmatch(r"[\w.@-]+(/[\w.@-]+)+", file):
+        return os.path.exists(os.path.join(top, file))
+    if re.fullmatch(r"[\w.@-]+\.([cm]?[jt]sx?|json|md|py|sql|sh|txt|ya?ml|php|rb|go|rs|java|kt|swift|dart|vue|css|html)", file):
+        files = git(top, "ls-files", "-co", "--exclude-standard").splitlines()
+        return any(os.path.basename(f) == file and os.path.exists(os.path.join(top, f)) for f in files)
+    if not re.fullmatch(r"[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*(\(\))?", file):
+        return None
+    symbol = re.sub(r"\(\)$", "", file).split(".")[-1]
+    return git(top, "grep", "-qwF", "--untracked", "-e", symbol, "--", ":!*.md", check=False).returncode == 0
 
 
 def waiting_notes(sections):
@@ -414,31 +433,37 @@ def note_text(row):
 def note_problems(head, sections, top):
     """What is wrong with the notes themselves. An open one is whole: it stops a release, not the close."""
     section, lines = f'"## {NOTES}"', sections.get(NOTES)
+    other = next((name for name in sections if name != NOTES and name.lower().startswith(NOTES.lower())), None)
+    if other:
+        return [f'"## {other}" is read as {section} only: write the heading so']
     if lines is None:
         due = head.get("Planned", "")[:10] >= NOTES_SINCE
         return [f"no {section} section: a table of what the person settles before a release, or \"None: <why>\""] if due else []
     none, rows = re.search(r"^none[.:]\s*(.*)$", "\n".join(lines), re.I | re.M), notes_of(sections)
+    loose = [f'{section} has a note outside its table: "{line.strip()}"' for line in lines if re.match(r"\s*[-*+>]?\s*\**B\d+\b", line)]
     if none:
         if rows:
             return [f'{section} holds a table and a "None:" line: one or the other']
-        return [] if len(re.findall(r"\w{2,}", none.group(1))) > 1 else [f"{section} says none without saying why"]
-    problems = [] if rows else [f'{section} has no row (write "None: <why>" when nothing waits)']
+        return loose if re.search(r"\w{2,}.*\w{2,}", none.group(1)) else loose + [f"{section} says none without saying why"]
+    problems = loose + ([] if rows else [f'{section} has no row (write "None: <why>" when nothing waits)'])
+    numbers = [row[0] for row in rows]
+    problems += [f"{n} is the number of two notes" for n in sorted(set(numbers)) if n and numbers.count(n) > 1]
     for number, what, example, reaches, proposal, answer in (row[:6] for row in rows):
         if not re.match(r"^B\d+$", number) or not what:
             problems.append(f'a note has no B<n>, or does not say what happens: "{number}"')
         if not re.search(r"\d", example):
             problems.append(f"{number} has no example with numbers")
-        if not re.search(r"\d", reaches):
+        if not re.search(r"\d", re.sub(r"\d{4}-\d{2}-\d{2}", "", reaches)):
             problems.append(f"{number} does not count what it reaches")
         if not proposal:
             problems.append(f"{number} has no proposal")
         if not NOTE_ANSWER.match(answer):
-            problems.append(f"{number}'s answer is not `open`, `go: <their words> (<role> <date>)`, "
-                            f'`hold: <what is fixed first> (<role> <date>)` or `fixed: <where, in backticks>`: "{answer}"')
+            problems.append(f"{number}'s answer is not `open`, `go: <their words> (the <role> <date>)`, "
+                            f'`hold: <what is fixed first> (the <role> <date>)` or `fixed: <where, in backticks>`: "{answer}"')
         elif answer.lower().startswith("fixed:"):
             named = re.findall(r"`([^`]+)`", answer)
             problems += [] if named else [f"{number} is fixed but names no `symbol`, `path` or test"]
-            problems += [f"{number} is fixed by `{path}`, which is not in the tree" for path in named if gone(top, path)]
+            problems += [f"{number} is fixed by `{path}`, which is not in the tree" for path in named if held(top, path) is False]
     return problems
 
 
@@ -505,12 +530,6 @@ def resolve_policy(top, ask=False, words=None):
         policy.update(technical="ask", business="ask", plan="approve", midRun="ask", tierGates="human")
         override = "ask"
     return policy, source, override
-
-
-def gone(top, path):
-    """True for a `path` or `path:line` that the tree does not hold; a symbol or a key is no path."""
-    file = re.sub(r":\d+(-\d+)?$", "", path)
-    return bool(re.fullmatch(r"[\w./@-]*(/|\.[A-Za-z]\w*)[\w./@-]*", file)) and not os.path.exists(os.path.join(top, file))
 
 
 def questions_of(sections):
@@ -669,7 +688,10 @@ def decision_problems(sections, questions, top, record, closing, planned=None, r
         paths = re.findall(r"`([^`]+)`", where)
         if not paths and not re.match(r"^none\s*[—–:-]+\s*\S", where, re.I):
             problems.append(f'{did} does not say where it is: a `path:line`, or "none — <why>"')
-        problems += [f"{did} points at `{path}`, which is not in the tree" for path in paths if gone(top, path)]
+        for path in paths:
+            file = re.sub(r":\d+(-\d+)?$", "", path)
+            if re.fullmatch(r"[\w./@-]*(/|\.[A-Za-z]\w*)[\w./@-]*", file) and not os.path.exists(os.path.join(top, file)):
+                problems.append(f"{did} points at `{path}`, which is not in the tree")
         if not VERDICT.match(verdict.strip()):
             problems.append(f'{did}: "Verdict" says "{verdict}" — awaiting, approved <role> <date>, or sent back — <what>')
         elif closing and verdict.strip().lower().startswith("sent back"):

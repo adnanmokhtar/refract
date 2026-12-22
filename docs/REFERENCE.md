@@ -855,7 +855,8 @@ End-to-end:
     kind of record, the card's gaps, the records that already exist (requirements-check.py)
   → task-file.py record → Actions, Gaps, What already exists committed in the task file
   → verify each AC → how-to-test comment (✓/✗ + commit/PR to you) → move card → "Need Testing"
-  → one end report: the run's own decisions (approve / send back) + the parked questions
+  → one end report: the run's own decisions (approve / send back) + the parked questions + the
+    notes that wait before production
 ```
 
 Flags: `--prompt-only` (emit a paste-ready prompt and stop — no run, no write-back),

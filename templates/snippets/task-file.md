@@ -99,7 +99,7 @@ Rules: <the rule> → `<the file it went to>` | none
 - **Before production**: what the person settles before the change reaches a customer — a saved
   figure that moves, something refused that was accepted, a door left half-made — one note each, or
   `None: <why>`. Written the moment it is found, by whoever finds it. Answers: `open` · `go: <their
-  words> (<role> <YYYY-MM-DD>)` · `hold: <what is fixed first> (<role> <YYYY-MM-DD>)` · `fixed: <the
+  words> (the <role> <YYYY-MM-DD>)` · `hold: <what is fixed first> (the <role> <YYYY-MM-DD>)` · `fixed: <the
   symbol, path or test that does it, in backticks>`. A file planned from 2026-12-23 on carries it, and
   one that has it is held to it whatever its day. `record` leaves it as it stands.
 - **No person's name, no customer data, no secret.** `check` refuses an email, a phone number,
@@ -152,7 +152,7 @@ Rules: <the rule> → `<the file it went to>` | none
    mid-build under `midRun: park` is a `Questions` row answered `parked — <what waits>` by `the
    run`, and the steps it holds are ticked `--skipped "parked on Q<n> — <what waits>"` while the
    rest are built. Under `report: end`, `task-file.py report <file> --record=<record folder>` writes
-   the one end report (the `Decisions` list, then the parked questions) to the record folder and
+   the one end report (the `Decisions` list, the parked questions, then the notes that wait before production) to the record folder and
    prints it for the person, and the close (`--record` too) refuses a decision left off the list.
 4. **What we learned** — one line per lesson, of the three kinds above, or `None.` A
    `found-after-done` line is added when the card comes back (`State: returned`, new steps

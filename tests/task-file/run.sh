@@ -522,6 +522,9 @@ grep -q "A call that builds more than one card opens a session for each" "$TASK"
   && ok || bad "task.md does not open a session per card by default, with its way out and its reason said"
 [[ -z "$(grep -rnE "its own is sequential|runs cards sequentially|work the pick lists card by card" "$TASK" "$ROOT/docs" "$ROOT/README.md")" ]] \
   && ok || bad "a drain is still said to be sequential: $(grep -rnE "its own is sequential|runs cards sequentially|work the pick lists card by card" "$TASK" "$ROOT/docs" "$ROOT/README.md" | cut -c1-160)"
+grep -q "This session is the card's own: build this one card here and open no session" "$TASK" && ok || bad "a card's own session is not told what it is, so several keys in its prompt can open sessions again"
+grep -q "every .open. note of every card, whole" "$TASK" && grep -q "writes the answer on its row" "$TASK" && ok || bad "the dispatcher's one report leaves out the cards' notes before production, or who writes the answer"
+grep -q "asked with the questions of step 1" "$TASK" && ok || bad "the test word of a batch is still asked after its sessions are open"
 grep -q "goes into the file's .## Before production. the moment you find it" "$TASK" && grep -q "Every .open. note under .## Before production. is asked there, whole" "$TASK" \
   && ok || bad "task.md's dispatch or its finish report leaves out the notes before production"
 # a target that may be production is asked under any policy, and db-audit says so outside its policy list
@@ -709,9 +712,33 @@ note "go: take it (Sara 2026-12-24)"; at_close 1 "go by a person's name" "a pers
 note "hold: the copy is reworded first (the owner 2026-12-24)"; at_close 0 "hold closes" "holds \(close\)"
 at_release 1 "hold stops the release" "B1 waits for its answer"
 note "fixed: \`app.txt\` keeps the old total"; at_release 0 "fixed, naming where" "holds \(release\)"
+note "fixed: \`keepTotal\`"; at_close 1 "fixed by a symbol no file holds" 'B1 is fixed by `keepTotal`, which is not in the tree'
+mkdir -p "$R/src/deep"; echo "class OrderTotals { keepTotal() {} }" > "$R/src/deep/totals.test.ts"
 note "fixed: \`keepTotal\`"; at_release 0 "fixed, naming a symbol" "holds \(release\)"
+note "fixed: \`OrderTotals.keepTotal\`"; at_release 0 "a dotted symbol is no file" "holds \(release\)"
+note "fixed: \`totals.test.ts\`"; at_release 0 "a file by its bare name, wherever it is" "holds \(release\)"
+note "fixed: \`src/deep/totals.test.ts:1\`"; at_release 0 "a path with its line" "holds \(release\)"
+note "fixed: \`other.test.ts\`"; at_close 1 "a bare name nothing has" 'fixed by `other.test.ts`, which is not in the tree'
+note "fixed: \`GET /orders\` keeps it"; at_release 0 "a phrase is not looked for" "holds \(release\)"
+rm "$R/src/deep/totals.test.ts"
 note "fixed: later"; at_close 1 "fixed, naming nothing" "B1 is fixed but names no"
 note "fixed: \`src/gone.ts\`"; at_close 1 "fixed by a file that is not there" 'B1 is fixed by `src/gone.ts`, which is not in the tree'
+# an open note is never passed over because of how it was written
+ROW='a saved total moves | 100 before, 300 after | 12 orders | tell them'
+closed 2026-12-23 "$NOTE_HEAD" "| B1 | $ROW | open |" "| B2 | $ROW | go: ok (the owner 2026-12-24) |"
+at_close 0 "a table with no line under its head" "holds \(close\)"; at_release 1 "its first note is still read" "B1 waits for its answer"
+closed 2026-12-23 "| B1 | $ROW | open |" "| B2 | $ROW | go: ok (the owner 2026-12-24) |"
+at_release 1 "a table with no head" "B1 waits for its answer"
+closed 2026-12-23 "$NOTE_HEAD" "|---|---|---|---|---|---|" "| B1 | $ROW | go: ok (the owner 2026-12-24) |" "| B1 | $ROW | open |"
+at_close 1 "two notes of one number" "B1 is the number of two notes"
+closed 2026-12-23 "None: only a label" "- B1 open: a saved total moves"; at_release 1 "a note outside the table" 'a note outside its table: "- B1 open'
+closed 2026-12-19 "None: only a label"; sed -i.bak 's/^## Before production$/## Before production (1 open)/' "$F" && rm -f "$F.bak"
+at_release 1 "another heading for it" '"## Before production \(1 open\)" is read as "## Before production" only'
+closed 2026-12-23 "$NOTE_HEAD" "|---|---|---|---|---|---|" "| B1 | $ROW | open |" "" "## Before production" "None: only a label"
+at_release 1 "the section written twice" 'a table and a "None:" line'
+closed 2026-12-23 "None: internal"; at_close 0 "a reason of one word, as the project's own check reads it" "holds \(close\)"
+note open "3 before, 1 after" "many, counted 2026-12-23"; at_close 1 "a day is not a count" "B1 does not count what it reaches"
+note "go: take it (product owner 2026-12-24)"; at_close 1 "a role with no article is told what to write" '\(the <role> <date>\)'
 note open; sed -i.bak 's/^Planned: 2026-12-23/Planned: 2026-12-19/; s/12 open orders, counted 2026-12-23/many orders/' "$F" && rm -f "$F.bak"
 at_close 1 "an older file that has the section is held to it" "B1 does not count what it reaches"
 printf '%s\n' "# K9 — a record written before there were task files" "" "## What it is" "a fix" > "$R/ai/tasks/K1.md"

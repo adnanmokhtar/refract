@@ -264,8 +264,10 @@ comment switch and the arguments without them:
     integration target, asks one line before the first build: "each card on its own, or the code
     first and one test after it merges onto <target>?", with the recommendation (`once` for more
     than one card). The study and the build go on meanwhile; the answer is needed only at the first
-    card's test step, and with none by then the recommendation holds and the report says so. One
-    answer covers the whole call.
+    card's test step, and with none by then the recommendation holds and the report says so. With
+    a session per card it is asked with the questions of step 1 (§ *Each card in its own full session*):
+    a session opens with its test word fixed, so with no answer when the first one opens the
+    recommendation holds for the whole call. One answer covers the whole call.
   - What the project's rules reserve for the person's word before a merge (a migration, a sign-in
     change) still waits for it, whichever mode.
 - **«من غير كومنت» / `--no-comment`** — no tester comment on the card and no comment on the PR; the
@@ -292,7 +294,8 @@ human may have moved one meanwhile).
 **A call that builds more than one card opens a session for each** (§ *Each card in its own full
 session*, below): `next --drain`, several refs in one call, or the build of what § *Refine mode*
 approved. This session understands, opens, checks and reports, and builds nothing. A single ref is
-built in the session it is typed in, and so is the one card a card's own session holds. The cards
+built in the session it is typed in. A card's own session builds its one card there and opens none,
+whatever other keys its prompt names. The cards
 of such a call are built here, one after another, only when:
 - the call says `--here` («هنا», "in this session");
 - `.claude/task-flow.json` says `"sessionPerCard": false` and the call has no `--sessions`;
@@ -318,7 +321,8 @@ A drain stops, here or in sessions, when:
   chat form of § *Refine mode* step 6, in the person's language: the cards built (with their PR
   links) and the cards waiting (on whose answer), one line each, then the numbered list of what
   the person must decide now (migrations and new copy to approve by name, looks to see, the
-  merge and test words);
+  merge and test words, and every `open` note of every card, whole: § *The task file*,
+  `## Before production`);
 - **any card halts** (§ *If the run halts after the card was marked*) → stop the whole drain: no
   other card is started, and a session already open goes on to its end;
 - `--max=N` cards were **built** (default **5**). Briefed or skipped cards do not count. A long
@@ -414,7 +418,7 @@ session is the **dispatcher**: it understands, opens, checks and reports, and bu
    ```
    claude --bg --name "<card-key> <short title>" --permission-mode <mode> --model <model> --effort <level> \
      --settings '{"worktree":{"bgIsolation":"none"}}' \
-     "/task <ref> --test=<level> The brief is approved: plan it, then build it. Cards in flight beside you: <keys, and what they touch>."
+     "/task <ref> --test=<level> This session is the card's own: build this one card here and open no session. The brief is approved: plan it, then build it. Cards in flight beside you, not yours to build: <keys, and what they touch>."
    ```
    Every other word of the call that applies to a card goes on that line too (`--no-comment`,
    `--review-only`, `--to=`, `--ask`); `--here`, `--sessions`, `--drain`, `--max` and `--from` never do.
@@ -437,8 +441,12 @@ session is the **dispatcher**: it understands, opens, checks and reports, and bu
    which never carries the task file. What it finds goes to the card's own session (`claude --bg --resume <session-id> "<finding>"`), which still
    holds the work.
 7. **One report at the end**, the chat form of § *Refine mode* step 6; the batch is first read in
-   pairs (below). A finished session is stopped (`claude stop <id>`); its conversation stays, to open
-   and read.
+   pairs (below). The person reads this report, not the ones the cards' sessions printed, so it carries
+   each card's end (what was done, what differs from the plan) and every `open` note of every card, whole:
+   `python3 .claude/scripts/task-file.py report <task file>` prints them. The dispatcher writes the answer on its row
+   in the card's task file, commits that file alone on the card's branch and pushes it; once the card is
+   merged, on a `docs/` branch cut from `branchFrom`. A finished session is stopped (`claude stop <id>`);
+   its conversation stays, to open and read.
 
 A card's session does its own board and remote writes: it is a whole `/task`. Without `claude --bg`,
 say so and build the cards in this session, one after another; never fall back to agents, and never
@@ -552,7 +560,7 @@ request in the team's words, so it goes on the card; the brief, plan and approva
        build the ready cards («ابدأ في اللي جاهز»), or starting the build right after the page, is
        that OK for every brief the page listed as ready, as written there; it is recorded with the
        person's words, and it approves no card the page listed as waiting. That build is a session
-       per card (§ *Drain mode*);
+       per card when more than one card is ready (§ *Drain mode*);
      - `approved by <role> <date> (answers added no work)` when the answers added no work (§ 7).
        It never claims an OK nobody gave.
 
@@ -1039,13 +1047,13 @@ Runs BEFORE Phase 5's finish write-back: the on-start move happens before the wo
 - The tester's steps (§ *Board comments*) are written from the requirement list, never from the diff — steps copied from the build cannot show what the build left out.
 - Tests run green (or explicitly report which fail) — with a `testing.json`, exactly the stages the test level names, via `test-level.py run`, and no more. Attachment-derived specs honored (e.g. screenshot layout matched).
 - When the project has `.claude/scripts/gate-check.py`, run `python3 .claude/scripts/gate-check.py --local` once the change is committed and keep its last line (`verdict: PASS | FAIL | UNVERIFIED`) — it is the only verdict that can move the card to Done, and a `FAIL` (or G0 failing in any mode) stops the card before the tester comment and the finish move, like a failing closure check. No gate script → nothing to run and nothing to report on the card; the card stops at Review. The routed command's own "COMPLETE" is a claim; the gate's verdict is evidence.
-- **The card's end is told to the person, in their language**, from the task file's `What happened`: what was done, what we met on the way, what differs from the plan and why (or that nothing does), and what is needed from them. **Every `open` note under `## Before production` is asked there, whole** (what happens, the example, how many it reaches, our proposal; `task-file.py report` prints them), and the answer is written on its row at once: `go: <their words> (<role> <date>)`, `hold: <what is fixed first> (<role> <date>)`, or `fixed: <where>` once it is. The close refuses a file planned from 2026-12-23 on with no such section, or a note with no number, no count or no proposal. The file on the branch is not the telling: a card closed with no such message is not finished.
+- **The card's end is told to the person, in their language**, from the task file's `What happened`: what was done, what we met on the way, what differs from the plan and why (or that nothing does), and what is needed from them. **Every `open` note under `## Before production` is asked there, whole** (what happens, the example, how many it reaches, our proposal; `task-file.py report` prints them), and the answer is written on its row at once: `go: <their words> (the <role> <date>)`, `hold: <what is fixed first> (the <role> <date>)`, or `fixed: <where>` once it is. The close refuses a file planned from 2026-12-23 on with no such section, or a note with no number, no count or no proposal. The file on the branch is not the telling: a card closed with no such message is not finished.
 - The ✓/✗ list in the person's report must reflect reality — never report an unmet AC as met.
 - **The run's own decisions, under `askPolicy` `report: end`** ([`ask-policy.md`](../templates/snippets/ask-policy.md) § 5): the task file's `## Decisions` lists every choice the run made without asking, then `python3 .claude/scripts/task-file.py report <task file> --record=<record folder>` writes the one end report to the record folder and prints it; the person gets it with the ✓/✗ list, each line to approve or send back by number, then the parked questions and the notes that wait before production. `task-file.py check <task file> --stage=close --record=<record folder>` refuses the close while a question the run answered itself, or a finding closed `decided`, is off the list.
 - When the brief says a business rule changes, the commit updates `ai/business-rules.md` in place and appends to `ai/business-rules-history.md` (`study-before-build.md` § 8); otherwise the card is not done.
 
 ## Phase 7 — Improve (feed the loop)
-- If the same provider+pattern recurs, suggest `/task next` looping or a scheduled drain.
+- If the same provider+pattern recurs, suggest `/task next --drain` or a scheduled drain.
 - Every lesson goes into the task file's `What we learned` (§ *The task file*); `task-file.py index` gathers them by kind, so a repeated one is seen. An under-specified card is fixed in the ticket-writing: `/analyze-task` writes the next one studied.
 - New provider needed? Point to the extension steps in the task-providers reference.
 
