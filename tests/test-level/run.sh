@@ -15,6 +15,9 @@
 #   3. "full" never appears in the log of any level but full.
 #   4. The level in force lives in the git dir (never in `git status`), and plan follows it.
 #   5. gate-check.py's G1 runs the level's stages, not the project's whole suite.
+#   5c. envFiles: `set` copies each into a worktree from the main checkout, never over one that is there;
+#      a file git does not ignore, one outside the repository, or one the main checkout lacks is
+#      refused, except that a level that runs nothing asks for none.
 #   6. The project copy and the global copy are byte-identical.
 #   7. Control: a wrong expectation must fail — a harness that cannot fail proves nothing.
 #
@@ -183,6 +186,42 @@ python3 - "$R/.claude/testing.json" <<'PYEOF'
 import json, sys
 p = sys.argv[1]; c = json.load(open(p)); c.pop("default", None); json.dump(c, open(p, "w"))
 PYEOF
+
+# ── 5c. envFiles ──────────────────────────────────────────────────────────────────────────────
+E="$WORK/env"; EW="$WORK/env-wt"; mkdir -p "$E/.claude" "$E/api"
+git -C "$E" init -q -b main; echo '.env' > "$E/.gitignore"
+env_cfg() { printf '{"stage2": "true", "envFiles": %s}\n' "$1" > "$EW/.claude/testing.json"; }
+echo '{"stage2": "true"}' > "$E/.claude/testing.json"; echo keep > "$E/api/keep"; echo open > "$E/open.txt"
+git -C "$E" add -A; git -C "$E" commit -qm start; git -C "$E" worktree add -q -b card "$EW"
+echo 'DB=main' > "$E/api/.env"; chmod 600 "$E/api/.env"
+set_env() { python3 "$TL" set "$1" --repo="$EW" 2>&1; echo "rc $?"; }
+env_cfg '["api/.env"]'
+expect "envFiles: set copies it into the worktree"     "$(set_env stage2)" "copied into this worktree: api/.env"$'\n'"rc 0"
+expect "envFiles: with the main checkout's content"    "$(cat "$EW/api/.env")" "DB=main"
+echo 'DB=mine' > "$EW/api/.env"
+expect "envFiles: one that is there is left alone"     "$(set_env stage2; cat "$EW/api/.env")" "rc 0"$'\n'"DB=mine"
+env_cfg '["web/.env"]'
+expect "envFiles: the main checkout lacks it"          "$(set_env stage2 | grep -c 'main checkout has no web/.env')" "1"
+expect "envFiles: no-test asks for none"               "$(set_env no-test | tail -1)" "rc 0"
+rm "$EW/open.txt"; env_cfg '["open.txt"]'
+expect "envFiles: a file git does not ignore"          "$(set_env stage2 | grep -c 'does not ignore')" "1"
+env_cfg '["../outside/.env"]'
+expect "envFiles: a path outside the repository"       "$(set_env stage2 | grep -c 'not a path inside the repository')" "1"
+env_cfg "[\"$E/api/.env\"]"
+expect "envFiles: an absolute path"                    "$(set_env stage2 | grep -c 'not a path inside the repository')" "1"
+for v in '"api/.env"' '[1]' '[null]' '[""]' 'true'; do
+  env_cfg "$v"; expect "envFiles: $v is no list of paths"     "$(set_env stage2 | grep -c 'envFiles is a list of paths')" "1"
+done
+mkdir "$WORK/outside"; rm "$EW/api/.env"; ln -s "$WORK/outside/planted" "$EW/api/.env"; env_cfg '["api/.env"]'
+expect "envFiles: a dangling link is never written through" "$(set_env stage2; ls -A "$WORK/outside")" "rc 0"
+rm "$EW/api/.env"
+# a project below the git root: its paths start where its .claude is, as its commands do
+mkdir -p "$E/app/.claude" "$EW/app/.claude"; echo 'DB=app' > "$E/app/.env"
+echo '{"stage2": "true", "envFiles": [".env"]}' > "$EW/app/.claude/testing.json"
+python3 "$TL" set stage2 --repo="$EW/app" >/dev/null 2>&1
+expect "envFiles: a project below the git root"        "$(cat "$EW/app/.env" 2>&1; ls "$EW/.env" 2>/dev/null)" "DB=app"
+echo '{"stage2": "true", "envFiles": ["web/.env"]}' > "$E/.claude/testing.json"
+expect "envFiles: the main checkout copies nothing"    "$(python3 "$TL" set stage2 --repo="$E" 2>&1; echo "rc $?")" "rc 0"
 
 # ── 6. the two copies ─────────────────────────────────────────────────────────────────────────
 cmp -s "$TL" "$ROOT/scripts/test-level.py" && ok "project and global copies are identical" \

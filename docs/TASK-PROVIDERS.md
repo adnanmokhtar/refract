@@ -176,7 +176,9 @@ runs the tests the change reaches (stage 2); «جاهز» / `ready` adds lint, f
 (stage 1) and marks the tested commit so CI can skip; «من غير تيست» / `no-test` runs nothing here (tests are
 still written); «تيست كامل» / `full` is the full run, never reached unless named. «من غير كومنت» /
 `--no-comment` posts no test-steps comment on the card and no PR comment; questions and answers are still posted. The commands come from `.claude/testing.json` — see
-[`templates/snippets/test-level.md`](../templates/snippets/test-level.md). Local test results go in
+[`templates/snippets/test-level.md`](../templates/snippets/test-level.md). Name there, as `envFiles`,
+the ignored files the tests need (`"envFiles": ["api/.env"]`): each card's new worktree gets them from
+the main checkout before the build starts. Local test results go in
 the run's report, never on the card or the PR. Google Drive images on a card are
 readable only when shared as "Anyone with the link"; private ones are named in the run's report.
 

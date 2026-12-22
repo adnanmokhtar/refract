@@ -44,7 +44,9 @@ A1. Each line ticked `built`: does the code at its path:line do what the line sa
     the value, not match it loosely?
 A2. Anything the brief or a line asks that the diff does not build, and that no line marks
     `question` or `skipped`.
-A3. Any test expectation the diff changed that no requirement line or brief decision explains.
+A3. Any test expectation the diff changed that no requirement line or brief decision explains. And any
+    it changed or added about something the card does not name (another store, role, screen): read what
+    <base> does there. Different is a finding, however green the test.
 
 Part B — the build. For every business fact the change shows, guards or writes (a status, a
 marker, a balance, an amount, a permission):
