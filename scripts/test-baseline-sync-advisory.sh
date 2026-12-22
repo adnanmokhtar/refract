@@ -180,7 +180,10 @@ H="$TMP/unwired"; mkdir -p "$H/.claude"
 printf '{\n  "permissions": { "allow": ["Bash(ls:*)"] },\n  "hooks": { "PreToolUse": [ { "matcher": "Edit|Write|MultiEdit", "hooks": [ { "type": "command", "command": ".claude/hooks/inject-path-rules.sh" } ] } ] }\n}\n' > "$H/.claude/settings.json"
 cp "$H/.claude/settings.json" "$TMP/settings.orig"
 ( cd "$H" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm base ) >/dev/null 2>&1
-bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$H" --apply >/dev/null 2>&1 || true
+outH="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$H" --apply 2>&1)" || true
+grep -q "=== VERIFICATION IS OFF — persist-verdict.sh is not wired" <<<"$outH" \
+  && ok "the run says loudly that verification is off until persist-verdict.sh is wired" \
+  || bad "persist-verdict.sh left unwired and the run did not say verification is off"
 cmp -s "$H/.claude/settings.json" "$TMP/settings.orig" \
   && ok "settings.json was not written" || bad "settings.json was written without --wire-hooks"
 [ -s "$H/.claude/_proposed-settings-hooks.diff" ] \
@@ -202,6 +205,10 @@ printf '{\n  "hooks": { "PreToolUse": [ { "matcher": "Edit|Write|MultiEdit", "ho
 ( cd "$I" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm base ) >/dev/null 2>&1
 bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$I" --apply >/dev/null 2>&1 || true
 ( cd "$I" && git apply .claude/_proposed-settings-hooks.diff ) >/dev/null 2>&1
+outI="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$I" 2>&1)" || true
+grep -q "VERIFICATION IS OFF" <<<"$outI" \
+  && bad "verification reported off where persist-verdict.sh is wired" \
+  || ok "no verification-off banner once persist-verdict.sh is wired"
 python3 - "$I/.claude/settings.json" <<'PYCHK'
 import json, sys
 d = json.load(open(sys.argv[1]))
