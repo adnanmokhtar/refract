@@ -2291,6 +2291,17 @@ by-escaped-head-flag	$BY_HESC
 BYPASSES
   }
   bypasses 2 pr-opened -is-gated
+  # …while gh is a command only where a command can start: named in a message, an echo or a grep
+  # pattern it is text, and ordinary work in the card's worktree is never held while the card is built
+  NOT_A_PR_1='git commit -m "docs: run gh pr create after the push"'
+  NOT_A_PR_2="git commit -m 'docs: run gh pr create after the push'"
+  NOT_A_PR_3='git commit -m "$(cat <<'"'"'EOF'"'"'<NL>docs: the release steps<NL><NL>then gh pr create --fill<NL>EOF<NL>)"'
+  NOT_A_PR_4='echo "next: gh pr create"'
+  NOT_A_PR_5='grep -rn "gh pr create" docs/'
+  n=0
+  for c in "$NOT_A_PR_1" "$NOT_A_PR_2" "$NOT_A_PR_3" "$NOT_A_PR_4" "$NOT_A_PR_5"; do
+    n=$((n+1)); cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$(bj "$c")")" 0 "gh-named-as-text-is-no-pr-$n"
+  done
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"gh api repos/o/r/pulls --jq .[].number"}')" 0 "gh-api-listing-pulls-passes"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"gh api repos/o/r/pulls/12/comments -f body=thanks"}')" 0 "gh-api-commenting-on-a-pull-passes"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"gh api --method GET repos/o/r/pulls -f state=open"}')" 0 "gh-api-get-with-fields-passes"

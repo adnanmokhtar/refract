@@ -19,8 +19,9 @@ relied on ran only when the model chose to run them.
   280 s, under the 300 s `timeout` its wiring now sets): a check still running at the end refuses.
   A PR whose branch or title prefix (`[KEY-1] …`, `KEY-1: …`, `feat(KEY-1): …`) names a card of the
   configured provider with no record folder is refused; the body is never read, and a PR naming no
-  card passes. A card merged into the base or checked out nowhere is not checked. A PR is caught in
-  any form an ordinary shell command takes — gh by any path, escaped, quoted or through `$GH`,
+  card passes. A card merged into the base or checked out nowhere is not checked. gh counts only where
+  a command can start, so a commit message, an echo or a grep pattern naming `gh pr create` never
+  holds work on the card; a PR is caught in any form an ordinary shell command takes — gh by any path, escaped, quoted or through `$GH`,
   inside `bash -c`, any whitespace, a `\` line continuation, `gh pr --repo x create`, `gh api
   …/pulls` with fields (attached or not) or POST, GraphQL `createPullRequest`, curl — not deliberate
   evasion (a shell function wrapping gh, a script, a python subprocess), which it does not chase.

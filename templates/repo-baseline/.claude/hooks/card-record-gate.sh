@@ -12,8 +12,11 @@
 # config root its transcript lies in.
 #
 # WHEN.
-#   - a PR opened: `gh pr create` / `gh pr new` in a Bash command, in any form an ordinary shell
-#     command takes — gh by any path (`/opt/homebrew/bin/gh`), escaped (`\gh`), through a variable
+#   - a PR opened: `gh pr create` / `gh pr new` run as a command in a Bash command line — gh where a
+#     command can start (the start, after a separator, assignments or a prefix word such as env, sudo,
+#     xargs, `bash -c`, eval), never gh named as text in a message, an echo or a grep pattern (a quoted
+#     string holding whitespace, or a heredoc that is a message or cat's data, is text unless
+#     `bash -c` / `eval` runs it) — in any form an ordinary shell command takes: gh by any path (`/opt/homebrew/bin/gh`), escaped (`\gh`), through a variable
 #     (`$GH`), inside `bash -c "…"` / `$(…)` / backticks, `-R`/`--repo` before or after `pr`, any
 #     whitespace, a `\` line continuation, quoted or escaped words (`gh "pr" create`, `cr\eate`: the
 #     command is matched with `\`+newline joined and every quote and backslash removed); `gh api
@@ -255,9 +258,17 @@ def shell_word(raw):
     return "".join(out)
 
 
-# A PR opened from a shell: gh by any path, escaped, quoted or through a variable, wrapped in
-# `bash -c "…"`, `$(…)` or backticks, `-R`/`--repo` before or after `pr` (§ WHEN).
-GH = r"(?:^|[;&|(`\s\"\x27])\\?(?:[^\s;&|()`\"\x27]*/)?(?:gh|\$\{?\w+\}?)[\"\x27]?"
+# A PR opened from a shell (§ WHEN), matched on the flattened command: gh where a command can start —
+# the start, after ; & | ( ` $( && || or a newline — after VAR=val assignments and prefix words
+# (command, env, sudo, time, nohup, exec, nice, xargs, then / do / else, `{`, `!`, each with its flags;
+# `bash -c` / `sh -lc`; eval), by any path or through a variable. Never after an ordinary argument:
+# `git commit -m "run gh pr create"`, `echo …`, `grep "gh pr create"` are text.
+PREFIX = (r"(?:[A-Za-z_]\w*=[^\s;&|()`]*\s+"
+          r"|(?:command|builtin|env|sudo|doas|time|nohup|exec|nice|caffeinate|xargs|then|do|else|elif|!|\{)"
+          r"(?:\s+-\S+(?:\s+[^-\s;&|()]\S*)?)*\s+"
+          r"|(?:\S*/)?(?:bash|sh|zsh|dash|ksh)(?:\s+-\w+)*?\s+-\w*c\w*\s+"
+          r"|eval\s+)*")
+GH = r"(?:^|[;&|(`\n])\s*" + PREFIX + r"(?:[^\s;&|()`]*/)?(?:gh|\$\{?\w+\}?)"
 FLAGS = r"(?:-[^\s;&|()]+(?:\s+[^-\s;&|()][^\s;&|()]*)?\s+)*"
 PR_CLI = re.compile(GH + r"\s+" + FLAGS + r"pr\s+" + FLAGS + r"(?:create|new)\b")
 PR_API = re.compile(GH + r"\s+" + FLAGS + r"api\b(?=[^;&|\n]*\brepos/[^\s/]+/[^\s/]+/pulls/?[\"\x27]?(?:[\s;&|)]|$))"
@@ -280,6 +291,115 @@ def flatten(c):
             idx.append(i)
         i += 1
     return "".join(out), idx
+
+
+HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(\\?)([\"\x27]?)([A-Za-z_][\w-]*)\2")
+SEP = re.compile(r"\|\||&&|[;&|(`]|\$\(")
+MESSAGE_FLAG = re.compile(r"(?:^|\s)(?:-m|--message|-b|--body|-t|--title|-F)(?:\s|=|$)")
+STDIN_MESSAGE = re.compile(r"(?:^|\s)(?:-F|--file|--body-file)(?:\s+|=)-(?:\s|$|<)")
+RUNS = re.compile(r"(?:(?:^|[\s;&|(`])(?:\S*/)?(?:bash|sh|zsh|dash|ksh)(?:\s+-\w+)*\s+-\w*c\w*|(?:^|[\s;&|(`])eval)\s*$")
+
+
+def first_word(t):
+    words = t.split()
+    while words and re.match(r"[A-Za-z_]\w*=", words[0]):
+        words.pop(0)
+    return words[0] if words else ""
+
+
+def open_substitution(t):
+    """-> the index of the innermost `$(`, `<(`, `>(` or backtick still open at the end of t, or -1."""
+    stack, j = [], 0
+    while j < len(t):
+        if t[j:j + 2] in ("$(", "<(", ">("):
+            stack.append((j, "sub"))
+            j += 2
+            continue
+        if t[j] == "(":
+            stack.append((j, "("))
+        elif t[j] == ")" and stack:
+            stack.pop()
+        elif t[j] == "`":
+            if stack and stack[-1][1] == "`":
+                stack.pop()
+            else:
+                stack.append((j, "`"))
+        j += 1
+    return next((pos for pos, k in reversed(stack) if k != "("), -1)
+
+
+def blank(c):
+    """-> c, the same length, with text that is not a command blanked: the body of a heredoc that is a
+    message or data for cat (its `$(…)` kept when the delimiter is unquoted), and the inside of a quoted
+    string holding whitespace (a message, a pattern, a sentence) unless `bash -c` / `eval` runs it
+    (a double-quoted one keeps its `$(…)` and backticks). One word in quotes — `"create"`, `"--head"` —
+    is kept: it is a word of the command. Unbalanced quotes blank no quoted string."""
+    b = list(c)
+
+    def wipe(i, j, keep_subs):
+        keep = set()
+        if keep_subs:
+            for m in re.finditer(r"\$\([^()]*\)|`[^`]*`", c[i:j]):
+                keep.update(range(i + m.start(), i + m.end()))
+        for k in range(i, j):
+            if c[k] != "\n" and k not in keep:
+                b[k] = " "
+    lines, offs, o = c.split("\n"), [], 0
+    for line in lines:
+        offs.append(o)
+        o += len(line) + 1
+    bodies, i = [], 0
+    while i < len(lines):
+        line, i = lines[i], i + 1
+        for m in HEREDOC.finditer(line):
+            quoted, before = bool(m.group(1) or m.group(2)), line[:m.start()]
+            seg = SEP.split(before)[-1]
+            word = first_word(seg)
+            message = word == "cat" or (word in ("git", "gh") and STDIN_MESSAGE.search(seg + " ") is not None)
+            op = open_substitution(before)
+            if op >= 0:
+                outer = SEP.split(before[:op])[-1]
+                message = message and first_word(outer) in ("git", "gh") and MESSAGE_FLAG.search(outer) is not None
+            message = message and not re.search(r"(?<!\|)\|(?!\|)|>\(", line[m.end():])
+            j = i
+            while j < len(lines) and lines[j].strip() != m.group(3):
+                j += 1
+            if j < len(lines) and j > i:
+                bodies.append((offs[i], offs[j]))
+                if message:
+                    wipe(offs[i], offs[j], not quoted)
+            i = j + 1 if j < len(lines) else j
+    quoted_b, k = list(b), 0
+    while k < len(c):
+        span = next(((x, y) for x, y in bodies if x <= k < y), None)
+        if span:
+            k = span[1]
+            continue
+        ch = c[k]
+        if ch == "\\":
+            k += 2
+            continue
+        if ch in "\"\x27":
+            end, depth, q = k + 1, 0, ch
+            while end < len(c):
+                if q == "\"" and c[end] == "\\":
+                    end += 2
+                    continue
+                if q == "\"" and c[end:end + 2] == "$(":
+                    depth, end = depth + 1, end + 2
+                    continue
+                if depth and c[end] == ")":
+                    depth -= 1
+                elif not depth and c[end] == q:
+                    break
+                end += 1
+            if end >= len(c):
+                return "".join(quoted_b)
+            if re.search(r"\s", c[k + 1:end]) and not RUNS.search(c[max(0, k - 200):k]):
+                wipe(k + 1, end, q == "\"")
+            k = end
+        k += 1
+    return "".join(b)
 
 
 PR_GRAPHQL = re.compile(r"(?:\bgh\s.*?\bgraphql\b|api\.github\.com/graphql).*?\bcreatePullRequest\b|\bcreatePullRequest\b.*?(?:\bgh\s.*?\bgraphql\b|api\.github\.com/graphql)", re.S)
@@ -333,7 +453,7 @@ def title_refs(title, provider):
 kind, where, heads, hints, listed, unresolved, head_glob, title, head_given = None, cwd, [], [], "", False, "", "", False
 if tool == "Bash":
     cmd = str(ti.get("command") or "")
-    flat, idx = flatten(cmd)
+    flat, idx = flatten(blank(cmd))
     pr = PR_CLI.search(flat) or PR_API.search(flat) or PR_GRAPHQL.search(cmd) or PR_CURL.search(cmd)
     if pr:
         kind = "pr"
