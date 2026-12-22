@@ -49,9 +49,10 @@ relied on ran only when the model chose to run them.
   unguarded route (78 older pointers baselined with a reason).
 - **Hook false positives.** `guard-irreversible.sh` no longer reads a literal commit or PR message as
   a command — a single-quoted value outside double quotes and unquoted heredoc bodies, and the body
-  of a quoted-delimiter heredoc whose consumer is `cat` or a git/gh `-F -` message with no pipe after
-  its `<<` — while a double-quoted value, an unquoted heredoc (whose `$(…)` and backticks the shell
-  runs) and a heredoc fed to anything else are still read; `pre-edit-guard.sh` refuses only the hooks that run
+  of a quoted-delimiter heredoc whose consumer is `cat` or a git/gh `-F -` message, with no pipe or
+  `>(…)` after its `<<` and, inside `$(…)` / `<(…)` / backticks, going to a git/gh message flag —
+  while a double-quoted value, an unquoted heredoc (whose `$(…)` and backticks the shell runs) and a
+  heredoc fed to anything else (`| bash`, `eval "$(cat <<…)"`, `bash <(cat <<…)`) are still read; `pre-edit-guard.sh` refuses only the hooks that run
   (`$CLAUDE_PROJECT_DIR/.claude/hooks/`, `~/.claude/hooks/`, compared by inode on every existing
   ancestor of the lexical and the physical target, `~/` expanded), not every path holding
   `.claude/hooks`; `judge-guard.py` lets the verifier run `pnpm --filter … test`, `pnpm typecheck`/`lint`,

@@ -107,10 +107,12 @@ fi
 # command: asked in the main session, refused in a subagent. Before segmenting, `\`+newline is joined
 # (outside heredoc bodies, as the shell does) and two literal forms are emptied, nothing else:
 #   - the body of a heredoc whose delimiter is quoted (<<'EOF', <<"EOF", <<\EOF), whose consumer is
-#     `cat` or a git / gh message read from stdin (`-F -`, `--file -`, `--body-file -`), and after
-#     whose `<<` nothing on that logical line pipes (`|`). Every other body is kept: an unquoted one
-#     (the shell runs its `$(…)` and backticks), and one fed to anything else — `| /bin/bash`,
-#     `| "sh"`, `| fish`, `| python3 -c …`, a shell named by any path;
+#     `cat` or a git / gh message read from stdin (`-F -`, `--file -`, `--body-file -`), after whose
+#     `<<` nothing on that logical line pipes (`|`, `>(…)`), and which — inside an open `$(`, `<(` or
+#     backtick — goes to a git / gh message flag (-m, --message, -b, --body, -t, --title, -F). Every
+#     other body is kept: an unquoted one (the shell runs its `$(…)` and backticks), and one fed to
+#     anything else — `| /bin/bash`, `| "sh"`, `| fish`, `| python3 -c …`, `> >(bash)`,
+#     `eval "$(cat <<…)"`, `bash -c "$(cat <<…)"`, `bash <(cat <<…)`;
 #   - the SINGLE-quoted value of a message flag (-m / --message / -b / --body / --title / --notes)
 #     outside every double-quoted string and every unquoted heredoc body, where the shell still runs
 #     `$(…)` inside the quotes. Unbalanced quotes empty nothing.
@@ -123,6 +125,37 @@ raw = sys.stdin.read().split("\n")
 HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(\\?)([\x27\"]?)([A-Za-z_][\w-]*)\2")
 SEP = re.compile(r"\|\||&&|[;&|(`]|\$\(")
 MESSAGE = re.compile(r"(?:^|\s)(?:-F|--file|--body-file)(?:\s+|=)-(?:\s|$|<)")
+MESSAGE_FLAG = re.compile(r"(?:^|\s)(?:-m|--message|-b|--body|-t|--title|-F)(?:\s|=|$)")
+
+
+def first_word(segtext):
+    words = segtext.split()
+    while words and re.match(r"[A-Za-z_]\w*=", words[0]):
+        words.pop(0)
+    return words[0] if words else ""
+
+
+def open_substitution(t):
+    """-> the index of the innermost `$(`, `<(`, `>(` or backtick still open at the end of t, or -1."""
+    stack, j = [], 0
+    while j < len(t):
+        if t[j:j + 2] in ("$(", "<(", ">("):
+            stack.append((j, "sub"))
+            j += 2
+            continue
+        if t[j] == "(":
+            stack.append((j, "("))
+        elif t[j] == ")" and stack:
+            stack.pop()
+        elif t[j] == "`":
+            if stack and stack[-1][1] == "`":
+                stack.pop()
+            else:
+                stack.append((j, "`"))
+        j += 1
+    return next((pos for pos, k in reversed(stack) if k != "("), -1)
+
+
 out, kinds = [], []            # kinds: "cmd" | "body" (an unquoted heredoc body, kept) per out line
 i = 0
 while i < len(raw):
@@ -135,13 +168,17 @@ while i < len(raw):
     kinds.append("cmd")
     for m in HEREDOC.finditer(line):
         quoted = bool(m.group(1) or m.group(2))
-        segtext = SEP.split(line[:m.start()])[-1]
-        seg = segtext.split()
-        while seg and re.match(r"[A-Za-z_]\w*=", seg[0]):
-            seg.pop(0)
-        word = seg[0] if seg else ""
+        before = line[:m.start()]
+        segtext = SEP.split(before)[-1]
+        word = first_word(segtext)
         consumer = word == "cat" or (word in ("git", "gh") and MESSAGE.search(segtext + " "))
-        piped = re.search(r"(?<!\|)\|(?!\|)", line[m.end():])
+        # inside `$(…)`, `<(…)` or backticks the output goes to the command that opened it: only a git /
+        # gh message flag makes it a message (`eval "$(cat <<…)"`, `bash <(cat <<…)` run it)
+        o = open_substitution(before)
+        if o >= 0:
+            outer = SEP.split(before[:o])[-1]
+            consumer = consumer and first_word(outer) in ("git", "gh") and MESSAGE_FLAG.search(outer) is not None
+        piped = re.search(r"(?<!\|)\|(?!\|)|>\(", line[m.end():])
         body = []
         while i < len(raw) and raw[i].strip() != m.group(3):
             body.append(raw[i])
