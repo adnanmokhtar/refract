@@ -35,6 +35,18 @@
 #                  dispatching them, so a command that gains or loses the flag without that list
 #                  changing would be dispatched-and-refused, or printed-and-never-run.
 #
+#   5. INSTALLED — a route from a command that is always installed (commands/, the repo baseline's
+#                  commands, and the packs `_registry.md` marks `always`) to a command only an
+#                  OPT-IN pack ships may point at nothing on a given project. A route line — a row of
+#                  /do's routing table, or a line that routes or dispatches (`→`, route, dispatch) —
+#                  naming such a command must say what happens when it is absent: the line says
+#                  `installed` and names a fallback (`else`, `otherwise`, `without`, `fall back`), as
+#                  enhance-ui.md does for the align pack. A /do table row may carry `(<pack> pack)`
+#                  instead, naming the pack that really ships it, where do.md states the table-wide
+#                  rule (a line with `not installed` and `/setup-project --include=`). A RATCHET like
+#                  check 3: pairs present when it was written are in scripts/_route-guard-baseline.txt
+#                  with a reason; a pair not listed fails, a listed pair that no longer occurs fails.
+#
 # Deliberately NOT checked: one-way disambiguation (A names B, B never names A). Measured at
 # 89 pairs, nearly all correct — a general command naming a narrower sibling does not oblige
 # the sibling to name it back. A gate at that threshold would be noise.
@@ -68,9 +80,10 @@ BUILTINS_FILE="$REPO_ROOT/scripts/_harness-builtins.txt"
 # The body-reference baseline is NOT shared with fixture roots: a root without its own has an
 # empty one, so a fixture proves the check rather than inheriting the repo's accepted pairs.
 REF_BASELINE="$REPO_ROOT/scripts/_command-ref-baseline.txt"
+ROUTE_BASELINE="$REPO_ROOT/scripts/_route-guard-baseline.txt"
 
 REPO_ROOT="$REPO_ROOT" QUIET="$QUIET" RECORD="$RECORD" BUILTINS_FILE="$BUILTINS_FILE" \
-REF_BASELINE="$REF_BASELINE" python3 <<'PY'
+REF_BASELINE="$REF_BASELINE" ROUTE_BASELINE="$ROUTE_BASELINE" python3 <<'PY'
 import os, re, sys, glob, collections
 
 ROOT  = os.environ["REPO_ROOT"]
@@ -185,11 +198,11 @@ if os.environ["RECORD"] == "1":
         for rel, t in sorted(found):
             k = "%s|%s" % (rel, t)
             h.write("%s   # %s\n" % (k, old.get(k) or "REASON NEEDED"))
-    out("recorded %d pair(s) to %s" % (len(found), os.path.relpath(bpath, ROOT))); sys.exit(0)
+    out("recorded %d pair(s) to %s" % (len(found), os.path.relpath(bpath, ROOT)))
 
 accepted = set()
 try:
-    for line in open(bpath, encoding="utf-8"):
+    for line in (open(bpath, encoding="utf-8") if os.environ["RECORD"] != "1" else []):
         line = line.split("#", 1)[0].strip()
         if "|" in line:
             a, b = line.split("|", 1); accepted.add((a.strip(), b.strip()))
@@ -198,9 +211,81 @@ except OSError:
 for rel, t in sorted(found - accepted):
     fail("%s: `/%s` names no command, skill or harness builtin — fix the reference (or, if it is a "
          "URL route or a deliberate 'there is no /%s', baseline it with a reason)" % (rel, t, t))
-for rel, t in sorted(accepted - found):
+for rel, t in sorted(accepted - found) if os.environ["RECORD"] != "1" else []:
     fail("%s|%s is in _command-ref-baseline.txt but no longer occurs — delete the line (the "
          "baseline only shrinks)" % (rel, t))
+
+# ---------------------------------------------------------------- 5. INSTALLED (ratchet)
+packs_of = collections.defaultdict(set)
+for f in g("templates/packs/*/commands/*.md"):
+    packs_of[os.path.basename(f)[:-3]].add(os.path.relpath(f, ROOT).split(os.sep)[2])
+always_on = set(os.path.basename(f)[:-3] for f in g("commands/*.md", "templates/*/.claude/commands/*.md"))
+ALWAYS = set()
+try:
+    for line in open(os.path.join(ROOT, "templates", "packs", "_registry.md"), encoding="utf-8"):
+        m = re.match(r"^\|\s*`([a-z0-9-]+)`\s*\|\s*always\s*\|", line)
+        if m: ALWAYS.add(m.group(1))
+except OSError:
+    pass
+ROUTE_LINE = re.compile(r"→|\broute[sd]?\b|\brouting\b|\bdispatch(es|ed)?\b", re.I)
+GUARDED = lambda l: re.search(r"\binstalled\b", l) and re.search(r"\b(else|otherwise|without|fall(s)?[ -]?back)\b", l, re.I)
+TAG = re.compile(r"\(([a-z][a-z0-9-]*)(?: pack)?[),;]")
+route_found = set()
+srcs = [f for f in g("commands/*.md", "templates/*/.claude/commands/*.md", "templates/packs/*/commands/*.md")
+        if not os.path.relpath(f, ROOT).startswith("templates/packs/")
+        or os.path.relpath(f, ROOT).split(os.sep)[2] in ALWAYS]
+for f in srcs:
+    rel = os.path.relpath(f, ROOT)
+    own = rel.split(os.sep)[2] if rel.startswith("templates/packs/") else None
+    text = open(f, encoding="utf-8").read()
+    table_rule = rel == os.path.join("commands", "do.md") and re.search(r"not installed.*?/setup-project --include=", text)
+    for line in text.split("\n"):
+        row = rel == os.path.join("commands", "do.md") and line.startswith("|")
+        if not (row or ROUTE_LINE.search(line)):
+            continue
+        for t in sorted(set(BODY.findall(line))):
+            if t in always_on or t not in packs_of or packs_of[t] & (ALWAYS | {own}):
+                continue
+            if GUARDED(line):
+                continue
+            if row and table_rule and set(TAG.findall(line)) & packs_of[t]:
+                continue
+            route_found.add((rel, t))
+rpath = os.environ["ROUTE_BASELINE"]
+if os.environ["RECORD"] == "1":
+    old = {}
+    try:
+        for line in open(rpath, encoding="utf-8"):
+            if line.startswith("#") or "|" not in line: continue
+            key, _, why = line.partition("#")
+            old[key.strip()] = why.strip()
+    except OSError: pass
+    with open(rpath, "w", encoding="utf-8") as h:
+        h.write("# Route-guard baseline — scripts/lint-command-routing.sh check 5 (INSTALLED)\n#\n"
+                "# Every route from an always-installed command to a command only an opt-in pack ships, with no\n"
+                "# `installed … else/otherwise/without/fall back` on its line, accepted when recorded. A pair not\n"
+                "# listed fails; a listed pair that no longer occurs fails, so this file only shrinks.\n#\n"
+                "# FORMAT  <file>|<target>   # reason\n\n")
+        for rel, t in sorted(route_found):
+            k = "%s|%s" % (rel, t)
+            h.write("%s   # %s\n" % (k, old.get(k) or "REASON NEEDED"))
+    out("recorded %d route pair(s) to %s" % (len(route_found), os.path.relpath(rpath, ROOT)))
+else:
+    raccepted = set()
+    try:
+        for line in open(rpath, encoding="utf-8"):
+            line = line.split("#", 1)[0].strip()
+            if "|" in line:
+                a, b = line.split("|", 1); raccepted.add((a.strip(), b.strip()))
+    except OSError:
+        pass
+    for rel, t in sorted(route_found - raccepted):
+        fail("%s: routes to `/%s`, which only the %s pack(s) ship, and says nothing of a project without it — "
+             "write `when installed …, else <fallback>` on the line (or, in /do's table, its `(<pack> pack)` tag)"
+             % (rel, t, "/".join(sorted(packs_of[t]))))
+    for rel, t in sorted(raccepted - route_found):
+        fail("%s|%s is in _route-guard-baseline.txt but no longer occurs unguarded — delete the line (the "
+             "baseline only shrinks)" % (rel, t))
 
 # ---------------------------------------------------------------- 4. LEVEL D ↔ /do's hand-back list
 def is_d(f):
@@ -229,10 +314,12 @@ if os.path.exists(do):
             fail("commands/do.md § Level D lists /%s, which does not carry disable-model-invocation "
                  "— /do would print a command it could have run" % n)
 
+if os.environ["RECORD"] == "1":
+    sys.exit(0)
 if errors:
     out("\033[31mcommand-routing: %d violation(s)\033[0m" % len(errors)); sys.exit(1)
 out("\033[32m✓ command routing: %d commands, every /reference resolves, every shared trigger "
     "phrase is disambiguated, %d body reference(s) baselined, %d level-D command(s) handed back "
-    "by /do\033[0m" % (len(cmds), len(found), len(dset)))
+    "by /do, %d unguarded route(s) to an opt-in pack baselined\033[0m" % (len(cmds), len(found), len(dset), len(route_found)))
 sys.exit(0)
 PY

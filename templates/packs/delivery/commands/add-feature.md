@@ -75,7 +75,7 @@ input paths, the mode or lens, the return shape — never your narrative, never 
 ## P0 — Intake and risk
 
 1. **Is this a feature?** A bug report → `/fix-bug`; an enhancement of an existing surface's look →
-   `/enhance-ui` *(ui-ux)* or `/polish`; convention drift → `/align`; an audit → its audit command.
+   `/enhance-ui` *(ui-ux, when installed — otherwise `/polish`)* or `/polish`; convention drift → `/align`; an audit → its audit command.
    Each lane's § Intent gate (frontend) applies. Halt with the redirect; an explicit "run it anyway"
    proceeds and is recorded in the ledger.
 2. **Lanes.** `--lane=` when given (a stack pack's `/add-feature.<stack>` passes it); otherwise from
@@ -433,7 +433,7 @@ Next:       /ship (commit + PR) · a human merges
 - A missing reviewer is `UNREVIEWED(<axis>)` and the run is INCOMPLETE — never an inline self-review.
 - COMPLETE only from a fresh PASS `verdict.json` signed by the verifier.
 - `SPEC_CONFLICT` ends the run BLOCKED; only a human reopens a locked contract.
-- `--yes` never replaces H1, H3, H4, or H2 at T3, and neither does any `askPolicy`.
+- `--yes` never replaces H1, H3, H4, or H2 at T3, and no `askPolicy` does either — except `tierGates: brief` for H1 and H2 at T3 (`ask-policy.md` § 8). H3 and H4 never.
 - Under `askPolicy` `report: end` the run ends with one list of every decision it made without
   asking, each to approve or send back ([`ask-policy.md`](../../../snippets/ask-policy.md) § 5).
 
@@ -441,7 +441,8 @@ Next:       /ship (commit + PR) · a human merges
 
 - Lane entry points: `/add-feature.backend`, `/add-feature.frontend`, `/add-feature.mobile` (the
   stack packs' thin presets of this command). Leaves: `/add-endpoint`, `/add-module`, `/add-page`,
-  `/add-component`, `/add-crud-page`, `/add-screen` — single-file grain; they stay as they are.
+  `/add-component`, `/add-crud-page`, `/add-screen` (mobile pack: routed to when installed, otherwise the screen is
+  built here on the mobile lane) — single-file grain; they stay as they are.
 - `/analyze-task` *(business pack)* — writes a spec this command consumes as its source.
 - `/fix-bug`, `/execute-plan`, `/verify-plan`, `/ship` (repo-baseline).
 - Snippets: [`run-ledger.md`](../../../snippets/run-ledger.md) · [`acceptance-contract.md`](../../../snippets/acceptance-contract.md) ·
