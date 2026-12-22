@@ -2091,11 +2091,17 @@ p = sys.argv[1]; s = open(p).read().split("\n")
 s[1:1] = ["card-id: 5f1a2b3c4d5e · AbCd1234", "session: s-0001", "card list: Testing (moved here at review)"]
 open(p, "w").write("\n".join(s))
 PY
+  # limited <seconds> <command…>: at the limit the command and every child it started are stopped; 0 = no limit
+  limited() {
+    perl -e 'my $t = shift; setpgrp(0, 0); my $p = fork; if (!$p) { exec @ARGV or exit 127 }
+             $SIG{ALRM} = sub { kill "KILL", -$$ }; alarm $t; waitpid $p, 0;
+             exit($? & 127 ? 128 + ($? & 127) : $? >> 8)' "$@"
+  }
   gate() {  # tool · session · transcript · cwd · tool_input JSON [env…] → exit status
     local rc=0 pl
     pl=$(python3 -c 'import json,sys; print(json.dumps({"tool_name":sys.argv[1],"session_id":sys.argv[2],"transcript_path":sys.argv[3],"cwd":sys.argv[4],"tool_input":json.loads(sys.argv[5])}))' \
            "$1" "$2" "$3" "$4" "$5"); shift 5
-    ( cd "$C/main" && env "$@" bash "$HOOKS/card-record-gate.sh" <<<"$pl" >/dev/null 2>"$W/err" ) || rc=$?
+    ( cd "$C/main" && limited "${LIMIT:-0}" env "$@" bash "$HOOKS/card-record-gate.sh" <<<"$pl" >/dev/null 2>"$W/err" ) || rc=$?
     printf '%s' "$rc"
   }
   PR='{"command":"gh pr create --base main --fill"}'
@@ -2355,6 +2361,33 @@ BYPASSES
   for c in "$NOT_A_PR_1" "$NOT_A_PR_2" "$NOT_A_PR_3" "$NOT_A_PR_4" "$NOT_A_PR_5" "$NOT_A_PR_6"; do
     n=$((n+1)); cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$(bj "$c")")" 0 "gh-named-as-text-is-no-pr-$n"
   done
+  # a heredoc is text when what reads it is no shell; a shell reading it, or a call inside it, is not
+  for c in 'tee notes.md <<EOF<NL>gh pr create --fill<NL>EOF' 'cat > notes.md <<EOF<NL>gh pr create --fill<NL>EOF' \
+           "python3 - <<'EOF'<NL>s = \"\"\"<NL>gh pr create --fill<NL>and (\`gh pr create\`)\"\"\"<NL>EOF" \
+           "node - <<'EOF'<NL>// (gh pr create) opens it<NL>EOF"; do
+    n=$((n+1)); cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$(bj "$c")")" 0 "gh-named-as-text-is-no-pr-$n"
+  done
+  for c in 'bash <<EOF<NL>gh pr create --fill<NL>EOF' 'cat <<EOF | sh<NL>gh pr create --fill<NL>EOF' \
+           "python3 - <<'EOF'<NL>import os<NL>os.system(\"gh pr create --fill\")<NL>EOF" \
+           "node - <<'EOF'<NL>execSync('gh pr create --fill')<NL>EOF"; do
+    n=$((n+1)); cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$(bj "$c")")" 2 "a-heredoc-that-runs-gh-is-gated-$n"
+  done
+  # QUICK ON AN ORDINARY COMMAND: a long text, or wrappers one after another, is read in one pass.
+  # Over 20 s the hook is stopped, and the case fails; it takes well under a second on a quiet machine.
+  local LIMIT=20
+  while IFS=$'\t' read -r n c; do
+    c=$(python3 -c 'import json,sys; print(json.dumps({"command": eval(sys.argv[1])}))' "$c")
+    cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$c")" 0 "quick-on-$n"
+  done <<'SLOW'
+a-long-message	"git commit -F - <<'EOF'\n" + "print the list, then create it, as the page says\n" * 1200 + "EOF"
+a-long-file	"cat > notes.md <<'EOF'\n" + "print the list, then create it, as the page says\n" * 1200 + "EOF"
+wrappers-with-flags	"env -i xargs -n 1 " * 300 + "ls prs create"
+op-run-again-and-again	"op run " * 300 + "ls prs create"
+timeouts	"timeout -k 5 5 " * 300 + "ls prs create"
+graphql-again-and-again	"gh graphql pulls " * 1200
+SLOW
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$(bj "$(printf 'env -i xargs -n 1 %.0s' {1..60})gh pr create --fill")")" 2 "a-pr-behind-many-wrappers-is-still-gated"
+  LIMIT=0
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"gh api repos/o/r/pulls --jq .[].number"}')" 0 "gh-api-listing-pulls-passes"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"gh api repos/o/r/pulls/12/comments -f body=thanks"}')" 0 "gh-api-commenting-on-a-pull-passes"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"gh api --method GET repos/o/r/pulls -f state=open"}')" 0 "gh-api-get-with-fields-passes"
