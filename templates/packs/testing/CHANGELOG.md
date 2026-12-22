@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.7.1 — 2026-12-22
+
+- **`assertion-strength-scan` § Output is labelled `text`.** The example report quotes the probe its finding ran (`rg 'refund\(' test/`); `audit-setup.sh` C2y read it as a probe to run and reported `test/` missing on every project without one. A block labelled as output is read, not run.
+
 ## 2.7.0 — 2026-12-21
 
 - **askPolicy.** The pack's "asks the user / STOPS and asks" lead-ins now name the project's `askPolicy` (`templates/snippets/ask-policy.md`): it decides which of the listed points are asked, and when — at the start, or parked with their piece mid-run. Each line keeps the decision it is about; what that snippet's § 6 reserves (data deleted, production, money moved, a live migration, a one-way door) is asked under any policy.

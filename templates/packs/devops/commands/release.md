@@ -8,6 +8,19 @@ disable-model-invocation: true
 
 # /release
 
+> **The project's own release rule wins over this command, and it lives in the project, never in
+> this file.** Before Phase 1, read the project's `CLAUDE.md` with what it imports, and the `git`
+> block of `.claude/task-flow.json` (`branchFrom`, `branch`, `prTo`): what the project calls a
+> release, the script, pipeline or command that ships production, the branches only a person
+> touches, and whose word starts it. Where the project names its own release flow, that flow is the
+> release: this command does not run it or replace it, and says so in its first line, naming the
+> project's flow and where the rule is written (`CLAUDE.md:<line>`); `--execute` and `--resume`
+> are refused (both move production traffic), the offline plan is offered only where that rule
+> leaves room for one, and the run ends `Result: PROJECT-OWNED` (Phase 6). Where the rule and a step
+> below disagree, the rule is followed and the step's difference is named in the output. No rule
+> found: the line says so, and the gate below applies as written. This file is the pack's: a
+> refresh replaces it, so a project that wrote its release rule here would lose it.
+
 ## The Premise (read this first)
 
 **A deploy puts an artifact on servers; a release puts users on it.** `/deploy-stage` proves an
@@ -132,7 +145,9 @@ plan's defaults; a project changes them in `release.md` § Analysis, never per s
 
 ```bash
 export KUBECONFIG="$SCRATCH/empty-kubeconfig"; : > "$KUBECONFIG"    # always first: a plan never reaches a cluster
-bash .claude/skills/k8s-render-scan/scripts/render.sh . --out="$SCRATCH"   # infrastructure pack, when installed
+RS=.claude/skills/k8s-render-scan/scripts/render.sh                # the infrastructure pack's renderer
+if [ -f "$RS" ]; then bash "$RS" . --out="$SCRATCH"
+else echo "render.sh absent: the infrastructure pack ships it (/setup-project --include=infrastructure) — rendering by hand"; fi
 # without it: kubectl --kubeconfig="$KUBECONFIG" kustomize <prod overlay> > "$SCRATCH/render-production.yaml"
 #             helm template --kubeconfig "$KUBECONFIG" <chart> -f <prod values> > "$SCRATCH/render-production.yaml"
 ```
@@ -203,6 +218,10 @@ Every run ends with exactly one `Result:` line, and each gate and step line carr
   command that undoes it**, the contract `/deploy-stage` § Failure modes sets.
 - **`NOT READY`** — the gate refused; every failing G-R line is named.
 - **`PLAN`** — nothing executed.
+- **`PROJECT-OWNED`** — the project names its own release flow (§ the note above Phase 1): nothing
+  executed, `--execute` and `--resume` refused; the line names the project's flow and the
+  `CLAUDE.md:<line>` (or task-flow.json key) where that rule is written, and says whether a `PLAN`
+  was offered beside it.
 
 A `RELEASED` line whose steps carry no analysis numbers is an invalid artifact: re-run.
 

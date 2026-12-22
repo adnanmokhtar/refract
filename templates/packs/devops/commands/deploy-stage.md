@@ -33,6 +33,7 @@ This is NOT for production deploys — production needs a release process (PR re
 - CI green on the current branch's HEAD commit.
 - Deploy target accessible (network, credentials).
 - `_extracted-codebase.md § Deploy` populated OR project has standard config (Dockerfile + docker-compose.yml, k8s manifests, vercel.json, etc.).
+- **Kubernetes targets read a render, and the renderer is another pack's.** `.claude/skills/k8s-render-scan/scripts/render.sh` ships with the infrastructure pack (`/setup-project --include=infrastructure`). Without it, § Reading the render checks for the file, says it is absent and how to get it, and renders the staging root with `kubectl kustomize` / `helm template` instead; it never runs a path that is not there.
 
 ## Optional flags
 
@@ -224,7 +225,9 @@ S2–S5 read the **staging render**, never guessed source directories: a field s
 
 ```bash
 export KUBECONFIG="$SCAN/empty-kubeconfig"; : > "$KUBECONFIG"      # always first
-bash .claude/skills/k8s-render-scan/scripts/render.sh . --out="$SCAN"      # infrastructure pack: render-<env>.yaml per environment
+RS=.claude/skills/k8s-render-scan/scripts/render.sh                # the infrastructure pack's renderer
+if [ -f "$RS" ]; then bash "$RS" . --out="$SCAN"                   # render-<env>.yaml per environment
+else echo "render.sh absent: the infrastructure pack ships it (/setup-project --include=infrastructure) — rendering by hand"; fi
 # without it: kubectl --kubeconfig="$KUBECONFIG" kustomize <staging root> > "$SCAN/render-staging.yaml"
 #             helm template --kubeconfig "$KUBECONFIG" <chart> -f <staging values file> > "$SCAN/render-staging.yaml"
 ```

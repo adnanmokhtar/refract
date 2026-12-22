@@ -570,8 +570,10 @@ while IFS= read -r f; do
   #  several of them are materialize-on-first-use by design (`/grab-site` writes its own
   #  mirror script there before running it). The extractor matched the trailing
   #  `scripts/grab-site.py` of `.claude/scripts/grab-site.py` and demanded the framework ship
-  #  it, which it must not. Neutralise the target-side prefix before extracting.
-  done < <(sed 's|\.claude/scripts/|«target-scripts»/|g' "$f" 2>/dev/null \
+  #  it, which it must not. Neutralise the target-side prefix before extracting. A skill's own
+  #  `.claude/skills/<skill>/scripts/<x>` is target-side too: the devops commands name the
+  #  infrastructure pack's `k8s-render-scan` renderer that way, and the audit's C2w quotes it.
+  done < <(sed -E 's#\.claude/(skills/[A-Za-z0-9_.-]+/)?scripts/#«target-scripts»/#g' "$f" 2>/dev/null \
            | grep -ohE '(\$SCRIPTS_DIR|\$REPO_ROOT/scripts|\$SELF_DIR|scripts)/[a-z0-9_-]+\.(sh|py)' 2>/dev/null \
            | sed 's|.*/||' | sort -u || true)
 done < <(find scripts -maxdepth 1 -type f -name '*.sh' 2>/dev/null | grep -v 'lint-setup-contracts.sh' | grep -v 'sync-to-global.sh' | sort || true)

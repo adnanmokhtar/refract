@@ -6,6 +6,12 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 1.9.1 — 2026-12-22
+
+Carries 1.8.1, released on main beside 1.9.0:
+
+- **`/add-feature` P12 names G1 `decisions`.** A direct run's end list (`ai/runs/<run-id>/decisions.md`, askPolicy `report: end`) was written by instruction only and checked by nothing. `gate-check.py` G1 `decisions` now runs `task-file.py decisions` on every closed run of a change with no task file (shadow, as every new gate ships); the close step lists it beside G1 acceptance.
+
 ## 1.9.0 — 2026-12-22
 
 - `/add-feature` under `/task`: a `red` stage (with its `cmd`) once P5's acceptance tests are seen red

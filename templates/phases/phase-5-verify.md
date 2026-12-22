@@ -217,6 +217,14 @@ done
 
 **Scope note**: intent files that legitimately carry undecided facets — `ai/project-goals.md`, `ai/users-and-personas.md`, `ai/roadmap.md`, `ai/business-model.md`, `ai/competitive-context.md` — are NOT in this set (per §5.0: placeholders OK there, flagged-not-halted). The gate covers ONLY the extraction-derived foundational files, which always have a concrete answer in the deep-extraction source.
 
+**Every other baseline-derived `ai/` file** is held by `audit-setup.sh` C2i: byte-identical to its
+template is an ERR, ≥25% placeholder prose a WARN. Two kinds are not judged: a **registry** — a file
+whose baseline template carries `<!-- refract:registry … -->` as the line under its heading, such as
+`ai/declared-idioms.md` and `ai/features/_index.md`, which are empty until the first row and correct
+that way — and a file the project's git **ignores**, such as `ai/dynamic/session-log.md`, which is
+this checkout's runtime log and starts from the stub in every new worktree. Both are counted in C2i's
+ok line.
+
 **On shortfall**: auto-retry Phase 4.7 population for the flagged files (resolve `$EXTRACT` → fill the stub from it, CREATE-style). After `MAX_RETRIES=2`, **HARD HALT** listing each surviving stub. A stub foundational file is NEVER a passing state — same mechanical gate as 5.3.2. This makes the `phase-4-templates.md:150` "MUST-populate non-stub" validator real (it was specced there but never implemented).
 
 #### 5.3.2 Audit body

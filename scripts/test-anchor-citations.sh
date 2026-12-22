@@ -30,6 +30,8 @@
 #   § 18 the idioms line names real declarations with their paths, never a heading; no block cites
 #        an extract file, and an older block that does is flagged by --check and fixed by --apply.
 #   § 19 a facet line a person wrote is kept and listed; one the generator wrote is re-derived.
+#   § 20 the leak scan walks the tree once and decides each token once, with the same verdicts;
+#        § 20b a `worktrees` directory in the source is searched, only `.claude/worktrees` is pruned.
 #
 # Everything runs under mktemp -d. Nothing is written outside it.
 #
@@ -895,6 +897,91 @@ done
 # success for the same assertion.
 if [ "$fail" -eq "$_a5_fail_before" ]; then
   ok "§5 all citations resolve on disk"
+fi
+
+# ── § 20  one walk of the tree, each token decided once, the same verdicts ───────────────
+# audit-anchoring.sh ran `find "$TARGET" -name <basename>` and a `grep -r` for every citation of
+# every artifact. 📏 On an installed NestJS monorepo that was 8,812 calls for 312 distinct tokens;
+# `-not -path` does not prune, so each find crossed node_modules and every worktree, and C2d of
+# audit-setup.sh never finished. The verdicts below are what the per-call version gave on the same
+# tree (a basename found only under node_modules stays a leak); the shim counts the walks.
+say "§ 20  the leak scan walks the tree once and keeps the per-call verdicts"
+P20="$TD/audit-cache"
+mkdir -p "$P20/src/components" "$P20/node_modules/lib" "$P20/.claude/commands" "$TD/shim20"
+printf 'export const order = 1\n' > "$P20/src/components/Order.ts"
+printf 'export const v = 1\n' > "$P20/node_modules/lib/Vendor.ts"
+printf '{"name":"audit-cache"}\n' > "$P20/package.json"
+seed_setup "$P20" .claude .claude/commands src src/components
+for c in add-page add-component add-endpoint add-test add-migration; do
+  cat > "$P20/.claude/commands/$c.md" <<ART
+---
+name: $c
+description: Fixture artifact.
+---
+
+# $c
+
+<!-- project-specific:start -->
+## Project-specific (auto-generated)
+
+> - **Where** (\`src/components/Order.ts:1\`): the order module, also \`lib/Order.ts\`.
+> - **Also** \`pkg/Vendor.ts\`, \`shared/Missing.ts\` and \`orders/unknownThing\`.
+> Cite-able sources: \`package.json\`, top-level: src/components.
+
+<!-- project-specific:end -->
+
+Do the thing.
+ART
+done
+printf '#!/bin/sh\nprintf "%%s\\n" "$1" >> "%s/finds"\nexec /usr/bin/find "$@"\n' "$TD/shim20" > "$TD/shim20/find"; chmod +x "$TD/shim20/find"
+A20=$(PATH="$TD/shim20:$PATH" bash "$ANCHOR_AUDIT" "$P20" --quiet --stdout 2>/dev/null || true)
+leaks20=$(printf '%s\n' "$A20" | sed -n 's/^Cross-project leaks:[[:space:]]*//p' | head -1)
+kinds20=$(printf '%s\n' "$A20" | sed -n 's/^- commands\/[a-z-]*\.md → `\(.*\)`$/\1/p' | sort | uniq -c | awk '{print $2 "×" $1}' | tr '\n' ' ')
+finds20=$(grep -cxF "$P20" "$TD/shim20/finds" 2>/dev/null || true)   # walks of the target; pack listings are not counted
+if [ "${leaks20:-x}" = "15" ] && [ "$kinds20" = "orders/unknownThing×5 pkg/Vendor.ts×5 shared/Missing.ts×5 " ]; then
+  ok "§20 the same 15 leaks as the per-call scan (a node_modules-only basename stays a leak)"
+else
+  bad "§20 the leak verdicts changed" "leaks=${leaks20:-none} kinds=[$kinds20]"
+fi
+if [ "$finds20" -eq 1 ]; then
+  ok "§20 one find walks the tree for 10 basename citations across 5 artifacts"
+else
+  bad "§20 the tree is walked once per citation, not once per run" "find walked the target ${finds20:-0} time(s)"
+fi
+
+# § 20b — the grep keeps directories named `worktrees` (real source has them); only the walk prunes
+# the exact `.claude/worktrees` path, and a file found ONLY there is now a leak — the one deliberate
+# difference from the per-call scan, which walked into every git worktree under .claude/.
+P20B="$TD/audit-worktrees"
+mkdir -p "$P20B/src/worktrees" "$P20B/.claude/commands" "$P20B/.claude/worktrees/wt1/src"
+printf 'export class WorktreeManager {} // mgr/WorktreeManager\n' > "$P20B/src/worktrees/manager.ts"
+printf 'export const onlyInACopy = 1\n' > "$P20B/.claude/worktrees/wt1/src/OnlyInCopy.ts"
+printf '{"name":"audit-worktrees"}\n' > "$P20B/package.json"
+seed_setup "$P20B" .claude .claude/commands src src/worktrees
+cat > "$P20B/.claude/commands/add-page.md" <<'ART'
+---
+name: add-page
+description: Fixture artifact.
+---
+
+# add-page
+
+<!-- project-specific:start -->
+## Project-specific (auto-generated)
+
+> - **Where** (`src/worktrees/manager.ts:1`): the manager, cited as `mgr/WorktreeManager`, beside `lib/OnlyInCopy.ts`.
+> Cite-able sources: `package.json`, top-level: src.
+
+<!-- project-specific:end -->
+
+Do the thing.
+ART
+A20B=$(bash "$ANCHOR_AUDIT" "$P20B" --quiet --stdout 2>/dev/null || true)
+l20b=$(printf '%s\n' "$A20B" | sed -n 's/^- commands\/add-page\.md → `\(.*\)`$/\1/p' | tr '\n' ' ')
+if [ "$l20b" = "lib/OnlyInCopy.ts " ]; then
+  ok "§20b an identifier in src/worktrees/ resolves; a file only under .claude/worktrees is the one new leak"
+else
+  bad "§20b src/worktrees/ and .claude/worktrees" "leaks: [$l20b]"
 fi
 
 say ""

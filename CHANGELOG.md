@@ -61,6 +61,82 @@ relied on ran only when the model chose to run them.
 - **The edit ledger is bounded:** `.claude/evidence/edits.jsonl` is trimmed past 1 MB to the last 30
   days and at most 10,000 lines.
 
+### The install audit stops reporting what no action can clear; a direct run's decisions are checked (2026-12-22)
+
+`audit-setup.sh` run read-only on an installed NestJS monorepo still raised errors that were Refract's
+reading, not the project's state: C2i 2 (4 on a fresh worktree of it), C2w 2, C2y 33. Each one
+either had no action that could clear it or pointed at the wrong thing.
+
+- **C2i — a registry and a runtime log are not unwritten knowledge.** `ai/declared-idioms.md` and
+  `ai/features/_index.md` are empty until their first row, and byte-identical to the template is
+  their correct state; the hook logs `ai/dynamic/session-log.md` and `changelog.md` are gitignored and
+  start from the stub in every new worktree. A registry now declares itself in its header
+  (`<!-- refract:registry … -->`, written by the installer with the four baseline templates), and
+  C2i reads the marker from the baseline source, so a copy installed before the marker is recognised
+  too. A file the project's git ignores is skipped. Both are counted on the ok line;
+  an unmarked, tracked copy of a template is still a stub.
+- **C2w — a helper another pack ships is checked for, never run blind.** `/deploy-stage` and
+  `/release` (devops 2.3.0) ran the infrastructure pack's `render.sh` unconditionally. They now test
+  for it, say it is absent and how to get it (`/setup-project --include=infrastructure`), and render
+  with `kubectl kustomize` / `helm template` instead. C2w treats a ref the command tests (`-f`, `-e`,
+  `-x`, directly or through the variable holding it) as resolved; an unguarded ref whose line names
+  its owner pack is a WARN naming the pack; with no owner named it stays an ERR, which now names the
+  pack that ships the helper.
+- **C2y — a probe's own operands, one unit of code at a time.** Of the 33: 18 joined two inline spans
+  of one sentence (a fixture count naming `benchmarks/fixtures/*` beside the tool name `rg`), 5 were a sed script or
+  replacement after the pipe (`s/`, `restrictions/`), one a regex in double quotes (`react-hooks/`),
+  two report examples quoting a probe, one kubectl's `job/`, two the project's own `ai/` notes. C2y
+  now reads each inline span as its own unit, drops single-quoted text and double-quoted patterns,
+  takes only the words after a probe command (`rg`, `grep`, `find`, `ls`, `fd`) up to the next
+  `|`, `;`, `&`, `(` or `)`, skips a fenced block labelled `text`/`console`/`output`/`log`, and treats
+  a probe that tests its root first (`[ -d tests ] && rg … tests/ || echo "n-a (no tests/)"`) as
+  resolved. The ERR counts installed artifacts only; a probe in the project's `ai/` docs is a WARN.
+  The three real ones were fixed at the source: `log-tail-method` (backend 2.7.1) finds the log file
+  instead of `ls logs/*.log 2>/dev/null`, and the report examples of `assertion-strength-scan`
+  (testing 2.7.1) and `memory-growth-scan` (performance 2.6.1) are labelled `text`. The harvest is one
+  awk pass: bash 3.2 segfaulted (exit 139) on a shell function inside a process substitution in a loop
+  over 3,107 rows.
+- **`/release` reads the project's own release rule.** Where `CLAUDE.md` (with its imports) or the
+  `git` block of `.claude/task-flow.json` names the project's own release flow, `/release` says so in
+  its first line, names where the rule is written, refuses `--execute` and `--resume` and ends
+  `Result: PROJECT-OWNED`, the way `/ship` reads the
+  project's delivery rules (#10). A rule written into the pack file would be lost on refresh.
+- **A direct run's end list is checked.** Under askPolicy `report: end`, a run with no task file
+  keeps its decisions in `ai/runs/<id>/decisions.md`, written by instruction only (#11's known gap).
+  NEW `task-file.py decisions <run-folder>` applies the task file's close rules to that file, and NEW
+  `gate-check.py` G1 `decisions` (shadow, as every new gate ships) calls it for every `closed` run of a change that carries no
+  task file; a change with a task file stays held by `task-file.py check --stage=close`. The verifier
+  is not the place: it cannot write and has no say in the list, which is the run's account for the
+  person to approve.
+- `lint-setup-contracts.sh` R13 reads `.claude/skills/<skill>/scripts/<x>` as a path in the target,
+  like `.claude/scripts/<x>`: quoting the infrastructure renderer made it demand the framework ship a
+  `scripts/render.sh`.
+- **Review round.** C2y's root test is a real test (`[ -d tests ]`, `test -d tests`), not the substring
+  `-d tests` that `ls -d tests/*/` also holds; an `ai/patterns/<name>.md` a pack ships, or an
+  `ai-patterns` row of the install record (`.claude/_install-claims.tsv`) names, counts as installed —
+  not `artifact-ownership.json`, which says which role may write a path. C2w counts a helper as checked
+  only when the same step tests it with `[ -f|-e|-x … ]` or `test -f|-e|-x …`, negated or not, before
+  running it (directly or through the variable that step assigned): `bash -x`, `ls -f`, `latest -f`, a
+  test of `x.sh.bak` and a test in another section are not checks.
+  C2i reads the registry marker only from the baseline, as the line under the heading. G1 `decisions`
+  ships in `shadow`, as `gates.json` says every new gate does. `/release` under a project rule also
+  refuses `--resume` and ends `Result: PROJECT-OWNED`.
+- **C2d finishes.** `audit-anchoring.sh` ran a `find` over the whole target and a `grep -r` over the
+  source roots for every citation of every artifact; `-not -path` filtered find's output but did not
+  stop the walk through node_modules, the pnpm store and `.claude/worktrees`. 📏 On the installed
+  monorepo that was 8,812 calls for 312 distinct tokens, 2.6 s per find and up to 7.7 s per grep on a
+  quiet machine, and two full audits sat in C2d for over three hours without finishing. Now one pruned
+  walk builds a basename index, each token is decided once (a file cache, since the per-file scan runs
+  in a subshell and bash 3.2 has no associative arrays), and the identifier-form tokens are found in
+  one `grep -o -F -f` pass, a token it did not print being re-checked only over the files that pass
+  matched. One verdict changes, on purpose: a citation whose file exists only under `.claude/worktrees/`
+  (copies of the repo on other branches) or a `.pnpm-store/` cache is now a leak. A source directory
+  named `worktrees` is still searched. Otherwise main's script and this one give byte-identical reports
+  on a 40 MB copy of the project's installed artifacts (9 min 52 s → 68 s). C2d on the project: 99 s.
+- Fixtures: `test-audit-precision.sh` parts D–F (22 cases, R13 and both review rounds included),
+  `test-baseline-sync-advisory.sh` case J3, `tests/hooks/run.sh` 7 G1 `decisions` cases (516 checks),
+  `test-anchor-citations.sh` § 20 (one walk of the target, the per-call verdicts) and § 20b
+  (`src/worktrees/` searched, `.claude/worktrees` pruned).
 
 ### One setting decides when a run asks the person — askPolicy (2026-12-21)
 

@@ -35,23 +35,25 @@ Stream structured JSON logs (Pino / Winston / zerolog / structlog) with `jq` fil
 
 ## Procedure
 
-1. Identify log source from `CLAUDE.md` or running process:
+1. Identify log source from `CLAUDE.md` or running process. A log file is found, never assumed: a
+   `logs/` folder this repo does not have lists nothing, and an empty list reads as "no logs".
    ```bash
-   # File-based
-   ls -1 logs/*.log 2>/dev/null
+   # File-based — every *.log the repo holds, wherever it lives; none is n-a, not "no errors"
+   rg --files --hidden --no-ignore -g '*.log' -g '!**/node_modules/**' . | head -20 | grep . || echo "file logs: n-a (no *.log in this repo)"
+   LOG=<one path from that list>          # every step below reads "$LOG"
    # Container
    docker compose ps --services
-   # Foreground process — pipe its stdout (redirect at start: `bun run start:dev | tee logs/app.log`)
+   # Foreground process — pipe its stdout (redirect at start: `bun run start:dev | tee "$LOG"`)
    ```
 2. Tail with the right command:
    ```bash
-   tail -F logs/app.log                # file
+   tail -F "$LOG"                # file
    docker compose logs -f api          # container
    ```
 3a. **Probe the encoding before building any predicate** — this step is not optional:
    ```bash
-   tail -n 50 logs/app.log | jq -r '.level | type' | sort -u   # number | string | null
-   tail -n 1  logs/app.log | jq -r 'keys | join(",")'          # which key carries the correlation id
+   tail -n 50 "$LOG" | jq -r '.level | type' | sort -u   # number | string | null
+   tail -n 1  "$LOG" | jq -r 'keys | join(",")'          # which key carries the correlation id
    ```
    | Probe returns | Level predicate to use |
    |---|---|
@@ -66,24 +68,24 @@ Stream structured JSON logs (Pino / Winston / zerolog / structlog) with `jq` fil
 3b. Apply the filter via `jq`, using the level predicate and correlation key 3a resolved:
    ```bash
    # Errors only — predicate from 3a, never hardcoded
-   tail -F logs/app.log | jq -c 'select(.level >= 50)'                 # numeric-level logger
-   tail -F logs/app.log | jq -c 'select((.level|ascii_downcase) as $l | $l=="error" or $l=="fatal")'   # label logger
+   tail -F "$LOG" | jq -c 'select(.level >= 50)'                 # numeric-level logger
+   tail -F "$LOG" | jq -c 'select((.level|ascii_downcase) as $l | $l=="error" or $l=="fatal")'   # label logger
    # Single request trace — probed key, both flat and nested forms
-   tail -F logs/app.log | jq -c --arg id "abc-123" 'select(.reqId == $id or .req.id == $id or .correlationId == $id or .request_id == $id or .traceId == $id)'
+   tail -F "$LOG" | jq -c --arg id "abc-123" 'select(.reqId == $id or .req.id == $id or .correlationId == $id or .request_id == $id or .traceId == $id)'
    # One module
-   tail -F logs/app.log | jq -c 'select(.context == "OrdersService")'
+   tail -F "$LOG" | jq -c 'select(.context == "OrdersService")'
    # One tenant
-   tail -F logs/app.log | jq -c --arg t "tenant_42" 'select(.tenantId == $t or .tenant_id == $t)'
+   tail -F "$LOG" | jq -c --arg t "tenant_42" 'select(.tenantId == $t or .tenant_id == $t)'
    # Slow requests
-   tail -F logs/app.log | jq -c 'select(.responseTime > 500)'
+   tail -F "$LOG" | jq -c 'select(.responseTime > 500)'
    ```
 4. For unstructured fallback, swap `jq` for `grep -E`:
    ```bash
-   tail -F logs/app.log | grep -E 'ERROR|FATAL|reqId=abc-123'
+   tail -F "$LOG" | grep -E 'ERROR|FATAL|reqId=abc-123'
    ```
 5. Pretty-print one event when investigating:
    ```bash
-   tail -n 200 logs/app.log | jq 'select(.reqId=="abc-123")' | jq -s '.'
+   tail -n 200 "$LOG" | jq 'select(.reqId=="abc-123")' | jq -s '.'
    ```
 
 ## Output

@@ -1,4 +1,5 @@
 # Declared idioms
+<!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
 Shared units this project depends on that `/setup-project` must always extract, whatever their
 number of users. A unit built on purpose (a wrapper, a gate, a token source) starts with fewer
