@@ -17,7 +17,8 @@ Used by:
 - `/task`: § *Refine mode* and every single-card run;
 - `/add-feature`: P0 step 6;
 - `/fix-bug`: Phase 1;
-- `/analyze-task` and `/expand-task`.
+- `/analyze-task` and `/expand-task`;
+- a user story, whoever asks for it ([`user-story.md`](user-story.md)).
 
 ## 0. Where the files go
 - **Under `/task`:** `ops-local/refine/<card-key>/brief.md` and `study.md`, `questions.md` when
@@ -104,7 +105,9 @@ Also read, here and not later:
   says it: a person's decision, by role and date, or a pick the build made and nobody was told of. A
   person's decision changes only by the card's own words or an answer;
 - the card's own branches and PRs. Work that is finished and not in the branch the tester uses is the
-  brief's first line: a card can come back as "not solved" because it was tested without its fix;
+  brief's first line: a card can come back as "not solved" because it was tested without its fix.
+  Where the work is comes from git (`git merge-base --is-ancestor <commit> origin/<target>`, and the
+  commit that is deployed there), never from a note in the card's files, which may be older;
 - under `/task` with a `git` block, the rules that exist only on a PR target branch (`/task`
   Phase 3).
 

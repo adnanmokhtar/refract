@@ -669,6 +669,7 @@
 .claude/templates/snippets/study-before-build.md  0ccb0431f5ba0a7a733c61621fe6265af0eb650f8bf32d549e24bf1bc4d308a2
 .claude/templates/snippets/study-before-build.md  133dd7e7dd48b8353bce6aa449592a2542e396aab00ade093bdd91502b990a7a
 .claude/templates/snippets/study-before-build.md  18f23e42d733e6924188595321ba35232aa6edae88cb81ab0fbf25c9c30d27bb
+.claude/templates/snippets/study-before-build.md  6dc44445a51fabfb99ef0dd9fd1c909c7cdcd004426e33c03c539a2a69cd0fb7
 .claude/templates/snippets/study-before-build.md  85a5814b8db235ad6b92fcacde9e2afcbb5e157d6f873c431a420a68fe285efc
 .claude/templates/snippets/study-before-build.md  883db98c4c8ef1d750aea3575219c88af39c0490afc617e04a94bb5ca5efdf40
 .claude/templates/snippets/study-before-build.md  9c8e11a262a0130dd190b9017e8cc41741de1b8157915717c71d1989004c0c71
@@ -694,6 +695,7 @@
 .claude/templates/snippets/task-file.md  eb0419cfecec0bddc454038009a929ed5f9742e82ecf9ac487fef3966b7f47c5
 .claude/templates/snippets/test-level.md  aabb8f7758cebbcc61d720a2ad9d4c51a7fe7e103329e76025babf3de7c737c1
 .claude/templates/snippets/test-level.md  ac3e6530f11d742fde7e16d6977878a0e71639b8ee6302cb4ac679b1fbd0521b
+.claude/templates/snippets/user-story.md  98c58cab76a0a22bd3ae7f6fbd8e19e17d3979cf4981424f74160c12f35f2c17
 CLAUDE.md  3c3cc4d9004f0ac52cd70fb9c1e0913a09146dabcbd9e079315d8fb5188cecc6
 CLAUDE.md  b6a8924662f22f08fa7ae77cc4914b9fcce9f288455003830a8158410de6f0a3
 ai/README.md  21925c2499d7755c6dbc5723ca0cbc35f858e8a2d78b40a4c9b9bccc23991052

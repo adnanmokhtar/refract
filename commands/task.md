@@ -3,7 +3,7 @@ description: Execute ONE tracker item end to end, close it against its requireme
 compatibility: Requires a task-provider MCP in .mcp.json OR that provider's credentials in .env. A healthy MCP is used first; on 401 or a missing MCP it falls back to the provider's REST API over the .env creds, and it halts only when neither exists. Several providers configured plus an ambiguous ref costs one question. Write-back only moves a card forward or comments — it never deletes or downgrades.
 kind: command
 pack: orchestration
-version: 1.17.0
+version: 1.18.0
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Skill, Task]
 ---
 
@@ -438,6 +438,12 @@ A card built on an assumption comes back from QA. A question asked after the bui
 the owner had to answer twice. `refine` does the understanding for the whole batch first, and
 builds nothing.
 
+**The story of one card.** When the person asks for a card's story ("write it as a user story",
+"study it and write it"), the card is studied and its description written by
+[`user-story.md`](../templates/snippets/user-story.md), on any card, in any list. The story is the
+request in the team's words, so it goes on the card; the brief, plan and approval still do not
+(§ *Board comments*). It moves no card and is not an approval.
+
 0. **Sync the shared briefs** (`task-briefs.py pull`, then `push --all`; § *Board comments*), so
    a card another machine already briefed is not studied again, and this machine's own briefs
    reach the others.
@@ -669,7 +675,9 @@ that list on the board. `add` does. It creates cards and does no code work, so t
 3. **Each card** is written in the board's language (read three of its cards first):
    - **title** — what to do, imperative;
    - **description** — why, citing the source line and the evidence `file:line`, then what to
-     change;
+     change. A card that holds a **user story** is studied and written by
+     [`user-story.md`](../templates/snippets/user-story.md) instead: the rules first, numbered, then
+     the cases, then criteria that each name their rule;
    - a **`## Acceptance Criteria`** section, one testable line per criterion. It is the section
      `/task` reads back as AC ([`task-providers.md`](../templates/integrations/task-providers.md)
      § AC parsing);
