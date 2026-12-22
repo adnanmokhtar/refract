@@ -87,7 +87,8 @@
           },
           {
             "type": "command",
-            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && .claude/hooks/card-record-gate.sh"
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && .claude/hooks/card-record-gate.sh",
+            "timeout": 300
           }
         ]
       },
@@ -96,7 +97,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && .claude/hooks/card-record-gate.sh"
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && .claude/hooks/card-record-gate.sh",
+            "timeout": 300
           }
         ]
       },

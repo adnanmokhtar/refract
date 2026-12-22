@@ -2007,7 +2007,7 @@ run_worktrees
 # The gate runs every check the close needs, not only the run record: the list (the project's
 # closureCheck, else requirements-check.py on the record folder's list), the task file's close
 # (task-file.py check --stage=close), and gate-check's FAILs (a block-mode FAIL recorded for the card's
-# HEAD, or G0 in any mode), each bounded by REFRACT_CARD_GATE_TIMEOUT. A PR's body (or
+# HEAD, or G0 in any mode), all inside one budget, REFRACT_CARD_GATE_TIMEOUT, whose end refuses. A PR's body (or
 # --body-file) never makes a PR a card's (a release PR lists cards, a fix links the card it follows up):
 # only the branch or a title prefix does, and one naming a card no record folder holds is refused; a PR
 # that names no card passes. A card merged into the base, or checked out in no worktree, is not checked.
@@ -2079,6 +2079,34 @@ f = json.load(open(sys.argv[1])); f["closureCheck"] = "sh %s/slow.sh <key>" % sy
 PY
   rc=$(gate Bash s-0001 "$TP" "$C/wt" "$PR" REFRACT_CARD_GATE_TIMEOUT=2)
   cg_ok "$rc/$(grep -q 'did not finish in 2s' "$W/err" && echo named)" "2/named" "a-closure-check-past-its-time-blocks-and-says-so"
+  # ONE BUDGET, AND RUNNING OUT REFUSES: a G0 check still running at the deadline is killed and refuses
+  # (it used to read as no FAIL, and pass); the checks share the budget instead of each getting it.
+  python3 - "$C/main/.claude/task-flow.json" <<'PY'
+import json, sys
+f = json.load(open(sys.argv[1])); f.pop("closureCheck"); json.dump(f, open(sys.argv[1], "w"))
+PY
+  GC="$C/main/.claude/scripts/gate-check.py"; cp "$GC" "$W/gc.py"
+  printf 'import time\ntime.sleep(30)\n' > "$GC"
+  SECONDS=0; rc=$(gate Bash s-0001 "$TP" "$C/wt" "$PR" REFRACT_CARD_GATE_TIMEOUT=10 2>/dev/null)
+  cg_ok "$rc/$(grep -q 'gate-check G0 .*did not finish in 10s' "$W/err" && echo named)/$([ "$SECONDS" -lt 25 ] && echo fast)" \
+    "2/named/fast" "a-g0-check-past-the-budget-refuses"
+  printf 'import time\ntime.sleep(4)\n' > "$GC"
+  printf 'sleep 4\n' > "$W/slow4.sh"
+  python3 - "$C/main/.claude/task-flow.json" "$W" <<'PY'
+import json, sys
+f = json.load(open(sys.argv[1])); f["closureCheck"] = "sh %s/slow4.sh <key>" % sys.argv[2]; json.dump(f, open(sys.argv[1], "w"))
+PY
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$PR" REFRACT_CARD_GATE_TIMEOUT=6)" 2 "the-checks-share-one-budget"
+  cp "$W/gc.py" "$GC"
+  # the wiring's timeout sits above the budget's ceiling, so the hook answers before Claude Code kills it
+  cg_ok "$(python3 - "$REPO_ROOT/templates/repo-baseline/.claude/settings.json" "$HOOKS/card-record-gate.sh" <<'PY'
+import json, re, sys
+s = json.load(open(sys.argv[1]))
+t = sorted({h.get("timeout") for g in s["hooks"]["PreToolUse"] for h in g["hooks"] if "card-record-gate" in h["command"]})
+cap = re.search(r"REFRACT_CARD_GATE_TIMEOUT\"\) or (\d+)\), 1\), (\d+)\)", open(sys.argv[2]).read())
+print("ok" if t and None not in t and cap and int(cap.group(2)) + 5 < min(t) else "timeouts %s, cap %s" % (t, cap and cap.groups()))
+PY
+)" ok "wiring-timeout-sits-above-the-budget"
   python3 - "$C/main/.claude/task-flow.json" <<'PY'
 import json, sys
 f = json.load(open(sys.argv[1])); f.pop("closureCheck"); json.dump(f, open(sys.argv[1], "w"))

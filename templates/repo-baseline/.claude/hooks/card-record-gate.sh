@@ -58,8 +58,13 @@
 # app.clickup.com/t/<id> URL; with `provider` jira or linear a bare KEY-1 (a GitHub `#<n>` is never
 # read: it is how a PR cites an issue it does not close). A PR naming no card is not a card's: allowed.
 # WHAT IS CHECKED, each from the main checkout's copy (else the global one) — never the card
-# worktree's, which the builder can edit — each bounded by REFRACT_CARD_GATE_TIMEOUT (default 120 s;
-# a check that does not finish refuses), every one exit 0 or the PR / the move is refused:
+# worktree's, which the builder can edit — every one exit 0 or the PR / the move is refused.
+# ONE BUDGET, AND RUNNING OUT REFUSES. Every check, and every card a PR may be, shares one wall-clock
+# budget counted from the hook's start: REFRACT_CARD_GATE_TIMEOUT (default 240 s, at most 280 s),
+# below the 300 s `timeout` its wiring in settings.json sets. Claude Code kills a hook at that
+# timeout and a killed PreToolUse hook does not block, so the hook must answer first: a check still
+# running at the deadline is killed with its whole process group, one not started by then is not
+# started, and a watchdog refuses whatever else is still running — each says so and refuses.
 #   1. the run record, requirements-check.py --record-only, in the worktree that has the card's branch
 #      checked out, against the merge-base with `git.branchFrom` (default origin/main). A copy older
 #      than record 8 (no --session) → block: stale install;
@@ -97,7 +102,31 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 printf '%s' "$payload" | python3 -c '
-import json, os, re, subprocess, sys
+import json, os, re, signal, subprocess, sys, time
+
+# One budget for the whole hook, below its settings.json timeout (§ ONE BUDGET).
+try:
+    BUDGET = min(max(int(os.environ.get("REFRACT_CARD_GATE_TIMEOUT") or 240), 1), 280)
+except ValueError:
+    BUDGET = 240
+DEADLINE = time.monotonic() + BUDGET
+CHILD = []
+
+
+def out_of_time(*_):
+    for c in CHILD:
+        try:
+            os.killpg(c.pid, signal.SIGKILL)
+        except OSError:
+            pass
+    print("Blocked by card-record-gate: its checks did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT, the "
+          "whole hook\x27s budget) — a check that cannot finish refuses. Run them yourself (/task Phase 6), "
+          "then try again." % BUDGET, file=sys.stderr)
+    os._exit(2)
+
+
+signal.signal(signal.SIGALRM, out_of_time)
+signal.setitimer(signal.ITIMER_REAL, BUDGET + 5)
 
 try:
     p = json.loads(sys.stdin.read() or "{}")
@@ -111,6 +140,32 @@ sid, transcript = str(p.get("session_id") or ""), str(p.get("transcript_path") o
 def git(d, *a):
     r = subprocess.run(["git", "-C", d] + list(a), capture_output=True, text=True)
     return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def bounded(args, **kw):
+    """-> the CompletedProcess, or None when the budget ran out before it finished (it is killed, its
+    whole process group with it) or before it started."""
+    left = DEADLINE - time.monotonic()
+    if left <= 0:
+        return None
+    try:
+        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                start_new_session=True, **kw)
+    except OSError as e:
+        return subprocess.CompletedProcess(args, 127, "", str(e))
+    CHILD.append(proc)
+    try:
+        out, err = proc.communicate(timeout=left)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except OSError:
+            pass
+        proc.communicate()
+        return None
+    finally:
+        CHILD.remove(proc)
+    return subprocess.CompletedProcess(args, proc.returncode, out, err)
 
 
 def main_of(d):
@@ -387,19 +442,6 @@ def block(card, lines):
     sys.exit(2)
 
 
-LIMIT = int(os.environ.get("REFRACT_CARD_GATE_TIMEOUT") or 120)
-
-
-def bounded(args, **kw):
-    """-> the CompletedProcess, or None when it did not finish within LIMIT seconds."""
-    try:
-        return subprocess.run(args, capture_output=True, text=True, timeout=LIMIT, **kw)
-    except subprocess.TimeoutExpired:
-        return None
-    except OSError as e:
-        return subprocess.CompletedProcess(args, 127, "", str(e))
-
-
 def tail(r, n=12):
     return [l for l in (r.stdout + r.stderr).strip().split("\n") if l.strip()][-n:]
 
@@ -418,7 +460,7 @@ def more_checks(b, wt):
         cmd = closure.replace("<key>", shlex.quote(card))
         r = bounded(["bash", "-c", cmd], cwd=main)
         if r is None:
-            return ["the project\x27s closureCheck (`%s`) did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT)." % (cmd, LIMIT)]
+            return ["the project\x27s closureCheck (`%s`) did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT, the hook\x27s whole budget)." % (cmd, BUDGET)]
         if r.returncode != 0:
             return ["the project\x27s closureCheck (`%s`) exits %d:" % (cmd, r.returncode)] + tail(r)
     tf = str(flow.get("taskFile") or "ai/tasks/<key>.md").replace("<key>", card)
@@ -432,7 +474,7 @@ def more_checks(b, wt):
                 "/setup-project --refresh." % script]
     r = bounded([sys.executable, script, "check", path, "--stage=close", "--record=" + folder], cwd=wt)
     if r is None:
-        return ["the task file\x27s close check did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT)." % LIMIT]
+        return ["the task file\x27s close check did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT, the hook\x27s whole budget)." % BUDGET]
     if r.returncode != 0:
         return ["its task file does not close (`task-file.py check %s --stage=close --record=%s`):" % (tf, folder)] + tail(r)
     head = git(wt, "rev-parse", "HEAD")
@@ -445,8 +487,11 @@ def more_checks(b, wt):
     gc = project_script("gate-check.py")
     if os.path.isfile(gc):
         r = bounded([sys.executable, gc, "--local", "--only=G0", "--no-evidence", "--json", "--repo=" + wt], cwd=wt)
+        if r is None:
+            return ["gate-check G0 (the acceptance lock) did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT, the hook\x27s "
+                    "whole budget) — a lock that cannot be read refuses." % BUDGET]
         try:
-            recs = json.loads(r.stdout).get("records") or [] if r is not None else []
+            recs = json.loads(r.stdout).get("records") or []
         except ValueError:
             recs = []
         for rec in recs:
@@ -467,7 +512,10 @@ def check(b):
     script = os.path.join(main, ".claude", "scripts", "requirements-check.py")
     if not os.path.isfile(script):
         script = os.path.expanduser("~/.claude/scripts/requirements-check.py")
-    ver = subprocess.run([sys.executable, script, "--version"], capture_output=True, text=True).stdout if os.path.isfile(script) else ""
+    r = bounded([sys.executable, script, "--version"]) if os.path.isfile(script) else None
+    if os.path.isfile(script) and r is None:
+        return ["its closure check did not report its version in %ds (REFRACT_CARD_GATE_TIMEOUT, the hook\x27s whole budget)." % BUDGET]
+    ver = r.stdout if r is not None else ""
     m = re.match(r"requirements-check record (\d+)\s*$", ver)
     if not m or int(m.group(1)) < 8:
         block(card, ["the closure check here (%s) predates the session-bound record (record 8)." % script,
@@ -486,7 +534,7 @@ def check(b):
     env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
     r = bounded(args, env=env, cwd=main)
     if r is None:
-        return ["its closure check did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT)." % LIMIT]
+        return ["its closure check did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT, the hook\x27s whole budget)." % BUDGET]
     if r.returncode == 0:
         return more_checks(b, wt)
     out = [l for l in (r.stdout + r.stderr).split("\n")

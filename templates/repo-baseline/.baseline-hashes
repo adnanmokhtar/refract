@@ -40,6 +40,7 @@
 .claude/GUIDE.md  cef6d6316b81b05843db34a0a1cb1db0561e35092169ac474c866cbbf75d8ceb
 .claude/GUIDE.md  d48592487cc071d25183d14e7e1d0348958a288993712bceb26d056153d82fcf
 .claude/GUIDE.md  d82236dbecebca59172a16b183a761ef124fa8b53993ad0642a45fe6b8c90368
+.claude/GUIDE.md  e0e4f01a07d6ba7c6e42d68eadf729f0f84fea505768a6e06b9d1ece1ec58a15
 .claude/GUIDE.md  e22639b71c428ca0c7ca285307421c8b7782bd91b819589f4df560961f8facf5
 .claude/GUIDE.md  e2e56d6aefdccd617c0c1fd5b5d94eb476b40310dff07c9deb6713730f6146fd
 .claude/GUIDE.md  eed27cb48361a2d67b675cdba20ca6e8d50108696323b2c1185a77fa7155c276
@@ -123,6 +124,7 @@
 .claude/hooks/card-record-gate.sh  1cd72826114e0bd93d00709c757ca84f61f1eb78b7360b55bf2c6397a7c04b50
 .claude/hooks/card-record-gate.sh  7334c882ff474cdb81fe502fb5dd121fd936b85e9fb59b392d153c5507e62f88
 .claude/hooks/card-record-gate.sh  97ae6885ad968bf18483dd3893bc4ec2aa0476993f4982804dc1154c4dae6cc8
+.claude/hooks/card-record-gate.sh  9df903a6727131d4f33ae187c0dffac244cb3d2a6d718125eb92f5f2e3d8c76a
 .claude/hooks/card-record-gate.sh  af634c7d5d4c70227de8745a7252ec11b94a449c6572677afc5e57912243e919
 .claude/hooks/card-record-gate.sh  bbd1f5412e1d1f2fdf76478f4e06120843a071b085c52c09b123652dcc59b375
 .claude/hooks/card-record-gate.sh  c870fe38536866f45c2352d02e5778ea6ac29f64e0e86321d5b61053439b7c67
@@ -388,6 +390,7 @@
 .claude/settings.json  93d851d8f50be497d74da9dc22e19fac1922254e5cfdf6c8d70f3228b1660c42
 .claude/settings.json  a8560809e9e832525e27f5e22742811b67e30dce4e94daa79a106386c582e461
 .claude/settings.json  b6e9fff7f4b2d678c1d93949176eed4a48d64ed8f79a0763efb77377916b3ca5
+.claude/settings.json  c0b93ddf2ffb54a72467e2e2fde73659aae007c3edef753df49fb559daeebe3b
 .claude/settings.json  c1ef8fee07d1c7f1d1c77b1b3fad4e60dc732f8498407c2f4d282e7533121783
 .claude/settings.json  db077e693a616491c18254696ed890215c98690f87851d8e7b923f407eb88f3c
 .claude/settings.json  e9d623b5928a815e110322d274264e9eef5f7c022ac99a5b62e1d836ce7b9e81
