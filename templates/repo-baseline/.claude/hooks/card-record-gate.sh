@@ -20,8 +20,9 @@
 #     …/pulls` sending fields (`-f head=x`, `-fhead=x`) or `-X POST`; a GraphQL `createPullRequest`
 #     (`gh api graphql`, curl); curl POSTing to api.github.com/repos/…/pulls; or a GitHub MCP tool
 #     whose name holds `create_pull_request`. Where the call names its head (`--head`, `-f head=…`,
-#     `"head": "…"`, `headRefName`) it is read from the command as written; otherwise the branch
-#     cannot be read (§ WHICH CARD, "name --head literally");
+#     `"head": "…"`, `headRefName`) it is read from the command as written; otherwise — no head, or
+#     a `--head` only the flattened command shows (`--head \`+newline, a tab, `"--head"`, `--he\ad`) —
+#     the branch cannot be read (§ WHICH CARD, "name --head literally");
 #     NOT CAUGHT, by design: deliberate evasion — a shell function or alias wrapping gh, a script
 #     file, a python / node subprocess, an API call assembled at run time. The gate holds an honest
 #     session to the card's record; it is not a sandbox, and does not chase those;
@@ -354,6 +355,8 @@ if tool == "Bash":
         title = pr_title(seg)
         if pr.re is PR_CLI:
             h = re.search(r"(?:--head[ =]|-H\s+)((?:\"(?:[^\"\\]|\\.)*\"|\x27[^\x27]*\x27|\\.|[^\s;&|()\"\x27\\])+)", seg)
+            if not h and re.search(r"(?:^|\s)(?:--head|-H)(?:[\s=]|$)", flat[pr.start():]):
+                head_given = unresolved = True               # `--head \`+newline, a tab, `"--head"`, `--he\ad`
         else:                                               # the API names its head in a field, or not at all
             h = re.search(r"(?:(?:-[fF]|\b)head=|\\?[\"\x27]head\\?[\"\x27]\s*:\s*|\bheadRefName\s*:\s*)((?:\\?\"[^\"\\\s]*\\?\"|[^\s;&|()\"\x27\\,}]+))", seg)
             unresolved = unresolved or not h

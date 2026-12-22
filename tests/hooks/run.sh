@@ -2255,6 +2255,11 @@ PY
   BY_QSUB3="gh 'pr' 'create' --base main --head feat/refund"
   BY_ESCSUB='gh pr cr\eate --base main --head feat/refund'
   BY_APIF='gh api repos/o/r/pulls -fhead=feat/refund -fbase=main -ftitle=x'
+  # a --head the shell reads but the raw text splits: the branch cannot be read, every live card holds
+  BY_HCONT='gh pr create --base main --head \<NL>feat/refund'
+  BY_HTAB='gh pr create --base main --head<TAB>feat/refund'
+  BY_HQUOTED='gh pr create --base main "--head" feat/refund'
+  BY_HESC='gh pr create --base main --he\ad feat/refund'
   bypasses() {  # expected exit · name prefix · name suffix · [the shapes to run; all when none]
     local want=$1 pre=$2 suf=$3 n c; shift 3
     while IFS=$'\t' read -r n c; do
@@ -2279,6 +2284,10 @@ by-quoted-pr	$BY_QSUB2
 by-single-quoted-words	$BY_QSUB3
 by-escaped-create	$BY_ESCSUB
 by-api-attached-fields	$BY_APIF
+by-head-after-a-continuation	$BY_HCONT
+by-head-after-a-tab	$BY_HTAB
+by-quoted-head-flag	$BY_HQUOTED
+by-escaped-head-flag	$BY_HESC
 BYPASSES
   }
   bypasses 2 pr-opened -is-gated
@@ -2302,7 +2311,7 @@ BYPASSES
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SP")")" 0 "honest-pr-head-pattern-matching-a-whole-card-passes"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SG")")" 0 "honest-pr-from-a-directory-that-is-no-repo-passes"
   bypasses 0 honest-pr-opened -passes by-path by-wrap by-api by-gql by-curl by-tab-before-create by-continuation-before-repo \
-    by-single-quoted-words by-escaped-create by-api-attached-fields
+    by-single-quoted-words by-escaped-create by-api-attached-fields by-head-after-a-tab by-quoted-head-flag
   cp "$C/main/.claude/scripts/requirements-check.py" "$W/rc.py"
   printf 'import sys\nprint("requirements-check record 7"); sys.exit(0)\n' > "$C/main/.claude/scripts/requirements-check.py"
   rc=$(gate Bash s-0001 "$TP" "$C/wt" "$PR")
