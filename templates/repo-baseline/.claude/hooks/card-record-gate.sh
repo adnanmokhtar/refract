@@ -15,8 +15,8 @@
 #   - a PR opened: `gh pr create` / `gh pr new` run as a command in a Bash command line — gh where a
 #     command can start (the start, after a separator, assignments or a prefix word such as env, sudo,
 #     xargs, `bash -c`, eval), never gh named as text in a message, an echo or a grep pattern (a quoted
-#     string holding whitespace, or a heredoc that is a message or cat's data, is text unless
-#     `bash -c` / `eval` runs it) — in any form an ordinary shell command takes: gh by any path (`/opt/homebrew/bin/gh`), escaped (`\gh`), through a variable
+#     string holding whitespace, or a heredoc that is a message or is read by no shell, is text
+#     unless `bash -c` / `eval` or a call in it runs it) — in any form an ordinary shell command takes: gh by any path (`/opt/homebrew/bin/gh`), escaped (`\gh`), through a variable
 #     (`$GH`), inside `bash -c "…"` / `$(…)` / backticks, `-R`/`--repo` before or after `pr`, any
 #     whitespace, a `\` line continuation, quoted or escaped words (`gh "pr" create`, `cr\eate`: the
 #     command is matched with `\`+newline joined and every quote and backslash removed); `gh api
@@ -98,8 +98,9 @@ set -uo pipefail
 [ -f ".claude/.no-card-record-gate" ] && exit 0
 payload=$(cat)
 # Fast path: no python for a command that opens no PR and moves no card. Matched with every quote and
-# backslash removed (no fork), so `gh pr cr\eate`, `gh "pr" create` and a JSON `\t` still reach python.
-flat=${payload//\\/}; flat=${flat//\"/}; flat=${flat//\'/}
+# backslash removed, so `gh pr cr\eate`, `gh "pr" create` and a JSON `\t` still reach python.
+# By tr: bash 3.2 (macOS) takes seconds to do it itself on a 15 KB command, and minutes on a longer one.
+flat=$(printf '%s' "$payload" | LC_ALL=C tr -d "\\\\\"'")
 case "$flat" in
   *pr*create*|*pr*new*|*pulls*|*createPullRequest*|*mcp__*|*api.trello.com*) ;;
   *) exit 0 ;;
@@ -264,21 +265,60 @@ def shell_word(raw):
 # with its flags; `timeout 120`, `flock <file>`; `op run --`, `mise exec --`; `bash -c` / `sh -lc`; eval),
 # each by name or by path, or through a variable. Never after an ordinary argument:
 # `git commit -m "run gh pr create"`, `echo …`, `grep "gh pr create"` are text.
+#
+# Read one word at a time (gh_commands), never as one pattern: a flag may or may not take the next word as
+# its value, and `op run` takes any number, so a pattern tries every combination — hours on 30 wrappers.
+B = r"[^\S\n]"                                            # a newline ends a command; it never joins two words
 BY_PATH = r"(?:[^\s;&|()`]*/)?"
-OPTS = r"(?:\s+-\S+(?:\s+[^-\s;&|()]\S*)?)*\s+"
-PREFIX = (r"(?:[A-Za-z_]\w*=[^\s;&|()`]*\s+"
-          r"|" + BY_PATH + r"(?:command|builtin|env|sudo|doas|time|nohup|exec|nice|ionice|caffeinate|xargs|stdbuf|setsid"
-          r"|unbuffer|noglob|if|while|until|then|do|else|elif|!|\{)" + OPTS +
-          r"|" + BY_PATH + r"(?:g?timeout|flock)" + OPTS + r"[^\s;&|()]+\s+"
-          r"|" + BY_PATH + r"(?:(?:op|doppler|infisical)\s+run|(?:mise|direnv|aws-vault)\s+exec)(?:\s+[^\s;&|()]+)*?\s+"
-          r"|" + BY_PATH + r"(?:bash|sh|zsh|dash|ksh)(?:\s+-\w+)*?\s+-\w*c\w*\s+"
-          r"|eval\s+)*")
-GH = r"(?:^|[;&|(`\n])\s*" + PREFIX + r"(?:[^\s;&|()`]*/)?(?:gh|\$\{?\w+\}?)"
-FLAGS = r"(?:-[^\s;&|()]+(?:\s+[^-\s;&|()][^\s;&|()]*)?\s+)*"
-PR_CLI = re.compile(GH + r"\s+" + FLAGS + r"pr\s+" + FLAGS + r"(?:create|new)\b")
-PR_API = re.compile(GH + r"\s+" + FLAGS + r"api\b(?=[^;&|\n]*\brepos/[^\s/]+/[^\s/]+/pulls/?[\"\x27]?(?:[\s;&|)]|$))"
+STARTS = re.compile(r"\A|[;&|(`\n]")
+GH_WORD = re.compile(BY_PATH + r"(?:gh|\$\{?\w+\}?)(?=" + B + ")", re.I)
+STEPS = {}
+for state, pattern, then in (
+        ("command", r"[A-Za-z_]\w*=[^\s;&|()`]*" + B + "+", "command"),
+        ("command", BY_PATH + r"(?:command|builtin|env|sudo|doas|time|nohup|exec|nice|ionice|caffeinate|xargs"
+         r"|stdbuf|setsid|unbuffer|noglob|if|while|until|then|do|else|elif|!|\{)(?=" + B + ")", "flags"),
+        ("command", BY_PATH + r"(?:g?timeout|flock)(?=" + B + ")", "flags then a word"),
+        ("command", BY_PATH + r"(?:(?:op|doppler|infisical)" + B + r"+run|(?:mise|direnv|aws-vault)" + B + r"+exec)(?="
+         + B + ")", "words"),
+        ("command", BY_PATH + r"(?:bash|sh|zsh|dash|ksh)(?=" + B + ")", "shell flags"),
+        ("command", r"eval" + B + "+", "command"),
+        ("flags", B + r"+-\S+", "flags"),
+        ("flags", B + r"+-\S+" + B + r"+[^-\s;&|()]\S*", "flags"),
+        ("flags", B + "+", "command"),
+        ("flags then a word", B + r"+-\S+", "flags then a word"),
+        ("flags then a word", B + r"+-\S+" + B + r"+[^-\s;&|()]\S*", "flags then a word"),
+        ("flags then a word", B + r"+[^\s;&|()]+" + B + "+", "command"),
+        ("words", B + r"+[^\s;&|()]+", "words"),
+        ("words", B + "+", "command"),
+        ("shell flags", B + r"+-\w+", "shell flags"),
+        ("shell flags", B + r"+-(?=\w*c)\w+" + B + "+", "command")):
+    STEPS.setdefault(state, []).append((re.compile(pattern), then))
+FLAGS = r"(?:-[^\s;&|()]+(?:" + B + r"+[^-\s;&|()][^\s;&|()]*)?" + B + "+)*"
+PR_CLI = re.compile(BY_PATH + r"(?:gh|\$\{?\w+\}?)" + B + "+" + FLAGS + "pr" + B + "+" + FLAGS + r"(?:create|new)\b")
+PR_API = re.compile(BY_PATH + r"(?:gh|\$\{?\w+\}?)" + B + "+" + FLAGS + r"api\b(?=[^;&|\n]*\brepos/[^\s/]+/[^\s/]+/pulls/?[\"\x27]?(?:[\s;&|)]|$))"
                     r"(?![^;&|\n]*\s(?:-X\s*|--method[\s=]+)[\"\x27]?GET\b)"
                     r"(?=[^;&|\n]*(?:\s(?:-X\s*|--method[\s=]+)[\"\x27]?POST\b|\s(?:-f|-F)\S|\s(?:-f|-F|--field|--raw-field|--input)[\s=]))", re.I)
+
+
+def gh_commands(flat):
+    """-> (where its command starts, where gh stands) for each gh run as a command. A place in the text is
+    read once in each state, whatever led to it, so the time grows with the length alone."""
+    found, seen = [], set()
+    for start in STARTS.finditer(flat):
+        todo = [("command", re.compile(B + "*").match(flat, start.end()).end())]
+        while todo:
+            place = todo.pop()
+            if place in seen:
+                continue
+            seen.add(place)
+            state, at = place
+            if state == "command" and GH_WORD.match(flat, at):
+                found.append((start.start(), at))
+            for pattern, then in STEPS[state]:
+                step = pattern.match(flat, at)
+                if step:
+                    todo.append((then, step.end()))
+    return found
 
 
 def flatten(c):
@@ -303,6 +343,11 @@ SEP = re.compile(r"\|\||&&|[;&|(`]|\$\(")
 MESSAGE_FLAG = re.compile(r"(?:^|\s)(?:-m|--message|-b|--body|-t|--title|-F)(?:\s|=|$)")
 STDIN_MESSAGE = re.compile(r"(?:^|\s)(?:-F|--file|--body-file)(?:\s+|=)-(?:\s|$|<)")
 RUNS = re.compile(r"(?:(?:^|[\s;&|(`])(?:\S*/)?(?:bash|sh|zsh|dash|ksh)(?:\s+-\w+)*\s+-\w*c\w*|(?:^|[\s;&|(`])eval)\s*$")
+
+
+# What reads a heredoc as text. An interpreter may still start gh: a call that runs a command is kept.
+READS_TEXT = re.compile(r"(?:\S*/)?(?:cat|tee|(python[\d.]*|node))$")
+CALLS = re.compile(r"\b(?:system|popen|run|call|check_call|check_output|exec\w*|spawn\w*)\(\s*\w?(?:\"[^\"\n]*\"|\x27[^\x27\n]*\x27|`[^`\n]*`)", re.I)
 
 
 def first_word(t):
@@ -335,14 +380,17 @@ def open_substitution(t):
 
 def blank(c):
     """-> c, the same length, with text that is not a command blanked: the body of a heredoc that is a
-    message or data for cat (its `$(…)` kept when the delimiter is unquoted), and the inside of a quoted
-    string holding whitespace (a message, a pattern, a sentence) unless `bash -c` / `eval` runs it
+    message, or data for a command that is no shell (its `$(…)` kept when the delimiter is unquoted; for
+    an interpreter, a call that runs a command too), and the inside of a quoted string holding whitespace (a message, a pattern, a sentence) unless `bash -c` / `eval` runs it
     (a double-quoted one keeps its `$(…)` and backticks). One word in quotes — `"create"`, `"--head"` —
     is kept: it is a word of the command. Unbalanced quotes blank no quoted string."""
     b = list(c)
 
-    def wipe(i, j, keep_subs):
+    def wipe(i, j, keep_subs, keep_calls=False):
         keep = set()
+        if keep_calls:
+            for m in CALLS.finditer(c, i, j):
+                keep.update(range(m.start(), m.end()))
         if keep_subs:
             for m in re.finditer(r"\$\([^()]*\)|`[^`]*`", c[i:j]):
                 keep.update(range(i + m.start(), i + m.end()))
@@ -360,7 +408,8 @@ def blank(c):
             quoted, before = bool(m.group(1) or m.group(2)), line[:m.start()]
             seg = SEP.split(before)[-1]
             word = first_word(seg)
-            message = word == "cat" or (word in ("git", "gh") and STDIN_MESSAGE.search(seg + " ") is not None)
+            reader = READS_TEXT.match(word)
+            message = reader is not None or (word in ("git", "gh") and STDIN_MESSAGE.search(seg + " ") is not None)
             op = open_substitution(before)
             if op >= 0:
                 outer = SEP.split(before[:op])[-1]
@@ -372,7 +421,7 @@ def blank(c):
             if j < len(lines) and j > i:
                 bodies.append((offs[i], offs[j]))
                 if message:
-                    wipe(offs[i], offs[j], not quoted)
+                    wipe(offs[i], offs[j], not quoted, reader is not None and reader.group(1) is not None)
             i = j + 1 if j < len(lines) else j
     quoted_b, k = list(b), 0
     while k < len(c):
@@ -407,7 +456,14 @@ def blank(c):
     return "".join(b)
 
 
-PR_GRAPHQL = re.compile(r"(?:\bgh\s.*?\bgraphql\b|api\.github\.com/graphql).*?\bcreatePullRequest\b|\bcreatePullRequest\b.*?(?:\bgh\s.*?\bgraphql\b|api\.github\.com/graphql)", re.S)
+def graphql_pr(c):
+    """-> where a GraphQL createPullRequest starts: the mutation, and gh … graphql or its URL, anywhere; or None."""
+    name, gh = re.search(r"\bcreatePullRequest\b", c), re.search(r"\bgh\s", c)
+    url = re.search(r"api\.github\.com/graphql", c)
+    call = gh if gh and re.compile(r"\bgraphql\b").search(c, gh.end()) else url
+    return min(name.start(), call.start()) if name and call else None
+
+
 PR_CURL = re.compile(r"\bcurl\b(?=[^;&|\n]*api\.github\.com/repos/[^\s/]+/[^\s/]+/pulls/?[\"\x27?]?(?:[\s;&|)]|$))"
                      r"(?=[^;&|\n]*\s(?:-X\s*[\"\x27]?POST\b|--request[\s=]+[\"\x27]?POST\b|-d\b|--data\b|--data-\w+|--json\b))", re.I)
 
@@ -459,10 +515,14 @@ kind, where, heads, hints, listed, unresolved, head_glob, title, head_given = No
 if tool == "Bash":
     cmd = str(ti.get("command") or "")
     flat, idx = flatten(blank(cmd))
-    pr = PR_CLI.search(flat) or PR_API.search(flat) or PR_GRAPHQL.search(cmd) or PR_CURL.search(cmd)
-    if pr:
+    runs = gh_commands(flat)
+    by, start = next(((rx, s) for rx in (PR_CLI, PR_API) for s, gh in runs if rx.match(flat, gh)), (None, 0))
+    curl = PR_CURL.search(cmd)
+    at = idx[start] if by else graphql_pr(cmd)
+    if at is None and curl:
+        at = curl.start()
+    if at is not None:
         kind = "pr"
-        at = idx[pr.start()] if pr.re in (PR_CLI, PR_API) else pr.start()
         before, seg = cmd[:at], cmd[at:]
         known = {}
         for a in re.finditer(r"(?:^|[;&|(\s\"\x27`])(?:export\s+)?([A-Za-z_]\w*)=(\"[^\"]*\"|\x27[^\x27]*\x27|[^\s;&|()]*)", before):
@@ -478,9 +538,9 @@ if tool == "Bash":
                 where = d if os.path.isdir(d) else cwd
         # the head as ONE shell word: `"f""eat/x"`, `feat/x\y` and `"$b"` read as the shell reads them
         title = pr_title(seg)
-        if pr.re is PR_CLI:
+        if by is PR_CLI:
             h = re.search(r"(?:--head[ =]|-H\s+)((?:\"(?:[^\"\\]|\\.)*\"|\x27[^\x27]*\x27|\\.|[^\s;&|()\"\x27\\])+)", seg)
-            if not h and re.search(r"(?:^|\s)(?:--head|-H)(?:[\s=]|$)", flat[pr.start():]):
+            if not h and re.search(r"(?:^|\s)(?:--head|-H)(?:[\s=]|$)", flat[start:]):
                 head_given = unresolved = True               # `--head \`+newline, a tab, `"--head"`, `--he\ad`
         else:                                               # the API names its head in a field, or not at all
             h = re.search(r"(?:(?:-[fF]|\b)head=|\\?[\"\x27]head\\?[\"\x27]\s*:\s*|\bheadRefName\s*:\s*)((?:\\?\"[^\"\\\s]*\\?\"|[^\s;&|()\"\x27\\,}]+))", seg)

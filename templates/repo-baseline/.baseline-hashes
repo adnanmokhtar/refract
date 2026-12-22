@@ -128,6 +128,7 @@
 .claude/hooks/card-record-gate.sh  1a9d1261b43e57651f7018869fdbd2ead6ca010c536f442ad4c8062ef8c60211
 .claude/hooks/card-record-gate.sh  1c8629b2975015239e2bed093491d1b7b9e28e9cddc3fab2e213c82464059ed6
 .claude/hooks/card-record-gate.sh  1cd72826114e0bd93d00709c757ca84f61f1eb78b7360b55bf2c6397a7c04b50
+.claude/hooks/card-record-gate.sh  5f955ee3402b4f54cea44023dac33669a76ddc82882ddb5456d04c6e5f98afb0
 .claude/hooks/card-record-gate.sh  7334c882ff474cdb81fe502fb5dd121fd936b85e9fb59b392d153c5507e62f88
 .claude/hooks/card-record-gate.sh  74387891d6eaa5e0dedb8956855c90072b76ff95beb1cfb6ddc762d7c7905b14
 .claude/hooks/card-record-gate.sh  8c83ef97e7600ecab78a6ca33ec02a496299a470bafaf7de5235c368bfd04868
@@ -397,6 +398,7 @@
 .claude/scripts/task-file.py  cbcf4b6bc238a843e86d4b229dc6ce554cac637799b385a1922c73ccc0d8e684
 .claude/scripts/task-file.py  d618ac8b7548cc6b2ddd2f88fbb78078844977dedc76f026bd121b4f3bacc8e3
 .claude/scripts/task-file.py  e1a8a4ed5a0b26de88e2accf5b99eb60a45c62f8f9f895284b34933a82199045
+.claude/scripts/task-file.py  e58a7f6f193a2f00df2bd3ab90e203159bbf7d24d6c8c949737c353c3aef93f5
 .claude/scripts/task-file.py  feb0a55b35a73d7b73ab87141169149a7c44a9a0be8f4c9276f89bdbaeb95641
 .claude/scripts/test-integrity.py  3ea2ac6f180e8b80553ab555a67ca58afd90ce8cca0a64b1d89c0ebcf0708d23
 .claude/scripts/test-integrity.py  cacb10625dcf4950cc226c567bfc74dc7f94ddf36c9720287630084d96420b58
@@ -705,6 +707,7 @@
 .claude/templates/snippets/task-file.md  3b50157250d5c4d0dcdf6b2b168901eb8593999712b28df07201b43dadd26c04
 .claude/templates/snippets/task-file.md  6dd2f2bdaf655844720489993cc569baa1f7583b2d001b865b89cc3780bda994
 .claude/templates/snippets/task-file.md  89790c249902c9c78816c37653c66e6ade8964d77c560230fcf3a594435f1b2d
+.claude/templates/snippets/task-file.md  a9fbd1862601f45242d814b7b9e5027b90aa6ff38c4a6d593a62f46d80db5f7e
 .claude/templates/snippets/task-file.md  cdaf67347b322bc834652939452761bcd82bdf722e5f61a1757c6b5a7a6bd239
 .claude/templates/snippets/task-file.md  cf775196fdfb95ac4af56349c9a31d446193e26f38d2df60ebf83d1efc58e5e8
 .claude/templates/snippets/task-file.md  e65ddf8cb6dbad49ec424aac9002ebc617be759ff507c3e4c603f8b33fa68d67
