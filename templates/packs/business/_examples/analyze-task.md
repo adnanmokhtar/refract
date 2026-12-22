@@ -55,8 +55,9 @@ Spec-specific:
   - **Missing-agent fallback:** if `business-analyst` is not installed, produce the 4a spec inline against the business-pack spec checklist — never skip the structured pass. Note `inline:business-analyst`.
 - Agent produces:
   - Problem statement (one sentence).
+  - Rules (`user-story.md`), before any story: one plain "if …, then …" sentence each, numbered, grouped by the moment they apply, the added or changed ones marked *(new)*; then the cases, each with names and numbers.
   - User stories (`As <role>, I want <action>, so that <outcome>`).
-  - Acceptance criteria per story (`Given/When/Then`).
+  - Acceptance criteria per story (`Given/When/Then`), each naming the rule it checks.
   - Out of scope (explicit non-goals).
   - Open questions (assumptions to confirm with stakeholder).
 - **INSUFFICIENT-BRIEF halt:** if open questions outnumber stories, OR who/what/why/success-metric is unanswerable → HALT with status `INSUFFICIENT BRIEF`; do not guess.
@@ -90,7 +91,7 @@ Every story carries ≥1 Given/When/Then criterion before this gate runs. Then r
 
 | # | Check (run it) | On failure |
 |---|---|---|
-| 1 | Every AC-ID appears in exactly one test-plan row AND ≥1 affected module; every affected module appears in ≥1 AC row | **HALT** — traceability open (an orphan AC constrains nothing; a module with no AC was fabricated) |
+| 1 | Every rule is named by ≥1 AC and every AC names a rule; every AC-ID appears in exactly one test-plan row AND ≥1 affected module; every affected module appears in ≥1 AC row | **HALT** — traceability open (an orphan AC constrains nothing; a module with no AC was fabricated) |
 | 2 | Grep every `Then` clause for `works` / `good` / `fast` / `properly` / `gracefully` with no adjacent number or observable | **HALT** — vague AC; rewrite with a threshold or move to `Open questions` |
 | 3 | Every story that takes input, mutates state, or calls out has ≥1 negative-path AC | **HALT** — error-path floor unmet (unless the story is declared read-only with no failure modes) |
 | 4 | Count open questions vs drafted stories; check who / what / why / success-metric each answerable | **HALT** — `INSUFFICIENT BRIEF`; do not ship a guessed spec as complete |

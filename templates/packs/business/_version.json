@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "business",
-  "version": "2.5.0",
-  "released": "2026-12-21",
+  "version": "2.6.0",
+  "released": "2026-12-22",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "Asking goes through the project's `askPolicy` (`templates/snippets/ask-policy.md`): technical points decided by the run and listed for approval, business gaps asked once at the start, mid-run questions parked with their piece.",
+  "summary": "A user story is written rules first (`templates/snippets/user-story.md`): numbered one-sentence rules, then cases with names and numbers, then criteria that each name their rule; `/analyze-task` halts on a rule no criterion checks.",
   "changelog": "CHANGELOG.md"
 }

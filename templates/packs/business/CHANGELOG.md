@@ -14,6 +14,19 @@ second, independent telling of the release that had grown well past a one-line s
 preserved below verbatim and unabridged; `summary` now carries a single line for the current
 version.
 
+## 2.6.0 — 2026-12-22
+
+A story written as prose was approved and then argued about: its reader could not tell which sentence
+was the rule. Written as numbered rules first, the same story was confirmed point by point.
+
+- **`/analyze-task`, `@business-analyst`:** a `Rules` section, always present, before the stories: one
+  "if …, then …" sentence each, numbered, the added or changed ones marked *(new)*, then cases with
+  names and numbers (`templates/snippets/user-story.md`). Every criterion names its rule; Phase 6
+  check 1 halts on a rule no criterion checks and on a criterion with no rule.
+- **`--to-board`:** each card carries the rules its story owns, their cases and the criteria.
+- **`/expand-task`:** a `Rules` section when the task changes what a user may do. The `_examples/`
+  fallbacks of `/analyze-task` and `@business-analyst` carry the same sections.
+
 ## 2.5.0 — 2026-12-21
 
 - **askPolicy.** The pack's "asks the user / STOPS and asks" lead-ins now name the project's `askPolicy` (`templates/snippets/ask-policy.md`): it decides which of the listed points are asked, and when — at the start, or parked with their piece mid-run. Each line keeps the decision it is about; what that snippet's § 6 reserves (data deleted, production, money moved, a live migration, a one-way door) is asked under any policy.
