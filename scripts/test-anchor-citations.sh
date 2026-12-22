@@ -30,7 +30,8 @@
 #   § 18 the idioms line names real declarations with their paths, never a heading; no block cites
 #        an extract file, and an older block that does is flagged by --check and fixed by --apply.
 #   § 19 a facet line a person wrote is kept and listed; one the generator wrote is re-derived.
-#   § 20 the leak scan walks the tree once and decides each token once, with the same verdicts.
+#   § 20 the leak scan walks the tree once and decides each token once, with the same verdicts;
+#        § 20b a `worktrees` directory in the source is searched, only `.claude/worktrees` is pruned.
 #
 # Everything runs under mktemp -d. Nothing is written outside it.
 #
@@ -946,6 +947,41 @@ if [ "$finds20" -eq 1 ]; then
   ok "§20 one find walks the tree for 10 basename citations across 5 artifacts"
 else
   bad "§20 the tree is walked once per citation, not once per run" "find walked the target ${finds20:-0} time(s)"
+fi
+
+# § 20b — the grep keeps directories named `worktrees` (real source has them); only the walk prunes
+# the exact `.claude/worktrees` path, and a file found ONLY there is now a leak — the one deliberate
+# difference from the per-call scan, which walked into every git worktree under .claude/.
+P20B="$TD/audit-worktrees"
+mkdir -p "$P20B/src/worktrees" "$P20B/.claude/commands" "$P20B/.claude/worktrees/wt1/src"
+printf 'export class WorktreeManager {} // mgr/WorktreeManager\n' > "$P20B/src/worktrees/manager.ts"
+printf 'export const onlyInACopy = 1\n' > "$P20B/.claude/worktrees/wt1/src/OnlyInCopy.ts"
+printf '{"name":"audit-worktrees"}\n' > "$P20B/package.json"
+seed_setup "$P20B" .claude .claude/commands src src/worktrees
+cat > "$P20B/.claude/commands/add-page.md" <<'ART'
+---
+name: add-page
+description: Fixture artifact.
+---
+
+# add-page
+
+<!-- project-specific:start -->
+## Project-specific (auto-generated)
+
+> - **Where** (`src/worktrees/manager.ts:1`): the manager, cited as `mgr/WorktreeManager`, beside `lib/OnlyInCopy.ts`.
+> Cite-able sources: `package.json`, top-level: src.
+
+<!-- project-specific:end -->
+
+Do the thing.
+ART
+A20B=$(bash "$ANCHOR_AUDIT" "$P20B" --quiet --stdout 2>/dev/null || true)
+l20b=$(printf '%s\n' "$A20B" | sed -n 's/^- commands\/add-page\.md → `\(.*\)`$/\1/p' | tr '\n' ' ')
+if [ "$l20b" = "lib/OnlyInCopy.ts " ]; then
+  ok "§20b an identifier in src/worktrees/ resolves; a file only under .claude/worktrees is the one new leak"
+else
+  bad "§20b src/worktrees/ and .claude/worktrees" "leaks: [$l20b]"
 fi
 
 say ""

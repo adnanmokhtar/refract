@@ -322,11 +322,13 @@ done
 # runs in a process substitution, a subshell, so a variable cache would be lost after every file,
 # and bash 3.2 has no associative arrays.
 #
-# Same answers as before for everything outside the pruned folders: node_modules, .git, vendor, dist
-# and build were already excluded (their own directory entry still counts, as it did); the two new
-# prunes are `.pnpm-store` and `.claude/worktrees`, a package cache and full copies of this repo whose
-# files the main tree already holds. Fixture: scripts/test-anchor-citations.sh § 8 (verdicts of the
-# cached run equal the per-call run's on one fixture).
+# Same answers as before, with ONE deliberate difference: a citation whose file exists only under
+# `.claude/worktrees/` (full copies of this repo, other branches) or a `.pnpm-store/` package cache is
+# now a leak — the basename walk prunes both, and the grep skips `.pnpm-store` dirs. node_modules,
+# .git, vendor, dist and build were already excluded (their own directory entry still counts, as it
+# did). The grep does NOT skip directories named `worktrees`: real source has them
+# (`src/worktrees/manager.ts`), and only the walk's exact `$TARGET/.claude/worktrees` path is pruned.
+# Fixture: scripts/test-anchor-citations.sh § 20.
 BN_INDEX=$(mktemp "${TMPDIR:-/tmp}/anchor-bn.XXXXXX")
 TOK_CACHE=$(mktemp "${TMPDIR:-/tmp}/anchor-tok.XXXXXX")
 token_basename_index() {
@@ -387,7 +389,7 @@ token_in_target_uncached() {
   [[ "${TOK_LOCAL_ONLY:-0}" == 1 ]] && return 2
   grep -rqIF -- "$tok" "${LEAK_SRC_GREP_DIRS[@]}" \
     --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=vendor \
-    --exclude-dir=dist --exclude-dir=build --exclude-dir=.pnpm-store --exclude-dir=worktrees 2>/dev/null && return 0
+    --exclude-dir=dist --exclude-dir=build --exclude-dir=.pnpm-store 2>/dev/null && return 0
   return 1
 }
 
@@ -503,7 +505,7 @@ token_cache_prewarm() {
   done < "$toks"
   if [[ -s "$ids" ]]; then
     local X=(--exclude-dir=node_modules --exclude-dir=.git --exclude-dir=vendor --exclude-dir=dist
-             --exclude-dir=build --exclude-dir=.pnpm-store --exclude-dir=worktrees)
+             --exclude-dir=build --exclude-dir=.pnpm-store)
     { grep -rhoIF -f "$ids" "${LEAK_SRC_GREP_DIRS[@]}" "${X[@]}" 2>/dev/null || true; } | LC_ALL=C sort -u > "$hits"
     { grep -rlIF -f "$ids" "${LEAK_SRC_GREP_DIRS[@]}" "${X[@]}" 2>/dev/null || true; } > "$files"
     while IFS= read -r tok; do
