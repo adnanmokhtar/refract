@@ -17,6 +17,9 @@ around it were caught by hand.
 - **A card does not close without its release record.** `task-file.py check --stage=close --record` refuses
   a task file without the Actions, Gaps or What already exists its requirement list holds. The copy step
   existed; nothing noticed when it was skipped.
+- **A project's `closureCheck` can read the card's branch.** `card-record-gate.sh` runs it in the main
+  checkout with the key alone, so a check of the built lines or the release record read the wrong tree.
+  `<worktree>` in the command is now the card's worktree.
 - **An old pull request says what is built now.** A returned card with a PR already open closes only once
   `pr text:` is dated from its return on.
 - **A new worktree gets the ignored files its tests need.** `envFiles` in `.claude/testing.json`, copied

@@ -154,7 +154,9 @@ reads the same flow:
   reason (`study-before-build.md` § 6); `requirements-check.py` refuses a list that forgets one.
   Absent → the table is checked only for what it holds.
 - **`closureCheck`** — the command that closes a card in this project, run with the card's key in
-  place of `<key>` (`"node scripts/my-closure.mjs <key>"`). Absent → a `.claude/scripts/card-closure-check.*`
+  place of `<key>` and the card's worktree in place of `<worktree>`
+  (`"node scripts/my-closure.mjs <key> --branch <worktree>"`). It runs in the main checkout, so a check
+  that reads the code or the task file needs `<worktree>`. Absent → a `.claude/scripts/card-closure-check.*`
   the project ships, else `requirements-check.py` (Phase 6).
 - **`studyCheck`** — the same, run when the study ends, for a project whose list has its own shape: it
   reads the list before anything is built, so what only the build can close is allowed. Absent →

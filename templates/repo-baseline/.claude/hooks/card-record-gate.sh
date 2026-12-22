@@ -78,8 +78,8 @@
 #   1. the run record, requirements-check.py --record-only, in the worktree that has the card's branch
 #      checked out, against the merge-base with `git.branchFrom` (default origin/main). A copy older
 #      than record 8 (no --session) → block: stale install;
-#   2. the list: the project's `closureCheck` (task-flow.json, `<key>` → the card's key, run in the main
-#      checkout) when it names one, else the same requirements-check.py run without --record-only, so
+#   2. the list: the project's `closureCheck` (task-flow.json, `<key>` → the card's key, `<worktree>` → the
+#      worktree of its branch, run in the main checkout) when it names one, else the same requirements-check.py run without --record-only, so
 #      the list in the record folder is read too (`--required` when brief.md says `requirements: list`);
 #   3. the task file (`taskFile`, default ai/tasks/<key>.md, in the card worktree):
 #      `task-file.py check <file> --stage=close --record=<folder>`; no task file refuses;
@@ -614,7 +614,7 @@ def more_checks(b, wt):
     closure = str(flow.get("closureCheck") or "").strip()
     if closure:
         import shlex
-        cmd = closure.replace("<key>", shlex.quote(card))
+        cmd = closure.replace("<key>", shlex.quote(card)).replace("<worktree>", shlex.quote(wt))
         r = bounded(["bash", "-c", cmd], cwd=main)
         if r is None:
             return ["the project\x27s closureCheck (`%s`) did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT, the hook\x27s whole budget)." % (cmd, BUDGET)]

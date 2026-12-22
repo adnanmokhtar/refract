@@ -2120,6 +2120,12 @@ PY
   cg_ok "$rc/$(grep -q 'closure says no for ABC-1' "$W/err" && echo named)" "2/named" "the-projects-closure-check-failing-blocks-the-pr"
   : > "$W/closure-ok"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$PR")" 0 "the-projects-closure-check-passing-opens-the-pr"
+  # run in the main checkout, it can still read the card's branch: <worktree> is where that branch is
+  python3 - "$C/main/.claude/task-flow.json" <<'PY'
+import json, sys
+f = json.load(open(sys.argv[1])); f["closureCheck"] = "test -f <worktree>/ai/tasks/<key>.md && ! test -f ai/tasks/<key>.md"; json.dump(f, open(sys.argv[1], "w"))
+PY
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$PR")" 0 "a-closure-check-is-told-the-cards-worktree"
   printf '#!/bin/sh\nsleep 30\n' > "$W/slow.sh"
   python3 - "$C/main/.claude/task-flow.json" "$W" <<'PY'
 import json, sys
