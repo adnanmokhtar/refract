@@ -37,11 +37,32 @@
 #   - A move: the folder named by an IDENTIFYING field of the call only — the REST URL's card id, or the
 #     MCP call's cardId / idCard / card_id / id / shortLink / issueKey / issueId / key / task_id / taskId
 #     / number — equal to the folder name or to a value on the brief's `card-id:` header line. Never a
-#     destination field (a list name appears in many briefs' headers). No folder → allowed.
-# The check runs in the worktree that has the card's branch checked out, against the merge-base with
-# `git.branchFrom` (default origin/main), using the main checkout's requirements-check.py (else the
-# global one) — never the card worktree's copy, which the builder can edit. A copy older than
-# record 8 (no --session) → block: stale install.
+#     destination field (a list name appears in many briefs' headers). No folder → allowed (a move
+#     carries no title or body to tell a card from another list's).
+# A CARD WITH NO FOLDER. A PR whose title or body (`--title`/`-t`, `--body`/`-b`, `--body-file`/`-F`,
+# or the MCP call's `title`/`body`), or whose branch, names a card of the configured provider
+# (`provider` in .claude/task-flow.json; none → any tracker URL or `trello:`/`jira:`/`linear:`/
+# `clickup:`/`gh:` prefix, never a bare key) is that card's PR: the folder whose name or `card-id:`
+# holds the reference is checked, and no folder at all is refused — a card built without /task, or a
+# brief left on another machine, never reaches a PR unchecked. Refs (task-providers.md): a
+# trello.com/c/<shortLink>, …/browse/KEY-1, linear.app/…/issue/KEY-1, github.com/…/issues/<n>,
+# app.clickup.com/t/<id> URL; with `provider` jira or linear a bare KEY-1, with github a `#<n>`. A PR
+# naming no card (a docs PR, a merge branch) is not a card's: allowed.
+# WHAT IS CHECKED, each from the main checkout's copy (else the global one) — never the card
+# worktree's, which the builder can edit — each bounded by REFRACT_CARD_GATE_TIMEOUT (default 120 s;
+# a check that does not finish refuses), every one exit 0 or the PR / the move is refused:
+#   1. the run record, requirements-check.py --record-only, in the worktree that has the card's branch
+#      checked out, against the merge-base with `git.branchFrom` (default origin/main). A copy older
+#      than record 8 (no --session) → block: stale install;
+#   2. the list: the project's `closureCheck` (task-flow.json, `<key>` → the card's key, run in the main
+#      checkout) when it names one, else the same requirements-check.py run without --record-only, so
+#      the list in the record folder is read too (`--required` when brief.md says `requirements: list`);
+#   3. the task file (`taskFile`, default ai/tasks/<key>.md, in the card worktree):
+#      `task-file.py check <file> --stage=close --record=<folder>`; no task file refuses;
+#   4. gate-check: a FAIL recorded in the card worktree's .claude/evidence/<HEAD>/ by a check not in
+#      shadow mode, or G0 (the acceptance lock) FAILing in any mode — recorded, or run now
+#      (`gate-check.py --local --only=G0 --no-evidence`, cheap: hashes, no tests). /task Phase 5 moves
+#      no card on a FAIL; this is what holds a session that skips it.
 # Only the CURRENT build's stamps are held to this session (an earlier build — a card back from QA —
 # was reviewed in its own session). A card whose current build ran in another session is refused, and
 # the message names that session (brief.md `session:`): the PR and the move belong there, or the
@@ -161,7 +182,53 @@ def shell_word(raw):
     return "".join(out)
 
 
-kind, where, heads, hints, listed, unresolved, head_glob = None, cwd, [], [], "", False, ""
+def pr_text(seg, where):
+    """The title and body a `gh pr create` passes: --title/-t, --body/-b, --body-file/-F (read here)."""
+    import shlex
+    try:
+        words = shlex.split(seg)
+    except ValueError:
+        words = seg.split()
+    out = []
+    for i, w in enumerate(words):
+        if w in ("&&", "||", ";", "|"):
+            break
+        name, val = (w.split("=", 1) + [None])[:2] if w.startswith("--") else (w, None)
+        if name in ("--title", "-t", "--body", "-b", "--body-file", "-F"):
+            val = val if val is not None else (words[i + 1] if i + 1 < len(words) else "")
+            if name in ("--body-file", "-F"):
+                f = os.path.join(where, os.path.expanduser(val))
+                try:
+                    val = open(f, encoding="utf-8", errors="replace").read(200000) if val != "-" else ""
+                except OSError:
+                    val = ""
+            out.append(val)
+    return "\n".join(out)
+
+
+URL_REFS = {"trello": r"trello\.com/c/([A-Za-z0-9]+)", "jira": r"/browse/([A-Z][A-Z0-9]+-\d+)",
+            "linear": r"linear\.app/[^/\s]+/issue/([A-Z][A-Z0-9]+-\d+)", "github": r"github\.com/[^/\s]+/[^/\s]+/issues/(\d+)",
+            "clickup": r"app\.clickup\.com/t/(?:\d+/)?([A-Za-z0-9][A-Za-z0-9-]*)"}
+PREFIX_REFS = {"trello": r"\btrello:([A-Za-z0-9]+)", "jira": r"\bjira:([A-Z][A-Z0-9]+-\d+)",
+               "linear": r"\blinear:([A-Z][A-Z0-9]+-\d+)", "clickup": r"\bclickup:([A-Za-z0-9][A-Za-z0-9-]*)",
+               "github": r"\bgh:[\w.-]+/[\w.-]+#(\d+)"}
+BARE_REFS = {"jira": r"(?<![\w-])([A-Z][A-Z0-9]{1,9}-\d+)(?![\w])", "linear": r"(?<![\w-])([A-Z][A-Z0-9]{1,9}-\d+)(?![\w])",
+             "github": r"(?<![\w&])#(\d+)\b"}
+
+
+def card_refs(text, provider):
+    """-> the card references in text for the configured provider (any tracker URL or prefix when none
+    is configured; a bare key only for the provider whose keys look so)."""
+    names = [provider] if provider in URL_REFS else list(URL_REFS)
+    refs = []
+    for n in names:
+        for table in (URL_REFS, PREFIX_REFS) + ((BARE_REFS,) if provider == n else ()):
+            if n in table:
+                refs += [m.group(1) for m in re.finditer(table[n], text or "")]
+    return list(dict.fromkeys(refs))
+
+
+kind, where, heads, hints, listed, unresolved, head_glob, pr_words = None, cwd, [], [], "", False, "", ""
 if tool == "Bash":
     cmd = str(ti.get("command") or "")
     pr = re.search(r"(^|[;&|(]\s*|\s)gh\s+(?:(?:-R|--repo)[ =]\S+\s+)?pr\s+(?:create|new)\b", cmd)
@@ -181,6 +248,7 @@ if tool == "Bash":
                 d = d if os.path.isabs(d) else os.path.join(cwd, d)
                 where = d if os.path.isdir(d) else cwd
         # the head as ONE shell word: `"f""eat/x"`, `feat/x\y` and `"$b"` read as the shell reads them
+        pr_words = pr_text(seg, where)
         h = re.search(r"(?:--head[ =]|-H\s+)((?:\"(?:[^\"\\]|\\.)*\"|\x27[^\x27]*\x27|\\.|[^\s;&|()\"\x27\\])+)", seg)
         if h:
             word = shell_word(h.group(1))
@@ -200,6 +268,7 @@ if tool == "Bash":
             kind, hints, listed = "move?", [c.group(1)], lst.group(1)
 elif tool.startswith("mcp__") and "create_pull_request" in tool:
     kind = "pr"
+    pr_words = "\n".join(str(ti.get(k) or "") for k in ("title", "body"))
     if str(ti.get("head") or ""):
         heads.append(str(ti["head"]).split(":")[-1])
 elif tool.startswith("mcp__"):
@@ -237,7 +306,7 @@ for name in sorted(os.listdir(refine)) if os.path.isdir(refine) else []:
     if os.path.isfile(path):
         head = open(path, encoding="utf-8", errors="replace").read().split("\n")[:15]
         ids = set(re.findall(r"[A-Za-z0-9][\w-]*", " ".join(re.findall(r"(?:^|[\s·])card-id\s*:\s*([^\n]+)", "\n".join(head)))))
-        briefs.append({"name": name, "path": os.path.dirname(path), "ids": ids | {name},
+        briefs.append({"name": name, "path": os.path.dirname(path), "ids": ids | {name}, "head": head,
                        "branch": header_value(head, "branch").split()[0] if header_value(head, "branch") else "",
                        "session": header_value(head, "session").split()[0] if header_value(head, "session") else ""})
 card_brief = None
@@ -249,6 +318,21 @@ elif not head_glob:
         card_brief = next((b for b in briefs if b["branch"] == cand), None)
         if card_brief:
             break
+# A PR that names a card — in its title, its body or its branch — belongs to that card, folder or not.
+if kind == "pr" and card_brief is None:
+    here = git(where, "rev-parse", "--abbrev-ref", "HEAD") if not heads else ""
+    named = card_refs("\n".join([pr_words] + heads + [head_glob, here if here != "HEAD" else ""]),
+                      str(flow.get("provider") or "").strip().lower())
+    if named:
+        card_brief = next((b for b in briefs for r in named if r in b["ids"] or r.upper() in {i.upper() for i in b["ids"]}
+                           or any(r in l for l in b["head"])), None)
+        if card_brief is None:
+            print("Blocked by card-record-gate: the PR names card %s and no record folder (ops-local/refine/<card-key>/ "
+                  "in %s) names that card or this PR\x27s branch, so its run record cannot be checked." % (", ".join(named[:3]), main),
+                  file=sys.stderr)
+            print("Build the card through /task (its brief, run record and task file), or bring its folder from the "
+                  "task-briefs branch when it was built on another machine. A PR that is no card\x27s names no card.", file=sys.stderr)
+            sys.exit(2)
 
 what = "the PR" if kind == "pr" else "the move to the review list"
 checked_out = {}
@@ -265,6 +349,77 @@ def block(card, lines):
     for l in lines[1:]:
         print(l, file=sys.stderr)
     sys.exit(2)
+
+
+LIMIT = int(os.environ.get("REFRACT_CARD_GATE_TIMEOUT") or 120)
+
+
+def bounded(args, **kw):
+    """-> the CompletedProcess, or None when it did not finish within LIMIT seconds."""
+    try:
+        return subprocess.run(args, capture_output=True, text=True, timeout=LIMIT, **kw)
+    except subprocess.TimeoutExpired:
+        return None
+    except OSError as e:
+        return subprocess.CompletedProcess(args, 127, "", str(e))
+
+
+def tail(r, n=12):
+    return [l for l in (r.stdout + r.stderr).strip().split("\n") if l.strip()][-n:]
+
+
+def project_script(name):
+    script = os.path.join(main, ".claude", "scripts", name)
+    return script if os.path.isfile(script) else os.path.expanduser("~/.claude/scripts/" + name)
+
+
+def more_checks(b, wt):
+    """The list\x27s own closure check, the task file\x27s close and gate-check\x27s FAILs, each exit 0 or the lines why."""
+    folder, card = b["path"], b["name"]
+    closure = str(flow.get("closureCheck") or "").strip()
+    if closure:
+        import shlex
+        cmd = closure.replace("<key>", shlex.quote(card))
+        r = bounded(["bash", "-c", cmd], cwd=main)
+        if r is None:
+            return ["the project\x27s closureCheck (`%s`) did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT)." % (cmd, LIMIT)]
+        if r.returncode != 0:
+            return ["the project\x27s closureCheck (`%s`) exits %d:" % (cmd, r.returncode)] + tail(r)
+    tf = str(flow.get("taskFile") or "ai/tasks/<key>.md").replace("<key>", card)
+    path = os.path.join(wt, tf)
+    if not os.path.isfile(path):
+        return ["it has no task file at %s in its worktree — /task writes and closes one for every card "
+                "(`task-file.py check <file> --stage=close`)." % tf]
+    script = project_script("task-file.py")
+    if not os.path.isfile(script):
+        return ["task-file.py is not installed (%s), so the task file\x27s close cannot be checked. Stale install: run "
+                "/setup-project --refresh." % script]
+    r = bounded([sys.executable, script, "check", path, "--stage=close", "--record=" + folder], cwd=wt)
+    if r is None:
+        return ["the task file\x27s close check did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT)." % LIMIT]
+    if r.returncode != 0:
+        return ["its task file does not close (`task-file.py check %s --stage=close --record=%s`):" % (tf, folder)] + tail(r)
+    head = git(wt, "rev-parse", "HEAD")
+    edir = os.path.join(wt, ".claude", "evidence", head) if head else ""
+    failed = []
+    for f in sorted(os.listdir(edir)) if edir and os.path.isdir(edir) else []:
+        rec = load(os.path.join(edir, f)) if f.endswith(".json") else {}
+        if rec.get("verdict") == "FAIL" and (rec.get("mode") not in (None, "shadow") or rec.get("gate") == "G0"):
+            failed.append("%s %s FAIL (%s): %s" % (rec.get("gate"), rec.get("check"), rec.get("mode"), str(rec.get("reason") or "")[:150]))
+    gc = project_script("gate-check.py")
+    if os.path.isfile(gc):
+        r = bounded([sys.executable, gc, "--local", "--only=G0", "--no-evidence", "--json", "--repo=" + wt], cwd=wt)
+        try:
+            recs = json.loads(r.stdout).get("records") or [] if r is not None else []
+        except ValueError:
+            recs = []
+        for rec in recs:
+            if rec.get("gate") == "G0" and rec.get("verdict") == "FAIL" and not any(x.startswith("G0 ") for x in failed):
+                failed.append("G0 %s FAIL (now): %s" % (rec.get("check"), str(rec.get("reason") or "")[:150]))
+    if failed:
+        return ["gate-check FAILs on its HEAD %s — /task moves no card on a FAIL; fix the cause (never the locked "
+                "tests), run `gate-check.py --local` again:" % (head or "?")[:12]] + failed
+    return []
 
 
 def check(b):
@@ -285,15 +440,22 @@ def check(b):
         block(card, ["the hook input carries no session id, so the stamps cannot be held to this session."])
     ref = str((flow.get("git") or {}).get("branchFrom") or "origin/main")
     fork = git(wt, "merge-base", "HEAD", ref) or ref
-    args = [sys.executable, script, folder, "--record-only", "--diff=" + fork, "--worktree=" + wt, "--session=" + sid]
+    # without the project own closure check, the list in the record folder is read in the same run
+    whole = not str(flow.get("closureCheck") or "").strip()
+    listed_req = header_value(b["head"], "requirements").lower().startswith("list")
+    args = [sys.executable, script, folder, "--diff=" + fork, "--worktree=" + wt, "--session=" + sid] + (
+        ["--required"] if whole and listed_req else [] if whole else ["--record-only"])
     if transcript and os.path.basename(transcript) == sid + ".jsonl" and os.path.isfile(transcript):
         args.append("--session-transcript=" + transcript)
     env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
-    r = subprocess.run(args, capture_output=True, text=True, env=env, cwd=main)
+    r = bounded(args, env=env, cwd=main)
+    if r is None:
+        return ["its closure check did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT)." % LIMIT]
     if r.returncode == 0:
-        return []
-    out = [l for l in (r.stdout + r.stderr).split("\n") if l.startswith(("RECORD", "run record:", "requirements-check:"))]
-    lines = ["its run record does not hold:"] + (out[:20] or [(r.stdout + r.stderr).strip()[-600:]])
+        return more_checks(b, wt)
+    out = [l for l in (r.stdout + r.stderr).split("\n")
+           if l.startswith(("RECORD", "run record:", "requirements-check:", "OPEN", "requirements:"))]
+    lines = ["its run record or requirement list does not hold:"] + (out[:20] or [(r.stdout + r.stderr).strip()[-600:]])
     if any("not in this one" in l for l in out):
         own = b["session"]
         lines.append("Its reviewers ran in another session%s. Open the PR or move the card from the session that built "

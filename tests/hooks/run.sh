@@ -1920,6 +1920,11 @@ run_worktrees
 # card's own id, never by the list name another brief's header mentions; a refusal for another
 # session's stamps names the card's own session; a check older than record 8 blocks as stale; the
 # opt-out flag lets it through.
+# The gate runs every check the close needs, not only the run record: the list (the project's
+# closureCheck, else requirements-check.py on the record folder's list), the task file's close
+# (task-file.py check --stage=close), and gate-check's FAILs (a block-mode FAIL recorded for the card's
+# HEAD, or G0 in any mode), each bounded by REFRACT_CARD_GATE_TIMEOUT. A PR whose title, body (or
+# --body-file) or branch names a card no record folder holds is refused; a PR that names no card passes.
 run_card_gate() {
   command -v python3 >/dev/null 2>&1 || { echo "SKIP  card-record-gate (needs python3)"; return 0; }
   local W="$REPO_ROOT/tmp/card-gate-$$" C TP rc err
@@ -1931,6 +1936,15 @@ sys.path.insert(0, os.path.join(sys.argv[1], "tests", "requirements-check"))
 import cards
 c = cards.Card(os.path.join(sys.argv[2], "card")).build()
 shutil.copytree(c.rec, os.path.join(c.main, "ops-local", "refine", "ABC-1"))
+# the card's task file, closed (task-file.md), committed after the review as /task does
+os.makedirs(os.path.join(c.wt, "ai", "tasks"))
+open(os.path.join(c.wt, "ai", "tasks", "ABC-1.md"), "w").write(
+    "# ABC-1 — refund\n\nSize: small\nState: done\nPlanned: 2026-12-20 from %s\n\n## Asked\n"
+    "The server refuses an unpaid cancel.\n\n## Steps\n1. [x] refuse it on the server — check: `npm test` — done "
+    "2026-12-20 10:00 · %s · the regression test passes\n\n## What happened\nDone: 2026-12-20\n"
+    "For the user: an unpaid order cannot be cancelled.\nDiffers from the plan: nothing.\nRules: none.\n\n"
+    "## What we learned\nNone.\n" % (c.fork[:10], c.code[:10]))
+c.commit("the task file")
 PY
   then echo "SKIP  card-record-gate (card build failed: $(tail -1 "$W/build.err"))"; rm -rf "$W"; return 0; fi
   C="$W/card"; TP="$C/claude/projects/-card/s-0001.jsonl"
@@ -1950,6 +1964,65 @@ PY
   }
   PR='{"command":"gh pr create --base main --fill"}'
   cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$PR")" 0 "whole-record-opens-the-pr"
+  # the gate runs the list and the task file's close too, not only the run record
+  TF="$C/wt/ai/tasks/ABC-1.md"; cp "$TF" "$W/tf.md"; sed -i.bak 's/^State: done/State: building/' "$TF"
+  rc=$(gate Bash s-0001 "$TP" "$C/wt" "$PR")
+  cg_ok "$rc/$(grep -q 'task file does not close' "$W/err" && echo named)" "2/named" "a-task-file-that-does-not-close-blocks-the-pr"
+  cp "$W/tf.md" "$TF"; mv "$TF" "$W/tf.md"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$PR")" 2 "no-task-file-blocks-the-pr"
+  mv "$W/tf.md" "$TF"; RQ="$C/main/ops-local/refine/ABC-1/requirements.md"; cp "$RQ" "$W/rq.md"
+  printf '%s\n' "- R2 · § 1 · the partial refund · not built" >> "$RQ"
+  rc=$(gate Bash s-0001 "$TP" "$C/wt" "$PR")
+  cg_ok "$rc/$(grep -q 'OPEN R2' "$W/err" && echo named)" "2/named" "an-open-requirement-line-blocks-the-pr"
+  cp "$W/rq.md" "$RQ"
+  python3 - "$C/main/.claude/task-flow.json" "$W" <<'PY'
+import json, sys
+f = json.load(open(sys.argv[1])); f["closureCheck"] = "test -f %s/closure-ok || { echo closure says no for <key>; exit 1; }" % sys.argv[2]
+json.dump(f, open(sys.argv[1], "w"))
+PY
+  rc=$(gate Bash s-0001 "$TP" "$C/wt" "$PR")
+  cg_ok "$rc/$(grep -q 'closure says no for ABC-1' "$W/err" && echo named)" "2/named" "the-projects-closure-check-failing-blocks-the-pr"
+  : > "$W/closure-ok"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$PR")" 0 "the-projects-closure-check-passing-opens-the-pr"
+  printf '#!/bin/sh\nsleep 30\n' > "$W/slow.sh"
+  python3 - "$C/main/.claude/task-flow.json" "$W" <<'PY'
+import json, sys
+f = json.load(open(sys.argv[1])); f["closureCheck"] = "sh %s/slow.sh <key>" % sys.argv[2]; json.dump(f, open(sys.argv[1], "w"))
+PY
+  rc=$(gate Bash s-0001 "$TP" "$C/wt" "$PR" REFRACT_CARD_GATE_TIMEOUT=2)
+  cg_ok "$rc/$(grep -q 'did not finish in 2s' "$W/err" && echo named)" "2/named" "a-closure-check-past-its-time-blocks-and-says-so"
+  python3 - "$C/main/.claude/task-flow.json" <<'PY'
+import json, sys
+f = json.load(open(sys.argv[1])); f.pop("closureCheck"); json.dump(f, open(sys.argv[1], "w"))
+PY
+  # gate-check: a FAIL recorded for the card's HEAD (a block-mode check, or G0 in any mode) stops the PR
+  EV="$C/wt/.claude/evidence/$(git -C "$C/wt" rev-parse HEAD)"; mkdir -p "$EV"
+  printf '{"gate":"G1","check":"acceptance","verdict":"FAIL","mode":"shadow","reason":"shadow only"}\n' > "$EV/G1-acceptance.json"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$PR")" 0 "a-shadow-mode-fail-does-not-stop-the-pr"
+  printf '{"gate":"G0","check":"acceptance-lock","verdict":"FAIL","mode":"shadow","reason":"2 locked file(s) differ"}\n' > "$EV/G0-acceptance-lock.json"
+  rc=$(gate Bash s-0001 "$TP" "$C/wt" "$PR")
+  cg_ok "$rc/$(grep -q 'G0 acceptance-lock FAIL' "$W/err" && echo named)" "2/named" "a-g0-fail-stops-the-pr-in-any-mode"
+  rm -f "$EV/G0-acceptance-lock.json"
+  printf '{"gate":"G1","check":"tests","verdict":"FAIL","mode":"block","reason":"2 failing"}\n' > "$EV/G1-tests.json"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$PR")" 2 "a-block-mode-gate-check-fail-stops-the-pr"
+  mv "$EV/G1-tests.json" "$W/G1-tests.json"; rm -f "$EV/G1-acceptance.json"
+  # a card with no folder: a PR whose body or branch names a card no record folder holds is refused
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head docs/readme --title \"Refund\" --body \"Card: https://trello.com/c/Zz9Yx8Wv\""}')" 2 "pr-body-naming-a-card-with-no-folder-is-refused"
+  printf 'Fixes the cancel guard.\n\nhttps://trello.com/c/Zz9Yx8Wv/12-refund\n' > "$C/wt/pr-body.md"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head docs/readme --body-file pr-body.md"}')" 2 "pr-body-file-naming-a-card-with-no-folder-is-refused"
+  cg_ok "$(gate mcp__github__create_pull_request s-0001 "$TP" "$C/main" '{"owner":"o","repo":"r","head":"docs/readme","base":"main","title":"x","body":"trello.com/c/Zz9Yx8Wv"}')" 2 "mcp-pr-body-naming-a-card-with-no-folder-is-refused"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head docs/readme --title \"docs: the README install steps\" --body \"No card; UTF-8 and ISO-8601 are not keys.\""}')" 0 "docs-pr-naming-no-card-passes"
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head docs/readme --body \"https://trello.com/c/AbCd1234\""}')" 0 "pr-body-naming-a-card-whose-folder-holds-is-checked-and-passes"
+  python3 - "$C/main/.claude/task-flow.json" <<'PY'
+import json, sys
+f = json.load(open(sys.argv[1])); f["provider"] = "jira"; json.dump(f, open(sys.argv[1], "w"))
+PY
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head feat/PAY-77-refund --fill"}')" 2 "branch-naming-a-jira-key-with-no-folder-is-refused"
+  python3 - "$C/main/.claude/task-flow.json" <<'PY'
+import json, sys
+f = json.load(open(sys.argv[1])); f.pop("provider"); json.dump(f, open(sys.argv[1], "w"))
+PY
+  cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" '{"command":"gh pr create --base main --head feat/PAY-77-refund --fill"}')" 0 "a-bare-key-is-no-card-without-a-provider-that-uses-keys"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"cd '"$C/wt"' && gh pr create --fill"}')" 0 "pr-from-the-main-checkout-via-cd"
   : > "$C/claude/projects/-card/s-0002.jsonl"
   rc=$(gate Bash s-0002 "$C/claude/projects/-card/s-0002.jsonl" "$C/wt" "$PR")
@@ -1964,6 +2037,9 @@ import json, sys
 f = json.load(open(sys.argv[1])); f.update(review="Testing", reviewListId="L0review"); json.dump(f, open(sys.argv[1], "w"))
 PY
   cg_ok "$(gate mcp__trello__update_card s-0001 "$TP" "$C/main" '{"cardId":"ABC-1","idList":"L0review"}')" 0 "whole-record-moves-the-card"
+  mv "$W/G1-tests.json" "$EV/G1-tests.json"
+  cg_ok "$(gate mcp__trello__update_card s-0001 "$TP" "$C/main" '{"cardId":"ABC-1","idList":"L0review"}')" 2 "a-gate-check-fail-stops-the-review-move"
+  rm -f "$EV/G1-tests.json"
   mv "$C/main/ops-local/refine/ABC-1/run.json" "$W/run.json"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$PR")" 2 "no-run-record-blocks-the-pr"
   cg_ok "$(gate mcp__trello__update_card s-0001 "$TP" "$C/main" '{"cardId":"ABC-1","idList":"L0review"}')" 2 "no-run-record-blocks-the-mcp-move-by-list-id"
