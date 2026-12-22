@@ -6,6 +6,31 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### What the first card built after the refine got wrong (2026-12-22)
+
+One card the tester had sent back was built with every step watched. Its code was right; six steps
+around it were caught by hand.
+
+- **A returned card's study reads the tester's own record.** The study closed with "cause unknown" while
+  the record was readable. A brief whose origin is a `fixLists` list needs a `returned:` line: what that
+  record shows, or why there is none (`task-file.py brief`, and again at the close). The list is found
+  however the header names it: `origin list: Fixing`, `origin: Approved (now in Fixing)`.
+- **A card does not close without its release record.** `task-file.py check --stage=close --record` refuses
+  a task file without the Actions, Gaps or What already exists its requirement list holds. The copy step
+  existed; nothing noticed when it was skipped.
+- **A project's `closureCheck` can read the card's branch.** `card-record-gate.sh` runs it in the main
+  checkout with the key alone, so a check of the built lines or the release record read the wrong tree.
+  `<worktree>` in the command is now the card's worktree.
+- **An old pull request says what is built now.** A returned card whose PR was opened before its
+  last return and is not finished closes only once `pr text:` is dated from that return on. `pr:` says
+  which: `(main, opened <date>)`, `(main, merged)`.
+- **A new worktree gets the ignored files its tests need.** `envFiles` in `.claude/testing.json`, copied
+  by `test-level.py set`; it refuses a file git does not ignore.
+- **A tooling change that touches a test runs the level.** A new spec broke a project's count of spec
+  files on its main branch, and the next card found it.
+- **The second reader compares with the base** any expectation about something the card does not name. A
+  test had pinned a defect for two other stores.
+
 ### A question explains itself before it goes out (2026-12-22)
 
 The rule was prose: `/task` and the study said a question tells what happens now, with an example and

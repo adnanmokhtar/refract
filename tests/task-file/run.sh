@@ -28,6 +28,11 @@
 #      date, and a list with none of the sections records nothing (exit 0).
 #  11. The project copy and the global copy are byte-identical.
 #  12. Control: a wrong expectation must fail.
+#  27. A card from a `fixLists` list needs a `returned:` line in its brief: what the record it came
+#      back for shows, with a date, or why there is none; a card from another list needs none.
+#  28. close with --record: a section the requirement list holds and the task file lacks is refused
+#      until it is recorded; a returned card with an open pull request needs a `pr text:` date no
+#      older than its return.
 #  20. askPolicy (templates/snippets/ask-policy.md): no setting is today's behaviour; planApproval
 #      still reads; askPolicy wins; "ask me" at the end of a request asks more for that run, never
 #      less; a bad value is a config error. --init writes the recommended policy into a new file
@@ -325,6 +330,54 @@ echo '{"run_id": "RTG", "command": "add-feature", "tier": "T2"}' > "$REC/run.jso
 echo '{"askPolicy": {"plan": "no", "tierGates": "brief"}}' > "$R/.claude/task-flow.json"
 awk '/^## Decisions$/ { skip=1; next } skip && /^## / { skip=0 } !skip' "$F" > "$F.new" && mv "$F.new" "$F"
 expect 0 "tierGates brief below T3 asks for no gate row" "holds \(close\)" -- check ai/tasks/K1.md --stage=close --record="$REC"
+# 28 the close reads the record folder: the list's sections are in the file, an old pull request was read
+close_is() { expect "$1" "$2" "$3" -- check ai/tasks/K1.md --stage=close --record="$REC"; }
+printf '%s\n' "started: 2026-12-22" "" "## Places" "none — one place" "" "## Actions" "none — nothing changes" "" \
+  "## Gaps in the card" "none — it says it all" "" "## What is already there" "none — nothing yet" > "$REC/requirements.md"
+cp "$F" "$T/p28.md"
+close_is 1 "a list whose record never reached the file" "does not hold the requirement list's Actions, Gaps in the card, What is already there"
+printf '%s\n' "" "## Actions" "none — nothing changes" "" "## Gaps" "none — it says it all" >> "$F"
+close_is 1 "a record with one section missing" "requirement list's What is already there"
+printf '%s\n' "" "## What already exists" "none — nothing yet" >> "$F"
+close_is 0 "a recorded list, under either wording of a section" "holds \(close\)"
+cp "$T/p28.md" "$F"; printf '%s\n' "started: 2026-12-10" "## Places" "none — one place" > "$REC/requirements.md"
+close_is 0 "a list with nothing to record" "holds \(close\)"
+printf '%s\n' "started: 2026-12-22" "" "##  Actions" "none — nothing changes" "" "##	Gaps" "none — it says it all" > "$REC/requirements.md"
+close_is 1 "headings with two spaces or a tab are read" "requirement list's Actions, Gaps:"
+git -C "$R" add -A; git -C "$R" commit -qm "docs(task): before the record"
+expect 0 "and what the close asks for, record writes" "2 section\(s\) of the list recorded" -- record ai/tasks/K1.md --from="$REC/requirements.md"
+close_is 0 "so the close is never a dead end" "holds \(close\)"
+cp "$T/p28.md" "$F"
+rm "$REC/requirements.md"
+pr() { printf '%s\n' "card · origin: Fixing · status: approved" "$@" > "$REC/brief.md"; }
+pr "returned: 2026-12-19 · the row was made with one size" "branch: fix/one · pr: main #12"
+close_is 1 "a returned card whose pull request nobody read again" "no .pr text:"
+pr "returned: 2026-12-19 · the row was made with one size" "pr: main #12" "pr text: 2026-12-10 · as built"
+close_is 1 "a pull request read before the card came back" "no .pr text:"
+pr "returned: 2026-12-19 · the row was made with one size" "pr: https://github.com/o/r/pull/12" "pr text: 2026-12-22 · says what is built now"
+close_is 0 "a returned card whose pull request says what is built" "holds \(close\)"
+pr "returned: 2026-12-19 · the row was made with one size" "branch: fix/one"
+close_is 0 "a returned card with no pull request yet" "holds \(close\)"
+pr "returned: no — never tested" "pr: main #12"
+close_is 0 "a card nobody sent back keeps its pull request" "holds \(close\)"
+echo '{"fixLists": ["Fixing"], "askPolicy": {"plan": "no", "tierGates": "brief"}}' > "$R/.claude/task-flow.json"
+pr "pr: main #12"
+close_is 1 "a card from a fix list whose brief never says it came back" "no .returned:"
+BACK="returned: 2026-12-19 · the row was made with one size"
+pr "returned: 2026-12-01 · the first round" "$BACK" "pr: main #12" "pr text: 2026-12-05 · the first round"
+close_is 1 "a card back twice is held to its last return" "from 2026-12-19 on"
+pr "$BACK" "pr: main #12" "pr text: 2026-12-05 · the first round" "pr text: 2026-12-20 · the second"
+close_is 0 "the last reading of the pull request counts" "holds \(close\)"
+for line in "pr: #12 (main, merged 2026-12-15)" "pr: #11 + #12 (staging, merged)" "pr: #12 (staging, closed; reached it through #13)" \
+            "pr: none yet, card #12" "pr: not opened (#12 is the plan's)" "pr: #12 (main, opened 2026-12-19)" \
+            "pr: https://github.com/o/r/pull/12 (main, merged)"; do
+  pr "$BACK" "$line"; close_is 0 "no old open pull request: $line" "holds \(close\)"
+done
+for line in "pr: #11 (staging, merged), #12 (main, open)" "pr: #12 (main, not merged)" "pr: #12 (main, open until #9 is merged)" "pr: #12 (main, opened 2026-12-07)" "PR: main #12" \
+            "pr: https://gitlab.com/o/r/-/merge_requests/12" "pr: https://bitbucket.org/o/r/pull-requests/12" "pr: main !12"; do
+  pr "$BACK" "$line"; close_is 1 "an old open pull request: $line" "no .pr text:"
+done
+rm "$REC/brief.md"
 # 21 report: end — the Decisions list
 repo p21; SHA=$(git -C "$R" rev-parse --short HEAD); F="$R/ai/tasks/K1.md"; REC="$T/p21-record"; mkdir -p "$REC"; echo '{"run_id": "R21"}' > "$REC/run.json"
 mkdir -p "$R/.claude"; echo '{"askPolicy": {"technical": "decide", "midRun": "park", "report": "end"}}' > "$R/.claude/task-flow.json"
@@ -579,6 +632,26 @@ expect 0 "a shop nobody listed, and a log, are not read as names" "the brief hol
 echo "Vento" > "$R/.git/info/task-file-names"
 expect 1 "a listed shop in the card's other files, whole words only" "study.md line 1: a person's name \(Vento\)" -- brief ops-local/refine/K1
 echo "Inventory, reinvented" > "$R/ops-local/refine/K1/study.md"; expect 0 "a listed name inside a word" "the brief holds" -- brief ops-local/refine/K1
+# 27 a card the tester sent back
+echo '{"fixLists": ["Fixing"]}' > "$R/.claude/task-flow.json"
+back() { brief approved; sed -i.bak "s/origin: Approved/origin: ${2:-Fixing}/" "$B" && rm -f "$B.bak"; [[ -z "$1" ]] || echo "$1" >> "$B"; }
+back "" Approved; expect 0 "a card from another list" "the brief holds" -- brief ops-local/refine/K1
+back ""; expect 1 "a returned card with no read of its record" "no .returned:" -- brief ops-local/refine/K1
+back "returned: 2026-12-19"; expect 1 "a return with nothing read" "no .returned:" -- brief ops-local/refine/K1
+back "returned: 2026-12-19 · the product's row: made with one size, the store answered none"
+expect 0 "a returned card whose record was read" "the brief holds" -- brief ops-local/refine/K1
+back "returned: no — filed straight into the list, never tested"; expect 0 "a card nobody sent back" "the brief holds" -- brief ops-local/refine/K1
+back "" fixing; expect 1 "the list's name in another case" "no .returned:" -- brief ops-local/refine/K1
+for origin in "origin list: Fixing" "Origin: Fixing" "origin: Fixing (returned by QA)" "origin: \`Fixing\`" "\`origin\`: Fixing" \
+              "origin: Approved (returned by QA 2026-12-21, now in Fixing)"; do
+  brief approved; O="$origin" awk 'NR==1 { sub(/origin: Approved/, ENVIRON["O"]) } { print }' "$B" > "$B.new" && mv "$B.new" "$B"
+  expect 1 "an origin as briefs write it: $origin" "no .returned:" -- brief ops-local/refine/K1
+done
+back "" "Approved (fixingredient)"; expect 0 "the list's name inside another word" "the brief holds" -- brief ops-local/refine/K1
+for lists in true '"Fixing"' '["Fixing", 3]'; do
+  echo "{\"fixLists\": $lists}" > "$R/.claude/task-flow.json"; back ""
+  expect 2 "fixLists that is no list of names: $lists" "fixLists. is a list of list names" -- brief ops-local/refine/K1
+done
 rm "$B"; expect 1 "a folder with no brief" "no brief.md" -- brief ops-local/refine/K1
 expect 2 "a brief that is not a folder" "not a card's folder" -- brief app.txt
 # 12 control

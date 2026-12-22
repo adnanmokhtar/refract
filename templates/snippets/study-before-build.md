@@ -25,13 +25,15 @@ Used by:
   there are questions, and `requirements.md` when the card has one (§ 6). The brief starts with a header:
 
   ```
-  card · origin list · status: awaiting answers | awaiting approval | approved | parked at <gate|question|decision> | replaced by <key>
+  card · origin: <list> · status: awaiting answers | awaiting approval | approved | parked at <gate|question|decision> | replaced by <key>
   requirements: list | steps          (list = a requirements.md beside it, § 6)
   approved by <role> <date> (said OK | answers added no work) · gates: <H1/H2 approved by role, date>
   second read: <YYYY-MM-DD> · <n> findings, every one closed      (the brief's second reader, § 6)
+  returned: <YYYY-MM-DD> · <what the tester's record shows>       (a card from a `fixLists` list, § 2; else `no — <why>`)
   posted: <id of every comment /task posted on the card>
   card-id: <the tracker's id for the card> · <its short link / key>   (what a move to review names)
-  branch: <the card's branch> · pr: <each PR link>   (once cut / opened)
+  branch: <the card's branch> · pr: <each PR link> (<target>, opened <YYYY-MM-DD> | merged | closed)   (once cut / opened)
+  pr text: <YYYY-MM-DD> · <read against what is built now>        (a returned card whose PR was opened before it came back)
   session: <the card's session id>        (under /task --sessions, once opened)
   run: <run-id> · worktree: <path>        (only while a build is in progress or parked)
   ```
@@ -108,6 +110,10 @@ Also read, here and not later:
   brief's first line: a card can come back as "not solved" because it was tested without its fix.
   Where the work is comes from git (`git merge-base --is-ancestor <commit> origin/<target>`, and the
   commit that is deployed there), never from a note in the card's files, which may be older;
+- **on a card the tester sent back, what happened to the tester's own record** (that order, that
+  row): its data and the logs of its hour, in the environment it was tested in, read-only, the way
+  the project allows. It is read before the cause is written, and goes in the brief's `returned:`
+  line. "Cause unknown" stands only beside what was read, or why nothing could be;
 - under `/task` with a `git` block, the rules that exist only on a PR target branch (`/task`
   Phase 3).
 
