@@ -57,10 +57,12 @@ either had no action that could clear it or pointed at the wrong thing.
   like `.claude/scripts/<x>`: quoting the infrastructure renderer made it demand the framework ship a
   `scripts/render.sh`.
 - **Review round.** C2y's root test is a real test (`[ -d tests ]`, `test -d tests`), not the substring
-  `-d tests` that `ls -d tests/*/` also holds; an `ai/patterns/<name>.md` a pack ships (or the project's
-  `artifact-ownership.json` lists) counts as installed. C2w counts a helper as checked only when the
-  same step tests it with `[ -f|-e|-x … ]` or `test -f|-e|-x …` before running it (directly or through
-  the variable that step assigned): `bash -x`, `ls -f` and a test in another section are not checks.
+  `-d tests` that `ls -d tests/*/` also holds; an `ai/patterns/<name>.md` a pack ships, or an
+  `ai-patterns` row of the install record (`.claude/_install-claims.tsv`) names, counts as installed —
+  not `artifact-ownership.json`, which says which role may write a path. C2w counts a helper as checked
+  only when the same step tests it with `[ -f|-e|-x … ]` or `test -f|-e|-x …`, negated or not, before
+  running it (directly or through the variable that step assigned): `bash -x`, `ls -f`, `latest -f`, a
+  test of `x.sh.bak` and a test in another section are not checks.
   C2i reads the registry marker only from the baseline, as the line under the heading. G1 `decisions`
   ships in `shadow`, as `gates.json` says every new gate does. `/release` under a project rule also
   refuses `--resume` and ends `Result: PROJECT-OWNED`.
@@ -72,11 +74,14 @@ either had no action that could clear it or pointed at the wrong thing.
   walk builds a basename index, each token is decided once (a file cache, since the per-file scan runs
   in a subshell and bash 3.2 has no associative arrays), and the identifier-form tokens are found in
   one `grep -o -F -f` pass, a token it did not print being re-checked only over the files that pass
-  matched. Same verdicts: main's script and this one give byte-identical reports on a 40 MB copy of the
-  project's installed artifacts (9 min 52 s → 68 s). C2d on the project itself: 99 s.
-- Fixtures: `test-audit-precision.sh` parts D–F (21 cases, R13 and the review cases included),
+  matched. One verdict changes, on purpose: a citation whose file exists only under `.claude/worktrees/`
+  (copies of the repo on other branches) or a `.pnpm-store/` cache is now a leak. A source directory
+  named `worktrees` is still searched. Otherwise main's script and this one give byte-identical reports
+  on a 40 MB copy of the project's installed artifacts (9 min 52 s → 68 s). C2d on the project: 99 s.
+- Fixtures: `test-audit-precision.sh` parts D–F (22 cases, R13 and both review rounds included),
   `test-baseline-sync-advisory.sh` case J3, `tests/hooks/run.sh` 7 G1 `decisions` cases (516 checks),
-  `test-anchor-citations.sh` § 20 (one walk of the target, the per-call verdicts).
+  `test-anchor-citations.sh` § 20 (one walk of the target, the per-call verdicts) and § 20b
+  (`src/worktrees/` searched, `.claude/worktrees` pruned).
 
 ### One setting decides when a run asks the person — askPolicy (2026-12-21)
 
