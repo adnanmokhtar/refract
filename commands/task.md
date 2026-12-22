@@ -1,13 +1,13 @@
 ---
-description: Execute ONE tracker item end to end, close it against its requirement list, and write its status back. Trigger only when the input IS a task reference — a Trello, Jira, Linear, or GitHub Issue URL, an issue key such as PROJ-123, or 'next' — as in 'do this card' or 'grab the next ticket and start'. 'next --drain' works the pick lists card by card until empty; 'add <file>' files new cards. Not when the change is already known — call /add-feature or /fix-bug directly.
+description: Execute ONE tracker item end to end, close it against its requirement list, and write its status back. Trigger only when the input IS a task reference — a Trello, Jira, Linear or GitHub URL, an issue key such as PROJ-123, or 'next' — as in 'do this card' or 'grab the next ticket and start'. 'next --drain' works the pick lists until empty, a session per card; 'add <file>' files new cards. Not when the change is already known — call /add-feature or /fix-bug directly.
 compatibility: Requires a task-provider MCP in .mcp.json OR that provider's credentials in .env. A healthy MCP is used first; on 401 or a missing MCP it falls back to the provider's REST API over the .env creds, and it halts only when neither exists. Several providers configured plus an ambiguous ref costs one question. Write-back only moves a card forward or comments — it never deletes or downgrades.
 kind: command
 pack: orchestration
-version: 1.18.0
+version: 1.19.0
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Skill, Task]
 ---
 
-# /task <ref> | plan <ref> | refine | add <source> | status [--since=7d] [--drain [--max=N]] [--sessions] [--from=<list>[,<list>]] [--prompt-only] [--to=<command>] [--no-writeback] [--review-only] [--ask] [test word] [«من غير كومنت»]
+# /task <ref> | plan <ref> | refine | add <source> | status [--since=7d] [--drain [--max=N]] [--here | --sessions] [--from=<list>[,<list>]] [--prompt-only] [--to=<command>] [--no-writeback] [--review-only] [--ask] [test word] [«من غير كومنت»]
 
 Pull ONE task from your project-management tool and do it. `<ref>` is a card/issue
 **URL**, a **key** (`PROJ-123`, `#42`, `trello:<id>`), or **`next`** (the top card of the
@@ -20,7 +20,7 @@ that keeps the plan, the ticked steps and what happened (§ *The task file*).
 
 ## When to use / NOT to use
 - USE: "do this card" with a link/key; "grab the next ticket and start"; turning an issue's description + attached spec/screenshot into a working change with the card updated. `/task plan <ref>` writes the card's plan into the project and stops for the person to read it.
-- USE: working the queue — `/task next --drain` takes every card in the pick lists, one at a time, each closed before the next starts.
+- USE: working the queue — `/task next --drain` takes every card in the pick lists, each in a session of its own (§ *Drain mode*); with `--here`, one after another in this one.
 - USE: understanding the batch before any code — `/task refine` studies every card in the pick lists, shows you each one's plain brief, posts only the questions on the cards, and builds nothing (§ *Refine mode*).
 - USE: filling the board — `/task add <source>` turns a plan, a spec, an audit report or a scenario sheet into new cards (§ *Add mode*). It does no code work.
 - NOT: bulk-porting a whole board in one shot (all cards in one change, or cards outside the pick lists). NOT: when you already know the exact code change and the ticket is just noise — call the specialist command (`/add-feature`, `/fix-bug`) directly.
@@ -79,6 +79,7 @@ reads the same flow:
   "done":     null,
   "addTo":    "Backlog",
   "waitIn":   "On Hold",
+  "sessionPerCard": true,
   "askPolicy": {
     "technical": "decide",
     "business":  "ask",
@@ -145,6 +146,9 @@ reads the same flow:
 - **`shareBriefs`** — `true` / `false`: whether the card briefs travel on the project's
   `task-briefs` branch (§ *Board comments*). Absent → on GitHub, shared unless the repository is
   public; elsewhere the person is asked once and the answer is written here.
+- **`sessionPerCard`** — `true` / `false`: whether a call that builds more than one card opens a
+  session for each (§ *Drain mode*). Absent → `true`. `--here` and `--sessions` decide one call.
+- **`sessions`** — how many of those sessions run side by side. Absent → 2.
 - **`taskFile`** — where each card's task file lives, `<key>` for the card key; absent →
   `ai/tasks/<key>.md` (§ *The task file*).
 - **`actions` / `recordKinds`** — every action the product has on the records cards change
@@ -280,10 +284,22 @@ comment switch and the arguments without them:
 - No `testing.json` → the level is echoed as not configured and changes nothing; the comment word
   still applies.
 
-## Drain mode (`next --drain`)
+## Drain mode (`next --drain`, several refs, a refined batch)
 
-Runs the full Phase 1–7 lifecycle once per card, sequentially, re-reading the pick lists before
-each card (a human may have moved one meanwhile).
+Runs the full Phase 1–7 lifecycle once per card, re-reading the pick lists before each card (a
+human may have moved one meanwhile).
+
+**A call that builds more than one card opens a session for each** (§ *Each card in its own full
+session*, below): `next --drain`, several refs in one call, or the build of what § *Refine mode*
+approved. This session understands, opens, checks and reports, and builds nothing. A single ref is
+built in the session it is typed in, and so is the one card a card's own session holds. The cards
+of such a call are built here, one after another, only when:
+- the call says `--here` («هنا», "in this session");
+- `.claude/task-flow.json` says `"sessionPerCard": false` and the call has no `--sessions`;
+- `claude --bg` is missing (`claude --help` does not list it).
+
+The run's first line says which it is, and why when it is here: `5 cards: a session each, 2 at a
+time` or `5 cards: here, one after another (no claude --bg on this machine)`.
 
 **Only approved briefs are built.** A card is built only when its `brief.md` status is `approved`
 with no open question (§ *Refine mode*). Any other card is briefed and the drain goes on: a brief
@@ -296,13 +312,15 @@ path.
 whether built, briefed or skipped, and never takes one of them again in the same run. `next` takes
 the top card the drain has not seen yet.
 
-**One card is closed — committed, written back, audited — before the next is fetched.** Stops when:
+**Built here, one card is closed — committed, written back, audited — before the next is fetched.**
+A drain stops, here or in sessions, when:
 - no unseen card is left in the pick lists → print the per-card summary and end. It takes the
   chat form of § *Refine mode* step 6, in the person's language: the cards built (with their PR
   links) and the cards waiting (on whose answer), one line each, then the numbered list of what
   the person must decide now (migrations and new copy to approve by name, looks to see, the
   merge and test words);
-- **any card halts** (§ *If the run halts after the card was marked*) → stop the whole drain;
+- **any card halts** (§ *If the run halts after the card was marked*) → stop the whole drain: no
+  other card is started, and a session already open goes on to its end;
 - `--max=N` cards were **built** (default **5**). Briefed or skipped cards do not count. A long
   unattended run compounds one bad routing.
 
@@ -367,17 +385,17 @@ deletes `wip/<branch>`. A worktree kept on one machine for a card that another m
 is removed by the next `/task` run on the first machine, with its local WIP commit. The card's
 status is no longer `parked` there, so the worktree is no longer needed.
 
-**Cards in parallel run only as sessions** (`--sessions`, below), never as agents of this session:
+**Cards in parallel run only as sessions** (below), never as agents of this session:
 a card's routed command runs with the Skill tool in a whole session, with the whole instruction set,
 and the closure check is that session's; a card handed to an agent comes back as that agent's
 summary of a build, which is the hand build this command refuses. (A subagent can start subagents —
 Claude Code records them with `parentAgentId`, and the check reads their dispatch there — but a card
-is still never built inside one.) A drain on
-its own is sequential. **One card is one run and one `run.json`:** a card is never sliced across
+is still never built inside one.) **One card is one run and one `run.json`:** a card is never sliced across
 agents; the routed command splits its own work where it can (lanes, a plan file run by
 `/execute-plan`), inside that one run.
 
-**Each card in its own full session** (`--sessions` · «كل كارت في سيشن») — the person types one
+**Each card in its own full session** — the default for a call that builds more than one card;
+`--sessions` · «كل كارت في سيشن» asks for it where the project set it off. The person types one
 command, and every card, a small one too, is built by a session of its own with the whole
 instruction set and the whole context, never by an agent that hands back a summary. The calling
 session is the **dispatcher**: it understands, opens, checks and reports, and builds nothing.
@@ -398,6 +416,8 @@ session is the **dispatcher**: it understands, opens, checks and reports, and bu
      --settings '{"worktree":{"bgIsolation":"none"}}' \
      "/task <ref> --test=<level> The brief is approved: plan it, then build it. Cards in flight beside you: <keys, and what they touch>."
    ```
+   Every other word of the call that applies to a card goes on that line too (`--no-comment`,
+   `--review-only`, `--to=`, `--ask`); `--here`, `--sessions`, `--drain`, `--max` and `--from` never do.
    `bgIsolation: none` because `/task` cuts the card's worktree itself; with no `worktree` in the `git`
    block, leave it out. The printed id goes into `brief.md` (`session:`).
 4. **The task file** is what the session leaves (§ *The task file*): its state, every step ticked with
@@ -420,9 +440,9 @@ session is the **dispatcher**: it understands, opens, checks and reports, and bu
    pairs (below). A finished session is stopped (`claude stop <id>`); its conversation stays, to open
    and read.
 
-A card's session does its own board and remote writes: it is a whole `/task`. Without `claude --bg`
-(`claude --help` does not list it), say so and run the drain in this session, card after card; never fall back
-to agents silently.
+A card's session does its own board and remote writes: it is a whole `/task`. Without `claude --bg`,
+say so and build the cards in this session, one after another; never fall back to agents, and never
+in silence.
 
 **A batch is read in pairs before it merges onto an integration target.** Before the person's
 word merges two or more of the drain's cards into a target other than `branchFrom` (and before the
@@ -531,7 +551,8 @@ request in the team's words, so it goes on the card; the brief, plan and approva
      - `approved by <role> <date> (said OK)` when the person said OK. A reply that tells the run to
        build the ready cards («ابدأ في اللي جاهز»), or starting the build right after the page, is
        that OK for every brief the page listed as ready, as written there; it is recorded with the
-       person's words, and it approves no card the page listed as waiting;
+       person's words, and it approves no card the page listed as waiting. That build is a session
+       per card (§ *Drain mode*);
      - `approved by <role> <date> (answers added no work)` when the answers added no work (§ 7).
        It never claims an OK nobody gave.
 
@@ -561,9 +582,14 @@ its header and a `plan:` line, and no `ai/features/` folder is written for the c
   gets the plan in the chat in their language, with the file's path. `/task <ref>` goes straight on.
 - **Ticked as it goes:** each step's code is committed, then `task-file.py tick` commits its tick
   (time, commit, proof) on the card's branch.
-- **Opened again** in any session (a closed session, a power cut, a parked or `--sessions` card):
+- **Opened again** in any session (a closed session, a power cut, a parked card, a card's own session):
   Phase 1 finds the file, `task-file.py where` checks it against the code and says in one line
   where it stopped, and the build goes on from the step in hand. A drain uses the same file.
+- **What the person settles before production** is a note in `## Before production`, written the
+  moment it is found and never left to the end: a saved figure that moves, something refused that was
+  accepted, a door left half-made, each with an example in numbers, how many it reaches, counted, and
+  our proposal. An `open` note does not hold the card; it holds the production release
+  (`task-file.py check <file> --stage=release`).
 - **At the end:** `What happened` (the date, what changed for the user, what differs from the plan
   and why, each rule and the file it went to) and `What we learned` (a question whose answer was
   already written, and where; a step redone; a fault found after done, added when the card returns).
@@ -925,7 +951,7 @@ These reads run inside the study (Phase 1 step 6), before the brief, so their qu
   A command's own reviewer tables add to that floor.
 - **`--to=` naming a level-D command** (its frontmatter carries `disable-model-invocation: true` — deploy, rollback, provisioning, the mutating migration commands, `/delegate`, `/setup-project*`) is NOT dispatched: the Skill tool refuses it, and a human types those (H3). Run Phase 1–3 as normal, then print the exact `/<command> <synthesized description>` for the user to type and end the run without write-back — the same hand-back `/do` performs.
 - A card spanning an endpoint AND its UI goes to `/add-feature` with both lanes: one run, one record. One card is never split across two routed commands, since each would leave a record of half the card.
-- **The plan travels with the dispatch.** `record=` names the brief's folder, `ops-local/refine/<card-key>/` (the main checkout's copy, § *Board comments*); nothing in it is committed, since the task file is the card's committed record. Dispatch with `card=<key>`, `brief=approved`, `record=<that folder>`, `plan=<task file>`, `drain=1` inside a drain, and `--resume=<run-id>` for a parked `/add-feature` or `/fix-bug` card; through `/do` the fields are forwarded unchanged. The dispatched description opens with the task file's plan and the line "This plan is approved; do not study or ask again. Build its steps in order: build a step, run its check, commit its code, then `task-file.py tick <file> <n> --proof …`." A decision card the routed command raises itself is picked as the project's `askPolicy` says (`decide-before-change.md` § 8): under `technical: decide` a technical card takes its `Recommend:` line, which is written to the command's store as decided by the run, built, and listed in the end report; it is held out and returned as `NEEDS_INPUT` (§ Parking) only under `technical: ask`, or when the card is a business one or an `ask-policy.md` § 6 one. `design.md` and `acceptance.md`, where the routed command writes them, stay in that folder as working notes.
+- **The plan travels with the dispatch.** `record=` names the brief's folder, `ops-local/refine/<card-key>/` (the main checkout's copy, § *Board comments*); nothing in it is committed, since the task file is the card's committed record. Dispatch with `card=<key>`, `brief=approved`, `record=<that folder>`, `plan=<task file>`, `drain=1` inside a drain, and `--resume=<run-id>` for a parked `/add-feature` or `/fix-bug` card; through `/do` the fields are forwarded unchanged. The dispatched description opens with the task file's plan and the line "This plan is approved; do not study or ask again. Build its steps in order: build a step, run its check, commit its code, then `task-file.py tick <file> <n> --proof …`. What a customer would meet and the person has to settle before a release (a saved figure that moves, something refused that was accepted, a door left half-made) goes into the file's `## Before production` the moment you find it, as a note or, at the end, `None: <why>` (`task-file.md`)." A decision card the routed command raises itself is picked as the project's `askPolicy` says (`decide-before-change.md` § 8): under `technical: decide` a technical card takes its `Recommend:` line, which is written to the command's store as decided by the run, built, and listed in the end report; it is held out and returned as `NEEDS_INPUT` (§ Parking) only under `technical: ask`, or when the card is a business one or an `ask-policy.md` § 6 one. `design.md` and `acceptance.md`, where the routed command writes them, stay in that folder as working notes.
   - **`/task` closes the file, and commits it by name.** The routed command commits its own code, before its review. When it returns with code still uncommitted, `/task` resumes it (`resume=1`) to commit and review that code; it never commits product code itself, since a commit after the last `review` stage fails the closure check. It then writes the task file's `What happened` (from the diff, the plan and `design.md`) and `What we learned`, runs `python3 .claude/scripts/task-file.py check <file> --stage=close --record=<record folder>`, commits the file, and pushes.
 - **With a `git` block** (§ *Board flow*), the card's branch — and its worktree — is cut before the dispatch, and the routed command runs inside it. A card that re-enters from `fixLists` and already has its branch (brief.md's `branch:` line, on any machine) reuses that branch, recreating the worktree from it, instead of cutting a second one.
 
@@ -1013,9 +1039,9 @@ Runs BEFORE Phase 5's finish write-back: the on-start move happens before the wo
 - The tester's steps (§ *Board comments*) are written from the requirement list, never from the diff — steps copied from the build cannot show what the build left out.
 - Tests run green (or explicitly report which fail) — with a `testing.json`, exactly the stages the test level names, via `test-level.py run`, and no more. Attachment-derived specs honored (e.g. screenshot layout matched).
 - When the project has `.claude/scripts/gate-check.py`, run `python3 .claude/scripts/gate-check.py --local` once the change is committed and keep its last line (`verdict: PASS | FAIL | UNVERIFIED`) — it is the only verdict that can move the card to Done, and a `FAIL` (or G0 failing in any mode) stops the card before the tester comment and the finish move, like a failing closure check. No gate script → nothing to run and nothing to report on the card; the card stops at Review. The routed command's own "COMPLETE" is a claim; the gate's verdict is evidence.
-- **The card's end is told to the person, in their language**, from the task file's `What happened`: what was done, what we met on the way, what differs from the plan and why (or that nothing does), and what is needed from them. The file on the branch is not the telling: a card closed with no such message is not finished.
+- **The card's end is told to the person, in their language**, from the task file's `What happened`: what was done, what we met on the way, what differs from the plan and why (or that nothing does), and what is needed from them. **Every `open` note under `## Before production` is asked there, whole** (what happens, the example, how many it reaches, our proposal; `task-file.py report` prints them), and the answer is written on its row at once: `go: <their words> (<role> <date>)`, `hold: <what is fixed first> (<role> <date>)`, or `fixed: <where>` once it is. The close refuses a file planned from 2026-12-23 on with no such section, or a note with no number, no count or no proposal. The file on the branch is not the telling: a card closed with no such message is not finished.
 - The ✓/✗ list in the person's report must reflect reality — never report an unmet AC as met.
-- **The run's own decisions, under `askPolicy` `report: end`** ([`ask-policy.md`](../templates/snippets/ask-policy.md) § 5): the task file's `## Decisions` lists every choice the run made without asking, then `python3 .claude/scripts/task-file.py report <task file> --record=<record folder>` writes the one end report to the record folder and prints it; the person gets it with the ✓/✗ list, each line to approve or send back by number, then the parked questions. `task-file.py check <task file> --stage=close --record=<record folder>` refuses the close while a question the run answered itself, or a finding closed `decided`, is off the list.
+- **The run's own decisions, under `askPolicy` `report: end`** ([`ask-policy.md`](../templates/snippets/ask-policy.md) § 5): the task file's `## Decisions` lists every choice the run made without asking, then `python3 .claude/scripts/task-file.py report <task file> --record=<record folder>` writes the one end report to the record folder and prints it; the person gets it with the ✓/✗ list, each line to approve or send back by number, then the parked questions and the notes that wait before production. `task-file.py check <task file> --stage=close --record=<record folder>` refuses the close while a question the run answered itself, or a finding closed `decided`, is off the list.
 - When the brief says a business rule changes, the commit updates `ai/business-rules.md` in place and appends to `ai/business-rules-history.md` (`study-before-build.md` § 8); otherwise the card is not done.
 
 ## Phase 7 — Improve (feed the loop)
@@ -1024,7 +1050,7 @@ Runs BEFORE Phase 5's finish write-back: the on-start move happens before the wo
 - New provider needed? Point to the extension steps in the task-providers reference.
 
 ## Hard rules
-- **One task at a time.** `<ref>` resolves to exactly one card/issue; `--drain` runs cards sequentially, each closed before the next is fetched; cards run side by side only as `--sessions`, never as agents of one session (§ *Drain mode*) — never several cards in one change, and never one card across several agents.
+- **One task at a time.** `<ref>` resolves to exactly one card/issue; a call that builds more than one card opens a session for each, or builds them here one after another, each closed before the next is fetched; cards run side by side only as sessions, never as agents of one session (§ *Drain mode*) — never several cards in one change, and never one card across several agents.
 - **The routed command builds, never this session.** Phase 4 dispatches it with the Skill tool; a card with no run record does not close, and a stale install (no delivery pack) stops the card before the start-move.
 - **`next` takes only from the pick lists**, or from the lists the person named with `--from` for that call, and with `onlyMembers` only the cards whose members are exactly that account (the rest listed as skipped). With a `task-flow.json`, a card outside `pickFrom` is never picked unless its list was named, and `done: null` is never overridden by a passing gate. `priorityLabels` reorder the pick lists; they never add a list to them.
 - **Never merges.** With a `git` block, `/task` cuts the branch, pushes it and opens its PRs; merging any of them is a human's release call.
@@ -1069,7 +1095,7 @@ file*). Besides them:
   → In Progress → /fix-bug (brief=approved) … → repro fixed, regression test added → In Review
 
 /task next --drain
-→ task-flow.json: pickFrom [Fixing, Approved] · review=Testing · done=null · waitIn=On Hold
+→ 3 cards: a session each, 2 at a time · task-flow.json: pickFrom [Fixing, Approved] · review=Testing · done=null · waitIn=On Hold
   → Fixing: "Login rejects valid OTP" (approved brief; the tester's comment reports it unmet) → /fix-bug … → Testing
   → Approved: "Export attendance as CSV" [Feature, API] (approved brief) → labelRoutes → /add-feature … → Testing
   → Approved: "Bulk discount" (no brief yet) → brief pushed, 2 questions posted on the card → On Hold
@@ -1108,8 +1134,9 @@ file*). Besides them:
 ## Flags
 | Flag | Effect |
 |---|---|
-| `--drain` | With `next`: work the pick lists card by card, each card once; build only approved briefs, brief the rest; stop when no unseen card is left, a card halts, or `--max` cards were built. |
-| `--sessions` · «كل كارت في سيشن» | With `--drain` or several refs: this session understands every card and asks once, then opens one full background session per card, checks each result and reports once (§ *Drain mode*). |
+| `--drain` | With `next`: work the pick lists, each card once and in a session of its own (§ *Drain mode*); build only approved briefs, brief the rest; stop when no unseen card is left, a card halts, or `--max` cards were built. |
+| `--here` · «هنا» | With `--drain`, several refs or a refined batch: build the cards in this session, one after another, for this call only. |
+| `--sessions` · «كل كارت في سيشن» | One full background session per card, understood first, checked and reported once by this one: what a call that builds more than one card does by itself; the flag asks for it where `sessionPerCard` is `false` (§ *Drain mode*). |
 | `plan <ref>` | Write the card's plan into its task file on its branch and stop for the person to read it (§ *The task file*); `/task <ref>` plans and builds. |
 | `refine` | Study every card in the pick lists, post only the questions on the cards, move cards with questions to `waitIn`, print one page of every brief and question; builds nothing (§ *Refine mode*). |
 | `add <source>` | Turn a plan, spec, audit report or scenario sheet into new cards in `addTo` (§ *Add mode*); no code work. `--yes` skips the one confirmation. |

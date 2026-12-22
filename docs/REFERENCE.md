@@ -859,11 +859,12 @@ End-to-end:
 ```
 
 Flags: `--prompt-only` (emit a paste-ready prompt and stop — no run, no write-back),
-`--to=<command>` (skip `/do`, dispatch directly), `--no-writeback`, `--review-only`.
+`--to=<command>` (skip `/do`, dispatch directly), `--no-writeback`, `--review-only`, `--here` (a call that
+builds more than one card builds them in this session instead of a session each).
 
 Setup once per repo: creds in `.env` → `scripts/detect-mcp.sh <repo> --apply` → launch with
 `set -a; source .env; set +a` (the editor expands `${VAR}` from the shell, not `.env`). Drain a
-queue by looping `/task next`.
+queue with `/task next --drain`: each card is built in a session of its own.
 
 **Why the card's chain is checked, not trusted.** Measured on a project that ran `/task` daily for a
 month: 0 of 22 card runs reached the routed command, no plan critic read a design, a second reader

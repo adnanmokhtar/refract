@@ -131,6 +131,8 @@ its piece (`midRun: park`), a technical choice is taken from the project's rules
                                    prefix names a card with no record folder is refused
 ```
 
+More than one card in a call (`/task next --drain`, several refs, a refined batch): each runs these steps in a session of its own, opened and checked by the one you typed in; `--here` builds them in that one, one after another. What you have to settle before customers meet a change is asked in each card's finish report and holds the production release, not the card (the task file's `## Before production`).
+
 A reviewer that returns no findings object is recorded as `reviews/<agent>.no-findings.json`, and the check says "dispatch it again". Step 5 is a hook, so a card whose record does not hold cannot open its PR, or be moved to the review list, from the session (a move by list id is recognised once `reviewListId` is in `.claude/task-flow.json`; opt out per project with `.claude/.no-card-record-gate`).
 
 ---

@@ -119,14 +119,16 @@ empty creds → 401.** (`/task` also self-heals this — see Troubleshooting.)
 ### Flags
 | Flag | Effect |
 |---|---|
-| `--drain` | With `next`: work the pick lists card by card until empty, a halt, or `--max=N` (default 5). |
-| `--sessions` | With `--drain` or several refs: one full background session per card, opened and checked by this one; every question is asked before the first build. |
+| `--drain` | With `next`: work the pick lists, a session per card, until empty, a halt, or `--max=N` (default 5). |
+| `--here` | With `--drain`, several refs or a refined batch: build the cards in this session, one after another. |
+| `--sessions` | One full background session per card, opened and checked by this one, every question asked before the first build. It is what a call that builds more than one card does by itself; the flag asks for it where `"sessionPerCard": false` is set. |
 | `--prompt-only` | Fetch + normalize, then **print a paste-ready prompt and stop** — no execution, no write-back. Hand it to another command/tool/agent. |
 | `--to=<command>` | Dispatch directly to `/<command>` instead of routing through `/do`. |
 | `--no-writeback` | Execute, but don't touch the source (no status move, no comment). |
 | `--review-only` | On finish, stop at the Review state; never auto-advance to Done. |
 
-Work the whole queue with `/task next --drain` (one card at a time, stops when the pick lists are
+Work the whole queue with `/task next --drain` (a session per card, two at a time unless `sessions` says
+otherwise; `--here` builds them in this session one after another; stops when the pick lists are
 empty, a card halts, or `--max=N` cards — default 5).
 
 ### Board flow — `.claude/task-flow.json`
@@ -165,6 +167,8 @@ unlabelled cards, from any pick list. `git` gives every card its own branch cut 
 (in its own worktree when `worktree` is set), opens one PR into each `prTo` target and never merges
 them; a conflict with a target is resolved on a `conflictBranch` cut from that target, never on the
 card's branch. Without `git`, the run commits wherever the session stands.
+`sessionPerCard` (optional, absent = `true`) set to `false` builds the cards of one call in the calling
+session, one after another; `sessions` (absent = 2) caps how many card sessions run side by side.
 `actions` and `recordKinds` (optional) name every action the product has on the records cards
 change and every kind of record they meet; each card's requirement list then answers for all of
 them, and `requirements-check.py` refuses one that forgets an action or a kind

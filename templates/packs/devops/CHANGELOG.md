@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.4.0 — 2026-12-22
+
+- **`/release` G-R8 Notes answered.** A task file can now hold what the person settles before customers meet a change (`## Before production`), and its card closes while a note is open. `/release` runs `task-file.py check <file> --stage=release` on every task file changed since the production sha: one note still `open` or `hold:` is `NOT READY (a note waits)`, printed whole. No task file changed, or no script in the project: N-A, said.
+
 ## 2.3.0 — 2026-12-22
 
 - **`/release` defers to the project's own release flow.** A project whose "release" is its own script, pipeline or command met a pack command of the same name that planned and executed one of its own. Before Phase 1, `/release` now reads the project's `CLAUDE.md` (with its imports) and the `git` block of `.claude/task-flow.json`, the way `/ship` does; where the project names its own release flow, its first line says so and names where the rule is written, `--execute` and `--resume` are refused, and the run ends `Result: PROJECT-OWNED`. No rule found: the line says so and the gate applies as written.
