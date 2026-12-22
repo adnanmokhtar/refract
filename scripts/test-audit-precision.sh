@@ -246,6 +246,14 @@ else
   [ "$(k index)" = registry ] && ok "§15 a copy installed before the marker is a registry when its baseline source carries it" || bad "§15 an older registry copy was judged" "got $(k index)"
   [ "$(k notes)" = stub ] && ok "§16 an unmarked, tracked copy of its template is still a stub" || bad "§16 recall lost: an unwritten file passed" "got $(k notes)"
   [ "$(k dynamic/session-log)" = ignored ] && ok "§17 a gitignored runtime log is skipped, not judged" || bad "§17 a gitignored log was judged" "got $(k dynamic/session-log)"
+  # Only the baseline says what a file is, and only on the line under its heading (review of #14).
+  printf '# Flows\n\n<flow-name> — <steps>\n<actor> → <action>\n' > "$CI/b/ai/flows.md"
+  { cat "$CI/b/ai/flows.md"; printf '<!-- refract:registry pasted -->\n'; } > "$CI/t/ai/flows.md"
+  printf '# Notes\nSee `<!-- refract:registry` for how a registry marks itself.\n\nWrite the notes here.\n' > "$CI/b/ai/quoted.md"
+  cp "$CI/b/ai/quoted.md" "$CI/t/ai/quoted.md"
+  case "$(k flows)" in registry) bad "§17b a marker pasted into the target made it a registry" "got registry" ;;
+                       *) ok "§17b a marker pasted into the target is not read (the baseline says what a file is)" ;; esac
+  [ "$(k quoted)" = stub ] && ok "§17c a baseline doc that quotes the marker in its text is not a registry" || bad "§17c a quoted marker made a registry" "got $(k quoted)"
 fi
 miss=""
 for f in declared-idioms.md features/_index.md dynamic/changelog.md dynamic/session-log.md; do
@@ -264,11 +272,12 @@ say ""
 say "part E — C2w knows a guarded helper and the pack that ships it"
 FNP="$(awk '/^framework_path\(\) \{/{f=1} f{print} f&&/^\}$/{exit}' "$AUDIT")"
 FNW="$(awk '/^c2w_command_refs\(\) \{/{f=1} f{print} f&&/^\}$/{exit}' "$AUDIT")"
-if [ -z "$FNW" ]; then
+FNG="$(awk '/^c2w_ref_guarded\(\) \{/{f=1} f{print} f&&/^\}$/{exit}' "$AUDIT")"
+if [ -z "$FNW" ] || [ -z "$FNG" ]; then
   bad "§19 c2w_command_refs not found in the audit" "C2w cannot tell a guarded helper from a dead path"
 else
   export SCRIPTS_DIR="$REPO_ROOT/scripts"   # read by framework_path, which arrives through eval
-  eval "$FNP"; eval "$FNW"
+  eval "$FNP"; eval "$FNG"; eval "$FNW"
   CW="$TMP/c2w"; mkdir -p "$CW/.claude/commands"
   w() { printf '%s\n' "$2" > "$CW/.claude/commands/$1.md"; c2w_command_refs "$CW/.claude/commands/$1.md" "$CW"; }
   got="$(w plain 'Run `bash .claude/scripts/missing.sh` first.')"
@@ -292,6 +301,20 @@ bash .claude/skills/k8s-render-scan/scripts/render.sh . --out="$SCAN"
 ```')"
   [ "$got" = "$(printf 'ERR\t.claude/skills/k8s-render-scan/scripts/render.sh\tinfrastructure')" ] \
     && ok "§23 a blind run naming no owner is an ERR, and the row names the owner pack" || bad "§23 an undeclared cross-pack helper" "got: $got"
+  bl=""
+  for case_ in 'bash -x .claude/scripts/helper.sh .' 'ls -f .claude/scripts/helper.sh && bash .claude/scripts/helper.sh'; do
+    got="$(w blind "$(printf '```bash\n%s\n```' "$case_")")"
+    [ "$(printf '%s' "$got" | cut -f1)" = ERR ] || bl="$bl [$case_]"
+  done
+  got="$(w elsewhere "$(printf 'Section A: `[ -f .claude/scripts/helper.sh ] || echo missing`\n\nSection B:\n```bash\nbash .claude/scripts/helper.sh\n```')")"
+  [ "$(printf '%s' "$got" | cut -f1)" = ERR ] || bl="$bl [a test in another section]"
+  got="$(w after '```bash
+bash .claude/scripts/helper.sh
+[ -f .claude/scripts/helper.sh ] || echo gone
+```')"
+  [ "$(printf '%s' "$got" | cut -f1)" = ERR ] || bl="$bl [a test after the run]"
+  [ -z "$bl" ] && ok "§23b \`bash -x\`, \`ls -f\`, a test in another section or after the run is not a check" \
+    || bad "§23b counted as checked" "$bl"
   rows=""
   for c in deploy-stage release; do
     cp "$REPO_ROOT/templates/packs/devops/commands/$c.md" "$CW/.claude/commands/$c.md"
@@ -368,6 +391,16 @@ FIX
     mkdir -p "$PY3/.claude/skills/${sk##*/}"; cp "$REPO_ROOT/templates/packs/$sk/SKILL.md" "$PY3/.claude/skills/${sk##*/}/SKILL.md"
   done
   shipped="$(CL="$PY3/.claude" TARGET="$PY3" c2y_unresolved)"
+  # Review of #14: a substring `-d tests` is not a test, and a pack-shipped ai/patterns file is installed.
+  PY4="$TMP/probe4"; mkdir -p "$PY4/.claude/skills/s" "$PY4/.claude/agents" "$PY4/.claude/commands" "$PY4/.claude/rules" "$PY4/ai/patterns" "$PY4/ai/notes" "$PY4/apps/web"
+  : > "$PY4/apps/web/main.ts"
+  printf '# S\n\n```bash\nls -d tests/*/\n```\n' > "$PY4/.claude/skills/s/SKILL.md"
+  printf '# Permissions\n\n- `grep -rniE "requestPermission" src/ app/`\n' > "$PY4/ai/patterns/permissions.md"
+  printf '# Mine\n\n- `grep -rn "x" lib/`\n' > "$PY4/ai/patterns/our-own-pattern.md"
+  r4="$(CL="$PY4/.claude" TARGET="$PY4" c2y_unresolved | cut -f1,2 | tr '\t' ' ' | sort | tr '\n' '|')"
+  [ "$r4" = "doc ai/patterns/our-own-pattern.md:3|installed .claude/skills/s/SKILL.md:4|installed ai/patterns/permissions.md:3|" ] \
+    && ok "§28b \`ls -d tests/*/\` is not a test of its root; a pack's ai/patterns file counts as installed, the project's own does not" \
+    || bad "§28b C2y guard and pattern scope" "got: $r4"
   [ -z "$shipped" ] && ok "§28 log-tail-method finds its log file, and the two report examples are labelled output" \
     || bad "§28 a shipped skill still probes a root it did not resolve" "$shipped"
 fi

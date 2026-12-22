@@ -219,7 +219,7 @@ done
 
 **Every other baseline-derived `ai/` file** is held by `audit-setup.sh` C2i: byte-identical to its
 template is an ERR, ≥25% placeholder prose a WARN. Two kinds are not judged: a **registry** — a file
-whose header (or whose baseline template's header) carries `<!-- refract:registry … -->`, such as
+whose baseline template carries `<!-- refract:registry … -->` as the line under its heading, such as
 `ai/declared-idioms.md` and `ai/features/_index.md`, which are empty until the first row and correct
 that way — and a file the project's git **ignores**, such as `ai/dynamic/session-log.md`, which is
 this checkout's runtime log and starts from the stub in every new worktree. Both are counted in C2i's

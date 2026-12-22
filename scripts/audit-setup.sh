@@ -1540,9 +1540,10 @@ done
 # are added to as work happens; a project that has built no wrapper and closed no card has an empty
 # one, byte-identical to the baseline, and that is its correct state. The check could not tell "empty
 # by design" from "nobody wrote it". 📏 On an installed NestJS monorepo both were ERRs no action
-# could clear. A registry now says so in its own header — `<!-- refract:registry … -->`, which the
-# baseline template carries and so the installer writes — and the check also reads the marker from
-# the baseline source, so a copy installed before the marker existed is recognised too.
+# could clear. A registry now says so in its baseline template — `<!-- refract:registry … -->` as the
+# line under the `# ` heading, which the installer copies — and the check reads it from the baseline
+# only, so a copy installed before the marker existed is recognised and a marker pasted into the
+# target, or quoted in a baseline doc's text, is not.
 #
 # 🔴 A GITIGNORED FILE IS THIS CHECKOUT'S RUNTIME STATE. `ai/dynamic/session-log.md` must be
 # gitignored (C2z), and so is a hook's changelog in most installs: a hook appends to the copy in this
@@ -1555,7 +1556,9 @@ REGISTRY_MARK='<!-- refract:registry'
 c2i_classify() {
   local name="$1" tgt="$2" base="$3" dens
   if git -C "$TARGET" check-ignore -q -- "ai/$name.md" 2>/dev/null; then echo ignored; return; fi
-  if grep -qF -- "$REGISTRY_MARK" "$tgt" 2>/dev/null || { [[ -f "$base" ]] && grep -qF -- "$REGISTRY_MARK" "$base" 2>/dev/null; }; then
+  # Only the BASELINE says what a file is, and only as the line under its `# ` heading: a marker
+  # pasted into the target, or a baseline doc that quotes the marker in its text, is not a registry.
+  if [[ -f "$base" ]] && awk -v m="$REGISTRY_MARK" 'NR == 1 && !/^# / { exit 1 } NR == 2 { exit (index($0, m) == 1 ? 0 : 1) } END { if (NR < 2) exit 1 }' "$base" 2>/dev/null; then
     echo registry; return
   fi
   if [[ -f "$base" ]] && diff -q "$base" "$tgt" >/dev/null 2>&1; then echo stub; return; fi
@@ -1618,8 +1621,60 @@ echo "C2w: installed commands' own instructions resolve"
 # assigned to) is resolved. An unguarded ref whose owner is another pack the target lacks is a WARN
 # when its line names that pack ("infrastructure pack"): the reader is told whose it is, and a
 # refresh brings the guarded line. With no owner named it stays an ERR, and the ERR names the owner.
+# Does <file> check for <ref> before it runs it? Prints `guarded` (every step that runs it tests it
+# first), `blind` (a step runs it untested) or `mention` (nothing runs it). A step is one fenced block,
+# or one line outside a fence. A test is `[ -f|-e|-x <ref> ]` or `test -f|-e|-x <ref>`, on the path
+# itself or on a variable the same step assigned it to, and only BEFORE the run counts. A run is the
+# path (or its variable) at the start of a command, or after bash / sh / python / node / source / `.`,
+# flags allowed; outside a fence only the runner form counts.
+# 📏 The first version took any `-f` near the path: `bash -x <ref>`, `ls -f <ref> && bash <ref>` and a
+# `[ -f <ref> ]` in another section above an unguarded `bash <ref>` all read as checked.
+c2w_ref_guarded() {   # $1 = command file, $2 = ref
+  awk -v ref="$2" '
+    function flush(   i, j, k, t, n, line, pos, pre, rest, ord, nt, tg, firstrun, firstguard, runs) {
+      if (nl == 0) return
+      nt = 1; tg[1] = ref
+      for (i = 1; i <= nl; i++) {
+        rest = L[i]
+        while ((pos = index(rest, ref)) > 0) {
+          pre = substr(rest, 1, pos - 1)
+          if (match(pre, /[A-Za-z_][A-Za-z0-9_]*=["\047]?$/)) {
+            n = substr(pre, RSTART); sub(/=.*/, "", n)
+            tg[++nt] = "$" n; tg[++nt] = "${" n "}"
+          }
+          rest = substr(rest, pos + length(ref))
+        }
+      }
+      firstrun = 0; firstguard = 0; runs = 0
+      for (i = 1; i <= nl; i++) {
+        for (k = 1; k <= nt; k++) {
+          t = tg[k]; rest = L[i]; off = 0
+          while ((pos = index(rest, t)) > 0) {
+            pre = substr(L[i], 1, off + pos - 1)
+            after = substr(rest, pos + length(t), 1)
+            rest = substr(rest, pos + length(t)); off += pos + length(t) - 1
+            if (t != ref && after ~ /[A-Za-z0-9_]/) continue
+            ord = i * 100000 + length(pre)
+            if (pre ~ /(\[|test)[ \t]+-[efx][ \t]+["\047]?$/) { if (!firstguard || ord < firstguard) firstguard = ord; continue }
+            if (t == ref && pre ~ /[A-Za-z_][A-Za-z0-9_]*=["\047]?$/) continue
+            if ((fenced && pre ~ /(^|[;&|(`]|[ \t](then|do|else|exec|time))[ \t]*((bash|sh|zsh|python3?|node|source|\.)([ \t]+-[^ \t]+)*[ \t]+)?["\047]?$/) ||
+                pre ~ /(^|[`;&|( \t])(bash|sh|zsh|python3?|node|source)([ \t]+-[^ \t]+)*[ \t]+["\047]?$/) {
+              runs++; if (!firstrun || ord < firstrun) firstrun = ord
+            }
+          }
+        }
+      }
+      if (runs) { if (firstguard && firstguard < firstrun) guarded++; else blind++ }
+      nl = 0; delete L
+    }
+    /^[[:space:]]*(```|~~~)/ { if (fence) { fence = 0; flush() } else { flush(); fence = 1; fenced = 1 } ; next }
+    fence { L[++nl] = $0; next }
+    { fenced = 0; L[++nl] = $0; flush() }
+    END { flush(); print (blind ? "blind" : guarded ? "guarded" : "mention") }
+  ' "$1" 2>/dev/null
+}
 c2w_command_refs() {   # $1 = command file, $2 = target
-  local cf="$1" tgt="$2" ref re var owner line packs
+  local cf="$1" tgt="$2" ref owner line packs
   packs="$(framework_path templates/packs)"
   while IFS= read -r ref; do
     [[ -z "$ref" ]] && continue
@@ -1627,7 +1682,6 @@ c2w_command_refs() {   # $1 = command file, $2 = target
     [[ -e "$tgt/$ref" ]] && continue
     # A path under templates/ or ~/.claude/ is a FRAMEWORK reference, not a target file.
     case "$ref" in templates/*|~/*|/*) continue ;; esac
-    re="$(printf '%s' "$ref" | sed 's/[.[\*^$]/\\&/g')"
     # MATERIALIZE-ON-FIRST-USE IS NOT A DEAD PATH. `/grab-site` ships its whole mirror
     # script inside the command file and tells the reader to "write verbatim to
     # .claude/scripts/grab-site.py", then run it — so the file legitimately does not exist
@@ -1641,9 +1695,7 @@ c2w_command_refs() {   # $1 = command file, $2 = target
     if grep -qiE '(materiali[sz]e|write (it )?verbatim( to)?|writes? (it )?to).*'"$(printf '%s' "${ref##*/}" | sed 's/[.[\*^$]/\\&/g')" "$cf" 2>/dev/null; then
       continue
     fi
-    grep -qE -- "-[efx][[:space:]]+[\"']?${re}[\"']?([[:space:]]|\\]|$)" "$cf" 2>/dev/null && continue
-    var="$(grep -oE "[A-Za-z_][A-Za-z0-9_]*=[\"']?${re}" "$cf" 2>/dev/null | head -1)"; var="${var%%=*}"
-    if [[ -n "$var" ]] && grep -qE -- "-[efx][[:space:]]+\"?\\\$\\{?${var}\\}?\"?" "$cf" 2>/dev/null; then continue; fi
+    [[ "$(c2w_ref_guarded "$cf" "$ref")" == guarded ]] && continue
     owner=""
     case "$ref" in
       .claude/skills/*)
@@ -2143,15 +2195,29 @@ c2y_operands() {
 
 # Every probe operand that names a top-level directory this repo does not have, one per line:
 #   <scope> TAB <file>:<line> TAB <operand> TAB <root>
-# scope `installed` is an artifact the installer wrote (.claude/commands|agents|skills|rules); `doc` is
-# the project's own ai/ knowledge. Reads TARGET; c2y_code_probes reads CL. One row per unit of code.
+# scope `installed` is an artifact the installer wrote: .claude/commands|agents|skills|rules, and an
+# `ai/patterns/<name>.md` that a pack ships (templates/packs/*/ai-patterns/<name>.md) or that the
+# project's .claude/artifact-ownership.json lists. `doc` is the project's own ai/ knowledge.
+# 📏 Scoring every ai/ file as `doc` dropped pack patterns from the count: the mobile pack's
+# permissions pattern probes `src/ app/ lib/ ios/ android/`, the backend pack's error-handling
+# pattern `services/ domain/`. Reads TARGET; c2y_code_probes reads CL. One row per unit of code.
 c2y_unresolved() {
-  local self last="" loc dir code f lno root scope
+  local self last="" loc dir code f lno root scope rel packed owned g
   self="$(basename "$TARGET")"
+  packed=" $({ ls "$(framework_path templates/packs)"/*/ai-patterns/*.md 2>/dev/null || true; } | sed 's|.*/||' | tr '\n' ' ') "
+  owned="$({ grep -oE '"ai/[^"]+"' "$TARGET/.claude/artifact-ownership.json" 2>/dev/null || true; } | tr -d '"')"
   c2y_code_probes | c2y_operands | while IFS=$'\t' read -r loc dir code; do
     [[ -z "$loc" || "$loc" == "$last" ]] && continue
     f="${loc%:*}"; lno="${loc##*:}"
-    case "${f#"$TARGET"/}" in ai/*) scope=doc ;; *) scope=installed ;; esac
+    rel="${f#"$TARGET"/}"; scope=installed
+    case "$rel" in
+      ai/patterns/*.md) case "$packed" in *" ${rel##*/} "*) ;; *) scope=doc ;; esac ;;
+      ai/*) scope=doc ;;
+    esac
+    if [[ "$scope" == doc && -n "$owned" ]]; then
+      # shellcheck disable=SC2254  # the ownership globs are patterns on purpose
+      while IFS= read -r g; do case "$rel" in $g) scope=installed; break ;; esac; done <<< "$owned"
+    fi
     root="${dir%%/*}"
     [[ -z "$root" ]] && continue
     # only judge a REPO-ROOT-relative first segment, and only when it is plainly a directory
@@ -2188,7 +2254,9 @@ c2y_unresolved() {
     # A PROBE THAT TESTS ITS ROOT FIRST IS RESOLVED. `[ -d tests ] && rg … tests/ || echo "n-a (no
     # tests/)"` searches nothing that is missing and says so; that is the shape a pack probe takes
     # when its root may be absent, and it is not a false negative.
-    case "$code" in *"-d $root"*|*"-d \"$root"*|*"-e $root"*|*"-e \"$root"*) continue ;; esac
+    # Only a TEST counts: `[ -d tests ]` or `test -d tests`. 📏 Matched as a substring, `ls -d tests/*/`
+    # (a listing that lists nothing when tests/ is missing) passed for a guard.
+    printf '%s\n' "$code" | grep -qE "(\\[|test)[[:space:]]+-[de][[:space:]]+[\"']?${root}/?[\"']?([[:space:]]|\\]|$)" && continue
     printf '%s\t%s:%s\t%s\t%s\n' "$scope" "${f#"$TARGET"/}" "$lno" "$dir" "$root"
     last="$loc"
   done
