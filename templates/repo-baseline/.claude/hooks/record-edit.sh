@@ -11,6 +11,8 @@
 # WHY PostToolUse. It runs after the edit happened: an edit another PreToolUse guard refused is not
 # recorded. Edits made through the Bash tool are not seen (`_edit-root.sh` § BLIND SPOT).
 # Without `_edit-root.sh` it says so on stderr and exits 1 (a non-blocking error Claude Code shows).
+# The authorship ledger, .claude/evidence/edits.jsonl, is the test-lock guard's (refract_records.py
+# ledger_append), not this hook's: bounded there — past 1 MB, the last 30 days, at most 10,000 lines.
 
 set -uo pipefail
 

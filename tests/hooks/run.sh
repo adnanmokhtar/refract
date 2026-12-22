@@ -1150,6 +1150,11 @@ return: one JSON object, schema refract/verdict/v1")}}" || rc=$?
   PROXY=$(printf '%s' "$ACC" | sed 's/expresses-clause/proxy/')
   rc=0; hook persist-verdict.sh "$(ss verifier "$PROXY")" || rc=$?
   p2_ok "$rc" 2 "pass-on-a-proxy-oracle-is-rejected"
+  # …sent back once (stop_hook_active) and still wrong: recorded, no verdict, the stop goes through.
+  rc=0; hook persist-verdict.sh "$(ss verifier "$PROXY" | python3 -c 'import json,sys; d=json.load(sys.stdin); d["stop_hook_active"]=True; print(json.dumps(d))')" || rc=$?
+  p2_ok "$rc/$(test -f "$p/ai/runs/$RID/verdict-not-persisted.json" && echo recorded)/$(test -f "$p/ai/runs/$RID/verdict.json" && echo written || echo none)" \
+        "0/recorded/none" "a-verifier-sent-back-once-is-not-looped"
+  rm -f "$p/ai/runs/$RID/verdict-not-persisted.json"
   rc=0; hook persist-verdict.sh "$(ss verifier "\`\`\`json
 $ACC
 \`\`\`")" || rc=$?
@@ -1157,6 +1162,28 @@ $ACC
         "0/verifier persist-verdict.sh True" "verdict-is-stamped-by-the-hook"
   rc=0; ( cd "$p" && python3 .claude/scripts/refract_records.py validate verdict "ai/runs/$RID/verdict.json" >/dev/null ) || rc=$?
   p2_ok "$rc" 0 "persisted-verdict-matches-its-schema"
+
+  # The edit ledger is bounded: past 1 MB, entries older than 30 days go, then all but the last 10,000.
+  p2_ok "$(cd "$p" && PYTHONDONTWRITEBYTECODE=1 python3 - <<'PYL'
+import json, os, sys
+sys.path.insert(0, ".claude/scripts")
+import refract_records as rr
+d = os.path.join(".claude", "evidence"); os.makedirs(d, exist_ok=True); p = os.path.join(d, "edits.jsonl")
+kept = open(p).read() if os.path.exists(p) else None
+with open(p, "w") as fh:
+    for i in range(6000):
+        fh.write(json.dumps({"ts": "2020-01-01T00:00:00Z", "path": "old/%d.py" % i, "agent_type": "main", "pad": "x" * 120}) + "\n")
+    for i in range(12000):
+        fh.write(json.dumps({"ts": rr.now(), "path": "new/%d.py" % i, "agent_type": "implementer"}) + "\n")
+rr.ledger_append(".", "src/refund.py", "implementer", "a1", "Edit")
+lines = open(p).read().splitlines()
+print(len(lines), any("old/" in l for l in lines), "src/refund.py" in lines[-1], os.path.getsize(p) < rr.EDITS_MAX_BYTES)
+if kept is None:
+    os.remove(p)
+else:
+    open(p, "w").write(kept)
+PYL
+)" "10000 False True True" "the-edit-ledger-is-bounded"
 
   # persist-review: the posting bar is mechanical.
   nits() { python3 -c 'import json,sys; n=int(sys.argv[1]); print(json.dumps({"schema":"refract/findings/v1","run_id":sys.argv[2],"lens":"correctness","findings":[{"id":"F-%d"%i,"severity":"NIT","kind":"correctness/naming","file":"src/refund.py","line":1,"claim":"When a reader scans the module, the name refund hides that it records a refund"} for i in range(1,n+1)]}))' "$1" "$RID"; }

@@ -269,11 +269,39 @@ def freshness(repo, record, ci=False, fallback_base=None):
 
 
 # ── the edit ledger: who edited what ───────────────────────────────────────────────────────────
+# The ledger is appended on every edit, by every session, for the life of the clone. Past
+# EDITS_MAX_BYTES it is trimmed in place: entries older than EDITS_KEEP_DAYS go, then all but the
+# newest EDITS_KEEP_LINES. A record judges the change of one run — days, not months — so authorship
+# older than that window decides nothing still open; a path with no entry reads as `main`.
+EDITS_MAX_BYTES, EDITS_KEEP_DAYS, EDITS_KEEP_LINES = 1_000_000, 30, 10_000
+
+
+def ledger_trim(p, keep_days=EDITS_KEEP_DAYS, keep_lines=EDITS_KEEP_LINES):
+    """Keep the last keep_days of edits.jsonl, at most keep_lines of them; atomic, best effort."""
+    import datetime
+    cut = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=keep_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    kept = []
+    for line in open(p, encoding="utf-8", errors="replace"):
+        try:
+            ts = str(json.loads(line).get("ts") or "")
+        except ValueError:
+            continue
+        if ts >= cut:
+            kept.append(line if line.endswith("\n") else line + "\n")
+    tmp = p + ".%d.tmp" % os.getpid()
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.writelines(kept[-keep_lines:])
+    os.replace(tmp, p)
+
+
 def ledger_append(repo, path, agent_type, agent_id, tool):
     try:
-        with open(os.path.join(evidence_dir(repo), "edits.jsonl"), "a", encoding="utf-8") as fh:
+        p = os.path.join(evidence_dir(repo), "edits.jsonl")
+        with open(p, "a", encoding="utf-8") as fh:
             fh.write(json.dumps({"ts": now(), "path": path, "agent_type": agent_type or "main",
                                  "agent_id": agent_id, "tool": tool}) + "\n")
+        if os.path.getsize(p) > EDITS_MAX_BYTES:
+            ledger_trim(p)
     except OSError:
         pass
 
@@ -586,7 +614,11 @@ def persist_hypotheses(hook, repo):
     return 0
 
 
+REJECTED = []
+
+
 def reject(lines):
+    REJECTED[:] = list(lines)
     print("Not persisted — fix and end again with the corrected JSON:", file=sys.stderr)
     for l in lines[:12]:
         print("  - " + l, file=sys.stderr)
@@ -972,6 +1004,28 @@ def guard(hook, repo):
 
 
 # ── CLI ────────────────────────────────────────────────────────────────────────────────────────
+def verdict_given_up(hook, repo):
+    """The verifier was sent back once (Claude Code's stop_hook_active) and still returns no valid verdict:
+    sending it back again only loops. The failure is recorded beside the run — no verdict.json, so the
+    run is INCOMPLETE (gate-check G1 acceptance, the card's record) — and the stop is let through."""
+    text = output_text(hook, "refract/verdict/v1")
+    m = re.search(r'"run_id"\s*:\s*"([^"]+)"', text or "")
+    run_id = m.group(1) if m else None
+    where = run_repo(repo, run_id) if run_id else None
+    if not where or not os.path.isdir(os.path.join(where, "ai", "runs", run_id)):
+        where, run_id, _ = brief_run(hook, repo)
+    note = "persist-verdict: the verifier ended twice without a verdict that holds — no verdict.json"
+    if run_id and where:
+        write_json(os.path.join(where, "ai", "runs", run_id, "verdict-not-persisted.json"),
+                   {"schema": "refract/verdict-not-persisted/v1", "run_id": run_id, "agent_id": hook.get("agent_id"),
+                    "transcript": hook.get("agent_transcript_path"), "reasons": REJECTED[:12], "ts": now()})
+        note += " for run %s (ai/runs/%s/verdict-not-persisted.json): the run is INCOMPLETE" % (run_id, run_id)
+    else:
+        note += ", and its brief names no run: the run is INCOMPLETE"
+    print(json.dumps({"systemMessage": note + " — " + "; ".join(REJECTED[:3])}))
+    return 0
+
+
 def main(argv):
     if not argv:
         print(__doc__.split("\n\n")[0], file=sys.stderr)
@@ -990,7 +1044,10 @@ def main(argv):
             return 0
         if cmd == "guard":
             return guard(hook, repo)
-        return persist(cmd.split("-", 1)[1], hook, repo)
+        rc = persist(cmd.split("-", 1)[1], hook, repo)
+        if rc == 2 and cmd == "persist-verdict" and hook.get("stop_hook_active") is True:
+            return verdict_given_up(hook, repo)
+        return rc
     if cmd == "lock" and pos:
         return cmd_lock(repo, pos[0])
     if cmd == "reopen" and pos:
