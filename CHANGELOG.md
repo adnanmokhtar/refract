@@ -52,8 +52,11 @@ either had no action that could clear it or pointed at the wrong thing.
   task file; a change with a task file stays held by `task-file.py check --stage=close`. The verifier
   is not the place: it cannot write and has no say in the list, which is the run's account for the
   person to approve.
-- Fixtures: `test-audit-precision.sh` parts D–F (15 cases), `test-baseline-sync-advisory.sh` case J3,
-  `tests/hooks/run.sh` 6 G1 `decisions` cases (515 checks).
+- `lint-setup-contracts.sh` R13 reads `.claude/skills/<skill>/scripts/<x>` as a path in the target,
+  like `.claude/scripts/<x>`: quoting the infrastructure renderer made it demand the framework ship a
+  `scripts/render.sh`.
+- Fixtures: `test-audit-precision.sh` parts D–F (16 cases, R13 included), `test-baseline-sync-advisory.sh`
+  case J3, `tests/hooks/run.sh` 6 G1 `decisions` cases (515 checks).
 
 ### One setting decides when a run asks the person — askPolicy (2026-12-21)
 

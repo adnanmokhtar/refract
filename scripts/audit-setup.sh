@@ -1611,7 +1611,7 @@ echo "C2w: installed commands' own instructions resolve"
 # materialised by the command itself, or is GUARDED.
 #
 # 🔴 A COMMAND THAT CHECKS FOR A HELPER BEFORE RUNNING IT HAS MADE NO BROKEN PROMISE.
-# `/deploy-stage` and `/release` (devops pack) render with `k8s-render-scan/scripts/render.sh`, which
+# `/deploy-stage` and `/release` (devops pack) render with the `k8s-render-scan` skill's `render.sh`, which
 # the infrastructure pack ships. 📏 On an installed NestJS monorepo with devops and no infrastructure,
 # both were ERRs. The commands now read `RS=<path>; if [ -f "$RS" ]; then …; else echo "<how to get
 # it>"; fi`, and a ref the file tests with `-f` / `-e` / `-x` (directly, or through the variable it was
@@ -1687,7 +1687,7 @@ if [[ -d "$TARGET/.claude/commands" ]]; then
     # absent, record diagram UNVERIFIED"). `grep -o` prints the guard character too, so the sed
     # strips it from both ends.
     # A here-string, not `< <(c2w_command_refs …)`: bash 3.2 segfaults on a shell function called in a
-    # process substitution inside a loop (exit 139, measured on C2y's first rewrite).
+    # process substitution inside a loop (a segmentation fault, measured on C2y's first rewrite).
     c2w_rows="$(c2w_command_refs "$cf" "$TARGET")"
     while IFS=$'\t' read -r sev ref owner; do
       [[ -z "$sev" ]] && continue
@@ -2097,7 +2097,7 @@ c2y_code_probes() {
 # The OPERANDS of each probe command in one unit of code — never another command's words. Reads
 # `<file>:<line> TAB <code>` rows (c2y_code_probes) and prints `<file>:<line> TAB <operand> TAB <code>`
 # for every path-shaped operand, in one awk pass: bash 3.2 (the macOS system shell) segfaults on a
-# shell function called inside a process substitution in a loop over three thousand rows (exit 139,
+# shell function called inside a process substitution in a loop over three thousand rows (a crash,
 # measured on the first version of this check).
 #
 # 📏 Five of the 33 hits on an installed NestJS monorepo were a sed script after the pipe:

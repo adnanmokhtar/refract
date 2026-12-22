@@ -301,6 +301,18 @@ bash .claude/skills/k8s-render-scan/scripts/render.sh . --out="$SCAN"
     || bad "§24 a shipped devops command runs another pack's helper blind" "$rows"
 fi
 
+# lint-setup-contracts R13 reads `scripts/<x>.sh` in a runtime string as a framework sibling that must
+# exist. A skill's own `.claude/skills/<skill>/scripts/<x>` is a path in the TARGET, like
+# `.claude/scripts/<x>`; quoting the infrastructure renderer above made R13 demand the framework ship it.
+# The names are assembled at run time: written out here, R13 would read this very file as prescribing them.
+R13="$TMP/r13"; mkdir -p "$R13/scripts"; dead="no-such-helper"; sk="scripts"
+printf '#!/usr/bin/env bash\necho "run .claude/skills/k8s-render-scan/%s/render.sh"\necho "run %s/%s.sh"\n' "$sk" "$sk" "$dead" > "$R13/$sk/probe.sh"
+r13="$(bash "$REPO_ROOT/scripts/lint-setup-contracts.sh" --repo-root="$R13" 2>&1 | grep -A1 'R13-dead-remediation' || true)"
+if printf '%s' "$r13" | grep -qF "$sk/$dead.sh" && ! printf '%s' "$r13" | grep -qF "$sk/render.sh"; then
+  ok "§24b R13 reads a skill's own scripts/ path as the target's, and still names a missing framework script"
+else
+  bad "§24b R13 on a skill's scripts/ path" "got: $(printf '%s' "$r13" | tr '\n' '|')"
+fi
 
 # ══ PART F — C2y: a probe's operands, in one unit of code, with its root resolved ═══════
 #
