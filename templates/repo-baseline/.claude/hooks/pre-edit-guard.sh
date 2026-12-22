@@ -38,10 +38,32 @@ case "$file_path" in
 esac
 
 # ── Self-protection: hooks + settings that enforce boundaries ───────────
-case "$file_path" in
-  */.claude/hooks/*|.claude/hooks/*)
-    block "editing hook scripts ($file_path) — these enforce safety boundaries; edit them in the source repo" ;;
-esac
+# Only the hooks that run: this project's ($CLAUDE_PROJECT_DIR, else the directory the hook runs in)
+# and the user's ($HOME). The path is resolved first — relative to here, through symlinks and `..`,
+# from its nearest existing ancestor for a file not written yet — so `.claude/hooks/x`, a symlink into
+# them or `a/../.claude/hooks/x` is caught, while a `.claude/hooks/` in another repository or a
+# template folder (templates/repo-baseline/.claude/hooks/) is an ordinary file.
+physical() {
+  local f=$1 d tail p out
+  case "$f" in /*) ;; *) f="$PWD/$f" ;; esac
+  d=$(dirname -- "$f"); tail=$(basename -- "$f")
+  while [ ! -d "$d" ]; do tail="$(basename -- "$d")/$tail"; d=$(dirname -- "$d"); done
+  out=$(cd -P -- "$d" 2>/dev/null && pwd) || out=$d
+  while IFS= read -r p; do
+    case "$p" in ''|.) ;; ..) out=$(dirname -- "$out") ;; *) out="${out%/}/$p" ;; esac
+  done <<PARTS
+$(printf '%s\n' "$tail" | tr '/' '\n')
+PARTS
+  printf '%s' "$out"
+}
+target=$(physical "$file_path")
+for root in "${CLAUDE_PROJECT_DIR:-$PWD}" "${HOME:-}"; do
+  [ -n "$root" ] || continue
+  case "$target/" in
+    "$(physical "$root/.claude/hooks")"/*)
+      block "editing hook scripts ($file_path) — these enforce safety boundaries; edit them in the source repo" ;;
+  esac
+done
 
 # ── Generated / minified code (regenerate from source, don't hand-edit) ─
 case "$base" in

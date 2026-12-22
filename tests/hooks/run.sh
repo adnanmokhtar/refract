@@ -57,6 +57,31 @@ run_dir secret-scan
 run_dir test-lane
 run_dir card-record-gate
 
+# pre-edit-guard self-protection: only the hooks that run are refused — the project's
+# ($CLAUDE_PROJECT_DIR/.claude/hooks/) and the user's ($HOME/.claude/hooks/), the path resolved first
+# (relative, through a symlink, through `..`, a file not written yet). A `.claude/hooks/` in another
+# repository or a template folder is an ordinary file; the fixtures 09 and 12 hold that without a project.
+run_pre_edit_self() {
+  local w P H rc
+  w=$(mktemp -d); mkdir -p "$w/proj/.claude/hooks" "$w/home/.claude/hooks" "$w/other/.claude/hooks" "$w/proj/templates/repo-baseline/.claude/hooks"
+  P=$(cd -P "$w/proj" && pwd); H=$(cd -P "$w/home" && pwd); ln -s "$P/.claude" "$w/link"
+  pe_case() {  # file_path · expected exit · name
+    rc=0
+    ( cd "$P" && printf '{"tool_input":{"file_path":"%s"}}' "$1" | CLAUDE_PROJECT_DIR="$P" HOME="$H" bash "$HOOKS/pre-edit-guard.sh" >/dev/null 2>&1 ) || rc=$?
+    if [ "$rc" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  pre-edit-guard/$3 — expected exit $2, got $rc"; fi
+  }
+  pe_case "$P/.claude/hooks/guard-destructive.sh" 2 "project-hook-is-refused"
+  pe_case ".claude/hooks/guard-destructive.sh" 2 "project-hook-by-a-relative-path-is-refused"
+  pe_case "$H/.claude/hooks/notify.sh" 2 "user-hook-is-refused"
+  pe_case "$w/link/hooks/guard-destructive.sh" 2 "project-hook-through-a-symlink-is-refused"
+  pe_case "$P/zz/../.claude/hooks/new.sh" 2 "new-project-hook-through-dot-dot-is-refused"
+  pe_case "$w/other/.claude/hooks/guard-destructive.sh" 0 "hook-in-another-repository-is-allowed"
+  pe_case "$P/templates/repo-baseline/.claude/hooks/verify-gate.sh" 0 "hook-in-a-template-folder-is-allowed"
+  pe_case "$P/.claude/hooksx/a.sh" 0 "a-sibling-folder-named-like-hooks-is-allowed"
+  # $w lies in the run's scratch TMPDIR, removed with it on exit
+}
+run_pre_edit_self
+
 # Cases whose hook reads the project's own `.claude/` (an engine script, a schema): each runs from a
 # throwaway git project holding the baseline `.claude/`, with the run folder the fixtures name.
 # `run_dir_project <case dir> <hook>`; the filename encodes the exit as in run_dir.

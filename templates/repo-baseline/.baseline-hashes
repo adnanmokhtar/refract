@@ -13,6 +13,7 @@
 .claude/.gitignore  7b1f25d85a1dda7595a52cb8d7692a980a5dbc51fc1fc8ea0d63064573edd3c3
 .claude/.gitignore  9542b66ab0768c201fabe6b59eb907c4360e62259e9ef615ae4576bd5fab8a08
 .claude/GUIDE.md  0380cb2455dd26ef4cf7b2ffccf1c9f52e3de516bf872bdb63bde28a6e52a7c9
+.claude/GUIDE.md  0b2730fe5461d4ede47c84288db58942c5964b68085538a60408d5b779f5abd2
 .claude/GUIDE.md  1a5d621af3480111b2aed5bf747442f6e646287ecca2033427f898ca78772cc3
 .claude/GUIDE.md  213b442aa371b2632ecf6b4d87be509614158cdd8a76d72440ba238e0342d385
 .claude/GUIDE.md  21a043a6d0c15498da5308d2bcfcf7055281a531e595ee5bec3d0293dc48ea3a
@@ -177,6 +178,7 @@
 .claude/hooks/post-merge-learn.sh  7ff05464953f3c6190ae88c30640594000a3979ca51a69872d319f5ff079b0cc
 .claude/hooks/post-merge-learn.sh  82f074237663db9f93e3be32c575890ab301df146f7b423c0891651bf4e1082e
 .claude/hooks/pre-edit-guard.sh  6e19bb3dfd3555ca0ef72503730769176800a9f02ce28e235a3ee688c4620b6e
+.claude/hooks/pre-edit-guard.sh  6ffc4c2d35511c0c4de20a0f8adcbd4f0d8eaf9fba1e449869b34c23f0593af0
 .claude/hooks/pre-edit-guard.sh  88f708db68966c7c9bbb64bdeefa0a66485483f27f03fa3ece0b37d46151708d
 .claude/hooks/pre-edit-guard.sh  d4487b1d2a4195a80cf736aa735a7b2fcdb38ea15b071325d85d942f598637a4
 .claude/hooks/precompact-handoff.sh  6dda433f5a5216acbc2169597ce5edee55697f51af8a11a23c750f2485dcce49

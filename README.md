@@ -284,7 +284,7 @@ stop. Most are quiet; these can **refuse**, so they are worth knowing before one
 
 | Guard | Refuses | Turn it off |
 |---|---|---|
-| `pre-edit-guard` | Edits to `.env`, keys, certs, lockfiles, generated and build output | `.claude/.no-pre-edit-guard` |
+| `pre-edit-guard` | Edits to `.env`, keys, certs, lockfiles, generated and build output, and to the hooks that run (this project's and `~/.claude/hooks/`, the path resolved first) | `.claude/.no-pre-edit-guard` |
 | `secret-scan` | A write that **introduces** a credential — an API key, a token, a connection string. Removing one is always allowed | `.claude/.no-secret-scan` |
 | `guard-destructive` | `rm -rf /`, force-push to a protected branch, `DROP TABLE`, `curl \| sh`, writes to a raw device | `.claude/.no-guard-destructive` |
 | `module-boundaries` | An import that crosses a boundary **you declared** in `ai/modules.md` — `orders MUST NOT import from billing`. Silent until you declare one; it never invents a rule | `.claude/.no-module-boundaries` |
