@@ -1,0 +1,1 @@
+{"tool_name": "Bash", "tool_input": {"command": "cat <<'EOF' | python3 -c \"import os, sys; os.system(sys.stdin.read())\"\nkubectl delete deployment api -n prod\nEOF"}}

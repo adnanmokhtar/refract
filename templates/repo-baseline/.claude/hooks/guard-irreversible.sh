@@ -104,57 +104,89 @@ fi
 
 # MESSAGE TEXT IS NOT A COMMAND — but only text the shell will not expand. A commit or PR message
 # names tools, and the segmenting below splits on backticks and newlines, so that text read as a
-# command: asked in the main session, refused in a subagent. Before segmenting, two literal forms are
-# emptied, and nothing else: the SINGLE-quoted value of a message flag (-m / --message / -b / --body /
-# --title / --notes), and the body of a QUOTED-delimiter heredoc (<<'EOF' / <<"EOF") fed to a message
-# (`-F -`, `--file -`, `--body-file -`) or to `cat`. A double-quoted value and an unquoted heredoc are
-# kept: the shell runs the `$(…)` and backticks inside them, so `-m "see \`helm upgrade\`"` asks. A
-# heredoc on a line that also names a shell (`bash <<EOF`, `cat <<'EOF' | sh`) is never dropped.
+# command: asked in the main session, refused in a subagent. Before segmenting, `\`+newline is joined
+# (outside heredoc bodies, as the shell does) and two literal forms are emptied, nothing else:
+#   - the body of a heredoc whose delimiter is quoted (<<'EOF', <<"EOF", <<\EOF), whose consumer is
+#     `cat` or a git / gh message read from stdin (`-F -`, `--file -`, `--body-file -`), and after
+#     whose `<<` nothing on that logical line pipes (`|`). Every other body is kept: an unquoted one
+#     (the shell runs its `$(…)` and backticks), and one fed to anything else — `| /bin/bash`,
+#     `| "sh"`, `| fish`, `| python3 -c …`, a shell named by any path;
+#   - the SINGLE-quoted value of a message flag (-m / --message / -b / --body / --title / --notes)
+#     outside every double-quoted string, where the shell still runs `$(…)` inside the quotes.
+#     Unbalanced quotes empty nothing.
+# So `-m "see \`helm upgrade\`"` and `cat <<'EOF' | bash` ask; `-m 'see helm upgrade'` does not.
 strip_messages() {
   if command -v python3 >/dev/null 2>&1; then
     printf '%s' "$1" | python3 -c '
 import re, sys
-c = sys.stdin.read()
-shell = re.compile(r"(^|[\s(;&|`])(?:sudo\s+)?(?:bash|sh|zsh|dash|ksh|eval|source|xargs)(\s|$)")
-out, until = [], None
-for line in c.split("\n"):
-    if until is not None:
-        if line.strip() == until:
-            until = None
-            out.append(line)
-        continue
-    m = re.search(r"<<-?\s*([\x27\"])([A-Za-z_][\w-]*)\1", line)
-    if m and not shell.search(line) and re.search(r"(^|\s)(-F|--file|--body-file)(\s+|=)-(\s|$|<)|(^|[\s(;&|])cat(\s|$)", line):
-        until = m.group(2)
-    out.append(line)
-c = "\n".join(out)
-# single-quoted spans the shell reads as literal: not inside a double-quoted string, where a
-# single quote is an ordinary character and `$(…)` still runs
-lit, i, dq = set(), 0, False
-while i < len(c):
-    ch = c[i]
-    if ch == "\\":
-        i += 2
-        continue
-    if ch == "\"":
-        dq = not dq
-    elif ch == "\x27" and not dq:
-        j = c.find("\x27", i + 1)
-        if j < 0:
-            dq = True
-            break
-        lit.add(i)
-        i = j
+raw = sys.stdin.read().split("\n")
+HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(\\?)([\x27\"]?)([A-Za-z_][\w-]*)\2")
+SEP = re.compile(r"\|\||&&|[;&|(`]|\$\(")
+MESSAGE = re.compile(r"(?:^|\s)(?:-F|--file|--body-file)(?:\s+|=)-(?:\s|$|<)")
+out, kinds = [], []            # kinds: "cmd" | "body" (an unquoted heredoc body, kept) per out line
+i = 0
+while i < len(raw):
+    line = raw[i]
     i += 1
-if dq:
-    lit = set()  # unbalanced quotes: the spans cannot be trusted, so nothing is emptied
+    while re.search(r"(?<!\\)(?:\\\\)*\\$", line) and i < len(raw):   # `\`+newline: one logical line
+        line = line[:-1] + " " + raw[i]
+        i += 1
+    out.append(line)
+    kinds.append("cmd")
+    for m in HEREDOC.finditer(line):
+        quoted = bool(m.group(1) or m.group(2))
+        segtext = SEP.split(line[:m.start()])[-1]
+        seg = segtext.split()
+        while seg and re.match(r"[A-Za-z_]\w*=", seg[0]):
+            seg.pop(0)
+        word = seg[0] if seg else ""
+        consumer = word == "cat" or (word in ("git", "gh") and MESSAGE.search(segtext + " "))
+        piped = re.search(r"(?<!\|)\|(?!\|)", line[m.end():])
+        body = []
+        while i < len(raw) and raw[i].strip() != m.group(3):
+            body.append(raw[i])
+            i += 1
+        closed = i < len(raw)
+        if quoted and consumer and not piped and closed:
+            pass                                   # a literal message: dropped
+        else:
+            out += body
+            kinds += ["cmd" if quoted else "body"] * len(body)
+        if closed:
+            out.append(raw[i])
+            kinds.append("cmd")
+            i += 1
 flag = r"((?:^|\s)(?:-m|--message|-b|--body|--title|--notes)(?:\s+|=))"
-c = re.sub(flag + r"(\x27[^\x27]*\x27)", lambda m: m.group(1) + "\"\"" if m.start(2) in lit else m.group(0), c)
-sys.stdout.write(c)
+
+
+def literal_messages(c):
+    """Empty each single-quoted message value outside a double-quoted string."""
+    lit, j, dq = set(), 0, False
+    while j < len(c):
+        ch = c[j]
+        if ch == "\\":
+            j += 2
+            continue
+        if ch == "\"":
+            dq = not dq
+        elif ch == "\x27" and not dq:
+            k = c.find("\x27", j + 1)
+            if k < 0:
+                return c                           # unbalanced quotes: nothing is emptied
+            lit.add(j)
+            j = k
+        j += 1
+    if dq:
+        return c
+    return re.sub(flag + r"(\x27[^\x27]*\x27)", lambda m: m.group(1) + "\"\"" if m.start(2) in lit else m.group(0), c)
+
+
+sys.stdout.write(literal_messages("\n".join(out)))
 ' 2>/dev/null && return 0
   fi
-  # no python3: a double quote anywhere means a single-quoted value may sit inside it, so keep all
-  case "$1" in *'"'*) printf '%s' "$1"; return 0 ;; esac
+  # no python3: a double quote or a heredoc anywhere means a single-quoted value may be expanded, so
+  # keep all
+  case "$1" in *'"'*|*'<<'*) printf '%s' "$1"; return 0 ;; esac
   printf '%s' "$1" | sed -E "s/((^|[[:space:]])(-m|--message|-b|--body|--title|--notes)[[:space:]=]+)'[^']*'/\1''/g"
 }
 cmd=$(strip_messages "$cmd")

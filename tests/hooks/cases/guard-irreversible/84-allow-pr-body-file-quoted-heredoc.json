@@ -1,0 +1,1 @@
+{"tool_name": "Bash", "tool_input": {"command": "gh pr create --title x --body-file - <<'EOF'\nRuns `terraform apply` in CI only.\nEOF"}}

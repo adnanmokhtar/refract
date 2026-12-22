@@ -139,6 +139,7 @@
 .claude/hooks/guard-irreversible.sh  2ca552105988fc1d1d14a6848a6dc716d9918dfc74836491b60c42885beb1e8b
 .claude/hooks/guard-irreversible.sh  406b637d12f3e6a5750ac9979a2e4db75a81eca08a58dc2fb2caaea1dc422d1f
 .claude/hooks/guard-irreversible.sh  4857c0b7087a7de21b2b03ffc44a69f7773cb2c658d94fc0e4a121579c453783
+.claude/hooks/guard-irreversible.sh  988cc92334c094530b0e0cb314ca2545bdc6a8f5396eb181d2b8478a3da51364
 .claude/hooks/inject-blast-radius.sh  03a4c0ae9bb0fc79039e7807c0d2bc10afffda0565d444637607cb8e41bb9151
 .claude/hooks/inject-blast-radius.sh  04757a79e6161a0315e2bf69a943172e0a335606061453bfbe2366a471e87750
 .claude/hooks/inject-blast-radius.sh  237d5b587ac443d7bce866f851170048c7714494bb9e9046b8fc1a029319ac24
