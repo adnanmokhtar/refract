@@ -2233,9 +2233,24 @@ PY
   BY_APIX='gh api -X POST repos/{owner}/{repo}/pulls --input body.json'
   BY_GQL='gh api graphql -f query='"'"'mutation { createPullRequest(input: {repositoryId: \"R\", baseRefName: \"main\", headRefName: \"feat/refund\", title: \"x\"}) { pullRequest { url } } }'"'"
   BY_CURL='curl -s -X POST -H "Authorization: token $T" https://api.github.com/repos/o/r/pulls -d '"'"'{"head":"feat/refund","base":"main","title":"x"}'"'"
-  for by in BY_PATH BY_ESC BY_WRAP BY_VAR BY_REPO BY_API BY_APIX BY_GQL BY_CURL; do
-    cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "${!by}")")" 2 "pr-opened-$(printf '%s' "$by" | tr 'A-Z_' 'a-z-')-is-gated"
-  done
+  bypasses() {  # expected exit · name prefix · name suffix · [the shapes to run; all when none]
+    local want=$1 pre=$2 suf=$3 n c; shift 3
+    while IFS=$'\t' read -r n c; do
+      [ "$#" -eq 0 ] || case " $* " in *" $n "*) ;; *) continue ;; esac
+      cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$c")")" "$want" "$pre-$n$suf"
+    done <<BYPASSES
+by-path	$BY_PATH
+by-esc	$BY_ESC
+by-wrap	$BY_WRAP
+by-var	$BY_VAR
+by-repo	$BY_REPO
+by-api	$BY_API
+by-apix	$BY_APIX
+by-gql	$BY_GQL
+by-curl	$BY_CURL
+BYPASSES
+  }
+  bypasses 2 pr-opened -is-gated
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"gh api repos/o/r/pulls --jq .[].number"}')" 0 "gh-api-listing-pulls-passes"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"gh api repos/o/r/pulls/12/comments -f body=thanks"}')" 0 "gh-api-commenting-on-a-pull-passes"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"gh api --method GET repos/o/r/pulls -f state=open"}')" 0 "gh-api-get-with-fields-passes"
@@ -2255,9 +2270,7 @@ PY
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$BU")")" 0 "honest-pr-whose-branch-cannot-be-read-passes-when-every-card-holds"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SP")")" 0 "honest-pr-head-pattern-matching-a-whole-card-passes"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SG")")" 0 "honest-pr-from-a-directory-that-is-no-repo-passes"
-  for by in BY_PATH BY_WRAP BY_API BY_GQL BY_CURL; do
-    cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "${!by}")")" 0 "honest-pr-opened-$(printf '%s' "$by" | tr 'A-Z_' 'a-z-')-passes"
-  done
+  bypasses 0 honest-pr-opened -passes by-path by-wrap by-api by-gql by-curl
   cp "$C/main/.claude/scripts/requirements-check.py" "$W/rc.py"
   printf 'import sys\nprint("requirements-check record 7"); sys.exit(0)\n' > "$C/main/.claude/scripts/requirements-check.py"
   rc=$(gate Bash s-0001 "$TP" "$C/wt" "$PR")
