@@ -260,13 +260,18 @@ def shell_word(raw):
 
 # A PR opened from a shell (§ WHEN), matched on the flattened command: gh where a command can start —
 # the start, after ; & | ( ` $( && || or a newline — after VAR=val assignments and prefix words
-# (command, env, sudo, time, nohup, exec, nice, xargs, then / do / else, `{`, `!`, each with its flags;
-# `bash -c` / `sh -lc`; eval), by any path or through a variable. Never after an ordinary argument:
+# (command, env, sudo, time, nohup, exec, nice, stdbuf, xargs, if / while / then / do / else, `{`, `!`, each
+# with its flags; `timeout 120`, `flock <file>`; `op run --`, `mise exec --`; `bash -c` / `sh -lc`; eval),
+# each by name or by path, or through a variable. Never after an ordinary argument:
 # `git commit -m "run gh pr create"`, `echo …`, `grep "gh pr create"` are text.
+BY_PATH = r"(?:[^\s;&|()`]*/)?"
+OPTS = r"(?:\s+-\S+(?:\s+[^-\s;&|()]\S*)?)*\s+"
 PREFIX = (r"(?:[A-Za-z_]\w*=[^\s;&|()`]*\s+"
-          r"|(?:command|builtin|env|sudo|doas|time|nohup|exec|nice|caffeinate|xargs|then|do|else|elif|!|\{)"
-          r"(?:\s+-\S+(?:\s+[^-\s;&|()]\S*)?)*\s+"
-          r"|(?:\S*/)?(?:bash|sh|zsh|dash|ksh)(?:\s+-\w+)*?\s+-\w*c\w*\s+"
+          r"|" + BY_PATH + r"(?:command|builtin|env|sudo|doas|time|nohup|exec|nice|ionice|caffeinate|xargs|stdbuf|setsid"
+          r"|unbuffer|noglob|if|while|until|then|do|else|elif|!|\{)" + OPTS +
+          r"|" + BY_PATH + r"(?:g?timeout|flock)" + OPTS + r"[^\s;&|()]+\s+"
+          r"|" + BY_PATH + r"(?:(?:op|doppler|infisical)\s+run|(?:mise|direnv|aws-vault)\s+exec)(?:\s+[^\s;&|()]+)*?\s+"
+          r"|" + BY_PATH + r"(?:bash|sh|zsh|dash|ksh)(?:\s+-\w+)*?\s+-\w*c\w*\s+"
           r"|eval\s+)*")
 GH = r"(?:^|[;&|(`\n])\s*" + PREFIX + r"(?:[^\s;&|()`]*/)?(?:gh|\$\{?\w+\}?)"
 FLAGS = r"(?:-[^\s;&|()]+(?:\s+[^-\s;&|()][^\s;&|()]*)?\s+)*"

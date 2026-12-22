@@ -2297,6 +2297,14 @@ PY
   BY_HTAB='gh pr create --base main --head<TAB>feat/refund'
   BY_HQUOTED='gh pr create --base main "--head" feat/refund'
   BY_HESC='gh pr create --base main --he\ad feat/refund'
+  # gh behind an ordinary wrapper, by name or by path
+  BY_TIMEOUT='timeout 120 gh pr create --base main --head feat/refund'
+  BY_GTIMEOUT='gtimeout -k 5 2m gh pr create --base main --head feat/refund'
+  BY_STDBUF='stdbuf -oL gh pr create --base main --head feat/refund'
+  BY_ENVPATH='/usr/bin/env gh pr create --base main --head feat/refund'
+  BY_SUDOENV='sudo /usr/bin/env gh pr create --base main --head feat/refund'
+  BY_IF='if gh pr create --base main --head feat/refund; then echo ok; fi'
+  BY_OPRUN='op run --env-file=.env -- gh pr create --base main --head feat/refund'
   bypasses() {  # expected exit · name prefix · name suffix · [the shapes to run; all when none]
     local want=$1 pre=$2 suf=$3 n c; shift 3
     while IFS=$'\t' read -r n c; do
@@ -2325,6 +2333,13 @@ by-head-after-a-continuation	$BY_HCONT
 by-head-after-a-tab	$BY_HTAB
 by-quoted-head-flag	$BY_HQUOTED
 by-escaped-head-flag	$BY_HESC
+by-timeout	$BY_TIMEOUT
+by-gtimeout-with-flags	$BY_GTIMEOUT
+by-stdbuf	$BY_STDBUF
+by-env-path	$BY_ENVPATH
+by-sudo-env-path	$BY_SUDOENV
+by-if-condition	$BY_IF
+by-op-run	$BY_OPRUN
 BYPASSES
   }
   bypasses 2 pr-opened -is-gated
@@ -2335,8 +2350,9 @@ BYPASSES
   NOT_A_PR_3='git commit -m "$(cat <<'"'"'EOF'"'"'<NL>docs: the release steps<NL><NL>then gh pr create --fill<NL>EOF<NL>)"'
   NOT_A_PR_4='echo "next: gh pr create"'
   NOT_A_PR_5='grep -rn "gh pr create" docs/'
+  NOT_A_PR_6='git commit -m "docs: wrap it as timeout 120 gh pr create"'
   n=0
-  for c in "$NOT_A_PR_1" "$NOT_A_PR_2" "$NOT_A_PR_3" "$NOT_A_PR_4" "$NOT_A_PR_5"; do
+  for c in "$NOT_A_PR_1" "$NOT_A_PR_2" "$NOT_A_PR_3" "$NOT_A_PR_4" "$NOT_A_PR_5" "$NOT_A_PR_6"; do
     n=$((n+1)); cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$(bj "$c")")" 0 "gh-named-as-text-is-no-pr-$n"
   done
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" '{"command":"gh api repos/o/r/pulls --jq .[].number"}')" 0 "gh-api-listing-pulls-passes"
@@ -2359,7 +2375,8 @@ BYPASSES
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SP")")" 0 "honest-pr-head-pattern-matching-a-whole-card-passes"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$SG")")" 0 "honest-pr-from-a-directory-that-is-no-repo-passes"
   bypasses 0 honest-pr-opened -passes by-path by-wrap by-api by-gql by-curl by-tab-before-create by-continuation-before-repo \
-    by-single-quoted-words by-escaped-create by-api-attached-fields by-head-after-a-tab by-quoted-head-flag
+    by-single-quoted-words by-escaped-create by-api-attached-fields by-head-after-a-tab by-quoted-head-flag \
+    by-timeout by-env-path by-if-condition
   cp "$C/main/.claude/scripts/requirements-check.py" "$W/rc.py"
   printf 'import sys\nprint("requirements-check record 7"); sys.exit(0)\n' > "$C/main/.claude/scripts/requirements-check.py"
   rc=$(gate Bash s-0001 "$TP" "$C/wt" "$PR")

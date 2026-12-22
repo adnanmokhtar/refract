@@ -74,7 +74,7 @@ hook_dir() {  # $1 a path → 0 when it or an existing ancestor is one of the ho
     a=${a%/*}; a=${a:-/}
   done
 }
-case "$file_path" in \~/*) file_path="$HOME/${file_path#\~/}" ;; esac   # a literal `~/`: the tool does not expand it
+case "$file_path" in \~/*) file_path="$HOME/${file_path#\~/}" ;; esac   # the tool passes `~/` as written: read it as $HOME
 case "$file_path" in /*) abs=$file_path ;; *) abs="$PWD/$file_path" ;; esac
 roots=()
 for root in "${CLAUDE_PROJECT_DIR:-$PWD}" "${HOME:-}"; do
