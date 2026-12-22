@@ -386,6 +386,7 @@
 .claude/scripts/task-file.py  4024ae5fc820dcb8baec925f354e193713e79aa20c6ec41e0bd97ab37f5a9b40
 .claude/scripts/task-file.py  4f04b88de3d54338178f2ca88ed2bcc4c44f7e21b9fead999c6f8e4f11d9e522
 .claude/scripts/task-file.py  711db84c34966c3631db75f0fab4a992ce6f2bfe017479a68358c6e905357359
+.claude/scripts/task-file.py  962488fafbf2ce363ef5a74a207cd60b67d51b394bd146c5d4f0a38b67479d81
 .claude/scripts/task-file.py  971f48613beaa1c597da8481c20014582c39fe78e894aafdd435a12dd9432292
 .claude/scripts/task-file.py  ae83675a93cb16085d8e9a49e4784f7e2ce19695403673ae3f2dc8281f56fbe9
 .claude/scripts/task-file.py  b488d3543c0bcf41f71b3c6bd513028cfb91a625c20a61efabce63ff08f2842f
@@ -399,6 +400,7 @@
 .claude/scripts/test-integrity.py  3ea2ac6f180e8b80553ab555a67ca58afd90ce8cca0a64b1d89c0ebcf0708d23
 .claude/scripts/test-integrity.py  cacb10625dcf4950cc226c567bfc74dc7f94ddf36c9720287630084d96420b58
 .claude/scripts/test-level.py  0345906f4d3568c8623b226a651e4ecd682e40127ef2534008bd14f796503312
+.claude/scripts/test-level.py  b51aedb4b06c6a91fd3e3f83fe421aa01d836f7b400593df62025616795616df
 .claude/scripts/test-level.py  e368b2295de062efcd13a09008543b3212f43d854db6edff8f1c4b1e76550200
 .claude/scripts/test-level.py  f79bbb61cf99a6d260dd3dee3fb15e62e5ab23847325c85798212e3fd1b9c111
 .claude/scripts/trace-matrix.py  e05be51f55bdd940dfd150461f155ec83a552bd8d0a0da5bf22925c2a56cbb62
@@ -686,6 +688,7 @@
 .claude/templates/snippets/study-before-build.md  c54ef4dac61704bb4cb8b315a6441e03b00eb4200c60bcfd902229fe3bf607ce
 .claude/templates/snippets/study-before-build.md  ca2548f91e302eb54d3de4c80ea0a0a24e73512b49da190018027ac4c8889f9d
 .claude/templates/snippets/study-before-build.md  cbafcf4a9771c26daeefe463dae48443ab3653402ba14eb918618d3610f752d0
+.claude/templates/snippets/study-before-build.md  d751a6da72e43aa5a0c16bd3fe1d9f3c426dd69efabe86f82c8082549f7ff6da
 .claude/templates/snippets/study-before-build.md  e722da36291d2a4ced4dc61c053d202308d225378d69e4129a76af65c3ee2d1c
 .claude/templates/snippets/study-before-build.md  f14b85443be6b081b6e9ac764e3a88522bd36d2a933a75ec1377a35d0c2a0782
 .claude/templates/snippets/study-before-build.md  f1b675668266142ca13176c9eb12206f00bd9947ee6d030919e47001ee915fd6
@@ -694,12 +697,14 @@
 .claude/templates/snippets/task-file.md  01d61dd84e4e85bc8c26035394472c1486dfae52c243f2cd84219abffe0bb759
 .claude/templates/snippets/task-file.md  0f1c8b104cfdf7161c94c2594691e360dca8b1453269abc70728071b2b4fc63c
 .claude/templates/snippets/task-file.md  249a1d3c2e4b986d41b453271c374f9671aaf6b146f25172f002327014fbc12a
+.claude/templates/snippets/task-file.md  378653948de0df09c2f85817613b87d4c3542851f592db6c28fdb23e8fa702cb
 .claude/templates/snippets/task-file.md  3b50157250d5c4d0dcdf6b2b168901eb8593999712b28df07201b43dadd26c04
 .claude/templates/snippets/task-file.md  89790c249902c9c78816c37653c66e6ade8964d77c560230fcf3a594435f1b2d
 .claude/templates/snippets/task-file.md  cdaf67347b322bc834652939452761bcd82bdf722e5f61a1757c6b5a7a6bd239
 .claude/templates/snippets/task-file.md  cf775196fdfb95ac4af56349c9a31d446193e26f38d2df60ebf83d1efc58e5e8
 .claude/templates/snippets/task-file.md  e65ddf8cb6dbad49ec424aac9002ebc617be759ff507c3e4c603f8b33fa68d67
 .claude/templates/snippets/task-file.md  eb0419cfecec0bddc454038009a929ed5f9742e82ecf9ac487fef3966b7f47c5
+.claude/templates/snippets/test-level.md  98d3be443d98dcf455012d04714d62b10e49343130f9045a1cd40e815af1a4a0
 .claude/templates/snippets/test-level.md  aabb8f7758cebbcc61d720a2ad9d4c51a7fe7e103329e76025babf3de7c737c1
 .claude/templates/snippets/test-level.md  ac3e6530f11d742fde7e16d6977878a0e71639b8ee6302cb4ac679b1fbd0521b
 .claude/templates/snippets/test-level.md  ac711fe71108747cf299d15ef909d575e62f54aa313e3643ad33979deb67ced6
