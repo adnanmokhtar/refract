@@ -559,6 +559,28 @@ grep -q 'other:z' <<<"$out" && bad "another run's line in the documented format 
 grep -q '`R25` was decided' <<<"$out" && bad "the run marker was read as the pick's key: $out" || ok
 grep -qF '· run `<run_id>` · `<key>`' "$ROOT/templates/snippets/ask-policy.md" && grep -qF '· run `<run_id>` · `<key>`' "$ROOT/templates/snippets/decide-before-change.md" \
   && ok || bad "the documented store line does not name the run"
+# 26 the brief, before it is shown or pushed
+repo p26; mkdir -p "$R/.claude" "$R/ops-local/refine/K1"; B="$R/ops-local/refine/K1/brief.md"
+echo '{"askPolicy": {"plan": "no"}}' > "$R/.claude/task-flow.json"
+brief() { printf '%s\n' "card · origin: Approved · status: ${1}" "requirements: ${2:-steps}" "${3-second read: 2026-12-22 · 4 findings, every one closed}" "" "${4:-The button says Submit.}" > "$B"; }
+brief approved; expect 0 "a read brief holds" "the brief holds" -- brief ops-local/refine/K1
+brief "awaiting answers"; expect 0 "a brief waiting for answers holds" "the brief holds" -- brief ops-local/refine/K1
+brief approved steps ""; expect 1 "a brief nobody else read" "no \`second read:" -- brief ops-local/refine/K1
+brief approved steps "second read: 2026-12-22 · 4 findings, two open"; expect 1 "a finding left open" "no \`second read:" -- brief ops-local/refine/K1
+brief "awaiting approval"; expect 1 "awaiting approval under plan: no" "awaiting approval. under askPolicy" -- brief ops-local/refine/K1
+echo '{"askPolicy": {"plan": "approve"}}' > "$R/.claude/task-flow.json"
+expect 0 "awaiting approval under plan: approve" "the brief holds" -- brief ops-local/refine/K1
+brief approved list; expect 1 "a list the header names and nobody wrote" "no requirements.md" -- brief ops-local/refine/K1
+brief "replaced by K9" list ""; expect 0 "a replaced brief needs no reading" "the brief holds" -- brief ops-local/refine/K1
+brief approved steps "second read: 2026-12-22 · 0 findings, all closed" "Sara said yes."
+expect 1 "a committer's name in a brief" "brief.md line 5: a person's name" -- brief ops-local/refine/K1
+brief approved; echo "Inventory of the Vento shop" > "$R/ops-local/refine/K1/study.md"; echo "vento@2.6.0" > "$R/ops-local/refine/K1/run.txt"
+expect 0 "a shop nobody listed, and a log, are not read as names" "the brief holds" -- brief ops-local/refine/K1
+echo "Vento" > "$R/.git/info/task-file-names"
+expect 1 "a listed shop in the card's other files, whole words only" "study.md line 1: a person's name \(Vento\)" -- brief ops-local/refine/K1
+echo "Inventory, reinvented" > "$R/ops-local/refine/K1/study.md"; expect 0 "a listed name inside a word" "the brief holds" -- brief ops-local/refine/K1
+rm "$B"; expect 1 "a folder with no brief" "no brief.md" -- brief ops-local/refine/K1
+expect 2 "a brief that is not a folder" "not a card's folder" -- brief app.txt
 # 12 control
 repo p12; plan "$R/ai/tasks/K1.md" "$(git -C "$R" rev-parse --short HEAD)" "1. [x] a tick with nothing behind it — check: \`true\`"
 out="$(cd "$R" && run check ai/tasks/K1.md)"; rc=$?

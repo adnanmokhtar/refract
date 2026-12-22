@@ -6,6 +6,43 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A question explains itself before it goes out (2026-12-22)
+
+The rule was prose: `/task` and the study said a question tells what happens now, with an example and
+the options. Nothing held it, and a refine run wrote two questions with neither, and briefs that said
+"as today" to someone who does not know what today is.
+
+- **`questions-check.py` refuses a question that does not explain itself.** Three new lines in
+  `questions.md`: `today`, `example` (with a number) and `options` (two or more, one recommended).
+  "As today" («زي النهارده») is refused in any part of a question that goes out. The three print under
+  "May be sent", so the comment on the card is copied from what was checked. A question the second
+  reader answered needs none of them. A `questions.md` written before this and not sent yet gains the
+  three lines first.
+
+### What the first watched refine run got wrong (2026-12-22)
+
+Fourteen cards were refined and every step watched. The second readers found real gaps in every brief
+they read, some of which would have stopped the build or brought the card back; the rest below was
+caught by hand.
+
+- **Every brief has a second reader, and the run proves it.** `task-file.py brief <folder>` refuses a
+  brief with no `second read:` line, a status `askPolicy` does not allow (`awaiting approval` under
+  `plan: no`), a `requirements: list` with no list, and a person's name, email, phone number or key in
+  any `.md` of the card's folder. Findings are closed in the line they are about, never appended.
+- **The list's shape is checked when the study ends.** `requirements-check.py <list> --study` allows
+  what only the build or an answer closes and refuses the rest; a project with its own list shape names
+  its check as `studyCheck`. An empty `Design elements` section is refused.
+- **"Answered" means this question was answered.** A sentence about something beside it is an
+  inference, and the question stays open.
+- **A decision of ours never widens a card over a recorded rule**; it is not built, and is named as our
+  addition.
+- **The study says who decided the line it changes**, lists every new string and migration in the brief
+  (`To approve`), names finished work the tester never received (asked of git, never of a note),
+  stops at the list when the card asks for an explanation, and marks a card another card replaced
+  (`replaced by <key>`).
+- **A batch over four cards is split one way**, and the card's end is told to the person, not only
+  written on the branch.
+
 ### A user story is written rules first, one way everywhere (2026-12-22)
 
 A story written as prose cost four rounds before its readers agreed on what it said; rewritten as

@@ -92,7 +92,8 @@ there, edit again → the earlier values hold; the boundary of a number, a unit 
 forth; the reporter's own steps for a fix; long text, an empty field, many lines for a print.
 
 ## Design elements
-Only with a design file: one row per element (`matches` / `question`; drop nothing, add nothing),
+Only with a design file (none: take this section out): one row per element (`matches` / `question`;
+drop nothing, add nothing),
 and the path of a shot of our render beside the file.
 
 ## Requirements

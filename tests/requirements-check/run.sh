@@ -324,6 +324,25 @@ cmp -s "$ROOT/templates/snippets/card-run-record.md" "$ROOT/templates/repo-basel
 cmp -s "$ROOT/templates/snippets/second-reader-build.md" "$ROOT/templates/repo-baseline/.claude/templates/snippets/second-reader-build.md" \
   && ok || bad "second-reader-build.md: the project copy differs"
 
+# 18 --study: the list as the study wrote it, before anything is built
+study() { # study <want-rc> <name> <list> [grep]
+  local out rc; out="$(python3 "$S" "$3" --study 2>&1)"; rc=$?
+  if [[ $rc -ne $1 ]]; then bad "$2: rc $rc, want $1 — $out"; return; fi
+  if [[ -n "${4:-}" ]] && ! grep -qE -- "$4" <<<"$out"; then bad "$2: output lacks /$4/ — $out"; return; fi; ok; }
+st() { # st <name> <cell> <gap state> <status> [more lines…]
+  card "$1" "started: 2026-12-22" "## Actions" "$HEAD" "$RULE" "| copy it | R1 | $2 |" "## Gaps" "| # | Gap | Our proposal | State |" "|---|---|---|---|" \
+    "| G1 | who pays | the shop | $3 |" "## What already exists" "none — a new screen, no record changes" "${@:5}" "## Requirements" "- R1 · § 1 · x · $4"; }
+d=$(st s1 "R1" "asked — Q1" "open"); study 0 "an open line, a cell on it, an asked gap" "$d" "PASS"; expect 1 "the same list at the close" "$d" "R1 is open"
+d=$(st s2 "" "decided — the refund rule" "open"); study 1 "an empty cell is a gap at the study too" "$d" "OPEN copy it × partner order"
+d=$(st s3 "R9" "decided — the refund rule" "open"); study 1 "a cell on a line that is not there" "$d" "R9 is not on the list"
+d=$(st s4 "R1" "" "open"); study 1 "a gap with no state" "$d" "G1 is neither"
+d=$(st s5 "R1" "decided — the refund rule" "question 1"); study 0 "a question still waiting" "$d" "PASS"
+d=$(st s6 "R1" "decided — the refund rule" "later"); study 1 "an unknown status" "$d" "unknown status"
+d=$(st s7 "R1" "decided — the refund rule" "open" "## Design elements" "none"); study 1 "an empty Design elements section" "$d" "take it out"
+d=$(st s8 "R1" "decided — the refund rule" "open" "## Design elements" "| Element | Verdict |" "|---|---|" "| the title | matches |"); study 0 "Design elements with a row" "$d" "PASS"
+d=$(card s9 "started: 2026-12-22" "## Requirements" "- R1 · § 1 · x · open"); study 1 "a list missing its sections" "$d" "has no Actions section"
+python3 "$S" "$T/s1" --study >/dev/null 2>&1; [[ $? -eq 2 ]] && ok || bad "--study on a folder is not a usage error"
+
 # 8 control
 d=$(card control "- R1 · § 3 · x · not built")
 out="$(python3 "$S" "$d" 2>&1)"; rc=$?

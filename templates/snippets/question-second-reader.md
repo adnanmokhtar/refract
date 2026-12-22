@@ -27,7 +27,9 @@ For each question:
    - smaller — ask: <only the part no sentence covers> · "<quote that answers the rest>" — <place>
    - open — "<nearest sentence>" — <place>, and in one line why it does not decide it.
 Never answer from what is usual in such a business. A sentence that only seems to fit is not an
-answer: say open. Two sentences that disagree: quote both, with their dates.
+answer: say open. Read your quote alone, beside the question: it must answer this question, not one
+near it. A rule applied to a case it names is an answer; a sentence about something else, from which
+the answer seems to follow, is an inference: say open and give it as the nearest. Two sentences that disagree: quote both, with their dates.
 
 Return the verdicts only, one line each, in that form. Change nothing.
 ```

@@ -5,8 +5,9 @@ Usage:  questions-check.py <record-folder | questions.md> [--required] [--json]
 Exit:   0  every question carries its search and a second reader's verdict, or the folder has no
            questions.md and --required was not given (a brief with no question)
         1  a question lacks a line, its second reader is missing or is the writer, `answered` has no
-           quote and place, `smaller` does not say what is left to ask, a code fence is never
-           closed, or --required was given and there is no questions.md
+           quote and place, `smaller` does not say what is left to ask, a question to send does not
+           explain itself (below), a code fence is never closed, or --required was given and there
+           is no questions.md
         2  usage: the path does not exist
 
 `study-before-build.md` § 6 *Questions, in two stages* defines the file:
@@ -14,6 +15,9 @@ Exit:   0  every question carries its search and a second reader's verdict, or t
     writer: <who wrote the questions>
 
     ## Q1 · <the question>
+    - today: <what the product does now, written out>
+    - example: <a case with numbers>
+    - options: a) <choice and what it changes> (recommended) b) <choice and what it changes>
     - searched: <sources> · <words>
     - nearest: "<quote>" — <file § or comment date>
     - not enough because: <one line>
@@ -21,6 +25,13 @@ Exit:   0  every question carries its search and a second reader's verdict, or t
 
 A `smaller` verdict names what is left: `smaller — ask: <the uncovered part> · "<quote>" — <place>
 (<who>)`. A value may continue on indented lines. Quotes are "…", “…” or «…».
+
+A question that goes out is answered by someone who does not know the code, so one with no `today`,
+no `example` holding a number, or fewer than two lettered or numbered `options` with one marked
+recommended is refused. So is "as today" («زي النهارده») in any part of it: it tells the reader that
+nothing changes and not what happens. Options are lettered `a)` / `أ)` or numbered `1)`; the mark is
+`recommended`, `المقترح` or `اقتراحنا`. A question the second reader answered is not sent, so it
+needs none of the three.
 
 On a pass it prints the questions that may be sent, then "Answered from the files" with one line
 for each that was dropped. `/task` runs it before it posts a question; a project's own gate may read
@@ -34,7 +45,7 @@ import sys
 QUESTION = re.compile(r"^\s{0,3}#{2,6}\s+(?:\*\*)?(Q\d+)(?:\*\*)?\s*[·:.—-]\s*(.*)$")
 HEADING = re.compile(r"^\s{0,3}#{1,6}\s+")
 WRITER = re.compile(r"^\s*(?:[-*]\s+)?writer\s*:\s*(.+)$", re.I)
-FIELD = re.compile(r"^\s*[-*+]\s+(?:\*\*)?(searched|nearest|not enough because|second reader)(?:\*\*)?\s*:\s*(.*)$", re.I)
+FIELD = re.compile(r"^\s*[-*+]\s+(?:\*\*)?(today|example|options|searched|nearest|not enough because|second reader)(?:\*\*)?\s*:\s*(.*)$", re.I)
 QUOTED = re.compile(r"\"([^\"]{3,})\"|“([^”]{3,})”|«([^»]{3,})»")
 PLACE = re.compile(r"^\s*(?:—|–|--|-)\s*(\S.*)$", re.S)
 WHO = re.compile(r"\(([^()]+)\)\s*$")
@@ -42,6 +53,11 @@ VERDICT = re.compile(r"^(answered|smaller|open)\b\s*(?:(?:—|–|--|-|:)\s*)?(.
 ASK = re.compile(r"\bask\s*:\s*(.+?)(?=\s+·\s|$)", re.I | re.S)
 PLACEHOLDER = re.compile(r"<[^<>\n]+>")
 FIELDS = ("searched", "nearest", "not enough because", "second reader")
+EXPLAINS = ("today", "example", "options")
+OPTION = re.compile(r"(?:^|\s)\(?(?:[a-hA-H]|[أإابجدهـ]{1,2}|\d)\s?[).]\s+\S")
+RECOMMENDED = re.compile(r"\brecommended\b|المقترح|اقتراحنا", re.I)
+AS_TODAY = re.compile(r"\b(?:as|like|same as|as it is|as they are)\s+(?:today|now)\b|"
+                      r"(?:زي|زى|مثل|كما هو)\s+(?:ما هو\s+)?(?:النهارده|النهاردة|انهارده|انهاردة|دلوقتي|دلوقتى|اليوم|الآن)", re.I)
 
 
 def quote_and_place(text):
@@ -87,10 +103,34 @@ def read(path):
             field = m.group(1).lower()
             current["fields"][field] = m.group(2).strip()
         elif field and raw.strip() and raw[:1] in " \t":
-            current["fields"][field] += " " + raw.strip()
+            current["fields"][field] = (current["fields"][field] + " " + raw.strip()).strip()
         elif raw.strip():
             field = None
     return writer, questions, fence_at
+
+
+def unexplained(q):
+    """What the person who answers would still have to ask about this question."""
+    f, wrong = q["fields"], []
+    for name in EXPLAINS:
+        value = f.get(name, "")
+        if not re.search(r"\w", value):
+            wrong.append("no `%s:` line, so the reader cannot answer it" % name)
+        elif PLACEHOLDER.search(value):
+            wrong.append("`%s:` still holds the placeholder %s" % (name, PLACEHOLDER.search(value).group(0)))
+    if f.get("example") and not re.search(r"\d", f["example"]):
+        wrong.append("`example:` has no number")
+    if f.get("options"):
+        if len(OPTION.findall(f["options"])) < 2:
+            wrong.append("`options:` holds fewer than two choices (`a) …` `b) …`)")
+        if not RECOMMENDED.search(f["options"]):
+            wrong.append("`options:` marks none as recommended")
+    for name, value in [("the question", q["question"]), ("ask", q["ask"])] + [(n, f.get(n, "")) for n in EXPLAINS]:
+        vague = AS_TODAY.search(value)
+        if vague:
+            wrong.append("`%s` says «%s»: write what happens" % (name, vague.group(0)))
+            break
+    return wrong
 
 
 def judge(q, writer):
@@ -137,6 +177,8 @@ def judge(q, writer):
         if not source:
             wrong.append("`smaller` with no quote and place for the part that is answered")
     q["source"] = "\"%s\" — %s" % source if source else None
+    if verdict != "answered":
+        wrong += unexplained(q)
     return wrong
 
 
@@ -175,7 +217,8 @@ def main(argv):
     dropped = [q for q in questions if q.get("verdict") == "answered"]
     if "--json" in argv:
         print(json.dumps({"file": path, "writer": writer, "problems": problems,
-                          "send": [{k: q.get(k) for k in ("id", "ask", "verdict", "nearest")} for q in send],
+                          "send": [{**{k: q.get(k) for k in ("id", "ask", "verdict", "nearest")},
+                                    **{k: q["fields"].get(k) for k in EXPLAINS}} for q in send],
                           "answered": [{k: q.get(k) for k in ("id", "question", "source")} for q in dropped]},
                          ensure_ascii=False, indent=2))
         return 1 if problems else 0
@@ -188,6 +231,8 @@ def main(argv):
         print("May be sent:")
         for q in send:
             print("  %s (%s) — %s" % (q["id"], q["verdict"], q["ask"]))
+            for name in EXPLAINS:
+                print("      %s: %s" % (name, q["fields"][name]))
             print("      nearest: %s" % q["nearest"])
             print("      not enough because: %s" % q["fields"]["not enough because"])
     if dropped:

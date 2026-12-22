@@ -334,6 +334,7 @@
 .claude/scripts/ownership-guard.py  e4724ba3f7963e2695103a72c1a9f70e3628976f03c79acc1062da773f12dfca
 .claude/scripts/ownership-guard.py  ee479e3f239e12d2c1083bc6c86a98acdce8773c583b3383f1bac96109999928
 .claude/scripts/perf-compare.py  dfb0a1d20e8d85ed541258d26bbaff1135ec7fc9a2aac752f21f44fa675a334b
+.claude/scripts/questions-check.py  046b6b6e2b45b3c64f965aa331733517c295c0a0ef3b5f65cd583beb9a67d9d9
 .claude/scripts/questions-check.py  ab6457e5005b36c26b8ec41e455c8f302a8ebd997923a13b6e5f0d253670bd37
 .claude/scripts/refract_records.py  00e5af1f99ea656e2d9a698361fca15d8afa4c9af27279ce9fb901c8d92339cb
 .claude/scripts/refract_records.py  2741458c486ba95def60806d40b24deaa7b8d75775a8a981c07267db672a5f7b
@@ -365,6 +366,7 @@
 .claude/scripts/requirements-check.py  d0a1a4584553e042d764080808f75f47b3107087493cf0966830501d204a0b1b
 .claude/scripts/requirements-check.py  dc667ee5f21fc1c5652589018ee0e191062bbf2da39546b2349bdcfec72fde19
 .claude/scripts/requirements-check.py  e60b8153adbc1e9bf120c31be4ddfbabf28da0161e068c986332a9cc4620a27a
+.claude/scripts/requirements-check.py  eade49bb3473f26a7318b9839f5b5b167ba65236a1fe977ce97e1d08b92c7263
 .claude/scripts/requirements-check.py  ed05a8626c526b85c751b315df9b1d69aece50738f380c671e837d043c1538ca
 .claude/scripts/requirements-check.py  fa62ca1ecd97360bfe12bb1e829815b3279720309dde43aeab9af599541c0bc8
 .claude/scripts/review-dismissals.py  5e22125096fc32e61382d776808b076efce41c4307e7e12101a390f09f2a3e53
@@ -383,6 +385,7 @@
 .claude/scripts/task-file.py  4024ae5fc820dcb8baec925f354e193713e79aa20c6ec41e0bd97ab37f5a9b40
 .claude/scripts/task-file.py  4f04b88de3d54338178f2ca88ed2bcc4c44f7e21b9fead999c6f8e4f11d9e522
 .claude/scripts/task-file.py  711db84c34966c3631db75f0fab4a992ce6f2bfe017479a68358c6e905357359
+.claude/scripts/task-file.py  ae83675a93cb16085d8e9a49e4784f7e2ce19695403673ae3f2dc8281f56fbe9
 .claude/scripts/task-file.py  b488d3543c0bcf41f71b3c6bd513028cfb91a625c20a61efabce63ff08f2842f
 .claude/scripts/task-file.py  be377bedf1c5f6889f5f975d3bb978eba6426e0c4d1bd504631d38cb753ad8c1
 .claude/scripts/task-file.py  c5cc83d93764cca330a37a6884a6cc064a940e0f360eb2e6f89355b63aa8cbd4
@@ -419,6 +422,7 @@
 .claude/skills/.gitkeep  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 .claude/statusline.sh  7f83f67e9eeab7f32b5400d8f827ef1113eb77b7e4cf701400bb4ee5e1120e43
 .claude/templates/card/record.md  6ca9a9a543deccc51914e94029008610d899ba9638fad2fdcd10661b3c3752ec
+.claude/templates/card/requirements.md  0f55b28fe44ac94c5f907a7816962ff5b7209bfe87a4297e036bc6b669dd3cea
 .claude/templates/card/requirements.md  a39a5c926b815c933cd19f371300eacebabf5febf1bdbd78b0a1d78a383716ec
 .claude/templates/card/requirements.md  b265d2841c3de22fb5ba5857ed457ec7c5d5bcfbe6a5ddfa91f5b08a18d4bb19
 .claude/templates/governance/core-discipline.md  2c08b0e3cd442d611843509f9e303df83be544dc37a830df49786469eccda3a8
@@ -622,6 +626,7 @@
 .claude/templates/snippets/proof-oracles.md  db4b8aac5f7d7cb9bffc9c67bc23367ed8e850f870ad65fdf870b18d2c27c4d5
 .claude/templates/snippets/proof-oracles.md  ec68decaadb4482ef5dae6462c31db3cf866effc7c217af998a944eb97f36f9e
 .claude/templates/snippets/proof-oracles.md  f152dbc8ffe502e4a9b3d7827a40da2830920362f1b58bdb32b3fd6f8448d3e2
+.claude/templates/snippets/question-second-reader.md  6bbd0522939e35750c62436b1c854f52d890658d7d9db1547379ec0bbfbb9ca5
 .claude/templates/snippets/question-second-reader.md  8fedca829b6777710383d985cfa975046f97a6695370baab32162b79e1f93655
 .claude/templates/snippets/refute-before-report.md  1fe2ab57c19b2b07e24ab9add9ede1f959d09a3decccdc1c6cab037313c5cf8a
 .claude/templates/snippets/refute-before-report.md  251ccdfd1d1e8b35b37a385d8f1d91b910dbf4087604bb5e7b776ef8553c2f18
@@ -665,9 +670,12 @@
 .claude/templates/snippets/study-before-build.md  133dd7e7dd48b8353bce6aa449592a2542e396aab00ade093bdd91502b990a7a
 .claude/templates/snippets/study-before-build.md  18f23e42d733e6924188595321ba35232aa6edae88cb81ab0fbf25c9c30d27bb
 .claude/templates/snippets/study-before-build.md  3ea1a5bdb8136940d6f6c1182dde68b2d693422854b68eb425cfb7184f45040f
+.claude/templates/snippets/study-before-build.md  6dc44445a51fabfb99ef0dd9fd1c909c7cdcd004426e33c03c539a2a69cd0fb7
 .claude/templates/snippets/study-before-build.md  85a5814b8db235ad6b92fcacde9e2afcbb5e157d6f873c431a420a68fe285efc
+.claude/templates/snippets/study-before-build.md  883db98c4c8ef1d750aea3575219c88af39c0490afc617e04a94bb5ca5efdf40
 .claude/templates/snippets/study-before-build.md  9c8e11a262a0130dd190b9017e8cc41741de1b8157915717c71d1989004c0c71
 .claude/templates/snippets/study-before-build.md  a0ed6e64ac5c131b609a8a5bf55d31916a073fb8b77ca37b4678aa322287d78e
+.claude/templates/snippets/study-before-build.md  af5d60ffa5e7c14e77229605c4249f4c6564c5bb672b84e77758b5b322aa3250
 .claude/templates/snippets/study-before-build.md  b14007a54378cc98b1cf2746fac9a0a9e46d773d6f857d0e8f204741a08dedc6
 .claude/templates/snippets/study-before-build.md  bbf3f7fcff3387f0231f22c58cb4c2e4e25a5c341e58abbf803e71738580fd75
 .claude/templates/snippets/study-before-build.md  c54ef4dac61704bb4cb8b315a6441e03b00eb4200c60bcfd902229fe3bf607ce
