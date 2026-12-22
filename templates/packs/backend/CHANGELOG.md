@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.8.0 — 2026-12-22
+
+- `/fix-bug` under `/task` (and its `_examples/` fallback): the card's run record carries a `red` stage
+  with its `cmd` once 4c's red run is recorded, before any line of the fix, and the verifier's PASS in
+  `verdict.json` before the last `review` — requirements-check record 10 refuses a card without either.
+
 ## 2.7.0 — 2026-12-21
 
 - **askPolicy.** `/fix-bug` and the pack's commands ask as the project's `askPolicy` says; the brief's OK waits only under `plan: approve`, and a decision card is picked by the person or by its recommendation.

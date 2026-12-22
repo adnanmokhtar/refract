@@ -6,6 +6,16 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 1.9.0 — 2026-12-22
+
+- `/add-feature` under `/task`: a `red` stage (with its `cmd`) once P5's acceptance tests are seen red
+  through `test-lane.sh record`, at T1–T3; the P12 verdict (`verdict.json`, PASS, fresh) is part of the
+  card's record, and a FAIL, a missing verdict or a STALE one stops the card (requirements-check record 10).
+- T3 under `askPolicy` `tierGates: brief` (`ask-policy.md` § 8): the approved brief takes H1 and plan-critic's
+  PASS takes H2, recorded in `approvals[]` and as one `gate` decision; H3 and H4 stay human. Absent, nothing changes.
+- The route to the opt-in `/enhance-ui` names its fallback (`/polish`), and `/add-screen` (mobile pack) is
+  conditional on being installed (lint-command-routing.sh check 5).
+
 ## 1.8.0 — 2026-12-21
 
 - **askPolicy.** `/add-feature` asks as the project's `askPolicy` says: the brief's OK under `plan: approve`, a decision card's pick by the person or by its recommendation under `technical: decide`, a mid-run `NEEDS_INPUT` asked or parked under `midRun`, and an end list of the run's own decisions; T3's H1/H2 still ask. `plan-critic` stands in for H2 at T2 under `plan: no`.

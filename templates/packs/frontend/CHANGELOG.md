@@ -14,6 +14,12 @@ second, independent telling of the release that had grown well past a one-line s
 preserved below verbatim and unabridged; `summary` now carries a single line for the current
 version.
 
+## 2.6.0 — 2026-12-22
+
+- `@accessibility-auditor`: under a card run with ui-ux installed, `@ux-reviewer` is the a11y reviewer
+  and its stamp holds the area (`card-run-record.md` § 5); without ui-ux this agent is, with its findings
+  object.
+
 ## 2.5.0 — 2026-12-21
 
 - **askPolicy.** The pack's "asks the user / STOPS and asks" lead-ins now name the project's `askPolicy` (`templates/snippets/ask-policy.md`): it decides which of the listed points are asked, and when — at the start, or parked with their piece mid-run. Each line keeps the decision it is about; what that snippet's § 6 reserves (data deleted, production, money moved, a live migration, a one-way door) is asked under any policy.
