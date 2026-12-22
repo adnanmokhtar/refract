@@ -1016,10 +1016,17 @@ def verdict_given_up(hook, repo):
         where, run_id, _ = brief_run(hook, repo)
     note = "persist-verdict: the verifier ended twice without a verdict that holds — no verdict.json"
     if run_id and where:
+        # an earlier dispatch's verdict.json judged an earlier change: it must not stand for this one
+        old = os.path.join(where, "ai", "runs", run_id, "verdict.json")
+        if os.path.isfile(old):
+            os.replace(old, os.path.join(where, "ai", "runs", run_id, "verdict.superseded.json"))
+            note_old = " (the earlier verdict.json moved to verdict.superseded.json)"
+        else:
+            note_old = ""
         write_json(os.path.join(where, "ai", "runs", run_id, "verdict-not-persisted.json"),
                    {"schema": "refract/verdict-not-persisted/v1", "run_id": run_id, "agent_id": hook.get("agent_id"),
                     "transcript": hook.get("agent_transcript_path"), "reasons": REJECTED[:12], "ts": now()})
-        note += " for run %s (ai/runs/%s/verdict-not-persisted.json): the run is INCOMPLETE" % (run_id, run_id)
+        note += " for run %s (ai/runs/%s/verdict-not-persisted.json)%s: the run is INCOMPLETE" % (run_id, run_id, note_old)
     else:
         note += ", and its brief names no run: the run is INCOMPLETE"
     print(json.dumps({"systemMessage": note + " — " + "; ".join(REJECTED[:3])}))

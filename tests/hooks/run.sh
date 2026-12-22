@@ -1150,11 +1150,14 @@ return: one JSON object, schema refract/verdict/v1")}}" || rc=$?
   PROXY=$(printf '%s' "$ACC" | sed 's/expresses-clause/proxy/')
   rc=0; hook persist-verdict.sh "$(ss verifier "$PROXY")" || rc=$?
   p2_ok "$rc" 2 "pass-on-a-proxy-oracle-is-rejected"
-  # …sent back once (stop_hook_active) and still wrong: recorded, no verdict, the stop goes through.
+  # …sent back once (stop_hook_active) and still wrong: recorded, no verdict, the stop goes through —
+  # and an earlier dispatch's verdict.json does not stand for this change.
+  printf '{"schema":"refract/verdict/v1","verdict":"PASS"}\n' > "$p/ai/runs/$RID/verdict.json"
   rc=0; hook persist-verdict.sh "$(ss verifier "$PROXY" | python3 -c 'import json,sys; d=json.load(sys.stdin); d["stop_hook_active"]=True; print(json.dumps(d))')" || rc=$?
   p2_ok "$rc/$(test -f "$p/ai/runs/$RID/verdict-not-persisted.json" && echo recorded)/$(test -f "$p/ai/runs/$RID/verdict.json" && echo written || echo none)" \
         "0/recorded/none" "a-verifier-sent-back-once-is-not-looped"
-  rm -f "$p/ai/runs/$RID/verdict-not-persisted.json"
+  p2_ok "$(test -f "$p/ai/runs/$RID/verdict.superseded.json" && echo superseded)" "superseded" "an-earlier-verdict-is-superseded-not-kept"
+  rm -f "$p/ai/runs/$RID/verdict-not-persisted.json" "$p/ai/runs/$RID/verdict.superseded.json"
   rc=0; hook persist-verdict.sh "$(ss verifier "\`\`\`json
 $ACC
 \`\`\`")" || rc=$?
