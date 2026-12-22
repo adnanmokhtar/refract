@@ -1623,7 +1623,8 @@ echo "C2w: installed commands' own instructions resolve"
 # refresh brings the guarded line. With no owner named it stays an ERR, and the ERR names the owner.
 # Does <file> check for <ref> before it runs it? Prints `guarded` (every step that runs it tests it
 # first), `blind` (a step runs it untested) or `mention` (nothing runs it). A step is one fenced block,
-# or one line outside a fence. A test is `[ -f|-e|-x <ref> ]` or `test -f|-e|-x <ref>`, on the path
+# or one line outside a fence. A test is `[ -f|-e|-x <ref> ]` or `test -f|-e|-x <ref>`, negated or not
+# (`[ ! -f <ref> ] && exit` checks too), on the path
 # itself or on a variable the same step assigned it to, and only BEFORE the run counts. A run is the
 # path (or its variable) at the start of a command, or after bash / sh / python / node / source / `.`,
 # flags allowed; outside a fence only the runner form counts.
@@ -1631,14 +1632,15 @@ echo "C2w: installed commands' own instructions resolve"
 # `[ -f <ref> ]` in another section above an unguarded `bash <ref>` all read as checked.
 c2w_ref_guarded() {   # $1 = command file, $2 = ref
   awk -v ref="$2" '
-    function flush(   i, j, k, t, n, line, pos, pre, rest, ord, nt, tg, firstrun, firstguard, runs) {
+    function flush(   i, j, k, t, n, nx, line, pos, pre, rest, ord, nt, tg, firstrun, firstguard, runs) {
       if (nl == 0) return
       nt = 1; tg[1] = ref
       for (i = 1; i <= nl; i++) {
         rest = L[i]
         while ((pos = index(rest, ref)) > 0) {
           pre = substr(rest, 1, pos - 1)
-          if (match(pre, /[A-Za-z_][A-Za-z0-9_]*=["\047]?$/)) {
+          nx = substr(rest, pos + length(ref), 2)
+          if (nx !~ /^[A-Za-z0-9_\/-]/ && nx !~ /^\.[A-Za-z0-9_]/ && match(pre, /[A-Za-z_][A-Za-z0-9_]*=["\047]?$/)) {
             n = substr(pre, RSTART); sub(/=.*/, "", n)
             tg[++nt] = "$" n; tg[++nt] = "${" n "}"
           }
@@ -1651,11 +1653,14 @@ c2w_ref_guarded() {   # $1 = command file, $2 = ref
           t = tg[k]; rest = L[i]; off = 0
           while ((pos = index(rest, t)) > 0) {
             pre = substr(L[i], 1, off + pos - 1)
-            after = substr(rest, pos + length(t), 1)
+            after = substr(rest, pos + length(t), 2)
             rest = substr(rest, pos + length(t)); off += pos + length(t) - 1
-            if (t != ref && after ~ /[A-Za-z0-9_]/) continue
+            # The token ends here: `$RS` is not `$RSX`, and `x.sh` is not `x.sh.bak` or `x.sh/`.
+            if (t != ref && after ~ /^[A-Za-z0-9_]/) continue
+            if (t == ref && (after ~ /^[A-Za-z0-9_\/-]/ || after ~ /^\.[A-Za-z0-9_]/)) continue
             ord = i * 100000 + length(pre)
-            if (pre ~ /(\[|test)[ \t]+-[efx][ \t]+["\047]?$/) { if (!firstguard || ord < firstguard) firstguard = ord; continue }
+            # `[ -f X ]`, `[ ! -f X ] && exit`, `test -e X`; `latest -f X` is not `test`.
+            if (pre ~ /(\[|(^|[^A-Za-z0-9_.\/-])test)[ \t]+(![ \t]+)?-[efx][ \t]+["\047]?$/) { if (!firstguard || ord < firstguard) firstguard = ord; continue }
             if (t == ref && pre ~ /[A-Za-z_][A-Za-z0-9_]*=["\047]?$/) continue
             if ((fenced && pre ~ /(^|[;&|(`]|[ \t](then|do|else|exec|time))[ \t]*((bash|sh|zsh|python3?|node|source|\.)([ \t]+-[^ \t]+)*[ \t]+)?["\047]?$/) ||
                 pre ~ /(^|[`;&|( \t])(bash|sh|zsh|python3?|node|source)([ \t]+-[^ \t]+)*[ \t]+["\047]?$/) {
@@ -2197,15 +2202,21 @@ c2y_operands() {
 #   <scope> TAB <file>:<line> TAB <operand> TAB <root>
 # scope `installed` is an artifact the installer wrote: .claude/commands|agents|skills|rules, and an
 # `ai/patterns/<name>.md` that a pack ships (templates/packs/*/ai-patterns/<name>.md) or that the
-# project's .claude/artifact-ownership.json lists. `doc` is the project's own ai/ knowledge.
+# install record (.claude/_install-claims.tsv, kind `ai-patterns`) names. `doc` is the project's own
+# ai/ knowledge.
 # 📏 Scoring every ai/ file as `doc` dropped pack patterns from the count: the mobile pack's
 # permissions pattern probes `src/ app/ lib/ ios/ android/`, the backend pack's error-handling
 # pattern `services/ domain/`. Reads TARGET; c2y_code_probes reads CL. One row per unit of code.
 c2y_unresolved() {
-  local self last="" loc dir code f lno root scope rel packed owned g
+  local self last="" loc dir code f lno root scope rel packed
   self="$(basename "$TARGET")"
-  packed=" $({ ls "$(framework_path templates/packs)"/*/ai-patterns/*.md 2>/dev/null || true; } | sed 's|.*/||' | tr '\n' ' ') "
-  owned="$({ grep -oE '"ai/[^"]+"' "$TARGET/.claude/artifact-ownership.json" 2>/dev/null || true; } | tr -d '"')"
+  # What the installer put in ai/patterns: a pattern some pack ships, or an `ai-patterns` row of this
+  # run's install record (install-claim.sh). Not .claude/artifact-ownership.json: that file says which
+  # role may WRITE which paths (ownership-guard.py), and `ai/**` there would make every probe in the
+  # project's own notes an install ERR.
+  packed=" $({ { ls "$(framework_path templates/packs)"/*/ai-patterns/*.md 2>/dev/null || true; } | sed 's|.*/||'
+             awk -F'\t' '$1 == "ai-patterns" { n = $2; sub(/\.md$/, "", n); print n ".md" }' "$TARGET/.claude/_install-claims.tsv" 2>/dev/null || true
+           } | tr '\n' ' ') "
   c2y_code_probes | c2y_operands | while IFS=$'\t' read -r loc dir code; do
     [[ -z "$loc" || "$loc" == "$last" ]] && continue
     f="${loc%:*}"; lno="${loc##*:}"
@@ -2214,10 +2225,6 @@ c2y_unresolved() {
       ai/patterns/*.md) case "$packed" in *" ${rel##*/} "*) ;; *) scope=doc ;; esac ;;
       ai/*) scope=doc ;;
     esac
-    if [[ "$scope" == doc && -n "$owned" ]]; then
-      # shellcheck disable=SC2254  # the ownership globs are patterns on purpose
-      while IFS= read -r g; do case "$rel" in $g) scope=installed; break ;; esac; done <<< "$owned"
-    fi
     root="${dir%%/*}"
     [[ -z "$root" ]] && continue
     # only judge a REPO-ROOT-relative first segment, and only when it is plainly a directory

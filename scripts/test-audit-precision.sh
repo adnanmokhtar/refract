@@ -313,7 +313,21 @@ bash .claude/scripts/helper.sh
 [ -f .claude/scripts/helper.sh ] || echo gone
 ```')"
   [ "$(printf '%s' "$got" | cut -f1)" = ERR ] || bl="$bl [a test after the run]"
-  [ -z "$bl" ] && ok "§23b \`bash -x\`, \`ls -f\`, a test in another section or after the run is not a check" \
+  # Round 2: a test of another file, or a word ending in "test", is not a check; a negated test is.
+  got="$(w bak '```bash
+[ -f .claude/scripts/helper.sh.bak ] && bash .claude/scripts/helper.sh
+```')"
+  [ "$(printf '%s' "$got" | cut -f1)" = ERR ] || bl="$bl [a test of helper.sh.bak]"
+  got="$(w latest '```bash
+latest -f .claude/scripts/helper.sh && bash .claude/scripts/helper.sh
+```')"
+  [ "$(printf '%s' "$got" | cut -f1)" = ERR ] || bl="$bl [latest -f]"
+  got="$(w negated '```bash
+[ ! -f .claude/scripts/helper.sh ] && { echo "helper.sh absent"; exit 1; }
+bash .claude/scripts/helper.sh
+```')"
+  [ -z "$got" ] || bl="$bl [a negated test before the run was not taken: $got]"
+  [ -z "$bl" ] && ok "§23b \`bash -x\`, \`ls -f\`, \`latest -f\`, a test of x.sh.bak, in another section or after the run is not a check; \`[ ! -f x ] && exit\` is" \
     || bad "§23b counted as checked" "$bl"
   rows=""
   for c in deploy-stage release; do
@@ -401,6 +415,15 @@ FIX
   [ "$r4" = "doc ai/patterns/our-own-pattern.md:3|installed .claude/skills/s/SKILL.md:4|installed ai/patterns/permissions.md:3|" ] \
     && ok "§28b \`ls -d tests/*/\` is not a test of its root; a pack's ai/patterns file counts as installed, the project's own does not" \
     || bad "§28b C2y guard and pattern scope" "got: $r4"
+  # Round 2: artifact-ownership.json says who may WRITE a path, not what was installed; the install
+  # record is _install-claims.tsv.
+  mkdir -p "$PY4/ai/runbooks"; printf '# R\n\n```bash\nrg -n "Job" services/\n```\n' > "$PY4/ai/runbooks/r.md"
+  printf '{"roles":{"platform-engineer":["ai/runbooks/**"],"doc-writer":["ai/**"]}}\n' > "$PY4/.claude/artifact-ownership.json"
+  printf 'ai-patterns\tour-own-pattern\tsome-pack\tabc\n' > "$PY4/.claude/_install-claims.tsv"
+  r5="$(CL="$PY4/.claude" TARGET="$PY4" c2y_unresolved | cut -f1,2 | tr '\t' ' ' | sort | tr '\n' '|')"
+  [ "$r5" = "doc ai/runbooks/r.md:4|installed .claude/skills/s/SKILL.md:4|installed ai/patterns/our-own-pattern.md:3|installed ai/patterns/permissions.md:3|" ] \
+    && ok "§28c an ownership glob keeps the project's runbook a doc; an install-record row makes a pattern installed" \
+    || bad "§28c C2y install scope" "got: $r5"
   [ -z "$shipped" ] && ok "§28 log-tail-method finds its log file, and the two report examples are labelled output" \
     || bad "§28 a shipped skill still probes a root it did not resolve" "$shipped"
 fi
