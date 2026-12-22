@@ -1091,6 +1091,22 @@ JEOF
         "locked ['lock', 'reopen', 'relock']" "reseal-records-history"
 
   # judge-bash-guard: only the judge is constrained; the brief is linted.
+  # The verifier's own checks: a workspace flag's value is not the verb, scripts named for tests, lint
+  # and types run, and the read-only gh views of the change pass; an install, an arbitrary script and
+  # the PR's body do not.
+  jv() { rc=0; hook judge-bash-guard.sh "{\"tool_name\":\"Bash\",\"agent_type\":\"verifier\",\"tool_input\":{\"command\":$(j "$1")}}" || rc=$?; p2_ok "$rc" "$2" "$3"; }
+  jv "pnpm --filter @x/api test -- refund.spec.ts" 0 "judge-runs-a-filtered-workspace-test"
+  jv "pnpm -C apps/api test" 0 "judge-runs-a-test-in-another-directory"
+  jv "pnpm typecheck" 0 "judge-runs-the-typecheck-script"
+  jv "pnpm lint" 0 "judge-runs-the-lint-script"
+  jv "gh pr diff 42" 0 "judge-reads-the-pr-diff"
+  jv "gh pr checks 42" 0 "judge-reads-the-pr-checks"
+  jv "gh pr view 42 --json files,headRefOid" 0 "judge-reads-named-pr-fields"
+  jv "gh pr view 42" 2 "judge-cannot-read-the-pr-body"
+  jv "pnpm --filter @x/api add lodash" 2 "judge-cannot-install-through-a-filter"
+  jv "pnpm deploy" 2 "judge-cannot-run-a-package-manager-verb"
+  jv "pnpm seed-prod" 2 "judge-cannot-run-an-arbitrary-script"
+  jv "gh pr merge 42" 2 "judge-cannot-merge"
   rc=0; hook judge-bash-guard.sh '{"tool_name":"Bash","agent_type":"verifier","tool_input":{"command":"git commit -am done"}}' || rc=$?
   p2_ok "$rc" 2 "judge-cannot-write-git"
   rc=0; hook judge-bash-guard.sh "{\"tool_name\":\"Bash\",\"agent_type\":\"verifier\",\"tool_input\":{\"command\":$(j "echo PASS > ai/runs/$RID/verdict.json")}}" || rc=$?
