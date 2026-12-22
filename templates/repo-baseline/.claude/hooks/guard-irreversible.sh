@@ -54,7 +54,8 @@
 # Honest limits: a wrapper that hides the tool (`make deploy`, `npm run release`, a script file) is
 # not opened — the step inside it is not seen; a DB URL that lives only in a .env file the tool reads
 # is not seen either (the environment marker and $DATABASE_URL are). Static text, not intent: a
-# heredoc body that spells `terraform apply` on its own line is asked about.
+# heredoc body that spells `terraform apply` on its own line is asked about — unless the heredoc is a
+# message (`-F -`, `--body-file -`) or `cat`'s (§ MESSAGE TEXT IS NOT A COMMAND).
 #
 # Opt out per project: .claude/.no-guard-irreversible
 # Tests: tests/hooks/run.sh § guard-irreversible (ask / allow / block / malformed cases).
@@ -98,6 +99,39 @@ if [ "$parsed" = 0 ]; then
   agent=$(printf '%s' "$payload" | sed -n 's/.*"agent_type"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
 fi
 [ -z "$cmd" ] && exit 0
+
+# MESSAGE TEXT IS NOT A COMMAND. A commit or PR message names tools — a backticked tool inside
+# `git commit -m "…"`, a `- helm upgrade …` line in a `git commit -F - <<'EOF'` body, a
+# `gh pr create --body "…"` — and the segmenting below splits on backticks and newlines, so that text
+# read as a command: asked in the main session, refused in a subagent. Before segmenting, the quoted
+# value of a message flag (-m / --message / -b / --body / --title / --notes) is emptied, and the
+# body of a heredoc fed to a message (`-F -`, `--file -`, `--body-file -`) or to `cat` is dropped.
+# A heredoc fed to a shell (`bash <<EOF`) is kept, and so is every command outside the message.
+strip_messages() {
+  if command -v python3 >/dev/null 2>&1; then
+    printf '%s' "$1" | python3 -c '
+import re, sys
+c = sys.stdin.read()
+out, until = [], None
+for line in c.split("\n"):
+    if until is not None:
+        if line.strip() == until:
+            until = None
+            out.append(line)
+        continue
+    m = re.search(r"<<-?\s*([\x27\"]?)([A-Za-z_][\w-]*)\1", line)
+    if m and re.search(r"(^|\s)(-F|--file|--body-file)(\s+|=)-(\s|$|<)|(^|[\s(;&|])cat(\s|$)", line):
+        until = m.group(2)
+    out.append(line)
+c = "\n".join(out)
+flag = r"((?:^|\s)(?:-m|--message|-b|--body|--title|--notes)(?:\s+|=))"
+c = re.sub(flag + r"(\"(?:[^\"\\]|\\.)*\"|\x27[^\x27]*\x27)", lambda m: m.group(1) + "\"\"", c)
+sys.stdout.write(c)
+' 2>/dev/null && return 0
+  fi
+  printf '%s' "$1" | sed -E 's/((^|[[:space:]])(-m|--message|-b|--body|--title|--notes)[[:space:]=]+)"[^"]*"/\1""/g'
+}
+cmd=$(strip_messages "$cmd")
 
 # Fast path: no tool this hook knows is named anywhere → nothing to judge.
 TOOLS='terraform|tofu|terragrunt|pulumi|cdk|serverless|sls|ansible-playbook|kubectl|oc|helm|helmfile|argocd|flux|aws|gcloud|gsutil|az|doctl|flyctl|fly|vercel|netlify|heroku|railway|wrangler|firebase|docker|podman|crane|skopeo|prisma|alembic|manage\.py|django-admin|rails|rake|knex|sequelize|typeorm|flyway|liquibase|goose|migrate|dbmate|sqlx|diesel|atlas|drizzle-kit|mikro-orm|ef|artisan|mix|supabase|redis-cli|git|gh'
