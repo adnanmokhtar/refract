@@ -17,8 +17,8 @@ either had no action that could clear it or pointed at the wrong thing.
   their correct state; the hook logs `ai/dynamic/session-log.md` and `changelog.md` are gitignored and
   start from the stub in every new worktree. A registry now declares itself in its header
   (`<!-- refract:registry … -->`, written by the installer with the four baseline templates), and
-  C2i reads the marker from the target or its baseline source, so a copy installed before the marker
-  is recognised too. A file the project's git ignores is skipped. Both are counted on the ok line;
+  C2i reads the marker from the baseline source, so a copy installed before the marker is recognised
+  too. A file the project's git ignores is skipped. Both are counted on the ok line;
   an unmarked, tracked copy of a template is still a stub.
 - **C2w — a helper another pack ships is checked for, never run blind.** `/deploy-stage` and
   `/release` (devops 2.3.0) ran the infrastructure pack's `render.sh` unconditionally. They now test
@@ -43,20 +43,40 @@ either had no action that could clear it or pointed at the wrong thing.
   over 3,107 rows.
 - **`/release` reads the project's own release rule.** Where `CLAUDE.md` (with its imports) or the
   `git` block of `.claude/task-flow.json` names the project's own release flow, `/release` says so in
-  its first line, names where the rule is written and refuses `--execute`, the way `/ship` reads the
+  its first line, names where the rule is written, refuses `--execute` and `--resume` and ends
+  `Result: PROJECT-OWNED`, the way `/ship` reads the
   project's delivery rules (#10). A rule written into the pack file would be lost on refresh.
 - **A direct run's end list is checked.** Under askPolicy `report: end`, a run with no task file
   keeps its decisions in `ai/runs/<id>/decisions.md`, written by instruction only (#11's known gap).
   NEW `task-file.py decisions <run-folder>` applies the task file's close rules to that file, and NEW
-  `gate-check.py` G1 `decisions` (warn) calls it for every `closed` run of a change that carries no
+  `gate-check.py` G1 `decisions` (shadow, as every new gate ships) calls it for every `closed` run of a change that carries no
   task file; a change with a task file stays held by `task-file.py check --stage=close`. The verifier
   is not the place: it cannot write and has no say in the list, which is the run's account for the
   person to approve.
 - `lint-setup-contracts.sh` R13 reads `.claude/skills/<skill>/scripts/<x>` as a path in the target,
   like `.claude/scripts/<x>`: quoting the infrastructure renderer made it demand the framework ship a
   `scripts/render.sh`.
-- Fixtures: `test-audit-precision.sh` parts D–F (16 cases, R13 included), `test-baseline-sync-advisory.sh`
-  case J3, `tests/hooks/run.sh` 6 G1 `decisions` cases (515 checks).
+- **Review round.** C2y's root test is a real test (`[ -d tests ]`, `test -d tests`), not the substring
+  `-d tests` that `ls -d tests/*/` also holds; an `ai/patterns/<name>.md` a pack ships (or the project's
+  `artifact-ownership.json` lists) counts as installed. C2w counts a helper as checked only when the
+  same step tests it with `[ -f|-e|-x … ]` or `test -f|-e|-x …` before running it (directly or through
+  the variable that step assigned): `bash -x`, `ls -f` and a test in another section are not checks.
+  C2i reads the registry marker only from the baseline, as the line under the heading. G1 `decisions`
+  ships in `shadow`, as `gates.json` says every new gate does. `/release` under a project rule also
+  refuses `--resume` and ends `Result: PROJECT-OWNED`.
+- **C2d finishes.** `audit-anchoring.sh` ran a `find` over the whole target and a `grep -r` over the
+  source roots for every citation of every artifact; `-not -path` filtered find's output but did not
+  stop the walk through node_modules, the pnpm store and `.claude/worktrees`. 📏 On the installed
+  monorepo that was 8,812 calls for 312 distinct tokens, 2.6 s per find and up to 7.7 s per grep on a
+  quiet machine, and two full audits sat in C2d for over three hours without finishing. Now one pruned
+  walk builds a basename index, each token is decided once (a file cache, since the per-file scan runs
+  in a subshell and bash 3.2 has no associative arrays), and the identifier-form tokens are found in
+  one `grep -o -F -f` pass, a token it did not print being re-checked only over the files that pass
+  matched. Same verdicts: main's script and this one give byte-identical reports on a 40 MB copy of the
+  project's installed artifacts (9 min 52 s → 68 s). C2d on the project itself: 99 s.
+- Fixtures: `test-audit-precision.sh` parts D–F (21 cases, R13 and the review cases included),
+  `test-baseline-sync-advisory.sh` case J3, `tests/hooks/run.sh` 7 G1 `decisions` cases (516 checks),
+  `test-anchor-citations.sh` § 20 (one walk of the target, the per-call verdicts).
 
 ### One setting decides when a run asks the person — askPolicy (2026-12-21)
 

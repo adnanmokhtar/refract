@@ -98,6 +98,7 @@
 .claude/commands/verify-plan.md  b248d8fc6cc4a17315aa6acb7ed492f58f41ba7ef4a0fda2253113d7a68e3ad6
 .claude/commands/verify-plan.md  ede6ec42da9f3700ca269caac7341c356f31ec42d2501e497072e0bb0aef1c98
 .claude/gates.json  60c40d1bc65baed7f0c6b02087656c8b537521ebc0819d21b95aaba2de09513b
+.claude/gates.json  8ea0b0e0c64087150ba93602c2b55be138eb128b33a4a01c57367d7ba8937c65
 .claude/gates.json  96f53524e3fc55fbf284d6985660061e419efbc4e4384da377985e95d2fce31d
 .claude/gates.json  9eb5c62d933972daf56c5894a76c533629837eb82e8d531a9d08a52b928324ae
 .claude/gates.json  a74fed8558376f528bd9fd9bc9fb8876083dfc22924869e2e5b022d6d0292396
@@ -278,6 +279,7 @@
 .claude/scripts/ci-graph.py  fbb2f430495454a0794dc7568c5368b0328799353d86cebdfcfd19a623770e97
 .claude/scripts/ears-lint.py  968fa1f402caa8b8eabb8bba9e0ee77dd7ba6df7ccdd94bc4680d19236122280
 .claude/scripts/findings-check.py  d6d698c0c3ba33cf130d92a7588b53d20b4c3f5b8ac99387b9ebc4bcccafb7ae
+.claude/scripts/gate-check.py  0550eb0bf57dc3bc33af9c9b181c4222b123338bfa7a2eb314033173fbe40bcd
 .claude/scripts/gate-check.py  2f2ce62fa4f92058ba4f3a26c4f4b5759a0b3556d12c9fdccc3e2891af11eda6
 .claude/scripts/gate-check.py  70201efb02dbb7feb3620cb2673656ff7a976c1ae55323357918d7678bbe7b29
 .claude/scripts/gate-check.py  7b41391097d6b10ef157694bd9f20015434e5e249c251026863492e67c450f20
@@ -439,6 +441,7 @@
 .claude/templates/snippets/ask-policy.md  165667bfb671195ab12722fcecbd4d3806fd43c5e4ec9ebdba7ca3eccdf5b2de
 .claude/templates/snippets/ask-policy.md  1c0deb0f71eb388e375a70a293fd8e40e91c9c25e38272b1c2256ed0cf991188
 .claude/templates/snippets/ask-policy.md  595ad67d1fc465e688f47674a24a6da74838035a09e2693b45c2710c0efc7243
+.claude/templates/snippets/ask-policy.md  92cb5e81f17f71e151da67b67d63b2883ea56b1edde253602f4b15c70d7113b3
 .claude/templates/snippets/ask-policy.md  a4f343f1222abb4b5c7bcd3a3293a3437c870cf3efc1444e927422911520c3b1
 .claude/templates/snippets/ask-policy.md  aebba90d6d5b77bed2969d350e8e8e22fef4e75191fb277dc254b87ee28029fd
 .claude/templates/snippets/ask-policy.md  e388ffa219cb7983174655a9770a972b474024be2e445edda01812ac85857fcd
