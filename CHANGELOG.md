@@ -6,6 +6,21 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A review is read once it is written, and never an earlier one (2026-12-23)
+
+One card's record, compared with its reviewers' own transcripts, held two reviews that were not the ones
+returned: the hook started before the hand-back was in the file, found the reviewer's report from its
+previous dispatch and stamped that as today's. On a first dispatch it found only the brief, which names
+the schema too, refused it to a reviewer that had already ended, and told nobody.
+
+- **`persist-review.sh` and `persist-verdict.sh` wait for the report**, up to 5 seconds, and read only
+  what the agent said since it was last sent to work (`refract_records.py` `reported`). A reviewer that
+  returns nothing is recorded as such, as before.
+- **A sealed contract does not hold a tick** (`task-file.py`): the lock, the evidence and the run folder
+  are written beside a step by the hooks, and are not the step's own work.
+- **`plan-critic`'s class is `wont-no-trigger`**: with its apostrophe the schema refused the whole review.
+- **`run.schema.json` admits `by: brief`**, which `ask-policy.md` § 8 has a T3 run write.
+
 ### A card does not wait for a person overnight, and is not reviewed eight times (2026-12-23)
 
 Four cards ran unattended. Three finished their code and stopped until morning, because a review found a

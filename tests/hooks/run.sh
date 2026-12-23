@@ -1328,6 +1328,28 @@ PYL
   p2_ok "$rc/$(test -f "$p/ai/runs/$RID/reviews/code-reviewer-correctness.json" && echo written)" "0/written" "review-within-the-bar-is-persisted"
   rc=0; hook persist-review.sh "$(ss code-reviewer "$(nits 1)")" || rc=$?
   p2_ok "$rc" 2 "round-two-admits-important-only"
+  # The report is read from the transcript once it is there, and only the one of this dispatch.
+  tl() { python3 -c 'import json,sys
+kind, text = sys.argv[1], sys.argv[2]
+c = {"ask": text, "copy": [{"type": "text", "text": text}], "back": [{"type": "tool_use", "name": "SubagentHandback", "input": {"message": text}}]}[kind]
+print(json.dumps({"type": {"ask": "user", "copy": "api-request-blob", "back": "assistant"}[kind],
+                  "message": {"role": "assistant" if kind == "back" else "user", "content": c}}))' "$1" "$2"; }
+  TR="$work/subagents/agent-a1.jsonl"; ASKED="run_id: $RID — return: one JSON object, schema refract/findings/v1"
+  sec() { python3 -c 'import json,sys; print(json.dumps({"schema":"refract/findings/v1","run_id":sys.argv[1],"lens":"security","findings":[{"id":"F-1","severity":"IMPORTANT","kind":"security/"+sys.argv[2],"file":"src/refund.py","line":1,"claim":"When a refund is retried, src/refund.py:1 pays twice instead of once"}]}))' "$RID" "$1"; }
+  got() { python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["findings"][0]["kind"], r["round"])' "$p/ai/runs/$RID/reviews/security-auditor-security.json" 2>/dev/null; }
+  { tl ask "$ASKED"; tl copy "$ASKED"; } > "$TR"
+  ( sleep 1; tl back "$(sec first)" >> "$TR" ) &
+  rc=0; hook persist-review.sh "$(ss security-auditor "Handed back.")" || rc=$?; wait
+  p2_ok "$rc/$(got)" "0/security/first 1" "a-report-written-after-the-hook-starts-is-waited-for"
+  { tl ask "The branch moved. Read it again and return the object."; tl copy "$ASKED"; } >> "$TR"
+  ( sleep 1; tl back "$(sec second)" >> "$TR" ) &
+  rc=0; hook persist-review.sh "$(ss security-auditor "Handed back.")" || rc=$?; wait
+  p2_ok "$rc/$(got)" "0/security/second 2" "a-resumed-reviewer-is-not-stamped-with-its-earlier-report"
+  tl ask "Read it once more." >> "$TR"
+  rc=0; hook persist-review.sh "$(ss security-auditor "Nothing more to say.")" || rc=$?
+  p2_ok "$rc/$(got)/$(test -f "$p/ai/runs/$RID/reviews/security-auditor.no-findings.json" && echo recorded)" \
+        "0/security/second 2/recorded" "a-reviewer-that-returns-nothing-is-recorded-as-such"
+  rm -f "$p/ai/runs/$RID/reviews/security-auditor-security.json" "$p/ai/runs/$RID/reviews/security-auditor.no-findings.json"; : > "$TR"
   # A record piped in with no agent_transcript_path is refused: Claude Code gives every subagent one.
   nott() { python3 -c 'import json,sys; print(json.dumps({"hook_event_name":"SubagentStop","agent_type":sys.argv[1],"agent_id":"a1","last_assistant_message":sys.argv[2]}))' "$1" "$2"; }
   rc=0; hook persist-review.sh "$(nott test-reviewer "$(nits 1)")" || rc=$?

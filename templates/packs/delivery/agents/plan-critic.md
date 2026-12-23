@@ -86,7 +86,7 @@ At **P5** (plan + contract):
 A short prose summary for the human at H2 — the scope ledger totals, the conflicts, the one-way
 doors, and the three findings that matter most — then, last in the final message, one JSON object,
 schema `refract/findings/v1`, `lens: "plan"`; `kind` from `plan/{scope-must-unjustified,
-won't-no-trigger,reversal-missing,prior-art-unsearched,unchanged-missing,under-tiered,orphan-ac,
+wont-no-trigger,reversal-missing,prior-art-unsearched,unchanged-missing,under-tiered,orphan-ac,
 orphan-task,contract-drift,negative-missing,holdout-missing,worksplit-gap,constraint-dropped,
 unbuildable-task,standards-unplanned,phase-uncovered,conflict}`; `file` the run artifact and line.
 At T1 / `--yes` the orchestrator treats PASS (no IMPORTANT finding) as the H2 stand-in approval and

@@ -6,6 +6,10 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 1.10.1 — 2026-12-23
+
+- **`plan-critic`'s class is `wont-no-trigger`.** `findings.schema.json` admits no apostrophe, so a plan review that used it was refused whole.
+
 ## 1.10.0 — 2026-12-23
 
 - **P5 reads the tests before the lock.** `@test-reviewer` runs beside `@plan-critic` on the contract and its red tests, so a missing case or a wrong fixture costs an edit.

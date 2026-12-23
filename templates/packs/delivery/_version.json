@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "delivery",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "released": "2026-12-23",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "A review finding on a locked test is answered in the same session (`lock-acceptance.sh --amend`); `@test-reviewer` reads the contract before the lock; a round's findings are fixed together, and after two rounds one reader closes a late fix.",
+  "summary": "`plan-critic` names its class `wont-no-trigger`, which the findings schema admits, so a plan review is no longer refused for it.",
   "changelog": "CHANGELOG.md"
 }

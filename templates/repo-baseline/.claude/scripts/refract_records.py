@@ -44,6 +44,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RUN_ID = re.compile(r"^([0-9]{8}-[a-z0-9][a-z0-9-]{0,60}-[0-9a-f]{4}|plan-[A-Za-z0-9][A-Za-z0-9-]{0,60})$")
@@ -322,36 +323,59 @@ def authors(repo, paths):
 
 
 # ── reading an agent's final output ────────────────────────────────────────────────────────────
-def output_text(hook, marker):
+TRANSCRIPT_WAIT = 5.0                                               # seconds; Claude Code writes the file behind
+
+
+def reported(tp, marker):
+    """The agent's own last text carrying the marker since it was last sent to work: its dispatch, or the
+    message that resumed it. An earlier report belongs to an earlier dispatch, and the brief, which names
+    the schema too, is no report."""
+    found = None
+    for line in open(tp, encoding="utf-8", errors="replace"):
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue
+        msg = rec.get("message") if isinstance(rec, dict) else None
+        if not isinstance(msg, dict) or rec.get("type") not in (None, "user", "assistant"):
+            continue                                                # a request's copy of an earlier message
+        content = msg.get("content")
+        if msg.get("role") == "user":
+            texts = [content] if isinstance(content, str) else [
+                c.get("text") or "" for c in content or [] if isinstance(c, dict) and c.get("type") == "text"]
+            if any(t.strip() and not t.lstrip().startswith("<system-reminder>") for t in texts):
+                found = None
+            continue
+        for c in content if isinstance(content, list) else []:
+            if c.get("type") == "tool_use" and c.get("name") == "SubagentHandback":
+                t = (c.get("input") or {}).get("message") or ""
+            elif c.get("type") == "text":
+                t = c.get("text") or ""
+            else:
+                continue
+            if marker in t:
+                found = t
+    return found
+
+
+def output_text(hook, marker, wait=0.0):
     """The text holding the record: last_assistant_message, else the agent transcript's last
     SubagentHandback message or assistant text carrying the marker (on Claude Code >= 2.1.271 a
     subagent may deliver its report through SubagentHandback, and last_assistant_message then holds
-    only its closing words)."""
+    only its closing words). The hook can start before that last line is in the file, so a caller that
+    expects a record waits for it, up to `wait` seconds."""
     msg = hook.get("last_assistant_message") or ""
     if marker in msg:
         return msg
-    found = None
-    tp = hook.get("agent_transcript_path")
-    if tp:
-        tp = os.path.expanduser(tp)
-        if os.path.isfile(tp):
-            for line in open(tp, encoding="utf-8", errors="replace"):
-                if marker not in line:
-                    continue
-                try:
-                    content = (json.loads(line).get("message") or {}).get("content")
-                except ValueError:
-                    continue
-                for c in content if isinstance(content, list) else []:
-                    if c.get("type") == "tool_use" and c.get("name") == "SubagentHandback":
-                        t = (c.get("input") or {}).get("message") or ""
-                    elif c.get("type") == "text":
-                        t = c.get("text") or ""
-                    else:
-                        continue
-                    if marker in t:
-                        found = t
-    return found or msg
+    tp = os.path.expanduser(hook.get("agent_transcript_path") or "")
+    if not tp or not os.path.isfile(tp):
+        return msg
+    until = time.monotonic() + wait
+    while True:
+        found = reported(tp, marker)
+        if found or time.monotonic() >= until:
+            return found or msg
+        time.sleep(0.2)
 
 
 def extract_json(text, marker):
@@ -702,7 +726,8 @@ def persist(kind, hook, repo):
             return reject(["agent_transcript_path %s is not this subagent's transcript (agent-%s.jsonl in a "
                            "subagents/ folder) — a stamp is made for a reviewer Claude Code ran, never for stdin "
                            "written by hand" % (tp, hook.get("agent_id"))])
-    text = output_text(hook, marker)
+    owes = is_verdict or agent in RUN_REVIEWERS or agent == "general-purpose"
+    text = output_text(hook, marker, TRANSCRIPT_WAIT if owes and brief_run(hook, repo)[1] else 0.0)
     if marker not in text:
         if is_verdict:
             return reject(["your final message carries no verdict JSON — end with one object whose \"schema\" is "
