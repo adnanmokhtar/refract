@@ -12,10 +12,10 @@ How each tool names and starts a command is on its own page (`<tool>/adapter.md`
 | `/polish` | adds finish the project lacks: new tokens, missing states, one shape for errors, paging and names, a consistent schema | does not restructure |
 | `/optimize` | finds structure problems first (Phase 0), then speed with a measured before and after | no speed claim without a number |
 | `/refactor` | one of ten moves on a named target, behaviour unchanged | no new behaviour |
-| `/unify-surfaces` | puts every surface of one kind behind one implementation. Frontend only, seven kinds | nothing on a backend-only repo |
+| `/unify-surfaces` | puts every surface of one kind behind one implementation. Web and React Native screens, seven kinds | an API, a schema or a native app: those go to `/polish` |
 | `/audit` | ranks everything on eight axes, then fixes when the person typed `/audit` itself | asked in plain words, or through `/do`: it stops after the ranking and asks. `--assess` and `--plan-only` write no code |
-| `/upgrade-dep` | moves one dependency to a new major | never two majors at once |
-| `/roadmap` | plans a list of work | without its run flag it changes no code |
+| `/upgrade-dep` | moves a dependency, framework or runtime to a named version | never two majors at once |
+| `/roadmap` | plans what is intended and not built yet | only `--build` changes code, one phase at a time |
 
 `/task`, `/delegate`, `/merge-to` and `/upgrade-dep` own no kind of finding.
 
@@ -31,7 +31,7 @@ How each tool names and starts a command is on its own page (`<tool>/adapter.md`
 | Endpoints that differ from each other | `/polish` |
 | An endpoint that breaks its declared contract | `/backend-fix` |
 | One kind of surface built many ways | `/unify-surfaces` |
-| Slowness: find | `/optimize`; rank with `/audit`; close with `/perf-fix` or `/db-fix`. `/align` only when neither of those packs is installed, and with a measured baseline |
+| Slowness: find | `/optimize`; rank with `/audit`; close with `/perf-fix` or `/db-fix`, never `/align` |
 | Security | `/security-fix`, never `/align` |
 | Docs in `ai/` that no longer match the code | `/audit-knowledge`, then `/refresh-knowledge --from-audit` |
 | A convention a tool proposed (`refine-enriched`) | a person approves it first. Until then no command enforces it |

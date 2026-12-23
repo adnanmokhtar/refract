@@ -163,7 +163,7 @@ path or a plain-English description of the area you mean.
 | `/align` | Fixes code that does not follow a rule the project declared: a wrapper, a token, a name, a layer. |
 | `/refactor` | One known target, one known kind of move (extract, rename, flatten, split…). Behaviour stays the same. |
 | `/polish` | Adds the finish that working surfaces lack: states and hierarchy on screens, one envelope and error shape in an API, consistency in a schema, platform habits on mobile. |
-| `/unify-surfaces` | Puts every table, form, header, tab bar, filter, button or validation behind one shared implementation. Frontend only. |
+| `/unify-surfaces` | Puts every table, form, header, tab bar, filter, button or validation behind one shared implementation. Web and React Native screens only. |
 | `/task <ref>` | One card from Trello, Jira, Linear, ClickUp or GitHub: understood, planned, built, reviewed once, with a pull request and test steps on the card. `refine` studies the whole queue first. |
 | `/delegate` | Dispatch one bounded task to a **different** AI CLI (Codex, Cursor, Aider, OpenCode…), then review its diff and commit it yourself. The relay never commits — that stays your call. |
 | `/setup-project-adapters` | Re-sync tool adapters for the current repository. |
@@ -359,7 +359,7 @@ $ python3 scripts/pack-search.py "multi-tenant data isolation leak"
 30.80  rule     multi-tenant  templates/domains/multi-tenant/rules/multi-tenancy.md:72
 ```
 
-It indexes over 5,000 row-shaped entries and answers in well under a second. Rows are **pointers,
+It indexes about 3,000 row-shaped entries and answers in well under a second. Rows are **pointers,
 not answers** — they cite the path to read, they do not replace the prose. Narrative discipline
 files are deliberately left unindexed. See [docs/RETRIEVAL.md](docs/RETRIEVAL.md).
 
@@ -382,7 +382,7 @@ without overwriting your work. It always shows a plan and waits for approval bef
 
 | Mode | What it does | When to use it |
 |---|---|---|
-| `--enhance` | Adds missing files only; never touches existing ones | First pass on a half-configured project |
+| `--enhance` | Adds what is missing; where both have a file, the project's richer one wins | First pass on a half-configured project |
 | `--refresh` | Backs up, then brings the install to the current Refract: each installed file that differs from its pack file is three-way merged against the version it was installed from, and no line the project wrote is lost | Pack version drift or structural upgrade |
 | `--refine` | Round two — deepens existing artifacts against the real code | When round-one output feels generic |
 

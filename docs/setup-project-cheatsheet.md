@@ -37,7 +37,8 @@ The usual order: set up once, work for a while, `--refine`, and `--refresh` when
 
 | Flag | Effect |
 |---|---|
-| `--dry-run` | the plan; only the backup and the reports are written |
+| `--dry-run` | the plan; only the backup, the reports and the code profile are written |
+| `--yes` | approves the plan in advance |
 | `--include=<key>[,<key>]` | adds a pack or a technical signal that was not detected. It never narrows the run |
 | `--tools=<list>` or `--tools=auto` | which other tools to write for |
 | `--add-tool=<name>` | one more tool, the others left alone |

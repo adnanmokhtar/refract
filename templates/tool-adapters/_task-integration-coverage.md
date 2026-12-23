@@ -4,9 +4,9 @@
 
 ## What changes outside Claude Code
 
-One thing: where the command hands the work to `/do` or to a routed command, the copy hands it to this tool's own copy of that command (`add-feature`, `fix-bug`, `enhance-ui` and so on). `/do` exists only in Claude Code.
+The card is built on the `/task` page itself, so a copy works alone. Only the full path (`--path=full`) hands the code to a routed command: there the copy names this tool's own copy of it (`add-feature`, `fix-bug`, `enhance-ui` and so on). `/do` exists only in Claude Code.
 
-Claude Code also has a guard, `card-record-gate`, that stops a pull request whose card record does not hold. It cannot be copied. Before the pull request, run `requirements-check.py <record> --record-only` by hand.
+Claude Code also has a guard, `card-record-gate`, that stops a pull request whose card record does not hold. It cannot be copied. Before the pull request, run `python3 .claude/scripts/card-file.py check <file> --base=<branchFrom>` by hand; on the full path, `requirements-check.py <record folder>` as `templates/snippets/task-full.md` says.
 
 | Tool | The copy | How it reaches the board |
 |---|---|---|
@@ -30,7 +30,7 @@ By hand: the block to paste is in `.claude/_mcp-recommendations.md`.
 - **No MCP, or it answers 401: use the board's REST API with the keys in `.env`**, for reading and for writing back. Stop only when there is no MCP and no key: "Provider not configured", with the names of the keys to add. ClickUp always goes by REST.
 - The flags `--prompt-only` (print the prompt, do nothing), `--to=<command>`, `--no-writeback` and `--review-only` (never move to Done).
 - Every stop that waits for the person.
-- The report marks each acceptance line met or not met, as it is. An unmet line is never reported as met.
+- The report marks each `Done when` line met or not met, as it is. An unmet line is never reported as met.
 - A failed write to the board does not lose the work: say it failed and print the command that posts it by hand.
 
 ## Adding one

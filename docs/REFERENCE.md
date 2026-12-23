@@ -180,13 +180,13 @@ A refresh brings an installed project up to date and keeps every line the projec
 ```
 
 1. Read `ai/migration/audits/phase-1.md`. A critical gap, another repo, a broken contract, a changed write path or a security point needs a decision.
-2. The drafts are in `ai/decisions/_phase-1-decisions.md`. Read each, then change `Status: proposed` to `Status: accepted`. The chain does not start while one is only proposed.
+2. Each draft is an ADR in `ai/decisions/`; `_phase-1-decisions.md` there lists them. Read each, then change its `Status: proposed` to `Status: accepted`. The chain does not start while one is only proposed.
 3. The chain needs a clean tree: commit first. It ports each feature in order, checks that every gap found was closed, and commits. On a halt it writes `ai/migration/halts/<feature>-<iso>.md` and stops (`--no-stop-on-halt` goes on). Fix the cause and run the same line again.
 4. The gate says PASS, or lists what is missing.
 
 `/migration-fast <N>` does a phase side by side. `/migration-final` closes the whole migration and writes the plan to retire V1.
 
-**How one feature is ported** (`/find-and-fix <row>`): compare V1 and V2, decide, edit, compare again, run the checks, record. It stops unless the gaps found equal the gaps closed. V1 wins by default. An accepted ADR that says V2 differs on purpose is kept. It asks you only for a change another repo must make, for a security or privacy point V2 had improved, and when V1's behaviour cannot be determined.
+**How one feature is ported** (`/find-and-fix <feature>`; a risky one goes to `/port-feature`): compare V1 and V2, decide, edit, compare again, run the checks, record. It stops unless the gaps found equal the gaps closed. V1 wins by default. An accepted ADR that says V2 differs on purpose is kept. It asks you only when the fix needs another repo or an API change, when V1 has a security, privacy or legal fault that V2 fixed, when V1's behaviour cannot be determined, and when V1 lacks a guarantee the project requires.
 
 **V1 still changes.** `/migration-sync` brings over what V1 merged since the last time:
 
@@ -199,9 +199,9 @@ A refresh brings an installed project up to date and keeps every line the projec
 
 It first proves the local V1 equals its remote. The point it reached is in `ai/migration/sync-state.md` and moves only past commits that are fully settled. With no such point it halts; `--bootstrap` declares "equal as of now". A commit that only reshapes V1 is not ported.
 
-**Checking it.** `/compare-v1` is the read-only audit. It reads V1 at the pinned commit, tries to disprove each finding and gives a verdict; without a V1 tree (`--v1-inventory=<dir>`) it never says GO. `/find-and-fix --from-audit=<report>` closes what it found, each with a test that fails first. Rows that belong to another pack are printed with their owner.
+**Checking it.** `/compare-v1` is the read-only audit, with V1 read at the pinned commit. One reader takes both trees whole up to about 40,000 words; a larger pair is split by feature among at most four helpers. It tries to disprove each finding and gives a verdict; without a V1 tree (`--v1-inventory=<dir>`) it never says GO. `/find-and-fix --from-audit=<report>` closes what it found, each with a test that fails first. Rows that belong to another pack are printed with their owner.
 
-**Never porting a feature.** `/migration-deprecate <id> --adr=<NNNN> --symbol=<name>` first counts who still uses it. Any live use halts and lists the callers.
+**Never porting a feature.** `/migration-deprecate <id> --adr=<NNNN> --reason="<text>"` (`--symbol=<name>` names what to search for) first counts who still uses it. Any live use halts and lists the callers.
 
 **Another repo must act first.** `/cross-repo-task register` records the blocker and writes the request to send; `drain` checks the answer and ports the waiting rows. `/migration-final` stays incomplete while one is open.
 
@@ -241,12 +241,14 @@ One row is one commit. Tests, snapshots and the rule files are read-only in an a
 **The wrapper or gate is missing.** Never invent it inside an align fix:
 
 ```
-/align-park <id> --blocker=idiom-missing
+/align-park <id> "<reason>" --blocker=idiom-missing
 /add-feature <the missing part>          # when the code really lacks it
 /setup-project --refine                  # declares what the code now has
 /align-unpark <id>
 /align-phase <N> --start-from=<id>
 ```
+
+A HIGH row (permission, tenant or sign-in) is refused unless `--override-high="<who decided, and until when>"` is given.
 
 ### In both migration and align
 
@@ -378,7 +380,7 @@ It compares text. A rule you removed from the source can still stand in the fall
 ~/.claude/scripts/audit-parallel.sh --pack=security --tool=codex --parallel=4
 ```
 
-Also `migrate-parallel.sh`, `optimize-parallel.sh` and `polish-parallel.sh`; tools `kimi`, `aider`, `opencode`, `codex`, `claude`. Build the ledger first with the command itself. Flags: `--max-tasks`, `--status`, `--ledger`, `--log-dir`, `--dry-run`. Logs are in `ai/_parallel-runs/`.
+Also `migrate-parallel.sh`, `optimize-parallel.sh` and `polish-parallel.sh`; tools `claude`, `codex`, `opencode`, `qwen`, `kimi`, `aider`. Build the ledger first with the command itself. Flags: `--max-tasks`, `--status`, `--ledger`, `--log-dir`, `--dry-run`. Logs are in `ai/_parallel-runs/`.
 
 ---
 

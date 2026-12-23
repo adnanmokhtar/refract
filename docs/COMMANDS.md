@@ -72,7 +72,8 @@ It picks the mode; a flag forces one.
 
 | Flag | Meaning |
 |---|---|
-| `--dry-run` | show the plan; the backup and the reports are still written |
+| `--dry-run` | stop at the plan; the backup, the reports and the code profile are still written |
+| `--yes` | approves the plan in advance |
 | `--include=<pack>[,<pack>]` | **add** a pack or signal that was not detected. It never narrows the list |
 | `--tools=<list\|auto>`, `--add-tool=<name>` | which AI tools get adapters |
 | `--no-adapters` | skip the adapters |
@@ -102,7 +103,7 @@ Use it after you edited `.claude/` by hand, or to add a tool. It asks before it 
 
 ### `/setup-project-health`
 
-Read-only check of the setup: digest size, ADR status, drift age, budgets, dead files, adapters, markers, anchors, setup version, approved behaviour changes, plan support and product context. Each line is `ok`, `warn`, `fail` or `n/a`; the whole is `healthy`, `drifting`, `stale` or `broken`. Exit code 0 for ok or warn, 1 for a failure, 2 for wrong usage, so a script can run it.
+Read-only, eleven checks: digest freshness, ADR coverage, convention drift, budgets, dead files, adapters, markers and anchors, setup version, whether a person approved what setup read from the code, plan support and product context. Each line is `ok`, `warn`, `fail` or `n/a`; the whole is `healthy`, `drifting`, `stale` or `broken`. Exit code 0 for ok or warn, 1 for a failure, 2 for wrong usage, so a script can run it.
 
 Not the same as `/check-health`, which looks at the **code**.
 
@@ -225,7 +226,9 @@ From the learning pack.
 
 `/setup-project` installs these by pack. A pack that was not detected is added with `/setup-project --include=<pack>`.
 
-Most packs share one shape: **`/<pack>-audit`** reads, tries to disprove each finding, and writes a report with a verdict (`GO`, `GO-UNVERIFIED` or `NO-GO`) and changes no code; **`/<pack>-fix`** takes that report, or single findings, or `--all`, and closes them one at a time with a check that fails first. Reports are in `ai/audits/`.
+Most packs share one shape: **`/<pack>-audit`** reads every file, asks its questions, tries to disprove each finding, and writes a report with a verdict (`GO`, `GO-UNVERIFIED` or `NO-GO`) and changes no code. One reader does it; above about 60 files the files are split among at most four helpers. A detector skill opens only when a finding needs proof.
+
+**`/<pack>-fix`** takes that report, or single findings, or `--all`, and closes them one at a time with a check that fails first. Reports are in `ai/audits/`.
 
 ### Baseline track
 
@@ -338,8 +341,8 @@ Someone else must approve the look? The `design-canvas` skill draws the proposal
 
 | Command | Purpose |
 |---|---|
-| `/run-tests <scope>` | run them and report what the runner printed. The whole suite only with `--all` |
-| `/add-test [target]` | tests for code that exists, each shown to fail when the code breaks |
+| `/run-tests [<scope>]` | run them and report what the runner printed. The whole suite only with `--all` |
+| `/add-test [target] [--review]` | tests for code that exists, each shown to fail when the code breaks |
 | `/tdd [feature]` | one behaviour at a time, the test first |
 | `/flaky-test-hunt [pattern]` | find why a test fails now and then, and remove the cause |
 | `/walk-scenarios <flow>` | what can go wrong in one flow, and what no test covers. Writes nothing |
@@ -360,9 +363,9 @@ Someone else must approve the look? The `design-canvas` skill draws the proposal
 
 | Command | Purpose |
 |---|---|
-| `/profile-perf <endpoint \| page \| job>` | one slow thing, cause unknown |
-| `/perf-audit [path]`, `/perf-fix` | the whole repo, a folder or a diff |
-| `/bundle-perf [routes]` | why a web page loads slowly |
+| `/profile-perf <endpoint \| page \| job \| flow>` | one slow thing, cause unknown |
+| `/perf-audit [base-branch \| path \| endpoint]`, `/perf-fix` | the whole repo, a folder or a diff |
+| `/bundle-perf [routes \| --changed]` | why a web page loads slowly |
 
 ### Observability track
 
@@ -402,7 +405,7 @@ Someone else must approve the look? The `design-canvas` skill draws the proposal
 |---|---|
 | `/infra-audit`, `/infra-fix` | infrastructure code, recovery, clusters, DNS, network |
 | `/k8s-generate <service>` | Kubernetes manifests |
-| `/provision-tier` | a new environment. You type it yourself |
+| `/provision-tier` | the infrastructure code of a new environment, copied from the closest one. It writes files and never applies them. You type it yourself |
 | `/audit-iam` | permissions wider than they need to be |
 | `/cost-audit` | cloud resources that are idle, too large or forgotten |
 
@@ -498,7 +501,8 @@ Moving V1 to V2. V1 decides behaviour, V2 decides structure. `/migrate` does it 
 | `/draft-phase-adrs <N>` | one ADR per open decision, so you answer once |
 | `/migration-gate <N>` | is the phase really finished? |
 | `/migration-final` | the last sweep and the plan to retire V1 |
-| `/port-feature <feature>`, `/find-and-fix <row>` | one feature, or one ledger row |
+| `/find-and-fix <feature>` | port one plain feature, or close the findings of `/compare-v1` (`--from-audit=<report>`) |
+| `/port-feature <feature>` | the full chain for a risky one: money, permission, stored data, another repo |
 | `/compare-v1 [<feature>]` | what differs today. Read-only |
 | `/migration-recheck <what>` | check one area again and fix it, with no plan needed |
 | `/migration-sync` | bring over what changed in V1 since the last time |
@@ -550,10 +554,10 @@ One command, one ask, over a scope or the whole repo. All keep a ledger, so a lo
 Applies a convention **the project already declares**: a lint rule, a line in `ai/conventions.md`, an ADR, a token, a named wrapper. With no declared rule there is nothing to enforce. Needs the align pack (`/setup-project --include=align`).
 
 ```
-/align the orders module [--focus=<AL ids>] [--from-audit] [--plan] [--dry-run]
+/align the orders module [--focus=<AL ids>] [--from-audit <report>] [--plan] [--dry-run]
 ```
 
-It scans read-only, then fixes row by row, one commit each, and proves each fix: the result is equal, or a person approved the visible change, or a behaviour test failed first. Rows that belong to another pack are printed with the command that owns them. Also `--exclude`, `--allow-dirty`, `--max-parallel` (5), `--strict`, `--quiet`, `--no-boot-check`. Files: `ai/align/`.
+It scans read-only against the classes AL-01 to AL-34, then fixes row by row, one commit each, and proves each fix: the result is equal, or a person approved the visible change, or a behaviour test failed first. Rows that belong to another pack are printed with the command that owns them. Also `--exclude`, `--allow-dirty`, `--max-parallel` (5), `--strict`, `--quiet`, `--no-boot-check`. Files: the report `ai/audits/<date>-align.md`, and `ai/align/`.
 
 ### `/optimize`
 
@@ -563,7 +567,7 @@ Structure first, always. It shows decision cards and **you pick**; then it recor
 /optimize the dashboard [--focus=performance] [--plan] [--dry-run]
 ```
 
-Also `--exclude`, `--max-parallel` (5), `--allow-dirty`, `--strict`, `--quiet`, `--no-boot-check`. Files: `ai/optimize/` (`decisions.md`, `progress.md`, `final-report.md`).
+Also `--exclude`, `--max-parallel` (5), `--allow-dirty`, `--strict`, `--quiet`, `--no-boot-check`. Files: `ai/optimize/` (`_architecture-decisions.md`, `decisions.md`, `progress.md`, `final-report.md`).
 
 ### `/refactor`
 
@@ -587,7 +591,7 @@ It asks first when a base is missing (tokens, an error envelope), and stops on a
 
 ### `/audit`
 
-Architecture, code quality, security, database, speed, scale, infrastructure and observability in one ranked list, P0 to P4, judged against a load target.
+Architecture, code quality, security, database, speed, scale, infrastructure and observability in one ranked list, P0 to P4, judged against a load target. It reads every file whole first, then puts the questions of each installed pack's audit, and tries to disprove each finding. A large repo is split by files among at most four helpers.
 
 ```
 /audit [<scope>]                         # report, then fix

@@ -7,6 +7,7 @@ Open this page when a project has the migration pack and another tool than Claud
 | Part | What |
 |---|---|
 | Rule and its reference | `rules/migration-discipline.md`, `references/migration-discipline-catalogue.md` |
+| Patterns | the four in `templates/packs/migration/ai-patterns/`. Most of the rules live here: tiers, halts, closure verbs, statuses |
 | Commands | all 21 in `templates/packs/migration/commands/`. The ones people type: `/migrate`, `/port-feature`, `/migration-recheck`, `/migration-sync` |
 | Skills | all 10 in `templates/packs/migration/skills/` |
 | Agents | `migration-architect`, `parity-auditor` |
@@ -29,7 +30,7 @@ The rule points at the catalogue. Copy both, so the link works, and never paste 
 | `ai/migration/sync-state.md` | the last old commit taken over |
 | `ai/migrate/progress.md` | where `/migrate` stands. The only file in `ai/migrate/` |
 
-An audit file opens with `auditor_agent_id`, `auditor_mode`, `audit_date`, `v1_commit_pinned` and `v2_commit`. A tool with no agents writes `rule-only-mode/<tool>/<date>` as the agent id, so nobody takes it for an independent audit.
+An audit file opens with `auditor_agent_id`, `auditor_mode`, `audit_date`, `v1_commit_pinned` and `v2_commit`. A tool with no agents writes `rule-only-mode/<tool>/<UTC>` as the agent id, so nobody takes it for an independent audit; a row marked `revenue_critical` or `tenant_isolation` then needs a second pass by a person.
 
 ## What must not get lost
 
