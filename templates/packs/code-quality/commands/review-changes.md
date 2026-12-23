@@ -25,7 +25,7 @@ git diff <base>...HEAD --stat; git diff HEAD --stat     # commits, then staged a
 git diff <base>...HEAD; git diff HEAD
 ```
 
-`<base>` is the PR's target, else the default branch. Read untracked files too. Nothing changed: say so and stop.
+`<base>` is the PR's target, else the default branch. Read untracked files too. Nothing changed: stop.
 Then read what it serves: the card's file, else `requirements.md`, else the card and its spec. None: write `spec: not read — <why>`.
 
 Size it by what it reaches, never by its line count, with the words of `/task`: **line** (a text, a colour, a clear
@@ -117,8 +117,8 @@ The table of file kind to reader is in [`review-changes-full.md`](../../../snipp
    On a large or sensitive change, or `--full`, send them to `@verifier` in mode `refute`, with the paths and never the reader's reasons.
 2. Stands: post it. One fact unsettled: a question with its check, never a blocker. On lines the diff did not touch:
    Pre-existing, never blocks. Broken, or no input that makes it fail: count it only.
-3. One fault, one line, with its own `<path>:<line>` and fix: four faults in one function or one dialog are four findings, never one
-   sentence, or only one gets fixed. One cause in many places is one finding. Five nits at most, no style a formatter owns, no praise ([`posting-bar.md`](../../../snippets/posting-bar.md)). Second
+3. One fault, one line, with its own `<path>:<line>` and fix: four faults in one dialog are four findings, or
+   only one gets fixed. One cause in many places is one finding. Five nits at most, no style a formatter owns, no praise ([`posting-bar.md`](../../../snippets/posting-bar.md)). Second
    round: important findings only.
 
 | What is left | Verdict |
