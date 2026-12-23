@@ -85,7 +85,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Skill, Task]
 |merge PRs into a shared branch|`/merge-to <target> [<PRs>]`|
 |a new environment or tier|`/provision-tier <tier>` (infrastructure)|
 |scan a live site or API|`/security-live-scan` (security)|
-|port all of V1; take V1's new commits|`/migrate`; `/migration-sync` (migration)|
+|port all of V1; one risky V1 feature with its full chain; take V1's new commits|`/migrate`; `/port-feature`; `/migration-sync` (migration)|
 |a migration phase or feature: run, fast, rollback, park, unpark, deprecate, promote|`/migration-<that>` (migration)|
 |another AI CLI is named to do it|`/delegate "<task>" --to=<cli>`|
 |set up or refresh Claude here; support or re-sync other AI tools|`/setup-project`; `/setup-project-adapters`|
@@ -131,7 +131,7 @@ More than three → ask which comes first. Always confirm the commands and their
 
 A person types these (`disable-model-invocation: true`). Print `Routed to: /<command> (level D: you type it). Type: /<command> <their words>` and stop. Never run it, its scripts, or a "safe part". Run another half only if independent.
 
-`/deploy-stage`· `/release`· `/rollback-deploy`· `/provision-tier`· `/security-live-scan`· `/migrate`· `/migration-fast`· `/migration-phase`· `/migration-sync`
+`/deploy-stage`· `/release`· `/rollback-deploy`· `/provision-tier`· `/security-live-scan`· `/migrate`· `/port-feature`· `/migration-fast`· `/migration-phase`· `/migration-sync`
 `/migration-rollback`· `/migration-park`· `/migration-unpark`· `/migration-deprecate`· `/migration-promote-tier`· `/delegate`· `/merge-to`· `/setup-project`· `/setup-project-adapters`
 
 ### From `/task`

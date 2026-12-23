@@ -12,7 +12,7 @@ pack: finops
 
 - A design states its cost at target and at 10× target, its idle floor with an owner, and its egress path.
 - Name what is billed (requests, bytes, hours, tokens) before comparing options. Each figure cites a dated unit price and the usage assumed.
-- Label every figure `measured`, `ALLOCATED (basis: <named proxy>)` or `NOT DERIVABLE — <what would provide it>`.
+- Label every figure `measured`, `ALLOCATED (basis: <named proxy>)` or `NOT DERIVABLE: <what would provide it>`.
 - A persistent store ships with its retention, a resource with its allocation tags.
 - Every retry and fan-out against a billed service is bounded.
 - A guardrail has a threshold from history or a stated expectation, a recipient and an action. A change projected outside it blocks.
@@ -20,7 +20,7 @@ pack: finops
 
 ## Must not
 
-- Fill a gap with a plausible number: write `UNKNOWN — <what would settle it>`.
+- Fill a gap with a plausible number: write `UNKNOWN: <what would settle it>`.
 - Claim a saving against list price, or compare on a minor dimension.
 - Create a store, log stream, topic, backup or preview environment with no expiry.
 - Make a paid call per row.

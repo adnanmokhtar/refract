@@ -1,6 +1,6 @@
 ---
 track: algorithms
-purpose: Algorithm design + algorithmic defect audit: choose the right algorithm/data structure for the input scale and prove it; find super-linear work, unbounded recursion, broken input contracts, biased draws, geodesy and float-stability defects with caps resolved and counted proof; close them failing-first.
+purpose: "Algorithm design + algorithmic defect audit: choose the right algorithm/data structure for the input scale and prove it; find super-linear work, unbounded recursion, broken input contracts, biased draws, geodesy and float-stability defects with caps resolved and counted proof; close them failing-first."
 essentials:
   agents: [algorithm-designer]
   commands: [analyze-complexity, design-algorithm]

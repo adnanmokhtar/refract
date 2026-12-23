@@ -31,7 +31,7 @@ The author sees none of these faults: in English they all work.
 - **Format with language, time zone and currency given**, and say which calendar and digits: `ar-SA` gives Hijri dates in some runtimes and not in others, `ar-EG` gives Arabic digits. Decimals come from the currency: JPY has none, KWD three.
 - **Read back what you show**: `1.234,50` and Arabic digits must survive a form.
 - **Lay out by start and end**, with `lang` and `dir` on `<html>`. Turn arrows, not logos or numbers. Wrap a phone, code or user's name in `<bdi>`, or it jumps about in Arabic.
-- **Work out "today" in the time zone of the person or shop**, and add days by calendar, not by 24 hours.
+- **Work out "today" in the time zone of the person or shop**, and add days by calendar, not by a fixed number of hours.
 - **Vary the cache by language**, on the CDN too.
 
 ## Must not

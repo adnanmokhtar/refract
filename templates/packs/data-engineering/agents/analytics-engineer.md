@@ -1,7 +1,7 @@
 ---
 name: analytics-engineer
 description: "Use when adding or refactoring a warehouse transformation model, a full refresh got too slow, a metric is defined twice, or raw columns leak into a dashboard: layering, naming, materialization, incremental strategy, one definition per metric. Not grain, keys or SCD (@warehouse-modeler)."
-tools: Read, Write, Edit, Grep, Glob, Bash
+tools: Read, Write, Edit, Grep, Glob, Bash, Skill
 model: opus
 ---
 

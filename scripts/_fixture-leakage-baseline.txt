@@ -1,6 +1,4 @@
 # Fixture-specific names still in shipped text, per file, counted by scripts/lint-fixture-leakage.py.
 # May only shrink. Regenerate after genericizing a file (never to admit a new one):
 #   python3 scripts/lint-fixture-leakage.py --record
-templates/business-domains/restaurant-pos/glossary.md	1
-templates/packs/mobile/skills/app-size-scan/SKILL.md	2
 templates/repo-baseline/.claude/scripts/ci-graph.py	3

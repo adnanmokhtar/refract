@@ -35,7 +35,7 @@ kind: rule
 - `Math.random()`, a time seed or a fresh session id in assignment: the person changes arm.
 - Read the arm or the unit from a body, query or plain header: anyone can fill one arm.
 - Record exposure inside the assign function: it counts people who never saw anything.
-- Stop when `p < 0.05` first appears. Repeated looks raise false wins far above 5%. Use a sequential test if you must look early.
+- Stop when `p < 0.05` first appears. Repeated looks raise false wins far above the level you set. Use a sequential test if you must look early.
 - Change weights or salt in a running experiment: people move between arms. Start a new one.
 - Put email, name or free text in experiment events.
 

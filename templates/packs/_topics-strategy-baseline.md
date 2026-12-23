@@ -35,7 +35,7 @@ source**, never the emitted file; its file count counts **files**, and a 0-byte 
 `phase-5-verify.md § 5.3.6` covers only the foundational `ai/` set and says so. The size
 of an emitted pack artifact is measured nowhere. This ledger is the last place it is visible.
 
-**The ledger is 4 entries.** If a comment anywhere advertises a different number, that comment
+**The ledger is 0 entries.** If a comment anywhere advertises a different number, that comment
 is stale — this file is the authority, and check 3b FAILs when the sentence and the entries
 disagree.
 
@@ -75,10 +75,6 @@ disagree.
 ## Ledger
 
 ```
-infrastructure/audit-iam           STUB-OVER-SOURCE # 246 lines of provider-specific policy grammar; a project whose IAM provider was not detected receives guidance for the wrong provider. Sections declared, so the outline still lands.
-infrastructure/cost-audit          STUB-OVER-SOURCE # 248 lines keyed to a billing surface (tags, reservations, egress lanes) that only extraction can name; the skeleton preserves the audit's section order and lets AUTHOR mode fill it from the actual bill. Revisit if the command is ever rewritten cloud-agnostically.
-infrastructure/multi-region        STUB-OVER-SOURCE # the pattern is 197 lines of AWS/GCP/Azure-specific region topology; a project on one cloud that fails region detection is better served by its own section skeleton than by a three-cloud narrative it must delete. `sections:` is declared, so the stub is a real outline, not an empty file.
-infrastructure/provision-tier      STUB-OVER-SOURCE # 314 lines built around a tier ladder (dev/stage/prod sizing) whose numbers are wrong for every project that does not share this pack's assumed shape; a stub with the tier headings is the honest delivery.
 ```
 
 ## Not in this ledger, deliberately

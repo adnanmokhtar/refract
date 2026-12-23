@@ -4,51 +4,58 @@ description: 'Pattern: Vector Store Ops — the ANN index tuned to a stated reca
 kind: ai-pattern
 pack: ai-engineering
 ---
+<!-- generated-from: templates/packs/ai-engineering/ai-patterns/vector-store-ops.md
+     Do not hand-edit: edit the source, then validate-pack-consistency.sh --recopy-apply. -->
 
-# Pattern: Vector Store Ops — the ANN index tuned to a stated recall/latency/scale target
+# Pattern: Vector Store Operations
 
-> **Hard rule:** The vector index is **chosen and tuned for a stated recall/latency/scale target** — the ANN algorithm and its parameters are **declared, not defaulted**. Every ANN index trades recall for latency and memory; shipping one whose tradeoff you never named means you don't know what retrieval misses. A **brute-force / sequential scan at scale** is forbidden, and so is a **distance metric mismatched to the embedding model**. The index is refreshed on upsert/delete, or it silently serves stale results.
+> **Hard rule:** write the target first (recall@k, p95 time, number of vectors), then choose the index and its settings, then measure with the real filter on. The metric, dimension and normalisation match the embedding model. What is deleted at the source is gone from the index.
 
-**When to apply** — you operate the vector index behind RAG or semantic search: choosing, tuning, refreshing, or scaling it; recall/latency/memory/freshness matters (any non-toy corpus).
+## Which index
 
-**When NOT to apply** — the corpus is small enough that exact (brute-force) search is fast + 100%-recall (state the threshold); the chunk→embed→retrieve→rerank *usage* decisions (those are `rag-pipeline`; this is the index *underneath*).
+| Vectors searched per query | Choose |
+|---|---|
+| up to some tens of thousands, or a filter that leaves that few | exact search: no index, full recall. Measure where it gets too slow on your machine |
+| more, with updates | HNSW: good recall, more memory, slow to build |
+| more, mostly fixed, memory is tight | IVF: build it **after** loading, lists near √n, build again as data grows |
+| does not fit in memory | quantised or on disk, with a second pass on full vectors |
 
-## Exact vs ANN — pick for the corpus size
+```sql
+-- target: recall@10 >= 0.95 with the tenant filter, p95 < 60 ms, 2M rows, 1,536 dims, cosine
+CREATE INDEX CONCURRENTLY chunks_embedding_hnsw
+  ON chunks USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 128);
 
-- **Exact (flat)** — distance to every vector: 100% recall, O(n)/query. Correct + preferred for small n; measure the crossover, don't assume it.
-- **ANN** — sub-linear, trades a little recall for large latency/memory wins. The moment you go ANN you own a **recall number** — state it.
+BEGIN;
+SET LOCAL hnsw.ef_search = 100;                   -- measured, see evals/retrieval/runs.md
+SET LOCAL hnsw.iterative_scan = strict_order;     -- pgvector 0.8+: keeps looking when the filter drops rows
+SELECT id, embedding <=> $1 AS distance           -- <=> goes with vector_cosine_ops, or the index is not used
+FROM chunks WHERE tenant_id = $2 AND deleted_at IS NULL
+ORDER BY embedding <=> $1 LIMIT 10;
+COMMIT;
+```
 
-## Index families and their knobs
+- Raise the search breadth first; it needs no rebuild. Build settings after that.
+- **A filter that keeps few rows** is the usual silent loss: the index returns its nearest, the filter drops most. Ways out: a partition, partial index or namespace per large tenant; a filter-aware mode; exact search for small tenants.
+- **Keyword search beside it** when people look for names, codes or numbers. Merge by rank, not by raw score.
 
-- **HNSW (graph)** — common default. `m` (edges/node), `ef_construction` (build breadth), `ef_search`/`ef` — **the recall ⇄ latency dial** at query time. Tune `ef` against a recall eval, don't leave it default.
-- **IVF / IVFFlat (cluster)** — `nlist` partitions; `nprobe` cells probed per query is the recall ⇄ latency dial. Needs a train step for centroids.
-- **PQ / IVFPQ** — compress vectors to slash **memory** at some recall cost; reach for it when the index won't fit in RAM.
+## Keep it right
 
-## Name the target + filter correctly
+- Store the embedding model id and version on every row. A query with another id is refused.
+- Changing model, dimension or metric: build the new index beside the old, fill it, compare recall, switch, keep the old for a day.
+- Delete, edit, unshare, tenant removal: the vectors go in the same transaction, or through an outbox when the store is elsewhere. A nightly count compares source and index.
+- Deleted rows stay in the graph until vacuum, compaction or a rebuild: schedule it.
+- Watch: rows returned under the asked k, p95, index size against memory, age of the oldest row not yet embedded.
 
-State the target ("p95 < 50 ms, recall@10 ≥ 0.95, fits in N GB") and tune to it against a retrieval eval (see `evals`). An index with an unstated target is untuned by definition.
+## What goes wrong
 
-Metadata filtering: **post-filter** (search then drop) can starve k; **pre-filter** (restrict candidates) is correct-count but a heavy filter over HNSW can **strand** traversal → recall craters unless you raise `ef`/`nprobe`. Tenant/permission filters run here — a per-tenant namespace/partition often beats a runtime predicate.
-
-## Build, refresh, correctness
-
-- **Dimension + distance metric MUST match the embedding model** (index dim = embedding dim; cosine expects L2-normalized vectors — mixing normalized/raw corrupts ranking).
-- **Incremental upserts + deletes** wired into the write path, or the index serves stale/removed content; periodic rebuild/compaction where the structure degrades. A re-embed under a new model is a full atomic rebuild.
-- **Hybrid** = dense + BM25 (RRF fusion) so exact terms/codes embeddings blur are matched — the store maintains both a vector and a keyword index.
-
-## Detectors (cite-or-halt)
-
-- **Brute-force vector search at scale** → `add-ann-index`
-- **ANN params defaulted, recall unstated** → `tune-ann-params`
-- **Distance metric mismatched to the embedding model** → `fix-distance-metric`
-- **Pre-filter recall collapse** (heavy filter + tight `ef`) → `fix-filtered-recall`
-- **No index refresh on upsert/delete** → `add-index-refresh`
+| Seen | Fix |
+|---|---|
+| millions of rows, no index | `add-ann-index` |
+| settings nobody chose, no target | `tune-ann-params` |
+| `<->` on a cosine index; raw vectors with inner product | `fix-distance-metric` |
+| 3 rows back where 10 were asked | `fix-filtered-recall` |
+| a removed document is still quoted | `add-index-refresh` |
 
 **Closure verbs:** `add-ann-index`, `tune-ann-params`, `fix-distance-metric`, `fix-filtered-recall`, `add-index-refresh`.
 
-## Related
-
-- `rag-pipeline` — **boundary:** it owns chunk→embed→retrieve→rerank *usage*; this owns the ANN **index tuning underneath** (algorithm, params, refresh, sharding). Embedding-model / distance-metric match is shared.
-- `evals` — retrieval recall@k makes "tuned to a recall target" a measured claim; tune `ef`/`nprobe` against it.
-- Cross-pack `database` — the pgvector-in-a-relational-DB angle.
-- Review `@ai-feature-reviewer` — reviews the stated target, ANN params, and refresh path.
+Finds these: `vector-index-audit`. Measures: `retrieval-eval`. Each store's own words: `vector-index-audit` § `references/stores.md`.

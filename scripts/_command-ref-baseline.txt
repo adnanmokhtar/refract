@@ -7,18 +7,6 @@
 # FORMAT  <file>|<target>   # reason
 
 templates/domains/_registry.md|admin   # a URL route / HTTP path in an example, not a command
-templates/domains/background-jobs/rules/job-design.md|job-audit   # DANGLING — domain RULE file (rule owners): the background-jobs command is /inspect-queue
-templates/domains/compliance/ai-patterns/gdpr-export-delete.md|data-export   # a URL route / HTTP path in an example, not a command
-templates/domains/compliance/rules/data-retention.md|retention-audit   # DANGLING — domain RULE file (rule owners): the compliance command is /compliance-audit
-templates/domains/event-sourced/rules/event-sourcing-discipline.md|event-store-audit   # DANGLING — domain RULE file (rule owners): the event-sourced command is /replay-projection
-templates/domains/file-upload/rules/upload-safety.md|upload-audit   # DANGLING — domain RULE file (rule owners): the file-upload command is /upload-test
-templates/domains/notifications/rules/notification-discipline.md|notification-audit   # DANGLING — domain RULE file (rule owners): the notifications command is /test-notification
-templates/domains/rate-limiting/lenses/rate-limiting-review.md|export   # a URL route / HTTP path in an example, not a command
-templates/domains/rate-limiting/lenses/rate-limiting-review.md|report   # a URL route / HTTP path in an example, not a command
-templates/domains/rate-limiting/lenses/rate-limiting-review.md|search   # a URL route / HTTP path in an example, not a command
-templates/domains/rate-limiting/ai-patterns/rate-limiter.md|export   # a URL route / HTTP path in an example, not a command
-templates/domains/rate-limiting/rules/rate-limit-discipline.md|export   # a URL route / HTTP path in an example, not a command
-templates/domains/real-time/rules/realtime-discipline.md|realtime-audit   # DANGLING — domain RULE file (rule owners): the real-time command is /test-realtime
 templates/packs/backend/skills/api-consistency-audit/SKILL.md|media   # a URL route / HTTP path in an example, not a command
 templates/packs/backend/skills/api-consistency-audit/SKILL.md|staff   # a URL route / HTTP path in an example, not a command
 templates/packs/devops/skills/monitor-deploy/SKILL.md|health   # a URL route / HTTP path in an example, not a command
@@ -28,9 +16,6 @@ templates/packs/frontend/commands/add-page.md|orders   # a URL route / HTTP path
 templates/packs/frontend/skills/visual-check/SKILL.md|auth   # a URL route / HTTP path in an example, not a command
 templates/packs/frontend/skills/visual-check/SKILL.md|login   # a URL route / HTTP path in an example, not a command
 templates/packs/infrastructure/skills/k8s-render-scan/SKILL.md|spec   # a JSON pointer (Argo ignoreDifferences over /spec), not a command
-templates/packs/infrastructure/skills/network-exposure-audit/SKILL.md|metrics   # a URL route / HTTP path in an example, not a command
-templates/packs/migration/agents/migration-architect.md|orders   # a URL route / HTTP path in an example, not a command
-templates/packs/migration/commands/migration-deprecate.md|migration-undeprecate   # deliberate "there is no /migration-undeprecate" — deprecation is permanent
 templates/packs/observability/commands/obs-audit.md|health   # a URL route / HTTP path in an example, not a command
 templates/packs/observability/skills/metric-hygiene-scan/SKILL.md|metrics   # a URL route / HTTP path in an example, not a command
 templates/packs/observability/skills/synthetic-monitoring/SKILL.md|health   # a URL route / HTTP path in an example, not a command
@@ -42,14 +27,6 @@ templates/packs/security/commands/security-live-scan.md|server-status   # a URL 
 templates/packs/security/commands/security-live-scan.md|swagger-ui   # a URL route / HTTP path in an example, not a command
 templates/repo-baseline/.claude/agents/verifier.md|tmp   # a filesystem path (/tmp), not a command
 templates/repo-baseline/ai/runtime/context.md|api   # a URL route / HTTP path in an example, not a command
-templates/packs/product/commands/product-fix.md|api   # a URL route / HTTP path in an example, not a command
-templates/packs/product/skills/feature-surface-scan/SKILL.md|api   # a URL route / HTTP path in an example, not a command
-templates/packs/product/skills/feature-surface-scan/SKILL.md|contacts   # a URL route / HTTP path in an example, not a command
-templates/packs/product/skills/feature-surface-scan/SKILL.md|deals   # a URL route / HTTP path in an example, not a command
-templates/packs/product/skills/feature-surface-scan/SKILL.md|tasks   # a URL route / HTTP path in an example, not a command
-templates/repo-baseline/.claude/templates/snippets/precedents/documentation.md|metrics   # a URL route / HTTP path in an example, not a command
-templates/repo-baseline/.claude/templates/snippets/precedents/learning.md|api   # a URL route / HTTP path in an example, not a command
-templates/repo-baseline/.claude/templates/snippets/precedents/learning.md|orders   # a URL route / HTTP path in an example, not a command
 templates/repo-baseline/.claude/templates/snippets/precedents/product.md|logout   # a URL route / HTTP path in an example, not a command
 templates/packs/backend/skills/api-consistency-audit/SKILL.md|review   # a URL route / HTTP path in an example, not a command
 templates/packs/backend/skills/api-consistency-audit/SKILL.md|transfer   # a URL route / HTTP path in an example, not a command

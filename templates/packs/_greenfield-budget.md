@@ -34,7 +34,6 @@ gate green.
 
 ```
 backend                  9
-infrastructure           4
 ```
 
 ## Boundary-loss outside agents
@@ -49,15 +48,5 @@ the loss is real for every project that receives one of these files, so the expo
 may not grow.
 
 ```
-ai-engineering           5
-business                 2
-code-quality             3
-database                 3
-devops                   2
-documentation            1
-frontend                 11
-observability            1
-performance              1
-security                 1
-testing                  3
+(none)
 ```
