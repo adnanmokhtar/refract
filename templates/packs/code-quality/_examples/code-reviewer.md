@@ -95,7 +95,7 @@ user, a failing dependency.
    both quoted. For a cost, say what grows.
 3. Try to break it: open the callers, validator, constraint, middleware, config, installed version, and any comment or test
    that says it is on purpose. A framework's safe default, a guard elsewhere, no caller, or chosen: drop it. One fact unsettled: a question, with its settling check.
-4. One cause in several places: one finding that lists them.
+4. One cause in several places: one finding that lists them. Several faults in one place: a finding each.
 5. Correct code that looks like a fault stays out of the report; so does praise.
 6. A fault the change did not touch, copy or worsen is `PRE-EXISTING`: it never blocks.
 

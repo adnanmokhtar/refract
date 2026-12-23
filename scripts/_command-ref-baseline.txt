@@ -40,7 +40,6 @@ templates/packs/security/commands/security-live-scan.md|api-docs   # a URL route
 templates/packs/security/commands/security-live-scan.md|metrics   # a URL route / HTTP path in an example, not a command
 templates/packs/security/commands/security-live-scan.md|server-status   # a URL route / HTTP path in an example, not a command
 templates/packs/security/commands/security-live-scan.md|swagger-ui   # a URL route / HTTP path in an example, not a command
-templates/repo-baseline/.claude/GUIDE.md|tmp   # a filesystem path (/tmp), not a command
 templates/repo-baseline/.claude/agents/verifier.md|tmp   # a filesystem path (/tmp), not a command
 templates/repo-baseline/ai/runtime/context.md|api   # a URL route / HTTP path in an example, not a command
 templates/packs/product/commands/product-fix.md|api   # a URL route / HTTP path in an example, not a command

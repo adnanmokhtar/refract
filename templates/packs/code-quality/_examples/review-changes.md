@@ -9,7 +9,7 @@ allowed-tools: [Read, Grep, Glob, Bash, Skill, Task]
 # /review-changes [<base>] [--full]
 
 May this change merge? Read the diff, run its tests, send one reader, try to break what comes back, give the
-verdict. You never edit a file. Every finding names a `<file>:<line>` and a fix, or it is dropped.
+verdict. Never edit. Every finding names a `<file>:<line>` and a fix, or it is dropped.
 
 **This page is all an ordinary diff needs.** The rest is in [`review-changes-full.md`](../../../snippets/review-changes-full.md);
 open only the section named here, only for the case that needs it:
@@ -28,7 +28,7 @@ git diff <base>...HEAD --stat; git diff HEAD --stat     # commits, then staged a
 git diff <base>...HEAD; git diff HEAD
 ```
 
-`<base>` is the PR's target, else the default branch. Read untracked files too. Nothing changed: say so and stop.
+`<base>` is the PR's target, else the default branch. Read untracked files too. Nothing changed: stop.
 Then read what it serves: the card's file, else `requirements.md`, else the card and its spec. None: write `spec: not read — <why>`.
 
 Size it by what it reaches, never by its line count, with the words of `/task`: **line** (a text, a colour, a clear
@@ -101,7 +101,7 @@ Fired, installed and did not run: `UNREVIEWED(<detector>)`. Not installed: its q
 | `Sensitive`, any size | one more for each kind: money `domain-model-auditor`; permission `security-auditor`, or `tenant-isolation-reviewer` when it is about which tenant's data is reached; schema `schema-reviewer` |
 | `--full` | everyone § *The panel* names |
 
-Only formatting or a lockfile changed: no reader. The brief holds the changed files, the diff, the spec, the size,
+Only formatting or a lockfile: no reader. The brief holds the changed files, the diff, the spec, the size,
 the § 2 results and the § 4 rows, never the builder's story. A `code-reviewer` report whose `Walked` line leaves a
 file out goes back to it once, for those files. For each domain in `.claude/_domain-coverage-report.md` whose code the diff touches and whose reader is
 `code-reviewer`, add `lens: .claude/lenses/<domain>-review.md` (payment, ledger, subscriptions, workflow, settings, forms).
@@ -120,7 +120,8 @@ The table of file kind to reader is in [`review-changes-full.md`](../../../snipp
    On a large or sensitive change, or `--full`, send them to `@verifier` in mode `refute`, with the paths and never the reader's reasons.
 2. Stands: post it. One fact unsettled: a question with its check, never a blocker. On lines the diff did not touch:
    Pre-existing, never blocks. Broken, or no input that makes it fail: count it only.
-3. One cause is one finding. Five nits at most, no style a formatter owns, no praise ([`posting-bar.md`](../../../snippets/posting-bar.md)). Second
+3. One fault, one line, understood alone (never "same"), with its own `<path>:<line>` and fix: four faults in one dialog are four findings, or
+   only one gets fixed. One cause in many places is one finding. Five nits at most, no style a formatter owns, no praise ([`posting-bar.md`](../../../snippets/posting-bar.md)). Second
    round: important findings only.
 
 | What is left | Verdict |
