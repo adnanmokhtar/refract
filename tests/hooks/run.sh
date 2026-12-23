@@ -63,7 +63,7 @@ run_long() {   # $1 hook · $2 a fixture it catches · $3 what its answer holds
   local out rc=0
   out=$(cd "$(mktemp -d)" && python3 -c 'import json,sys
 d = json.load(open(sys.argv[1])); i = d["tool_input"]; k = "command" if "command" in i else "content"
-i[k] += "\n" + "echo a harmless line of a long script\n" * 6000; print(json.dumps(d))' "$CASES/$1/$2" | bash "$HOOKS/$1.sh" 2>&1) || rc=$?
+i[k] += "\n" + "echo a harmless line of a long script\n" * 6000; print(json.dumps(d))' "$CASES/$1/$2" | bash "$HOOKS/$1.sh" 2>/dev/null) || rc=$?
   if printf '%s' "$rc $out" | grep -E "$3" >/dev/null; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  $1/long-text ($2) — exit $rc, '$(printf '%s' "$out" | head -c 120)'"; fi
 }
 run_long guard-destructive "$(cd "$CASES/guard-destructive" && ls | grep block | grep force | head -1)" '^2 '
