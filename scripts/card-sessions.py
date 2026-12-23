@@ -16,7 +16,7 @@ once, silently (2026-12-23):
     running holds it: a card that ended at 03:18 was seen at 06:00. So the transcript is read as well.
   * a session resumed while its process was still going down became a COPY under a new id. So the resume
     waits until the process is gone.
-  * what the session is told (nobody answers, repair your own locked test, one reader closes) was retyped
+  * what the session is told (nobody answers, repair your own locked test, one round and one reader) was retyped
     each time, and differed. So the opening line is here.
 
 A session is over when `claude agents` says so (blocked, done, stopped, failed, missing) or when its last
@@ -39,8 +39,9 @@ OPENING = ("/task {ref}{words} This session is the card's own: build this one ca
            "brief is approved: plan it, then build it. Nobody is watching to answer: settle every technical point "
            "yourself and write it down, and hold back only the piece a business question changes. A locked test that "
            "needs a case, a tighter check or a repair is amended here (lock-acceptance.sh --amend). A round's "
-           "findings are fixed together, and after two rounds one reader closes. Run only the tests this card needs, "
-           "by file. Stop every server you started before you end, and leave the card's worktree: the session that "
+           "findings are fixed together, then one reader reads the fixes, again only while it finds something important. Run only the tests this card needs, "
+           "by file: once when the code is done, once after the fixes, and fix what is already found before a test run, not after it. Open the PR into the branch you were cut from only; the session that opened you joins the batch "
+           "onto the integration branch once. Stop every server you started before you end, and leave the card's worktree: the session that "
            "opened you reads the card there, then removes it.{beside}")
 
 
@@ -162,7 +163,7 @@ def note_session(repo, key, ident):
 
 def cmd_open(a):
     repo = main_checkout(a.repo)
-    prompt = OPENING.format(ref=a.ref, words=" " + a.words.strip() if a.words.strip() else "",
+    prompt = OPENING.format(ref=a.ref, words=" " + with_test_word(a.words),
                             beside=" Cards in flight beside you, not yours to build: %s." % a.beside.rstrip(".") if a.beside else "")
     args = ["--bg", "--name", ("%s %s" % (a.key, a.title)).strip(), "--permission-mode", a.mode, "--model", a.model]
     args += ["--effort", a.effort] if a.effort else []
@@ -172,6 +173,13 @@ def cmd_open(a):
     missing = note_session(repo, a.key, ident)
     if missing:
         print(missing, file=sys.stderr)
+
+
+def with_test_word(words):
+    """A card opened here is one of a batch, tested whole once it is joined: with no test word it would take the
+    project's own default, and each card would run the branch's whole selection by itself."""
+    words = words.strip()
+    return words if "--test=" in words else (words + " --test=once").strip()
 
 
 def cmd_wait(a):

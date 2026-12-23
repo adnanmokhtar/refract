@@ -285,8 +285,10 @@ for f in templates/packs/delivery/commands/add-feature.md templates/packs/backen
          templates/packs/code-quality/commands/review-changes.md commands/task.md; do
   cite "$f" "card-run-record.md"
 done
-cite commands/task.md "The dispatch is the Skill tool, and it is a hard step."
-cite commands/task.md "Building the card in this session is refused"
+cite commands/task.md "The dispatch of a large card is the Skill tool, and it is a hard step."
+cite commands/task.md "Building a dispatched card in this session is refused"
+cite commands/task.md "card-paths.md"
+cite commands/task.md "requirements-check.py --path"
 cite commands/task.md "second-reader-build.md"
 cite commands/task.md "requirements-check.py --version"
 cite commands/task.md "dispatched: <time> <head sha>"
@@ -321,6 +323,18 @@ for a in code-quality/agents/code-reviewer testing/agents/test-reviewer backend/
 done
 cmp -s "$ROOT/templates/snippets/card-run-record.md" "$ROOT/templates/repo-baseline/.claude/templates/snippets/card-run-record.md" \
   && ok || bad "card-run-record.md: the project copy differs"
+cmp -s "$ROOT/templates/snippets/card-paths.md" "$ROOT/templates/repo-baseline/.claude/templates/snippets/card-paths.md" \
+  && ok || bad "card-paths.md: the project copy differs"
+# --path: the path before the build, from the files the card will touch
+path_is() { # path_is <want> <files> <lines>
+  local got; got=$(cd "$ROOT" && python3 "$ROOT/scripts/requirements-check.py" --path "--files=$2" "--lines=$3" 2>&1)
+  case "$got" in "path: $1 "*) ok ;; *) bad "--path $2 $3: want $1, got $got" ;; esac
+}
+path_is small src/orders/list.ts 150
+path_is medium src/orders/list.ts 151
+path_is medium src/wallet/entry.ts 1
+path_is medium src/orders/list.ts,src/auth/login.ts 1
+path_is large src/orders/list.ts 801
 cmp -s "$ROOT/templates/snippets/second-reader-build.md" "$ROOT/templates/repo-baseline/.claude/templates/snippets/second-reader-build.md" \
   && ok || bad "second-reader-build.md: the project copy differs"
 

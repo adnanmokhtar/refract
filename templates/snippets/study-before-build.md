@@ -27,6 +27,7 @@ Used by:
   ```
   card · origin: <list> · status: awaiting answers | awaiting approval | approved | parked at <gate|question|decision> | replaced by <key>
   requirements: list | steps          (list = a requirements.md beside it, § 6)
+  path: small | medium | large — <why>   (`requirements-check.py --path`, card-paths.md § 1)
   approved by <role> <date> (said OK | answers added no work) · gates: <H1/H2 approved by role, date>
   second read: <YYYY-MM-DD> · <n> findings, every one closed      (the brief's second reader, § 6)
   returned: <YYYY-MM-DD> · <what the tester's record shows>       (a card from a `fixLists` list, § 2; else `no — <why>`)

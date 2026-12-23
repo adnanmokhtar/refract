@@ -58,7 +58,7 @@ That's it: the brief, plus three escalation triggers. Once the brief is approved
 
 Trivial is default. Heavy investigation-then-plan-then-fix-then-ADR ceremony is opt-in for genuinely heavy bugs only. Most fixes are 1-line.
 
-**Review is not ceremony.** `code-reviewer` and `test-reviewer` run at every tier, Trivial included (4e). Under `/task` the one review rule holds — [`card-run-record.md`](../templates/snippets/card-run-record.md) § 5: at every tier, Trivial included, also the reviewer of every area the diff touches — and this table never removes a reviewer. Trivial skips only the design read.
+**Review is not ceremony.** `code-reviewer` and `test-reviewer` run at every tier, Trivial included (4e). Under `/task` the one review rule holds — [`card-run-record.md`](../templates/snippets/card-run-record.md) § 5: one round of the panel with the reviewer of every area the diff touches, then one reader of the fixes; a small card is read by `code-reviewer` beside its risky areas' reviewers — and this table never removes a reviewer. Trivial skips only the design read.
 
 ## Standards gate (all tiers)
 
@@ -307,7 +307,7 @@ For backend bugs: verify with production-shaped data.
 Then the review lenses (their candidates go through refute-before-report before anything is posted — [`posting-bar.md`](../templates/snippets/posting-bar.md)):
 - `@code-reviewer` — fix quality + convention adherence.
 - `@test-reviewer` — does the regression test genuinely catch the bug class, not just the one input?
-- Under `/task`: at every tier, also the reviewer of every area the diff touches ([`card-run-record.md`](../templates/snippets/card-run-record.md) § 5), each one's the reviewer's own output as `persist-review.sh` stamps it under `ai/runs/<run_id>/reviews/<agent>-<lens>.json` (the reviewer is dispatched with the Agent tool, briefed with the run's `run_id`, and ends with its `refract/findings/v1` object), read there by the closure check, and every finding of every reviewer into `record=`'s `review.md` with its outcome (`fixed <sha>`, `decided — <reason>`, `asked — <where>`).
+- Under `/task`: one round at every tier, with the reviewer of every area the diff touches, then one reader of the fixes ([`card-run-record.md`](../templates/snippets/card-run-record.md) § 5), each one's the reviewer's own output as `persist-review.sh` stamps it under `ai/runs/<run_id>/reviews/<agent>-<lens>.json` (the reviewer is dispatched with the Agent tool, briefed with the run's `run_id`, and ends with its `refract/findings/v1` object), read there by the closure check, and every finding of every reviewer into `record=`'s `review.md` with its outcome (`fixed <sha>`, `decided — <reason>`, `asked — <where>`).
 - `@security-auditor` if the bug class touches auth / tenant / data integrity.
 - Business pack, when installed: `@workflow-integrity` if the bug is in a status transition, `@domain-model-auditor` if it moves money, stock or a balance, `@business-auditor` if it is in a forward action or its inverse (cancel, refund, resend). Each reads `ai/business-rules.md` and `ai/business-flows.md` first; a bug there is usually one case of a class the same flow has elsewhere.
 

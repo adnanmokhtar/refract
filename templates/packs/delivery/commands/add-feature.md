@@ -362,13 +362,13 @@ security → business → performance → code → observability). Each gets a b
 The lane floors (risk-bearing diff: minimal observability sign-off + diff-scoped security
 pre-flight) apply at every tier. At T3 the operability lens also checks `release.md` (flag or kill
 switch, migration order, rollback, staging checks, success-metric instrumentation). Review rounds
-cap at `THR-LOOP.review_rounds_max`: a round's findings are fixed together, then read once — under `/task` by the two-rounds rule ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5).
+cap at `THR-LOOP.review_rounds_max`: a round's findings are fixed together, then read once — under `/task` by the one-round rule, which also gives a small card one reviewer ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5).
 
 ## P12 — Final quality gate (the verdict)
 
 1. **Refute.** Dispatch `@verifier` mode `refute` over `reviews/*.json` → `verdict-refute.json`.
    Confirmed IMPORTANT findings go back to P6 (a fix loop); unconfirmed ones name the probe. Under
-   `/task`, a fix loop re-runs the lenses on the fix and appends a later `review` stage (its `head`
+   `/task`, a fix loop is read by one `@code-reviewer` (and a risky area's reviewer when the fix is in it), never by the panel again, and appends a later `review` stage (its `head`
    the fix): no product commit may follow the last `review` stage's head.
 2. **Accept.** Dispatch `@verifier` mode `acceptance` (`contract: ai/runs/<run-id>/acceptance.json`,
    holdouts at T3) → `verdict.json`.

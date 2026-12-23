@@ -63,7 +63,7 @@ That's it: the brief, plus three escalation triggers. Once the brief is approved
 
 The standards gate's Step 1b security and performance reviews are not part of this ceremony: they run at every tier, Trivial included, whenever the diff triggers them (§ Standards gate).
 
-**Review is not ceremony either.** `code-reviewer` and `test-reviewer` run at every tier, Trivial included (§ Review). Under `/task` the one review rule holds — [`card-run-record.md`](../../../snippets/card-run-record.md) § 5: at every tier, Trivial included, also the reviewer of every area the diff touches — and the tier table never removes a reviewer. Trivial skips only the design read.
+**Review is not ceremony either.** `code-reviewer` and `test-reviewer` run at every tier, Trivial included (§ Review). Under `/task` the one review rule holds — [`card-run-record.md`](../../../snippets/card-run-record.md) § 5: one round of the panel with the reviewer of every area the diff touches, then one reader of the fixes; a small card is read by `code-reviewer` beside its risky areas' reviewers — and the tier table never removes a reviewer. Trivial skips only the design read.
 
 Trivial-tier is the default. Promote to Standard or Heavy only when a trigger actually fires. Bundling a 1-line null-check fix into the heavy ceremony is the same anti-pattern as shipping a fix that ignores siblings — both waste the run.
 
@@ -389,7 +389,7 @@ metric and tracing primitives (`references/<framework>.md`) and record the instr
 - `code-reviewer`
 - `test-reviewer` — does the regression test genuinely catch the bug?
 
-Under `/task`, the table below is the floor of the one review rule ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5) at every tier, each one's the reviewer's own output as `persist-review.sh` stamps it under `ai/runs/<run_id>/reviews/<agent>-<lens>.json` (the reviewer is dispatched with the Agent tool, briefed with the run's `run_id`, and ends with its `refract/findings/v1` object), read there by the closure check, and every finding of every reviewer goes into `record=`'s `review.md` with its outcome — `fixed <sha>`, `decided — <reason>` or `asked — <where>`.
+Under `/task`, who reads and how often is the one review rule ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5: one round, then one reader of the fixes), the table below naming each area's reviewer, each one's the reviewer's own output as `persist-review.sh` stamps it under `ai/runs/<run_id>/reviews/<agent>-<lens>.json` (the reviewer is dispatched with the Agent tool, briefed with the run's `run_id`, and ends with its `refract/findings/v1` object), read there by the closure check, and every finding of every reviewer goes into `record=`'s `review.md` with its outcome — `fixed <sha>`, `decided — <reason>` or `asked — <where>`.
 
 **Based on area touched**:
 | Touched | Agent |
@@ -477,7 +477,7 @@ Next:
 - No skipping review.
 - The standards gate runs at every tier; a bug that violated a baseline row is fixed with that row's mechanism.
 - Prod-affecting bugs get a write-up.
-- Trivial-tier is the default. Heavy ceremony (ADR + investigation doc + postmortem) is opt-in for library-level / race / security / data-loss bugs. Review is not ceremony: `code-reviewer` and `test-reviewer` run at every tier, the standards gate's Step 1b reviews whenever the diff triggers them, and under `/task` the reviewer of every area the diff touches, at every tier.
+- Trivial-tier is the default. Heavy ceremony (ADR + investigation doc + postmortem) is opt-in for library-level / race / security / data-loss bugs. Review is not ceremony: `code-reviewer` and `test-reviewer` run at every tier, the standards gate's Step 1b reviews whenever the diff triggers them, and under `/task` the panel of `card-run-record.md` § 5, at every tier.
 
 ## Related
 
