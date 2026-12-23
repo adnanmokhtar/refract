@@ -9,13 +9,11 @@ essentials:
   ai-patterns: [idempotency]
 ---
 
-# Distributed-systems — essentials manifest
+# Distributed systems: the minimal set
 
-Files listed above are the minimal subset copied when `/setup-project --minimal` is used. Standard mode copies the entire pack; minimal mode copies only essentials.
+Copied by `/setup-project --minimal`; standard mode copies the whole pack.
 
-Rationale per category (one line each):
-- agents: resilience-reviewer is the broad reviewer; system-architect (qualitative boundaries + ADRs), capacity-planner (quantitative — back-of-envelope estimation, bottleneck ledger, scaling strategy, migration-at-scale cutover; the system-design pair with system-architect), event-sourcing-architect, workflow-orchestrator are specialists kept out of minimal.
-- commands: design-system is the entry point for architectural work; ds-audit (find, judge, rank) and ds-fix (failing-first fix per finding) are the audit pair every pack ships. Under `--minimal`, ds-audit runs the two essential detectors and prints the other four `not run (detector absent)` where their surface exists, so a whole-repo verdict is GO-UNVERIFIED until standard mode installs them; workflow and event-contract rows have no judge there and go to `@verifier`.
-- skills: messaging-scan and dual-write-scan cover the two classes that lose or duplicate data (an ack before the effect, a consumer with no reserve, a publish after commit with nothing durable); messaging-scan carries scripts/ds-inventory.py, which retry-deadline-scan also reads. retry-deadline-scan, coordination-scan, workflow-scan and event-contract-scan are signal-gated and kept out of minimal; chaos-test and dlq-replay are advanced and project-specific.
-- rules: distributed-principles is the single rules file in the pack.
-- ai-patterns: idempotency is the universal must-have; CQRS, sagas (now with the isolation countermeasures), outbox, event-sourcing, circuit-breaker are situational. consistency-models (CAP/PACELC + the ladder + delivery semantics), distributed-lock (fencing tokens / Redlock caveat), sharding-partitioning, and backpressure (bounded queues / load-shedding / bulkhead) close the consistency+coordination+scale half a system designer needs.
+- **Commands:** `design-system` before a boundary moves, `ds-audit` finds what is wrong, `ds-fix` closes it. `ds-audit` holds every class as a question, so it looks at all of them here too; a class whose proof needs a detector that is not installed stays Unconfirmed.
+- **Skills:** the two for work lost or done twice. `messaging-scan` carries `ds-inventory.py`, which `retry-deadline-scan` also reads. The other detectors install on their signals.
+- **Agent:** `resilience-reviewer` judges the detectors' rows. Workflow and event-contract rows go to `@verifier` when their own reviewers are not installed.
+- **Pattern:** `idempotency`; the others install on their signals.

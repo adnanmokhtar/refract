@@ -7,52 +7,37 @@ pack: distributed-systems
 
 # Pattern: Sharding & Partitioning
 
-> **Hard rule:** Sharding requires a stated partition key with **high cardinality, even distribution, and alignment to the dominant query pattern**, plus a documented rebalancing plan. Sharding a small table, a low-cardinality or monotonic partition key, and designs that routinely need cross-shard transactions/joins are forbidden. Exhaust vertical scale and read replicas first.
+> **Hard rule:** split data over machines only when the numbers show one cannot take the **writes** or hold the data, after a bigger machine and read replicas. The key has many values, no value much larger than the rest, and is what most queries filter by; and there is a plan for adding a shard.
 
-**When to apply**
-- A single node genuinely cannot hold the dataset or sustain the write throughput, *proven with numbers*.
-- Write volume (not just reads) is the bottleneck — read replicas already absorb read load; sharding is the tool for **write** scaling (the scale-cube **Z-axis**: split data by attribute).
+**Not** for a small table "to be safe", nor when most work joins or changes several entities at once: those then cross machines for ever.
 
-**When NOT to apply**
-- The table is small / the load fits one node — sharding is premature and adds permanent operational cost. Scale **up** (bigger box) and **out reads** (replicas) first.
-- Query patterns require frequent cross-entity joins/transactions — sharding turns those into distributed joins/2PC. Reconsider the boundary.
+## The key decides everything
 
-## Choosing the partition key (the one decision that matters)
+| It must be | Otherwise |
+|---|---|
+| Many values | `status`, `country`: a few huge shards |
+| Even | one tenant with most of the traffic sits on one shard |
+| In the query | every read asks every shard |
+| Not only growing | a time or a sequence sends every new write to the last shard |
 
-A good key is:
-1. **High cardinality** — many distinct values, so data spreads across shards.
-2. **Evenly distributed** — no single value dominates (avoid `country`, `status`, `tenant` when one tenant is 90% of traffic).
-3. **Query-aligned** — the key most reads filter by, so a query hits **one** shard, not a scatter-gather across all of them.
-4. **Non-monotonic** — a timestamp/auto-increment key sends *every new write to the newest shard* (a moving hot spot). Hash it or prefix it.
+Things changed together get the **same key**. Where spread and queries disagree, follow the most common query and keep a second index for the rest.
 
-Tension: a key great for spread may be bad for queries. When they conflict, pick per the dominant access pattern and accept scatter-gather (or a secondary index / global table) for the rest.
+## Shape
 
-## Hashing strategies
+```ts
+const SLOTS = 4096;                                          // fixed for ever; far more than machines
+const slotOf = (tenantId) => murmur3(tenantId) % SLOTS;
+const shardOf = (tenantId) => slotMap[slotOf(tenantId)];     // a small table: slot → machine
+```
 
-- **Range partitioning** — contiguous key ranges per shard. Great for range scans; prone to hot spots on monotonic keys.
-- **Hash partitioning** — `hash(key) mod N`. Even spread, but changing N (add/remove a shard) **remaps almost every key** — a full data migration.
-- **Consistent hashing** — keys and shards placed on a hash ring; adding/removing a shard only moves the keys between adjacent points, so ~`1/N` of data moves instead of everything. Use **virtual nodes** (each physical shard owns many ring points) to smooth distribution and make rebalancing incremental and even.
+Adding a machine moves some slots and changes the map. `hash % machines` moves nearly every row each time. Consistent hashing with many points per machine does the same as slots. Ranges are good for scans and bad for keys that grow.
 
-## Hot partitions
+- **One hot key:** split it (`key#0` to `key#7`, joined on read), cache it, or give that tenant its own machine.
+- **Moving a slot while live:** write both, copy, compare, switch, remove. Leave room so that it is rare.
+- **Queues and streams follow the same rules:** the key gives the order, the largest key gives the lag, and more partitions later change which one a key goes to.
 
-Even with a decent key, one partition can overheat (a celebrity user, a viral item). Mitigations: **salt/split the hot key** (suffix `#0..#k`, fan-in on read), add a **cache** in front, isolate the hot tenant to dedicated capacity, or use **write-sharding** for the specific hot key only.
+## Wrong
 
-## Resharding is the pain you're signing up for
+A split with no measured limit. A key that is `created_at` or a status. Transactions over shards on a busy path. `% N` with N expected to change.
 
-Adding shards means **moving live data** while serving traffic: dual-write + backfill + cutover, or consistent-hashing incremental migration. Design the key and shard count with headroom so you reshard rarely. Cross-shard transactions/joins are the recurring tax — keep entities that are mutated together in the **same** partition.
-
-## Detectors (cite-or-halt)
-
-- Sharding proposed for a **small / low-volume table** with no measured single-node limit cited at `<path:line>` — premature; halt and require the numbers, replicas, and vertical-scale ceiling first.
-- A **low-cardinality or skewed partition key** (status, boolean, dominant-tenant id) — guaranteed hot partition; halt.
-- A **monotonic partition key** (timestamp, auto-increment id) with no hashing/salting — all writes land on one shard; halt.
-- The design requires **cross-shard transactions or joins** on the hot path — cite them; either co-locate the entities or justify the distributed cost.
-- **Hash `mod N`** used where shards will be added later, with no consistent-hashing/rebalancing plan — every resize is a full remap; halt.
-- Hand-wave (`etc.`, `appears to`, `roughly`) on "the key spreads evenly" — forbidden without a cardinality/distribution argument.
-
-## Related
-
-- `distributed-principles.md` — the scale cube (X/Y/Z axes) this sits on.
-- `consistency-models.md` — cross-shard reads are the eventual-consistency boundary.
-- `distributed-lock.md` — single-writer-per-partition removes contention.
-- `cqrs.md` — a read model can denormalize across shards for scatter-free queries.
+The sums: `@capacity-planner`.

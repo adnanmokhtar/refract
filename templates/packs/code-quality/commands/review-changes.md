@@ -6,7 +6,7 @@ allowed-tools: [Read, Grep, Glob, Bash, Skill, Task]
 # /review-changes [<base>] [--full]
 
 May this change merge? Read the diff, run its tests, send one reader, try to break what comes back, give the
-verdict. You never edit a file. Every finding names a `<file>:<line>` and a fix, or it is dropped.
+verdict. Never edit. Every finding names a `<file>:<line>` and a fix, or it is dropped.
 
 **This page is all an ordinary diff needs.** The rest is in [`review-changes-full.md`](../../../snippets/review-changes-full.md);
 open only the section named here, only for the case that needs it:
@@ -98,7 +98,7 @@ Fired, installed and did not run: `UNREVIEWED(<detector>)`. Not installed: its q
 | `Sensitive`, any size | one more for each kind: money `domain-model-auditor`; permission `security-auditor`, or `tenant-isolation-reviewer` when it is about which tenant's data is reached; schema `schema-reviewer` |
 | `--full` | everyone § *The panel* names |
 
-Only formatting or a lockfile changed: no reader. The brief holds the changed files, the diff, the spec, the size,
+Only formatting or a lockfile: no reader. The brief holds the changed files, the diff, the spec, the size,
 the § 2 results and the § 4 rows, never the builder's story. A `code-reviewer` report whose `Walked` line leaves a
 file out goes back to it once, for those files. For each domain in `.claude/_domain-coverage-report.md` whose code the diff touches and whose reader is
 `code-reviewer`, add `lens: .claude/lenses/<domain>-review.md` (payment, ledger, subscriptions, workflow, settings, forms).
