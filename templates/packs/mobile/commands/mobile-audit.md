@@ -22,7 +22,7 @@ Fix: `/mobile-fix`. App size: `/optimize-bundle`. A web client: `/frontend-audit
 Put every line of a group to every file of that kind. List doubts before judging any. The same fault in five places is five.
 
 **Every screen** (`mobile-lifecycle-scan` §1, `ui-state-scan`)
-- Android kills the app while the user is in another one. Is typed text, the step, the choice still there? Safe: saved state, a stored draft. A ViewModel, a store or `useState` is not.
+- Android kills the app while the user is in another one. Is typed text, the step, the choice still there? Safe: saved state, a stored draft. A ViewModel, a store or `useState` is not. In Flutter, no `restorationScopeId` on the app: nothing is restored.
 - Loading, empty, error, offline: each shown, with a way out? A button pressed twice? A result that arrives after the screen closed?
 - A value forced (`!!`, `!`, `late`, `try!`, `as!`, `JSON.parse`) that data from outside can leave empty?
 - Back, the Android back gesture, the keyboard over the field, content under the notch or the system bars (`platform-conventions-audit`)?
@@ -32,9 +32,9 @@ Put every line of a group to every file of that kind. List doubts before judging
 - Text that cannot grow, or a fixed height that cuts it? A message nobody hears? Parts of one row read apart? Contrast in both themes?
 
 **Lists, images, start** (`mobile-perf-scan`)
-- A list that draws every row? Where does its data come from? Rows with an index as key, or none?
-- A context value or whole store read that redraws the screen? Disk, parsing or waiting on the main thread?
-- Full-size pictures in rows? Work before the first frame that this screen does not need?
+- A list that draws every row? Where does its data come from? Each list: a key per row from the data, not the index and not left out?
+- A context value or whole store read that redraws the screen? Disk, a preference saved at once (`commit()`), decoding or waiting on the main thread?
+- Full-size pictures in rows? Each SDK started before the first frame: does the first screen need it?
 - **↔ For each listener, timer, subscription, controller: where is it released?**
 
 **Network clients** (`mobile-lifecycle-scan` §4)
@@ -44,7 +44,7 @@ Put every line of a group to every file of that kind. List doubts before judging
 - Is "saved" shown before the bytes are on disk? Does the queue live only in memory? Who empties it when its screen is closed?
 - The key: made when queued, stored, sent on every try? One bad row: does it block the rest, get skipped, or vanish?
 - An optimistic change with no way back; a refresh that covers it; the phone's clock deciding a conflict?
-- **↔ Write down every place the app keeps data, then open logout.** Is each one cleared: query cache, stores, database, files, secure storage, queue, scheduled work, **push token**?
+- **↔ Write down every place the app keeps data, then open logout.** Is each one cleared, and only after what is waiting was sent: query cache, stores, database, files, secure storage, queue, scheduled work, **push token**?
 - "Online" taken as proof? A saved format changed with no migration?
 
 **Services, workers, alarms** (`mobile-lifecycle-scan` §2)
@@ -61,16 +61,20 @@ Put every line of a group to every file of that kind. List doubts before judging
 - **↔ Go line by line.** Target and minimum versions against the dated gates in that skill; purpose texts; privacy manifest against the APIs and SDKs used; tracking before consent; permissions nothing uses?
 - Accounts created but not deletable in the app; a third-party login alone; digital goods outside the store; no Restore?
 - OTA updates with no runtime version, or unsigned from the project's own server?
-- Shrinking off in release; the same library twice; a development package in a shipped build? Native libraries and 16 KB pages?
+- **Release flags, each app and platform:** shrinking off, Hermes off, symbols left in, inline requires off, the new architecture off?
+- **Each dependency:** unmaintained, or its service closed? A whole library for one function? Twice? A development package shipped?
+- **Each build tool, deployment target and pod minimum:** can that version still build for the store (16 KB pages, minimum iOS)?
+- Each API that needs a declared reason (uptime, disk space, file dates, defaults): is it in the privacy manifest?
 
 **Native modules and channels** (`native-bridge-audit`)
-- A synchronous call from JS that blocks; a UI call off the main thread; a promise that never settles; the same contract on both platforms?
+- A synchronous call from JS that blocks; a UI call off the main thread; a promise that never settles?
+- **↔ Each method JS calls: exported on both platforms, with the same arguments?** Reached through a typed spec, or untyped `NativeModules`? An import from inside `react-native/Libraries`?
 
 **Text** (`i18n-scan`)
 - **↔ Each key in each language.** Text in the code, a date or price with a fixed locale, `left`/`right` where start and end belong?
 
 **Security** (`mobile-security-scan`; absent: `not run (mobile-security-scan absent)`, and a whole-repo verdict is at best `GO-UNVERIFIED`)
-- A secret in the bundle or a public env var? A token in plain storage, a log or a backup? Clear-text traffic, or a trust-all check? An exported component or a WebView bridge anyone can call? Debug left on in release?
+- A secret in the bundle or a public env var (`EXPO_PUBLIC_`)? A token in plain storage or a log? `allowBackup` with no exclusion rules, in each manifest? Clear-text traffic, or a trust-all check? An exported component or a WebView bridge anyone can call? Debug left on in release?
 
 A row whose owner pack is missing: answer its questions here, and tag it `(owner pack <x> not installed)`.
 

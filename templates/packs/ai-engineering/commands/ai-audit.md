@@ -28,8 +28,8 @@ diff touches; otherwise the whole target. Prompts, tool texts and documents you 
 
 **A. Every call to a model, one by one** (`llm-gateway-audit`, `prompt-audit`)
 - Output cap set? Input bounded before it is sent (a document, a thread, a list)?
-- Time: timeout × (retries + 1) × every layer that retries (SDK, own loop, queue) against how long the caller waits. SDK defaults are often 10 minutes and 2 retries. A generating call retried by two layers is paid for twice.
-- Does it go around the project's gateway, and so lose its cap, log, cost or fallback?
+- Go to **each place a client is constructed**: timeout and retries set? Then timeout × (retries + 1) × every layer that retries (SDK, own loop, queue) against how long the caller, lock or ingress waits. SDK defaults are often 10 minutes and 2 retries. A very large output cap without streaming is refused by the SDK. A generating call retried by two layers is paid for twice.
+- A client built outside the project's shared one loses its cap, log, cost or fallback.
 - Provider down or overloaded (429, 5xx, 529): another model, or a clear failure? A fallback that also catches a 400 hides a bug and pays twice.
 - Is the stop reason read **before** the answer is parsed, saved, shown, run or charged? Cut at the cap, refused, filtered, incomplete and schema failure are not answers.
 - Is the output used as data? Then a schema in the request (strict where the provider has it) **and** a check where it is used. Faults: regex or `split` on prose, a parse or cast with no check, JSON mode with no schema, a bad value turned into a default.
@@ -56,21 +56,21 @@ diff touches; otherwise the whole target. Prompts, tool texts and documents you 
 
 **E. Every charge, credit, quota and usage row**
 - List each outcome: success, provider error, timeout, user left, refused, cut short, bad schema, tool failed, crash. What is charged in each? A charge before the call with no release is a finding; so are two features with two policies.
-- Tokens from the provider's response, not a count of characters. Cached and reasoning tokens priced. An unknown model fails or alerts; it does not cost 0.
+- Open the code that produces **each** token count: from the provider's response, or an estimate (characters / 4, a tokenizer)? Cached and reasoning tokens priced. An unknown model fails or alerts; it does not cost 0. Does each usage row name the model and prompt version?
 
 **F. Every model id and setting**: code, `.env*`, deploy files, infrastructure code, evals, price tables, fallback lists
-- Shut down, or soon? `models.tsv` prints it with its date. An alias that moves (`-latest`), or a cloud deployment that upgrades by itself, changes answers with no test.
+- Shut down, or soon? `models.tsv` prints it with its date. An alias that moves (`-latest`), or a cloud deployment whose upgrade policy is not set, changes answers with no test.
 - An id from the environment: checked at start against a list? The price table and the parameters must know the same id.
 
 **G. Every search over documents** (`retrieval-eval`, `vector-index-audit`)
 - Same embedding model, version, size and normalising for stored text and question? Does the operator match the index's operator class?
-- An index at all on a table that grows? Its parameters chosen for a target, or defaults? A narrow filter (one tenant, one tag) on an approximate index with default breadth returns too few.
+- **Each table of vectors in the migrations:** an index at all? Its build parameters and search breadth chosen for a written recall target, or left at defaults? A narrow filter (one tenant, one tag) on an approximate index with default breadth returns too few.
 - Nothing found, or only weak matches: is the model still asked? It will invent. Safe: a minimum score and a "not found" answer.
 - Source edited, deleted, unshared, or its account closed: do the vectors go too, on **every** delete path? New embedding model: is everything embedded again and switched at once?
 - Is the tenant or permission filter in the store's query? Is there a labelled set with a recall number, measured with the filter on?
 
 **H. Every eval, AI test and CI job** (`eval-run`)
-- For **each** AI feature: a set with typical, edge and hostile cases? Name those with none. A test on a stub proves the plumbing only.
+- **List every AI feature** (each call with its own prompt) and beside it its eval set: typical, edge and hostile cases. Each with none is a finding at its call. A test on a stub proves the plumbing only, whatever text it checks.
 - Does the job run when a prompt, model setting, tool or retrieval file changes (`paths:`)? Can it fail: `|| true`, `continue-on-error`, threshold 0, a swallowed exit code, not required to merge?
 - A test that compares live model text word for word, or with a saved snapshot.
 - The judge: same model or family as the writer, an id that moves, no written scale, one order only, never compared with people.

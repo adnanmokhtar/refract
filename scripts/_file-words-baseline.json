@@ -1,5 +1,5 @@
 {
-  "templates/packs/ai-engineering/commands/ai-audit.md": 1998,
+  "templates/packs/ai-engineering/commands/ai-audit.md": 2074,
   "templates/packs/align/ai-patterns/align-guardrails.md": 1515,
   "templates/packs/align/skills/find-and-align/SKILL.md": 1309,
   "templates/packs/backend/commands/backend-audit.md": 1671,
@@ -14,7 +14,7 @@
   "templates/packs/learning/skills/extract-codebase-overview/SKILL.md": 1347,
   "templates/packs/migration/ai-patterns/migration-guardrails.md": 1817,
   "templates/packs/migration/skills/paired-inventory/references/lanes.md": 1687,
-  "templates/packs/mobile/commands/mobile-audit.md": 1622,
+  "templates/packs/mobile/commands/mobile-audit.md": 1744,
   "templates/packs/observability/commands/obs-audit.md": 1834,
   "templates/packs/security/commands/security-audit.md": 2708,
   "templates/packs/testing/commands/test-audit.md": 1621,
