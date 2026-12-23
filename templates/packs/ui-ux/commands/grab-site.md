@@ -1,71 +1,30 @@
 ---
-description: FAITHFULLY MIRROR a live website into a folder of static HTML/CSS that looks like the ORIGINAL — real HTML + real CSS + real images + real fonts, one page per template family, with its CSS/images/fonts rewritten to local paths so the folder opens offline. This is a GRAB (reproduce the real design as-is), the opposite of /clone-design (which extracts a design SYSTEM and placeholders the brand — use /grab-site when you want the REAL site, /clone-design when you want a brand-neutral system). Runs a bundled stdlib-Python mirror script — no wget/httrack needed. Stack-agnostic and project-optional. Swap in your own brand/products before shipping; not for passing a site off as its original owner.
+description: "Use when asked to copy or mirror a live website so it looks like the original: downloads the real HTML, CSS, images and fonts, one page per template, into a folder that opens offline. Not for a design system without the brand (/clone-design), a look invented from goals (/art-direct), or a working shop: scripts do not run in the copy."
 kind: command
 pack: ui-ux
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 ---
 
-# /grab-site <url> [<out-dir>] [<flags>...]
+# /grab-site <url> [<out-dir>]
 
-> **Not this command? (ANTI-triggers)** — you want a reusable, **brand-neutral design SYSTEM** (tokens + a section library, logo and photos placeholdered) rather than the real site → **`/clone-design`**. You want a design invented from your product's goals with **no external reference** → **`/art-direct`** (hand it a URL and it will ignore the site). You want to rethink a page in **your** app's language → **`/redesign`**. You want a working store with real cart/checkout/JS → a static grab cannot give you that, at all. **Same input as `/clone-design` (a URL), opposite output: this one keeps the real assets so it LOOKS like the original.** Full map: [`ui-sweep.md § The ui-ux command map`](ui-sweep.md).
+Mirrors the real site into plain files. Needs only `python3`; no project. Full map: [`ui-sweep.md § The ui-ux command map`](ui-sweep.md).
 
-> **`--plan`**: honours the universal handoff flag — see [`templates/snippets/plan-flag.md`](../../../snippets/plan-flag.md). `/grab-site <url> --plan` discovers the template-family page set + the asset inventory and writes the grab plan to `.claude/plans/`, exiting before any file is downloaded.
+**Say this before the first run:**
+- One page per **template** (home, collection, product, cart, page, article), not every address.
+- Nothing that needs JavaScript works: sliders, cart, search. A site drawn wholly in the browser gives only its empty shell.
+- It carries the owner's content. Put in your own logo, products and text before any public use. Passing it off as theirs is out of scope.
 
-## The Premise (read this first, internalize, do not deviate)
+**Arguments:** `--pages=/a,/b` (the first is `index`) · `--max-assets=<N>` (800; styles and fonts come before images) · `--delay=<seconds>` (1.0 per host; a longer `Crawl-delay` wins; lower it only on your own site) · `--plan` (page and file list only; [`plan-flag.md`](../../../snippets/plan-flag.md)). The output folder defaults to the host's name.
 
-**You point at a live URL; this command downloads the REAL site — its actual HTML, CSS, images, and fonts — for one page of each template family, rewrites its CSS/images/fonts to local paths, and leaves you a folder that opens offline and looks like the original** (a few secondary `srcset`/inline references may still load from the origin — see the Offline-open gate). It is a **faithful mirror**, not a reinterpretation. Where [`/clone-design`](clone-design.md) extracts a reusable design *system* and **placeholders the brand** (logo → `[LOGO]`, photos → grey boxes) — which is why its output looks like a wireframe — `/grab-site` keeps the **real assets** so the result is visually the actual site. Use `/grab-site` when the answer to "what do you want?" is *"the same design as this site."*
+## Run
 
-**"All pages" means one page per TEMPLATE FAMILY, not every URL.** A storefront has thousands of product/collection URLs but a handful of *templates* — home, collection, product, cart, search, page, article. Every product URL is the same `product` template with different data. The command auto-discovers one representative of each family from the homepage's links (or takes an explicit `--pages` list) and grabs those. That IS the whole design.
-
-**Two honest limits, stated up front (not failures — the nature of a static grab):**
-1. **JS interactions don't work** — sliders, add-to-cart, live search, mega-menu animation. It is a faithful *visual* copy, not a running app.
-2. **It is the source site's real content/images.** Legitimate as a starting scaffold or design reference; **swap in your own logo / products / copy before going live.** `/grab-site` does not exist to help pass a site off as its original owner — that is out of scope.
-
-### `/grab-site` vs `/clone-design` vs `/redesign`
-
-| | `/grab-site` | `/clone-design` | `/redesign` |
-|---|---|---|---|
-| Output | **the REAL site, mirrored** (real assets) | a design *system* + placeholdered brand | a rebuilt page in the app's language |
-| Looks like the original? | **yes — faithfully** | no — a clean wireframe by design | no — a new design |
-| Brand identity | **kept (swap yours in later)** | placeholdered | the app's own |
-| Mechanism | **downloads + link-rewrites** (bundled script) | extract tokens + build + pixel-verify | diagnose → propose → rebuild |
-| Needs a project? | **no — writes into a folder** | no (Stage 1) | yes |
-
-## When to use
-- You want a design you like rebuilt as real, editable HTML/CSS you own — "grab this site, same design."
-- You want a faithful offline reference of a site's real markup + CSS to study or port.
-- You're seeding a new build from an existing storefront's look.
-
-## When NOT to use
-- You want a clean, brand-neutral design *system* (tokens + components, placeholdered) → `/clone-design`.
-- You want to rethink/redesign a page in your app's own language → `/redesign`.
-- You want a working store (real cart/checkout/JS) — a static grab can't give you that.
-- You intend to deceptively pass the copied site off as its original brand → out of scope.
-
-## Args
-- `<url>` — the site to grab. **`shop.example.com` throughout this file is a placeholder host** standing in for a real storefront (`example.com` is the reserved documentation domain and will not itself yield six template pages) — substitute the real URL. Naming a specific third-party commercial site as the canonical example is deliberately avoided: this command downloads someone's real assets, and the docs should not read as an endorsement of a particular target. The scheme+host become the mirror's base; the path (if any) is the `index` page.
-- `<out-dir>` — output folder (default: the site's host name). The folder holds one `<template>.html` per family, an `assets/` dir (real CSS/images/fonts), and `_gallery.html`.
-- `--pages=/a,/b,/c` — explicit page paths to grab instead of auto-discovery (first entry = `index`).
-- `--max-assets=<N>` — cap total downloaded assets (default 800) — a runaway/size guard. CSS/fonts are fetched before images, so a tight cap drops images (not the layout) and the run WARNs.
-- `--delay=<seconds>` — minimum wait between two requests to the same host (default `1.0`; a larger `Crawl-delay` in the host's robots.txt wins). At the default, 300 assets on one host take about five minutes. Lower it only for a site you operate.
-- `--plan` — write the page-set + asset plan and exit before downloading.
+Write the script below once to `.claude/scripts/grab-site.py`, unchanged, then:
 
 ```bash
-/grab-site https://shop.example.com/                 # mirror into ./shop.example.com/
-/grab-site https://example.com site/                               # mirror into ./site/
-/grab-site https://example.com --pages=/,/about,/pricing,/contact  # grab exactly these pages
-/grab-site https://example.com --plan                              # page-set + asset plan only
+python3 .claude/scripts/grab-site.py <url> [out-dir] [--pages=...] [--max-assets=N] [--delay=SECONDS]
 ```
 
-## How it runs (the mechanism — this command EXECUTES, it does not describe)
-
-The grab is a **bundled stdlib-Python script** (no `pip`, no `wget`/`httrack` — only `python3`, present on macOS/Linux). Materialize it once to `.claude/scripts/grab-site.py`, then run it:
-
-```bash
-python3 .claude/scripts/grab-site.py <url> [out-dir] [--pages=...] [--max-assets=N]
-```
-
-It (1) reads each host's `robots.txt` and skips what it disallows, waits `--delay` between requests to one host, sends an **honest User-Agent** that names the script (never a browser string), and **hard-fetches the first page**, HALTing (`CAPTURE FAILED`, non-zero exit) if it 404s/errors or returns a short bot-wall / empty shell — this check runs **even with `--pages`**; (2) auto-discovers one page per template family (`/collections/…`, `/products/…`, `/pages/…`, `/blogs/…/…`, plus `/cart` + `/search` on Shopify; on a non-Shopify site it falls back to harvesting the homepage's own nav links) unless `--pages` is given; (3) for each page downloads **CSS/fonts first** (recursing into `@import` and `url(...)` for fonts/background images), then `<img>` `src`/`data-src` + `background-image`, then **every** `srcset`/`data-srcset` candidate; (4) rewrites each remote reference to a local `assets/…` path (page-relative refs resolve against the page, not the site root) and **promotes lazy `data-src`/`data-srcset` into a single working `src`/`srcset`** — dropping the placeholder — so images show without JS; (5) writes `<template>.html` per page + `_gallery.html`, then prints a **localization report** (css / img-ref / img-asset counts · residual-remote-ref count · cap/blocked `WARN`s).
+It obeys `robots.txt`, waits between requests, names itself honestly, and stops on a wall.
 
 <details><summary>Bundled script — write verbatim to <code>.claude/scripts/grab-site.py</code></summary>
 
@@ -280,53 +239,19 @@ print("  limits: JS interactions not live (visual copy) · carries source conten
 ```
 </details>
 
-## Gates (what the script enforces vs. what the agent reads)
+## Read what it prints
 
-The script enforces the Capture gate itself and **prints** the signals for the other three on its final lines — the agent reads them, it does not re-derive them.
+| Line | Meaning |
+|---|---|
+| `CAPTURE FAILED` | refused, missing, a bot wall or an empty shell. The owner said no to automated clients: stop. Use a page you saved in your own browser, ask the owner, or `/clone-design` on a screenshot |
+| `localized: css=N img-refs=N img-assets=N` | `css=0` or no images: the copy is not done, and you say so |
+| `residual-remote-refs=N` | still loaded from the site. High: do not say "opens offline" |
+| `page fail <name>` | that template is missing |
+| `robots: N skipped` | those files stay remote |
+| `WARN: --max-assets` | partial: raise it or narrow `--pages` |
 
-- **Capture gate — SCRIPT-ENFORCED HALT.** The script hard-fetches the first page (even under `--pages`) and `sys.exit`s non-zero with `CAPTURE FAILED` if robots.txt disallows it, if it 404s/errors, or if it returns a short bot-wall / empty shell; if no page grabs at all, it also exits non-zero. It never writes a mirror from an error page. (Heuristic: a challenge marker only counts on a *short* page, so a real page that merely mentions "captcha" in a widget is not flagged.)
-- **Asset-localization — SCRIPT-REPORTED.** The final line prints `localized: css=N img-refs=N img-assets=N`; a `WARN: no local CSS` or `WARN: no images localized` fires when the primary page didn't localize its stylesheet or any image. A mirror reporting `css=0` is not done — say so, don't claim success.
-- **Offline-open — REPORTED, not absolute.** Primary CSS/fonts/images are localized so the folder opens offline; the printed `residual-remote-refs=N` counts secondary `srcset`/inline/preload refs that still load from the origin (fine online; a higher `--max-assets` or a second pass localizes more). Do not claim "fully offline" if the count is high.
-- **Template-coverage — REPORTED.** The `PAGE <name> <path>` lines list every grabbed family; `page fail <name>` names any that 404'd. One representative per discovered family.
+**Never** use a browser's name as the client, solve a challenge, retry against a wall, or fetch what `robots.txt` forbids.
 
-## What you see
-```
-/grab-site https://shop.example.com/
+## Output
 
-PAGE  index       /
-PAGE  collection  /collections/classic-all
-PAGE  product     /products/quarter-zip-sweatshirt
-PAGE  page        /pages/wish-list
-PAGE  cart        /cart
-PAGE  search      /search?q=a
-
-DONE  https://shop.example.com  pages=6  assets=300  -> shop.example.com/  (open _gallery.html)
-  localized: css=54 img-refs=54 img-assets=262 · residual-remote-refs=63
-  robots: 0 URL(s) skipped (disallowed or robots.txt unreachable) · delay 1.0s per host
-  WARN: --max-assets=800 cap hit — coverage is partial; raise it        (only printed if the cap was hit)
-  limits: JS interactions not live (visual copy) · carries source content — swap your brand before shipping
-```
-
-The `PAGE`, `DONE`, `localized:`, and any `WARN:` / `CAPTURE FAILED` lines are printed by the **script itself** (not agent narration) — they are the machine-readable signal for the gates above.
-
-## Don't (hard rules)
-- **DON'T claim a faithful mirror without the assets.** If CSS/images did not localize (bot wall, blocked assets), say so — a page with remote-only CSS is not grabbed.
-- **DON'T pass the grab off as the original brand.** It carries the source's real content; swap your own brand/products in before any public use.
-- **DON'T promise working interactions.** A static grab has no live JS — state it.
-- **DON'T re-download unboundedly.** `--max-assets` caps it; report if the cap was hit (coverage is then partial).
-- **DON'T disguise the client or work around a refusal.** No browser User-Agent, no challenge solving, no retry loop against a bot wall, and no fetch of a path robots.txt disallows. Each of those is the site owner's answer, and the script obeys it.
-- **Rollback is a folder.** The run writes only under `<out-dir>` (+ the one script) — delete the folder to undo.
-
-## Failure modes
-- **Capture blocked** (bot wall / consent gate / robots.txt disallow / non-200) — `CAPTURE FAILED` HALT. The owner has said no to automated clients: grab from HTML you saved yourself in a browser, ask the owner, or use `/clone-design` on a screenshot. Never retry with a spoofed User-Agent.
-- **Assets skipped by robots.txt** — the `robots:` line counts them; a CDN host whose robots.txt is unreachable is treated as disallowing everything (RFC 9309), so its images stay remote.
-- **Assets blocked / hotlink-protected** — the page localizes what it can; the Asset-localization gate names what stayed remote.
-- **JS-only content** (SPA that renders nothing server-side) — the static grab captures the shell only; note that a headless-render capture (Playwright) is needed for such sites.
-- **`--max-assets` cap hit** — coverage is partial; raise the cap or narrow `--pages`.
-
-## Cross-references
-- [`/clone-design`](clone-design.md) — the sibling that extracts a brand-neutral design *system* (placeholdered) instead of mirroring the real site; use it when you want tokens/components, not a copy.
-- [`/redesign`](redesign.md) / [`/add-theme-variant`](add-theme-variant.md) — once you have the grab as a reference, rebuild it inside your app's own language / theme system.
-
-## Stack scope
-**Stack-agnostic and project-optional** — it writes plain HTML/CSS into a folder and needs only `python3`; no framework, no repo, no `_extracted-idioms.md`. It does not HALT on a backend/empty repo.
+Print the script's own `PAGE`, `DONE`, `localized:` and `WARN` lines, then the folder, `_gallery.html`, and the limits above. Delete the folder to undo. Next: `/redesign` or `/add-theme-variant` rebuilds it in your own language.
