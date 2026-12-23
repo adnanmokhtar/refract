@@ -53,4 +53,4 @@ Settled questions: [`../precedents/devops.md`](../precedents/devops.md).
 ### V243. Image bloat regression: size vs baseline (§10)
 
 - growth with no dependency change; builder residue (V240) as the usual cause
-- pass: `dive` / the image size stays within `THR-IMAGE-GROWTH` of the baseline `/dockerize` Phase 7 recorded
+- pass: `dive` / the image size stays within `THR-IMAGE-GROWTH` of the baseline `/dockerize` Phase 5 recorded

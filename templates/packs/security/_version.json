@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "security",
-  "version": "2.8.0",
-  "released": "2026-12-21",
+  "version": "3.0.0",
+  "released": "2026-12-23",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "Asking goes through the project's `askPolicy` (`templates/snippets/ask-policy.md`): technical points decided by the run and listed for approval, business gaps asked once at the start, mid-run questions parked with their piece.",
+  "summary": "`/security-audit` reads the code freely first, then asks its class questions and each stack's list; skills and agents are a fraction of their old length, and lenses an agent already covers are gone.",
   "changelog": "CHANGELOG.md"
 }

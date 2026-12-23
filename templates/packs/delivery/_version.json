@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "delivery",
-  "version": "1.10.1",
+  "version": "1.11.0",
   "released": "2026-12-23",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`plan-critic` names its class `wont-no-trigger`, which the findings schema admits, so a plan review is no longer refused for it.",
+  "summary": "The delivery commands and agents say the same in fewer words; `feature-requirements` holds the requirements method once.",
   "changelog": "CHANGELOG.md"
 }

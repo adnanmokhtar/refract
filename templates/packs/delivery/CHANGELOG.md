@@ -6,6 +6,13 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 1.11.0 — 2026-12-23
+
+Long pages were not read whole, and a plain request often found as much. The method is now short and reads first.
+
+- The requirements method lives once, in the `feature-requirements` skill; the commands and agents point at it.
+- Agents and lane skills keep their judgement and their output, and drop what another page already says.
+
 ## 1.10.1 — 2026-12-23
 
 - **`plan-critic`'s class is `wont-no-trigger`.** `findings.schema.json` admits no apostrophe, so a plan review that used it was refused whole.

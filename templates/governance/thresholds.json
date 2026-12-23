@@ -297,10 +297,10 @@
       "why": "one number for the whole shutdown chain: Docker sends SIGKILL 10 s after SIGTERM and Kubernetes 30 s after by default, so the preStop delay, the app's drain and a 5 s margin must fit inside the grace period or in-flight work dies on every rollout. The API server rejects a native preStop sleep >= grace (GA 1.34) but never validates an exec sleep, so only this arithmetic catches it; the drain may be a code constant, not an env var"
     },
     "THR-IMAGE-GROWTH": {
-      "value": {"max_growth_pct_without_dependency_change": 20, "baseline": "recorded by /dockerize Phase 7", "status": "proposal — measure the repo's image-size history before relying on it"},
+      "value": {"max_growth_pct_without_dependency_change": 20, "baseline": "recorded by /dockerize Phase 5", "status": "proposal — measure the repo's image-size history before relying on it"},
       "unit": "% of baseline image size",
       "floor": false,
-      "owner": "packs/devops/skills/container-build-scan §10 · /dockerize Phase 7 · precedents/devops.md § 39",
+      "owner": "packs/devops/skills/container-build-scan §10 · /dockerize Phase 5 · precedents/devops.md § 39",
       "why": "image size is judged against the repo's own baseline, never an absolute number; growth with no dependency change is usually builder residue shipping in the runtime stage"
     },
     "THR-SCANNER-FLOOR": {

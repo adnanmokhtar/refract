@@ -14,6 +14,13 @@ second, independent telling of the release that had grown well past a one-line s
 preserved below verbatim and unabridged; `summary` now carries a single line for the current
 version.
 
+## 3.0.0 — 2026-12-23
+
+Long pages were not read whole, and a plain request often found as much. The method is now short and reads first.
+
+- `/frontend-audit` reads every screen whole, notes what is wrong, then compares pairs that must agree: keys written and read, language files, server and first render.
+- Search patterns moved into each skill's `scripts/`; stack tables into `references/`.
+
 ## 2.6.0 — 2026-12-22
 
 - `@accessibility-auditor`: under a card run with ui-ux installed, `@ux-reviewer` is the a11y reviewer

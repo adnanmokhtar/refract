@@ -112,7 +112,7 @@ written out. Neither is ever `checked`.
 36. **`STOPSIGNAL SIGQUIT`** (nginx, php-fpm) **and `SIGWINCH`** (httpd) are those servers' graceful signals, not a misconfiguration.
 37. **A numeric `USER`** (`USER 10001`) is the form Kubernetes `runAsNonRoot` can verify; a named user is not the fix (hadolint DL3066).
 38. **Builder-stage findings count only for build-time classes** (a secret build arg, `curl | sh`, TLS verification disabled, an unpinned fetch, an unenforced lockfile). Runtime classes (USER, HEALTHCHECK, signals) are judged on the shipped stage only.
-39. **Image size is judged against the repo's baseline** (`/dockerize` Phase 7, `THR-IMAGE-GROWTH`), never an absolute number.
+39. **Image size is judged against the repo's baseline** (`/dockerize` Phase 5, `THR-IMAGE-GROWTH`), never an absolute number.
 40. **A dev-only compose file** (`compose.dev.yaml`, an override used only locally) drops one severity level for `compose-scan` § 1, § 3 and § 5. *Flips back:* a deploy script or CI step loads it on a server.
 
 ## Tools and versions — read at audit time
