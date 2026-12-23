@@ -318,6 +318,7 @@
 .claude/schemas/verdict.schema.json  357b7364588fcf3f9214eed523f88d7d57e8046394dfcaf0f3cdfa16e6d5fc62
 .claude/scripts/baseline-capture.sh  922decd9349cd0f68296db2324bedff3fe0076e8ceed774231d809d7749e0f27
 .claude/scripts/behavior-diff.py  2c004150fa005f0befc7753670da4bd7437deaf9a7a13a91432c3d0915726264
+.claude/scripts/card-sessions.py  032dea036571c9e7713f7c9cf9f0f10a2ae5c15824a921463c57859b046d8eeb
 .claude/scripts/ci-graph.py  8ed641232684a88ee516b09c95c6adc92866e354e6913305b9d0d9e0f1e0281f
 .claude/scripts/ci-graph.py  abb71be91e7fabf7d03c6d33c1a35ed8faf9882009ec6fa197e92a76d30996c5
 .claude/scripts/ci-graph.py  bc8b123cde79f9ab6f51dd4138796f77b9be171bbf1a953205a5a3b73b2f8616
@@ -337,6 +338,7 @@
 .claude/scripts/gate-check.py  e142153033c4109121305549adf1caba52ac5e3999de1139e012274182a6a29c
 .claude/scripts/judge-guard.py  1ad2824c462dfe504d2dcee511e23b5822d9d066fd3dac6f1c82e40da0ea39c1
 .claude/scripts/judge-guard.py  1ca3fa0110f42d925797e5479c1af144f9b05440f99954be1b3be67d6bcc7720
+.claude/scripts/judge-guard.py  511cced4ef8bbf7a2f0e09f9dfaca086be74ba3f0839417b465d90fdfbe91a6c
 .claude/scripts/judge-guard.py  b4816c5e154faba5ed5aa165a74130f34b48cd5919433d6b275cf0aade298e9e
 .claude/scripts/judge-guard.py  fe3809246fc6bf8f93e968d7600baa9436e9b5888adf4d1f6020d4d63fc1f14e
 .claude/scripts/lock-acceptance.sh  469b702f6cc9c4d49f8e2d6b6879eed322d2fc33b8c6f4e6b35d3ab7d8f5365c
@@ -379,6 +381,7 @@
 .claude/scripts/requirements-check.py  ac8d8b75c43dbefc80e6d5ab3585733c7a0d0b2b410605a49ff94d00b2ea3d73
 .claude/scripts/requirements-check.py  b2c06cf3754570b621f4a6f29081ff4e8840c15c8125d3ff3e85c0bfa6903241
 .claude/scripts/requirements-check.py  c5a307d882e5fa9d8c5cd67aa6686332ecf6720b188f307f96e330fe324905b4
+.claude/scripts/requirements-check.py  c94c5710f22abcb85e35a115b4ad2d60c713dc3a246ed3a2856baca0da36426e
 .claude/scripts/requirements-check.py  d0a1a4584553e042d764080808f75f47b3107087493cf0966830501d204a0b1b
 .claude/scripts/requirements-check.py  dc667ee5f21fc1c5652589018ee0e191062bbf2da39546b2349bdcfec72fde19
 .claude/scripts/requirements-check.py  de702b1d73548d6fdbe5d44339543d392b86eecad06488376c9057e4eb48025e
@@ -530,6 +533,7 @@
 .claude/templates/snippets/broker-semantics.md  9abac9decd7f4a0f027df177f283b48d3144f5aaf952183186133b7274b7e3f3
 .claude/templates/snippets/card-run-record.md  160ba96b838c730931c8ade96711ebd15202bea2fb1acd759eb9426fdec7ed26
 .claude/templates/snippets/card-run-record.md  2fc88a191301bf7634fcf5e6923a19dfda7941210b8da597de1de03ce10f6447
+.claude/templates/snippets/card-run-record.md  316d3b156e130c7ef1bf3de47bbc5fb57dc9dd234503a39200dd0183f4793957
 .claude/templates/snippets/card-run-record.md  6968f1d258b2d4d38fe5ad1ee39e554be2a740b45fc54b7a68d25ccbb36eea6b
 .claude/templates/snippets/card-run-record.md  71cde895b06fcacf63c6c540741a5e0ca67c30bed2074122b86bc9b120893ca3
 .claude/templates/snippets/card-run-record.md  8e74117737d82e64b22ff523f3cfbc65b4957a42b85b7000ab289bb29f4d2d87
