@@ -303,6 +303,29 @@ reinject_project_specific_block() {
   mv "$tmp" "$f"
 }
 
+# A copy sits in another folder than its source, so a relative link to a page that is not copied
+# (`../templates/`, `../rules/`, `../lenses/`, …) reaches nothing. Point it at `.claude/` from where
+# the copy is. Links between commands, agents and skills stay: every tool folder holds those.
+retarget_claude_links() {  # $1 = composed file, $2 = its destination
+  local rel="${2#"$TARGET"/}" up="" i depth
+  depth=$(printf '%s' "$rel" | tr -cd '/' | wc -c | tr -d ' ')
+  for (( i = 0; i < depth; i++ )); do up="$up../"; done
+  grep -qE '\]\((\.\./)+(templates|rules|lenses|hooks|scripts|codebase-profile\.md)' "$1" 2>/dev/null || return 0
+  UP="$up" perl -i -pe 's{\]\((?:\.\./)+(templates/|rules/|lenses/|hooks/|scripts/|codebase-profile\.md)}{]($ENV{UP}.claude/$1}g' "$1"
+}
+
+# The pages beside a SKILL.md travel with it: it opens them by a relative link. Its scripts are named
+# by their `.claude/` path, so they are not copied.
+sync_skill_folder() {  # $1 = .claude/skills/<name>, $2 = <tool>/skills/<name>
+  local side rel
+  sync_file "$1/SKILL.md" "$2/SKILL.md"
+  while IFS= read -r side; do
+    [[ -n "$side" ]] || continue
+    rel="${side#"$1"/}"
+    [[ "$rel" == SKILL.md ]] || sync_file "$side" "$2/$rel"
+  done < <(cd "$1" && find "$1" -type f -name '*.md' -not -path '*/evals/*' -not -path '*/tests/*' | sort)
+}
+
 # Copy src → dst with backup of overwritten file.
 # **Preserves project-specific blocks** in dst (added 2026-05): if dst has a
 # real `<!-- project-specific:start --> ... <!-- project-specific:end -->`
@@ -340,6 +363,7 @@ sync_file() {
       mkdir -p "$(dirname "$dst")"
       cp "$src" "$dst"
       [[ $strip_claude -eq 1 ]] && strip_claude_command_fields "$dst"
+      retarget_claude_links "$dst" "$dst"
     fi
     echo "    ADD       $(rel_to_target "$dst")"
     total_added=$((total_added + 1))
@@ -367,6 +391,7 @@ sync_file() {
     cp "$src" "$new_tmp"
     # Strip Claude-only orchestrator fields so the translated OpenCode command stays clean.
     [[ $strip_claude -eq 1 ]] && strip_claude_command_fields "$new_tmp"
+    retarget_claude_links "$new_tmp" "$dst"
     # Re-inject extracted block + preamble + agent field (each a no-op if src already carries one OR empty).
     reinject_project_specific_block "$new_tmp" "$block_tmp"
     reinject_injected_preamble "$new_tmp" "$pre_tmp"
@@ -559,7 +584,7 @@ sync_opencode() {
     [[ -d "$skill_dir" ]] || continue
     skill_name=$(basename "$skill_dir")
     if [[ -f "$skill_dir/SKILL.md" ]]; then
-      sync_file "$skill_dir/SKILL.md" "$TARGET/.opencode/skills/$skill_name/SKILL.md"
+      sync_skill_folder "${skill_dir%/}" "$TARGET/.opencode/skills/$skill_name"
     fi
   done
   # Flat-skills variant (some packs ship skills/<name>.md)
@@ -601,7 +626,7 @@ sync_cursor() {
     [[ -d "$skill_dir" ]] || continue
     skill_name=$(basename "$skill_dir")
     if [[ -f "$skill_dir/SKILL.md" ]]; then
-      sync_file "$skill_dir/SKILL.md" "$TARGET/.cursor/skills/$skill_name/SKILL.md"
+      sync_skill_folder "${skill_dir%/}" "$TARGET/.cursor/skills/$skill_name"
     fi
   done
   # Flat skills.
@@ -645,14 +670,14 @@ sync_copilot() {
   for f in "$TARGET"/.claude/commands/*.md; do
     [[ -f "$f" ]] || continue
     name=$(basename "$f" .md)
-    sync_file "$f" "$TARGET/.github/prompts/$name.prompt.md"
+    sync_generated emit_copilot_prompt "$TARGET/.github/prompts/$name.prompt.md" "$f"
   done
   # Skills folder-form.
   for skill_dir in "$TARGET"/.claude/skills/*/; do
     [[ -d "$skill_dir" ]] || continue
     skill_name=$(basename "$skill_dir")
     if [[ -f "$skill_dir/SKILL.md" ]]; then
-      sync_file "$skill_dir/SKILL.md" "$TARGET/.github/skills/$skill_name/SKILL.md"
+      sync_skill_folder "${skill_dir%/}" "$TARGET/.github/skills/$skill_name"
     fi
   done
   # Flat skills.
@@ -688,7 +713,7 @@ sync_cline() {
     [[ -d "$skill_dir" ]] || continue
     skill_name=$(basename "$skill_dir")
     if [[ -f "$skill_dir/SKILL.md" ]]; then
-      sync_file "$skill_dir/SKILL.md" "$TARGET/.cline/skills/$skill_name/SKILL.md"
+      sync_skill_folder "${skill_dir%/}" "$TARGET/.cline/skills/$skill_name"
     fi
   done
   # Flat skills.
@@ -835,7 +860,7 @@ sync_codex() {
     [[ -d "$skill_dir" ]] || continue
     name=$(basename "$skill_dir")
     [[ -f "$skill_dir/SKILL.md" ]] || continue
-    sync_file "$skill_dir/SKILL.md" "$TARGET/.agents/skills/$name/SKILL.md"
+    sync_skill_folder "${skill_dir%/}" "$TARGET/.agents/skills/$name"
     grep -q '^name:' "$skill_dir/SKILL.md" || report_missing_author "codex-skill-name" ".agents/skills/$name/SKILL.md" "source SKILL.md has no 'name:' — required by the Agent Skills schema; add it to .claude/skills/$name/SKILL.md"
   done
   for f in "$TARGET"/.claude/skills/*.md; do
@@ -894,7 +919,7 @@ sync_kimi() {
     [[ -d "$skill_dir" ]] || continue
     skill_name=$(basename "$skill_dir")
     if [[ -f "$skill_dir/SKILL.md" ]]; then
-      sync_file "$skill_dir/SKILL.md" "$TARGET/.kimi/skills/$skill_name/SKILL.md"
+      sync_skill_folder "${skill_dir%/}" "$TARGET/.kimi/skills/$skill_name"
     fi
   done
   # Flat skills.
@@ -928,7 +953,7 @@ sync_qwen() {
     [[ -d "$skill_dir" ]] || continue
     skill_name=$(basename "$skill_dir")
     if [[ -f "$skill_dir/SKILL.md" ]]; then
-      sync_file "$skill_dir/SKILL.md" "$TARGET/.qwen/skills/$skill_name/SKILL.md"
+      sync_skill_folder "${skill_dir%/}" "$TARGET/.qwen/skills/$skill_name"
     fi
   done
   # Flat skills.

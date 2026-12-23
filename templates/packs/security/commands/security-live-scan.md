@@ -1,5 +1,5 @@
 ---
-description: Read-only outside check of a running site or API you own: TLS, headers, exposed files, admin pages, CORS, open ports, login limits. Asks you to confirm the hosts first.
+description: "Read-only outside check of a running site or API you own: TLS, headers, exposed files, admin pages, CORS, open ports, login limits. Asks you to confirm the hosts first."
 kind: command
 pack: security
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]

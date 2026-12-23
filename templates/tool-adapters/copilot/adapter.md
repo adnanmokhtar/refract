@@ -29,7 +29,7 @@ applyTo: "src/**/*.entity.ts,src/migrations/**"
 <the rule>
 ```
 
-A prompt needs `mode: agent`: `edit` has no shell and `ask` has no tools. The script copies the command without it, so add it after each sync; without it the person must choose Agent mode before typing the command. `${input:name}` asks for a value.
+A prompt needs `mode: agent`: `edit` has no shell and `ask` has no tools. The script writes it; without it the person must choose Agent mode before typing the command. `${input:name}` asks for a value.
 
 An agent: `description`, `tools` (leave out `edit` for a read-only one), `model` only if the person wants one.
 
