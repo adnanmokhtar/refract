@@ -11,9 +11,9 @@ purpose: Single pointer for clean-code + SOLID discipline — every operational 
 
 | Concern | Source in this repo |
 |---|---|
-| **`solid-violation` / `clean-code` finding classes**, tier defaults, ledger shape, **closure-verb vocabulary** (`extract-to-shared`, `split-extract`, `dedupe`, …) | [`templates/packs/align/rules/align-discipline.md`](../packs/align/rules/align-discipline.md) |
-| Module boundaries, layering, extend-over-duplicate, AI change discipline | [`templates/packs/code-quality/rules/engineering-principles.md`](../packs/code-quality/rules/engineering-principles.md) |
-| Micro hygiene, SRP-style caps, naming MUSTs | [`templates/packs/code-quality/rules/quality-principles.md`](../packs/code-quality/rules/quality-principles.md) |
+| **`solid-violation` / `clean-code` finding classes**, tier defaults, ledger shape, **closure-verb vocabulary** (`extract-to-shared`, `split-extract`, `dedupe`, …) | `.claude/rules/align-discipline.md` |
+| Module boundaries, layering, extend-over-duplicate, AI change discipline | `.claude/rules/engineering-principles.md` |
+| Micro hygiene, SRP-style caps, naming MUSTs | `.claude/rules/quality-principles.md` |
 
 ## How commands consume this
 

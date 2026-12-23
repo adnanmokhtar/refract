@@ -37,7 +37,7 @@ Never gate a yield on `isInputPending()`: it misses input and ignores animation.
 
 ## Detectors
 
-Candidates: `bash .claude/skills/web-vitals-field/scripts/inp-scan.sh [UI root ...]`, grouped by the numbers below. Without Bash, search the UI files for the words in each "Look for". A hit is a place to read; [`refute-before-report.md`](../../../snippets/refute-before-report.md) decides. Without field or trace data it is **Unconfirmed**, listed with its probe.
+Candidates: `bash .claude/skills/web-vitals-field/scripts/inp-scan.sh [UI root ...]`, grouped by the numbers below. Without Bash, search the UI files for the words in each "Look for". A hit is a place to read; `.claude/templates/snippets/refute-before-report.md` decides. Without field or trace data it is **Unconfirmed**, listed with its probe.
 
 ### 1. Long synchronous work in an interaction handler
 **Look for** `sort`, `filter`, `reduce`, `JSON.parse`, `structuredClone` in `onChange`, `onClick`, `@input`, or in the render they trigger.

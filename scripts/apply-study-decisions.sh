@@ -746,6 +746,16 @@ rewrite_sidecar_snippet_links() {  # $1 = file to rewrite, $2 = installed path i
   SRC="$src" DST="$dst" perl -i -pe 's{\]\(\Q$ENV{SRC}\E(snippets|governance)/}{]($ENV{DST}templates/$1/}g' "$f"
 }
 
+# Any file of a skill folder beside its SKILL.md. One in the folder itself (`stacks.md`) spells its
+# links as SKILL.md does; one below it (`references/x.md`) spells them deeper.
+rewrite_skill_side_file_links() {
+  if [[ "$(sidecar_depth "$1")" -eq 0 ]]; then
+    rewrite_skill_snippet_links "$1" "$(dirname "$1")/SKILL.md"
+  else
+    rewrite_sidecar_snippet_links "$1"
+  fi
+}
+
 rewrite_deployed_skill_links() {
   local f="$1"
   [[ -f "$f" ]] || return 0
@@ -826,7 +836,7 @@ sweep_deployed_links() {
     # braces: it rewrites too) and the folder a --migrate-skill-shape move just created.
     case "$f" in
       "$TARGET/.claude/skills/"*/SKILL.md) rewrite_skill_snippet_links "$f" ;;
-      "$TARGET/.claude/skills/"*/*) rewrite_sidecar_snippet_links "$f" ;;
+      "$TARGET/.claude/skills/"*/*) rewrite_skill_side_file_links "$f" ;;
       "$TARGET/.claude/skills/"*.md) rewrite_skill_snippet_links "$f" ;;
     esac
     rewrite_ai_pattern_links "$f"
@@ -843,9 +853,9 @@ if [[ "$REWRITE_LINKS" -eq 1 ]]; then
     [[ -n "$f" ]] || continue
     before=$(cksum < "$f")
     case "$f" in
-      "$TARGET/.claude/skills/"*/SKILL.md|"$TARGET/.claude/skills/"*.md)
-        case "${f#$TARGET/.claude/skills/}" in */*/*) continue ;; esac   # references/ sidecars keep their depth
-        rewrite_deployed_skill_links "$f" >/dev/null ;;
+      "$TARGET/.claude/skills/"*/SKILL.md) rewrite_deployed_skill_links "$f" >/dev/null ;;
+      "$TARGET/.claude/skills/"*/*) rewrite_skill_side_file_links "$f" >/dev/null ;;
+      "$TARGET/.claude/skills/"*.md) rewrite_deployed_skill_links "$f" >/dev/null ;;
       *) rewrite_deployed_command_links "$f" >/dev/null ;;
     esac
     [[ "$(cksum < "$f")" != "$before" ]] && { n_rw=$((n_rw + 1)); echo "  link-rewrite ${f#$TARGET/}"; }

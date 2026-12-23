@@ -18,7 +18,7 @@ The steps, the closed list of moves, the default scope and the ledger are in Ref
 1. Read [`phase-3-always-reads.md`](../../../snippets/phase-3-always-reads.md) and [`core-discipline.md`](../../../governance/core-discipline.md).
 2. Pin branches no test covers with [`test-shield`](../skills/test-shield/SKILL.md) before the move.
 3. Run [`refactoring-sweep`](../skills/refactoring-sweep/SKILL.md) with [`refactorer`](../agents/refactorer.md).
-4. Record and check as [`_refactor-pack-coverage.md`](../../../tool-adapters/_refactor-pack-coverage.md) says.
+4. More than one sitting: keep one row per change in `ai/refactor/ledger.md` (id, class, status, closure verb, `gaps_in`, `gaps_closed`) and run `bash .claude/scripts/validate-refactor-artifacts.sh`, or the copy in `~/.claude/scripts/`, before a row is `verified`.
 5. Start the app with [`smoke-verify`](../skills/smoke-verify/SKILL.md): moved modules break start-up while tests stay green.
 
 `/simplify` may only reuse what exists; making a helper belongs here. A documented idiom applied to a file that drifted is `/align`.
