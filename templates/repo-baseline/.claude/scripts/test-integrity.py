@@ -244,7 +244,9 @@ def baseline_rewrites(repo, base, head, add):
     man = read_json(head, ".claude/baselines/main/manifest.json") or read_json(base, ".claude/baselines/main/manifest.json") or {}
     owners = [(e.get("artifact_path", "").rstrip("/"), e.get("id")) for e in man.get("entries", []) if e.get("artifact_path")]
     if head is None:
-        accs = [p for p in git(repo, "ls-files", "-co", "--exclude-standard", "--", "ai/runs").splitlines() if p.endswith("/acceptance.json")]
+        # From the disk, not from git: a project may ignore ai/runs/, and its contract still counts here.
+        runs = os.path.join(repo, "ai", "runs")
+        accs = ["ai/runs/%s/acceptance.json" % r for r in (sorted(os.listdir(runs)) if os.path.isdir(runs) else [])]
     else:
         accs = [p for p in git(repo, "ls-tree", "-r", "--name-only", head, "--", "ai/runs").splitlines() if p.endswith("/acceptance.json")]
     pats = [(c.get("id"), pat) for p in accs for c in ((read_json(head, p) or {}).get("criteria") or [])

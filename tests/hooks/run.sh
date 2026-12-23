@@ -1110,6 +1110,16 @@ PY
   # The project's copy of standards-check.py is the one this repo tests; they must not drift.
   rc=0; cmp -s "$REPO_ROOT/scripts/standards-check.py" "$B/scripts/standards-check.py" || rc=$?
   gc_ok "$rc" 0 "vendored-standards-check-is-identical"
+  # DATA-1 stays for a changed file that shapes the table, not for one that only names it.
+  p="$work/natural-keys"; cp -R "$REPO_ROOT/tests/validators/standards-check.py/bad/lost-unique" "$p"
+  ( cd "$p" && git init -q && git add -A && git -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -qm base )
+  keys() { python3 "$REPO_ROOT/scripts/standards-check.py" "$p" --changed=HEAD --check=DATA-1 --json 2>/dev/null |
+    python3 -c 'import json,sys; print(" ".join(r["key"] for r in json.load(sys.stdin)["rows"]) or "none")'; }
+  printf "export const BY = { table: 'marketers' };\n" > "$p/apps/api/src/users/names-the-table.ts"
+  gc_ok "$(keys)" none "a-file-that-only-names-a-table-brings-no-natural-key"
+  mkdir -p "$p/apps/api/src/migrations"
+  printf "this.addSql('alter table \"marketers\" add column \"note\" text');\n" > "$p/apps/api/src/migrations/Migration2.ts"
+  gc_ok "$(keys)" marketers.email "a-migration-on-the-table-brings-its-natural-key"
   unset CLAUDE_TEST_LANE_DIR
   rm -rf "$work"
 }
@@ -1680,6 +1690,10 @@ print(d if not isinstance(d,(list,dict)) else json.dumps(d,sort_keys=True))' "$1
   ( cd "$p" && REFRACT_BASELINE_OUT=tests/characterization/quote/__golden__ python3 tests/characterization/quote/run.py )
   out=$( cd "$p" && python3 .claude/scripts/test-integrity.py --json 2>/dev/null )
   p5_ok "$(printf '%s' "$out" | grep -c '"undeclared-baseline-rewrite"')" 0 "declared-golden-rewrite-is-not-a-finding"
+  printf 'ai/runs/\n' > "$p/.gitignore"
+  out=$( cd "$p" && python3 .claude/scripts/test-integrity.py --json 2>/dev/null )
+  p5_ok "$(printf '%s' "$out" | grep -c '"undeclared-baseline-rewrite"')" 0 "a-contract-git-ignores-still-declares-its-rewrite"
+  rm -f "$p/.gitignore"
   rm -rf "$p/ai/runs"
   out=$( cd "$p" && python3 .claude/scripts/test-integrity.py --json 2>/dev/null )
   p5_ok "$(printf '%s' "$out" | grep -c '"undeclared-baseline-rewrite"')" 2 "undeclared-golden-rewrite-is-a-finding"

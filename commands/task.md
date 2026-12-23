@@ -437,7 +437,8 @@ session is the **dispatcher**: it understands, opens, checks and reports, and bu
    - `done` → step 6. `failed`, `stopped`, or a task file not `done` → say so, with the last lines of
      `claude logs <id>` and `task-file.py where`; a session opened again with the same line goes on
      from the file. The card is not built until it is proved.
-6. **Check each card yourself before telling it as built**: the closure check and the run record on the
+6. **Check each card yourself before telling it as built.** A finished session has removed its worktree, so cut one
+   to read: `git worktree add --detach <the card's worktree> origin/<branch>`, removed once the card is read. Then the closure check and the run record on the
    record folder (`python3 .claude/scripts/requirements-check.py <record folder> --diff=<base> --worktree=<the card's worktree>`), the PR's own state, and one fresh reader
    with the fixed prompt of [`second-reader-build.md`](../templates/snippets/second-reader-build.md),
    which never carries the task file. What it finds goes, all at once, to the card's own session, which still
