@@ -12,7 +12,7 @@ a 656-line AGENTS.md beside a CLAUDE.md that never imports it is loaded by anoth
 docs, code.claude.com/docs/en/memory, fetched 2026-10-19).
 
 Usage:  python3 -I load-budget.py <root> [--classes=1,2,3,4,5] [--memory-dir=<dir>] [--rule-budget=12000]
-                  [--claude-max=200] [--ai-max-files=50] [--ai-max-lines=300] [--security-list] [--json]
+                  [--claude-max=200] [--ai-max-files=100] [--ai-max-lines=300] [--security-list] [--json]
         python3 -I load-budget.py --self-test
 Budgets and their sources (never invented here):
   CLAUDE.md effective lines <= 200 — Claude Code memory docs ("under 200 lines per CLAUDE.md file");
@@ -21,7 +21,7 @@ Budgets and their sources (never invented here):
   MEMORY.md: only the first 200 lines or 25,600 bytes load — memory docs (read only with --memory-dir, O-3);
   Copilot code review reads the first 4,000 characters of each instruction file — GitHub docs, fetched 2026-10-19;
   Cursor rule <= 500 lines — Cursor docs (undated);
-  ai/ <= 50 files, ai/<file> <= 300 lines (non-ADR, non-history), .claude/rules <= 30 files — Refract
+  ai/ <= 100 files (setup alone brings about 50), ai/<file> <= 300 lines (non-ADR, non-history), .claude/rules <= 30 files — Refract
   /setup-project-health check 4 (templates/idempotency.md budgets).
 Classes: 1 loader-truth budget (KN-31) · 2 CLAUDE.md / AGENTS.md selection (KN-32) · 3 vague-lexicon
 advisory (KN-33: never a Finding) · 4 oracle freshness and approval (KN-19; KN-16/18 counts for the baseline
@@ -112,7 +112,7 @@ def closure(repo, start):
     return seen, dead
 
 
-def scan(root, classes=(1, 2, 3, 4, 5), memory_dir=None, rule_budget=12000, claude_max=200, ai_max_files=50, ai_max_lines=300):
+def scan(root, classes=(1, 2, 3, 4, 5), memory_dir=None, rule_budget=12000, claude_max=200, ai_max_files=100, ai_max_lines=300):
     repo = K.Repo(root)
     rows = []
 
@@ -413,7 +413,7 @@ def self_test():
 
 
 def main(argv):
-    opts = {'classes': (1, 2, 3, 4, 5), 'mem': None, 'rb': 12000, 'cm': 200, 'af': 50, 'al': 300}
+    opts = {'classes': (1, 2, 3, 4, 5), 'mem': None, 'rb': 12000, 'cm': 200, 'af': 100, 'al': 300}
     root, as_json, sec_list = None, False, False
     for a in argv:
         if a == '--self-test':

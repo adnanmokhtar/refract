@@ -3107,7 +3107,7 @@ that would falsify them is one file away.
   places the phrasing had been propagated to: `commands/unify-surfaces.md`, `commands/align.md`,
   `commands/polish.md`, `commands/do.md` (row + precedence note), `docs/COMMANDS.md`.
 
-- **The `_refresh-extract.md` rename is now fully applied.** `docs/REFERENCE.md § <TBD> lifecycle`
+- **The `_refresh-extract.md` rename is now fully applied.** `docs/REFERENCE.md` § "`<TBD>` markers"
   still said "Phase 0.2 internal → writes `_refresh-extract.md`", the premise the fix removed —
   the file is scaffolded in Phase 0.0 by `scripts/refresh-extract-checklist.sh:44` and *filled* by
   Phase 0.2 — and `commands/setup-project.md` still advertised 9 prose sections rather than

@@ -26,7 +26,7 @@ Finds knowledge that never reaches the agent, and knowledge that costs every ses
 | `MEMORY.md` | 200 lines or 25,600 bytes; the rest never loads |
 | `.github/copilot-instructions.md` | 4,000 characters |
 | one Cursor rule | under 500 lines |
-| `ai/` | 50 files, 300 lines a file, history apart |
+| `ai/` | 100 files (setup alone brings about 50), 300 lines a file, history apart |
 | `.claude/rules/` | 30 files |
 
 Also a rule scoped by `globs:` only: that is Cursor's key, Claude Code ignores it, so the rule loads every session and its author thinks it does not. Fix: `paths:`. Which lines are needed every session, and which belong in a file read when needed? Medium; high for a cut `MEMORY.md`; low for one `ai/` file.

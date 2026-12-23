@@ -91,7 +91,7 @@ Return: `row · file:line (places) · class · bucket · severity · why · fix`
 
 **4b. Failures.** `ai/failures/_index.md` is one list, added to, never split into files. When a failure now has a written alternative, link it under "What to do instead".
 
-**5. Size.** Act on what `context-load-scan` § 1 measured: `ai/` 50 files, 300 lines a file, digest 300, cheatsheet 80, `CLAUDE.md` 200. Over budget, nothing is promoted into that file until it is split. `ai/status.md` § Recent Changes over 50 entries: archive the oldest to `ai/audits/changelog-YYYY-Q.md`. `interaction-log.md` older than 90 days: archive. `changelog.md` over 200 lines: prune. `promotions.md`: never. Over 30 rules: merge some; over 50 ADRs: propose subfolders.
+**5. Size.** Act on what `context-load-scan` § 1 measured: `ai/` 100 files, 300 lines a file, digest 300, cheatsheet 80, `CLAUDE.md` 200. Over budget, nothing is promoted into that file until it is split. `ai/status.md` § Recent Changes over 50 entries: archive the oldest to `ai/audits/changelog-YYYY-Q.md`. `interaction-log.md` older than 90 days: archive. `changelog.md` over 200 lines: prune. `promotions.md`: never. Over 30 rules: merge some; over 50 ADRs: propose subfolders.
 
 **6. Orphans.** Take the engines' rows for dead references, contradicted ADRs and lessons nobody enforces. Look yourself for: a project pattern (no `pack:` in its frontmatter) that no rule, agent, command, ADR or convention names, untouched for 90 days; a checkable rule that nothing enforces; `_TBD` in `ai/` older than 30 days. Report them; do not decide. Stale is not wrong: ask.
 

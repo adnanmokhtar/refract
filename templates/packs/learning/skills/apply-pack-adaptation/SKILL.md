@@ -1,6 +1,6 @@
 ---
 name: apply-pack-adaptation
-description: Use in /setup-project Phase 4.6, 4.6-DEEP, 4.7-DEEP and 4.8-DEEP to fit pack-added files to this project. Reads each file and the extraction, records one decision per file (anchor, redirect, delete, deepen, re-translate), writes only between markers with a hash check and rollback, and logs every row for Phase 5.3.
+description: Use in /setup-project Phase 4.6, 4.6-DEEP, 4.7-DEEP and 4.8-DEEP to fit pack-added files to this project. Reads each file and the extraction, records one decision per file that needs work (anchor, redirect, delete, deepen, re-translate), writes only between markers with a hash check and rollback, and logs every row for Phase 5.3.
 kind: skill
 pack: learning
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
@@ -8,7 +8,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 
 # apply-pack-adaptation
 
-Pack files arrive generic. For each one: STUDY it, DECIDE one row, ACT, log it. No file is skipped.
+Project facts live once, in `ai/conventions.md`, the cheatsheet and `.claude/codebase-profile.md`; `apply-anchors.sh` gives a block to each file whose subject is in this code. By hand, take only the files Rule 7 names (`templates/rule-7-phase-4-6-file-adaptation.md`, step 2): a `<TBD: …>` left, advice this project contradicts or that failed here, a fuller file of the project's own, no use here. For each: STUDY it, DECIDE one row, ACT, log it. The rest stay as shipped.
 
 ## Mechanical halt
 

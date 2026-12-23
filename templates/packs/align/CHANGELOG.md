@@ -355,7 +355,7 @@ Transposition Trap fingerprints / Phase 3 / Locale parity / Cross-references. No
 - **default-true wrapper prop** → this one was not inherited from `migration-frontend.md` in any
   sense: the string does not appear in that file. The discipline lives in the frontend pack's
   sibling-shape halt, so the row now cites
-  `frontend/commands/add-crud-page.md § Sibling-shape mechanical halt` and says where the
+  `frontend/commands/add-crud-page.md` and says where the
   inheritance actually comes from.
 
 ## 1.9.0 — 2026-08-20
