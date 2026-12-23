@@ -563,15 +563,23 @@ def changed_files(root, ref):
     return set(git("diff", "--name-only", ref)) | set(git("ls-files", "--others", "--exclude-standard"))
 
 
+# A file that shapes a table: a migration, raw DDL, or a query-runner call. A query, a test or a locale key
+# that only names the table leaves its columns as they were.
+SCHEMA_PATH = re.compile(r"(^|/)(migrations?|migrate|alembic)/|\.(sql|prisma)$", re.I)
+SCHEMA_TEXT = re.compile(r"\b(create|alter)\s+table\b|\b(createTable|alterTable|addColumn|create_table|add_column)\b", re.I)
+
+
 def scope_to_change(rows, root, files):
     """Keep the per-file rows whose file this change touched. A DATA-1 row also stays when a changed
-    file names its table (a migration altering it). Project-level rows leave: they are the
-    `Project baseline:` line, not this change's ledger."""
+    file that shapes tables names its table (a migration altering it). Project-level rows leave: they
+    are the `Project baseline:` line, not this change's ledger."""
     texts = []
     for f in files:
         p = os.path.join(root, f)
-        if f.endswith(EXTS + WEB_EXT) and os.path.isfile(p):
-            texts.append(open(p, encoding="utf-8", errors="replace").read())
+        if f.endswith(EXTS) and os.path.isfile(p):
+            text = open(p, encoding="utf-8", errors="replace").read()
+            if SCHEMA_PATH.search(f) or SCHEMA_TEXT.search(text):
+                texts.append(text)
     kept = []
     for r in rows:
         if r[2] == "project":

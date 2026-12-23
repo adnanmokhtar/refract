@@ -6,6 +6,21 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Two checks answer for the card in hand (2026-12-23)
+
+- **`standards-check.py --changed`** kept every natural key of a table that any changed file named, so a card
+  stopped on five columns it never touched because a query or a test of it held the table's name. Only a changed
+  file that shapes a table (a migration, DDL) brings the table's keys now.
+- **`test-integrity.py`** listed the acceptance contracts through git, so a project that ignores `ai/runs/` had
+  each declared snapshot change reported as undeclared. It reads them from the disk, as `behavior-diff.py` does.
+- **`/task`** step 6: a finished session's worktree is gone, so the dispatcher cuts one to read the card from.
+
+### A card is marked as started when it starts (2026-12-23)
+
+`/task` moved a card to its `start` list after the plan was written, and a resumed card went back to its
+origin list, so the board showed two cards as waiting while their sessions built them. The move now comes
+before the branch and the plan, and at once when a parked, returned or woken card goes on.
+
 ### The session that builds a card is opened, waited on and answered by a script (2026-12-23)
 
 A dispatcher did three things by hand from a recipe, and each failed once with no word: a card that had

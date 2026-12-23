@@ -363,7 +363,8 @@ chat, or by a human on the card):
   key, and also goes into the routed command's decision store, `decide-before-change.md` § 9) and
   pushes it. An answer given in the chat is also posted as an Answer comment (§ *Board comments*);
   a gate approval is not posted;
-- it sets the status back to `approved`, and the card goes back to its origin list.
+- it sets the status back to `approved`, and the card goes back to its origin list until its build goes on
+  (straight to `start` when it goes on in the same turn).
 
 The next run then dispatches the card again; `/add-feature` and `/fix-bug` get `--resume=<run-id>`, taken from the `run:` field of `brief.md`:
 - **Same machine:** the run continues in the kept worktree, at the phase after the gate or the
@@ -436,7 +437,8 @@ session is the **dispatcher**: it understands, opens, checks and reports, and bu
    - `done` → step 6. `failed`, `stopped`, or a task file not `done` → say so, with the last lines of
      `claude logs <id>` and `task-file.py where`; a session opened again with the same line goes on
      from the file. The card is not built until it is proved.
-6. **Check each card yourself before telling it as built**: the closure check and the run record on the
+6. **Check each card yourself before telling it as built.** A finished session has removed its worktree, so cut one
+   to read: `git worktree add --detach <the card's worktree> origin/<branch>`, removed once the card is read. Then the closure check and the run record on the
    record folder (`python3 .claude/scripts/requirements-check.py <record folder> --diff=<base> --worktree=<the card's worktree>`), the PR's own state, and one fresh reader
    with the fixed prompt of [`second-reader-build.md`](../templates/snippets/second-reader-build.md),
    which never carries the task file. What it finds goes, all at once, to the card's own session, which still
@@ -848,12 +850,12 @@ time. Scheduled: `/schedule` → "every Sunday 09:00, run `/task status`".
 3. STUDY     — study-before-build § 0–6: rules, what exists, precedent, what it is (§ 2b: kind of what, the inherits table, every action, the walk), places, what exists counted, conflicts, the card's gaps → study.md + brief.md; questions in two stages → questions.md + questions-check.py; a second reader on the brief (§ 6)
 4. APPROVE   — the brief approved with no open question, or the card waits (Phase 1 step 6)
 4b. INSTALL  — the routed build can run and leave its record: the delivery pack (`plan-critic`, the delivery `/add-feature`), the routed command citing card-run-record.md, code-reviewer and test-reviewer, every reviewer it may dispatch carrying the findings clause, the current requirements-check.py — else stop: stale install (Phase 4)
+4c. MARK     — write-back: move the source to `start` ("In Progress") as the work on it begins, before the branch and the plan (not under --no-writeback or `/task plan`)
 5. BRANCH    — with task-flow.json `git`: cut the card's branch (and worktree) from branchFrom — a parked card reuses its kept worktree (on another machine: the card's remote branch, or branchFrom), a fixLists card its branch, named in brief.md's `branch:` line (no brief on this machine: the head branch of the PR whose body carries the card link, `gh pr list --state all --search "<card-url> in:body"`); write `branch:` to brief.md and push it
 6. PLAN      — the task file (§ The task file): AC + subtasks → ordered steps, each with its check; read-only, committed by `task-file.py plan-commit`. `/task plan` stops here
-7. MARK      — write-back: move source to "In Progress" (unless --no-writeback)
-8. EXECUTE   — `test-level.py set <level>` in the worktree; the previous build's record moved to `runs/<n>/` and `dispatched: <time> <head sha>` appended to brief.md (Phase 4); then dispatch the synthesized description with the Skill tool to the routed command (a /do route is settled first with `/do --route-only`) — never built in this session, with --test=<level>, card=<key>, brief=approved, record=<folder>, plan=<task file>, drain=1 in a drain, --resume=<run-id> for a parked /add-feature or /fix-bug card; each step committed and ticked as it is done
-9. VERIFY    — check each AC / subtask against the change; `test-level.py run` at the level (under `once`, the card's own checks; the batch is tested after its merge); run .claude/scripts/gate-check.py --local when the project has one; the second reader (second-reader-build.md); a returned card's PR opened before its return and still open: its title and body rewritten to what is built now (`gh pr edit`), then `pr text: <date>` in brief.md; the run record and the closure check (requirements-check.py on the record folder with the diff base, record-only beside the project's own closure check), and the task file's — a failure stops the card here
-10. CLOSE    — under `ready`: open PR → draft, push, `test-level.py mark`, then PRs opened / made ready — else push + one PR per `git.prTo` target; write each PR link to brief.md's `pr:` line with its target and day, `(main, opened <YYYY-MM-DD>)`, later `(main, merged)`, and push it: the close reads there which PR is older than a return; the how-to-test comment on the source unless «من غير كومنت»; the rest of the summary to the person; move to Review (Done only on gate-check PASS)
+7. EXECUTE   — `test-level.py set <level>` in the worktree; the previous build's record moved to `runs/<n>/` and `dispatched: <time> <head sha>` appended to brief.md (Phase 4); then dispatch the synthesized description with the Skill tool to the routed command (a /do route is settled first with `/do --route-only`) — never built in this session, with --test=<level>, card=<key>, brief=approved, record=<folder>, plan=<task file>, drain=1 in a drain, --resume=<run-id> for a parked /add-feature or /fix-bug card; each step committed and ticked as it is done
+8. VERIFY    — check each AC / subtask against the change; `test-level.py run` at the level (under `once`, the card's own checks; the batch is tested after its merge); run .claude/scripts/gate-check.py --local when the project has one; the second reader (second-reader-build.md); a returned card's PR opened before its return and still open: its title and body rewritten to what is built now (`gh pr edit`), then `pr text: <date>` in brief.md; the run record and the closure check (requirements-check.py on the record folder with the diff base, record-only beside the project's own closure check), and the task file's — a failure stops the card here
+9. CLOSE     — under `ready`: open PR → draft, push, `test-level.py mark`, then PRs opened / made ready — else push + one PR per `git.prTo` target; write each PR link to brief.md's `pr:` line with its target and day, `(main, opened <YYYY-MM-DD>)`, later `(main, merged)`, and push it: the close reads there which PR is older than a return; the how-to-test comment on the source unless «من غير كومنت»; the rest of the summary to the person; move to Review (Done only on gate-check PASS)
 ```
 
 ## Phase 3 — Retrieve (ingest context)
@@ -993,6 +995,7 @@ the run ends before Phase 4 dispatches, so it never reaches the start-move eithe
 ## Phase 5 — Update (write back to the source)
 Skipped entirely under `--prompt-only` (nothing was executed). Otherwise, unless `--no-writeback`:
 - **On start** — move the source to its `statusFlow.start` (Trello list / Jira transition / Linear state / GitHub `in-progress` label).
+  It moves the moment the work begins, from whichever list it is in: a new card, a parked or returned one that goes on, a session woken with findings. The board shows what is being worked on now.
 - **Under «من غير كومنت»** the tester comment below is not posted; the moves still happen, and the report to the person carries what it would have said. The questions and answer comments are still posted (§ *Board comments*).
 - **On finish — only after Phase 6 has run.** The finish write-back reports what Phase 6 validated; it never precedes it, and a card is never moved on the strength of "the routed command said done". Post the **tester comment** via the adapter's comment verb, in the card's language, and record its id in `brief.md`'s `posted:` line. Questions are not asked here: they were asked in the brief, before the build.
 
