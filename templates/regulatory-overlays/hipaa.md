@@ -76,11 +76,11 @@ Losing properly encrypted PHI is **not a reportable breach**, unless the key wen
 
 - **Safe Harbor**: remove all 18 and know of no way back. Year only; ages over 89 become 90+; three ZIP digits, `000` where 20,000 people or fewer share them. A date shift alone does not qualify. Free text is where it fails.
 - **Expert determination**: a qualified person documents that risk is very small, for one dataset and recipient.
-- **Limited data set** keeps dates and ZIP, is still PHI, and needs a data use agreement.
+- **Limited data set** keeps dates and ZIP, is still PHI, only for research, public health or operations, under a data use agreement.
 
 ## Patients and disclosure
 
-- **Authorization** (§164.508) for marketing, sale, psychotherapy notes: a record with scope, recipient, expiry and revocation, never a flag.
+- **Authorization** (§164.508) for marketing, sale, psychotherapy notes and any use outside care, payment and operations: a record with scope, recipient, expiry and revocation, never a flag.
 - **Access** is a product feature with a deadline. **Amendment** adds; it does not delete. **HIPAA gives no right to erasure.** Disclosures outside care, payment and operations are recorded as they happen.
 - Trackers on logged-in patient pages disclose PHI to the vendor. The part of the guidance about public pages was struck down in 2024.
 - No residency rule, but customers' contracts often say US only. Access from abroad counts.

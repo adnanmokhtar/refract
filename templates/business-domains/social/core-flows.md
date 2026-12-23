@@ -2,7 +2,7 @@
 
 ## Join and find something
 
-Sign up → handle → interests or people → a feed that is not empty. Age is asked before anything is collected. Names that look like staff or brands are reserved.
+Sign up → verify mail or phone → handle → interests or people → a feed that is not empty. Age is asked before anything is collected. Names that look like staff or brands are reserved.
 
 ## Post
 

@@ -22,7 +22,7 @@ What an ordinary code review does not see. The first two groups can kill.
 - Prescription deleted, not cancelled.
 - One range for all ages.
 - "Reviewed" pressed on a page of twenty.
-- Critical value sent by mail.
+- Critical value sent by email.
 - Corrected result replaces the first without a word.
 - Result for a doctor who left.
 - Fifty warnings a day.
@@ -38,7 +38,7 @@ What an ordinary code review does not see. The first two groups can kill.
 
 ## Privacy
 
-- Patient names in logs, traces, addresses, mail subjects, crash reports, file names.
+- Patient names in logs, traces, addresses, email subjects, crash reports, file names.
 - Only changes recorded, not looks.
 - Role "doctor" opens all.
 - Emergency access nobody checks.

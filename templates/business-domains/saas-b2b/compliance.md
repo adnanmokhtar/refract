@@ -17,7 +17,7 @@ Checked 2026-12. In this business the first enforcer is the **customer's securit
 - A breach: tell the customer **without undue delay**. The 72 hours are the customer's clock to the authority, and contracts often give you 24 to 48.
 - A request from the customer's own user goes to the customer. Give them the tool to answer it.
 - Transfers and the rest: `gdpr.md` overlay.
-- US state laws, California first, cover business contacts and staff too.
+- California's privacy law covers business contacts and staff too; most other US states exempt them.
 - Customers ask if their data trains AI models. Write the answer in the contract.
 
 ## Leaving you (EU Data Act)

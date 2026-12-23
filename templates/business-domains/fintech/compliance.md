@@ -6,7 +6,7 @@ Checked 2026-12. **First question: who holds the licence for each thing you do?*
 
 | Place | What |
 |---|---|
-| **EU** | payment or e-money institution. PSD3 and a payments regulation were adopted 2026-12-15 and apply about 21 months after publication. Until then PSD2: two-factor consent to payments, access for third parties. **Name check of the payee is free for the payer** and due for euro-area banks since 2025-10-09; other firms have later dates |
+| **EU** | payment or e-money institution. PSD3 and a payments regulation were adopted 2026-12-15 and apply about 21 months after they enter into force. Until then PSD2: two-factor consent to payments, access for third parties. **Name check of the payee is free for the payer** and due for euro-area banks since 2025-10-09; other firms have later dates |
 | **EU, digital** | DORA since January 2025: suppliers, incidents, tests |
 | **EU, crypto** | MiCA permit needed everywhere since 2026-07-01 |
 | **UK** | FCA. Consumer Duty. Pay-later credit regulated since 2026-07-15. Victims tricked into paying are often repaid by the firms |
@@ -18,9 +18,9 @@ Never say "bank" or "insured" unless it is exactly true.
 
 ## Money laundering
 
-- Identify the customer, and owners above 25% of a firm.
+- Identify the customer, and owners of 25% or more of a firm.
 - Watch, keep reasons, report suspicion: in the US within 30 days of finding it. **Telling the customer is an offence.**
-- US: cash above 10,000 dollars is reported.
+- US: cash above 10,000 dollars in a day, added together, is reported.
 - EU: one common rulebook from 2027-07-10; cash in shops at most 10,000 euros.
 - Names travel with the transfer, crypto as well.
 - **Sanctions: no minimum amount and no excuse of not knowing.** Screen both sides. A possible hit is held for a person.
@@ -30,6 +30,7 @@ Never say "bank" or "insured" unless it is exactly true.
 - Full price before: fee, rate, margin.
 - US accounts: errors looked into in 10 business days, or the money returned meanwhile.
 - US loans: yearly cost in a set form; a refusal says why.
+- EU: 14 days to withdraw from most contracts made at a distance, by an online button since 2026-06-19.
 - EU and UK: unauthorised payments are given back by the next business day, with narrow exceptions.
 - Reasons for a frozen account: what the law allows, no more, and an end date for review.
 

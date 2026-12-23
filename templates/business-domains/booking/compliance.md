@@ -15,7 +15,7 @@ Checked 2026-12. For a salon this page is nearly all. A clinic also needs `healt
 | Kind | Rule |
 |---|---|
 | Reminder for this booking | part of the service. Still needs a number given for that use |
-| "Time to come again" | marketing. EU and UK: opt-in, or a narrow exception for own clients. US texts: written consent, 500 to 1,500 dollars per message |
+| "Time to come again" | marketing. EU and UK: opt-in, or a narrow exception for own clients. US texts: written consent (one appeals court accepted spoken in 2026; federal rule and states still ask for written), 500 to 1,500 dollars per message |
 | Stop | in any plain words; US: act within 10 business days |
 | Hours | not at night, in the client's zone. Some US states are stricter |
 
@@ -23,7 +23,7 @@ Many countries need a registered sender name for texts.
 
 ## Personal data
 
-- Notes such as pregnancy, allergy or injury are health data: needed, few readers, deleted in time.
+- Notes such as pregnancy, allergy or injury are health data: express consent in the EU and UK, needed, few readers, deleted in time.
 - In the US a name with a clinic appointment is protected health data. Every supplier who sees it, calendar and texts included, signs a contract first.
 - Outside calendars show titles to others: send "Busy" or a first name.
 - Free-text notes about clients can be asked for by the client. Write accordingly.
@@ -46,7 +46,7 @@ The EU's accessibility act covers online booking for consumers since June 2025, 
 
 ## Tax
 
-Deposits may be taxed when received. A kept deposit or no-show fee is treated differently by country: ask. Packages may be taxed at sale or at use.
+Deposits may be taxed when received. A kept deposit or no-show fee is treated differently by country: ask. Packages may be taxed at sale or at use. Saudi Arabia: 15% and ZATCA e-invoices; UAE 5%.
 
 ## Keep
 

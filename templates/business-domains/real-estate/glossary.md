@@ -26,7 +26,7 @@ Bring owners and buyers or tenants together, sign, hand over, manage. If nights 
 - **Property / unit / listing**: house; flat 4; this year's advert.
 - **Asked / agreed / paid / tax value / bank's value**: five prices.
 - **Under offer / sold**: may still fail; registered.
-- **Agent of the seller / of the buyer / of both**: whose side? Must be said, often in writing.
+- **Agent of the seller / of the buyer / of both**: whose side? Must be said, often in writing. Some states forbid acting for both.
 - **Reservation / holding / security deposit**: other rules on return.
 - **Owner / landlord / manager / holder of the mandate**.
 - **Tenant / occupant / guarantor**: signs; lives there; pays if not.
@@ -39,7 +39,7 @@ Bring owners and buyers or tenants together, sign, hand over, manage. If nights 
 | Kind | Core |
 |---|---|
 | **Portal** | many listings, search, leads sold to agents |
-| **Agency tool** | mandates, leads, deals, commission |
+| **Agency tool** | mandates, leads, deals, commission; a wall per office |
 | **Letting and managing** | leases, rent, repairs, deposits: a **running** business |
 | **New building** | units on a plan, instalments by stage, handover, defects |
 

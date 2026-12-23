@@ -16,7 +16,7 @@ A business subscribes; its people use the product inside one workspace.
 | **Seat** | a place that is **billed**. Guests and viewers often take none | |
 | **Usage record** | one metered event, counted once by its key | recorded, billed |
 | **Invoice** | fixed once finalised; corrected by a credit note | draft, open, paid, past due, void, uncollectible |
-| **API key** | belongs to the workspace, not to the person who made it | active, revoked, expired |
+| **API key** | personal: ends with its member; service key: belongs to the workspace | active, revoked, expired |
 | **Audit log** | append only: who, what, before, after, from where | |
 | **Verified domain** | proof that the customer owns `acme.com`, needed before single sign-on is forced | pending, verified |
 

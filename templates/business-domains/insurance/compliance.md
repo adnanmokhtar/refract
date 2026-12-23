@@ -7,7 +7,7 @@ Checked 2026-12. **Selling, advising and even comparing may need a licence.** As
 | Place | How it works |
 |---|---|
 | **US** | each state: licence for insurer, agent and often claims handler. **Prices and forms are filed**, and some states approve first. An unfiled price or text is a violation, so an experiment with prices usually is too |
-| **EU** | insurer: Solvency II. Seller: insurance distribution directive (IDD): needs asked, information sheet, fair advice, conflicts shown. Changes from the retail investment package come about 2029. **Digital resilience rules (DORA) since January 2025**: supplier register, incident reports, tests |
+| **EU** | insurer: Solvency II. Seller: insurance distribution directive (IDD): needs asked, information sheet, fair advice, conflicts shown. Changes from the retail investment package come about 2029. **Digital resilience rules (DORA) since January 2025**: supplier register, incident reports, tests; small and medium brokers are exempt |
 | **UK** | FCA. Consumer Duty: prove good outcomes. **A renewing home or motor customer may not pay more than a new one** |
 | **Gulf, India and others** | own authority, often local storage and approved product texts |
 
@@ -16,7 +16,7 @@ Checked 2026-12. **Selling, advising and even comparing may need a licence.** As
 - US: if a report on the person counted, send the adverse action notice with the source.
 - Sex may not set prices in the EU. Other traits are barred by place. Post codes can stand in for them: test.
 - **AI**: in the EU, risk and price for **life and health** are high-risk from 2027-12-02. In the US about half the states adopted the model bulletin: written programme, tests, supplier control; Colorado asks for bias tests.
-- Health insurance in the US: no refusal or extra for illness in individual plans.
+- Health insurance in the US: no refusal or extra for illness in individual and small-group plans. Replacing a life policy needs its own notices; annuities must suit the buyer.
 
 ## Claims
 
@@ -27,7 +27,7 @@ Checked 2026-12. **Selling, advising and even comparing may need a licence.** As
 
 ## Notices
 
-Ending a policy: right days, right channel, right reason. **A wrong notice means the cover goes on.** Mail only where agreed and allowed. Keep proof of sending.
+Ending a policy: right days, right channel, right reason. **A wrong notice means the cover goes on.** Email only where agreed and allowed; some states want certified post. Keep proof of sending.
 
 ## Consumers
 
@@ -43,11 +43,11 @@ Ending a policy: right days, right channel, right reason. **A wrong notice means
 
 ## Fraud and money laundering
 
-Many states demand an investigation unit and reports. Life products with savings: identity checks. All: sanctions screening before **paying**, too.
+Many states demand an investigation unit, reports, and a fixed fraud warning on forms. Life products with savings: identity checks. All: sanctions screening before **paying**, too.
 
 ## Money
 
-Premium tax differs by place of risk. Premium held for an insurer is not yours: separate account.
+Premium tax differs by place of risk. Premium held for an insurer is not yours: separate account. Some US payouts go on a 1099: collect the payee's tax id.
 
 ## Keep
 

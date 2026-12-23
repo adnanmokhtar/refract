@@ -6,7 +6,7 @@ Questions → price → offer → signed application → rules or a person decid
 
 - Say at each step whether cover exists. A crash the next day will ask.
 - The price names rate table version, answers and date, so it can be repeated in five years.
-- Refused or dearer because of a report about the person: they must be told, in many places by law.
+- Pull a report only on a stated legal ground or consent. Refused or dearer because of a report about the person: they must be told, in many places by law.
 - Start is date **and hour**, in the zone of the risk.
 - Cover for a loss that already happened is refused.
 
@@ -30,11 +30,11 @@ Facts → cover → amount → decision inside the handler's limit → letter na
 
 ## Pay
 
-Loss less own share, up to what is **left** of the limit → right person: lender, garage, heirs → once → reserve down. Part payments are normal. Reopening is normal.
+Loss less own share, up to what is **left** of the limit → right person, in the order the text says: lender, holder of a lien or court order, garage, heirs → once → reserve down. Part payments are normal. Reopening is normal.
 
 ## Get money back
 
-From the one at fault, the wreck, the reinsurer. The customer's own share comes back in part.
+From the one at fault, the wreck, the reinsurer. The customer's own share comes back in part; in some states the customer is made whole first.
 
 ## Renew
 
@@ -42,7 +42,7 @@ Weeks before: new price, old price beside it, notice in time → goes on without
 
 ## Cancel
 
-By customer: any day, pro rata as a rule. By insurer: few reasons, notice, form. Commission goes back in part.
+By customer: any day, pro rata as a rule, or less a disclosed fee where allowed. By insurer: few reasons, notice, form. Commission goes back in part.
 
 ## Storm
 

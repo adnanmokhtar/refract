@@ -10,14 +10,14 @@ Link → record → send on, in a blink.
 
 - The visitor is sent on even if recording fails; a spare record is kept.
 - The target address is from the offer, not free, or your domain serves fraud.
-- Known bots are marked, not deleted.
+- Known bots are marked, not deleted, and count for nothing.
 - Cookies only as consent allows.
 
 ## Sale
 
 Shop reports order → is it signed and new → find click or coupon → inside the window → allowed (country, customer, product) → winner → commission, pending.
 
-- One order number, one conversion, however often it is reported.
+- One order number, one conversion, however often it is reported. Store each report before working on it.
 - **The rules are those in force at the click.**
 - If link and coupon name different partners, a written order decides.
 - Buying through one's own link: refused or allowed, but stated.
@@ -26,7 +26,7 @@ Shop reports order → is it signed and new → find click or coupon → inside 
 
 ## Wait
 
-Pending until the return time is over. Refund: taken back. Part refund: in part. Exchange: the sum is worked out again. Subscriptions: per payment received.
+Pending until the return time is over. Refund or card dispute (up to about 120 days): taken back. Part refund: in part. Exchange: the sum is worked out again. Subscriptions: per payment received, each with its own payment number.
 
 ## Pay
 

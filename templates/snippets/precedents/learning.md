@@ -15,7 +15,7 @@ Both ends quoted is enough for a dead reference or a wrong fact. A contradiction
 
 1. **Ignored or generated paths** are information. Flips: said to be committed, or a command reads it. 2. **Rejected ADR options** are absent by nature.
 3. **Dated records are not drift** (audits, incidents, runs, changelogs, an ADR's Context). 4. **Placeholders and shape examples** (`OrderRow.tsx` in a naming rule).
-5. **A symbol no commit ever held** is external. 6. **A short path that matches one file** is an abbreviation; two matches ask for the full path. Resolve tsconfig aliases first.
+5. **A symbol no commit ever held** is external. Flips: it is qualified with a module of this repo. 6. **A short path that matches one file** is an abbreviation; two matches ask for the full path. Resolve tsconfig aliases first.
 7. **Planned content and files a command will write.** Flips: told to read it now. 8. **Another codebase's paths** (`v1`, legacy, a porting ledger). 9. **Values that name their environment.** 10. **Example names in a generic pack body;** only the project block makes claims.
 
 ## Facts

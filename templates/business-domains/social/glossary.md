@@ -39,4 +39,4 @@ People post, follow and react, and others see it. If the house writes most of it
 
 ## Shapes
 
-One network · communities each with own rules and helpers · a white-label tool · linked servers, where a deletion is only a request to others · comments built into other sites.
+One network · communities each with own rules and helpers · a white-label tool (a wall per customer: no shared people, search or feed) · linked servers, where a deletion is only a request to others · comments built into other sites.

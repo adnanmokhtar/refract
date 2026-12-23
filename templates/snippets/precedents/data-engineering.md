@@ -49,7 +49,7 @@ First: does something scheduled write the copy, and does anyone read it? Read th
 ## Personal data in copies
 
 - **§ 31** A keyed HMAC still treated as personal. **§ 32** Erased people in rotating backups, erased again on restore. **§ 33** A hash as an internal key. Flips: named `anon_*`, shared.
-- **§ 34** A person's own access export, or the owner's own list to its own place. Flips: a shared destination.
+- **§ 34** A person's own access export, or the owner's own list to its own place. Flips: a destination that is shared or has no access control.
 
 ## Cost, lineage, contracts
 

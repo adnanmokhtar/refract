@@ -5,14 +5,14 @@
 Addresses, sizes, weight → check → ask each carrier → add own margin → show with an end time.
 
 - Size is required. Show actual, dimensional and billed weight.
-- Use the sender's own contract prices.
+- Use the sender's own contract prices. Keep the carrier's currency with the amount.
 - Show every surcharge: home address, fuel, season, remote area, oversize.
 - Delivery date counts cut-off time, weekends and holidays of **both** ends.
 - One slow carrier does not hold up the rest.
 
 ## Buy the label
 
-- **One purchase per parcel, whatever is retried.** Send the carrier an idempotency key; if it has none, ask before buying again.
+- **One purchase per shipment, a label per parcel, whatever is retried.** Send the carrier an idempotency key; if it has none, ask before buying again.
 - Keep the label file. Reprint is free, buying again is not.
 - Scan the parcel against its label at packing.
 - Unused labels are voided before the carrier's window closes, and the credit is checked.

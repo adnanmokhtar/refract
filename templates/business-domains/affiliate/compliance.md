@@ -16,14 +16,14 @@ Checked 2026-12. **The shop answers for what its partners say.** "They are indep
 - California: passing it on for ads is "sharing". Honour the browser's opt-out signal.
 - Apple devices: permission before tracking across apps. Safari cuts script-set cookies to 7 days and some to 1.
 - No names or mail addresses in addresses or reports.
-- Clicks: keep as long as a dispute can come, then only sums.
+- Clicks: keep as long as a dispute can come, then only sums. Erase a person's clicks on request.
 
 ## Tax
 
 | Where | What |
 |---|---|
-| **US partner** | form W-9 before paying. 1099-NEC from **2,000 dollars for 2026** (600 before). No tax number: hold back 24% |
-| **Foreign partner of a US payer** | form W-8. Work done outside the US is usually not US income; the form proves it |
+| **US partner** | form W-9 before paying. 1099-NEC from **2,000 dollars for 2026** (600 before). From that sum, no tax number: hold back 24% |
+| **Foreign partner of a US payer** | form W-8. Work done outside the US is usually not US income; the form proves it. US income: hold back 30% unless a treaty says less, and file 1042-S |
 | **EU businesses** | usually the merchant accounts for VAT. Check the number and keep the proof |
 | **You write their invoice** | needs their agreement and their tax details |
 

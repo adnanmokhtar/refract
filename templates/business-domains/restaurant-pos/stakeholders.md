@@ -25,7 +25,7 @@ Used standing, in noise, with wet hands, by people who started last week.
 ## Permissions that matter
 
 - Everyone has their own PIN. A shared one makes every record worthless.
-- Voids after cooking, comps, refunds, drawer openings with no sale, price changes: a manager, and not one's own.
+- Voids after cooking, comps, refunds, drawer openings with no sale, price changes, tips raised after signing: a manager, and not one's own.
 - Waiters see their tables; taking another's is recorded.
 - Nobody edits a closed day.
 - Tip sharing: staff see the rule and the sum.

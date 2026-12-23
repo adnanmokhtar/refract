@@ -7,10 +7,10 @@ Checked 2026-12. **Fiscal rules decide which countries you can enter.** Check th
 | Place | What it asks |
 |---|---|
 | **Germany** | every sale signed by a certified security module. A law making tills compulsory for larger businesses from 2028 is a draft |
-| **France** | certified till software; since 2025 the maker's own statement no longer suffices |
+| **France** | certified till software; a certificate, or again the maker's own statement (law of February 2026) |
 | **Italy** | a telematic till that sends daily totals; since 2026-01-01 linked to the card terminal |
-| **Spain** | software that cannot hide or change a sale (Verifactu): companies from 2027-01-01, others from 2027-07-01 |
-| **Saudi Arabia** | e-receipts with a code, reported to ZATCA; smaller sellers are now included |
+| **Spain** | software that cannot hide or change a sale (Verifactu): by law companies from 2027-01-01, others 2027-07-01; in October 2026 the ministry announced October 2028 for all. Check the official gazette |
+| **Saudi Arabia** | e-receipts in Arabic with a code, reported to ZATCA; smaller sellers are now included |
 | **Egypt** | e-receipts to the Tax Authority for consumer sales; restaurants and cafés are in scope |
 | **Brazil, Mexico, Portugal, Greece, Poland, Hungary and others** | their own certified or real-time schemes |
 | **UK, US** | no national till scheme; correct tax lines still |

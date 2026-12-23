@@ -39,7 +39,7 @@ SAQ A sites must confirm they are **not open to script attacks**; A-EP and D sit
 
 - Log every access to card data, admin action, failed login and log access. Review daily, automatically. Keep **12 months, 3 at hand**.
 - Watch critical files for change; keep clocks in step.
-- Scans inside and out **every three months**, the outside one by an approved vendor, and after a significant change. Penetration test every 12 months; segmentation too.
+- Scans inside and out **every three months**, the outside one by an approved vendor, and after a significant change. Penetration test every 12 months; segmentation too (service providers: every 6).
 - Critical patches within one month of release (6.3.3).
 - Public web apps sit behind an automated defence that blocks attacks (6.4.2). A yearly code review no longer replaces it.
 

@@ -6,7 +6,7 @@ Checked 2026-12. Two questions first: **are there children, and is the customer 
 
 | Rule | What it means here |
 |---|---|
-| **FERPA (US)** | school records belong to the school's care. You act as its "official": only for its purpose, under its control, no passing on. Rights go from parent to student at 18 or at college |
+| **FERPA (US)** | school records belong to the school's care. You act as its "official": only for its purpose, under its control, no passing on. Rights to see and correct go from parent to student at 18 or at college |
 | **State laws (US)** | California's and many like it: no targeted ads, no selling, no profiles beyond school use |
 | **COPPA (US)** | under 13: provable consent of a parent. A school may agree in their place **for school use only**. Since 2026-04-22: written security plan, no endless keeping, separate consent for sharing with others |
 | **GDPR** | school is controller, you processor. Consent of pupils is weak, since they cannot refuse. Own consent age 13 to 16 by country |
@@ -29,17 +29,18 @@ Camera supervision: tell before, offer another way, delete soon. A US court foun
 
 ## Selling to consumers
 
-- EU: 14 days to withdraw. For digital content it ends at the start **only** if the buyer asked for that and knew. Live or guided courses are services: pay for the part used.
+- EU: 14 days to withdraw. For digital content it ends at the start **only** if the buyer asked for that, knew, and got it confirmed. A withdrawal button since 2026-06-19. Live or guided courses are services: pay for the part used.
+- Renewals: say so before purchase; cancel online as easily.
 - France, California and others license or restrict career training: refund rules, no promises of jobs without proof.
 - Say what a certificate is **not**: "degree", "accredited" and "certified" are protected words in many places.
 
 ## Tax
 
-Recognised schools are often exempt; course shops usually not. EU: automatic courses are taxed at the buyer's place, live teaching may differ.
+Recognised schools are often exempt; course shops usually not. EU: courses sold online to consumers are taxed at the buyer's place, live online ones too since 2025; sellers outside the EU as well, and on a course marketplace usually the platform owes it. Some US states tax downloads.
 
 ## Works and copies
 
-Learners own their work. Teachers' rights depend on contract. Copy checkers keep what they are sent: say so. Classroom exceptions for copying seldom cover a course shop.
+Learners own their work. Teachers' rights depend on contract. Copy checkers keep what they are sent: say so. Their reports quote other learners' work: hide it. With outside authors: notice, counter-notice, and repeat offenders lose the account. Classroom exceptions for copying seldom cover a course shop.
 
 ## Required training
 

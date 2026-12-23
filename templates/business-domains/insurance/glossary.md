@@ -23,7 +23,7 @@ Take a price today, promise money if something happens. If money is lent, it is 
 ## Do not confuse
 
 - **Policyholder / insured / beneficiary / claimant**: pays; is covered; receives; asks. May be four people.
-- **Bound / issued / paid**: cover began; papers sent; money came.
+- **Bound / issued / paid**: agreed (cover begins at the start hour and, in most products, once the first payment is in); papers sent; money came.
 - **Limit / sub-limit / own share**: most we pay; most for one kind; paid by them first. Limit **per event or per year**.
 - **Lapse / cancel / do not renew**: not paid; ended early; not continued. Three laws.
 - **Rate / underwrite**: compute the price; decide whether at all.

@@ -20,13 +20,13 @@ If one seller is out of stock at that moment, decide in advance: drop their part
 
 ## Fulfil
 
-Each seller accepts within a deadline, ships, and the carrier confirms. One seller failing touches only its suborder.
+Each seller accepts within a deadline (else cancelled and refunded), ships, and the carrier confirms. One seller failing touches only its suborder.
 
 ## Release and pay
 
 Delivered → hold period → pending becomes available → payout by schedule, above a minimum, only if verified and not frozen.
 
-- The hold covers the return and complaint window. Paid before it ends, the operator carries the loss.
+- The hold covers the return and complaint window. Paid before it ends, the operator carries the loss. Hold and reserve are in the seller's terms.
 - The amount leaves "available" before the bank call, with one key per payout. "Paid" is set by the provider's confirmation. A returned payout goes back to the balance and stops until the bank details are fixed.
 
 ## Refund
@@ -53,4 +53,4 @@ Place order · split · release · payout run · refund · every provider webhoo
 
 ## Always true
 
-Buyer payments = sellers' balances + payouts + commission + tax held + provider fees + refunds. A daily job checks it and stops payouts when it fails.
+Buyer payments = sellers' balances + payouts + commission after provider fees + provider fees + tax held or paid on + refunds. A daily job checks it and stops payouts when it fails.

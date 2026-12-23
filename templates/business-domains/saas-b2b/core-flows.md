@@ -25,7 +25,7 @@ Invite with a role → link by mail → sign in as **that email** → member. A 
 
 ## Meter usage
 
-Event with a key → counted once → totals → invoice. Decide the time zone of the period, what happens to late events, and stop or bill at the limit. The customer sees the count before the invoice does.
+Event with a key → counted once, by server time → totals → invoice. Decide the time zone of the period, what happens to late events, and stop or bill at the limit. The customer sees the count before the invoice does.
 
 ## Leave
 

@@ -1,10 +1,10 @@
 # Content: compliance
 
-Checked 2026-12. The publisher answers for its own texts. For readers' texts it is protected **only while it acts on notices**.
+Checked 2026-12. The publisher answers for its own texts. For readers' texts it is protected **only while it acts on notices** (in the US that condition is mainly copyright).
 
 ## Copyright
 
-- Every image has a licence, a credit and an end date. "Found on the web" is not a licence. Embedding is not always free either.
+- Every image and freelance text has a licence, a credit and an end date. "Found on the web" is not a licence. Embedding is not always free either.
 - **US**: protection for users' uploads needs an agent registered with the Copyright Office (renew every three years), a published address, prompt removal, a counter-notice path (restore after 10 to 14 business days unless they sue) and closing the accounts of repeaters.
 - False claims happen: check that a notice is complete.
 - News agency texts and photos: contract decides where, how long, and archives.
@@ -37,8 +37,8 @@ Libel, private life, victims, minors, running trials. Rules differ by the **read
 
 ## Privacy
 
-- Trackers and ads wait for consent in Europe. "Pay or consent" is disputed.
-- Journalism has exceptions to data rights; they differ by country. A request to erase an article goes to a person. Hiding it from search is a middle way.
+- Trackers, ads and embeds wait for consent in Europe. California: a do-not-sell-or-share choice, and obey the browser's signal. US sites for under-13s: a parent's proven consent first. "Pay or consent" is disputed.
+- Journalism has exceptions to data rights; they differ by country. A request to erase an article goes to a person. Hiding it from search is a middle way. Comments and subscriber data have no such exception.
 - Unmasking a source by logs is a real danger: keep few.
 
 ## Access

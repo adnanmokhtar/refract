@@ -28,7 +28,7 @@
 - [ ] Entries only added; balances from them.
 - [ ] Payout list reviewed before sending.
 - [ ] Several currencies, with the rate shown.
-- [ ] Yearly tax forms.
+- [ ] Yearly tax forms; tax papers encrypted, few readers.
 - [ ] Sanctions check.
 
 ## Trust
@@ -36,7 +36,7 @@
 - [ ] Signals: same address, speed, rate far off, high refunds.
 - [ ] Hold a part, not all.
 - [ ] Record of manual changes.
-- [ ] Watch for a sudden stop of sales reports.
+- [ ] Watch for a sudden stop of sales reports; compare reports, sales and commissions daily.
 
 ## Things v1s commonly miss
 

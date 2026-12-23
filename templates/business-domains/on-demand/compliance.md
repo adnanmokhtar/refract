@@ -11,8 +11,8 @@ One answer for all places does not exist, and the contract's title does not deci
 | **EU** | Platform Work Directive, due in national law by 2026-12-02; many countries are late. Where facts show control, employment is presumed and the platform must disprove it. Applies to algorithms too: see below |
 | **UK** | drivers were found to be "workers" (2021): minimum wage and paid holiday |
 | **US, federal** | a new rule from November 2026, in force 2027-01-22, looks first at control and at the chance of profit or loss. States may be stricter |
-| **California** | app drivers may be contractors with an earnings floor: 120% of minimum wage for active time, plus an amount per mile |
-| **New York City** | minimum pay for app delivery workers ($22.13 an hour from April 2026). From January 2027 no removal without a fair reason |
+| **California** | app drivers may be contractors with an earnings floor: 120% of minimum wage for active time, plus an amount per mile; a health subsidy, accident cover and an appeal too, or the status falls |
+| **New York City** | minimum pay for app delivery workers ($22.13 an hour from April 2026); ride drivers have their own per-minute and per-mile floor. From January 2027 no removal without a fair reason |
 
 Design for it: worker type, pay rule and offer rule are **settings per place**, dated.
 
@@ -24,7 +24,7 @@ Design for it: worker type, pay rule and offer rule are **settings per place**, 
 
 ## Background checks
 
-- US: written consent; before refusing on a report, send it to the person and give time to answer; then a final notice.
+- US: written consent; before refusing or removing on a report, send it to the person and give time to answer; then a final notice.
 - EU: criminal records only where national law allows.
 - Repeat on schedule.
 

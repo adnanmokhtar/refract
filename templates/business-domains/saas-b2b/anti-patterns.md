@@ -12,6 +12,7 @@ What an ordinary code review does not see.
 - A session-level tenant setting left on a pooled connection.
 - One customer's logo or mail domain on another's message.
 - Support's log search across all customers.
+- Customer data copied to test or staging.
 
 ## People and access
 

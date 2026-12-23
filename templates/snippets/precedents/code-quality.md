@@ -32,7 +32,7 @@ One root cause is one finding with N places.
 ## Types and nulls
 
 26. **A cast after a validator on every path** is fine. Flips: `safeParse` ignored, another shape, a path around it.
-27. **`!` right after a check** with no `await` between is fine. 28. **`assertNever`** is the control. 29. **Escapes in tests** are advisory.
+27. **`!` right after a check** with no `await` or callback between is fine. 28. **`assertNever`** is the control. 29. **Escapes in tests** are advisory.
 30. **Casts inside one module** are erosion only. 31. **A Go assertion on a value built there** is low. 32. **An untyped library's shim** is not the project's.
 
 ## Logic, numbers, time, resources
@@ -52,7 +52,7 @@ One root cause is one finding with N places.
 52. **A flat mapping switch.** 53. **Long, linear tables.** 54. **Generated code:** fix the generator. 55. **Repetition in tests.** 56. **Framework shapes.** 57. **A composition root that imports all.**
 58. **Two alike blocks that are not one rule.** 59. **Plain literals** (0, 60, 404). 60. **A justified suppression.** 61. **A breach the diff did not worsen.** Flips: it leans on a known hotspot.
 62. **An improvement still over the limit.** 63. **Duplication for measured speed.** 64. **A public API with no caller here.** 65. **Use by string or convention** (DI, fixtures, Celery, Rails).
-66. **Entities in controllers under Active Record.** 67. **Names from an outside contract.** 68. **Files that change together by nature.** 69. **A framework's parameter list.** 70. **Fluent APIs.**
+66. **Entities in controllers under Active Record,** with no layered style declared. 67. **Names from an outside contract.** 68. **Files that change together by nature.** 69. **A framework's parameter list.** 70. **Fluent APIs.**
 
 ## Versions
 
@@ -67,11 +67,11 @@ One root cause is one finding with N places.
 84. **A fixed day length for an elapsed time** is right. Flips: it means "same time tomorrow", or is shown as a date.
 85. **`cents / 100` for display** is right. Flips: fed back into sums, a currency without 2 decimals, or `Math.round(price * 100)`.
 86. **A shared kernel everyone imports** is fine. Flips: it holds a domain rule or its changes ripple.
-87. **A type-only or ORM-thunk cycle** is Hardening. Flips: a value re-exported by a barrel, decorator metadata, a boot that fails.
-88. **`cache.getOrSet(key, async …)`** is awaited by its caller. Flips: a bare statement.
-89. **`void reply.send()`, `void invalidateQueries()`** belong to the framework. Flips: a domain write or payment behind `void`.
+87. **A type-only or ORM-thunk cycle** is Hardening. Flips: module-level use of the import, a value re-exported by a barrel, decorator metadata, a boot that fails.
+88. **`cache.getOrSet(key, async …)`** is awaited by its caller. Flips: a bare statement, or a helper that swallows the rejection.
+89. **`void reply.send()`, `void invalidateQueries()`** belong to the framework. Flips: a domain write or payment behind `void`, or a helper that can reject.
 90. **A drifted copy only its test imports** is dead code, not a live defect. 91. **A short or squashed history is not a calm repo:** report blocked, compare copies by eye.
-92. **`toMinorUnits(parseFloat(v))`** is exact when the converter works on the printed decimal. Flips: arithmetic on the float first, or a converter that multiplies.
+92. **`toMinorUnits(parseFloat(v))`** is exact for a typed decimal of up to 15 digits when the converter works on the printed decimal. Flips: arithmetic on the float first, or a converter that multiplies.
 93. **A `shortcut: <limit>, <when to upgrade>` comment** is a recorded choice. Flips: load past the limit, no limit named, or it drops validation, data safety, access control or accessibility.
 
 ## Do not dismiss with

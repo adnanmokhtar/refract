@@ -30,7 +30,7 @@ What an ordinary code review does not see.
 - Every server sends it.
 - Queued before the booking was saved.
 - "Sent" although the provider refused it.
-- "Your fertility appointment" on a lock screen.
+- "Your fertility appointment" on a lock screen, in a mail subject or a web address.
 - A cancel link that ends before the visit, or that can be guessed.
 - Mail scanners open links: a cancel must need a press.
 

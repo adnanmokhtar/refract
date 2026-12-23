@@ -37,7 +37,7 @@ No quoted source, no finding. The sources, strongest first:
 ## Wrappers and boundaries
 
 8. **The wrapper's own code, stories and tests may use the raw primitive.** 9. **A capability the wrapper lacks is a gap in it:** name the missing prop.
-10. **Composition roots may cross layers.** 11. **Tests may import internals.** 12. **Type-only imports** break no runtime rule, unless the rule counts types.
+10. **Composition roots may cross layers.** 11. **Tests may import internals,** unless the rule forbids it. 12. **Type-only imports** break no runtime rule, unless the rule counts types.
 
 ## Names and copy
 

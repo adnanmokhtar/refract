@@ -15,7 +15,7 @@ What an ordinary code review does not see.
 - A balance column that is added to, with no entries behind it.
 - Two rounding rules: the buyer's receipt and the seller's statement disagree.
 - Gross value reported as revenue.
-- A refund that reverses the full amount from the seller and keeps the commission, or the reverse, with no rule.
+- A refund that reverses the full amount from the seller and keeps the commission, or the reverse, with no rule. One made in the provider's dashboard that never reaches the ledger.
 - Tax collected for the state counted as the seller's money.
 - The exchange rate taken at payout, so earnings move every day.
 

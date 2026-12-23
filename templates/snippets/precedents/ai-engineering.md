@@ -4,7 +4,7 @@ The verifier opens this for an AI candidate ([`refute-before-report.md`](../refu
 [`proof-oracles.md`](../proof-oracles.md) § AI engineering. A match clears the candidate unless the **Flips** evidence is shown with a `file:line`, a lockfile version or a dated provider page.
 Numbers are stable.
 
-**Trust-boundary rows are security's** (injection, tool authority, secrets to a provider, tenant scope of retrieval, MCP), judged under [`finding-verification.md`](../finding-verification.md); § 1 to 20 and § 29 are its calibration.
+**Trust-boundary rows are security's** (injection, tool authority, secrets to a provider, tenant scope of retrieval, MCP), judged under [`finding-verification.md`](../finding-verification.md); § 1 to 20 and § 29 are its calibration. Without that pack they are listed, never cleared.
 
 ## The claim, restated
 
@@ -17,10 +17,10 @@ A model id, parameter rule or SDK default is never stated from memory: use `mode
 
 1. **The user's own text in the user role** is the design. Flips: documents, mail or others' rows placed there as theirs. 2. **Tool results encoded in a labelled fence.** Flips: a payload can close it, or a write tool stays callable after the read.
 3. **Write tools withdrawn after a read of outside text, and a confirmation bound to tool, arguments and person in an earlier turn.** Flips: the flag is optional, the model sees the token, or arguments are not compared.
-4. **Ids checked against the session inside `execute`.** Flips: one tool does not. 5. **A tool list filtered in code.** Flips: only the prompt restricts it. 6. **Staff-written templates.** Flips: a tenant or import can write them.
+4. **Ids checked against the session inside `execute`.** Flips: one tool does not. 5. **A tool list filtered in code.** Flips: only the prompt restricts it, or a read-only mode still declares a write tool. 6. **Staff-written templates.** Flips: a tenant or import can write them.
 7. **A tenant's own names in its own prompt.** Flips: text from third parties or another tenant. 8. **Images shown as links, `react-markdown` without `rehype-raw`.** Flips: any renderer loads images.
 9. **Output coerced into a draft the user confirms.** Flips: a field sets price, quantity, status or access unchecked. 10. **A request deadline that aborts the call.** Flips: a worker or stream outlives it, or an error logs the prompt.
-11. **One app as MCP authorisation and resource server.** Flips: it forwards the caller's token, or takes JWTs with no audience check. 12. **A read-only MCP list asserted at boot.** Flips: a write tool registered on a condition.
+11. **One app as MCP authorisation and resource server.** Flips: it forwards the caller's token, or takes JWTs with no audience check. 12. **A read-only MCP list asserted at boot.** Flips: a write tool registered on a condition, or scope not checked per tool.
 13. **`/v1/messages` on an SMS client.** Flips: with `max_tokens`. 14. **A debit keyed by turn under a unique index.** Flips: a key per attempt. 15. **`cohere` in "coherence", `agent` in "user agent"** are noise.
 16. **Personal data with a transfer record.** Flips: another provider or category. 17. **`dangerouslyAllowBrowser` with the user's own key.** Flips: the operator's key. 18. **An extractable prompt with no secret.** Flips: it is the only access rule.
 19. **A namespace from the session.** Flips: from the body or the model. 20. **A knowledge base seeded by migration.** Flips: anything writes at run time. 29. **A guardrail plus gates** is fine; the classifier alone is the fault.

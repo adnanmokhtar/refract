@@ -26,7 +26,7 @@ A settings row with no token is `UNREADABLE`, a build row with no docker is `blo
 ## Pipeline
 
 7. **Masking on a job that is not required and leads to no deploy** is clear, once the rules API was read. Flips: required, or a deploy ancestor.
-8. **`always()` on cleanup, notify, or an aggregator that checks each result** is clear. Flips: the job deploys.
+8. **`always()` on cleanup, notify, or an aggregator that checks each result** is clear. Flips: the job deploys or publishes.
 9. **Path filters behind an `always()` aggregator** are clear. Flips: a filtered workflow emits a required check, which stays pending.
 10. **An aggregator is the finding** when it lacks `always()` or tests only `!= 'failure'` (a cancelled job passes).
 11. **`timeout-minutes` cannot sit on a `uses:` caller job.** Look in the called workflow.
@@ -77,7 +77,7 @@ A settings row with no token is `UNREADABLE`, a build row with no docker is `blo
 47. **`process.on(signal)` over a list that awaits the close** is a shutdown handler. Flips: it exits first, or omits SIGTERM.
 48. **A migration Job applied alone, then waited on,** is right. Flips: applied with the Deployments, not waited on, or never deleted.
 49. **Applying a Service, NetworkPolicy or RBAC** has no rollout to wait on. 50. **A migrate call in a test job** touches its throwaway database. Flips: a shared connection string.
-51. **A flag on in staging and off in production** is the ramp. Flips: production is ahead.
+51. **A flag on in staging and off in production** is the ramp. Flips: production is ahead, or a non-boolean differs.
 52. **Installing Argo CD or Flux itself** is not out-of-band. Flips: a namespace a CD target owns.
 53. **`ENV CI=true` does not freeze an install;** only `--frozen-lockfile` does. This never clears.
 54. **A write after `VOLUME` survives under BuildKit.** Flips: the legacy builder.

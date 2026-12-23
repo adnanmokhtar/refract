@@ -32,7 +32,7 @@ First: is this overlay, workspace or values file the one that deploys? Versions 
 
 16. **Multi-AZ, replication, CMK everywhere on dev** are Hardening. 17. **Cross-region copies of every bucket** are noise unless the RPO asks.
 18. **`skip_final_snapshot`, retention 0** are right on ephemeral stacks. Flips: the module default reaches production.
-19. **A Lambda DLQ on an SQS-polled function** does nothing: it belongs on the queue. 20. **SQS without a CMK** is encrypted already.
+19. **A Lambda DLQ on an SQS-polled function** does nothing: it belongs on the queue. Flips: S3, SNS or EventBridge invokes it too. 20. **SQS without a CMK** is encrypted already.
 21. **A replica or Multi-AZ is not a backup:** it repeats the `DROP`.
 22. **A static instance size** is never a cost finding without utilisation and a bill line. 23. **NAT per zone in production** is intended.
 24. **Lambda over 900 s and API Gateway over 29 s** can be valid (Managed Instances; a raised regional quota). Read the quota.
@@ -44,8 +44,8 @@ First: is this overlay, workspace or values file the one that deploys? Versions 
 
 30. **SSE needs no buffering setting on ingress-nginx or Caddy.** 31. **Caddy redacts Authorization;** it does log the query string.
 32. **`proxy_pass` to a ClusterIP name** needs no resolver. Flips: headless, ExternalName, or outside. 33. **Upstream keepalive is on by default from nginx 1.29.7.**
-34. **gixy TLS rules on a plain listener** are noise; `missing_resolver` is real. 35. **nginx does not resend a POST once sent;** Traefik only with `retryNonIdempotentMethod`.
-36. **No CAA, no DNSSEC** are low; a CAA that omits the CA in use is high. 37. **No etcd backup on a managed cluster** is clear.
+34. **gixy TLS rules on a plain listener** are noise; `missing_resolver` is real. 35. **nginx does not resend a POST once sent,** unless `non_idempotent` is set; Traefik only with `retryNonIdempotentMethod`.
+36. **No CAA, no DNSSEC** are low; a CAA that omits the CA in use is high, so is DNSSEC whose key can be deleted. 37. **No etcd backup on a managed cluster** is clear.
 38. **Object Lock in governance mode is not immutable.** 39. **A CNAME to CloudFront or an ELB** is not a takeover.
 40. **"`nginx -t` passed" proves nothing** about retries, cache or routes; a Traefik typo turns the file's routes into 404s. 41. **Open egress** is noise unless policy asks.
 
@@ -53,7 +53,7 @@ First: is this overlay, workspace or values file the one that deploys? Versions 
 
 42. **The replica floor includes KEDA** (`minReplicaCount`, default 0) and Argo `Rollout`.
 43. **A hand-bumped config revision** is a partial control. Flips: a config edited as a live lever.
-44. **"No spread" is no guarantee, not "one node":** the scheduler spreads softly by default.
+44. **"No spread" is no guarantee, not "one node":** the scheduler spreads softly by default. Flips: an SLO, PDB or zone-loss rule needs one.
 45. **A component installed by a runbook is in scope;** its chart defaults are its config. 46. **The drain time may be a constant in code.**
 47. **Written temporary sizing** is accepted risk until its exit condition. Flips: production traffic has begun.
 48. **Caddy `lb_try_duration` does not resend a write.** Flips: `lb_retry_match` names a write method.

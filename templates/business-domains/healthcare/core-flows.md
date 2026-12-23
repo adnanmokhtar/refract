@@ -9,7 +9,7 @@ Find the person by at least two facts → if unsure, a human decides → insuran
 Open one patient, name and birth date always in view → history, medicines, allergies → findings → decision → orders → sign.
 
 - Signing locks. Later: an addendum with name and time.
-- A trainee's note waits for the supervisor.
+- A trainee's note waits for the supervisor and is not billed before.
 - Copied text is marked as copied.
 - Drafts of others are visible as drafts.
 
@@ -27,7 +27,7 @@ Choose → checks: allergy, other medicines, dose by weight, age and kidneys, pr
 Order → sample → result → right patient, right order → who must see it → **seen** → acted on → patient told.
 
 - A list of orders without results.
-- Critical value: call a person, note who took it, escalate if nobody does.
+- Critical value: call a person, note who took it, escalate if nobody does. Open until a prescriber has seen it.
 - Corrected: tell again, louder.
 - If the orderer is away, someone else gets it.
 
@@ -41,7 +41,7 @@ Closed record → "emergency" and reason → in at once → someone checks later
 
 ## Bill (US)
 
-Signed visit → codes → check → claim → accepted? → payment or denial → fix or appeal in time → patient's part. Denied and rejected differ: the second never arrived.
+Signed visit → codes → check → claim → accepted? → payment or denial → fix or appeal in time → second insurer, if any → patient's part. Denied and rejected differ: the second never arrived.
 
 ## Patient's own access
 
@@ -61,4 +61,4 @@ A medicine given · a result told · data disclosed · a signed note · a wrong 
 
 ## Must be safe to repeat
 
-Every message in: result, admission, prescription answer · orders · claims · reminders.
+Every message in: result, admission, prescription answer · orders · prescriptions sent · signing · merge · claims · reminders.

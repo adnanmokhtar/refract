@@ -23,7 +23,7 @@ One end is not a candidate. Which end moves is decided at fix time: about half o
 6. **Placeholders** (`example.com`, `<token>`, `...`). Flips: a step that must run as written. 7. **Routes left out of the spec on purpose:** ask the router.
 8. **Env vars the platform or an SDK reads.** Flips: the doc says the app reads it. 9. **CAPS words and framework names** are not env vars or project symbols. Flips: the doc says the project defines it.
 10. **Anchors follow the renderer in use** (GitHub, MkDocs, Docusaurus differ). 11. **Translations behind under a banner or policy.** Flips: a different command, code or link.
-12. **Versioned docs describe their release.** Flips: served by default. 13. **Superseded ADRs** name removed things. 14. **Excerpts, transcripts, `no_run`** need not compile. Flips: a complete program in a copy-and-run step.
+12. **Versioned docs describe their release.** Flips: served by default. 13. **Superseded ADRs** name removed things. Flips: the status says Accepted. 14. **Excerpts, transcripts, `no_run`** need not compile. Flips: a complete program in a copy-and-run step.
 15. **429, 999, 403** are not dead links. Flips: 404, 410 or DNS failure, twice. 16. **The doc is the contract** (spec-first API, public CLI): then the code is wrong. Never edit the doc to bless it.
 17. **Generated docs** are fixed at their source. 18. **Versions per package** are not a mismatch. 19. **`kubectl`, cloud and third-party flags** are unverified, not dead. Flips: a manifest here names it otherwise.
 20. **A generator's banner** names its own repo. 21. **Steps that need a secret or account** are prerequisites. 22. **Style is a nit** unless an enforced linter says so. 23. **Internal docstrings** are low. Flips: a published package.

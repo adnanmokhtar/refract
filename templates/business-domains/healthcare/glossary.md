@@ -19,7 +19,7 @@ Care for patients: record, order, prescribe, bill. If it only books visits, it i
 | **Medication list** | what they really take, from all sources | active, stopped |
 | **Consent** | for what, to whom, until when | given, withdrawn, expired |
 | **Coverage** | may change between booking and visit | active, ended |
-| **Claim** | the bill to the insurer | sent, accepted, paid, denied, appealed |
+| **Claim** | the bill to the insurer | sent, rejected, accepted, paid, denied, appealed |
 | **Referral** | open until the answer was **read** | sent, booked, seen, closed |
 
 ## Do not confuse

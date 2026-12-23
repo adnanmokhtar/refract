@@ -83,12 +83,12 @@ again. Numbers are stable. Read versions from the lockfile.
 | Laravel `--isolated` | skips and exits 0, even on a stale lock |
 | Rails | the others crash |
 | Prisma Migrate | wait 10 s, then fail |
-| Flyway, Liquibase, Knex, golang-migrate, EF Core 9 | **wait** (a killed Liquibase leaves its lock) |
+| Flyway, Liquibase, Knex, golang-migrate, EF Core 9 (not its SQL scripts) | **wait** (a killed Liquibase leaves its lock) |
 
 78. **A Socket.IO adapter, object storage, an outbox** reach every replica. Lost telemetry is accepted.
 79. **Overload controls may live at the edge.** Not in the repo: Unconfirmed. No load shedding alone is Hardening.
 80. **Readiness may follow a per-pod dependency.** Liveness on a shared one never clears.
-81. **Serial queues and low concurrency may be chosen.** Flips: the arithmetic shows a growing backlog. 82. **Herding needs one shared minute or TTL.**
+81. **Serial queues and low concurrency may be chosen.** Flips: the arithmetic shows a growing backlog, or a side effect with no dedupe. 82. **Herding needs one shared minute or TTL.**
 
 ## Browser
 

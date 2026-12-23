@@ -52,7 +52,7 @@ What an ordinary code review does not see.
 - Check page says valid from a stored copy.
 - Issued for "all seen" when the text says "passed".
 - Name typed by the learner, freely.
-- Two for one course.
+- Two valid ones for one course and period.
 
 ## Classes
 
@@ -63,7 +63,7 @@ What an ordinary code review does not see.
 
 ## Other tools
 
-- Sign-in from another tool not checked for signature and age.
+- Sign-in from another tool not checked for signature, age and single use.
 - Package tells "completed" and "failed" at once: choose which wins.
 - Grade returned twice, or for the wrong attempt.
 - Uploads opened by the teacher without a virus check.

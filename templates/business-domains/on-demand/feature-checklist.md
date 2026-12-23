@@ -16,7 +16,7 @@
 ## Worker
 
 - [ ] Application with status of each paper and its expiry.
-- [ ] Offer that shows pay, distance, place before accepting.
+- [ ] Offer that shows pay, distance, area before accepting.
 - [ ] One-hand use, large buttons, works offline, light on battery.
 - [ ] Navigation, waiting timer, proof capture.
 - [ ] Earnings per trip and week; payout date; instant payout with its fee.

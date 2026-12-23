@@ -9,7 +9,7 @@ Write → build quiz → preview as a learner → publish. While people are insi
 
 ## Enrol
 
-Buy, code, assignment by a manager, list from the school. One person, one course, one active enrolment. Coming back restores the progress. Removed from the list by a sync: suspend, do not delete.
+Buy, code, assignment by a manager, list from the school. One person, one course, one active enrolment (per class where there are classes). Coming back restores the progress. Removed from the list by a sync: suspend, do not delete.
 
 ## Learn
 
@@ -46,7 +46,7 @@ Assign by role → remind → overdue to the manager → proof → again next ye
 
 ## Refund
 
-By time and share seen. Ends access and, if issued, the certificate.
+By time and share seen. Ends access and, if issued, the certificate. A cancelled subscription runs to the end of the paid period.
 
 ## End of term
 

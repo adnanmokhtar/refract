@@ -56,7 +56,7 @@
 - Lessons that adapt by AI before there is data.
 - Points and badges.
 - Own video calls.
-- Watching people by camera in exams; ask whether another exam form will do.
+- Watching people by camera in exams; ask whether another exam form will do. Accredited distance courses must still verify who sits it.
 - Own video player and storage.
 - Every old package standard at once.
 - Certificates on a blockchain.

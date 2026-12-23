@@ -34,7 +34,7 @@ parameter group in the repo is `UNREAD`: Unconfirmed, with the setting to read.
 ## Dual write and outbox
 
 10. **Commit then publish of an advisory event** with a reconciler is fine. Flips: another service relies on the fact.
-11. **A framework outbox is the control.** After-commit enqueue clears the phantom message but **not** the loss window.
+11. **A framework outbox is the control** (a database queue only on the same connection). After-commit enqueue clears the phantom message but **not** the loss window.
 12. **A relay may publish twice.** The fault is marking before the publish is confirmed, a consumer with no reserve, or a gap-blind cursor.
 13. **`WHERE id > $last` is safe with one serial writer** or a log-ordered source, or a lag longer than the longest transaction plus a rescan. A sequence, `now()` or UUIDv7 is minted before commit. Flips: concurrent writers and a cursor that takes the newest value. Also flips: the mark is read in one statement and the rows in a second under READ COMMITTED, so a row is taken twice (cleared by one statement, a snapshot, or a sum bounded by the mark).
 
@@ -63,7 +63,7 @@ parameter group in the repo is `UNREAD`: Unconfirmed, with the setting to read.
 
 ## Contracts and event sourcing
 
-28. **Additive optional changes are compatible** (an Avro default, a new protobuf number).
+28. **Additive optional changes are compatible** (an Avro default, a new protobuf number; a JSON field only for tolerant readers).
 29. **`streamState: ANY` is right for facts with no rule.** Flips: a decision was made from loaded state.
 30. **Marten, Axon JPA and Python `eventsourcing` own the uniqueness constraint.**
 

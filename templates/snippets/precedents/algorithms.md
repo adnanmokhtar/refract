@@ -44,7 +44,7 @@ one step; it does not refute. A model's opinion of a complexity class is not evi
 ## Distance
 
 24. **Leaflet is `[lat, lng]`;** GeoJSON, PostGIS and Mapbox are longitude first. 25. **`ST_DWithin` in a metric projection or `::geography`** is metric.
-26. **Haversine** is fine for display. 35. **A service area that cannot cross 180°** needs no split.
+26. **Haversine** is fine for display. Flips: a stated tolerance below its error (about 0.5%). 35. **A service area that cannot cross 180°** needs no split.
 
 ## Rounding and sketches
 

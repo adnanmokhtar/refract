@@ -23,7 +23,7 @@
 - [ ] Stock receipt, count, transfer, adjustment with a reason; low-stock alert.
 - [ ] Product import and bulk price change with preview.
 - [ ] Coupons with minimum, scope, dates, limits per code and per customer, stacking rule.
-- [ ] Customer block and notes; fraud hold queue.
+- [ ] Customer block and notes; fraud hold queue; payment tries limited per card, address and IP.
 - [ ] Dispute list with deadlines and evidence.
 
 ## Money and reports

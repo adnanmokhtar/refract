@@ -39,14 +39,14 @@ What an ordinary code review does not see.
 - Reserve at a set sum for all, never looked at again.
 - "Not covered", with no clause.
 - Same invoice paid twice, to garage and customer.
-- Payee changed by a mail from "the garage".
+- Payee changed by an email from "the garage".
 - Closed to make the figures nice, reopened next month.
 - Photos with place and time stripped: proof gone.
 - Late reports after the end of the policy refused by the form.
 
 ## People
 
-- Beneficiary shares that add up to 90.
+- Beneficiary shares that add up to 90, or the first already dead and the second in line ignored.
 - Ex-partner still named.
 - Death reported by a relative who cannot sign in.
 - Notes with opinions on the customer.
@@ -60,7 +60,7 @@ What an ordinary code review does not see.
 
 ## Notices and storms
 
-- Notice by mail where paper is required.
+- Notice by email where paper is required.
 - Sent, but no proof.
 - System slows on the one day it matters.
 - Policies sold while the storm is on the map.

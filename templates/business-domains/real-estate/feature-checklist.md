@@ -37,7 +37,7 @@
 
 - [ ] Licences and mandates that end soon.
 - [ ] Review of deals before closing.
-- [ ] Commission splits, frozen per deal.
+- [ ] Commission splits, frozen per deal; yearly tax forms for agents and referrers.
 - [ ] Feed state per outside site.
 
 ## Things v1s commonly miss

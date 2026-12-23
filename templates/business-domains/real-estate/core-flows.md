@@ -23,7 +23,7 @@ Ask → owner or tenant agrees → who comes → code or key for that time only 
 
 ## Offer
 
-Written, conditions, end time → **shown to the owner, each one** → yes, no, counter. A counter ends the first offer. Time zone on the deadline. Accepted: others told, not before it is signed.
+Written, conditions, end time → **shown to the owner, each one** (unless waived in writing) → yes, no, counter. A counter ends the first offer. Time zone on the deadline. Accepted: others told, not before it is signed.
 
 ## To the keys
 

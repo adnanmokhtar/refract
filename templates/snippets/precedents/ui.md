@@ -25,7 +25,7 @@ What the source shows fully (`user-scalable=no`, no `alt`, blocked paste) needs 
 16. **Backdrop click** is fine with Escape and a close button. 17. **A clickable row with a real link inside** is fine. 18. **`outline: none` with a visible ring** passes.
 19. **Disabled controls and logos** are exempt from contrast; placeholders are not. 20. **Links in a sentence** are exempt from target size. 21. **Tables and maps may scroll sideways** in their own box.
 22. **`tabindex` -1 and 0** are fine; only positive is the fault. 23. **`autoFocus` in a dialog** is fine. 24. **`aria-label` on a landmark** is right; on a `div` ask axe. 25. **`role="alert"` inserted with its text** is low; a `status` region inserted with its text is the fault.
-26. **Toast libraries** announce for themselves. 27. **Route changes are announced by Next App Router and SvelteKit;** Nuxt when its announcer is placed; React Router, Vue Router, Angular do not.
+26. **Toast libraries** announce for themselves. 27. **Route changes are announced by Next App Router and SvelteKit;** Nuxt when its announcer is placed; React Router, Vue Router, Angular do not. Flips: titles missing or the same.
 28. **RTL reversal** is no focus fault. 29. **Native validation** satisfies 3.3.1. 30. **`autocomplete` is only for the user's own data.** 31. **Passkeys and magic links** pass 3.3.8. 32. **Muted autoplay under 5 s** passes.
 33. **Hover that only prefetches** is fine. 34. **A click listener over real buttons** is fine.
 

@@ -27,6 +27,7 @@ What an ordinary code review does not see.
 - Check, then write: two payments pass.
 - Key kept in a cache that is emptied.
 - Same key, other amount: refuse, do not return the old answer.
+- Key not tied to its customer: one sees another's payment.
 - **Timeout taken as failure: released and sent again.**
 - Provider's message handled before our own row is saved.
 - Interest run on three servers.

@@ -26,7 +26,7 @@ Move parcels or freight from one address to another, by outside carriers or an o
 
 - **Shipment / parcel**: two of three boxes delivered is not "delivered".
 - **Quote / charge**: what you showed; what the carrier bills weeks later after weighing.
-- **Actual / dimensional weight**: the scale; volume divided by the carrier's divisor. The larger is billed.
+- **Actual / dimensional weight**: the scale; volume divided by the carrier's divisor. The larger is billed. US pallet freight goes by class.
 - **Tracking number / your reference / master number**: one parcel; your order; a group of parcels. Tracking numbers are reused after months.
 - **Event time / received time**: when it was scanned; when you heard. Order by the first.
 - **Void / refund of a label**: asked; money back. The second may never come.

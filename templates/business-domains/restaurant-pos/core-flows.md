@@ -32,11 +32,11 @@ By seat, by item, evenly, by amount.
 
 ## Close the day
 
-No open tickets → capture all → count drawers → tips declared and shared → Z report → locked. Later corrections are new entries **today**, never changes to a closed day. The close follows the restaurant's local time.
+No open tickets (or a manager's recorded exception) → capture all → count drawers → tips declared and shared → Z report → locked. Later corrections are new entries **today**, never changes to a closed day. The close follows the restaurant's local time.
 
 ## Refund
 
-After payment only, by a manager, to the same method, against the same ticket. Stock does not come back.
+After payment only, by a manager, to the same method, against the same ticket. Stock does not come back. A paid ticket is never reopened: a new one refers to it.
 
 ## Orders from outside
 
@@ -45,7 +45,7 @@ Website, table code and delivery apps make the same ticket with a **channel**.
 - Unpaid table-code orders and paid app orders follow different rules.
 - Accept or refuse within the app's time; pausing must reach every app.
 - An app's cancellation must reach the kitchen screen.
-- The app pays weekly, less its commission: match by order.
+- The app pays weekly, less its commission: match by order. Its tip is the courier's.
 
 ## No internet
 

@@ -28,7 +28,7 @@
 - [ ] Alerts with case, notes, decision.
 - [ ] Freeze: account, payee, country, payment kind.
 - [ ] Two people for corrections, limits, large payouts.
-- [ ] Record of who saw and did what.
+- [ ] Record of who saw and did what; only added to, kept apart from the app.
 - [ ] Reports to the authority.
 
 ## Operations

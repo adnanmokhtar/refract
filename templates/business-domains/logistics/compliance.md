@@ -11,7 +11,7 @@ Checked 2026-12. Three questions decide most of it: do you drive or only arrange
 | **Into the US** | the exemption for parcels under 800 dollars is suspended for all countries and ends by law on 2027-07-01. Every parcel needs a code, origin and someone who pays |
 | **Everywhere** | true value, true origin, a named importer. Low values are fraud, whoever asks for them |
 
-- Goods made with forced labour are stopped at the US border; the importer must prove the opposite for listed regions.
+- Goods made with forced labour are stopped at the US border; the importer must prove the opposite for Xinjiang and listed companies.
 - **Sanctions**: screen sender, receiver and goods at booking and again when lists change. A hit stops the parcel until someone decides.
 - Say before purchase who pays duty.
 
@@ -30,13 +30,13 @@ Checked 2026-12. Three questions decide most of it: do you drive or only arrange
 
 ## Dangerous goods
 
-Lithium batteries, perfume, aerosols and paint count. Each mode has its own rules: air (IATA, new each year), sea (IMDG), road (ADR in Europe, 49 CFR in the US). Ask what is inside, block what the service refuses, print the right marks, train the people who pack. **Start with "not accepted".**
+Lithium batteries, perfume, aerosols and paint count. Each mode has its own rules: air (IATA, new each year), sea (IMDG), road (ADR in Europe, 49 CFR in the US). Ask what is inside, block what the service refuses, print the right marks, train those who pack and drive; some loads need a special licence. **Start with "not accepted".**
 
 ## Personal data
 
-- Name, address, phone and location are personal data, for receivers and drivers.
+- Name, address, phone and location are personal data, for receivers and drivers. US texts: recorded consent and a way to stop.
 - Driver location: at work only, told in advance, short retention. Works councils may have a say.
-- Face login needs written consent in Illinois, and special grounds in the EU.
+- Face login needs written consent and a published deletion date in Illinois, and special grounds in the EU.
 - Delivery photos: the parcel and the door, not people.
 - Senders are usually the controller, you the processor: contract needed. See `gdpr.md` overlay.
 
@@ -48,4 +48,4 @@ Lithium batteries, perfume, aerosols and paint count. Each mode has its own rule
 
 ## Keep
 
-Customs papers: 5 years in the US, 3 to 10 in EU countries. Proof of delivery: as long as a claim or card dispute may come. Exact driver traces: weeks, not years.
+Customs papers: 5 years in the US, 3 to 10 in EU countries. US trucking: vehicle checks 3 months, tests up to 5 years, driver file 3 years after leaving. Proof of delivery: as long as a claim or card dispute may come. Exact driver traces: weeks, not years.

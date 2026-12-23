@@ -2,7 +2,7 @@
 
 ## Open an account
 
-Data → identity → sanctions and public-office lists → risk → open with limits, or a person decides. Firms: owners too. Refused: say as much as the law allows. **Checks come again**: lists daily, papers when they run out, all of it when something changes.
+Data → identity → sanctions and public-office lists (former holders, family, associates too) → risk → open with limits, or a person decides. Firms: owners too. Refused: say as much as the law allows. **Checks come again**: lists daily, papers when they run out (limits fall until renewed), all of it when something changes.
 
 ## Every movement
 

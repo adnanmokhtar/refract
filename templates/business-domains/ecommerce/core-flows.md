@@ -31,7 +31,7 @@ Request → approve → label → receive → inspect → refund, exchange or re
 
 - The refund goes to the original payment method unless the buyer agrees otherwise. Cash on delivery needs another way to pay back.
 - It never exceeds what was captured less earlier refunds.
-- Decide who pays shipping back, whether outbound shipping is refunded, and how an order discount is shared among the returned lines.
+- Decide who pays shipping back, whether outbound shipping is refunded (EU withdrawal: yes, the standard rate), and how an order discount is shared among the returned lines.
 - Refunded without a return, and returned without a refund, are both normal. Reports keep them apart.
 
 ## Dispute

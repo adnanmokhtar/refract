@@ -51,7 +51,7 @@ interceptor, serializer, base class. Versions come from the lockfile, or the row
 - **B-R8** A schedule may overlap: fine when read-only or idempotent. Flips: side effects and a run longer than the period.
 - **B-R9** Cron with no zone: fine in a UTC process with a UTC meaning. Flips: a business cutoff, or 00:00 to 03:59 in a DST zone.
 - **B-R10** No `return` after `http.Error`: Low when only a log follows, High when a write follows.
-- **B-R11** Rails `return` inside `transaction`: commits up to 6.1 and from 7.2, rolls back in 7.0 and 7.1. State the version.
+- **B-R11** Rails `return` inside `transaction`: commits up to 6.1 and from 7.2, rolls back in 7.0 and 7.1. State the version. Flips: a half-done unit is committed.
 - **B-R14** Lazy config read: fine behind a flag. Flips: a required key is first read in a request.
 - **B-R15** Repeated key in a loop: fine when the producer enforces uniqueness. **B-R16** Tests on SQLite: Flips when production is not SQLite and the class is locking, ordering or isolation.
 
@@ -60,13 +60,13 @@ Which migration runner locks at boot: [`performance.md`](performance.md) § 77.
 ## Public API guidelines
 
 Faults: **B-G1** PATCH writes every DTO field and wipes omitted ones · **B-G3** a lifecycle field set by PATCH, not an action · **B-G4** an etag
-exposed but ignored · **B-G8** a key stored before validation, so the corrected retry is refused · **B-G9** an unbounded array · **B-G11** a
+exposed but ignored · **B-G8** a key stored before validation, so the corrected retry is refused, or a 5xx retry that repeats a half-done effect · **B-G9** an unbounded array · **B-G11** a
 token reused with other filters · **B-G15** a synchronous batch that commits partly with one status · **B-G18** rename, remove, retype, a new
-required field, a tighter format · **B-G20** an upstream error passed through · **B-G22** long work with no status URL · **B-G23** `null` with two meanings.
+required field, a tighter format, a new value in an enum not declared open · **B-G20** an upstream error passed through · **B-G22** long work with no status URL · **B-G23** `null` with two meanings.
 
 Not faults: **B-G2** PUT resets fields the caller left out · **B-G5** no dedupe key when no client retries · **B-G6** a replay returns the current
-resource (never a new id) · **B-G7** any 4xx for the same key with a new body · **B-G10** an over-max page size coerced down, fewer rows than asked ·
-**B-G12** an opaque token that expires · **B-G13** no `next` on the last page · **B-G14** an estimated `total` · **B-G17** unknown fields stripped or
+resource (never a new id) · **B-G7** any 4xx for the same key with a new body · **B-G10** an over-max page size coerced down, fewer rows than asked (no maximum at all is a fault) ·
+**B-G12** an opaque token that expires (never an access check) · **B-G13** no `next` on the last page · **B-G14** an estimated `total` · **B-G17** unknown fields stripped or
 refused, one choice per API · **B-G19** URL versioning. Missing field detail (**B-G21**), envelope (**B-G16**) or currency (**B-G24**): P1.
 
 ## Decoys met in real repositories
@@ -75,17 +75,17 @@ refused, one choice per API · **B-G19** URL versioning. Missing field detail (*
 - **B-D2** `@Res()`: clear when every branch sends or throws. Flips: a branch returns with no send, or skips a needed interceptor.
 - **B-D3** On Fastify `.status()` is valid and v5 redirect is `(url, code)`. Flips: `.json(`, `.sendStatus(`, `.setHeader(`.
 - **B-D4** One non-unique sort key: clear on an internal drain whose rows leave the filter. Flips: a client pages it, or it is cut at a cap.
-- **B-D5** `bigint` typed `number`: clear behind one mapper with a pinning test. **B-D6** An old door with its own documented error shape. Flips: its map lacks unique, FK or timeout arms.
+- **B-D5** `bigint` typed `number`: clear behind one mapper with a pinning test and values below 2^53. **B-D6** An old door with its own documented error shape. Flips: its map lacks unique, FK or timeout arms.
 - **B-D7** A unit test's own pipe: clear when the e2e run uses the real app. **B-D8** `reply.send` with no `return`: clear in Nest, not in a raw Fastify handler.
 - **B-D9** A paging kernel that clamps, allow-lists and tiebreaks clears its callers. **B-D10** A raw param checked by an assert or lookup before use is clear.
 - **B-D11** Match whole path segments: `accounts` is not `count`. **B-D12** Dates kept as validated strings are clear.
 - **B-D13** Initialisers on query DTOs are fine. Flips: on an Update DTO, where an omitted field is reset.
 - **B-D14** A sound idempotency module: key per tenant and operation, caller in the fingerprint, live lease 409, lapsed lease never re-run.
 - **B-D15** An error family mapped by one application mapper. Flips: one path skips it, or its default arm is 500.
-- **B-D16** A schema pipe over the whole body. Flips: `z.any()`, `.passthrough()`, or a decorator with no pipe.
+- **B-D16** A schema pipe over the whole body. Flips: `z.any()`, `.passthrough()`, a decorator with no pipe, or a failed parse that passes the raw value on.
 - **B-D17** A Nest catch-all on Fastify that ignores `statusCode`: Fastify's own refusals arrive as `HttpException`. Flips: a library error with `statusCode` thrown in a handler, or a plain `Error` in a hook (both 500).
 
 ## Do not dismiss with
 
 "The validator is global" (a union-typed or `unknown` body is never seen) · "`@IsOptional` skips only an absent key" (`null` too) ·
-"the filter maps every error" (the framework's 400, 404, 413, 415, 429?) · "oasdiff runs" (with `--fail-on ERR`?).
+"the filter maps every error" (the framework's 400, 404, 413, 415, 429?) · "oasdiff runs" (with `--fail-on ERR`?) · "the job is idempotent" (a status check on a copy is no reserve).

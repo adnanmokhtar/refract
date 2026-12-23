@@ -33,7 +33,7 @@ What an ordinary code review does not see.
 
 ## Text
 
-- Pasted HTML published raw.
+- Pasted HTML, or a reader's comment, published raw.
 - Rich text stored as HTML of one old front end.
 - Images pasted into the text as data.
 - File name used as description.

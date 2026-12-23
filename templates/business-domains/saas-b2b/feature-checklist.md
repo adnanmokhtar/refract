@@ -12,7 +12,7 @@
 ## Sign-in
 
 - [ ] Password, Google, Microsoft; passkeys.
-- [ ] MFA with recovery codes, required per workspace.
+- [ ] MFA with recovery codes, required per workspace; asked again before deletion, keys and billing changes.
 - [ ] List and end sessions.
 - [ ] SAML and OIDC per workspace, domain check, enforcement, emergency access.
 - [ ] SCIM: create, change, remove, groups to roles.
@@ -31,7 +31,7 @@
 
 - [ ] Keys with scope, expiry, last use, shown once.
 - [ ] Service accounts that outlive employees.
-- [ ] Signed webhooks with retries, log, resend, test.
+- [ ] Webhooks signed with a timestamp, retries, log, resend, test.
 - [ ] Limits per workspace; versions with an end date.
 
 ## What large customers ask
@@ -50,7 +50,7 @@
 
 ## Things v1s commonly miss
 
-- Removing a member ends their sessions and keys.
+- Removing a member ends their sessions and personal keys.
 - Over the limit after a downgrade.
 - Password reset still working with single sign-on enforced.
 - An integration that stops because its maker left.

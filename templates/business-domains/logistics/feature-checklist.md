@@ -61,6 +61,6 @@
 - An own route solver or own maps. Buy or use an open one.
 - Learned arrival times before the simple average is shown.
 - Drones, lockers of your own.
-- All dangerous goods classes; begin with limited quantities.
+- All dangerous goods classes; begin with none, then limited quantities.
 - Cold-chain sensors without cold goods.
 - Ten carriers before two work fully.

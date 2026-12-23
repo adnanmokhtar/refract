@@ -9,9 +9,9 @@ Taking the buyer's money and paying sellers can be a licensed activity (payment 
 ## Knowing the seller
 
 - Identity, company registration, real owners, bank account in the same name. The provider may do the check; you still act on the result.
-- Sanctions lists at joining, on every change and on a schedule. A hit stops payouts at once.
-- **EU Digital Services Act**: collect and check a trader's name, address, registration and payment account **before** they sell to consumers, and show the buyer who they are. Buyers can report illegal goods, and decisions give reasons.
-- **US INFORM Consumers Act**: verify high-volume sellers and show contact details.
+- Sanctions lists at joining, on every change and on a schedule. A hit stops payouts at once. If you are the licensed party: watch for odd patterns and report within the legal days.
+- **EU Digital Services Act**: collect and check a trader's name, address, registration and payment account **before** they sell to consumers, and show the buyer who they are. Buyers can report illegal goods, and decisions give reasons. Small firms are exempt from the trader check.
+- **US INFORM Consumers Act**: verify sellers with 200 sales and $5,000 in 12 months; show contact details from $20,000 a year.
 
 ## Tax
 
@@ -25,7 +25,7 @@ Taking the buyer's money and paying sellers can be a licensed activity (payment 
 
 - Consumer withdrawal, delivery and price rules as in `ecommerce`: the EU withdrawal button also has to work for a seller's goods.
 - Say clearly if the seller is a business or a private person. Rights differ.
-- Unsafe or recalled goods: take down and tell the buyers (EU product safety rules since December 2024).
+- Unsafe or recalled goods: take down and tell the buyers (EU product safety rules since December 2024). Alcohol, tobacco, weapons, medicines, protected species: banned or licensed by place.
 
 ## Fairness to sellers
 
@@ -39,8 +39,8 @@ EU Regulation 2019/1150 still applies; its repeal is proposed. It asks for:
 ## Card disputes
 
 - The platform is usually the merchant, so the bank takes the money from it.
-- Visa's monitoring counts fraud and disputes together. Since April 2026 the merchant limit is 1.5% in the EU, US, Canada and Asia Pacific. One bad seller can push everyone over: watch the ratio **per seller**.
+- Visa's monitoring counts fraud and disputes together. Since April 2026 the merchant limit is 1.5% in the EU, US, Canada and Asia Pacific, from 1,500 cases a month. One bad seller can push everyone over: watch the ratio **per seller**.
 
 ## Data
 
-Buyer details go to the seller only for that order. Seller identity papers and bank data are kept apart, read by few, and deleted when the anti-money-laundering period ends (five years in many countries). See the `gdpr.md` and `pci-dss.md` overlays.
+Buyer details go to the seller only for that order. Seller identity papers and bank data are kept apart, read by few, and deleted when the anti-money-laundering period ends (five years in many countries). Orders, payouts and ledger stay for the tax period, often 6 to 10 years. See the `gdpr.md` and `pci-dss.md` overlays.

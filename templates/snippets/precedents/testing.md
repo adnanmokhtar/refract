@@ -40,10 +40,10 @@ First: is the test collected, and does a CI job run it? Judge in CI's environmen
 ## Determinism, doubles, coverage
 
 34. **Sleep under a fake clock** is fine. 35. **Clock reads for durations** are fine. 36. **Seeded randomness** is fine; pytest-randomly hides an unseeded Faker, so vary the seed. 37. **Shared immutable fixtures** are fine.
-38. **Real network in a tagged e2e suite** is fine. 39. **Mocking collaborators is the point;** mocking the code under test is the fault. 40. **Testcontainers is the real engine;** PGlite lacks locking; SQLite only when production is.
+38. **Real network in a tagged e2e suite** is fine. 39. **Mocking collaborators is the point;** mocking the code under test is the fault. 40. **Testcontainers is the real engine** on production's major version; PGlite lacks locking; SQLite only when production is.
 41. **Equivalent mutants** leave the count with a reason. A lane's exit code is not its verdict (gremlins exits 0 under its threshold); `npx stryker` with no local core runs a dead package.
 42. **A race the test exposes is a product bug,** never fixed by a wait. 43. **Style smells** are never findings. 44. **Jest gives each file its own `process.env`.** Flips: another runner, or a write inside one case.
-45. **A sweep over all registered routes** covers routes nobody names. Flips: it excludes the route, or checks only "no 5xx".
+45. **A sweep over all registered routes** covers routes nobody names. Flips: it excludes the route, checks only "no 5xx", or reads only guard metadata when the question is the refusal or the tenant.
 46. **A fixed future date** is data when nothing compares it to the clock. Flips: an integration test.
 
 ## Do not dismiss with

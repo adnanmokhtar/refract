@@ -54,7 +54,7 @@ the **Flips** evidence makes it a candidate again. Numbers are stable.
 34. **`SET LOCAL` in a transaction is safe behind a pooler.** A session `SET` of the tenant is the fault: the next client inherits it.
 35. **Analytics on a replica is fine.** Read-after-write on a replica is the fault; a sticky primary or an LSN wait is the control.
 36. **A global `statement_timeout` is not expected.** Look for a per-role or per-connection one; migration and report roles may be longer.
-37. **A pool that checks on borrow, or expires below the server's idle limit, is safe** from "server has gone away".
+37. **A pool that checks on borrow, or expires below the server's and load balancer's idle limit, is safe** from "server has gone away".
 
 ## Backups and retention
 

@@ -13,7 +13,7 @@ Service, maybe a person, dates → free times.
 
 Choose → hold → details → pay if asked → confirm.
 
-- **The database refuses overlaps**, not a check in code. In Postgres: an exclusion constraint on resource and time range.
+- **The database refuses overlaps** (except one marked deliberate), not a check in code. In Postgres: an exclusion constraint on resource and time range.
 - A class counts places in the same step that takes one.
 - A hold ends by the server's clock. Payment that arrives after it ended: book if still free, else refund by itself and say so.
 - Show price, deposit, fees and deadline before the button.
@@ -38,7 +38,7 @@ Link that cannot be guessed → what it costs **now** → confirm → refund les
 
 ## Move
 
-New slot first, then release the old, as one step. If the new one is gone, nothing has changed. Deposit and history move along. Limit how often, or moving becomes a free late cancel.
+New slot first, then release the old, as one step. If the new one is gone, nothing has changed. Deposit and history move along. Limit how often and how late, or moving becomes a free late cancel.
 
 ## No-show
 
@@ -58,7 +58,7 @@ List of the day → move, replace or cancel in one go → messages → refunds. 
 
 ## Outside calendar
 
-Their events block time here; ours appear there. Ours do not come back as theirs. If an event lands on a booking, **the booking stands** and someone is asked. A broken link raises an alarm.
+Their events block time here (every date of a repeating one); ours appear there. Ours do not come back as theirs. If an event lands on a booking, **the booking stands** and someone is asked. A broken link raises an alarm.
 
 ## Cannot be undone
 
