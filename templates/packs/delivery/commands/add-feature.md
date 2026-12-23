@@ -304,6 +304,11 @@ per new primitive or dependency. Then:
   `lane`; it reads its slice, the interfaces, the lane skill. One task at a time; mark each task done
   in `plan.md § Status`. At T3, tasks with disjoint paths in `§ Work split` may run as parallel
   implementers with `isolation: worktree`; you integrate, and two writers never share a file.
+- **A new implementer for each task**, never a message to the one that has already reported: a
+  second report may not be delivered. At every tier and phase, a notice that an agent "is waiting on
+  its own background work" is no reason to wait. Its result is in the notice, or is the last message
+  of the output file it names: read it, look at what still runs (`ps`), stop a command that uses no
+  processor, and go on. Before ending a turn to wait, name what you wait for and see it working.
 - **Infra tasks — one writer of CI / IaC.** A task whose paths are CI files, a Dockerfile or compose
   file, an IaC root or manifests (`python3 .claude/scripts/ownership-guard.py who <path>
   --agent=platform-engineer` says `allowed`) goes to `@platform-engineer` *(devops pack)*, not to the

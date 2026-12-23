@@ -1,0 +1,1 @@
+{"tool_input": {"command": "cd apps/web && npx vitest run 2>&1 | grep -E \"Tests|FAIL\""}}

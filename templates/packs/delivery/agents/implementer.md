@@ -63,7 +63,10 @@ is `NEEDS_INPUT` (a deviation the human re-approves), never a silent edit.
    for all its files (a loop starts the runner once a file), the packages and the type check side by
    side, the type check by the project's own command, which goes on from its last run. PostToolUse sensors (`post-edit-check.sh`,
    `oracle-check.py`) report as you go; fix what they report.
-4. Return one line. A red criterion you cannot turn green within `THR-LOOP.fix_loops_max` attempts
+4. End what you started before you return: a slow command is moved to the background by itself, and
+   your caller waits while anything of yours still runs. List it (`jobs`, `ps`); take the result you
+   need, and stop by its id a command of yours that uses no processor or that you no longer need.
+5. Return one line. A red criterion you cannot turn green within `THR-LOOP.fix_loops_max` attempts
    is `INCOMPLETE` with the failing output path — never a weakened test.
 
 ## Hard rules
