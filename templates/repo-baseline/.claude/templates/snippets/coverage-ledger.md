@@ -1,7 +1,7 @@
 ---
 artifact: coverage-ledger
 purpose: The one contract every scanning command owes its reader — what it LOOKED AT, not only what it found.
-imported-by: commands that scan a population and report findings (/optimize, /polish, /align, /unify-surfaces, /security-audit, /db-audit, /perf-audit, and any pack audit skill).
+imported-by: commands that scan a population and report findings (the whole-repo audit commands of the packs).
 ---
 
 # Coverage ledger — say what you looked at

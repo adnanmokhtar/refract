@@ -34,7 +34,7 @@ suppressed into one counted summary WARN; anything **not** listed is a hard FAIL
   `<citing-file>::<artifact>::<ordinal>` for SCAFFOLD-ORDINAL. No line numbers, deliberately:
   a citation that merely moves down a file is the same citation.
 
-**The backlog is 6 lines — 0 of them `REPAIR:`.** If a comment anywhere in the repo advertises a
+**The backlog is 4 lines — 0 of them `REPAIR:`.** If a comment anywhere in the repo advertises a
 different number, that comment is stale; this file is the authority. **Both numbers are checked
 against the entries below on every run** and the gate FAILs when they disagree, so this sentence is
 a contract rather than a note: it cannot rot into a worklist that is not there, and a ledger read

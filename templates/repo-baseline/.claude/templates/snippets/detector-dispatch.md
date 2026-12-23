@@ -1,6 +1,6 @@
 ---
 purpose: How a whole-repo audit command decides a detector is installed, loads it, and runs it with or without a shell. One rule for both install shapes (copied into `.claude/skills/`, or loaded as a plugin).
-imported-by: every pack's whole-repo audit command (Phase 2 dispatch) and commands/audit.md.
+imported-by: every pack's whole-repo audit command (Phase 2 dispatch).
 ---
 
 # Detector dispatch — load the detector, then run it or read it

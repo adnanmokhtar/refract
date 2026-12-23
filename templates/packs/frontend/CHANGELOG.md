@@ -404,7 +404,7 @@ degrade path that dangles exactly where the guard was written to hold.
   `seo-audit.md`. Those paths do not exist; skills live at `skills/<name>/SKILL.md`. Line 33 was
   half-fixed already (`rendering-strategy.md` carried its `(ai-pattern)` tag while `streaming-ssr.md`
   beside it did not). Skills are now named as skills, ai-patterns tagged as ai-patterns throughout.
-- `rules/i18n.md` § References pointed at `code-quality/refactor.md`, which resolves nowhere — the
+- `rules/i18n.md`, in its references, pointed at `code-quality/refactor.md`, which resolves nowhere — the
   file is `code-quality/commands/refactor.md`, and it is cross-pack besides. `/refactor` is a
   global command with per-pack overlays, one of which this pack already ships, so the reference now
   names the command. The same file called `i18n-audit` a *skill* twice when it is a **command**
@@ -440,7 +440,7 @@ pattern lists are cut to what is actually read, and the cuts are named: `renderi
 `ssr-safety.md` are gone from `/add-component` because a presentational primitive chooses no route
 strategy and owns no hydration boundary. Five skills got the same pass on their own `## Related`
 (`bundle-analyze`, `image-optimization`, `lcp-audit`, `navigation-speed`, `streaming-ssr`), including
-the reciprocals their siblings had already claimed one-way: `skills/lighthouse-ci/SKILL.md` § Related
+the reciprocals their siblings had already claimed one-way: `skills/lighthouse-ci/SKILL.md`, its related list,
 already said "when a JS budget fails here, that skill names the chunk … this one only knows the
 total", and `bundle-analyze` said nothing back. It does now. The sixth skill touched, `a11y-scan`,
 gained a cross-pack tag in § When to run rather than a `## Related` rewrite.
@@ -492,7 +492,7 @@ flags an orphan. It is found by reading.
   that anecdote the fallback for them. A no-signal install received two bullets — composable
   placement and snapshot churn — in place of the overlay's four gates, including the code-quality
   absent-branch this
-  release added at `commands/refactor.md` § What happens internally (silent) (`verb source: canonical command (code-quality
+  release added at `commands/refactor.md`, in its internals section (`verb source: canonical command (code-quality
   pack absent)`). The fallback is now `commands/refactor.md` itself: the self-fallback strategy this
   same `_topics.md` already uses for `add-feature`, `i18n-rules` and `migration-frontend`. A file that must
   be hand-kept in step with a 24-line overlay is drift surface, not a fallback, and deleting it makes

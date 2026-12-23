@@ -15,7 +15,7 @@ Debt here means a shortcut someone took knowingly, in code that runs. Not here: 
 ## Four sources
 
 ```bash
-bash <this skill's folder>/scripts/debt-ledger.sh [root]   # markers and deprecated declarations, with the usual exclusions
+bash <skill folder>/scripts/debt-ledger.sh [root]   # markers and deprecated declarations, with the usual exclusions
 ```
 
 1. **Markers with no owner or no date:** `TODO`, `FIXME`, `HACK`, `XXX`. One that carries both, as `(name, 2025-01)`, is compliant, unless the project's rules forbid markers or dates in comments. A vague one ("handle later") is debt either way.

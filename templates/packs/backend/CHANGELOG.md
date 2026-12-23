@@ -366,7 +366,7 @@ move (~4943 / 6000 either side of this release).
 - **`commands/endpoint-test.md` — the tier table stops dispatching into space.** Phase 2 is the one block
   this command genuinely owns, and it was the only broken one. `Standard` promised "mandatory cases + the
   idempotency-replay variant on writes", but idempotency replay is already one of the mandatory five
-  (`skills/endpoint-test/SKILL.md` § Procedure step 6; `agents/endpoint-tester.md` § Case selection), so
+  (`skills/endpoint-test/SKILL.md` § Procedure step 6; `agents/endpoint-tester.md`, its case-selection table at the time), so
   Standard added nothing over Trivial while reading as if it did. `Heavy` named `signature-tampered` and
   `replay-with-stale-key`, two cases that appeared nowhere else in `templates/` — neither the skill's
   conditional-case list nor the agent's selection table implements them, so the command was handing the agent

@@ -99,7 +99,7 @@ Nothing is written before "go".
    ```bash
    printf '%s\n' node_modules '.env*' '!.env.example' dist build coverage .DS_Store '.claude/dev-server.*' .claude/playwright/ .claude/backups/ ops-local/ >> .gitignore
    ```
-3. **The look**: its tokens (spacing, colours, radius, type), light and dark, then the components. React: `pnpm dlx shadcn@latest init -d`, then add the components the first page uses.
+3. **The look**: its tokens (spacing, colours, radius, type), light and dark, then the components. Use the stack's own component kit where it has one (React: shadcn/ui; Vue: shadcn-vue; Angular: Angular Material; Flutter: Material 3), and add only the components the first page uses.
 4. **The folders** of the chosen architecture, holding only what the first page needs. No empty trees.
 5. **The database**, when there is one: the client, the first tables, the first migration, against a **local** database.
 6. **The first page.** With an identity: the front page, with the brief's sections, real copy in every locale, and real licensed images or a composition that needs none.

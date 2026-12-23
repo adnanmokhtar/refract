@@ -64,7 +64,7 @@ while IFS= read -r f; do
   # and `references/<framework>.md` in a SKILL.md normally mean the REPO's scripts/ and the PACK's
   # references/ — same spelling, different tree. The citation is skill-relative exactly when the
   # skill has that directory, so that is the condition the check runs under. A path that goes on
-  # to the left (`../../references/x.md`, `other-skill/scripts/y.sh`) names another folder.
+  # to the left (`../../references/x.md`, another skill's `scripts/` file) names another folder.
   for d in $SIDECARS; do
     [ -d "$dir/$d" ] || continue
     while IFS= read -r ref; do
