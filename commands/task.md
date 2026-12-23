@@ -400,7 +400,7 @@ agents; the routed command splits its own work where it can (lanes, a plan file 
 
 **Each card in its own full session** — the default for a call that builds more than one card;
 `--sessions` · «كل كارت في سيشن» asks for it where the project set it off. The person types one
-command, and every card, a small one too, is built by a session of its own with the whole
+command, and every medium or large card is built by a session of its own with the whole
 instruction set and the whole context, never by an agent that hands back a summary. The calling
 session is the **dispatcher**: it understands, opens, checks and reports, and builds nothing.
 
@@ -427,6 +427,10 @@ session is the **dispatcher**: it understands, opens, checks and reports, and bu
    `--review-only`, `--to=`, `--ask`); `--here`, `--sessions`, `--drain`, `--max` and `--from` never go there.
    With no `worktree` in the `git` block, add `--no-worktree`. (The global `~/.claude/scripts/card-sessions.py`
    where the project has no copy.)
+   **Small cards share one session** (`path: small`, [`card-paths.md`](../templates/snippets/card-paths.md)): a session's own
+   start costs more than the card. Open it for the first; when that card is read, send the next to the same one,
+   `card-sessions.py resume <id> "/task <ref> --test=<level> The brief is approved. The same terms as the card before."`,
+   and write its id on that card's `session:` line. Each still has its own branch, record and PR.
 4. **The task file** is what the session leaves (§ *The task file*): its state, every step ticked with
    its commit and proof or skipped with why, what happened, every decision the brief did not name.
 5. **Wait without polling by hand**: one background command per card, `card-sessions.py wait <id>`. It ends

@@ -111,7 +111,7 @@
       "unit": "changed lines of product code",
       "floor": false,
       "owner": "templates/snippets/card-run-record.md § 5 · card-paths.md · requirements-check.py REVIEW_SIZE",
-      "why": "a panel sent back for a change its own tests hold costs more time than the card; a project sets its own in task-flow.json `review`"
+      "why": "a panel sent back for a change its own tests hold costs more time than the card; a project sets its own in task-flow.json `reviewSize`"
     },
     "THR-WAIVER": {
       "value": { "expiry_days_max": 30, "fields": ["owner", "expiry", "reason", "ticket"], "who": "human only" },

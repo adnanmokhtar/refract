@@ -81,7 +81,8 @@ class Card:
         shutil.copytree(os.path.join(BASE, "schemas"), os.path.join(self.main, ".claude", "schemas"))
         self.flow = flow if flow is not None else {"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": []}}
         # the cases below are a few lines each and most are about the whole panel: the size rule has its own
-        self.flow = dict({"review": {"smallCardLines": 0, "smallFixLines": 0}}, **self.flow)
+        # (`review` is the board's list name, a string: the sizes live beside it, never in it)
+        self.flow = dict({"review": "Testing", "reviewSize": {"smallCardLines": 0, "smallFixLines": 0}}, **self.flow)
         for rel, text in ((".claude/task-flow.json", json.dumps(self.flow)), (".gitignore", "ai/runs/\n"),
                           ("README.md", "orders\n")):
             path = os.path.join(self.main, rel)
@@ -432,7 +433,7 @@ def third_change(w, second_round=True, closing=True, risky=False):
 def late_fix(w, read=True, lines=5, risky=False, verified=True, found=()):
     """The fixes were read once (`read`); then a small change nobody reads: its tests and the verifier hold it."""
     c = Card(w, flow={"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": ["src/orders/*.repository.ts"] if risky else []},
-                      "review": {"smallCardLines": 0, "smallFixLines": 40}})
+                      "reviewSize": {"smallCardLines": 0, "smallFixLines": 40}})
     c.build()
     if read:
         c.write("src/orders/cancel.controller.ts", "export function cancel() { refuse() }\n")
@@ -455,7 +456,7 @@ def late_fix(w, read=True, lines=5, risky=False, verified=True, found=()):
 def small_card(w, lines=20, money=False, test_lines=1):
     """A card of a few lines: code-reviewer reads it alone, beside the reviewer of any risky area."""
     c = Card(w, touches=("api",) + (("money",) if money else ()),
-             flow={"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": []}, "review": {}},
+             flow={"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": []}, "reviewSize": {}},
              files={"src/orders/cancel.controller.ts": "".join("line %d\n" % n for n in range(lines)),
                     "src/orders/cancel.spec.ts": "".join("it('%d')\n" % n for n in range(test_lines))})
     c.build()
@@ -476,7 +477,7 @@ def path_card(w, tier="small", path="small — 20 lines", lines=20, money=False,
     and the second reader; large architecture-reviewer too. None has a verifier: red, then green, recorded."""
     small = tier == "small"
     c = Card(w, command="task", tier=tier, touches=("api",) + (("money",) if money else ()), design_read=not small,
-             flow={"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": []}, "review": {}},
+             flow={"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": []}, "reviewSize": {}},
              files=files or {("src/orders/refund.controller.ts" if money else "src/orders/cancel.controller.ts"):
                              "".join("line %d\n" % n for n in range(lines))})
     c.path = path

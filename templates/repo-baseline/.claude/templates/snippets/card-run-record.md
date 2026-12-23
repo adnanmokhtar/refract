@@ -244,7 +244,7 @@ second reader and the reviewer of each risky area. The check counts the lines it
 Measured on seven cards under the older rule, where every fix sent the panel back: the first whole
 version of the code was committed after about a quarter of the card's time. On one card three fixes of
 2 to 12 lines cost four more rounds and an hour.
-A project sets its own sizes in `.claude/task-flow.json`: `"review": {"smallCardLines": 150, "smallFixLines": 40, "largeCardLines": 800}`.
+A project sets its own sizes in `.claude/task-flow.json`: `"reviewSize": {"smallCardLines": 150, "smallFixLines": 40, "largeCardLines": 800}`.
 
 **An area in `touches` that no path of the card reaches** (the brief said money; the COD rule sits
 in `order.financial-policy.ts`, which no money path names) has no paths to read a fix against: its

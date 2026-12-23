@@ -239,7 +239,7 @@ REVIEWERS = {"api": "api-reviewer", "ui": "ui-reviewer", "i18n": "i18n-auditor",
              "schema": "schema-reviewer", "security": "security-auditor", "money": "domain-model-auditor"}
 # Where a missed fault loses money, data or a tenant's privacy: its reviewer reads every later change to its area.
 RISKY_AREAS = {"schema", "security", "tenant", "money"}
-# THR-REVIEW-SIZE (thresholds.json), in changed lines of product code; task-flow.json `review` sets a project's own.
+# THR-REVIEW-SIZE (thresholds.json), in changed lines of product code; task-flow.json `reviewSize` sets a project's own.
 # A card up to the first is read by one code-reviewer and the reviewers of its risky areas; a change up to the
 # second, made once the fixes have been read and outside every risky area, is held by its tests and the verifier.
 # `largeCardLines`: over it a card's path is large (card-paths.md).
@@ -1203,7 +1203,7 @@ def stale_paths(rec, current, card_paths, task_glob):
 
 
 def review_size(cfg, name):
-    own = (cfg.get("review") or {}).get(name)
+    own = (cfg.get("reviewSize") or {}).get(name)
     return own if isinstance(own, int) and not isinstance(own, bool) and own >= 0 else REVIEW_SIZE[name]
 
 
