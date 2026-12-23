@@ -30,7 +30,7 @@ Find spend that nobody bounded, nobody hears, nobody owns, or that runs whether 
 - BG-6: a preview or test stack made by a job: which job destroys it, and what if that one never runs?
 
 **C. Every manifest, overlay by overlay** (BG, TG, FQ, ST)
-- BG-6: each non-production namespace that is billed: a quota **and** a limit range? Floors above zero, day and night?
+- BG-6: each non-production namespace and node pool that is billed: a quota **and** a limit range? A floor above zero day and night, at the line that sets it?
 - TG-3: the policy's keys on the **pod template** and the namespace, not only on the Deployment. TG-2: the values the overlay stamps.
 - FQ-1: a CronJob or KEDA `pollingInterval` that asks a paid service. ST-4: `emptyDir` with no limit under a writer.
 - BG-7: a silence that ends months away or is renewed by a job; a cost alert commented out; an inhibit rule with no equal labels.
@@ -42,6 +42,7 @@ Find spend that nobody bounded, nobody hears, nobody owns, or that runs whether 
 
 **E. Every client of something billed per use** (`spend-path-scan`: models, SMS, mail, maps, carriers, rates, payments, queues)
 - Find them by SDK, by host **and** by configured URL.
+- **Give each client its own PS-1 and PS-2 answer, at the client's line**, models and lookups too.
 - PS-1: list every route, job, consumer and retry that reaches it. Does **each** pass a total cap **before** the call? A limit per user, per tenant or per call is not a total. A cap read by one service and not by the other is a finding. Does the guard fail open?
 - PS-2: a counter of billed units, by provider and caller, counting billed failures too?
 - PS-3: is the provider's "limit reached" answer final, or retried?
@@ -51,7 +52,7 @@ Find spend that nobody bounded, nobody hears, nobody owns, or that runs whether 
 - FQ-2: does each receive wait? The code's value beats the queue's. FQ-3: a loop, or its error branch, with no pause?
 
 **G. Everything that is written and stays** (`storage-growth-scan`)
-- ST-1: each object prefix: does a rule cover **exactly** this prefix, or does code that runs delete it? ST-2: each upload helper that splits files: its bucket.
+- ST-1: each line that writes an object: does a rule cover **exactly** its prefix, or does code that runs delete it? ST-2: each upload helper that splits files: its bucket's abort rule. Report both at the writer, with the bucket beside it.
 - ST-3: each table that only grows: which job deletes from **this** table? Is that job registered? ST-4: log files, temp files, caches on disk: a cap, a rotation, a `finally`?
 
 **H. Every address and download** (`egress-trace`)

@@ -20,24 +20,25 @@ Find where a copy of the data stops being equal to its source and nothing says s
 ## The questions
 
 **A. Every load and incremental model** (`incremental-load-scan`, IN)
-- Which rows does it read? `>` on the last stamp loses ties; no lookback loses late rows; a lookback with no merge doubles them. Is the clock the source's, in one zone? Is the watermark saved only after the write commits?
+- Which column does it filter on: the event's own time, or the time it was loaded? Which rows does it read? `>` on the last stamp loses ties; no lookback loses late rows; a lookback with no merge doubles them. Is the clock the source's, in one zone? Is the watermark saved only after the write commits?
 - Run it twice: same table? The merge key is the grain, is never NULL, and the strategy uses it (`append` does not). A declared primary key proves nothing outside Postgres.
 - Does a source delete arrive: snapshot setting, delete branch, soft-delete flag filtered?
 - Dedup with a full order, or a different winner each run? A new source column: carried, refused, or silently ignored?
-- Does an overwrite wipe other partitions, or show readers an empty table? What does a second backfill of the same range do?
+- Does an overwrite wipe other partitions, or show readers an empty table? What does a second backfill of the same range do, scripts included (a plain insert doubles it)?
 - Microbatch: `event_time`, `begin`, `batch_size`, parents too. Connectors: deletes, tables with no key, large unchanged columns, an insert-only sink.
 
 **B. Every DAG, asset, flow and task** (`orchestration-scan`, OR)
 - Rerun last March: does it read last March, or today? A cron string on Airflow 3 gives an empty window.
 - Any call or `Variable.get` while the file is parsed; a `start_date` that moves; names removed in the pinned version.
 - Two runs at once on one table? `catchup` written down? Retries around a write that is not safe to repeat?
-- Does a publish run after a failed load? Does a sensor give up? Does one DAG only hope another is done? Dagster: one partition key read from a range; checks that do not block.
+- Does a publish run after a failed load? **Each sensor:** a timeout, and does it hold a worker while it waits? Does one DAG only hope another is done? Dagster: one partition key read from a range; checks that do not block.
 
 **C. Every consumed table and its tests** (`data-test-scan`, DQ)
+- **List every model someone reads.** Beside each write its grain in words, its key test, its empty-table check, its unit test where it has a `CASE`: each one missing is a finding at that model.
 - A test of its real key that is on, at `error`, over the whole table? A `where:` that can be empty, a threshold nobody reaches, a folder default of `warn`?
 - `relationships` on a key that can be NULL; `accepted_values` against the values each `CASE` handles.
-- Zero rows: does anything fail? Freshness with `error_after` and `loaded_at_field`?
-- A summary compared with its detail?
+- Zero rows: does anything fail (a check on values passes on an empty table)? A value in the data that no list or `CASE` has? Freshness with `error_after` and `loaded_at_field`?
+- **Each summary and rollup:** what compares it with its detail?
 
 **D. Every CI job and schedule that should run the tests** (DQ §3)
 - `dbt build` or only `run`? Are sources and freshness in the selection? `|| true`, `continue-on-error`, `--full-refresh`, `--state` pointing at itself?
@@ -50,22 +51,22 @@ Find where a copy of the data stops being equal to its source and nothing says s
 - The day: column with or without a zone, how many conversions, `BETWEEN` on times, fixed offsets, UTC totals read as local days, `CONVERT_TZ` with no zone tables.
 
 **F. Every export, sheet, dump and push** (`extract-scan`, EX)
-- Pages by offset, or by a sort that ties, over a table that changes? Several tables outside one snapshot?
+- Pages by offset, or by a sort that ties, over a table that changes? Several tables, or a dump, outside one snapshot (`--single-transaction`)?
 - Cut at a cap without a word; "ready" before the upload ends; a half file left behind.
 - Times with no zone, money through a float, ids and phones as numbers.
 
 **G. Every copy of personal data** (`pii-copy-scan`, PC)
 - Put the erasure code's table list beside every copy: snapshots, rollups, landing tables, stored files.
-- Plain hashes called anonymous; production dumps in staging unmasked; files with no end date; masks that do not take effect.
+- Plain hashes called anonymous; production dumps in staging unmasked; **each file or bucket written per run: who deletes it?** Each published column of personal data: classified? masks that do not take effect.
 
 **H. Every published model, contract and migration** (`contract-diff`, SC; `lineage-trace`, LN)
-- An enforced contract and a version before a break? `select *` past staging?
+- **Each public model, and each read from outside the project** (export, sync, feed): an enforced contract, a declared exposure? A new version: a deprecation date on the old one? `select *` past staging?
 - Each migration that drops, renames or narrows: search the column in models, connector lists, exports and jobs.
-- A landing type that loses the zone. A table named by hand. A reader or a scheduled model nobody declared or reads.
+- A landing type that loses the zone. A raw table named by hand. **Each model and source: who reads it? Nobody is a finding.**
 
 **I. Every join and big scan** (`grain-probe`, GR; `warehouse-scan-audit`, CO)
 - What is one row? Is the right side unique on the join column? History joined with a date range? A key glued with no separator?
-- A function on the partition column, no required filter, a merge with no bound, a full rebuild of events, chains of views.
+- A function on the partition column, a large table that does not require a partition filter, a merge with no bound, a full rebuild of events, `select *` for a few columns, views on views on views. A recorded job history: name the costliest jobs and the model behind each.
 
 **J. Between files**
 - Follow one row from the source to the last reader through every step: type, zone, unit, key and status list the same on both sides?
