@@ -197,7 +197,8 @@ reads the same flow:
   - **`worktree`** — cut it in its own worktree at this path (`git worktree add -b <branch> <dir>
     <branchFrom>`), so the shared checkout stays on its branch for other sessions. All of Phase
     4–6 runs there. Once the branch is pushed, the worktree is removed; the branch keeps every
-    commit. A parked card's worktree is the exception: it is kept until the card resumes. Absent → `git switch -c` in place.
+    commit. Two are kept: a parked card's until the card resumes, and that of a card in a session of its
+    own (§ *Each card in its own full session*) until the dispatcher has read it there. Absent → `git switch -c` in place.
     The ignored files its tests need are named once, as `envFiles` in `.claude/testing.json`;
     `test-level.py set <level>`, run in the new worktree, copies them from the main checkout.
   - **`prTo`** — after Phase 6, push the branch and open one PR into each target, in order.
@@ -437,8 +438,9 @@ session is the **dispatcher**: it understands, opens, checks and reports, and bu
    - `done` → step 6. `failed`, `stopped`, or a task file not `done` → say so, with the last lines of
      `claude logs <id>` and `task-file.py where`; a session opened again with the same line goes on
      from the file. The card is not built until it is proved.
-6. **Check each card yourself before telling it as built.** A finished session has removed its worktree, so cut one
-   to read: `git worktree add --detach <the card's worktree> origin/<branch>`, removed once the card is read. Then the closure check and the run record on the
+6. **Check each card yourself before telling it as built**, in the worktree its session left (the run folder,
+   the reviews and the red run are only there; a copy cut from the branch has none), removed once the card is
+   read and its findings are fixed: the closure check and the run record on the
    record folder (`python3 .claude/scripts/requirements-check.py <record folder> --diff=<base> --worktree=<the card's worktree>`), the PR's own state, and one fresh reader
    with the fixed prompt of [`second-reader-build.md`](../templates/snippets/second-reader-build.md),
    which never carries the task file. What it finds goes, all at once, to the card's own session, which still

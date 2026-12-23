@@ -319,6 +319,7 @@
 .claude/scripts/baseline-capture.sh  922decd9349cd0f68296db2324bedff3fe0076e8ceed774231d809d7749e0f27
 .claude/scripts/behavior-diff.py  2c004150fa005f0befc7753670da4bd7437deaf9a7a13a91432c3d0915726264
 .claude/scripts/card-sessions.py  032dea036571c9e7713f7c9cf9f0f10a2ae5c15824a921463c57859b046d8eeb
+.claude/scripts/card-sessions.py  513a801384980784c8338d56240510c404888bcd6532adfc5fbccbba1b4a4ccd
 .claude/scripts/card-sessions.py  b29f8d493cb5d82b938bd9c48dc03b5b33a68299dcf270c3e4bbcab2bcad4a08
 .claude/scripts/ci-graph.py  8ed641232684a88ee516b09c95c6adc92866e354e6913305b9d0d9e0f1e0281f
 .claude/scripts/ci-graph.py  abb71be91e7fabf7d03c6d33c1a35ed8faf9882009ec6fa197e92a76d30996c5

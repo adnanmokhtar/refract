@@ -40,7 +40,8 @@ OPENING = ("/task {ref}{words} This session is the card's own: build this one ca
            "yourself and write it down, and hold back only the piece a business question changes. A locked test that "
            "needs a case, a tighter check or a repair is amended here (lock-acceptance.sh --amend). A round's "
            "findings are fixed together, and after two rounds one reader closes. Run only the tests this card needs, "
-           "by file. Stop every server you started before you end.{beside}")
+           "by file. Stop every server you started before you end, and leave the card's worktree: the session that "
+           "opened you reads the card there, then removes it.{beside}")
 
 
 class Refused(Exception):

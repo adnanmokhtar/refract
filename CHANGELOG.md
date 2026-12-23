@@ -13,7 +13,9 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
   file that shapes a table (a migration, DDL) brings the table's keys now.
 - **`test-integrity.py`** listed the acceptance contracts through git, so a project that ignores `ai/runs/` had
   each declared snapshot change reported as undeclared. It reads them from the disk, as `behavior-diff.py` does.
-- **`/task`** step 6: a finished session's worktree is gone, so the dispatcher cuts one to read the card from.
+- **A card's session leaves its worktree** to the session that opened it, which reads the card there and removes it.
+  A finished card's run folder, reviews and red run went with the worktree, so the run record could not be checked
+  again: sessions kept copies of the folder in the card's record, and the copies failed the closure check.
 
 ### A card is marked as started when it starts (2026-12-23)
 
