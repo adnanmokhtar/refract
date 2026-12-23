@@ -7,122 +7,45 @@ pack: database
 
 # Pattern: Data Retention + PII
 
-> **Hard rule:** Every table is classified for PII, every PII column has a declared retention window enforced by a real mechanism (partition-drop / TTL job / scheduled purge), and erasure is implementable without orphaning rows or breaking referential integrity. PII stored with no retention policy, or an erasure path that a foreign key silently blocks, is forbidden. Cite the classification, the purge mechanism, and the erasure-vs-FK resolution at `<path:line>` — or halt.
+> **Rule:** every personal column is labelled, has a declared end date that a real job enforces, and can be erased without breaking a foreign key.
 
-**Ownership boundary (read first).** This pattern owns the **schema/storage mechanics**: which columns are PII, the retention TTL / partition-purge, erasure-vs-FK-cascade resolution, and column-level encryption. It does **not** own regulatory compliance mapping. The security pack's **`data-privacy-reviewer` agent** owns the **code-level data-flow + compliance side**: collection → sink → third-party egress, DSAR fulfilment, cross-border transfer, and regulatory article mapping. When a finding is about *where PII flows in code* or *which regulation applies*, stop and point there — do not re-derive it here.
+The storage side only. Which law applies, and where the data flows in code: the security pack's `data-privacy-reviewer`. **Never invent a period or a regulation**: write `<TBD — no declared policy>` and name who decides.
 
-**When to apply**
-- A schema stores anything that identifies a person: name, email, phone, government ID, precise location, financial, or health data.
-- A "delete my account" / erasure request must be satisfiable and you need to prove the DB can actually do it.
-- A table grows unbounded with personal records and no purge exists.
+## 1. Label
 
-**When NOT to apply**
-- The data is genuinely non-personal (aggregate counters, opaque system IDs with no join back to a person).
-- The question is *regulatory* ("does GDPR Art. 17 apply", "is this a lawful basis") — that is `data-privacy-reviewer`, not this pattern.
+One way per project: a column comment, a catalog table, or an ORM note.
 
-**Halt conditions / mandatory cites**
-- Each PII column MUST cite its classification tag AND its retention window at `<path:line>` (comment, catalog row, or naming convention).
-- Each PII table MUST cite the purge mechanism (partition drop / TTL / scheduled job) at `<path:line>`.
-- An erasure path MUST cite how each dependent FK is resolved (cascade / anonymize / SET NULL) — an unresolved `ON DELETE RESTRICT` blocking erasure is a bug, reject.
-- Hand-wave grep on `etc.`, `...`, `probably fine`, `handled elsewhere` is forbidden when claiming "PII is covered".
-- If the DB engine + version aren't extracted, halt — purge and encryption primitives are engine-specific.
+```sql
+COMMENT ON COLUMN users.email IS 'pii:email; retention:account_closed+30d; purge:purge_users';
+```
 
-## PII classification / tagging
+Look for name, email, phone, government id, location, money and health data, including inside JSON, free text and uploaded files. The last four are high sensitivity.
 
-You cannot retain or erase what you have not inventoried. Every PII column carries a machine-readable classification. Pick ONE mechanism per repo and apply it uniformly:
+## 2. Expire
 
-- **Column comment** — `COMMENT ON COLUMN users.email IS 'pii:email; retention:account+30d'`. Greppable, lives with the schema.
-- **Data-catalog table** — a `data_classification(table_name, column_name, category, retention_days, purge_mechanism)` row per PII column. Queryable, auditable, drives automation.
-- **Naming / ORM annotation** — Prisma `/// @pii(email)`, TypeORM `@Column({ comment: 'pii:email' })`. Tags travel with the model.
+| Way | When |
+|---|---|
+| Drop a time partition | large, append-only. Instant. Every unique key must contain the partition column: check first (`sharding-partitioning.md`) |
+| A date column and a scheduled delete, in batches, on an index | the rest |
+| TTL index | MongoDB; runs about once a minute, not exact |
 
-Categories to inventory: `name`, `email`, `phone`, `gov_id`, `location`, `financial`, `health`. The last three are **high-sensitivity** (see encryption).
+The period hangs on an event (`created + 90d`, `account_closed + 30d`). A policy with no job that runs is not a policy: find the schedule, not just the script.
 
-## Retention-window enforcement
+## 3. Erase or scrub
 
-A retention window is theatre unless a mechanism enforces it. Cheapest to most manual:
+- **Erase** when nothing needs the row.
+- **Scrub** when it must stay (an invoice, a ledger): blank the personal columns and set `anonymized_at`. A hash of an email is still personal: it can be matched.
 
-- **Time-partitioned table + `DROP PARTITION`** — partition by `created_at`; purge = drop the expired partition. Metadata-only: no row scan, no lock storm, no dead-row cleanup. The right default for append-heavy PII (events, logs, sessions).
-  ```sql
-  -- Postgres
-  ALTER TABLE events DETACH PARTITION events_2025_01;  DROP TABLE events_2025_01;
-  -- MySQL
-  ALTER TABLE events DROP PARTITION p2025_01;
-  ```
-  Before proposing this, resolve the constraint in `sharding-partitioning.md`: **every unique key, the primary key included, must contain the partition-key column.** A PII table keyed `PRIMARY KEY (id)` cannot be partitioned by `created_at` without changing that key — which is a schema migration, not a retention setting. Resolve it before promising O(1) purges.
-- **TTL column + scheduled delete** — `expires_at` / `retain_until` column + a cron job (`DELETE ... WHERE retain_until < now() LIMIT <batch>`), batched to avoid long locks. Postgres `pg_cron`, MySQL event scheduler.
-- **MongoDB TTL index** — `db.sessions.createIndex({ createdAt: 1 }, { expireAfterSeconds: N })`. The engine purges. Note: TTL granularity is ~minutes, best-effort, not exact.
+**Walk every foreign key out from the person** and choose for each: cascade (theirs too), scrub (a record of fact), or set null. One `RESTRICT` with no answer makes erasure fail when it is asked for. Then the places with no key: JSON, logs, search indexes, caches, files, warehouse copies.
 
-Retention window = a stated duration tied to a lifecycle anchor (`account_closed + 30d`, `created + 90d`), not "forever" and not undocumented.
+## 4. What is easily forgotten
 
-## Right-to-erasure vs anonymization
+- **Soft delete is not erasure.** The purge must also take soft-deleted rows past their date.
+- **Backups** still hold erased people until they expire. State that period; after a restore, erase again.
+- **Replicas** follow; an export or a warehouse does not.
 
-Two distinct operations — choose per row, not per table:
+## 5. Encrypt
 
-- **Hard-delete (erasure)** — the row leaves. Correct when nothing downstream needs it.
-- **Tombstone-and-scrub (anonymization)** — keep the row's shape, null/hash the PII columns, set an `anonymized_at` marker. Correct when the row **must** survive: a financial/audit record referenced by immutable ledgers, an order kept for tax law, an FK dependent that cannot be orphaned. Scrub replaces PII with an irreversible placeholder (`'redacted'`, a one-way hash, or NULL) so the record's *structure* remains but the *person* is unrecoverable.
+Disk encryption protects a stolen disk, not a column from someone who can query it. High-sensitivity columns are encrypted by the application with a managed key. Store the key's version beside the value, or rotation makes old rows unreadable. An encrypted column cannot be searched: plan a keyed hash for lookups.
 
-Anonymized data is out of scope for erasure only if it is genuinely non-re-identifiable — a hashed email joined against a rainbow of known emails is still PII.
-
-## Erasure ↔ FK cascade (the implementability probe)
-
-Erasing a `user` row must not orphan its dependents (`orders`, `comments`, `audit_log`) or silently fail on an `ON DELETE RESTRICT` FK. For every FK pointing at a PII parent, the erasure design must state one resolution:
-
-- **CASCADE** — dependents are personal too and go with the parent.
-- **Anonymize** — dependents must survive (financial/audit): scrub their PII columns, keep the row, break the identifying link.
-- **SET NULL** — the dependent survives de-personalized, FK becomes NULL.
-
-The probe: *trace the FK graph outward from the PII root and confirm every edge has a chosen resolution.* An unresolved `RESTRICT` edge means erasure will throw at runtime — the erasure path is not implementable. This is the FK analog of the retention rule and the most common silent failure.
-
-## Encryption-at-rest
-
-- **TDE (transparent data encryption)** — full-volume / tablespace encryption (RDS/Aurora storage encryption, MySQL InnoDB TDE). Protects against stolen disks/backups. Transparent to queries. Baseline for any PII store.
-- **Column-level / app-level** — high-sensitivity fields (`gov_id`, card data, health) get an additional layer: Postgres `pgcrypto`, or app-side envelope encryption via a KMS. TDE alone does *not* protect a field from a DB user with SELECT rights; column encryption does.
-- **Key-rotation implication** — column/app-level encryption means keys must rotate, and rotation implies re-encrypting or key-versioning existing rows. Store a `key_version` alongside the ciphertext so old rows stay decryptable across rotations. Design rotation before you encrypt, not after a key leaks.
-
-## PII in backups, replicas, and derived stores
-
-- **Backups** — a hard-delete removes PII from the live table but NOT from yesterday's snapshot. Retention must cover backups: a backup rotation window shorter than or aligned to the retention policy, or documented that erasure is eventually-consistent to backup-expiry. Flag this — this pattern does not fix backup rotation, it requires it be stated.
-- **Replicas** — purge propagates via replication; a logical/decoupled replica or a warehouse copy may not. Flag, defer the flow-tracing to `data-privacy-reviewer`.
-- **Soft-delete ↔ retention** — a soft-deleted row (`deleted_at IS NOT NULL`) STILL holds its PII. Soft-delete is a UX/consistency tool, not erasure. The purge job MUST include soft-deleted rows once past the window: `DELETE WHERE deleted_at < now() - retention`. A soft-delete with no hard-purge job means PII lingers indefinitely. See `indexing-strategy.md` for the partial-index that keeps the soft-delete filter cheap.
-- **Logs / derived stores** — PII copied into application logs, analytics events, or search indexes lives outside this schema. That is a **code-level data-flow** concern → `data-privacy-reviewer`. This pattern only flags that the pointer exists.
-
-## Adapt to the codebase
-
-Detect the engine and choose primitives to match. Never assume Postgres.
-
-| Engine | Retention purge | Encryption |
-|---|---|---|
-| **Postgres** | RANGE partition + `DROP PARTITION`; or `pg_cron` batched delete on a `retain_until` column | TDE via cloud volume; `pgcrypto` for high-sensitivity columns |
-| **MySQL** | Partitions + `DROP PARTITION`; or event scheduler batched delete | InnoDB TDE; app-level envelope encryption for columns |
-| **MongoDB** | TTL index (`expireAfterSeconds`) | Encrypted storage engine; client-side field-level encryption (CSFLE) for high-sensitivity fields |
-| **ORM tagging** | Prisma `/// @pii`; TypeORM column `comment`; carried into the catalog | — |
-| **Cloud** | Snapshot retention aligned to policy | RDS/Aurora storage encryption + **KMS** key per data class |
-
-## Detectors (cite-or-halt)
-
-This pattern is the method. Run the owner of each class and print its class block. Never re-derive a class here.
-
-| # | Class | Owner |
-|---|---|---|
-| 1 | PII column with no classification or tag | `schema-integrity-scan` §10 |
-| 2 | PII table with no retention mechanism that really runs | `schema-integrity-scan` §10 |
-| 3 | Erasure path blocked by a non-cascading FK | `schema-integrity-scan` §10 |
-| 4 | Soft delete with no hard-purge job | `schema-integrity-scan` §10 (an "erasure" that only sets `deleted_at`) |
-| 5 | High-sensitivity field stored in plaintext | security `@data-privacy-reviewer` (security pack, when installed); without it, read at review time |
-| 6 | Purge that ignores backups and replicas | infrastructure `dr-audit` (when installed). Noted here, not fixed here: backup rotation is ops |
-| 7 | `SELECT *` or a broad export raking PII | security `@data-privacy-reviewer` (when installed) owns the data flow; the over-fetch cost is `query-shape-scan` §3 |
-
-Without the security pack, `schema-integrity-scan` §10 reports the storage half and prints `flow: not assessed (owner pack security not installed)`.
-
-## Closure verbs
-
-Classify every column, declare a retention window, wire a purge mechanism, resolve every FK edge on the erasure path, encrypt high-sensitivity fields, align backup retention, purge soft-deleted rows, and point log/egress findings to `data-privacy-reviewer`.
-
-## Related
-
-- `sharding-partitioning.md` — partition-drop as the cheapest retention purge.
-- `indexing-strategy.md` — partial index for the soft-delete filter that purge relies on.
-- `migrations.md` — adding retention/classification columns and encryption safely under concurrent writes.
-- cross-pack `security` `data-privacy-reviewer` — **owns the code-level data-flow (collection→sink→egress, DSAR, cross-border) and regulatory compliance mapping**; this pattern owns schema/storage mechanics. State the boundary in any joint finding.
-- cross-pack `security` `security-principles` — encryption + secrets baseline this pattern's at-rest rules build on.
-- `schema-integrity-scan` §10 — the detector for the storage classes above; `/db-audit` dispatches it. `@schema-reviewer` grades its rows on a diff.
+Detector: `schema-integrity-scan` §10. Without the security pack it prints `flow: not assessed (owner pack security not installed)`.

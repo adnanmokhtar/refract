@@ -7,159 +7,62 @@ pack: database
 
 # Pattern: Transaction Isolation + Locking
 
-> **Hard rule:** Concurrent access to the same rows uses the RIGHT isolation level and locking discipline for the workload — pessimistic `SELECT … FOR UPDATE` with a consistent lock order, or an optimistic `version`/`updated_at` column with an affected-rows check — never a read-then-write race. Any code that relies on `SERIALIZABLE` or `REPEATABLE READ` MUST retry on a serialization failure (`40001`). A read-modify-write on a contended row with no lock and no version guard is forbidden. Cite the engine + version and the offending `<path:line>` verbatim, or halt.
+> **Rule:** a value that is read, changed and written back is protected by an atomic statement, a row lock or a version check. Code that uses a stronger isolation level retries when the engine refuses it. Name the engine: the levels differ.
 
-**Ownership boundary:** the **backend** pack's `transaction-boundary` owns *where* a transaction opens and closes inside a service — the unit-of-work scope, wrapping the write-set and nothing else, committing before external I/O. THIS pattern owns the *DB engine's* concurrency semantics *inside* that boundary: which isolation level, which lock mode, lock ordering, deadlock and serialization-failure retry, MVCC bloat. Boundary = service scope; isolation = engine mechanics. A finding about a transaction spanning a network call belongs to `transaction-boundary`; a finding about a lost update or a phantom belongs here.
+Where a transaction starts and ends in a service: the backend pack's `transaction-boundary`. Across services: outbox or saga, not a database lock.
 
-**When to apply**
-- A read-modify-write on a hot row (balance, inventory, counter, seat, sequence) where two requests can interleave.
-- A polled job-queue `SELECT … FOR UPDATE` where multiple workers pull the same rows.
-- An invariant that spans rows the transaction does not directly modify (write-skew: two transfers each pass a min-balance check).
-- Any use of `REPEATABLE READ`/`SERIALIZABLE` — the retry loop is mandatory, not optional.
+## Choose the guard
 
-**When NOT to apply**
-- A single atomic statement (`UPDATE … SET x = x + 1 WHERE id = ?`) — the engine already serializes it; adding an explicit lock is noise.
-- Append-only inserts with no contended read — no lock needed.
-- Cross-service atomicity — that is outbox/saga (distributed-systems), not an engine lock.
+| Case | Guard |
+|---|---|
+| Add or take from a number | one statement: `SET n = n - :d WHERE id = :id AND n >= :d`, then check that a row changed |
+| Decide from the row, then write | `SELECT … FOR UPDATE`, decide, write |
+| A person edits for minutes | a `version` column: `WHERE id = :id AND version = :v`; 0 rows means someone else won, so retry or answer 409 |
+| A rule over several rows ("at least one on call") | SERIALIZABLE, or lock one shared row first. A snapshot does not see it |
+| Workers taking jobs | `FOR UPDATE SKIP LOCKED` |
+| Must not wait | `NOWAIT`, or a short lock timeout |
+| Not a row (a rebuild, a cron job) | `pg_try_advisory_xact_lock`; MySQL `GET_LOCK` |
 
-**Halt conditions / mandatory cites**
-- The DB engine + version MUST be extracted — isolation semantics differ (Postgres RR ≠ MySQL RR ≠ SQL Server RR). Without it, halt; advice is engine-specific.
-- Every finding MUST cite the read at `<path:line>` AND the write at `<path:line>` that race, or the lock/version guard that is missing.
-- A claim of "this uses Serializable" MUST cite where the level is set AND where the retry loop is — a Serializable transaction with no retry is a bug, not a fix.
-- Hand-wave grep on `etc.`, `...`, `appears to`, `should be safe` is forbidden when claiming a section is race-free.
+Few conflicts: version. Many: lock. **The affected-row check is the whole mechanism**: without it the version column does nothing.
 
-Concurrency correctness is not a default you inherit — it is a level you choose and a lock discipline you enforce. Pick deliberately, order locks consistently, retry the failures the engine hands you.
+## Isolation levels
 
-## Isolation levels and the anomaly each prevents
+| Level | Still lets through |
+|---|---|
+| READ COMMITTED (Postgres default) | changed re-reads, new rows, lost updates, write skew |
+| REPEATABLE READ (InnoDB default) | write skew; on InnoDB also lost updates |
+| SERIALIZABLE | nothing, but it refuses some transactions |
 
-| Level | Prevents | Still allows |
-|---|---|---|
-| `READ UNCOMMITTED` | (nothing useful) | dirty reads — avoid |
-| `READ COMMITTED` (default) | dirty reads | non-repeatable reads, phantoms, lost updates, write-skew |
-| `REPEATABLE READ` / snapshot | + non-repeatable reads | phantoms (engine-dependent), write-skew |
-| `SERIALIZABLE` | + phantoms + write-skew | nothing — but costs conflicts + retries |
+- **Postgres** REPEATABLE READ is a snapshot; a conflicting update fails with `40001`. SERIALIZABLE takes no extra waiting locks and also fails with `40001`.
+- **InnoDB** REPEATABLE READ locks gaps between keys: more waiting, more deadlocks. A plain read then an update can still lose a write. Many teams use READ COMMITTED there for that reason; it does not carry over to Postgres.
+- Deadlock: `40P01`; MySQL `1213`. Lock wait: `55P03`; `1205`.
 
-**Engine differences that bite:**
-- **Postgres** `READ COMMITTED` is the default and re-reads the latest committed snapshot per statement. `REPEATABLE READ` = a true transaction-level snapshot that *also* prevents phantoms (unlike the SQL standard), but throws `40001` on a concurrent update conflict. `SERIALIZABLE` uses SSI (serializable snapshot isolation) — no extra locks, but aborts conflicting transactions with `40001`; you MUST retry.
-- **MySQL / InnoDB** default is `REPEATABLE READ`, implemented with **gap locks / next-key locks** that prevent phantoms by locking ranges — this changes locking behavior (more lock contention, different deadlock surface) versus Postgres RR. `READ COMMITTED` disables most gap locks (common OLTP choice). Deadlocks surface as error `1213`, lock-wait timeout as `1205`.
-- **SQL Server / Oracle** — snapshot isolation is opt-in (`READ_COMMITTED_SNAPSHOT`, Oracle is MVCC by default with no dirty reads and no true Serializable-by-SSI). Note the engine before porting advice.
-
-`SERIALIZABLE` is correct-by-default but pays in aborted transactions under contention. Reserve it for invariants that genuinely span rows (write-skew), and always pair it with a bounded retry loop.
-
-## Pessimistic locking
-
-Lock the rows you will write *before* you read the values you will act on.
-
-```sql
-BEGIN;
-SELECT balance FROM accounts WHERE id = :id FOR UPDATE;   -- exclusive row lock
--- decide, then:
-UPDATE accounts SET balance = balance - :n WHERE id = :id;
-COMMIT;
-```
-
-- `FOR UPDATE` — exclusive; blocks other `FOR UPDATE`/writes on the row.
-- `FOR SHARE` (`LOCK IN SHARE MODE` in older MySQL) — shared; readers coexist, writers block. Use for "read must stay valid until commit" without blocking other readers.
-- `FOR UPDATE SKIP LOCKED` — job queues: each worker grabs the next *unlocked* rows, workers never collide or wait.
-- `FOR UPDATE NOWAIT` — fail fast (`55P03`/`3572`) instead of blocking when the row is already locked; good for interactive paths that must not hang.
-
-Always set a **lock timeout** (`SET lock_timeout`, InnoDB `innodb_lock_wait_timeout`) so a stuck lock doesn't pin a pooled connection forever.
-
-## Optimistic locking
-
-No lock held across the think-time — detect the conflict at write.
-
-```sql
-UPDATE items
-   SET qty = :new_qty, version = version + 1
- WHERE id = :id AND version = :expected_version;   -- 0 rows updated ⇒ someone else won ⇒ retry / 409 / 412
-```
-
-The **affected-rows check is the whole mechanism** — `UPDATE … WHERE version = :v` is only safe if you assert `rowcount == 1` and retry (or return `409`/`412`) on `0`. `updated_at` works as the guard too, but a monotonic integer `version` avoids clock-resolution ties. Optimistic wins under low contention (no lock waits); pessimistic wins under high contention (no retry thrash).
-
-## Deadlock avoidance
-
-Deadlocks come from **inconsistent lock ordering**: T1 locks A then B, T2 locks B then A.
-
-- **Fix:** acquire locks in a **fixed, total order** everywhere — e.g. `ORDER BY id` before locking, or always lock the lower account id first in a transfer. This makes a cycle impossible.
-- **Then:** still catch and retry the deadlock error (`40P01` Postgres, `1213` MySQL) with a small bounded backoff — the engine kills one victim; retrying the victim usually succeeds.
-
-## Advisory locks (app-level mutual exclusion)
-
-When the thing to serialize isn't a row — a cron job, a rebuild, a per-tenant single-flight — use an advisory lock instead of locking an unrelated row.
-
-```sql
-SELECT pg_try_advisory_xact_lock(:key);   -- Postgres: true = acquired, auto-released at commit
-SELECT GET_LOCK('rebuild:tenant42', 5);   -- MySQL named lock with timeout
-```
-
-Prefer the `_xact_` (transaction-scoped) variant so the lock releases on commit/rollback and can't leak.
-
-## MVCC ↔ long-transaction bloat
-
-Under MVCC (Postgres, InnoDB, Oracle) an old open transaction pins the oldest snapshot, so dead row versions can't be reclaimed. A long `REPEATABLE READ`/`SERIALIZABLE` transaction (or a leaked idle-in-transaction connection) blocks vacuum/purge → table + index bloat → slow everything. Keep transactions short (cross-ref `transaction-boundary`), monitor `pg_stat_activity` for `idle in transaction`, and set `idle_in_transaction_session_timeout`.
-
-## Retry-on-serialization-failure
-
-`SERIALIZABLE` and Postgres `REPEATABLE READ` don't block writers — they *abort* the loser with `40001`. That abort is expected, not exceptional. Wrap the whole transaction in a bounded retry:
+## Retry the whole transaction
 
 ```
 for attempt in 1..N:
-  try: run_transaction()   # BEGIN … COMMIT at SERIALIZABLE
-  catch SerializationFailure(40001 / 40P01):
+  try: run_whole_transaction()
+  catch 40001, 40P01, 1213:
     if attempt == N: raise
-    sleep(jitter_backoff(attempt)); continue   # re-run from the top — side effects must be idempotent
+    sleep(backoff with jitter)
 ```
 
-The retry re-runs the *entire* transaction body, so it must be free of non-idempotent external side effects (which belongs outside the boundary anyway — see `transaction-boundary`).
+It runs from the top, so nothing inside may reach the outside world.
 
-## Write-skew under snapshot isolation
+## Deadlocks
 
-Snapshot / `REPEATABLE READ` prevents dirty and non-repeatable reads but NOT write-skew: two transactions each read a set, each check an invariant that's true on their snapshot, each write a disjoint row — together they violate the invariant (e.g. "at least one doctor on call": both read 2-on-call, both go off call). Snapshot can't see it because the rows written don't overlap the rows read. Fix: `SERIALIZABLE` (SSI catches it) **or** materialize the conflict with an explicit `FOR UPDATE` on a shared guard row.
+Two paths lock the same rows in different orders. Sort by id before locking, everywhere; a transfer locks the lower account first. Still retry: the engine picks a victim.
 
-## Adapt to the codebase
+## Keep it short
 
-Extract the engine + ORM, then map to how each sets isolation and takes a row lock. **The levels in the syntax column are examples of the syntax, not recommendations** — the level comes from the invariant the transaction defends (§ Isolation levels), never from this table. The one place a default is worth stating: on InnoDB, teams often move OLTP work from the `REPEATABLE READ` default to `READ COMMITTED` specifically to shed gap/next-key locking and its contention (§ Engine differences) — that is a reason, and it does not transfer to Postgres, whose RR takes no gap locks.
+An open transaction holds its locks, its connection, and every old row version since it began, on the whole database. No network call, no waiting for a person, no loop over thousands of rows. Set the lock timeout and the idle-in-transaction timeout. A missing index turns a row lock into many.
 
-| Layer | Set isolation (syntax example) | Row lock |
-|---|---|---|
-| Raw SQL | `SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;` | `SELECT … FOR UPDATE [SKIP LOCKED\|NOWAIT]` / `FOR SHARE` |
-| Postgres | `BEGIN ISOLATION LEVEL REPEATABLE READ;` | `FOR UPDATE`; advisory: `pg_advisory_xact_lock` |
-| MySQL / InnoDB | `SET TRANSACTION ISOLATION LEVEL READ COMMITTED;` | `FOR UPDATE` / `LOCK IN SHARE MODE`; gap locks under RR |
-| TypeORM | `dataSource.transaction("SERIALIZABLE", …)` | `.setLock("pessimistic_write" \| "pessimistic_read")` |
-| Prisma | `$transaction(fn, { isolationLevel: "Serializable" })` | raw `FOR UPDATE` (`$queryRaw`) or `version` field |
-| SQLAlchemy | `engine.execution_options(isolation_level="SERIALIZABLE")` | `session.query(...).with_for_update(skip_locked=…, nowait=…)` |
-| Django | `transaction.atomic()` + `connection` isolation config | `Model.objects.select_for_update(skip_locked=…, nowait=…)` |
-| ActiveRecord | `transaction(isolation: :serializable)` | `record.lock!` / `record.with_lock` / `.lock("FOR UPDATE SKIP LOCKED")` |
+## One handle
 
-## Detectors (cite-or-halt)
+Every statement inside runs on the transaction's own handle, passed down. A helper that uses the pool or the global client commits by itself, stays when the rest rolls back, and can wait for ever on a lock its own caller holds.
 
-This pattern is the method; each class has one detector that cites it. Run the owner and print its class block. Never re-derive a class here.
+## Row locks by layer
 
-| # | Class | Owner |
-|---|---|---|
-| 1 | Read-then-write with no lock or version guard (lost update) | `transaction-scan` §8 on fields with no money, stock, quota or single-use value; security `logic-race-scan` §5–§7 on those values (security pack, when installed; without it, `transaction-scan` §8 reports them, tagged) |
-| 2 | Multi-row locking in inconsistent order (deadlock) | `transaction-scan` §3 |
-| 3 | No retry where SERIALIZABLE / REPEATABLE READ or a version guard is used | `transaction-scan` §4 |
-| 4 | `SELECT`-then-`UPDATE` counter (non-atomic increment) | `transaction-scan` §8, with the same value split as row 1 |
-| 5 | Lock held across an external call | `transaction-scan` §1 |
-| 6 | Polled queue or outbox claim without `SKIP LOCKED` | `transaction-scan` §5 |
-| 7 | Write skew under snapshot isolation | `transaction-scan` §7 |
+TypeORM `setLock("pessimistic_write")` · Prisma raw `FOR UPDATE`, or a version field · SQLAlchemy `with_for_update()` · Django `select_for_update()` · Rails `with_lock` · Laravel `lockForUpdate()` · JPA `@Lock(PESSIMISTIC_WRITE)`, `@Version`.
 
-`transaction-scan` also owns multi-write use cases with no effective transaction (§2), long transactions (§6), hot-row contention (§9) and savepoints in a loop (§10).
-
-## Closure verbs
-
-- `report-with-fix` — matched at `<file:line>` + the concrete `FOR UPDATE` / version-guard+rowcount / atomic-UPDATE / lock-ordering / `SKIP LOCKED` / retry-loop patch.
-- `report-flagged` — the fix is a design call (move `READ COMMITTED` → `SERIALIZABLE`; optimistic ↔ pessimistic under measured contention; write-skew needs an invariant redesign) → surface for ADR.
-- `dismiss` — carve-out applies (a genuinely single atomic statement; append-only insert; a lock the engine already implies) → documented with the reason.
-
-## Related
-
-- `indexing-strategy.md` — locks ride on index access paths; a missing index turns a row lock into a range/table lock (and InnoDB gap locks span the scanned range).
-- `migrations.md` — backfills and DDL take locks; batch + lock-timeout to avoid blocking writers.
-- `connection-pooling.md` — a lock or `FOR UPDATE` held too long pins its pooled connection; long transactions drain the pool. Keep the locked window short.
-- `backend` `transaction-boundary` — the ownership boundary above: service scope (where the transaction opens/closes). State the split when a finding is really about boundary, not isolation.
-- `distributed-systems` `idempotency` — a retried (`40001`) transaction re-runs its body; side effects must be idempotent.
-- `distributed-systems` `distributed-lock` — when mutual exclusion must span services, an in-DB row/advisory lock is not enough.
-- `transaction-scan` — the detector for every class above; `/db-audit` dispatches it and `/db-fix` closes its findings. `@schema-reviewer` grades its rows on a diff.
+Detector: `transaction-scan`. Money, stock and single-use values: the security pack's `logic-race-scan`, when installed.

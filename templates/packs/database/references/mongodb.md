@@ -1,53 +1,11 @@
 # MongoDB reference
 
-> **Engine**: MongoDB 7.0+ / 8.0 • driver versions per language
-> **Official docs**: https://www.mongodb.com/docs/manual/
-> **Version-specific gotchas**: MongoDB 7.0 added time-series collection improvements + queryable encryption; 8.0 GA'd in late 2024 with significant query-engine perf gains; transactions REQUIRE a replica set (single-node in dev needs `--replSet`); 16MB doc limit unchanged; `$lookup` is expensive — denormalize for hot paths.
-> **Substitution markers**: Replace `<collection>` / `<field>` with the project's actual schema.
+> MongoDB 7.0 and 8.0. Docs: https://www.mongodb.com/docs/manual/
 
-## Design
-
-- Design for query shape, not normalization.
-- Embed when data is fetched together and bounded in size (< 16MB doc limit).
-- Reference when:
-  - The related entity is large
-  - Many documents need the same related entity (normalize to avoid duplication)
-  - Independent lifecycle / access patterns
-
-## Indexes
-
-- Index on every query field. Compound indexes for multi-field queries.
-- Leftmost-prefix rule: `{ a: 1, b: 1 }` serves queries on `a`, and on `a + b`, but NOT on `b` alone.
-- Unique indexes enforce uniqueness.
-- TTL indexes for auto-expiring docs (sessions, caches).
-
-## Schemas
-
-- Mongoose / Prisma / manual — pick one.
-- Validate at the driver level with `$jsonSchema` validators on collections.
-- Version your schema (`schemaVersion` field) when you evolve.
-
-## Transactions
-
-- Multi-document transactions supported on replica sets.
-- Keep transactions short — long transactions hold locks and fail under write conflicts.
-- Use `causal consistency` sessions for read-after-write guarantees across replicas.
-
-## Queries
-
-- Avoid `$where` — server-side JS, slow and dangerous.
-- Use `$lookup` sparingly — joins in Mongo are expensive. Denormalize when hot.
-- Projections (`{ field: 1 }`) reduce network cost.
-- `countDocuments()` > `estimatedDocumentCount()` when accuracy matters.
-
-## Aggregation
-
-- `$match` first, `$project` early, `$group` late — order matters for performance.
-- Pipelines use indexes only on the initial `$match`.
-
-## Anti-patterns
-
-- Unbounded array growth (chat history in a single doc) — split into sub-collection
-- Deep nesting beyond 3 levels
-- Using Mongo as a relational DB with `$lookup` everywhere
-- No indexes (dev speed → prod pain)
+- **Shape for the query.** Embed what is read together and stays small (a document ends at 16 MB). Reference what is large, shared, or lives alone. A list that grows for ever goes in its own collection.
+- **Indexes:** one per query shape, leftmost prefix: `{a: 1, b: 1}` serves `a`, and `a` with `b`, not `b`. Unique indexes are the only guard against duplicates; partial ones for "unique when present". TTL indexes expire documents within about a minute.
+- **Schema:** a `$jsonSchema` validator on the collection, not only in the application. Keep a `schemaVersion` when shapes change.
+- **Writes:** one document is atomic: prefer `$inc` and a filter that carries the condition. Several documents need a transaction and a replica set; keep it short and retry `TransientTransactionError`. `w: "majority"` for what must not be lost.
+- **Reads:** project the fields used; no `$where`; `$lookup` with an index on the joined field, seldom on a hot path. `estimatedDocumentCount()` is fast, `countDocuments()` is exact. Secondary reads are stale unless the session is causally consistent.
+- **Aggregation:** `$match` and `$sort` first, or no index is used.
+- **See what runs:** `explain("executionStats")`: `totalDocsExamined` near `nReturned`; `COLLSCAN` is a missing index.

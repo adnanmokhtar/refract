@@ -1,43 +1,10 @@
 # PostgreSQL reference
 
-> **Engine**: PostgreSQL 14 / 15 / 16 / 17 / 18. There is no LTS line: each major is supported for five years, so read the project's major from compose, Terraform or `SELECT version()`, never assume one.
-> **Official docs**: https://www.postgresql.org/docs/current/index.html (swap `current` for the project's major)
-> **Version-specific gotchas**: PG 18 added native `uuidv7()` and B-tree skip scan, which can serve a multicolumn index whose few-valued leading column the query omits (`precedents/performance.md` § 11, § 14); PG 16 added logical replication for stand-by + streaming I/O improvements; 15 added MERGE statement, `nullsNotDistinct` for unique indexes; UUID v7 is RFC-9562 — native `uuidv7()` from PG 18, before that the `pg_uuidv7` extension or app-side; `pg_stat_statements` lives in `shared_preload_libraries` (restart needed); `CREATE INDEX CONCURRENTLY` cannot run inside a transaction block.
-> **Substitution markers**: Replace `<table>` / `<column>` with the project's actual schema.
+> PostgreSQL 14 to 18. Each major lives five years: read the project's from compose, Terraform or `SELECT version()`. Docs: https://www.postgresql.org/docs/current/
 
-## Types to prefer
-
-- `uuid` (v7: native `uuidv7()` on PG 18+, app-side or an extension before) over `integer` PKs
-- `timestamptz` always — never `timestamp without time zone`
-- `text` over `varchar(N)` when there's no real upper bound
-- `numeric(P,S)` for money — never `real`/`double`
-- `jsonb` over `json` (indexable, better performance)
-- `citext` for case-insensitive unique (emails, slugs)
-
-## Constraints
-
-- Native FK constraints, not just ORM-level
-- CHECK constraints for domain invariants (`CHECK (price >= 0)`)
-- Native ENUM types are ergonomic but painful to modify; CHECK constraints are more flexible
-
-## Indexes
-
-- `CREATE INDEX CONCURRENTLY` on populated tables (MUST be outside a transaction)
-- Partial indexes for hot filters: `CREATE INDEX ... WHERE status = 'active'`
-- GIN indexes for jsonb / array / full-text search
-- BRIN indexes for very large append-only time-series tables
-
-## Advanced
-
-- Use `CTID` with care in batch updates — it shifts after VACUUM
-- `pg_stat_statements` for query profiling — enable in prod
-- `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` — richest query plan info
-- `pg_stat_user_indexes` to find unused indexes
-- `pg_stat_user_tables` for bloat / vacuum health
-
-## Migrations on prod
-
-- Never lock a hot table. Use CONCURRENTLY for indexes.
-- For NOT NULL + default on big table: add nullable, backfill in batches, then SET NOT NULL.
-- For type change: add new column, dual-write in app, backfill, swap reads, drop old.
-- Test migration against a restored prod backup before shipping.
+- **Types:** `uuid` (v7: `uuidv7()` from 18; before, in the app or an extension; `gen_random_uuid()` is v4) · `timestamptz`, never without zone · `text` when there is no real limit · `numeric(p,s)` for money · `jsonb` over `json` · `citext`, or a unique index on `lower(x)`, for case-blind keys.
+- **Constraints:** real foreign keys; the referencing column gets **no** index by itself. CHECK is easier to change than a native enum. `UNIQUE … NULLS NOT DISTINCT` from 15.
+- **Indexes:** `CREATE INDEX CONCURRENTLY`, outside a transaction. Partial (`WHERE status = 'active'`), covering (`INCLUDE`), GIN for `jsonb`, arrays and text, BRIN for huge append-only tables. From 18 a few-valued first column can be skipped: prove it with a plan.
+- **See what runs:** `pg_stat_statements` (needs `shared_preload_libraries` and a restart), `EXPLAIN (ANALYZE, BUFFERS)`, `pg_stat_user_indexes`, `pg_stat_user_tables` (dead rows), `pg_stat_activity`.
+- **Do not rely on `ctid`** in batches: it moves.
+- **Changing a full table:** the `migration-safety` skill's `references/postgres-ddl.md`, and `ai/patterns/migrations.md`.

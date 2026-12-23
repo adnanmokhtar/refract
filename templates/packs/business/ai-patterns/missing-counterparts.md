@@ -7,126 +7,67 @@ pack: business
 
 # Pattern: Missing counterparts
 
-> **Hard rule** — Every forward action ships with its inverse (or completion / recovery counterpart) reachable in ≤ 3 clicks, executed by the system not a support ticket, with audit log + notification to other affected actors. Half-cycles are forbidden.
+> **Hard rule:** every action a person can take ships with its way back (or its completion or recovery), in at most 3 clicks, done by the system and not by a support ticket, with an audit row and a notice to the others it affects.
 
-**When to apply**
-- Auditing a feature for completeness before launch (signup → delete, subscribe → cancel).
-- App-store submission gates — App Store Review Guideline 5.1.1(v): "If your app supports account creation, you must also offer account deletion within the app" (developer.apple.com/app-store/review/guidelines/ — an unconditional requirement, not keyed to an iOS version).
-- Compliance review (GDPR right-to-erasure, dark-pattern audits).
+**Use it** when a feature is checked before launch, before a store or privacy review (App Store Guideline 5.1.1(v): an app that creates accounts must delete them in the app; GDPR erasure), and while planning.
+**Not for** read-only features, a legal hold (write the exception down, add no fake delete), or an act that cannot be undone and says so (a signed contract, a finished transfer).
 
-**When NOT to apply**
-- Read-only / observational features with no state to invert.
-- Legal-hold flows where deletion is intentionally blocked — document the exception, don't add a fake delete.
-- One-shot transactions with explicit "no undo" UX (signed contracts, irrevocable transfers).
+**Cite, each as `path:line`:** the action's handler, the undo's handler, the screen that offers the undo, its audit row, its notice to the people affected. One missing is a finding, not a note. Never claim "every action has an undo" without `check-business-coverage`'s coverage block or `@business-auditor`'s cycle register.
 
-**Halt conditions / mandatory cites**
-- Cite the forward action's handler as `<path:line>` AND the inverse handler as `<path:line>`; missing inverse handler is a halt, not a doc note.
-- Cite the UI entry point for the inverse as `<path:line>` (route, settings page, button); inverse-via-API-only is a halt for user-facing features.
-- Cite the audit-log emission for the inverse as `<path:line>`; silent inverse is a halt.
-- Cite the notification/event emitter for affected actors as `<path:line>` (e.g. member-removed → notify member); silent removal is a halt.
-- Hand-wave grep ban — never claim "every forward has an inverse" without citing `check-business-coverage`'s coverage block or `@business-auditor`'s cycle register.
-
-> **Project-specific block** — filled only by an extraction run (`/setup-project` Phase 4.6, from `.claude/_extracted-codebase.md § Business cycles`). On a greenfield install it stays a placeholder: read the live list from `check-business-coverage`'s route pairs (`pairs.txt`) instead of trusting this block.
+> **Project-specific block** — filled only by an extraction run (`/setup-project` Phase 4.6, from `.claude/_extracted-codebase.md § Business cycles`). Until then read the live list from `check-business-coverage` (`pairs.txt`).
 >
 > - **Cycles audited so far**: `<list>`
 > - **Half-cycles flagged**: `<list>`
-> - **Resolution path**: `<usually a small UX add — Settings → "Cancel subscription" / Cancel button on invite page>`
+> - **Resolution path**: `<usually a small screen addition>`
 
 ## What half-cycles actually cost
 
-They ship constantly for a structural reason: the forward action is the feature, the inverse is "the edge case". Demos walk forward. Tickets are filed against forward. The inverse drops below the line every sprint, and each time the reason is locally reasonable.
-
-Six that shipped, and what each one cost — the argument to reach for when someone proposes deferring an inverse:
-
-| Half-cycle that shipped | What it actually cost |
+| Shipped without its other half | What it cost |
 |---|---|
-| Subscribe with no unsubscribe | Ratchet-only signup. Rejected by EU users as a dark pattern; pulled from app stores. |
-| Order placed, no confirmation email | Funnel conversion looked healthy on the dashboard while support volume climbed — the metric could not see the damage. |
-| Admin approval queue with no completion notification | Admins forgot the queue existed; requesters waited hours for a decision already made. |
-| Password-reset email whose link expired immediately | Users locked out of their own accounts; every one became a support escalation. |
-| CSV export stuck "running" forever | Users cancelled and retried, duplicating background jobs — the missing status surface manufactured the load. |
-| Empty-query search → blank screen | Read as "the product is broken"; users bounced rather than reporting it. |
+| Subscribe, no unsubscribe | Refused as a dark pattern; pulled from app stores |
+| Order placed, no confirmation mail | The dashboard looked healthy while support calls rose |
+| Approval queue, no "decided" notice | Admins forgot the queue; people waited hours for a made decision |
+| Reset link that expired at once | People locked out; each became a support case |
+| Export stuck on "running" | People retried and filled the queue with copies |
+| Empty search, blank screen | Read as "broken"; people left without reporting it |
 
-The pattern in all six: the forward action worked, the metric looked fine, and the cost landed somewhere the team was not measuring — support, trust, the store review, the job queue. That is why a half-cycle is a defect at ship time and not a backlog item.
+In all six the action worked and the metric looked fine; the cost landed where nobody measured. That is why a half-cycle is a defect on the day it ships, not a backlog item.
 
-## Forward / inverse table
+## The pairs
 
-| Forward | Inverse |
+| Action → undo | |
 |---|---|
-| Sign up | Delete account |
-| Subscribe | Unsubscribe / cancel |
-| Connect integration | Disconnect |
-| Enable feature | Disable feature |
-| Add member | Remove member |
-| Send invite | Revoke invite |
-| Send notification | Mute notification |
-| Share | Revoke share |
-| Grant permission | Revoke permission |
-| Save draft | Discard draft |
-| Submit form | Edit before commit / cancel before commit |
-| Start subscription trial | End trial early |
-| Set reminder | Cancel reminder |
-| Bookmark | Unbookmark |
-| Follow | Unfollow |
-| Block user | Unblock user |
-| Hide content | Restore content |
-| Schedule | Cancel scheduled |
-| Pin | Unpin |
-| Pay | Refund (or "request refund") |
-| Lock device | Unlock |
-| Encrypt | Decrypt |
-| Sign | Revoke signature |
+| **Account** | sign up → delete account · grant → revoke permission · add → remove member · invite → revoke · block → unblock · lock → unlock device |
+| **Money** | subscribe → cancel · start trial → end early · pay → refund or ask for one |
+| **Links** | connect → disconnect · share → revoke share · follow → unfollow |
+| **Content** | save → discard draft · submit → edit or cancel before it commits · hide → restore · pin → unpin · bookmark → remove · sign → revoke signature · encrypt → decrypt |
+| **Settings, time** | enable → disable · notify → mute · set → cancel reminder · schedule → cancel |
 
-## Forward + completion table (where there's no "inverse" but the cycle has a completion)
-
-| Forward | Completion |
+| Action → completion | Action → recovery when it fails |
 |---|---|
-| Send email | Delivery confirmation / bounce notification |
-| Submit form | Confirmation page + email receipt |
-| Trigger background job | Status visible to requester |
-| Long-running export | Notification when ready / download link |
-| Async approval request | Resolution surfaced to requester |
-
-## Forward + recovery table
-
-| Forward | Recovery from failure |
-|---|---|
-| Card payment | Try another card / contact bank |
-| Form submit | Retry with saved values |
-| File upload | Resume from where it failed |
-| OTP entry | Resend / call instead |
-| Sync to cloud | Retry / save locally / inform user |
-| Search | Adjust filters / show "no results" with suggestion |
+| send mail → delivered or bounced | card payment → another card, contact the bank |
+| submit form → confirmation page and mail | form → retry with the values kept |
+| start a job → status the person sees | upload → resume where it stopped |
+| long export → notice and download link | code entry → resend, or call |
+| ask for approval → the decision reaches them | sync → retry, keep locally, say so · search → loosen filters, "no results" with a hint |
 
 ## Project-specific anchors
 
-(Filled only by an extraction run — `/setup-project` Phase 4.6, from `business-flows.md`; on greenfield it ships as this example. The current pairs come from `check-business-coverage` §1–§5, which builds them from the routes.)
+Filled only by an extraction run, from `business-flows.md`. Example shape:
 
 ```
 | Forward | Inverse | Status | Path |
 |---|---|---|---|
 | signup.completed | account.deleted | ✓ | Settings → Delete account → confirm |
-| subscription.started | subscription.cancelled | ✗ MISSING — file ticket | TBD |
-| webhook.connected | webhook.disconnected | ✓ | Integrations → trash icon |
+| subscription.started | subscription.cancelled | ✗ MISSING | none yet |
 ```
 
 ## Anti-patterns
 
-- **Inverse exists but hidden behind 5 menus** — measure clicks-to-find. > 3 clicks = effectively not there.
-- **Inverse requires support ticket** — shipped, but failed.
-- **Inverse only via API** — power-user-only; not real for 99% of users.
-- **Inverse confirmed but not actually executed** — "Cancel subscription" shows confirmation but the database row remains active.
-- **Inverse without notification to other actors** — admin removes member; member doesn't know they were removed.
-- **Inverse without audit log** — compliance gap when someone disputes "who removed my access?"
+- The undo is behind five menus, only in the API, or a support ticket: for most people it is not there.
+- It says "cancelled" and the row stays active.
+- It leaves no audit row ("who removed my access?") or tells nobody (a member removed without knowing).
 
-## Detection
+## See also
 
-`check-business-coverage` (this pack) detects the classes this pattern names, from the code: §1 a forward action with no inverse (the route inventory paired by resource), §2 an inverse with no UI entry point, §3 send without resend and async work without a status, §4 marketing mail without one-click unsubscribe, §5 web account deletion or data export missing, §6 dead-end error paths. `@business-auditor` judges its rows and walks the flows when `/audit-business --live=<url>` is given; without a walk, every experience row is `NOT WALKED`.
-
-## Cross-references
-
-- `business-completeness.md` rule — the principle.
-- `check-business-coverage` skill — the detector (§1–§6); `@business-auditor` — its judge and the walk.
-- `/suggest-metrics --funnel=<flow>` — one flow's drop-off and instrumentation.
-- `@workflow-integrity` — the state-graph counterpart to this pattern. This pattern audits **cycle-pair existence** (does the paired inverse/completion/recovery verb exist); workflow-integrity audits the **state graph between an entity's states** (are the transitions legal, guarded, terminal, reachable). They meet but do not overlap — run both.
-- `@domain-model-auditor` — the aggregate-structure counterpart. This pattern audits whether the paired verb *exists* (create↔delete); domain-model-auditor audits whether the entity behind it is a real aggregate that *owns its invariants* (or an anemic bag whose rules leaked to a service, with invariants enforced nowhere). Cycle-pair existence is orthogonal to invariant enforcement — run both on a rich-domain feature.
+`check-business-coverage` finds these (§1–§6) and `@business-auditor` judges and walks them. `@workflow-integrity` asks whether the way back is a legal, guarded move; `@domain-model-auditor` whether the record's limits hold. `/suggest-metrics --funnel=<flow>` measures one flow. The principle: `business-completeness.md`.
