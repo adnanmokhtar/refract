@@ -1,60 +1,56 @@
-# Product pack — topic specs (AUTHOR mode)
+# Product pack: topic specs (AUTHOR mode)
 
-Schema: see `~/.claude/templates/packs/backend/_topics.md`.
+Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is the source file itself. `requirements-reviewer` belongs to the delivery pack; this pack calls it and ships no copy.
 
 ```yaml
-# requirements-reviewer — single owner: the delivery pack (templates/packs/delivery/agents/requirements-reviewer.md,
-# topic in delivery/_topics.md). delivery is always-on and applied first, so its agent always claims the name;
-# product dispatches @requirements-reviewer from /audit-requirements --spec and ships no copy of its own.
-
 - name: product-strategist
   kind: agent
   triggers: { always: true }
   extracts_from: ai/project-goals.md + ai/users-and-personas.md + ai/business-model.md + _extracted-codebase.md § Modules (what exists today)
-  sections: [persona, halt_conditions, problem_statement, evidence_classes, alternatives, metric_pair, kill_criteria, output_format]
+  sections: [persona, stop_when, read_first, work, output]
   mirror_existing: true
-  fallback: _examples/product-strategist.md
+  fallback: agents/product-strategist.md
   cite_evidence: strict
 
 - name: user-research-synthesizer
   kind: agent
   triggers: { business_domain_detected: true }
   extracts_from: ai/users-and-personas.md (prior claims to test against) + ai/product/research/ if present
-  sections: [persona, halt_conditions, material_inventory, coding_method, evidence_classes, saturation, output_format]
+  sections: [persona, stop_when, read_first, work, output]
   mirror_existing: true
-  fallback: _examples/user-research-synthesizer.md
+  fallback: agents/user-research-synthesizer.md
 
 - name: scope-arbiter
   kind: agent
   triggers: { always: true }
   extracts_from: ai/roadmap.md + ai/status.md (the candidate scope) + ai/project-goals.md (the rubric)
-  sections: [persona, halt_conditions, rubric, method, scope_ledger, output_format]
+  sections: [persona, stop_when, read_first, the_test, work, output]
   mirror_existing: true
-  fallback: _examples/scope-arbiter.md
+  fallback: agents/scope-arbiter.md
 
 - name: problem-framing
   kind: pattern
   triggers: { always: true }
   extracts_from: ai/project-goals.md + ai/users-and-personas.md + ai/competitive-context.md
-  sections: [overview, mechanism_test, the_five_slots, evidence_classes, do_nothing_baseline, metric_pair, kill_criteria, detectors]
+  sections: [hard_rule, does_it_name_a_feature, evidence, doing_nothing, two_numbers, mistakes]
   mirror_existing: true
-  fallback: _examples/problem-framing.md
+  fallback: ai-patterns/problem-framing.md
   cite_evidence: strict
 
 - name: acceptance-criteria
   kind: pattern
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Modules (existing surfaces + their states) + ai/conventions.md (how criteria are written here)
-  sections: [overview, falsifiability_test, the_four_tests, failure_classes, numeric_bounds, coverage_grid, non_functional_bounds, detectors]
+  sections: [hard_rule, four_tests, what_to_write_instead, eight_cells, example, mistakes]
   mirror_existing: true
-  fallback: _examples/acceptance-criteria.md
+  fallback: ai-patterns/acceptance-criteria.md
   cite_evidence: strict
 
 - name: research-synthesis
   kind: pattern
   triggers: { business_domain_detected: true }
   extracts_from: ai/users-and-personas.md + ai/product/research/ if present
-  sections: [overview, inventory_before_themes, observed_said_interpreted, denominators, saturation, disconfirming_material, limits, detectors]
+  sections: [hard_rule, list_it_before_you_look_for_themes, three_levels, a_whole_finding, mistakes]
   mirror_existing: true
   fallback: ai-patterns/research-synthesis.md
 
@@ -62,7 +58,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: pattern
   triggers: { business_domain_detected: true }
   extracts_from: ai/business-model.md + ai/project-goals.md (the metric a sizing is denominated in)
-  sections: [overview, the_shape, input_labels, confidence_is_the_weakest_link, ranges, do_nothing_row, double_counting, detectors]
+  sections: [hard_rule, the_sum, example, mistakes]
   mirror_existing: true
   fallback: ai-patterns/opportunity-sizing.md
 
@@ -70,15 +66,15 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: rule
   triggers: { always: true }
   extracts_from: ai/conventions.md + ai/business-domain.md + dynamic/feedback-learned.md
-  sections: [project_specific_first, evidence_labelling, falsifiable_criteria, coverage_grid, metric_pair, kill_criteria, enforcement]
+  sections: [project_specific_first, hard_rule, must, must_not]
   mirror_existing: true
-  fallback: _examples/product-principles.md
+  fallback: rules/product-principles.md
 
 - name: frame-problem
   kind: command
   triggers: { always: true }
   extracts_from: ai/project-goals.md + ai/users-and-personas.md + ai/competitive-context.md
-  sections: [understand, organize, retrieve, generate, update]
+  sections: [ask_once, read, write_the_brief, output]
   dispatches: product-strategist
   fallback: commands/frame-problem.md
 
@@ -86,20 +82,20 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: command
   triggers: { always: true }
   extracts_from: ai/business-domain.md (vocabulary) + ai/conventions.md (how criteria are written here) + _extracted-codebase.md § Modules (the surfaces --repo joins) + ai/product/ (success files, tracking plan)
-  sections: [understand, organize, retrieve, generate, update, validate, improve]
-  dispatches: requirements-reviewer   # owned by the delivery pack (always installed); --spec lane only
-  fallback: commands/audit-requirements.md   # the source IS the fallback: two lanes, the class ledger and the verdict are the contract
+  sections: [scope, questions, refute, report]
+  dispatches: requirements-reviewer
+  fallback: commands/audit-requirements.md
 
 - name: product-fix
   kind: command
   triggers: { always: true }
-  fallback: commands/product-fix.md   # the source IS the fallback, as for db-fix
+  fallback: commands/product-fix.md
 
 - name: synthesize-research
   kind: command
   triggers: { business_domain_detected: true }
   extracts_from: ai/users-and-personas.md + ai/product/research/ if present
-  sections: [understand, organize, retrieve, generate, update]
+  sections: [settle_first, work_through_it, save, output]
   dispatches: user-research-synthesizer
   fallback: commands/synthesize-research.md
 
@@ -107,26 +103,26 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Observability (what can be measured today) + ai/project-goals.md
-  sections: [understand, organize, retrieve, generate, update, validate]
+  sections: [ask_and_read, write_five_things, save, readout_slug, output]
   fallback: commands/define-success.md
 
 - name: triage-support
   kind: command
   triggers: { always: true }
   extracts_from: ai/business-flows.md + ai/core/glossary.md (the product's own words for screens and settings) + _extracted-codebase.md § Modules (routes and screens)
-  sections: [understand, organize, retrieve, generate, update, validate, improve]
-  fallback: commands/triage-support.md   # the source IS the fallback: the five kinds, the evidence each cites, and the never-send / redaction rules are the contract
+  sections: [read_the_message, find_the_feature, name_the_kind, draft_and_file, output]
+  fallback: commands/triage-support.md
 
 - name: to-questionnaire
   kind: command
   triggers: { always: true }
   extracts_from: ai/core/glossary.md (the recipient's vocabulary) + ai/product/briefs/ + ai/product/assumptions.md (the ranked unknowns worth sending) + ai/decisions/ (questions already settled)
-  sections: [understand, organize, retrieve, generate, update]
+  sections: [settle_first, collect, write_the_questions, output]
   fallback: commands/to-questionnaire.md
 
 - name: acceptance-criteria-check
   kind: skill
-  triggers: { always: true }   # the shape lane needs only a spec; the trace lane prints N/A (no criterion ids) where none exist
+  triggers: { always: true }
   fallback: skills/acceptance-criteria-check/SKILL.md
 
 - name: evidence-trace
@@ -141,21 +137,21 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 
 - name: launch-readiness
   kind: skill
-  triggers: { always: true }   # the repo scorecard runs on any repo; feature scope needs ai/product/success/<slug>.md
-  fallback: skills/launch-readiness/SKILL.md   # ships rules.json + scripts/readiness-score.py beside it
+  triggers: { always: true }
+  fallback: skills/launch-readiness/SKILL.md
 
 - name: feature-surface-scan
   kind: skill
-  triggers: { always: true }   # an absent surface (no client, no routes) reports each class N/A
+  triggers: { always: true }
   fallback: skills/feature-surface-scan/SKILL.md
 
 - name: tracking-plan-scan
   kind: skill
-  triggers: { always: true }   # no analytics calls → N/A; calls with no plan → one Hardening inventory row
+  triggers: { always: true }
   fallback: skills/tracking-plan-scan/SKILL.md
 
 - name: entitlement-consistency-scan
   kind: skill
-  triggers: { always: true }   # no plans or catalog → each class N/A
+  triggers: { always: true }
   fallback: skills/entitlement-consistency-scan/SKILL.md
 ```

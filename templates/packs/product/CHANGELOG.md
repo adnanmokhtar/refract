@@ -6,6 +6,17 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 3.0.0 — 2026-12-23
+
+Long pages were not read whole, and a plain request often found as much. The method is now short and reads first.
+
+- `/audit-requirements --repo` reads every file whole, notes what is wrong, then puts one page of questions to each kind of file: screens, routes, analytics calls, plan facts, success files, specs and tests. Every confirmed finding is printed with its `path:line`. `--spec`, the flags, class families, scorecard and verdict words are unchanged.
+- Search patterns moved from the skill pages into each skill's `scripts/`; the pages say how to read the hits and how to work without a shell. Section numbers are unchanged.
+- The surface and tracking scripts also run the inventory they used to leave to the reader, the plan script finds the catalog files itself, and the launch script gives a scorecard with no evidence file.
+- The scorecard has 29 rules; older pages said 21.
+- `_examples/` is gone: every fallback is the source file itself.
+- Agents, commands and patterns are a fraction of their old length. Halts, output blocks and `## Readiness fields` are unchanged.
+
 ## 2.3.0 — 2026-12-21
 
 - **askPolicy.** The pack's "asks the user / STOPS and asks" lead-ins now name the project's `askPolicy` (`templates/snippets/ask-policy.md`): it decides which of the listed points are asked, and when — at the start, or parked with their piece mid-run. Each line keeps the decision it is about; what that snippet's § 6 reserves (data deleted, production, money moved, a live migration, a one-way door) is asked under any policy.

@@ -344,9 +344,8 @@ render_helm() {  # $1 chart dir, $2 env, $3 origin, $4 values files, newline-sep
 }
 helm_call() {  # $1 chart $2 release $3 values (newline-separated); argv built with set --, no arrays
   hc="$1"; hr="$2"; vl="$3"; set --
-  while IFS= read -r v; do [ -n "$v" ] && set -- "$@" -f "$v"; done <<VALS
-$vl
-VALS
+  printf '%s\n' "$vl" > "$OUT/.vals"
+  while IFS= read -r v; do [ -n "$v" ] && set -- "$@" -f "$v"; done < "$OUT/.vals"
   [ -n "$KV" ] && set -- "$@" --kube-version "$KV"
   [ -n "$APIV" ] && set -- "$@" --api-versions "$APIV"
   printf -- '---\n'
@@ -554,6 +553,7 @@ if [ "$JSON" -eq 1 ]; then
 fi
 
 # ---------------------------------------------------------------- canaries -----------------------
+cd "$OUT" || exit 2   # bash 3.2 writes a here-document's temp file in the current folder: the repo may be read-only
 cat > "$OUT/canary.yaml" <<'EOF'
 ---
 # canary 1: policy/v1beta1 was removed in Kubernetes 1.25. A schema tool must report it as an error.
@@ -576,7 +576,7 @@ data:
 EOF
 
 # ---------------------------------------------------------------- ledger -------------------------
-rm -rf "$OUT/.wrap" "$OUT/.yaml-files" "$OUT/.kz-files" "$OUT/.kz-refs" "$OUT/.kz-dirs-referenced" "$OUT/.charts" "$OUT/.chart-dirs" "$OUT/.raw"
+rm -rf "$OUT/.wrap" "$OUT/.yaml-files" "$OUT/.kz-files" "$OUT/.kz-refs" "$OUT/.kz-dirs-referenced" "$OUT/.charts" "$OUT/.chart-dirs" "$OUT/.raw" "$OUT/.vals"
 if [ "$QUIET" -eq 0 ]; then
   say "render.sh — $(tr '\n' ' ' < "$OUT/render-meta.txt")"
   column -t -s "$(printf '\t')" "$OUT/render-ledger.tsv" 2>/dev/null || cat "$OUT/render-ledger.tsv"
@@ -588,7 +588,7 @@ if [ "$QUIET" -eq 0 ]; then
   say "envs: $envs · objects rendered: $objs · stderr lines: $(errlines "$OUT/render.err") (read render.err)"
   say "platform inventory: $h helm lines ($u UNPINNED, $ur UNREAD: a pin whose value was not read) · $k kubectl apply/create lines → inventory-platform.tsv"
   say "cd targets: $(awk 'NR > 1' "$OUT/cd-targets.tsv" | wc -l | tr -d ' ') → cd-targets.tsv · embedded configs: $(ls "$OUT/embedded/src" | wc -l | tr -d ' ') source, $(find "$OUT/embedded" -mindepth 2 -type f ! -path '*/src/*' | wc -l | tr -d ' ') rendered"
-  [ "$JSON" -eq 1 ] || say "NOT-INSTALLED: yq and/or jq (brew install yq jq) — no render-*.json; the jq detectors are blocked"
+  [ "$JSON" -eq 1 ] || say "NOT-INSTALLED: yq and/or jq (brew install yq jq) — no render-*.json; the joins fall back to render-json.sh"
   say "canaries: canary.yaml (2 objects) — pass it to every tool beside the render; outputs in $OUT"
 fi
 exit "$fail"

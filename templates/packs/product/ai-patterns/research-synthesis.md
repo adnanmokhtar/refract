@@ -7,92 +7,41 @@ pack: product
 
 # Pattern: Research Synthesis
 
-> **Hard rule:** Nothing is invented — not a quote, a participant, a percentage, or a persona. Every quote is verbatim with a locator. Every count has a denominator. Every finding labels its class (observed / said / interpreted) and states what it does NOT support. Disconfirming material is reported, or its absence is stated explicitly. Evidence classes are never upgraded.
+> **Hard rule.** Nothing is invented: no quote, person, percentage or persona. Every quote is word for word with its place. Every count has its total. Every finding is labelled observed, said or interpreted, and says what it does NOT support. What contradicts it is reported, or its absence is stated. Evidence is never made one step stronger.
 
-**When to apply**
-- Raw material exists — interview notes, support tickets, session recordings, sales notes, reviews, survey free-text — and nobody has extracted findings.
-- A claim about users needs its provenance checked.
-- Several sources are being cited for a conclusion none of them supports.
-- Before a problem brief, so it cites findings rather than raw notes.
+**Use it** when raw material exists (interviews, tickets, recordings, sales notes, reviews, survey answers), when a claim about users needs checking, or before a brief.
+**Do not** when there is no raw material (say what to gather), or for a usability review, which is not research.
 
-**When NOT to apply**
-- There is no raw material. Synthesis without input is fabrication; name what would need to be gathered instead.
-- Heuristic evaluation of an interface — that is a usability review, not research, and the two must not be cited interchangeably.
+**Halt** when it is a summary with no record under it (their claim, not evidence); when nobody knows who was asked or how they were chosen; when consent is unclear for personal data (themes only); when the conclusion was fixed first. Reject a percentage with an unknown total or fewer than ten people.
 
-**Halt conditions / mandatory cites**
-- Material is somebody's summary with no underlying record — report their claim as a claim, never as evidence.
-- Participant provenance unknown (who, how selected, current / prospective / churned) — selection determines what the material can support.
-- Consent or privacy status unclear for material containing personal data — report themes without identifiers.
-- The conclusion was specified before the synthesis — that is not synthesis; say so.
-- Any percentage on an unknown or single-digit denominator is a hand-wave — reject it.
+## List it before you look for themes
 
-## Inventory before themes
+Type, count, dates, **how it was chosen**, kind of evidence. Tickets come from people who complain, reviews from the very happy and the very angry, sales notes often only from deals won. That limits every finding, so it is written first.
 
-Count and characterise the material *first*, so the strength of the eventual findings is bounded before any narrative forms. Reading for themes first produces a corpus characterised to fit the story.
+## Three levels
 
-| Material | Count | Date range | Selection | Class |
-|---|---|---|---|---|
-| interviews | | | inbound / recruited / referred | direct research |
-| support tickets | | | all / filtered by tag | observed + reported problem |
-| session recordings | | | sampled how | observed behaviour |
-| sales-call notes | | | won / lost / all | stated preference, selection-biased |
-| reviews | | | platform | stated preference, extreme-biased |
-| survey free-text | | | respondent selection | stated preference |
+- **Observed**: "opened a spreadsheet, copied four values, pasted them into the form."
+- **Said**: "says they do this every week."
+- **Interpreted**: "seems not to trust the total." This one is yours.
 
-Selection bias is not a caveat added at the end; it determines what each finding can claim, so it is recorded first.
+## A whole finding
 
-## Observed vs said vs interpreted
+> **F3. Matching payments by hand blocks finance staff every week.** Observed, 5 of 8 participants (P1, P2, P4, P6, P7); 31 of 214 tickets in the period.
+> Against: P3 has an import that works.
+> Supports: it comes back every week for finance staff. **Does not support**: how common it is for other roles, that they would change tools, how many accounts are affected.
 
-Three confidence levels, routinely collapsed into one sentence:
+- "Most participants" is not a count. Total unknown: give the count, say so, no percentage.
+- One source is an idea, not a finding. Say whether new sources stopped bringing new themes; if not, more material would change the picture.
+- Nothing against it: "no disconfirming observations found in <n> sources". Silence looks like nobody looked.
+- Interest is not payment. To learn whether people will pay, name the cheapest test of what they do.
 
-- **Observed** — "opened a spreadsheet, copied four values, pasted them into the form" (from a recording or contextual observation).
-- **Said** — "said they usually do this weekly" (self-reported, subject to recall).
-- **Interpreted** — "appears to distrust the automatic calculation" (your inference, and it is yours).
+## Mistakes
 
-Every finding labels which it is. An interpretation presented as an observation is the defect this separation exists to prevent, and it is invisible three weeks later.
+- Every quote from one person or one account.
+- A persona put together from handy traits.
+- A quote cut before its "but".
+- A theme that is in the summary and not in the notes.
+- Our words where the participant's belong.
+- Material from before a large product change, used as current.
 
-## Counts with denominators
-
-"Most participants" is not a count. Write "5 of 8 participants", "31 of 214 tickets in the period". Where the denominator is genuinely unknowable (open-ended reviews), state the count and declare the denominator unknown — do not convert it to a percentage.
-
-A percentage on three participants is the most reliable sign that a synthesis is not to be trusted.
-
-## Saturation
-
-State how many independent sources support each finding, and whether new sources stopped producing new themes. A theme from one source is a hypothesis; saying so is what keeps it from being promoted by repetition.
-
-If saturation was not reached, say so — it means more material would change the picture, which is actionable.
-
-## Disconfirming material
-
-For each candidate finding, search the material for observations that contradict it, and report them inside the finding. Where none exists, write "no disconfirming observations found in <n> sources" — silence reads as absence, and a corpus of any real size with no contradictions has been filtered, consciously or not.
-
-## Limits, stated per finding
-
-One sentence at the end of every finding prevents most downstream misuse:
-
-> *"Supports: the manual reconciliation step is a recurring blocker for finance-role users. Does not support: prevalence across other roles, willingness to change tools, or any estimate of how many accounts are affected."*
-
-## Evidence classes are never upgraded
-
-Stated preference stays stated preference. A survey about interest does not become evidence that people will pay; the honest move is to relabel it and name the cheapest behavioural test — a concierge offer, a pre-commitment, an interest-to-action measurement — with its cost.
-
-## Detectors
-
-- A finding whose supporting quotes all come from one participant or one account.
-- A percentage on a small denominator.
-- A persona assembled from convenient traits rather than clustered observations.
-- Quotes trimmed until the qualifying clause disappears.
-- A theme present in the summary and absent from the raw notes.
-- Only positive or only negative material from a channel that produces both.
-- Findings written in the product's vocabulary rather than the participant's — interpretation ran ahead of the material.
-- Material predating a significant product change, cited as current.
-- No contradictions reported across a corpus of any size.
-
-## Related
-
-- `ai/patterns/problem-framing.md` — consumes these findings as its evidence, at their stated class.
-- `ai/patterns/opportunity-sizing.md` — consumes the prevalence figures, with their denominators.
-- `@user-research-synthesizer` — the agent that enforces this pattern.
-- `evidence-trace` — links requirements back to these findings and catches mislinks.
-- `/synthesize-research` — the command.
+Used by `problem-framing.md` and `opportunity-sizing.md` (shares, with their totals). Written by `/synthesize-research` with `@user-research-synthesizer`; `evidence-trace` links requirements back to it.

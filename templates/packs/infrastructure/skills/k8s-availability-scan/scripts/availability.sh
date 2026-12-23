@@ -248,6 +248,7 @@ map(select(type == "object" and .kind != null)) as $D
       elif $rp == {} then emit("8"; "info:K-STS-PVC-RETENTION"; .; "unset (Retain/Retain): claims outlive the set; state the intent") else empty end )
 )
 JQEOF
+[ -n "$JQ" ] || { printf 'NOT-RUN: this shell could not write a here-document; run from a folder it can write to\n' >&2; exit 4; }
 
 # § 9 platform components: request-path charts installed outside the render (precedents § 45).
 platform() { # $1 inventory tsv, $2 repo root (optional)

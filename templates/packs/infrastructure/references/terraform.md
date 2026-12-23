@@ -1,137 +1,74 @@
 # Terraform / OpenTofu reference
 
-> **Tool**: Terraform (1.16.5 current on 2026-10-10, per releases.hashicorp.com / checkpoint-api.hashicorp.com) OR OpenTofu (1.13.1 current on 2026-10-10, per github.com/opentofu/opentofu/releases; 1.13.x supported to 2027-08-01). Provider majors move independently of the CLI — the AWS provider was on 6.x in August 2026. **Do not pin from this line: read `required_version` / `required_providers` in the repo and the provider's release page.**
-> **Official docs**: https://developer.hashicorp.com/terraform/docs • https://opentofu.org/docs/
-> **Version-specific gotchas**: HashiCorp re-licensed Terraform from MPL → BUSL in v1.6 (Aug 2023) — OpenTofu is the open-source fork. `for_each` over `count` for stable resource addressing; `moved` blocks for refactors without state surgery; `import` blocks (1.5+) for declarative imports; `removed` blocks (1.7+) drop a resource from state while LEAVING the infrastructure; `lifecycle { destroy = false }` (Terraform 1.16, OpenTofu 1.12) forgets instead of destroying — and the two engines differ on it (Refactoring below). OpenTofu adds state encryption (1.7+) and `lifecycle { enabled }` (1.11). On the S3 backend, DynamoDB-based locking is deprecated in favour of `use_lockfile` — see Principles.
-> **Substitution markers**: Replace cloud / region / module-source paths with the project's actual values.
+Docs: https://developer.hashicorp.com/terraform/docs , https://opentofu.org/docs/ . Terraform has been under the BUSL licence since 1.6; OpenTofu is the open fork, and the two now differ. **Read the engine, `required_version` and `required_providers` from the repo**, never from this page.
 
-Infra-as-code. Declarative. Reviewable. Versioned.
-
-## Structure
+## Root
 
 ```
-infra/
-├── environments/
-│   ├── dev/
-│   │   ├── main.tf
-│   │   ├── versions.tf     # required_version + required_providers (pinned)
-│   │   ├── terraform.tfvars
-│   │   ├── .terraform.lock.hcl   # COMMIT THIS — provider hashes
-│   │   └── backend.tf      # remote state config
-│   ├── staging/
-│   └── prod/
-├── modules/
-│   ├── vpc/
-│   ├── eks-cluster/
-│   ├── rds-postgres/
-│   └── app-service/
-└── shared/
-    ├── variables.tf
-    └── outputs.tf
+infra/environments/<env>/{main,versions,backend}.tf  terraform.tfvars  .terraform.lock.hcl
+infra/modules/<name>/
 ```
-
-## Principles
-
-- **Remote state** mandatory for teams. On the S3 backend, lock with **`use_lockfile = true`** (S3-native conditional writes); HashiCorp's backend docs state that *"DynamoDB-based locking is deprecated and will be removed in a future minor version"* (https://developer.hashicorp.com/terraform/language/backend/s3). Terraform Cloud / Spacelift / GCS locking are equivalent alternatives.
 
 ```hcl
 terraform {
-  required_version = "~> 1.16"   # read the repo's own constraint; 1.16.5 / Tofu 1.13.1 were current on 2026-10-10
+  required_version = "~> <minor in use>"
   required_providers {
-    aws = { source = "hashicorp/aws", version = "~> 6.0" }   # read the provider's own release page
+    aws = { source = "hashicorp/aws", version = "~> <major in use>.0" }
   }
   backend "s3" {
-    bucket       = "<tf-state-bucket>"
+    bucket       = "<state-bucket>"        # versioned, private
     key          = "prod/terraform.tfstate"
     region       = "<region>"
     encrypt      = true
-    use_lockfile = true      # S3-native locking; dynamodb_table is deprecated
+    use_lockfile = true                    # dynamodb_table locking is deprecated
   }
 }
 ```
 
-- **Pin and commit the lock file.** `.terraform.lock.hcl` records provider versions AND hashes; committing it is what makes "the plan I reviewed is the plan that applies" true. It is the IaC analogue of `npm ci` / `--frozen-lockfile`, which this repo already requires of application code.
-- **State per env**. Never mix dev / staging / prod state.
-- **Modules** for reusable blocks. Versioned in git or registry.
-- **Data sources** to reference existing resources (don't manage what you didn't create).
-- **Immutability**: changes = new resources (blue/green) rather than in-place where risky.
+- One state per environment; production always in its own backend, never a workspace beside dev.
+- Commit `.terraform.lock.hcl`: it makes the reviewed plan the applied plan. Modules by `?ref=<tag or sha>`.
+- `for_each` over `count`: removing one item must not renumber the rest.
 
 ## Workflow
 
+```bash
+terraform fmt -check -recursive && terraform validate
+terraform plan -out=tfplan -detailed-exitcode   # 0 none, 1 error, 2 changes
+terraform show -json tfplan > tfplan.json       # for tf-plan-review; holds secrets, do not publish
+terraform apply tfplan                          # exactly what was reviewed
 ```
-terraform fmt -recursive
-terraform validate
-terraform plan -out=tfplan -detailed-exitcode   # 0 = no changes · 2 = changes · 1 = error
-terraform show -json tfplan > tfplan.json       # the reviewable artifact
-terraform apply tfplan                          # apply exactly what was reviewed
-```
 
-`-detailed-exitcode` is what lets CI assert "no drift" mechanically instead of grepping prose.
+Plan on the PR, apply from CI after merge, a person approves production. A scheduled plan with exit code 2 is drift: correct the code or the resource, never ignore it.
 
-CI integrations:
-- Plan on PR → diff posted as comment.
-- Apply on merge to main (with manual approval for prod).
-- Atlantis / Spacelift / Terraform Cloud automate this.
+## Changing addresses and ownership
 
-## Variables + secrets
+| Write | What happens |
+|---|---|
+| `moved` | the address changes, nothing is destroyed |
+| `import` (1.5+) | a real resource comes under management, seen in the plan |
+| `removed` (1.7+) | leaves state; the real thing **stays and is billed** |
+| `lifecycle { destroy = false }` (Terraform 1.16, OpenTofu 1.12) | a destroy becomes a forget |
+| `lifecycle { enabled = false }` (OpenTofu 1.11+) | the resource is dropped |
 
-- Variables in `*.tfvars` (per env) — committable if non-secret.
-- Secrets in a secrets backend (Vault, AWS SM), referenced via data source.
-- NEVER commit secrets to `.tfvars`.
-- `sensitive = true` hides a value from CLI output only: it is still in state and plan JSON. Where the engine minor and the locked provider version offer them, prefer **ephemeral resources** and **write-only `*_wo` arguments** (never persisted to state), or the provider's managed-secret switch (e.g. `manage_master_user_password`). OpenTofu can also encrypt state at rest (`encryption {}` block, 1.7+).
-- `terraform validate` does not catch an output of a provider-sensitive attribute; only `plan`/`test` fail on it (precedents/infrastructure.md § 58).
+Two traps with `destroy = false`, measured on Terraform 1.16.5 and OpenTofu 1.13.1:
+- A change that forces replacement plans `["forget","create"]`: the store is orphaned and a new **empty** one takes its place. It is no guard against replacement.
+- Deleting the whole block plans a real `delete` on Terraform and a `forget` on OpenTofu.
 
-## Drift
+`tf-plan-review` reads `actions` and `action_reason`.
 
-- Run `terraform plan -detailed-exitcode` on schedule in CI; exit 2 = drift.
-- Drift (someone changed state outside TF) → fix by editing TF + applying, not by importing.
+## Secrets
 
-## Workspace vs separate state
+- `sensitive = true` hides a value on screen only; it is still in state and in plan JSON.
+- Better, where the versions have them: ephemeral resources, write-only `*_wo` arguments, or the provider's managed secret (`manage_master_user_password`). OpenTofu can encrypt state.
+- `validate` does not catch an output of a sensitive attribute; `plan` does.
+- Never in `.tfvars`.
 
-- **Workspaces**: same TF code, different state per workspace. Good for parallel feature envs.
-- **Separate state**: different `.tf` + different backend per env. Safer isolation for prod.
+## Guards on what holds data
 
-Rule: prod in its own state; dev/staging can share workspaces.
+- `prevent_destroy = true`, which also stops a forced replacement at plan time. It lives in the block, so deleting the block deletes the guard. It is ignored in `terraform test` cleanup from 1.14.
+- The provider's own `deletion_protection = true` and a final snapshot. Check for `== true`: unset reads as null.
+- `force-unlock` only after making sure nobody is applying.
 
-## Refactoring without state surgery
+Tag every resource with owner, environment, project and cost centre. Price a change on the PR (Infracost).
 
-- **`moved`** — a resource's Terraform ADDRESS changed. State follows; nothing is destroyed.
-- **`import`** (1.5+) — bring an existing real resource under management, declaratively, reviewable in the plan.
-- **`removed`** (1.7+) — drop a resource from state and KEEP the real infrastructure. Reads like a removal in the plan and is not a destroy. Written by mistake where a destroy was meant, it leaves an unmanaged, still-billing resource.
-
-- **`lifecycle { destroy = false }`** (Terraform 1.16, OpenTofu 1.12) — a destroy of the resource becomes a forget: the object stays, still billed, no longer managed. Two traps, measured 2026-10-10 on Terraform 1.16.5 and OpenTofu 1.13.1: an attribute that forces replacement plans `["forget","create"]` on both engines, so the store is orphaned and a new **empty** one is created; and deleting the resource block that carried `destroy = false` plans a real `delete` on Terraform but a `forget` on OpenTofu. Read the engine before relying on it.
-- **OpenTofu `lifecycle { enabled = false }`** (1.11) — conditionally drops a resource; written where a destroy was meant it is the same orphan as `removed`.
-
-The first three change what a plan LOOKS like without changing what it does to data; the last two can. `tf-plan-review` reads the plan's `actions` and `action_reason` (via `iac-lifecycle-scan`'s `plan-joins.jq`) before escalating — or approving — a diff.
-
-## Module design
-
-- Smallest useful unit. A "web-app" module pulling in "rds", "redis", "eks-service" is a composition.
-- Input variables + outputs — no hidden side effects.
-- Versioned: `source = "git::https://github.com/org/tf-modules.git//vpc?ref=v1.2.0"`.
-
-## Cost control
-
-- Tag every resource with `Owner`, `Env`, `Project`, `CostCenter`.
-- Cost Explorer / Infracost (CI integration) flags expensive changes on PR.
-
-## Destroy safety
-
-- `terraform destroy` on prod state = disaster. Gate behind CI + manual approval + confirmation.
-- Prevention: `lifecycle { prevent_destroy = true }` on critical resources (a forced replacement then fails `plan` with "Instance cannot be destroyed"), plus the provider's own guard (`deletion_protection = true` — assert `== true`; unset reads null) and a final snapshot. `destroy = false` is not a guard against a forced replacement (Refactoring above).
-- Terraform 1.14+ ignores `prevent_destroy` during `terraform test` cleanup, so a test run never proves the guard.
-
-## Alternative
-
-- **Pulumi** — infra as real code (TS / Python / Go). Better for dynamic logic.
-- **CDK (AWS)** — AWS-specific, generates CloudFormation.
-- **Crossplane** — K8s-native infra management.
-
-## Forbidden
-
-- Editing cloud resources via console while managed by TF (drift).
-- Secrets in `.tfvars` / state files.
-- Single state file across all envs (blast radius too big).
-- Missing tags (cost / ownership / compliance unknowable).
-- `terraform apply` without a reviewed plan.
-- Force-unlocking state without confirming no one else is applying.
+**Forbidden**: console edits of managed resources, one state for all environments, apply without a reviewed plan, `terraform destroy` on production outside an approved job.

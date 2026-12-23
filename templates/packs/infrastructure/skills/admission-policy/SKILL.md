@@ -1,6 +1,6 @@
 ---
 name: admission-policy
-description: Generates fail-closed Kubernetes admission policy for the cluster's engine (Kyverno / Sigstore policy-controller / Gatekeeper / native ValidatingAdmissionPolicy) — cosign image-signature verification, restricted Pod Security Standards, a provenance gate, and default-deny egress. Run when standing up a cluster's security baseline, or once `release-security` starts signing so the signatures are actually verified. Not a posture report — `k8s-audit` reports drift and `k8s-generate` sets defaults; this enforces at admission so neither can be bypassed.
+description: "Use when asked to make a Kubernetes cluster refuse unsigned images, mutable tags or privileged pods, or to write Kyverno, Sigstore policy-controller, Gatekeeper or ValidatingAdmissionPolicy rules. Writes the policies and the test that proves each one rejects."
 kind: skill
 pack: infrastructure
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -8,35 +8,31 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # Skill: admission-policy
 
-## Premise
+Signing an image (devops `release-security`) means nothing until the cluster **refuses** an unsigned one. `k8s-generate` sets good defaults, but a hand-written manifest skips them. This skill writes the rules nobody can skip. Each says what it enforces and the message a rejected workload gets.
 
-Signing an image (devops `release-security`) means nothing until the cluster **refuses to run anything unsigned or CVE-failing**. Admission control is the enforcement point — a policy that runs at `kubectl apply` time and *rejects* a workload that violates it. The pack sets secure defaults *when it generates* a manifest (`k8s-generate`), but nothing stops a hand-written or third-party manifest that skips them. This skill generates the admission policy that makes the security posture non-bypassable — closing the "admission control is mentioned but never generated" gap and giving `release-security`'s `cosign sign` a verifier.
+## Stops
 
-**Every generated policy cites what it enforces + the failure message a rejected workload gets.** Generate policy that fails closed; a policy in `Audit`/`warn` mode that never blocks is theater — default to `Enforce`.
+- **Never the user's cluster.** Proof runs on a scratch kind cluster, with `KUBECONFIG="$SCAN/kind.kubeconfig"` on the same line: a server dry run still reaches the API server. Reading the installed engine (`explain`, `api-resources`) needs a `--context=<ctx>` the user confirmed in this session. Applying to a real cluster is the user's step, through their pipeline.
+- **Never write a policy field from memory.** Check it with `kubectl explain <kind>.<field>` on the installed engine and version. A deprecated field works today and stops at the next upgrade.
+- **Never a placeholder or a wide signer.** `subject` names the project's real CI workflow; a loose pattern verifies nothing.
+- A policy left in `Audit` or `warn` is said out loud, with who chose it. It blocks nothing.
 
-## Adapt to the codebase
+## 1. Pick the engine
 
-Detect the admission engine in use (or recommend one) and generate for it:
+Use the one installed. None: recommend Kyverno.
 
-| Engine | Best for | Image-signature verification |
-|---|---|---|
-| **Kyverno** | most teams — YAML policies, good UX | `verifyImages` rule with `keyless` (cosign OIDC) |
-| **Sigstore policy-controller** | signature-first shops | `ClusterImagePolicy` (native cosign/Fulcio/Rekor) |
-| **OPA Gatekeeper** | Rego-standardized orgs | constraint templates (+ a verifier such as `ratify` for signatures) |
-| **Native ValidatingAdmissionPolicy** | no extra controller wanted | CEL expressions — pod-security shape only; **image signatures still need a controller**, VAP cannot reach a registry |
+| Engine | Verifies signatures with |
+|---|---|
+| Kyverno | `verifyImages`, keyless |
+| Sigstore policy-controller | `ClusterImagePolicy` |
+| Gatekeeper | constraint templates and an extra verifier such as `ratify` |
+| ValidatingAdmissionPolicy (built in from 1.30) | cannot: pod shape only |
 
-Mirror the cluster's existing engine; only introduce one if none exists (recommend Kyverno). Native `ValidatingAdmissionPolicy` reached GA in Kubernetes 1.30, so it is available on every currently-supported minor (https://kubernetes.io/releases/) — confirm with `kubectl --context=<ctx> api-resources --api-group=admissionregistration.k8s.io` on a context the user confirmed in this session (or on the scratch cluster below) rather than assuming.
+## 2. Write the policies
 
-**Resolve the engine's own API shape before generating.** Policy-engine CRDs deprecate fields on their own schedule, independently of Kubernetes. `kubectl --context=<ctx> explain <kind>.<field>` against the installed engine (read-only, a context the user confirmed; or the scratch kind cluster with the engine installed at the cluster's pinned chart version) prints the DEPRECATED marker when there is one; a generated policy that sets a deprecated field still applies today and stops applying at the next engine upgrade. The current live example is `validationFailureAction` (below).
-
-## Generates
-
-### 1. Image-signature verification (the release-security counterpart)
-
-Only images signed by the CI's OIDC identity admit — keyless, no key to distribute:
+**Signature.** Only images the CI signed:
 
 ```yaml
-# Kyverno
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
 metadata: { name: verify-image-signatures }
@@ -46,80 +42,36 @@ spec:
       match: { any: [{ resources: { kinds: [Pod] } }] }
       verifyImages:
         - imageReferences: ["<registry>/*"]
+          failureAction: Enforce
           attestors:
             - entries:
                 - keyless:
-                    issuer: "https://token.actions.githubusercontent.com"   # your CI OIDC issuer
-                    subject: "https://github.com/<org>/<repo>/.github/workflows/*"
-```
-Optionally also require the SBOM / SLSA-provenance attestation (`attestations:`) that `release-security` produced.
-
-**Enforce vs Audit is a PER-RULE field, not a spec-level one.** Kyverno's own API type marks the spec-level field deprecated — *"Deprecated, use validationFailureAction under the validate rule instead"* (https://raw.githubusercontent.com/kyverno/kyverno/main/api/kyverno/v1/spec_types.go) — so `spec.validationFailureAction` (and `spec.validationFailureActionOverrides`) belong to the removal path. Set it on the rule instead:
-
-```yaml
-  rules:
-    - name: require-digest
-      match: { any: [{ resources: { kinds: [Pod] } }] }
-      validate:
-        failureAction: Enforce         # per-rule; the spec-level field is deprecated
-        message: "images must be referenced by digest, not a mutable tag"
-        pattern: { spec: { containers: [{ image: "*@sha256:*" }] }}
+                    issuer: "https://token.actions.githubusercontent.com"
+                    subject: "https://github.com/<org>/<repo>/.github/workflows/<file>@refs/heads/main"
 ```
 
-Confirm the shape against the engine actually installed before generating — `kubectl explain clusterpolicy.spec.validationFailureAction` prints the deprecation marker on versions that carry it, and `kubectl explain clusterpolicy.spec.rules.validate.failureAction` confirms the replacement exists. Generating for the wrong one produces a policy that either fails schema validation or silently does not enforce.
+Add `attestations:` when `release-security` also makes an SBOM or provenance.
 
-### 2. Pod Security Standards (restricted) — enforced, not just defaulted
+**Digest.** Reject a tag: `validate.pattern` with `image: "*@sha256:*"` for containers, init containers and ephemeral ones. The mode goes on the **rule** (`validate.failureAction`); `spec.validationFailureAction` is deprecated.
 
-Reject `privileged`, `hostNetwork`/`hostPID`/`hostIPC`, `allowPrivilegeEscalation: true`, missing `runAsNonRoot`, un-dropped capabilities, writable root FS, and no `seccompProfile: RuntimeDefault`. Prefer the built-in **Pod Security Admission** label (`pod-security.kubernetes.io/enforce: restricted`) on the namespace + a Kyverno/VAP backstop for the specifics.
+**Pod security.** The namespace label `pod-security.kubernetes.io/enforce: restricted`, plus a rule for what it does not cover: a writable root filesystem.
 
-### 3. Supply-chain + provenance gate
+**Egress.** Point at `k8s-generate`'s default-deny policy, which also blocks `169.254.169.254`; the code side is security `ssrf-scan`.
 
-Reject images by mutable tag (`:latest` / no digest); require the digest form so the signature binds. Optionally require the CVE-scan attestation to be present and passing.
+## 3. Roll out
 
-### 4. Egress / network default-deny reference
+Run `Audit` first on a cluster that already has workloads, read what it would reject, exclude system namespaces and the ingress controller **by name**, then switch to `Enforce`. `k8s-api-version-scan` §3 tells you which of the repo's own workloads fail. Signature checks need the registry and the transparency log; a closed network needs a mirror.
 
-Point at `k8s-generate`'s default-deny `NetworkPolicy` (blocks pod→metadata `169.254.169.254`) — the runtime belt to the code-level SSRF suspenders (`.claude/skills/ssrf-scan/SKILL.md`).
+## 4. Prove it
+
+On the scratch cluster, with the engine at the cluster's pinned version: a signed image is admitted, and an unsigned one, a tag and a privileged pod are each **rejected with the policy's message**. Offline: `kyverno apply policies/ --resource unsigned-pod.yaml` fails. No scratch cluster: `blocked (no scratch cluster)` with the commands written out. Never say "images are verified" without a rejection.
 
 ## Output
 
 ```
-admission-policy — <cluster/namespace>   (engine: Kyverno)
-
-Generated:
-  policies/verify-image-signatures.yaml   Enforce — keyless cosign, issuer=<ci>, subject=<repo>
-  policies/pod-security-restricted.yaml    Enforce — non-root, no-priv, drop-caps, RO-rootfs, seccomp
-  policies/require-digest.yaml             Enforce — reject mutable :tag, require @sha256
-
-Verify (scratch kind cluster, engine at the cluster's pinned version — never the user's cluster):
-  KUBECONFIG="$SCAN/kind.kubeconfig" kubectl apply -f policies/
-  KUBECONFIG="$SCAN/kind.kubeconfig" kubectl apply --dry-run=server -f unsigned-pod.yaml → REJECTED with the policy message
-  offline cross-check: kyverno apply policies/ --resource unsigned-pod.yaml → fail
+admission-policy: <cluster or namespace>, engine <name version>
+  policies/<file>  Enforce  <what it requires, issuer and subject>
+Rejected: <case> "<message>" · Admitted: <case> · blocked: <why>
 ```
 
-## False positives / gotchas
-
-- **Roll out in `Audit` first, then flip to `Enforce`** — an Enforce policy on an existing cluster can block system workloads (kube-system, the ingress controller). Scope exclusions explicitly, then enforce.
-- **Keyless subject/issuer must match your CI exactly** — a wrong `subject` regex fails every deploy (or, worse, an over-broad one verifies nothing). Pin to your repo's workflow identity.
-- **Signature verify needs registry reachability + Rekor** — air-gapped clusters need a mirrored transparency log.
-- **Pod Security Admission ≠ signature verification** — PSA covers the securityContext; images still need Kyverno/policy-controller. Use both.
-
-## When to run
-
-- When standing up a cluster's security baseline, or after devops `release-security` starts signing (so the signatures get verified).
-- Alongside `k8s-generate` (which sets the defaults) + `k8s-audit` (which reports drift) — this is the *enforcement* layer between them.
-
-## Halt conditions
-
-- **Context halt (2026-10-10 rule).** Never rely on the default or current kube context. A read (`kubectl explain`, `api-resources`, `get` of the installed engine) names its context and runs with `--context=<ctx>` only after the user confirms that context in this session. Every dry-run and every policy apply for proof goes to a scratch kind cluster through an explicit `KUBECONFIG="$SCAN/kind.kubeconfig"` (or `--kubeconfig`) on the same command line, never to the user's cluster: `--dry-run=server` still sends the request to the API server and its admission webhooks (precedents § 56). Applying the generated policies to a real cluster is the user's step, through their pipeline.
-
-- Halt on a generated policy left in `Audit`/`warn` when the intent is enforcement — say so explicitly and require the operator to opt into Audit.
-- Halt on any policy field written from memory. Confirm each against the installed engine (`kubectl explain <kind>.<field>`); a deprecated field applies today and stops applying at the next engine upgrade, which is the worst possible failure shape for a control that fails closed.
-- Do not generate a signature policy with a placeholder/over-broad `subject` — it must bind to the project's real CI identity or it verifies nothing.
-- Do not claim "images verified" without a policy that actually rejects an unsigned image (the scratch-cluster dry-run proof in the output, with its kubeconfig named). No docker for kind → the proof is `blocked (no scratch cluster)` with the commands written out, and the claim stays Unconfirmed.
-
-## Related
-
-- `.claude/skills/release-security/SKILL.md` — the producer (signs + attests); this is the verifier that enforces it. Together they close the sign→verify loop.
-- `k8s-generate` — sets secure defaults on generated manifests; `k8s-audit` — reports posture drift; this **enforces** at admission so nothing bypasses.
-- `.claude/agents/security-auditor.md` — A03 Supply-Chain + A02 Misconfiguration dispatch here for the admission-enforcement check.
-- `.claude/skills/ssrf-scan/SKILL.md` — the code-level SSRF detector this pack's egress NetworkPolicy backstops.
+Used by security `@security-auditor` for supply chain and misconfiguration; `k8s-audit` reports what drifts afterwards.
