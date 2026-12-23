@@ -147,11 +147,13 @@
 .claude/hooks/format-on-save.sh  80b959134fcf412e62cf71df8594b1c4f7aa26efff17139c07cc37976a15a7db
 .claude/hooks/guard-destructive.sh  0b783c6a91942381818349578ef24977c09cb5aa4fd6adc7b80b2624adc5c449
 .claude/hooks/guard-destructive.sh  3f0b0f2dc1724e5a8b48e5521c1be1bb05be43d6fef048bc931d4ecefcf48926
+.claude/hooks/guard-destructive.sh  5cde5e8849d5b4e784a7818e49744fb139cc1dd08397c6b2cdb86ddf538f081d
 .claude/hooks/guard-destructive.sh  7c98bc3b3e630f54d605f5ae977ca959ac1f34c2b578ff6332b5be6cc6fb7c44
 .claude/hooks/guard-destructive.sh  c48c9938552748f6efa02be3addd33f08f3e73b5509b5cd3724eb3d4470692b9
 .claude/hooks/guard-irreversible.sh  2ca552105988fc1d1d14a6848a6dc716d9918dfc74836491b60c42885beb1e8b
 .claude/hooks/guard-irreversible.sh  406b637d12f3e6a5750ac9979a2e4db75a81eca08a58dc2fb2caaea1dc422d1f
 .claude/hooks/guard-irreversible.sh  4857c0b7087a7de21b2b03ffc44a69f7773cb2c658d94fc0e4a121579c453783
+.claude/hooks/guard-irreversible.sh  78d3ff82805f442de5ee54badbe62af024727552f1085b560b4b3427d25869d0
 .claude/hooks/guard-irreversible.sh  988cc92334c094530b0e0cb314ca2545bdc6a8f5396eb181d2b8478a3da51364
 .claude/hooks/guard-irreversible.sh  cd6dc03f653e013d2100300ef83380184b3e0f4327b850b9323b72a4425940f3
 .claude/hooks/guard-irreversible.sh  e05099147c5c129d67786a7cab108030de054d2807f60bfd45b1564152a9736c
@@ -163,6 +165,7 @@
 .claude/hooks/inject-path-rules.sh  0047a576219f6219bfafce99b6771189c433715bd2f133c5d1aa99ffa49815ce
 .claude/hooks/inject-path-rules.sh  06ad45fd46a2180f458ae3adc57b19300d53382820f9fba5acd3f0b4f05d64dd
 .claude/hooks/inject-path-rules.sh  5252deaa6ed6154bfa1704d4448ecc7e5f0cb262b8c6453d98591d9237cf9cb3
+.claude/hooks/inject-path-rules.sh  73eb32ad7ade5e6fc51952013580f5f30de5d77e511781e3205fd0bc93e6e0a5
 .claude/hooks/inject-path-rules.sh  91623f9866f7c4c124aa97cb304212230741fa7c57e22425168b2779f9a15377
 .claude/hooks/inject-path-rules.sh  98cb15c1af1e2cceccaeee805d04f8703935f14e5a19b7c15289b8ccac0dfc6d
 .claude/hooks/inject-path-rules.sh  cbdfbb65a867fdbff92fe220bb6be8b82cfcd403d589a1c0ebfa787858507f11
@@ -178,6 +181,7 @@
 .claude/hooks/module-boundaries.sh  820a56046132d28723a1b0753cc2e81931a013e34d16609506050bbd914e6084
 .claude/hooks/module-boundaries.sh  92fe7207b84ed25ea93590ef12955693c4f6b9cb0ef98b19e933952f18ea57bc
 .claude/hooks/module-boundaries.sh  9c37cc04a4920cb7fc0e2943f99842f660153e2c46fd7f977292d6e079acd2ad
+.claude/hooks/module-boundaries.sh  ccf3d6c46649c1470c7e4e7935adc3e53d538f9d8318f3d7daee07c6eb7741b2
 .claude/hooks/module-boundaries.sh  f414e9532b8d10d7ccc2647d73ff202118cb7a6e49cc5aa96e4c284697a1f3d7
 .claude/hooks/module-boundaries.sh  f72902c8db13594a8fef54524f61c586e42ecfd9cab0e2d74ef5813f032bddd8
 .claude/hooks/module-boundaries.sh  fa92e3e391c559f494669c62b7cd8658ed3922f4b0878ca95e6d3fa504b96485
@@ -215,6 +219,7 @@
 .claude/hooks/record-edit.sh  ce5ed0576472917c095bc6a330d0c53d64a2a27ea8d66d3fd48db8dbf00f5207
 .claude/hooks/secret-scan.sh  0b53f1496ec23e8f437791cc18160efb41fe71949062298e7db754ab55d6fca1
 .claude/hooks/secret-scan.sh  57ee2a1e53e13f0a388bf2f2b888303aad0c87d10c6c43e85055ed3f7af028b6
+.claude/hooks/secret-scan.sh  58569ef23135406af7a17749717356251707735e8b7cce88d6c3e67f44e1390e
 .claude/hooks/secret-scan.sh  b9b0ca1ef3e6e58bbd7e6e5d620cf83e262301257612d99094606ca767303349
 .claude/hooks/session-start.sh  02aea216c686bcbda6118825b907475a3a672eece28b2eb3a2a14e61e0a191f5
 .claude/hooks/session-start.sh  07518e21dcf5be44ab7bd81dd82758978ecf5242e60c047063e5007f77ce7464
@@ -243,6 +248,7 @@
 .claude/hooks/verify-gate.sh  76bae877a2c05d4d0ec57bed1619137f301b3a50d19ecdf75802e9f003e61d18
 .claude/hooks/verify-gate.sh  847002176c00b9a67b516a3ed0230d8173d140da84ada966461558b369d6a7de
 .claude/hooks/verify-gate.sh  b21bce26d7ff6c68a4c1c604f31672c8b17d1d56dbcadbd15f50c6df540b8482
+.claude/hooks/verify-gate.sh  b99ca229808843ef07f0f144f1ab41719d218e27f60394ad7809a5a024a992fc
 .claude/hooks/verify-gate.sh  d2038e8f3d8ffeb40275d2eb4d7f063614cf077e54bfc2fd4e945e9a79acbab3
 .claude/hooks/verify-gate.sh  de1636f544f3e2d78867ed8046f5995b07c565b19d3e265bfce4c31468137fff
 .claude/hooks/verify-gate.sh  ec054d75a72671c9701883ee66ccbd5747c1c0c97e961d6573cf67231090d7ab
