@@ -36,21 +36,16 @@ if git rev-parse --git-dir >/dev/null 2>&1; then
   echo "Branch: $branch • uncommitted files: $uncommitted"
 fi
 
-# Tier 1 context — the compact session digest is the primary bootstrap
+# Tier 1 context — the session digest, whole: a digest cut in the middle is read as if it ended there.
+# With no digest, the recent changes of status.md stand in. Never both: status.md repeats the git log.
 if [ -f "ai/_session-digest.md" ]; then
   echo ""
-  echo "--- 📋 Session digest (compact project bootstrap) ---"
-  echo "Full file: ai/_session-digest.md"
-  cat ai/_session-digest.md | head -60
-  echo "..."
-  echo "(read full digest with: cat ai/_session-digest.md)"
-fi
-
-# Recent Changes from status.md (if digest absent OR for cross-reference)
-if [ -f "ai/status.md" ]; then
-  updated=$(grep -m1 '^Updated:' ai/status.md 2>/dev/null || echo "")
+  echo "--- 📋 Session digest (ai/_session-digest.md) ---"
+  head -140 ai/_session-digest.md
+  [ "$(wc -l < ai/_session-digest.md)" -gt 140 ] && echo "... (longer than 140 lines: shorten it; the rest is in the file)"
+elif [ -f "ai/status.md" ]; then
   echo ""
-  echo "--- ai/status.md — $updated ---"
+  echo "--- ai/status.md — $(grep -m1 '^Updated:' ai/status.md 2>/dev/null || echo 'no date') ---"
   awk '/^## Recent Changes/{flag=1} flag' ai/status.md | head -25
 fi
 
