@@ -70,7 +70,9 @@
 #
 # Opt out per project: create .claude/.no-verify-gate
 
-set -uo pipefail
+# No pipefail: `printf … | grep -q` ends the writer early on a match, and with pipefail that match reads as a
+# miss — always on a text over the pipe's buffer (64 KB), now and then on a short one under load.
+set -u
 
 [ -f ".claude/.no-verify-gate" ] && exit 0
 payload=""; [ -t 0 ] || payload=$(cat)

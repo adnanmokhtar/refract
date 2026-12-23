@@ -57,6 +57,19 @@ run_dir secret-scan
 run_dir test-lane
 run_dir card-record-gate
 
+# A dangerous line at the top of a text over a pipe's buffer (64 KB) is still seen: with `pipefail`,
+# `printf … | grep -q` ended the writer on the match and read it as a miss.
+run_long() {   # $1 hook · $2 a fixture it catches · $3 what its answer holds
+  local out rc=0
+  out=$(cd "$(mktemp -d)" && python3 -c 'import json,sys
+d = json.load(open(sys.argv[1])); i = d["tool_input"]; k = "command" if "command" in i else "content"
+i[k] += "\n" + "echo a harmless line of a long script\n" * 6000; print(json.dumps(d))' "$CASES/$1/$2" | bash "$HOOKS/$1.sh" 2>&1) || rc=$?
+  if printf '%s' "$rc $out" | grep -E "$3" >/dev/null; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  $1/long-text ($2) — exit $rc, '$(printf '%s' "$out" | head -c 120)'"; fi
+}
+run_long guard-destructive "$(cd "$CASES/guard-destructive" && ls | grep block | grep force | head -1)" '^2 '
+run_long guard-irreversible "$(cd "$CASES/guard-irreversible" && ls | grep -- '-ask-' | head -1)" '^0 .*"ask"'
+run_long secret-scan "$(cd "$CASES/secret-scan" && ls | grep block | head -1)" '^2 '
+
 # pre-edit-guard self-protection: only the hooks that run are refused — the project's
 # ($CLAUDE_PROJECT_DIR/.claude/hooks/) and the user's ($HOME/.claude/hooks/), the path resolved first
 # (relative, `~/`, through a symlink, through `..` as the editing tool resolves it, a case variant

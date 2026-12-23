@@ -61,7 +61,9 @@
 #
 # Opt out per project: .claude/.no-guard-irreversible
 # Tests: tests/hooks/run.sh § guard-irreversible (ask / allow / block / malformed cases).
-set -uo pipefail
+# No pipefail: `printf … | grep -q` ends the writer early on a match, and with pipefail that match reads as a
+# miss — always on a text over the pipe's buffer (64 KB), now and then on a short one under load.
+set -u
 
 [ -f ".claude/.no-guard-irreversible" ] && exit 0
 

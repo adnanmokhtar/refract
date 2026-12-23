@@ -6,6 +6,17 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A guard sees a dangerous line in a long text (2026-12-23)
+
+`guard-destructive`, `guard-irreversible` and `secret-scan` let a text of more than 64 KB through when
+the line they refuse stood near its top, every time; a short one got through now and then on a loaded
+machine, which is how two fixtures that fail only under load showed it. `printf … | grep -q` ends the
+writer as soon as it matches, and `pipefail` turned that match into a miss.
+
+- **Six hooks drop `pipefail`** (those three, `inject-path-rules`, `module-boundaries`, `verify-gate`);
+  none of them read a pipeline's status for anything else.
+- Three long-text fixtures hold it: they fail on the hooks as they were.
+
 ### A review is read once it is written, and never an earlier one (2026-12-23)
 
 One card's record, compared with its reviewers' own transcripts, held two reviews that were not the ones

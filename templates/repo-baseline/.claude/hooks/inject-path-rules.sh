@@ -20,7 +20,9 @@
 #
 # Opt out per project: create .claude/.no-path-rules
 
-set -uo pipefail
+# No pipefail: `printf … | grep -q` ends the writer early on a match, and with pipefail that match reads as a
+# miss — always on a text over the pipe's buffer (64 KB), now and then on a short one under load.
+set -u
 
 [ -f ".claude/.no-path-rules" ] && exit 0
 command -v jq >/dev/null 2>&1 || exit 0
