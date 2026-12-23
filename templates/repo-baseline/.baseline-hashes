@@ -397,6 +397,7 @@
 .claude/scripts/risk-tier.py  ad40f317ebbc3273107b26a42d263d909c9ac14ab6374f481b9ecca365f85cdb
 .claude/scripts/risk-tier.py  e1da1b03062c1c4795a20198f4c7283048b667c27526a57b6a723e03a76e849f
 .claude/scripts/run-handoff.py  abe35f93bba59caf4d72fbed45db61d40a961d81219d0c48f40ecbc9942eab7a
+.claude/scripts/standards-check.py  903b393f487582d3cb35fd0c34f4e07c91a9dda3e4e3cd4338aaaf74b7b0ad49
 .claude/scripts/standards-check.py  9afc33e152e70cc7263e68bc9168a48c533acc303f873f93ba571409a708c194
 .claude/scripts/task-briefs.py  0d38264e0c815b3056bf24a5bed3cdf997420310e5a3085d055873c97b924dd0
 .claude/scripts/task-briefs.py  6323e28dffc37914b93aa2e240947a7c9d53db72dd2c17c553d649c2efd5a7d4
@@ -423,6 +424,7 @@
 .claude/scripts/task-file.py  e58a7f6f193a2f00df2bd3ab90e203159bbf7d24d6c8c949737c353c3aef93f5
 .claude/scripts/task-file.py  feb0a55b35a73d7b73ab87141169149a7c44a9a0be8f4c9276f89bdbaeb95641
 .claude/scripts/test-integrity.py  3ea2ac6f180e8b80553ab555a67ca58afd90ce8cca0a64b1d89c0ebcf0708d23
+.claude/scripts/test-integrity.py  75f58955b9826d9b0d6c90d55534f69ec665a4c3d2df698fb5b676f197e07cfb
 .claude/scripts/test-integrity.py  cacb10625dcf4950cc226c567bfc74dc7f94ddf36c9720287630084d96420b58
 .claude/scripts/test-level.py  0345906f4d3568c8623b226a651e4ecd682e40127ef2534008bd14f796503312
 .claude/scripts/test-level.py  b51aedb4b06c6a91fd3e3f83fe421aa01d836f7b400593df62025616795616df
