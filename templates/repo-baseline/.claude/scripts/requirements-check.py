@@ -244,6 +244,8 @@ RISKY_AREAS = {"schema", "security", "tenant", "money"}
 # second, made once the fixes have been read and outside every risky area, is held by its tests and the verifier.
 # `largeCardLines`: over it a card's path is large (card-paths.md).
 REVIEW_SIZE = {"smallCardLines": 150, "smallFixLines": 40, "largeCardLines": 800}
+# THR-CARD-TIME (thresholds.json): the minutes a path is given before the code, on it and after it.
+CARD_TIME = {"small": (5, 15, 10), "medium": (10, 35, 15), "large": (20, 60, 40)}
 GENERATED_PATH = re.compile(r"(^|/)(__generated__|generated)/|\.(snap|lock)$|(^|/)(package-lock\.json|pnpm-lock\.yaml|openapi\.json)$")
 # The areas a changed path reaches, read from the path alone. Generic on purpose: a project lists its
 # own as globs under `areaPaths` in .claude/task-flow.json, and `areaPaths.<area>` REPLACES that area's
@@ -1585,7 +1587,7 @@ def check_record(folder, base_arg, worktree, test_root=False):
         wrong.append("runs/ holds an earlier build, but brief.md names one dispatch only")
     # the stages: time, head, order
     now = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=5)
-    first, first_dict, reviews = {}, {}, []
+    first, first_dict, reviews, ended = {}, {}, [], None
     for st in run.get("stages") or []:
         if not (isinstance(st, dict) and st.get("stage")):
             continue
@@ -1608,6 +1610,7 @@ def check_record(folder, base_arg, worktree, test_root=False):
         elif not git.ancestor(s_head, head) or (d_head and not git.ancestor(d_head, s_head)):
             wrong.append("stage `%s` head %s is not between the dispatch and HEAD" % (name, str(st.get("head"))[:12]))
             s_head = None
+        ended = max(ended or t, t)
         first.setdefault(name, (t, st.get("at"), s_head))
         first_dict.setdefault(name, st)
         if name == "review" and s_head:
@@ -1866,11 +1869,29 @@ def check_record(folder, base_arg, worktree, test_root=False):
     return wrong, {"command": command, "tier": run.get("tier"), "trivial": trivial, "reviewers": need,
                    "areas": sorted(areas), "findings": findings, "open_findings": open_findings,
                    "decided_important": decided_important, "base": base, "ref": ref, "tip": tip,
-                   "red_na": red_na if red_off else "", "path_word": path_word or "",
+                   "red_na": red_na if red_off else "", "path_word": path_word or "", "time": phase_minutes(dispatched, first, ended),
                    "config": config_root(), "test_root": test_root}
 
 
 FLAGS = ("--required", "--record-only", "--json", "--test-config-root", "--change-record", "--study")
+
+
+def phase_minutes(dispatched, first, ended):
+    """Minutes before the code, on it and after it, from the stages; None where one of the three is not timed."""
+    marks = [dispatched, (first.get("build") or (None,))[0], (first.get("tests") or (None,))[0], ended]
+    if None in marks:
+        return None
+    return tuple(max(0, round((b - a).total_seconds() / 60)) for a, b in zip(marks, marks[1:]))
+
+
+def time_line(minutes, tier):
+    """The three times beside the path's own; a phase over its time is named, for the report to say why."""
+    names, given = ("before the code", "the code", "after the code"), CARD_TIME.get(tier)
+    line = "time: " + " · ".join("%s %d min" % pair for pair in zip(names, minutes))
+    if not given:
+        return line
+    over = [n for n, m, g in zip(names, minutes, given) if m > g]
+    return line + " (given %d · %d · %d%s)" % (given + (" — OVER: " + ", ".join(over) + "; say why in the report" if over else "",))
 
 
 def print_path(argv):
@@ -1970,6 +1991,8 @@ def main(argv):
                 note += " — no red run and no verdict, for the person to read: red %s" % record["red_na"]
             if record.get("path_word"):
                 note += " — a lighter path than its size, on the person's word: %s" % record["path_word"]
+            if record.get("time"):
+                lines.append(time_line(record["time"], record["tier"]))
             lines.append("run record: PASS — /%s, tier %s, base %s (merge-base with %s; the remote's tip %s), "
                          "transcripts from %s%s, %d reviewer(s), %d finding(s), every one closed%s"
                          % (record["command"], record["tier"], record["base"][:12], record["ref"], record["tip"][:12],

@@ -253,9 +253,14 @@ comment switch and the arguments without them:
   the tests the routed command requires.
 - **A batch is tested once, or card by card.** «مرة واحدة» · «التيست في الاخر» · `--test=once`
   (read by `/task` before `test-level.py`, which does not know it): each card is dispatched at
-  `no-test`, and `/task` runs its own checks in its worktree before the push — its new tests, red
-  then green; the tests of the files it changed; the project's rules that read the whole tree; the
-  static checks and the secrets scan on what it touched. Its PRs open, and the batch is tested once,
+  `no-test`, and `/task` runs the card's own checks before the push, and nothing wider: the tests
+  that prove its change, red then green; the test files it changed; one type check of each package it
+  touched; lint, format and the secrets scan on its own files (`testing.json` `card` where the project
+  has that one command; run when the code is whole and once after the fixes, never after each edit:
+  `card-paths.md` § 7, with the minutes each phase is given). What stays out, for the one test of the
+  batch: every test that only imports or reaches a changed file, the rules that read the whole tree, and
+  end-to-end tests beyond the card's own. A shared file (a translation, a common component, the wiring)
+  reaches everything, which is why its reach is no reason to run it. Its PRs open, and the batch is tested once,
   on the integration branch after the person's word merges it there (`/merge-to`'s combined test,
   or the project's own release test of that branch). What that test finds is fixed where
   `/merge-to` § *Where a fix goes* says: a card's defect on the card's own branch, so its PR into

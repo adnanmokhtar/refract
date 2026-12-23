@@ -1063,6 +1063,7 @@ CASES = [
     # honest paths — each must PASS
     ("whole-card", 0, r"run record: PASS — /fix-bug, tier standard, base [0-9a-f]{12} \(merge-base with origin/main; the remote's tip [0-9a-f]{12}\), transcripts from .* \(TEST CONFIG ROOT", honest, None),
     ("reviewer-started-by-an-agent", 0, r"run record: PASS", h_nested, None),
+    ("the-close-prints-the-three-times", 0, r"time: before the code \d+ min · the code \d+ min · after the code \d+ min \(given 5 · 15 · 10", path_card, None),
     ("session-read-the-hooks-name", 0, r"run record: PASS", h_read_the_hook, None),
     ("fix-round-new-finding-recorded", 0, r"run record: PASS", h_fix_round_new_finding, None),
     ("knowledge-written-before-the-review", 0, r"run record: PASS", h_docs_before_review, None),

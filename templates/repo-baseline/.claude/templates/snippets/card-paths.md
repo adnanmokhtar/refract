@@ -45,7 +45,7 @@ path, and the person changes it with a word: heavier always; lighter only for si
    `.claude/hooks/test-lane.sh record '<cmd>'`. It fails for the reason the card gives. Stage `red`, with that `cmd`.
 2. **Build.** Stage `build` first. The least code that makes it pass, as the sibling does it. Commit.
 3. **Tests.** The same command through `record` again: green on the committed code. Then once, side by side: the
-   static checks and the tests of the files changed. A screen is opened and its picture kept. Stage `tests`.
+   card's own checks (§ 7). A screen is opened and its picture kept. Stage `tests`.
 4. **Review.** `code-reviewer` alone, briefed with the `run_id`, the brief, the diff and every area in `touches`. It also
    answers for each requirement line: is it built, for every action and kind of record the brief names, does
    its test fail without it, and was anything changed that nobody asked for?
@@ -58,7 +58,7 @@ path, and the person changes it with a word: heavier always; lighter only for si
    No product code is committed before `plan-critic` has answered.
 2. **Build**, by this session, step by step from the task file; the test of the step in hand only. No agent per
    step, no locked contract: the requirement list is the contract, and the second reader holds it.
-3. **Tests** once, one command per package, side by side; the walk on the running app, whose address, logins and
+3. **Tests** once: the card's own checks (§ 7), one command per package, side by side; the walk on the running app, whose address, logins and
    pictures go to the readers of the screen. Note what you broke on purpose and which test caught it.
 4. **One round**, in one message: the panel (`card-run-record.md` § 5) and the second reader.
 5. All findings fixed in one batch, the tests once, § 5's reading of the fixes, the green run once more. Close.
@@ -85,3 +85,36 @@ place means the design of that piece is wrong: stop patching it.
 - **Before:** § 1's command, from the files the card will touch.
 - **After:** `requirements-check.py` computes the path again from the real diff. A card that took a lighter one than it
   earned does not close, open its PR or move to review (`card-record-gate.sh`) until what is missing is done.
+
+## 7. What a card runs, who runs it, and the time it is given
+
+MEASURED on the same seven cards: 42 minutes before the code, 67 on it and its tests, 198 after it. The building
+session alone ran the type check 18 times a card, a suite 35 times and the linter 15 times, after small edits;
+the readers ran most of them again. So a check runs when its answer can change what happens next, and not before.
+
+| minutes (`THR-CARD-TIME`) | before the code | the code | after the code |
+|---|---|---|---|
+| small | 5 | 15 | 10 |
+| medium | 10 | 35 | 15 |
+| large | 20 | 60 | 40 |
+
+- **Before the code:** the brief is approved, so nothing is studied twice; open the places it names. The worktree
+  is made ready in the background meanwhile. No type check, lint, suite or "before" run: the base is known to be green.
+  The one thing that runs is the new failing test.
+- **While coding:** the test file of the line in hand, and nothing else. No type check or lint after an edit: they run
+  once, when the code is whole, and all they find is fixed together.
+- **The card's own checks**, when the code is whole and once more after the batch of fixes; a third run needs a red one
+  before it. One command where the project names it (`.claude/testing.json` `card`); otherwise these, side by side:
+  the tests that prove the change; the test files it changed and the one beside each file it changed; one type check
+  of each package it touched; lint, format and the secrets scan on its own files. After a red run, only what was red
+  runs until it is green.
+- **What waits for the one test at the end:** a test that only imports a changed file, a rule that reads the whole
+  tree, any other end-to-end test. A batch has it on the joined branch; a card alone has it as one run of the project's
+  own selection (`stage2`), after the fixes.
+- **The session runs them; a reader reads.** A reviewer starts no suite, type check, lint, build or app: the results
+  and pictures are in its brief. It may run ONE test file, when that is what proves a finding. `test-reviewer` alone
+  breaks code on purpose: three breaks at most, one command, against the card's own test files.
+- **Nobody waits for a command that something else can go beside.** Findings in hand are fixed meanwhile.
+- **The close prints the three times** beside the ones given (`time: before the code … · the code … · after the code …`).
+  They go into the report to the person, and a phase marked `OVER` with one line on what it was spent on. The
+  time is never a reason to leave out a check, a reading or a fix.

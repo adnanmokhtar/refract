@@ -374,6 +374,7 @@
 .claude/scripts/refract_records.py  cbaa46331321832144a201cbbe77a3adc0327fc7738cbb7e89404df421ef2c7f
 .claude/scripts/refract_records.py  fcc3386374bf04ccb7e66b190785d9bfd2225a181ed565db99d2cb2efc846741
 .claude/scripts/requirements-check.py  04588401b7921b4bc191a11669d8de5ebb2788df238db922a33821dca0c43654
+.claude/scripts/requirements-check.py  1445d62553027cd3968ff539cf6b468eae9f30ce7d56f154e957ee07142e6188
 .claude/scripts/requirements-check.py  1c7150629b1fa6cfb5cab7b1a62d74d7f80cf0db6353716b0af79ba487a02cd6
 .claude/scripts/requirements-check.py  2609c4148411ad4154058bec11928890c9b19bac3be79452930b32c431c1a080
 .claude/scripts/requirements-check.py  28c4fdefc3b57a144ad9f5e669e33364e693b2dd14018a7293dce9fbf790f90f
@@ -438,6 +439,7 @@
 .claude/scripts/test-level.py  0345906f4d3568c8623b226a651e4ecd682e40127ef2534008bd14f796503312
 .claude/scripts/test-level.py  b51aedb4b06c6a91fd3e3f83fe421aa01d836f7b400593df62025616795616df
 .claude/scripts/test-level.py  e368b2295de062efcd13a09008543b3212f43d854db6edff8f1c4b1e76550200
+.claude/scripts/test-level.py  e55d55240ac6aa2a74ce9de0049dfd3cf0f815428dffc66576b63367e79f3172
 .claude/scripts/test-level.py  f79bbb61cf99a6d260dd3dee3fb15e62e5ab23847325c85798212e3fd1b9c111
 .claude/scripts/trace-matrix.py  e05be51f55bdd940dfd150461f155ec83a552bd8d0a0da5bf22925c2a56cbb62
 .claude/settings.json  0e1c661fbd9f8e2b812b56da18befd5924baae80051e6a119e5886395114915c
@@ -514,6 +516,7 @@
 .claude/templates/governance/thresholds.json  75bc615e2293347a37b04414dddfc3df820aefbbde1cd494d2723e94ee0d4bc1
 .claude/templates/governance/thresholds.json  7d67c8afca646aeeaff048089024a6b992570bf4b0671acd1469a4db0f5d37fe
 .claude/templates/governance/thresholds.json  8a49a7d21fcd8b95bb34bb11a76410cbb647b23f658fb5f577d7b304465b29b5
+.claude/templates/governance/thresholds.json  96cf8a9be4a77846ce9c5abfc5daa741aed0bcc5a36f48ed421c78d707569e6a
 .claude/templates/governance/thresholds.json  9801b3bf7f4c184592a834b4552f15ae200f4c756f384b9db1445c9936dd1986
 .claude/templates/governance/thresholds.json  9becb1c7d7129114c793a9c436632bc7ddb18755c56a1f9a4b24e4a0f962bbca
 .claude/templates/governance/thresholds.json  a148c29b8eaa26fc7d10c1abfe7002e3f78b5afc33659408935a027b9df266a5
@@ -549,10 +552,12 @@
 .claude/templates/snippets/broker-semantics.md  8ddfb53f5313561cbbf74e14804087e379265890769276bf9b4abe944561d59b
 .claude/templates/snippets/broker-semantics.md  9abac9decd7f4a0f027df177f283b48d3144f5aaf952183186133b7274b7e3f3
 .claude/templates/snippets/card-paths.md  2deeacbeecca86d0d5884181846cf4ff74abb679a2e974f2573e9dacbf5af21e
+.claude/templates/snippets/card-paths.md  8b4f1ceeaf9c911c41d15a86d185b6dc43771481a343c6b99e940b1ed94c219a
 .claude/templates/snippets/card-paths.md  96de9cb3a257171b70f19be20bf43091b6ae25bd25ac3698025d26e37b79b6f9
 .claude/templates/snippets/card-run-record.md  160ba96b838c730931c8ade96711ebd15202bea2fb1acd759eb9426fdec7ed26
 .claude/templates/snippets/card-run-record.md  2fc88a191301bf7634fcf5e6923a19dfda7941210b8da597de1de03ce10f6447
 .claude/templates/snippets/card-run-record.md  316d3b156e130c7ef1bf3de47bbc5fb57dc9dd234503a39200dd0183f4793957
+.claude/templates/snippets/card-run-record.md  421fddbe0e5dce73bacf225fff658121b563da529664ed6828277f90063f151f
 .claude/templates/snippets/card-run-record.md  5ae93ff9dea094dcda4701f460cd07bd4b67bab931bc2b0d1c5ab77625985cf8
 .claude/templates/snippets/card-run-record.md  6968f1d258b2d4d38fe5ad1ee39e554be2a740b45fc54b7a68d25ccbb36eea6b
 .claude/templates/snippets/card-run-record.md  71cde895b06fcacf63c6c540741a5e0ca67c30bed2074122b86bc9b120893ca3
@@ -706,6 +711,7 @@
 .claude/templates/snippets/second-reader-build.md  3b04247d3330d879c6e36755bbafaaf1cbb286e2be70b8a242a370f076181a46
 .claude/templates/snippets/second-reader-build.md  5a3b1dde930ed2f84b0c95f817e7c06773dc5992db574d9e7b7715163a6e9ad0
 .claude/templates/snippets/second-reader-build.md  6a58e443192ea2826cd9ed5f57928244f06d74c1ecf505a77a43ac16f28f6423
+.claude/templates/snippets/second-reader-build.md  7c3953d4674e32c37edf569fe32afb92303b58cc6c3eb7f61eecba7a9e4ce1fa
 .claude/templates/snippets/second-reader-build.md  89b4b39844751aed160235fdea502a9d745e49a8d05955e879ddd02373956de2
 .claude/templates/snippets/second-reader-build.md  d32d42b2e1586c5b2c6dda4bdab14652652c27cf647cfe6bdf143e86eefe6e78
 .claude/templates/snippets/second-reader-build.md  f1cd664ad80a50b7071705979c394c2c624c462e2ee986a270c5056703f0b876
@@ -759,6 +765,7 @@
 .claude/templates/snippets/task-file.md  e65ddf8cb6dbad49ec424aac9002ebc617be759ff507c3e4c603f8b33fa68d67
 .claude/templates/snippets/task-file.md  eb0419cfecec0bddc454038009a929ed5f9742e82ecf9ac487fef3966b7f47c5
 .claude/templates/snippets/test-level.md  1392733aac13526473656d5692e4152eb257b885e459618b41ddcb50257c0792
+.claude/templates/snippets/test-level.md  8871d834209d27d3222343a2157cc260fb38af990917f22ec5ac3663a871b986
 .claude/templates/snippets/test-level.md  98d3be443d98dcf455012d04714d62b10e49343130f9045a1cd40e815af1a4a0
 .claude/templates/snippets/test-level.md  aabb8f7758cebbcc61d720a2ad9d4c51a7fe7e103329e76025babf3de7c737c1
 .claude/templates/snippets/test-level.md  ac3e6530f11d742fde7e16d6977878a0e71639b8ee6302cb4ac679b1fbd0521b

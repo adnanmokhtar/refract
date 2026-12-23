@@ -37,7 +37,8 @@ CONFIG. .claude/testing.json in the project — the commands are the project's, 
 decides which run and in what order:
   {"stage1": "<routine checks>", "stage2": "<tests the change reaches; <base> is replaced>",
    "full": "<the full run>", "readyStatus": "tested-locally", "base": "origin/main",
-   "envFiles": ["<a file the tests need and git ignores, e.g. api/.env>"]}
+   "envFiles": ["<a file the tests need and git ignores, e.g. api/.env>"],
+   "card": "<a card's own checks, one command; run by the building session, by no level>"}
 No file → `plan` says configured:false and runs nothing; the calling command keeps its own
 behaviour. A level whose stage has no command reports it MISSING and never earns the mark.
 
