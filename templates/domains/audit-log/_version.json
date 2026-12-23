@@ -11,7 +11,7 @@
       "released": "2026-12-23",
       "changes": [
         "Rule, pattern, command and lens rewritten short: one fact in one file, the lens holds the questions, the command reads the files first and then asks them.",
-        "Corrected: serial ids have gaps, REVOKE does not bind the owner, triggers miss TRUNCATE, a hash chain needs an outside anchor."
+        "Corrected: serial ids have gaps, an owner can undo a REVOKE, triggers miss TRUNCATE, a hash chain needs an outside anchor."
       ]
     },
     "1.1.0": {

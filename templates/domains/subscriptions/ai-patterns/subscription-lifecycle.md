@@ -63,11 +63,11 @@ Every guard, job and screen calls `accessOf`. The browser gets its result to dra
 
 Read the period's end where your API version puts it: recent Stripe versions keep it on the subscription item, not on the subscription.
 
-`paidUntil` is empty after a refund or a dispute. A subscription that never paid has none.
+`paidUntil` is the end of the last period whose invoice was **paid**. The provider's current period moves on at renewal, paid or not: using it gives an `unpaid` customer a free month. It is empty after a refund or a dispute. A subscription that never paid has none.
 
 ## Changing plan
 
-- **Up**: ask for a preview, show it, apply with an idempotency key, open the new features when the payment succeeds, not when the button is pressed.
+- **Up**: ask for a preview, show it, apply with an idempotency key, open the new features when the payment succeeds, not when the button is pressed. Stripe applies the change even if payment fails, unless you send `payment_behavior=pending_if_incomplete` with `proration_behavior=always_invoice`.
 - **Down**: schedule at period end. Before it, say what will not fit (seats, projects). Decide once what happens to the extra: read only is kinder than deleted.
 - **Part period**: `price × seconds left ÷ seconds in period`, multiply first, in integers, round once. A test compares it with the provider's preview.
 - Two people change the plan together: lock by subscription.

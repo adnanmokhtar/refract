@@ -25,7 +25,7 @@ kind: rule
 - **Store money exactly** (`NUMERIC` with six or more decimals, or integer micro-units). Rounding to cents loses the whole cost of small calls.
 - **Take the cheapest model that passes the evals.** A dearer one has a decision record with the cost before and after.
 - **Limit spend per tenant**: warn, then stop, checked **before** the call. A dashboard stops nothing.
-- **Retry in one layer only** (`THR-RES-RETRY`), and record failed and abandoned calls too: they are billed.
+- **Retry in one layer only** (`THR-RES-RETRY`), and record failed and abandoned calls too: a refused call is usually free, a timed-out or abandoned one may be billed.
 - **Build every prompt in one builder**, fixed text first, outside text last and marked as data.
 - **Run `/prompt-eval` before a prompt or model change merges.**
 

@@ -54,7 +54,7 @@ GREEN  Docs
 MUST FIX
 1. src/admin/export.controller.ts:18  no access check. Fix: the admin guard. Verify: a test gets 401; Security turns GREEN.
 SHOULD FIX
-2. src/orders/list.ts:24  a query per order. Fix: load customers in the list query.
+2. src/invoices/statement.ts:24  a query per order. Fix: load customers in the list query.
 OPTIONAL
 3. 3 unused exports: confirm with dead-code-scan, then delete.
 Then: run /check-health again, and /learn-from-task.

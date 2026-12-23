@@ -76,7 +76,7 @@ A sweep takes rows that stay `new`, or `working` past their lease. After the las
 |---|---|
 | Stripe | `event.id` |
 | GitHub | `X-GitHub-Delivery` |
-| Shopify | `X-Shopify-Event-Id` |
+| Shopify | `X-Shopify-Webhook-Id` (`Event-Id` is shared by several deliveries) |
 | Slack | `event_id` |
 | WhatsApp message | `messages[].id` |
 | WhatsApp delivery notice | `statuses[].id` **and** `status` |

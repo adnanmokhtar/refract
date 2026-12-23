@@ -59,7 +59,9 @@ async function makePoster(file: string, out: string, size: Size) {
   <policy domain="coder" rights="none" pattern="*"/>
   <policy domain="coder" rights="read | write" pattern="{JPEG,PNG,WEBP,GIF}"/>
   <policy domain="path" rights="none" pattern="@*"/>
-  <policy domain="resource" name="area" value="50MP"/>
+  <policy domain="resource" name="memory" value="512MiB"/>
+  <policy domain="resource" name="width" value="10KP"/>  <!-- refuses; "area" only spills to disk -->
+  <policy domain="resource" name="height" value="10KP"/>
   <policy domain="resource" name="time" value="60"/>
 </policymap>
 ```

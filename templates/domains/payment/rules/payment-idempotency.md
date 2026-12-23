@@ -19,10 +19,10 @@ kind: rule
 
 ## Must
 
-- **Save an attempt row before calling the provider, and send its id as the idempotency key.** A retry of that attempt reuses the key; another card or amount is a new attempt. A random key per call protects nothing, and a key made only from the order replays the first decline for ever.
+- **Save an attempt row before calling the provider, and send its id as the idempotency key.** A retry of that attempt reuses the key; another card or amount is a new attempt. A random key per call protects nothing, and a key made only from the order replays the first decline.
 - **Allow one open attempt per order**, held by a unique key or lock: two tabs with two cards are two valid charges to the provider.
 - **Our own paying endpoints take an `Idempotency-Key`**, stored per caller with a hash of the body (`THR-TOKEN-TTL`). Same key, same body: same answer. Another body: refused.
-- **Treat a timeout as unknown, not failed.** Ask the provider or retry with the same key (`THR-RES-RETRY`). "Failed, try again" is how people pay twice.
+- **Treat a timeout as unknown, not failed.** Ask the provider, or retry with the same key (`THR-RES-RETRY`) while the provider still holds it (Stripe v1: at least 24 hours). After that the same key charges again: ask first. "Failed, try again" is how people pay twice.
 - **Store a verified webhook under a unique `(provider, event_id)`, then process it from a job** (webhook domain). Each effect must survive a repeat, because a crash can come between store and effect.
 - **Move status only from allowed states.** `WHERE status <> 'paid'` lets a late "succeeded" turn a refunded order back to paid.
 - **Compare amount, currency and account of every success with the order** before fulfilling. Fulfil on the webhook or a server-side lookup, never on the browser's return.

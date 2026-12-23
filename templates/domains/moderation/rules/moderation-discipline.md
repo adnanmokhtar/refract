@@ -23,7 +23,7 @@ Which content must be reported, to whom and how long it is kept is law, and diff
 
 - **Let the verdict decide who sees it.** Until then only the author does: feed, search, notifications, previews and the direct media URL included.
 - **Run both a classifier and a match against known-illegal hashes on media.** A "safe" score never overrides a match.
-- **Give a match its own path**: block, lock the account, store evidence write-once with narrow access, report, audit. It never enters the normal review queue, and the user is told nothing that reveals the report.
+- **Give a match, or a high-confidence child-abuse score without one, its own path**: block, lock the account, store evidence write-once with narrow access, report, audit. It never enters the normal review queue, and the user is told nothing that reveals the report.
 - **Send the uncertain band to people**, with a deadline. No permanent ban by score alone.
 - **When the scanner fails, hold the content.** An outage must not become an open door.
 - **Scan again on every edit, and apply a verdict only to the version it judged.** A verdict that arrives after an edit belongs to the old text.

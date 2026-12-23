@@ -24,7 +24,7 @@ export abstract class TenantRepository<T extends { tenantId: string }> {
   list(filter: Where<T>, page: Page) { return this.table.findMany(this.where(filter), page); }
   insert(row: Omit<T, 'tenantId'>)  { return this.table.insert({ ...row, tenantId: TenantContext.get().id }); }
   async update(id: string, patch: Partial<Omit<T, 'tenantId' | 'id'>>) {
-    const n = await this.table.update(this.where({ id }), patch);
+    const n = await this.table.update(this.where({ id }), this.where(patch)); // a tenantId in the body cannot move the row
     if (n === 0) throw new NotFound(); // another tenant's row looks like no row
   }
 }

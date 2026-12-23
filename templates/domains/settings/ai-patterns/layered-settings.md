@@ -68,7 +68,7 @@ async function set<K extends Key>(key: K, raw: unknown, target: Target, who: Ses
   await db.tx(async (tx) => {
     const old = await tx.settings.lock(key, target);
     if ((old?.version ?? 0) !== seen) throw new ChangedMeanwhile();
-    await tx.settings.save(key, target, d.visible === 'secret' ? await vault.encrypt(value) : value);
+    await tx.settings.save(key, target, d.visible === 'secret' && value !== UNSET ? await vault.encrypt(value) : value);
     await tx.audit.add({ key, target, by: who.userId, from: shown(d, old?.value), to: shown(d, value) });
     await tx.settings.bumpVersion(target.tenantId);
   });

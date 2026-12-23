@@ -84,7 +84,7 @@ Searchable fields in order, filterable fields (`tenant_id` first: a field not de
 
 ## Vectors
 
-Approximate indexes look for neighbours first and filter afterwards, so a small tenant may get few or no results. Use the filter inside the index, iterative scans (pgvector 0.8), or a partition per tenant. Save the model's name with each vector: after changing models, compute all again.
+Approximate indexes look for neighbours first and filter afterwards, so a small tenant may get few or no results. Use the filter inside the index, iterative scans (pgvector 0.8; off by default before 1.0), or a partition per tenant. Save the model's name with each vector: after changing models, compute all again.
 
 ## Prove it
 

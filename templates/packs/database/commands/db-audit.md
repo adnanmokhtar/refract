@@ -85,7 +85,7 @@ Chat and `ai/audits/<YYYY-MM-DD>-db.md` (plus one line in `ai/dynamic/changelog.
 ## /db-audit: NO-GO (2 high)   scope=whole repo   engine=postgres 17   live=not run
 Verification: 14 candidates → 6 findings · 1 unconfirmed · 7 refuted
 HIGH
-- src/orders/list.ts:44 query per element: one customer read per order. Fix: load customers by id list. Proof: statements equal at 2 and 20 orders.
+- src/invoices/statement.ts:44 query per element: one customer read per order. Fix: load customers by id list. Proof: statements equal at 2 and 20 orders.
 UNCONFIRMED
 - <path:line> <class>: <what would settle it>
 Coverage: A references 3 · unique 1 · instants looked, none · ... · B idle-in-transaction 1 · ...

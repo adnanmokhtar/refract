@@ -28,7 +28,7 @@ Finds how harmful content could reach people, and how the moderation system itse
 - S6 Is a verdict kept for ever, so a new rule or longer hash list never reaches old content?
 
 **Illegal content**
-- L1 ! Is a match deleted, or put into the normal queue? *Safe:* block, evidence, report, locked account.
+- L1 ! Is a match, or a high child-abuse score without one, deleted, or put into the normal queue? *Safe:* block, evidence, report, locked account.
 - L2 ! Can the report be lost: sent once, error swallowed, no receipt kept? Is it the right authority for the kind of content and country?
 - L3 Who can open the evidence? Is each view logged? Does a retention job or account deletion remove it early, or never?
 - L4 Does such material reach logs, thumbnails, backups, a model provider or a ticket?

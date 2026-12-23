@@ -21,7 +21,7 @@ Use it only where history itself is the product. If not, a table with an audit l
 
 ## Must
 
-- **Append only**, enforced by the database: the application's role may insert and read. `REVOKE` does not bind the table's owner, so the application must not be the owner.
+- **Append only**, enforced by the database: the application's role may insert and read. An owner can grant itself back what you revoke, so the application must not be the owner.
 - **Check the version on every append**: unique (stream, version), and the version you decided on. On a clash load again and decide again; do not resend the old events.
 - **Name what happened**, in the past, with meaning: `OrderCancelled` with its reason, not `OrderUpdated`.
 - **Put in the event what a reader will need** (the price then, the carrier's name then), and the tenant, the time, who, what caused it. A later look-up gives today's answer.

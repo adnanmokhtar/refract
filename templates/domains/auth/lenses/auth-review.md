@@ -25,7 +25,8 @@ Read by `@security-auditor` on top of its own review. Cite `path:line`; say who 
 - Same words and time for unknown and wrong?
 
 **Links and changes**
-- Reset, invite, email change: random, hashed, short, once, bound to this user? Host from settings?
+- Reset, invite, email change: random, hashed, short, once, bound to this user (and tenant)? Void after a password change? Host from settings?
+- MFA backup codes: once, stored hashed?
 - Is identity asked again before email, password or MFA changes? Is the new address proved, the old one told?
 
 **Outside sign-in**

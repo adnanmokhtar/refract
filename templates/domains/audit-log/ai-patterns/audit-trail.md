@@ -40,13 +40,13 @@ CREATE TRIGGER audit_no_truncate BEFORE TRUNCATE ON audit_log
 - **Anchor.** Sign the head hash with a key the database cannot read, or copy it to a locked bucket or another account, every hour or day. The time between two anchors is how much an insider could rewrite unseen.
 - **Changes, not whole rows**: the changed fields after cleaning, with "changed" in place of a secret.
 - **Reading** needs its own permission, stays in the tenant, is paged, and writes a row.
-- **Size.** Partition by month, index `(tenant_id, target_type, target_id, occurred_at)` and `(actor_id, occurred_at)`. Dropping a partition past its retention is the one allowed removal, done by the owner role and recorded.
+- **Size.** Partition by month on `occurred_at`; PostgreSQL then wants that column in both unique keys. A second delivery carries the same time, so it is still refused, and the head's lock keeps `seq` single. Index `(tenant_id, target_type, target_id, occurred_at)` and `(actor_id, occurred_at)`. Dropping a partition past its retention is the one allowed removal, done by the owner role and recorded.
 
 ## What goes wrong
 
 | Seen | What it does |
 |---|---|
-| `REVOKE` on a table the app role owns | nothing |
+| `REVOKE` on a table the app role owns | the owner grants it back, or drops the trigger |
 | the change commits, the audit write fails, `catch` logs a warning | a delete with no trace |
 | denied attempts recorded in the rolled-back transaction | attacks leave no rows |
 | de-duplication on request, action and target | the second real event is thrown away |

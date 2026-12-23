@@ -13,7 +13,7 @@ kind: ai-pattern
 type Price = { from: string; input: number; output: number; cacheRead: number; cacheWrite: number };
 export const PRICES: Record<string, Price[]> = loadPrices();
 
-// Providers differ: some report cached tokens inside the input count, some beside it. Normalise in the client, once.
+// Providers differ: some report cached tokens inside the input count, some beside it; hidden reasoning inside the output, or (Gemini) beside it. Normalise in the client, once.
 export function costMicroUsd(model: string, at: Date, u: Usage): bigint {
   const p = PRICES[model]?.filter((x) => new Date(x.from) <= at).at(-1);
   if (!p) throw new UnknownModelPrice(model);                    // never 0
@@ -40,7 +40,7 @@ async function call(req: Req): Promise<Res> {
 ## The choices
 
 - **Cost at write time.** A new price touches new rows only; old rows keep what was paid.
-- **Streams.** Ask for usage and read it at the end. A stream the user leaves is still billed: abort the provider's call and record what came.
+- **Streams.** Ask for usage and read it at the end. A stream the user leaves may still be billed: abort the provider's call and record what came.
 - **Check with the bill.** Once a month compare the sum of the rows with the provider's invoice. A gap means a call that goes around the client.
 - **Limits.** A daily warning and a monthly stop per tenant. The stop answers the user in a planned way, not with an error.
 - **Reports from the rows**: cost per tenant and day, per feature, margin, a tenant far above its own normal week.

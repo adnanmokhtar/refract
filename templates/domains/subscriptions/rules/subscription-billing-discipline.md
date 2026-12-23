@@ -25,7 +25,7 @@ Money, keys and provider calls: payment domain. Receiving events: webhook domain
 - **Map every provider status**, first payment not finished and paused included. Unknown: no change, and an alert.
 - **Decide access in one function**: status, plan, end of paid time, grace. Not from a token or the browser: both are old after a downgrade.
 - **Keep access through the grace time**, tell the customer at each step, and end it when grace ends.
-- **If you bill yourself: one row per subscription and period, one success allowed.** Each new try is a new payment attempt with its own key. A key made from the period alone returns the first decline for ever.
+- **If you bill yourself: one row per subscription and period, one success allowed.** Each new try is a new payment attempt with its own key. A key made from the period alone returns the first decline again.
 - **Move up now, move down at the end of the paid time**, unless the product owner says otherwise. Store the planned change, show it, and make sure something applies it.
 - **Work out part periods in whole minor units with one written rounding rule.** What is left in the customer's favour becomes credit; it is not cut to zero.
 - **Say when a trial ends and what it will cost before it converts.** The "trial will end" event comes days early: it is a reminder, not the start of payment.

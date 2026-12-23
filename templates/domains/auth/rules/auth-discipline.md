@@ -34,7 +34,8 @@ kind: rule
 - **OAuth and OIDC**: code flow with PKCE, `state` and `nonce` tied to this browser, exact redirect URI. Join an existing account only on an email the provider says is verified.
 - **Limit tries** on sign-in, reset and MFA, by account and by address. Slow down rather than lock for good: a lock lets anyone shut a user out.
 - **One answer, one duration** for unknown user, wrong password and closed account.
-- **Reset, invite and email-change links**: random, stored hashed, short, once, bound to the user. The host in the link comes from settings, not from the request.
+- **Reset, invite and email-change links**: random, stored hashed, short, once, bound to the user, an invite also to its tenant. A password change by any path ends the open reset links. The host in the link comes from settings, not from the request.
+- **MFA backup codes** work once and are stored hashed.
 - **Ask again** before changing email, password or MFA, or showing a secret.
 
 ## Must not

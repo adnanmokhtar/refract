@@ -25,6 +25,7 @@ CREATE TABLE events (
   occurred_at    timestamptz NOT NULL,
   UNIQUE (tenant_id, stream, stream_version)                       -- two writers, one wins
 );
+CREATE INDEX ON events (tx, position);                             -- the order views read in
 GRANT INSERT, SELECT ON events TO app;                             -- app is not the owner
 ```
 

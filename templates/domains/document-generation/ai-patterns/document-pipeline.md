@@ -12,7 +12,7 @@ kind: ai-pattern
 // Issue: the number, the data and the wish to draw are saved together. This is the document.
 await db.transaction(async (tx) => {
   const doc = await documents.insert(tx, {
-    tenantId, type: "invoice", number: await numbers.next(tx, tenantId, "invoice"),
+    tenantId, type: "invoice", sourceId: order.id, number: await numbers.next(tx, tenantId, "invoice"),
     data: snapshotOf(order), issuedAt, templateVersion: "invoice@7", locale: "ar-EG", timeZone: "Africa/Cairo",
   });                                                   // unique (tenant_id, type, source_id): two clicks, one invoice
   await outbox.insert(tx, { topic: "document.draw", documentId: doc.id });
