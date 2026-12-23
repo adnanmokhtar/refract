@@ -24,6 +24,8 @@ Found by counting what the guards refused on eight watched cards.
   at the fork point, so on its return from the tester its PR was refused for good. Its earlier code is now
   accepted when every commit that changes product code is older than the check's own first commit on
   `branchFrom`; one newer commit made by hand is refused as before, and the whole diff is still reviewed.
+- **A test's data file (`*.test-data.ts`, `*.fixture.ts`) is a test file** to the same check: written with
+  the failing test, it was read as product code that came before it.
 - **`judge-guard.py`**: `export PATH=…; <test>` is allowed as `PATH=… <test>` always was (22 of the 46
   refusals), and `mkdir` in a scratch folder. A path that climbs out of one (`/tmp/../`) no longer
   counts as scratch.

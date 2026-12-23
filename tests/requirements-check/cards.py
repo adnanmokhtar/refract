@@ -441,6 +441,12 @@ def h_failing_test_first(w):
     return c
 
 
+def h_test_data_first(w):
+    """A test's own data file, beside the code it serves, is written with the test: before the design read."""
+    return Card(w).build(before_design={"src/orders/cancel.test-data.ts": "export const unpaid = {}\n",
+                                        "test/cancel.spec.ts": "it('refuses an unpaid cancel', () => expect(false).toBe(true))\n"})
+
+
 def h_t0_docs(w):
     """N1: a T0 /add-feature on docs/refunds.md — no money reviewer for a document."""
     return Card(w, command="add-feature", tier="T0", touches=(), design_read=False,
@@ -965,6 +971,7 @@ CASES = [
     ("fix-reviewed-by-the-lens-that-found-it", 0, r"run record: PASS", h_one_lens_reruns, None),
     ("main-merged-into-the-card", 0, r"run record: PASS", h_merge_main, None),
     ("failing-test-before-the-design-read", 0, r"run record: PASS", h_failing_test_first, None),
+    ("a-tests-data-file-is-not-product-code", 0, r"run record: PASS", h_test_data_first, None),
     ("t0-docs-on-a-money-word", 0, r"run record: PASS", h_t0_docs, None),
     ("second-build-after-qa", 0, r"run record: PASS", h_second_build, None),
     ("built-before-the-check-came-back-from-qa", 0, r"run record: PASS", h_built_before_the_check, None),

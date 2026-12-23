@@ -246,7 +246,7 @@ TENANT_DEFAULT = r"(^|/)(repositor(y|ies)|queries|entities)/|\.(repository|queri
 # A trivial T0 change is documentation or configuration that does not run.
 DOC_PATH = re.compile(r"\.(md|mdx|txt|rst|adoc)$|(^|/)docs?/|(^|/)(README|CHANGELOG|LICENSE|CONTRIBUTING)[^/]*$|"
                       r"(^|/)\.(editorconfig|gitattributes|gitignore|prettierrc[\w.]*)$", re.I)
-TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|e2e)/|\.(test|spec|e2e-spec)\.[a-z]+$", re.I)
+TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|e2e)/|\.(test|spec|e2e-spec|test-data|fixtures?)\.[a-z]+$", re.I)
 FINDING = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+|\|\s*)(?:\*\*)?(F\d+(?:\.\d+)?)(?:\*\*)?(?=[\s:·.|—-]|$)")
 # Any line whose first word, past quote, heading, emphasis and list marks, is an F-id: it must be a
 # well-formed finding line (FINDING), or it is a finding hidden from the check.
