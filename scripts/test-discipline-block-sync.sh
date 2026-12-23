@@ -77,7 +77,7 @@ else
   after_outside=$(sed '/discipline-enforcement:start/,/discipline-enforcement:end/d' "$T/AGENTS.md")
   [ "$before_outside" = "$after_outside" ] && ok "every byte outside the markers survived" \
                                            || bad "content outside the markers was modified"
-  printf '%s\n' "$after_outside" | grep -q 'Also written by a human' \
+  grep -q 'Also written by a human' <<<"$after_outside" \
     && ok "user content AFTER the block is still there" \
     || bad "user content after the block was dropped"
   _g "$T" "$(date -u +%Y-%m-%dT%H:%M:%S)" commit -qam refreshed
@@ -117,7 +117,7 @@ printf '%s\n' '# Project overview' '' '<!-- discipline-enforcement:start -->' '#
 sum_c=$(shasum "$T/AGENTS.md" | cut -d' ' -f1)
 outc=$(bash "$SYNC" "$T" --adapters=opencode --apply 2>&1)
 assert_eq "a block with no exact base is left byte-identical" "$(shasum "$T/AGENTS.md" | cut -d' ' -f1)" "$sum_c"
-printf '%s\n' "$outc" | grep -q 'DEFER    AGENTS.md discipline-enforcement block' \
+grep -q 'DEFER    AGENTS.md discipline-enforcement block' <<<"$outc" \
   && ok "it is listed (DEFER), not overwritten" || bad "no DEFER for a block with no exact base"
 
 # 4.8 on an unchanged tree writes nothing: no backup directory on a run with nothing to change.

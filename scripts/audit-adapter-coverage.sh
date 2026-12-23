@@ -168,12 +168,12 @@ opencode_agent_frontmatter_ok() {
   [[ -f "$f" ]] || return 1
   fmt=$(awk 'BEGIN{fm=0} /^---[[:space:]]*$/{fm++; next} fm>=2{exit} fm==1{print}' "$f")
   # string-form tools -> reject (hard OpenCode schema error)
-  if printf '%s\n' "$fmt" | grep -qE '^tools:[[:space:]]*[A-Za-z]'; then return 1; fi
+  if grep -qE '^tools:[[:space:]]*[A-Za-z]' <<<"$fmt"; then return 1; fi
   # mode must be declared
-  if ! printf '%s\n' "$fmt" | grep -qE '^mode:[[:space:]]*[A-Za-z]'; then return 1; fi
+  if ! grep -qE '^mode:[[:space:]]*[A-Za-z]' <<<"$fmt"; then return 1; fi
   # model, if present, must be provider-qualified (provider/model), not a bare alias
-  if printf '%s\n' "$fmt" | grep -qE '^model:[[:space:]]'; then
-    if ! printf '%s\n' "$fmt" | grep -qE '^model:[[:space:]]*[^[:space:]]+/[^[:space:]]'; then return 1; fi
+  if grep -qE '^model:[[:space:]]' <<<"$fmt"; then
+    if ! grep -qE '^model:[[:space:]]*[^[:space:]]+/[^[:space:]]' <<<"$fmt"; then return 1; fi
   fi
   return 0
 }
@@ -440,7 +440,7 @@ qwen_command_ok() {
   [[ -f "$f" ]] || return 1
   local fmt
   fmt=$(awk 'BEGIN{fm=0} /^---[[:space:]]*$/{fm++; next} fm>=2{exit} fm==1{print}' "$f")
-  printf '%s\n' "$fmt" | grep -qE '^(kind|pack|allowed-tools|disable-model-invocation):[[:space:]]' && return 1
+  grep -qE '^(kind|pack|allowed-tools|disable-model-invocation):[[:space:]]' <<<"$fmt" && return 1
   [[ -n "$(frontmatter_parse_error "$f")" ]] && return 1
   return 0
 }

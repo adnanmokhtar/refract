@@ -80,7 +80,7 @@ while IFS= read -r row; do
   [ -n "$row" ] || continue
   ln="${row%%:*}"
   body="${row#*:}"
-  printf '%s\n' "$body" | grep -q '\[SHIPPED\]' || continue
+  grep -q '\[SHIPPED\]' <<<"$body" || continue
   rel=$(printf '%s\n' "$body" | grep -oE 'regulatory-overlays/[a-z0-9./-]+\.md' | head -1) || rel=''
   shipped_files="$shipped_files $(basename "$rel")"
   if [ ! -f "templates/$rel" ]; then
@@ -119,7 +119,7 @@ for f in "$OVERLAY_DIR"/*.md; do
     for ref in $(printf '%s\n' "$body" | grep -oE '`[a-z0-9-]+\.md`' | tr -d '`' | sort -u); do
       [ "$ref" = "$self" ] && continue
       [ -f "$OVERLAY_DIR/$ref" ] && continue
-      if printf '%s\n' "$body" | grep -qE "$QUALIFIER"; then continue; fi
+      if grep -qE "$QUALIFIER" <<<"$body"; then continue; fi
       echo "  FAIL  $f:$ln — cites \`$ref\` which is not on disk and carries no (planned — not yet shipped) qualifier"
       fails=$((fails + 1)); xref_ok=0
     done

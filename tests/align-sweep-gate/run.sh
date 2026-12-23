@@ -46,7 +46,7 @@ fi
 
 # 2. AL-01: the invented oracle rows are dropped, the real ones kept
 out="$(python3 -I "$ORACLE" "$FIX" quotes --candidates="$FIX/fix-runs/candidates-invented.json" 2>&1)"; rc=$?
-if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -qx 'AL-01: 2 candidate rows dropped (of 6)' \
+if [ "$rc" -eq 1 ] && grep -qx 'AL-01: 2 candidate rows dropped (of 6)' <<<"$out" \
    && [ "$(printf '%s\n' "$out" | awk -F'\t' '$2=="dropped"{print $1}' | paste -sd, -)" = "C1,C2" ]; then
   ok "oracle-map quotes: C1, C2 dropped (AL-01); C3-C6 kept, unconfirmed or contested"
 else
@@ -58,7 +58,7 @@ mkdir -p "$WORK/control"
 cp -R "$FIX/fix-runs" "$WORK/control/fix-runs"
 sed -i.bak 's/^verdict PASS$/verdict FAIL/' "$WORK/control/fix-runs/run-05.expect" && rm -f "$WORK/control/fix-runs/run-05.expect.bak"
 out="$(python3 -I "$GATE" --fix-runs="$WORK/control/fix-runs" --base-dir="$FIX" 2>&1)"; rc=$?
-if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -q '^run-05	PASS	verdict expected FAIL got PASS'; then
+if [ "$rc" -eq 1 ] && grep -q '^run-05	PASS	verdict expected FAIL got PASS' <<<"$out"; then
   ok "control: a flipped run-05.expect is reported (exit 1)"
 else
   bad "control: a flipped expectation was not caught (exit $rc)" "$out"

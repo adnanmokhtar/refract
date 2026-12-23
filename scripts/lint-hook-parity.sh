@@ -160,7 +160,7 @@ for tool in $adapters; do
   for stem in $required; do
     case "$ROUTED_ELSEWHERE" in "$stem|"*) exempted=$((exempted + 1)); continue ;; esac
     pairs=$((pairs + 1))
-    printf '%s\n' "$body" | grep -q -- "$stem" && continue
+    grep -q -- "$stem" <<<"$body" && continue
     if baselined "$tool" "$stem"; then suppressed=$((suppressed + 1)); continue; fi
     echo "  FAIL  $tool — $stem.sh ships in the baseline and has no entry in § Hooks"
     fails=$((fails + 1)); cov_ok=0

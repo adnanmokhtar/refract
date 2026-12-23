@@ -389,7 +389,7 @@ check_reuse_before_create() {
 
   # Whole-word match (mirrors the (^|[^A-Za-z]) idiom used elsewhere in these validators)
   # so "Button" matches but "ButtonGroupLegacyNotes" / inline prose substrings do not.
-  if printf '%s\n' "$wrappers_slice" | grep -qiE "(^|[^A-Za-z])($needle)([^A-Za-z]|\$)" 2>/dev/null; then
+  if grep -qiE "(^|[^A-Za-z])($needle)([^A-Za-z]|\$)" 2>/dev/null <<<"$wrappers_slice"; then
     log_fail "$cat: progress row EXTRACTED a new wrapper, but $IDIOMS_FILE § Wrappers already names a wrapper for this category — Reinvented Wrapper (Reuse-Before-Create violation: extend the existing wrapper, do NOT fork a parallel one)."
     return 1
   fi
@@ -421,15 +421,15 @@ check_ledger_row() {
 
   local blk; blk=$(category_block "$cat")
   local missing=0
-  if ! printf '%s\n' "$blk" | grep -qiE 'Canonical:'; then
+  if ! grep -qiE 'Canonical:' <<<"$blk"; then
     log_fail "$cat: done row missing 'Canonical:' field — name the canonical wrapper that won"
     missing=$((missing + 1))
   fi
-  if ! printf '%s\n' "$blk" | grep -qiE 'Consumers migrated:'; then
+  if ! grep -qiE 'Consumers migrated:' <<<"$blk"; then
     log_fail "$cat: done row missing 'Consumers migrated:' field — report N/M consumers migrated"
     missing=$((missing + 1))
   fi
-  if ! printf '%s\n' "$blk" | grep -qiE 'Commits:'; then
+  if ! grep -qiE 'Commits:' <<<"$blk"; then
     log_fail "$cat: done row missing 'Commits:' field — one cascade commit per category"
     missing=$((missing + 1))
   fi

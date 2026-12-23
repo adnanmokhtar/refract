@@ -56,7 +56,7 @@ assert_eq "the file nothing imports and that imports nothing ranks last" "$last"
 
 # THE inversion: depth-4 keeps exactly tools/oneoff.ts and drops the other five.
 sel=$(python3 "$RANK" "$W" --limit 5 --format list)
-if printf '%s\n' "$sel" | grep -q 'tools/oneoff.ts'; then
+if grep -q 'tools/oneoff.ts' <<<"$sel"; then
   bad "a top-5 budget must not spend a slot on the only file depth-4 would have kept"
 else
   ok "top-5 excludes the depth-2 throwaway that depth truncation kept"
@@ -66,7 +66,7 @@ assert_eq "all 5 selected files sit below depth 4, where truncation deleted them
 
 # ---------- the hub/root split, and that an entry point survives it --------------------------
 three=$(python3 "$RANK" "$W" --limit 3 --format list)
-if printf '%s\n' "$three" | grep -q 'packages/api/src/routes/index.ts'; then
+if grep -q 'packages/api/src/routes/index.ts' <<<"$three"; then
   ok "a 3-file budget still reserves a slot for the entry point (root band)"
 else
   bad "the root band lost its reserved slot — entry points are invisible to in-degree alone"

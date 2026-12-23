@@ -114,7 +114,7 @@ pack_names="$(find -L "$REPO_ROOT/templates/packs" -path '*/commands/*.md' -type
 for f in "$CORE_DIR"/*.md; do
   [ -e "$f" ] || continue
   b="$(basename "$f" .md)"
-  printf '%s\n' "$pack_names" | grep -qxF "$b" || continue   # not a pack name → core-only → fine
+  grep -qxF "$b" <<<"$pack_names" || continue   # not a pack name → core-only → fine
   case " $OVERRIDE_OK " in
     *" $b "*) continue ;;                                     # sanctioned override → fine
   esac

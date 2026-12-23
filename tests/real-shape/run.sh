@@ -160,7 +160,7 @@ if command -v python3 >/dev/null 2>&1; then
   }
   top=$(printf '%s\n' "$RANK" | head -1)
   [ "$top" = "libs/shared/src/types/query.type.ts" ]; check "most-imported file ranks first (got: ${top:-none})" $?
-  printf '%s\n' "$RANK" | grep -q "subscriber.service.ts"; check "a file 7 directories deep is still selected" $?
+  grep -q "subscriber.service.ts" <<<"$RANK"; check "a file 7 directories deep is still selected" $?
   last=$(printf '%s\n' "$RANK" | tail -1)
   [ "$last" = "tools/oneoff.ts" ]; check "the file nothing imports ranks last (got: ${last:-none})" $?
   a=$(python3 "$REPO_ROOT/scripts/rank-source-files.py" "$PROJECT" --limit 20 --format list 2>/dev/null)
