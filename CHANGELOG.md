@@ -6,6 +6,30 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Every instruction file is shorter, and finds more (2026-12-24)
+
+The Markdown under `commands/` and `templates/` went from 4.0 million words to 1.4 million. Each of the 23 packs that audit
+or build was run on whole test projects with known faults planted in them, beside its old version and beside plain Claude.
+
+| Share of the planted faults found, mean of 23 packs | |
+|---|---|
+| Plain Claude, no pack | 83% |
+| The old packs | 90% |
+| The new packs | 96% |
+| On a project no writer had seen (8 packs): plain, old, new | 85%, 95%, 99% |
+
+No pack is below its old score. The test projects were also used to tune the pages, so the unseen project is the fairer number.
+`/review-changes`, three runs each: 61, 70 and 87% before; 96, 96 and 100% now, at about 30% less cost.
+
+- **An audit page holds the fault classes as one-line questions**: read freely first, then ask each file every question,
+  then try to refute. One reader does it; the detectors are opened for proof, no longer sent in a crowd.
+- **A page says what to do; the detail sits in `references/` and `scripts/`**, opened only when needed.
+- **A project's facts are written once.** Setup used to paste one 380-word block into every installed file. Now a file gets a
+  block only when its own subject is in the code (Rule 7).
+- **`scripts/check-file-words.py`** holds a ceiling per kind of file, so they do not grow back.
+- **No card waits for the wide test**: it runs once, at the end, on all the ready cards joined, or when the person says test.
+- Fixed on the way: the migration validator refused every frontend audit (its Section 0 reader ended on its own heading).
+
 ### A card is one page, one file, one review (2026-12-23)
 
 Measured on seven cards: 42 minutes before the code, 67 on it, 198 after it; 59,000 words of instructions a session, and 9 to
