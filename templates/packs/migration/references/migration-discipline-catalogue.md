@@ -1,6 +1,6 @@
 # Migration discipline: worked examples
 
-For pack authors. This file is not installed in a project; nothing a halt needs lives here. The rules are in `ai-patterns/migration-guardrails.md`.
+For pack authors. This file is not installed in a project; nothing a halt needs lives here. The rules are in `ai/patterns/migration-guardrails.md`.
 
 **A silent break.** V1's `getUser(missing)` returns `null`; V2's throws. A caller's `if (user)` now crashes. V2 returns `null`; throwing is a later change with an ADR and a plan for the callers.
 

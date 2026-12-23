@@ -532,9 +532,8 @@ grep -q "goes into the file's .## Before production. the moment you find it" "$T
   && ok || bad "task.md's dispatch or its finish report leaves out the notes before production"
 # a target that may be production is asked under any policy, and db-audit says so outside its policy list
 grep -q "connecting to, or running any statement on, a target that may be production" "$ROOT/templates/snippets/ask-policy.md" \
-  && awk '/^\*\*Always asked, whatever the project.s `askPolicy` says\*\*/ { f=1; next } f && /^\*\*/ { f=0 } f' \
-     "$ROOT/templates/packs/database/commands/db-audit.md" | grep -q 'confirm `<host>/<db>` before connecting' \
-  && ok || bad "db-audit's production confirm still sits under the askPolicy list, or section 6 does not name it"
+  && grep -q '^Always confirm `<host>/<db>` before connecting, whatever `askPolicy` says' "$ROOT/templates/packs/database/commands/db-audit.md" \
+  && ok || bad "db-audit does not confirm its target under every askPolicy, or section 6 does not name it"
 # 24 review round 2: a negation touches the phrase; another run's or a merged-in key is not this
 #    task's; a resolution comes after the plan; a key is matched in backticks; --init needs no git
 repo p24
