@@ -1,49 +1,45 @@
 ---
-description: Scan the codebase for prompt bloat, unbounded contexts, and missing cost accounting.
-allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
+description: "Use when asked to audit, review or check AI cost or token use, or why the model bill grows: calls with no cap, endless history, unpriced calls, prompts built all over. Read-only."
+allowed-tools: [Read, Write, Grep, Glob, Bash]
 ---
 
-# /token-audit
+# /token-audit [path]
 
-Purpose: catch AI cost leaks before they hit the bill.
-
-## Premise
-
-Find real issues, no hand-waves. Every finding cites `<file:line>` or `<resource>` — never "review the prompt builder" or "consider capping tokens." If you can't point to the offending line, the finding doesn't exist.
-
-## Mechanical halt
-
-Hand-wave grep — refuse to report any finding without a `file:line` anchor in the table. Generic suggestions ("look into prompt size") are dropped before printing. A run with zero findings is a valid result; a run with vague findings is a bug.
-
-## What it checks
-
-Run grep-based checks across `src/` and report:
-
-1. **Unbounded product lists in prompts.** Every call path into `PromptBuilder` must pass a products array capped at 40 (see `rules/ai-cost-tracking.md`).
-   - Flag: any `PromptBuilder.build({ products })` call where `products` is not demonstrably capped.
-2. **Missing `max_tokens`.** Every `anthropic.messages.create({…})` call must set `max_tokens`. Flag any without.
-3. **Cost-on-read leaks.** Any `computeCostUsd(` outside `infrastructure/claude/`. Cost is computed at write time only.
-4. **Pricing table hardcoded elsewhere.** Any numeric literal matching Anthropic's pricing multiplied by token vars outside `infrastructure/claude/pricing.ts`.
-5. **Prompt string concatenation outside PromptBuilder.** Any `` `...${userMessage}...` `` pattern inside a non-test file in `application/` or `infrastructure/claude/` that's not inside the PromptBuilder itself.
-6. **Full-prompt logging.** Any `logger.info(` call passing a variable named `prompt` / `messages` / `system`. These must be `debug` only, PII-redacted.
-7. **Conversation history not capped.** Every `MessageRepo.recent(…)` call must pass a `limit`. Flag missing or `limit > 10`.
+Where does the AI bill leak, and where does the count lie? Read-only; never call a model. With the ai-engineering pack installed, `/ai-audit` asks this and more; run this one for cost alone.
 
 ## How to run
 
-```bash
-.claude/skills/token-audit-scan.sh    # or equivalent — grep-based, fast
+1. **Find every call**: SDK imports, plain HTTP to a provider, frameworks, embeddings, images and speech too. `rg -n 'messages\.(create|stream)|chat\.completions|responses\.create|generateContent|generateText|streamText|embeddings?\.create|InvokeModel|/v1/(messages|responses)'`. Then the prompt builder, the usage row, the price table, the limits.
+2. **Read those files whole, freely, first.** Note everything wrong, of any kind, with `path:line`.
+3. **Then, for each call in turn, small ones too:**
+   - Output cap set, or the default of the SDK or model? Stop reason read?
+   - Each list in the prompt: where is its limit? Follow it to the query.
+   - What does turn 200 of one conversation cost, next to turn 2?
+   - Timeout and retries, times every layer that retries (SDK, own loop, queue). How many paid calls can one click cause?
+   - Which model, and which eval says a cheaper one fails?
+   - Does it pass the shared client? If not: no row, no limit.
+   - Fixed text first? A date, id or name before it ends the provider's cache.
+   - Loop or agent: a stop on steps **and** on money or tokens?
+4. **For the count:**
+   - Is there a row for success, error, timeout, cut answer and abandoned stream?
+   - Tokens from the response, cached and reasoning apart? What does an unknown model cost?
+   - One price table, with dates? Compare it with the provider's page if you can open it; else mark it unchecked.
+   - Column exact, no float? Anything priced again when read?
+   - Is the tenant's limit checked before the call, on a figure that is fresh and safe for two at once?
+   - Whole prompts, or personal data, in logs?
+5. **Refute.** A cap set in the client, a limit in the query, a gateway in the deploy config: quote it and drop the note. A `token-audit:ignore <reason>` stands only while its reason is true. In doubt: `Unconfirmed`.
+
+Prompt injection, output handling and evals: put the questions of `.claude/lenses/ai-review.md` to what you read, and report those too.
+
+## Report
+
+```
+## /token-audit: <NO-GO | GO-UNVERIFIED (<n>) | GO>   <n> calls · <n> files read
+<path:line>  <BLOCKER|HIGH|MEDIUM|LOW>  <feature>  <what is paid for nothing, how it grows>. Fix: <in the project's own client or builder>. Verify: <test or query>
+Unconfirmed: <path:line>  <open link> · <what settles it>
+
+| Call | Model | Cap | Input bound | Tries | Row | Limit |
+## What to do next
 ```
 
-Or invoke as a slash command; Claude runs the grep checks and produces a table:
-
-| File:Line | Check | Severity | Suggested fix |
-
-## When to run
-
-- Pre-commit on any PR touching `application/services/prompt-builder/`, `infrastructure/claude/`, or `application/handle-incoming-message/`.
-- Before each release.
-- Weekly, as a background sweep.
-
-## Follow-up
-
-Each finding gets either a fix or an explicit `// token-audit:ignore <reason>` with a tracked justification. No silent ignores.
+Each call has a row, each finding a line of its own, worst first. Give a cost as a formula (tokens, calls, price and its date), never as a guess. BLOCKER: spend with no bound, or secrets in a prompt. HIGH: calls with no row, a limit that does not stop, history that grows. **NO-GO**: either. **GO-UNVERIFIED (n)**: neither, but n open items.

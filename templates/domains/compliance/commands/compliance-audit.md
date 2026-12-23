@@ -1,148 +1,40 @@
 ---
-description: Scan the codebase for PII fields, verify retention + deletion + export coverage, audit log presence on reads, and sub-processor inventory currency.
-allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
+description: "Use when asked to audit, review or check privacy, GDPR or personal data: fields nobody listed, data kept for ever, an export or erasure that misses tables or vendors, personal data in logs. Read-only; ends with a verdict."
+allowed-tools: [Read, Write, Grep, Glob, Bash, Task]
 ---
 
-# /compliance-audit
+# /compliance-audit [module | whole repo] [--full]
 
-Purpose: produce a snapshot of regulatory posture. Catch drift before a regulator does.
+If a person asks today for their data, or to be forgotten, is the answer complete and true? It reports facts about the code. It is not legal advice, and never prints "compliant".
 
-## Premise
+`--full` also runs the export and the erasure for one made-up person, on a local or test system only. It creates and deletes data, so name the host and get a person's yes first. Never production.
 
-Find real issues, no hand-waves. Every finding cites `<file:line>`, `<entity.column>`, or `<vendor>` — never "review PII handling" or "consider adding retention." Inventory drift is measured against the actual code tree and the actual `ai/compliance/pii-inventory.md`; if either is missing, halt and say so before reporting.
+## How to run
 
-## Mechanical halt
+1. **List the personal data from the schema and code, not from the inventory**: columns, JSON fields, free text, files, search documents, cache, queue payloads, warehouse tables. `rg -in "email|phone|mobile|address|birth|national|passport|gender|ip_addr|device|note|comment"` over entities and migrations. Then compare with `ai/compliance/pii-inventory.yaml` (or `.md`). No inventory is a finding; go on.
+2. **List who receives it**: SDK imports, outside hosts, environment names, script tags; compare with `ai/compliance/sub-processors.md`.
+3. **Read those files whole, freely, first**: entities, export, erasure, scheduled deletions, admin lookups, logging and analytics set-up. Note everything wrong, of any kind, with `path:line`.
+4. Then put every question of `.claude/lenses/compliance-review.md` to each table and each vendor in turn.
+5. **Walk one person through**: from sign-up, every place a copy is made; from the erasure, every place it reaches. The difference is the list of findings. Do the same for the deletion job: is it scheduled, does it run, what does it skip?
+6. **Refute**: a logger that masks the field, a cascade that covers the table, a written legal reason to keep. Drop a note only when you can quote it. In doubt it stays, as `Unconfirmed`. With the business pack, take rows on erased or over-kept financial records from `ledger-scan`.
+7. Print everything that stands, then ask once more: what else is wrong that no question named?
 
-Hand-wave grep — refuse to print a BLOCKER / REQUEST_CHANGES row without a concrete anchor (file:line, table.column, or vendor name). Generic posture commentary is dropped. End-to-end check halts on the first synthetic-export failure rather than guessing the rest.
-
-## What it scans
-
-1. **PII fields in entities.** Greps `@Column` / `@Entity` declarations for known PII field names: `email`, `phone`, `address`, `street`, `city`, `postal_code`, `country`, `birth_date`, `dob`, `name`, `first_name`, `last_name`, `national_id`, `passport`, `ip`, `device_fingerprint`, `gender`, `tax_id`. Cross-references against `ai/compliance/pii-inventory.md`.
-
-2. **Retention enforcement.** For each PII field in inventory, find the cron job / scheduled task that purges past-retention rows. Missing job = BLOCKER. Job exists but no log lines for >7d = warning (job may be dead).
-
-3. **Export coverage.** Walks every entity flagged as PII-bearing in inventory. Verifies an exporter exists in `src/modules/compliance/exporters/` that includes that entity. Missing = BLOCKER.
-
-4. **Deletion coverage.** Same walk, verifies a deleter exists. Verifies `ON DELETE CASCADE` or explicit deleter for each FK chain into PII tables. Orphan PII = BLOCKER.
-
-5. **Audit log on PII reads.** Greps controllers + services that return PII (joined with entities flagged in inventory). Verifies an `auditLog.record(...)` call inside the handler. Missing = REQUEST_CHANGES.
-
-6. **PII in logs.** Greps `logger.(info|warn|error|debug)(...)` for known PII field names in the structured payload. Hits = BLOCKER.
-
-7. **Sub-processors.** Greps imports/env-vars for known vendors: `stripe`, `twilio`, `sendgrid`, `mailgun`, `aws-sdk` (S3/SES/SNS), `cloudflare`, `@google-cloud`, `@azure`, `algolia`, `mixpanel`, `segment`, `datadog`, `newrelic`, `sentry`. Cross-references against `ai/compliance/sub-processors.md`. Undeclared = BLOCKER.
-
-8. **Consent records.** If `marketing_consent` / `analytics_consent` columns exist, verify a `consents` table records timestamp + scope + version. Missing = REQUEST_CHANGES.
-
-9. **Backup retention.** Reads `ai/compliance/backups.md`. Verifies declared retention does not exceed PII retention from inventory. Mismatch flagged.
-
-10. **End-to-end check.** Generates a synthetic test user, calls export endpoint, calls delete endpoint, verifies:
-    - Export response contains every entity flagged in inventory.
-    - After delete, the user is unreachable via search APIs.
-    - After delete + retention grace period (simulated), PII rows hard-purged.
-    - Audit log captured both export request and deletion.
-
-## How
-
-```bash
-# Local dry-run (no external API calls, no synthetic-user provisioning)
-.claude/skills/compliance-audit-scan.sh
-
-# Full check (runs end-to-end test against staging)
-ENVIRONMENT=staging .claude/skills/compliance-audit-scan.sh --full
-```
-
-Or `/compliance-audit` slash. Output is a posture report:
+## Report
 
 ```
-/compliance-audit — staging — 2026-04-24
+## /compliance-audit: <NO-GO | GO-UNVERIFIED (<n>) | GO>   laws in scope: <as written in the project, or "not written">
 
-═══ PII inventory ═══
-  Fields declared in inventory:        47
-  Fields detected in code:             49
-  DRIFT (in code, not in inventory):
-    - users.date_of_birth        (no retention; no export; no delete) — BLOCKER
-    - support_tickets.body_text  (free-text, may contain PII)        — REQUEST_CHANGES
+<path:line | table.column | vendor>  <BLOCKER|HIGH|MEDIUM|LOW>  <what happens to whose data>
+  Fix: <in the project's own way>. Verify: <test>
+Unconfirmed: <path:line>  <open link> · <what settles it>
+For the owner or lawyer: <period, basis or contract nobody wrote down>
 
-═══ Retention ═══
-  Rules with active cron job:          45 / 47
-  MISSING:
-    - login_attempts (rule: 90d, no purge job)                       — BLOCKER
-  Last-purge log line older than 7d:
-    - analytics_events                                                — WARNING
+| Table or store | Personal fields | Reason, end | Deleted by | In export | In erasure |
+| Vendor | Gets | Listed | Country, contract | Erasure call |
 
-═══ Export ═══
-  Entities covered by exporter:         44 / 49
-  MISSING (PII present, no exporter):
-    - users.date_of_birth                                              — BLOCKER
-    - referral_codes (carries source user PII)                        — BLOCKER
-    - chat_messages (contains user-typed PII)                         — REQUEST_CHANGES
-
-═══ Deletion ═══
-  Cascade or explicit deleter present: 46 / 49
-  MISSING / orphan risk:
-    - referral_codes (source_user_id has no ON DELETE CASCADE)        — BLOCKER
-
-═══ Audit log on PII reads ═══
-  Endpoints returning PII:              22
-  With audit-log emission:              19
-  MISSING:
-    - GET /admin/customers/:id          — REQUEST_CHANGES
-    - GET /admin/orders/:id             — REQUEST_CHANGES
-    - GET /support/lookup?email=        — BLOCKER (PII lookup must be audited)
-
-═══ PII in logs ═══
-  Hits in code:                          3
-    - src/modules/auth/auth.service.ts:34   logger.info({ email })    — BLOCKER
-    - src/modules/orders/order.service.ts:88 logger.warn({ phone })   — BLOCKER
-    - src/modules/staff/staff.controller.ts:24 logger.info({ name })  — BLOCKER
-
-═══ Sub-processors ═══
-  Vendors declared:                     12
-  Vendors detected in code:             14
-  UNDECLARED:
-    - twilio (sms)                                                    — BLOCKER
-    - mixpanel (analytics)                                            — BLOCKER
-  Region-mismatch (EU PII to US-only):
-    - sendgrid (no EU SCC documented)                                 — REQUEST_CHANGES
-
-═══ End-to-end ═══
-  Synthetic export:                     SUCCESS — 47/47 entities returned in 4.2s
-  Synthetic deletion:                   PARTIAL — 1 orphan referral_code remained
-  Audit log captured:                   YES (request + deletion both logged)
-
-═══ Verdict ═══
-  BLOCKERS:        9
-  REQUEST_CHANGES: 5
-  WARNINGS:        1
-  Status: NOT-COMPLIANT — open ticket #compliance-2026-04-24
+## What to do next
 ```
 
-## When to run
-
-- Pre-merge of any PR touching entity definitions / user services / auth / admin endpoints / vendor integrations.
-- Quarterly scheduled (calendar reminder; output filed in `ai/audits/compliance-<YYYY-Q>.md`).
-- Before every external compliance audit (SOC2, ISO27001 surveillance).
-- After adding a new vendor.
-- After a privacy policy update.
-
-## Output artifact
-
-Writes `ai/audits/compliance-<YYYY-MM-DD>.md` with full report. Append to retention archive (`ai/audits/`).
-
-## Resolution
-
-Each BLOCKER must be either:
-
-1. Fixed in the same PR (preferred for code findings).
-2. Tracked in a ticket linked from `ai/compliance/open-findings.md` with a target close date (≤30d for new findings).
-3. Documented as accepted risk in `ai/decisions/<ADR>.md` with sign-off from DPO / legal.
-
-REQUEST_CHANGES findings get a 60d window. WARNINGS get a 90d sweep.
-
-## See also
-
-- `ai/patterns/gdpr-export-delete.md` — how to wire export + delete correctly.
-- `.claude/rules/data-retention.md` — retention policy per data class.
-- `.claude/lenses/compliance-review.md` — code review gate for compliance-touching PRs.
-- `ai/compliance/pii-inventory.md` — source of truth for fields + retention + lawful basis.
-- `ai/compliance/sub-processors.md` — vendor inventory.
+- Print names of fields, never their values.
+- Every finding has its own line. A missing decision goes to the owner as a question; do not fill it in.
+- Asked for a record: save it as `ai/audits/compliance-<date>.md`.

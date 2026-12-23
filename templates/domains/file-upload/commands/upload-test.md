@@ -1,160 +1,49 @@
 ---
-description: End-to-end upload smoke — request presigned URL, PUT to S3, trigger backend completion, verify processed variants + CDN URL accessible.
+description: "Use when asked to test, audit or check file uploads end to end: does a file arrive, get checked and open again, and are a wrong type, too large, infected or another customer's file refused. Runs against a local or test server only."
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 ---
 
-# /upload-test
+# /upload-test [--file=<path>] [--size=<n>MB] [--type=<mime>] [--eicar] [--bomb] [--target=<url>]
 
-Purpose: in 60 seconds, prove the full upload pipeline works — presign, upload, scan, process, serve.
+Send real files through the real path and see what is accepted. Without options: a good file, then the refusals below. `--target` names the server; the default is the local one.
 
-## Premise
+## Stops
 
-Real signals only. Cite the actual fixture file path, presigned URL, S3 ETag, upload id, variant URLs, and scan record — every step is an HTTP/SQL result, not a narrated success. Read before writing: confirm `.env.test` + fixture file exist BEFORE any PUT. Negative tests (EICAR, bomb, oversize) must report the actual rejection code, not an assumed one.
+- Local or test servers only. Not sure what the address is: ask, do not send. Never production.
+- `--bomb` and `--eicar` can stop a worker or raise an alarm for a team: say so and get a yes, unless the server is on this machine.
+- Use a test account and its token from the environment. Never print a token or a signed address.
+- Remove the test files and records at the end, and list what could not be removed.
 
-## Mechanical halt
+## How to run
 
-Cite-or-halt: every step in the report must reference a concrete artifact (`uploadId`, `MessageId`, `ETag`, `signed URL`, DB row id). If presign returns non-200, halt — do not invent the rest of the pipeline. Refuse to print `OK` for a stage that wasn't actually exercised.
+1. **Read the path whole, freely, first**: the route that signs, the route that finishes, the workers, the download route, bucket settings and lifetime rules. Note everything wrong, of any kind, with `path:line`.
+2. Put every question of `.claude/lenses/file-upload-review.md` to it. Refute: drop a note only when you can quote what makes it right; in doubt `Unconfirmed`.
+3. **The good file**: ask for the signed request, send, finish, wait for "ready" with a time limit (say so when it passes), open the file by its link. Compare type, size and hash or picture. For a photo with place data, look for it in what comes back.
+4. **The refusals.** Make the files in a temporary folder.
 
-## What it does
-
-1. POST `/uploads/presign` with auth, declare contentType + size.
-2. Receive presigned URL + fields.
-3. PUT a fixture file (or generated one) directly to S3 using returned URL.
-4. POST `/uploads/complete` (or wait for S3 event-driven completion).
-5. Poll `/uploads/<id>` until status = `ready` (or `failed`/`infected`).
-6. Verify variants exist (thumbnails, optimized formats).
-7. GET each variant via signed URL; verify HTTP 200 + Content-Type + Content-Length.
-8. Verify EXIF stripped (for images), virus scan recorded.
-
-## Usage
-
-```bash
-.claude/skills/upload-test.sh                                    # default fixture (1MB JPEG)
-.claude/skills/upload-test.sh --file=fixtures/sample.pdf         # specific file
-.claude/skills/upload-test.sh --size=20MB --type=image/jpeg      # generate test file
-.claude/skills/upload-test.sh --bomb                             # decompression bomb test
-.claude/skills/upload-test.sh --eicar                            # virus scan test (EICAR)
-.claude/skills/upload-test.sh --target=https://staging.example.com
-```
-
-## Fixtures
-
-| File | Purpose |
+| Send | Right answer |
 |---|---|
-| `sample.jpg` (1.2 MB, GPS-tagged) | normal upload + EXIF strip check |
-| `sample.png` (800 KB) | format conversion |
-| `sample.pdf` (3 MB, 5 pages) | PDF processing |
-| `large.bin` (50 MB) | size cap edge |
-| `bomb.png` (50 KB → 50,000 × 50,000) | image-bomb DoS resilience |
-| `eicar.com.txt` (68 bytes EICAR) | virus scan smoke |
-| `evil.html.jpg` | extension-only-validation regression |
+| larger than the limit, and larger than it declared | storage refuses, or the check does; never ready |
+| HTML named `photo.jpg`, declared `image/jpeg` | not ready; not served as HTML |
+| SVG with a script | refused, or never run on the app's domain |
+| a name with `../`, quotes, a line break, Arabic | the key is ours; the download name is clean |
+| another file to the same signed request after "ready" | the ready file does not change |
+| finish or open with another user's and another tenant's session | 404 or 403 |
+| open while still waiting | refused |
+| the link after its time | refused |
+| finish twice | one record, one job |
+| `--eicar` (the standard harmless test file) | never ready, someone is told |
+| `--bomb` (tiny file, huge picture) | fails cleanly; the worker still lives |
 
-## Step-by-step output
+5. A step you did not run is `NOT RUN`, with why. Never "OK" from reading the code.
+6. Then ask once more: what else is wrong that no question named?
 
-```
-/upload-test — fixtures/sample.jpg
-
-[1] Presign request
-    POST /uploads/presign
-    Body: { contentType: 'image/jpeg', size: 1240892 }
-    < 200 (84 ms)
-    URL: https://uploads.example.com/...
-    Fields: { 'x-amz-server-side-encryption': 'AES256', ... }
-    Conditions: ['content-length-range', 0, 26214400]   OK (cap = 25 MB)
-
-[2] PUT to S3
-    PUT https://uploads.example.com/...
-    Content-Length: 1240892
-    < 200 (612 ms)
-    ETag: "abc123..."
-
-[3] Notify completion
-    POST /uploads/complete  { uploadId }
-    < 202 (32 ms)
-    queued for processing
-
-[4] Poll status
-    GET /uploads/<id>
-    > status: pending           (0s)
-    > status: scanning          (1.2s)
-    > status: processing        (3.4s)
-    > status: ready             (5.1s)
-    Final: { ready, variants: 4, scan: clean }
-
-[5] Verify variants
-    thumbnail (200x200):   GET signed URL → 200, 18 KB, image/webp     OK
-    medium (800x600):      GET signed URL → 200, 84 KB, image/webp     OK
-    large (1600x1200):     GET signed URL → 200, 220 KB, image/webp    OK
-    original:              GET signed URL → 200, 1.2 MB, image/jpeg    OK
-
-[6] EXIF check
-    Original: GPS coords stripped from served original                  OK
-    Variants: zero metadata block                                       OK
-
-[7] Virus scan record
-    DB: scan_status = clean, scanner = clamav, scanned_at = ...         OK
-
-Summary: PASS — full pipeline 5.1s end-to-end.
-```
-
-## Negative tests (must fail correctly)
+## Report
 
 ```
-.claude/skills/upload-test.sh --eicar
-> Expected: status = infected, variants not generated, original quarantined.
-
-.claude/skills/upload-test.sh --bomb
-> Expected: processing fails with "input pixel limit exceeded", marked failed, no OOM.
-
-.claude/skills/upload-test.sh --size=100MB
-> Expected: presign returns 400 (size > cap) OR S3 rejects PUT (content-length-range).
-
-.claude/skills/upload-test.sh --file=fixtures/evil.html.jpg
-> Expected: post-upload sniff fails, marked rejected, file deleted.
-```
-
-## When to run
-
-- After any change to upload controller, presign service, processor, channel adapter.
-- After S3 bucket policy or CORS update.
-- After Sharp / ImageMagick / FFmpeg version bump (decode behavior changes).
-- Daily smoke from CI on staging.
-- Before any release that touches `infrastructure/storage/`.
-
-## Failure modes the command surfaces
-
-- **403 on PUT** — bucket policy or CORS misconfigured.
-- **timeout on poll** — worker stuck (check queue depth).
-- **scan: error** — ClamAV definition update broken.
-- **variants 0** — Sharp version mismatch / decode error / pixel limit hit unexpectedly.
-- **signed GET 403** — TTL too short, or key path mismatch.
-- **EXIF still present** — `withMetadata(false)` regression.
-
-## Underlying script outline
-
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-
-API="${API:-http://localhost:3000}"
-TOKEN="${API_TOKEN}"
-
-presign=$(curl -s -X POST "$API/uploads/presign" \
-  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"contentType":"image/jpeg","size":'$(stat -f%z "$FILE")'}')
-
-url=$(echo "$presign" | jq -r .url)
-upload_id=$(echo "$presign" | jq -r .uploadId)
-
-curl -s --upload-file "$FILE" "$url"
-
-curl -s -X POST "$API/uploads/complete" \
-  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d "{\"uploadId\":\"$upload_id\"}"
-
-until [ "$(curl -s "$API/uploads/$upload_id" -H "Authorization: Bearer $TOKEN" | jq -r .status)" = "ready" ]; do
-  sleep 1
-done
-
-# verify variants ...
+## /upload-test: <PASS | FAIL (<n>) | PARTLY RUN (<n> not run)>   <target>
+| Case | Sent | Answer (status, final state, time) | Right? |
+<path:line>  <BLOCKER|HIGH|MEDIUM|LOW>  <what someone can do>  Fix: ...  Verify: <case>
+Unconfirmed: <path:line>  <open link> · <what settles it>
+Left behind: <files, records, or none>
 ```

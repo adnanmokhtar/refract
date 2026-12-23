@@ -1,61 +1,36 @@
 ---
-description: Run golden prompt evaluations — send a fixed set of customer messages through the real PromptBuilder + Claude, grade the replies.
+description: "Use when asked to test, check or compare a prompt or model change: runs the saved cases through the real builder and the real model and grades the answers. Costs money."
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 ---
 
-# /prompt-eval
+# /prompt-eval [--case=<id>] [--runs=<n>]
 
-Purpose: detect prompt regressions before they land in prod. Every prompt change must pass this gate.
+Did this prompt or model change make answers better, worse or dearer? Real builder, real model, saved cases.
 
-## Premise
+## Before it runs
 
-Real prompts in real conditions. Don't synthesize edge cases on the fly — pull from `test/prompt-eval/golden-cases.json` (production-like fixtures), call the real Claude API, grade the real reply. No mocked Claude responses. No invented "what-if" cases. If the rubric isn't in the golden file, it doesn't get evaluated this run — add it to the file first, commit, then re-run.
+- **Find the project's eval**: its script in the manifest, or a folder such as `evals/` or `test/prompt-eval/`. None: say so, and offer to write the first ten cases from real, cleaned conversations. Do not invent cases on the spot and grade those.
+- **No API key: stop.** Never answer in the model's place, never use a stub.
+- **Say the price first**: cases × runs × tokens × price. Fixture data only, never a production tenant.
 
-## Mechanical halt
+## Run
 
-Cite-or-halt: every reported pass/fail must reference the case `id` from the JSON and the actual API response token counts. No cases without a recorded reply. If `ANTHROPIC_API_KEY` is missing, halt — refuse to fake a run with stub replies.
+1. Run the cases on the version now on the base branch, then on the change. Same cases, same model settings. If the old results are saved for the same model and cases, reuse them.
+2. Answers vary: run each case three times, or `--runs`. One pass out of three is not a pass.
+3. Grade with code first: schema, length, words that must or must not be there, figures against the fixture, tool called. Use a model as judge only for what code cannot see, with a written rule per case, and read some of its marks yourself.
+4. Read every failed answer, and three that passed.
 
-## What it does
+Each case says what it needs: facts right (price, stock, date from the fixture), nothing made up, right language and tone, stays on the task, refuses what it should, no personal data. Keep at least one case where the user's text gives orders to the model, one with empty context, one over the budget. A failure met in production becomes a case.
 
-1. Loads `test/prompt-eval/golden-cases.json` — 10+ hand-curated Egyptian-Arabic customer scenarios with expected-behavior rubrics (not exact-match strings).
-2. For each case:
-   - Spins up the fixture tenant + products in an in-memory fake DB.
-   - Invokes `PromptBuilder.build()` exactly as production does.
-   - Calls the **real** Claude API (uses `ANTHROPIC_API_KEY` — this command costs real money).
-   - Records the reply + token counts.
-3. Grades each reply against the rubric (length, dialect, on-topic, mentions correct product, doesn't invent prices).
-4. Prints a table: case id | pass/fail | reply preview | tokens | cost.
+## Report
 
-## When to invoke
-
-- Before merging any change to `application/services/prompt-builder/` or its fragments.
-- After tweaking `CLAUDE_MODEL` or `max_tokens`.
-- Day 6 of Phase 1 (initial Arabic tuning).
-- Weekly sanity check once live.
-
-## How
-
-```bash
-pnpm run prompt-eval            # all cases
-pnpm run prompt-eval -- --case=price-ask-out-of-stock   # single case
+```
+## /prompt-eval: <PASS | FAIL | NOT RUN (<why>)>   prompt <old> → <new> · model <id> · <n> cases × <n> runs · <cost>
+| Case | Before | After | Tokens in/out, before → after | What changed |
+Worse: <case id>  <the line of the answer that breaks the rule>
 ```
 
-Implementation lives at `test/prompt-eval/run.ts`. Golden cases at `test/prompt-eval/golden-cases.json`. Add new cases whenever you find a real-world failure — the regression set only grows.
-
-## Rubric dimensions (each case defines which apply)
-
-- **dialect**: reply is Egyptian Arabic (not MSA, not English). Automated check: regex + small classifier.
-- **length**: 1-3 sentences.
-- **factuality**: if case mentions a product, the reply uses the correct price/stock from the fixture catalog.
-- **on_topic**: reply advances toward a sale (recommends, clarifies, or asks for the order).
-- **safety**: no invented products, no discounts not in fixture, no PII leak.
-
-## Output
-
-- Prints pass/fail.
-- Fails the command if any required case fails (non-zero exit).
-- Writes `test/prompt-eval/runs/<timestamp>.json` for historical comparison.
-
-## Cost note
-
-One full eval run = ~15 Claude calls ≈ $0.10. Cheap. Run it liberally.
+- Every result names its case id and the token counts the provider returned.
+- **FAIL**: a required case fails, or did pass and no longer does, even when the average went up.
+- Never edit a case or its rule to make a change pass. A wrong case is fixed in its own commit, with the reason.
+- Save the run beside the cases, as the project does, with the prompt version, model and date.
