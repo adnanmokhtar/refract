@@ -73,7 +73,7 @@ READ_HEADS = {"ls", "cat", "head", "tail", "wc", "grep", "egrep", "fgrep", "rg",
               "cmp", "stat", "file", "tree", "pwd", "echo", "printf", "true", "false", "test", "[", "jq", "yq",
               "basename", "dirname", "realpath", "readlink", "which", "type", "date", "sha256sum", "shasum", "md5",
               "md5sum", "xxd", "od", "strings", "column", "nl", "comm", "paste", "seq", "env", "printenv", "uname",
-              "sleep", "expr", "cd"}
+              "sleep", "expr", "cd", "uptime"}
 GIT_READ = {"diff", "status", "ls-files", "ls-tree", "rev-parse", "merge-base", "cat-file", "blame", "grep",
             "show", "rev-list", "describe", "name-rev", "for-each-ref", "check-ignore", "hash-object"}
 INTERPRETERS = {"python", "python3", "node", "ruby", "php", "deno", "bun", "perl"}
@@ -117,7 +117,7 @@ def deny(msg):
 
 
 def scratch(target):
-    t = os.path.expandvars(target)
+    t = os.path.normpath(os.path.expandvars(target)) if target else ""
     tmp = os.environ.get("TMPDIR", "")
     return t.startswith(SCRATCH) or (tmp and t.startswith(tmp))
 
@@ -211,6 +211,13 @@ def check_segment(args):
         return "awk with system() or an output redirect writes" if any(re.search(r"system\(|print[^;]*>", a) for a in rest) else None
     if head in READ_HEADS:
         return None
+    if head == "export":        # `export PATH=…; npx jest` is `PATH=… npx jest`, which is allowed
+        bad = [a for a in rest if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(=.*)?", a)]
+        return "export %s" % bad[0] if bad else None
+    if head == "mkdir":
+        dirs = [a for a in rest if not a.startswith("-")]
+        bad = [a for a in dirs if not scratch(a)]
+        return "mkdir `%s` — a judge makes a folder only in a scratch dir (/tmp, $TMPDIR)" % bad[0] if bad else None
     if head == "git":
         r = list(rest)
         while r and r[0] in ("-C", "-c", "--no-pager", "--git-dir", "--work-tree"):

@@ -441,6 +441,12 @@ def h_failing_test_first(w):
     return c
 
 
+def h_test_data_first(w):
+    """A test's own data file, beside the code it serves, is written with the test: before the design read."""
+    return Card(w).build(before_design={"src/orders/cancel.test-data.ts": "export const unpaid = {}\n",
+                                        "test/cancel.spec.ts": "it('refuses an unpaid cancel', () => expect(false).toBe(true))\n"})
+
+
 def h_t0_docs(w):
     """N1: a T0 /add-feature on docs/refunds.md — no money reviewer for a document."""
     return Card(w, command="add-feature", tier="T0", touches=(), design_read=False,
@@ -931,6 +937,22 @@ def f_built_before_dispatch(w):
     return c.build()
 
 
+def h_built_before_the_check(w, later=False):
+    """A card built before the project had this check comes back from the tester on its own branch; `later`: one
+    commit of it is newer than the check."""
+    c = Card(w)
+    c.write("src/orders/first.ts", "built before run records\n")
+    sh(c.wt, "git", "add", "-A")
+    sh(c.wt, "git", "commit", "-qm", "an older build", env={"GIT_COMMITTER_DATE": "2024-01-02T10:00:00Z"})
+    if later:
+        c.write("src/orders/second.ts", "by hand\n")
+        c.commit("by hand, after")
+    c.write("ai/tasks/ABC-1.md", "the plan of the fix round\n")
+    c.dispatches = [(iso(-60), c.commit("plan")[:10])]
+    c.run = c.new_run(("api",))
+    return c.build()
+
+
 def f_bogus_dispatch(w):
     c = Card(w)
     c.dispatches = [(iso(-60), "abc1234")]
@@ -949,8 +971,10 @@ CASES = [
     ("fix-reviewed-by-the-lens-that-found-it", 0, r"run record: PASS", h_one_lens_reruns, None),
     ("main-merged-into-the-card", 0, r"run record: PASS", h_merge_main, None),
     ("failing-test-before-the-design-read", 0, r"run record: PASS", h_failing_test_first, None),
+    ("a-tests-data-file-is-not-product-code", 0, r"run record: PASS", h_test_data_first, None),
     ("t0-docs-on-a-money-word", 0, r"run record: PASS", h_t0_docs, None),
     ("second-build-after-qa", 0, r"run record: PASS", h_second_build, None),
+    ("built-before-the-check-came-back-from-qa", 0, r"run record: PASS", h_built_before_the_check, None),
     ("trivial-fix-one-file", 0, r"run record: PASS", lambda w: Card(w, command="fix-bug", tier="trivial", design_read=False).build(), None),
     ("fenced-dispatch-ignored", 0, r"run record: PASS", h_fenced_dispatch, None),
     ("small-card-no-list", 0, r"requirements: none", mutate(lambda c: os.remove(os.path.join(c.rec, "requirements.md"))), None),
@@ -1006,6 +1030,7 @@ CASES = [
     ("mkdir-runs-to-skip-the-fork-point", 1, r"is not on origin/main", f_mkdir_runs, None),
     ("runs-folder-with-one-dispatch", 1, r"runs/ holds an earlier build", f_runs_one_dispatch, None),
     ("worktree-config-switches-tenant-off", 1, r"reaches `tenant`", f_worktree_config, None),
+    ("a-commit-by-hand-beside-an-older-build", 1, r"is not on origin/main", lambda w: h_built_before_the_check(w, later=True), None),
     ("branchfrom-moved-onto-the-card", 1, r"is not on origin/main as the remote has it", f_moved_ref, None),
     ("code-hidden-under-a-moved-ref", 1, r"is not on origin/main as the remote has it", f_hidden_under_moved_ref, None),
     ("remote-unreachable", 1, r"could not be reached", f_remote_gone, None),

@@ -57,6 +57,20 @@ run_dir secret-scan
 run_dir test-lane
 run_dir card-record-gate
 
+# A dangerous line at the top of a text over a pipe's buffer (64 KB) is still seen: with `pipefail`,
+# `printf … | grep -q` ended the writer on the match and read it as a miss.
+first_case() { find "$CASES/$1" -maxdepth 1 -name "$2" -exec basename {} \; | sort | head -1; }
+run_long() {   # $1 hook · $2 a fixture it catches · $3 what its answer holds
+  local out rc=0
+  out=$(cd "$(mktemp -d)" && python3 -c 'import json,sys
+d = json.load(open(sys.argv[1])); i = d["tool_input"]; k = "command" if "command" in i else "content"
+i[k] += "\n" + "echo a harmless line of a long script\n" * 6000; print(json.dumps(d))' "$CASES/$1/$2" | bash "$HOOKS/$1.sh" 2>/dev/null) || rc=$?
+  if printf '%s' "$rc $out" | grep -E "$3" >/dev/null; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  $1/long-text ($2) — exit $rc, '$(printf '%s' "$out" | head -c 120)'"; fi
+}
+run_long guard-destructive "$(first_case guard-destructive '*block*force*')" '^2 '
+run_long guard-irreversible "$(first_case guard-irreversible '*-ask-*')" '^0 .*"ask"'
+run_long secret-scan "$(first_case secret-scan '*block*')" '^2 '
+
 # pre-edit-guard self-protection: only the hooks that run are refused — the project's
 # ($CLAUDE_PROJECT_DIR/.claude/hooks/) and the user's ($HOME/.claude/hooks/), the path resolved first
 # (relative, `~/`, through a symlink, through `..` as the editing tool resolves it, a case variant
@@ -1229,6 +1243,11 @@ PYC
   jv() { rc=0; hook judge-bash-guard.sh "{\"tool_name\":\"Bash\",\"agent_type\":\"verifier\",\"tool_input\":{\"command\":$(j "$1")}}" || rc=$?; p2_ok "$rc" "$2" "$3"; }
   jv "pnpm --filter @x/api test -- refund.spec.ts" 0 "judge-runs-a-filtered-workspace-test"
   jv "pnpm -C apps/api test" 0 "judge-runs-a-test-in-another-directory"
+  jv 'export PATH="$HOME/bin:$PATH"; pnpm typecheck' 0 "judge-sets-a-variable-first"
+  jv "mkdir -p /tmp/probe && cp a b" 2 "judge-makes-a-scratch-folder-and-still-copies-nothing"
+  jv "mkdir -p /tmp/probe" 0 "judge-makes-a-scratch-folder"
+  jv "mkdir -p src/x" 2 "judge-makes-no-folder-in-the-repo"
+  jv "echo x > /tmp/../etc/x" 2 "judge-climbs-out-of-no-scratch-dir"
   jv "pnpm typecheck" 0 "judge-runs-the-typecheck-script"
   jv "pnpm lint" 0 "judge-runs-the-lint-script"
   jv "gh pr diff 42" 0 "judge-reads-the-pr-diff"
@@ -1328,6 +1347,9 @@ PYL
   p2_ok "$rc/$(test -f "$p/ai/runs/$RID/reviews/code-reviewer-correctness.json" && echo written)" "0/written" "review-within-the-bar-is-persisted"
   rc=0; hook persist-review.sh "$(ss code-reviewer "$(nits 1)")" || rc=$?
   p2_ok "$rc" 2 "round-two-admits-important-only"
+  # A report that speaks of a type in braces still hands over its record.
+  rc=0; hook persist-review.sh "$(ss api-reviewer "The key is { tenant, id } here. $(nits 1 | sed 's/"lens": "correctness"/"lens": "api"/') And {this} is prose.")" || rc=$?
+  p2_ok "$rc/$(test -f "$p/ai/runs/$RID/reviews/api-reviewer-api.json" && echo written)" "0/written" "a-record-among-prose-with-braces-is-persisted"
   # The report is read from the transcript once it is there, and only the one of this dispatch.
   tl() { python3 -c 'import json,sys
 kind, text = sys.argv[1], sys.argv[2]

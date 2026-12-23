@@ -6,6 +6,43 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### The session that builds a card is opened, waited on and answered by a script (2026-12-23)
+
+A dispatcher did three things by hand from a recipe, and each failed once with no word: a card that had
+ended was waited on for 2 h 42 min because its label still said `working`; a session resumed while it was
+going down became a copy; and what a card's session is told was retyped each time, and differed.
+
+- **`card-sessions.py`** `open` · `wait` · `last` · `resume`. `wait` reads the transcript beside the
+  label; `resume` stops the session and waits for its process to go; `open` holds the one text a card's
+  session starts from and writes its id in the brief. `/task` § *Each card in its own full session* calls it.
+
+### An older card comes back, and a reviewer sets a variable (2026-12-23)
+
+Found by counting what the guards refused on eight watched cards.
+
+- **`requirements-check.py`**: a card built before this check came into the project has no first dispatch
+  at the fork point, so on its return from the tester its PR was refused for good. Its earlier code is now
+  accepted when every commit that changes product code is older than the check's own first commit on
+  `branchFrom`; one newer commit made by hand is refused as before, and the whole diff is still reviewed.
+- **A test's data file (`*.test-data.ts`, `*.fixture.ts`) is a test file** to the same check: written with
+  the failing test, it was read as product code that came before it.
+- **A review whose text has braces of its own is saved** (`refract_records.py`): "the key is `{ id }`"
+  before the record made it unreadable, and the reviewer was sent to work again.
+- **`judge-guard.py`**: `export PATH=…; <test>` is allowed as `PATH=… <test>` always was (22 of the 46
+  refusals), and `mkdir` in a scratch folder. A path that climbs out of one (`/tmp/../`) no longer
+  counts as scratch.
+
+### A guard sees a dangerous line in a long text (2026-12-23)
+
+`guard-destructive`, `guard-irreversible` and `secret-scan` let a text of more than 64 KB through when
+the line they refuse stood near its top, every time; a short one got through now and then on a loaded
+machine, which is how two fixtures that fail only under load showed it. `printf … | grep -q` ends the
+writer as soon as it matches, and `pipefail` turned that match into a miss.
+
+- **Six hooks drop `pipefail`** (those three, `inject-path-rules`, `module-boundaries`, `verify-gate`);
+  none of them read a pipeline's status for anything else.
+- Three long-text fixtures hold it: they fail on the hooks as they were.
+
 ### A review is read once it is written, and never an earlier one (2026-12-23)
 
 One card's record, compared with its reviewers' own transcripts, held two reviews that were not the ones

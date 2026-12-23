@@ -741,6 +741,11 @@ jobs:
       - name: Card plans shared off the card (task-briefs.py)
         run: bash tests/task-briefs/run.sh
 
+      # One session per card, opened, waited on and answered by card-sessions.py: a session whose turn is
+      # over is not waited for because its label says working, and a resume wakes it, never a copy.
+      - name: Card sessions watch themselves (card-sessions.py)
+        run: bash tests/card-sessions/run.sh
+
       # A card closes against its requirement list, never against the build's own account: a line
       # still empty, `not built`, `built` with no file:line, or `skipped` with no approver exits 1,
       # so /task Phase 6 and the standards gate cannot close over it.

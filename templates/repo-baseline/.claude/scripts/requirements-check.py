@@ -246,7 +246,7 @@ TENANT_DEFAULT = r"(^|/)(repositor(y|ies)|queries|entities)/|\.(repository|queri
 # A trivial T0 change is documentation or configuration that does not run.
 DOC_PATH = re.compile(r"\.(md|mdx|txt|rst|adoc)$|(^|/)docs?/|(^|/)(README|CHANGELOG|LICENSE|CONTRIBUTING)[^/]*$|"
                       r"(^|/)\.(editorconfig|gitattributes|gitignore|prettierrc[\w.]*)$", re.I)
-TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|e2e)/|\.(test|spec|e2e-spec)\.[a-z]+$", re.I)
+TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|e2e)/|\.(test|spec|e2e-spec|test-data|fixtures?)\.[a-z]+$", re.I)
 FINDING = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+|\|\s*)(?:\*\*)?(F\d+(?:\.\d+)?)(?:\*\*)?(?=[\s:·.|—-]|$)")
 # Any line whose first word, past quote, heading, emphasis and list marks, is an F-id: it must be a
 # well-formed finding line (FINDING), or it is a finding hidden from the check.
@@ -1206,6 +1206,27 @@ def check_self(git, worktree, base):
     return None
 
 
+def built_before_records(git, base, head, ref, code):
+    """A card whose code was written before this check came into the project has no first dispatch at the fork
+    point, and never will: a card back from the tester on its old branch would be refused for good. True when
+    every commit of its own up to that dispatch that changes product code is older than the check's first
+    commit on branchFrom. What was built then is still read: the reviews cover the whole diff from the base."""
+    came, _ = git("log", "--diff-filter=A", "--format=%ct", ref, "--", ".claude/scripts/requirements-check.py")
+    if not base or not came:
+        return False
+    own, why = git("log", "--first-parent", "--no-merges", "--format=@%ct", "--name-only", "%s..%s" % (base, head))
+    if why:
+        return False
+    at, files = None, {}
+    for line in own:
+        if line.startswith("@"):
+            at = int(line[1:])
+            files.setdefault(at, [])
+        elif line.strip():
+            files[at].append(line.strip())
+    return bool(files) and all(t < int(came[-1]) or not code(f) for t, f in files.items())
+
+
 def test_runs(worktree):
     """-> every record test-lane.sh wrote in the worktree's .claude/evidence/test-runs.jsonl."""
     path = os.path.join(worktree, ".claude", "evidence", "test-runs.jsonl")
@@ -1395,7 +1416,7 @@ def check_record(folder, base_arg, worktree, test_root=False):
     if not lines:
         wrong.append("brief.md has no `dispatched: <time> <head sha>` line — /task writes one before every dispatch")
     elif heads:
-        if not git.ancestor(heads[0], ref):
+        if not git.ancestor(heads[0], ref) and not built_before_records(git, base, heads[0], ref, code):
             wrong.append("the first dispatch head %s is not on %s: a card's first build starts at the fork point, so "
                          "nothing of the card exists before it" % (lines[0].group(2), ref))
         for prev, nxt, m in zip(heads, heads[1:], lines[1:]):

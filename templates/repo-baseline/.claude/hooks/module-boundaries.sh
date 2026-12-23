@@ -74,7 +74,9 @@
 #
 # Opt out per project: create .claude/.no-module-boundaries
 
-set -uo pipefail
+# No pipefail: `printf … | grep -q` ends the writer early on a match, and with pipefail that match reads as a
+# miss — always on a text over the pipe's buffer (64 KB), now and then on a short one under load.
+set -u
 
 [ -f ".claude/.no-module-boundaries" ] && exit 0
 . "$(dirname "${BASH_SOURCE[0]}")/_edit-root.sh" 2>/dev/null || {
