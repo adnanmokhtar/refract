@@ -325,6 +325,9 @@ jobs:
       - name: Skill budget (SKILL.md under 500 lines, sidecars resolve and are cited)
         run: bash scripts/lint-skill-budget.sh
 
+      - name: Word ceilings (an instruction file is short enough to be read whole)
+        run: python3 scripts/check-file-words.py
+
       # detect-mcp.sh WRITES .mcp.json, so a dead package name in its catalog is not a stale
       # doc — it is a config that fails at startup in every project the setup touched, which
       # is the exact thing that file's own header refuses to emit. It had no mechanism: two

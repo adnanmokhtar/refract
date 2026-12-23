@@ -1,0 +1,22 @@
+{
+  "templates/packs/ai-engineering/commands/ai-audit.md": 1998,
+  "templates/packs/align/ai-patterns/align-guardrails.md": 1515,
+  "templates/packs/align/skills/find-and-align/SKILL.md": 1309,
+  "templates/packs/backend/commands/backend-audit.md": 1671,
+  "templates/packs/data-engineering/commands/audit-data-quality.md": 1767,
+  "templates/packs/database/commands/db-audit.md": 1623,
+  "templates/packs/delivery/skills/lane-backend/SKILL.md": 1458,
+  "templates/packs/devops/commands/devops-audit.md": 1695,
+  "templates/packs/distributed-systems/commands/ds-audit.md": 1724,
+  "templates/packs/documentation/commands/doc-refresh.md": 1821,
+  "templates/packs/finops/commands/cost-review.md": 1927,
+  "templates/packs/frontend/rules/migration-frontend.md": 552,
+  "templates/packs/learning/skills/extract-codebase-overview/SKILL.md": 1347,
+  "templates/packs/migration/ai-patterns/migration-guardrails.md": 1817,
+  "templates/packs/migration/skills/paired-inventory/references/lanes.md": 1687,
+  "templates/packs/mobile/commands/mobile-audit.md": 1622,
+  "templates/packs/observability/commands/obs-audit.md": 1834,
+  "templates/packs/security/commands/security-audit.md": 2708,
+  "templates/packs/testing/commands/test-audit.md": 1621,
+  "templates/packs/ui-ux/commands/grab-site.md": 1646
+}

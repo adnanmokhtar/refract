@@ -859,7 +859,7 @@
       "note": "EN-1 one plan fact two values, EN-2 gate key outside the catalog, EN-3 plan name in a feature check, EN-4 entitlement no gate enforces, EN-5 UI shows what the server refuses, EN-6 billing wiring. Price computation, tax and proration are business-money-rules / business-tax-documents; a client-only gate and racing limit counters (EN-7) are security; flag lifecycle is devops progressive-delivery"
     },
     "launch-readiness": {
-      "detector": "product/skills/launch-readiness §1–§9 (rules.json 21 rules, scripts/readiness-score.py)",
+      "detector": "product/skills/launch-readiness §1–§9 (rules.json 29 rules, scripts/readiness-score.py)",
       "owner": "product /audit-requirements --repo (readiness lens; global /audit dispatches it when the product pack is installed)",
       "fixer": "/product-fix (failing-first against the class V-oracle in proof-oracles.md § Product V409–V429)",
       "fallback": "the skill's own scorecard; every consumed owner row prints NOT-INSTALLED(<pack>) and counts as unverified",
