@@ -113,6 +113,17 @@
       "owner": "templates/snippets/card-run-record.md § 5 · card-paths.md · requirements-check.py REVIEW_SIZE",
       "why": "a panel sent back for a change its own tests hold costs more time than the card; a project sets its own in task-flow.json `reviewSize`"
     },
+    "THR-CARD-TIME": {
+      "value": {
+        "small": [5, 15, 10],
+        "medium": [10, 35, 15],
+        "large": [20, 60, 40]
+      },
+      "unit": "minutes before the code, on it, after it",
+      "floor": false,
+      "owner": "templates/snippets/card-paths.md § 7 · requirements-check.py CARD_TIME",
+      "why": "seven measured cards spent 42, 67 and 198 minutes; a phase over its time is named at the close, never a reason to skip a check"
+    },
     "THR-WAIVER": {
       "value": { "expiry_days_max": 30, "fields": ["owner", "expiry", "reason", "ticket"], "who": "human only" },
       "unit": "days",

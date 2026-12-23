@@ -234,7 +234,8 @@ final code, once.
   its address, logins and pictures go into the brief of whoever judges the screen, so nobody builds a
   second one. Both are what the slowest reviewers spent their time on, and the round lasts as long as its slowest.
 - **Tests run twice, not after every edit:** once when the code is done, once after the batch of fixes, each time
-  one command per package for the files the change reaches. While fixing, only the test of the line in hand.
+  one command per package, the card's own checks and nothing wider ([`card-paths.md`](card-paths.md) § 7). While fixing,
+  only the test of the line in hand. A reviewer reads the results in its brief and starts no suite, type check or build.
 
 **A small card has one reviewer.** Up to `THR-REVIEW-SIZE.small_card_lines` changed lines of product code (tests,
 documentation and generated files left out), `code-reviewer` reads the card alone, its brief naming every area

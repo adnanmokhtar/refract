@@ -37,7 +37,10 @@ Sources (read all of them first):
 - the project's rules:           CLAUDE.md, .claude/rules/, ai/business-rules.md, ai/conventions.md
                                  where they exist in <worktree>
 
-Part A — behaviour. Walk the requirement list line by line against the running code and the tests:
+Read; do not run. The card's tests and type check have passed on this commit. Start no suite, type check, build
+or app; one test file may be run, only to prove a finding you already have.
+
+Part A — behaviour. Walk the requirement list line by line against the code and the tests:
 A1. Each line ticked `built`: does the code at its path:line do what the line says, for every kind
     of record and every action the brief's table names (create, edit, copy, repeat, cancel,
     return, re-send)? Does the test named on the line fail if the behaviour is removed — does it pin
