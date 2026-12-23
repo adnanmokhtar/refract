@@ -186,9 +186,20 @@ The plan file is self-contained, so you can also hand it to Cursor, to Aider, or
 
 ### A card from the board runs the whole chain, or it stops
 
-`/task` does not build a card itself. It invokes the routed command (`/add-feature`, `/fix-bug`,
-`/enhance-ui`, `/refactor` or `/optimize`) through the Skill tool, and a stale install stops the
-card before it is moved. The routed command keeps a run record beside the card's brief:
+A card takes one of three paths, by its size and what it touches
+([`card-paths.md`](templates/snippets/card-paths.md)):
+
+| Path | Which cards | What runs |
+|---|---|---|
+| small | up to 150 changed lines, never money, permissions, the schema or a tenant's data | failing test → code → one reviewer |
+| medium | up to 800 lines | short design → failing tests → code → one round of the panel |
+| large | above it, or a new system | the whole chain below |
+
+`requirements-check.py --path` names the path before the build, and the closing check computes it again
+from the real diff: a card that took a lighter path than it earned does not close. A large card invokes the
+routed command (`/add-feature`, `/fix-bug`, `/enhance-ui`, `/refactor` or `/optimize`) through the Skill
+tool, and a stale install stops the card before it is moved. Every path keeps a run record beside the
+card's brief:
 
 ```
 /task <card>

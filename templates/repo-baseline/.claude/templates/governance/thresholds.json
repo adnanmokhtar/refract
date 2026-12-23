@@ -105,11 +105,12 @@
     "THR-REVIEW-SIZE": {
       "value": {
         "small_card_lines": 150,
-        "small_fix_lines": 40
+        "small_fix_lines": 40,
+        "large_card_lines": 800
       },
       "unit": "changed lines of product code",
       "floor": false,
-      "owner": "templates/snippets/card-run-record.md § 5 · requirements-check.py REVIEW_SIZE",
+      "owner": "templates/snippets/card-run-record.md § 5 · card-paths.md · requirements-check.py REVIEW_SIZE",
       "why": "a panel sent back for a change its own tests hold costs more time than the card; a project sets its own in task-flow.json `review`"
     },
     "THR-WAIVER": {

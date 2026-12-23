@@ -97,7 +97,7 @@ class Card:
         self.run_id = RUN_ID
         os.makedirs(os.path.join(self.wt, "ai", "runs", self.run_id, "reviews"))
         self.command, self.tier, self.design_read, self.a11y_by = command, tier, design_read, a11y_by
-        self.red_run = None
+        self.red_run, self.path = None, None
         self.files = files or {"src/orders/cancel.controller.ts": "export function cancel() {}\n"}
         self.dispatches = [(iso(-60), self.fork[:10])]
         self.run = self.new_run(touches)
@@ -128,6 +128,9 @@ class Card:
     def stage(self, name, minutes, head=None, **extra):
         self.run["stages"].append(dict({"stage": name, "at": iso(minutes), "head": head or self.head()}, **extra))
 
+    def red_first(self):
+        return self.command == "task" or self.verifies()
+
     def verifies(self):
         return self.command == "fix-bug" or (self.command == "add-feature" and self.tier != "T0")
 
@@ -144,6 +147,12 @@ class Card:
                 f.write(json.dumps(dict(self.red_run, schema="refract/test-run/v1", head=self.head(), mode="record",
                                         output_tail="1 failing: refuses an unpaid cancel")) + "\n")
         self.stage("red", minutes, cmd=RED_CMD)
+
+    def green(self):
+        """The same command, recorded green on the code as it is committed."""
+        with open(os.path.join(self.wt, ".claude", "evidence", "test-runs.jsonl"), "a") as f:
+            f.write(json.dumps({"ts": iso(-1), "cmd": RED_CMD, "exit_code": 0, "schema": "refract/test-run/v1",
+                                "head": self.head(), "mode": "record", "output_tail": "1 passing"}) + "\n")
 
     def verify(self, status="PASS"):
         """@verifier in acceptance mode returns its verdict; the SubagentStop hook's input goes into the
@@ -239,7 +248,7 @@ class Card:
             self.review("plan-critic")
             self.outcomes["plan-critic"] = {}
             self.stage("design-review", -50)
-        if self.verifies():
+        if self.red_first():
             self.red(-48)
         self.stage("build", -45)
         for rel, text in self.files.items():
@@ -277,6 +286,7 @@ class Card:
     def write_record(self):
         r = self.rec
         brief = ["# ABC-1 — refund", "", "status: approved", "branch: feat/refund"]
+        brief += ["path: %s" % self.path] if self.path else []
         brief += ["dispatched: %s %s" % d for d in self.dispatches]
         open(os.path.join(r, "brief.md"), "w").write("\n".join(brief) + "\n")
         open(os.path.join(r, "design.md"), "w").write("# Design\nThe cancel guard moves to the server.\n")
@@ -419,7 +429,7 @@ def third_change(w, second_round=True, closing=True, risky=False):
     return c
 
 
-def late_fix(w, read=True, lines=5, risky=False, verified=True):
+def late_fix(w, read=True, lines=5, risky=False, verified=True, found=()):
     """The fixes were read once (`read`); then a small change nobody reads: its tests and the verifier hold it."""
     c = Card(w, flow={"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": ["src/orders/*.repository.ts"] if risky else []},
                       "review": {"smallCardLines": 0, "smallFixLines": 40}})
@@ -428,7 +438,8 @@ def late_fix(w, read=True, lines=5, risky=False, verified=True):
         c.write("src/orders/cancel.controller.ts", "export function cancel() { refuse() }\n")
         c.commit("the fixes")
         time.sleep(1.1)
-        c.review("code-reviewer")
+        c.review("code-reviewer", found)
+        c.outcomes["code-reviewer"].update({"F2.%s" % f["id"].split("-")[-1]: "decided — kept" for f in found})
     c.write("src/orders/order.repository.ts" if risky else "src/orders/cancel.controller.ts",
             "".join("line %d\n" % n for n in range(lines)))
     fix = c.commit("a small late change")
@@ -456,6 +467,51 @@ def small_card(w, lines=20, money=False, test_lines=1):
         c.outcomes.pop(name, None)
     c.run["agents"] = [a for a in c.run["agents"] if a["agent"] not in gone]
     c.write_record()
+    return c
+
+
+def path_card(w, tier="small", path="small — 20 lines", lines=20, money=False, green=True, late=0, found=(),
+              architect=False, reader=None, files=None, grew=False):
+    """A card /task built itself: small has one reviewer and no design read; medium the design, the panel
+    and the second reader; large architecture-reviewer too. None has a verifier: red, then green, recorded."""
+    small = tier == "small"
+    c = Card(w, command="task", tier=tier, touches=("api",) + (("money",) if money else ()), design_read=not small,
+             flow={"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": []}, "review": {}},
+             files=files or {("src/orders/refund.controller.ts" if money else "src/orders/cancel.controller.ts"):
+                             "".join("line %d\n" % n for n in range(lines))})
+    c.path = path
+    c.build(findings=False)
+    if small:
+        gone = ("test-reviewer", "api-reviewer", "domain-model-auditor") + (() if reader else ("second-reader",))
+        for name in gone:
+            for file in ("%s-%s.json" % (name, LENS.get(name, "code")), "general-purpose-second-reader.json"):
+                if os.path.exists(stamp_path(c, file)) and (name == "second-reader" or not file.startswith("general")):
+                    os.remove(stamp_path(c, file))
+            c.outcomes.pop(name, None)
+        c.run["agents"] = [a for a in c.run["agents"] if a["agent"] not in gone]
+        c.run["stages"] = [s for s in c.run["stages"] if s["stage"] != "second-reader"]
+    if grew:
+        for st in c.run["stages"]:
+            if st["stage"] in ("design", "design-review"):
+                st.update(at=iso(-25), head=c.head())
+    if architect:
+        c.review("architecture-reviewer")
+        c.outcomes["architecture-reviewer"] = {}
+    if found:
+        time.sleep(1.1)
+        c.review("code-reviewer", found)
+        c.outcomes["code-reviewer"].update({"F2.%s" % f["id"].split("-")[-1]: "decided — kept" for f in found})
+    if late:
+        c.write("src/orders/cancel.controller.ts", "".join("late %d\n" % n for n in range(late)))
+        c.commit("a late change")
+        c.stage("review", -5)
+    if green:
+        c.green()
+    c.write_record()
+    if small:
+        for name in ("design.md", "second-reader.md"):
+            os.remove(os.path.join(c.rec, name))
+        replace(os.path.join(c.rec, "review.md"), "## second-reader\n- none\n", "")
     return c
 
 
@@ -1065,6 +1121,32 @@ CASES = [
     ("late-fix-over-the-line-limit", 1, r"`code-reviewer` review .* STALE", lambda w: late_fix(w, lines=60), None),
     ("small-late-fix-in-a-risky-area", 1, r"`code-reviewer` review .* STALE", lambda w: late_fix(w, risky=True), None),
     ("small-late-fix-the-verifier-never-judged", 1, r"STALE: dispatch the verifier again", lambda w: late_fix(w, verified=False), None),
+    ("late-fix-after-a-reading-with-an-important-finding", 1, r"`code-reviewer` review .* STALE",
+     lambda w: late_fix(w, found=[finding(1)]), None),
+    # the three paths of a card /task builds itself
+    ("path-small", 0, r"run record: PASS — /task, tier small", path_card, None),
+    ("path-small-late-nit-fix", 0, r"run record: PASS", lambda w: path_card(w, late=10), None),
+    ("path-small-never-green", 1, r"no green run of", lambda w: path_card(w, green=False), None),
+    ("path-small-too-many-lines", 1, r"earned the `medium` path and took `small`", lambda w: path_card(w, lines=200), None),
+    ("path-small-money", 1, r"earned the `medium` path and took `small` \(it reaches money", lambda w: path_card(w, lines=1, money=True), None),
+    ("path-small-money-on-the-persons-word", 1, r"earned the `medium` path", lambda w: path_card(
+        w, lines=1, money=True, path="medium — money · lowered to small by the owner 2026-12-23"), None),
+    ("path-small-lowered-by-the-person", 0, r"on the person's word: path: medium", lambda w: path_card(
+        w, lines=200, path="medium — 200 lines · lowered to small by the owner 2026-12-23"), None),
+    ("path-missing-from-the-brief", 1, r"brief.md has no `path:", lambda w: path_card(w, path=None), None),
+    ("path-medium", 0, r"run record: PASS — /task, tier medium", lambda w: path_card(w, tier="medium", path="medium — a form", lines=300), None),
+    ("path-medium-too-many-lines", 1, r"earned the `large` path and took `medium`",
+     lambda w: path_card(w, tier="medium", path="medium — a form", lines=900), None),
+    ("path-medium-that-grew", 0, r"run record: PASS — /task, tier large",
+     lambda w: path_card(w, tier="large", path="medium — a form", lines=900, architect=True), None),
+    ("path-medium-that-grew-unread", 1, r"reviewer `architecture-reviewer` did not run",
+     lambda w: path_card(w, tier="large", path="medium — a form", lines=900), None),
+    ("path-small-that-grew", 0, r"run record: PASS — /task, tier medium", lambda w: path_card(
+        w, tier="medium", path="small — a line · raised to medium 2026-12-23: 300 lines", lines=300, grew=True), None),
+    ("path-medium-designed-after-the-code", 1, r"stage `build` .* is before `design-review`", lambda w: path_card(
+        w, tier="medium", path="medium — a form", lines=300, grew=True), None),
+    ("path-large-built-by-task", 1, r"a large card goes to /add-feature",
+     lambda w: path_card(w, tier="large", path="large — a new system", lines=900, architect=True), None),
     ("small-card-one-reviewer", 0, r"run record: PASS", small_card, None),
     ("small-card-money-still-reviewed", 1, r"reviewer `domain-model-auditor` did not run", lambda w: small_card(w, money=True), None),
     ("card-over-the-small-size", 1, r"reviewer `test-reviewer` did not run", lambda w: small_card(w, lines=200), None),

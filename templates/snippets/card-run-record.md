@@ -17,7 +17,8 @@ returning it.
 ## 1. Who writes what, and where
 
 Under `/task` (a dispatch carrying `card=` and `record=`), the command `/task` routed the card to —
-`/add-feature`, `/fix-bug`, `/enhance-ui`, `/refactor` or `/optimize` — opens a run folder
+`/add-feature`, `/fix-bug`, `/enhance-ui`, `/refactor` or `/optimize`, or `/task`'s own session on the small and medium
+paths ([`card-paths.md`](card-paths.md)), which then does all that "the routed command" does below — opens a run folder
 `ai/runs/<run_id>/` in the card's worktree (run id `<YYYYMMDD>-<slug>-<4hex>`), briefs every reviewer
 with that `run_id`, and keeps the card's record in the record folder (`record=`, the main checkout's
 `ops-local/refine/<card-key>/`, beside `brief.md`):
@@ -98,6 +99,7 @@ reviewer's outcome. What the routed command did not record did not happen.
   | `/enhance-ui` | its scope tiers `leaf-local` `token` `wrapper-variant` `wrapper-extract` | `leaf-local` only, and never on a schema, security, tenant or money path |
   | `/refactor` | `trivial` `standard` | `trivial` — one non-test file |
   | `/optimize` | `standard` `heavy` | none |
+  | `task` (built by `/task`'s own session, [`card-paths.md`](card-paths.md)) | `small` `medium` `large` | `small` — no design read and no second reader; never on a schema, security, tenant or money path |
 
   `tier_reason` says why in one line. A trivial card that grows a second site is promoted.
 - **`run_id`** — the run folder the reviewers persisted into.
@@ -109,7 +111,7 @@ reviewer's outcome. What the routed command did not record did not happen.
   committed — a failing test may be (`/fix-bug` 4c writes it first) — and after the last `review`
   head nothing but the task file: a fix, a merge of `branchFrom`, a knowledge file is reviewed
   before the record closes, and appends a later `review` stage.
-- **`red`** — tests first. `/fix-bug` at every tier and `/add-feature` above `T0` run the new tests
+- **`red`** — tests first. `/fix-bug` at every tier, `/add-feature` above `T0` and every `task` path run the new tests
   red before the code, through `.claude/hooks/test-lane.sh record '<cmd>'` (it appends the run, its
   exit code and `HEAD` to the worktree's `.claude/evidence/test-runs.jsonl`), and append a `red`
   stage naming that `cmd`. The check finds a non-zero run of it between the dispatch and the stage,
@@ -120,7 +122,9 @@ reviewer's outcome. What the routed command did not record did not happen.
   stage. A change that runs nothing — documentation and configuration only — writes
   `"red": "n-a — <reason>"` in `run.json` instead: no red stage, no regression verdict, and the
   check's PASS line names it for the person; on a change that runs code it is refused.
-- **`verdict.json`** — at the same tiers the command dispatches `@verifier` in acceptance mode
+- **Green, on a `task` path** — it has no verifier, so the `red` stage's `cmd` is run once more through
+  `test-lane.sh record` after the last commit: the check wants that run at exit 0, on the code as it ends.
+- **`verdict.json`** — at `/fix-bug`'s and `/add-feature`'s tiers above the command dispatches `@verifier` in acceptance mode
   (`/fix-bug` 4e, `/add-feature` P12), and `persist-verdict.sh` writes
   `ai/runs/<run_id>/verdict.json` in the worktree. The card's record holds only with that verdict:
   `PASS`, stamped by the hook for a dispatched `verifier` of this session, and fresh — a file of the
@@ -207,14 +211,19 @@ agent's transcript.
 `test-reviewer`, the reviewer of every area, and the second reader (its fixed prompt), side by side with the
 walk on the running app. Every finding of that round, and of the walk, is fixed **together**, in one batch,
 before anyone is dispatched again. Then **one `code-reviewer` reads the fixes**: it says of each finding
-whether it is closed and whether its fix broke something, and hunts for nothing else. It carries the rest of the panel; the reviewer of a risky area (`tenant`,
+whether it is closed, and reports any wrong result a fix opens or leaves; it does not read the whole card again. It carries the rest of the panel; the reviewer of a risky area (`tenant`,
 `schema`, `security`, `money`) runs again only when a fix is in its area. The verifier runs last, on the
 final code, once.
 
-- **What the fix reader finds** is fixed without another reader when the change is at most
-  `THR-REVIEW-SIZE.small_fix_lines` lines of product code outside every risky area: its own tests and the
-  verifier hold it, and a `review` stage `by` "the session: small fix" names the head. A larger one, or one in
-  a risky area, is read once more, by the same rule.
+- **Until a reading is clean.** An IMPORTANT finding of that reader is fixed and read again, by the same
+  one reader, however small the fix; the round ends at the first reading with none. After a clean reading (or a first
+  round in which nobody had an IMPORTANT finding) a last change of at most `THR-REVIEW-SIZE.small_fix_lines` lines of
+  product code outside every risky area needs no reader: its tests hold it, and a `review` stage `by` "the
+  session: small fix" names the head.
+- **The third IMPORTANT finding in the same place stops the patching.** The piece's design is wrong, not its last
+  line. Write every case it must answer in one table, choose the shape that answers them all, replace the piece,
+  and test it against the table (generated cases where the inputs combine). MEASURED: on one card each fix of a
+  matching rule opened the next case, 44 real faults over 13 rounds and most of a working day.
 - **What is chased.** A wrong result a user can reach, or a requirement line not met, is always fixed. Anything
   else found after the first round is recorded in `review.md` as decided, with its reason.
 - **A defect the card did not make** (it is on `<base>` too) is not this card's: it is listed with its proof in
@@ -235,7 +244,7 @@ second reader and the reviewer of each risky area. The check counts the lines it
 Measured on seven cards under the older rule, where every fix sent the panel back: the first whole
 version of the code was committed after about a quarter of the card's time. On one card three fixes of
 2 to 12 lines cost four more rounds and an hour.
-A project sets its own sizes in `.claude/task-flow.json`: `"review": {"smallCardLines": 150, "smallFixLines": 40}`.
+A project sets its own sizes in `.claude/task-flow.json`: `"review": {"smallCardLines": 150, "smallFixLines": 40, "largeCardLines": 800}`.
 
 **An area in `touches` that no path of the card reaches** (the brief said money; the COD rule sits
 in `order.financial-policy.ts`, which no money path names) has no paths to read a fix against: its

@@ -9,6 +9,8 @@ Usage:  requirements-check.py <record-folder> [--required] [--record-only] [--js
         requirements-check.py <file> --change-record [--json]   (a change with no card, or a task file:
                                                                  Actions, Gaps, What already exists)
         requirements-check.py <requirements.md> --study [--json]  (the list as the study wrote it, below)
+        requirements-check.py --path --files=<a>,<b>… --lines=<n>   (the path a card earns, before the build;
+        requirements-check.py --path --diff=<base> [--worktree=<path>]   or from what is built so far)
         requirements-check.py --version                         (`requirements-check record <n>`)
 Exit:   0  the run record holds and every numbered line is closed, or the folder has no
            requirements.md and --required was not given (a small card: its brief's Steps are its list)
@@ -45,6 +47,13 @@ The record holds when:
     `verifier` (its transcript held to the session like a reviewer's), PASS, and fresh — no file of
     the card changed since it judged it. A FAIL, or no verdict (persist-verdict.sh not wired), stops
     the card;
+  - A CARD /task BUILT ITSELF (`"command": "task"`, tier small | medium | large — card-paths.md): the tests
+    are red first, the same command is green in a recorded run on the final code (it has no verifier), and
+    its path is at least the one its real diff earned (earned_path): over `largeCardLines` large, a risky
+    area or over `smallCardLines` medium. brief.md's `path:` line may lower a size, never a risky area
+    (`lowered to small by <role> <date>`), and the PASS line prints it. small has no design read and no
+    second reader; large adds architecture-reviewer. A card that grew (`small — … · raised to medium <date>`)
+    has its design read after that code and before the review;
   - review.md, second-reader.md and (above trivial) design.md exist and are not empty;
   - every reviewer required is in `agents` (exact names) with its verdict at `review-<agent>.json`
     in the folder: JSON naming the agent, a `verdict`, and a `findings` list whose every `F<n>` id
@@ -195,7 +204,9 @@ TIERS = {  # the routed command → its own tier words → is that tier trivial 
     "enhance-ui": {"leaf-local": True, "token": False, "wrapper-variant": False, "wrapper-extract": False},
     "refactor": {"trivial": True, "standard": False},
     "optimize": {"standard": False, "heavy": False},
+    "task": {"small": True, "medium": False, "large": False},  # built by /task's own session (card-paths.md)
 }
+PATHS = ("small", "medium", "large")
 STAGES = ("design", "design-review", "build", "tests", "review", "second-reader")  # in the order they run
 DESIGN_READ = ("design", "design-review")
 # Tests first: the failing run of the new tests, before the code. It may come before the design read
@@ -208,6 +219,11 @@ def verifies(command, trivial):
     """The tiers whose command runs the new tests red first and dispatches @verifier: /fix-bug at every
     tier (4c, 4e), /add-feature above T0 (P5, P12)."""
     return command == "fix-bug" or (command == "add-feature" and not trivial)
+
+
+def red_first(command, trivial):
+    """The tiers whose new tests fail before the code: those the verifier judges, and every path /task builds."""
+    return command == "task" or verifies(command, trivial)
 
 
 # The a11y area's judge: ux-reviewer (ui-ux pack) where it is installed — accessibility-auditor defers
@@ -226,7 +242,8 @@ RISKY_AREAS = {"schema", "security", "tenant", "money"}
 # THR-REVIEW-SIZE (thresholds.json), in changed lines of product code; task-flow.json `review` sets a project's own.
 # A card up to the first is read by one code-reviewer and the reviewers of its risky areas; a change up to the
 # second, made once the fixes have been read and outside every risky area, is held by its tests and the verifier.
-REVIEW_SIZE = {"smallCardLines": 150, "smallFixLines": 40}
+# `largeCardLines`: over it a card's path is large (card-paths.md).
+REVIEW_SIZE = {"smallCardLines": 150, "smallFixLines": 40, "largeCardLines": 800}
 GENERATED_PATH = re.compile(r"(^|/)(__generated__|generated)/|\.(snap|lock)$|(^|/)(package-lock\.json|pnpm-lock\.yaml|openapi\.json)$")
 # The areas a changed path reaches, read from the path alone. Generic on purpose: a project lists its
 # own as globs under `areaPaths` in .claude/task-flow.json, and `areaPaths.<area>` REPLACES that area's
@@ -245,7 +262,8 @@ AREA_PATHS = {
                 r"|(^|/)[\w-]*\b(auth|authn|authz|authentication|authorization|oauth|oidc|saml|jwt|passwords?|permissions?|rbac|sessions?|crypto|secrets?|csrf|mfa|totp)\b[\w.-]*\.[a-z]+$"
                 r"|(^|/)[\w-]*\b(access|refresh|api|auth|csrf|session|bearer)[-_.]tokens?\b[\w.-]*\.[a-z]+$"
                 r"|(^|/)[\w-]*\bapi[-_]keys?\b[\w.-]*\.[a-z]+$|\.guard\.[a-z]+$",
-    "money": r"(^|/)[\w./-]*(wallet|payment|payout|refund|invoice|billing|balance|ledger|settlement|price|pricing|money|commission)[\w.-]*$",
+    "money": r"(^|/)(wallets?|payments?|payouts?|refunds?|invoices?|billing|ledgers?|settlements?|pricing|commissions?)/"
+             r"|(^|/)[\w./-]*(wallet|payment|payout|refund|invoice|billing|balance|ledger|settlement|price|pricing|money|commission)[\w.-]*$",
 }
 TENANT_DEFAULT = r"(^|/)(repositor(y|ies)|queries|entities)/|\.(repository|queries|query|entity|orm-entity)\.[a-z]+$"
 # A trivial T0 change is documentation or configuration that does not run.
@@ -262,6 +280,9 @@ NONE_LINE = re.compile(r"^\s*[-*+]\s+none\s*$|^\s*(?:[-*+]\s+)?none\s+[—–-]+
 OUTCOME = re.compile(r"^(fixed\s+`?([0-9a-f]{7,40})`?(\W|$)|(decided|asked)\s*[—–:-]+\s*\S)", re.I)
 DISPATCHED = re.compile(r"^\s*(?:[-*]\s+)?dispatched\s*:\s*(\S+)\s+([0-9a-f]{7,40})\b", re.I)
 BRANCH = re.compile(r"^\s*(?:[-*]\s+)?branch\s*:\s*`?([^\s`]+)`?\s*$", re.I)
+PATH_LINE = re.compile(r"^\s*(?:[-*]\s+)?path\s*:\s*`?(small|medium|large)\b`?(.*)$", re.I)
+PATH_RAISED = re.compile(r"\braised to `?(medium|large)\b", re.I)
+PATH_LOWERED = re.compile(r"\blowered to `?(small|medium)`? by\s+(\S.*)", re.I)
 RUN_ID = re.compile(r"^[0-9]{8}-[a-z0-9][a-z0-9-]{0,60}-[0-9a-f]{4}$")
 CHECKS = ("A1", "A2", "A3", "B1", "B2", "B3", "B4", "B5", "B6", "B7")
 READER_LENS = "second-reader"
@@ -275,8 +296,9 @@ ENGINE_PY = re.compile(r"(^|/)refract_records\.py$|\.py$")
 ENGINE_VERB = ("persist-review", "persist-verdict")
 ENGINE_SH = re.compile(r"(^|/)persist-(review|verdict)\.sh$")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][\w-]*)\1")
-RECORD_CHECK_VERSION = 11  # `--version` prints it; /task refuses a copy older than the record it checks
+RECORD_CHECK_VERSION = 12  # `--version` prints it; /task refuses a copy older than the record it checks
 # 9: the list answers for every action and kind the project names, its Gaps and What already exists.
+# 12: the three paths; a late small fix is held by its tests only after a reading with no IMPORTANT finding.
 # 11: one review round, then one reader; a small card has one reviewer beside its risky areas.
 # 10: the `red` stage and its test-lane record, the verifier's PASS verdict, ux-reviewer for a11y.
 # --session / --session-transcript (main): the session every stamp must come from, as the gate hook read
@@ -1200,6 +1222,41 @@ def lines_changed(git, rows):
     return total
 
 
+def earned_path(size, areas, cfg):
+    """-> (small | medium | large, why): the lightest path a change of this size in these areas may take.
+    Size None: it cannot be counted, so it is never small."""
+    risky = sorted(areas & RISKY_AREAS)
+    if size is not None and size > review_size(cfg, "largeCardLines"):
+        return "large", "%d changed lines of product code, over %d" % (size, review_size(cfg, "largeCardLines"))
+    if risky:
+        return "medium", "it reaches %s, which is never small" % ", ".join(risky)
+    if size is None:
+        return "medium", "its size cannot be counted"
+    if size > review_size(cfg, "smallCardLines"):
+        return "medium", "%d changed lines of product code, over %d" % (size, review_size(cfg, "smallCardLines"))
+    return "small", "%d changed lines of product code, no risky area" % size
+
+
+def path_problems(brief_text, tier, size, areas, cfg):
+    """-> (what is wrong, the person's word that lowered the path or None) of a card /task built itself: the
+    path it took is at least the one its real change earned."""
+    line = last_match(brief_text, PATH_LINE)
+    if not line:
+        return ["brief.md has no `path: small | medium | large — <why>` line: the study writes the card's path "
+                "(requirements-check.py --path)"], None
+    wrong, word = [], None
+    if line.group(1).lower() == "large" and not PATH_LOWERED.search(line.group(2)):
+        wrong.append("brief.md says `path: large` and the card was built by /task: a large card goes to /add-feature")
+    path, why = earned_path(size, areas, cfg)
+    lowered = PATH_LOWERED.search(line.group(2))
+    if lowered and not areas & RISKY_AREAS and PATHS.index(lowered.group(1).lower()) < PATHS.index(path):
+        path, word = lowered.group(1).lower(), line.group(0).strip()
+    if PATHS.index(tier) < PATHS.index(path):
+        wrong.append("this card earned the `%s` path and took `%s` (%s): run what `%s` adds and record it as "
+                     "`tier: %s` — nothing done so far is done again" % (path, tier, why, path, path))
+    return wrong, word
+
+
 def lines_since(git, rec, gap, current):
     """How many lines of product code changed since this stamp judged the card, or None when that cannot be
     read (a blob the repository does not hold)."""
@@ -1329,6 +1386,19 @@ def red_problems(git, worktree, first, first_dict, d_head, dispatched, code, com
     return wrong
 
 
+def green_problems(git, worktree, cmd):
+    """A card with no verifier: the command that was red is green in a recorded run on the code as it ends."""
+    for rec in reversed(test_runs(worktree)):
+        h = git.sha(str(rec.get("head") or "")) if rec.get("cmd") == cmd and rec.get("exit_code") == 0 else None
+        if not h:
+            continue
+        since, why = git("diff", "--name-only", h, "HEAD")
+        if not why and not [f for f in since or [] if f.strip() and not DOC_PATH.search(f) and not f.startswith(EXCLUDED)]:
+            return []
+    return ["no green run of `%s` on the code as it ends: commit, then run `.claude/hooks/test-lane.sh record '%s'`"
+            % (cmd[:80], cmd[:80])]
+
+
 def read_verdict(worktree, run_id):
     """-> the parsed ai/runs/<run_id>/verdict.json, None when absent, or the parse error as a string."""
     path = os.path.join(worktree, "ai", "runs", run_id, "verdict.json")
@@ -1395,6 +1465,7 @@ def check_record(folder, base_arg, worktree, test_root=False):
     if tier.lower() not in TIERS[command]:
         return ["run.json `tier` `%s` is not a tier of /%s (%s)" % (tier, command, ", ".join(TIERS[command]))], {}
     trivial = TIERS[command][tier.lower()]
+    second_read = not (command == "task" and tier.lower() == "small")  # its code-reviewer reads the list too
     run_id = str(run.get("run_id") or "")
     if not str(run.get("tier_reason") or "").strip():
         wrong.append("run.json has no `tier_reason`")
@@ -1542,11 +1613,20 @@ def check_record(folder, base_arg, worktree, test_root=False):
         if name == "review" and s_head:
             reviews.append(s_head)
     previous = None
+    # a card that began small and grew: its design is read after the code it grew by, and before the review
+    path_line = last_match(brief_text, PATH_LINE)
+    raised = command == "task" and not trivial and bool(path_line) and path_line.group(1).lower() == "small" \
+        and bool(PATH_RAISED.search(path_line.group(2)))
+    if raised and "design-review" in first and "review" in first and first["design-review"][0] > first["review"][0]:
+        wrong.append("stage `design-review` (%s) is after `review` (%s): the design of a card that grew is read "
+                     "before the panel" % (first["design-review"][1], first["review"][1]))
     for name in STAGES:
-        if trivial and name in DESIGN_READ:
+        if (trivial and name in DESIGN_READ) or (name == "second-reader" and not second_read):
             continue
         if name not in first:
             wrong.append("stage `%s` is missing (/%s %s requires it)" % (name, command, run.get("tier")))
+            continue
+        if raised and name in DESIGN_READ:
             continue
         if previous:
             if first[name][0] < first[previous][0]:
@@ -1555,7 +1635,7 @@ def check_record(folder, base_arg, worktree, test_root=False):
             elif first[name][2] and first[previous][2] and not git.ancestor(first[previous][2], first[name][2]):
                 wrong.append("stage `%s` head is not after `%s` head" % (name, previous))
         previous = name
-    if not trivial and d_head and first.get("design-review", (0, 0, None))[2]:
+    if not trivial and not raised and d_head and first.get("design-review", (0, 0, None))[2]:
         early, _ = git.commits("%s..%s" % (d_head, first["design-review"][2]))
         for sha, files in early or []:
             if code(files):
@@ -1572,7 +1652,7 @@ def check_record(folder, base_arg, worktree, test_root=False):
                 wrong.append("commit %s changes %s after the last `review` stage (head %s): the command that made it "
                              "re-runs the reviewer of it and appends a later `review` stage"
                              % (sha[:8], ", ".join(product(files)[:3]), latest[:8]))
-    for name in ("review.md", "second-reader.md") + (() if trivial else ("design.md",)):
+    for name in ("review.md",) + (("second-reader.md",) if second_read else ()) + (() if trivial else ("design.md",)):
         if not nonempty(os.path.join(folder, name)):
             wrong.append("%s is missing or empty" % name)
     # the change, the areas its paths reach, what the tier allows
@@ -1591,7 +1671,7 @@ def check_record(folder, base_arg, worktree, test_root=False):
     # Tests first, or `red: n-a — <reason>` for a change that runs nothing (documentation, configuration)
     red_na = str(run.get("red") or "").strip()
     red_off = False
-    if verifies(command, trivial) and red_na:
+    if red_first(command, trivial) and red_na:
         runnable = [c for c in changed if not DOC_PATH.search(c) and not CONFIG_PATH.search(c)]
         if not RED_NA.match(red_na):
             wrong.append("run.json `red` is `%s` — the only value is `n-a — <reason>`" % red_na[:60])
@@ -1602,7 +1682,7 @@ def check_record(folder, base_arg, worktree, test_root=False):
             wrong.append("run.json says `red: n-a` and records a `red` stage: one or the other")
         else:
             red_off = True
-    elif verifies(command, trivial):
+    elif red_first(command, trivial):
         wrong += red_problems(git, worktree, first, first_dict, d_head, dispatched, code, command, run.get("tier"), names)
     for area in sorted(areas - set(touches)):
         wrong.append("the diff reaches `%s` and `touches` leaves it out, so %s never ran" % (area, REVIEWERS[area]))
@@ -1619,7 +1699,16 @@ def check_record(folder, base_arg, worktree, test_root=False):
     size_rows, _ = git("diff", "--numstat", base or base_arg)
     size = lines_changed(git, [row for row in size_rows or [] if is_product(row.split("\t")[-1])])
     small = size is not None and size <= review_size(cfg, "smallCardLines")
+    path_word = None
+    if command == "task":
+        small = small or tier.lower() == "small"  # lowered on the person's word; path_problems refuses any other
+        path_wrong, path_word = path_problems(brief_text, tier.lower(), size, areas | (set(touches) & RISKY_AREAS), cfg)
+        wrong += path_wrong
+        if not red_off and str((first_dict.get(RED) or {}).get("cmd") or "").strip():
+            wrong += green_problems(git, worktree, str(first_dict[RED]["cmd"]).strip())
     need = ([] if trivial else ["plan-critic"]) + ["code-reviewer"] + ([] if small else ["test-reviewer"])
+    if command == "task" and tier.lower() == "large":
+        need.append("architecture-reviewer")
     for t in touches:
         if t not in REVIEWERS:
             wrong.append("`touches` names `%s`, not one of %s" % (t, ", ".join(sorted(REVIEWERS))))
@@ -1645,6 +1734,9 @@ def check_record(folder, base_arg, worktree, test_root=False):
         if reviewer in STANDS_IN:
             area_of.setdefault(STANDS_IN[reviewer], set()).add(area)
 
+    def important(key, rec):
+        return key[0] != "plan-critic" and any(isinstance(f, dict) and f.get("severity") == "IMPORTANT" for f in rec.get("findings") or [])
+
     def holds(key, rec):
         """-> (ok, the stale paths). A stamp holds when every file of the card it judged is as it judged
         it. When not: an area reviewer still holds if the changed files are outside its area — and an
@@ -1652,16 +1744,19 @@ def check_record(folder, base_arg, worktree, test_root=False):
         no code changes. The whole panel reads the card once: after that the second reader,
         test-reviewer and an area reviewer outside RISKY_AREAS are carried by a later code-reviewer stamp
         that holds, so a round of fixes costs one reader. The reviewer of a risky area the change touched
-        runs again; code-reviewer does too, except from its second round on (it has read the fixes) for a
-        change of at most `smallFixLines` lines outside every risky area: its tests and the verifier hold it."""
+        runs again; code-reviewer does too. After a reading that ended clean (code-reviewer's second round or a
+        later one with no IMPORTANT finding, or a first round in which nobody had one) a change of at most
+        `smallFixLines` lines outside every risky area sends nobody back: its tests hold it."""
         gap = stale_paths(rec, current, card_paths, task_glob)
         if not gap:
             return True, None
+        fixes_read = key[0] == "code-reviewer" and key[1] != READER_LENS and int(rec.get("round") or 1) >= 2
+        if key[0] != "plan-critic" and not any(important(k, r) for k, r in ([(key, rec)] if fixes_read else stamps.items())) \
+                and not (areas_of(sorted(gap), cfg, task_glob)[0] & RISKY_AREAS):
+            late = lines_since(git, rec, gap, current)
+            if late is not None and late <= review_size(cfg, "smallFixLines"):
+                return True, None
         if key[0] == "code-reviewer" and key[1] != READER_LENS:
-            if int(rec.get("round") or 1) >= 2 and not (areas_of(sorted(gap), cfg, task_glob)[0] & RISKY_AREAS):
-                late = lines_since(git, rec, gap, current)
-                if late is not None and late <= review_size(cfg, "smallFixLines"):
-                    return True, None
             return False, sorted(gap)
         agent = key[0] if key[1] != READER_LENS else "second-reader"
 
@@ -1709,11 +1804,11 @@ def check_record(folder, base_arg, worktree, test_root=False):
         severity.update({(name, k): v for k, v in ids.items()})
     if verifies(command, trivial) and not red_off:
         wrong += verdict_problems(verdict, run_id, command, run.get("tier"), current, card_paths, task_glob, sessions_seen)
-    if "second-reader" not in agents:
+    if second_read and "second-reader" not in agents:
         wrong.append("`agents` has no `second-reader` entry")
     readers = {k: r for k, r in stamps.items() if k[1] == READER_LENS}
     reader_ids = {}
-    if not readers:
+    if second_read and not readers:
         wrong.append("no second-reader stamp (lens `%s`) produced by a dispatched reader in ai/runs/%s/reviews/"
                      % (READER_LENS, run_id or "<run_id>"))
     for key, rec in readers.items():
@@ -1722,13 +1817,14 @@ def check_record(folder, base_arg, worktree, test_root=False):
             wrong.append("the second reader judged another change: %s changed since and no later code-reviewer run "
                          "judged it — STALE" % ", ".join(gap[:3]))
         reader_ids.update(finding_ids("ai/runs/%s/reviews/%s-%s.json" % (run_id, key[0], READER_LENS), rec, wrong))
-    reported["second-reader"] = reader_ids
+    if second_read or readers:
+        reported["second-reader"] = reader_ids
     findings, open_findings, decided_important = 0, 0, []
     card_commits, _ = git("rev-list", "--first-parent", "%s..HEAD" % (heads[0] if heads else (base or base_arg)))
     card_commits = set(card_commits or [])
     if nonempty(os.path.join(folder, "review.md")):
         sections = review_sections(os.path.join(folder, "review.md"), wrong)
-        for name in need + ["second-reader"]:
+        for name in need + (["second-reader"] if second_read else []):
             if name not in sections:
                 wrong.append("review.md has no `## %s` section" % name)
             elif not sections[name]:
@@ -1770,17 +1866,47 @@ def check_record(folder, base_arg, worktree, test_root=False):
     return wrong, {"command": command, "tier": run.get("tier"), "trivial": trivial, "reviewers": need,
                    "areas": sorted(areas), "findings": findings, "open_findings": open_findings,
                    "decided_important": decided_important, "base": base, "ref": ref, "tip": tip,
-                   "red_na": red_na if red_off else "",
+                   "red_na": red_na if red_off else "", "path_word": path_word or "",
                    "config": config_root(), "test_root": test_root}
 
 
 FLAGS = ("--required", "--record-only", "--json", "--test-config-root", "--change-record", "--study")
 
 
+def print_path(argv):
+    """--path: the path a card earns, before the build from the files it will touch, or from what is built."""
+    given = dict(a.split("=", 1) for a in argv if a.startswith("--") and "=" in a)
+    unknown = [a for a in argv if a != "--path" and a.split("=", 1)[0] not in ("--files", "--lines", "--diff", "--worktree")]
+    worktree, lines = given.get("--worktree") or ".", given.get("--lines")
+    if unknown or bool(given.get("--files")) == bool(given.get("--diff")) or (
+            given.get("--files") and not (lines or "").isdigit()) or (given.get("--diff") and lines is not None):
+        print("usage: requirements-check.py --path --files=<path>,<path>… --lines=<product lines expected> [--worktree=<path>]\n"
+              "       requirements-check.py --path --diff=<the card's base> [--worktree=<path>]", file=sys.stderr)
+        return 2
+    if given.get("--files"):
+        cfg, why = project_config(os.path.join(worktree, "x"))
+        names, size = [n.strip() for n in given["--files"].split(",") if n.strip()], int(lines)
+    else:
+        git = Git(worktree)
+        cfg, why = read_config(git, given["--diff"])
+        rows, bad = git("diff", "--numstat", given["--diff"])
+        why = why or bad
+        names = [row.split("\t")[-1] for row in rows or []]
+        size = lines_changed(git, [row for row in rows or [] if is_product(row.split("\t")[-1])])
+    if why:
+        print("requirements-check: %s" % why, file=sys.stderr)
+        return 2
+    areas, _ = areas_of(names, cfg, str((cfg or {}).get("taskFile") or "ai/tasks/*.md").replace("<key>", "*"))
+    print("path: %s — %s · areas: %s" % (earned_path(size, areas, cfg or {}) + (", ".join(sorted(areas)) or "none",)))
+    return 0
+
+
 def main(argv):
     if argv == ["--version"]:
         print("requirements-check record %d" % RECORD_CHECK_VERSION)
         return 0
+    if "--path" in argv:
+        return print_path(argv)
     args = [a for a in argv if not a.startswith("--")]
     flags = [a for a in argv if a.startswith("--")]
     diff_base, worktree = None, None
@@ -1842,6 +1968,8 @@ def main(argv):
                 note = " — IMPORTANT finding(s) closed as decided, for the person to read: %s" % "; ".join(record["decided_important"])
             if record.get("red_na"):
                 note += " — no red run and no verdict, for the person to read: red %s" % record["red_na"]
+            if record.get("path_word"):
+                note += " — a lighter path than its size, on the person's word: %s" % record["path_word"]
             lines.append("run record: PASS — /%s, tier %s, base %s (merge-base with %s; the remote's tip %s), "
                          "transcripts from %s%s, %d reviewer(s), %d finding(s), every one closed%s"
                          % (record["command"], record["tier"], record["base"][:12], record["ref"], record["tip"][:12],
