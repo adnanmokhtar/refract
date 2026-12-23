@@ -5,7 +5,7 @@
 # Validates the artifact set required by `migration-discipline.md` for every
 # feature in a phase (or for one feature with --feature=).
 #
-# Checks (per migration-discipline.md § "Required artifacts per feature" + § "Per-feature audit — 13 hard halts"):
+# Checks (per migration-guardrails.md § "Required artifacts per feature" + § "The thirteen halts"):
 #   1.  Contract file exists at ai/migration/contracts/<feature>.md
 #   2.  Contract has all 9 required sections (Inputs / Outputs / Side effects /
 #       Business rules / Invariants / Performance characteristics / Caller
@@ -403,7 +403,7 @@ check_contract_sections() {
   [[ -f "$file" ]] || return 1
   local missing=()
   local section
-  # Tier-scoped section list per migration-discipline.md § Contract — required sections
+  # Tier-scoped section list per migration-guardrails.md § Required artifacts per feature
   # Heavy: 9 sections. Standard: 3 sections (Inputs / Outputs / Known V1 bugs). Trivial: skipped (no contract required).
   local required_sections
   case "$tier" in
@@ -547,7 +547,7 @@ check_parity_corpus() {
   # run-report artifact and verifies result=pass against the pinned V1 commit; it never runs
   # the suite). Corpus presence is necessary but not sufficient: a fat corpus with no recorded
   # passing run is still an unverified parity claim.
-  # Tier-scoped minimum corpus per migration-discipline.md § Required artifacts per feature
+  # Tier-scoped minimum corpus per migration-guardrails.md § Required artifacts per feature
   # Heavy: ≥30 fixtures. Standard: ≥10 fixtures. Trivial: skipped.
   local min_corpus="$MIN_CORPUS"
   case "$tier" in
@@ -662,7 +662,7 @@ check_corpus_distribution() {
   [[ $error -eq 0 ]] && missing+=("error_path")
   [[ $edge -eq 0 ]] && missing+=("edge_case")
   if [[ ${#missing[@]} -gt 0 ]]; then
-    log_warn "corpus distribution thin in $feature: total=$total happy=$happy error=$error edge=$edge rule=$rule ui=$ui — missing categories: ${missing[*]}. Add inputs covering these branches per migration-discipline.md § halt #2 'no entry exists per documented happy path / error path / business rule / edge case'."
+    log_warn "corpus distribution thin in $feature: total=$total happy=$happy error=$error edge=$edge rule=$rule ui=$ui — missing categories: ${missing[*]}. Add inputs covering these branches per migration-guardrails.md § The thirteen halts, #2 'no entry exists per documented happy path / error path / business rule / edge case'."
   else
     log_pass "corpus distribution: $feature (happy=$happy error=$error edge=$edge rule=$rule ui=$ui i18n=$i18n)"
   fi
@@ -699,7 +699,7 @@ check_tolerance_coverage() {
     fi
   done <<< "$contract_fields"
   if [[ ${#missing[@]} -gt 0 ]]; then
-    log_warn "tolerance.yaml in $feature missing entries for ${#missing[@]} contract Output field(s): ${missing[*]:0:5}${missing[5]:+ ...}. Each contract Output must have a tolerance entry (exact / structural / numeric_tolerance / order_insensitive / ignore). See migration-discipline.md § D2."
+    log_warn "tolerance.yaml in $feature missing entries for ${#missing[@]} contract Output field(s): ${missing[*]:0:5}${missing[5]:+ ...}. Each contract Output must have a tolerance entry (exact / structural / numeric_tolerance / order_insensitive / ignore). See parity-auditor.md § The audit document."
   else
     log_pass "tolerance covers contract Outputs: $feature"
   fi
@@ -721,7 +721,7 @@ check_parity_run_v1_commit() {
   if [[ "$pinned" == "$latest_run_commit"* ]] || [[ "$latest_run_commit" == "$pinned"* ]]; then
     log_pass "parity_runs commit matches v1_commit_pinned: $feature"
   else
-    log_fail "v1_commit_pinned ($pinned) ≠ latest parity_runs.v1_commit ($latest_run_commit) for $feature — oracle drifted. Re-run parity tests against the pinned commit OR update v1_commit_pinned. See migration-discipline.md § D4."
+    log_fail "v1_commit_pinned ($pinned) ≠ latest parity_runs.v1_commit ($latest_run_commit) for $feature — oracle drifted. Re-run parity tests against the pinned commit OR update v1_commit_pinned. See parity-auditor.md § The audit document."
     return 1
   fi
   return 0
@@ -774,7 +774,7 @@ check_parity_run_report() {
   ledger_block=$(ledger_row_block "$id")
   pinned=$(echo "$ledger_block" | grep -m1 -E '^[[:space:]]*v1_commit_pinned:' | sed 's/.*v1_commit_pinned:[[:space:]]*//' | tr -d '"' | tr -d "'" | awk '{print $1}')
   if [[ -z "$pinned" || "$pinned" == "null" ]]; then
-    log_fail "parity-run report unverifiable for $feature: status=$status claims parity_test=passing but ledger has no v1_commit_pinned to check the recorded run against. Pin V1 first. See migration-discipline.md § halt #3 / D4."
+    log_fail "parity-run report unverifiable for $feature: status=$status claims parity_test=passing but ledger has no v1_commit_pinned to check the recorded run against. Pin V1 first. See migration-guardrails.md § The thirteen halts, #3 / D4."
     return 1
   fi
 
@@ -794,7 +794,7 @@ check_parity_run_report() {
 
   # No recorded run anywhere → FAIL (the passing claim is a Trusted Summary).
   if [[ -z "$run_result" ]]; then
-    log_fail "parity-run report MISSING for $feature: status=$status claims parity_test=passing but no recorded run backs it — need a ledger parity_runs[] entry (result: pass + v1_commit) OR a file at $PARITY_RUNS_DIR/${id:+$id-}${feature}-<run-id>.md. A 'passing' claim with no run-report artifact is unverifiable. See migration-discipline.md § halt #3."
+    log_fail "parity-run report MISSING for $feature: status=$status claims parity_test=passing but no recorded run backs it — need a ledger parity_runs[] entry (result: pass + v1_commit) OR a file at $PARITY_RUNS_DIR/${id:+$id-}${feature}-<run-id>.md. A 'passing' claim with no run-report artifact is unverifiable. See migration-guardrails.md § The thirteen halts, #3."
     return 1
   fi
 
@@ -802,19 +802,19 @@ check_parity_run_report() {
   local rr
   rr=$(printf '%s' "$run_result" | tr '[:upper:]' '[:lower:]')
   if [[ "$rr" != "pass" && "$rr" != "passing" && "$rr" != "green" ]]; then
-    log_fail "parity-run report for $feature records result='$run_result' (not pass) but the ledger claims parity_test=passing — reconcile the recorded run with the row claim. See migration-discipline.md § halt #3."
+    log_fail "parity-run report for $feature records result='$run_result' (not pass) but the ledger claims parity_test=passing — reconcile the recorded run with the row claim. See migration-guardrails.md § The thirteen halts, #3."
     return 1
   fi
 
   # Recorded run's v1_commit must match the pinned oracle commit (substring-tolerant: short vs full SHA).
   if [[ -z "$run_commit" ]]; then
-    log_fail "parity-run report for $feature records result=pass but no v1_commit — cannot prove the run executed against the pinned oracle ($pinned). Record the commit the run ran against. See migration-discipline.md § D4."
+    log_fail "parity-run report for $feature records result=pass but no v1_commit — cannot prove the run executed against the pinned oracle ($pinned). Record the commit the run ran against. See parity-auditor.md § The audit document."
     return 1
   fi
   if [[ "$pinned" == "$run_commit"* ]] || [[ "$run_commit" == "$pinned"* ]]; then
     log_pass "parity-run report backs passing claim: $feature (result=pass @ $run_commit == pinned $pinned)"
   else
-    log_fail "parity-run report for $feature ran against v1_commit '$run_commit' but the ledger pins v1_commit_pinned='$pinned' — the recorded pass is against a DIFFERENT V1 oracle. Re-run parity against the pinned commit OR re-pin. See migration-discipline.md § D4 / halt #3."
+    log_fail "parity-run report for $feature ran against v1_commit '$run_commit' but the ledger pins v1_commit_pinned='$pinned' — the recorded pass is against a DIFFERENT V1 oracle. Re-run parity against the pinned commit OR re-pin. See parity-auditor.md § The audit document / halt #3."
     return 1
   fi
   return 0
@@ -841,7 +841,7 @@ check_perf_decisions() {
     log_pass "perf-decisions classified: $feature (applied=$applied, deferred=$deferred, rejected=$rejected)"
   fi
   # If anything is applied, REQUIRE a numeric before/after measurement.
-  # An `applied` perf candidate with no number is noise (migration-discipline.md § halt #5,
+  # An `applied` perf candidate with no number is noise (migration-guardrails.md § The thirteen halts, #5,
   # parity-auditor.md § "Approving without measurements"). This is a HARD FAIL, not a warning:
   # the whole point of capturing a migration-time perf win is the measured delta.
   if [[ $applied -gt 0 ]]; then
@@ -854,7 +854,7 @@ check_perf_decisions() {
     if [[ $has_numeric -eq 1 ]]; then
       log_pass "perf-decisions has numeric before/after measurements: $feature"
     else
-      log_fail "perf-decisions has $applied applied candidate(s) with NO numeric before/after measurement: $feature — every applied perf change MUST cite a measured delta (e.g., 'p95 420ms → 110ms', '14 queries → 1', 'before 1.2s / after 0.3s'). An applied candidate with no number is unverifiable. See migration-discipline.md § halt #5."
+      log_fail "perf-decisions has $applied applied candidate(s) with NO numeric before/after measurement: $feature — every applied perf change MUST cite a measured delta (e.g., 'p95 420ms → 110ms', '14 queries → 1', 'before 1.2s / after 0.3s'). An applied candidate with no number is unverifiable. See migration-guardrails.md § The thirteen halts, #5."
       return 1
     fi
   fi
@@ -975,6 +975,12 @@ check_audit() {
   return 0
 }
 
+# The lines under one Section 0 heading, up to the next one. A two-pattern awk range cannot do this: the
+# start heading also matches the end pattern, so the range closes on its own first line.
+section0_block() {  # <file> <heading regex>
+  awk -v start="$2" '$0 ~ start { on = 1; next } on && (/^#+[[:space:]]+Section 0/ || /^##[[:space:]]/) { on = 0 } on' "$1" 2>/dev/null
+}
+
 check_section_0_evidence() {
   # Halt #13 enforcement: every audit on a frontend feature OR a multi-tab / module / settings-shell
   # scope MUST emit Layer A (route extraction) AND Layer B (per-leaf template grep) evidence in the
@@ -1012,8 +1018,8 @@ check_section_0_evidence() {
 
   # Require Layer A evidence — at least one route entry on each side
   local layer_a_v1 layer_a_v2
-  layer_a_v1=$(awk '/^#{2,4}[[:space:]]+Section 0[[:space:]]*[-—][[:space:]]*Layer A[[:space:]]*[-—][[:space:]]*V1/,/^#{2,4}[[:space:]]+Section 0[[:space:]]*[-—][[:space:]]*Layer/' "$file" 2>/dev/null | grep -cE '^[[:space:]]*/.+→.+\.(vue|tsx?|jsx?|svelte|html)' || echo 0)
-  layer_a_v2=$(awk '/^#{2,4}[[:space:]]+Section 0[[:space:]]*[-—][[:space:]]*Layer A[[:space:]]*[-—][[:space:]]*V2/,/^#{2,4}[[:space:]]+Section 0[[:space:]]*[-—][[:space:]]*Layer/' "$file" 2>/dev/null | grep -cE '^[[:space:]]*/.+→.+\.(vue|tsx?|jsx?|svelte|html)' || echo 0)
+  layer_a_v1=$(section0_block "$file" "^#+[[:space:]]+Section 0[[:space:]]*(-|—)[[:space:]]*Layer A[[:space:]]*(-|—)[[:space:]]*V1" | grep -cE '^[[:space:]]*/.+→.+\.(vue|tsx?|jsx?|svelte|html)' || true)
+  layer_a_v2=$(section0_block "$file" "^#+[[:space:]]+Section 0[[:space:]]*(-|—)[[:space:]]*Layer A[[:space:]]*(-|—)[[:space:]]*V2" | grep -cE '^[[:space:]]*/.+→.+\.(vue|tsx?|jsx?|svelte|html)' || true)
   layer_a_v1=${layer_a_v1:-0}
   layer_a_v2=${layer_a_v2:-0}
   if [[ "$layer_a_v1" -lt 1 || "$layer_a_v2" -lt 1 ]]; then
@@ -1023,18 +1029,18 @@ check_section_0_evidence() {
 
   # Require Layer B evidence — at least one grep command output OR explicit "no matches" annotation per side
   local layer_b_v1 layer_b_v2
-  layer_b_v1=$(awk '/^#{2,4}[[:space:]]+Section 0[[:space:]]*[-—][[:space:]]*Layer B[[:space:]]*[-—][[:space:]]*V1/,/^#{2,4}[[:space:]]+Section 0[[:space:]]*[-—][[:space:]]*(Layer|Leaf)/' "$file" 2>/dev/null | grep -cE 'Command:|Matches:|no matches|TabView|TabMenu|v-tabs|v-tab|tabs\.map|v-for.*tab|router-view|role="tab"' || echo 0)
-  layer_b_v2=$(awk '/^#{2,4}[[:space:]]+Section 0[[:space:]]*[-—][[:space:]]*Layer B[[:space:]]*[-—][[:space:]]*V2/,/^#{2,4}[[:space:]]+Section 0[[:space:]]*[-—][[:space:]]*(Leaf|Section)/' "$file" 2>/dev/null | grep -cE 'Command:|Matches:|no matches|TabView|TabMenu|v-tabs|v-tab|tabs\.map|v-for.*tab|router-view|role="tab"' || echo 0)
+  layer_b_v1=$(section0_block "$file" "^#+[[:space:]]+Section 0[[:space:]]*(-|—)[[:space:]]*Layer B[[:space:]]*(-|—)[[:space:]]*V1" | grep -cE 'Command:|Matches:|no matches|TabView|TabMenu|v-tabs|v-tab|tabs\.map|v-for.*tab|router-view|role="tab"' || true)
+  layer_b_v2=$(section0_block "$file" "^#+[[:space:]]+Section 0[[:space:]]*(-|—)[[:space:]]*Layer B[[:space:]]*(-|—)[[:space:]]*V2" | grep -cE 'Command:|Matches:|no matches|TabView|TabMenu|v-tabs|v-tab|tabs\.map|v-for.*tab|router-view|role="tab"' || true)
   layer_b_v1=${layer_b_v1:-0}
   layer_b_v2=${layer_b_v2:-0}
   if [[ "$layer_b_v1" -lt 1 || "$layer_b_v2" -lt 1 ]]; then
-    log_fail "audit Section 0 Layer B is empty in $file (V1 grep evidence: $layer_b_v1 lines, V2: $layer_b_v2 lines). Auditor MUST open EACH leaf component on both sides + paste grep command + matches (or 'no matches' annotation). Layer-A-only scan = HALT per migration-discipline.md Halt #13. The canonical failure mode that missed advanced/purchase sub-tab drift in inventory."
+    log_fail "audit Section 0 Layer B is empty in $file (V1 grep evidence: $layer_b_v1 lines, V2: $layer_b_v2 lines). Auditor MUST open EACH leaf component on both sides + paste grep command + matches (or 'no matches' annotation). Layer-A-only scan = HALT per migration-guardrails.md § The thirteen halts, #13. The canonical failure mode that missed advanced/purchase sub-tab drift in inventory."
     return 1
   fi
 
   # Require Leaf-set diff table — at least one row indicating both sides were enumerated
   local diff_rows
-  diff_rows=$(awk '/^#{2,4}[[:space:]]+Section 0[[:space:]]*[-—][[:space:]]*Leaf[- ]?set diff/,/^#{2,4}/' "$file" 2>/dev/null | grep -cE '^\|.+\|.+\|.+\|.+\|' | tail -1 || echo 0)
+  diff_rows=$(section0_block "$file" "^#+[[:space:]]+Section 0[[:space:]]*(-|—)[[:space:]]*Leaf[- ]?set diff" | grep -vE '^[|:[:space:]-]+$' | grep -cE '^\|.+\|.+\|.+\|' || true)
   diff_rows=${diff_rows:-0}
   if [[ "$diff_rows" -lt 2 ]]; then  # 2 = header row + ≥1 data row
     log_fail "audit Section 0 Leaf-set diff table is missing or empty in $file (rows: $diff_rows). Auditor MUST emit a 4-column table: V1 leaf | V2 leaf | Verdict | Closure verb. One row per leaf on either side. See parity-auditor.md § \"Section 0 — Leaf-set diff\"."
@@ -1255,7 +1261,7 @@ check_per_axis_enumeration() {
       local is_strict=0
       for s in "${strict_axes[@]}"; do [[ $i -eq $s ]] && is_strict=1; done
       if [[ $is_strict -eq 1 ]]; then
-        log_fail "per-axis enumeration: axis '$axis_name' MISSING from audit body in $file. UI-leaf audits MUST emit all 7 frontend axes. See migration-discipline.md § \"Per-axis enumeration is required wherever a gap exists.\""
+        log_fail "per-axis enumeration: axis '$axis_name' MISSING from audit body in $file. UI-leaf audits MUST emit all 7 frontend axes. See parity-auditor.md § Per-axis enumeration"
         violations=$((violations + 1))
       elif [[ $i -eq $query_axis_idx && $v2_reads_query -eq 1 ]]; then
         log_warn "per-axis enumeration: axis '$axis_name' MISSING in $file but V2 reads route.query — auditor SHOULD enumerate query params."
@@ -2326,7 +2332,7 @@ check_inventory_primitives_match() {
     # Trivial-tier softening: warn-only for small drift (≤5) when verdict is PARITY.
     # DRIFT / non-PARITY rows must NOT bypass — they fall through to DRIFT enumeration below.
     # Guarantee classes never soften: one lost unique constraint or auth guard is the whole
-    # defect, not a small drift (migration-discipline.md § Core philosophy, implication 6).
+    # defect, not a small drift (migration-discipline.md § Must).
     local is_guarantee=0
     case "$primitive" in
       unique_guard|constraint|foreign_key|auth_guard|permission_gate) is_guarantee=1 ;;
@@ -2373,7 +2379,7 @@ check_inventory_primitives_match() {
     # Include trivial tier: non-PARITY trivial rows must not silently skip enumeration.
     if [[ $is_parity -eq 0 ]]; then
       if [[ $citations_in_axis -lt $drift ]]; then
-        log_fail "primitive-match: '$primitive' V1=$v1_count V2=$v2_count (gap=$drift) but axis '$gap_axis' enumerates only $citations_in_axis path:line citations in $file (DRIFT / non-PARITY). Audit MUST enumerate every missing primitive per migration-discipline.md § Per-axis enumeration."
+        log_fail "primitive-match: '$primitive' V1=$v1_count V2=$v2_count (gap=$drift) but axis '$gap_axis' enumerates only $citations_in_axis path:line citations in $file (DRIFT / non-PARITY). Audit MUST enumerate every missing primitive per parity-auditor.md § Per-axis enumeration"
         violations=$((violations + 1))
       fi
     fi
@@ -2539,7 +2545,7 @@ check_audit_freshness() {
   if [[ $v2_epoch -gt $audit_epoch ]]; then
     diff_days=$(( (v2_epoch - audit_epoch) / 86400 ))
     if [[ $diff_days -gt 7 ]]; then
-      log_fail "audit STALE in $feature: audit_date=$audit_date but $v2_path was last modified $diff_days days later. Re-audit required (7-day SLA per migration-discipline.md § A4 Stale Audit)."
+      log_fail "audit STALE in $feature: audit_date=$audit_date but $v2_path was last modified $diff_days days later. Re-audit required (7-day SLA per parity-auditor.md § The audit document)."
       return 1
     fi
     # Within 7-day SLA — informational only, not a failure (audit was followed by code edits in the same window, expected during active porting)
@@ -2575,7 +2581,7 @@ check_audit_body_consistency() {
     fi
     log_fail "audit BODY CONTRADICTS verdict in $feature: classification='$classification' but body lists open gaps:
 $(echo "$gap_lines" | head -5 | sed 's/^/    /')
-Either downgrade the classification to 'divergent'/'failed' OR close the gaps OR mark as 'after fix' once resolved. See migration-discipline.md § A10 PASS-with-caveats."
+Either downgrade the classification to 'divergent'/'failed' OR close the gaps OR mark as 'after fix' once resolved. See parity-auditor.md § The audit document."
     return 1
   fi
   log_pass "audit body consistent: $feature"
@@ -2602,7 +2608,7 @@ check_intentional_break_adr() {
   local adr_refs
   adr_refs=$(grep -oE 'ADR-[0-9]{3,4}' "$file" 2>/dev/null | sort -u)
   if [[ -z "$adr_refs" ]]; then
-    log_fail "audit declares intentional-break in $feature but no ADR-NNN reference present. Author the ADR under ai/decisions/ and cite it. See migration-discipline.md § A9."
+    log_fail "audit declares intentional-break in $feature but no ADR-NNN reference present. Author the ADR under ai/decisions/ and cite it. See parity-auditor.md § The audit document."
     return 1
   fi
   # Verify each ADR exists
@@ -2623,7 +2629,7 @@ check_intentional_break_adr() {
   return 0
 }
 
-# migration-discipline.md § "ADRs for V1↔V2 divergence require user_decision_quote:".
+# migration-guardrails.md § Closure verbs asks for a user_decision_quote:.
 # Every ai/decisions/*-v2-break.md MUST carry a NON-EMPTY `user_decision_quote:` line — a
 # verbatim quote of the user explicitly choosing keep-V2. Empty / placeholder / TODO → halt.
 # This blocks the agent-self-ratified-ADR anti-pattern (the Phase-7 ~6-ADR incident): an
@@ -2704,7 +2710,7 @@ check_porter_vs_auditor() {
 }
 
 check_v2_structure() {
-  # Anti-Transposition-Trap check (per migration-discipline.md § Anti-patterns).
+  # Anti-Transposition-Trap check (per migration-guardrails.md § Named mistakes).
   # The port must follow V2's NEW structure, not lift V1 verbatim. This function greps
   # the feature's V2 implementation files for known V1-copy-paste fingerprints and HALTs
   # if any are found.
@@ -3193,7 +3199,7 @@ check_permission_gate_divergence() {
     if echo "$v2" | grep -qiE 'hasPermission|v-if=|orders\.[a-z]+'; then v2_gated=1; fi
     if [[ $((v1_ungated + v2_gated)) -eq 2 ]] || [[ $((v1_gated + v2_ungated)) -eq 2 ]]; then
       if echo "$verdict" | grep -qiE 'match'; then
-        log_fail "permission-gate divergence in $file: row '$row' — V1 cell='$(echo "$v1" | xargs)' V2 cell='$(echo "$v2" | xargs)' verdict says 'match' but gates differ. Either downgrade verdict OR document divergence as ADR-cited intentional break. See migration-discipline.md § C2."
+        log_fail "permission-gate divergence in $file: row '$row' — V1 cell='$(echo "$v1" | xargs)' V2 cell='$(echo "$v2" | xargs)' verdict says 'match' but gates differ. Either downgrade verdict OR document divergence as ADR-cited intentional break. See parity-auditor.md § The audit document."
         violations=$((violations + 1))
       fi
     fi
@@ -3232,7 +3238,7 @@ check_api_response_sample() {
   # Sample dir lives under a configurable path; default ai/migration/api-samples/<feature>/
   local samples_dir="ai/migration/api-samples/${feature}"
   if [[ ! -d "$samples_dir" ]]; then
-    log_fail "missing API response samples for $feature: expected ${samples_dir}/ with at least one .json capture per endpoint the service calls. Required because the port touches a /services/ file. See migration-discipline.md § The Guessed Type."
+    log_fail "missing API response samples for $feature: expected ${samples_dir}/ with at least one .json capture per endpoint the service calls. Required because the port touches a /services/ file. See migration-guardrails.md § Named mistakes."
     return 1
   fi
   local sample_count
@@ -3256,7 +3262,7 @@ check_v2_mapping_doc() {
   local feature="$1"; local id="${2:-}"; local tier="${3:-trivial}"
   local mapping_path="ai/migration/mapping/${feature}.md"
   if [[ ! -f "$mapping_path" ]]; then
-    log_fail "missing V1→V2 mapping doc for $feature: expected $mapping_path. Required at every tier so the porter writes by analogy to V2's gold standard, not V1's shape. See migration-discipline.md § Reuse-Before-Create."
+    log_fail "missing V1→V2 mapping doc for $feature: expected $mapping_path. Required at every tier so the porter writes by analogy to V2's gold standard, not V1's shape. See migration-guardrails.md § Named mistakes."
     return 1
   fi
   # Minimum: a markdown table with at least 1 mapping row (so the file isn't empty boilerplate)
@@ -3482,7 +3488,7 @@ check_ledger_row() {
     ledger_block=$(printf '%s\nfeature: %s\n' "$ledger_block" "$id")
   fi
   # Tier-scoped, like the artifact checks in validate_feature: a trivial row is "audit + code
-  # edit + ledger note" (migration-discipline.md § Required artifacts per feature), so it never
+  # edit + ledger note" (migration-guardrails.md § Required artifacts per feature), so it never
   # carries contract / plan / parity_tests — demanding them failed every trivial `done` row
   # find-and-fix.md § 5 records. The V1 pin is required at every tier past V1-only.
   local required_for_state=()
@@ -3545,7 +3551,7 @@ check_ledger_row() {
         [[ -n "$rf" ]] && has_run=1
       fi
       if [[ $has_run -eq 0 ]]; then
-        log_fail "ledger row $id ($feature): status=$status but no recorded parity-run artifact — add a parity_runs[] block to the row (result + v1_commit) OR a file at $PARITY_RUNS_DIR/${id:+$id-}${feature}-<run-id>.md. A done-class row's parity claim must be backed by a recorded run (artifact, not a re-executed suite). See migration-discipline.md § halt #3."
+        log_fail "ledger row $id ($feature): status=$status but no recorded parity-run artifact — add a parity_runs[] block to the row (result + v1_commit) OR a file at $PARITY_RUNS_DIR/${id:+$id-}${feature}-<run-id>.md. A done-class row's parity claim must be backed by a recorded run (artifact, not a re-executed suite). See migration-guardrails.md § The thirteen halts, #3."
         return 1
       fi
       ;;
@@ -3557,7 +3563,7 @@ check_ledger_row() {
 validate_feature() {
   local id="$1"; local feature="$2"; local phase="$3"; local status="$4"; local parity_test="$5"; local tier="${6:-}"
   TOTAL_CHECKED=$((TOTAL_CHECKED + 1))
-  # Default tier to trivial when unset (per migration-discipline.md § Required artifacts per feature — tiered floor)
+  # Default tier to trivial when unset (per migration-guardrails.md § Required artifacts per feature — tiered floor)
   [[ -z "$tier" ]] && tier="trivial"
   log_section "Feature $id ($feature) — phase $phase, status=$status, tier=$tier"
   # 0. Check the ledger row first
@@ -3777,7 +3783,7 @@ check_actionable_next_steps() {
 }
 
 check_plan_completeness() {
-  # Per commands/migration-plan.md § Phase 6, the generated plan.md MUST contain
+  # Per commands/migration-plan.md § The plan file, the generated plan.md MUST contain
   # three load-bearing sections AND its Phase 1 foundation MUST cover core
   # primitives. Halts the gate when missing — prevents the all-trivial-by-default
   # bias where heavy-tier rows close without reviewer-approval.
@@ -3818,7 +3824,7 @@ check_plan_completeness() {
   fi
 
   if [[ ${#missing[@]} -gt 0 ]]; then
-    log_fail "plan.md missing required sections (per commands/migration-plan.md § Phase 6 / Phase 4): ${missing[*]}"
+    log_fail "plan.md missing required sections (per commands/migration-plan.md § The plan file): ${missing[*]}"
     return 1
   fi
 
