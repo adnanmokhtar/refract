@@ -98,7 +98,7 @@ Then go down §§ 2 to 4 and mark each class `found`, `looked, none`, `N/A (<rea
 
 **Every confirmed finding, never the top ones or a count. One line each, opening with its own `path:line`**, then what breaks
 unseen, then the fix. The line is the wrong one: the uncollected test's first case, the script no job runs, the coverage key,
-the `throw` nobody asserts. Two fixes are two lines. Cleared code gets only a count.
+the `throw` nobody asserts. Two fixes are two lines. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same" or a bare label. Cleared code gets only a count.
 
 - **Blocker:** the required job cannot fail; a money, auth or tenant suite never runs; a focus on the main branch; a
   guard proven unpinned. **High:** a test that cannot fail, or an unasserted error, on such a path. The rest: medium or low.

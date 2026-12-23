@@ -131,7 +131,7 @@ Put each group to its files. Compare siblings: a control present on nine routes 
 4. **Write every confirmed finding**, each on its own line. Never only the top ones, never "and N more". The list is as long as what you confirmed.
 5. **Group:** BLOCKERS (login or role bypass, another user's or tenant's data, injection, code execution, live secret, money taken) · REQUESTS · NITS · UNCONFIRMED · HARDENING and REFUTED.
 
-**One line per finding, opening with its own `path:line`**: the wrong line, not its caller. Then class and CWE, who does what, what they gain, the fix. A missing thing opens on the line that should have it. Only a list mark, bold or a severity word may come first ([`review-action-plan.md`](../../../snippets/review-action-plan.md) § Chat findings shape). When the ask wants real problems only, print findings and unconfirmed; the rest is a count in the `Verification:` line, with no `path:line`.
+**One line per finding, opening with its own `path:line`**: the wrong line, not its caller. Then class and CWE, who does what, what they gain, the fix. A missing thing opens on the line that should have it. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same" or a bare label. Only a list mark, bold or a severity word may come first ([`review-action-plan.md`](../../../snippets/review-action-plan.md) § Chat findings shape). When the ask wants real problems only, print findings and unconfirmed; the rest is a count in the `Verification:` line, with no `path:line`.
 
 ### Mitigation-Verification Gate
 

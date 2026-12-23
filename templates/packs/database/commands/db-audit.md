@@ -91,7 +91,7 @@ UNCONFIRMED
 Coverage: A references 3 · unique 1 · instants looked, none · ... · B idle-in-transaction 1 · ...
 ```
 
-- **Every confirmed finding gets its own line**, small ones too: never a top list, a count or "and similar". It opens with the `path:line` of the wrong line itself (the column, the client's constructor, the statement), not its caller. A schema fault opens with the entity or model line and names the migration line after it: both change.
+- **Every confirmed finding gets its own line**, small ones too: never a top list, a count or "and similar". Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same" or a bare label. It opens with the `path:line` of the wrong line itself (the column, the client's constructor, the statement), not its caller. A schema fault opens with the entity or model line and names the migration line after it: both change.
 - Cleared rows are a count.
 - `Coverage:` ([`coverage-ledger.md`](../../../snippets/coverage-ledger.md)) names **every** question of § 2 as `found n`, `looked, none`, `N/A (<why>)` or `not run (<why>)`. Go back for any not asked.
 - **NO-GO:** a BLOCKER or HIGH. **GO-UNVERIFIED (n):** none, but an unconfirmed HIGH or a class not run; name them. **GO:** neither.

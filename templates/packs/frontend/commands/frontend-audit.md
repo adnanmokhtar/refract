@@ -92,7 +92,7 @@ Try to prove each doubt wrong: caller, config, wrapper, guard, this version's de
 Severity. **Blocker:** a main action unreachable by keyboard; a keyboard trap; a main page blank or never settling; another user's data shown. **High:** wrong data, lost input, a broken build, a key missing in a shipped language, development code in production, an error drawn as empty. **Low:** cost with no visible harm. **Medium** otherwise.
 
 ## 4. Report
-**Every finding, one line each**, never only the top ones: `path:line` (something missing: the line that needed it), class, severity, what the user gets, the proof, the fix with the project's own parts. Other buckets: counts.
+**Every finding, one line each**, never only the top ones: `path:line` (something missing: the line that needed it), class, severity, what the user gets, the proof, the fix with the project's own parts. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same" or a bare label. Other buckets: counts.
 
 Then:
 - **Classes:** one line per question: `checked (k → m)`, `checked (manual)`, `N/A (<why>)`, `NOT-RUN (<why>)`, `Live, unreviewed (n)`.

@@ -95,7 +95,7 @@ Never drop one because nothing was measured: code read end to end proves it. Its
 Before writing, name every question "found" or "looked, none", then ask once more: what else is wrong that no question named?
 
 ## 5. Report
-- **Every** confirmed finding gets its own line, whatever its severity: never only the top ones, never a count. `- HIGH path:line: what is wrong → what it causes → fix`. The path is the wrong line, not its caller. `owner: database` or `owner: security` goes after the path; an owned finding is still printed.
+- **Every** confirmed finding gets its own line, whatever its severity: never only the top ones, never a count. `- HIGH path:line: what is wrong → what it causes → fix`. The path is the wrong line, not its caller. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same" or a bare label. `owner: database` or `owner: security` goes after the path; an owned finding is still printed.
 - **Anything else wrong that no question named**: the same line shape.
 - **Unconfirmed**: something outside the code decides. Same line, plus the settling probe.
 - Cleared code and latent rows: counts in one `Verification:` line, no path.

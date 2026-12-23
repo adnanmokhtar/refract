@@ -85,7 +85,7 @@ Settled: [`precedents/code-quality.md`](../../../snippets/precedents/code-qualit
 
 - **BLOCKER:** money or saved data wrong, or a failed write reported as done, on a normal path. **HIGH:** a wrong result or crash a user can reach. **MEDIUM:** an edge path, a drifted copy, a file-wide suppression. **LOW:** no wrong result.
 - **NO-GO:** any BLOCKER or HIGH. **GO-UNVERIFIED (N):** none, but N open items (Unconfirmed HIGH, a class or file not read, a script that failed). **GO:** neither.
-- **Every confirmed finding has its own line,** opening with the `path:line` that is wrong, not its caller. Never the top few, a group or a count. Two faults on one line are two findings.
+- **Every confirmed finding has its own line,** opening with the `path:line` that is wrong, not its caller. Never the top few, a group or a count. Two faults on one line are two findings. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same" or a bare label.
 
 ```
 /quality-audit: NO-GO (1 blocker, 1 high) · whole repo · 84 files read of 84
