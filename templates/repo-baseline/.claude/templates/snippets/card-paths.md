@@ -68,9 +68,8 @@ path, and the person changes it with a word: heavier always; lighter only for si
 At the end of the build, before the review, ask again with `--path --diff=<base>`. A heavier answer → write it on
 the brief's line (`path: small — … · raised to medium <date>: <why>`), set `run.json`'s `tier`, and add only what is missing:
 
-- **small → medium:** `design.md` written from the code as it stands, and `plan-critic` reads it before more code; then
-  the medium round. The code already committed came before that read, so the record says so: move what was
-  built to a new dispatch (`task.md` Phase 4, "Before every dispatch"), whose first head is that commit.
+- **small → medium:** `design.md` written from the code as it stands, `plan-critic` reads it, what it finds is
+  fixed; then the medium round. With `raised to` on the line the check takes that read after the code, never after the review.
 - **medium → large:** `tier: large`, and `architecture-reviewer` joins the round, with the design's split of the work.
 
 A card the study calls large is built by `/add-feature` from the start; the check refuses it here.
