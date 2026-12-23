@@ -221,6 +221,8 @@ CONFIG_PATH = re.compile(r"\.(json|ya?ml|toml|ini|cfg|conf|properties|editorconf
 REVIEWERS = {"api": "api-reviewer", "ui": "ui-reviewer", "i18n": "i18n-auditor",
              "a11y": "accessibility-auditor", "tenant": "tenant-isolation-reviewer",
              "schema": "schema-reviewer", "security": "security-auditor", "money": "domain-model-auditor"}
+# Where a missed fault loses money, data or a tenant's privacy: its reviewer reads every later change to its area.
+RISKY_AREAS = {"schema", "security", "tenant", "money"}
 # The areas a changed path reaches, read from the path alone. Generic on purpose: a project lists its
 # own as globs under `areaPaths` in .claude/task-flow.json, and `areaPaths.<area>` REPLACES that area's
 # default (`[]` switches the area off: `"tenant": []` for a project that holds one tenant's data).
@@ -1546,7 +1548,7 @@ def check_record(folder, base_arg, worktree, test_root=False):
     if trivial and command == "add-feature" and [c for c in changed if not DOC_PATH.search(c)]:
         wrong.append("/add-feature `T0` changes code (%s): T0 is documentation or configuration that does not run"
                      % ", ".join([c for c in changed if not DOC_PATH.search(c)][:5]))
-    risky = areas & {"schema", "security", "tenant", "money"}
+    risky = areas & RISKY_AREAS
     if trivial and command == "enhance-ui" and risky:
         wrong.append("/enhance-ui `leaf-local` reaches %s: a trivial tier never does" % ", ".join(sorted(risky)))
     agents = {str(a["agent"]).strip().lstrip("@"): a for a in run.get("agents") or [] if isinstance(a, dict) and a.get("agent")}
@@ -1583,13 +1585,23 @@ def check_record(folder, base_arg, worktree, test_root=False):
         it. When not: an area reviewer still holds if the changed files are outside its area — and an
         area reviewer that only the brief's `touches` names (no card path in its area) holds only while
         no code changes; the second
-        reader and test-reviewer (for non-test files) are carried by a later fresh code-reviewer stamp;
-        nothing else carries a review — code-reviewer and every area reviewer whose area the change
-        touched run again."""
+        reader and test-reviewer (for non-test files) are carried by a later fresh code-reviewer stamp.
+        From its second round on (it judged the card, then the fixes together) test-reviewer and an area
+        reviewer outside RISKY_AREAS are carried the same way, so a late small fix costs one reader and
+        not the whole panel; code-reviewer itself, and the reviewer of a risky area the change touched,
+        run again."""
         gap = stale_paths(rec, current, card_paths, task_glob)
         if not gap:
             return True, None
         agent = key[0] if key[1] != READER_LENS else "second-reader"
+
+        def carried():
+            t = when(rec.get("persisted_at"))
+            return any(k[0] == "code-reviewer" and k[1] != READER_LENS and t and when(f.get("persisted_at"))
+                       and when(f.get("persisted_at")) > t for k, f in fresh.items())
+        twice = int(rec.get("round") or 1) >= 2 and not (area_of.get(agent, set()) & RISKY_AREAS)
+        if twice and agent != "code-reviewer" and carried():
+            return True, None
         if agent in area_of:
             if not (areas & area_of[agent]):
                 # in `touches` by the brief's word, and no path of the card names its area: its area is
@@ -1601,12 +1613,8 @@ def check_record(folder, base_arg, worktree, test_root=False):
             if not (in_area & area_of[agent]):
                 return True, None
             return False, sorted(gap)
-        if agent == "second-reader" or (agent == "test-reviewer" and not any(TEST_PATH.search(p) for p in gap)):
-            t = when(rec.get("persisted_at"))
-            for k, f in fresh.items():
-                if k[0] == "code-reviewer" and k[1] != READER_LENS and t and when(f.get("persisted_at")) \
-                        and when(f.get("persisted_at")) > t:
-                    return True, None
+        if (agent == "second-reader" or (agent == "test-reviewer" and not any(TEST_PATH.search(p) for p in gap))) and carried():
+            return True, None
         return False, sorted(gap)
     severity, reported = {}, {}
     for name in need:

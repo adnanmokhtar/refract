@@ -5,8 +5,10 @@
 # A run's acceptance contract (ai/runs/<run>/acceptance.json) and every test it names are hashed into
 # .claude/locks/<run>.json by .claude/scripts/lock-acceptance.sh before production code is written.
 # From then on:
-#   * an edit to a locked file is DENIED, unless a human reopened the lock (`lock-acceptance.sh
-#     --reopen <run> --reason=…`) AND the editing agent is the one the reopen names (default
+#   * an edit to a locked file is DENIED, unless the lock is open: amended by the session to add,
+#     tighten or repair a test (`lock-acceptance.sh --amend`, `test-engineer` only; the re-seal refuses
+#     a dropped or switched-off case and test-reviewer reads the result), or reopened by a human
+#     (`lock-acceptance.sh --reopen <run> --reason=…`) AND the editing agent is the one the reopen names (default
 #     `test-engineer`; the human may name `main`). Agent identity is the `agent_type` Claude Code puts
 #     in every hook input fired inside a subagent (absent = the main session, recorded as `main`).
 #   * reopening from a session is DENIED, never auto-approved and — by default — never asked: the

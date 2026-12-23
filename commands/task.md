@@ -259,15 +259,13 @@ comment switch and the arguments without them:
   or the project's own release test of that branch). What that test finds is fixed where
   `/merge-to` § *Where a fix goes* says: a card's defect on the card's own branch, so its PR into
   every target carries the fix.
-  - **Ask once, never wait on it.** A call that covers more than one card (a drain, several refs,
-    building a refined batch) and says no test word, in a project whose `git.prTo` has an
-    integration target, asks one line before the first build: "each card on its own, or the code
-    first and one test after it merges onto <target>?", with the recommendation (`once` for more
-    than one card). The study and the build go on meanwhile; the answer is needed only at the first
-    card's test step, and with none by then the recommendation holds and the report says so. With
-    a session per card it is asked with the questions of step 1 (§ *Each card in its own full session*):
-    a session opens with its test word fixed, so with no answer when the first one opens the
-    recommendation holds for the whole call. One answer covers the whole call.
+  - **More than one card → `once`, without asking**, in a project whose `git.prTo` has an integration
+    target. One test of the joined cards costs one run and is the only one that sees two cards break
+    each other; ten separate runs repeat the same work ten times and miss that. The run's first line
+    says it. A test word in the call wins, «كل كارت لوحده» / `--test=stage2` tests each card, and a card
+    that ships ahead of the batch is tested alone before it does. After the joined test, a defect is
+    fixed in its own card's PR, never in a new one, and only what failed and what the fix reaches runs
+    again.
   - What the project's rules reserve for the person's word before a merge (a migration, a sign-in
     change) still waits for it, whichever mode.
 - **«من غير كومنت» / `--no-comment`** — no tester comment on the card and no comment on the PR; the
@@ -1156,7 +1154,7 @@ file*). Besides them:
 | `--no-writeback` | Execute, but don't touch the source (no status move, no comment). A single card's brief is printed and approved in the session only, recorded in `brief.md`. Refused with `refine` and `--drain`. |
 | `--review-only` | On finish, stop at the Review state — never auto-advance to Done. |
 | `--test=<level>` · «جاهز» · «من غير تيست» · «تيست كامل» | Test level for every card in the call: testing.json's `default` else `stage2`, `ready`, `no-test`, `full`. See `templates/snippets/test-level.md`. |
-| `--test=once` · «مرة واحدة» · «التيست في الاخر» | A batch: each card runs its own checks only; the batch is tested once after it merges onto the integration branch (§ *Words after the ref*). Asked once when a batch says no word. |
+| `--test=once` · «مرة واحدة» · «التيست في الاخر» | A batch: each card runs its own checks only; the batch is tested once after it merges onto the integration branch (§ *Words after the ref*). The default for more than one card. |
 | `--no-comment` · «من غير كومنت» | Post no tester comment and no PR comment; moves still happen. Questions and answer comments are still posted. |
 | `--ask` · "ask me" | For this call only, ask more than the project's `askPolicy`: technical points, the brief's OK and a mid-run question are asked in the session (`task-file.py policy --ask`). Nothing asks less; the setting itself is changed in `.claude/task-flow.json` ([`ask-policy.md`](../templates/snippets/ask-policy.md) § 1). |
 

@@ -6,6 +6,27 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A card does not wait for a person overnight, and is not reviewed eight times (2026-12-23)
+
+Four cards ran unattended. Three finished their code and stopped until morning, because a review found a
+test to add or repair and only a person could open the lock. A fourth was reviewed eight times over, 47
+dispatches in five hours, because each small fix brought the whole panel back.
+
+- **`lock-acceptance.sh --amend`**: a session adds, tightens or repairs a locked test by itself.
+  `test-engineer` alone edits; the re-seal refuses a case, assertion or criterion that went and a case
+  switched off, and prints each changed expectation; the lock counts again (`--check`, `gate-check.py`
+  G0) only once `test-reviewer`, stamped by the hook after the re-seal, leaves no IMPORTANT finding on
+  it. Dropping or loosening a test stays a human act, listed once at the end.
+- **The contract is read before it is locked**: `@test-reviewer` at `/add-feature` P5.
+- **What the person approves is looked for in the study** (`study-before-build.md` § 4, § 6): every
+  sentence a screen can end in, every migration, every saved figure that will differ, and what an old
+  record gets the first time the new action is pressed on it.
+- **More than one card is tested once, joined, without asking** (`/task`): a defect is fixed in its own
+  card's PR. It used to ask one line per batch.
+- **Two rounds, then one reader** (`card-run-record.md` § 5, held by `requirements-check.py`): findings
+  are fixed together; from a reviewer's second round on, a later `code-reviewer` carries it. The
+  reviewers of `tenant`, `schema`, `security` and `money` still read every later change to their area.
+
 ### A session per card by itself, and what is settled before production (2026-12-22)
 
 A person who agreed to one session per card still had to type `--sessions`, and a batch started without

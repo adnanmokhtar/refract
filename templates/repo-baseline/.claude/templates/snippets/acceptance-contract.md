@@ -60,11 +60,30 @@ report nothing.
 the contract at the confirmation gate and lock **after** the human confirms; standard tier: lock
 before Generate. Building against an unlocked contract is not allowed.
 
+**Read before it is locked.** `@test-reviewer` reads the contract and its red tests once, before the
+lock (trivial tier excepted). What it finds is an edit now and a re-seal later.
+
+**AMEND — a test to add, tighten or repair stops nothing.** A review that finds a missing case, a
+broken fixture, a weak assertion or a criterion worded wider than the requirement is answered in the
+same session, with no person asked:
+
+1. `.claude/scripts/lock-acceptance.sh --amend <run_id> --reason='<what>'` opens the lock for
+   `@test-engineer` alone and keeps the content it held.
+2. `@test-engineer` makes every change the round found, in one go.
+3. `.claude/scripts/lock-acceptance.sh <run_id>` re-seals. It refuses a case, an assertion or a
+   criterion that went and a case switched off, and prints each expectation that changed.
+4. `@test-reviewer` reads the amended files; until its stamp is there with no IMPORTANT finding on a
+   locked file, `--check` and `gate-check.py` G0 fail. Each printed expectation gets its verdict: does
+   the requirement say so?
+
+Only dropping or loosening a test is left for a person. It never parks the card: finish everything
+else, and list it once in the final report.
+
 **SPEC_CONFLICT.** If, while building, a locked criterion turns out to contradict the requirement or
 another criterion — so no correct implementation can pass it — **stop**. Report
 `SPEC_CONFLICT: <AC-id> — <the requirement it contradicts> — <evidence>` and end the run
 `BLOCKED`. Do not edit the test, weaken the assertion, special-case the test input in production
-code, or skip it. A human decides: either the code is wrong (keep building) or the contract is
+code, or skip it. An amendment that keeps every case may settle it; else a human decides: either the code is wrong (keep building) or the contract is
 (`lock-acceptance.sh --reopen <run_id> --reason=…`, run outside the session — test-lock.sh denies it
 from one, and asks only where the project opts in with `.claude/.test-lock-ask` — then
 the editor it names changes the contract and re-seals it).

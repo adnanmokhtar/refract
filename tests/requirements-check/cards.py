@@ -387,6 +387,36 @@ def h_one_lens_reruns(w):
     return c
 
 
+def third_change(w, second_round=True, closing=True, risky=False):
+    """A fix after round 2: one code-reviewer closes it. The panel has read the card and its fixes; only
+    a risky area the fix is in is read again."""
+    touches = ("api", "tenant") if risky else ("api",)
+    c = Card(w, touches=touches, flow={"git": {"branchFrom": "origin/main"}, "multiTenant": risky,
+                                       "areaPaths": {"tenant": ["src/orders/*.repository.ts"] if risky else []}},
+             files={"src/orders/cancel.controller.ts": "x\n", "src/orders/cancel.spec.ts": "it('a')\n",
+                    **({"src/orders/order.repository.ts": "em.find(Order, {tenant})\n"} if risky else {})})
+    c.build()
+    panel = ["test-reviewer", "api-reviewer"] + (["tenant-isolation-reviewer"] if risky else [])
+    rounds = 2 if second_round else 1
+    for n in range(rounds):
+        c.write("src/orders/cancel.controller.ts", "y%d\n" % n)
+        c.write("src/orders/cancel.spec.ts", "it('a')\nit('b%d')\n" % n)
+        if risky:
+            c.write("src/orders/order.repository.ts", "em.find(Order, {tenant, n: %d})\n" % n)
+        fix = c.commit("fix %d" % n)
+        time.sleep(1.1)
+        if n < rounds - 1:
+            for agent in ["code-reviewer"] + panel:
+                c.review(agent)
+        elif closing:
+            c.review("code-reviewer")
+    c.verify()
+    c.stage("review", -5)
+    c.outcomes["code-reviewer"]["F1.1"] = "fixed %s" % fix[:7]
+    c.write_record()
+    return c
+
+
 def h_merge_main(w):
     """R6: main moves, the card merges it, its reviewer runs again."""
     c = honest(w)
@@ -959,6 +989,11 @@ CASES = [
     ("guard-outside-auth-reaches-security", 1, r"reaches `security`", lambda w: Card(w, files={"src/orders/cancel.controller.ts": "x\n", "src/merchants/merchant-grant.guard.ts": "x\n"}).build(), None),
     ("api-key-file-reaches-security", 1, r"reaches `security`", lambda w: Card(w, files={"src/orders/cancel.controller.ts": "x\n", "src/order-api/order-api-key.service.ts": "x\n"}).build(), None),
     ("areaPaths-glob-any-case", 1, r"reaches `money`", lambda w: flow_card(w, {"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": [], "money": ["*financ*"]}}, files={"src/orders/cancel.controller.ts": "x\n", "src/orders/FinancialBreakdown.ts": "x\n"}), None),
+    # two rounds, then one reader
+    ("fix-after-round-2-closed-by-code-reviewer", 0, r"run record: PASS", third_change, None),
+    ("fix-after-round-2-read-by-nobody", 1, r"`code-reviewer` review .* STALE", lambda w: third_change(w, closing=False), None),
+    ("fix-after-round-1-still-needs-the-panel", 1, r"`api-reviewer` review .* STALE", lambda w: third_change(w, second_round=False), None),
+    ("risky-area-read-after-every-fix", 1, r"`tenant-isolation-reviewer` review .* STALE", lambda w: third_change(w, risky=True), None),
     ("area-review-carried-by-another-lens", 1, r"`tenant-isolation-reviewer` review .* STALE", f_carried_by_test_reviewer, None),
     ("stamp-findings-edited", 1, r"not the ones the reviewer returned", f_findings_edited, None),
     ("transcript-of-another-agent", 1, r"the transcript's meta says agent `general-purpose`", f_meta_other_agent, None),

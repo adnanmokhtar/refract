@@ -6,6 +6,12 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 1.10.0 — 2026-12-23
+
+- **P5 reads the tests before the lock.** `@test-reviewer` runs beside `@plan-critic` on the contract and its red tests, so a missing case or a wrong fixture costs an edit.
+- **An amendment never waits for a person.** `SPEC_CONFLICT` is left for a test that must be dropped or loosened; adding, tightening or repairing one is `acceptance-contract.md` § 4. `test-engineer` edits under it.
+- **Reviews follow the two-rounds rule** of `card-run-record.md` § 5.
+
 ## 1.9.1 — 2026-12-22
 
 Carries 1.8.1, released on main beside 1.9.0:

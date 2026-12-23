@@ -574,10 +574,13 @@ def run_g0(ctx):
             continue
         diffs = rr.lock_diffs(ctx.repo, lock)
         if lock.get("state") != "locked":
-            diffs.insert(0, ".claude/locks/%s.json: reopened for %s and never re-sealed" % (r, lock.get("editor")))
+            diffs.insert(0, ".claude/locks/%s.json: open for %s and never re-sealed" % (r, lock.get("editor")))
+        elif rr.amendment_unread(ctx.repo, lock):
+            diffs.append(".claude/locks/%s.json: the contract was amended and %s — dispatch it"
+                         % (r, rr.amendment_unread(ctx.repo, lock)))
         findings += [{"file": d.split(":", 1)[0], "line": None, "rule": "lock-mismatch", "message": d} for d in diffs]
     return rec("G0", "acceptance-lock", "FAIL" if findings else "PASS",
-               "%d locked file(s) differ from their lock — restore them, or a human reopens the contract" % len(findings)
+               "%d problem(s) with a locked contract — restore the file, or amend the contract (lock-acceptance.sh --amend)" % len(findings)
                if findings else "%d run contract(s) locked and intact" % len(runs),
                tool="refract_records.py", command="lock-acceptance.sh --check " + " ".join(runs), findings=findings)
 

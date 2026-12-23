@@ -847,6 +847,158 @@ def lock_diffs(repo, lock):
     return out
 
 
+# An amendment is how a session corrects its own contract without waiting for a person: a test is added,
+# tightened or repaired, never dropped or switched off, and test-reviewer reads the result before the
+# lock counts again.
+CASE_NAMES = re.compile(
+    r"""\b(?:it|test|describe|context|specify|testWidgets|group)(?:\.\w+)*\s*\(\s*(?P<q1>['"`])(?P<js>(?:\\.|(?!(?P=q1)).)+)(?P=q1)"""
+    r"""|\]\s*(?:as\s+const\s*)?\)\s*\(\s*(?P<q2>['"`])(?P<each>(?:\\.|(?!(?P=q2)).)+)(?P=q2)"""
+    r"""|^\s*(?:async\s+)?def\s+(?P<py>test\w*)|^func\s+(?P<go>Test\w+)|\bfunction\s+(?P<php>test\w+)"""
+    r"""|^\s*(?:it|test|describe|context|specify)\s+(?P<q3>['"])(?P<rb>.+?)(?P=q3)\s+do\b"""
+    r"""|@Test\b[^{;]*?\b(?:void|fun)\s+(?P<jvm>\w+)\s*\(""", re.M)
+CASE_GROUPS = ("js", "each", "py", "go", "php", "rb", "jvm")
+SWITCHED_OFF = re.compile(
+    r"\b(?:it|test|describe|context|suite)(?:\.\w+)*?\.(?:skip|only|todo|fixme|failing|skipIf|runIf)\b"
+    r"|\b(?:xit|xtest|xdescribe|fit|fdescribe)\s*\(|@pytest\.mark\.(?:skip\w*|xfail)|\bpytest\.skip\(|@unittest\.skip\w*"
+    r"|\bt\.Skip\w*\(|@Disabled\b|@Ignore\b|\bmarkTestSkipped\b")
+ASSERTION = re.compile(r"\bexpect(?:\.\w+)?\s*\(|\b\w*[aA]ssert\w*\b|\bverify\s*\(|\bshould\b|\brequire\.\w+\(")
+
+
+def running_lines(text):
+    """The lines that run: a commented-out case or assertion is a dropped one."""
+    return [x for x in text.split("\n") if x.strip() and not re.match(r"\s*(//|#(?!\[)|\*|/\*)", x)]
+
+
+def counted(items):
+    out = {}
+    for i in items:
+        out[i] = out.get(i, 0) + 1
+    return out
+
+
+def fewer(was, now_):
+    return sorted(k for k, n in was.items() if now_.get(k, 0) < n)
+
+
+def case_names(text):
+    return counted(next(m.group(g) for g in CASE_GROUPS if m.group(g)) for m in CASE_NAMES.finditer(text))
+
+
+def loosened(rel, before, after):
+    """-> (what an amendment may not do, the assertion lines it changed, for test-reviewer to judge)."""
+    if after is None:
+        return ["%s: the file is gone" % rel], []
+    was, is_ = "\n".join(running_lines(before)), "\n".join(running_lines(after))
+    wrong = ["%s: the case `%s` is gone" % (rel, n) for n in fewer(case_names(was), case_names(is_))]
+    wrong += ["%s: `%s` switches a case off" % (rel, n)
+              for n in fewer(counted(SWITCHED_OFF.findall(is_)), counted(SWITCHED_OFF.findall(was)))]
+    held, left = len(ASSERTION.findall(was)), len(ASSERTION.findall(is_))
+    if left < held:
+        wrong.append("%s: %d assertion(s) where the lock held %d" % (rel, left, held))
+
+    def asserting(text):
+        return counted(x.strip() for x in text.split("\n") if ASSERTION.search(x))
+    return wrong, ["%s: was `%s`" % (rel, x[:200]) for x in fewer(asserting(was), asserting(is_))]
+
+
+def loosened_contract(rel, before, after):
+    try:
+        was, is_ = json.loads(before), json.loads(after or "")
+    except ValueError:
+        return ["%s does not parse" % rel], []
+    wrong, changed, by_id = [], [], {c["id"]: c for c in is_.get("criteria", [])}
+    for c in was.get("criteria", []):
+        n = by_id.get(c["id"])
+        if not n:
+            wrong.append("%s: criterion %s is gone" % (rel, c["id"]))
+            continue
+        gone = {(t.get("path"), t.get("name")) for t in c.get("tests", [])} \
+            - {(t.get("path"), t.get("name")) for t in n.get("tests", [])}
+        wrong += ["%s: %s no longer names `%s` in %s" % (rel, c["id"], name, path) for path, name in sorted(gone, key=str)]
+        changed += ["%s: %s `%s` was %s" % (rel, c["id"], k, json.dumps(c[k], ensure_ascii=False)[:200])
+                    for k in sorted(set(c) - {"tests"}) if c[k] != n.get(k)]
+    wrong += ["%s: `unchanged` no longer lists: %s" % (rel, u[:120]) for u in was.get("unchanged") or []
+              if u not in (is_.get("unchanged") or [])]
+    return wrong, changed
+
+
+def amendment_diff(repo, lock):
+    wrong, changed = [], []
+    for rel, blob in sorted(lock["amending"]["before"].items()):
+        before = git(repo, "cat-file", "blob", blob)
+        if before is None:
+            wrong.append("%s: the content it was locked with (blob %s) is not in this clone" % (rel, blob[:12]))
+            continue
+        p = os.path.join(repo, rel)
+        after = open(p, encoding="utf-8", errors="replace").read() if os.path.isfile(p) else None
+        w, c = (loosened_contract if rel == lock["acceptance"]["path"] else loosened)(rel, before, after)
+        wrong, changed = wrong + w, changed + c
+    return wrong, changed
+
+
+def amendment_unread(repo, lock):
+    """-> why the last amendment does not count yet, or None: test-reviewer read the amended files as they
+    are now, after the re-seal, and left no IMPORTANT finding on a locked file. The stamp is
+    persist-review.sh's, so the session that amended cannot write it."""
+    last = (lock.get("amendments") or [None])[-1]
+    if not last:
+        return None
+    mine = locked_paths(lock)
+    amended = [e for e in blobs(repo, mine) if e["path"] in last["files"]]
+    folder = os.path.join(repo, "ai", "runs", lock["run_id"], "reviews")
+    why = "test-reviewer has not read it since"
+    for n in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if not re.match(r"test-reviewer-[a-z0-9-]+\.json$", n):
+            continue
+        try:
+            rec = json.load(open(os.path.join(folder, n), encoding="utf-8"))
+        except ValueError:
+            continue
+        if str(rec.get("persisted_at") or "") < last["at"]:
+            continue
+        judged = {e.get("path"): e.get("blob") for e in (rec.get("scope") or {}).get("paths") or []}
+        unread = [e["path"] for e in amended if judged.get(e["path"]) != e["blob"]]
+        if unread:
+            why = "test-reviewer did not read %s as it is now" % unread[0]
+            continue
+        left = [f["id"] for f in rec.get("findings") or [] if f.get("severity") == "IMPORTANT" and f.get("file") in mine]
+        if left:
+            why = "test-reviewer left %s open on a locked file" % ", ".join(left)
+            continue
+        return None
+    return why
+
+
+def cmd_amend(repo, run_id, reason):
+    cur = load_lock(repo, run_id)
+    if not cur or cur.get("state") != "locked":
+        print("lock-acceptance: %s is %s — only a locked contract is amended"
+              % (run_id, cur.get("state") if cur else "not locked"), file=sys.stderr)
+        return 1
+    if not (reason or "").strip():
+        print("lock-acceptance: --amend needs --reason='<what is added, tightened or repaired>'", file=sys.stderr)
+        return 1
+    diffs = lock_diffs(repo, cur)
+    if diffs:
+        print("lock-acceptance: %s was changed under its lock, so it is not amended:" % run_id, file=sys.stderr)
+        for d in diffs:
+            print("  - " + d, file=sys.stderr)
+        return 1
+    before = {}
+    for p in locked_paths(cur):
+        before[p] = (git(repo, "hash-object", "-w", "--", p) or "").strip()
+        if not before[p]:
+            print("lock-acceptance: cannot keep a copy of %s" % p, file=sys.stderr)
+            return 1
+    cur["state"], cur["editor"] = "amending", "test-engineer"
+    cur["amending"] = {"at": now(), "reason": reason, "before": before}
+    cur.setdefault("history", []).append({"event": "amend", "at": now(), "reason": reason, "editor": "test-engineer"})
+    write_json(lock_path(repo, run_id), cur)
+    print("lock-acceptance: %s is open for `test-engineer` to add, tighten or repair. Then lock-acceptance.sh %s "
+          "re-seals it (a dropped or switched-off case is refused) and test-reviewer reads it." % (run_id, run_id))
+    return 0
+
+
 def cmd_lock(repo, run_id):
     if not RUN_ID.match(run_id or ""):
         print("lock-acceptance: %r is not a run id (<YYYYMMDD>-<slug>-<4hex>)" % run_id, file=sys.stderr)
@@ -865,13 +1017,33 @@ def cmd_lock(repo, run_id):
         print("lock-acceptance: %s is locked and its content changed:" % run_id, file=sys.stderr)
         for d in lock_diffs(repo, cur) or ["the set of locked tests changed"]:
             print("  - " + d, file=sys.stderr)
-        print("A locked contract changes only through a human: lock-acceptance.sh --reopen %s --reason='…', "
-              "then the editor it names changes it, then lock-acceptance.sh %s re-seals." % (run_id, run_id), file=sys.stderr)
+        print("A locked contract changes only through its lock: lock-acceptance.sh --amend %s --reason='…' to add, tighten "
+              "or repair a test, then @test-engineer edits it, then lock-acceptance.sh %s re-seals. Dropping or "
+              "loosening one is a human's --reopen." % (run_id, run_id), file=sys.stderr)
         return 1
+    amendments = list((cur or {}).get("amendments") or [])
+    if cur and cur.get("state") == "amending":
+        wrong, changed = amendment_diff(repo, cur)
+        if wrong:
+            print("lock-acceptance: %s is not re-sealed — an amendment never drops or loosens a test:" % run_id, file=sys.stderr)
+            for w in wrong[:20]:
+                print("  - " + w, file=sys.stderr)
+            print("Put it back. If the requirement itself changed, finish everything else and list it for the person "
+                  "once, in the final report.", file=sys.stderr)
+            return 1
+        old = {e["path"]: e["sha256"] for e in [cur["acceptance"]] + cur.get("tests", [])}
+        files = [e["path"] for e in [h["acceptance"]] + h["tests"] if old.get(e["path"]) != e["sha256"]]
+        if files:
+            amendments.append({"at": now(), "reason": cur["amending"]["reason"], "files": files, "changed": changed})
+            print("lock-acceptance: dispatch test-reviewer now — the lock does not count until it has read %s" % ", ".join(files))
+            for c in changed:
+                print("  changed, for test-reviewer to judge — " + c)
     event = "relock" if cur else "lock"
     lock = {"schema": "refract/lock/v1", "run_id": run_id, "state": "locked", "editor": None,
             "acceptance": h["acceptance"], "tests": h["tests"],
             "history": (cur or {}).get("history", []) + [{"event": event, "at": now()}]}
+    if amendments:
+        lock["amendments"] = amendments
     write_json(lock_path(repo, run_id), lock)
     print("lock-acceptance: %s %sed — acceptance.json + %d test file(s); edits to them are now denied (test-lock.sh)"
           % (run_id, event, len(h["tests"])))
@@ -902,6 +1074,8 @@ def cmd_check(repo, run_id):
     d = lock_diffs(repo, cur)
     if cur.get("state") != "locked":
         d.insert(0, "the lock is %s (editor %s) and was never re-sealed" % (cur.get("state"), cur.get("editor")))
+    elif amendment_unread(repo, cur):
+        d.append("the contract was amended and %s" % amendment_unread(repo, cur))
     for x in d:
         print("  - " + x, file=sys.stderr)
     if not d:
@@ -936,8 +1110,11 @@ def guard(hook, repo):
             if hook.get("permission_mode") in ("bypassPermissions", "dontAsk") \
                     or not os.path.isfile(os.path.join(repo, ".claude", ".test-lock-ask")):
                 return deny("Blocked by test-lock: a locked acceptance contract is not reopened from a session, "
-                            "and the question is not put to anyone. A locked test changes only when the requirement "
-                            "it pins changed. If one did: record it in the run record — the criterion id, the "
+                            "and the question is not put to anyone. To add a case, tighten one or repair a broken one: "
+                            "`.claude/scripts/lock-acceptance.sh --amend <run> --reason=…`, @test-engineer edits, the "
+                            "same script re-seals, test-reviewer reads it, and the work goes on. A locked test is "
+                            "dropped or loosened only when the requirement "
+                            "it pins changed. If one did: go on with everything else, record it in the run record — the criterion id, the "
                             "requirement that changed and where it changed (spec line, card comment, decision) — "
                             "and report SPEC_CONFLICT; the contract is reopened outside this session "
                             "(`.claude/scripts/lock-acceptance.sh --reopen <run> --reason=…`). If it did not, the "
@@ -960,7 +1137,7 @@ def guard(hook, repo):
                 "false-positive) into ai/dynamic/review-dismissals.jsonl, which later demotes the detector that "
                 "raised it. Approve only if you, not the builder, judge the finding wrong or the risk accepted."}}))
             return 0
-        protected = [p for l in locks if l.get("state") == "locked" for p in locked_paths(l)]
+        protected = [p for l in locks if l.get("state") in ("locked", "amending") for p in locked_paths(l)]
         hits = [p for p in protected if p in cmd or (os.path.basename(p) in cmd and "/" not in os.path.basename(p)
                                                       and len(os.path.basename(p)) > 6)]
         owned = re.search(r"\.claude/locks/|\.claude/evidence/(edits|test-runs)\.jsonl|ai/runs/[^ ]+/(verdict[^ ]*\.json|reviews/)"
@@ -989,12 +1166,14 @@ def guard(hook, repo):
         if rel in locked_paths(l):
             editor = l.get("editor") or "test-engineer"
             mine = agent_base(agent_type) or "main"
-            if l.get("state") == "reopened" and mine == editor:
+            is_open = l.get("state") in ("reopened", "amending")
+            if is_open and mine == editor:
                 ledger_append(repo, rel, agent_type, hook.get("agent_id"), tool)
                 return 0
-            why = ("the lock is reopened for `%s`, not `%s`" % (editor, mine)) if l.get("state") == "reopened" \
+            why = ("the lock is open for `%s`, not `%s`" % (editor, mine)) if is_open \
                 else "it is part of the locked acceptance contract of run %s" % l.get("run_id")
-            return deny("Blocked by test-lock: %s — %s. The builder never edits the tests that judge it. If the "
+            return deny("Blocked by test-lock: %s — %s. The builder never edits the tests that judge it. To add, "
+                        "tighten or repair a test: lock-acceptance.sh --amend, then @test-engineer edits it. If the "
                         "criterion contradicts the requirement, STOP and report SPEC_CONFLICT: the criterion id, the "
                         "requirement it contradicts, and the evidence. A human reopens the contract "
                         "(lock-acceptance.sh --reopen %s --reason=…); then `%s` edits and re-seals it."
@@ -1059,6 +1238,8 @@ def main(argv):
         return cmd_lock(repo, pos[0])
     if cmd == "reopen" and pos:
         return cmd_reopen(repo, pos[0], opts.get("reason"), opts.get("editor"))
+    if cmd == "amend" and pos:
+        return cmd_amend(repo, pos[0], opts.get("reason"))
     if cmd == "check" and pos:
         return cmd_check(repo, pos[0])
     if cmd == "status" and pos:

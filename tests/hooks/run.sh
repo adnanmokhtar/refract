@@ -1164,6 +1164,64 @@ JEOF
   p2_ok "$(python3 -c 'import json,sys; l=json.load(open(sys.argv[1])); print(l["state"], [h["event"] for h in l["history"]])' "$p/.claude/locks/$RID.json")" \
         "locked ['lock', 'reopen', 'relock']" "reseal-records-history"
 
+  # An amendment: a session adds, tightens or repairs with no person asked; a dropped, emptied or
+  # switched-off case is refused; the lock counts again only once test-reviewer has read it.
+  cp -R "$p" "$work/amend"
+  local ap="$work/amend" T="$work/amend/tests/test_refund.py" amend_was
+  amend_was=$(cat "$T")
+  la() { rc=0; ( cd "$ap" && bash .claude/scripts/lock-acceptance.sh "$@" >"$work/out" 2>"$work/err" ) || rc=$?; }
+  ah() { rc=0; ( cd "$ap" && printf '%s' "$1" | bash .claude/hooks/test-lock.sh >/dev/null 2>"$work/err" ) || rc=$?; }
+  la --amend "$RID"; p2_ok "$rc" 1 "amend-without-a-reason-is-refused"
+  ah '{"tool_name":"Bash","permission_mode":"auto","tool_input":{"command":".claude/scripts/lock-acceptance.sh --amend '"$RID"' --reason=x"}}'
+  p2_ok "$rc" 0 "amend-from-an-unattended-session-is-allowed"
+  la --amend "$RID" --reason="add the retry case"; p2_ok "$rc" 0 "amend-opens-the-lock"
+  ah '{"tool_name":"Edit","agent_type":"implementer","tool_input":{"file_path":"tests/test_refund.py","old_string":"a","new_string":"b"}}'
+  p2_ok "$rc" 2 "amending-still-denies-the-builder"
+  ah "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":$(j "sed -i '' s/1/2/ tests/test_refund.py")}}"
+  p2_ok "$rc" 2 "amending-still-denies-a-shell-write"
+  ah '{"tool_name":"Edit","agent_type":"test-engineer","tool_input":{"file_path":"tests/test_refund.py","old_string":"a","new_string":"b"}}'
+  p2_ok "$rc" 0 "amending-admits-test-engineer"
+  printf 'from src.refund import refund\n\ndef test_other():\n    assert refund(7) == {"id": 7, "count": 1}\n' > "$T"
+  la "$RID"; p2_ok "$rc/$(grep -c 'test_refund_once. is gone' "$work/err")" "1/1" "amend-refuses-a-dropped-case"
+  printf 'from src.refund import refund\n\ndef test_refund_once():\n    refund(7)\n' > "$T"
+  la "$RID"; p2_ok "$rc/$(grep -c '0 assertion' "$work/err")" "1/1" "amend-refuses-a-dropped-assertion"
+  printf '%s\n' "$amend_was" | sed 's/^    assert/    # assert/' > "$T"; printf '    pass\n' >> "$T"
+  la "$RID"; p2_ok "$rc" 1 "amend-refuses-a-commented-out-assertion"
+  printf 'import pytest\n%s\n' "$amend_was" | sed 's/^def test_refund_once/@pytest.mark.skip\ndef test_refund_once/' > "$T"
+  la "$RID"; p2_ok "$rc/$(grep -c 'switches a case off' "$work/err")" "1/1" "amend-refuses-a-switched-off-case"
+  printf '%s\n\ndef test_refund_retried():\n    assert refund(8) == {"id": 8, "count": 1}\n' "$amend_was" > "$T"
+  la "$RID"; p2_ok "$rc/$(grep -c 'dispatch test-reviewer' "$work/out")" "0/1" "amend-reseals-an-added-case"
+  la --check "$RID"; p2_ok "$rc/$(grep -c 'has not read it since' "$work/err")" "1/1" "an-unread-amendment-does-not-count"
+  amend_review() { python3 - "$ap" "$RID" "$1" "$2" <<'PYA'
+import json, os, sys
+sys.path.insert(0, os.path.join(sys.argv[1], ".claude/scripts"))
+import refract_records as rr
+repo, rid, agent, sev = sys.argv[1:5]
+d = os.path.join(repo, "ai", "runs", rid, "reviews"); os.makedirs(d, exist_ok=True)
+f = [] if sev == "none" else [{"id": "F-1", "severity": sev, "file": "tests/test_refund.py"}]
+json.dump({"findings": f, "scope": rr.scope(repo, rid), "persisted_at": rr.now()}, open(os.path.join(d, agent + "-test.json"), "w"))
+PYA
+  }
+  amend_review code-reviewer none; la --check "$RID"; p2_ok "$rc" 1 "another-reviewer-does-not-clear-an-amendment"
+  amend_review test-reviewer IMPORTANT; la --check "$RID"; p2_ok "$rc/$(grep -c 'left F-1 open' "$work/err")" "1/1" "an-important-finding-holds-the-amendment"
+  amend_review test-reviewer none; la --check "$RID"; p2_ok "$rc" 0 "a-read-amendment-counts"
+  la --amend "$RID" --reason="tighten the count"
+  printf '%s\n\ndef test_refund_retried():\n    assert refund(8) == {"id": 8, "count": 2}\n' "$amend_was" > "$T"
+  la "$RID"; p2_ok "$rc/$(grep -c 'to judge' "$work/out")" "0/1" "a-changed-expectation-is-named-for-the-reviewer"
+  la --check "$RID"; p2_ok "$rc" 1 "an-earlier-review-does-not-clear-a-later-amendment"
+  la --amend "$RID" --reason="drop a criterion"
+  sed 's/AC-001/AC-002/' "$ap/ai/runs/$RID/acceptance.json" > "$work/acc" && cp "$work/acc" "$ap/ai/runs/$RID/acceptance.json"
+  la "$RID"; p2_ok "$rc/$(grep -c 'criterion AC-001 is gone' "$work/err")" "1/1" "amend-refuses-a-dropped-criterion"
+  p2_ok "$(cd "$ap" && PYTHONDONTWRITEBYTECODE=1 python3 - <<'PYC'
+import sys
+sys.path.insert(0, ".claude/scripts")
+import refract_records as rr
+was = "it('a', () => { expect(1).toBe(1) })\nit.each([\n  [1],\n])('b %s', () => { expect(2).toBe(2) })\ndescribe(\"c's\", () => {})\n"
+print(sorted(rr.case_names(was)), len(rr.loosened("x", was, was.replace("it('a'", "it.skip('a'"))[0]),
+      len(rr.loosened("x", was, was.replace("it.each([\n  [1],\n])('b", "it.each([\n  [1],\n])('d"))[0]), rr.loosened("x", was, was + "it('z', () => { expect(3).toBe(3) })\n"))
+PYC
+)" "['a', 'b %s', \"c's\"] 1 1 ([], [])" "amend-reads-javascript-cases"
+
   # judge-bash-guard: only the judge is constrained; the brief is linted.
   # The verifier's own checks: a workspace flag's value is not the verb, scripts named for tests, lint
   # and types run, and the read-only gh views of the change pass; an install, an arbitrary script and

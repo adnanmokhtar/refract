@@ -3,8 +3,9 @@
 #
 # Usage:
 #   lock-acceptance.sh <run-id>                               lock (or re-seal a reopened lock)
+#   lock-acceptance.sh --amend  <run-id> --reason='<why>'     a session adds, tightens or repairs a test
 #   lock-acceptance.sh --reopen <run-id> --reason='<why>' [--editor=<agent|main>]
-#                                                             a HUMAN reopens it (test-lock.sh asks)
+#                                                             a HUMAN reopens it, to drop or loosen one
 #   lock-acceptance.sh --check  <run-id>                      exit 0 iff every locked file matches
 #   lock-acceptance.sh --status <run-id>                      print the lock
 #
@@ -19,8 +20,13 @@
 # a builder that finds the contract wrong STOPS and says so — and the lock removes the edit as an
 # alternative, so the cheap move is no longer available at all.
 #
-# CHANGING A LOCKED CONTRACT is a human act in three steps: --reopen (test-lock.sh turns this into a
-# permission prompt the human must approve; refused outright when prompts are off), the editor it
+# AMENDING asks nobody and never loosens. --amend opens the lock for `test-engineer` alone and keeps the
+# locked content; re-sealing refuses a case, an assertion or a criterion that went, and a case switched
+# off; the lock then counts (--check, gate-check.py G0) only once test-reviewer, dispatched after the
+# re-seal, has read the amended files and left no IMPORTANT finding on a locked one.
+#
+# DROPPING OR LOOSENING is a human act in three steps: --reopen (run outside the session; from one,
+# test-lock.sh denies it, or asks where the project opts in with .claude/.test-lock-ask), the editor it
 # names changes the files (default `test-engineer`; the human may name `main`), then
 # `lock-acceptance.sh <run-id>` re-seals. Every step lands in the lock's `history`.
 #
@@ -31,18 +37,20 @@ command -v python3 >/dev/null 2>&1 || { echo "lock-acceptance: python3 is requir
 mode=lock; run=""; reason=""; editor=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --amend)  mode=amend; shift ;;
     --reopen) mode=reopen; shift ;;
     --check)  mode=check; shift ;;
     --status) mode=status; shift ;;
     --reason=*) reason="${1#*=}"; shift ;;
     --editor=*) editor="${1#*=}"; shift ;;
-    -h|--help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "lock-acceptance: unknown flag $1" >&2; exit 1 ;;
     *) run="$1"; shift ;;
   esac
 done
-[ -n "$run" ] || { echo "usage: lock-acceptance.sh [--reopen|--check|--status] <run-id>" >&2; exit 1; }
+[ -n "$run" ] || { echo "usage: lock-acceptance.sh [--amend|--reopen|--check|--status] <run-id>" >&2; exit 1; }
 case "$mode" in
+  amend)  exec python3 "$DIR/refract_records.py" amend "$run" "--reason=$reason" ;;
   lock)   exec python3 "$DIR/refract_records.py" lock "$run" ;;
   reopen) exec python3 "$DIR/refract_records.py" reopen "$run" "--reason=$reason" ${editor:+"--editor=$editor"} ;;
   check)  exec python3 "$DIR/refract_records.py" check "$run" ;;
