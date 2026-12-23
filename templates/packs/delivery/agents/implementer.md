@@ -59,7 +59,9 @@ is `NEEDS_INPUT` (a deviation the human re-approves), never a silent edit.
 2. Read ≥2 siblings; write the code mirroring them; write internal unit tests for logic the
    acceptance tests do not reach (outside the locked set).
 3. Run the task's checks — the cited criteria's `command`s through `bash .claude/hooks/test-lane.sh
-   run '<cmd>'`, lint and typecheck on the touched files. PostToolUse sensors (`post-edit-check.sh`,
+   run '<cmd>'`, lint and typecheck on the touched files. One command per package
+   for all its files (a loop starts the runner once a file), the packages and the type check side by
+   side, the type check by the project's own command, which goes on from its last run. PostToolUse sensors (`post-edit-check.sh`,
    `oracle-check.py`) report as you go; fix what they report.
 4. Return one line. A red criterion you cannot turn green within `THR-LOOP.fix_loops_max` attempts
    is `INCOMPLETE` with the failing output path — never a weakened test.

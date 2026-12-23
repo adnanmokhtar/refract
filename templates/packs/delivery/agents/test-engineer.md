@@ -72,7 +72,10 @@ network, random, `sleep`) in test code.
    `source` = the requirement, one criterion per AC with `req`, `ears` (the sentence from
    `requirements.md`, verbatim), `kind`, `tests[]` (path + name), the exact `command`, `negative`
    where it asserts a denial, and `unchanged` = `requirements.md § Unchanged behaviour`.
-4. **See them red** — `bash .claude/hooks/test-lane.sh record '<command>'` for each; then
+4. **See them red** — while writing, run what you wrote together. One command per package
+   for all its files (a loop starts the runner once a file), the packages and the type check side by
+   side, the type check by the project's own command, which goes on from its last run.
+   Then `bash .claude/hooks/test-lane.sh record '<command>'` for each; then
    `python3 .claude/scripts/oracle-check.py --files=<test files>` must report nothing and
    `python3 .claude/scripts/trace-matrix.py <run_id> --phase=plan` must be green (the plan's tasks
    cite your AC ids — tell the orchestrator which are uncited).

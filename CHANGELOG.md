@@ -6,6 +6,14 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### The tests of a card are written faster (2026-12-23)
+
+Timed on three watched cards: the agent that writes a card's red tests took 57 to 71 minutes, and more than half
+of it was waiting on commands: a whole type check from nothing after each edit, and files run one by one in a loop.
+
+- **`test-engineer`**, **`implementer`**: one command per package for all its files, packages and type check side by side.
+- **`test-level.md`**: a project's type check goes on from its last run (81 s to 9 s measured), and where not to turn it on.
+
 ### Two checks answer for the card in hand (2026-12-23)
 
 - **`standards-check.py --changed`** kept every natural key of a table that any changed file named, so a card
