@@ -106,10 +106,11 @@ the readers ran most of them again. So a check runs when its answer can change w
 - **The card's own checks**, when the code is whole and once more after the batch of fixes; a third run needs a red one
   before it. One command where the project names it (`.claude/testing.json` `card`); otherwise these, side by side:
   the tests that prove the change; the test files it changed and the one beside each file it changed; one type check
-  of each package it touched; lint, format and the secrets scan on its own files. After a red run, only what was red
-  runs until it is green.
-- **What waits for the one test at the end:** a test that only imports a changed file, a rule that reads the whole
-  tree, any other end-to-end test. A batch has it on the joined branch; a card alone has it as one run of the project's
+  of each package it touched; lint, format and the secrets scan on its own files; the project's rules that read the
+  whole tree (a count of files, a list, a ceiling): no name ties one to the file that breaks it, and MEASURED on nine
+  cards joined for one test, four had each broken one unseen. After a red run, only what was red runs until it is green.
+- **What waits for the one test at the end:** a test that only imports a changed file, any other end-to-end test.
+  A batch has it on the joined branch; a card alone has it as one run of the project's
   own selection (`stage2`), after the fixes.
 - **The session runs them; a reader reads.** A reviewer starts no suite, type check, lint, build or app: the results
   and pictures are in its brief. It may run ONE test file, when that is what proves a finding. `test-reviewer` alone
