@@ -379,8 +379,8 @@ def output_text(hook, marker, wait=0.0):
 
 
 def extract_json(text, marker):
-    """The last JSON object in text that carries the schema marker: a fenced block, the whole text,
-    or the outermost braces. -> (obj, error)"""
+    """The last JSON object in text that carries the schema marker: a fenced block, the whole text, the
+    outermost braces, or an object standing among prose that has braces of its own. -> (obj, error)"""
     blocks = re.findall(r"```(?:json)?[ \t]*\n(.*?)```", text, re.S)
     cands = [b for b in blocks if marker in b][::-1]
     if text.strip().startswith("{"):
@@ -397,7 +397,19 @@ def extract_json(text, marker):
             continue
         if isinstance(obj, dict) and obj.get("schema") == marker:
             return obj, None
-    return None, last_err
+    found, at = None, text.find("{")
+    while at >= 0 and marker in text[at:]:
+        try:
+            obj, end = json.JSONDecoder().raw_decode(text, at)
+        except ValueError:
+            end = at + 1
+        else:
+            if isinstance(obj, dict) and obj.get("schema") == marker:
+                found = obj
+            elif marker in text[at:end]:
+                end = at + 1                                        # the record may sit inside this object
+        at = text.find("{", end)
+    return (found, None) if found else (None, last_err)
 
 
 # ── verdict rules a schema cannot state ────────────────────────────────────────────────────────

@@ -26,6 +26,8 @@ Found by counting what the guards refused on eight watched cards.
   `branchFrom`; one newer commit made by hand is refused as before, and the whole diff is still reviewed.
 - **A test's data file (`*.test-data.ts`, `*.fixture.ts`) is a test file** to the same check: written with
   the failing test, it was read as product code that came before it.
+- **A review whose text has braces of its own is saved** (`refract_records.py`): "the key is `{ id }`"
+  before the record made it unreadable, and the reviewer was sent to work again.
 - **`judge-guard.py`**: `export PATH=…; <test>` is allowed as `PATH=… <test>` always was (22 of the 46
   refusals), and `mkdir` in a scratch folder. A path that climbs out of one (`/tmp/../`) no longer
   counts as scratch.

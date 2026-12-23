@@ -1347,6 +1347,9 @@ PYL
   p2_ok "$rc/$(test -f "$p/ai/runs/$RID/reviews/code-reviewer-correctness.json" && echo written)" "0/written" "review-within-the-bar-is-persisted"
   rc=0; hook persist-review.sh "$(ss code-reviewer "$(nits 1)")" || rc=$?
   p2_ok "$rc" 2 "round-two-admits-important-only"
+  # A report that speaks of a type in braces still hands over its record.
+  rc=0; hook persist-review.sh "$(ss api-reviewer "The key is { tenant, id } here. $(nits 1 | sed 's/"lens": "correctness"/"lens": "api"/') And {this} is prose.")" || rc=$?
+  p2_ok "$rc/$(test -f "$p/ai/runs/$RID/reviews/api-reviewer-api.json" && echo written)" "0/written" "a-record-among-prose-with-braces-is-persisted"
   # The report is read from the transcript once it is there, and only the one of this dispatch.
   tl() { python3 -c 'import json,sys
 kind, text = sys.argv[1], sys.argv[2]

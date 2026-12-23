@@ -30,7 +30,7 @@ if a[0] == "agents":
     elif n: open(w + "/left", "w").write(str(n - 1))
     print(json.dumps(rows))
 elif a[0] == "stop": open(w + "/left", "w").write("2")
-elif "--resume" in a: print("backgrounded · " + ("cccccccc" if any(r.get("pid") for r in rows) else "aaaaaaaa"))
+elif "--resume" in a: print("backgrounded · " + ("cccccccc" if any(r.get("pid") for r in rows) else open(w + "/next").read() if os.path.exists(w + "/next") else "aaaaaaaa"))
 else: print("\x1b[2mbackgrounded\x1b[0m · \x1b[1mbbbbbbbb\x1b[0m · name")
 C
 chmod +x "$W/bin/claude"
@@ -73,6 +73,12 @@ ok "$(python3 "$CS" resume aaaaaaaa "fix F-1" 2>/dev/null)" aaaaaaaa "a-resume-w
 ok "$(grep -c '"stop"' "$W/calls")" 1 "a-resume-stops-it-first"
 rm -f "$W/left"; rows 'done'; : > "$W/calls"
 ok "$(python3 "$CS" resume aaaaaaaa "fix F-1")/$(grep -c '"stop"' "$W/calls")" "aaaaaaaa/0" "a-finished-session-is-not-stopped-again"
+full=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[0]["sessionId"])' "$W/rows"); : > "$W/calls"
+ok "$(python3 "$CS" resume "$full" "fix F-1" 2>/dev/null)/$(python3 "$CS" wait "$full" --every=0.1)" "aaaaaaaa/$full: done" "a-full-session-id-is-the-same-session"
+mkdir -p "$W/repo/ops-local/refine/K9"; printf 'card K9\nsession: aaaaaaaa (opened 2026-01-01)\n\nThe brief.\n' > "$W/repo/ops-local/refine/K9/brief.md"
+printf eeeeeeee > "$W/next"
+ok "$(python3 "$CS" resume aaaaaaaa "x" 2>/dev/null)/$(sed -n 2p "$W/repo/ops-local/refine/K9/brief.md" | cut -c1-17)" "eeeeeeee/session: eeeeeeee" "a-new-id-is-written-in-the-brief"
+rm "$W/next"
 rc=0; python3 "$CS" resume dddddddd "x" >/dev/null 2>&1 || rc=$?; ok "$rc" 1 "a-resume-of-an-unknown-session-is-refused"
 # 6. the opening: the words are one text, the id lands in the brief above its first blank line, once
 printf 'card K1 · status: approved\n\nThe brief.\nsession: not a header\n' > "$W/repo/ops-local/refine/K1/brief.md"

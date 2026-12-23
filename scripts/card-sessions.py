@@ -65,6 +65,11 @@ def sessions():
     return {r["id"]: r for r in rows if isinstance(r, dict) and r.get("id")}
 
 
+def row_of(known, ident):
+    """The session by its short id or by its full one: a brief may hold either."""
+    return known.get(ident) or next((r for r in known.values() if r.get("sessionId") == ident), None)
+
+
 def transcript(row_or_id):
     full = row_or_id.get("sessionId") if isinstance(row_or_id, dict) else row_or_id
     root = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
@@ -100,7 +105,7 @@ def turn_over(path, quiet):
 
 def why_over(known, ident, quiet):
     """-> why this session is over, or None while it works."""
-    row = known.get(ident)
+    row = row_of(known, ident)
     state = row.get("state") if row else "missing"
     if state != "working":
         return state or "ended"
@@ -110,7 +115,7 @@ def why_over(known, ident, quiet):
 
 def last_words(ident):
     known = sessions() or {}
-    path = transcript(known.get(ident) or ident)
+    path = transcript(row_of(known, ident) or ident)
     if not path:
         raise Refused("no transcript of session %s on this machine" % ident)
     said = None
@@ -186,22 +191,28 @@ def cmd_resume(a):
     known = sessions()
     if known is None:
         raise Refused("`claude agents` could not be read; nothing was stopped or resumed")
-    row = known.get(a.id)
+    row = row_of(known, a.id)
     if not row or not row.get("sessionId"):
         raise Refused("no session %s on this machine" % a.id)
+    short = row["id"]
     if row.get("pid") or row.get("state") in ("working", "blocked"):
-        claude("stop", a.id)
+        claude("stop", short)
         for _ in range(60):
-            now = (sessions() or {a.id: row}).get(a.id) or {}
+            now = (sessions() or {short: row}).get(short) or {}
             if not now.get("pid") and now.get("state") not in ("working", "blocked"):
                 break
             time.sleep(1)
         else:
-            raise Refused("session %s did not stop in a minute: resuming it now would open a copy" % a.id)
+            raise Refused("session %s did not stop in a minute: resuming it now would open a copy" % short)
     ident = started(claude("--bg", "--resume", row["sessionId"], a.text, cwd=row.get("cwd") or a.repo))
     print(ident)
-    if ident != a.id:
-        print("a copy was opened as %s: write it in the card's brief.md (`session:`)" % ident, file=sys.stderr)
+    if ident != short:
+        # Claude Code may open the conversation again under a new id: the brief follows it
+        repo = main_checkout(row.get("cwd") or a.repo)
+        for brief in glob.glob(os.path.join(repo, "ops-local", "refine", "*", "brief.md")):
+            if re.search(r"^session: *%s" % re.escape(short), open(brief, encoding="utf-8").read(), re.M):
+                note_session(repo, os.path.basename(os.path.dirname(brief)), ident)
+        print("the same conversation goes on as %s (was %s)" % (ident, short), file=sys.stderr)
 
 
 def main(argv):
