@@ -234,7 +234,7 @@ for d in templates/packs/*/; do
   fi
 
   # 3. every PATH-like _topics fallback resolves, and every NON-path value is the one sentinel
-  #    that exists. `stub-from-sections` (templates/phases/phase-4.2-apply.md:26 — the only
+  #    that exists. `stub-from-sections` (templates/phases/phase-4.2-apply.md § 4.2-AUTHOR — the only
   #    definition anywhere in the tree) is the whole legal set; this skip used to accept any value
   #    with no `/` and no `.md`, so `stub-from-section`, `TODO` or any other misspelling read as a
   #    sentinel and passed silently. A topic whose `fallback:` names nothing 4.2 can dispatch on has
@@ -246,7 +246,7 @@ for d in templates/packs/*/; do
     [[ -z "$fb" ]] && continue
     if ! echo "$fb" | grep -qE '/|\.md$'; then
       [[ "$fb" == "stub-from-sections" ]] \
-        || { err "$p: _topics fallback strategy '$fb' is not a path and is not the one sentinel \`stub-from-sections\` (defined at templates/phases/phase-4.2-apply.md:26) — nothing dispatches on it, so this topic has no fallback"; dangling=$((dangling + 1)); }
+        || { err "$p: _topics fallback strategy '$fb' is not a path and is not the one sentinel \`stub-from-sections\` (defined at templates/phases/phase-4.2-apply.md § 4.2-AUTHOR) — nothing dispatches on it, so this topic has no fallback"; dangling=$((dangling + 1)); }
       continue
     fi
     # Dual-accept, symmetric with checks 4 and 6: a `skills/<name>.md` fallback also
@@ -412,14 +412,14 @@ done
 #     together. Check 3 above asks whether a `fallback:` VALUE resolves. This asks whether the
 #     STRATEGY it names can deliver anything.
 #
-#     WHY THIS IS A GATE. `templates/phases/phase-4.2-apply.md:26` is the only place in the tree
+#     WHY THIS IS A GATE. `templates/phases/phase-4.2-apply.md § 4.2-AUTHOR` is the only place in the tree
 #     that defines the sentinel: "the literal `stub-from-sections`, which emits a sectioned stub
 #     from that topic's `sections:` list". There is no skeleton template and no second definition.
 #     With NO `sections:` key that list is empty, so the emitter has nothing to emit and a
 #     no-signal project receives an EMPTY FILE. Nothing downstream rescues it:
-#     `phase-4.0-preflight.md:495-510` measures the PACK SOURCE (`~/.claude/templates/packs/...`),
-#     never the emitted file; `:561` counts FILES, and a 0-byte file counts as present;
-#     `phase-5-verify.md:185-220` covers only the foundational `ai/` set and says so at :187;
+#     `phase-4.0-preflight.md § 4.0.3 Check each source` measures the PACK SOURCE (`~/.claude/templates/packs/...`),
+#     never the emitted file; its file count counts FILES, and a 0-byte file counts as present;
+#     `phase-5-verify.md § 5.3.6` covers only the foundational `ai/` set and says so;
 #     `grep -n "wc -l" templates/phases/phase-5-verify.md` returns nothing. So the emitted artifact's
 #     size is measured nowhere, and this is the last place the defect is visible.
 #
@@ -429,7 +429,7 @@ done
 #     (`add-metrics`, `add-tracing`, `alert-design`, `slo-audit` — 855 finished lines on disk that
 #     the topics were refusing to deliver), repaired in the same commit that armed this check.
 #     Note also that declaring the sentinel is strictly WORSE than omitting `fallback:` entirely
-#     when a source exists: per phase-4.2-apply.md:26 a topic with NO `fallback:` falls through to
+#     when a source exists: per phase-4.2-apply.md § 4.2-AUTHOR a topic with NO `fallback:` falls through to
 #     `_examples/<topic>.md`, then to the closest template in the pack, and only THEN to a stub.
 #     The sentinel opts the topic OUT of the chain that would have found the finished file.
 #
@@ -646,7 +646,7 @@ for p in sorted(os.listdir(PACKS)):
         fb, key = t["fb"], p + "/" + t["name"]
         if fb is None:
             continue          # `kind: reference-pair` — deliberately never installed
-                              # (align/_topics.md:96 cites phase-4.2-apply.md:210-213)
+                              # (align/_topics.md:96 cites phase-4.2-apply.md § 4.2.b Copy)
         declared += 1
         if fb != SENTINEL:
             r = resolves(pd, fb)
@@ -662,7 +662,7 @@ for p in sorted(os.listdir(PACKS)):
             findings.append((key, "STUB-NO-SECTIONS",
                              "_topics.md:%d declares `fallback: %s` with no NON-EMPTY `sections:` "
                              "list (missing key, `sections: []`, or a bare `sections:` with no "
-                             "items under it are all the same thing here). phase-4.2-apply.md:26 "
+                             "items under it are all the same thing here). phase-4.2-apply.md § 4.2-AUTHOR "
                              "builds the stub FROM that list, so an empty list emits an EMPTY "
                              "FILE%s. Point `fallback:` at the source, or declare the sections."
                              % (t["line"], SENTINEL,

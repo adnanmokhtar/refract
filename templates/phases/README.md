@@ -1,32 +1,22 @@
 # templates/phases/
 
-One file per phase of the `/setup-project` execution flow.
+One file per phase of `/setup-project`. `commands/setup-project.md` gives the order and opens each file only when its phase runs.
 
-## Contract
+- Filename: `phase-{N}-{slug}.md`. Under 600 lines, aim at 1,200 words.
+- Frontmatter: `phase`, `name`, `applies-to-modes`, `inputs`, `outputs`, `exit-criteria`. `scripts/lint-phase-dag.sh` checks that each input file is another phase's output in the modes that need it.
+- A phase names another phase's output; it does not repeat its text.
+- A rule that a script checks is written as "run X; exit N means Y".
 
-- Each phase file is ≤ 500 lines.
-- Filename: `phase-{N}-{slug}.md` (e.g. `phase-2-detect.md`).
-- Frontmatter:
-
-  ```yaml
-  ---
-  phase: 2
-  name: detect
-  inputs: [user-prompt, repo-state]
-  outputs: [project-profile.md, detected-tracks]
-  exit-criteria: project-profile.md written; at least one track matched OR uncertainty flagged
-  ---
-  ```
-
-- The orchestrator (`commands/setup-project.md`) imports these in order via `@templates/phases/...`.
-- A phase MUST NOT cross-reference another phase by content — only by named output.
-
-## Phases (canonical filenames)
-
-- `phase-0-backup-extract.md` — REFRESH/REFINE backup + knowledge extract before any write.
-- `phase-1-detect-mode.md` — flag parsing, mode detection (CREATE / ENHANCE / REFRESH / REFINE), env sanity.
-- `phase-2-profile.md` — codebase signals, deep idiom extraction, business-domain inference, intent capture, profile-informed coverage gap check.
-- `phase-3-plan.md` — decision engine: 4 inputs → track selection + tie-break + plan + user-approval gate.
-- `phase-4-apply.md` — emit artifacts (CLAUDE.md, ai/, .claude/, adapters); body split into 4.0 / 4.1 / 4.2 / 4-templates / 4.6-DEEP / 4.7-DEEP / 4.8-DEEP sub-phase files.
-- `phase-5-verify.md` — self-consistency checklist; refuse to report success on failure. Sub-phases: 5.0-retry / 5.1-baseline / 5.5-quality / 5-checklist.
-- `phase-6-learn.md` — continuous learning loop wiring (curator agent, digest, budgets).
+| File | Phase |
+|---|---|
+| `phase-0-backup-extract.md` | 0: reports, backup, prior knowledge |
+| `phase-1-detect-mode.md` | 1: mode and shape (runs first) |
+| `phase-2-profile.md` | 2: profile, idioms, coverage, deep extraction |
+| `phase-3-plan.md` | 3: delta, tools, plan, approval |
+| `phase-4-apply.md` | 4: index of its steps |
+| `phase-4.0-preflight.md` | 4.0 pack check, 4.1 baseline |
+| `phase-4.2-apply.md` | 4.2 to 4.4b: packs, domains, overlays |
+| `phase-4-templates.md` | 4.5 to 4.7b: missing agents, anchors, `ai/` |
+| `phase-4.6-deep.md`, `phase-4.7-deep.md`, `phase-4.8-deep.md` | REFINE only |
+| `phase-5-verify.md` | 5: audit; opens `phase-5.0-retry.md`, `phase-5.1-baseline.md`, `phase-5-checklist.md`, `phase-5.5-quality.md` |
+| `phase-6-learn.md` | 6: the learning loop |

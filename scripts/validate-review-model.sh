@@ -4,7 +4,7 @@
 # WHY THIS EXISTS. The model file names surfaces and gates. Every one of those names is read by
 # `/audit` Phase 0 and used to resolve a cell. A name that does not resolve does not error — the
 # cell is simply never dispatched, and the N/A ledger cannot report a surface that was never
-# named. That is the silent-skip failure documented at templates/phases/phase-2-profile.md:269
+# named. That is the silent-skip failure documented at templates/phases/phase-2-profile.md
 # for §11 free-text labels, one layer up.
 #
 # Asserts:

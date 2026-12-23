@@ -70,7 +70,7 @@ Phase 5 references rules by ID. Edit prose below the table; never delete a row w
 | A28 | Version stamps recorded per-run in `codebase-profile.md`                 | must      | 4 (4.0), 6              |
 | A29 | Architectural agents inject `ai/failures/_index.md` in pre-flight        | must      | 4 (4.6)                 |
 | A30 | Failures append-only; superseded entries archived, never deleted         | must      | 6                       |
-| A31 | Schema validation runs in Phase 5.4 every mode                           | must      | 5 (5.4)                 |
+| A31 | JSON files are parsed in Phase 5.4, every mode                          | must      | 5 (5.4)                 |
 | A32 | Health score appears in `_session-digest.md` (Tier 1 visibility)         | must      | 6                       |
 | A33 | Telemetry is local-only; no network; no PII; `.gitignore`d               | must      | 4, 6                    |
 | A34 | Factories scaffold per detected business-domain (when --with-factories OR factory framework detected) | should | 4 (4.4b)                |
@@ -228,8 +228,8 @@ ADRs (append-only history); validated corrections (user-given truth); project in
 ### A30 — Failures append-only
 `status: superseded_by_<adr>` when conditions change; `validated_failure` becomes archive.
 
-### A31 — Schema validation in Phase 5.4
-**How to apply:** every generated JSON config + frontmatter validated against `templates/schemas/`. Missing schema = halt.
+### A31 — JSON files parsed in Phase 5.4
+**How to apply:** every JSON file the run wrote is parsed. No script checks them against `templates/schemas/` yet: the report says "skipped (not implemented)", never "passed".
 
 ### A32 — Health score in `_session-digest.md`
 **Why:** silent decay isn't allowed. Tier 1 visibility forces the score in front of every session.

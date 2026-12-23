@@ -14,8 +14,8 @@
 #   This script asserts the spec documents:
 #     1. Every action token used by 4.6 / 4.7 / 4.8-DEEP decision logs.
 #     2. The exact column shapes for the 4-8 decision table.
-#     3. The helper-function names (lookup_phase_4_6_decision, etc.) — these are the
-#        contract that Phase 5.3 audit depends on.
+#     3. The names of the files the Phase 5.3 audit reads: the decision log and the two
+#        extraction files its citations are checked against.
 #     4. The cursor + claude-code adapters' hooks.json structural schema (event names).
 #     5. The extraction-coverage contract: the field names + marker shape that
 #        `_extracted-codebase.md` publishes and that Phase 4 / 4.6 / 5.5 parse. Same failure
@@ -122,19 +122,18 @@ else
   fail "Phase 4.8-DEEP table header MISSING — expected exact row: $PATTERN_4_8"
 fi
 
-# 4. Phase 5.3 helper function names (audit contract).
-group "4. Phase 5.3 helper-function names"
-HELPERS=(
-  "lookup_phase_4_6_decision"
-  "DECISIONS_FILE"
-  "EXTRACTION_FILE"
-  "IDIOMS_FILE"
+# 4. The files the Phase 5.3 audit reads. A renamed file here means the audit checks nothing.
+group "4. Phase 5.3 evidence files"
+EVIDENCE_FILES=(
+  "_phase-4-6-decisions.md"
+  "_extracted-codebase.md"
+  "_extracted-idioms.md"
 )
-for h in "${HELPERS[@]}"; do
+for h in "${EVIDENCE_FILES[@]}"; do
   if grep_owners "$h"; then
-    pass "audit helper documented: \`$h\`"
+    pass "audit reads: \`$h\`"
   else
-    fail "audit helper MISSING from decision-log owners: \`$h\`"
+    fail "audit evidence file MISSING from decision-log owners: \`$h\`"
   fi
 done
 

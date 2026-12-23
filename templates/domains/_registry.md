@@ -56,7 +56,7 @@ Each signal folder under `~/.claude/templates/domains/<name>/` ships:
 
 ## Registry (cataloged but generate-on-detection)
 
-These keys are reserved. If a project triggers one and the folder is empty, Phase 4.5 generates the contents from external research + best practices and saves back to `~/.claude/templates/domains/<key>/` for reuse. Each entry notes the nearest implemented sibling it should NOT duplicate.
+These keys are reserved. If a project triggers one and the folder is empty, the run writes the contents into the project itself, from external research; it never writes back to `~/.claude/templates/`. Each entry notes the nearest implemented sibling it should NOT duplicate.
 
 Infrastructure / platform shape:
 - `event-driven` — broker-level pub/sub topology (distinct from app-level `workflow` + `event-sourced`)

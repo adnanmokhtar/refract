@@ -4,7 +4,7 @@ Every topic in a pack's `_topics.md` declares a `fallback:` — the strategy `ph
 § 4.2-AUTHOR step 2` uses when extraction finds NO signal for that topic. Two values are legal: a
 **path** inside the pack (the file is copied verbatim — see `_fallback-baseline.md` for the gate on
 what that file may say), or the literal **`stub-from-sections`**, which
-`templates/phases/phase-4.2-apply.md:26` defines as "emits a sectioned stub from that topic's
+`templates/phases/phase-4.2-apply.md § 4.2-AUTHOR` defines as "emits a sectioned stub from that topic's
 `sections:` list". That sentence is the only definition of the sentinel anywhere in the tree; there
 is no skeleton template and no second definition.
 
@@ -30,9 +30,9 @@ anything at all?**
   genuinely prefer a neutral skeleton the project fills in to a generic file it did not write. So
   it is ratcheted rather than banned. Anything **not** listed below is a hard FAIL.
 
-Nothing downstream catches either one. `phase-4.0-preflight.md:495-510` measures the **pack
-source**, never the emitted file; `:561` counts **files**, and a 0-byte file counts as present;
-`phase-5-verify.md:185-220` covers only the foundational `ai/` set and says so at `:187`. The size
+Nothing downstream catches either one. `phase-4.0-preflight.md § 4.0.3 Check each source` measures the **pack
+source**, never the emitted file; its file count counts **files**, and a 0-byte file counts as present;
+`phase-5-verify.md § 5.3.6` covers only the foundational `ai/` set and says so. The size
 of an emitted pack artifact is measured nowhere. This ledger is the last place it is visible.
 
 **The ledger is 4 entries.** If a comment anywhere advertises a different number, that comment

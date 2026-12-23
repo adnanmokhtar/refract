@@ -1292,7 +1292,7 @@ if [[ "$MODE" != "create" ]]; then
 
   # THE BAR IS THE TARGET'S EXTRACTION, NOT THE PACK SOURCE.
   #
-  # `phase-4-templates.md:150` — "`ai/conventions.md` MUST be auto-populated from the codebase
+  # `phase-4-templates.md § 4.7` — "`ai/conventions.md` MUST be auto-populated from the codebase
   # profile". Every one of the six files below is derived from THIS repo's extraction substrate:
   # codebase-profile.md, _codebase-scan.md, _extracted-idioms.md, _extracted-business.md. The
   # pack source is not an input to any of them.

@@ -156,7 +156,7 @@ reproduces. The topic was renamed `slo` -> `slo-doc-template` in the same pass, 
 
 A topic whose `fallback:` names the pack's own `commands/…` / `skills/…/SKILL.md` instead of an
 `_examples/` file delivers the finished artifact in full — and leaves check 8b entirely, because 8b
-walks `_examples/` only (`templates/phases/phase-4.2-apply.md:32`). The file is no longer compared
+walks `_examples/` only (`templates/phases/phase-4.2-apply.md § 4.2-AUTHOR`). The file is no longer compared
 against anything, because it *is* the thing. That is strictly better than the empty file or the
 heading skeleton it replaces, and it is the pattern this repo already uses — the pair count fell
 293 → 282 for exactly this reason (9 `learning` topics, then `observability`'s four and now
