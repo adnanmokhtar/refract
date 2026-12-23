@@ -392,6 +392,7 @@
 .claude/scripts/requirements-check.py  b2c06cf3754570b621f4a6f29081ff4e8840c15c8125d3ff3e85c0bfa6903241
 .claude/scripts/requirements-check.py  c5a307d882e5fa9d8c5cd67aa6686332ecf6720b188f307f96e330fe324905b4
 .claude/scripts/requirements-check.py  c94c5710f22abcb85e35a115b4ad2d60c713dc3a246ed3a2856baca0da36426e
+.claude/scripts/requirements-check.py  cb6a19a7ad85805d8e86fce26215d64e6ea53b487588871385859785737eacc0
 .claude/scripts/requirements-check.py  d0a1a4584553e042d764080808f75f47b3107087493cf0966830501d204a0b1b
 .claude/scripts/requirements-check.py  dc667ee5f21fc1c5652589018ee0e191062bbf2da39546b2349bdcfec72fde19
 .claude/scripts/requirements-check.py  de702b1d73548d6fdbe5d44339543d392b86eecad06488376c9057e4eb48025e
@@ -508,6 +509,7 @@
 .claude/templates/governance/precedence.md  695f48a3f4da5cfcac8112e3bb4154bc578d876f13333d47105b719644d1763d
 .claude/templates/governance/precedence.md  6d1cf1a45529e9d270d2923a28350478a9dc8e9e0f45a35ca223a878e3fe01d1
 .claude/templates/governance/thresholds.json  2a8ca7532c4865de4e4d347736c66e048e53f47038fb12ec989004cc4f07e655
+.claude/templates/governance/thresholds.json  52c499d38b76db6a44f28f886cfbf62a61437aad6550decb327f4b033e099480
 .claude/templates/governance/thresholds.json  75bc615e2293347a37b04414dddfc3df820aefbbde1cd494d2723e94ee0d4bc1
 .claude/templates/governance/thresholds.json  7d67c8afca646aeeaff048089024a6b992570bf4b0671acd1469a4db0f5d37fe
 .claude/templates/governance/thresholds.json  8a49a7d21fcd8b95bb34bb11a76410cbb647b23f658fb5f577d7b304465b29b5
@@ -549,6 +551,7 @@
 .claude/templates/snippets/card-run-record.md  160ba96b838c730931c8ade96711ebd15202bea2fb1acd759eb9426fdec7ed26
 .claude/templates/snippets/card-run-record.md  2fc88a191301bf7634fcf5e6923a19dfda7941210b8da597de1de03ce10f6447
 .claude/templates/snippets/card-run-record.md  316d3b156e130c7ef1bf3de47bbc5fb57dc9dd234503a39200dd0183f4793957
+.claude/templates/snippets/card-run-record.md  5ae93ff9dea094dcda4701f460cd07bd4b67bab931bc2b0d1c5ab77625985cf8
 .claude/templates/snippets/card-run-record.md  6968f1d258b2d4d38fe5ad1ee39e554be2a740b45fc54b7a68d25ccbb36eea6b
 .claude/templates/snippets/card-run-record.md  71cde895b06fcacf63c6c540741a5e0ca67c30bed2074122b86bc9b120893ca3
 .claude/templates/snippets/card-run-record.md  8cd00d43c5d95729debc9a3aba708bfdd68783c96533538bc82d1497f6c3acfc
