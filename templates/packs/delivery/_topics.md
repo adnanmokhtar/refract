@@ -1,14 +1,12 @@
-# Delivery pack — topic specs (AUTHOR mode)
+# Delivery pack: topic specs (AUTHOR mode)
 
-Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every topic here is source-as-fallback:
-the orchestrator and its agents are a contract between files, not prose to re-author from a
-project's extraction, so each `fallback:` names the shipped source and it is delivered in full.
+Schema: `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` names the shipped source: these files are a contract between each other, so they are delivered as they are.
 
 ```yaml
 - name: add-feature
   kind: command
   triggers: { always: true }
-  extracts_from: none — the run contract is project-independent (templates/snippets/run-ledger.md)
+  extracts_from: none; the run contract is project-independent (templates/snippets/run-ledger.md)
   sections: [premise, contract, roles, p0, p1, p2, p3, p4, p5, p6, p7, p8_p11, p12, loop_control, output, hard_rules]
   dispatches: product-analyst, requirements-reviewer, architect, architecture-reviewer, test-engineer, plan-critic, implementer, verifier
   fallback: commands/add-feature.md
@@ -75,6 +73,13 @@ project's extraction, so each `fallback:` names the shipped source and it is del
   extracts_from: _extracted-idioms.md (sibling shapes the lane skills mirror)
   sections: [premise, contract, method, hard_rules]
   fallback: agents/implementer.md
+
+- name: feature-requirements
+  kind: skill
+  triggers: { always: true }
+  extracts_from: none; the questions are project-independent
+  sections: [read, risk, criteria, tests, output]
+  fallback: skills/feature-requirements/SKILL.md
 
 - name: lane-backend
   kind: skill
