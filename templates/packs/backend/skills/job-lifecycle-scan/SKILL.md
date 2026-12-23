@@ -13,7 +13,7 @@ Finds background work that breaks on what a request never meets: time passing, a
 ## Run
 
 1. **List every schedule entry, processor and producer.** With a shell: `bash <this skill's folder>/scripts/job-lifecycle-scan.sh <server and worker roots>` from the repository root (`BASE=<branch>` in front compares payloads across a diff). `JLsched`, `JLproc` and `JLprod` are the list, `JL<class>` lines are hits; a lane that failed was not looked at (its §3 comparison is `scripts/payload-drift.py`). Without a shell, or for about 40 files or fewer: read every file whole instead.
-2. **Open `references/<stack>.md`** for the libraries found: `node`, `python`, `go`, `jvm-dotnet`, `ruby-php`. Most rows rest on what a library does when an option is absent.
+2. **Open the list of each stack found** for the libraries found: [node](references/node.md), [python](references/python.md), [go](references/go.md), [jvm-dotnet](references/jvm-dotnet.md), [ruby-php](references/ruby-php.md). Most rows rest on what a library does when an option is absent.
 3. **Take the list one entry at a time.** Ask each schedule §4, §5, §6 and §7; each processor or task §1, §2, §3 and §7. A quiet search clears nothing: these faults are mostly something missing.
 4. **Read one call down** before you clear or report: the guard, the missing-row branch and the failure record can sit in a base class, a wrapper or the use case.
 

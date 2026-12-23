@@ -13,7 +13,7 @@ Finds the failures an API answers wrongly: the handler is fine, the place that t
 ## Run
 
 1. **Find the shared error handler of each service**: the filter, middleware, exception handler or advice, and where it is registered. With a shell: `bash <this skill's folder>/scripts/edge-error-scan.sh <server roots>` from the repository root. `EE0` lists the handlers, `EE<class>` lines are hits, the last lines name classes with no hit and lanes that failed (not looked at). Without a shell, or for about 40 files or fewer: read every file whole, starting with the settings and the bootstrap.
-2. **Open `references/<stack>.md`**: `node`, `python`, `go`, `jvm-dotnet`, `ruby-php`, `rust`. It says what the framework answers when nothing handles an error, and which error classes the ORM throws.
+2. **Open the list of each stack found**: [node](references/node.md), [python](references/python.md), [go](references/go.md), [jvm-dotnet](references/jvm-dotnet.md), [ruby-php](references/ruby-php.md), [rust](references/rust.md). It says what the framework answers when nothing handles an error, and which error classes the ORM throws.
 3. **Walk ten failures through each service**: unknown route, wrong method, broken JSON, wrong content type, failed validation, missing row, duplicate, illegal state, uncaught exception, a dependency down. For each, name the code that answers and the status, content type and body it sends. A step no code answers is the framework's default.
 4. Read every catch-all handler whole. One wrong handler is one finding with N throw sites.
 

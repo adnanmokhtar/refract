@@ -14,7 +14,7 @@ Finds values that are right in the database and wrong in the bytes a client or a
 
 1. **Find what renders each response**: serializer settings, response schemas, mappers, every hand-built mapper beside the shared one, and the process time zone.
 2. With a shell: `bash <this skill's folder>/scripts/wire-format-scan.sh <server roots>` from the repository root. `WF0` is that setup, `WF<class>` are hits, count lines tell you which columns to read; a failed lane was not looked at. Without a shell, or for about 40 files or fewer: read every file whole.
-3. **Open `references/<stack>.md`**: `node`, `python`, `go`, `jvm-dotnet`, `ruby-php`. It says what the serializer, the driver and the ORM do by default.
+3. **Open the list of each stack found**: [node](references/node.md), [python](references/python.md), [go](references/go.md), [jvm-dotnet](references/jvm-dotnet.md), [ruby-php](references/ruby-php.md). It says what the serializer, the driver and the ORM do by default.
 4. **Follow each money, id and time field** from its column, through the type it is read into, to the response, the queue payload, the cache and the export; and from the request back in. Ask what digits, type, zone and precision come out, and what the contract says.
 
 Report when you can write the stored value and the different value that comes out. A known default of the declared version is evidence. One link unread: print the row as unconfirmed with the value to seed.

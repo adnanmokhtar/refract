@@ -63,13 +63,14 @@ while IFS= read -r f; do
   # 2. RESOLVES — but ONLY for a sidecar dir this skill actually ships. `scripts/apply-anchors.sh`
   # and `references/<framework>.md` in a SKILL.md normally mean the REPO's scripts/ and the PACK's
   # references/ — same spelling, different tree. The citation is skill-relative exactly when the
-  # skill has that directory, so that is the condition the check runs under.
+  # skill has that directory, so that is the condition the check runs under. A path that goes on
+  # to the left (`../../references/x.md`, `other-skill/scripts/y.sh`) names another folder.
   for d in $SIDECARS; do
     [ -d "$dir/$d" ] || continue
     while IFS= read -r ref; do
       [ -n "$ref" ] || continue
       [ -f "$dir/$ref" ] || fail "$f: names \`$ref\` but $dir/$ref does not exist"
-    done <<< "$(grep -oE "$d/[A-Za-z0-9._-]*[A-Za-z0-9]" "$f" | sort -u)"
+    done <<< "$(perl -ne 'while (m{(?<![\w./>-])('"$d"'/[A-Za-z0-9._-]*[A-Za-z0-9])}g) { print "$1\n" }' "$f" | sort -u)"
   done
 
   # 3. NO ORPHAN — every sidecar file must be named by the SKILL.md.

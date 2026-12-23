@@ -16,7 +16,7 @@ scratch container, never print a message body or a credential.
 
 `bash <this skill's folder>/scripts/messaging-scan.sh [root ...]` from the repository root: Node and all broker config.
 JVM, Python, Go, .NET, Ruby, PHP or Pub/Sub code: also `scripts/messaging-stacks.sh`, and read [stacks.md](stacks.md) for that stack's
-defaults. `python3 scripts/ds-inventory.py` lists each producer and consumer with its attempts, backoff and event-type gaps.
+defaults. `python3 scripts/ds-inventory.py` lists each producer and consumer with its attempts, backoff and event-type gaps. After a fix, `scripts/loss-trade-check.sh <commit it started from>` shows a change that trades a duplicate for a lost message.
 A `NOT-RUN` line means that class was not looked at.
 
 Without Bash, or on about 40 files or fewer: read every consumer, its producer and the broker config whole, and answer below.

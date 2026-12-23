@@ -14,7 +14,7 @@ Finds request values that reach the code unchecked, or changed before the check.
 
 1. **Read the validation setup first**: where it is registered and every option (pipe, middleware, `customOptions`, serializer base, mapper bean). Most rows hang on one option.
 2. With a shell: `bash <this skill's folder>/scripts/validation-boundary-scan.sh <server roots>` from the repository root. It also runs `scripts/dto-types.py`, which follows each Nest parameter type to its class. `VB0` is the setup, `VB<class>` are hits; a failed lane was not looked at. (`scripts/wiring-map.sh` serves `/backend-audit`, `scripts/fix-diff-check.sh` serves `/backend-fix`.) Without a shell, or for about 40 files or fewer: read every file whole.
-3. **Open `references/<stack>.md`**: `node`, `python`, `go`, `jvm-dotnet`, `ruby-php`. It says what each validator does with `"false"`, `""`, `null`, `3.7` and an unknown key.
+3. **Open the list of each stack found**: [node](references/node.md), [python](references/python.md), [go](references/go.md), [jvm-dotnet](references/jvm-dotnet.md), [ruby-php](references/ruby-php.md). It says what each validator does with `"false"`, `""`, `null`, `3.7` and an unknown key.
 4. **Take each route's body, query, params, headers and form.** Ask who checks it, and what the handler receives for a wrong type, `null`, an empty string, an unknown key, and one value where many are expected. Then ask the same of messages, webhooks and environment settings.
 5. For each optional field, find its column (nullable?) and the guard in the use case.
 

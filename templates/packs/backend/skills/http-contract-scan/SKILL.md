@@ -13,7 +13,7 @@ Finds endpoints that answer with the wrong status, method, page, batch result or
 ## Run
 
 1. **List every route**, then the shared parts: list helper, idempotency store, response interceptor, HTTP client. With a shell: `bash <this skill's folder>/scripts/http-contract-scan.sh <server roots>` from the repository root. `HC<class>` lines are hits; a failed lane was not looked at. No shell, or about 40 files or fewer: read every file whole.
-2. **Open `references/<stack>.md`**: `node`, `python`, `go`, `jvm-dotnet`, `ruby-php`, `rust`, `graphql`. `references/tools.md` only when oasdiff, Schemathesis, Prism or golangci-lint can run here.
+2. **Open the list of each stack found**: [node](references/node.md), [python](references/python.md), [go](references/go.md), [jvm-dotnet](references/jvm-dotnet.md), [ruby-php](references/ruby-php.md), [rust](references/rust.md), [graphql](references/graphql.md). `references/tools.md` only when oasdiff, Schemathesis, Prism or golangci-lint can run here.
 3. **Take each route by its kind.** Create: §1, §6. List: §7. Read one: §2, §4. Change: §2, §5, §6. Bulk: §8. Upload: §13. Outbound call: §12. A quiet search clears nothing.
 4. A wrong shared part is one finding with its call sites counted; a right one clears its callers, not the routes that go round it.
 

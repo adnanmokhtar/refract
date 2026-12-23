@@ -18,7 +18,7 @@ About 60 files or fewer: read every file's top and every directive, then the lin
 
 Two things no search sees: a reason that only points elsewhere ("see above": follow it once and judge that line), and a rule that is silent with no comment at all (a `files` pattern that matches nothing from the folder CI runs in, an `ignores` over shipped code).
 
-The project's own tools (directive forms, the re-run command, the unused-directive check, silencing settings): open only the file of a stack you found. `references/ts.md`, `references/python.md`, `references/go.md`, `references/jvm.md`, `references/dotnet.md`, `references/ruby.md`, `references/php.md`, `references/rust.md`.
+The project's own tools (directive forms, the re-run command, the unused-directive check, silencing settings): open only the file of a stack you found (NestJS: ts; Django: python). `references/ts.md`, `references/python.md`, `references/go.md`, `references/jvm.md`, `references/dotnet.md`, `references/ruby.md`, `references/php.md`, `references/rust.md`.
 
 ## The classes
 

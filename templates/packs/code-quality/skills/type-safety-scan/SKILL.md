@@ -21,7 +21,7 @@ Three things no search sees:
 - `res.json()` is already `any`: assigning it to a typed variable needs no `as`.
 - A cache or queue crosses releases: it holds the old type's shape until the entry expires.
 
-The rule ids and commands of the project's own checker: open only the file of a stack you found. `references/ts.md`, `references/python.md`, `references/go.md`, `references/jvm.md`, `references/dotnet.md`, `references/ruby.md`, `references/php.md`, `references/rust.md`. A rule at error in CI owns its hits.
+The rule ids and commands of the project's own checker: open only the file of a stack you found (NestJS: ts; Django: python). `references/ts.md`, `references/python.md`, `references/go.md`, `references/jvm.md`, `references/dotnet.md`, `references/ruby.md`, `references/php.md`, `references/rust.md`. A rule at error in CI owns its hits.
 
 ## When it is a finding
 

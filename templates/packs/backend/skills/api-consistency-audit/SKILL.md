@@ -67,7 +67,7 @@ routed_to: <second table only>
 risk: low | medium | high
 ```
 
-The 15 verbs are a closed list: `scripts/validate-polish-artifacts.sh` refuses the whole file for any other. Say which rows could not be checked and why.
+The 15 verbs are a closed list: Refract's `validate-polish-artifacts.sh` refuses the whole file for any other. Say which rows could not be checked and why.
 
 ## Rules for the fix
 

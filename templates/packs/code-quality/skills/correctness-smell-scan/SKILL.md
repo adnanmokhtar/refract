@@ -14,11 +14,11 @@ Code that is right for most inputs and wrong for one. That input is the proof.
 
 `bash <this folder>/scripts/correctness-smell-scan.sh <root>` prints groups of `file:line`; group **N** feeds class **§N**, group 0 is context (versions, zones, libraries, rules already on). `NOT-RUN` and `FAILED` mean nobody looked: `partial` or `blocked`, never clean.
 
-About 60 files or fewer: read every file and put each class's question to it. No shell: search `round`, `parseFloat`, `toFixed`, `float(`, `new Date(`, `getDate`, `now(`, `days`, `86400`, `switch`, `default:`, `match`, `||`, `!=`, `.sort(`, `.replace(`, `.trim(`, `=[]`, `useEffect`, `slice(`, `setTimeout`, `debugger`, `breakpoint`.
+About 60 files or fewer: read every file and put each class's question to it. No shell: search `round`, `parseFloat`, `toFixed`, `float(`, `new Date(`, `getDate`, `now(`, `days`, `86400`, `switch`, `default:`, `match`, `||`, `!=`, `.sort(`, `.replace(`, `.trim(`, `=[]`, `Effect(`, `slice(`, `setTimeout`, `debugger`, `breakpoint`.
 
 Search cannot see types (`xs.sort()` is wrong on numbers, right on ISO dates) or money in a variable called `v`. Read around every hit and follow the value, not its name.
 
-Tool rules and commands: open only the file of a stack you found. `references/ts.md`, `references/python.md`, `references/go.md`, `references/jvm.md`, `references/dotnet.md`, `references/ruby.md`, `references/php.md`, `references/rust.md`. A rule at error in CI owns its hits.
+Tool rules and commands: open only the file of a stack you found (NestJS: ts; Django: python). `references/ts.md`, `references/python.md`, `references/go.md`, `references/jvm.md`, `references/dotnet.md`, `references/ruby.md`, `references/php.md`, `references/rust.md`. A rule at error in CI owns its hits.
 
 ## When it is a finding
 

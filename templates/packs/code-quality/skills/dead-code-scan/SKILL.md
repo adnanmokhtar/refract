@@ -16,7 +16,7 @@ Dead code misleads: it turns up in searches, gets upgraded and fixed as if it ra
 
 About 60 files or fewer: list every file, and for each one search its name, then each export. No shell: search `import`, `require(`, `glob`, `import.meta.glob`, `require.context`, `autoload`, `return` and `throw` followed by code, `if (false`, `process.env`, `getenv`, `FEATURE`, `ENABLE`, `isEnabled`.
 
-The project's own reachability tools and their traps: open only the file of a stack you found. `references/ts.md`, `references/python.md`, `references/go.md`, `references/jvm.md`, `references/dotnet.md`, `references/ruby.md`, `references/php.md`, `references/rust.md`. A tool that could not load a config calls everything unused: that run is `blocked`.
+The project's own reachability tools and their traps: open only the file of a stack you found (NestJS: ts; Django: python). `references/ts.md`, `references/python.md`, `references/go.md`, `references/jvm.md`, `references/dotnet.md`, `references/ruby.md`, `references/php.md`, `references/rust.md`. A tool that could not load a config calls everything unused: that run is `blocked`.
 
 ## Before you say "unused"
 

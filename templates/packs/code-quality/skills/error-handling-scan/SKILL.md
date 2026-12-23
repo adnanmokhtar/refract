@@ -18,7 +18,7 @@ About 60 files or fewer: read every file instead and put each class's question t
 
 Three things no search sees: a call to an async function with no `await` (open the callee, or run the type-aware lint rule); a handler deeper than two braces; a shared wrapper (`safe(fn)`, `tryOr`) that hides the failure for all its callers (one finding, N callers).
 
-The rule ids and commands of the project's own tools: open only the file of a stack you found. `references/ts.md`, `references/python.md`, `references/go.md`, `references/jvm.md`, `references/dotnet.md`, `references/ruby.md`, `references/php.md`, `references/rust.md`. A rule already at error in CI owns its hits.
+The rule ids and commands of the project's own tools: open only the file of a stack you found (NestJS: ts; Django: python). `references/ts.md`, `references/python.md`, `references/go.md`, `references/jvm.md`, `references/dotnet.md`, `references/ruby.md`, `references/php.md`, `references/rust.md`. A rule already at error in CI owns its hits.
 
 ## When it is a finding
 
