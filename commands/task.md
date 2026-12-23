@@ -422,7 +422,7 @@ session is the **dispatcher**: it understands, opens, checks and reports, and bu
    It prints the id and writes it in `brief.md` (`session:`). What a card's session is told is one text, in
    the script: "This session is the card's own: build this one card here and open no session", nobody is
    there to answer, a locked test is repaired there, one review round then one reader of the fixes, the branch joins no
-   integration target there, its servers are stopped. Never
+   integration target there, its servers are stopped. A call with no test word opens each card at `--test=once`; a card that ships ahead of the batch is given its own. Never
    retype it, and add to `--words` only the words of the call that apply to a card (`--no-comment`,
    `--review-only`, `--to=`, `--ask`); `--here`, `--sessions`, `--drain`, `--max` and `--from` never go there.
    With no `worktree` in the `git` block, add `--no-worktree`. (The global `~/.claude/scripts/card-sessions.py`
