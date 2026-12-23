@@ -1,38 +1,41 @@
 ---
-purpose: The two non-negotiable invariants every /fix-bug variant shares — failing-test-first (TDD) and the similar-bugs blast-radius ledger. Baseline and pack fix-bug commands link here so they cannot silently diverge on the load-bearing mechanics.
-imported-by: templates/repo-baseline/.claude/commands/fix-bug.md (universal minimum) + templates/packs/backend/commands/fix-bug.md (enriched superset).
+purpose: The two rules no /fix-bug run may skip, at any size — the failing test first, on record, and the count of every place with the same fault. Both fix-bug commands and the reviewers that check a fix link here.
+imported-by: templates/repo-baseline/.claude/commands/fix-bug.md (every project) + templates/packs/backend/commands/fix-bug.md (a backend project's copy) + every pack's `*-fix` command.
 ---
 
-# /fix-bug core invariants (shared, non-negotiable)
+# /fix-bug: the two rules no run skips
 
-Every `/fix-bug` variant — the universal baseline and every pack superset — MUST honour both invariants below. Packs ADD ceremony (telemetry gap check, reviewer cascade, postmortems); they never relax these two.
+## 1. The failing test comes first, on record
 
-## 1. Failing test FIRST (TDD ordering)
+- **Before the fix, the test runs red for the diagnosed reason**, through `.claude/hooks/test-lane.sh record '<cmd>'`, and
+  once more after the fix. The script writes both runs to `.claude/evidence/test-runs.jsonl`; "I saw it fail" is not a
+  record. A project without the hook pastes the failing output in the report.
+- Deterministic — no `sleep`, real clock, or unseeded randomness. The level is where the cause lives: unit, integration, e2e or widget.
+- This one test runs at every test level, `no-test` included ([`test-level.md`](test-level.md) decides only the suites
+  around it).
+- **Whoever fixed it never judges it.** `code-reviewer` reads the red run beside the report. On the full path the
+  `verifier` grades a locked `kind: "regression"` contract ([`acceptance-contract.md`](acceptance-contract.md)), and
+  `persist-verdict.sh` refuses a verdict that names no red run from before the fix.
 
-Phase 4 order is **Reproduce → Diagnose → write FAILING test → minimal fix → verify** — never fix-then-test.
+## 2. Every place with the same fault is counted
 
-- The test is written **before** the fix and currently **FAILS for the diagnosed reason** (proving it catches *this* bug).
-- Deterministic — no `sleep`, real clock, or unseeded randomness.
-- Right level — unit / integration / e2e / widget per where the root cause lives.
-- **Do not write the fix until the test reliably fails.** A fix before a failing test is an unverified hypothesis. This is the whole point of the command.
-- **The red run is a record, not a claim.** Run the test through `.claude/hooks/test-lane.sh record '<cmd>'` before the fix and again after it; the runs land in `.claude/evidence/test-runs.jsonl`, written by the script. The fix is judged against a locked `kind: "regression"` contract ([`acceptance-contract.md`](acceptance-contract.md)), and by the `verifier` — never by the agent that diagnosed or fixed it. A verdict that cites no red record before the fix is refused by `persist-verdict.sh`. This one test runs at every test level, `no-test` included; the level ([`test-level.md`](test-level.md)) decides only the suites around it.
+A reported bug is a sample. Two searches, at every size:
 
-## 2. Similar-bugs blast-radius ledger
+- **The wrong expression itself**, as it is written (`if (user)`, not "null check"). When the bug broke a guarantee,
+  search for the missing guarantee too: every other natural key without a unique constraint, every other client without a
+  timeout.
+- **Every place of the thing**: each list, filter, report, print, export, log and portal that shows or counts it
+  ([`study-before-build.md`](study-before-build.md) § 2b). The reported screen is one example, not the scope.
 
-A reported bug is a sample, not the population. After fixing the reported site, run two searches, count hits, and account for every one:
+**A sibling is measured when the cause lives in data** (a carrier's zone list, a store's catalogue, a workspace's
+settings). It gets a row: measured (the call made or the rows read, and what came back), or not measurable (why). Not
+measurable is reported, never counted as fine.
 
-- **The literal root-cause pattern** (not a vague concept), grepped across the codebase.
-- **The places of the thing.** Every list, filter, report, print, export, log and portal that shows or counts the thing the bug is about ([`study-before-build.md`](study-before-build.md) § 2b lists them) is checked for the same wrong behaviour. A place that does the same wrong thing is a hit, whatever its code looks like: the reported screen is one example of the class, not its scope.
-- **A sibling is measured when the cause lives in data.** When the root cause depends on what an outside system or a tenant's data holds (a carrier's zone list, a store's catalogue, a workspace's settings), "the siblings keep today's behaviour" is not a verdict. Each sibling gets a row: measured (the call made, or the rows read, and what came back) or not measurable (why), and a not-measurable sibling is reported, never counted as fine.
+`N_found == N_fixed + N_explained + N_followup`, in the PR text. The merge halts until it holds.
 
-`N_found == N_fixed + N_explained + N_followup`
+- **fixed**: the same fix, in this change. The default.
+- **explained**: one line saying why this one differs. A hit that serves another kind of customer or record is not the
+  same bug by its looks: [`refute-before-report.md`](refute-before-report.md) § 0 decides, and no rule found is a question.
+- **followup**: a ticket id. Only when fixing every hit would make the change too large to read.
 
-- **fixed** — same fix applied in this diff (preferred default).
-- **explained** — 1-line rationale why this hit is intentionally different. A hit that serves another kind of customer or record is not the same bug by its looks: [`refute-before-report.md`](refute-before-report.md) § 0 decides, and no rule found is a question.
-- **followup** — tracked ticket id; out of scope for this diff.
-
-Merge HALTS on `N_found != N_fixed + N_explained + N_followup`. Both searches run at every tier, Trivial included: a fix is one site because the places walk found one, never because its diff is one line. Trivial tier confirms `N_found == 1`; the moment a 2nd hit appears the row promotes to standard and the ledger becomes mandatory.
-
----
-
-A variant that violates either invariant is broken, regardless of how much other ceremony it carries.
+A fix has one site because the search found one, never because its diff is one line. A second hit makes it at least medium.
