@@ -1,12 +1,22 @@
-# Rule: the engineering baseline is proved, not remembered
+# Rule: the engineering baseline is a floor
 
-> **Hard rule (TL;DR):** No feature, fix, migration or port is done until the standards gate has run on it — `.claude/templates/snippets/standards-gate.md`. Select the rows of `.claude/templates/governance/engineering-baseline/` the change fires; close each with evidence (a `file:line`, a test that ran green, a command's output) as `MET`, `n-a <reason>`, or `UNMET` → report INCOMPLETE. This holds whether or not the command you are running mentions the gate, and when no command is running at all.
+Every change, with or without a command, meets the rows of `.claude/templates/governance/engineering-baseline/` it fires. How: `.claude/templates/snippets/standards-gate.md`. Size decides who checks and what is written, never which rows count:
 
-## Precedence — when two rules disagree (full order and conflict log: `.claude/templates/governance/precedence.md`)
+- **line**: you check it by trying it.
+- **small, medium, large**: the one `code-reviewer` checks the rows and asks the security and speed questions. No table.
+- **money, permission or schema changes**: one more reader, its specialist.
 
-1. Hooks and settings (mechanical) outrank all prose.
-2. A baseline row is a **floor**: tighten it, never loosen it. It outranks the sibling you mirror and the V1 you port — a missing guarantee is fixed in this change or `UNMET`, never copied; mirroring governs only what the baseline is silent on.
-3. Regulatory overlay: stricter wins. 4. Domain rule, inside its domain. 5. Stack pack rule. 6. Generic pack rule.
-7. Project conventions and siblings: shape only. 8. Template docs and examples.
-- Ties: stricter wins on security and data integrity, the more specific rule otherwise. Numbers live in `.claude/templates/governance/thresholds.json` — cite the `THR-…` id, never restate it.
-- An unresolved conflict is reported to the user, never picked silently. **Tier shrinks ceremony, never the baseline:** a trivial change fires fewer rows; it does not skip the ones it fires.
+A row is met by a `file:line`, a green test or a command's output. Without one, fix it or report `INCOMPLETE` and name it.
+
+## Precedence, when two rules disagree (full order: `.claude/templates/governance/precedence.md`)
+
+1. Hooks and settings outrank all prose.
+2. A baseline row may be tightened, never loosened. It outranks the sibling you mirror and the V1 you port: fix a missing guarantee, never copy it.
+3. Regulatory overlay: stricter wins.
+4. Domain rule, inside its domain.
+5. Stack pack rule.
+6. Generic pack rule.
+7. Project conventions and siblings: shape only.
+8. Template docs and examples.
+
+Ties: the stricter wins on security and data integrity, else the more specific. Numbers live in `.claude/templates/governance/thresholds.json`: cite the `THR-…` id. Report a conflict nothing settles; never pick silently.
