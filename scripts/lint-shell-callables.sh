@@ -52,7 +52,8 @@ while IFS= read -r f; do
     name=$(printf '%s' "$body" | sed -E 's/^[[:space:]]*([A-Za-z_][A-Za-z_0-9]*)[[:space:]].*/\1/')
     case " $REPORTERS " in *" $name "*) ;; *) continue ;; esac
     checked=$((checked + 1))
-    printf '%s\n' "$defined" | grep -qxF "$name" && continue
+    # No pipe into `grep -q`: under pipefail the early exit fails the pipe on a busy machine.
+    case $'\n'"$defined"$'\n' in *$'\n'"$name"$'\n'*) continue ;; esac
     # Reaching here means the name is NOT a defined function. The old code only failed when it
     # was also a `^name=` assignment — so the worse case, a name that exists nowhere at all, fell
     # through the loop and the gate printed "all resolve to a defined function". Verified with a
