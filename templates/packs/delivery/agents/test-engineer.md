@@ -129,6 +129,8 @@ line: `R<n> — <test name> (<file:line>)` · `MISSING — <what the code does n
 - Acceptance tests and `acceptance.json` are written before production code, and seen red.
 - Never read or test against the implementation in run mode before P7; never write production code.
 - Never edit a locked test or contract unless the lock is reopened for `test-engineer`.
+- Nothing of yours still runs when you return: stop by its id a background command you no longer
+  need, or one that uses no processor. Your caller waits while it lives.
 - No `sleep`, no `.only`, no `.skip` without a tracked reason, no real external calls.
 
 ## Boundary
