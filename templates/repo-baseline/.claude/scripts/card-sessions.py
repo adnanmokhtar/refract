@@ -35,14 +35,11 @@ import sys
 import time
 
 TAIL = 400_000                                                      # bytes of a transcript that hold its last turn
-OPENING = ("/task {ref}{words} This session is the card's own: build this one card here and open no session. The "
-           "brief is approved: plan it, then build it. Nobody is watching to answer: settle every technical point "
-           "yourself and write it down, and hold back only the piece a business question changes. A locked test that "
-           "needs a case, a tighter check or a repair is amended here (lock-acceptance.sh --amend). A round's "
-           "findings are fixed together, then one reader reads the fixes, again only while it finds something important. Run only the tests this card needs, "
-           "by file: once when the code is done, once after the fixes, and fix what is already found before a test run, not after it. Open the PR into the branch you were cut from only; the session that opened you joins the batch "
-           "onto the integration branch once. Stop every server you started before you end, and leave the card's worktree: the session that "
-           "opened you reads the card there, then removes it.{beside}")
+OPENING = ("/task {ref}{words} This session is the card's own: build this one card here and open no session. "
+           "Nobody is watching to answer: settle every technical point yourself, and hold back only the piece a business "
+           "question changes. Open the PR into the branch you were cut from only; the session that opened you joins the "
+           "batch onto the integration branch once. Stop every server you started before you end, and leave the card's "
+           "worktree: the session that opened you reads the card there, then removes it.{beside}")
 
 
 class Refused(Exception):

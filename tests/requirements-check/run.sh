@@ -282,31 +282,31 @@ for f in templates/packs/delivery/commands/add-feature.md templates/packs/backen
          templates/repo-baseline/.claude/commands/fix-bug.md templates/packs/backend/commands/fix-bug.md \
          templates/packs/backend/_examples/fix-bug.md templates/packs/ui-ux/commands/enhance-ui.md \
          commands/refactor.md commands/optimize.md commands/do.md \
-         templates/packs/code-quality/commands/review-changes.md commands/task.md; do
+         templates/packs/code-quality/commands/review-changes.md templates/snippets/task-full.md; do
   cite "$f" "card-run-record.md"
 done
-cite commands/task.md "The dispatch of a large card is the Skill tool, and it is a hard step."
-cite commands/task.md "Building a dispatched card in this session is refused"
-cite commands/task.md "card-paths.md"
-cite commands/task.md "requirements-check.py --path"
-cite commands/task.md "second-reader-build.md"
-cite commands/task.md "requirements-check.py --version"
-cite commands/task.md "dispatched: <time> <head sha>"
+cite templates/snippets/task-full.md "The dispatch of a full-path card is the Skill tool, and it is a hard step."
+cite templates/snippets/task-full.md "Building a dispatched card in this session is refused"
+cite commands/task.md "One file per card"
+cite commands/task.md "card-file.py check"
+cite templates/snippets/task-full.md "second-reader-build.md"
+cite templates/snippets/task-full.md "requirements-check.py --version"
+cite templates/snippets/task-full.md "dispatched: <time> <head sha>"
 cite commands/do.md "with the Skill tool — never build the card here"
 cite templates/snippets/card-run-record.md "## 5. The review rule"
 cite templates/snippets/card-run-record.md "F<round>.<n>"
 cite templates/snippets/card-run-record.md "agent-<agent_id>.jsonl"
-cite commands/task.md "task-briefs.py members"
+cite templates/snippets/task-full.md "task-briefs.py members"
 cite templates/snippets/second-reader-build.md "refract/findings/v1"
-cite commands/task.md "requirements-check record $(python3 "$S" --version | awk '{print $3}')"
-cite commands/task.md "Run \`git fetch\`"
+cite templates/snippets/task-full.md "requirements-check record $(python3 "$S" --version | awk '{print $3}')"
+cite templates/snippets/task-full.md "Run \`git fetch\`"
 # review round: the texts say what the check does
 cite templates/repo-baseline/.claude/templates/card/requirements.md "Copy the block only"
-cite commands/task.md "approved by a role or a name, with the date"
+cite templates/snippets/task-full.md "approved by a role or a name, with the date"
 cite templates/snippets/study-before-build.md "keeps the card open until its answer is written on the row"
 cite templates/snippets/study-before-build.md "still needs the \`Left out:\` line naming every action"
 cite docs/COMMANDS.md "\`decided\`, \`answered\` or \`asked — Q<n>\`"
-for f in commands/task.md templates/snippets/study-before-build.md; do
+for f in templates/snippets/task-full.md templates/snippets/study-before-build.md; do
   ! grep -q "never a person's name" "$ROOT/$f" && ok || bad "$f still says an approver is never a name"
 done
 for f in templates/packs/backend/commands/fix-bug.md templates/packs/backend/_examples/fix-bug.md templates/packs/backend/CHANGELOG.md; do
@@ -323,8 +323,6 @@ for a in code-quality/agents/code-reviewer testing/agents/test-reviewer backend/
 done
 cmp -s "$ROOT/templates/snippets/card-run-record.md" "$ROOT/templates/repo-baseline/.claude/templates/snippets/card-run-record.md" \
   && ok || bad "card-run-record.md: the project copy differs"
-cmp -s "$ROOT/templates/snippets/card-paths.md" "$ROOT/templates/repo-baseline/.claude/templates/snippets/card-paths.md" \
-  && ok || bad "card-paths.md: the project copy differs"
 # --path: the path before the build, from the files the card will touch
 path_is() { # path_is <want> <files> <lines>
   local got; got=$(cd "$ROOT" && python3 "$ROOT/scripts/requirements-check.py" --path "--files=$2" "--lines=$3" 2>&1)

@@ -512,7 +512,7 @@ for words in "don't ask me" "do not ask me" "please never ask first" "fix the li
 done
 policy_is "ask me still asks" '"override": "ask"' -- --words "fix the list and ask me"
 # the card path follows the policy (task.md's dispatch and close, execute-plan's Decide first rows)
-TASK="$ROOT/commands/task.md"; EP="$ROOT/templates/repo-baseline/.claude/commands/execute-plan.md"
+TASK="$ROOT/templates/snippets/task-full.md"; EP="$ROOT/templates/repo-baseline/.claude/commands/execute-plan.md"
 ! grep -q "is not decided under that line" "$TASK" && grep -q 'held out and returned as `NEEDS_INPUT` (§ Parking) only under `technical: ask`' "$TASK" \
   && ok || bad "task.md's dispatch still holds every decision card a routed command raises"
 ! grep -q 'not even by its `Recommend:` line' "$EP" && grep -q 'under `technical: decide` a technical card takes its `Recommend:` line' "$EP" \

@@ -88,7 +88,7 @@ ok "$(o)$(o)" bbbbbbbbbbbbbbbb "open-prints-the-id"
 ok "$(grep -c '^session: bbbbbbbb' "$W/repo/ops-local/refine/K1/brief.md")/$(sed -n 2p "$W/repo/ops-local/refine/K1/brief.md" | cut -c1-17)/$(tail -1 "$W/repo/ops-local/refine/K1/brief.md")" \
    "1/session: bbbbbbbb/session: not a header" "the-id-is-in-the-brief-once"
 for word in "/task https://b/c/1 --test=once This session is the card's own: build this one card here and open no session" \
-            "lock-acceptance.sh --amend" "K2 (orders)" "Nobody is watching to answer" '\"bgIsolation\":\"none\"'; do
+            "K2 (orders)" "Nobody is watching to answer" '\"bgIsolation\":\"none\"'; do
   ok "$(grep -cF -- "$word" "$W/calls")" 2 "the-opening-says: $word"
 done
 # 7. without `claude`, it says so
