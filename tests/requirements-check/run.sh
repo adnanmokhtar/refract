@@ -280,7 +280,7 @@ out="$(python3 "$ROOT/tests/requirements-check/cards.py" --all 2>&1)"; rc=$?
 cite() { grep -qF -- "$2" "$ROOT/$1" && ok || bad "$1 lacks: $2"; }
 for f in templates/packs/delivery/commands/add-feature.md templates/packs/backend/commands/add-feature.md \
          templates/repo-baseline/.claude/commands/fix-bug.md templates/packs/backend/commands/fix-bug.md \
-         templates/packs/backend/_examples/fix-bug.md templates/packs/ui-ux/commands/enhance-ui.md \
+         templates/packs/ui-ux/commands/enhance-ui.md \
          commands/refactor.md commands/optimize.md commands/do.md \
          templates/packs/code-quality/commands/review-changes.md templates/snippets/task-full.md; do
   cite "$f" "card-run-record.md"
@@ -309,7 +309,7 @@ cite docs/COMMANDS.md "\`decided\`, \`answered\` or \`asked — Q<n>\`"
 for f in templates/snippets/task-full.md templates/snippets/study-before-build.md; do
   ! grep -q "never a person's name" "$ROOT/$f" && ok || bad "$f still says an approver is never a name"
 done
-for f in templates/packs/backend/commands/fix-bug.md templates/packs/backend/_examples/fix-bug.md templates/packs/backend/CHANGELOG.md; do
+for f in templates/packs/backend/commands/fix-bug.md templates/packs/backend/CHANGELOG.md; do
   ! grep -qiE "waybill|dispatch strip|rescue filter|settlement day" "$ROOT/$f" && ok || bad "$f carries one project's incident in a generic pack"
 done
 [[ -z "$(grep -B1 '^1b\. ' "$ROOT/templates/repo-baseline/.claude/commands/fix-bug.md" | head -1)" ]] \

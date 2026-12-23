@@ -1,0 +1,3 @@
+# Go: what changes a value
+
+Numbers decoded into `any` become `float64` (…993 is …992) unless `UseNumber()` is set or the struct has an `int64`. An `int64` id sent as a JSON number is rounded by a JavaScript client: `json:",string"` sends text. Money in a `float64` field, a queue payload or a `ParseFloat` loses scale. `math.Round` is half away from zero, `RoundToEven` and shopspring `RoundBank` half to even: is the mode the charge's? `19.99` into an int is an error. `time.Parse` with no zone in the layout returns UTC for a local time: use `ParseInLocation` or a layout with `Z07:00`. A calendar day held as `time.Time` prints as an instant. A field with no `json` tag keeps its Go name; `omitempty` drops 0 and false.

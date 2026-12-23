@@ -1,43 +1,30 @@
 ---
-description: Backend-targeted refactor — preserves API contracts, error envelopes, DI, and layer boundaries. Behaviour-preserving only; uses refactoring-sweep verbs.
+description: "Use when asked to refactor, clean up, split or rename backend code without changing what it does: keeps routes, fields, codes, statuses and order exactly as clients see them."
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 ---
 
 # /refactor [<scope>]
 
-## Pack overlay — backend
+## Pack overlay: backend
 
-**Canonical orchestration:** [`commands/refactor.md`](../../../../commands/refactor.md).
+Follow [`commands/refactor.md`](../../../../commands/refactor.md) with the verbs of [`refactoring-sweep`](../../code-quality/skills/refactoring-sweep/SKILL.md). Two rules are added here.
 
-This overlay is deliberately two rules long. Layering, error-envelope stability, DTO stability and "use DI" are already **MUSTs** in `.claude/rules/backend-principles.md`, which is always loaded whenever this command runs — restating them here would buy nothing and cost budget. What follows is only what the universal `/refactor` cannot know.
+### 1. What a client can see does not change
 
-### 1. On a backend, the wire is the observable
+Ask: could a client that never redeploys tell the difference? Then it is a contract change, not a refactor.
 
-The universal command's contract is "behaviour-preserving". On a UI that mostly means the rendered result is unchanged. On a service it means something stricter and easier to violate by accident: **every byte a consumer can see is behaviour.** A response field name, a route path, an error `code`, an HTTP status, a header, the ordering guarantees of a list — all of them are somebody's parser.
-
-So the Fowler verbs split in two here:
-
-| Move | Still `/refactor`? |
+| Move | Here? |
 |---|---|
-| Rename an internal helper, service method, private field, local variable | **Yes** — invisible on the wire. |
-| Extract a service, move a module, inline a method, flatten a conditional | **Yes**, provided the handler's inputs and outputs are byte-identical. |
-| Rename a DTO **field**, a route segment, an error `code`; change a status; reorder a list | **No.** That is a contract change wearing a refactor's clothes. It leaves this command's scope entirely and goes through `ai/patterns/api-contract.md` § Evolution rules → `api-versioning.md`, with the deprecation flow. |
+| Rename a local, private field or internal method; extract, move or inline a service; flatten a branch | Yes, when every answer is the same byte for byte |
+| Rename a response or request field, a route, an error `code`; change a status, a header or the order of a list | No: `ai/patterns/api-contract.md` § Evolution rules, then `api-versioning.md` |
 
-The test that decides it: *could a consumer that never redeploys tell the difference?* If yes, stop — this is not a refactor, and calling it one is how a breaking change ships without a version bump. Snapshot/contract tests are the mechanical form of this check; if the project has them, a green run is the evidence, and a red one is the answer.
+Run the contract or snapshot tests before and after. A red one is a finding about your change, not a snapshot to update. An event or job payload has clients too.
 
-### 2. Mirror the project's injection style, don't introduce a second one
+### 2. Wire it the way its siblings are wired
 
-`backend-principles` requires DI. It does not say *which* DI, because that is per-project. A refactor that extracts a collaborator must wire it the way its siblings are wired — same container, same decorator or provider convention, same construction site. Introducing constructor injection into a module whose siblings use a factory (or vice versa) is a second architecture, not a refactor, and it is the change most likely to pass review because each half looks correct on its own.
+Same container, same provider style, same place of construction. Cite the sibling at `<path:line>`. A second style of injection is not a refactor.
 
-Cite the sibling you mirrored at `<path:line>` in the change note.
-
-### Dispatch
-
-Follow [`commands/refactor.md`](../../../../commands/refactor.md); apply [`.claude/skills/refactoring-sweep/SKILL.md`](../../code-quality/skills/refactoring-sweep/SKILL.md); consult this pack's `STACK.md` and `.claude/_extracted-idioms.md` for oracle shapes.
-
-### When NOT
-
-Cross-cutting architectural extraction across services → `/optimize`. Database query perf → `/optimize` or `/optimize-query`. Anything that changes the wire → `/add-endpoint` or the versioning flow, never here.
+Speed: `/optimize` or `/optimize-query`. Work across services: `/optimize`.
 
 ### Under `/task`
 

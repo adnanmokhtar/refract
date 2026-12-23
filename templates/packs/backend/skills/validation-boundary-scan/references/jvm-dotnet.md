@@ -1,0 +1,4 @@
+# JVM and .NET: what the validator lets through
+
+**Spring with Jackson 2.** The body needs `@Valid`, a nested object needs `@Valid` on its field, a list needs `List<@Valid T>`; the class of a lone path or query value needs `@Validated` for its rules to run (Boot 3.2 and later check controller parameters by themselves). `@Validated(Group.class)` skips every rule with no group. `3.7` and `"3"` become 3 in an int; a missing primitive is 0; unknown keys ignored. Use a boxed type with `@NotNull` and turn `ACCEPT_FLOAT_AS_INT` off. `@RequestBody(required = false)` can be null. Jackson 3 and Boot 4 defaults: check the version.
+**ASP.NET Core.** The automatic 400 needs `[ApiController]`; without it `ModelState` must be read. Names match in any case; numbers are read from strings; unknown members ignored; a missing value type is 0 without `[JsonRequired]`. Minimal APIs before .NET 10 run no validation.

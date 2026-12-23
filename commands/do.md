@@ -146,4 +146,4 @@ Print one line, stop: no build, dispatch, question, log.
 ROUTE /<command> <T0|T1|T2|T3|->
 ```
 
-The row's command, even when § 3 would build it, it is level D or not installed, or a question is due (the likeliest). The tier is the script's for `/add-feature`, `/add-endpoint`, `/add-module`, `/add-migration` and `/fix-bug`; any other command prints `-`.
+The row's command, even when § 3 would build it, it is level D or not installed, or a question is due (the likeliest). The tier is the script's for `/add-feature`, `/add-endpoint`, `/add-module`, `/add-migration` and `/fix-bug`; others print `-`.
