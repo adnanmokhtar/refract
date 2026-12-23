@@ -6,6 +6,12 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A card is marked as started when it starts (2026-12-23)
+
+`/task` moved a card to its `start` list after the plan was written, and a resumed card went back to its
+origin list, so the board showed two cards as waiting while their sessions built them. The move now comes
+before the branch and the plan, and at once when a parked, returned or woken card goes on.
+
 ### The session that builds a card is opened, waited on and answered by a script (2026-12-23)
 
 A dispatcher did three things by hand from a recipe, and each failed once with no word: a card that had
