@@ -373,7 +373,7 @@ elif [[ $FRONTEND -eq 1 ]]; then
   add performance
 elif [[ $HAS_DB -eq 1 ]]; then
   # A project with a database is exactly where a per-row query, a re-read or a usually-empty
-  # poll costs the most, and the standards gate's Step 1b performance review needs this pack to
+  # poll costs the most, and the full gate's performance review needs this pack to
   # run at all. Keyed on the database alone: BACKEND is never set for a Spring/JPA or a stdlib Go
   # service, and those got the database pack but no performance review.
   trace "a database — adding performance (the standards gate's performance review runs from it)"

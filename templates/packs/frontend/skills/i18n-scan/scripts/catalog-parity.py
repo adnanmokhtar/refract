@@ -968,7 +968,7 @@ def main(argv):
                 cands.append(("unused-key", "…", base, f"{len(unused) - args['max']} more (raise --max)"))
         used_out = [f"used keys scanned: {len(uses)} literal, {len(dyn)} dynamic, roots {','.join(roots)}"]
 
-    gate = ("OFF — no catalog with a locale token (single-locale or no i18n layer; see i18n-scan § The locale-count gate)"
+    gate = ("OFF — no catalog with a locale token (single-locale or no i18n layer; see i18n-scan § Run)"
             if not all_locales else
             f"ON — {len(all_locales)} locales" if len(all_locales) > 1 else
             f"CATALOG-ONLY — one locale ({all_locales[0]})")

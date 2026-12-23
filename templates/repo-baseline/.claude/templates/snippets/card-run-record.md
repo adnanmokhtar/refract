@@ -198,7 +198,7 @@ build and before it returns, **at every tier, trivial included**:
 | `a11y` | a rendered component: an interactive element, a form, focus, colour | `ux-reviewer` (ui-ux) where that pack is installed — `accessibility-auditor` defers to it — else `accessibility-auditor` (frontend); either one's stamp holds the area |
 | `tenant` | a read or write of tenant-scoped data: a repository, a query, an entity, a cache key, a job | `tenant-isolation-reviewer` (security) |
 | `schema` | an entity, migration, index or constraint | `schema-reviewer` (database) |
-| `security` | authentication, permissions, sessions, tokens, crypto, secrets — the standards gate's Step 1b list | `security-auditor`, through the one `/security-audit --working-tree` run (security) |
+| `security` | authentication, permissions, sessions, tokens, crypto, secrets — the permission kind of `/task` § 2 | `security-auditor`, through the one `/security-audit --working-tree` run (security) |
 | `money` | a wallet, payment, payout, refund, invoice, billing, balance, ledger, settlement, price | `domain-model-auditor` (business) |
 
 Each reviewer is dispatched with the Agent tool **by its subagent_type** (the dispatch names what

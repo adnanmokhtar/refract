@@ -1,0 +1,19 @@
+{
+  "ci": {
+    "collect": { "numberOfRuns": 5 },
+    "assert": {
+      "assertions": {
+        "categories:performance":              ["error", { "minScore": 0.9, "aggregationMethod": "median-run" }],
+        "largest-contentful-paint":            ["error", { "maxNumericValue": 2500, "aggregationMethod": "median-run" }],
+        "cumulative-layout-shift":             ["error", { "maxNumericValue": 0.1, "aggregationMethod": "median-run" }],
+        "total-blocking-time":                 ["error", { "maxNumericValue": 300, "aggregationMethod": "median-run" }],
+        "server-response-time":                ["error", { "maxNumericValue": 600, "aggregationMethod": "median-run" }],
+        "bf-cache":                            ["error", {}],
+        "first-contentful-paint":              ["warn",  { "maxNumericValue": 1800, "aggregationMethod": "median-run" }],
+        "speed-index":                         ["warn",  { "maxNumericValue": 3400, "aggregationMethod": "median-run" }],
+        "resource-summary:script:size":        ["error", { "maxNumericValue": 307200 }],
+        "resource-summary:stylesheet:size":    ["warn",  { "maxNumericValue": 102400 }]
+      }
+    }
+  }
+}

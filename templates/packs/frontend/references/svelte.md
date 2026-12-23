@@ -1,93 +1,36 @@
-# Svelte / SvelteKit reference (Svelte 5, runes)
+# Svelte 5 and SvelteKit reference
 
-> **Framework**: Svelte 5.0+ • SvelteKit 2.5+ • Vite 5+
-> **Official docs**: https://svelte.dev/docs/svelte/overview • https://kit.svelte.dev/docs/
-> **Version-specific gotchas**: Svelte 5 introduced runes (`$state`, `$derived`, `$effect`, `$props`) — replaces `let` reactive declarations + `$:` syntax; component instantiation API changed (no more `new Component()`); slot syntax replaced by snippets (`{#snippet}`); `<svelte:component this={X}>` deprecated in favor of dynamic component as variable.
-> **Substitution markers**: Replace `<name>` / route paths with the project's actual entries.
+> **Framework**: Svelte 5, SvelteKit 2 or later (read the installed major), Vite.
+> **Official docs**: https://svelte.dev/docs
+> This page is the project's opinion; the docs are the API. When they differ, the docs win: say so.
 
-## Machine-readable docs (check these before trusting this file)
+## Machine-readable docs
 
-Svelte ships **no documentation inside the installed package** — verified against `svelte@5.56.10`, whose
-published tarball carries 390 files and no docs directory. The hosted docs track *latest*, not what is in your
-`package.json`; reconcile the two before you trust an API. Svelte's distinctive move is that it publishes the
-**same docs at several compression levels**, so you pick by context budget rather than truncating blindly:
+None in the package. `https://svelte.dev/llms.txt` lists the files; `llms-small.txt` fits a session. `docs/svelte/llms.txt` and `docs/kit/llms.txt` are whole bodies: search them. Adding `.md` to a page gives 404.
 
-- **Index**: `https://svelte.dev/llms.txt` (~1.7 KB) — just a listing of the files below. Always the first read.
-- **By budget**: `llms-small.txt` (~53 KB, abridged) → `llms-medium.txt` (~830 KB) → `llms-full.txt` (~1.2 MB,
-  Svelte + SvelteKit + CLI). Only the small tier is realistically pasteable.
-- **By package**: `https://svelte.dev/docs/svelte/llms.txt` and `https://svelte.dev/docs/kit/llms.txt` (plus
-  `/docs/cli/llms.txt`, and `-small` variants). Despite the `llms.txt` name these are full documentation
-  **bodies** (~476 KB and ~589 KB), not indexes — fetch the one runtime you actually need.
-- **No per-page Markdown.** Appending `.md` to a docs URL 404s; the tiered files above are the whole mechanism.
+## What moved in 5
 
-Same rule as everywhere in this directory: hosted docs are the **API surface**, this file is the **house
-opinion** (runes over `$:`, stream non-critical `load` data, no secrets in `+page.ts`). Where the two disagree
-about an API, the docs win and this file is stale — say so rather than emitting the older call. Where the
-network is unavailable, this file is what you have; it does not halt.
+`$state`, `$derived`, `$effect`, `$props` replace `let`, `$:` and `export let`; snippets replace slots; `onclick` replaces `on:click`; `mount()` replaces `new Component()`. Do not mix old and new in one file.
 
-## Structure (SvelteKit)
+## Rules
 
-```
-src/
-├── routes/
-│   ├── +layout.svelte
-│   ├── +page.svelte
-│   ├── +page.server.ts        # server-only loader / actions
-│   └── api/<name>/+server.ts
-├── lib/
-│   ├── components/
-│   ├── stores/
-│   └── server/                 # server-only code
-└── app.html
-```
-
-## Svelte 5 (runes)
-
-- Use `$state` / `$derived` / `$effect` runes — NOT the old `$:` syntax.
-- `$props()` replaces `export let`.
-- `$state` is deep-reactive; mutations trigger updates.
+- `$derived` for what is computed; `$effect` only for something outside Svelte, and it returns its cleanup.
+- `$state` follows changes inside plain objects and arrays, not class instances, `Map` or `Set`: `svelte/reactivity`. `$state.raw` changes only when replaced.
+- Taking a field out of a `$state` object loses the link.
+- `{#each items as item (item.id)}`: always the key.
+- `{@html}` only after a sanitizer.
+- **No `$state` or store at module level for user data:** on the server all requests share it. Use `locals`, `load` data or context.
 
 ## Data
 
-- Load in `+page.server.ts` or `+page.ts` `load` function.
-- Use form actions for mutations (`+page.server.ts` with `actions: { default: ... }`).
-- Progressive enhancement by default.
+- `+page.server.ts` for secrets and the database; `+page.ts` runs in the browser too. Secrets come from `$env/static/private`; server code lives in `$lib/server`: a browser import then fails the build.
+- What `load` returns is sent to the browser: only the fields shown.
+- A check in `+layout.server.ts` does not cover a page whose own `load` runs beside it: check in `hooks.server.ts` or in each `load` and each action.
+- Await what the page needs; return the promise for the rest and draw it with `{#await}`. Handle its failure.
+- `fetch` from `load`'s own argument: it carries cookies and is not repeated in the browser.
+- Writes by form actions with `use:enhance`; `fail(400, …)` for field errors; `invalidate` after.
+- `error(404, …)` for a missing record.
 
-## Navigation & streaming
+## Speed and search
 
-- **Link preloading**: `data-sveltekit-preload-data="hover|tap|off"` preloads the destination's `load` data; `data-sveltekit-preload-code="eager|viewport|hover|tap"` preloads its code (tunable separately, e.g. eager code + hover data). Set a default on `<body>` in `app.html` and override per-link. See `.claude/skills/navigation-speed/SKILL.md`.
-- **Streamed promises**: in `load`, `await` only critical data and return un-awaited promises for the rest — `return { post, comments: getComments() }` — so the page renders before the slow query resolves. Consume with `{#await data.comments}` in `+page.svelte`. See `.claude/skills/streaming-ssr/SKILL.md`.
-- **Page options**: `export const prerender = true` (build to static HTML) / `ssr = false` (skip server render) / `csr = false` (ship no JS).
-- **Forms**: `use:enhance` on `<form>` for client-side progressive enhancement of actions without a full reload.
-- **CWV**: use `enhanced:img` for responsive/optimized images; add `<link rel="preconnect">` for cross-origin asset/font hosts in `+layout.svelte`. For LCP priority hints see `.claude/skills/lcp-audit/SKILL.md`.
-
-Anti-patterns:
-
-- `await`-ing all data in `load` — blocks the response on the slowest query; stream non-critical data via un-awaited promises instead.
-- No `preload-data` on primary navigation links — first click pays full data-load latency with no warm-up.
-
-## Stores
-
-- Simple reactive values → `$state` in lib modules.
-- Cross-component global → writable/readable stores from `svelte/store` OR runes in a module scope.
-
-## SEO
-
-- Set metadata in `<svelte:head>` in `+page.svelte`, driven by `+page.ts` / `+page.server.ts` `load` data — unique title + description, canonical, OG/Twitter, and JSON-LD (`<script type="application/ld+json">{@html …}</script>`). Prerender indexable static routes (`export const prerender = true`) so the head reaches crawlers.
-- One mechanism only. See `.claude/skills/seo-audit/SKILL.md` + `@technical-seo`.
-
-## Fonts
-
-- Self-host via **`@fontsource/*`** (or Fontaine for `size-adjust` fallbacks) — no remote Google Fonts `<link>`. `font-display: swap`; preload the critical font in `app.html` (`<link rel="preload" as="font" crossorigin>`); variable font over ≥3 weights. See `.claude/skills/font-optimization/SKILL.md`.
-
-## Styling
-
-- Scoped `<style>` by default.
-- Global styles in `app.css`.
-- Use CSS custom properties for theme tokens.
-
-## Anti-patterns
-
-- Using old `$:` syntax in Svelte 5 — use runes
-- Using Svelte stores for what could be `$state`
-- Putting server secrets in `+page.ts` (runs on client) — use `+page.server.ts`
+`data-sveltekit-preload-data="hover"` on `<body>`. `enhanced:img`, the largest one with `fetchpriority="high"`. `export const prerender = true` for fixed pages. Head in `<svelte:head>` from `load` data. Fonts from `@fontsource/*`.
