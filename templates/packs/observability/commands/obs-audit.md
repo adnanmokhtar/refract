@@ -41,29 +41,32 @@ way. With a base branch, only what the diff touches; otherwise the whole target.
 - Does **this** process load the tracer and the error tracker, and does it flush them before it exits?
 
 **C. Startup: logger, tracer, tracker, start command, image, build** (`error-tracking-scan`, `trace-propagation-scan`)
-- Logger: error serializer present, level and pretty output right in production, framework told to use it, request id accepted from the caller and unique across replicas, trace id
-  added under the name the log store joins on, health checks left out.
+- Answer each line for **each process on the map**, one by one: api, worker, cron, every other language. The second service is where the gap is.
+- Logger: error serializer present; pretty output off in production; the framework told to use it; the request line's level follows the status (a 500 is not info); request id accepted from the
+  caller and unique across replicas; trace id in every line under the name the log store joins on; health checks left out.
 - Tracer: loaded before the framework, in every start command; a service name in each process; the same propagators on both sides; a ratio sampler wrapped in ParentBased; no always-on sampling
   without a budget; every client library in use on the instrumentation list.
-- Tracker: release and environment set per deploy, source maps uploaded, unhandled rejections and worker crashes caught, the global 5xx filter captures or logs the cause.
+- Tracker: release and environment set per deploy, source maps uploaded under that same release; unhandled rejections, uncaught exceptions,
+  a goroutine or thread with no recover, all caught and reported; the global 5xx filter captures or logs the cause.
 
 **D. Every metric and health route** (`metric-hygiene-scan`)
 - Label values: can they grow without end (raw path, id, email, error text)? Safe: a route template, a closed set.
-- Unit in the name against the value observed; bucket edges against the times this work takes; a counter that is a gauge, a gauge that only rises, averaged percentiles; a metric
+- Unit in the name against the value observed; bucket edges against the times this work takes (default buckets on a job of minutes or a call of 2 ms); a counter that is a gauge, a gauge that only rises, averaged percentiles; a metric
   created per request.
 - A route, queue or pool with no rate, errors or duration. A metric nothing reads.
-- Readiness that answers 200 without asking what the process holds. Probes counted as traffic.
+- Readiness that answers 200 without asking what the process holds. Probes counted as traffic in request metrics or traces.
 
 **E. Every alert rule, one at a time, then the route tree** (`alert-rule-lint`)
 - Will it ever fire? The metric and each label value exist in code, spelled the same; the file is loaded; the window is at least twice **that job's** scrape interval; `le` is written the way this version
   writes it.
-- Will it fire for the right thing? `for` present and short enough; `rate` before `sum`; `le` kept; no raw counter; a ratio that is silent at zero traffic has a sibling; `absent` with no regex.
+- Will it fire for the right thing? Every page has a `for`, short enough; `rate` before `sum`; `le` kept; no raw counter; a ratio is NaN at zero traffic, so total loss of traffic has its own alert; `absent` with no regex.
 - Does a page carry a severity, a working runbook and labels that survive `by (...)`? `$value` never in a label. A user symptom, not CPU.
 - Do its labels reach a receiver with a real target? Does an inhibition hide it, or name a label nothing emits? Is there an always-firing heartbeat to the outside?
-- Vendor monitors and Grafana alerts: no data and errors must not read as healthy; somebody is named.
+- Vendor monitors and Grafana alerts, each one: no data, errors and a filled last value must not read as healthy; somebody is named.
 
 **F. Every SLO** (`slo-rule-scan`)
 - Factor = share of budget × period ÷ long window; short window = long ÷ 12, both required; the budget is 1 − objective; a slow tier exists; the generated file matches its spec.
+- Paging tiers alone leave a slow burn unseen. No written rule for what stops when the budget is spent.
 - An SLO with no alert; a target of 100%; client errors counted as failures, or some 5xx not; the latency target is an edge of the histogram it reads; the server keeps data for the whole period.
 
 **G. Collector, shipper, log store, scrape config, dashboards** (`telemetry-config-scan`)
