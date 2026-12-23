@@ -265,6 +265,7 @@ comment switch and the arguments without them:
   or the project's own release test of that branch). What that test finds is fixed where
   `/merge-to` § *Where a fix goes* says: a card's defect on the card's own branch, so its PR into
   every target carries the fix.
+  - **A session that builds one card of several, or cannot tell, takes `once`**: the one who opened it says so in its first line.
   - **More than one card → `once`, without asking**, in a project whose `git.prTo` has an integration
     target. One test of the joined cards costs one run and is the only one that sees two cards break
     each other; ten separate runs repeat the same work ten times and miss that. The run's first line

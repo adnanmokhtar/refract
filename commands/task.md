@@ -109,7 +109,7 @@ and waiting on whom. `plan <ref>` goes on to § 4 and stops.
    Tick each step in the file as it is done, with what you noticed. Commit as you go.
 3. While coding run only the test in hand. Type check, lint and the card's own tests run once, when the code is whole, side
    by side, in the background: the project's one command (`.claude/testing.json` `card`), else the touched
-   packages' type check, the touched files' lint and tests, and the project's whole-tree rules. The wider suite is the release's.
+   packages' type check, the touched files' lint and tests, and the project's whole-tree rules. The wider suite runs once, at the end, on all the ready cards joined, or when the person says test; no card waits for it.
 4. Try it as the person who will use it. A screen is opened and its picture kept.
 
 ## 5. One review
