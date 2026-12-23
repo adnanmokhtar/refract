@@ -7,7 +7,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 # /tdd [feature]
 
-> **Closes with the standards gate, at every tier** — [`standards-gate.md`](../../../snippets/standards-gate.md): the baseline rows this change fires, its Step 1b security and performance reviews, and, when the work serves a card or a spec, its requirement list (Step 2): every line `built` or a question said to the person, never a note in a PR body or a follow-up. The gate's output line goes in this command's output, before its status.
+> Closes with the standards gate ([`standards-gate.md`](../../../snippets/standards-gate.md)): its rows checked, one review (Step 1b), every requirement line `built` or a question to the person. Print its line before this command's status.
 
 1. **Resolve** the feature and its acceptance criteria: one cycle each. No argument: ask for them. A throwaway script, or a spike whose
    design has not settled: no TDD.

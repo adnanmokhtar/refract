@@ -10,7 +10,7 @@ The rule itself is `.claude/rules/finops-principles.md`; this page adds the deta
 
 - **Name the billed dimension** (requests, bytes stored, bytes moved, capacity-hours, operations, tokens) before comparing options.
 - **Cite a dated unit price** (SKU or tier, as-of date) and **the usage assumption** (measured, stated target, or explicit guess) for every cost figure.
-- **Label every figure** `measured`, `ALLOCATED (basis: <named proxy>)` or `NOT DERIVABLE — <instrumentation that would provide it>` — the only permitted labels.
+- **Label every figure** `measured`, `ALLOCATED (basis: <named proxy>)` or `NOT DERIVABLE: <instrumentation that would provide it>` — the only permitted labels.
 - **Report cost at target and at 10× target**, the **idle floor** with an owner, and the **egress path** (zone, region, internet).
 - **Ship a retention or lifecycle policy with every persistent store**, in the change that creates it.
 - **Tag every resource** as its allocation policy requires, at creation, through the shared module.
@@ -21,7 +21,7 @@ The rule itself is `.claude/rules/finops-principles.md`; this page adds the deta
 
 ## Must not
 
-- Present an estimate as a measurement or fill a gap with a plausible figure — `UNKNOWN — <what would settle it>`.
+- Present an estimate as a measurement or fill a gap with a plausible figure — `UNKNOWN: <what would settle it>`.
 - Report a saving against list price, or compare architectures on a dimension that does not dominate the access pattern.
 - Create a store, log stream, topic, backup schedule or preview environment with no expiry.
 - Add a paid call inside a loop, a per-row remote call, or an N+1 against a billed dependency.
