@@ -9,6 +9,17 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.0.0 (2026-12-23)
+
+The pack catches the same classes from far less text.
+
+- **`/ai-audit`** holds every class as a short question, grouped by kind of file. Up to about 60 files one reader opens each file whole and puts its group's questions to it; above that the scripts run first and the files are split among at most four readers. A detector skill opens only when a class needs its proof.
+- **Skills** are one page each. The search patterns are unchanged and moved to `scripts/<skill>.sh`, over a shared `llm-gateway-audit/scripts/ai-lib.sh`. The § numbers other pages cite are the same. Provider facts are in `prompt-audit/references/providers.md`, store settings in `vector-index-audit/references/stores.md`.
+- **Provider facts read again on 2026-12-23:** `model-lifecycle.tsv` has 33 more rows and its past dates set to retired; OpenAI's Evals, stored prompts and self-serve fine-tuning are closed; newer Claude models refuse forced tools, thinking budgets and sampling values; LangGraph's default is about 10,000 steps, not 1,000.
+- **Commands, agents, the rule and the patterns** say each thing once. No command, agent or skill was removed, and every closure verb is kept.
+- **Fallbacks:** `_topics.md` names the source file of each topic; the copies under `_examples/` are no longer read.
+- Descriptions of the audit and the detectors open with what a person asks for.
+
 ## 2.1.0 — 2026-12-21
 
 - **askPolicy.** The pack's "asks the user / STOPS and asks" lead-ins now name the project's `askPolicy` (`templates/snippets/ask-policy.md`): it decides which of the listed points are asked, and when — at the start, or parked with their piece mid-run. Each line keeps the decision it is about; what that snippet's § 6 reserves (data deleted, production, money moved, a live migration, a one-way door) is asked under any policy.

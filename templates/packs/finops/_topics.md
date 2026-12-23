@@ -1,48 +1,50 @@
-# FinOps pack — topic specs (AUTHOR mode)
+# FinOps pack: topic specs (AUTHOR mode)
 
 Schema: see `~/.claude/templates/packs/backend/_topics.md`.
+
+Every `fallback:` is the source file itself, copied whole when the repo gives no signal. The six detectors need `unit-cost-probe` beside them: it holds the shared script `cost-lib.sh` and the bill reader `bill-lane.py`.
 
 ```yaml
 - name: cost-architect
   kind: agent
   triggers: { dockerfile_or_k8s_or_terraform_detected: true }
   extracts_from: _extracted-codebase.md § Infrastructure (provider, managed services, regions/zones) + § Modules (component topology)
-  sections: [persona, premise, pre_flight, method, red_flags, example_findings, output, hard_rules]
+  sections: [persona, contract, how_to_work, not_done_when, never, output]
   mirror_existing: true
-  fallback: _examples/cost-architect.md
+  fallback: agents/cost-architect.md
   cite_evidence: strict
 
 - name: cost-reviewer
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Infrastructure + § Modules (hot paths) + § Cross-cutting concerns (logging, retention, retries)
-  sections: [persona, premise, pre_flight, refute_questions, mechanism_checklist, red_flags, output, hard_rules]
+  sections: [persona, contract, how_to_work, questions, blocker, never, output]
   mirror_existing: true
-  fallback: _examples/cost-reviewer.md
+  fallback: agents/cost-reviewer.md
   cite_evidence: strict
 
 - name: finops-analyst
   kind: agent
   triggers: { dockerfile_or_k8s_or_terraform_detected: true }
   extracts_from: _extracted-codebase.md § Infrastructure (account/project structure, tagging) + ai/finops/unit-economics.md if present
-  sections: [persona, premise, pre_flight, bill_lane, method, red_flags, output, hard_rules]
+  sections: [persona, contract, how_to_work, blocker, never, output]
   mirror_existing: true
-  fallback: _examples/finops-analyst.md
+  fallback: agents/finops-analyst.md
 
 - name: unit-economics
   kind: pattern
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Infrastructure (billed components) + ai/business-domain.md (the business unit)
-  sections: [overview, driver_tree, denominator, the_three_labels, error_bar, reconciliation, contribution_margin, change_decomposition, detectors]
+  sections: [hard_rule, settle_first, the_tree, what_to_look_for]
   mirror_existing: true
-  fallback: _examples/unit-economics.md
+  fallback: ai-patterns/unit-economics.md
   cite_evidence: strict
 
 - name: spend-allocation
   kind: pattern
   triggers: { dockerfile_or_k8s_or_terraform_detected: true }
   extracts_from: _extracted-codebase.md § Infrastructure (tagging/labelling in the IaC modules, account structure)
-  sections: [overview, coverage_by_dollar, four_categories, enforcement_at_creation, taxonomy, shared_cost, showback, detectors]
+  sections: [hard_rule, settle_first, four_groups, require_at_creation, shared_cost, showback_chargeback, what_to_look_for]
   mirror_existing: true
   fallback: ai-patterns/spend-allocation.md
 
@@ -50,7 +52,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: pattern
   triggers: { terraform_detected: true }
   extracts_from: _extracted-codebase.md § Infrastructure (long-lived compute/capacity shapes)
-  sections: [overview, coverage_vs_utilisation, sustained_floor, break_even, flexibility, term_and_payment, expiry_as_decision, detectors]
+  sections: [hard_rule, settle_first, two_numbers, the_amount, the_kind, the_end_date, what_to_look_for]
   mirror_existing: true
   fallback: ai-patterns/commitment-strategy.md
 
@@ -58,7 +60,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: pattern
   triggers: { dockerfile_or_k8s_or_terraform_detected: true }
   extracts_from: _extracted-codebase.md § Observability (alert routing conventions) + § Infrastructure (groupings with material spend)
-  sections: [overview, per_dimension, level_and_rate_of_change, seasonality, threshold_derivation, recipient_and_action, suppression, prove_it_fires, detectors]
+  sections: [hard_rule, settle_first, what_to_watch, what_to_look_for]
   mirror_existing: true
   fallback: ai-patterns/cost-anomaly-detection.md
 
@@ -66,15 +68,15 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: rule
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Infrastructure + § Anti-patterns + dynamic/feedback-learned.md
-  sections: [project_specific_first, sourced_numbers, retention_defaults, allocation_tags, bounded_retries, threshold_derivation, enforcement]
+  sections: [must, must_not]
   mirror_existing: true
-  fallback: _examples/finops-principles.md
+  fallback: rules/finops-principles.md
 
 - name: cost-model
   kind: command
   triggers: { dockerfile_or_k8s_or_terraform_detected: true }
   extracts_from: _extracted-codebase.md § Infrastructure (billed components) + ai/business-domain.md (unit + denominator)
-  sections: [understand, organize, retrieve, generate, update, validate, improve]
+  sections: [settle_first, build, check, output]
   dispatches: finops-analyst
   fallback: commands/cost-model.md
 
@@ -82,7 +84,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Modules (hot paths) + § Infrastructure (IaC layout)
-  sections: [understand, organize, retrieve, validate]
+  sections: [read_it_all_once, the_questions, what_it_costs, severity, owned_by_other_packs, answer]
   dispatches: cost-reviewer
   fallback: commands/cost-review.md
 
@@ -90,7 +92,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: command
   triggers: { dockerfile_or_k8s_or_terraform_detected: true }
   extracts_from: _extracted-codebase.md § Infrastructure (tagging in IaC modules, account structure)
-  sections: [understand, organize, retrieve, update, validate]
+  sections: [settle_first, two_halves, check, output]
   dispatches: finops-analyst
   fallback: commands/audit-cost-attribution.md
 
@@ -98,7 +100,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: command
   triggers: { ci_config_detected: true }
   extracts_from: _extracted-codebase.md § Infrastructure + § Observability (existing alert routing to reuse)
-  sections: [understand, organize, retrieve, generate, update, validate]
+  sections: [what_to_do, stop_and_ask, the_loop, class_and_cure, output]
   fallback: commands/cost-guardrails.md
 
 - name: unit-cost-probe

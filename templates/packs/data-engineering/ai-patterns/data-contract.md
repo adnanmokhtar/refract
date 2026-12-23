@@ -7,97 +7,70 @@ pack: data-engineering
 
 # Pattern: Data Contract
 
-> **Hard rule:** Every source consumed and every model published carries a versioned contract naming its fields, types, nullability, accepted values, **units and semantics**, grain, and freshness. Every change is classified ADDITIVE / BREAKING / SEMANTIC-BREAKING, and the third class — same name, same type, new meaning — is the one that must be hunted deliberately because nothing fails when it happens.
+> **Hard rule:** Every source you do not control and every table you publish has a written, versioned contract: names, types, units, zones, allowed values, meaning, grain, freshness. Every change is sorted as additive, breaking, or same name with a new meaning. The third breaks nothing and moves every number.
 
-**When to apply**
-- Any table another team, another service, or an external partner reads.
-- Any source you do not control: third-party APIs, partner file drops, another team's database.
-- A load starts failing, or an assertion starts firing, and the producer says nothing changed.
-- Before agreeing a date with an upstream team that has announced a change.
+**Use it** when another team, service or partner reads the table, or you load data you do not control. **Not** for a table with one reader in the same commit, or a scratch model with an end date.
 
-**When NOT to apply**
-- A table with exactly one consumer inside the same commit boundary — the contract is the code review.
-- A scratch or exploratory model, explicitly marked as such with an expiry.
+**Settle first:** no contract yet: write one from what you see and call it a baseline; "the last load that worked" is not a contract · both versions known · the readers named (`lineage-trace`) · a judgment about meaning needs sample values, not only the schema.
 
-**Halt conditions / mandatory cites**
-- No contract exists — do not "diff against the last successful load". That measures drift from an accident. Declare a baseline contract from the observed schema first, and label it as a baseline, not a classification.
-- Contract version unknown on either side of a diff — halt.
-- Semantic classification requested with no value sample — schema alone cannot see it. Say which you had.
-- Consumers unenumerated — the required notice period cannot be computed. Run `lineage-trace`.
+## What it says
 
-## What a contract declares
+```yaml
+version: 3
+effective: 2026-02-01
+owner: billing-data
+grain: one row per invoice line
+freshness: { warn_after: 6h, error_after: 12h }
+columns:
+  - { name: line_id, type: bigint, nullable: false }
+  - { name: net, type: bigint, unit: minor units, currency_column: currency }
+  - { name: issued_at, type: timestamptz, zone: UTC }
+  - name: status
+    type: text
+    values: [open, closed]
+    meaning: closed is paid OR written off
+```
 
-| Field | Why it is in the contract |
-|---|---|
-| name, type, nullability | the mechanical shape; the only part most teams write down |
-| **unit** (cents / dollars / bytes / ms / count) | the single most common silent break |
-| **timezone** for every timestamp and derived date | the second most common |
-| accepted values for every enum | so a new member is a failure, not a silently-dropped `CASE` branch |
-| **semantics** — one sentence per non-obvious field | "`status = closed` means the invoice was paid OR written off" |
-| grain | one row means what |
-| freshness | how stale before a consumer must act |
-| version + effective date | a contract edited without a bump is not a contract |
-| owner | who agrees to a change, and who is told about one |
+Unit, zone and meaning are what a schema dump lacks, and what goes wrong most.
 
-The unit, the timezone, and the semantics are what separate a contract from a schema dump. A schema dump prevents type errors. A contract prevents wrong numbers.
+## Three kinds of change
 
-## The three classes of change
-
-| Class | Shape | What consumers experience |
+| Kind | Examples | What readers feel |
 |---|---|---|
-| **ADDITIVE** | new optional field; new accepted-value member on a passthrough field; widened numeric type; loosened nullability | nothing — *unless* a consumer uses `SELECT *`, in which case additive changes reshape their model. List those consumers explicitly. |
-| **BREAKING** | field removed or renamed; type narrowed or changed; nullability tightened; grain change | loud failure, migration window required |
-| **SEMANTIC-BREAKING** | unit change; timezone change; currency change; precision change; a new enum member existing branches drop into `else`; a reused code; a flag that starts being populated | **nothing fails.** Every downstream number moves. Found weeks later, by finance. |
+| Additive | a new optional column, a wider type | nothing, unless they use `select *` |
+| Breaking | removed, renamed, narrower, now required, new grain | a loud failure |
+| New meaning | cents to dollars, another zone or currency, a new status that falls in `else`, a flag that starts being filled | **nothing fails**; finance finds it weeks later |
 
-A change can be schema-additive and semantically breaking at the same time. Classify both dimensions and report the worse one.
+One change can be additive in shape and new in meaning. Report the worse.
 
-## Hunting the semantic class
+**Find the third kind** by comparing values between two dates: the mean moves by 10, 100 or an exchange rate with the rows steady; a new value; more NULLs; the hours shifted; amounts that now end in 00. Each one found becomes a standing test.
 
-Schema diffing will never find these. Compare value distributions between two snapshots:
+## Giving notice
 
-- **Unit / magnitude shift** — mean or median moves by roughly a power of ten, or by a currency-conversion-shaped factor, with row count unchanged.
-- **New enum members** — set difference on distinct values, then cross-reference every downstream branch that consumes the field.
-- **Null-rate shift** — a field that was never null starts arriving null some of the time.
-- **Timezone shift** — the hourly row-count histogram translates by a whole number of hours.
-- **Precision collapse** — values start ending in `00`; someone rounded upstream.
+The notice is as long as the slowest reader's cycle: a partner that reads monthly needs more than a week.
 
-Each of these becomes a standing assertion once found, so the second occurrence is caught by the suite instead of by a person.
+1. Publish the new version beside the old one.
+2. Move the readers, by name.
+3. Remove the old one on the date in the contract.
 
-## Notice and migration
+For a new meaning, first decide whether past numbers are restated. If not, the series has a break on a date, and every reader is told.
 
-The required notice is the longest refresh cycle among the enumerated consumers, not the producer's convenience. A partner that reads monthly cannot react to a week's notice, and "we announced it in the channel" is not a migration plan.
+## Where it is checked
 
-Migration shape for a BREAKING change:
-1. Publish the new version alongside the old.
-2. Repoint consumers, named individually from `lineage-trace`.
-3. Remove the old version after the stated deprecation window, which is a date in the contract, not a feeling.
+When data arrives (bad rows are set aside), in the data tests, on a schedule against sources you do not control, and in review: a changed shape needs a new version in the same commit.
 
-For a SEMANTIC-BREAKING change, add one step at the front: **decide whether history is restated**. If it is not, the series has a documented break at a date, and every consumer is told the date. If it is, that is a backfill with its own plan.
+## What to look for
 
-## Enforcement points
-
-A contract nobody checks is a document. Put it where it runs:
-- **At the boundary** — validate arriving data against the contract at ingestion; violating rows quarantine rather than propagate.
-- **In the suite** — accepted-values, null-rate bands, and measure-drift bounds as standing assertions.
-- **On a schedule** — diff the observed schema of uncontrolled sources against the contract, so drift is found by the check rather than by the dashboard.
-- **In review** — a change to a published model's shape requires the contract version bump in the same commit.
-
-## Detectors
-
-- A published table with no contract file.
-- A contract with no `unit` on a numeric measure, or no timezone on a timestamp.
-- A contract edited without a version bump.
-- An enum in a contract with no corresponding accepted-values assertion.
-- A source not under your control with no scheduled schema diff.
-- A deprecation with no expiry date.
-- A `SELECT *` in any model reading a contracted source — it makes every additive change breaking for that model.
+- a published table with no contract → `write-contract`
+- a number with no unit, a time with no zone → `declare-units-and-timezone`
+- a contract edited with no new version → `version-contract-change`
+- allowed values with no test → `assert-accepted-values`
+- a foreign source nobody compares → `schedule-schema-diff`
+- a deprecation with no date → `date-the-deprecation`
+- `select *` on a contracted source → `narrow-select-star`
 
 **Closure verbs:** `write-contract`, `declare-units-and-timezone`, `version-contract-change`, `assert-accepted-values`, `schedule-schema-diff`, `date-the-deprecation`, `narrow-select-star`.
 
-Each detector above closes with exactly one of these. Note what is deliberately absent: there is no verb for "semantic-breaking change detected". That class does not close by editing a contract — it closes by `version-contract-change` **plus** the consumer notice `lineage-trace` sizes, because the name and type are unchanged and nothing will fail on its own. Never invent a verb.
+A new meaning closes with `version-contract-change` **and** the notice to its readers.
 
-- `ai/patterns/data-quality-tests.md` — the assertions that enforce a contract continuously.
-- `ai/patterns/transformation-layers.md` — staging is where an additive change is absorbed.
-- `contract-diff` — the executor that produces the classification.
-- `lineage-trace` — the consumer enumeration that sets the notice period.
-- `@data-quality-auditor`, `@analytics-engineer` — the review agents.
+See also: [`data-quality-tests`](data-quality-tests.md), [`transformation-layers`](transformation-layers.md). Compared by `contract-diff`.

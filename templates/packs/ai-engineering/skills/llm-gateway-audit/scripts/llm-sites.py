@@ -1006,7 +1006,7 @@ def self_test():
         check(ms.get(('apps/api/src/reports/summary.ts', 'gpt-4-turbo'), {}).get('status') == 'DEPRECATED', 'gpt-4-turbo should be DEPRECATED on 2026-10-19')
         check(ms.get(('services/rag/app/answer.py', 'claude-3-haiku-20240307'), {}).get('status') == 'RETIRED', 'claude-3-haiku should be RETIRED')
         check(ms.get(('.env.example', 'gpt-4-turbo'), {}).get('where') == 'env', '.env.example model missing')
-        check(ms.get(('evals/promptfooconfig.yaml', 'gpt-4o-mini'), {}).get('status') == 'UNLISTED', 'promptfoo provider id missing')
+        check(ms.get(('evals/promptfooconfig.yaml', 'gpt-4o-mini'), {}).get('status') == 'DEPRECATED', 'promptfoo provider id missing')
         check(not any(m['file'] == 'CHANGELOG.md' for m in models), 'CHANGELOG read for model ids')
         ev = [dict(zip(ECOLS, ln.split('\t'))) for ln in open(os.path.join(out, 'evals.tsv'), encoding='utf-8').read().splitlines()[1:]]
         check(any(e['kind'] == 'ci-eval' and 'masked=|| true' in e['detail'] and 'telemetry_off=-' in e['detail'] for e in ev), 'masked CI eval not found: %s' % ev)
@@ -1018,7 +1018,7 @@ def self_test():
         rc3 = run([os.path.join(tmp, 'missing'), '--quiet'], Sink(), Sink())
         check(rc3 == 2, 'missing root must exit 2')
         so4 = Sink()
-        rc4 = run([root, '--models=' + table, '--today=2027-03-01', '--strict', '--quiet'], so4, Sink())
+        rc4 = run([root, '--models=' + table, '--today=2027-06-01', '--strict', '--quiet'], so4, Sink())
         check(rc4 == 4 and 'STALE' in ''.join(so4.buf), 'stale table must print STALE and exit 4')
         rc5 = run([root, '--quiet'], Sink(), Sink())
         check(rc5 == 0, 'plain run must exit 0, got %s' % rc5)

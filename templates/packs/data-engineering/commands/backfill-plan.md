@@ -1,5 +1,5 @@
 ---
-description: Plan a safe backfill or reprocess of a warehouse model — bounded scope, shadow target, cost and runtime estimate, validation against the live table, cutover, and rollback. Read-only by default; produces a plan and a ledger, never an in-place overwrite.
+description: "Use when asked to backfill, reprocess or restate a warehouse table: limits, a side table, cost, checks against the live numbers, switch and way back. Writes a plan, never the live table. Not for a load that is itself broken (/data-fix)."
 kind: command
 pack: data-engineering
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
@@ -7,158 +7,47 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 # /backfill-plan <model> [--from <date>] [--to <date>] [--reason "<why>"]
 
-Backfills are the most dangerous routine operation in a warehouse. They rewrite history, they run at a scale nothing else does, and the failure mode is silent: the numbers change and nobody knows which run produced them. This command produces the plan — scope, target, cost, validation, cutover, rollback — before anything is written.
+A backfill rewrites history and fails quietly: the numbers change and nobody knows why. This command writes the plan and its record. A person runs the switch.
 
-## When to use / NOT to use
+**Three rules.** The new data goes to a side table (another table, a versioned dataset, separate partitions), never over the live one. The range, rows, bytes and cost are known before anything runs. The live totals are saved before the first chunk, or nobody can explain what moved.
 
-- USE: a bug in a model was fixed and history must be restated; a source system corrected past data; a new column must be populated for existing rows; a late-arriving batch fell outside the incremental lookback window; a model's grain or key changed.
-- NOT: the normal incremental run catching up a day or two — that is the schedule, not a backfill.
-- NOT: a one-off analytical query over history — that is a query, and it writes nothing.
-- NOT: reprocessing to fix an ingestion/movement defect — fix the loader first (`/audit-data-quality` finds it through `incremental-load-scan`, `/data-fix` closes it; the data-pipeline overlay's `/audit-pipeline` corroborates when installed); a backfill through a broken loader reproduces the corruption at scale.
+Not this command: the normal run catching up a day; a query that writes nothing.
 
-## Phases applied
+## 1. Refuse until these are settled
 
-1-3 + 4 (the plan is the generated artifact) + 6. **Phase 5 (Update) is deliberately not executed by this command** — it plans and validates; the operator executes the cutover.
+- **The load is safe to repeat.** Run `incremental-load-scan` on the model: §2 (key), §7 (overwrite) and §8 (backfill shape) are refuted or fixed, with V540, V546 and V550 shown on the side table. Not proven: `BLOCKED: loader gate`, with the run-twice recipe in the plan. Reading the code does not clear it. Without that skill, `/audit-pipeline` of the data-pipeline overlay may clear it.
+- **May closed periods change?** If not, it is a business decision first. Who signs?
+- **A way back:** the old version is kept somewhere.
+- **Every reader is named** (`lineage-trace`, `NODE=model.<name>`); a `PARTIAL` trace is written in the plan as a gap.
+- **The window is a parameter,** so a past date gives the same result each time.
 
-## The Premise (read this first, internalize, do not deviate)
+`askPolicy` decides how the questions are put ([`ask-policy.md`](../../../snippets/ask-policy.md)).
 
-**In-place overwrite is forbidden.** The backfill writes to a shadow target — a separate table, a versioned dataset, or an isolated partition set. The live table changes only at a single cutover step that is reversible. A plan that mutates the live table is rejected outright, whatever the urgency.
+## 2. Write the plan, six parts
 
-**Scope is bounded before cost is estimated, and cost is estimated before anything runs.** "Reprocess everything" is not a scope. Name the partition range, the row count, the bytes scanned, and the money. A backfill with no cost estimate is an unbounded spend authorised by nobody.
+1. **Range:** exact partitions, cut into chunks that can be retried alone. For each: rows, bytes, cost, time. Take them from `warehouse-scan-audit` and the platform's history for a normal day, times the chunk. Not readable: `UNKNOWN` and what access settles it, never a guess. Fixed capacity: `N/A (flat rate)`, and say what else will wait.
+2. **Side table:** its name and how long it stays after the switch.
+3. **Freeze:** which schedules stop, for how long, who starts them again. The normal run never writes the same partitions meanwhile.
+4. **Before picture:** the query for the live totals per period, and where its result is kept.
+5. **Checks** (§ 3), and the change you **expect** and why, written before the run.
+6. **Switch and way back:** one step (partition swap, rename, view), its exact reverse, and the date after which it no longer works. Then which downstream models are rebuilt, and who is told, before the switch.
 
-**The old numbers are evidence.** Snapshot the live table's aggregate totals per period BEFORE the backfill. Without the before-picture there is no way to explain what changed, and "the numbers moved" becomes an unanswerable question from finance.
+## 3. Checks before the switch, per chunk
 
-**Halt conditions (refuse to produce an executable plan):**
-- **The loader gate is not cleared** for the target range. The gate, in order of preference:
-  1. **`incremental-load-scan` (this pack) — always when installed.** Run it on the model's load path; its §2 (merge key, nullable key), §7 (overwrite scope) and §8 (backfill shape) rows for this target must each be `Refuted` or `Fixed`, with the oracle result attached — V540 (the same chunk twice → identical count and checksum), V546 (one partition overwritten → the others' checksums unchanged), V550 (the range backfilled twice → identical aggregates). A `[report-flagged]` row on §2/§7/§8 keeps the gate closed until its oracle runs on the shadow target.
-  2. **Without the pack's detectors** (an older install): the data-pipeline domain overlay's `@schema-reviewer` with `lens: .claude/lenses/data-pipeline-review.md` / `/audit-pipeline`, when that overlay is installed, clears the loader; its verdict is cited by file and date.
-  3. **Neither installed:** the plan is `BLOCKED — loader gate`, and the plan's Validate section carries the replay-twice recipe (V540 on one chunk into the shadow target) for the operator to run before the first real chunk. The gate is never waived by reading the loader.
-- The restatement policy is undeclared: may a closed period's published numbers change? If they may not, the backfill needs a business decision, not an engineering plan.
-- No rollback target exists (the prior version is not retained anywhere).
-- The consumers are unenumerated — `lineage-trace` has not been run.
-- The run window is not parameterised, so a past date cannot be reprocessed deterministically.
+`grain-probe` on the side table finds no duplicate · rows per period against live · each headline total against live and against the expected change · no fact without its dimension · the model's tests pass there · one period agrees with the source system · one chunk run twice changes nothing (V540; the range twice, V550).
 
-## Phase 1 — Understand
+**A change you did not predict stops the plan.** "Probably the fix working" is not a reason: find the rows.
 
-Confirm:
-- **Model and range** — exact partitions/dates, not "recent history".
-- **Reason** — bug fix, source correction, new column, late data, structural change. The reason determines whether the output should differ from the current table at all.
-- **Expected delta** — should totals change, and roughly by how much? A backfill that "should change nothing" but does is the most informative failure available; state the expectation up front so the validation can catch it.
-- **Restatement policy** — are the affected periods closed? Who signs off?
-- **Freeze window** — will the normal schedule be paused for the affected model during the backfill? Concurrent normal runs and a backfill writing the same partitions is the classic double-write.
-
-## Phase 2 — Organize
-
-Split the range into **chunks** sized so that one chunk fits comfortably inside the platform's limits and can be retried alone. Chunk by the model's partition key, most-recent-first when the recent data matters more, oldest-first when the goal is a clean full history.
-
-For each chunk record: partition range, estimated rows, estimated bytes scanned, estimated cost, estimated runtime.
-
-**Dispatch `warehouse-scan-audit` to produce those four figures — do not derive them here.** That skill reads the platform's query history for this model, reports bytes scanned and cost per normal run, and — this is why it must be the source — returns `UNKNOWN — requires query history access` where the history is unavailable rather than a plausible-looking guess. A chunk table whose cost column was reasoned rather than read is exactly the "unbounded spend authorised by nobody" the Premise refuses, and it looks identical to a real one on the page.
-
-Where the skill returns `UNKNOWN`, the chunk table carries `UNKNOWN` in the cost column and the plan states what access would settle it. That is a valid plan; a plan with invented numbers is not.
-
-Where the platform bills flat-rate capacity rather than per-byte, the money column is `N-A (flat-rate capacity)` and the binding constraint is the slot/queue contention the backfill adds — say so instead of reporting a marginal cost of zero, which reads as "free" and is not.
-
-## Phase 3 — Retrieve
-
-**ALWAYS** — see [`templates/snippets/phase-3-always-reads.md`](../../../snippets/phase-3-always-reads.md).
-
-Additionally:
-- `ai/patterns/transformation-layers.md`, `ai/patterns/dimensional-model.md`.
-- `.claude/rules/data-engineering-principles.md`.
-- The model's incremental configuration: unique key, predicate, lookback window, full-refresh trigger.
-- `warehouse-scan-audit` output (dispatched in Phase 2) — the platform's query-history statistics for this model's normal daily run. The per-chunk estimate is derived from measured daily cost multiplied by chunk size, never guessed, and stays `UNKNOWN` where the history could not be read.
-- `lineage-trace` output (its `NODE=` trace): every downstream model, dashboard, export, and reverse-ETL sync that reads this table; a `PARTIAL` trace is carried into the plan as a named gap.
-- `incremental-load-scan` output for the model's load path (§2, §7, §8 — the loader gate above), with the effective `unique_key`, `incremental_strategy`, `on_schema_change` and `full_refresh` and where each came from (`scripts/model-graph.py`).
-
-## Phase 4 — Generate (the plan)
-
-The plan has six required parts. A plan missing any part is not executable.
-
-1. **Scope** — the chunk table with per-chunk rows, bytes, cost, runtime, and the totals.
-2. **Shadow target** — where the rebuilt data lands (a suffixed table, a versioned dataset, an isolated partition set), and how long it is retained after cutover.
-3. **Freeze** — which scheduled runs are paused, for how long, and who re-enables them.
-4. **Before-snapshot** — the query that captures live aggregate totals per period, and where its output is stored. Run it before the first chunk.
-5. **Validation** — the comparisons that must pass before cutover (below).
-6. **Cutover and rollback** — the single atomic step that swaps shadow into live (partition swap, table rename, view repoint), and the exact inverse step, with the retention window during which the inverse is possible.
-
-## Phase 6 — Validate
-
-Before cutover, all of these run against the shadow target and their output goes in the ledger:
-
-- **`grain-probe`** on the shadow target. Duplicates mean the backfill itself fanned out.
-- **Row-count comparison** per period, shadow versus live, with the delta and its explanation.
-- **Measure-total comparison** per period for every headline measure, shadow versus live, against the expected delta stated in Phase 1. An unexpected change is a stop, not a note.
-- **Referential completeness** — no fact rows orphaned by the rebuild.
-- **Assertion suite** — the model's full assertion set runs against the shadow target and passes.
-- **Spot reconciliation** — at least one period reconciled against the source system.
-- **Idempotency proof** — reprocess one chunk twice into the shadow target; count and checksum must not move (V540; the range-twice variant is V550). This is the loader gate's oracle run for real on the shadow target.
-
-### Backfill ledger — REQUIRED OUTPUT ARTIFACT (the plan is not approved until this table exists)
+## 4. Output
 
 ```
-Chunk (range)     | Rows est. | Bytes est. | Cost est. | Runtime est. | Probe | Row Δ vs live | Measure Δ | Assertions | Status
-2026-01 … 2026-03 | 41.2M     | 380 GB     | $1.90     | 22 min       | unique| +0.02%        | +$1,204   | 6/6 pass   | VALIDATED
+## /backfill-plan: <model>, <date>
+Reason: <…>   Range: <from> to <to> (<n> chunks)   Expected change: <…>
+Side table: <name>, kept <n> days   Freeze: <schedules>, by <role>, <window>
+Total: <rows> · <bytes> · <cost> · <time>   Readers: <named>
+| Chunk | Rows | Bytes | Cost | Time | Probe | Rows vs live | Totals vs live | Tests | Status |
+Switch: <one step>   Way back: <its reverse>, until <date>
+Status: APPROVED-FOR-CUTOVER | BLOCKED: <what is missing>
 ```
 
-Per-row `Status`:
-- **VALIDATED** — every check above ran and passed, and the observed delta matches the expectation stated in Phase 1.
-- **UNEXPLAINED-DELTA** — the numbers moved in a way Phase 1 did not predict. Stop. Investigate before cutover; this is the check earning its keep.
-- **FAILED** — probe found duplicates, an assertion failed, or the double-run changed totals.
-
-## Output format
-
-```
-## /backfill-plan — <model> — <date>
-
-Reason:          <bug fix | source correction | new column | late data | structural change>
-Range:           <from> → <to>   (<N> chunks)
-Shadow target:   <path/name>     retained <N> days after cutover
-Freeze:          <schedules paused>  by <owner>  for <window>
-Expected delta:  <stated up front>
-
-Total estimate:  <rows> rows · <bytes> scanned · <cost> · <runtime>
-Consumers affected (lineage-trace): <N> models · <N> dashboards · <N> exports (named)
-
-Backfill ledger: <the table above, verbatim>
-
-Cutover step:   <the single atomic operation>
-Rollback step:  <the exact inverse>  possible until <date>
-
-Status: <see gate below>
-```
-
-### Closure gate — APPROVED-FOR-CUTOVER only when every ledger row is VALIDATED
-
-- **`Status: APPROVED-FOR-CUTOVER`** — every chunk VALIDATED, the shadow target complete, the before-snapshot stored, the rollback step written and its retention window stated, and every affected consumer named and notified.
-- **`Status: BLOCKED — unmet: <list>`** — any chunk UNEXPLAINED-DELTA or FAILED, or any halt condition still open. Name each and why.
-
-This command never sets `COMPLETE` on its own. Cutover is an operator action; this plan authorises it and records the evidence.
-
-## Hard rules
-
-- **Never overwrite in place.** Shadow target, then one reversible cutover.
-- **Never run a backfill while the model's normal schedule is live** on the same partitions.
-- **Never skip the before-snapshot.** It is the only way to explain what moved.
-- **An unexplained delta stops the run.** "It is probably the fix working" is not an explanation; find the rows.
-- **Rollback must be possible for a stated window**, and the plan states the date it expires.
-- **A backfill on a loader not proven idempotent is refused**, not attempted carefully.
-
-## Failure modes
-
-- Reprocessing "everything" because bounding the range felt like extra work; the bill arrives later.
-- Backfilling into the live table over a weekend, with the only record of what changed being the absence of complaints.
-- Cutover succeeds, downstream marts are not refreshed, and dashboards mix rebuilt and stale data for a week.
-- The double-run idempotency check skipped because "it is a merge" — merges on the wrong key duplicate too.
-- Rollback nominally possible, but the prior version's retention expired three days before anyone noticed the regression.
-- Consumers notified after the fact; an external partner had already exported the old numbers.
-
-## Related
-
-- `@dag-reviewer` — the graph configuration that makes a re-run deterministic.
-- `@analytics-engineer` — the incremental configuration and lookback window that determine whether a backfill was needed at all.
-- `@warehouse-modeler` — the partitions and grain the rebuild must preserve.
-- `grain-probe`, `lineage-trace`, `warehouse-scan-audit` — the executors.
-- `incremental-load-scan` §2/§7/§8 — the loader gate (above); `/audit-pipeline` / `@schema-reviewer` with `lens: .claude/lenses/data-pipeline-review.md` (data-pipeline overlay) only when the pack's detectors are absent.
-- `/data-fix` — closes a loader finding before the plan is re-run.
-- `.claude/rules/data-engineering-principles.md`.
+A chunk is `VALIDATED` (every check ran and matched), `UNEXPLAINED-DELTA` or `FAILED`. `APPROVED-FOR-CUTOVER` needs every chunk validated, the before picture saved, the way back dated and every reader told. Never `COMPLETE`: the switch is a person's act.
