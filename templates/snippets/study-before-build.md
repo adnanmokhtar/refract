@@ -183,6 +183,9 @@ A rule that holds for new records meets the old ones on the day it ships. Count 
 read-only, the way the project allows it:
 - how many rows do not meet the rule (records it would refuse, or that lack what it needs);
 - how many open records would compute differently from now on, and by how much;
+- what an existing record gets the first time the new action, or a new door to an old one, is pressed
+  on it: each figure it would move, with an example (a bulk button that gives an old refusal its
+  refusal cost moves money no single press had moved yet);
 - what happens to each group: repaired first, kept on the old rule, or changed, and who said so.
 
 The numbers go in the brief (`Existing:`), with the query in `study.md`. Where this session may not
@@ -278,13 +281,20 @@ Gaps:         <what the card leaves unsaid, contradicts or would break — our p
               <source> | Q<n>>                                                          (§ 5)
 Where:        <the screens / portals / roles it reaches>
 To approve:   <every new or changed string, counted and written in each language · every migration by
-              name, those already on the card's branch included>
+              name, those already on the card's branch included · every saved figure that will differ>
 Test it:      <how a person checks it>
 Questions:    1. … (options)        (none → "none")
 ```
 
 A small task (one label, one condition) keeps `Problem`, `We will` and `Questions`, and drops the
 rest. `Existing`, `Gaps` and `To approve` with nothing in them are dropped from any brief.
+
+**`To approve` is looked for, not waited for.** The person is here now and is not here at night; what
+the build finds later stops it or lands on them in the morning. Before the brief is shown, walk each
+screen the card reaches and write the sentence for every state it can end in: done, done in part,
+refused (each reason), too many or too large, nothing to show, still working. A string, a migration or
+a changed figure that first appears after the approval is a miss of the study: the build goes on with
+the best wording, lists it once at the end, and `What we learned` names the state nobody walked.
 
 Under `/task`, the approved brief grows into the plan of the card's task file
 ([`task-file.md`](task-file.md)): `Problem` and `We will` become `Asked`; `Where` becomes

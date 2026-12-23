@@ -973,10 +973,14 @@ def set_header(text, name, value):
     return head + rest
 
 
+# Written by the hooks and by lock-acceptance.sh beside a step, never the step's own work.
+RECORDS = (".claude/locks/", ".claude/evidence/", "ai/runs/")
+
+
 def outside_changes(top, rel):
     status = git(top, "status", "--porcelain", "--untracked-files=all")
     paths = [line[3:].split(" -> ")[-1].strip('"') for line in status.splitlines() if line.strip()]
-    return [p for p in paths if p != rel]
+    return [p for p in paths if p != rel and not p.startswith(RECORDS)]
 
 
 def commit(top, rel, message):

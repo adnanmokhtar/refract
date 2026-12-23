@@ -273,7 +273,9 @@ per new primitive or dependency. Then:
    carrying `design.md § Constraints` and the fired standards rows, each task one line under
    `## Steps` — `- T-001 (AC-001, AC-002) [lane: backend] <step>` — in dependency order.
 5. `python3 .claude/scripts/trace-matrix.py <run-id> --phase=plan` — REQ → AC → task → test with no
-   orphan. Then `@plan-critic` (`phase: P5`).
+   orphan. Then `@plan-critic` (`phase: P5`) and, beside it, `@test-reviewer` on the contract and its
+   red tests: a missing case, a fixture that cannot be right, an assertion too weak or a criterion
+   wider than the requirement. Every finding is fixed **before** the lock, where it costs an edit.
 6. **H2 — one combined gate** (T2/T3). Pause once and show everything the human needs:
 
    ```
@@ -314,7 +316,8 @@ per new primitive or dependency. Then:
   and dispatch the implementer as usual.
 - **T1:** you may build directly, following the lane skill's Phase 3–4.
 - Returns: `DONE` → next task; `SPEC_CONFLICT` → stop, end the run **BLOCKED**, show the human the
-  criterion, the requirement and the evidence (only a human reopens the lock);
+  criterion, the requirement and the evidence. A test to add, tighten or repair is not a conflict
+  and stops nothing: amend the contract ([`acceptance-contract.md`](../../../snippets/acceptance-contract.md) § 4);
   `NEEDS_INPUT` → asked, or that task parked and the next one built, as `askPolicy` `midRun` says. Under `/task`, when no answer comes in the session, `/task` parks the card the same way as at a T3 gate, and the run resumes from `run.json` in its kept worktree (`--resume=<run-id>`) once the answer is in. A red criterion after `THR-LOOP.fix_loops_max` fix loops → INCOMPLETE.
 - After the last task: `python3 .claude/scripts/risk-tier.py --run=<id> --diff --write`. A promotion
   back-fills the phases it re-opened before P7.
@@ -354,7 +357,7 @@ security → business → performance → code → observability). Each gets a b
 The lane floors (risk-bearing diff: minimal observability sign-off + diff-scoped security
 pre-flight) apply at every tier. At T3 the operability lens also checks `release.md` (flag or kill
 switch, migration order, rollback, staging checks, success-metric instrumentation). Review rounds
-cap at `THR-LOOP.review_rounds_max`; a fix re-runs the lens that found it — under `/task` also `@code-reviewer` and the reviewer of every area the fix's files are in ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5).
+cap at `THR-LOOP.review_rounds_max`: a round's findings are fixed together, then read once — under `/task` by the two-rounds rule ([`card-run-record.md`](../../../snippets/card-run-record.md) § 5).
 
 ## P12 — Final quality gate (the verdict)
 
@@ -434,7 +437,7 @@ Next:       /ship (commit + PR) · a human merges
 - One writer of source at a time; parallel writers only at T3, in worktrees, on disjoint paths.
 - A missing reviewer is `UNREVIEWED(<axis>)` and the run is INCOMPLETE — never an inline self-review.
 - COMPLETE only from a fresh PASS `verdict.json` signed by the verifier.
-- `SPEC_CONFLICT` ends the run BLOCKED; only a human reopens a locked contract.
+- `SPEC_CONFLICT` ends the run BLOCKED; only a human reopens a locked contract to drop or loosen a test. Adding, tightening or repairing one is an amendment and never waits for a person.
 - `--yes` never replaces H1, H3, H4, or H2 at T3, and no `askPolicy` does either — except `tierGates: brief` for H1 and H2 at T3 (`ask-policy.md` § 8). H3 and H4 never.
 - Under `askPolicy` `report: end` the run ends with one list of every decision it made without
   asking, each to approve or send back ([`ask-policy.md`](../../../snippets/ask-policy.md) § 5).

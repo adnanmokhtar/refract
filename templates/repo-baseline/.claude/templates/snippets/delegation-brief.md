@@ -66,8 +66,9 @@ dispatching the judge under another agent type.
 `DONE` · `INCOMPLETE` · `BLOCKED` · `NEEDS_INPUT` · `SPEC_CONFLICT` · `UNREVIEWED(<axis>)`.
 `SPEC_CONFLICT` is the builder's abort: a locked criterion contradicts the requirement, so the
 builder **stops and says so** (criterion id, the requirement it contradicts, the evidence) instead
-of bending the code or the test. Only a human reopens a locked contract
-(`.claude/scripts/lock-acceptance.sh --reopen`, run outside the session: test-lock.sh denies it from
+of bending the code or the test. A test to add, tighten or repair is no conflict: the session amends
+the contract ([`acceptance-contract.md`](acceptance-contract.md) § 4) and goes on. Only a human
+reopens a locked contract to drop or loosen a test (`.claude/scripts/lock-acceptance.sh --reopen`, run outside the session: test-lock.sh denies it from
 one — a locked test changes only when the requirement it pins changed, recorded in the run record —
 and asks only where the project opts in with `.claude/.test-lock-ask`).
 

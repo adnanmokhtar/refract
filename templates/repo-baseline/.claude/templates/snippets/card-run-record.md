@@ -206,6 +206,16 @@ the fix's files are in** (the fix to a controller re-runs `api-reviewer`; to a r
 `tenant-isolation-reviewer`). An area reviewer whose area the fix did not touch stays good;
 `test-reviewer` (when no test changed) and the second reader are carried by the later
 `code-reviewer` run. Nothing else carries a review: one lens never vouches for another's area.
+
+**Two rounds, then one reader.** Round 1 reads the whole card, every reviewer side by side. Its
+findings are fixed **together**, all of them, before anyone is dispatched again. Round 2 reads those
+fixes. From there on `test-reviewer`, `api-reviewer`, `ui-reviewer`, `i18n-auditor` and the a11y
+judge are done: a later fix is read by one `code-reviewer`, and by the reviewer of a risky area
+(`tenant`, `schema`, `security`, `money`) only when the fix is in it. A round is never dispatched
+for one finding while others are open, and a round-2 finding that is not a wrong result a user can
+reach is recorded in `review.md` as decided, not chased. Measured on one card without this rule:
+eight rounds, forty-seven dispatches, five hours.
+
 **An area in `touches` that no path of the card reaches** (the brief said money; the COD rule sits
 in `order.financial-policy.ts`, which no money path names) has no paths to read a fix against: its
 reviewer runs again after ANY code change that follows its review. List the project's own paths

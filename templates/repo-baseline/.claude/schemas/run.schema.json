@@ -109,14 +109,14 @@
     },
     "approvals": {
       "type": "array",
-      "description": "Human gates passed. by = human for H1–H4; plan-critic only for its stand-in role (H2 at T1 or under --yes). The artifacts' hashes bind the approval to what was shown.",
+      "description": "Human gates passed. by = human for H1–H4; plan-critic only for its stand-in role (H2 at T1, under --yes, or at T3 under askPolicy tierGates: brief); brief = the approved card brief standing in for H1 under tierGates: brief. The artifacts' hashes bind the approval to what was shown.",
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["gate", "by", "at", "artifacts"],
         "properties": {
           "gate": { "enum": ["H1", "H2", "H3", "H4"] },
-          "by": { "enum": ["human", "plan-critic"] },
+          "by": { "enum": ["human", "plan-critic", "brief"] },
           "at": { "$ref": "#/$defs/ts" },
           "artifacts": {
             "type": "array",

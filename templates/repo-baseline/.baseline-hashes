@@ -29,6 +29,7 @@
 .claude/GUIDE.md  62569a5dd13b2074da856129dd1dac92f574585e5d87e924eed17dd22e368ec4
 .claude/GUIDE.md  6385a072797713dac7f97885516e97b452e7ac6cfbf2fe2cf5614b95c79f2073
 .claude/GUIDE.md  66a2d8ce5af3d5c18b6002047f50beb8c0a748352224ae79af9f20b82c0c7e48
+.claude/GUIDE.md  6ef1e70d6ba576f320e32a8d8faf8548731f577372c0ec2af15e46b77fc2be06
 .claude/GUIDE.md  726a1cf4ea24e06c5de50face4a2112d2737b1a9efb58742ef2c87c2ad07b3d8
 .claude/GUIDE.md  795eceea0475ee885d626cafcfec9295b868ac9ba4e28b763179d0a5ee400a18
 .claude/GUIDE.md  8416fd5b6d18a6776d6161bde35e2f6e7ecf9cd58cc46f936e5e16e59a1c0c84
@@ -227,6 +228,7 @@
 .claude/hooks/test-lock.sh  6a2d5f053b0a6f2ed0a17aae68502a754bb5f1691065e2722f81984819683531
 .claude/hooks/test-lock.sh  9c4a8b47518060a072efa8f77b6762f8077bc77730c09280bc64e5536afb3709
 .claude/hooks/test-lock.sh  a54a3f2b2d7544b14719a5c85d3593fb32654fffd939231faabd974588cfbdcc
+.claude/hooks/test-lock.sh  c09f3c9a0440762bd7c1ba1acb167beadefe9917e97b4ae8301d5a78559d27e7
 .claude/hooks/update-session-log.sh  488dc68d38e1f4a6ba8cc0ca1338ab3fccd27b84018cce44e187a0573b5cf7f3
 .claude/hooks/update-session-log.sh  9b23ee35ef8d02e48eb8e1a33545bded5ded3122bb201d6a92bc8f536405c253
 .claude/hooks/update-session-log.sh  9d7667745b27d9349379015ce26b6f8125a3be0fd6af1ed9dafc37c5b5a62e23
@@ -305,6 +307,7 @@
 .claude/schemas/findings.schema.json  2998b8e9c03988c892088548ec785dea87abfdb113794d9ad980f4ff46509719
 .claude/schemas/findings.schema.json  8d4ebecf58d64dc311a5e7abcda3c5983cea44fcb637ff7272d39707ec71d1eb
 .claude/schemas/hypotheses.schema.json  bea872420496d908d852f288afb8550495e28c1837d1909e5096aa02cc32b391
+.claude/schemas/run.schema.json  c2f81f8a04da8d3dd475f7e695c5ab2a6617561dd691ae1804fc9470cce3e6eb
 .claude/schemas/run.schema.json  c59daceb73284b80f488c54011176ce6117d496e276105deddd0c8c4a5759280
 .claude/schemas/verdict.schema.json  357b7364588fcf3f9214eed523f88d7d57e8046394dfcaf0f3cdfa16e6d5fc62
 .claude/scripts/baseline-capture.sh  922decd9349cd0f68296db2324bedff3fe0076e8ceed774231d809d7749e0f27
@@ -317,6 +320,7 @@
 .claude/scripts/findings-check.py  d6d698c0c3ba33cf130d92a7588b53d20b4c3f5b8ac99387b9ebc4bcccafb7ae
 .claude/scripts/gate-check.py  0550eb0bf57dc3bc33af9c9b181c4222b123338bfa7a2eb314033173fbe40bcd
 .claude/scripts/gate-check.py  2f2ce62fa4f92058ba4f3a26c4f4b5759a0b3556d12c9fdccc3e2891af11eda6
+.claude/scripts/gate-check.py  44dc9dc7509f403e2d3658315ea73b1cc9e302b43b823d9f445982b1e409602f
 .claude/scripts/gate-check.py  5c8674351e0314eb0e8a5fdcb370e2309d7f0195a88b9d663094c554d64d11a9
 .claude/scripts/gate-check.py  70201efb02dbb7feb3620cb2673656ff7a976c1ae55323357918d7678bbe7b29
 .claude/scripts/gate-check.py  7b41391097d6b10ef157694bd9f20015434e5e249c251026863492e67c450f20
@@ -329,6 +333,7 @@
 .claude/scripts/judge-guard.py  1ca3fa0110f42d925797e5479c1af144f9b05440f99954be1b3be67d6bcc7720
 .claude/scripts/judge-guard.py  b4816c5e154faba5ed5aa165a74130f34b48cd5919433d6b275cf0aade298e9e
 .claude/scripts/judge-guard.py  fe3809246fc6bf8f93e968d7600baa9436e9b5888adf4d1f6020d4d63fc1f14e
+.claude/scripts/lock-acceptance.sh  469b702f6cc9c4d49f8e2d6b6879eed322d2fc33b8c6f4e6b35d3ab7d8f5365c
 .claude/scripts/lock-acceptance.sh  64cbd642f60cc6c914547852dbbe3c7d48d590b95017025db8f6b6ce7c74ea96
 .claude/scripts/oracle-check.py  18c95d29ae5cb8a74b0730fb2c6f8465991936ce66a57fa64d071e3916fbe778
 .claude/scripts/oracle-check.py  fc61cbe51a58c35861953d82d805db31e7a95daa1c6c20af286acec5eaffe626
@@ -350,6 +355,8 @@
 .claude/scripts/refract_records.py  887795ae0f4b31e48e4fa14a00b30b42345de4786f6c21dcd347031a810440af
 .claude/scripts/refract_records.py  8d6a6830bc05ac312aa3810251e325ab07144f96a88812ff2b656f9ec1fbb13f
 .claude/scripts/refract_records.py  960e61cceb367f4c81fc073b5e26ddfecfacbe00ec96a747b0d5dc68f03bf39b
+.claude/scripts/refract_records.py  cbaa46331321832144a201cbbe77a3adc0327fc7738cbb7e89404df421ef2c7f
+.claude/scripts/refract_records.py  fcc3386374bf04ccb7e66b190785d9bfd2225a181ed565db99d2cb2efc846741
 .claude/scripts/requirements-check.py  04588401b7921b4bc191a11669d8de5ebb2788df238db922a33821dca0c43654
 .claude/scripts/requirements-check.py  2609c4148411ad4154058bec11928890c9b19bac3be79452930b32c431c1a080
 .claude/scripts/requirements-check.py  28c4fdefc3b57a144ad9f5e669e33364e693b2dd14018a7293dce9fbf790f90f
@@ -368,6 +375,7 @@
 .claude/scripts/requirements-check.py  c5a307d882e5fa9d8c5cd67aa6686332ecf6720b188f307f96e330fe324905b4
 .claude/scripts/requirements-check.py  d0a1a4584553e042d764080808f75f47b3107087493cf0966830501d204a0b1b
 .claude/scripts/requirements-check.py  dc667ee5f21fc1c5652589018ee0e191062bbf2da39546b2349bdcfec72fde19
+.claude/scripts/requirements-check.py  de702b1d73548d6fdbe5d44339543d392b86eecad06488376c9057e4eb48025e
 .claude/scripts/requirements-check.py  e60b8153adbc1e9bf120c31be4ddfbabf28da0161e068c986332a9cc4620a27a
 .claude/scripts/requirements-check.py  eade49bb3473f26a7318b9839f5b5b167ba65236a1fe977ce97e1d08b92c7263
 .claude/scripts/requirements-check.py  ed05a8626c526b85c751b315df9b1d69aece50738f380c671e837d043c1538ca
@@ -393,6 +401,7 @@
 .claude/scripts/task-file.py  971f48613beaa1c597da8481c20014582c39fe78e894aafdd435a12dd9432292
 .claude/scripts/task-file.py  ae83675a93cb16085d8e9a49e4784f7e2ce19695403673ae3f2dc8281f56fbe9
 .claude/scripts/task-file.py  b488d3543c0bcf41f71b3c6bd513028cfb91a625c20a61efabce63ff08f2842f
+.claude/scripts/task-file.py  b4c70a571cc0a3067ca4f44d7f37885f92eeaa6308a40190e721a10fce160901
 .claude/scripts/task-file.py  be377bedf1c5f6889f5f975d3bb978eba6426e0c4d1bd504631d38cb753ad8c1
 .claude/scripts/task-file.py  c5cc83d93764cca330a37a6884a6cc064a940e0f360eb2e6f89355b63aa8cbd4
 .claude/scripts/task-file.py  cb09bf18b13a5529c9fcc422415444f08da882501eb1023a231f5999b20a5003
@@ -491,6 +500,7 @@
 .claude/templates/governance/tiers.json  a7ff62bad9ec49a30b2b715086baf6de70b103749368daf112a4b08f535aba1e
 .claude/templates/snippets/acceptance-contract.md  ae1ebacb6ab043c85060b026918f6bbef3f149591bd9edb2d32cea948bd281f1
 .claude/templates/snippets/acceptance-contract.md  c4acf61377e495edf9d9a19777eadaf4a94a7b4bca1383f89a742982f2aac601
+.claude/templates/snippets/acceptance-contract.md  f69b9b7e6151f945c61906f19207b611af5346a60265df76c03ae6703e7935ba
 .claude/templates/snippets/acceptance-contract.md  f89ab63f415a556502cc8daca924774afc28cdfe1991c688ad8c7ff9065dbee7
 .claude/templates/snippets/actionable-next-steps.md  a0167c0232d41e8d641f6aa61cb3e2f80d9179d752bdfab951e18e789897e73e
 .claude/templates/snippets/actionable-next-steps.md  e95d3a763090e1af9fde1e10b03f1fdecc51477abc40df52668c84dabf642b6e
@@ -516,6 +526,7 @@
 .claude/templates/snippets/card-run-record.md  2fc88a191301bf7634fcf5e6923a19dfda7941210b8da597de1de03ce10f6447
 .claude/templates/snippets/card-run-record.md  6968f1d258b2d4d38fe5ad1ee39e554be2a740b45fc54b7a68d25ccbb36eea6b
 .claude/templates/snippets/card-run-record.md  71cde895b06fcacf63c6c540741a5e0ca67c30bed2074122b86bc9b120893ca3
+.claude/templates/snippets/card-run-record.md  8e74117737d82e64b22ff523f3cfbc65b4957a42b85b7000ab289bb29f4d2d87
 .claude/templates/snippets/card-run-record.md  a64b1341376ea315644ec8d42025772880003415203649b88a201788e8dc2d55
 .claude/templates/snippets/card-run-record.md  a82a5979fef4aeae0d8f90b9ec844d2a032a1017383d2d9fb95f9dd2186762d3
 .claude/templates/snippets/card-run-record.md  c225fe0a1326855a281f319b3f40ef036246d30c881e95ab0dd30a7d57df6dbe
@@ -538,6 +549,7 @@
 .claude/templates/snippets/delegation-brief.md  168cd3804186619651b44bc136886ddcce85497da14a97f58b18fc41703503d4
 .claude/templates/snippets/delegation-brief.md  528fc49a95783915a24dad2409fa46e4d1afa6b06c12eb7fc3ef01d39c66efe1
 .claude/templates/snippets/delegation-brief.md  5b9c0830d113d673fb0d2066eed854dcd7174c432f86b80c4ff119c85af8afa9
+.claude/templates/snippets/delegation-brief.md  f3405810eefbf379922249ab3cd85273337d61a46ebe2f10c3ff93c0dc535ede
 .claude/templates/snippets/detector-dispatch.md  0fd6e6a0186db8569bd521126effe88f202f359dcdf9debd26a4a496e7da93c2
 .claude/templates/snippets/exploit-payloads.md  0c8c9e230614f10e89862518bbabe1a476e3c7f6f021b118cff28cc454a7fab6
 .claude/templates/snippets/exploit-payloads.md  54b12c05984a67dac4315a57c12bfa09dc510781512d5a14d86fdcd556c24ed2
@@ -692,6 +704,7 @@
 .claude/templates/snippets/study-before-build.md  af5d60ffa5e7c14e77229605c4249f4c6564c5bb672b84e77758b5b322aa3250
 .claude/templates/snippets/study-before-build.md  b14007a54378cc98b1cf2746fac9a0a9e46d773d6f857d0e8f204741a08dedc6
 .claude/templates/snippets/study-before-build.md  bbf3f7fcff3387f0231f22c58cb4c2e4e25a5c341e58abbf803e71738580fd75
+.claude/templates/snippets/study-before-build.md  c3d4cb910e8f3a7155bb46a8d879c7a84c2c8cb1725529c2c702e3fa4661eaac
 .claude/templates/snippets/study-before-build.md  c54ef4dac61704bb4cb8b315a6441e03b00eb4200c60bcfd902229fe3bf607ce
 .claude/templates/snippets/study-before-build.md  ca2548f91e302eb54d3de4c80ea0a0a24e73512b49da190018027ac4c8889f9d
 .claude/templates/snippets/study-before-build.md  cbafcf4a9771c26daeefe463dae48443ab3653402ba14eb918618d3610f752d0

@@ -159,7 +159,10 @@ echo "3" > "$R/app.txt"
 expect 1 "tick refuses uncommitted work" "commit step 1's work first" -- tick ai/tasks/K1.md 1 --proof "3 written"
 expect 1 "tick refuses an earlier open step" "before step 2 are still open" -- tick ai/tasks/K1.md 2 --proof x
 git -C "$R" commit -qam "feat: write the sum"; CODE=$(git -C "$R" rev-parse --short HEAD)
+# A sealed contract beside the work is the lock script's own file: it does not hold the tick.
+mkdir -p "$R/.claude/locks" && echo '{}' > "$R/.claude/locks/run.json"
 expect 0 "tick" "1 of 3 steps done \(step 1: $CODE" -- tick ai/tasks/K1.md 1 --proof "grep found 3"
+rm -r "$R/.claude/locks"
 grep -qE "^1\. \[x\] write the sum — check: .* — done [0-9-]+ [0-9:]+ · $CODE · grep found 3$" "$F" && ok || bad "the tick line: $(grep '^1\.' "$F")"
 grep -q '^State: building$' "$F" && ok || bad "State did not move to building"
 [[ -z "$(git -C "$R" status --porcelain)" ]] && ok || bad "the tick was not committed: $(git -C "$R" status --porcelain)"
@@ -524,7 +527,7 @@ grep -q "A call that builds more than one card opens a session for each" "$TASK"
   && ok || bad "a drain is still said to be sequential: $(grep -rnE "its own is sequential|runs cards sequentially|work the pick lists card by card" "$TASK" "$ROOT/docs" "$ROOT/README.md" | cut -c1-160)"
 grep -q "This session is the card's own: build this one card here and open no session" "$TASK" && ok || bad "a card's own session is not told what it is, so several keys in its prompt can open sessions again"
 grep -q "every .open. note of every card, whole" "$TASK" && grep -q "writes the answer on its row" "$TASK" && ok || bad "the dispatcher's one report leaves out the cards' notes before production, or who writes the answer"
-grep -q "asked with the questions of step 1" "$TASK" && ok || bad "the test word of a batch is still asked after its sessions are open"
+grep -q "The default for more than one card" "$TASK" && ! grep -qi "asked once when a batch" "$TASK" && ok || bad "a batch still asks for its test word instead of testing once"
 grep -q "goes into the file's .## Before production. the moment you find it" "$TASK" && grep -q "Every .open. note under .## Before production. is asked there, whole" "$TASK" \
   && ok || bad "task.md's dispatch or its finish report leaves out the notes before production"
 # a target that may be production is asked under any policy, and db-audit says so outside its policy list

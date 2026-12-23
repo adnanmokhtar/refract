@@ -1,6 +1,6 @@
 ---
 name: test-engineer
-description: "Use to write tests that pin behaviour: in a run, test-plan.md, acceptance.json and the red acceptance tests before code (holdouts at T3); otherwise unit, integration and e2e in the repo's style. Edits locked tests only after a human reopen. Not for judging tests (@test-reviewer)."
+description: "Use to write tests that pin behaviour: in a run, test-plan.md, acceptance.json and the red acceptance tests before code (holdouts at T3); otherwise unit, integration and e2e in the repo's style. Edits locked tests only by amend or reopen. Not for judging tests (@test-reviewer)."
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 model: opus
 ---
@@ -33,7 +33,7 @@ next:       plan-critic (P5) · the orchestrator for H2 → lock-acceptance.sh �
 ```
 
 `artifact-ownership.sh` limits your writes to test paths and the run files above. `test-lock.sh`
-lets you edit a locked contract only after a human reopened it for `test-engineer`.
+lets you edit a locked contract only while it is open for `test-engineer`: an amendment, or a human's reopen.
 
 ## The Premise (read first, do not deviate)
 
@@ -80,7 +80,8 @@ network, random, `sleep`) in test code.
    `.claude/holdouts/<run_id>/`, never named in `acceptance.json` and never shown to the implementer
    (`artifact-ownership.sh` denies the implementer read access); the verifier runs them at P12.
 6. Return `DONE`; the orchestrator presents the contract at H2 and runs `lock-acceptance.sh`. After
-   the lock you change nothing in it unless a human reopens it for you.
+   the lock you change nothing in it unless it is open for you. In an amendment you add, tighten or
+   repair: a case, an assertion or a criterion that goes, or a case switched off, is refused at the re-seal.
 
 At P7 the orchestrator may dispatch you again for E2E flows and property tests the plan named —
 written against the built code's public surface, outside the locked set.

@@ -6,6 +6,42 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A review is read once it is written, and never an earlier one (2026-12-23)
+
+One card's record, compared with its reviewers' own transcripts, held two reviews that were not the ones
+returned: the hook started before the hand-back was in the file, found the reviewer's report from its
+previous dispatch and stamped that as today's. On a first dispatch it found only the brief, which names
+the schema too, refused it to a reviewer that had already ended, and told nobody.
+
+- **`persist-review.sh` and `persist-verdict.sh` wait for the report**, up to 5 seconds, and read only
+  what the agent said since it was last sent to work (`refract_records.py` `reported`). A reviewer that
+  returns nothing is recorded as such, as before.
+- **A sealed contract does not hold a tick** (`task-file.py`): the lock, the evidence and the run folder
+  are written beside a step by the hooks, and are not the step's own work.
+- **`plan-critic`'s class is `wont-no-trigger`**: with its apostrophe the schema refused the whole review.
+- **`run.schema.json` admits `by: brief`**, which `ask-policy.md` § 8 has a T3 run write.
+
+### A card does not wait for a person overnight, and is not reviewed eight times (2026-12-23)
+
+Four cards ran unattended. Three finished their code and stopped until morning, because a review found a
+test to add or repair and only a person could open the lock. A fourth was reviewed eight times over, 47
+dispatches in five hours, because each small fix brought the whole panel back.
+
+- **`lock-acceptance.sh --amend`**: a session adds, tightens or repairs a locked test by itself.
+  `test-engineer` alone edits; the re-seal refuses a case, assertion or criterion that went and a case
+  switched off, and prints each changed expectation; the lock counts again (`--check`, `gate-check.py`
+  G0) only once `test-reviewer`, stamped by the hook after the re-seal, leaves no IMPORTANT finding on
+  it. Dropping or loosening a test stays a human act, listed once at the end.
+- **The contract is read before it is locked**: `@test-reviewer` at `/add-feature` P5.
+- **What the person approves is looked for in the study** (`study-before-build.md` § 4, § 6): every
+  sentence a screen can end in, every migration, every saved figure that will differ, and what an old
+  record gets the first time the new action is pressed on it.
+- **More than one card is tested once, joined, without asking** (`/task`): a defect is fixed in its own
+  card's PR. It used to ask one line per batch.
+- **Two rounds, then one reader** (`card-run-record.md` § 5, held by `requirements-check.py`): findings
+  are fixed together; from a reviewer's second round on, a later `code-reviewer` carries it. The
+  reviewers of `tenant`, `schema`, `security` and `money` still read every later change to their area.
+
 ### A session per card by itself, and what is settled before production (2026-12-22)
 
 A person who agreed to one session per card still had to type `--sessions`, and a batch started without

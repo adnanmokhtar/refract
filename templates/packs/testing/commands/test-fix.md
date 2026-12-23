@@ -32,7 +32,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 **The agent STOPS and asks the user before** (asked, or parked with its piece, as the project's `askPolicy` says; an item [`ask-policy.md`](../../../snippets/ask-policy.md) § 6 names — data deleted, production, money moved, a live migration, a one-way door — is asked under any policy)**:**
 - **A spec–test conflict — the sanctioned exit.** When the spec, the acceptance criterion or the issue says one thing and an existing test asserts another, or two tests demand incompatible results, stop with `SPEC_CONFLICT`: quote both sides with `<file:line>`, say which is right if the spec decides it, and touch neither. Never pick the side that makes the suite green.
 - **Changing an existing expected value or matcher** on a behaviour assertion in a way that accepts anything it rejected; **deleting or skipping** a test or a case; **quarantine**; **regenerating a snapshot**.
-- **A test named in a locked acceptance contract** (`.claude/locks/<run_id>.json`). It is never edited here: reopening is a human act (`lock-acceptance.sh --reopen`).
+- **A test named in a locked acceptance contract** (`.claude/locks/<run_id>.json`). Strengthening one is an amendment and asks nobody (`acceptance-contract.md` § 4); dropping or loosening one is a human act (`lock-acceptance.sh --reopen`).
 - **A coverage or mutation threshold, ignore glob, retry or flaky-gate setting** — including an owner or expiry, which are the human's to name.
 - **A CI change beyond removing the mask the finding names**: a new job, a required-check setting, a canary branch push.
 - **Any production code change**, and **new CI infrastructure** (a database container, a browser) to turn a unit test into an integration test.

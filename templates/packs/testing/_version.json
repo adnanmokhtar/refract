@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "testing",
-  "version": "2.7.1",
-  "released": "2026-12-22",
+  "version": "2.7.2",
+  "released": "2026-12-23",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`assertion-strength-scan`'s report example is a labelled output block.",
+  "summary": "`/test-fix` strengthens a locked test through an amendment; dropping or loosening one stays a human act.",
   "changelog": "CHANGELOG.md"
 }

@@ -1587,7 +1587,7 @@ below were written for that.
 | `<hook>: .claude/hooks/_edit-root.sh is missing` — a warning, not a block (exit 1; the edit goes through) | `inject-path-rules.sh`, `module-boundaries.sh`, `inject-blast-radius.sh`, `record-edit.sh` | the helper that finds the edited file's worktree is gone, so no rule, boundary or record applied to this edit | re-run `apply-baseline-sync.sh` (or `/setup-project --refresh`) |
 | exit 2 from `persist-review.sh` | `persist-review.sh` (SubagentStop) | a reviewer's `refract/findings/v1` object is malformed, breaks the posting bar, or arrived with no `agent_transcript_path` | the reviewer corrects its output; a record is never piped in by hand |
 | a review brief refused | `judge-bash-guard.sh` (PreToolUse `Agent\|Task`) | the brief to a review lens names a run and dictates its findings | brief with the run id and paths only |
-| reopening a locked acceptance test denied | `test-lock.sh` | a locked test changes only when the requirement it pins changed | record which requirement in the run record and report `SPEC_CONFLICT`; `.claude/.test-lock-ask` restores the prompt |
+| reopening a locked acceptance test denied | `test-lock.sh` | a locked test is dropped or loosened only when the requirement it pins changed | to add, tighten or repair one: `lock-acceptance.sh --amend`, which asks nobody; else record which requirement in the run record and report `SPEC_CONFLICT`; `.claude/.test-lock-ask` restores the prompt |
 
 `record-edit.sh` (PostToolUse) never refuses: it lists each file the session edits in a worktree,
 which is how `verify-gate.sh` knows which worktrees to gate, and the HEAD each checkout was on at
