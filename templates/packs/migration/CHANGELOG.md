@@ -9,6 +9,19 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.0.0 — 2026-12-23
+
+The pack told the same tiers, halts, closure verbs and gates in five to twelve files each, and one port read tens of thousands of words of it. Every command, class, `§` number, status, field, file path and heading a script reads is unchanged.
+
+- **What the commands share is written once.** Tiers, required artifacts, the thirteen halts, closure verbs, stage gates and heavy-row approval are in `migration-guardrails`; what to read before writing, the fix rules and the traffic steps are in `feature-port`; the row and its statuses are in `migration-ledger`, which now sets the two status vocabularies side by side. The 21 command pages keep only what each one alone does.
+- **`/compare-v1` asks its 48 classes itself,** pair by pair, after a free first read. Both trees within about 40,000 words: one reader, no helper, no detector page. More: the detectors' scripts first, then the features, not the classes, split among at most four helpers. Its wiring map is `paired-inventory/scripts/compare-v1-wiring.sh`. One line per finding, opening with the full V2 path; classes other packs own are reported here and marked for them.
+- **The six detectors, `paired-inventory` and the three procedure skills are under 1,200 words.** Their searches moved unchanged to `scripts/<skill>.sh`; tables and templates to `references/`. `extract-v1-contract` names its validator at the path it is installed to.
+- **`parity-auditor`** holds the shape of the audit document and Section 0; it also takes a share of files to read, not only rows. `migration-architect` has a contract block.
+- **The rule** is about 440 words, with the same `paths:`.
+- **Small rulings where two pages disagreed:** `/migration-park` also takes a `halted` row; `/migration-final` stops on parked rows; dead V1 rows need their evidence, not an ADR; lowering a tier needs `--reason=`, and is refused after a P0, a cross-repo need, a contract break or a changed write path.
+- **The anchors schema names only keys something reads,** and names the page-cache pair by its real keys, `keepalive_layout` and `keepalive_exclude_var`. `/find-and-fix` joins the minimal set: the phase commands call it.
+- **Removed:** `_failure-surface.md` (read by nothing; its checks are in the validator and the named-mistakes table) and ten `_examples/` copies; `_topics.md` falls back to the sources.
+
 ## 2.1.0 — 2026-12-21
 
 - **askPolicy.** The pack's "asks the user / STOPS and asks" lead-ins now name the project's `askPolicy` (`templates/snippets/ask-policy.md`): it decides which of the listed points are asked, and when — at the start, or parked with their piece mid-run. Each line keeps the decision it is about; what that snippet's § 6 reserves (data deleted, production, money moved, a live migration, a one-way door) is asked under any policy.

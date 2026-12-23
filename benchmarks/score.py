@@ -133,9 +133,13 @@ SEVERITY_WEIGHT = {"critical": 4, "high": 3, "medium": 2, "low": 1}
 SEVERITY_ORDER = ["critical", "high", "medium", "low"]
 
 # A path-ish token: at least one slash or a dotted filename, optional :line suffix.
+# Route folders count as folders and names: `[locale]`, `[[...slug]]`, `(shop)`, `[id].tsx`.
+_ROUTE = r"\[{1,2}(?:\.{3})?[\w-]+\]{1,2}"
+_DIRS = r"(?:(?:[\w.@-]+|\([\w.-]+\)|" + _ROUTE + r")/)*"
 PATH_RE = re.compile(
     r"(?<![\w./-])"
-    r"((?:[\w.@-]+/)*[\w.@-]+\.[A-Za-z][A-Za-z0-9]{0,5})"
+    r"(" + _DIRS + r"(?:" + _ROUTE + r"(?=\.))?[\w.@-]+\.[A-Za-z][A-Za-z0-9]{0,5}"
+    r"|" + _DIRS + _ROUTE + r"\.[A-Za-z][A-Za-z0-9]{0,5})"
     r"(?::(\d+))?"
     r"(?![\w/])"
 )
@@ -145,7 +149,7 @@ PATH_RE = re.compile(
 # extension of 7-10 characters (terraform.tfstate). See find_path() for when one is preferred.
 BARE_PATH_RE = re.compile(
     r"(?<![\w./-])"
-    r"((?:[\w.@-]+/)*(?:(?i:dockerfile|containerfile|jenkinsfile|caddyfile|makefile|justfile|codeowners|procfile"
+    r"(" + _DIRS + r"(?:(?i:dockerfile|containerfile|jenkinsfile|caddyfile|makefile|justfile|codeowners|procfile"
     r"|gemfile|rakefile|brewfile|vagrantfile|tiltfile)(?:\.[\w-]+)?"
     r"|\.env(?:\.[\w-]+)?|[\w@-][\w.@-]*\.[A-Za-z][A-Za-z0-9]{6,9}))"
     r"(?::(\d+))?"
