@@ -1,0 +1,1 @@
+{"tool_input": {"command": "grep -E \"$(cd web && npx jest ; echo x)\" out.txt"}}

@@ -213,6 +213,10 @@ classify() {
   local seg out verdict="" cmd="$1"
   # A heredoc body is data (a README, a CI file, a commit message), not commands to run.
   case "$cmd" in *'<<'*) cmd=${cmd%%$'\n'*} ;; esac
+  # What a search looks for is text too: `ps | grep -E "jest|vitest"` runs neither. A pattern holding
+  # `$(` or a backtick runs a command, so it stays.
+  cmd=$(printf '%s\n' "$cmd" | sed -E \
+    "s/(^|[;|&( ])((e|f|u|z)?grep|rg|pgrep|pkill|awk|sed)(( +[^ ;|&'\"]+)*) +('[^']*'|\"[^\"\$\`]*\")/\1\2\4 PATTERN/g")
   while IFS= read -r seg; do
     [ -n "$seg" ] || continue
     out=$(classify_segment "$seg")
