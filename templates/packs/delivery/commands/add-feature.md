@@ -205,16 +205,16 @@ for the one before it, over a card whose brief was already studied, read by a se
 |---|---|---|
 | 1. Requirements | you, from the record's `requirements.md` and `brief.md`, in the format of P1 (T1 lite's rule at every tier, without its limit of five) | `requirements.md`, ears-lint green; every record line has its AC |
 | 2. Design and contract | **in one message:** `@architect` (`design.md`, `§ Interfaces` written first and at once; `ux.md` or the UI slice; ADR; at T3 the threat model) · `@test-engineer` (`test-plan.md` and `acceptance.json` from the requirements, the baseline, then the red tests against `§ Interfaces` as soon as it is in the file) | P3, P4 and P5's files; you write `plan.md` when both are back |
-| 3. One reading | **in one message:** `@plan-critic` · `@architecture-reviewer` (design) · `@test-reviewer` (the contract) · with a UI lane `@ux-reviewer` · at T3 `@security-auditor` (threat model) | every finding, fixed together in one pass |
+| 3. One reading | **in one message:** `@plan-critic` · `@architecture-reviewer` (design) · `@test-reviewer` (the contract) · with a UI lane `@ux-reviewer` on `ux.md` (when the ui-ux pack is installed) · at T3 `@security-auditor` (threat model, when the security pack is installed) | every finding, fixed together in one pass |
 | 4. The gate | H1 and H2 as they stand for the run's tier and `askPolicy`; two that wait for a person are shown in ONE stop | the lock |
 
-- **Not dispatched:** `@product-analyst` and `@requirements-reviewer` — the study did the first's work and the brief's
-  second reader the second's — and `@plan-critic` at P2. `skips[]`: `{phase: P2, covered_by: "study.md and the approved
+- **Not dispatched:** the product analyst and the requirements reviewer — the study did the first's work and the
+  brief's second reader the second's — and the plan critic at P2. `skips[]`: `{phase: P2, covered_by: "study.md and the approved
   brief"}`. A sentence the brief does not settle is still `NEEDS_INPUT`, never an assumption.
 - **After the fixes only the reader whose finding was IMPORTANT reads again**, and only what changed; no second
   round for the others.
-- **A UI lane whose look is not decided** (no design handed over, no sibling screen to follow) keeps `@ux-designer`,
-  beside the architect. Any other has its states and copy in the architect's UI slice.
+- **A UI lane whose look is not decided** (no design handed over, no sibling screen to follow) keeps `@ux-designer`
+  for `ux.md` (when the ui-ux pack is installed), beside the architect. Any other has its states and copy in the architect's UI slice.
 - The scripts of P1–P5 (`ears-lint.py`, `risk-tier.py`, `trace-matrix.py --phase=plan`, `state-matrix-lint.py`, the lock)
   all still run. The time given is `THR-CARD-TIME` (large, before the code).
 
