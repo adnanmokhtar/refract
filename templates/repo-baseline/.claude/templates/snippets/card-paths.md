@@ -114,7 +114,10 @@ the readers ran most of them again. So a check runs when its answer can change w
 - **The session runs them; a reader reads.** A reviewer starts no suite, type check, lint, build or app: the results
   and pictures are in its brief. It may run ONE test file, when that is what proves a finding. `test-reviewer` alone
   breaks code on purpose: three breaks at most, one command, against the card's own test files.
-- **Nobody waits for a command that something else can go beside.** Findings in hand are fixed meanwhile.
+- **Nobody waits for a command that something else can go beside.** Findings in hand are fixed meanwhile. MEASURED:
+  an hour a card was the session sitting on a command of over two minutes with nothing else going on. A command that
+  may take over a minute runs in the background; the next step, the report or the PR's text is written while it does.
+  It is never started in the foreground and waited out to its time limit, and never polled with `sleep`.
 - **The close prints the three times** beside the ones given (`time: before the code … · the code … · after the code …`).
   They go into the report to the person, and a phase marked `OVER` with one line on what it was spent on. The
   time is never a reason to leave out a check, a reading or a fix.
