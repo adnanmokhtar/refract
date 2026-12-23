@@ -1,95 +1,64 @@
 ---
-description: Audit the content-moderation pipeline — where UGC enters, scan coverage (pre/post-publish + edit re-scan), illegal-content handling (hash-match + mandatory report), action audit/attribution, appeal path, reporter PII, report rate-limit, and moderator over-privilege — against real code, never an assumed pipeline.
-allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
+description: "Use when asked to audit, review or check content moderation, user reports, bans or trust and safety, for example before opening posts, comments, uploads or chat to the public. Finds content served unscanned, illegal content deleted without a report, bans with no reason or appeal, and exposed reporters. Read-only."
+allowed-tools: [Read, Grep, Glob, Bash]
 ---
 
-# /audit-moderation
+# /audit-moderation [<content type or path>]
 
-Diagnose whether user-generated content is actually moderated before it reaches users, whether illegal content is preserved+reported rather than silently dropped, whether every action is accountable and appealable, and whether the reporting system can't be weaponized — from the REAL code paths, not a guess.
+Finds how harmful content could reach people, and how the moderation system itself could harm them. Reads code only: takes no action, runs no scanner, never opens the evidence store or flagged content.
 
-## Premise
+## How to run
 
-Real signals only. Cite where UGC ENTERS at `<path:line>`, the scan gate (classifier + hash-match) at `<path:line>`, the illegal-content path at `<path:line>`, the audited+attributed action write at `<path:line>`, the appeal route at `<path:line>`, the target-facing report serializer at `<path:line>`, the report rate-limit at `<path:line>`, and the moderator capability scope at `<path:line>` — never narrate a pipeline you didn't read. Read before judging: trace one UGC item from creation to the feed AND from edit back to the scanner BEFORE concluding anything.
+1. **Scope.** Every place users write or upload something others can see: posts, comments, pictures, video, names, bios, reviews, messages, link previews. For each: create, edit, import, API and admin paths, then every way it is read. Count the files.
+2. **Read every file whole, freely, first.** Note everything wrong with `path:line`. Follow one item from creation to another user's screen, then through an edit, a report, a removal and an appeal.
+3. **Then put each question below to every content type**, for what you did not see. Posts being safe says nothing about bios or messages.
+4. **Refute.** Drop a note only when you can quote the gate, filter, base query or provider contract that makes it right. In doubt it stays, as `Unconfirmed`.
+5. **Print everything that stands**, then ask: what else is wrong that no question named?
 
-## Mechanical halt
+## The questions
 
-Cite-or-halt: every run MUST print, for each UGC surface, (1) where content enters at `<path:line>`, (2) the scan gate and whether it runs BOTH a classifier AND a known-illegal hash-match (or "MISSING"), (3) whether unscanned content can reach a feed/search/notify surface (pre vs. post-publish, and edit re-scan), (4) the illegal-content handling — hash-match → preserve + mandatory report + lockdown, or "SILENT DELETE / NONE", (5) whether every moderation action is attributed + reasoned + audited at `<path:line>`, (6) the appeal/reversal path (or "NONE"), (7) whether reporter PII can reach the reported user, (8) the report rate-limit + brigading guard, and (9) whether moderators are over-privileged beyond their scope. If any of these cannot be produced from real code, HALT and say which — never an assumed pipeline, never an assumed scan.
+**!** blocker. *Safe* is what clears it.
 
-READ-ONLY. This command traces and reports; it does not modify content, take moderation actions, run the scanner against real uploads, or touch the illegal-content evidence store.
+**Before others see it**
+- S1 ! Which types or write paths have no scan (import, API, admin, mobile, bulk edit)? *Safe:* hidden by default, shown only by a verdict.
+- S2 ! Which read path ignores visibility: search index, notification or email text, counts, feed cache, export, direct link, media URL?
+- S3 ! Is media checked only by a classifier, with no match against known hashes? Can a good score override a match?
+- S4 ! What happens on a scanner error, timeout or unknown answer?
+- S5 ! Does an edit, a replaced picture or a changed link target skip the scan? Can a verdict land on a newer version?
+- S6 Is a verdict kept for ever, so a new rule or longer hash list never reaches old content?
 
-## What it does
+**Illegal content**
+- L1 ! Is a match deleted, or put into the normal queue? *Safe:* block, evidence, report, locked account.
+- L2 ! Can the report be lost: sent once, error swallowed, no receipt kept? Is it the right authority for the kind of content and country?
+- L3 Who can open the evidence? Is each view logged? Does a retention job or account deletion remove it early, or never?
+- L4 Does such material reach logs, thumbnails, backups, a model provider or a ticket?
 
-1. **Locate UGC ingress** — every surface where users create content others can see (post / comment / image / video / DM / profile / review / upload). Cite each create + edit handler at `<path:line>`.
-2. **Trace to distribution** — for each surface, follow content to the feed/search/notify layer. Is there a scan gate between creation and distribution? Pre-publish, or post-publish-before-distribution? Cite the gate or flag UNSCANNED.
-3. **Inspect the scan** — does it run an automated classifier AND a known-illegal hash-match? A classifier-only scan is a finding; the hash-match is decisive and must run. Cite both at `<path:line>`.
-4. **Trace the illegal-content path** — what happens on a hash-match? Preserve (write-once) + mandatory report + account lockdown on an isolated trail, or a silent `delete`, or nothing? A silent delete is a BLOCKER. Cite at `<path:line>`.
-5. **Check edit re-scan** — does editing already-approved content re-run the scan idempotently, or bypass it? Cite the edit path at `<path:line>`.
-6. **Audit the actions** — is every action (remove/ban/shadow/age_gate) attributed to a real actor (or named rule), reasoned, and written to the audit log BEFORE effect? Cite the audit write at `<path:line>`.
-7. **Check the appeal path** — is every reversible action appealable, decided by a DIFFERENT actor? Cite or flag NONE.
-8. **Check reporter PII** — does the target-facing report view exclude the reporter's identity/PII? Cite the serializer at `<path:line>`; if the reporter id can reach the target, flag RETALIATION VECTOR.
-9. **Check report rate-limit** — per-reporter rate limit + (reporter,target) dedup + brigade-resistant weighting on auto-action? Cite or flag BRIGADING.
-10. **Check moderator privilege** — is moderator capability scoped least-privilege + attributed to an individual, or broad/shared? Cite at `<path:line>`.
-11. **Report** — per-surface coverage matrix + the BLOCKER spine + top recommendation.
+**Actions**
+- A1 ! Can an action happen with no actor or rule version, no reason, or no record: a direct status update, a script, "system"?
+- A2 ! Is there an action with no appeal, automatic removals included? Can the same person decide both?
+- A3 Does a reversal really restore: visibility, search, counters, account, followers?
+- A4 Is a permanent ban issued by a score alone?
+- A5 Does a ban hold: sessions, tokens, sockets, scheduled posts, other accounts?
+- A6 Do moderators have more than their area: deleting accounts, reading messages, other tenants? Shared logins?
 
-## Flow
+**Reports**
+- R1 ! Can the target learn the reporter: field in a response, free text, time, notification, socket event, data export?
+- R2 ! Does a number of reports remove content by itself?
+- R3 Is reporting limited per reporter and counted once per target? Can it be used to flood the queue?
+- R4 Does anyone see that the queue is late?
 
-```text
-locate UGC ingress (<path:line>)  [per surface: post/comment/image/video/dm/profile]
-  -> trace to distribution (feed/search/notify)
-       -> scan gate present?                         [BLOCKER if UNSCANNED served]
-       -> classifier AND hash-match?                 [finding if classifier-only]
-  -> hash-match -> preserve + report + lockdown?     [BLOCKER if SILENT DELETE / none]
-  -> edit re-scans idempotently?                     [BLOCKER if edit bypass]
-  -> action attributed + reasoned + audited?         [BLOCKER if unaccountable]
-  -> appeal path, decided by a different actor?       [BLOCKER if none]
-  -> reporter PII absent from target view?            [BLOCKER if reporter reachable]
-  -> reports rate-limited + brigade-resistant?        [BLOCKER if count auto-removes]
-  -> moderator capability scoped + attributed?        [finding if over-privileged]
-  -> report: coverage matrix + BLOCKER spine + top recommendation
+**Shadow ban**
+- H1 Does a count, error, timing or logged-out view reveal it? Does the law that applies allow it unannounced?
+
+## Report
+
+```
+## /audit-moderation: <NO-GO | GO-UNVERIFIED (n) | GO>   scope=<content types>   <n> files read
+Coverage: <type: create · edit · other writes → scanned by · read paths that respect visibility>
+<path:line>  <BLOCKER|HIGH|MEDIUM|LOW>  <S1 … H1 | other>  <what goes wrong, for whom, when>. Fix: <in the project's own service>. Verify: <test>
+Unconfirmed: <path:line>  <class>  <what is open> · <check or person that settles it>
+Classes: S1 <found n | looked, none | N/A why> … H1 · other <n>
+## What to do next
 ```
 
-## Output
-
-```
-/audit-moderation — <scope>
-
-UGC surfaces:
-  posts      ingress @ post.controller.ts:22   scan=pre-publish  classifier+hash=OK   edit-rescan=OK
-  comments   ingress @ comment.controller.ts:18 scan=post-publish classifier+hash=OK   edit-rescan=OK
-  images     ingress @ upload.controller.ts:31  scan=pre-publish  classifier+hash=OK   edit-rescan=N/A
-  dms        ingress @ message.service.ts:40    scan=MISSING(!)   classifier+hash=—    edit-rescan=—
-
-Illegal-content path:  @ illegal-content.pipeline.ts:14
-  hash-match -> preserve(write-once)=OK  mandatory-report=OK  lockdown=OK  silent-delete=NONE   [or: SILENT DELETE — BLOCKER]
-
-Actions:    attributed=OK  reason=OK  audited-before-effect @ moderation-action.service.ts:33   [or: UNATTRIBUTED — BLOCKER]
-Appeal:     present @ appeal.service.ts:25  different-actor=OK                                  [or: NONE — BLOCKER]
-Reporter PII: target-view @ report.target-view.ts:9  reporterId=ABSENT                          [or: REPORTER REACHABLE — BLOCKER]
-Report limit: per-reporter=OK  (reporter,target)-dedup=OK  weighted-auto-action=OK              [or: COUNT AUTO-REMOVES — BLOCKER]
-Moderator:    scoped @ moderator.guard.ts:12  per-individual=OK                                      [or: OVER-PRIVILEGED — finding]
-Scanner-on-error: fail-CLOSED @ scanner.ts:51                                                    [or: FAIL-OPEN — finding]
-
-Verdict: OK | NEEDS-SCAN-COVERAGE | NEEDS-ILLEGAL-PATH | NEEDS-ACCOUNTABILITY | BLOCKER(unscanned-served)
-
-Top recommendation:
-  - <e.g. gate DM distribution on the scan; route hash-match to preserve+report not delete; add appeal route>
-```
-
-## Rules
-
-- READ-ONLY. Trace and report; never take a moderation action, run the scanner against real content, or touch the evidence store.
-- Cite-or-halt: real ingress, real scan gate, real illegal-content path, real audit write, real serializer — or halt naming what's missing.
-- Always print the per-surface scan-coverage matrix; an unscanned surface that reaches other users is reported FIRST as a BLOCKER.
-- A hash-match path that silently deletes (no preserve + no mandatory report) is a BLOCKER, reported before any classifier finding.
-- An action with no actor/reason/audit, or with no appeal route, is a BLOCKER — accountability and due process are not optional.
-- Never report a scan, an illegal-content path, or an appeal route you didn't read in source.
-
-## Cross-references
-
-- `.claude/rules/moderation-discipline.md` — the hard-rule list this command enforces (scan before serve, hash-match + mandatory report, audited action, appeal, reporter PII, rate-limit, edit re-scan, shadow leak).
-- `ai/patterns/moderation-pipeline.md` — the scan → queue → audited action → appeal shapes + the illegal-content preserve+report hook.
-- `<rules-path>/audit-log` — every action is an audited, attributed event.
-- `<rules-path>/admin` — moderator capability is scoped admin; per-individual attribution.
-- `<rules-path>/rate-limit` — per-reporter / per-target report limiting + brigading resistance.
-- `<rules-path>/compliance` — the mandatory-reporting jurisdiction + evidence-retention contract.
-- `.claude/lenses/moderation-review.md` — review gate that consumes these findings.
+Every confirmed finding has its own line, low ones too, worst first, each complete by itself. NO-GO: a BLOCKER or HIGH. GO-UNVERIFIED: a high item open, or a file not read. A question of law (who is told, how long it is kept) goes under Unconfirmed, for counsel.

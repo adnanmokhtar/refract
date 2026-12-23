@@ -1,86 +1,63 @@
 ---
-description: Audit the settings/configuration subsystem — store, precedence resolver, typing/validation, secret encryption, cache scope+invalidation, change audit, and write authorization — from real source, never an assumed model.
-allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
+description: "Use when asked to audit, review or check settings, preferences, configuration or admin options, or why a change does not take effect or differs between screens. Finds values from the wrong tenant, settings anyone can change, readable secrets, ignored options and risky defaults. Read-only."
+allowed-tools: [Read, Grep, Glob, Bash]
 ---
 
-# /audit-settings
+# /audit-settings [<path | key>]
 
-Diagnose whether the settings/configuration subsystem is deterministic, typed, secret-safe, cache-safe, and authorized: where settings are stored, how the effective value is resolved across layers, whether values are typed + validated, whether secrets are encrypted, whether the effective-value cache is tenant-scoped + invalidated, whether changes are audited, and whether security-sensitive writes are authorized — from the REAL code, not a guess.
+Find settings that leak, can be changed by the wrong person, or do not do what the screen says. Read-only: it changes no setting, decrypts nothing, prints no secret.
 
-## Premise
+## How to run
 
-Real signals only. Cite the settings store at `<path:line>`, the precedence resolver at `<path:line>` (and state its order), the write-time validation at `<path:line>`, the secret-encryption path at `<path:line>`, the cache key + invalidation at `<path:line>`, the change-audit write at `<path:line>`, and the write-authorization check at `<path:line>` — never narrate a model you didn't read. Read before judging: locate the registry, the resolver, and one read path + one write path in source BEFORE issuing any verdict.
+1. **Scope.** List every setting key, wherever it lives: tables, JSON columns, columns on user and organisation, environment, constants, admin screens. For each: who writes it, and **every place that reads it**. Print the count.
+2. **Read every file whole**: store, resolver, cache, write endpoints, screens, defaults, migrations, and each reader. Read freely first: write down everything wrong, in your own words, before the questions.
+3. **Put each question to every key**, not to the module.
+4. **Follow five keys end to end**: one security, one secret, one number, one yes/no, one newest. Screen, request, check, row, cache, reader, effect.
+5. **Refute.** Reopen the lines; try to clear the finding with a schema, guard or wrapper. Drop only with the quote that clears it.
+6. **Print everything**, then ask once more: what would surprise an admin and fits no question?
 
-## Mechanical halt
+## The questions
 
-Cite-or-halt: every run MUST print (1) the settings store at `<path:line>`, (2) the precedence model — the resolver at `<path:line>` and its order, OR "AMBIGUOUS — layers merged ad-hoc at call sites" which is itself a finding, (3) the typing + write-validation at `<path:line>` (or "UNTYPED / UNVALIDATED — runtime bomb"), (4) the secret-encryption path at `<path:line>` (or "PLAINTEXT SECRETS — leak"), (5) the cache key + invalidation at `<path:line>` (or "UNSCOPED / NOT-INVALIDATED — cross-tenant leak / stale config"), (6) the change-audit write at `<path:line>` (or "NO AUDIT"), and (7) the write-authorization check at `<path:line>` (or "CLIENT-WRITABLE — privilege escalation"). If any of these cannot be produced from real source, HALT and say which — never an assumed precedence model, never an assumed cache scope.
+**!** blocker. *Safe* is what clears it.
 
-This command is READ-ONLY. It reads source and configuration; it never writes a setting, never mutates the store, and never decrypts a real secret value — it only confirms the encryption path EXISTS.
+**Whose value**
+- **!** W1 Is tenant (and user) in every query and cache key? Is the target checked against the session?
+- **!** W2 Can someone without the right change it: a general `PATCH`, a missing permission, a user-level row for an organisation key?
+- W3 Can a user loosen what the organisation set?
 
-## What it does
+**Which value**
+- **!** V1 Do two places work out the same key differently, or with another default? Compare every reader, screen and jobs too.
+- V2 Is text used as yes/no or number (`"false"`, `"0"`, `"10" + 1`)?
+- V3 Are range, length and format checked on write? What does a bad stored row do on read: crash, or switch protection off?
+- V4 Is "not set" lost when the default is saved as a choice?
 
-1. **Locate the store** — where do settings live? A typed registry + a settings table, an untyped JSON blob, scattered env reads, a config service? Cite `<path:line>`. An untyped blob is a finding, not a footnote.
-2. **Classify the precedence model** — find the resolver. Is there ONE place that merges `system < org < user`, with a documented total order? Cite `<path:line>` + the order. If layers are merged ad-hoc at call sites (`org.x ?? user.x` sprinkled around), report **AMBIGUOUS — non-deterministic effective value** as a BLOCKER.
-3. **Check typing + write validation** — is every key declared with a schema, and is `set` validating against it BEFORE storage? Cite the schema + the validation at `<path:line>`. Untyped column / no write validation = runtime-bomb finding. Flag stringly-typed flags (`=== 'true'`).
-4. **Check secret encryption** — are `secret`-visibility settings encrypted at rest and masked on read? Cite the encryption + the masked read at `<path:line>`. A plaintext secret in the table or an API response = BLOCKER.
-5. **Check cache scope + invalidation** — is the effective value cached under a key that includes the tenant, and busted on every write? Cite the cache key + the invalidation at `<path:line>`. Unscoped key = cross-tenant leak (BLOCKER); no invalidation = stale config (finding). Cross-ref `<rules-path>/caching.md`.
-6. **Check change audit** — is every write recorded (key, old→new redacted, scope, actor, when)? Cite the audit write at `<path:line>`. No audit on `internal`/`secret` settings = finding. Cross-ref `<rules-path>/audit-log.md`.
-7. **Check write authorization** — are security-sensitive writes authorized server-side from the auth context? Cite the authz check at `<path:line>`. Client-writable security setting = privilege escalation (BLOCKER). Cross-ref `<rules-path>/auth.md`.
-8. **Check defaults + migration** — does every key declare a default, and does a newly-added key ship a migration/backfill so existing rows don't read `undefined`? Cite `<path:line>`.
-9. **Report** — store, precedence verdict, typing verdict, secret verdict, cache verdict, audit verdict, authz verdict, defaults verdict, and the top fix.
+**Secrets**
+- **!** S1 Is one stored readable, sent to the browser, logged, cached, exported or kept in the history?
+- S2 Do public settings carry internal keys along?
 
-## Flow
+**Effect**
+- E1 Is a key shown and saved but read by nothing? Is one read that no screen can set?
+- E2 After a change: is the cache cleared after the commit, on every instance, for running jobs and open sessions?
+- E3 Can two admins overwrite each other, or a form send back old values?
+- E4 Does today's setting change past invoices, reports or contracts?
 
-```text
-locate store (<path:line>)
-  -> classify precedence: ONE resolver (system<org<user) | AMBIGUOUS ad-hoc   [BLOCKER if ambiguous]
-  -> assert typed registry + write validation                                 [finding if untyped/unvalidated]
-  -> assert secret settings encrypted at rest + masked on read                 [BLOCKER if plaintext]
-  -> assert cache key includes tenant + invalidated on write                   [BLOCKER if unscoped; finding if stale]
-  -> assert change audit (key, old->new redacted, scope, actor)                [finding if missing]
-  -> assert server-side authz on security-sensitive writes                     [BLOCKER if client-writable]
-  -> assert default + migration on each key                                    [finding if missing]
-  -> report: store + 7 verdicts + top fix
+**Change**
+- C1 Is each change recorded with who, old and new?
+- C2 What did the newest keys do to existing customers? A default that turns something on or off for them, without a word, is a finding.
+- C3 Does a missing environment value stop the start, or quietly use a development default?
+- C4 Is a value read from the database many times per request?
+- C5 Is a gradual release kept as a setting, or a customer's choice kept in the flag system?
+
+## Report
+
+```
+## Settings audit: <NO-GO | GO-UNVERIFIED (n) | GO>   keys=<n>   readers checked=<n>/<n>
+Order in force: <system → organisation → user, path:line | differs: …>
+<key>  type  default  who may set  who may see  readers  recorded    ← one row per key, or the odd ones when many
+<path:line>  <BLOCKER|HIGH|MEDIUM|LOW>  <class | other>  <who gets what they should not, or what the admin sees not happen>. Fix: <…>
+Unconfirmed: <path:line> · <what would settle it>
+Looked, nothing found: <classes>   Not checked: <class> · <why>
+## What to do next
 ```
 
-## Output
-
-```
-/audit-settings — <subsystem> @ <path:line>
-
-Store:           typed registry + settings table  @ settings/core/registry.ts:14   [or: UNTYPED JSON blob — finding]
-
-Precedence:      ONE resolver  system < org < user  @ settings/core/resolver.ts:9   [or: AMBIGUOUS — ad-hoc merges — BLOCKER]
-Typing/validate: zod schema, validated on write     @ settings.service.ts:24        [or: UNTYPED / UNVALIDATED — runtime bomb]
-Secrets:         encrypted at rest, masked on read   @ settings.service.ts:41        [or: PLAINTEXT — leak — BLOCKER]
-Cache scope:     settings:<key>:<tenantId>[:<userId>]@ settings.service.ts:78        [or: UNSCOPED — cross-tenant leak — BLOCKER]
-Cache invalidate: busted on every write              @ settings.service.ts:52        [or: NOT INVALIDATED — stale config]
-Change audit:    key, old->new redacted, scope, actor@ settings.service.ts:56        [or: NO AUDIT — finding]
-Write authz:     writeRequires, server-side          @ settings.service.ts:33        [or: CLIENT-WRITABLE — escalation — BLOCKER]
-Defaults/migrate: default + backfill per key          @ migrations/..._add_mfa.ts:4   [or: NO DEFAULT — undefined for existing rows]
-
-Stringly-typed flags: none                                                          [or: `=== 'true'` @ feature.ts:88 — finding]
-
-Verdict: OK | NEEDS-RESOLVER | NEEDS-VALIDATION | NEEDS-ENCRYPTION | NEEDS-CACHE-SCOPE | BLOCKER(<which>)
-
-Top recommendation:
-  - <e.g. collapse the ad-hoc merges into one precedence resolver; or add tenant to the cache key + invalidate on write; or encrypt the secret-valued settings>
-```
-
-## Rules
-
-- READ-ONLY audit. Never write a setting, never mutate the store, never decrypt a real secret — confirm the encryption path EXISTS, don't exercise it.
-- Cite-or-halt: real store, real resolver + order, real validation, real encryption path, real cache key + invalidation, real audit write, real authz check — or halt naming what's missing.
-- Always print the precedence verdict first; AMBIGUOUS (ad-hoc layer merges) is a BLOCKER — a non-deterministic effective value, reported before anything else.
-- An unscoped cache key is a cross-tenant leak; a plaintext secret is a leak; a client-writable security setting is privilege escalation — each is a BLOCKER, never an aside.
-- Never report a precedence model, a cache scope, or an encryption path you didn't read in source.
-
-## Cross-references
-
-- `.claude/rules/settings-config-discipline.md` — the hard-rule list this command enforces (typed registry, one resolver, validate-on-write, encrypt secrets, scoped+invalidated cache, server-side write authz, default+migration, audit).
-- `ai/patterns/layered-settings.md` — the typed-registry + precedence-resolver + validate + encrypt + scoped-cache + audit code shapes.
-- `<rules-path>/caching.md` — the scoped + invalidated effective-value cache (tenant in the key; bust on write).
-- `<rules-path>/audit-log.md` — settings changes are an audited event.
-- `<rules-path>/feature-flags.md` — the flags-vs-settings boundary (don't audit a rollout gate as durable config, or churn a durable preference as a flag).
-- `<rules-path>/auth.md` — server-side authorization for security-sensitive setting writes.
-- `.claude/lenses/settings-review.md` — review gate that consumes these findings.
+NO-GO with any blocker. Every confirmed finding has its own line, low ones too, worst first, each complete by itself.

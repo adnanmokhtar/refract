@@ -13,102 +13,36 @@ description: Search discipline
 kind: rule
 ---
 
-# Search discipline
+# Search
 
-## Hard rule
+> **Hard rule.** The search index is a copy that knows nothing of tenants or permissions. Every query, suggestion and count is limited to what the caller may see, by a filter built from the session. The index is updated after the commit, by a worker. If the engine is down, the page still works.
 
-Every search query MUST be scoped to the caller's tenant at the engine (filter built from `TenantContext`, NEVER from request input), MUST go through `TenantScopedSearchClient` (raw engine clients FORBIDDEN in feature code), MUST set an explicit timeout, and MUST have a fallback when the engine is down. Sync indexing in HTTP handlers is FORBIDDEN.
+## Must
 
-Search is a denormalized cache outside your DB transactions. A bad query is a tenant leak; a bad index is hours of rebuild; a missing fallback is downtime. Rules below are non-negotiable.
+- **Send every query through one client that adds the tenant filter** as its own condition, not by joining text with the caller's filter. A quote or bracket in user text can otherwise open it. Direct use of the engine's library elsewhere is a leak waiting.
+- **Apply the other limits too**: role, owner, unpublished, deleted. Suggestions, facet counts, "popular searches" and similar items leak as well as results do.
+- **When the browser asks the engine directly**, use the engine's scoped keys with the tenant filter inside and an expiry. Never an admin key.
+- **Index from the outbox or a committed event.** Inside the request, a slow engine slows every save; before the commit, a rollback leaves a ghost.
+- **Have the worker read the row again** and write by a stable id, so repeats and wrong order end right. Gone or hidden: delete from the index.
+- **Wait for the engine's real answer.** Many accept a write first and refuse it later.
+- **Send a list of chosen fields.** Not the whole record: costs, notes and personal data end up in a store with weaker access.
+- **Set a timeout and a fallback**: a simple, limited database search, or a clear "search is not available". An empty list says "nothing exists". The fallback has the same filters, and a cap, or it takes the database down too.
+- **Limit page size and depth** (`THR-PAGINATION`), query length, and facets to a named list.
+- **Be able to rebuild from the database** into a new index, then switch. Writing over the old one keeps deleted items for ever.
+- **Index and query each language with its own analysis.** In Arabic, forms of alef, ta marbuta and diacritics must match.
 
-## Tenant filter
+## Must not
 
-- Every query has a tenant filter applied AT THE ENGINE — `filter: 'tenant_id = ...'` or equivalent. Engine has no concept of tenants; you are the only enforcer.
-- Filter built from `TenantContext`, NEVER from request input.
-- Query construction goes through a wrapper (`TenantScopedSearchClient`) that injects the filter; raw engine clients are forbidden in feature code.
-- Cross-tenant search (admin/ops) lives in `*.admin-search.service.ts` for grep-ability.
-- Cross-tenant test mandatory: seed two tenants, query as A, assert zero B documents in results.
+- Put user text into the engine's query language or a pattern with a leading wildcard.
+- Spread ranking numbers through feature code: keep them in one file.
+- Log raw queries where they hold names or phone numbers.
+- Decide money, stock or permission from the index: it is late.
 
-## Index schema
+## Should
 
-- `tenant_id` field on every document, indexable + filterable.
-- Indexable fields are MINIMAL — only what users actually search by.
-- Fields you'll never filter / sort / search → not in the index. Each adds RAM + write throughput.
-- `id` is stable + globally unique within an index — typically entity UUID; tenant filter handles isolation.
-- `updated_at` field present for staleness diagnosis.
-- PII in indexed fields ONLY if directly searchable (customer name yes, customer phone no). Search engines have weaker access controls than DB; minimize attack surface.
+- Put searches across tenants in a separately named admin service, with a record of who used it.
+- Check a ranking change against a fixed list of real queries.
+- Watch delay from save to visible, failed writes, empty results and fallback use. Compare counts with the database daily.
+- Start with the database's own text search; add an engine when it is measured too little.
 
-## Indexing strategy (write path)
-
-- ASYNC indexing: DB write succeeds, indexer worker picks up, writes to engine. Hot path NEVER waits on engine.
-- Outbox pattern OR domain-event subscriber feeds indexer queue (so DB rollback ≠ phantom index entry).
-- Indexer worker idempotent — re-indexing same entity twice produces same final document.
-- Entity DELETE → engine DELETE issued. Stale entries are a leak.
-- Backfill / bulk-reindex script implemented + tested. Engine outage recovery and schema migrations require it.
-- Indexer queue depth alerted — index lag = stale search results.
-
-## Query construction
-
-- Engine timeout set explicitly (`500-1000 ms` typical).
-- Pagination limit capped (≤ 100). Deep paging via cursor, not offset (offset > 1000 is expensive on most engines).
-- Faceting / aggregations limited to a declared facet set — no arbitrary user-supplied facets (data-volume DoS).
-- User input sanitized for engine query syntax (`+`, `-`, `:`, parens) where engine treats them as operators.
-
-## Ranking
-
-- Ranking signals declared in ONE config file (`src/search/ranking.config.ts`).
-- Standard signals: exact-match boost, popularity (sales/views), recency decay, explicit boost (promoted SKUs).
-- Ranking changes require A/B test or before/after eval on golden query set (`/search-audit`).
-- Inline boost numbers in feature code = silent drift.
-
-## Locale + RTL
-
-- Per-language tokenizer configured (Arabic, Chinese, Japanese, Thai have non-trivial tokenization).
-- Stop words + stemming per locale.
-- Multi-locale fields named explicitly: `name_en`, `name_ar`. Query targets the user's locale.
-- RTL display: result rendering uses logical CSS properties (`margin-inline-start`), not `margin-left`.
-- Fallback: query in user locale; if zero hits, fall back to canonical locale (configurable per index).
-
-## Typo tolerance + synonyms
-
-- Typo tolerance ON for queries ≥ 3 chars (engine-level: Meilisearch / Typesense default; Elastic via `fuzzy`).
-- Typo tolerance OFF for short queries (1-2 chars) — too many false positives.
-- Synonyms managed in a config file (`src/search/synonyms.json`); never inline.
-
-## Fallback
-
-- Every search call wrapped: try engine → on error → fallback (DB LIKE for simple queries OR explicit "search temporarily unavailable").
-- Circuit breaker on engine — N consecutive failures → skip engine for cooldown window, jump straight to fallback.
-- Engine outage NEVER 500s the page.
-
-## Observability
-
-- Per query: latency, hit count, engine error, tenant_id (or hash), query length.
-- Metrics: queries/sec, p50/p95/p99 latency, cache hit rate (if you cache), engine error rate, indexer queue depth, index lag (DB write → search-visible).
-- Alerts:
-  - engine error rate > 1%;
-  - p95 latency > SLA;
-  - indexer queue depth growing > 5 min;
-  - index lag > 60s;
-  - search.fallback rate spike (engine struggling).
-
-## Forbidden
-
-- Query without tenant filter.
-- Sync indexing in an HTTP handler.
-- DB commit + engine write outside an outbox / commit hook.
-- Query without engine timeout.
-- No fallback when engine fails.
-- PII in indexed fields beyond searchable need.
-- Inline ranking boost numbers in feature code.
-- User input passed raw into engine query DSL (escape / use proper API parameter).
-- Cross-tenant search NOT in `*.admin-search.service.ts`.
-- Wildcard searches (`*` prefix) without explicit allowlist of tenants/queries — full-index scan.
-- Returning facets the user has no permission to see (e.g. counts of admin-only categories).
-
-## Enforcement
-
-- `/search-audit` command — runs the cross-tenant isolation test (seed two tenants, query as A, assert zero B docs), validates ranking config single-source-of-truth, runs the golden query set before/after eval.
-- CI lint MUST reject direct imports of raw engine clients (`@elastic/elasticsearch`, `meilisearch`, `typesense`) outside `src/search/clients/`; feature code MUST import only the `TenantScopedSearchClient` wrapper.
-- Indexer worker idempotency test mandatory in CI — re-index same entity twice, assert document equality.
-- TODO: `scripts/validate-search-tenant-scope.sh` to AST-walk every call site and assert a tenant filter is present (or the file is in `*.admin-search.service.ts`).
+Example: `ai/patterns/search-indexing-strategy.md`. Check: `/search-audit`.

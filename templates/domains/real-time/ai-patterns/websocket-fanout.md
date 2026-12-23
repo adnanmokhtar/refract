@@ -6,339 +6,76 @@ kind: ai-pattern
 
 # Pattern: WebSocket gateway + Redis pub/sub fanout
 
-> **Hard rule** — Auth is verified on connect (header / short-lived ticket, NEVER URL query token); every `subscribe` is ACL-checked against `(tenantId, channel)`; cross-node fanout goes through Redis adapter, never in-process EventEmitter. Producers call `NotifyService`, never `io.emit()`.
+**Use it** when both sides speak, or many people watch the same thing change, over more than one server instance.
 
-**When to apply**
-- Bidirectional real-time UX (chat, collab, live dashboards) across multiple Node processes/pods.
-- Tenant-scoped channels where leaks cross security boundaries.
-- Session-resume requirements on reconnect (replay missed messages).
+**Not** when polling every half minute is enough; when only the server speaks (server-sent events: plain HTTP, reconnects by itself); for voice or games (WebRTC); for streaming one long answer (streaming-delivery domain).
 
-**When NOT to apply**
-- One-way server push only — use SSE, simpler ops + auto-reconnect.
-- Single-process toy app — don't pull in Redis adapter prematurely.
-- High-throughput peer media (gaming, voice) — WebRTC data channel, not WS fanout.
-
-**Halt conditions / mandatory cites**
-- Cite `handleConnection` auth verification at `<path:line>`. Token in URL query = halt.
-- Cite the `ChannelAclService.canSubscribe()` check on every subscribe at `<path:line>`. Trusting channel name = halt.
-- Cite the Redis adapter wiring (`createAdapter(pub, sub)`) at `<path:line>` for any multi-node deploy. In-process emit = halt.
-- Cite the slow-consumer disconnect / bounded buffer at `<path:line>`. Unbounded outbound = OOM.
-- Grep ban: "WS works in prod" without file:line for auth, ACL, Redis adapter, and slow-consumer handling.
-
-NestJS WebSocket gateway with auth-on-connect, scoped subscribe, Redis pub/sub for cross-node fanout, bounded backpressure, session-resume on reconnect.
-
-## Decision summary
-
-Default real-time tech: **Socket.IO + `@socket.io/redis-adapter`**. Reasons:
-- TypeScript + NestJS native (`@WebSocketGateway`).
-- Built-in heartbeat, room scoping, ack pattern, fallback to long-poll.
-- Redis adapter enables horizontal scaling — emit on any node, every node delivers to its connected clients.
-
-When to choose differently:
-- **Native `ws`** if you want pure WebSocket without long-poll fallback (smaller surface, less memory). You build the room logic.
-- **SSE** for one-way push (server → client only): server-side simpler (regular HTTP), no special infra. Browser auto-reconnects.
-- **Pusher / Ably** if you don't want to run pub/sub infra; managed channels with auth callback. Costs scale per message.
-- **Soketi** as self-hosted Pusher-compatible alternative.
-
-## File layout
+## Shape
 
 ```
-src/realtime/
-├── core/
-│   ├── channel-acl.service.ts            # canSubscribe(socketData, channelName)
-│   └── session-buffer.service.ts         # last-N messages per session for replay
-├── application/
-│   └── notify.service.ts                 # the only path producers call
-└── infrastructure/
-    ├── ws.gateway.ts                     # the @WebSocketGateway
-    ├── redis-fanout.adapter.ts           # publishes to Redis; gateways subscribe
-    └── socket-sessions.ts                  # tracks (sessionId → lastSeq, channels)
+use-case → commit + outbox → RealtimeService.publish(tenant, channel, event)
+        → number and buffer (Redis) → adapter → every instance → rooms → clients
 ```
 
-## Gateway (auth + subscribe + emit)
+Features call `RealtimeService` only; nothing else touches the server object.
+
+## Example: Socket.IO
 
 ```ts
-import { WebSocketGateway, WebSocketServer, SubscribeMessage,
-         OnGatewayConnection, OnGatewayDisconnect, MessageBody, ConnectedSocket } from '@nestjs/websockets';
-import { Server, Socket } from 'socket.io';
+io.adapter(createAdapter(pub, sub));
 
-@WebSocketGateway({
-  cors: { origin: ['https://app.example.com'] },
-  pingInterval: 25_000,
-  pingTimeout: 30_000,
-  maxHttpBufferSize: 1e5,                  // 100 KB per message hard cap
-})
-export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect {
-  @WebSocketServer() server!: Server;
-
-  constructor(
-    private readonly auth: AuthService,
-    private readonly acl: ChannelAclService,
-    private readonly buffer: SessionBufferService,
-    private readonly logger: Logger,
-  ) {}
-
-  // 1) AUTH on connect — before any message processing
-  async handleConnection(client: Socket) {
-    try {
-      const token = (client.handshake.headers.authorization ?? '').replace('Bearer ', '');
-      if (!token) throw new Error('no_token');
-
-      const claims = await this.auth.verifyToken(token);
-      client.data = {
-        userId: claims.sub,
-        tenantId: claims.tenantId,
-        scopes: claims.scopes,
-        sessionId: claims.sessionId ?? randomUUID(),
-        lastSeq: 0,
-      };
-
-      this.logger.info({
-        socketId: client.id, userId: client.data.userId, tenantId: client.data.tenantId,
-      }, 'ws.connected');
-    } catch (err) {
-      this.logger.warn({ ip: client.handshake.address, err: err.message }, 'ws.auth.failed');
-      client.disconnect(true);
-    }
-  }
-
-  handleDisconnect(client: Socket) {
-    this.logger.info({ socketId: client.id, reason: client.disconnected }, 'ws.disconnected');
-  }
-
-  // 2) SUBSCRIBE — scope-checked
-  @SubscribeMessage('subscribe')
-  async onSubscribe(@MessageBody() channel: string, @ConnectedSocket() client: Socket) {
-    if (!this.acl.canSubscribe(client.data, channel)) {
-      this.logger.warn({ userId: client.data.userId, channel }, 'ws.subscribe.forbidden');
-      return { error: 'forbidden' };
-    }
-    if (client.rooms.size >= 50) return { error: 'too_many_subscriptions' };
-
-    await client.join(channel);
-    return { ok: true };
-  }
-
-  // 3) RESUME — reconnect with last-seen seq, replay missed
-  @SubscribeMessage('resume')
-  async onResume(@MessageBody() input: { lastSeq: number; channels: string[] }, @ConnectedSocket() client: Socket) {
-    for (const ch of input.channels) {
-      if (!this.acl.canSubscribe(client.data, ch)) continue;
-      await client.join(ch);
-
-      const missed = await this.buffer.getSince(ch, input.lastSeq);
-      for (const msg of missed) {
-        this.safeSend(client, msg);
-      }
-    }
-    return { ok: true };
-  }
-
-  // ---- producer-facing API ----
-  async emitToChannel(channel: string, event: string, payload: unknown) {
-    const seq = await this.buffer.append(channel, { event, payload });
-    const msg = { seq, event, payload };
-    this.server.to(channel).emit(event, msg);
-  }
-
-  // ---- helper: backpressure-aware send ----
-  private safeSend(client: Socket, msg: unknown) {
-    // Socket.IO does not expose bufferedAmount the same way as ws.
-    // For ws-native: check `client.bufferedAmount > THRESHOLD`. For Socket.IO, monitor adapter buffer.
-    if ((client as any).conn?.transport?.writable === false) {
-      this.logger.warn({ userId: client.data.userId }, 'ws.slow_consumer');
-      client.disconnect(true);
-      return;
-    }
-    client.emit((msg as any).event, msg);
-  }
-}
-```
-
-## Channel ACL (the single source of authority)
-
-```ts
-@Injectable()
-export class ChannelAclService {
-  /** Channel name encodes scope. We verify the requester has it. */
-  canSubscribe(data: SocketData, channel: string): boolean {
-    // Pattern: tenant:<tenantId>:<entity>:<entityId?>:<resource>
-    const parts = channel.split(':');
-    if (parts[0] !== 'tenant') return false;
-
-    const channelTenant = parts[1];
-    if (channelTenant !== data.tenantId) return false;     // cross-tenant block
-
-    if (parts[2] === 'user') {
-      const channelUser = parts[3];
-      if (channelUser !== data.userId && !data.scopes.includes('admin')) return false;
-    }
-
-    return true;
-  }
-}
-```
-
-## Multi-node fanout with Redis
-
-```ts
-// main.ts
-import { createAdapter } from '@socket.io/redis-adapter';
-import { Redis } from 'ioredis';
-
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-
-  const ioAdapter = new IoAdapter(app);
-  const pub = new Redis(process.env.REDIS_URL!);
-  const sub = pub.duplicate();
-  ioAdapter.createIOServer = function (port, options) {
-    const server = IoAdapter.prototype.createIOServer.call(this, port, options);
-    server.adapter(createAdapter(pub, sub));
-    return server;
-  };
-  app.useWebSocketAdapter(ioAdapter);
-
-  await app.listen(3000);
-}
-```
-
-Now `io.to(channel).emit()` on node A delivers to clients connected to node B — Redis pub/sub broadcasts the emit across all gateway processes, each delivers locally.
-
-## Producer side (the only allowed path)
-
-```ts
-@Injectable()
-export class NotifyService {
-  constructor(private readonly gateway: RealtimeGateway) {}
-
-  async notifyUser(tenantId: string, userId: string, event: string, payload: unknown) {
-    const channel = `tenant:${tenantId}:user:${userId}:notifications`;
-    await this.gateway.emitToChannel(channel, event, payload);
-  }
-
-  async notifyTenant(tenantId: string, event: string, payload: unknown) {
-    const channel = `tenant:${tenantId}:announcements`;
-    await this.gateway.emitToChannel(channel, event, payload);
-  }
-}
-```
-
-Producers never call `io.emit()` directly. They call `NotifyService` → which calls `gateway.emitToChannel()` → which appends to session buffer + emits to scope.
-
-## Session buffer (resume-on-reconnect)
-
-```ts
-@Injectable()
-export class SessionBufferService {
-  constructor(private readonly redis: Redis) {}
-
-  async append(channel: string, payload: unknown): Promise<number> {
-    const seq = await this.redis.incr(`buffer:${channel}:seq`);
-    await this.redis
-      .multi()
-      .zadd(`buffer:${channel}`, seq, JSON.stringify({ seq, ...payload }))
-      .zremrangebyscore(`buffer:${channel}`, 0, seq - 100)         // keep last 100
-      .expire(`buffer:${channel}`, 300)                            // 5 min TTL
-      .exec();
-    return seq;
-  }
-
-  async getSince(channel: string, lastSeq: number): Promise<unknown[]> {
-    const items = await this.redis.zrangebyscore(`buffer:${channel}`, lastSeq + 1, '+inf');
-    return items.map((s) => JSON.parse(s));
-  }
-}
-```
-
-Bounded buffer (last 100 messages or 5 min) — replay best-effort beyond.
-
-## Client side (reference)
-
-```ts
-import { io } from 'socket.io-client';
-
-const socket = io(WS_URL, {
-  auth: (cb) => cb({ token: getAuthToken() }),
-  transports: ['websocket'],            // skip long-poll if you don't need it
-  reconnection: true,
-  reconnectionAttempts: Infinity,
-  reconnectionDelay: 1000,
-  reconnectionDelayMax: 30_000,
-  randomizationFactor: 0.5,             // jitter
+io.use(async (socket, next) => {                       // runs before "connection" and any message
+  try {
+    const c = await auth.verify(socket.handshake.auth.token);
+    socket.data = { userId: c.sub, tenantId: c.tenantId, exp: c.exp };
+    next();
+  } catch { next(new Error('unauthorized')); }
 });
 
-let lastSeq = 0;
-const channels = ['tenant:abc:user:42:notifications'];
+io.on('connection', (socket) => {
+  const { userId, tenantId, exp } = socket.data;
+  socket.join(`t:${tenantId}:u:${userId}`);            // lets us find this person's sockets later
+  const end = setTimeout(() => socket.disconnect(true), exp * 1000 - Date.now());
+  socket.on('disconnect', () => clearTimeout(end));
 
-socket.on('connect', async () => {
-  if (lastSeq === 0) {
-    for (const ch of channels) await socket.emitWithAck('subscribe', ch);
-  } else {
-    await socket.emitWithAck('resume', { lastSeq, channels });
-  }
-});
-
-socket.on('event', (msg) => {
-  if (msg.seq <= lastSeq) return;        // dedup
-  lastSeq = msg.seq;
-  handleMessage(msg);
-});
-```
-
-## SSE alternative (one-way push)
-
-```ts
-@Get('events')
-@UseGuards(JwtGuard)
-async stream(@Req() req: FastifyRequest, @Res() res: FastifyReply, @CurrentUser() user: AuthUser) {
-  res.raw.setHeader('Content-Type', 'text/event-stream');
-  res.raw.setHeader('Cache-Control', 'no-cache');
-  res.raw.setHeader('Connection', 'keep-alive');
-  res.raw.flushHeaders();
-
-  const channel = `tenant:${user.tenantId}:user:${user.id}:notifications`;
-  const subscriber = this.redisSub.duplicate();
-  await subscriber.subscribe(channel);
-
-  subscriber.on('message', (_ch, msg) => {
-    res.raw.write(`data: ${msg}\n\n`);
+  socket.on('watch', async (raw, ack) => {
+    const m = Watch.safeParse(raw);                    // { topic: 'order', id, lastSeq? }
+    if (!m.success) return ack?.({ error: 'invalid' });
+    if (socket.rooms.size > MAX_ROOMS) return ack?.({ error: 'too_many' });
+    if (!(await access.canRead(socket.data, m.data.topic, m.data.id))) return ack?.({ error: 'forbidden' });
+    const room = `t:${tenantId}:${m.data.topic}:${m.data.id}`;   // the server builds the name
+    await socket.join(room);                           // join first, then read the buffer: no gap
+    ack?.(await buffer.since(room, m.data.lastSeq));   // { missed: [...], seq } or { reload: true }
   });
+});
 
-  // heartbeat — keep proxies happy
-  const heartbeat = setInterval(() => res.raw.write(':\n\n'), 25_000);
-
-  req.raw.on('close', () => {
-    clearInterval(heartbeat);
-    subscriber.unsubscribe(channel).then(() => subscriber.quit());
-  });
+export async function publish(tenantId: string, topic: string, id: string, event: object) {
+  const room = `t:${tenantId}:${topic}:${id}`;
+  const seq = await buffer.append(room, event);        // one Lua script: number + store + trim + expire
+  io.to(room).emit('event', { room, seq, ...event });
 }
+
+export const onAccessChanged = (tenantId: string, userId: string) =>
+  io.in(`t:${tenantId}:u:${userId}`).disconnectSockets(true);    // works across instances
 ```
 
-SSE pros: regular HTTP (works through any proxy), browser auto-reconnects with `Last-Event-ID` header, simpler ops. Cons: one-way only (client → server requires separate HTTP).
+**Client**: keep `lastSeq` **per room**; one number for all rooms loses messages. After `watch`, apply `missed` and live messages in number order and skip those already seen; a live one can arrive first. On `reload`, or a number that skips, fetch the state over HTTP. Tokens come from a function, so a reconnect sends a fresh one.
 
-## Trade-off table
+## What each part does not give you
 
-| Choice | Pros | Cons | When |
-|---|---|---|---|
-| Socket.IO + Redis adapter | first-class NestJS, fallback, presence, room scope | dependency on Socket.IO; protocol churn between v3/v4 | default for bidirectional |
-| Native `ws` + custom rooms | smallest surface | you build everything (rooms, fanout, ack) | high-throughput specialty |
-| SSE + Redis pub/sub | trivial reverse-proxy; auto-reconnect; no ws upgrade quirks | one-way; one HTTP connection per subscription | server-push only |
-| Pusher / Ably / Soketi | managed; presence built-in; auth callback hook | per-message cost; vendor lock-in | small team, want it tomorrow |
-| WebRTC data channel | P2P low-latency | signaling + NAT traversal complexity | gaming, voice, peer collab |
+- **Redis pub/sub** drops messages while an instance is disconnected; the buffer or a reload covers it. Socket.IO's own connection recovery needs the Redis **Streams** adapter.
+- **Sticky sessions** are needed for Socket.IO's polling fallback, not with `transports: ['websocket']`.
+- **Slow clients**: with `ws`, check `bufferedAmount` before each send. In Socket.IO, use `volatile` for values that are soon replaced and watch the engine's write buffer. "Not writable this moment" is normal, not slow.
+- **Heartbeat**: Socket.IO pings by default. A bare `ws` server does not.
 
-## Common mistakes
+## Server-sent events
 
-- **Auth via URL query token** — leaks via referrer, browser history, CDN/proxy logs. Use `Authorization` header or short-lived ticket.
-- **Trusting the channel name** — `socket.join(anyName)` without ACL → tenant leak. ACL on every subscribe.
-- **Global `io.emit()`** — broadcasts to every connected user. Always scope with `.to()`.
-- **In-process EventEmitter for fanout** — works on one node; silently drops on multi-pod. Use Redis adapter.
-- **Unbounded outbound buffer** — slow client = OOM. Drop or disconnect on threshold.
-- **No heartbeat** — NAT idle-kill leaves zombie connections; both sides think open.
-- **Tight reconnect loop** — outage recovery = thundering herd → server falls over again. Exponential backoff with jitter.
-- **Claiming "ordered" without enforcing it** — across multi-node fanout, order isn't free.
-- **Long-running DB transaction in subscribe handler** — connection is long-lived; transaction holds locks.
-- **Storing connection state in process memory only** — pod restart = total disconnect; client can't resume. Persist session in Redis.
-- **Sticky sessions assumed under pure WebSocket** — sticky needed for Socket.IO long-poll fallback only; not for raw WS if you have session resume.
-- **No connection cap per IP/user** — 10k connections from one tab = process slow death.
-- **Logging full message payloads** — PII in logs; redact event content.
+`EventSource` cannot send headers: use the cookie. Send `id:` and honour `Last-Event-ID`. Write a comment line regularly, turn proxy buffering off, and stop on `close`. Use one shared Redis subscription per process, not one per client. Over HTTP/1.1 a browser allows about six connections per host, all tabs together.
+
+## Prove it
+
+- `/test-realtime` on two instances.
+- Another tenant's id, and a record this role cannot see: refused.
+- Remove access while connected: messages stop.
+- Ten seconds offline during updates: the screen ends right.
+- Deploy with many clients: they return spread out.

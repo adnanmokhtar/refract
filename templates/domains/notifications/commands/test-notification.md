@@ -1,162 +1,60 @@
 ---
-description: Send a notification through every wired channel to a test recipient with full headers + delivery report. Provider-aware (SES / Twilio / FCM / OneSignal / WhatsApp Cloud).
-allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
+description: "Use when asked to test, check or debug email, SMS, push or WhatsApp sending: after changing a template, provider, credential or sending domain, or when messages do not arrive. Reads the send path, sends one real test message per channel to a test recipient and reports what the provider says happened."
+allowed-tools: [Read, Grep, Glob, Bash]
 ---
 
-# /test-notification
+# /test-notification [--template=<name>] [--channel=<email|sms|push|whatsapp>] [--provider=<name>] [--to=<test recipient>] [--debug]
 
-Purpose: verify every channel actually delivers — locally or to staging — without production user spam.
+Proves that each channel really delivers, to a test recipient only.
 
-## Premise
+## Before sending: stop if any of these fails
 
-Real signals only. Cite the actual provider message id (`MessageId`, Twilio `sid`, FCM message name, `wamid.*`), latency, terminal status from the provider's own status callback / API. Read before writing: confirm `.env.test` recipients are set + sandbox/test-mode is active BEFORE any send. Never mark a channel `OK` from API-acceptance alone — wait for the terminal delivery event (or `dryRun` for FCM) and cite it.
+- Recipients come from the test settings (`TEST_EMAIL`, `TEST_PHONE`, `TEST_FCM_TOKEN`, `TEST_WHATSAPP_NUMBER`). `--to` must be one of them, or an address the user just typed as their own.
+- The environment is local or staging. Production only when the user says so.
+- The data is made up: no real customer's name or order.
+- A message that costs money is announced first.
 
-## Mechanical halt
+## 1. Read the send path first
 
-Cite-or-halt: every channel row must carry the provider's id and a real status string. If the status webhook / poll times out, mark `UNKNOWN` with the timeout duration — never `delivered` by assumption. Refuse to send if `--to` resolves to anything but the configured test recipients.
+Read whole: the send service, worker, adapters, chosen template, preference and suppression tables, and provider webhook handlers. Put `.claude/lenses/notifications-review.md` to them. A fault you can already see is reported even when the test message arrives.
 
-## What it does
+## 2. Send
 
-1. Loads test recipient from `.env.test` (or `--to`):
-   - `TEST_EMAIL`, `TEST_PHONE`, `TEST_FCM_TOKEN`, `TEST_WHATSAPP_NUMBER`.
-2. For each registered channel:
-   - Renders the chosen template with seeded data.
-   - Calls the channel adapter's `send()` directly (bypass preferences for test recipient — separate code path or `force: true` flag).
-   - Captures provider response: message ID, latency, status.
-3. Polls provider status webhooks (or sandbox API) for terminal state: delivered / bounced / failed.
-4. Prints a delivery report.
+Go through the project's own service and worker, not a direct provider call: a direct call proves only the provider. A preference check is part of the test; add a test recipient that opted in instead of a bypass.
 
-## Usage
+| Channel | How to see the end result | Traps |
+|---|---|---|
+| Email, SES | delivery, bounce or complaint event (SNS, SQS, EventBridge) for the `MessageId` | the sandbox sends only to verified addresses. `success@`, `bounce@` and `complaint@simulator.amazonses.com` exercise each path |
+| Email, other | the provider's event API or webhook for its message id | "accepted" is not delivered |
+| SMS, Twilio | status callback, or fetch the `sid` until final | test credentials and magic numbers never deliver and send no callback: they prove the request only. Error 21610: this number sent STOP |
+| Push, FCM | a dry run proves payload and token; only the device proves arrival | `UNREGISTERED`: delete the token |
+| WhatsApp | `statuses[]` webhook for the `wamid` | outside the 24-hour customer window only an approved template goes (131047). Take the API version from the project's settings, and check that it is still supported |
 
-```bash
-.claude/skills/test-notification.sh                                 # default template across all channels
-.claude/skills/test-notification.sh --template=order-confirmation   # one template
-.claude/skills/test-notification.sh --channel=email                 # one channel
-.claude/skills/test-notification.sh --to=eng@example.com --channel=email
-.claude/skills/test-notification.sh --provider=ses --debug          # full SMTP trace
-```
+For anything else, read the provider's current page on test mode and message status.
 
-## Per-provider details
+For an email that arrived, read its headers: `Authentication-Results` shows SPF, DKIM **and** DMARC pass for the visible From domain; `List-Unsubscribe` and `List-Unsubscribe-Post` on marketing. Open the unsubscribe link and check that the preference changed.
 
-### Email — Amazon SES
+## 3. Try to break it
 
-- Sandbox mode: only sends to verified addresses. Verify `TEST_EMAIL` first.
-- `aws ses send-email --raw-message ...` returns `MessageId`.
-- Status via SNS topic → SQS → poll for delivery / bounce / complaint event.
-- Headers to inspect: `Return-Path`, `DKIM-Signature`, `Authentication-Results`, `List-Unsubscribe`.
+- The same event twice: one message.
+- An opted-out test person: `skipped`, with the reason saved.
+- A bounce address: suppressed, and the next send skipped.
+- A long or non-Latin text by SMS: how many segments are billed? One character outside GSM-7 shortens every segment.
+- A missing translation or data field: a clear failure, never `undefined` in the message.
+- `--template`: every language it claims, right-to-left too.
 
-```bash
-aws ses send-raw-email --raw-message file://test-email.eml
-# Then watch the SNS-bound SQS queue for delivery event:
-aws sqs receive-message --queue-url $SES_EVENTS_QUEUE --wait-time-seconds 20
-```
-
-### Email — Mailgun / SendGrid
-
-- Mailgun: `POST /v3/<domain>/messages` returns `id`. Status via webhook OR `GET /v3/<domain>/events?message-id=...`.
-- SendGrid: `POST /v3/mail/send` returns `X-Message-Id` header. Status via `GET /v3/messages?query=msg_id="..."` (Pro plan).
-
-### SMS — Twilio
-
-- Test credentials: `AC*` + token from Console → won't actually send, returns canned response.
-- Real send: use a magic test number (`+15005550006` triggers configurable response).
-- `client.messages.create({ to, from, body })` returns `sid`. Status via `client.messages(sid).fetch()` or status callback URL.
-- Inspect: `status` (queued → sent → delivered), `errorCode`, `errorMessage`.
-
-```bash
-twilio api:core:messages:create --from $FROM --to $TEST_PHONE --body "Test"
-twilio api:core:messages:fetch --sid SMxxxxx
-```
-
-### Push — Firebase Cloud Messaging
-
-- `admin.messaging().send(message)` returns message name (no delivery confirmation — FCM is fire-and-forget unless using `data` payloads with app-side ack).
-- For delivery insight: enable BigQuery export OR use `dryRun: true` to validate token + payload without sending.
-
-```ts
-await admin.messaging().send({
-  token: TEST_FCM_TOKEN,
-  notification: { title: 'Test', body: 'Test push' },
-  data: { type: 'test', correlationId },
-}, /* dryRun */ true);   // validates, doesn't deliver
-```
-
-### Push — OneSignal
-
-- `POST /notifications` with `include_player_ids: [TEST_PLAYER_ID]` returns notification id.
-- `GET /notifications/<id>?app_id=...` returns delivery / opened counts.
-
-### WhatsApp Cloud API
-
-- Use the test phone number provisioned in Meta Developer Portal (free tier: 5 recipients).
-- `POST /v17.0/<phone-number-id>/messages` with template message (free-form requires user-initiated 24h window).
-- Returns `messages[0].id`; status via webhook (`statuses[]` array — sent / delivered / read / failed).
-
-```bash
-curl -X POST "https://graph.facebook.com/v17.0/$PNID/messages" \
-  -H "Authorization: Bearer $WA_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "messaging_product": "whatsapp",
-    "to": "'$TEST_WHATSAPP_NUMBER'",
-    "type": "template",
-    "template": { "name": "hello_world", "language": { "code": "en_US" } }
-  }'
-```
-
-## Output report
+## Report
 
 ```
-/test-notification — template=order-confirmation
-
-Channel: email (SES)
-  Provider message ID: 010f018e3ab...
-  Latency to API:      184 ms
-  Status:              delivered (after 4.2s)
-  DKIM:                pass
-  SPF:                 pass
-  DMARC:               pass
-  Unsubscribe header:  present (mailto + One-Click HTTPS)
-  Body sample:         "Hi Sara, your order #12345 ..."
-  → OK
-
-Channel: sms (Twilio)
-  SID:                 SMabcd1234...
-  Latency to API:      342 ms
-  Status:              delivered (after 2.1s)
-  Segments:            1 (160 chars)
-  Body sample:         "Your order #12345 has shipped. Track: example.com/o/12345"
-  → OK
-
-Channel: push (FCM)
-  Validation (dryRun): success
-  Token age:           4d (fresh)
-  Payload size:        211 bytes (limit: 4096)
-  PII scan:            clean (no email/phone/address in body)
-  → OK
-
-Channel: whatsapp (Cloud API)
-  Message ID:          wamid.HBg...
-  Status:              sent → delivered (1.8s) → read (12s)
-  Template:            order_shipped (approved)
-  → OK
-
-Summary: 4/4 channels delivered.
+## /test-notification: <PASS | FAIL | INCOMPLETE>   env=<…>   template=<…>
+<channel> (<provider>)  id=<provider's id>  accepted <ms>  final=<delivered | bounced | failed | UNKNOWN after s>
+  auth: spf/dkim/dmarc <…> · unsubscribe <…> · segments <n> · private data in text: <none | field>
+  <finding with path:line, or the error code and what it means>
+Found while reading: <path:line>  <what goes wrong, for whom>. Fix: <…>
+Not tested: <channel> · <what is missing>
+## What to do next
 ```
 
-## When to run
-
-- After any change to a channel adapter or template.
-- Before enabling a new template in production.
-- After rotating provider credentials.
-- After updating sender domain DNS (SPF/DKIM/DMARC propagation check).
-- Daily smoke from CI on staging.
-
-## Failure modes the command surfaces
-
-- **DKIM fail** — DNS propagation or wrong key. Fix DNS or rotate key.
-- **Bounce immediately** — recipient on suppression list. `--reset-suppression` to clear.
-- **Twilio error 21610** — recipient texted STOP. Re-opt-in flow required.
-- **FCM `UNREGISTERED`** — token expired. App needs to refresh.
-- **WhatsApp `131047`** — outside 24h customer window, must use template message.
-- **No SMS segment** — body had unsupported unicode, silently chunked into 7-bit pieces.
+- `delivered` needs the provider's own final event. Without it: `UNKNOWN`, with the time waited. FCM dry run: `VALID, delivery not proved`.
+- INCOMPLETE when a wired channel was not tested.
+- Never print a credential, or a full token or phone number.

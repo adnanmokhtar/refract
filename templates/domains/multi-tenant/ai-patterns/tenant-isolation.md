@@ -6,108 +6,62 @@ kind: ai-pattern
 
 # Pattern: Tenant isolation (shared-DB, row-level)
 
-> **Hard rule** — Every tenant-scoped table has `tenant_id NOT NULL`; every repo method on it filters by `tenant_id` from `TenantContext`, never from a DTO. Cross-tenant access lives in a separately-named `*.admin-repository.ts` with restricted DI binding.
+How data access applies the tenant found by `ai/patterns/multi-tenancy.md`. Layers under the app (row policies, a schema or database each) and how they fail without a sound: the security pack.
 
-**When to apply**
-- Shared-DB SaaS where tenants share schemas/tables but never see each other's rows.
-- Webhooks where the tenant is resolved from a provider identifier (e.g. `phone_number_id` → `tenants`).
-- Background workers acting on tenant-scoped rows — wrap the work in `TenantContext.run()`.
+**Use it** when tenants share tables.
 
-**When NOT to apply**
-- Per-tenant DB / per-tenant schema deployments — isolation is at infra, not row level (different pattern).
-- Genuinely tenant-agnostic tables (system config, public catalogs) — keep them out of the scoped repo base class.
-- Admin/ops paths that must aggregate across tenants — explicit admin repo, never a "convenient" override on the scoped repo.
+**Not** when each tenant has its own database or schema: there the risk is a pooled connection that did not switch. Global tables stay out of the scoped base.
 
-**Halt conditions / mandatory cites**
-- Cite the `TenantScopedRepository` base class + the `andWhere('tenant_id = :tenantId')` injection at `<path:line>`. Per-method filters with copy-paste = halt.
-- Cite a per-repo cross-tenant leak test (`spec.ts`) at `<path:line>`. No test = halt.
-- Cite composite indexes `(tenant_id, <filter>)` in migrations at `<path:line>` for every list query. Single-column indexes = halt.
-- Cite the schema `FOREIGN KEY ... REFERENCES tenants(id) ON DELETE CASCADE` at `<path:line>`. Missing FK = orphan-row risk on tenant deletion.
-- Grep ban: any `tenantId` originating from `req.body` / `req.query` / `req.params` in feature code — show the file:line and refuse.
-
-## Decision summary
-
-Every tenant-scoped table has `tenant_id uuid NOT NULL`. Every query filters by it. The filter is enforced at the **repository layer**, never trusted from controllers.
-
-See ADR `0002-multi-tenant-shared-db-row-level.md`.
-
-## How `tenant_id` is carried
-
-We use Node's `AsyncLocalStorage` via a `TenantContext` service. The webhook guard/controller resolves the tenant from `phone_number_id`, then:
+## Example: the filter in one place
 
 ```ts
-await tenantContext.run({ tenantId }, async () => {
-  return this.handleIncomingMessageUseCase.execute(input);
-});
-```
-
-Everything inside the callback — repos, use-cases, Claude client logging — can call `tenantContext.getTenantId()` and get the right value.
-
-## Repository rule (HARD)
-
-Every tenant-scoped repository method:
-
-1. Accepts `tenantId` as the first parameter, OR pulls it from `TenantContext` and throws `TenantContextMissingError` if absent.
-2. Adds `WHERE tenant_id = :tenantId` on every SELECT/UPDATE/DELETE. No exceptions.
-3. Sets `tenant_id` on every INSERT from context — never from a DTO.
-
-Forbidden: any method on a tenant-scoped repo that omits `tenant_id`. If you need cross-tenant access (admin/ops), put it in a separate `*.admin-repository.ts` with explicit naming and restricted injection.
-
-```ts
-// GOOD
-async listActive(tenantId: TenantId): Promise<Product[]> {
-  return this.orm.find({ where: { tenantId: tenantId.value, isActive: true } });
-}
-
-// FORBIDDEN — a leak waiting to happen
-async listActive(): Promise<Product[]> {
-  return this.orm.find({ where: { isActive: true } });
+export abstract class TenantRepository<T extends { tenantId: string }> {
+  protected constructor(private readonly table: Table<T>) {}
+  private where(extra: Where<T>) {
+    return { ...extra, tenantId: TenantContext.get().id }; // last, so a caller cannot override it
+  }
+  find(id: string)                  { return this.table.findOne(this.where({ id })); }
+  list(filter: Where<T>, page: Page) { return this.table.findMany(this.where(filter), page); }
+  insert(row: Omit<T, 'tenantId'>)  { return this.table.insert({ ...row, tenantId: TenantContext.get().id }); }
+  async update(id: string, patch: Partial<Omit<T, 'tenantId' | 'id'>>) {
+    const n = await this.table.update(this.where({ id }), patch);
+    if (n === 0) throw new NotFound(); // another tenant's row looks like no row
+  }
 }
 ```
 
-## Schema rules
-
-- `tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE` on every tenant-scoped table — `ON DELETE RESTRICT` on append-only ledger / audit / event tables, which offboarding crypto-shreds instead.
-- Composite index `(tenant_id, <filter_column>)` on every list query shape.
-- Unique constraints within a tenant: `UNIQUE (tenant_id, natural_key)` — never global unique on natural keys.
-
-## Tests (required)
-
-For every new tenant-scoped repo, add to its `.spec.ts`:
+The raw table stays private, so a new method cannot forget the filter. The test that proves it:
 
 ```ts
-it('filters by tenant_id — does not return other tenants rows', async () => {
-  const t1 = await seedTenant();
-  const t2 = await seedTenant();
-  await seedProduct(t1, 'A');
-  await seedProduct(t2, 'B');
-
-  const result = await repo.listActive(t1.id);
-  expect(result).toHaveLength(1);
-  expect(result[0].name).toBe('A');
+it('neither reads nor changes another tenant’s rows', async () => {
+  const [a, b] = [await seedTenant(), await seedTenant()];
+  const foreign = await seedProduct(b);
+  await TenantContext.run(a, async () => {
+    expect(await repo.list({}, firstPage)).toEqual([]);
+    expect(await repo.find(foreign.id)).toBeNull();
+    await expect(repo.update(foreign.id, { name: 'x' })).rejects.toThrow(NotFound);
+  });
 });
 ```
 
-## Phase progression
+## Schema
 
-- **P1:** shared-DB, `tenant_id` filter, app-layer enforcement.
-- **P3:** consider enabling Postgres Row-Level Security (RLS) as a belt-and-braces layer. Keep app-layer filters even with RLS on.
-- **Never (for this product):** per-tenant schemas or per-tenant databases. Cost + ops overhead don't justify it at our expected scale.
+```sql
+CREATE TABLE order_items (
+  id        uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE, -- RESTRICT on ledger, audit, events
+  order_id  uuid NOT NULL,
+  sku       text NOT NULL,
+  UNIQUE (tenant_id, id),
+  UNIQUE (tenant_id, order_id, sku),
+  FOREIGN KEY (tenant_id, order_id) REFERENCES orders (tenant_id, id) -- never another tenant's order
+);
+```
 
-## Anti-patterns
+## Where the filter does not reach
 
-- Taking `tenantId` from a controller DTO / query param / header. **Never.** The server decides tenant, not the client.
-- A "convenient" repo method that skips the filter for "internal" use. Make a separate admin repo.
-- Joining across tenants "just this once". Write a new query with explicit `IN (:...tenantIds)` and code-review it.
-- Relying on RLS instead of app-layer filters. Defense in depth — run both.
-- Per-method copy-pasted `andWhere('tenant_id = :tenantId')`. One missed copy = one leak. Inject in the base class once.
-- Schema migration adds a tenant-scoped table with `tenant_id` nullable / no FK / no composite index. Required: `tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE` + `(tenant_id, <filter_column>)` composite index per list-query shape.
-- Soft delete that ignores tenant. `WHERE deleted_at IS NULL` without `tenant_id = :tenantId` — listed deletes leak. Same rule applies to deletes as to selects.
+Check each for your ORM and version: raw SQL and builders, `upsert`, bulk update and delete, relation loads and joins, `count` and aggregates, views, database functions, a second connection for reports, the search index, exports. Write the tenant there by hand, and test it.
 
-## Cross-references
+## Across tenants on purpose
 
-- `<rules-path>/multi-tenancy.md` — hard rules + review checklist + enforcement.
-- `<patterns-path>/multi-tenancy.md` — sibling pattern: request-scoped tenant context + resolution chain (the "where the tenantId comes from").
-- `<commands-path>/tenant-leak-audit.md` — grep + AST scanner for missing filters, client-supplied tenant ids, missing leak tests.
-- `.claude/lenses/multi-tenant-review.md` — review gate hard-failing on missing tests + raw-SQL leaks.
-- `<adr-path>/<NNN>-multi-tenant-shared-db-row-level.md` — ADR pinning shared-DB row-level isolation as the deployment shape.
+`*.admin-repository.*`, injected only into the admin module, behind a platform role, each call in the audit log. Sharing a record between two tenants is its own table (`owner_tenant_id`, `guest_tenant_id`, rights), read by its own checked path.

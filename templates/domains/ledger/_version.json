@@ -1,8 +1,8 @@
 {
   "kind": "domain",
   "name": "ledger",
-  "version": "1.1.0",
-  "released": "2026-10-19",
+  "version": "1.2.0",
+  "released": "2026-12-23",
   "min_setup_command": "3.0.0",
   "deprecated": false,
   "summary": "Phase 6: the domain's reviewer agent became lenses/ledger-review.md, read by @code-reviewer (code-quality pack). The agent file is retired; /setup-project --refresh retires an unedited installed copy behind a one-release stub (scripts/retire-merged-agents.sh).",

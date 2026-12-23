@@ -1,102 +1,56 @@
 ---
-description: Replay a subscription renewal cycle (and a failed-renewal / dunning cycle) against the local dev server to verify idempotent renewal, dunning/grace, and that entitlements track state.
-allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
+description: "Use when asked to test, check or debug subscription billing: renewals, trials, failed payments, grace time, upgrades, downgrades or cancelling, or when a paying customer lost access or was charged twice. Reads the billing path, then plays a cycle against the local server and shows access after each step."
+allowed-tools: [Read, Write, Grep, Glob, Bash]
 ---
 
-# /simulate-renewal
+# /simulate-renewal [<fixture>] [--fail] [--exhaust] [-u <local url>]
 
-Exercise renewal + dunning handling without pinging the real billing provider. Replays a recorded (sanitised) renewal webhook cycle against the LOCAL dev server and asserts the subscription state machine, the renewal charge idempotency, the grace/dunning path, and the resulting entitlements all behave. Sibling to `/replay-charge` — that one verifies a single charge/webhook; this one verifies a full billing CYCLE.
+Plays a billing cycle and checks two things after each step: what the books say, and what the customer can open. Sibling of `/replay-charge`, which tests one payment.
 
-## Premise
+## Stop if any of these fails
 
-Real signals only. Cite the actual fixture filename, the computed provider signature header, the HTTP status from the local endpoint, the DB-state delta (subscription `status` / `current_period_end` / `period_seq`, the renewal charge row, the invoice/credit-note row, the revenue event), AND the resulting entitlement state (`entitlementsFor(sub)` output) — never narrate a cycle you didn't run. Read before writing: confirm the fixture exists at `test/fixtures/subscriptions/<name>.json` and is sanitized (no live keys, no real PANs, no real customer identifiers) BEFORE POSTing.
+- The target is `localhost`, `127.0.0.1` or a named development host. Never production.
+- Test keys and the development webhook secret; never print them.
+- Fixtures hold no real customer. The subscription in them exists in the local seed; if not, say how to seed it.
 
-## Mechanical halt
+## 1. Read the billing path first
 
-Cite-or-halt: every reported result MUST include, per posted event —
-1. the **fixture path**,
-2. the **response status**,
-3. at least one **DB-state line** (the subscription/charge/invoice/revenue delta, or "no change" with a query showing it), AND
-4. the **resulting entitlement state** (what `entitlementsFor` returns for the subscription after the event).
+Read whole: plan data, provider adapter, event job, access function and **every place that asks for access**, plan change, cancelling, reminders and grace, usage, revenue rows, daily comparison. Put `.claude/lenses/subscriptions-review.md` to them. Report every fault you see, even when the play passes. Say who bills: the provider, this code, or by mistake both.
 
-LOCAL ONLY — refuse to run if the target URL resolves outside `localhost` / `127.0.0.1` / an explicit `--target` non-prod dev host. Negative paths (duplicate event, tampered signature, double renewal for the same period) MUST show the ACTUAL response code / DB result, not an assumed one.
+## 2. Play
 
-## Setup
+With Stripe use a **test clock**: it moves a test customer through months and sends real events. Else post recorded events from `test/fixtures/subscriptions/`, signed over the exact bytes with the current time. If this code asks the provider for the current state, its answer must be played too.
 
-Fixtures at `test/fixtures/subscriptions/` — recorded real (sanitized!) billing webhook payloads from the provider's test mode:
-- `invoice.payment_succeeded.json` — successful renewal for a period.
-- `invoice.payment_failed.json` — failed renewal (declined card) → enters dunning.
-- `invoice.payment_succeeded.retry.json` — dunning retry that recovers (same period as the failure).
-- `customer.subscription.trial_will_end.json` — trial-end signal (conversion attempt).
-- `customer.subscription.updated.json` — plan change / scheduled-downgrade applied at period boundary.
-- `customer.subscription.deleted.json` — cancellation (churn).
-- `invoice.payment_succeeded.duplicate.json` — same `event.id` as the renewal fixture (tests idempotency).
+After each step read: subscription row, payments and invoices for the period, revenue rows, mails queued, and access as the API really gives it.
 
-NEVER include real card numbers, live keys, or real customer identifiers in fixtures. The `subscription_id` / `customer_id` must resolve to a SEEDED local subscription; if not, halt with the seeding hint.
+| Run | Step | Expected |
+|---|---|---|
+| plain | renewal paid | one payment, one invoice, next period, access |
+| | the same event again; two at once | nothing changes |
+| | events in the wrong order | same final state |
+| | changed body or signature | 4xx, nothing changes |
+| | "trial will end" | a mail; still a trial, no payment |
+| | trial ends with and without a card | as the product says |
+| `--fail` | renewal declined | grace date set, customer told, **access stays** |
+| | next try declined, then paid | a second try is really made; one payment for the period; access; grace cleared |
+| `--exhaust` | grace ends, all tries used | access ends in the API, in jobs and with an old token |
+| | then pays | access back |
+| if present | upgrade | right part amount, new features after payment |
+| | downgrade | old plan until the end, then the new one |
+| | cancel, take it back, cancel, end | access until the paid end |
+| | usage sent twice, and late | counted once, in the right period |
+| | refund, dispute | as the product says; credit note |
 
-## Flow
+Time in our code: use its own clock setting, or change dates on the test rows and say so.
 
-### Happy renewal (`/simulate-renewal`)
-1. Load `invoice.payment_succeeded.json` for a seeded subscription.
-2. Compute the provider's signature header (`Stripe-Signature`, etc.) using the dev webhook secret.
-3. POST to the local billing webhook endpoint.
-4. Report, per the mechanical-halt contract:
-   - status + response time
-   - subscription delta: `status` (→ `active`), `current_period_end` advanced, `period_seq` incremented
-   - renewal charge row (one charge, idempotency key = `sub:<id>:period:<n>`)
-   - invoice row issued (immutable; tax frozen)
-   - revenue event emitted ONCE (`renewal`)
-   - entitlement state: `entitlementsFor(sub)` grants the plan's features
-5. **Idempotency negative test**: POST `invoice.payment_succeeded.duplicate.json` (same `event.id`) → expect 200 "already processed", NO second charge, NO second revenue event, NO double period advance. Cite the unchanged charge/revenue/period rows.
+## Report
 
-### Failed renewal + dunning (`/simulate-renewal --fail`)
-1. POST `invoice.payment_failed.json`.
-2. Report:
-   - status
-   - subscription delta: `status` → `past_due`, `grace_until` set, `period_seq` UNCHANGED
-   - dunning retries scheduled (cite the schedule rows / job), customer notified
-   - entitlement state: `entitlementsFor(sub)` STILL grants features (within grace) — assert NOT revoked
-3. POST `invoice.payment_succeeded.retry.json` (recovery, SAME period):
-   - subscription delta: `status` → `active`, `grace_until` cleared, period advances
-   - renewal charge: SAME idempotency key as the failed attempt's period (`sub:<id>:period:<n>`) — assert the recovery did NOT mint a second charge for the period
-   - entitlement state: retained
-4. **Grace-exhaustion path** (optional `--exhaust`): simulate dunning exhausted → `unpaid` → assert entitlements revoke ONLY after `now > grace_until AND dunning_exhausted`.
-
-### Plan change / cancel (optional)
-- `customer.subscription.updated.json` → assert a SCHEDULED downgrade applies at the period boundary (not immediately) and that an upgrade applies immediately with prorated `Money` (integer minor units).
-- `customer.subscription.deleted.json` → assert `canceled`, entitlements revoked at period end, a `churn` revenue event emitted ONCE.
-
-## Negative tests (must show actual results)
-
-- **Duplicate event id** → second POST returns 200 "already processed"; no new charge / invoice / revenue / transition.
-- **Tampered signature** → 401; no state change.
-- **Double renewal for the same period** → the second charge attempt with key `sub:<id>:period:<n>` returns the cached charge, NOT a new one (assert one charge row for the period).
-- **Instant-lockout regression guard** → after `--fail`, assert entitlements are STILL granted within grace (a failed renewal must not revoke immediately).
-
-## Usage
-
-```bash
-.claude/skills/simulate-renewal.sh                                   # happy renewal, localhost
-.claude/skills/simulate-renewal.sh --fail                            # failed renewal → dunning → recovery
-.claude/skills/simulate-renewal.sh --fail --exhaust                  # dunning exhausted → unpaid → revoke
-.claude/skills/simulate-renewal.sh invoice.payment_succeeded.json    # specific fixture
-.claude/skills/simulate-renewal.sh -u http://localhost:3000          # explicit dev target
+```
+## /simulate-renewal: <PASS | FAIL | INCOMPLETE>   provider=<name, API version>   who bills=<…>   target=<url>
+<step>  <fixture or clock date>  HTTP <status>  status <before → after>  payments=<n> invoices=<n> revenue=<n>  access=<what the API gave>  → <OK | FAULT>
+<path:line>  <BLOCKER|HIGH|MEDIUM|LOW>  <who pays or loses what>. Fix: <…>
+Not run: <step> · <why>
+## What to do next
 ```
 
-Or slash: `/simulate-renewal` and `/simulate-renewal --fail`.
-
-## Rules
-
-- LOCAL ONLY. Never point at prod. Refuse any non-`localhost` / non-explicit-dev target.
-- Dev webhook secret separate from prod.
-- Fixtures sanitized — no real card numbers, live keys, or real customer identifiers.
-- Every reported event prints fixture path + response status + DB-state delta + resulting entitlement state (the cite-or-halt contract). No narration without those four.
-- Renewal charges in fixtures + assertions use the `sub:<id>:period:<n>` idempotency key — a replay must never produce a second charge for a period.
-
-## Cross-references
-
-- `<commands-path>/replay-charge.md` — single charge/webhook replay (this command's payment-layer sibling).
-- `<commands-path>/simulate-webhook.md` — generic webhook fixture replay + tampered-signature test.
-- `<rules-path>/subscription-billing-discipline.md` — the rules this command verifies (idempotent renewal, dunning/grace, derived entitlements, MRR-once).
-- `<patterns-path>/subscription-lifecycle.md` — the state machine + renewal + dunning + entitlement code shapes under test.
-- `.claude/lenses/subscriptions-review.md` — review gate that requires this command's evidence on renewal/dunning PRs.
+Only what you read back. Every fault has its own line, those found by reading too, worst first. INCOMPLETE when a step that applies was not run. Remove the rows you made, or say where they are.
