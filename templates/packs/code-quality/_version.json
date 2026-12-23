@@ -5,6 +5,6 @@
   "released": "2026-12-23",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`/quality-audit` holds every class as a one-line question on its own page and one reader answers it for about 60 files; the seven detector pages are under 1,200 words, with their searches in `scripts/` and stack tables in `references/`.",
+  "summary": "`/quality-audit` reads freely first, answers every line of seven searches, then asks every class from its own page; the seven detector pages are under 1,200 words, with their searches in `scripts/` and stack tables in `references/`.",
   "changelog": "CHANGELOG.md"
 }

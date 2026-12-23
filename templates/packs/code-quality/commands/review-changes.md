@@ -117,7 +117,8 @@ The table of file kind to reader is in [`review-changes-full.md`](../../../snipp
    On a large or sensitive change, or `--full`, send them to `@verifier` in mode `refute`, with the paths and never the reader's reasons.
 2. Stands: post it. One fact unsettled: a question with its check, never a blocker. On lines the diff did not touch:
    Pre-existing, never blocks. Broken, or no input that makes it fail: count it only.
-3. One cause is one finding. Five nits at most, no style a formatter owns, no praise ([`posting-bar.md`](../../../snippets/posting-bar.md)). Second
+3. One fault, one line, with its own `<path>:<line>` and fix: four faults in one function or one dialog are four findings, never one
+   sentence, or only one gets fixed. One cause in many places is one finding. Five nits at most, no style a formatter owns, no praise ([`posting-bar.md`](../../../snippets/posting-bar.md)). Second
    round: important findings only.
 
 | What is left | Verdict |

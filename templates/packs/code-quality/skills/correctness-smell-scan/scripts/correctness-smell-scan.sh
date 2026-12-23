@@ -62,6 +62,8 @@ say '2d JVM reference equality'
 rg -n --pcre2 '"[^"\n]*"\s*[=!]=(?!=)|(?<![=!<>])[=!]=\s*"[^"\n]*"|\bBigDecimal\b[^\n]*\.equals\(|\.equals\([^)\n]*BigDecimal' -t java -t kotlin "${X[@]}" . | rg -v --pcre2 '===|!==' | "${NC[@]}"
 say '2d Go time ==, error text; PHP in_array not strict'
 rg -n --pcre2 '\b\w*(?:Time|At|Date)\s*[=!]=\s*\w*(?:Time|At|Date)\b|\berr\.Error\(\)\s*[=!]=' -t go "${X[@]}" . | "${NC[@]}"; rg -n --pcre2 '\bin_array\((?![^)\n]*,\s*true\s*\))' -t php "${X[@]}" . | "${NC[@]}"
+say '2d two times or dates compared for equality (all but Go)'
+rg -n --pcre2 '\b\w*(?:At|_at|Time|_time|Date|_date)\s*[=!]==?\s*[\w.]*(?:At|_at|Time|_time|Date|_date)\b(?!\s*\()|\bnew Date\([^)]*\)\s*[=!]==?|[=!]==?\s*new Date\(|\bdatetime\.(?:utc)?now\([^)]*\)\s*==' -g '*.{ts,tsx,js,jsx,mjs,py,java,kt,cs,rb,php,rs}' "${X[@]}" . | "${NC[@]}"
 say '2e literal assigned inside a condition'
 rg -n --pcre2 '\b(?:if|while)\s*\([^\n]*\(\s*[\w.$\]\[]+\s*=(?![=>])\s*(?:-?\d+|["\x27][^"\x27\n]*["\x27]|true|false|null|None)\s*\)' "${X[@]}" . | "${NC[@]}"
 say '2e accumulator overwritten after its guard'

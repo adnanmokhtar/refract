@@ -30,10 +30,10 @@ All four: you can name the input (value, order, zone, locale) and the wrong outp
 `title.trim();`, `date.plus(…);`, `amount.setScale(…);` on a value that never changes in place. Does the code below use the old one? Same class: two same-typed arguments in the wrong order (`transfer(to, from)`). HIGH when the value is written or sent; else MEDIUM.
 
 ### 2. Equality, conditions and patterns
-Write the condition's truth table and compare it with the rule. `x != a || x != b` is always true, `x == 'a' or 'b'` too; `if (x = y)` assigns. Reference equality on strings or boxed numbers; `==` on decimals of different scale; NaN. Does the write after a guard store what the guard tested (`+=`, not `=`)? A pattern: whole value or any part? `^a|b$` passes `aX`; a `/g` pattern reused with `test()` alternates. HIGH on money, guards, cache keys and duplicates; else MEDIUM.
+Write the condition's truth table. `x != a || x != b` is always true, `x == 'a' or 'b'` too; `if (x = y)` assigns. `==` on strings, boxed numbers or date objects compares references; on two times it breaks across zones; decimals of different scale; NaN. Does the write after a guard store what the guard tested (`+=`, not `=`)? A pattern: whole value or any part? `^a|b$` passes `aX`; a `/g` pattern reused with `test()` alternates. HIGH on money, guards, cache keys and duplicates; else MEDIUM.
 
 ### 3. Shared or captured state
-A mutable default; `sort()` or a write on the caller's object; a closure that sees the last loop value; an effect that reads a value it does not list; a body read twice; a Go `err` hidden by `:=`; a module-level value changed per request. What does the second call or user see? HIGH when it crosses requests or saves a stale value; else MEDIUM.
+A mutable default; `sort()` or a write on the caller's object; a closure that sees the last loop value; an effect that reads a value it does not list; a body read twice; a Go `err` hidden by `:=`; a module-level value changed per request. HIGH when it crosses requests or saves a stale value; else MEDIUM.
 
 ### 4. Numbers, bounds and order
 - **Money:** floats (`Math.round(1.005 * 100)` is 100), where rounding happens and which way, how many decimals the currency has (0, 2 or 3). A policy nobody wrote down is a question.
