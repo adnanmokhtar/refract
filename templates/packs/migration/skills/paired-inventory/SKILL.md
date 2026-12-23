@@ -32,7 +32,7 @@ The ledger goes to stderr and `<out>/ledger.txt`. **Read it first**: a blocked l
 
 `scripts/compare-v1-wiring.sh` is `/compare-v1`'s opening step: it runs the engine once, then prints library versions, global guards, pipes and observers of both sides, tests that need V1, the ledger's state and the installed detectors.
 
-The readers are `scripts/lanes_*.py`, one per stack, on `scripts/lanes_common.py`: Laravel, Supabase and NestJS whole; Rails, Django, Spring, Express and Go partial. Editing a reader makes recorded inventories stale.
+The readers are the `lanes_*.py` files, one per stack, on `scripts/lanes_common.py`: Laravel, Supabase and NestJS whole; Rails, Django, Spring, Express and Go partial. Editing a reader makes recorded inventories stale.
 
 ## When a row counts
 

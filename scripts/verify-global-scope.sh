@@ -82,7 +82,7 @@ warns=0
 core_names="$(cd "$CORE_DIR" && ls -1 *.md 2>/dev/null | sed 's/\.md$//' || true)"
 
 is_core() {  # $1 = command basename without extension
-  printf '%s\n' "$core_names" | grep -qxF "$1"
+  grep -qxF -- "$1" <<<"$core_names"
 }
 
 # ── [1] contract ────────────────────────────────────────────────────────────

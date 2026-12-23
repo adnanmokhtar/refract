@@ -52,3 +52,5 @@ UE-2 unit-cost-probe · contention (fixed price: share of <pool>)
 ```
 
 A unit cost is a measurement. It becomes a finding only against `ai/finops/unit-economics.md` (V589 in [`proof-oracles.md`](../../../../snippets/proof-oracles.md) § FinOps).
+
+`scripts/cost-lib.sh` is the shared start of the five finops detectors; keep this skill installed beside them.
