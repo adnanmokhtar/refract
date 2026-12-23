@@ -49,8 +49,8 @@ The record holds when:
   - every reviewer required is in `agents` (exact names) with its verdict at `review-<agent>.json`
     in the folder: JSON naming the agent, a `verdict`, and a `findings` list whose every `F<n>` id
     is in that agent's `## <agent>` section of review.md. Required: plan-critic above trivial,
-    code-reviewer and test-reviewer always, and at EVERY tier the reviewer of each area in
-    `touches` (REVIEWERS). `UNREVIEWED` fails like a missing reviewer. The a11y area is
+    code-reviewer always, the reviewer of each risky area in `touches` (REVIEWERS), and on a card over
+    REVIEW_SIZE's small card also test-reviewer and the reviewer of every other area. `UNREVIEWED` fails like a missing reviewer. The a11y area is
     `ux-reviewer`'s where the ui-ux pack is installed (accessibility-auditor defers to it) and
     `accessibility-auditor`'s otherwise: either one's stamp holds it;
   - review.md has a section for each of them and for `second-reader`; each list item or table row
@@ -223,6 +223,11 @@ REVIEWERS = {"api": "api-reviewer", "ui": "ui-reviewer", "i18n": "i18n-auditor",
              "schema": "schema-reviewer", "security": "security-auditor", "money": "domain-model-auditor"}
 # Where a missed fault loses money, data or a tenant's privacy: its reviewer reads every later change to its area.
 RISKY_AREAS = {"schema", "security", "tenant", "money"}
+# THR-REVIEW-SIZE (thresholds.json), in changed lines of product code; task-flow.json `review` sets a project's own.
+# A card up to the first is read by one code-reviewer and the reviewers of its risky areas; a change up to the
+# second, made once the fixes have been read and outside every risky area, is held by its tests and the verifier.
+REVIEW_SIZE = {"smallCardLines": 150, "smallFixLines": 40}
+GENERATED_PATH = re.compile(r"(^|/)(__generated__|generated)/|\.(snap|lock)$|(^|/)(package-lock\.json|pnpm-lock\.yaml|openapi\.json)$")
 # The areas a changed path reaches, read from the path alone. Generic on purpose: a project lists its
 # own as globs under `areaPaths` in .claude/task-flow.json, and `areaPaths.<area>` REPLACES that area's
 # default (`[]` switches the area off: `"tenant": []` for a project that holds one tenant's data).
@@ -270,8 +275,9 @@ ENGINE_PY = re.compile(r"(^|/)refract_records\.py$|\.py$")
 ENGINE_VERB = ("persist-review", "persist-verdict")
 ENGINE_SH = re.compile(r"(^|/)persist-(review|verdict)\.sh$")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][\w-]*)\1")
-RECORD_CHECK_VERSION = 10  # `--version` prints it; /task refuses a copy older than the record it checks
+RECORD_CHECK_VERSION = 11  # `--version` prints it; /task refuses a copy older than the record it checks
 # 9: the list answers for every action and kind the project names, its Gaps and What already exists.
+# 11: one review round, then one reader; a small card has one reviewer beside its risky areas.
 # 10: the `red` stage and its test-lane record, the verifier's PASS verdict, ux-reviewer for a11y.
 # --session / --session-transcript (main): the session every stamp must come from, as the gate hook read
 # it from Claude Code's own input.
@@ -1174,6 +1180,43 @@ def stale_paths(rec, current, card_paths, task_glob):
             and (p not in judged or current.get(p, "deleted") != judged[p])}
 
 
+def review_size(cfg, name):
+    own = (cfg.get("review") or {}).get(name)
+    return own if isinstance(own, int) and not isinstance(own, bool) and own >= 0 else REVIEW_SIZE[name]
+
+
+def is_product(path):
+    return not (TEST_PATH.search(path) or DOC_PATH.search(path) or GENERATED_PATH.search(path))
+
+
+def lines_changed(git, rows):
+    """Added + removed lines over `git diff --numstat` rows, or None when one cannot be counted (a binary)."""
+    total = 0
+    for row in rows:
+        added, removed = (row.split("\t") + ["", ""])[:2]
+        if not (added.isdigit() and removed.isdigit()):
+            return None
+        total += int(added) + int(removed)
+    return total
+
+
+def lines_since(git, rec, gap, current):
+    """How many lines of product code changed since this stamp judged the card, or None when that cannot be
+    read (a blob the repository does not hold)."""
+    judged = {e.get("path"): e.get("blob") for e in (rec.get("scope") or {}).get("paths") or []}
+    empty = git("hash-object", "-w", "--stdin", data="")[0]
+    rows = []
+    for path in gap:
+        if not is_product(path):
+            continue
+        before, after = (b if b and b != "deleted" else (empty or [None])[0] for b in (judged.get(path), current.get(path)))
+        out, why = git("diff", "--numstat", str(before), str(after))
+        if why:
+            return None
+        rows += out
+    return lines_changed(git, rows)
+
+
 def finding_ids(where, rec, wrong):
     """-> ({F<round>.<n>: severity}) of a stamp."""
     rnd = int(rec.get("round") or 1)
@@ -1573,11 +1616,14 @@ def check_record(folder, base_arg, worktree, test_root=False):
     if trivial and command == "enhance-ui" and risky:
         wrong.append("/enhance-ui `leaf-local` reaches %s: a trivial tier never does" % ", ".join(sorted(risky)))
     agents = {str(a["agent"]).strip().lstrip("@"): a for a in run.get("agents") or [] if isinstance(a, dict) and a.get("agent")}
-    need = ([] if trivial else ["plan-critic"]) + ["code-reviewer", "test-reviewer"]
+    size_rows, _ = git("diff", "--numstat", base or base_arg)
+    size = lines_changed(git, [row for row in size_rows or [] if is_product(row.split("\t")[-1])])
+    small = size is not None and size <= review_size(cfg, "smallCardLines")
+    need = ([] if trivial else ["plan-critic"]) + ["code-reviewer"] + ([] if small else ["test-reviewer"])
     for t in touches:
         if t not in REVIEWERS:
             wrong.append("`touches` names `%s`, not one of %s" % (t, ", ".join(sorted(REVIEWERS))))
-        elif REVIEWERS[t] not in need:
+        elif REVIEWERS[t] not in need and not (small and t not in RISKY_AREAS):
             need.append(REVIEWERS[t])
     for canonical, other in STANDS_IN.items():
         if canonical in need and canonical not in agents and other in agents:
@@ -1593,8 +1639,6 @@ def check_record(folder, base_arg, worktree, test_root=False):
     for rec in list(stamps.values()) + ([verdict] if isinstance(verdict, dict) else []):
         all_paths |= {e.get("path") for e in (rec.get("scope") or {}).get("paths") or []}
     current = git.blobs(sorted(p for p in all_paths if p))
-    fresh = {k: r for k, r in stamps.items() if not stale_paths(r, current, card_paths, task_glob)}
-
     area_of = {}
     for area, reviewer in REVIEWERS.items():
         area_of.setdefault(reviewer, set()).add(area)
@@ -1605,23 +1649,27 @@ def check_record(folder, base_arg, worktree, test_root=False):
         """-> (ok, the stale paths). A stamp holds when every file of the card it judged is as it judged
         it. When not: an area reviewer still holds if the changed files are outside its area — and an
         area reviewer that only the brief's `touches` names (no card path in its area) holds only while
-        no code changes; the second
-        reader and test-reviewer (for non-test files) are carried by a later fresh code-reviewer stamp.
-        From its second round on (it judged the card, then the fixes together) test-reviewer and an area
-        reviewer outside RISKY_AREAS are carried the same way, so a late small fix costs one reader and
-        not the whole panel; code-reviewer itself, and the reviewer of a risky area the change touched,
-        run again."""
+        no code changes. The whole panel reads the card once: after that the second reader,
+        test-reviewer and an area reviewer outside RISKY_AREAS are carried by a later code-reviewer stamp
+        that holds, so a round of fixes costs one reader. The reviewer of a risky area the change touched
+        runs again; code-reviewer does too, except from its second round on (it has read the fixes) for a
+        change of at most `smallFixLines` lines outside every risky area: its tests and the verifier hold it."""
         gap = stale_paths(rec, current, card_paths, task_glob)
         if not gap:
             return True, None
+        if key[0] == "code-reviewer" and key[1] != READER_LENS:
+            if int(rec.get("round") or 1) >= 2 and not (areas_of(sorted(gap), cfg, task_glob)[0] & RISKY_AREAS):
+                late = lines_since(git, rec, gap, current)
+                if late is not None and late <= review_size(cfg, "smallFixLines"):
+                    return True, None
+            return False, sorted(gap)
         agent = key[0] if key[1] != READER_LENS else "second-reader"
 
         def carried():
             t = when(rec.get("persisted_at"))
             return any(k[0] == "code-reviewer" and k[1] != READER_LENS and t and when(f.get("persisted_at"))
-                       and when(f.get("persisted_at")) > t for k, f in fresh.items())
-        twice = int(rec.get("round") or 1) >= 2 and not (area_of.get(agent, set()) & RISKY_AREAS)
-        if twice and agent != "code-reviewer" and carried():
+                       and when(f.get("persisted_at")) > t and holds(k, f)[0] for k, f in stamps.items())
+        if agent != "plan-critic" and not (area_of.get(agent, set()) & RISKY_AREAS) and carried():
             return True, None
         if agent in area_of:
             if not (areas & area_of[agent]):
@@ -1634,8 +1682,6 @@ def check_record(folder, base_arg, worktree, test_root=False):
             if not (in_area & area_of[agent]):
                 return True, None
             return False, sorted(gap)
-        if (agent == "second-reader" or (agent == "test-reviewer" and not any(TEST_PATH.search(p) for p in gap))) and carried():
-            return True, None
         return False, sorted(gap)
     severity, reported = {}, {}
     for name in need:

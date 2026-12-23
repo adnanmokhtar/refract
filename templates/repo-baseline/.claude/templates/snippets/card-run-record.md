@@ -183,8 +183,8 @@ stamped finding the section drops — each keeps the card open.
 Under `/task`, review is not ceremony a tier may skip. Every routed command dispatches, after the
 build and before it returns, **at every tier, trivial included**:
 
-- `code-reviewer` (code-quality pack) and `test-reviewer` (testing pack);
-- the reviewer of every area the diff touches:
+- `code-reviewer` (code-quality pack) and, above a small card (below), `test-reviewer` (testing pack);
+- the reviewer of every area the diff touches (on a small card, of every risky one):
 
 | Area (`touches`) | The diff reaches | Reviewer (pack) |
 |---|---|---|
@@ -201,20 +201,41 @@ Each reviewer is dispatched with the Agent tool **by its subagent_type** (the di
 ran), briefed with the card's `run_id`, and ends with its `refract/findings/v1` object, which
 `persist-review.sh` stamps; its findings go into `review.md` (§ 4), each with its outcome, before the
 command returns. A reviewer started by an agent of the session is read the same way, from that
-agent's transcript. **After a fix, `code-reviewer` runs again, and so does the reviewer of every area
-the fix's files are in** (the fix to a controller re-runs `api-reviewer`; to a repository,
-`tenant-isolation-reviewer`). An area reviewer whose area the fix did not touch stays good;
-`test-reviewer` (when no test changed) and the second reader are carried by the later
-`code-reviewer` run. Nothing else carries a review: one lens never vouches for another's area.
+agent's transcript. 
 
-**Two rounds, then one reader.** Round 1 reads the whole card, every reviewer side by side. Its
-findings are fixed **together**, all of them, before anyone is dispatched again. Round 2 reads those
-fixes. From there on `test-reviewer`, `api-reviewer`, `ui-reviewer`, `i18n-auditor` and the a11y
-judge are done: a later fix is read by one `code-reviewer`, and by the reviewer of a risky area
-(`tenant`, `schema`, `security`, `money`) only when the fix is in it. A round is never dispatched
-for one finding while others are open, and a round-2 finding that is not a wrong result a user can
-reach is recorded in `review.md` as decided, not chased. Measured on one card without this rule:
-eight rounds, forty-seven dispatches, five hours.
+**One round, then one reader.** The whole panel reads the card **once**, in one message: `code-reviewer`,
+`test-reviewer`, the reviewer of every area, and the second reader (its fixed prompt), side by side with the
+walk on the running app. Every finding of that round, and of the walk, is fixed **together**, in one batch,
+before anyone is dispatched again. Then **one `code-reviewer` reads the fixes**: it says of each finding
+whether it is closed and whether its fix broke something, and hunts for nothing else. It carries the rest of the panel; the reviewer of a risky area (`tenant`,
+`schema`, `security`, `money`) runs again only when a fix is in its area. The verifier runs last, on the
+final code, once.
+
+- **What the fix reader finds** is fixed without another reader when the change is at most
+  `THR-REVIEW-SIZE.small_fix_lines` lines of product code outside every risky area: its own tests and the
+  verifier hold it, and a `review` stage `by` "the session: small fix" names the head. A larger one, or one in
+  a risky area, is read once more, by the same rule.
+- **What is chased.** A wrong result a user can reach, or a requirement line not met, is always fixed. Anything
+  else found after the first round is recorded in `review.md` as decided, with its reason.
+- **A defect the card did not make** (it is on `<base>` too) is not this card's: it is listed with its proof in
+  the task file for a card of its own, unless the card's own change makes it worse or cannot work without it.
+- **Work the builder did is not done again.** The list of what the builder broke on purpose, and which
+  test caught it, goes into the test reviewer's brief: that reviewer repeats three of them, breaks only what the
+  list lacks, and runs them as one command. The app started for the walk stays up until the round ends;
+  its address, logins and pictures go into the brief of whoever judges the screen, so nobody builds a
+  second one. Both are what the slowest reviewers spent their time on, and the round lasts as long as its slowest.
+- **Tests run twice, not after every edit:** once when the code is done, once after the batch of fixes, each time
+  one command per package for the files the change reaches. While fixing, only the test of the line in hand.
+
+**A small card has one reviewer.** Up to `THR-REVIEW-SIZE.small_card_lines` changed lines of product code (tests,
+documentation and generated files left out), `code-reviewer` reads the card alone, its brief naming every area
+in `touches` (the tests' strength, the screen, the words, keyboard and contrast, the API's shape), beside the
+second reader and the reviewer of each risky area. The check counts the lines itself.
+
+Measured on seven cards under the older rule, where every fix sent the panel back: the first whole
+version of the code was committed after about a quarter of the card's time. On one card three fixes of
+2 to 12 lines cost four more rounds and an hour.
+A project sets its own sizes in `.claude/task-flow.json`: `"review": {"smallCardLines": 150, "smallFixLines": 40}`.
 
 **An area in `touches` that no path of the card reaches** (the brief said money; the COD rule sits
 in `order.financial-policy.ts`, which no money path names) has no paths to read a fix against: its
@@ -279,7 +300,8 @@ install is stale (`task.md` Phase 4).
 
 ## 7. The second reader
 
-After the routed command returns, `/task` dispatches one reader who did not build the card, with
+In the first round, beside the panel (§ 5), one reader who did not build the card is dispatched (by
+the routed command under `/task`; by `/task` itself when the command returned without it), with
 the fixed prompt in [`second-reader-build.md`](second-reader-build.md), filled only with the card's
 paths and `run_id` — never narrowed, never with the builder's account. The builder ticks each
 requirement line; the second reader checks it. It writes `second-reader.md` into the record folder
@@ -290,13 +312,11 @@ count — and ends with its `refract/findings/v1` object, lens `second-reader`, 
 `persist-review.sh` stamps. The F-ids of `second-reader.md` are exactly the stamped ones; in
 `review.md` they are `F<round>.<n>` under `## second-reader`.
 
-**A second-reader finding is fixed by the routed command, never by `/task`.** `/task` resumes the
-command with the Skill tool — `--resume=<run-id>` where the command takes it, else a re-dispatch in
-the kept worktree carrying the finding and `resume=1` — and the command fixes, commits, runs its
-`code-reviewer` (and the lens of the area the fix is in) on the fix, appends a later `review` stage
-and reports the sha; `/task` then writes `fixed <sha>` on that line. The reader is not asked again:
-the later review judged the fix. A finding not fixed is `decided — <reason>` or `asked — <where>`,
-written by `/task`.
+**A second-reader finding is fixed with the round's others, by the routed command, never by `/task`.** When
+`/task` dispatched the reader after the command returned, it resumes the command with the Skill tool,
+`--resume=<run-id>` where the command takes it, else a re-dispatch in the kept worktree carrying the
+findings and `resume=1`. The reader is not asked again: the reader of the fixes (§ 5) judges them. A
+finding not fixed is `decided — <reason>` or `asked — <where>`, written by `/task`.
 
 ## 8. What the closure check refuses
 

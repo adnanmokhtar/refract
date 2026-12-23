@@ -16,7 +16,7 @@ once, silently (2026-12-23):
     running holds it: a card that ended at 03:18 was seen at 06:00. So the transcript is read as well.
   * a session resumed while its process was still going down became a COPY under a new id. So the resume
     waits until the process is gone.
-  * what the session is told (nobody answers, repair your own locked test, one reader closes) was retyped
+  * what the session is told (nobody answers, repair your own locked test, one round and one reader) was retyped
     each time, and differed. So the opening line is here.
 
 A session is over when `claude agents` says so (blocked, done, stopped, failed, missing) or when its last
@@ -39,8 +39,9 @@ OPENING = ("/task {ref}{words} This session is the card's own: build this one ca
            "brief is approved: plan it, then build it. Nobody is watching to answer: settle every technical point "
            "yourself and write it down, and hold back only the piece a business question changes. A locked test that "
            "needs a case, a tighter check or a repair is amended here (lock-acceptance.sh --amend). A round's "
-           "findings are fixed together, and after two rounds one reader closes. Run only the tests this card needs, "
-           "by file. Stop every server you started before you end, and leave the card's worktree: the session that "
+           "findings are fixed together, then one reader reads the fixes: no second round. Run only the tests this card needs, "
+           "by file. Open the PR into the branch you were cut from only; the session that opened you joins the batch "
+           "onto the integration branch once. Stop every server you started before you end, and leave the card's worktree: the session that "
            "opened you reads the card there, then removes it.{beside}")
 
 

@@ -80,6 +80,8 @@ class Card:
                         ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copytree(os.path.join(BASE, "schemas"), os.path.join(self.main, ".claude", "schemas"))
         self.flow = flow if flow is not None else {"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": []}}
+        # the cases below are a few lines each and most are about the whole panel: the size rule has its own
+        self.flow = dict({"review": {"smallCardLines": 0, "smallFixLines": 0}}, **self.flow)
         for rel, text in ((".claude/task-flow.json", json.dumps(self.flow)), (".gitignore", "ai/runs/\n"),
                           ("README.md", "orders\n")):
             path = os.path.join(self.main, rel)
@@ -413,6 +415,46 @@ def third_change(w, second_round=True, closing=True, risky=False):
     c.verify()
     c.stage("review", -5)
     c.outcomes["code-reviewer"]["F1.1"] = "fixed %s" % fix[:7]
+    c.write_record()
+    return c
+
+
+def late_fix(w, read=True, lines=5, risky=False, verified=True):
+    """The fixes were read once (`read`); then a small change nobody reads: its tests and the verifier hold it."""
+    c = Card(w, flow={"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": ["src/orders/*.repository.ts"] if risky else []},
+                      "review": {"smallCardLines": 0, "smallFixLines": 40}})
+    c.build()
+    if read:
+        c.write("src/orders/cancel.controller.ts", "export function cancel() { refuse() }\n")
+        c.commit("the fixes")
+        time.sleep(1.1)
+        c.review("code-reviewer")
+    c.write("src/orders/order.repository.ts" if risky else "src/orders/cancel.controller.ts",
+            "".join("line %d\n" % n for n in range(lines)))
+    fix = c.commit("a small late change")
+    time.sleep(1.1)
+    if verified:
+        c.verify()
+    c.stage("review", -5)
+    c.outcomes["code-reviewer"]["F1.1"] = "fixed %s" % fix[:7]
+    c.write_record()
+    return c
+
+
+def small_card(w, lines=20, money=False, test_lines=1):
+    """A card of a few lines: code-reviewer reads it alone, beside the reviewer of any risky area."""
+    c = Card(w, touches=("api",) + (("money",) if money else ()),
+             flow={"git": {"branchFrom": "origin/main"}, "areaPaths": {"tenant": []}, "review": {}},
+             files={"src/orders/cancel.controller.ts": "".join("line %d\n" % n for n in range(lines)),
+                    "src/orders/cancel.spec.ts": "".join("it('%d')\n" % n for n in range(test_lines))})
+    c.build()
+    gone = ("test-reviewer", "api-reviewer", "domain-model-auditor")
+    for name in gone:
+        path = stamp_path(c, name)
+        if os.path.exists(path):
+            os.remove(path)
+        c.outcomes.pop(name, None)
+    c.run["agents"] = [a for a in c.run["agents"] if a["agent"] not in gone]
     c.write_record()
     return c
 
@@ -1016,7 +1058,17 @@ CASES = [
     # two rounds, then one reader
     ("fix-after-round-2-closed-by-code-reviewer", 0, r"run record: PASS", third_change, None),
     ("fix-after-round-2-read-by-nobody", 1, r"`code-reviewer` review .* STALE", lambda w: third_change(w, closing=False), None),
-    ("fix-after-round-1-still-needs-the-panel", 1, r"`api-reviewer` review .* STALE", lambda w: third_change(w, second_round=False), None),
+    ("fix-after-round-1-closed-by-code-reviewer", 0, r"run record: PASS", lambda w: third_change(w, second_round=False), None),
+    ("fix-after-round-1-read-by-nobody", 1, r"`code-reviewer` review .* STALE", lambda w: third_change(w, second_round=False, closing=False), None),
+    ("small-late-fix-held-by-its-tests", 0, r"run record: PASS", late_fix, None),
+    ("small-fix-before-anyone-read-the-fixes", 1, r"`code-reviewer` review .* STALE", lambda w: late_fix(w, read=False), None),
+    ("late-fix-over-the-line-limit", 1, r"`code-reviewer` review .* STALE", lambda w: late_fix(w, lines=60), None),
+    ("small-late-fix-in-a-risky-area", 1, r"`code-reviewer` review .* STALE", lambda w: late_fix(w, risky=True), None),
+    ("small-late-fix-the-verifier-never-judged", 1, r"STALE: dispatch the verifier again", lambda w: late_fix(w, verified=False), None),
+    ("small-card-one-reviewer", 0, r"run record: PASS", small_card, None),
+    ("small-card-money-still-reviewed", 1, r"reviewer `domain-model-auditor` did not run", lambda w: small_card(w, money=True), None),
+    ("card-over-the-small-size", 1, r"reviewer `test-reviewer` did not run", lambda w: small_card(w, lines=200), None),
+    ("small-card-long-tests-do-not-count", 0, r"run record: PASS", lambda w: small_card(w, test_lines=400), None),
     ("risky-area-read-after-every-fix", 1, r"`tenant-isolation-reviewer` review .* STALE", lambda w: third_change(w, risky=True), None),
     ("area-review-carried-by-another-lens", 1, r"`tenant-isolation-reviewer` review .* STALE", f_carried_by_test_reviewer, None),
     ("stamp-findings-edited", 1, r"not the ones the reviewer returned", f_findings_edited, None),

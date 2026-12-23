@@ -421,7 +421,8 @@ session is the **dispatcher**: it understands, opens, checks and reports, and bu
    ```
    It prints the id and writes it in `brief.md` (`session:`). What a card's session is told is one text, in
    the script: "This session is the card's own: build this one card here and open no session", nobody is
-   there to answer, a locked test is repaired there, one reader closes after two rounds, its servers are stopped. Never
+   there to answer, a locked test is repaired there, one review round then one reader of the fixes, the branch joins no
+   integration target there, its servers are stopped. Never
    retype it, and add to `--words` only the words of the call that apply to a card (`--no-comment`,
    `--review-only`, `--to=`, `--ask`); `--here`, `--sessions`, `--drain`, `--max` and `--from` never go there.
    With no `worktree` in the `git` block, add `--no-worktree`. (The global `~/.claude/scripts/card-sessions.py`
@@ -441,12 +442,15 @@ session is the **dispatcher**: it understands, opens, checks and reports, and bu
 6. **Check each card yourself before telling it as built**, in the worktree its session left (the run folder,
    the reviews and the red run are only there; a copy cut from the branch has none), removed once the card is
    read and its findings are fixed: the closure check and the run record on the
-   record folder (`python3 .claude/scripts/requirements-check.py <record folder> --diff=<base> --worktree=<the card's worktree>`), the PR's own state, and one fresh reader
-   with the fixed prompt of [`second-reader-build.md`](../templates/snippets/second-reader-build.md),
-   which never carries the task file. What it finds goes, all at once, to the card's own session, which still
+   record folder (`python3 .claude/scripts/requirements-check.py <record folder> --diff=<base> --worktree=<the card's worktree>`), and the PR's own state. The card's own second reader has read it (`card-run-record.md` § 7): dispatch another
+   only when the record holds none. What these find goes, all at once, to the card's own session, which still
    holds the work: `card-sessions.py resume <id> "<findings>"` (never a bare `claude --bg --resume`: on a
    session still going down it opens a copy), then the wait again.
-7. **One report at the end**, the chat form of § *Refine mode* step 6; the batch is first read in
+7. **Join the batch once.** With an integration target in `git.prTo`, the cards' sessions open only the PR into
+   `branchFrom`'s side; when the last card is read, the dispatcher joins every branch onto that target one
+   after another, resolves each shared file once, opens those PRs and tests the joined branch once. Joining
+   card by card met the same conflicts again for each card, and tested each join.
+8. **One report at the end**, the chat form of § *Refine mode* step 6; the batch is first read in
    pairs (below). The person reads this report, not the ones the cards' sessions printed, so it carries
    each card's end (what was done, what differs from the plan) and every `open` note of every card, whole:
    `python3 .claude/scripts/task-file.py report <task file>` prints them. The dispatcher writes the answer on its row
@@ -923,13 +927,13 @@ These reads run inside the study (Phase 1 step 6), before the brief, so their qu
      design above trivial before code;
   2. the command the card is routed to cites `card-run-record.md` — an older copy builds and
      writes no record;
-  3. `code-reviewer` and `test-reviewer` are installed (`.claude/agents/`) — they run at every tier —
+  3. `code-reviewer` and `test-reviewer` are installed (`.claude/agents/`) —
      and every reviewer the card may dispatch (these two and the area reviewers of item 6) carries
      the findings clause: `grep -q 'refract/findings/v1' .claude/agents/<agent>.md`. A reviewer
      without it answers in markdown, `persist-review.sh` stamps nothing, and the card is refused
      after the whole build;
   4. the closure check it will run is the current one: `python3 .claude/scripts/requirements-check.py --version`
-     (the global copy where the project has none) prints `requirements-check record 10` or later (the PR gate, `card-record-gate.sh`, needs record 8's `--session`; record 9 holds the list to the project's `actions` / `recordKinds`, its Gaps and What already exists; record 10 holds the `red` stage, the verifier's PASS and the a11y review by `ux-reviewer` where ui-ux is installed) —
+     (the global copy where the project has none) prints `requirements-check record 11` or later (the PR gate, `card-record-gate.sh`, needs record 8's `--session`; record 9 holds the list to the project's `actions` / `recordKinds`, its Gaps and What already exists; record 10 holds the `red` stage, the verifier's PASS and the a11y review by `ux-reviewer` where ui-ux is installed; record 11 one review round and the small card's one reviewer) —
      an older copy drops every flag it does not know and passes — and `refract_records.py`, which
      the check reads the reviewers' stamps with, is beside it;
   5. a project whose `.claude/task-flow.json` says `"multiTenant": true` lists `areaPaths.tenant`
@@ -955,9 +959,11 @@ These reads run inside the study (Phase 1 step 6), before the brief, so their qu
   `resume=1`; the command then appends to the record (new stages, new findings, a new `review`
   stage after a fix) and never reopens or rewrites what is there.
 - **One review rule under `/task`** ([`card-run-record.md`](../templates/snippets/card-run-record.md)
-  § 5): whatever the routed command's tier table says, `code-reviewer`, `test-reviewer` and the
-  reviewer of every area the diff touches (api, ui, i18n, a11y, tenant, schema, security, money) run at
-  every tier, trivial included; trivial skips only the design read. Each is briefed with the
+  § 5): whatever the routed command's tier table says, one round of the whole panel, `code-reviewer`,
+  `test-reviewer` and the reviewer of every area the diff touches (api, ui, i18n, a11y, tenant, schema,
+  security, money), with the second reader in it, then one reader of the fixes; a small card is read by
+  `code-reviewer` beside its risky areas' reviewers. Every tier, trivial included; trivial skips only
+  the design read. Each is briefed with the
   card's `run_id` and ends with its `refract/findings/v1` object, which `persist-review.sh` stamps
   under `ai/runs/<run_id>/reviews/`, where the closure check reads it. The dispatched description
   carries the line "Under `/task`: the review rule of `card-run-record.md` § 5 and the design read
