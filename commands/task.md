@@ -411,21 +411,24 @@ session is the **dispatcher**: it understands, opens, checks and reports, and bu
    side by side, at most `sessions` of them (`.claude/task-flow.json`, default **2**: each runs tests on
    this machine). Free disk and memory are read before each opening, as
    [`agent-fanout.md`](../templates/snippets/agent-fanout.md) asks.
-3. **Open a card's session** from the project's main checkout, with the permission mode, model and effort
-   the person is working under (a session opened without them takes the saved settings):
+3. **Open a card's session**, with the permission mode, model and effort the person is working under (a
+   session opened without them takes the saved settings):
    ```
-   claude --bg --name "<card-key> <short title>" --permission-mode <mode> --model <model> --effort <level> \
-     --settings '{"worktree":{"bgIsolation":"none"}}' \
-     "/task <ref> --test=<level> This session is the card's own: build this one card here and open no session. The brief is approved: plan it, then build it. Cards in flight beside you, not yours to build: <keys, and what they touch>."
+   python3 .claude/scripts/card-sessions.py open <card-key> <ref> --title="<short title>" --mode=<permission mode> \
+     --model=<model> [--effort=<level>] --words="--test=<level>" --beside="<the other cards in flight, and what they touch>"
    ```
-   Every other word of the call that applies to a card goes on that line too (`--no-comment`,
-   `--review-only`, `--to=`, `--ask`); `--here`, `--sessions`, `--drain`, `--max` and `--from` never do.
-   `bgIsolation: none` because `/task` cuts the card's worktree itself; with no `worktree` in the `git`
-   block, leave it out. The printed id goes into `brief.md` (`session:`).
+   It prints the id and writes it in `brief.md` (`session:`). What a card's session is told is one text, in
+   the script: "This session is the card's own: build this one card here and open no session", nobody is
+   there to answer, a locked test is repaired there, one reader closes after two rounds, its servers are stopped. Never
+   retype it, and add to `--words` only the words of the call that apply to a card (`--no-comment`,
+   `--review-only`, `--to=`, `--ask`); `--here`, `--sessions`, `--drain`, `--max` and `--from` never go there.
+   With no `worktree` in the `git` block, add `--no-worktree`. (The global `~/.claude/scripts/card-sessions.py`
+   where the project has no copy.)
 4. **The task file** is what the session leaves (§ *The task file*): its state, every step ticked with
    its commit and proof or skipped with why, what happened, every decision the brief did not name.
-5. **Wait without polling by hand**: one background command reads `claude agents --json --all` and ends
-   when a card's `state` leaves `working`.
+5. **Wait without polling by hand**: one background command per card, `card-sessions.py wait <id>`. It ends
+   when the session stops, or when its last turn is over though the list still says `working` (a server
+   it left running holds it: a card once stood finished for hours that way), and prints which.
    - `blocked` → the session waits for the person (under `midRun: park` a card's session parks the
      piece instead and goes on, so `blocked` is only § 6 of `ask-policy.md`). Tell them at once, in one line: the card, the
      question, and where to answer it (`claude attach <id>`, the `claude agents` list, or that session on
@@ -436,8 +439,9 @@ session is the **dispatcher**: it understands, opens, checks and reports, and bu
 6. **Check each card yourself before telling it as built**: the closure check and the run record on the
    record folder (`python3 .claude/scripts/requirements-check.py <record folder> --diff=<base> --worktree=<the card's worktree>`), the PR's own state, and one fresh reader
    with the fixed prompt of [`second-reader-build.md`](../templates/snippets/second-reader-build.md),
-   which never carries the task file. What it finds goes to the card's own session (`claude --bg --resume <session-id> "<finding>"`), which still
-   holds the work.
+   which never carries the task file. What it finds goes, all at once, to the card's own session, which still
+   holds the work: `card-sessions.py resume <id> "<findings>"` (never a bare `claude --bg --resume`: on a
+   session still going down it opens a copy), then the wait again.
 7. **One report at the end**, the chat form of § *Refine mode* step 6; the batch is first read in
    pairs (below). The person reads this report, not the ones the cards' sessions printed, so it carries
    each card's end (what was done, what differs from the plan) and every `open` note of every card, whole:

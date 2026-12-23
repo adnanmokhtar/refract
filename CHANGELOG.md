@@ -6,6 +6,28 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### The session that builds a card is opened, waited on and answered by a script (2026-12-23)
+
+A dispatcher did three things by hand from a recipe, and each failed once with no word: a card that had
+ended was waited on for 2 h 42 min because its label still said `working`; a session resumed while it was
+going down became a copy; and what a card's session is told was retyped each time, and differed.
+
+- **`card-sessions.py`** `open` · `wait` · `last` · `resume`. `wait` reads the transcript beside the
+  label; `resume` stops the session and waits for its process to go; `open` holds the one text a card's
+  session starts from and writes its id in the brief. `/task` § *Each card in its own full session* calls it.
+
+### An older card comes back, and a reviewer sets a variable (2026-12-23)
+
+Found by counting what the guards refused on eight watched cards.
+
+- **`requirements-check.py`**: a card built before this check came into the project has no first dispatch
+  at the fork point, so on its return from the tester its PR was refused for good. Its earlier code is now
+  accepted when every commit that changes product code is older than the check's own first commit on
+  `branchFrom`; one newer commit made by hand is refused as before, and the whole diff is still reviewed.
+- **`judge-guard.py`**: `export PATH=…; <test>` is allowed as `PATH=… <test>` always was (22 of the 46
+  refusals), and `mkdir` in a scratch folder. A path that climbs out of one (`/tmp/../`) no longer
+  counts as scratch.
+
 ### A guard sees a dangerous line in a long text (2026-12-23)
 
 `guard-destructive`, `guard-irreversible` and `secret-scan` let a text of more than 64 KB through when

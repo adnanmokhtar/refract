@@ -320,7 +320,8 @@ over hours, while the remote moved, is refused until the clone holds the remote'
   ref holds one of the card's own commits (moved onto the card), or the card's diff is empty;
 - `brief.md` has no `dispatched:` line (outside a code fence) with an ISO-8601 time; `run.json`'s
   `dispatch` is not its last one; the first dispatch head is not on `branchFrom` (the card had code
-  before it was dispatched); a later one does not follow it; an earlier build named by a dispatch
+  before it was dispatched), unless that code is older than the day this check was added to the
+  project (an older card back from the tester: its whole diff is still reviewed); a later one does not follow it; an earlier build named by a dispatch
   line has no `runs/<n>/run.json` of that dispatch, committed code before its design read, or has no
   `plan-critic` stamp of its own run; `runs/` exists with one dispatch;
 - a stage is missing, untimed, later than now, earlier than the dispatch or than the stage before
