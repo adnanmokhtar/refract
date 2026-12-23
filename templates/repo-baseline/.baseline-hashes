@@ -307,6 +307,7 @@
 .claude/schemas/findings.schema.json  2998b8e9c03988c892088548ec785dea87abfdb113794d9ad980f4ff46509719
 .claude/schemas/findings.schema.json  8d4ebecf58d64dc311a5e7abcda3c5983cea44fcb637ff7272d39707ec71d1eb
 .claude/schemas/hypotheses.schema.json  bea872420496d908d852f288afb8550495e28c1837d1909e5096aa02cc32b391
+.claude/schemas/run.schema.json  c2f81f8a04da8d3dd475f7e695c5ab2a6617561dd691ae1804fc9470cce3e6eb
 .claude/schemas/run.schema.json  c59daceb73284b80f488c54011176ce6117d496e276105deddd0c8c4a5759280
 .claude/schemas/verdict.schema.json  357b7364588fcf3f9214eed523f88d7d57e8046394dfcaf0f3cdfa16e6d5fc62
 .claude/scripts/baseline-capture.sh  922decd9349cd0f68296db2324bedff3fe0076e8ceed774231d809d7749e0f27
@@ -354,6 +355,7 @@
 .claude/scripts/refract_records.py  887795ae0f4b31e48e4fa14a00b30b42345de4786f6c21dcd347031a810440af
 .claude/scripts/refract_records.py  8d6a6830bc05ac312aa3810251e325ab07144f96a88812ff2b656f9ec1fbb13f
 .claude/scripts/refract_records.py  960e61cceb367f4c81fc073b5e26ddfecfacbe00ec96a747b0d5dc68f03bf39b
+.claude/scripts/refract_records.py  cbaa46331321832144a201cbbe77a3adc0327fc7738cbb7e89404df421ef2c7f
 .claude/scripts/refract_records.py  fcc3386374bf04ccb7e66b190785d9bfd2225a181ed565db99d2cb2efc846741
 .claude/scripts/requirements-check.py  04588401b7921b4bc191a11669d8de5ebb2788df238db922a33821dca0c43654
 .claude/scripts/requirements-check.py  2609c4148411ad4154058bec11928890c9b19bac3be79452930b32c431c1a080
@@ -399,6 +401,7 @@
 .claude/scripts/task-file.py  971f48613beaa1c597da8481c20014582c39fe78e894aafdd435a12dd9432292
 .claude/scripts/task-file.py  ae83675a93cb16085d8e9a49e4784f7e2ce19695403673ae3f2dc8281f56fbe9
 .claude/scripts/task-file.py  b488d3543c0bcf41f71b3c6bd513028cfb91a625c20a61efabce63ff08f2842f
+.claude/scripts/task-file.py  b4c70a571cc0a3067ca4f44d7f37885f92eeaa6308a40190e721a10fce160901
 .claude/scripts/task-file.py  be377bedf1c5f6889f5f975d3bb978eba6426e0c4d1bd504631d38cb753ad8c1
 .claude/scripts/task-file.py  c5cc83d93764cca330a37a6884a6cc064a940e0f360eb2e6f89355b63aa8cbd4
 .claude/scripts/task-file.py  cb09bf18b13a5529c9fcc422415444f08da882501eb1023a231f5999b20a5003
