@@ -6,6 +6,10 @@ honest?) and Track B (can the system design, not just execute?). Keeping them
 apart was the mistake they both warn about — two documents covering one domain, each assuming the
 other owned the overlap.
 
+> **A record, not a manual.** It says what was found and built on 2026-09-19, in the words of that day. The commands
+> were rewritten shorter since: phase and step numbers such as "Phase 1.5", "Phase 2b" or "HALT #6", and every count, are
+> those of the files as they stood then. What a command does today is on its own page.
+
 ## What this is for
 
 The goal is an **AI Product Design & Engineering Team** inside the repository: something that takes

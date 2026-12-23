@@ -32,27 +32,27 @@ You have a `Button`. The agent writes a new one. You have a design token for tha
 
 Nothing is *broken*, so nothing fails CI — the codebase just gets a little less coherent every week.
 
-**→ `/align`** finds where the code drifted from conventions the project already has, and snaps it
-back. It is deliberately not allowed to invent new conventions; that is a different job.
+**→ `/align`** finds where the code does not follow a rule the project has declared, and fixes it in
+place. It never invents a rule. It needs the `align` pack: `/setup-project --include=align`.
 
 ### "Something's wrong with this codebase, but I don't know what."
 
 Is it the architecture? The queries? A missing index? An auth hole? Bundle size? You would have to
 run five different audits and then decide which findings actually matter.
 
-**→ `/audit`** scans eight axes in one pass — architecture, SOLID, security, database and runtime
-performance, scalability, infrastructure, observability — then ranks everything by
-*impact at your target scale × blast radius × fix cost*, so you fix the five that matter instead of
-the ninety that don't.
+**→ `/audit`** looks at everything in one pass: architecture, code quality, security, database,
+performance, load, infrastructure, observability. It ranks what it finds by *harm at your target
+load × how much it reaches × cost to fix*, so the five that matter come first.
 
 ### "This project is 70% finished and I've lost the map."
 
 Half-wired features. Functions that `return null // TODO`. A settings page that saves to nothing. A
 create flow with no delete. You know there is work left; you cannot see its shape.
 
-**→ `/roadmap`** runs six detectors — stubs, dangling wires, feature asymmetry, spec delta, domain
-table-stakes and dead-end flows —, then orders what is left into dependency-aware phases. It is
-read-only until you ask it to build.
+**→ `/roadmap`** asks six questions of every area: what is a stub, what is not connected, what does
+one entity have that its sibling lacks, what did the docs promise, what do products of this kind
+always have, and where does a flow end nowhere. It orders what is left into phases, and changes no
+code until you ask it to build.
 
 ### "The agent has no taste, and no memory of ours."
 
@@ -61,7 +61,7 @@ which module is load-bearing.
 
 **→ `/setup-project`** reads the codebase and writes that knowledge down — conventions, entities,
 architecture, hot paths, past failures — as files the agent loads every session. **24 role-based
-packs** supply the expertise (backend, security, database, frontend, ui-ux, and 18 more) rather than
+packs** supply the expertise (backend, security, database, frontend, ui-ux, and 19 more) rather than
 one generic prompt.
 
 ### "I set all this up. Then I opened Cursor."
@@ -127,11 +127,11 @@ Refract owns.
 
 Be aware of what that route is and isn't. Commands arrive namespaced (`/refract:audit`, not
 `/audit`), it reaches Claude Code only, and it does **not** install the `templates/` tree that
-all seventeen commands cite by path — so the phase-driven ones like `/refract:setup-project` will not
-find their phase files. Treat the plugin as
-a way to browse and try the light commands; treat the sync above as the install.
+all seventeen commands cite by path — so the long ones like `/refract:setup-project` will not
+find their files. Treat the plugin as a way to browse and try the light commands; treat the sync
+above as the install.
 
-[docs/INSTALL.md](docs/INSTALL.md) compares all three routes, with the measured limits of each, and
+[docs/INSTALL.md](docs/INSTALL.md) compares all three routes, and
 [assets/terminal-sync.svg](assets/terminal-sync.svg) is a verbatim capture of a real sync run —
 taken against a throwaway `HOME`, with its two rendering substitutions declared and a `Reproduce:`
 line at the bottom.
@@ -153,33 +153,33 @@ path or a plain-English description of the area you mean.
 
 | Command | What it does |
 |---|---|
-| `/do <description>` | **Universal router.** Describe what you want; it picks the right command. The one entry point you actually need to remember. |
-| `/setup-project` | **The brain.** Scaffold a new project or analyse and enhance an existing one. Any stack, any shape. |
-| `/scaffold-project` | Idea → working repo. Proposes a stack with rationale, runs the official scaffolders, layers architecture + auth + design system, verifies the dev server boots. |
-| `/refine-prompt` | Turns a rough one-liner into an execution-ready prompt, then names the exact command to run it. Output only — never executes. |
-| `/roadmap` | Phased completion plan for an unfinished project. Six detectors find every missing, stubbed and half-wired feature; `--build` ships one phase per run. |
-| `/audit` | Full-stack engineering audit — architecture, SOLID, security, database and runtime performance, scalability, infrastructure, observability. Ranks by impact × blast radius × fix cost, then fixes in parallel waves. |
-| `/optimize` | Architectural diagnosis first, tactical sweep second. Fixing the right layer dissolves dozens of downstream findings. |
-| `/align` | Convention drift sweep — reinvented wrappers, silent catches, design-token drift, accessibility, i18n. |
-| `/refactor` | Behaviour-preserving refactor using a closed vocabulary. No architectural moves, no scope creep. |
-| `/polish` | Stack-conditional polish. Frontend → visual hierarchy, spacing, states, motion. Backend → API envelope, errors, pagination, idempotency. Data → schema consistency. Mobile → platform conventions. |
-| `/unify-surfaces` | Makes every surface of the same type behave the same — tables, forms, headers, tabs, filters, buttons, validation. Frontend only. |
-| `/task <ref>` | Pull one task from Trello, Jira, Linear or GitHub, build it through its routed command, close it against its requirement list — every action on every kind of record, the card's own gaps, the records that already exist, counted — commit that record beside the code, and write status back to the source. |
+| `/do <description>` | **Start here.** Say what you want. A small change is built on the spot; anything else goes to the right command. |
+| `/setup-project` | Reads a repository and writes its AI setup: rules, commands, agents, hooks and a knowledge folder. Any stack. |
+| `/scaffold-project` | From an idea to a repo that boots: three stacks to choose from, the official scaffolder, the architecture, a look and one real first page. |
+| `/refine-prompt` | Turns a rough idea into a prompt that is ready to run, and names the command to run it with. It never runs it. |
+| `/roadmap` | What is missing in an unfinished project, in phases. `--build` builds one phase per run. |
+| `/audit` | Everything wrong in existing code, on every axis, ranked. When you type it, it then fixes in order; asked in words, it stops at the report. `--plan-only` never edits. |
+| `/optimize` | Makes finished code simpler and faster without changing what it does. The structure first, then the code, then measured speed. |
+| `/align` | Fixes code that does not follow a rule the project declared: a wrapper, a token, a name, a layer. |
+| `/refactor` | One known target, one known kind of move (extract, rename, flatten, split…). Behaviour stays the same. |
+| `/polish` | Adds the finish that working surfaces lack: states and hierarchy on screens, one envelope and error shape in an API, consistency in a schema, platform habits on mobile. |
+| `/unify-surfaces` | Puts every table, form, header, tab bar, filter, button or validation behind one shared implementation. Frontend only. |
+| `/task <ref>` | One card from Trello, Jira, Linear, ClickUp or GitHub: understood, planned, built, reviewed once, with a pull request and test steps on the card. `refine` studies the whole queue first. |
 | `/delegate` | Dispatch one bounded task to a **different** AI CLI (Codex, Cursor, Aider, OpenCode…), then review its diff and commit it yourself. The relay never commits — that stays your call. |
 | `/setup-project-adapters` | Re-sync tool adapters for the current repository. |
 | `/setup-project-health` | Read-only health report — drift, staleness, budget breaches, missing ADRs. |
-| `/upgrade-dep` | Upgrade one dependency, framework or runtime to a named version, with the official guide and codemod, and parity proved against a named oracle. |
+| `/upgrade-dep` | Upgrades one dependency, framework or runtime to a named version, from the vendor's own list of breaking changes, and proves nothing broke. |
 | `/merge-to <target> [<PRs>]` | Merge open PRs into the branch you name, after checking what they break together — migration order, conflicts, the tests the incoming diff reaches, an overlap review. Typed by a person only. |
 
 Another 171 commands ship inside the packs and install per-project when their pack is selected.
 
-**Six global commands and 29 pack commands support `--plan`**, which is where this gets economical:
-plan on a strong model, execute on a cheap one.
+**Six global commands and 29 pack commands support `--plan`**: plan on a strong model, build on a
+cheap one.
 
 ```
 /optimize --plan               # writes .claude/plans/<file>.md, then stops before editing
-/execute-plan <plan-file>      # implements it (executor sub-agents default to Sonnet)
-/verify-plan <plan-file>       # independently audits the result against the plan
+/execute-plan <plan-file>      # builds it
+/verify-plan <plan-file>       # compares the code with the plan
 ```
 
 The plan file is self-contained, so you can also hand it to Cursor, to Aider, or to a colleague.
@@ -201,23 +201,14 @@ Sensitivity is a separate question. A change to a figure of money, a permission 
 makes nothing bigger; a label on a money screen adds nothing. `card-file.py` reads the file before the PR opens
 (`card-record-gate.sh`).
 
-**The full path** runs every stage and the whole panel, only when a person asks (`--path=full`):
-
-```
-/task <card> --path=full
-  → routed command (Skill tool) → design.md → plan-critic reads it before any code
-  → red: the new tests fail first (test-lane.sh record) → build → @verifier's verdict (persist-verdict.sh)
-  → code-reviewer, test-reviewer + the reviewer of every area the diff touches, each stamped by persist-review.sh
-  → second reader (fixed prompt) → every finding fixed, decided or asked in review.md
-  → requirements-check.py: the record holds, against git and the stamps, or the card stops
-```
+**The full path** (`/task <card> --path=full`) runs only when a person asks: a design read before any
+code, tests that fail first, the verifier's verdict, a reviewer for every area the diff touches, and
+a run record checked against git before the pull request opens
+([`card-run-record.md`](templates/snippets/card-run-record.md)).
 
 More than one card in a call opens a session for each, two at a time; `--here` builds them in this
 session one after another, and `"sessionPerCard": false` in `.claude/task-flow.json` makes that the
 project's way. A single card is built where you type it.
-
-The full path's record is
-[`card-run-record.md`](templates/snippets/card-run-record.md).
 
 ### When a run stops to ask you
 
@@ -235,23 +226,14 @@ tracked `.claude/task-flow.json`.
 - **Nothing stops the run mid-way** (`midRun: park`): a question met during the build holds only the
   piece it changes, and the rest is built. Deleting data, production, money moved, a live
   migration and a one-way door are asked under any policy.
-- **At the end, one list** (`report: end`) of every decision the run made on its own, each with why
-  and where it is in the code, for you to approve or send back. `task-file.py check --stage=close`
-  refuses to close a task while a decision is missing from it. A run with no task file keeps the list
-  in `ai/runs/<id>/decisions.md`, and `gate-check.py` G1 `decisions` checks it the same way when the
-  run closes. Like every new gate it ships in `shadow` (recorded in `.claude/evidence/`, not printed)
-  and moves to `warn`, then `block`, in `.claude/gates.json` once its false-block rate is measured.
-- **T3's two human gates, when your rules already decide them** (`tierGates: brief`): a money or
-  migration card scores T3, whose H1 and H2 wait for a person; with `brief` the approved brief and
-  plan-critic stand in, listed as one `gate` decision. H3 (production, data, money moved, a live
-  migration) and H4 (the merge) stay yours under every setting; absent, nothing changes.
+- **At the end, one list** (`report: end`) of every decision the run made on its own, with why and
+  where it is in the code. You approve it or send it back.
+- **`tierGates: brief`** lets the approved brief and a plan reader stand in for the first two human
+  gates of the strictest tier. Production, data, money moved and the merge always stay yours.
 
-No `askPolicy` keeps the old behaviour (ask, wait, approve). `/setup-project` writes the
-recommended one only when it creates a project. A refresh or an enhance never sets one: it keeps
-yours, and on a project without one its final report says the policy is not set and names the
-command that sets it (`task-file.py policy --init --apply`); "ask me" anywhere in a request asks more
-for that run only. [templates/snippets/ask-policy.md](templates/snippets/ask-policy.md) is the
-whole contract.
+With no `askPolicy` a run asks and waits. `/setup-project` writes the recommended one only for a new
+project; anywhere else its report prints the command that sets it. "Ask me" in a request asks more
+for that run. The whole contract: [ask-policy.md](templates/snippets/ask-policy.md).
 
 ---
 
@@ -304,8 +286,8 @@ stop. Most are quiet; these can **refuse**, so they are worth knowing before one
 | `secret-scan` | A write that **introduces** a credential — an API key, a token, a connection string. Removing one is always allowed | `.claude/.no-secret-scan` |
 | `guard-destructive` | `rm -rf /`, force-push to a protected branch, `DROP TABLE`, `curl \| sh`, writes to a raw device | `.claude/.no-guard-destructive` |
 | `module-boundaries` | An import that crosses a boundary **you declared** in `ai/modules.md` — `orders MUST NOT import from billing`. Silent until you declare one; it never invents a rule | `.claude/.no-module-boundaries` |
-| `card-record-gate` | A PR opened (gh run as a command, never gh named in a message, an echo or a grep pattern) in any form an ordinary shell command takes (`gh pr create` by any path, escaped, quoted, wrapped in `bash -c`, split by a `\` continuation, `gh api …/pulls` with fields or POST, GraphQL `createPullRequest`, curl to the REST endpoint, the GitHub MCP tool — not deliberate evasion such as a shell function wrapping gh or a python subprocess), or a move of the card to the review list, for a `/task` card whose run record, requirement list (the project's `closureCheck` when set), task file close or gate-check (a FAIL, or G0 in any mode) does not hold — the stamps must come from this session's own reviewers; a PR whose branch or title prefix (`[KEY-1] …`, `KEY-1: …`) names a card with no record folder — never its body, so a release PR listing cards or a follow-up link passes; a card merged into the base or checked out nowhere is not in progress and not checked | `.claude/.no-card-record-gate` |
-| `verify-gate` | The stop, while a blocking gate fails — in the session's checkout **and** in every git worktree the session edited (each edit is recorded by `record-edit`), on uncommitted source and on source this session committed that no gate run verified (commits after the session's first edit there; the last verified HEAD is kept per worktree). A branch's earlier commits never hold a session that made none; the stop after a block (`stop_hook_active`) is let through. A worktree whose tests could not run is reported NOT verified, never passed | `.claude/.no-verify-gate` |
+| `card-record-gate` | Opening a card's pull request, or moving the card to the review list, while its file (`card-file.py check`) or, on the full path, its run record does not hold | `.claude/.no-card-record-gate` |
+| `verify-gate` | Stopping while a blocking check (the tests first) fails on what this session changed, here or in any git worktree it edited. A worktree whose tests could not run is reported as not verified, never as passed | `.claude/.no-verify-gate` |
 
 `module-boundaries` is the only guard whose rules you write yourself. Nothing is enforced until
 `ai/modules.md` has a `## Module boundaries` section, and the block message always names the file
@@ -420,11 +402,10 @@ no speculative scaffolding.
 ### Round-two deepening
 
 Round one anchors every artifact to surface signals. `--refine` then deepens them against the real
-code through six extraction phases — entities, architecture, flows, emergent conventions, hot paths,
-failure history — and re-anchors anything scoring below 70/100.
+code through six readings — entities, architecture, flows, conventions, hot paths and failure history —
+and rewrites the project-specific blocks that are still shallow.
 
-User-authored sections survive verbatim: they are marker-bracketed and SHA-256 verified. Runs are
-idempotent and converge. Cost is capped with `--max-subagents=<N>`.
+What people wrote stays as it is. `--max-subagents=<N>` caps the cost.
 
 `--refine` does not stop at Claude Code. **Phase 4.8-DEEP** re-translates the deepened artifacts
 into every selected adapter, so Cursor and OpenCode see the same round-two guidance. Each
@@ -440,14 +421,14 @@ Every run ends with a verdict: `PLATEAU-DEEP` (stop, it is as deep as the code s
 | Document | Read it when |
 |---|---|
 | [docs/INSTALL.md](docs/INSTALL.md) | Choosing between the plugin, the global sync, and per-project setup |
-| [docs/COMMANDS.md](docs/COMMANDS.md) | You want the manual — every command, every flag, mode behaviours, flag conflicts |
-| [docs/REFERENCE.md](docs/REFERENCE.md) | Something refused or surprised you — failure modes, discipline patterns, pitfalls |
-| [docs/CHEATSHEET.md](docs/CHEATSHEET.md) | You want the one-page version |
-| [docs/RETRIEVAL.md](docs/RETRIEVAL.md) | You want to query the knowledge base directly |
+| [docs/COMMANDS.md](docs/COMMANDS.md) | You want to choose a command and call it |
+| [docs/REFERENCE.md](docs/REFERENCE.md) | Something refused or surprised you |
+| [docs/CHEATSHEET.md](docs/CHEATSHEET.md) | You want every command in one table |
+| [docs/RETRIEVAL.md](docs/RETRIEVAL.md) | You want to search the packs or a project's memory |
 | [docs/FEATURE-LIFECYCLE.md](docs/FEATURE-LIFECYCLE.md) | You are taking a feature from idea to shipped |
 | [docs/TASK-PROVIDERS.md](docs/TASK-PROVIDERS.md) | You are wiring `/task` to Trello, Jira, Linear or GitHub |
 | [docs/AIDER-LOCAL-MODEL.md](docs/AIDER-LOCAL-MODEL.md) | You want to run this on a free local GGUF model |
-| [docs/CHEAP-IMPLEMENTER.md](docs/CHEAP-IMPLEMENTER.md) | You want Opus to plan and review while DeepSeek Flash or GLM Flash does the typing |
+| [docs/CHEAP-IMPLEMENTER.md](docs/CHEAP-IMPLEMENTER.md) | You want a cheap model to type while your session reviews |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | You want to add a pack, agent, rule or framework reference |
 
 ---
@@ -495,15 +476,12 @@ hook entries into a `settings.json` you edited; apply its proposal with
 `git apply .claude/_proposed-settings-hooks.diff`.
 
 **`Blocked by card-record-gate: … its run record or requirement list does not hold`** → the lines
-after it are the closure check's own `RECORD …` / `OPEN …` reasons (the task file's close, the
-project's `closureCheck` and gate-check's FAILs are named the same way). Build the card through its routed command in this session
-and close each finding; if the reviewers ran in another session, open the PR from that one (the
-message names it). Opt out per project with `.claude/.no-card-record-gate`.
+after it say what is missing. Complete the card's file, or on the full path close each finding; if
+the reviewers ran in another session, open the PR from that one (the message names it). Turn it off
+for a project with `.claude/.no-card-record-gate`.
 
-**`Stale install: … — run /setup-project --refresh`** → `/task` found a piece of the chain missing or
-old — among them the delivery pack or `plan-critic`, a routed command without the run record, a
-reviewer without its `refract/findings/v1` clause, a closure check older than the current record
-format. It stops before moving the card; refresh the project, then run the card again.
+**`Stale install: … — run /setup-project --refresh`** → `/task` needs a piece this project does not
+have, or has in an old version. It stops before moving the card; refresh, then run the card again.
 
 **`reviewer … returned no findings object — dispatch it again`** → that reviewer answered without
 its `refract/findings/v1` object, so `persist-review.sh` stamped nothing. Dispatch it again by its

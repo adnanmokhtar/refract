@@ -19,8 +19,8 @@ Two independent signals per cell. **Neither is trustworthy alone**, which is why
 
 | State | Meaning | Count |
 |---|---|---|
-| ● `confirmed` | both signals agree — material is shipped **and** described for this pair | 360 / 468 (76%) |
-| ○ `proposed` | one signal only — **a review queue, not coverage**. A human must read it. | 1 / 468 (0%) |
+| ● `confirmed` | both signals agree — material is shipped **and** described for this pair | 358 / 468 (76%) |
+| ○ `proposed` | one signal only — **a review queue, not coverage**. A human must read it. | 3 / 468 (0%) |
 | · `empty` | neither signal. No evidence of any material. **This is the deliverable.** | 101 / 468 (21%) |
 | – `n/a` | a `templates/concerns/` rule names this surface as having no meaningful fingerprint, **with a reason** | 6 / 468 (1%) |
 
@@ -81,8 +81,8 @@ subscriptions           ·   ●   ●   ·   ●   ●   ·   ●   ●   ●  
 webhook                 ●   ●   ●   ●   ●   ·   ●   ·   ●   ●   ●   ●
 workflow                ·   ·   ●   ●   ●   ●   ·   ●   ●   ·   ·   ●
 _database               ·   ●   ●   ●   ·   ●   ●   ·   ●   ●   ●   ●
-_deployment             ●   ●   ●   ●   ●   ●   ○   ●   ●   ·   ●   ●
-_routes                 ●   ●   ●   ●   ●   ●   ●   ●   ●   ●   ·   ●
+_deployment             ●   ●   ○   ●   ●   ●   ○   ●   ●   ·   ●   ●
+_routes                 ●   ●   ●   ○   ●   ●   ●   ●   ●   ●   ·   ●
 _screens                ●   ●   ●   ●   ·   ●   ●   ●   ●   ●   ●   ●
 ---------------------------------------------------------------------
 legend                  ● confirmed   ○ proposed (needs a read)   · empty   – n/a (reasoned)
@@ -123,12 +123,14 @@ could not tell a fingerprint from a passing mention, and reading found these.
 
 ### The `proposed` queue
 
-**1 cells.** One signal fired, no human has read them. Ranked by concern
+**3 cells.** One signal fired, no human has read them. Ranked by concern
 severity × queue length, so a reader can start where a single session buys the most:
 
 | Concern | Queued | Severity | Read first |
 |---|---|---|---|
 | **C7  Compliance** | 1 | 4 | `_deployment` |
+| **C4  Error Handling** | 1 | 3 | `_routes` |
+| **C3  Observability** | 1 | 2 | `_deployment` |
 
 > Resolving one is a read: open the surface's material, decide whether it genuinely
 > addresses the concern, and record the verdict in `_review-decisions.md`.
@@ -149,8 +151,8 @@ the full-text signal. Same thresholds, same three states.
 | Structural surface | Packs read | Artifacts | Concerns backed by ≥2 |
 |---|---|---|---|
 | `_database` | `database`, `migration` | 28 | 6 / 12 |
-| `_deployment` | `infrastructure`, `devops` | 35 | 3 / 12 |
-| `_routes` | `backend` | 22 | 7 / 12 |
+| `_deployment` | `infrastructure`, `devops` | 35 | 2 / 12 |
+| `_routes` | `backend` | 22 | 6 / 12 |
 | `_screens` | `frontend`, `mobile`, `ui-ux` | 63 | 9 / 12 |
 
 **Evidence strength is not symmetric with the domain half, and the grid does not pretend
