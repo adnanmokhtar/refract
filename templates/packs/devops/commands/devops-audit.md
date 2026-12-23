@@ -86,7 +86,7 @@ A critical or high finding on more than 60 files gets one second reader (`@verif
 
 ## 4. Report
 
-**Every confirmed finding, never the top ones and never a count in place of the lines.** One line per fault, opening with the `path:line` of the line that is wrong, then what goes wrong, when, and the fix. Different fixes are different lines, even in one file. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same" or a bare label. When only real problems are asked for, print nothing about code you cleared.
+**Every confirmed finding, never the top ones and never a count in place of the lines.** One line per fault, opening with the `path:line` of the line that is wrong, then what goes wrong, when, and the fix. Different fixes are different lines, even in one file. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same", a bare label or a shortened path. When only real problems are asked for, print nothing about code you cleared.
 
 ```
 scripts/release.sh:14  high  deploy  <what happens, and when>. Fix: <the change>. Proof: <read, or the command>

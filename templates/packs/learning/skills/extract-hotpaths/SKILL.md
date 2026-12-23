@@ -22,7 +22,7 @@ This skill lists hot paths for the project blocks. It does not prove faults. Wit
 
 ## Where the output lands
 
-`_refine-extract.md` § Hot paths. Then **`ai/patterns/parallel-io.md`** (always there; created if not), and, with their packs, `.claude/rules/database.md` and the `query-optimizer` agent.
+`_refine-extract.md` § Hot paths. Then **`ai/patterns/parallel-io.md`** (always there; created if not), and, with their packs, `.claude/rules/database-principles.md` and the `query-optimizer` agent.
 
 ## Inputs
 

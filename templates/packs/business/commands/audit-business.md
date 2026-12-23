@@ -103,7 +103,7 @@ Open a detector's page only for proof missing here, or a class asked for by name
 
 `path:line` · class · what goes wrong, for whom, when · fix.
 
-Open with the wrong line, not its caller; if something is missing, the line declaring it. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same" or a bare label. Cleared code gets no line.
+Open with the wrong line, not its caller; if something is missing, the line declaring it. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same", a bare label or a shortened path. Cleared code gets no line.
 
 End with:
 - `Also wrong:` anything no question named (float arithmetic, races, client-set prices).

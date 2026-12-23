@@ -70,7 +70,7 @@ IMPORTANT (N) / NIT (N): each quoting the sentence and its two readings
 Proposed replacements (separate, marked as proposals)
 ```
 
-Every finding quotes the sentence at `file:line`. Propose, never rewrite. `/audit-requirements` (product pack) runs you alone.
+Every finding quotes the sentence at `file:line`. Propose, never rewrite. `/audit-requirements`, when the product pack is installed, runs you alone.
 
 ## Boundary
 

@@ -99,7 +99,7 @@ Classes: VB §1 <found n | none | N/A why | not run why> … ST §2 · other <n>
 ## What to do next
 ```
 
-- **Every confirmed finding gets its own line**, opening with its `path:line` (something missing: the line that needs it), low ones too, worst first. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same" or a bare label. Never a count or "and similar" in place of lines; a repeated fault lists every place.
+- **Every confirmed finding gets its own line**, opening with its `path:line` (something missing: the line that needs it), low ones too, worst first. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same", a bare label or a shortened path. Never a count or "and similar" in place of lines; a repeated fault lists every place.
 - BLOCKER: wrong money or data, service down. HIGH: fails in ordinary use. MEDIUM: edge case, broken promise. LOW: small, real.
 - **NO-GO**: a BLOCKER or HIGH. **GO-UNVERIFIED (n)**: none, but n open items (unconfirmed HIGH, class not run, file not read). **GO**: neither.
 - Name the files not read: they are never "none".

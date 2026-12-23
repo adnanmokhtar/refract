@@ -13,7 +13,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
 
 **Refuse-to-run gate.** You need one of: an audit report (the latest `ai/audits/*-security.md` or `*-security-live.md`; its `## What to do next` list is the input), finding ids in it, or a finding the user states with its line, class and evidence. None → stop and send to `/security-audit`. Do not search for your own.
 
-Other asks: a leaked key → `/secret-scan`. A vulnerable package → `/dependency-vuln-check`, then `/upgrade-dep`. AI budgets, loops, evals → `/add-ai-feature --from-audit`.
+Other asks: a leaked key → `/secret-scan`. A vulnerable package → `/dependency-vuln-check`, then `/upgrade-dep`. AI budgets, loops, evals → `/add-ai-feature --from-audit` when installed, else fix them here.
 
 **Stop and ask before** (as the project's [`ask-policy.md`](../../../snippets/ask-policy.md) says; its § 6 is asked under any policy): changing the login scheme or token format; rewriting stored data, a search re-index included; rotating a secret; breaking an API contract; sending personal data to a new provider. List it, go on with the rest.
 

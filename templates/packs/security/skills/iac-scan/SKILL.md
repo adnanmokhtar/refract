@@ -68,7 +68,7 @@ env: [{ name: DB_PASSWORD, valueFrom: { secretKeyRef: { name: db, key: password 
 
 ## Never
 
-Write into the repo (`gixy --fix`, `helm dependency update`), print or rotate a secret value, or touch a cluster. List every suppression comment with what it hides. The running edge is `/security-live-scan`'s. With the infrastructure pack: `@k8s-reviewer`, `admission-policy`, `/audit-iam`, `tf-plan-review`, `network-exposure-audit`.
+Write into the repo (`gixy --fix`, `helm dependency update`), print or rotate a secret value, or touch a cluster. List every suppression comment with what it hides. The running edge is `/security-live-scan`'s. When the infrastructure pack is installed: `@k8s-reviewer`, `admission-policy`, `/audit-iam`, `tf-plan-review`, `network-exposure-audit`.
 
 ## Output
 

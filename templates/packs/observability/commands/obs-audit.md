@@ -92,7 +92,7 @@ the wrong thing. MEDIUM: the signal exists and misleads. LOW: cost, naming, a de
 
 ## Answer
 
-**Every confirmed finding**, never the top ones or a count. One line each, opening with its own `path:line`: the line that is wrong, or for something missing the line that should have it. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same" or a bare label. Two sites with different fixes are two lines. Then the
+**Every confirmed finding**, never the top ones or a count. One line each, opening with its own `path:line`: the line that is wrong, or for something missing the line that should have it. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same", a bare label or a shortened path. Two sites with different fixes are two lines. Then the
 severity, what on-call loses, the fix, the proof.
 
 ```

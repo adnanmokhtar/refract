@@ -114,7 +114,7 @@ End every review with this section, one route per finding:
 | A missing state | its `ui-state-scan` test first, then the fix |
 | Structure or flow | `/redesign` |
 | A disabled a11y check | fix the check first |
-| A native screen | `/mobile-fix`, else `/fix-bug` |
+| A native screen | `/mobile-fix` when installed, else `/fix-bug` |
 
 Never a fix: `aria-hidden` on the offender, `disableRules`, a raised `maxDiffPixelRatio`, `a11y.test: 'todo'`, a deleted test.
 

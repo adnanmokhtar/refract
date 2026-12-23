@@ -10,7 +10,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 
 Ten moves, a closed list. It changes code someone already decided to change. A sign below says **which move fits**; it is never a finding by itself. What is worth changing comes from impact: a hotspot (`architectural-diagnosis` §9), a `/quality-audit` row, the caller's request. The numbers are defaults: the project's linter limits win (`THR-FN-LEN`, `THR-COMPLEXITY`).
 
-`/align-fast` does not run this: a row that needs one of these moves goes to `/refactor`. New features do not use it either.
+The align pack's `/align-fast`, when installed, does not run this: a row that needs one of these moves goes to `/refactor`. New features do not use it either.
 
 ## The 10 closure verbs
 

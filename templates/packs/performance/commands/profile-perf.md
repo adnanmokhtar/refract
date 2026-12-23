@@ -7,7 +7,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
 
 One slow thing, cause unknown. Measure first; a guess ("I think it is the database") is not an answer.
 
-NOT: a whole audit → `/perf-audit`. One known query → `/optimize-query` (database). Page load → `/bundle-perf`; a mobile app → `/optimize-bundle` (mobile).
+NOT: a whole audit → `/perf-audit`. One known query → `/optimize-query` (database). Page load → `/bundle-perf`; a mobile app → `/optimize-bundle` when the mobile pack is installed.
 
 ## 1. Know the target
 The path; its budget (`ai/runtime/perf-budgets.md`, else ask or propose one); today's p50, p95 and p99 from a dashboard or a run; when it happens (cold cache, one tenant, large data, peak). "It got slow since…": compare with the last good state first (deploys, migrations, data volume, query plan).

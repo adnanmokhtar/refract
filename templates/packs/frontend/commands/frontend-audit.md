@@ -18,7 +18,7 @@ Fix: `/frontend-fix`. One family: `/a11y-audit`, `/i18n-audit`.
 - **More:** run the detectors' scripts (`.claude/skills/<name>/scripts/`), then split the **files** among at most 4 helpers (`Task`), by feature. Each gets § 2, reads its files whole, returns every doubt. Questions marked **↔** need files from both sides: answer them yourself over the whole list. Then refute, merge.
 
 ## 2. Questions
-Put every line of a group to every file of that kind. List doubts before judging any. The same fault written in five places is five.
+Put every line of a group to every file of that kind. List doubts before judging any. The same fault written in five places is five. **Short shared files hide the most:** go through the root layout, document head, app entry, build config and global styles line by line.
 
 **Every component** (`render-correctness-scan`)
 - State set from other state or props in an effect, or an object changed in place? Safe: computed while rendering; a copy.
@@ -85,14 +85,14 @@ Put every line of a group to every file of that kind. List doubts before judging
 
 ## 3. Refute
 Try to prove each doubt wrong: caller, config, wrapper, guard, this version's default. No proof against it: it stays. Then place it:
-- **Finding:** the lines show it. **Unconfirmed:** only a run can tell; name it. **Pre-existing:** not from this diff. **Hardening:** no fault. **Refuted:** say why.
+- **Finding:** the lines show it. What the framework documents (a boundary, an `await`) needs no run. **Unconfirmed:** only a run can tell; name it. **Pre-existing:** not from this diff. **Hardening:** no fault. **Refuted:** say why.
 - One cause in a shared component is one finding with its call sites. Two faults on one line are two.
 - Money, permission or another user's data: one more reader, without your reasoning (`@verifier`). Accessibility: `@ux-reviewer`, else `@accessibility-auditor`.
 
 Severity. **Blocker:** a main action unreachable by keyboard; a keyboard trap; a main page blank or never settling; another user's data shown. **High:** wrong data, lost input, a broken build, a key missing in a shipped language, development code in production, an error drawn as empty. **Low:** cost with no visible harm. **Medium** otherwise.
 
 ## 4. Report
-**Every finding, one line each**, never only the top ones: `path:line` (something missing: the line that needed it), class, severity, what the user gets, the proof, the fix with the project's own parts. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same" or a bare label. Other buckets: counts.
+**Every finding, one line each**, never only the top ones: `path:line` (something missing: the line that needed it), class, severity, what the user gets, the proof, the fix with the project's own parts. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same", a bare label or a shortened path. Other buckets: counts.
 
 Then:
 - **Classes:** one line per question: `checked (k → m)`, `checked (manual)`, `N/A (<why>)`, `NOT-RUN (<why>)`, `Live, unreviewed (n)`.

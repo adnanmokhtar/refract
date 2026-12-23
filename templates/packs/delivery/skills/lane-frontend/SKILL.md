@@ -18,7 +18,7 @@ Ask a person ([`ask-policy.md`](../../../../snippets/ask-policy.md)) only when n
 
 ### Intent gate
 
-Is it new? "Enhance, polish, redesign" → `/enhance-ui`, else `/polish`. "Align, drift, clean up" → `/align-recheck`, else `/align`. "Broken, wrong, crash" → `/fix-bug`. "Audit, review" → `/frontend-audit` or `/design-review`. "Try variants" → `design-iterate`. Say so and stop, unless told to go on. Unclear: ask one question, new function or better look?
+Is it new? "Enhance, polish, redesign" → `/enhance-ui`, else `/polish`. "Align, drift, clean up" → `/align-recheck` when installed, else `/align`. "Broken, wrong, crash" → `/fix-bug`. "Audit, review" → `/frontend-audit` or `/design-review`. "Try variants" → `design-iterate`. Say so and stop, unless told to go on. Unclear: ask one question, new function or better look?
 
 ### Prior-art gate
 

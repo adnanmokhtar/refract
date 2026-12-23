@@ -82,7 +82,7 @@ Both ends seen, the line and what the repo says: a finding. One end you cannot s
 
 ## 4. Report
 
-**Every confirmed finding, never the top ones and never a count in place of the lines.** One line per fault, opening with the `path:line` that is wrong; different fixes are different lines. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same" or a bare label. When only real problems are asked for, print nothing about what you cleared.
+**Every confirmed finding, never the top ones and never a count in place of the lines.** One line per fault, opening with the `path:line` that is wrong; different fixes are different lines. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same", a bare label or a shortened path. When only real problems are asked for, print nothing about what you cleared.
 
 ```
 ai/stack.md:40  high  KN-07  <what the agent is told, and what is true, with its path:line>. Also: <other places>. Fix: <change>

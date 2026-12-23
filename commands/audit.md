@@ -81,7 +81,7 @@ Not asked: <axis or page> <why>
 ## Actionable next steps
 ```
 
-- **Every confirmed finding gets its own line**, small ones too, worst first. Never the top few, a count or "and similar"; a repeated fault lists every place. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same" or a bare label.
+- **Every confirmed finding gets its own line**, small ones too, worst first. Never the top few, a count or "and similar"; a repeated fault lists every place. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same", a bare label or a shortened path.
 - **P0**: an incident at the target: corruption, deadlock, exhaustion, unbounded growth. Name the mechanism and the number that triggers it. **P1**: a security gap or wrong result. **P2**: a hot path, with a measured or worked-out gain. **P3**: a structure that causes other findings. **P4**: clean-up.
 - No "slow at scale", "etc." or "several places".
 - With Write, save the rows in `ai/audit/findings.md` (`findings-check.py ai/audit` exits 0 where installed), the ranked plan in `ai/audit/plan.md`. A plan or assessment opens with the cell ledger: sheet § *Phase 2b*.

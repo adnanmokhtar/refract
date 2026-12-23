@@ -74,4 +74,4 @@ Now · Target (the sibling it copies) · Why (the measured cost)
 
 ## Not yours
 
-Features coming from another codebase: `/migrate` (migration pack). Proof the old path is unused: `@dead-code-finder`. Splitting workspace packages: `@monorepo-architect`.
+Features coming from another codebase: `/migrate` when the migration pack is installed. Proof the old path is unused: `@dead-code-finder`. Splitting workspace packages: `@monorepo-architect`.

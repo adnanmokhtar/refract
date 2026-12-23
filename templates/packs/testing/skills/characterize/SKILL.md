@@ -26,7 +26,7 @@ Record what the code **does**, not what it should do, **before the first edit**;
 | `/add-feature` P5 | after the plan or `design.md` is approved, before the first task | those it names, and what imports them |
 | `/refactor`, `/optimize` | before the first edit | the scope |
 | `/upgrade-dep` | on the tree before the upgrade | the modules that import the dependency |
-| `/migrate`, `/port-feature` | V1 is `parity-test-generate`'s; an in-place migration runs this first | the feature's entry points |
+| `/migrate`, `/port-feature` (when the migration pack is installed) | V1 is `parity-test-generate`'s; an in-place migration runs this first | the feature's entry points |
 
 `bash .claude/scripts/baseline-capture.sh list` shows what is already registered: capture it, do not write it again. Callers come from the import graph:
 

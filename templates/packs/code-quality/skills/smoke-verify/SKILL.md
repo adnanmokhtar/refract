@@ -8,7 +8,7 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # Skill: smoke-verify
 
-Start the app and watch it come up. Last step of `/optimize`, `/audit`, `/align`, `/migrate`, `/refactor` and `/quality-fix`, after the final change and before anyone says done.
+Start the app and watch it come up. Last step of `/optimize`, `/audit`, `/align`, `/refactor` and `/quality-fix`, after the final change and before anyone says done.
 
 ## 1. Pick the check
 
