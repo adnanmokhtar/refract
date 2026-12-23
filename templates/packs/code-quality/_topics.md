@@ -15,29 +15,29 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Conventions + _extracted-idioms.md
-  sections: [persona, safe_refactor_recipes, mirror_existing_pattern_rule, test_first_rule, output_format]
-  fallback: _examples/refactorer.md
+  sections: [persona, contract, before_the_first_edit, new_symbol_rule, safe_refactors, how, done_only_when, output]
+  fallback: agents/refactorer.md   # source-as-fallback
 
 - name: dead-code-finder
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Modules + recent activity (deletions)
-  sections: [persona, methodology, signals_for_dead_code, output_format]
-  fallback: _examples/dead-code-finder.md
+  sections: [persona, contract, start_from, what_you_decide, output, not_yours]
+  fallback: agents/dead-code-finder.md   # source-as-fallback
 
 - name: dependency-auditor
   kind: agent
   triggers: { package_manager_detected: true }
   extracts_from: _extracted-codebase.md § Stack (deps) + lockfile age
-  sections: [persona, methodology, security_advisories_check, unused_deps_check, output_format]
-  fallback: _examples/dependency-auditor.md
+  sections: [persona, contract, seven_dimensions, what_you_judge, output, not_yours]
+  fallback: agents/dependency-auditor.md   # source-as-fallback
 
 - name: error-detective
   kind: agent
   triggers: { logger_lib_detected: true }
   extracts_from: _extracted-codebase.md § Observability + sample error logs if accessible
-  sections: [persona, log_search_strategy, error_grouping, root_cause_methodology, output_format]
-  fallback: _examples/error-detective.md
+  sections: [persona, contract, method, output, not_yours]
+  fallback: agents/error-detective.md   # source-as-fallback
 
 - name: legacy-modernizer
   kind: agent
@@ -46,15 +46,15 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   # or a shape the codebase cannot leave in one commit.
   triggers: { framework_major_version_lag: true, OR: { migration_intent_detected: true, monorepo_extraction_planned: true } }
   extracts_from: _extracted-codebase.md § Conventions + § "Anti-patterns"
-  sections: [persona, modernization_priority_order, safe_migration_recipes, output_format]
-  fallback: _examples/legacy-modernizer.md
+  sections: [persona, contract, start_only_with_a_measured_reason, pick_the_shape, for_each_piece, output, not_yours]
+  fallback: agents/legacy-modernizer.md   # source-as-fallback
 
 - name: monorepo-architect
   kind: agent
   triggers: { repo_shape: monorepo }
   extracts_from: _extracted-codebase.md § "Repository shape" (apps + libs)
-  sections: [persona, current_layout, extraction_decisions, dependency_rules, output_format]
-  fallback: _examples/monorepo-architect.md
+  sections: [persona, contract, what_you_check, output, not_yours]
+  fallback: agents/monorepo-architect.md   # source-as-fallback
 
 - name: quality-principles
   kind: rule
@@ -82,7 +82,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: pattern
   triggers: { module_per_feature_layout: true, OR: { layered_backend_detected: true } }
   extracts_from: _extracted-codebase.md § Modules + _extracted-idioms.md § Layers + ai/architecture.md
-  sections: [context, where_a_feature_lives, the_shared_test, layer_direction, enforcement, common_mistakes]
+  sections: [context, where_a_feature_lives, the_shared_test, layer_direction, enforcement]
   mirror_existing: true
   fallback: ai-patterns/module-boundaries.md
 
@@ -90,7 +90,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: pattern
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Conventions + ai/conventions.md (what the agent keeps drifting from)
-  sections: [context, control_system_framing, comprehension_gate, conventions_problem, verifying_agent_reports, capturing_corrections]
+  sections: [context, comprehension_gate, conventions_problem, verifying_agent_reports, capturing_corrections]
   fallback: ai-patterns/ai-assisted-change.md
 
 - name: review-changes
@@ -101,30 +101,30 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: pre-commit
   kind: command
   triggers: { vcs_detected: true }
-  fallback: _examples/pre-commit.md
+  fallback: commands/pre-commit.md   # source-as-fallback
 
 - name: check-health
   kind: command
   triggers: { always: true }
-  fallback: _examples/check-health.md
+  fallback: commands/check-health.md   # source-as-fallback
 
 - name: simplify
   kind: command
   triggers: { always: true }
-  fallback: _examples/simplify.md
+  fallback: commands/simplify.md   # source-as-fallback
 
 - name: refactor
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-idioms.md (shared helpers + exported surface) + _extracted-codebase.md § Modules
   sections: [premise, dispatch, when_this_pack_leads, boundary]
-  fallback: commands/refactor.md   # a pack OVERLAY on the canonical commands/refactor.md — the source IS the fallback. `_examples/refactor.md` was deleted at 1.8.0: a 20-line usage anecdote with no frontmatter, disowned by this entry yet still on disk, so any glob-based resolution installed it over the overlay. Now nothing ships that can drift from this.
+  fallback: commands/refactor.md   # source-as-fallback
   overlay_of: commands/refactor.md
 
 - name: find-module
   kind: command
   triggers: { module_per_feature_layout: true }
-  fallback: _examples/find-module.md
+  fallback: commands/find-module.md   # source-as-fallback
 
 - name: dead-code-scan
   kind: skill
@@ -134,21 +134,21 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: debt-ledger
   kind: skill
   triggers: { vcs_detected: true }
-  fallback: _examples/debt-ledger.md
+  fallback: skills/debt-ledger/SKILL.md   # source-as-fallback
 
 - name: architectural-diagnosis
   kind: skill
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § "Repository shape" + _extracted-idioms.md § Layers + § Modules + ai/architecture.md
-  sections: [purpose, when_to_use, inputs, outputs, detectors, procedure, hard_rules, failure_modes]
-  fallback: skills/architectural-diagnosis/SKILL.md   # rewritten at 2.0.0: import-graph lanes per stack, relative cut-offs (THR-ARCH-RELATIVE), § 9 churn × complexity hotspots, a nine-class coverage block; the Phase-0 evidence blocks validate-optimize-artifacts.sh reads are kept
+  sections: [run_it, when_it_is_a_finding, the_classes, prove_it, output]
+  fallback: skills/architectural-diagnosis/SKILL.md   # source-as-fallback
   cite_evidence: strict
 
 - name: refactoring-sweep
   kind: skill
   triggers: { always: true }
   extracts_from: _extracted-idioms.md (project's refactoring conventions)
-  sections: [purpose, when_to_use, the_10_closure_verbs, procedure, hard_rules, failure_modes]
+  sections: [the_10_closure_verbs, procedure, hard_rules, when_it_goes_wrong]
   fallback: skills/refactoring-sweep/SKILL.md
   cite_evidence: strict
 
@@ -157,14 +157,14 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: test-shield
   kind: skill
   triggers: { always: true }
-  fallback: skills/test-shield/SKILL.md   # no _examples/ stub ships — the source IS the fallback
-  sections: [purpose, when_to_use, procedure, verify, anti_patterns]
+  fallback: skills/test-shield/SKILL.md   # source-as-fallback
+  sections: [steps, without_the_testing_pack, report]
 
 - name: smoke-verify
   kind: skill
   triggers: { always: true }
-  fallback: skills/smoke-verify/SKILL.md   # no _examples/ stub ships — the source IS the fallback
-  sections: [purpose, when_to_use, procedure, verify, anti_patterns]
+  fallback: skills/smoke-verify/SKILL.md   # source-as-fallback
+  sections: [pick_the_check, run_it, decide]
 
 # Comprehension gate (COPY-mode — verbatim). Dispatched by /pre-commit (generate + validate)
 # and /review-changes (validate). Mechanizes engineering-principles § AI-assisted development:
@@ -172,8 +172,8 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: change-brief
   kind: skill
   triggers: { always: true }
-  fallback: skills/change-brief/SKILL.md   # no _examples/ stub ships — the source IS the fallback
-  sections: [purpose, when_to_use, the_brief_contract, procedure, verify, anti_patterns]
+  fallback: skills/change-brief/SKILL.md   # source-as-fallback
+  sections: [needed_when, the_five_fields, mode_a, mode_b]
 
 # Correctness detectors (COPY-mode — verbatim; the source IS the fallback, as the security and database
 # detectors do, so a regenerated stub can never drift from the detector it mirrors).
@@ -206,11 +206,11 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: command
   triggers: { always: true }   # every codebase has handlers, boundaries and logic; a stack with no analyzer lane runs the greps and reports partial
   extracts_from: _extracted-codebase.md § Stack (language, runtime AND analyzer versions from the lockfile — verdicts change with the major) + the lint and typecheck steps CI runs + the risk surfaces (auth, tenant, money, webhook modules)
-  sections: [understand, organize, retrieve, generate, update, validate, improve]
-  fallback: commands/quality-audit.md   # the source IS the fallback, as for test-audit and db-audit; the fixed class ledger and the dispatch table are the contract
+  sections: [scope_and_who_reads, the_questions, try_to_refute, report]
+  fallback: commands/quality-audit.md   # source-as-fallback; the class questions on the page are the contract
 
 - name: quality-fix
   kind: command
   triggers: { always: true }
-  fallback: commands/quality-fix.md   # the source IS the fallback, as for test-fix and db-fix; a skeleton would drop the two-lane split and the Step-6 self-check
+  fallback: commands/quality-fix.md   # source-as-fallback
 ```

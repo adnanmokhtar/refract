@@ -1,6 +1,6 @@
 ---
 name: smoke-verify
-description: Stack-agnostic boot-check run as the FINAL step of a behaviour-preserving sweep (/optimize, /audit, /align, /migrate). A green test suite does NOT prove the app still starts — a refactor can break DI wiring, route/handler registration, an import cycle, or config loading that no unit test exercises. This skill actually boots the app (dev server / HTTP server + health probe / CLI invocation / library import) per PROJECT_KIND and FAILS if it doesn't come up. Reuses frontend/skills/dev-server-start/SKILL.md for frontend stacks.
+description: "Use for \"does the app still start\" after a refactor, a dependency change or any sweep, as its last step. Starts the app for real (web, server, command line, mobile, library, data pipeline) and fails when it does not come up. Green tests do not show broken wiring, unregistered routes, import cycles or config that throws at start."
 kind: skill
 pack: code-quality
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -8,58 +8,35 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # Skill: smoke-verify
 
-## Purpose
+Start the app and watch it come up. Last step of `/optimize`, `/audit`, `/align`, `/migrate`, `/refactor` and `/quality-fix`, after the final change and before anyone says done.
 
-Prove the application **still boots** after a behaviour-preserving change. Unit/integration tests pin logic; they do not catch the class of breakage that only surfaces at startup:
+## 1. Pick the check
 
-- broken dependency-injection wiring (a moved/renamed provider no longer resolves),
-- routes/handlers/commands that silently fail to register,
-- an import cycle introduced by extracting a module,
-- config / env loading that throws before the first request,
-- a build/transpile error in a path no test imports.
+Command from `ai/stack.md` § Scripts, by `PROJECT_KIND`:
 
-"Tests are green" + "the app doesn't start" is a real, common post-refactor state. This skill closes that gap. It is the **last** step of a sweep — after the final commit, before reporting success.
+| Kind | Start | It passes when |
+|---|---|---|
+| `frontend-*` | `dev-server-start` (`.claude/skills/dev-server-start/SKILL.md`) when installed, else the dev script | the index route answers 200 **and** the page renders with no error in the console |
+| `backend-*`, `api-*` | the server on a free port, against local services only | it stays up past start-up, health (or `/`) answers below 500, and one route of the changed module answers something other than 404 |
+| `cli-*` | the entry with `--help` or `--version`, plus the changed subcommand's `--help` | exit 0, no stack trace |
+| `mobile-*` | the bundler or the build | bundler ready, or build exits 0 |
+| `library-*` | import every public entry, from the **built** package, in a throwaway script | import exits 0 |
+| `data-*` | the tool's own check (`dbt parse`, `dagster definitions validate`, an Airflow import check); else import the pipeline module; else one row in, throwaway output | exit 0 |
 
-## When to use
+A worker or scheduler with its own entry is started too: it has its own wiring. A repo with several apps: each app the change reaches.
 
-- Dispatched as the final step by `/optimize`, `/audit`, `/align`, `/migrate` (after the last fix commit).
-- On demand: `verify the app still boots after these changes`.
-- **Skip** with `--no-boot-check` for pure libraries/SDKs with no runnable entry point. Note that this is rarely the right call: the `library-*` row below (import the package entry) is cheap and catches import cycles, which is the single most common thing an extract-module refactor breaks. `--no-boot-check` is for the case where there is genuinely nothing importable, not for the case where booting is inconvenient.
+**Never against production or shared data.** Read which database, queue and keys the start command uses. Start-up may run migrations or jobs: if they are not local, stop and say so.
 
-## Procedure (stack-conditional via PROJECT_KIND)
+## 2. Run it
 
-1. **Resolve the boot command** from `ai/stack.md` § Scripts + `PROJECT_KIND`:
+Time limit 60 seconds unless the app is known to need more. Keep all output. Stop on pass or at the limit. Then stop the processes **you** started and remove the throwaway script.
 
-   | PROJECT_KIND | Boot check | Pass criterion |
-   |---|---|---|
-   | `frontend-*` | dispatch `.claude/skills/dev-server-start/SKILL.md` (dev server up) | server listens + index route 200, no console boot errors |
-   | `backend-*` / `api-*` | start the server (`<pm> run dev` / `uvicorn` / `rails s` / etc.) on an ephemeral port | process stays up ≥ N s AND health/`/` probe returns < 500 |
-   | `cli-*` | invoke the entry with `--help` / `--version` | exit 0, no stack trace |
-   | `mobile-*` | `expo start`/Metro bundler starts OR the build step compiles | bundler ready / build exits 0 |
-   | `library-*` | import the package entry in a throwaway script (`node -e "require('<pkg>')"` / `python -c "import <pkg>"`) | import returns 0 |
-   | `data-*` (pipeline) | in order of preference: (a) the pipeline tool's own validate/dry-run (`dbt parse` / `airflow dags test` / `dagster job execute --dry-run` / `--check`), else (b) import the DAG/pipeline definition module in a throwaway script — this alone catches the DI, import-cycle and config-load failures the skill exists for, else (c) run the entry against a fixture with a one-row input and an ephemeral output sink | (a)/(c) exit 0 · (b) import returns 0 |
+## 3. Decide: one of three, always reported
 
-2. **Boot with a timeout** (default 60 s). Capture stdout+stderr. Kill on success criterion met or timeout.
-3. **Decide**:
-   - Boot succeeded within timeout → PASS; report the URL/exit observed.
-   - Process exited non-zero, threw on startup, or never reached the pass criterion → **FAIL**: surface the captured startup error verbatim (the first error is almost always the cause), name the likely category (DI / route-reg / import-cycle / config), and HALT the sweep — do NOT report success.
-4. **Clean up**: stop the dev server / kill the process / remove the throwaway import script.
+- **PASS:** the signal in the table was **seen**. Report the address and status, or the exit code.
+- **FAIL:** it exited, threw or never got there. Paste the **first** error as it is, and name the likely kind: wiring, route not registered, import cycle, config, build. The sweep stops. Missing local services or keys: see whether the base commit starts, in a second checkout (never by stashing). It fails there too: `WARN [no-boot-path]`.
+- **WARN [no-boot-path]:** nothing to start, or it cannot be started here. Name what is missing. It is never left out, and never a pass.
 
-## Verify (the check on the check)
+`--no-boot-check` is only for a repo with nothing to run **and** nothing to import. A library is imported: that catches the import cycle an extracted module most often brings.
 
-- The boot command actually ran (a skipped boot due to a missing script is a WARN, not a silent PASS — say so).
-- For servers: the health probe response was observed, not assumed.
-- For CLI/library: the real exit code was captured, not inferred.
-- **Every row resolves to one of exactly three outcomes** — `PASS` (criterion observed), `FAIL` (halt the sweep), or `WARN [no-boot-path]` naming what is missing. There is no fourth outcome, and in particular an "if one exists" that found nothing is a **WARN, not an omission**: it must appear in the report so the reader knows the sweep shipped without a boot check.
-
-## Anti-patterns this prevents
-
-- **The Green-Suite Mirage** — tests pass, app won't start; shipped because nobody booted it. (Exactly the asymmetry where `dev-server-start` was only wired into `/scaffold-project`, never the maintenance sweeps.)
-- **The Optimistic Boot Claim** — "should still start" reported without starting it.
-
-## See also
-
-- `.claude/skills/dev-server-start/SKILL.md` — the frontend boot implementation this delegates to.
-- `.claude/skills/verify-with-playwright/SKILL.md` — deeper post-boot UI verification (optional follow-on).
-- `.claude/skills/test-shield/SKILL.md` — the pre-sweep counterpart (coverage gate before the fix).
-- `ai/stack.md` — the canonical boot/dev scripts per project.
+"Should still start" is not a result.
