@@ -9,44 +9,28 @@ concern: C3
 
 ## Hard rule
 
-Every surface MUST emit enough signal to answer *is it broken*, *how badly*, and *where* — without
-shipping new code. A surface that requires a deploy to diagnose is unobservable regardless of how
-many metrics it emits. Alerts fire on **symptoms users feel**, never on causes; every alert names
-a runbook and an owner.
+Every surface emits enough to answer *is it broken, how badly, where* without a new deploy. Alerts fire on what users feel, and each names a runbook and an owner. **Totals hide slices**: a tenant, a locale, a codec or one import fails while the total stays green, so slice on purpose and accept the label cost knowingly.
 
-## A measurement note, recorded because it is easy to misread
+## What to look for, by surface
 
-The first matrix build scored `Observability 0/35` using the curated registry column alone — and
-that was **wrong**: 32 of 35 domain rule files do discuss metrics, traces or alerts. But the two
-signals disagreeing is itself the finding. Observability is *mentioned* nearly everywhere and
-*shipped* as a detector almost nowhere. The gap is not awareness; it is that no domain owns the
-question for its own surface.
+| Surface | The fault |
+|---|---|
+| `admin` | an action seems to succeed and does not; no metric on outcomes |
+| `document-generation` | a document never arrives; queue depth and failures unmeasured |
+| `i18n` | missing keys not counted, so users find them |
+| `import` | rows missing; only the job's own success is visible |
+| `multi-tenant` | one slow tenant never crosses a threshold |
+| `scheduling` | double bookings and clock-change failures unmeasured |
+| `settings` | a change has no effect; no signal on cache clearing |
+| `streaming-delivery` | stalls are not 5xx: start time and rebuffering never collected from the player |
 
-## Per-surface fingerprints
+## The usual miss, by kind of project
 
-| Surface | The symptom a user feels | Typical finding |
-|---|---|---|
-| `admin` | an admin action appears to succeed and does not | no metric on admin action outcomes; failures visible only in logs nobody reads |
-| `document-generation` | a document never arrives | render queue depth and failure rate unmeasured; a stuck renderer is invisible until a support ticket |
-| `i18n` | text appears in the wrong language or as a raw key | missing-key events not counted, so catalog gaps are discovered by users |
-| `import` | an import "worked" but rows are missing | per-row rejection counts not emitted; only the job's own success/failure is visible |
-| `multi-tenant` | one tenant is slow, dashboards look fine | metrics aggregated across tenants, so a single-tenant outage never crosses a threshold |
-| `scheduling` | a booking silently double-books or vanishes | conflict-resolution outcomes unmeasured; DST-boundary failures invisible |
-| `settings` | a setting change does not take effect | no signal on cache invalidation after a settings write |
-| `streaming-delivery` | playback stalls or fails to start | client-side QoE (startup time, rebuffer ratio) never collected, so only server 5xx is visible — and stalls are not 5xx |
+- **`server`**: dashboards for the happy path only
+- **`browser`**: measured in the lab, blind in the field (INP is field data)
+- **`mobile`**: crashes tracked, slow frames not
+- **`cli`**: failure looks like success to a pipeline
 
-> The pattern across these rows: **aggregate metrics hide per-slice failures.** A tenant, a
-> locale, a codec, or a single import batch fails while the aggregate stays green. Cardinality is
-> the cost of seeing it; that trade-off should be a decision, not an accident.
+## Fixes
 
-## Per-`project_kind` rendering
-
-| Concern shape | `server` | `browser` | `mobile` | `cli` |
-|---|---|---|---|---|
-| **Signal source** | metrics, traces, structured logs | RUM / web-vitals field data — lab tools cannot measure INP | crash + ANR reporting, frame-time percentiles | exit codes, a `--verbose` mode, machine-readable output |
-| **The classic miss** | dashboards for the happy path only | measuring in the lab and shipping to the field blind | crash-free rate tracked, jank not | failure indistinguishable from success in a pipeline |
-
-## Closure verbs
-
-`emit-outcome-metric` · `slice-by-tenant` · `alert-on-symptom` · `attach-runbook` ·
-`collect-field-qoe` · `count-the-rejections`
+Count outcomes · slice by tenant · alert on the symptom · attach the runbook · collect from the player · count refusals.

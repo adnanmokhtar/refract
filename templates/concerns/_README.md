@@ -1,40 +1,15 @@
-# `templates/concerns/` — cross-cutting concern detectors
+# Concerns: one rule file per cross-cutting question
 
-Phase 4 of [`docs/plans/audit-review-matrix.md`](../../docs/plans/audit-review-matrix.md).
+`scripts/gen-review-matrix.py` reads these files to fill [`_review-matrix.md`](../_review-matrix.md), and `scripts/validate-review-model.sh` checks them. The model is in
+[`_review-model.md`](../_review-model.md): a **surface** is a folder of `templates/domains/`, an **axis** a pack, a **concern** a file here. No command opens them at run time today.
 
-## Why this directory exists
+Each file holds:
 
-The review model has three dimensions ([`_review-model.md`](../_review-model.md) §1) and, until
-this directory, only two of them had a home on disk:
+1. `concern: C<n>` in the front matter.
+2. **A hard rule**, true everywhere.
+3. **A row per surface** where it bites, naming the fault. The first cell is a literal key from [`domains/_registry.md`](../domains/_registry.md) or one of the four structural
+   surfaces; a made-up name fails the check. A surface where it means nothing sits in the N/A table **with a reason**.
+4. **The usual miss** for `server`, `browser`, `mobile`, `cli`, the closed set of [`packs/_project-kind.md`](../packs/_project-kind.md).
+5. **Fixes.**
 
-| Dimension | Lives in |
-|---|---|
-| Surface | `templates/domains/<key>/` — one folder per technical signal |
-| Axis | `templates/packs/<pack>/` — the packs are axis-major |
-| **Concern** | **nowhere** |
-
-That absence is not cosmetic — it is the mechanical cause of the gap the matrix measured. A
-concern with no home cannot ship a detector, so `Data Lifecycle × <anything>` was empty on 13 of
-35 surfaces not because nobody cared, but because there was no file to put it in.
-
-## The contract
-
-One file per concern. Each ships:
-
-1. **A hard rule** — one paragraph, the thing that must be true everywhere.
-2. **Per-surface fingerprints** — a table, one row per surface where the concern bites, naming the
-   concrete shape to look for. This is the same design the 13 scale-lens detectors already use in
-   [`commands/audit.md`](../../commands/audit.md): the detector's *logic* is universal, the
-   *fingerprint* adapts. A surface with no meaningful fingerprint is marked N/A **with a reason**,
-   never omitted.
-3. **Closure verbs** — what a fix looks like, so a finding has an execution path.
-
-Surface names are literal keys from [`domains/_registry.md`](../domains/_registry.md) or the four
-structural surfaces. `scripts/validate-review-model.sh` and the matrix generator both read them;
-a coined name resolves to nothing and its row is never dispatched.
-
-## Priority order — evidence, not guesswork
-
-Built in descending `severity × empty-surface-count`, computed from the matrix. The plan named
-four "highest-value candidates" before the matrix existed; when it was built, **three of the four
-turned out to be already covered** — which is exactly why Phase 4 was made to depend on Phase 3.
+Add rows by severity times the number of empty surfaces, counted from the matrix, not guessed.

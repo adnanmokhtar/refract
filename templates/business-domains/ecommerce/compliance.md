@@ -1,150 +1,42 @@
-# Ecommerce — compliance + legal
+# Ecommerce: compliance
 
-Knowing the regulations early is cheap; retrofitting is not. This list is the floor for any global ecommerce; layer on country-specific rules as you launch markets.
+Checked 2026-12. Laws differ per market: confirm the countries you sell to.
 
-## Payment + financial
+## Payment
 
-### PCI-DSS
-- Never store / log / transmit card numbers (PAN), CVV, full magnetic stripe.
-- Use provider-hosted fields (Stripe Elements, Adyen Web Components, etc.) — your servers never touch the PAN.
-- Network access from your card-handling tier limited (segmentation).
-- Annual SAQ-A questionnaire if you use hosted fields end-to-end.
-- Quarterly external scan (provider's compliance portal usually handles).
-- Token-only storage for "save card for later" — never PANs even encrypted.
+- Cards go from the browser to the provider's hosted fields, never through your server: `pci-dss.md` overlay.
+- EU and UK online card payments need strong authentication (3-D Secure). Some are exempt, such as small amounts; the bank decides, so always handle a challenge.
+- Card disputes can arrive about 120 days after the sale. Keep delivery proof longer than that.
 
-### 3DS / SCA (EU + UK)
-- Strong Customer Authentication required for transactions ≥€30 in EU.
-- Implement via your provider (Stripe `payment_intents` with `automatic_payment_methods`).
-- Frictionless flow for low-risk transactions; challenge for high-risk.
-- Test in sandbox with provider-supplied test cards forcing each path.
+## Consumer rights
 
-### Fraud
-- Velocity checks (N orders / N hours / per IP).
-- Address Verification Service (AVS) results from provider.
-- CVV match check.
-- Geolocation mismatch flag (card billing vs IP country).
-- Optional: third-party scoring (Sift, Riskified, Signifyd) for high-AOV products.
-
-### Refunds + chargebacks
-- Refund → original payment method, NEVER store credit (unless customer agrees).
-- Chargeback response — provider will request evidence; have it ready (tracking, delivery proof, customer comms).
-- Dispute window: card networks allow ~120 days post-transaction. Don't delete shipping evidence.
-
-## Privacy
-
-### GDPR (EU customers, regardless of where you're based)
-- Explicit cookie consent — non-essential cookies blocked until accepted.
-- Privacy policy: legal basis for each processing purpose (contract, consent, legitimate interest).
-- Data Processing Agreement (DPA) with all third-party processors (ESP, analytics, payment).
-- Right to access — customer can download their data.
-- Right to erasure — customer can request deletion (with carve-outs for legal/financial records: order history must be retained 7-10 years for tax in most jurisdictions; anonymize PII but keep transactional records).
-- Right to rectification — customer can correct address, name, etc.
-- Data portability — export in machine-readable format (JSON / CSV).
-- Breach notification — 72 hours to supervisory authority.
-- DPO (Data Protection Officer) if processing at scale.
-
-### CCPA / CPRA (California)
-- "Do Not Sell My Personal Information" link in footer.
-- Privacy policy must list categories of personal info collected + purposes.
-- Right to know + delete + opt-out of sale.
-- Opt-out cannot be conditional on service degradation.
-
-### LGPD (Brazil), POPIA (South Africa), PDPA (Singapore)
-- Similar shape to GDPR. If you serve those markets, treat them as GDPR-compliant minimum.
-
-### Cookies
-- Distinguish strictly necessary (cart, session) from analytics from marketing.
-- Block analytics + marketing until consent.
-- Track consent state per visitor (timestamp + version of policy).
-- Respect "Do Not Track" header where applicable.
+- **EU**: 14 days to withdraw from an online purchase, refund within 14 days including standard outbound shipping. You may wait for the goods or proof of return. Not for perishable, custom-made or unsealed hygiene goods.
+- **EU, since 2026-06-19**: an online **withdrawal button** with a confirm step, wherever that right applies (Directive 2023/2673). Sellers outside the EU too.
+- **Saudi Arabia**: 7 days to cancel an unused online purchase. A new Consumer Protection Law was published 2026-11-27 and takes effect 180 days later, with refunds within 14 days to the original method.
+- The price shown first includes every unavoidable charge. EU consumer prices include VAT.
+- Free trials and renewals: clear terms, separate consent, cancel online as easily as signing up (California, since July 2025).
 
 ## Tax
 
-### VAT (EU + UK)
-- Charge VAT at customer's destination rate (B2C).
-- VAT-registered B2B customers can use reverse-charge — provide their VAT number, they self-assess.
-- One-Stop-Shop (OSS) for EU — single registration, allocate per country.
-- Display prices INCLUSIVE of VAT to consumers.
-- Receipt must show VAT amount + rate per line.
+- **EU VAT**: the buyer's country rate for consumers, one registration (One-Stop-Shop) above the €10,000 yearly threshold. A business with a valid VAT number in another country accounts for it itself.
+- **EU imports, since 2026-07-01**: the €150 duty exemption is gone; a flat €3 duty per item applies to small consignments until 2028.
+- **US sales tax**: owed where you have presence or enough sales, usually $100,000. Fewer states each year also count 200 orders. Use a tax service.
+- **Saudi Arabia**: VAT 15%, invoices integrated with ZATCA. Wave 25 brings in sellers above SAR 187,500 by 2027-02-01.
+- The rate and amount are stored on each line. A refund gets a credit note that points to the invoice.
+- Say who pays duty: you at checkout, or the buyer at the door, who may refuse the parcel.
 
-### US sales tax
-- Nexus rules — physical presence OR economic nexus (most states use $100k or 200 transactions threshold).
-- Marketplace facilitator laws — if you sell on Amazon, Amazon collects; if you sell direct, you collect.
-- Use a tax service (Avalara, TaxJar) — DIY is a regulatory rabbit hole.
+## Privacy
 
-### GCC (Saudi Arabia, UAE, Bahrain, Oman, Qatar, Kuwait)
-- VAT rates vary (5% UAE, 15% KSA).
-- E-invoicing mandatory in some (KSA: ZATCA Phase 2 enforced).
+- `gdpr.md` overlay for EU buyers. Erasure masks the person and keeps the invoice.
+- California: a "do not sell or share" choice, and the browser's Global Privacy Control signal is honoured.
+- Marketing messages need consent or a lawful exception, and one-step unsubscribe. Order messages do not carry marketing.
 
-### Customs + duties (cross-border)
-- DDP (Delivered Duty Paid) — you collect duties at checkout, ship clear.
-- DDU (Delivered Duty Unpaid) — customer pays at delivery (poor UX).
-- Display estimate at checkout; provider services (Zonos, Easyship) calculate.
+## Goods and access
 
-## Consumer protection
+- Age limits are checked at order **and** at delivery.
+- Food shows allergens before purchase.
+- The European Accessibility Act covers online shops since 2025-06-28; aim at WCAG 2.2 AA. US shops are sued under the ADA.
 
-### Right of withdrawal (EU)
-- 14-day cooling-off period for distance-selling B2C.
-- Must inform customer at order time.
-- Refund within 14 days of return.
-- Exclusions: perishables, customized, sealed software opened, etc.
+## Keep
 
-### UK CRA (Consumer Rights Act)
-- Goods must be of "satisfactory quality" — refund if not.
-- Digital content — separate rules for downloadable / streaming.
-
-### Canada (Competition Act, CPA)
-- "Drip pricing" prohibited — total price upfront.
-- No misleading advertising.
-
-### Saudi Arabia (Consumer Protection Law)
-- 7-day return for online purchases.
-- Bilingual product info (Arabic + English).
-
-## Accessibility
-
-- WCAG 2.2 AA — non-negotiable in many jurisdictions for businesses serving the public.
-- ADA (US) — case law applies websites despite no explicit law; budget for compliance.
-- EAA (EU European Accessibility Act) — June 2025 enforcement for ecommerce.
-- Provide accessibility statement on the site.
-
-## Industry-specific
-
-### Age-restricted (alcohol, tobacco, vape, supplements)
-- Age gate at PDP.
-- ID verification at delivery (provider-dependent).
-- Geo-restrictions on shipping.
-
-### Regulated goods (pharma, weapons, agriculture)
-- Out of scope for general ecommerce — needs domain-specific compliance.
-
-### Food + perishables
-- Allergen labeling.
-- Cold-chain shipping.
-- Country-specific food labeling regulations.
-
-## Audit + retention
-
-- Order records: 7-10 years (tax authorities).
-- Customer PII: minimize what you retain post-relationship.
-- Financial records: 7-10 years.
-- Audit logs: 1-3 years operational; longer for security-relevant events.
-- Backups: encrypted at rest, retained per policy.
-
-## Insurance
-
-- Cyber liability — when (not if) a breach happens.
-- Product liability — defective goods cause harm.
-- Business interruption — site outage at peak.
-
-## Common compliance gaps in v1
-
-- Cookie consent banner that doesn't actually block trackers (fake compliance).
-- "Privacy policy" copy-pasted from a template, not reflecting actual practice.
-- No data deletion endpoint — manual via support, with no SLA.
-- VAT shown excluding instead of including (illegal in EU B2C).
-- No tax invoice (B2B customers can't reclaim VAT).
-- Auto-stored card details "for convenience" without explicit opt-in.
-- No 3DS step → high decline rate from EU issuers.
-- Marketing emails without unsubscribe → CAN-SPAM / GDPR violation.
-- No accessibility statement → instant lawsuit fodder in US.
+Orders and invoices for the tax period of each country, often 6 to 10 years. Write the number and the source beside the job that deletes.

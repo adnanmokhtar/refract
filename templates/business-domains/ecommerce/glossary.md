@@ -1,74 +1,36 @@
-# Ecommerce — domain glossary
+# Ecommerce: glossary
 
-## Detection signals
+One seller, its own stock, the public buys. Many sellers with payouts is `marketplace`.
 
-If 3+ of these are present in the codebase, classify as `ecommerce`:
+## Entities and their states
 
-**Entity / model names**: `Product`, `Variant`, `Cart`, `CartItem`, `Order`, `OrderItem`, `LineItem`, `Customer`, `Shipment`, `Refund`, `Discount`, `Coupon`, `Price`, `Tax`, `Inventory`, `Stock`, `Address`, `Wishlist`, `Review`.
+| Entity | What to know | States |
+|---|---|---|
+| **Product / Variant** | the variant (size, colour) is what is sold, priced and stocked | draft, active, archived |
+| **Inventory** | per variant **per location**: on hand, reserved, available = on hand minus reserved | moved by events, never typed over |
+| **Cart** | a guest's or a customer's; prices in it are current, not promised | active, converted, abandoned, expired |
+| **Order** | copies the price, tax, address and discount at the moment of buying | placed, paid, fulfilled, shipped, delivered, completed; cancelled |
+| **Order line** | never edited after placement | |
+| **Payment** | authorised is a promise; captured is money | pending, authorised, captured, settled; voided, refunded, failed |
+| **Shipment** | an order may have several | label made, picked up, in transit, out for delivery, delivered; returned to sender |
+| **Return** | goods come back; separate from the money | requested, approved, received, inspected, accepted or refused |
+| **Refund** | money goes back, may be partial, may repeat up to what was captured | requested, approved, processed, failed |
+| **Discount** | the amount taken off a line or order, with its reason | |
 
-**Folder / route names**: `shop/`, `store/`, `cart/`, `checkout/`, `orders/`, `products/`, `catalog/`, `wishlist/`, `/checkout`, `/cart`, `/orders/[id]`, `/products/[slug]`.
+Order, payment and shipment each have **their own** status. One field for all three cannot say "paid, half shipped, partly refunded".
 
-**Dependencies (any language)**: `stripe`, `paypal`, `medusajs`, `commercejs`, `swell`, `vendure`, `saleor`, `bagisto`, `magento`, `shopify-api`, `tax-rates`, `shipengine`, `easypost`.
+## Do not confuse
 
-**Database schema**: tables for `orders` + `order_items` + `products` + `customers` is the strongest signal.
+- **Cart total / order total**: the first is recomputed, the second is frozen.
+- **Current price / unit price / line total**: the catalogue today; the price in this order; that times quantity less discount.
+- **Promotion / coupon / discount**: the rule; a code that triggers it; what it took off.
+- **On hand / available**: units in the building; units you may sell.
+- **Refund / return / chargeback**: you gave money back; goods came back; the bank took the money, with a fee and a deadline.
+- **Void / refund**: cancels an authorisation before capture, at no cost; gives captured money back, usually with the fee lost.
+- **Customer / user**: who buys, maybe a guest with no login; who signs in, maybe staff.
+- **SKU / variant id**: the seller's readable code, which can change; the internal key.
+- **Cash on delivery**: the order ships unpaid, and the carrier owes you the money until it remits.
 
-**Distinguishing from marketplace**: ecommerce = single seller (the operator). Marketplace = many sellers + commissions + payouts. If you see a `Seller` / `Vendor` / `Merchant` entity with payout fields → marketplace, not ecommerce.
+## Shapes
 
-## Core entities
-
-| Entity | Owns | Key fields | Lifecycle |
-|---|---|---|---|
-| `Product` | the catalog item | `id, sku, name, description, price, currency, status (draft/active/archived), category_id` | created → active → archived |
-| `Variant` | sub-SKU of a product (size/color) | `id, product_id, sku, attributes (json), price_override?, stock` | follows product |
-| `Inventory` | stock counts per variant per location | `variant_id, location_id, on_hand, reserved, available = on_hand - reserved` | event-driven (reservations + receipts) |
-| `Cart` | the user's session-scoped basket | `id, user_id?, anonymous_token?, currency, created_at, expires_at` | active → abandoned → converted (to order) |
-| `CartItem` | line in a cart | `cart_id, variant_id, qty, price_at_add` | mutable until checkout |
-| `Customer` | end-user buyer | `id, email, phone, name, addresses[], default_shipping, default_billing` | guest → registered → returning |
-| `Order` | confirmed purchase | `id, customer_id, status, total, currency, billing_address, shipping_address, placed_at` | placed → paid → fulfilled → delivered → completed (or cancelled / refunded) |
-| `OrderItem` | line in an order | `order_id, variant_id, qty, unit_price, line_total` | immutable post-placement |
-| `Payment` | money received | `id, order_id, provider, provider_id, amount, currency, status, captured_at` | authorized → captured → refunded |
-| `Shipment` | physical delivery | `id, order_id, carrier, tracking_number, status, shipped_at, delivered_at` | label_created → in_transit → delivered |
-| `Refund` | money returned | `id, order_id, payment_id, amount, reason, status, refunded_at` | requested → approved → processed |
-| `Discount` / `Coupon` | promotional reduction | `code, type (percent/fixed/bogo), value, conditions, usage_limit, expires_at` | active → expired |
-| `Tax` | applied per region | computed at checkout based on shipping address + product category | not stored as entity in most cases |
-| `Wishlist` | saved products for later | `customer_id, items[]` | persistent |
-| `Review` | post-purchase feedback | `customer_id, product_id, rating, body, verified_purchase, status` | pending → approved → published |
-
-## Status state machines
-
-**Order:**
-```
-placed → paid → fulfilled → shipped → delivered → completed
-   ↓        ↓        ↓
-cancelled cancelled cancelled (refund)
-```
-
-**Payment:**
-```
-pending → authorized → captured → settled
-                 ↓          ↓
-              voided     refunded
-```
-
-**Shipment:**
-```
-label_created → picked_up → in_transit → out_for_delivery → delivered
-                                                  ↓
-                                           returned_to_sender
-```
-
-## Vocabulary distinctions (don't conflate)
-
-- **Cart total** vs **Order total** — cart total recomputes; order total is frozen at placement.
-- **Price** vs **Unit price** vs **Line total** — Price is per-unit current; UnitPrice is per-unit at order time; LineTotal = UnitPrice × qty.
-- **Discount** vs **Coupon** vs **Promotion** — Promotion is the rule; Coupon is a code that triggers a Promotion; Discount is the applied amount on a line/order.
-- **Stock** vs **Available** — Stock is on-hand; Available = Stock − Reserved (cart holds + pending shipments).
-- **Refund** vs **Return** vs **Chargeback** — Refund: we initiated. Return: customer sent goods back. Chargeback: customer disputed via card network.
-- **Customer** vs **User** — Customer is the buyer profile (with addresses, orders); User is the auth identity (could be admin, staff, customer).
-- **SKU** vs **Variant ID** — SKU is human-readable (`SHIRT-RED-M`); Variant ID is the internal UUID.
-
-## Multi-tenancy variants
-
-- **Single-tenant ecommerce**: one store. Tenant boundary = none.
-- **Multi-store ecommerce** (chain): one operator, multiple storefronts. `store_id` on every entity.
-- **Marketplace** (out of this domain — see `marketplace/`): many sellers, each with own catalog + payouts.
+One store has no store key. A chain has `store_id` on orders, stock and prices, and must decide what the stores share: catalogue, customers, stock.

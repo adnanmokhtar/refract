@@ -1,113 +1,40 @@
-# Content — domain glossary
+# Content: glossary
 
-## Detection signals
+Write, check, publish and send: news, magazine, blog, newsletter, documentation, marketing site. If readers write most of it, it is `social`. If it leads to lessons and grades, it is `lms`.
 
-If 3+ of these are present in the codebase, classify as `content` (CMS / publishing / blog / news / newsletter):
+## Entities and their states
 
-**Entity / model names**: `Article`, `Post`, `Page`, `Author`, `Editor`, `Category`, `Tag`, `Comment`, `Revision`, `Subscriber`, `Newsletter`, `Asset`, `Media`, `Publication`, `Issue`, `Series`, `Section`.
+| Entity | What to know | States |
+|---|---|---|
+| **Article** | a published version **and** a working one, at the same time | draft, in review, approved, scheduled, published; unpublished, retracted |
+| **Revision** | one saved version, never changed. One is marked as live | |
+| **Slug / address** | part of the outside world once published | current, redirected |
+| **Author** | the name shown; may be a pen name, several, or someone who left | |
+| **Section, tag** | one main place; many loose labels | active, merged, closed |
+| **Asset** | file with description, credit, licence and its end date | processing, ready, expired |
+| **Embargo** | nobody outside sees it before the time | on, lifted |
+| **Subscriber** | an address with proof of consent | unconfirmed, active, unsubscribed, bounced, complained |
+| **Issue / send** | the newsletter; one copy to one address | draft, scheduled, sending, sent |
+| **Suppression list** | never write to these again, whatever is imported | |
+| **Comment** | | waiting, shown, hidden, spam |
+| **Member** | paid reader; rights end with the period, not with the click on cancel | trial, active, overdue, ended |
+| **Notice** | a legal claim against content | received, removed, disputed, restored |
 
-**Folder / route names**: `articles/`, `posts/`, `categories/`, `tags/`, `authors/`, `editorial/`, `cms/`, `/[category]/[slug]`, `/author/[handle]`, `/tag/[name]`, `/feed.xml`, `/sitemap.xml`, `/admin/posts`, `/admin/revisions`.
+## Do not confuse
 
-**Dependencies**: `wordpress`, `ghost`, `strapi`, `sanity`, `contentful`, `prismic`, `payloadcms`, `directus`, `keystone`, `tiptap`, `slate`, `lexical`, `prosemirror`, `@tiptap/core`, `markdown-it`, `remark`, `rehype`, `unified`, `sharp`, `cloudinary`, `imgix`, `feed` (RSS), `sitemap`, `@sanity/block-content-to-html`.
+- **Draft of a live article / unpublished article**: the public still reads the old one; reads nothing.
+- **Unpublish / retract / delete**: hidden; stays with a note why; gone.
+- **Correction / update**: we were wrong, and say so; there is news.
+- **Created / scheduled / first published / updated**: four times. Sorting uses the third.
+- **Scheduled / embargoed**: our plan; a promise to someone.
+- **Page / article**: always valid; belongs to a date.
+- **Canonical address**: the one that counts when a text exists in several places.
+- **Editor / publisher**: decides on the text; answers for it in law.
+- **Subscriber / registered reader / member**: gets mail; has an account; pays.
+- **Hard bounce / soft bounce / complaint**: stop for ever; try again; stop now and ask why.
+- **Opened / read**: mail programs open by themselves. Trust clicks.
+- **Advertising / affiliate / editorial**: paid for; paid if you buy; neither. The reader must see which.
 
-**Database schema**: tables for `articles`/`posts` + `authors` + `categories` + `tags` + `revisions` is the strongest signal. Presence of `slug` + `published_at` + `status` columns near-conclusive.
+## Shapes
 
-**Distinguishing variants**:
-- **Blog / personal** — single author, small catalog, SEO-driven.
-- **News / publishing** — multi-author, editorial workflow, high volume, time-sensitive.
-- **Newsletter / substack-style** — email-first, paid subscriptions, mixed web + inbox.
-- **Documentation / knowledge base** — versioning, navigation hierarchy, search-critical.
-- **Marketing site CMS** — landing pages, marketing pages, content-managed by non-devs.
-- **Headless CMS** — content API + frontend agnostic.
-
-## Core entities
-
-| Entity | Owns | Key fields | Lifecycle |
-|---|---|---|---|
-| `Article` / `Post` | a unit of published content | `id, slug, title, excerpt, body (markdown/html/json), status, author_id, category_id, tags[], published_at, updated_at, scheduled_at, embargo_until, canonical_url, seo_title, seo_description, hero_asset_id` | draft → in_review → scheduled → published → updated → archived / unpublished |
-| `Revision` | snapshot of article state | `article_id, version, author_id, body, title, created_at, comment, published_in_revision?` | append-only |
-| `Author` | content creator | `id, user_id, display_name, handle, bio, avatar_asset_id, social_links{}, role (author/contributor/staff), pen_name?` | active → inactive |
-| `Editor` | reviewer / approver | `id, user_id, scope (category/all), permissions[]` | active → removed |
-| `Category` | primary taxonomy | `id, slug, name, parent_id, description, seo_title, seo_description, order` | created → merged / archived |
-| `Tag` | secondary taxonomy | `id, slug, name, description` | created; many-to-many with article |
-| `Comment` | reader response | `id, article_id, parent_id, author_name, author_email, body, status (pending/approved/spam/trash), created_at, ip, user_agent` | pending → approved / spam / trash |
-| `Subscriber` | email list member | `id, email, status (pending/confirmed/unsubscribed/bounced/complained), source, subscribed_at, confirmed_at, unsubscribed_at, tags[], preferences{}` | pending → confirmed → unsubscribed |
-| `Newsletter` | scheduled email | `id, subject, preheader, content_html, content_text, sender_name, sender_email, scheduled_at, sent_at, recipient_count, article_ids[]` | draft → scheduled → sending → sent |
-| `NewsletterSend` | per-recipient delivery | `newsletter_id, subscriber_id, delivered_at, opened_at, clicked_at, bounced_reason, complained_at, unsubscribed_at` | pending → delivered → opened/clicked/bounced/complained |
-| `Asset` / `Media` | uploaded file | `id, type (image/video/audio/document), original_url, variants[], mime, size_bytes, width, height, duration_seconds, alt_text, caption, copyright, uploaded_by, uploaded_at` | uploaded → processing → ready |
-| `AssetVariant` | transformed version | `asset_id, format, width, height, url, purpose (thumb/hero/social)` | auto-generated |
-| `Publication` / `Site` | top-level container | `id, name, domain, locale, tagline, default_author_id, brand_assets[]` | persistent |
-| `Issue` | grouped publication unit (magazine-style) | `id, publication_id, number, title, publish_date, article_ids[]` | draft → published |
-| `Series` | multi-part article sequence | `id, title, slug, article_ids[] (ordered)` | active |
-| `Collection` | ad-hoc grouping | `id, title, slug, article_ids[], curation_order` | active |
-| `SubscriberSegment` | targeted group | `id, name, criteria (query-like), count, last_computed_at` | refreshable |
-| `Webhook` | outbound notification | `id, url, events[], secret, active` | active → disabled |
-| `Takedown` | DMCA / legal request | `id, article_id?, asset_id?, claimant, reason, status, counter_notice?, filed_at, resolved_at` | received → investigating → removed / counter_noticed / denied |
-| `Embargo` | time-boxed content restriction | `article_id, release_at, released_at?` | active → released |
-
-## Status state machines
-
-**Article:**
-```
-draft → in_review → scheduled → published → updated
-           ↓           ↓            ↓
-        rejected    cancelled   unpublished / archived
-                                     ↓
-                                  redacted (legal)
-```
-
-**Comment:**
-```
-pending → approved → published
-   ↓         ↓
- spam     reported → removed
-   ↓
- trash
-```
-
-**Subscriber:**
-```
-pending (double opt-in) → confirmed → active
-                                         ↓
-                                      unsubscribed
-                                         ↓
-                                    complained / bounced (hard) → suppressed
-```
-
-**Newsletter:**
-```
-draft → scheduled → sending → sent
-          ↓           ↓
-       cancelled   paused → resumed
-```
-
-**Asset:**
-```
-uploaded → processing (variants, EXIF strip, virus scan) → ready
-               ↓                                              ↓
-            failed                                        deleted
-```
-
-## Vocabulary distinctions (don't conflate)
-
-- **Article** vs **Page** vs **Post** — Article = time-relevant content with author + publish date; Page = evergreen (About, Contact); Post = colloquial, often synonymous with Article. Pages and Articles often share infrastructure but have different editorial treatment.
-- **Draft** vs **In Review** vs **Scheduled** vs **Published** — Draft = writer-editable; In Review = editor-gated; Scheduled = published_at is in future; Published = live.
-- **Unpublished** vs **Archived** vs **Deleted** — Unpublished = hidden but content preserved; Archived = explicit retirement with canonical behavior; Deleted = gone (soft or hard).
-- **Revision** vs **Version** — Revision = historical snapshot (every save); Version = intentional labeled release (used in docs). CMS "revisions" usually = our revision.
-- **Author** vs **Contributor** vs **Editor** vs **Publisher** — Author = wrote the piece; Contributor = limited rights (draft only); Editor = approves + publishes; Publisher = top-level legal + brand.
-- **Category** vs **Tag** vs **Section** vs **Topic** — Category = primary, usually 1-per-article, parent taxonomy; Tag = many, free-form; Section = editorial grouping (World, Sports); Topic = semantic (AI, Climate).
-- **Slug** vs **Permalink** vs **Canonical URL** — Slug = URL-friendly identifier; Permalink = full URL; Canonical URL = the URL search engines should treat as authoritative (affects SEO with syndicated/duplicate content).
-- **Published at** vs **Scheduled at** vs **Created at** vs **Updated at** — Created = DB insert; Scheduled = intended publish future-time; Published = went live (actual time OR scheduled = published if passed); Updated = last edit.
-- **Soft publish** vs **Embargo** — Soft = visible to editors + reviewers before public; Embargo = external constraint (PR, legal) holding release.
-- **Hero image** vs **Featured image** vs **Social card** vs **Thumbnail** — different roles, different sizes, different aspect ratios.
-- **Subscribers** vs **Members** vs **Customers** — Subscribers = opt-in email list (free); Members = registered users (may be free or paid); Customers = paid.
-- **Hard bounce** vs **Soft bounce** vs **Complaint** — Hard = permanent (bad address); Soft = transient (inbox full); Complaint = spam report → must suppress.
-- **Open rate** vs **Click rate** vs **CTOR** — Open = %opened of delivered; CTR = %clicked of delivered; CTOR (click-to-open) = %clicked of opened.
-
-## Multi-tenancy variants
-
-- **Single publication**: one site. Tenant boundary = none.
-- **Multi-site CMS**: one operator, many publications (Condé Nast model with Vogue + Wired + GQ). `publication_id` on every entity.
-- **SaaS CMS (Ghost, Substack, Medium)**: many independent publishers on one platform; strict tenant boundary.
-- **Network** (Vox, BuzzFeed): shared editorial tech + brand-isolated publishing.
-- **Syndication / wire**: content originates in one publication, distributes to many; licensing + canonical-URL rules apply.
+One site · a house with many titles sharing writers and assets · a platform for independent writers · only the content by API. In the last, **the front end is not yours**: rich text goes out as structure, never as trusted HTML.

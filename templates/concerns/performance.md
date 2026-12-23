@@ -9,48 +9,37 @@ concern: C2
 
 ## Hard rule
 
-Every surface MUST know its **cost per invocation** and its **growth term** — what the cost is
-multiplied by as the system grows. A surface whose cost is unknown is not "fast"; it is
-unmeasured. Optimisation without a measured before/after is not a fix, it is a change.
+Every surface knows its **cost per call** and **what multiplies it** as the system grows. A fix carries a before and an after measurement; an unmeasured one (memoising a cold path) is itself a finding. This file covers what the performance pack does not reach.
 
-The `performance` pack and the 13 scale-lens detectors already cover request paths, queries and
-render trees well. This concern exists for the **17 surfaces the matrix found empty** — places
-where cost accrues without ever crossing a route handler or a component render.
+## What to look for, by surface
 
-## Per-surface fingerprints
+| Surface | The fault |
+|---|---|
+| `ab-testing` | assignment computed per request; exposure logged on the hot path |
+| `admin` | lists with no paging: fine at 100 rows, dead at 100,000 |
+| `ai` | whole documents sent; same prompt not cached; retries multiply spend |
+| `auth` | hash cost tuned on a laptop; session looked up on every request |
+| `compliance` | an export scans every table in series with no time limit |
+| `feature-flags` | evaluated inside a loop, or remotely with no local cache |
+| `file-upload` | the file held in memory; a scan blocks the answer |
+| `i18n` | every locale sent to every client |
+| `ledger` | a balance summed from all history on each read |
+| `moderation` | every item through every provider before it is served |
+| `multi-tenant` | one pool, so one slow tenant stalls all |
+| `notifications` | rendered per recipient; provider called in series |
+| `payment` | reconciliation fetches all history instead of from the last cursor |
+| `scheduling` | availability expanded over the whole horizon per query |
+| `settings` | layers resolved from source on each read |
+| `subscriptions` | renewals in one unbounded batch |
+| `webhook` | sent in series, so one slow receiver holds the queue |
 
-| Surface | The growth term | Typical finding |
-|---|---|---|
-| `ab-testing` | experiments × users | assignment recomputed per request instead of cached per session; exposure logged synchronously on the hot path |
-| `admin` | rows × admins | back-office list pages with no pagination — fine at 100 rows, fatal at 100k |
-| `ai` | tokens × calls × retries | whole documents sent where a chunk would do; no caching of identical prompts; retries multiply spend, not just latency |
-| `auth` | logins × hash cost | password hash cost tuned for a laptop, not the prod CPU; session lookup uncached on every request |
-| `compliance` | subjects × data sources | a data-subject export scans every table serially with no time budget |
-| `feature-flags` | flags × evaluations | flag evaluated inside a loop instead of hoisted; remote evaluation on the request path with no local cache |
-| `file-upload` | file size × concurrency | whole file buffered in memory rather than streamed; AV scan blocking the response |
-| `i18n` | locales × keys | the full catalog for every locale shipped to every client |
-| `ledger` | entries × accounts | balance computed by summing all history on every read instead of maintaining a running balance |
-| `moderation` | items × scanners | every item scanned by every provider synchronously before serving |
-| `multi-tenant` | tenants × queries | one shared connection pool with no per-tenant partition, so one slow tenant stalls all |
-| `notifications` | recipients × channels | fan-out rendered per recipient instead of templated once; provider called serially |
-| `payment` | transactions × PSP round-trips | reconciliation re-fetches the full history rather than paging from the last cursor |
-| `scheduling` | slots × horizon × attendees | availability expanded across the full horizon on every query instead of windowed |
-| `settings` | reads × layers | layered settings resolved from source on every access, with no memoised merge |
-| `subscriptions` | subscribers × renewal batch | renewals processed in one unbounded batch; proration recomputed for untouched subscriptions |
-| `webhook` | deliveries × retries × endpoints | deliveries sent serially per endpoint; a slow consumer backs up the whole queue |
+## The usual miss, by kind of project
 
-## Per-`project_kind` rendering
+- **`server`**: work in a loop that could be one batch
+- **`browser`**: a library imported for one function
+- **`mobile`**: work on the UI thread
+- **`cli`**: a file read again per step
 
-| Concern shape | `server` | `browser` | `mobile` | `cli` |
-|---|---|---|---|---|
-| **Unit of cost** | ms and allocations per request | ms of main-thread time and KB shipped | frame time, battery, cold-launch ms | wallclock per invocation and peak RSS |
-| **The growth term** | RPS | routes mounted × payload | screens × list length | invocations × input size |
-| **The classic miss** | work inside a loop that could be batched | a library imported for one function | work on the UI thread that could be off it | re-reading a file per iteration |
+## Fixes
 
-Every fix ships a measured before/after. Speculative optimisation is itself a finding — blanket
-memoisation on a cold path is over-abstraction, not performance work.
-
-## Closure verbs
-
-`batch` · `stream-not-buffer` · `hoist-out-of-loop` · `cache-with-bound` · `paginate` ·
-`maintain-running-total` · `move-off-hot-path` · `partition-pool`
+Batch · stream · move out of the loop · cache with a bound · page · keep a running total · move off the hot path · split the pool.
