@@ -106,6 +106,11 @@ that says nothing gets, for a project whose owner set one: `stage2`, `ready` or 
 `full` (the full run only when named); absent or anything else → `stage2`. `envFiles` (optional) names
 the ignored files a new worktree lacks, each a path from the folder that holds `.claude`; one it already has is never overwritten.
 
+A card runs the type check dozens of times, so it goes on from its last run: for TypeScript,
+`incremental` with a `tsBuildInfoFile` under an ignored folder, in the config that only checks and
+never in the one the build emits from (a build that empties its output first would then write
+nothing). Measured on one project: 81 s to 9 s, and 63 s to 7, the same errors found.
+
 ## The CI side — the project's, shown once
 
 To let CI skip what the mark proves, the project's workflow keeps ONE small job that always runs —
