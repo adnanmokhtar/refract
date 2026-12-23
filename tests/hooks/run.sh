@@ -2537,6 +2537,22 @@ SLOW
   rc=$(gate Bash s-0001 "$TP" "$C/wt" "$PR")
   cg_ok "$rc/$(grep -q 'Stale install' "$W/err" && echo named)" "2/named" "a-check-before-record-8-blocks-as-stale"
   cp "$W/rc.py" "$C/main/.claude/scripts/requirements-check.py"
+  # a card with one file (the /task page): its file alone decides, in any session, with no run record
+  cp "$REPO_ROOT/scripts/card-file.py" "$REPO_ROOT/scripts/task-file.py" "$C/main/.claude/scripts/"
+  local B1; B1=$(git -C "$C/wt" rev-parse --abbrev-ref HEAD); TF="$C/wt/ai/tasks/ABC-1.md"
+  mv "$C/main/ops-local/refine/ABC-1/run.json" "$W/run.json"
+  printf '%s\n' "# ABC-1 — refund" "" "Card: https://trello.com/c/AbCd1234" "Size: line — one condition" "Sensitive: none" "Branch: $B1" \
+    "Started: 2026-12-24 10:00" "" "## Done when" "1. [x] an unpaid order is refused — seen: the page says why" "" \
+    "## What happened" "For the user: it is refused" "Notes: none" "Time: understand 1 · code 2 · after 1" "Came back: no" > "$TF"
+  local MV='{"cardId":"AbCd1234","listName":"Testing"}'
+  cg_ok "$(gate Bash s-other "$TP" "$C/wt" "$PR")" 0 "one-file-that-holds-opens-the-pr"
+  cg_ok "$(gate mcp__trello__update_card s-other "$TP" "$C/main" "$MV")" 0 "one-file-that-holds-moves-the-card"
+  sed -i.bak 's/^1\. \[x\]/1. [ ]/' "$TF"
+  rc=$(gate Bash s-other "$TP" "$C/wt" "$PR")
+  cg_ok "$rc/$(grep -q 'line 1 of Done when is still open' "$W/err" && echo named)" "2/named" "one-file-with-an-open-line-blocks-the-pr"
+  cg_ok "$(gate mcp__trello__update_card s-other "$TP" "$C/main" "$MV")" 2 "one-file-with-an-open-line-blocks-the-move"
+  mv "$C/main/ops-local/refine/ABC-1" "$W/folder"
+  cg_ok "$(gate Bash s-other "$TP" "$C/wt" "$PR")" 2 "one-file-is-read-with-no-record-folder"
   rm -rf "$W"
 }
 run_card_gate

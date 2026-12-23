@@ -6,6 +6,22 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A card is one page, one file, one review (2026-12-23)
+
+Measured on seven cards: 42 minutes before the code, 67 on it, 198 after it; 59,000 words of instructions a session, and 9 to
+13 files a card. Of 113 important faults the reviews of nine cards found, the tenant, architecture, performance and
+lifecycle reviewers found none, and the record that proved every step found none in the product.
+
+- **`commands/task.md`** (2.0.0) is one short page: understand, plan, code, one review. The rest moved, whole, to
+  `templates/snippets/task-full.md`, opened a section at a time. A word budget in its test keeps it short.
+- **One file per card**, from the refine to the end. No study, design, review or run file beside it.
+- **Size is what a change reaches** (line, small, medium, large), never its line count or a word in a file's name.
+  **Sensitivity is separate:** a changed money figure, permission or schema adds one specialist reader.
+- **One review, one look at the fixes.** No rounds until clean.
+- **`card-file.py`** reads the file before the PR and the review move (`card-record-gate.sh`). The run record and the whole
+  panel are the full path's, on a person's word (`--path=full`), and of cards opened before.
+- `card-paths.md` is gone: the page holds the sizes.
+
 ### The tests of a card are written faster (2026-12-23)
 
 Timed on three watched cards: the agent that writes a card's red tests took 57 to 71 minutes, and more than half

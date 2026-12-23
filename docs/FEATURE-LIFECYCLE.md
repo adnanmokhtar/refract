@@ -76,7 +76,7 @@ Six detectors reconstruct "done" for a project with no V1 to copy: stubs, dangli
 | A clear feature to build | `/add-feature "<desc>"` ·or· `/add-feature specs/<file>` | scaffold + implement + tests |
 | One specific artifact | `/add-module` · `/add-endpoint` · `/add-component` · `/add-page` · `/add-crud-page` · `/add-screen` | just that piece |
 | A bug | `/fix-bug "<desc>"` | failing test → fix → every place of the thing walked for the same bug (every tier) → postmortem |
-| A card on the board | `/task <ref>` | brief → plan in the task file → built on its path (small, medium, or the routed command for a large one) → closed against its requirement list (every action × kind of record, gaps, existing records counted) → record committed in the task file |
+| A card on the board | `/task <ref>` | one file per card: what is asked and every place it reaches → the plan → the code → one review → what happened and the time |
 | Not sure which | `/do "<anything>"` | routes to the right execution command |
 
 **Step 1 — `/add-feature` auto-tiers (it never pre-inflates):** `risk-tier.py` picks the tier before code and re-classifies from the design and the diff; it only ever promotes. The matrix is `templates/governance/tiers.json`.
@@ -105,13 +105,15 @@ its piece (`midRun: park`), a technical choice is taken from the project's rules
 
 ## Scenario C — A card from the board (`/task`)
 
-A card takes one of three paths by its size and what it touches ([`card-paths.md`](../templates/snippets/card-paths.md)). **Small** (never money, permissions, the schema or a tenant's data): failing test → code → one reviewer. **Medium**: a short design and the failing tests side by side → code → one round of the panel. Both are built in the card's own session. **Large**: `/task` checks the install and invokes the routed command through the Skill tool. The path is computed before the build and again from the real diff at step 4, and a card that took a lighter one than it earned does not close. Every path writes the card's run record ([`card-run-record.md`](../templates/snippets/card-run-record.md)) and every step of it is checked afterwards against git and the reviewers' own output:
+Every card is understood, planned, coded and reviewed once, from one page ([`commands/task.md`](../commands/task.md)) and in one file. Its size is what the change reaches (line, small, medium, large); a changed money figure, permission or schema adds one specialist reader. `card-file.py check` reads the file, and `card-record-gate.sh` runs it before the PR opens and before the move to the review list.
+
+**The full path**, on a person's word (`--path=full`), runs what is below. It writes the card's run record ([`card-run-record.md`](../templates/snippets/card-run-record.md)) and every step of it is checked afterwards against git and the reviewers' own output:
 
 ```
-1. /task <card>                    brief + plan in the task file; route settled (labels / fixLists / /do --route-only)
+1. /task <card> --path=full        brief + plan in the task file; route settled (labels / fixLists / /do --route-only)
       └─ stale install? (e.g. no delivery pack or plan-critic, a routed command without the record,
          a reviewer without its refract/findings/v1 clause, an old closure check) → the card stops, unmoved
-2. a large card: routed command    /add-feature · /fix-bug · /enhance-ui · /refactor · /optimize
+2. routed command                  /add-feature · /fix-bug · /enhance-ui · /refactor · /optimize
       ├─ design.md → plan-critic reads it before any code (every tier but trivial)
       ├─ red → the new tests fail first, through test-lane.sh record (/fix-bug, /add-feature above T0)
       ├─ build → @verifier's acceptance verdict, stamped by persist-verdict.sh (the same tiers)

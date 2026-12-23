@@ -184,41 +184,39 @@ plan on a strong model, execute on a cheap one.
 
 The plan file is self-contained, so you can also hand it to Cursor, to Aider, or to a colleague.
 
-### A card from the board runs the whole chain, or it stops
+### A card from the board: understand, plan, code, one review
 
-A card takes one of three paths, by its size and what it touches
-([`card-paths.md`](templates/snippets/card-paths.md)):
+One short page ([`commands/task.md`](commands/task.md)) is all a card's session reads, and one file is all it writes: the
+refine puts what is asked, every place it reaches and the answers there; the build adds its plan, ticks it, and ends with
+what happened and how long it took.
 
-| Path | Which cards | What runs |
+| Size, by what the change reaches | Before the code | Who reads it |
 |---|---|---|
-| small | up to 150 changed lines, never money, permissions, the schema or a tenant's data | failing test → code → one reviewer |
-| medium | up to 800 lines | short design → failing tests → code → one round of the panel |
-| large | above it, or a new system | the whole chain below |
+| line: a text, a colour, a clear condition | nothing | nobody: you try it |
+| small: one known place | a plan of a few lines | `code-reviewer` |
+| medium: a feature in several places | every place, role, design element and second action, then the plan | `code-reviewer`, `ui-reviewer` on a screen |
+| large: a system, or a rule that meets many others | the same in slices, read by `plan-critic` | the same, once |
 
-`requirements-check.py --path` names the path before the build, and the closing check computes it again
-from the real diff: a card that took a lighter path than it earned does not close. A large card invokes the
-routed command (`/add-feature`, `/fix-bug`, `/enhance-ui`, `/refactor` or `/optimize`) through the Skill
-tool, and a stale install stops the card before it is moved. Every path keeps a run record beside the
-card's brief:
+Sensitivity is a separate question. A change to a figure of money, a permission or the schema adds one specialist reader and
+makes nothing bigger; a label on a money screen adds nothing. `card-file.py` reads the file before the PR opens
+(`card-record-gate.sh`).
+
+**The full path** runs every stage and the whole panel, only when a person asks (`--path=full`):
 
 ```
-/task <card>
+/task <card> --path=full
   → routed command (Skill tool) → design.md → plan-critic reads it before any code
   → red: the new tests fail first (test-lane.sh record) → build → @verifier's verdict (persist-verdict.sh)
-  → code-reviewer, test-reviewer + the reviewer of every area the diff touches
-       each reviewer ends with a refract/findings/v1 object
-       → persist-review.sh stamps it into ai/runs/<run_id>/reviews/ (Write/Edit there is denied)
+  → code-reviewer, test-reviewer + the reviewer of every area the diff touches, each stamped by persist-review.sh
   → second reader (fixed prompt) → every finding fixed, decided or asked in review.md
   → requirements-check.py: the record holds, against git and the stamps, or the card stops
-  → gh pr create / move to review: card-record-gate.sh checks the record, the list (closureCheck),
-       the task file's close and gate-check again, for this session; a PR naming a card with no folder stops
 ```
 
 More than one card in a call opens a session for each, two at a time; `--here` builds them in this
 session one after another, and `"sessionPerCard": false` in `.claude/task-flow.json` makes that the
 project's way. A single card is built where you type it.
 
-A step that was skipped fails a check rather than a sentence. The record format is
+The full path's record is
 [`card-run-record.md`](templates/snippets/card-run-record.md).
 
 ### When a run stops to ask you
@@ -292,7 +290,7 @@ re-verify rather than silently shipping a broken translation.
 | **188 commands** | 17 global + 171 pack-level |
 | **35 domains** | auth, payment, multi-tenant, real-time, search, ledger, … |
 | **12 adapters** | One per supported tool |
-| **162 scripts** | Validators, linters, sync, search and audit tooling |
+| **163 scripts** | Validators, linters, sync, search and audit tooling |
 | **4 overlays** | GDPR · HIPAA · PCI-DSS · SOC 2 |
 
 ### The guards that install with it
@@ -366,7 +364,7 @@ file — the agents adapt with no changes.
 Meet a framework it has never seen? `/setup-project` writes the reference on the fly and every
 future project reuses it.
 
-### Finding things in 431k lines
+### Finding things in 442k lines
 
 The knowledge base is far larger than any context window, so Refract ships a lexical search layer —
 `scripts/pack-search.py`, pure standard-library Python, no network:

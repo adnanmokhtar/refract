@@ -758,6 +758,11 @@ jobs:
       - name: Task file holds the plan and the ticks (task-file.py)
         run: bash tests/task-file/run.sh
 
+      # A card has one file, from the refine to the end, and one short page tells how to build it. The check
+      # reads what is written there; the page stays under its word budget.
+      - name: One file closes the card (card-file.py)
+        run: bash tests/card-file/run.sh
+
       # A question reaches the person only after a reader who did not write it, given the sources and
       # the bare question, failed to answer it. One with no search, no nearest sentence, no second
       # reader, or the writer as its own second reader exits 1, and nothing is posted.

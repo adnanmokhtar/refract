@@ -17,8 +17,8 @@ returning it.
 ## 1. Who writes what, and where
 
 Under `/task` (a dispatch carrying `card=` and `record=`), the command `/task` routed the card to —
-`/add-feature`, `/fix-bug`, `/enhance-ui`, `/refactor` or `/optimize`, or `/task`'s own session on the small and medium
-paths ([`card-paths.md`](card-paths.md)), which then does all that "the routed command" does below — opens a run folder
+`/add-feature`, `/fix-bug`, `/enhance-ui`, `/refactor` or `/optimize`, or `/task`'s own session for a card
+opened before 2026-12-24, which then does all that "the routed command" does below — opens a run folder
 `ai/runs/<run_id>/` in the card's worktree (run id `<YYYYMMDD>-<slug>-<4hex>`), briefs every reviewer
 with that `run_id`, and keeps the card's record in the record folder (`record=`, the main checkout's
 `ops-local/refine/<card-key>/`, beside `brief.md`):
@@ -99,7 +99,7 @@ reviewer's outcome. What the routed command did not record did not happen.
   | `/enhance-ui` | its scope tiers `leaf-local` `token` `wrapper-variant` `wrapper-extract` | `leaf-local` only, and never on a schema, security, tenant or money path |
   | `/refactor` | `trivial` `standard` | `trivial` — one non-test file |
   | `/optimize` | `standard` `heavy` | none |
-  | `task` (built by `/task`'s own session, [`card-paths.md`](card-paths.md)) | `small` `medium` `large` | `small` — no design read and no second reader; never on a schema, security, tenant or money path |
+  | `task` (a card `/task` opened before 2026-12-24; one opened since has one file and no run record) | `small` `medium` `large` | `small` — no design read and no second reader; never on a schema, security, tenant or money path |
 
   `tier_reason` says why in one line. A trivial card that grows a second site is promoted.
 - **`run_id`** — the run folder the reviewers persisted into.
@@ -234,7 +234,7 @@ final code, once.
   its address, logins and pictures go into the brief of whoever judges the screen, so nobody builds a
   second one. Both are what the slowest reviewers spent their time on, and the round lasts as long as its slowest.
 - **Tests run twice, not after every edit:** once when the code is done, once after the batch of fixes, each time
-  one command per package, the card's own checks and nothing wider ([`card-paths.md`](card-paths.md) § 7). While fixing,
+  one command per package, the card's own checks and nothing wider (`/task` § 4). While fixing,
   only the test of the line in hand. A reviewer reads the results in its brief and starts no suite, type check or build.
 
 **A small card has one reviewer.** Up to `THR-REVIEW-SIZE.small_card_lines` changed lines of product code (tests,

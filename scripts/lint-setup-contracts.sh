@@ -110,7 +110,7 @@ if [ -f scripts/apply-anchors.sh ] && [ -f scripts/audit-anchoring.sh ]; then
                      scripts/audit-anchoring.sh 2>/dev/null | grep -v '^[[:space:]]*#' || true)"
   while IFS= read -r field; do
     [ -z "$field" ] && continue
-    printf '%s' "$extractor_body" | grep -qF "$field" \
+    grep -qF "$field" <<<"$extractor_body" \
       || add "R2-unreadable-field" "scripts/audit-anchoring.sh" "apply-anchors.sh emits '$field' on the Cite-able line; anchor_citation_tokens() has no extractor for it"
   done < <(grep -oE ', [a-z-]+: \$\{[A-Z_]+\}' scripts/apply-anchors.sh 2>/dev/null \
            | sed -E 's/^, //; s/ \$\{[A-Z_]+\}//' | sort -u || true)
@@ -365,7 +365,7 @@ if [ -f "$EXIT_CONTRACT" ]; then
     while IFS= read -r code; do
       [ -z "$code" ] && continue
       [ "$code" = "0" ] && continue
-      printf '%s' "$contract_body" | grep -qE "^\| \`$esc\` \| *$code \|" && continue
+      grep -qE "^\| \`$esc\` \| *$code \|" <<<"$contract_body" && continue
       add "R18-undocumented-exit" "scripts/$esc" "can \`exit $code\` but $EXIT_CONTRACT § Exit-code contract has no row for it — the orchestrator cannot know whether to halt or continue"
     done < <(grep -oE '(^|[^A-Za-z_])exit [0-9]+' "scripts/$esc" 2>/dev/null \
              | grep -oE '[0-9]+$' | sort -un || true)
@@ -617,7 +617,7 @@ _PHASE_MANDATORY=$(find templates/phases -type f -name '*.md' 2>/dev/null -print
         }
       }' 2>/dev/null | sort -u || true)
 for _psc in $_PHASE_SCRIPTS; do
-  printf '%s\n' "$_PHASE_MANDATORY" | grep -qxF "$_psc" || continue
+  grep -qxF "$_psc" <<<"$_PHASE_MANDATORY" || continue
   grep -qF "$_psc" commands/setup-project.md 2>/dev/null && continue
   add "R14-phase-script-unnamed" "commands/setup-project.md" "templates/phases/ marks $_psc mandatory but commands/setup-project.md never names it — an agent that reads only the command's hard contracts will skip that phase, every run"
 done
@@ -750,7 +750,7 @@ known=""
 new_count=0
 while IFS= read -r line; do
   [ -z "$line" ] && continue
-  if printf '%s\n' "$known" | grep -qxF "$line"; then
+  if grep -qxF "$line" <<<"$known"; then
     say "  known  ${line%%|*}  $(printf '%s' "$line" | cut -d'|' -f2)"
   else
     printf '  NEW    %s  %s\n       %s\n' "${line%%|*}" "$(printf '%s' "$line" | cut -d'|' -f2)" "$(printf '%s' "$line" | cut -d'|' -f3-)" >&2

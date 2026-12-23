@@ -127,6 +127,7 @@
 .claude/hooks/auto-test.sh  c782bffe7773e4d5196ab069cf6fb07e39fb3bd23b55fdd002aceca8369ba0f1
 .claude/hooks/auto-test.sh  cdd8ed931137a0bc40f9842a197183b6d9f85e24c34b70e82e7d7b0c03f900e4
 .claude/hooks/auto-test.sh  efbd1f1cc755d91deed654952256cb9119b7fea9baf8b7bec42beb0350635ed8
+.claude/hooks/card-record-gate.sh  066d7dd685aff991f7c43c2a59782d8389a87bb50caf69fdc232addcd1f7be18
 .claude/hooks/card-record-gate.sh  1a9d1261b43e57651f7018869fdbd2ead6ca010c536f442ad4c8062ef8c60211
 .claude/hooks/card-record-gate.sh  1c8629b2975015239e2bed093491d1b7b9e28e9cddc3fab2e213c82464059ed6
 .claude/hooks/card-record-gate.sh  1cd72826114e0bd93d00709c757ca84f61f1eb78b7360b55bf2c6397a7c04b50
@@ -320,7 +321,9 @@
 .claude/schemas/verdict.schema.json  357b7364588fcf3f9214eed523f88d7d57e8046394dfcaf0f3cdfa16e6d5fc62
 .claude/scripts/baseline-capture.sh  922decd9349cd0f68296db2324bedff3fe0076e8ceed774231d809d7749e0f27
 .claude/scripts/behavior-diff.py  2c004150fa005f0befc7753670da4bd7437deaf9a7a13a91432c3d0915726264
+.claude/scripts/card-file.py  ee6d981e0d1007bafc55c455455ee50c5a354addb16e3775f64921f7ce2f14bb
 .claude/scripts/card-sessions.py  032dea036571c9e7713f7c9cf9f0f10a2ae5c15824a921463c57859b046d8eeb
+.claude/scripts/card-sessions.py  068acd14c66472953c16d9af7192d56085fc25e846b1b1a72c24b4e0a4cf011a
 .claude/scripts/card-sessions.py  513a801384980784c8338d56240510c404888bcd6532adfc5fbccbba1b4a4ccd
 .claude/scripts/card-sessions.py  b29f8d493cb5d82b938bd9c48dc03b5b33a68299dcf270c3e4bbcab2bcad4a08
 .claude/scripts/card-sessions.py  bed9dbac73b659d2e04adb41aeae0099c4b9968a264779169c8bc8e295884188
@@ -378,6 +381,7 @@
 .claude/scripts/requirements-check.py  1c7150629b1fa6cfb5cab7b1a62d74d7f80cf0db6353716b0af79ba487a02cd6
 .claude/scripts/requirements-check.py  2609c4148411ad4154058bec11928890c9b19bac3be79452930b32c431c1a080
 .claude/scripts/requirements-check.py  28c4fdefc3b57a144ad9f5e669e33364e693b2dd14018a7293dce9fbf790f90f
+.claude/scripts/requirements-check.py  345b13dac1c747dce233369aedaa5e001b768dc741b617fb18e5f26a369cb9fe
 .claude/scripts/requirements-check.py  4510149ade4717abcceb73245cf0f6595094823d6c4696a28a539db61f9d87a3
 .claude/scripts/requirements-check.py  47688eacf160e3423df762503928e6e35e8675bcc4de9a14804e5b5c735cc1c5
 .claude/scripts/requirements-check.py  5b9b33300b50b042aeda8a44e0d2ab80d28c71dd52eb6acfe8940cf7d84627b7
@@ -514,6 +518,7 @@
 .claude/templates/governance/thresholds.json  2a8ca7532c4865de4e4d347736c66e048e53f47038fb12ec989004cc4f07e655
 .claude/templates/governance/thresholds.json  52c499d38b76db6a44f28f886cfbf62a61437aad6550decb327f4b033e099480
 .claude/templates/governance/thresholds.json  75bc615e2293347a37b04414dddfc3df820aefbbde1cd494d2723e94ee0d4bc1
+.claude/templates/governance/thresholds.json  798df9956538e6bbe0028453654bc1f7f394506da8459af47fcf12dea42ecad7
 .claude/templates/governance/thresholds.json  7d67c8afca646aeeaff048089024a6b992570bf4b0671acd1469a4db0f5d37fe
 .claude/templates/governance/thresholds.json  8a49a7d21fcd8b95bb34bb11a76410cbb647b23f658fb5f577d7b304465b29b5
 .claude/templates/governance/thresholds.json  96cf8a9be4a77846ce9c5abfc5daa741aed0bcc5a36f48ed421c78d707569e6a
@@ -551,11 +556,6 @@
 .claude/templates/snippets/broker-semantics.md  772fc8975847d5fac795572d8c0bcb4f292bac39822537ac3747f5e42b9957ab
 .claude/templates/snippets/broker-semantics.md  8ddfb53f5313561cbbf74e14804087e379265890769276bf9b4abe944561d59b
 .claude/templates/snippets/broker-semantics.md  9abac9decd7f4a0f027df177f283b48d3144f5aaf952183186133b7274b7e3f3
-.claude/templates/snippets/card-paths.md  2deeacbeecca86d0d5884181846cf4ff74abb679a2e974f2573e9dacbf5af21e
-.claude/templates/snippets/card-paths.md  8b4f1ceeaf9c911c41d15a86d185b6dc43771481a343c6b99e940b1ed94c219a
-.claude/templates/snippets/card-paths.md  8ddb2c49b70875a5f64cfb72474c3b8396f789a309cfe97c4c53a7050edf02db
-.claude/templates/snippets/card-paths.md  91a2337dee72a40da133184b0280e4d3a3b4ebbb26cf126df4497ebf2b670d26
-.claude/templates/snippets/card-paths.md  96de9cb3a257171b70f19be20bf43091b6ae25bd25ac3698025d26e37b79b6f9
 .claude/templates/snippets/card-run-record.md  160ba96b838c730931c8ade96711ebd15202bea2fb1acd759eb9426fdec7ed26
 .claude/templates/snippets/card-run-record.md  2fc88a191301bf7634fcf5e6923a19dfda7941210b8da597de1de03ce10f6447
 .claude/templates/snippets/card-run-record.md  316d3b156e130c7ef1bf3de47bbc5fb57dc9dd234503a39200dd0183f4793957
@@ -563,6 +563,7 @@
 .claude/templates/snippets/card-run-record.md  5ae93ff9dea094dcda4701f460cd07bd4b67bab931bc2b0d1c5ab77625985cf8
 .claude/templates/snippets/card-run-record.md  6968f1d258b2d4d38fe5ad1ee39e554be2a740b45fc54b7a68d25ccbb36eea6b
 .claude/templates/snippets/card-run-record.md  71cde895b06fcacf63c6c540741a5e0ca67c30bed2074122b86bc9b120893ca3
+.claude/templates/snippets/card-run-record.md  845beb88dc7279365587da3a6649eb3971d6397fe6ec54375832ccfb8dec9a9e
 .claude/templates/snippets/card-run-record.md  8cd00d43c5d95729debc9a3aba708bfdd68783c96533538bc82d1497f6c3acfc
 .claude/templates/snippets/card-run-record.md  8e74117737d82e64b22ff523f3cfbc65b4957a42b85b7000ab289bb29f4d2d87
 .claude/templates/snippets/card-run-record.md  a64b1341376ea315644ec8d42025772880003415203649b88a201788e8dc2d55
@@ -767,6 +768,7 @@
 .claude/templates/snippets/task-file.md  e65ddf8cb6dbad49ec424aac9002ebc617be759ff507c3e4c603f8b33fa68d67
 .claude/templates/snippets/task-file.md  eb0419cfecec0bddc454038009a929ed5f9742e82ecf9ac487fef3966b7f47c5
 .claude/templates/snippets/test-level.md  1392733aac13526473656d5692e4152eb257b885e459618b41ddcb50257c0792
+.claude/templates/snippets/test-level.md  3866ceee305411826ca4938899715f962124c59346714ca38afd1c445b777dd2
 .claude/templates/snippets/test-level.md  8871d834209d27d3222343a2157cc260fb38af990917f22ec5ac3663a871b986
 .claude/templates/snippets/test-level.md  98d3be443d98dcf455012d04714d62b10e49343130f9045a1cd40e815af1a4a0
 .claude/templates/snippets/test-level.md  aabb8f7758cebbcc61d720a2ad9d4c51a7fe7e103329e76025babf3de7c737c1

@@ -47,7 +47,7 @@ The record holds when:
     `verifier` (its transcript held to the session like a reviewer's), PASS, and fresh — no file of
     the card changed since it judged it. A FAIL, or no verdict (persist-verdict.sh not wired), stops
     the card;
-  - A CARD /task BUILT ITSELF (`"command": "task"`, tier small | medium | large — card-paths.md): the tests
+  - A CARD /task BUILT ITSELF (`"command": "task"`, tier small | medium | large; opened before 2026-12-24): the tests
     are red first, the same command is green in a recorded run on the final code (it has no verifier), and
     its path is at least the one its real diff earned (earned_path): over `largeCardLines` large, a risky
     area or over `smallCardLines` medium. brief.md's `path:` line may lower a size, never a risky area
@@ -204,7 +204,7 @@ TIERS = {  # the routed command → its own tier words → is that tier trivial 
     "enhance-ui": {"leaf-local": True, "token": False, "wrapper-variant": False, "wrapper-extract": False},
     "refactor": {"trivial": True, "standard": False},
     "optimize": {"standard": False, "heavy": False},
-    "task": {"small": True, "medium": False, "large": False},  # built by /task's own session (card-paths.md)
+    "task": {"small": True, "medium": False, "large": False},  # built by /task's own session before 2026-12-24
 }
 PATHS = ("small", "medium", "large")
 STAGES = ("design", "design-review", "build", "tests", "review", "second-reader")  # in the order they run
@@ -242,7 +242,7 @@ RISKY_AREAS = {"schema", "security", "tenant", "money"}
 # THR-REVIEW-SIZE (thresholds.json), in changed lines of product code; task-flow.json `reviewSize` sets a project's own.
 # A card up to the first is read by one code-reviewer and the reviewers of its risky areas; a change up to the
 # second, made once the fixes have been read and outside every risky area, is held by its tests and the verifier.
-# `largeCardLines`: over it a card's path is large (card-paths.md).
+# `largeCardLines`: over it such a card's path is large.
 REVIEW_SIZE = {"smallCardLines": 150, "smallFixLines": 40, "largeCardLines": 800}
 # THR-CARD-TIME (thresholds.json): the minutes a path is given before the code, on it and after it.
 CARD_TIME = {"small": (5, 15, 10), "medium": (10, 35, 15), "large": (20, 60, 40)}

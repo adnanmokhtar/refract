@@ -56,6 +56,9 @@
 #   - A card that is no longer in progress here is no candidate, whichever way it was found: its branch
 #     checked out in no worktree, or already merged into `git.branchFrom` (default origin/main) — a
 #     shipped card keeps its brief.
+# A CARD WITH ONE FILE. The card's branch, checked out in a worktree, holds a file in the `taskFile` folder with a
+#     `## Done when` section and that `Branch:`: `card-file.py check` alone decides, and nothing below is read. The
+#     run record is the full path's (`/task … --path=full`) and of cards opened before 2026-12-24.
 # A CARD WITH NO FOLDER. Only the PR's branch, or a card reference at the very start of its title, makes
 # it a card's PR — never its body: a release PR lists several cards, a fix links the card it follows
 # up, and prose holds `UTF-8` and `#12`. A branch (the head, else the checked-out branch) or a title
@@ -626,6 +629,53 @@ def live(b):
     return r.returncode != 0
 
 
+def card_file(branch="", hint=""):
+    """The one file of a card (/task page, its "## Done when"), in a worktree of a branch still in progress
+    -> (its path, that worktree), found by its own Branch: line, or for a move by its Card: link."""
+    folder = os.path.dirname(str(flow.get("taskFile") or "ai/tasks/<key>.md"))
+    for name, wt in checked_out.items():
+        if branch and name != branch or not live({"branch": name}):
+            continue
+        at = os.path.join(wt, folder)
+        for f in sorted(os.listdir(at)) if os.path.isdir(at) else []:
+            path = os.path.join(at, f)
+            if not f.endswith(".md") or not os.path.isfile(path):
+                continue
+            text = open(path, encoding="utf-8", errors="replace").read()
+            head = text.split("\n## ")[0].split("\n")
+            if not re.search(r"^## Done when\s*$", text, re.M) or header_value(head, "Branch").split()[:1] != [name]:
+                continue
+            if branch or hint in re.findall(r"[A-Za-z0-9][\w-]*", header_value(head, "Card") + " " + f[:-3]):
+                return path, wt
+    return None
+
+
+def one_file_wrong(path, wt):
+    """What card-file.py says is open in it; [] when it holds."""
+    script = os.path.join(main, ".claude", "scripts", "card-file.py")
+    script = script if os.path.isfile(script) else os.path.expanduser("~/.claude/scripts/card-file.py")
+    if not os.path.isfile(script):
+        return ["card-file.py is not installed (%s). Stale install: run /setup-project --refresh." % script]
+    r = bounded([sys.executable, script, "check", path, "--base=" + base_ref], cwd=wt)
+    if r is None:
+        return ["card-file.py did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT)." % BUDGET]
+    return [] if r.returncode == 0 else ["its file does not hold (`card-file.py check %s`):" % os.path.relpath(path, wt)] \
+        + [l for l in (r.stdout + r.stderr).strip().split("\n") if l.strip()][:20]
+
+
+here = git(where, "rev-parse", "--abbrev-ref", "HEAD") if kind == "pr" and not head_given else ""
+found = next((c for c in ([card_file(hint=h) for h in hints] if kind == "move" else
+                          [card_file(branch=n) for n in heads or ([here] if here and here != "HEAD" else [])]) if c), None)
+if found:
+    why = one_file_wrong(*found)
+    if why:
+        print("Blocked by card-record-gate: %s for card %s — %s" % (
+            "the PR" if kind == "pr" else "the move to the review list", os.path.basename(found[0])[:-3], why[0]), file=sys.stderr)
+        for l in why[1:]:
+            print(l, file=sys.stderr)
+        sys.exit(2)
+    sys.exit(0)
+
 card_brief = None
 if kind == "move":
     card_brief = next((b for b in briefs if any(h in b["ids"] for h in hints)), None)
@@ -723,6 +773,9 @@ def more_checks(b, wt):
 def check(b):
     """-> [] when the run record of card b holds, else the lines that say why (a stale install blocks here)."""
     folder, branch, card = b["path"], b["branch"], b["name"]
+    one = card_file(branch=branch) if branch else None
+    if one:
+        return one_file_wrong(*one)
     wt = checked_out.get(branch, "")
     if not wt:
         return ["its branch `%s` is checked out in no worktree of %s, and the check reads the card commits there." % (branch, main)]

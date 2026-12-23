@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# card-file.py: a card's one file, from the page that tells how to write it (commands/task.md § 1).
+# Each case is the whole file with one thing wrong; the file as the page shows it, filled in, holds.
+set -uo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+S="$ROOT/scripts/card-file.py"
+T="$(mktemp -d)" # a few small files, left to the system's own cleaning
+pass=0; fail=0
+ok()  { pass=$((pass+1)); }
+bad() { fail=$((fail+1)); echo "FAIL: $*"; }
+R="$T/repo"; F="$R/ai/tasks/K1.md"
+mkdir -p "$R/ai/tasks" "$R/src"
+git -C "$R" init -q -b main; git -C "$R" config user.name "Sara Tester"; git -C "$R" config user.email "sara@example.com"
+git -C "$R" config commit.gpgsign false
+echo one > "$R/src/total.test.ts"; git -C "$R" add -A; git -C "$R" commit -qm start; git -C "$R" switch -qc fix/total
+
+card() { # card <size> <sensitive>: a filled file that holds
+  cat > "$F" <<MD
+# K1 — The total counts every piece
+
+Card: https://trello.com/c/abc
+Size: $1 — one known place
+Sensitive: $2
+Branch: fix/total
+Started: 2026-12-24 10:00
+
+## Done when
+1. [x] the total counts every piece — \`src/total.test.ts\`
+
+## Where it reaches
+- Places: the order page, the sheet
+- Roles: the owner and the marketer
+- Design file: none
+- Second action: editing the count twice
+
+## Questions
+- Q1 Count a returned piece? → no (the product owner 2026-12-23)
+
+## Plan
+1. [x] sum the pieces
+
+## Review
+- plan-critic: 1 found, 1 fixed
+- code-reviewer: 2 found, 2 fixed
+
+## Before production
+None: no saved figure moves
+
+## What happened
+For the user: the total is right
+Notes: none
+Time: understand 5 · code 12 · after 8
+Came back: no
+MD
+}
+want() { # want <rc> <name> <text the output holds> [args…]
+  local rc=0 out; out="$(python3 "$S" check "$F" "${@:4}" 2>&1)" || rc=$?
+  if [[ $rc -eq $1 ]] && { [[ -z "$3" ]] || grep -qF -- "$3" <<<"$out"; }; then ok; else bad "$2: rc $rc — $out"; fi
+}
+edit() { python3 - "$F" "$1" "$2" <<'PY'
+import sys
+p, a, b = sys.argv[1:]; s = open(p).read(); assert a in s, a; open(p, "w").write(s.replace(a, b, 1))
+PY
+}
+section_out() { python3 - "$F" "$1" <<'PY'
+import re, sys
+p, name = sys.argv[1:]; s = open(p).read(); open(p, "w").write(re.sub(r"## %s\n.*?(?=\n## |\Z)" % re.escape(name), "", s, flags=re.S))
+PY
+}
+for size in line small medium large; do card "$size" none; want 0 "a $size card holds" "it holds"; done
+# a line is a few lines of file: no plan, no reach, no reader
+card line none; for s in "Where it reaches" Questions Plan Review "Before production"; do section_out "$s"; done
+want 0 "a line card needs only what it does and what happened" "it holds"
+card small none; section_out "Where it reaches"; want 0 "a small card answers no reach" "it holds"
+card medium none; edit "- Second action: editing the count twice" "- Second action:"; want 1 "medium names the second action" 'does not answer "Second action:"'
+card medium none; section_out "Where it reaches"; want 1 "medium names every place" 'does not answer "Places:"'
+card small none; section_out Plan; want 1 "small has its plan" "has no step"
+card small none; edit "1. [x] sum the pieces" "1. [ ] sum the pieces"; want 1 "an open step" "step 1 of the plan is still open"
+card small none; edit "1. [x] the total" "1. [ ] the total"; want 1 "an open line" "line 1 of Done when is still open"
+card small none; edit "1. [x] the total counts every piece — \`src/total.test.ts\`" "1. [-] the total"; want 1 "a line dropped in silence" "not in this round"
+card small none; edit "\`src/total.test.ts\`" "seen: the sheet shows 3"; want 0 "seen by a person is a proof" "it holds"
+card small none; edit "src/total.test.ts" "src/gone.test.ts"; want 1 "a proof that is not there" "not in the tree"
+card small none; edit " — \`src/total.test.ts\`" ""; want 1 "a line with no proof" "names no test"
+card small none; edit "→ no (the product owner 2026-12-23)" ""; want 1 "an unanswered question" "has no answer"
+card small none; edit "- code-reviewer: 2 found, 2 fixed" ""; want 1 "nobody read it" "code-reviewer"
+card large none; edit "- plan-critic: 1 found, 1 fixed" ""; want 1 "a large plan is read first" "plan-critic"
+card small none; edit "Size: small — one known place" "Size: small"; want 1 "the size says why" '"Size:"'
+card small "money — the total of an order"; want 1 "a money figure has its reader" "domain-model-auditor"
+edit "- code-reviewer: 2 found, 2 fixed" "- code-reviewer: 2 found, 2 fixed
+- domain-model-auditor: 0 found, 0 fixed"; want 0 "and one is enough: the card stays small" "it holds"
+card small "a label on the wallet page"; want 1 "a sensitivity that is no kind" '"Sensitive:"'
+card small none; section_out "Before production"; want 1 "what waits before production is said" "Before production"
+card small none; edit "Time: understand 5 · code 12 · after 8" "Time:"; want 1 "the time is written" 'no "Time:" line'
+card small none; edit "the total is right" "Sara sees the total"; want 1 "no person's name" "a person's name"
+card small none; edit "the total is right" "<what changed>"; want 1 "no placeholder" "template's <what changed>"
+# the branch says it: a migration is the schema whatever the file claims
+mkdir -p "$R/src/migrations"; echo x > "$R/src/migrations/Migration1.ts"; git -C "$R" add src; git -C "$R" commit -qm m
+card small none; want 1 "a migration makes the card sensitive" "Sensitive: schema" --base=main
+# the page's own template has every header line and section the check asks for; what is left open is its values
+awk '/^```markdown$/{f=1;next} /^```$/{f=0} f' "$ROOT/commands/task.md" > "$R/page.md"
+said="$(python3 "$S" check "$R/page.md")"
+if grep -q '^## Done when$' "$R/page.md" && grep -q '^OPEN ' <<<"$said" && ! grep -qE 'OPEN (no "[#B]|"Size|"Sensitive|"## (Plan|Where|What happened))' <<<"$said"; then ok; else bad "the page's template is not the shape the check knows: $said"; fi
+if [[ $(wc -w < "$ROOT/commands/task.md") -le 1600 ]]; then ok; else bad "commands/task.md grew past 1600 words: it is the one page every card reads"; fi
+if cmp -s "$S" "$ROOT/templates/repo-baseline/.claude/scripts/card-file.py"; then ok; else bad "card-file.py: the project copy differs"; fi
+echo "card-file: $pass passed, $fail failed"
+[ "$fail" -eq 0 ]

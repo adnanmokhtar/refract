@@ -20,7 +20,7 @@ handed on. The person paying for the run says it in one word, for the whole requ
 tracker or a PR (`/task`).
 
 A batch of cards has one more choice, which `/task` reads itself (the script does not know it):
-«مرة واحدة» · «التيست في الاخر» · `--test=once` — each card runs only its own checks ([`card-paths.md`](card-paths.md) § 7), and the batch is
+«مرة واحدة» · «التيست في الاخر» · `--test=once` — each card runs only its own checks (`/task` § 4), and the batch is
 tested once, after it merges onto the integration branch (`/task` § *Words after the ref*).
 `test-level.py words` returns `--test=once` as `"once": true` and leaves the level alone; the Arabic
 words are `/task`'s to read.
@@ -105,7 +105,7 @@ The commands are the project's; this snippet only decides which run and when. `b
 that says nothing gets, for a project whose owner set one: `stage2`, `ready` or `no-test`, never
 `full` (the full run only when named); absent or anything else → `stage2`. `envFiles` (optional) names
 the ignored files a new worktree lacks, each a path from the folder that holds `.claude`; one it already has is never overwritten.
-`card` (optional) is the one command that runs a card's own checks ([`card-paths.md`](card-paths.md) § 7): side by side, on
+`card` (optional) is the one command that runs a card's own checks (`/task` § 4): side by side, on
 the changed files, and remembering by content what already passed. No level runs it; the building session does.
 
 A card runs the type check dozens of times, so it goes on from its last run: for TypeScript,
