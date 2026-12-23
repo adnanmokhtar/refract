@@ -39,6 +39,7 @@ Leave that example fenced: markers count only at column 0 outside a fence (`scri
 - No markers: score 0, reason `markers-missing`. Round one failed there; run Phase 4.6 again, not REFINE.
 - `ai/*.md` uses `<!-- refine-enriched:start -->` / `<!-- refine-enriched:end -->`. None there: score the whole body, name density at most 12.
 - Score the text between the markers only. Length earns nothing.
+- The generated block is two lines on purpose: where the artifact applies, and which section of `codebase-profile.md` to read (`**Project facts**`). The pointer scores nothing on any axis. Never copy the profile's facts into a block to raise its score; add what only this artifact needs.
 
 ### Step 2: Name density (0 to 25)
 

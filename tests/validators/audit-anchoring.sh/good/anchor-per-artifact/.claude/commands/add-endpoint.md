@@ -5,13 +5,13 @@ description: fixture — anchor carries a per-artifact relevance line
 # /add-endpoint
 
 <!-- project-specific:start -->
-## Project-specific (anchored)
-> - **Architecture** (`src/app.ts:1`): layered router → service → repository flow.
-> - **Data access** (`src/app.ts:1`): a single DataSource is configured at bootstrap.
+## Project-specific (auto-generated)
+
 > - **Where this applies here** (`add-endpoint`): `src/app.ts:1`, 1 file(s) in src
-> Cite-able sources: `package.json`, top-level: `src/`.
+> - **Project facts**: read § Architecture and § Naming in `.claude/codebase-profile.md` before you act; this block does not repeat them.
+
 <!-- project-specific:end -->
 
-Same five shared facts as its siblings, PLUS the one line only this artifact can have.
+The same profile pointer as its siblings, PLUS the one line only this artifact can have.
 That single differing line is what separates per-artifact anchoring from a global
 constant, and it is what the uniqueness census in audit-anchoring.sh measures.

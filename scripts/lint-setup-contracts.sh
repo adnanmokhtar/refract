@@ -100,20 +100,22 @@ done < <(grep -rnE 'find[[:space:]]+"?\$\{?(PACKS_DIR|TEMPLATES_DIR|PACKS_ROOT)\
          | grep -v -- 'find -L' || true)
 
 # ---- Rule 2 — anchor emitter fields the auditor can read -------------------------------------
-# Every `<label>:` field apply-anchors.sh writes on its Cite-able-sources line must appear in
-# audit-anchoring.sh's extractor set. Today that is the `top-level:` field.
+# audit-anchoring.sh must read what apply-anchors.sh writes, and what earlier releases wrote into
+# blocks that are still installed: the pointer line (`**Project facts**`) in
+# unresolved_profile_sections(), and the `top-level:` field in anchor_citation_tokens().
 if [ -f scripts/apply-anchors.sh ] && [ -f scripts/audit-anchoring.sh ]; then
   # Compare against the EXTRACTOR BODY, not the whole auditor file. A label that survives only
   # in a comment proves nothing: deleting the extractor while leaving its `# HISTORY` note
   # behind is precisely the regression this rule has to catch, and a whole-file grep passes it.
   extractor_body="$(awk '/^anchor_citation_tokens\(\) \{/{f=1} f{print} f && /^\}/{exit}' \
                      scripts/audit-anchoring.sh 2>/dev/null | grep -v '^[[:space:]]*#' || true)"
-  while IFS= read -r field; do
-    [ -z "$field" ] && continue
-    grep -qF "$field" <<<"$extractor_body" \
-      || add "R2-unreadable-field" "scripts/audit-anchoring.sh" "apply-anchors.sh emits '$field' on the Cite-able line; anchor_citation_tokens() has no extractor for it"
-  done < <(grep -oE ', [a-z-]+: \$\{[A-Z_]+\}' scripts/apply-anchors.sh 2>/dev/null \
-           | sed -E 's/^, //; s/ \$\{[A-Z_]+\}//' | sort -u || true)
+  grep -qF 'top-level:' <<<"$extractor_body" \
+    || add "R2-unreadable-field" "scripts/audit-anchoring.sh" "installed long blocks carry 'top-level:' source lists; anchor_citation_tokens() has no extractor for it"
+  pointer_label="$(sed -n "s/^POINTER_PREFIX='> - \(\*\*.*\*\*\): '$/\1/p" scripts/apply-anchors.sh 2>/dev/null | head -1)"
+  pointer_body="$(awk '/^unresolved_profile_sections\(\) \{/{f=1} f{print} f && /^\}/{exit}' \
+                   scripts/audit-anchoring.sh 2>/dev/null | grep -v '^[[:space:]]*#' || true)"
+  { [ -n "$pointer_label" ] && grep -qF -- "$pointer_label" <<<"$pointer_body"; } \
+    || add "R2-unreadable-field" "scripts/audit-anchoring.sh" "apply-anchors.sh writes the pointer line '${pointer_label:-<POINTER_PREFIX not found>}'; unresolved_profile_sections() does not read it"
 fi
 
 # ---- Rule 3 — no GNU-only grep -P -------------------------------------------------------------

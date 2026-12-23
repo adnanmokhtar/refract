@@ -288,11 +288,11 @@ For each pack-added file (added by Phase 4.2 / 4.4 / 4.4b — i.e. files that ex
            | grep -cE '[A-Za-z0-9]')
          [ "$anchor_body_lines" -lt 3 ] && SHORTFALL="$SHORTFALL\n  $f: anchor too thin ($anchor_body_lines lines; need ≥3 lines of project-specific content)"
 
-         # Check 2b — anchor SUBSTANCE. Passing check 2 on five `<not declared…>` lines is
+         # Check 2b — anchor SUBSTANCE. A pointer that names no profile section is
          # exactly the state `apply-anchors.sh` exit 3 reports (see Phase 4.6). Thinness and
          # emptiness are different defects: a block can be seven lines long and say nothing.
-         grep -c '<not declared in codebase-profile.md>' "$f" 2>/dev/null | grep -qE '^[3-9]|^[0-9]{2}' \
-           && SHORTFALL="$SHORTFALL\n  $f: anchor is structurally present but semantically empty (≥3 facets '<not declared in codebase-profile.md>') — fix .claude/codebase-profile.md § Architecture/Naming/Testing/Data access/Error handling and re-run apply-anchors.sh"
+         grep -q '\*\*Project facts\*\*: <none' "$f" 2>/dev/null \
+           && SHORTFALL="$SHORTFALL\n  $f: anchor is structurally present but semantically empty (its pointer names no profile section) — fix .claude/codebase-profile.md § Architecture/Naming/Testing/Data access/Error handling and re-run apply-anchors.sh"
 
          # Check 3 — identifier traceability (path-citing categories ONLY)
          if [ "$category" = "path-citing" ]; then

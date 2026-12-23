@@ -1714,9 +1714,9 @@ c2w_command_refs() {   # $1 = command file, $2 = target
       printf 'ERR\t%s\t%s\n' "$ref" "$owner"
     fi
   done < <({ awk '
-               # Skip the generated anchor block: its provenance line names
-               # `scripts/apply-anchors.sh`, a FRAMEWORK script that lives at ~/.claude/scripts
-               # and is not expected under the target. Reading it here produced one false ERR
+               # Skip the generated anchor block: in one an earlier release wrote, the provenance
+               # line names `scripts/apply-anchors.sh`, a FRAMEWORK script that lives at
+               # ~/.claude/scripts and is not expected under the target. It produced one false ERR
                # per anchored command — caught by an end-to-end smoke test.
                /^<!-- project-specific:start -->[[:space:]]*$/ { anc=1; next }
                anc { if (/^<!-- project-specific:end -->[[:space:]]*$/) anc=0; next }
@@ -2352,7 +2352,7 @@ if [[ -x "$SCRIPTS_DIR/audit-anchoring.sh" ]]; then
     top_pct=$(printf '%s' "$top_line" | grep -oE '\(([0-9]+)%\)' | grep -oE '[0-9]+' | head -1 || true)
     if [[ -n "$uniq_pct" ]]; then
       if [[ "${top_pct:-0}" -ge 60 ]]; then
-        warn_msg "anchor uniqueness ${uniq_pct}% distinct, and ${top_pct}% of anchored artifacts share ONE byte-identical block. Coverage says every artifact has an anchor; this says most of those anchors say the same thing, so the anchoring is structural rather than informative. Re-run apply-anchors.sh --apply (it retro-fits the per-artifact relevance line into blocks written by an earlier release), then deepen with /setup-project --refine."
+        warn_msg "anchor uniqueness ${uniq_pct}% distinct, and ${top_pct}% of anchored artifacts share ONE byte-identical block. Coverage says every artifact has an anchor; this says most of those anchors say the same thing, so the anchoring is structural rather than informative. Re-run apply-anchors.sh --apply (it rewrites blocks written by an earlier release), then deepen with /setup-project --refine."
       else
         ok "anchor uniqueness ${uniq_pct}% distinct (largest identical group ${top_pct:-0}%)"
       fi
@@ -2363,7 +2363,7 @@ if [[ -x "$SCRIPTS_DIR/audit-anchoring.sh" ]]; then
       elif [[ "$MODE" == "create" ]]; then
         warn_msg "anchoring coverage ${pct}% — ${unanchored} unanchored (CREATE mode; Phase 4.6 may not have run yet — re-run apply-anchors.sh)"
       else
-        err "anchoring coverage ${pct}% — ${unanchored} pack-derived artifact(s) lack project anchors. Phase 4.6 must run: $SCRIPTS_DIR/apply-anchors.sh \"$TARGET\" --apply"
+        err "anchoring coverage ${pct}% — ${unanchored} pack-derived artifact(s) lack a real project anchor (reasons: $ANCHOR_REPORT). Phase 4.6 must run: $SCRIPTS_DIR/apply-anchors.sh \"$TARGET\" --apply"
       fi
     fi
   fi

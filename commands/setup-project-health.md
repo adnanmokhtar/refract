@@ -69,8 +69,7 @@ source): `warn`, with the count. No other tool: `n/a`.
 **7. Idempotency markers.** Each `<!-- setup-project:managed start id=… -->` has its end. One without the other: `fail`. A version newer than
 the installed one: `warn`. A managed file with no markers cannot be refreshed safely: `fail`.
 
-**7b. Anchors current.** `~/.claude/scripts/apply-anchors.sh . --check` lists each installed file whose project facts no longer match the
-profile. Any `STALE`: `fail`, with the count and the fix it prints. No profile: `n/a`.
+**7b. Anchors current.** `~/.claude/scripts/apply-anchors.sh . --check` lists each installed file whose project block is long, names the wrong profile section, or cites a missing file. Any `STALE`: `fail`, with the count and the fix it prints. No profile: `n/a`.
 
 **8. Setup version.** `setup_command:` under `## Setup version` in `.claude/codebase-profile.md`, against `version:` in `~/.claude/commands/setup-project.md`. Different: `warn`, suggest
 `/setup-project --upgrade`. No stamp: `n/a`.
@@ -116,7 +115,7 @@ First the coverage line ([`coverage-ledger.md`](../templates/snippets/coverage-l
 | … one row per check | | |
 
 ## Recommended actions
-1. `~/.claude/scripts/apply-anchors.sh . --apply` — 74 files still describe the old profile
+1. `~/.claude/scripts/apply-anchors.sh . --apply` — 74 files carry an old project block
 2. `/add-adr` for <sha>: switched session storage to Redis, or say it was not a decision
 
 Exit: 1

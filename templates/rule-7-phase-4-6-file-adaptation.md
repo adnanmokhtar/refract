@@ -32,7 +32,7 @@ Universal-style docs must not pin to a single frontend/backend/mobile stack. Eit
 > survive until then.
 ```
 
-`scripts/apply-anchors.sh` counts `<TBD:...>` tokens per injected file and adds a **Stack placeholders pending** line inside the auto-generated `## Project-specific` block; Phase 4.6-DEEP (`apply-pack-adaptation`) replaces tokens using extraction.
+`scripts/apply-anchors.sh` does not fill `<TBD:...>` tokens; Phase 4.6-DEEP (`apply-pack-adaptation`) replaces tokens using extraction.
 
 **The historical bug**: under context pressure, the LLM running `/setup-project` "saves time" by skipping Phase 4.6 — the user opens the regenerated `.claude/rules/<name>.md` and finds it talks about generic `<concept>` patterns instead of the project's actual `<project-base-class>` base class. The user correctly says "you didn't adapt — you just copied templates." This is the failure mode this rule exists to prevent.
 

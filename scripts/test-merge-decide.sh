@@ -986,6 +986,31 @@ n17c=$(python3 "$ENGINE" --verify-pairs="$A17/pairs-c.tsv" --target="$A17" 2>/de
   || bad "a hand-added line inside the anchor block IS still protected" \
          "the excuse is matching by position, not by generated shape"
 
+# (c2) the long block rewritten to the short one is not a loss; the owner's line dropped on the way is.
+for keep in 1 0; do
+  python3 - "$A17/bak-hand.md" "$A17/short-$keep.md" "$keep" <<'PYX'
+import sys, re
+src, dst, keep = sys.argv[1:4]
+t = open(src, encoding="utf-8").read()
+own = [l for l in t.split("\n") if "Owner note:" in l] if keep == "1" else []
+blk = ["<!-- project-specific:start -->", "## Project-specific (auto-generated)", "",
+       "> - **Where this applies here** (`tenant`): `apps/tenant/t.ts:1`, 1 file(s) in apps",
+       "> - **Project facts**: read § Architecture and § Naming in `.claude/codebase-profile.md` before you act; this block does not repeat them."
+       ] + own + ["", "<!-- project-specific:end -->"]
+open(dst, "w", encoding="utf-8").write(
+    re.sub(r"<!-- project-specific:start -->.*?<!-- project-specific:end -->", lambda m: "\n".join(blk), t, flags=re.S))
+PYX
+  printf '.claude/agents/api-architect.md\t%s\t%s\n' "$A17/bak-hand.md" "$A17/short-$keep.md" > "$A17/pairs-c2.tsv"
+  o17s=$(python3 "$ENGINE" --verify-pairs="$A17/pairs-c2.tsv" --target="$A17" 2>&1); r17s=$?
+  if [ "$keep" = 1 ]; then
+    [ "$r17s" -eq 0 ] && [ -z "$o17s" ] && ok "a long block shortened by apply-anchors.sh is NOT reported as loss" \
+      || bad "a long block shortened by apply-anchors.sh is NOT reported as loss" "rc $r17s: $(printf '%s' "$o17s" | head -1)"
+  else
+    printf '%s' "$o17s" | grep -q 'Owner note' && ok "shortening that drops the owner's line IS reported" \
+      || bad "shortening that drops the owner's line IS reported" "the pointer excused a hand-written line: $o17s"
+  fi
+done
+
 # (d) a setup-project:managed block is the SCRIPTS' text, not the owner's. Rewording its comment
 # made C2n report `CLAUDE.md lost 2 line(s)` on every existing install after an update.
 cat > "$A17/claude-bak.md" <<'CMD'

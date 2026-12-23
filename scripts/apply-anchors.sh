@@ -3,9 +3,14 @@
 #
 # For each pack-derived artifact in <target>/.claude/{commands,agents,skills,rules}
 # that lacks the canonical `<!-- project-specific:start --> ... :end -->` markers,
-# inject a populated anchor block built from facts in:
-#   <target>/.claude/codebase-profile.md     (Phase 2 LLM-filled facts)
-#   <target>/.claude/_codebase-scan.md       (Phase 0 mechanical scan)
+# inject a SHORT anchor block (at most ~60 words) of two lines:
+#   - where this artifact's own subject lives in the project's source (`path:line`), or an
+#     honest "Relevance UNCONFIRMED";
+#   - which one or two sections of <target>/.claude/codebase-profile.md to read. The profile's
+#     facts are never copied.
+# A block an earlier release wrote in the long form (five facets, idioms, source list) is
+# rewritten to the short one; every line a person or the REFINE step added stays.
+# Inputs: .claude/codebase-profile.md (Phase 2) and .claude/_codebase-scan.md (Phase 0).
 #
 # This script is the deterministic equivalent of what the agent's Phase 4.6
 # (`apply-pack-adaptation` skill) does for round-one. The agent has been
@@ -16,10 +21,10 @@
 # Usage:
 #   apply-anchors.sh <target-repo> [--apply | --check] [--only <kind>]...
 #
-#   --check        write nothing; list every anchored artifact whose generator-owned lines no longer
-#                  match the project — a facet line that differs from codebase-profile.md, a header
-#                  or idioms line citing an input file that is gone, a relevance line citing a file
-#                  that is gone — and exit 1 when any does. Needs only codebase-profile.md: the Phase-0
+#   --check        write nothing; list every anchored artifact whose generator-owned lines are not what
+#                  this run would write — a block still in the long form, a pointer naming other
+#                  profile sections, no per-artifact line, a relevance line citing a file that is
+#                  gone — and exit 1 when any does. Needs only codebase-profile.md: the Phase-0
 #                  scan is not read, and the source tree is not searched, so it is cheap enough for
 #                  /check-health and setup-project-health to run on every call.
 #   --only <kind>  limit the run to one artifact kind: commands | agents | skills | rules | ai-patterns.
@@ -79,7 +84,6 @@ done
 
 PROFILE="$TARGET/.claude/codebase-profile.md"
 SCAN="$TARGET/.claude/_codebase-scan.md"
-IDIOMS="$TARGET/.claude/_extracted-idioms.md"   # optional — Phase 2.5 output (architecture fingerprint)
 
 if [[ ! -f "$PROFILE" ]]; then
   echo "ERR: $PROFILE not found — Phase 2 has not run" >&2
@@ -177,12 +181,10 @@ has_live_anchor() {
 # Phase 2 is told to write: the canonical profile shape (`templates/appendices.md`
 # § Appendix D) is UNNUMBERED, and `phase-2-profile.md § Profile content` numbers the
 # fields in prose only. Against a canonically-written profile the numbered-only parser
-# returned nothing for all five facets, every anchor rendered five `<not declared…>`
-# lines with five identical `codebase-profile.md:1` citations, and audit-anchoring.sh
-# still passed it (7 substantive lines, a resolving `path:line`, and `codebase-profile.md*`
-# whitelisted from its leak scan) — i.e. the deterministic auditor certified an empty
-# anchor as anchored. Matching on the heading TEXT with the numeric prefix optional is
-# what makes the round-one floor actually rest on extracted facts.
+# returned nothing for all five facets, every anchor rendered five `<not declared…>` lines, and
+# audit-anchoring.sh still passed it: the deterministic auditor certified an empty anchor as
+# anchored. Matching on the heading TEXT with the numeric prefix optional is what makes the
+# round-one floor rest on extracted facts.
 profile_section_first_line() {
   local heading_pattern="$1"  # e.g. "Architecture", "Naming", "Testing"
   awk -v pat="$heading_pattern" '
@@ -208,24 +210,13 @@ profile_section_first_line() {
   ' "$PROFILE" 2>/dev/null
 }
 
-# Line number of a profile section, either heading form. Same optional-prefix rule as
-# profile_section_first_line — the two MUST agree or a resolved fact would carry a `:1`
-# citation (or vice versa).
-profile_section_line() {
-  # `|| true` is load-bearing under `set -o pipefail`: a profile that legitimately lacks
-  # the section makes grep exit 1, which fails the whole assignment and kills the run under
-  # `set -e`. A missing section must DEGRADE (fall through to `:1`), never abort — that is
-  # the same degrade-never-stop discipline the extraction spec is written to.
-  { grep -nE "^## ([0-9]+\.[[:space:]]*)?$1" "$PROFILE" 2>/dev/null || true; } | head -1 | cut -d: -f1
-}
-
 ARCH_LINE=$(profile_section_first_line "Architecture")
 NAMING_LINE=$(profile_section_first_line "Naming")
 TESTING_LINE=$(profile_section_first_line "Testing")
 DATA_LINE=$(profile_section_first_line "Data access")
 ERR_LINE=$(profile_section_first_line "Error handling")
 
-# Top-level source dirs (cite-able paths) from _codebase-scan.md § "Top-level directories".
+# Top-level source dirs (where evidence is searched) from _codebase-scan.md § "Top-level directories".
 #
 # HISTORY 1 — why this is not `/^src\//`. This awk filtered the scan's top-level list down to
 # lines starting with `src/`, so ANY repo that does not root its code at `src/` got the
@@ -331,9 +322,7 @@ _srcn=0
 # The cap is 4 and the candidate list contains nested dirs, so on the reference monorepo the ranking
 # spent three of the four slots inside ONE tree (`apps/`, `apps/tenant/`, `apps/master/`) plus
 # `chrome-extension/`, and `libs/` — the shared-library root that half that codebase lives in —
-# was cut. The same anchor block cites `DataAccess<…> at libs/database/src/repository/
-# data-access.ts` three lines above, so the block was telling a reader to cite from a directory
-# it had just declined to list as cite-able. Every path it printed resolved, so no gate saw it.
+# was cut, so no artifact's subject was ever looked for there.
 # Pass 1 takes the best candidate from each distinct first segment; pass 2 spends whatever is
 # left on the next-best candidates of any depth. Ranking is unchanged; only the ORDER of
 # spending is.
@@ -370,35 +359,13 @@ if [[ -z "$SRC_DIRS" ]]; then
   done < <(sort -t$'\t' -k2,2nr -k3,3 "$_RANK_FILE" 2>/dev/null || true)
 fi
 rm -f "$_CAND_FILE" "$_RANK_FILE"
-# Nothing resolved is a real answer — but it must NOT be dressed up as a citation. Emit the
-# honest no-citation form; audit-anchoring.sh § TOPLEVEL_RE treats a `<…>` value as a
-# placeholder and fails the block under --strict rather than passing it as a clean anchor.
+# Nothing resolved: the evidence search below falls back to the whole target.
 [[ -z "$SRC_DIRS" ]] && SRC_DIRS="<none — no top-level source dir resolved on disk>"
 fi
 
-# Manifests we know exist (cite-able)
-MANIFESTS=""
-for m in package.json tsconfig.json vite.config.ts next.config.js pyproject.toml pom.xml go.mod Gemfile composer.json Cargo.toml; do
-  if [[ -f "$TARGET/$m" ]]; then
-    [[ -n "$MANIFESTS" ]] && MANIFESTS="$MANIFESTS, "
-    MANIFESTS+="\`$m\`"
-  fi
-done
-[[ -z "$MANIFESTS" ]] && MANIFESTS="(none detected)"
-
-# Per-section line numbers in the profile — gives every injected block at least
-# one verifiable `path:line` citation, which is what audit-anchoring.sh looks for.
-arch_ln=$(profile_section_line "Architecture")
-naming_ln=$(profile_section_line "Naming")
-testing_ln=$(profile_section_line "Testing")
-data_ln=$(profile_section_line "Data access")
-err_ln=$(profile_section_line "Error handling")
-
-# How many of the five facets actually resolved. An anchor built from zero resolved
-# facts is five `<not declared…>` lines wearing a citation costume — it satisfies every
-# downstream presence check while telling the reader nothing about this project. Count
-# it here so the shortfall is REPORTED rather than silently shipped (see the summary
-# block and exit code 3 below).
+# How many of the five facets actually resolved. With none, the pointer has no section to name and
+# the block tells the reader nothing about this project. Counted here so the shortfall is REPORTED
+# (see the summary block and exit code 3 below) rather than silently shipped.
 facts_resolved=0
 facts_missing=""
 for pair in "Architecture:$ARCH_LINE" "Naming:$NAMING_LINE" "Testing:$TESTING_LINE" \
@@ -479,7 +446,7 @@ term_evidence() {
     if [[ -z "$files" ]]; then
       printf '0\t\n' > "$key"
     else
-      first=$(printf '%s\n' "$files" | head -1)
+      first="${files%%$'\n'*}"
       ln=$({ grep -nI -m1 -- "$term" "$first" 2>/dev/null || true; } | head -1 | cut -d: -f1)
       printf '%s\t%s\n' "$(printf '%s\n' "$files" | grep -c .)" "${first#$TARGET/}:${ln:-1}" > "$key"
     fi
@@ -500,7 +467,7 @@ done < <(printf '%s\n' "$SRC_DIRS" | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:
 
 _SRC_LIST=$(mktemp "${TMPDIR:-/tmp}/anchor-src.XXXXXX")
 _TERM_CACHE=$(mktemp -d "${TMPDIR:-/tmp}/anchor-terms.XXXXXX")
-trap 'rm -rf "$_SRC_LIST" "$_TERM_CACHE" ${KNOWN_FACETS:+"$KNOWN_FACETS"}' EXIT
+trap 'rm -rf "$_SRC_LIST" "$_TERM_CACHE" ${KNOWN_FACETS:+"$KNOWN_FACETS"} ${SHARED_IDIOMS:+"$SHARED_IDIOMS"} ${_SEEN_FILES:+"$_SEEN_FILES"}' EXIT
 if [[ $CHECK -eq 0 ]]; then
   for _sd in "${SEARCH_DIRS[@]}"; do
     find "$_sd" -type d \( -name node_modules -o -name .git -o -name vendor -o -name Pods \) -prune \
@@ -525,56 +492,10 @@ if [[ $CHECK -eq 0 ]]; then
     }' | sort -u > "$_SRC_LIST"
 fi
 
-# Architecture fingerprint — when Phase 2.5 ran and produced _extracted-idioms.md, name up to five
-# of this project's load-bearing idioms, each as `Name` (`path`) from a REAL declaration:
-#   (a) the schema in `phase-2-profile.md § Output schema` — H2 sections per idiom kind holding
-#       `- <Name> (<path>) — <role> — <n> <dependents>` rows; a row is kept when its path resolves;
-#   (b) the per-base shape `# <BaseName><Generics> Pattern` that `extract-base-class-idiom § Step 6`
-#       appends; a heading carries no path, so it is kept only when a `class` / `interface` /
-#       `struct` / `trait` / `type` declaring that name is found in the project's source.
-# HISTORY: the line listed names only, and read shape (a)'s title — `# Extracted idioms — <project>
-# (apps/api)` on a real monorepo — as a base class. A heading is never a declaration.
-# --check needs only whether the file exists (for the header); it reads no declarations.
-BASE_CLASSES=""
-IDIOMS_PRESENT=0
-[[ -f "$IDIOMS" ]] && IDIOMS_PRESENT=1
-if [[ $IDIOMS_PRESENT -eq 1 && $CHECK -eq 0 ]]; then
-  BASE_CLASSES=$({
-    awk '
-      /^## (Wrappers|Composables|Shared services|Base classes|Type primitives)/ { in_sec = 1; next }
-      /^#/ { in_sec = 0 }
-      in_sec && /^-[[:space:]]/ {
-        line = $0; gsub(/`/, "", line); sub(/^-[[:space:]]*/, "", line)
-        name = line; sub(/[[:space:]]*[(—].*$/, "", name); sub(/[[:space:]]+-[[:space:]].*$/, "", name)
-        gsub(/^[[:space:]]+|[[:space:]]+$/, "", name)
-        path = ""
-        if (match(line, /\([^)]*\)/)) { path = substr(line, RSTART + 1, RLENGTH - 2); sub(/:[0-9]+$/, "", path) }
-        if (name != "" && name !~ /^</) printf "%s\t%s\n", name, path
-      }
-    ' "$IDIOMS" 2>/dev/null
-    { grep -E '^# .* Pattern$' "$IDIOMS" 2>/dev/null || true; } | sed -E 's/^# +//; s/ +Pattern$//; s/$/\t/'
-  } | while IFS=$'\t' read -r _name _path; do
-        [[ -z "$_name" ]] && continue
-        if [[ -n "$_path" && -e "$TARGET/$_path" ]]; then
-          printf '`%s` (`%s`)\n' "$_name" "$_path"; continue
-        fi
-        _base="${_name%%<*}"
-        [[ "$_base" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
-        [[ -s "$_SRC_LIST" ]] || continue
-        _decl=$(tr '\n' '\0' < "$_SRC_LIST" | xargs -0 grep -nIE -m1 -- \
-                "(class|interface|struct|trait|type|protocol)[[:space:]]+${_base}([^A-Za-z0-9_]|$)" 2>/dev/null \
-                | head -1 || true)
-        [[ -z "$_decl" ]] && continue
-        _f="${_decl%%:*}"; _l=$(printf '%s' "$_decl" | cut -d: -f2)
-        printf '`%s` (`%s:%s`)\n' "$_name" "${_f#$TARGET/}" "$_l"
-      done | awk 'NF { k = $0; sub(/` .*$/, "", k); sub(/<.*$/, "", k); if (!seen[k]++) print }' \
-           | head -5 | awk 'NF { printf "%s%s", (NR>1 ? ", " : ""), $0 } END { print "" }')
-fi
-
 # The per-artifact line. Always emitted, always true, and never the same for two artifacts
 # whose subjects differ.
 artifact_relevance_line() {
-  local f="$1" term best_term="" best_ev="" best_hits=0 tried=""
+  local f="$1" term best_term="" best_ev="" best_hits=0 tried="" dirs
   for _src in name description; do
     while IFS= read -r term; do
       [[ -z "$term" ]] && continue
@@ -588,8 +509,9 @@ artifact_relevance_line() {
   done
 
   if [[ -n "$best_term" ]]; then
+    dirs="${SEARCH_DIRS[*]#$TARGET/}"; [[ "$dirs" == "$TARGET" ]] && dirs="."
     printf '> - **Where this applies here** (`%s`): `%s`, %d file(s) in %s' \
-      "$best_term" "$best_ev" "$best_hits" "$(printf '%s' "${SEARCH_DIRS[*]#$TARGET/}" | tr ' ' ',')"
+      "$best_term" "$best_ev" "$best_hits" "$(printf '%s' "$dirs" | tr ' ' ',')"
   elif [[ -n "$tried" ]]; then
     printf '> - **Relevance UNCONFIRMED**: none of %s occurs in this codebase. Treat this artifact as generic guidance and verify its preconditions before acting on it.' "$tried"
   else
@@ -597,81 +519,81 @@ artifact_relevance_line() {
   fi
 }
 
-# Compose anchor block — uniform across artifacts except optional TBD token count.
-# Round-one floor; REFINE specializes per-artifact based on `compute-anchor-density`
-# scoring. When _extracted-idioms.md is present, append an extra "Detected base classes"
-# line so the anchor names the project's real architecture, not just five
-# generic facets.
-# $1 = optional count of <TBD:...> placeholders in the target file body (Phase 4.6 contract).
-build_block() {
-  local tbd_count="${1:-0}"
-  local relevance="${2:-}"
-  local idiom_line=""
-  if [[ -n "$BASE_CLASSES" ]]; then
-    idiom_line="> - **Detected load-bearing idioms**: ${BASE_CLASSES}"$'\n'">"
+# --- The block ------------------------------------------------------------------------------
+#
+# TWO LINES, AND NO COPY OF THE PROFILE. The block used to repeat the profile's five facets, the
+# idioms and the source list in every artifact. MEASURED on a real monorepo: ~380 words in each of
+# 346 installed files, 131,000 words, the same six paragraphs in nearly every one, read again with
+# every file a model opened, and stale in all of them the day the profile was corrected. The profile
+# holds those facts once; the block says where THIS artifact applies and which one or two profile
+# sections to read.
+BLOCK_HEADING='## Project-specific (auto-generated)'
+POINTER_PREFIX='> - **Project facts**: '
+
+# The five facets' section names are the heading contract of phase-2-profile.md. The other three are
+# canonical optional sections (templates/appendices.md § Appendix D); a web section is whatever the
+# profile calls it. A section counts only when it has content.
+SEC_ARCH=${ARCH_LINE:+Architecture}; SEC_NAMING=${NAMING_LINE:+Naming}; SEC_TESTING=${TESTING_LINE:+Testing}
+SEC_DATA=${DATA_LINE:+Data access}; SEC_ERR=${ERR_LINE:+Error handling}
+_l=$(profile_section_first_line "Observability"); SEC_OBS=${_l:+Observability}
+_l=$(profile_section_first_line "Auth"); SEC_AUTH=${_l:+Auth}
+_l=$(profile_section_first_line "i18n"); SEC_I18N=${_l:+i18n}
+SEC_WEB=""
+for _w in Web Frontend Front-end UI Components Screens; do
+  _l=$(profile_section_first_line "$_w")
+  [[ -n "$_l" ]] && { SEC_WEB="$_w"; break; }
+done
+# No web section of its own: the web facts sit inside Architecture and Naming, when it has any.
+WEB_PART=""
+if [[ -z "$SEC_WEB" ]] && printf '%s %s' "$ARCH_LINE" "$NAMING_LINE" | grep -qiE 'front-?end|(^|[^a-z])web([^a-z]|$)'; then
+  WEB_PART=" (the web part)"
+fi
+
+# Sets POINTER for one artifact identity (`<name>.md`), from the words of its name.
+POINTER=""
+artifact_pointer() {
+  local n="-${1%.md}-" a="" b="" part=""
+  case "$n" in
+    *-test-*|*-tests-*|*-testing-*|*-tester-*|*-tdd-*|*-coverage-*|*-mutation-*|*-flaky-*|*-flake-*|*-e2e-*|*-assertion-*|*-suite-*|*-smoke-*|*-playwright-*|*-verifier-*)
+      a="$SEC_TESTING"; b="$SEC_NAMING" ;;
+    *-migration-*|*-migrations-*|*-schema-*|*-database-*|*-db-*|*-query-*|*-index-*|*-transaction-*|*-sql-*|*-n-plus-one-*|*-tenant-*|*-ledger-*|*-entity-*|*-entities-*|*-connection-*)
+      a="$SEC_DATA"; b="$SEC_ARCH" ;;
+    *-i18n-*|*-locale-*)
+      a="$SEC_I18N"; b="${SEC_WEB:-$SEC_ARCH}" ;;
+    *-ui-*|*-ux-*|*-page-*|*-component-*|*-components-*|*-frontend-*|*-design-*|*-designer-*|*-theme-*|*-a11y-*|*-accessibility-*|*-css-*|*-motion-*|*-seo-*|*-storybook-*|*-visual-*|*-render-*|*-image-*|*-font-*|*-lcp-*|*-lighthouse-*|*-vitals-*|*-polish-*|*-redesign-*|*-creative-*|*-bundle-*|*-navigation-*|*-ssr-*|*-surfaces-*|*-chart-*)
+      if [[ -n "$SEC_WEB" ]]; then a="$SEC_WEB"; b="$SEC_ARCH"
+      else a="$SEC_ARCH"; b="$SEC_NAMING"; part="$WEB_PART"; fi ;;
+    *-auth-*|*-security-*|*-secret-*|*-permission-*|*-owasp-*|*-xss-*|*-injection-*|*-ssrf-*|*-threat-*)
+      a="$SEC_AUTH"; b="$SEC_DATA" ;;
+    *-log-*|*-logs-*|*-trace-*|*-tracing-*|*-metric-*|*-metrics-*|*-alert-*|*-slo-*|*-telemetry-*|*-observability-*|*-incident-*|*-monitoring-*|*-sre-*)
+      a="$SEC_OBS"; b="$SEC_ERR" ;;
+    *-error-*|*-errors-*|*-bug-*|*-debug-*|*-exception-*|*-retry-*|*-resilience-*)
+      a="$SEC_ERR"; b="$SEC_TESTING" ;;
+    *) a="$SEC_ARCH"; b="$SEC_NAMING" ;;
+  esac
+  if [[ -z "$a" ]]; then a="$b"; b=""; fi
+  if [[ -z "$a" ]]; then a="${SEC_ARCH:-${SEC_NAMING:-${SEC_TESTING:-${SEC_DATA:-$SEC_ERR}}}}"; part=""; fi
+  # Zero facets: the honest no-citation form. audit-anchoring.sh fails a block that carries it.
+  if [[ "$facts_resolved" -eq 0 || -z "$a" ]]; then
+    POINTER="${POINTER_PREFIX}<none — codebase-profile.md declares no section to read>"
+    return 0
   fi
-  local tbd_line=""
-  if [[ "${tbd_count}" -gt 0 ]]; then
-    tbd_line=$'\n''> - **Stack placeholders pending**: '"${tbd_count}"' `<TBD:...>` token(s) in this file — `/setup-project --refine` substitutes them from the project'"'"'s code.'
-  fi
-  cat <<BLOCK
-<!-- project-specific:start -->
-## Project-specific (auto-generated, regenerate with \`/setup-project --refine\`)
-
-${ANCHOR_HEADER}
->
-> - **Architecture** (\`.claude/codebase-profile.md:${arch_ln:-1}\`): ${ARCH_LINE:-<not declared in codebase-profile.md>}
-> - **Naming** (\`.claude/codebase-profile.md:${naming_ln:-1}\`): ${NAMING_LINE:-<not declared in codebase-profile.md>}
-> - **Testing** (\`.claude/codebase-profile.md:${testing_ln:-1}\`): ${TESTING_LINE:-<not declared in codebase-profile.md>}
-> - **Data access** (\`.claude/codebase-profile.md:${data_ln:-1}\`): ${DATA_LINE:-<not declared in codebase-profile.md>}
-> - **Error handling** (\`.claude/codebase-profile.md:${err_ln:-1}\`): ${ERR_LINE:-<not declared in codebase-profile.md>}
-${idiom_line}${tbd_line}
-${relevance}
-> Cite-able sources: ${MANIFESTS}, top-level: ${SRC_DIRS}.
-
-<!-- project-specific:end -->
-
-BLOCK
+  POINTER="${POINTER_PREFIX}read § ${a}${b:+ and § $b}${part} in \`.claude/codebase-profile.md\` before you act; this block does not repeat them."
 }
 
-
-# --- The header line, and the facet lines, as THIS run would write them -----------------
-#
-# The header used to read "Auto-populated by `scripts/apply-anchors.sh` from
-# `.claude/codebase-profile.md` + `.claude/_codebase-scan.md`". Both backticked paths exist only
-# in the Refract checkout and during setup: in an installed project an agent reading the anchor is
-# told to open two files that are not there. MEASURED on a real NestJS monorepo, the learning
-# pack's knowledge-ref-scan §5 (KN-05, framework path in an installed artifact) grouped 341
-# anchor headers on exactly this line. The header now names the command, not the script, and
-# cites only the profile, which an install keeps. merge-decide.py matches `^>\s*Auto-populated by`,
-# so the prefix stays. It no longer names `.claude/_extracted-idioms.md` either: a project need not
-# keep the Phase-2.5 extracts, and a header citing one it deleted sends every reader to a missing
-# file. Each idiom now carries its own declaration path instead.
-ANCHOR_HEADER="> Auto-populated by Refract's anchor generator (\`/setup-project\`) from \`.claude/codebase-profile.md\`. Round-one floor — \`/setup-project --refine\` deepens shallow blocks based on \`compute-anchor-density\` scoring."
-
-# The five facet lines build_block() writes, from the profile as it is NOW. Empty when the facet
-# did not resolve: an unresolved facet never overwrites a line that says something.
-facet_expected() {
-  local val="$2" ln="$3"
-  [[ -n "$val" ]] || return 0
-  printf '> - **%s** (`.claude/codebase-profile.md:%s`): %s' "$1" "${ln:-1}" "$val"
+build_block() {  # $1 = relevance line, $2 = pointer line
+  printf '%s\n' '<!-- project-specific:start -->' "$BLOCK_HEADING" '' "$1" "$2" '' '<!-- project-specific:end -->' ''
 }
-FACET_ARCH=$(facet_expected "Architecture" "$ARCH_LINE" "$arch_ln")
-FACET_NAMING=$(facet_expected "Naming" "$NAMING_LINE" "$naming_ln")
-FACET_TESTING=$(facet_expected "Testing" "$TESTING_LINE" "$testing_ln")
-FACET_DATA=$(facet_expected "Data access" "$DATA_LINE" "$data_ln")
-FACET_ERR=$(facet_expected "Error handling" "$ERR_LINE" "$err_ln")
 
-# --- A facet line the generator did not write is the project's: never overwritten -------------
+# --- A facet line the generator did not write is the project's: never dropped -----------------
 #
-# MEASURED on a real refresh: the re-anchor replaced the Testing and Error-handling facet of 209
-# blocks each with the profile's stale text — the project had corrected those lines by hand (the
-# local e2e lane and its branch-test script, "a failure says why on its page"), and the profile had
-# not been. A facet line is the generator's only when its text is one the generator wrote: a value
-# some version of codebase-profile.md gave for that facet (from the target's git history), or the
-# value this script recorded the last time it wrote that line (`.claude/_anchor-manifest.tsv`, one
-# hash per file and facet). Anything else was written by a person: it is kept and listed, and the
-# fix is to bring the profile up to date, after which the generator writes it again.
+# Blocks written before the short form carry facet lines. MEASURED on a real refresh: a project had
+# corrected the Testing and Error-handling facet of 209 blocks by hand, and not its profile. So a
+# facet line is the generator's only when the profile holds its text now, when some earlier version
+# of the profile gave it (the target's git history), or when an earlier run of this script recorded
+# writing it (`.claude/_anchor-manifest.tsv`; nothing writes that file any more). Anything else was
+# written by a person: it is kept and listed. So is one whose section the profile no longer declares,
+# because the pointer has nothing to send the reader to.
 KNOWN_FACETS=$(mktemp "${TMPDIR:-/tmp}/anchor-known.XXXXXX")
 MANIFEST="$TARGET/.claude/_anchor-manifest.tsv"
 _facet_values_of() {   # <profile file> → "Facet<TAB>value" per resolved facet
@@ -684,8 +606,12 @@ _facet_values_of() {   # <profile file> → "Facet<TAB>value" per resolved facet
   PROFILE="$_saved"
   return 0
 }
-_facet_values_of "$PROFILE" >> "$KNOWN_FACETS"
-if git -C "$TARGET" rev-parse --git-dir >/dev/null 2>&1; then
+# Read once, and only when some block still has a facet line: the history walk is not free.
+load_known_facets() {
+  local _hist_prof _c
+  [[ -s "$KNOWN_FACETS" ]] && return 0
+  printf '#loaded\n' > "$KNOWN_FACETS"
+  git -C "$TARGET" rev-parse --git-dir >/dev/null 2>&1 || return 0
   _hist_prof=$(mktemp "${TMPDIR:-/tmp}/anchor-prof.XXXXXX")
   while IFS= read -r _c; do
     [[ -n "$_c" ]] || continue
@@ -693,7 +619,7 @@ if git -C "$TARGET" rev-parse --git-dir >/dev/null 2>&1; then
     _facet_values_of "$_hist_prof" >> "$KNOWN_FACETS"
   done < <(git -C "$TARGET" log --format=%H -- .claude/codebase-profile.md 2>/dev/null || true)
   rm -f "$_hist_prof"
-fi
+}
 _line_hash() { printf '%s' "$1" | shasum 2>/dev/null | cut -c1-12; }
 # The facet lines of a file's live block: "Facet<TAB>value".
 _block_facets() {
@@ -708,40 +634,43 @@ _block_facets() {
       printf "%s\t%s\n", k, v
     }' "$1" 2>/dev/null
 }
-# Comma list of the facets in <file>'s block that the generator did not write.
-hand_facets() {
-  local f="$1" rel="${1#"$TARGET"/}" k v out=""
+# Comma list of the facets in <file>'s block that must stay.
+kept_facets() {
+  local f="$1" rel="${1#"$TARGET"/}" k v out="" declared
   while IFS=$'\t' read -r k v; do
     [[ -n "$k" ]] || continue
-    grep -qxF "$k	$v" "$KNOWN_FACETS" 2>/dev/null && continue
-    [[ -f "$MANIFEST" ]] && grep -qxF "$rel	$k	$(_line_hash "$v")" "$MANIFEST" 2>/dev/null && continue
+    [[ "$v" == "<not declared in codebase-profile.md>" ]] && continue
+    case "$k" in
+      Architecture) declared="$ARCH_LINE" ;; Naming) declared="$NAMING_LINE" ;; Testing) declared="$TESTING_LINE" ;;
+      "Data access") declared="$DATA_LINE" ;; *) declared="$ERR_LINE" ;;
+    esac
+    if [[ -n "$declared" ]]; then
+      grep -qF -- "$v" "$PROFILE" 2>/dev/null && continue
+      load_known_facets
+      grep -qxF -- "$k	$v" "$KNOWN_FACETS" 2>/dev/null && continue
+      [[ -f "$MANIFEST" ]] && grep -qxF -- "$rel	$k	$(_line_hash "$v")" "$MANIFEST" 2>/dev/null && continue
+    fi
     out="$out$k,"
   done < <(_block_facets "$f")
   printf '%s' "$out"
 }
-# After a write: record what the generator now owns in <file>'s block.
-record_manifest() {
-  local f="$1" rel="${1#"$TARGET"/}" k v tmpm
-  [[ "$APPLY" -eq 1 ]] || return 0
-  tmpm=$(mktemp "${TMPDIR:-/tmp}/anchor-manifest.XXXXXX")
-  [[ -f "$MANIFEST" ]] && { grep -vF "$rel	" "$MANIFEST" > "$tmpm" 2>/dev/null || true; }
-  while IFS=$'\t' read -r k v; do
-    [[ -n "$k" ]] || continue
-    case ",$CUR_HAND" in *",$k,"*) continue ;; esac
-    printf '%s\t%s\t%s\n' "$rel" "$k" "$(_line_hash "$v")" >> "$tmpm"
-  done < <(_block_facets "$f")
-  mkdir -p "$(dirname "$MANIFEST")"
-  mv "$tmpm" "$MANIFEST"
-}
-CUR_HAND=""
+CUR_KEEP=""
 hand_kept=0
+
+# The idioms line names project-wide declarations. A copy is the generator's when it still has the
+# generator's bare list form AND either cites the extract file or stands word for word in a second
+# artifact; one that says anything else is a person's and stays.
+SHARED_IDIOMS=$(mktemp "${TMPDIR:-/tmp}/anchor-idioms.XXXXXX")
+{ grep -rhE --include='*.md' '^> - \*\*Detected (load-bearing idioms|base classes)\*\*: ' \
+    "$TARGET/.claude/commands" "$TARGET/.claude/agents" "$TARGET/.claude/skills" "$TARGET/.claude/rules" \
+    "$TARGET/ai/patterns" 2>/dev/null || true; } | sort | uniq -d > "$SHARED_IDIOMS"
 
 # --- Marker corruption: never write into a file whose marker set is not one clean pair ------
 #
 # Counted at column 0 OUTSIDE fences, the same reading has_live_anchor() uses. A second live
 # start (nested or sequential), a start with no end, or an end with no start means the next
 # rewrite cannot know which block is the generator's: an inject would add a second pair, and a
-# repair would edit whichever block awk met first. MEASURED on a real monorepo: one skill with
+# rewrite would edit whichever block awk met first. MEASURED on a real monorepo: one skill with
 # six live blocks (five holding a literal `...content...`) and one agent with a nested start;
 # both were "already anchored" here, so every run left them as they were and the knowledge
 # audit (KN-15) flagged them forever. Report and skip; a human decides which block is real.
@@ -761,152 +690,160 @@ marker_corruption() {
   ' "$1" 2>/dev/null
 }
 
-# Rewrite generator-owned lines inside the ONE live block: the legacy header (mode header) or
-# the five profile facet lines (mode facets). Hand-written lines are never matched: a facet line
-# is recognised only by the exact prefix build_block() writes, `> - **<Facet>** (`.claude/
-# codebase-profile.md:<n>`): `, and the header only by the legacy script path. Output goes to
-# stdout; the caller compares it with the file (cmp) and moves it into place atomically.
-rewrite_block_lines() {
-  HAND="$CUR_HAND" MODE="$2" HDR="$ANCHOR_HEADER" F_A="$FACET_ARCH" F_N="$FACET_NAMING" F_T="$FACET_TESTING" \
-  F_D="$FACET_DATA" F_E="$FACET_ERR" awk '
-    BEGIN { m["Architecture"] = ENVIRON["F_A"]; m["Naming"] = ENVIRON["F_N"]; m["Testing"] = ENVIRON["F_T"]
-            m["Data access"] = ENVIRON["F_D"]; m["Error handling"] = ENVIRON["F_E"] }
-    /^[[:space:]]*```/ { fence = !fence; print; next }
-    !fence && /^<!-- project-specific:start -->[[:space:]]*$/ { inb = 1; print; next }
-    !fence && /^<!-- project-specific:end -->[[:space:]]*$/ { inb = 0; print; next }
-    inb && !fence && ENVIRON["MODE"] == "header" && /^>[[:space:]]*Auto-populated by `scripts\/apply-anchors\.sh`/ { print ENVIRON["HDR"]; next }
-    inb && !fence && ENVIRON["MODE"] == "header" && /^>[[:space:]]*Auto-populated by .*_extracted-idioms\.md/ { print ENVIRON["HDR"]; next }
-    inb && !fence && ENVIRON["MODE"] == "header" && /^> - \*\*Detected load-bearing idioms\*\* \(`_extracted-idioms\.md`\): / {
-      line = $0; sub(/ \(`_extracted-idioms\.md`\)/, "", line); print line; next }
-    inb && !fence && ENVIRON["MODE"] == "header" && /^> - \*\*Stack placeholders pending\*\*: .*_extracted-/ {
-      line = $0; sub(/ — Phase 4\.6-DEEP \/ REFINE substitutes from .*$/, " — `/setup-project --refine` substitutes them from the project'"'"'s code.", line); print line; next }
-    inb && !fence && ENVIRON["MODE"] == "facets" && /^> - \*\*(Architecture|Naming|Testing|Data access|Error handling)\*\* \(`\.claude\/codebase-profile\.md:[0-9]+`\): / {
-      k = $0; sub(/^> - \*\*/, "", k); sub(/\*\*.*$/, "", k)
-      if (index("," ENVIRON["HAND"], "," k ",")) { print; next }
-      if (m[k] != "" && m[k] != $0) { print m[k]; next }
+# --- Which lines of an existing block are the generator's ---------------------------------
+#
+# long_line() is true for a line an EARLIER release wrote and the short form does not carry. Each
+# shape is matched whole, never by a word in it, so a line a person or the REFINE step added, and a
+# generated line a person extended, are not matched and stay. Shared by block_state (read) and
+# shorten_block (write): one definition, or --check and --apply would disagree.
+BLOCK_AWK='
+  function cite_is_generated(l,   m, t, a, i, n) {
+    if (l !~ /^>[[:space:]]*Cite-able sources: .*top-level:/) return 0
+    m = l; sub(/^>[[:space:]]*Cite-able sources:[[:space:]]*/, "", m); sub(/,?[[:space:]]*top-level:.*$/, "", m); gsub(/`/, "", m)
+    n = split(m, a, /,[[:space:]]*/)
+    for (i = 1; i <= n; i++)
+      if (a[i] !~ /^([A-Za-z0-9_.-]+\/)*(package\.json|tsconfig\.json|vite\.config\.ts|next\.config\.js|pyproject\.toml|pom\.xml|go\.mod|Gemfile|composer\.json|Cargo\.toml)$/ && a[i] != "(none detected)") return 0
+    t = l; sub(/^.*top-level:[[:space:]]*/, "", t); sub(/\.[[:space:]]*$/, "", t)
+    if (t ~ /^<[^>]*>$/) return 1
+    gsub(/`/, "", t)
+    n = split(t, a, /,[[:space:]]*/)
+    for (i = 1; i <= n; i++) {
+      if (a[i] ~ /^[A-Za-z0-9_.\/-]*$/) continue
+      if (a[i] ~ /^[A-Za-z0-9_.\/-]+( [A-Za-z0-9_.-]+\/[A-Za-z0-9_.\/-]*)+$/) continue
+      return 0
     }
-    { print }
+    return 1
+  }
+  function long_line(l,   k, v) {
+    if (l ~ /^## Project-specific \(auto-generated, regenerate with `\/setup-project --refine`\)[[:space:]]*$/) return 1
+    if (l ~ /^>[[:space:]]*Auto-populated by (`scripts\/apply-anchors\.sh`|Refract.s anchor generator) /) return 1
+    if (l ~ /^> - \*\*(Architecture|Naming|Testing|Data access|Error handling)\*\* \(`\.claude\/codebase-profile\.md:[0-9]+`\): /) {
+      k = l; sub(/^> - \*\*/, "", k); sub(/\*\*.*$/, "", k)
+      return index("," ENVIRON["KEEP"], "," k ",") ? 0 : 1
+    }
+    if (l ~ /^> - \*\*Detected (load-bearing idioms|base classes)\*\*( \(`_extracted-idioms\.md`\))?: /) {
+      v = l; sub(/^[^:]*: /, "", v)
+      if (v !~ /^`[^`]+`( \(`[^`]+`\))?(, `[^`]+`( \(`[^`]+`\))?)*[[:space:]]*$/) return 0
+      return (l ~ /\(`_extracted-idioms\.md`\): / || (l in shared)) ? 1 : 0
+    }
+    if (l ~ /^> - \*\*Stack placeholders pending\*\*: [0-9]+ `<TBD:\.\.\.>` token\(s\) in this file( — (`\/setup-project --refine` substitutes them from the project.s code|Phase 4\.6-DEEP \/ REFINE substitutes from `_extracted-codebase\.md` \/ `_extracted-idioms\.md`))?\.[[:space:]]*$/) return 1
+    return cite_is_generated(l)
+  }
+  function relevance(l) { return l ~ /^>[[:space:]]*-[[:space:]]*\*\*(Where this applies here|Relevance UNCONFIRMED)\*\*/ }
+  function pointer(l) { return l ~ /^> - \*\*Project facts\*\*/ }
+  # The generator writes exactly two pointer forms; any other wording is a person saying it better.
+  function pointer_is_generated(l) {
+    return l ~ /^> - \*\*Project facts\*\*: read § .+ in `\.claude\/codebase-profile\.md` before you act; this block does not repeat them\.$/ ||
+           l ~ /^> - \*\*Project facts\*\*: <none — [^>]*>$/
+  }
+  BEGIN { while ((getline _s < ENVIRON["SHARED"]) > 0) shared[_s] = 1 }
+'
+
+# "<n generator lines of the long form> <has a relevance line> <pointer: ok|stale|missing>"
+block_state() {
+  KEEP="$CUR_KEEP" SHARED="$SHARED_IDIOMS" PTR="$POINTER" awk "$BLOCK_AWK"'
+    /^[[:space:]]*```/ { fence = !fence; next }
+    fence { next }
+    /^<!-- project-specific:start -->[[:space:]]*$/ { inb = 1; next }
+    /^<!-- project-specific:end -->[[:space:]]*$/ { inb = 0; next }
+    !inb { next }
+    long_line($0) { n++ }
+    relevance($0) { rel = 1 }
+    pointer($0) { if (ptr != "ok") ptr = (pointer_is_generated($0) && $0 != ENVIRON["PTR"]) ? "stale" : "ok" }
+    END { print n + 0, rel + 0, (ptr == "" ? "missing" : ptr) }
   ' "$1"
 }
 
-# 0 = the block would change under rewrite_block_lines <mode>. Writes nothing.
-block_lines_stale() {
-  local out
-  out=$(mktemp "${TMPDIR:-/tmp}/anchor-chk.XXXXXX")
-  rewrite_block_lines "$1" "$2" > "$out"
-  if cmp -s "$out" "$1"; then rm -f "$out"; return 1; fi
-  rm -f "$out"; return 0
+# Move a rewritten copy over its artifact. The temp file stands beside the target, so `mv` is a
+# rename: a killed run leaves the old file or the new one, never a prefix. MEASURED: an in-place
+# `cat` was interrupted and left a 206-line agent holding its first 17 lines.
+commit_rewrite() {
+  local tmp="$1" f="$2" m
+  m=$(stat -c '%a' "$f" 2>/dev/null || stat -f '%Lp' "$f" 2>/dev/null || echo 644)
+  chmod "$m" "$tmp"; mv "$tmp" "$f"
 }
 
-# Apply rewrite_block_lines in place: a temp file beside the target, then an atomic rename.
-apply_block_lines() {
+# Rewrite the one live block in the short form: heading, relevance line, pointer, then every line
+# that is not the generator's, in its own order. $2 = a new relevance line, or empty to keep the
+# block's own. Bytes outside the markers do not move.
+shorten_block() {
   local f="$1" tmp
-  tmp=$(mktemp "${f}.anchor-lines.XXXXXX")
-  rewrite_block_lines "$f" "$2" > "$tmp" && { _m=$(stat -c '%a' "$f" 2>/dev/null || stat -f '%Lp' "$f" 2>/dev/null || echo 644); chmod "$_m" "$tmp"; mv "$tmp" "$f"; }
+  tmp=$(mktemp "${f}.anchor-short.XXXXXX")
+  KEEP="$CUR_KEEP" SHARED="$SHARED_IDIOMS" PTR="$POINTER" REL="$2" HEAD="$BLOCK_HEADING" awk "$BLOCK_AWK"'
+    function flush_block(   i, first, own) {
+      while (nk > 0 && kept[nk] ~ /^[[:space:]]*$/) nk--
+      first = 1
+      for (i = 1; i <= nk; i++) if (kept[i] ~ /^## /) own = 1
+      if (own && !gen && kept[1] ~ /^## /) { print kept[1]; print ""; first = 2 }
+      else if (gen || !own) { print ENVIRON["HEAD"]; print "" }
+      while (first <= nk && kept[first] ~ /^[[:space:]]*$/) first++
+      print (ENVIRON["REL"] != "" ? ENVIRON["REL"] : rel)
+      print (ptr != "" ? ptr : ENVIRON["PTR"])
+      if (first <= nk && kept[first] !~ /^>/) print ""
+      for (i = first; i <= nk; i++) print kept[i]
+      print ""
+    }
+    !inb {
+      print
+      if ($0 ~ /^[[:space:]]*```/) fence = !fence
+      else if (!fence && /^<!-- project-specific:start -->[[:space:]]*$/) inb = 1
+      next
+    }
+    /^[[:space:]]*```/ { bfence = !bfence; kept[++nk] = $0; after = 0; next }
+    bfence { kept[++nk] = $0; next }
+    /^<!-- project-specific:end -->[[:space:]]*$/ { flush_block(); inb = 0; print; next }
+    long_line($0) { if (/^## /) gen = 1; after = 1; next }
+    $0 == ENVIRON["HEAD"] { gen = 1; after = 1; next }
+    relevance($0) && rel == "" { rel = $0; after = 1; next }
+    pointer($0) { if (!pointer_is_generated($0)) ptr = $0; after = 1; next }
+    after && /^>[[:space:]]*$/ { next }
+    /^[[:space:]]*$/ { if (nk == 0 || (after && kept[nk] ~ /^[[:space:]]*$/)) next; kept[++nk] = $0; next }
+    { kept[++nk] = $0; after = 0 }
+  ' "$f" > "$tmp" && commit_rewrite "$tmp" "$f"
   rm -f "$tmp"
 }
 
-# --- Stale-anchor repair (migration for content this script already shipped) --------
-#
-# An anchor block's `Cite-able sources: …, top-level: <value>` tail is the only path this
-# script emits UNBACKTICKED, and for a long time its value was hard-coded to `src/`. Every
-# artifact anchored by that build carries a directory that may not exist in the target, and
-# because those artifacts are "already anchored" no later run ever looked at them again.
-# These two helpers make the skip conditional: detect a top-level citation that no longer
-# resolves, and rewrite that ONE line to the value the current run computed.
-
-# 0 = the file's anchor block cites a top-level dir that does not resolve in $TARGET
-#     (or cites a <placeholder> instead of a path). 1 = its citation is fine / absent.
-anchor_toplevel_is_stale() {
-  local f="$1" line val d
-  line=$(grep -m1 -E '^>[[:space:]]*Cite-able sources:' "$f" 2>/dev/null || true)
-  # NO citation line at all, inside a file that HAS an anchor, is the worst of the three states
-  # and used to be the one that returned "fine". MEASURED: after a skill-shape migration,
-  # .claude/skills/composite-surface-check/SKILL.md was the single artifact in its repo carrying
-  # an anchor block and no `Cite-able sources:` line — 119 artifacts had an anchor end tag, 118
-  # had a citation — and no later run ever looked at it again, because "already anchored" plus
-  # "citation absent → not stale" is a permanent skip. An anchor with no citation is stale.
-  if [[ -z "$line" ]]; then
-    grep -qE '^<!-- project-specific:start -->[[:space:]]*$' "$f" 2>/dev/null && return 0
-    return 1
-  fi
-  val="${line#*top-level:}"
-  [[ "$val" == "$line" ]] && return 1          # no top-level clause at all
-  val="${val%.}"
-  # A <placeholder> value is stale whenever the current run DID resolve real dirs.
-  case "$val" in
-    *"<"*) [[ "$SRC_DIRS" == "<"* ]] && return 1; return 0 ;;
-  esac
-  # Otherwise: every cited entry must resolve as a directory under the target.
-  #
-  # Split on WHITESPACE as well as commas. This script emits the comma form, but the form it
-  # emitted before that was space-separated (`top-level: src/assets src/components
-  # src/composables.`), and splitting on commas alone turned those three real directories into
-  # one 43-character token that resolves as nothing — so every artifact carrying the older
-  # form was declared stale and overwritten. On the run that exposed this, that verdict was
-  # wrong for all 118 artifacts in the target and the replacement value was worse than what it
-  # replaced. A citation whose parts all resolve is NOT stale, whichever separator wrote it.
-  # Fixture: scripts/test-anchor-citations.sh § 2.
-  while IFS= read -r d; do
-    d="${d%/}"
-    [[ -z "$d" ]] && continue
-    [[ -d "$TARGET/$d" ]] || return 0
-  done < <(printf '%s\n' "$val" | tr ',[:space:]' '\n\n' | tr -d '`' \
-           | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$')
-  return 1
+# A block already in the short form keeps every line where it stands; only the line that went
+# stale is replaced. $2 = relevance | pointer, $3 = the new line.
+replace_block_line() {
+  local f="$1" tmp
+  tmp=$(mktemp "${f}.anchor-line.XXXXXX")
+  WHICH="$2" LINE="$3" SHARED="$SHARED_IDIOMS" awk "$BLOCK_AWK"'
+    /^[[:space:]]*```/ { fence = !fence; print; next }
+    !fence && /^<!-- project-specific:start -->[[:space:]]*$/ { inb = 1 }
+    !fence && /^<!-- project-specific:end -->[[:space:]]*$/ { inb = 0 }
+    inb && !fence && !done && ((ENVIRON["WHICH"] == "relevance" && relevance($0)) ||
+                               (ENVIRON["WHICH"] == "pointer" && pointer($0) && pointer_is_generated($0))) {
+      print ENVIRON["LINE"]; done = 1; next
+    }
+    { print }
+  ' "$f" > "$tmp" && commit_rewrite "$tmp" "$f"
+  rm -f "$tmp"
 }
 
-# ---- anchor UNIQUENESS: the per-artifact line, retro-fitted -----------------------------
-#
-# THE DEFECT. Anchoring coverage reads 100% and says almost nothing. MEASURED: the reference monorepo
-# 195 anchored artifacts / 20 distinct anchor bodies / largest identical group 110 (56%);
-# the sibling repo 88 / 11 / 57 (65%). The target's own report already names it — "Distinct anchor
-# bodies: 16 of 106 anchored (15%) … a global constant wearing a citation costume" — while
-# audit-setup.sh C2d printed "ok anchoring coverage 100%" in the same run.
-#
-# THE CAUSE IS A MISSING MIGRATION, not a missing idea. `artifact_relevance_line` already
-# produces a line that differs for every artifact whose subject differs, and every block this
-# script INJECTS carries one. But an artifact anchored by an EARLIER release is "already
-# anchored", so it is skipped forever and keeps the generator's old, identical body — the exact
-# shape of the `src/.` citation defect one function above, which was fixed the same way.
-#
-# So: one line, added in place, to a block that has none. Everything else in the block —
-# including hand-written depth under the anchor — is left byte-for-byte alone.
-# Fixture: scripts/test-anchor-citations.sh § 9.
-block_is_generated() {   # 1 only for a hand-written block: its own `## ` heading, no generator line
+# 1 only for a hand-written block: its own `## ` heading and no generator line. Nothing is added to
+# it. MEASURED: an always-loaded rule's hand-written block got "Where this applies here …
+# responsive.mjs:7" and a citation line above the project's own heading.
+block_is_generated() {
   awk '
     /^[[:space:]]*```/ { fence = !fence; next }
     fence { next }
     /^<!-- project-specific:start -->[[:space:]]*$/ { inb = 1; next }
     /^<!-- project-specific:end -->[[:space:]]*$/ { inb = 0; next }
     inb && (/^## Project-specific \(auto-generated/ || /^>[[:space:]]*(Auto-populated by|Generated from|Cite-able sources:)/ ||
-            /^> - \*\*(Architecture|Naming|Testing|Data access|Error handling|Where this applies here|Relevance UNCONFIRMED)\*\*/) { gen = 1 }
+            /^> - \*\*(Architecture|Naming|Testing|Data access|Error handling|Project facts|Where this applies here|Relevance UNCONFIRMED)\*\*/) { gen = 1 }
     inb && /^## / && !/^## Project-specific \(auto-generated/ { own = 1 }
     END { exit (own && !gen) ? 1 : 0 }
   ' "$1" 2>/dev/null
 }
 
-anchor_lacks_relevance() {
-  local f="$1"
-  awk '
-    /^<!-- project-specific:start -->[[:space:]]*$/ { inb=1; next }
-    inb && /^<!-- project-specific:end -->[[:space:]]*$/ { inb=0 }
-    inb && (/^>[[:space:]]*-[[:space:]]*\*\*Where this applies here\*\*/ ||
-            /^>[[:space:]]*-[[:space:]]*\*\*Relevance UNCONFIRMED\*\*/) { found=1 }
-    END { exit found ? 1 : 0 }
-  ' "$f" 2>/dev/null
-}
-
-# A relevance line whose EVIDENCE FILE no longer exists. Distinct from anchor_lacks_relevance,
-# which asks only whether the line is PRESENT.
+# A relevance line whose EVIDENCE FILE no longer exists.
 #
 # MEASURED on a real monorepo: 10 artifacts cited `apps/web/tailwind.config.ts:8` in their
 # "Where this applies here" line. The project had migrated Tailwind 3 → 4, which is CSS-first and
 # ships no config file, so that path had not existed for weeks. `audit-anchoring.sh` reported all
-# ten as cross-project leaks — correctly — and every re-run of THIS script printed
-# "Stale citations repaired: 0" and skipped them as `already anchored`, because the only staleness
-# test read the `top-level:` DIRECTORIES in the Cite-able-sources line. Those all resolved. The
-# file citation beside them was never looked at by anything that could fix it.
+# ten as cross-project leaks — correctly — and every re-run of THIS script skipped them as
+# `already anchored`: nothing that could fix the citation ever looked at it.
 #
 # That is the worst shape a check can have: an audit that flags a defect forever and a repairer
 # that cannot see it. A citation is a claim about the codebase NOW, so it is re-verified on every
@@ -927,76 +864,6 @@ anchor_relevance_is_stale() {
   [[ -z "$path" ]] && return 1
   [[ -e "$TARGET/$path" ]] && return 1
   return 0
-}
-
-# Replace the existing relevance line with a freshly computed one. Only that line changes.
-replace_relevance_line() {
-  local f="$1" line="$2" tmp
-  tmp=$(mktemp "${f}.anchor-relev-fix.XXXXXX")
-  REL_LINE="$line" awk '
-    /^>[[:space:]]*-[[:space:]]*\*\*Where this applies here\*\*/ && !done {
-      print ENVIRON["REL_LINE"]; done=1; next
-    }
-    { print }
-  ' "$f" > "$tmp" && { _m=$(stat -c '%a' "$f" 2>/dev/null || stat -f '%Lp' "$f" 2>/dev/null || echo 644); chmod "$_m" "$tmp"; mv "$tmp" "$f"; }
-  rm -f "$tmp"
-}
-
-# Insert the relevance line immediately BEFORE the Cite-able-sources line (the block's last
-# content line), or immediately before the end marker when there is no citation line yet.
-# WHY `mv` AND NOT `cat "$tmp" > "$f"` — a killed run must not eat an artifact.
-#
-# `cat "$tmp" > "$f"` truncates the target and then copies into it, so the file is invalid for
-# the whole copy and whatever prefix landed is what survives a kill. MEASURED on a live Vue
-# portal: this pass was interrupted mid-run by a harness timeout and
-# `.claude/agents/design-system-architect.md` was left holding its first 17 lines — the anchor
-# block alone, 189 lines of agent body gone. The run's own backup still had the 206-line file,
-# so nothing was lost permanently, but the artifact in the tree was destroyed and only the
-# NEXT audit's KNOWLEDGE_LOSS check noticed.
-#
-# `mv` into the same directory is a rename: the target is either the old file or the new one,
-# never a prefix of either. inject_block() below already did this; these two did not.
-insert_relevance_line() {
-  local f="$1" line="$2" tmp
-  # Beside the target, not in TMPDIR: `mv` is an atomic rename only within one filesystem.
-  tmp=$(mktemp "${f}.anchor-relev.XXXXXX")
-  REL_LINE="$line" awk '
-    /^<!-- project-specific:start -->[[:space:]]*$/ { inb=1; print; next }
-    inb && !done && /^>[[:space:]]*Cite-able sources:/ { print ENVIRON["REL_LINE"]; done=1; print; next }
-    inb && !done && /^<!-- project-specific:end -->[[:space:]]*$/ { print ENVIRON["REL_LINE"]; done=1; inb=0; print; next }
-    inb && /^<!-- project-specific:end -->[[:space:]]*$/ { inb=0 }
-    { print }
-  ' "$f" > "$tmp" && { _m=$(stat -c '%a' "$f" 2>/dev/null || stat -f '%Lp' "$f" 2>/dev/null || echo 644); chmod "$_m" "$tmp"; mv "$tmp" "$f"; }
-  rm -f "$tmp"
-}
-
-# Rewrite the Cite-able-sources line in place from the values this run computed.
-# Only that line changes; the rest of the block (including hand-added depth) is untouched.
-repair_citeable_line() {
-  local f="$1" tmp
-  tmp=$(mktemp "${f}.anchor-repair.XXXXXX")
-  # Two modes, because the line may be WRONG or may be MISSING. Rewriting handles the first;
-  # the second needs an insert, immediately after the anchor's start marker, or the artifact
-  # keeps its anchor and never gains a citation (see anchor_toplevel_is_stale's [[ -z ]] arm).
-  if grep -qE '^>[[:space:]]*Cite-able sources:' "$f" 2>/dev/null; then
-    MANIFESTS="$MANIFESTS" SRC_DIRS="$SRC_DIRS" awk '
-      /^>[[:space:]]*Cite-able sources:/ && !done {
-        printf "> Cite-able sources: %s, top-level: %s.\n", ENVIRON["MANIFESTS"], ENVIRON["SRC_DIRS"]
-        done = 1
-        next
-      }
-      { print }
-    ' "$f" > "$tmp" && { _m=$(stat -c '%a' "$f" 2>/dev/null || stat -f '%Lp' "$f" 2>/dev/null || echo 644); chmod "$_m" "$tmp"; mv "$tmp" "$f"; }
-  else
-    MANIFESTS="$MANIFESTS" SRC_DIRS="$SRC_DIRS" awk '
-      { print }
-      /^<!-- project-specific:start -->[[:space:]]*$/ && !done {
-        printf "> Cite-able sources: %s, top-level: %s.\n", ENVIRON["MANIFESTS"], ENVIRON["SRC_DIRS"]
-        done = 1
-      }
-    ' "$f" > "$tmp" && { _m=$(stat -c '%a' "$f" 2>/dev/null || stat -f '%Lp' "$f" 2>/dev/null || echo 644); chmod "$_m" "$tmp"; mv "$tmp" "$f"; }
-  fi
-  rm -f "$tmp"
 }
 
 # ---------- Inject into eligible artifacts ----------
@@ -1095,15 +962,41 @@ backup_dir="$TARGET/.claude/backups/anchors-$ts"
 
 injected=0
 already=0
-repaired=0
+shortened=0
+repointed=0
 relev=0
-reanchored=0
-headers=0
 corrupted=0
 orphans=0
 processed=0
 stale=0
 unanchored=0
+
+_SEEN_FILES=$(mktemp "${TMPDIR:-/tmp}/anchor-seen.XXXXXX")
+
+# A line that is not the generator's stays, wherever it is. The same line in ten or more blocks is a
+# project fact standing in the wrong file: name it, so a person can move it to the profile once.
+report_repeated_lines() {
+  local rows
+  rows=$(tr '\n' '\0' < "$_SEEN_FILES" | xargs -0 awk '
+    FNR == 1 { fence = 0; inb = 0 }
+    /^[[:space:]]*```/ { fence = !fence; next }
+    fence { next }
+    /^<!-- project-specific:start -->[[:space:]]*$/ { inb = 1; next }
+    /^<!-- project-specific:end -->[[:space:]]*$/ { inb = 0; next }
+    !inb || !/[A-Za-z0-9]/ || /^## Project-specific/ { next }
+    /^> - \*\*(Where this applies here|Relevance UNCONFIRMED|Project facts)\*\*/ { next }
+    { print }' 2>/dev/null | sort | uniq -c | sort -rn | awk '$1 >= 10 { n = $1; sub(/^ *[0-9]+ /, ""); printf "  %d blocks: %s\n", n, substr($0, 1, 110) }' || true)
+  [[ -n "$rows" ]] || return 0
+  echo "Hand-written lines repeated in 10 or more blocks (kept; one copy belongs in codebase-profile.md):"
+  printf '%s\n' "$rows"
+}
+
+backup_once() {  # one backup per artifact per run, taken before its first write
+  local bak="$backup_dir/${1#$TARGET/}"
+  [[ -f "$bak" ]] && return 0
+  mkdir -p "$(dirname "$bak")"
+  cp "$1" "$bak"
+}
 
 echo "=== apply-anchors ==="
 echo "Target:  $TARGET"
@@ -1111,11 +1004,6 @@ echo "Mode:    $([[ $APPLY -eq 1 ]] && echo APPLY || { [[ $CHECK -eq 1 ]] && ech
 [[ -n "$ONLY" ]] && echo "Only:   $ONLY"
 echo "Profile: $PROFILE"
 [[ $CHECK -eq 0 ]] && echo "Scan:    $SCAN"
-if [[ -f "$IDIOMS" ]]; then
-  echo "Idioms:  $IDIOMS  (architecture fingerprint — anchors will name detected load-bearing idioms)"
-else
-  echo "Idioms:  (absent — anchors will be 5-facet only; Phase 2.5 was skipped or had no signal)"
-fi
 echo ""
 
 for kind in commands agents skills rules ai-patterns; do
@@ -1128,6 +1016,7 @@ for kind in commands agents skills rules ai-patterns; do
     base="${f#"$tgt_dir"/}"
     [[ "$base" == _* ]] && continue
     processed=$((processed + 1))
+    printf '%s\n' "$f" >> "$_SEEN_FILES"
 
     # Pack-derived? (compared on the form-independent identity, so a dir-form
     # `<name>/SKILL.md` target matches the pack's `<name>.md` identity key)
@@ -1145,159 +1034,77 @@ for kind in commands agents skills rules ai-patterns; do
       continue
     fi
 
-    CUR_HAND=$(hand_facets "$f")
-    if [[ -n "$CUR_HAND" ]]; then
-      echo "  HAND-KEPT ${f#$TARGET/}  (facet(s) written by hand, not by the generator: ${CUR_HAND%,} — kept; bring codebase-profile.md up to date to regenerate them)"
-      hand_kept=$((hand_kept + 1))
-    fi
+    # Only the generator's own lines can be stale: a hand-written block, and a person's line inside a
+    # generated one, are never compared and never dropped.
+    if has_live_anchor "$f"; then
+      if ! block_is_generated "$f"; then already=$((already + 1)); continue; fi
 
-    # --check: report, write nothing, search nothing. The three generator-owned shapes a project
-    # change can falsify are checked; hand-written lines are never compared.
-    if [[ $CHECK -eq 1 ]]; then
-      if has_live_anchor "$f"; then
-        why=""
-        block_lines_stale "$f" facets && why="facet line(s) differ from codebase-profile.md"
-        block_lines_stale "$f" header && why="${why:+$why; }header, idioms or placeholder line names a framework or extract file"
-        anchor_relevance_is_stale "$f" && why="${why:+$why; }relevance line cites a file that is gone"
-        if [[ -n "$why" ]]; then
-          echo "  STALE   $kind/$base  ($why)"
-          stale=$((stale + 1))
-        else
-          already=$((already + 1))
-        fi
-      else
-        echo "  UNANCHORED $kind/$base"
-        unanchored=$((unanchored + 1))
+      CUR_KEEP=$(kept_facets "$f")
+      if [[ -n "$CUR_KEEP" ]]; then
+        echo "  HAND-KEPT ${f#$TARGET/}  (facet line(s) codebase-profile.md does not hold: ${CUR_KEEP%,} — kept; put them in the profile and the next run drops them here)"
+        hand_kept=$((hand_kept + 1))
       fi
+      artifact_pointer "$(artifact_identity "$base")"
+      read -r n_long has_rel ptr_state < <(block_state "$f")
+      rel_dead=0; anchor_relevance_is_stale "$f" && rel_dead=1
+      # Zero facets: there is no section to send a reader to, so what the block says stays.
+      if [[ "$facts_resolved" -eq 0 ]]; then n_long=0; ptr_state=ok; fi
+
+      why=""
+      if [[ "$n_long" -gt 0 || "$ptr_state" == missing ]]; then
+        action=SHORTEN; why="long form: $n_long line(s) that codebase-profile.md already holds"
+        [[ "$n_long" -eq 0 ]] && why="no line says which profile section to read"
+        [[ "$has_rel" -eq 0 ]] && why="$why; no per-artifact line"
+        [[ "$rel_dead" -eq 1 ]] && why="$why; relevance line cites a file that is gone"
+      elif [[ "$ptr_state" == stale ]]; then
+        action=POINTER; why="the profile sections it names are not the ones to read now"
+        [[ "$rel_dead" -eq 1 ]] && why="$why; relevance line cites a file that is gone"
+      elif [[ "$rel_dead" -eq 1 ]]; then
+        action=RELEV; why="relevance line cites a file that is gone"
+      elif [[ "$has_rel" -eq 0 ]]; then
+        action=SHORTEN; why="no per-artifact line"
+      fi
+
+      if [[ -z "$why" ]]; then already=$((already + 1)); continue; fi
+      if [[ $CHECK -eq 1 ]]; then
+        echo "  STALE   $kind/$base  ($why)"
+        stale=$((stale + 1))
+        continue
+      fi
+      if [[ "$APPLY" -eq 1 ]]; then
+        backup_once "$f"
+        rel_new=""
+        [[ "$has_rel" -eq 0 || "$rel_dead" -eq 1 ]] && rel_new=$(artifact_relevance_line "$f")
+        if [[ "$action" == SHORTEN ]]; then
+          shorten_block "$f" "$rel_new"
+        else
+          [[ -n "$rel_new" ]] && replace_block_line "$f" relevance "$rel_new"
+          [[ "$action" == POINTER ]] && replace_block_line "$f" pointer "$POINTER"
+        fi
+        echo "  $action  ${f#$TARGET/}  ($why)"
+      else
+        echo "  would-$action $kind/$base  ($why)"
+      fi
+      case "$action" in SHORTEN) shortened=$((shortened + 1)) ;; POINTER) repointed=$((repointed + 1)) ;; esac
+      [[ "$has_rel" -eq 0 || "$rel_dead" -eq 1 ]] && relev=$((relev + 1))
       continue
     fi
 
-    # Already anchored?
-    # Two ways a marker can appear without being a live anchor, both of which must NOT
-    # count as anchored:
-    #   1. inline in prose / backticks — "the `<!-- project-specific:start -->` block"
-    #      (excluded by the `^...$` anchors inside has_live_anchor)
-    #   2. at column 0 but inside a ``` fence — a worked example in a file that TEACHES
-    #      the marker convention (excluded by has_live_anchor's fence tracking)
-    # See has_live_anchor above for the deadlock this second case used to cause.
-    #
-    # An already-anchored file is NOT unconditionally skipped any more. HISTORY: the
-    # `top-level:` half of the Cite-able-sources line used to be hard-coded to `src/`, so
-    # every artifact anchored by an older build of this script carries a directory that may
-    # not exist in the target. Measured on a live NestJS monorepo: 225 of 254 anchored
-    # artifacts cited `src/.` and there is no `src/` there. Because those files were already
-    # anchored, every subsequent run skipped them and the fabrication was permanent — the
-    # generator was fixed with NO migration for the content it had already shipped. So:
-    # when the block's own top-level citation no longer resolves on disk, repair that ONE
-    # line in place. Everything else in the block — including any hand-written depth a
-    # human added under the anchor — is left byte-for-byte alone.
-    if has_live_anchor "$f"; then
-      touched_this_file=0
-      # A block the project wrote by hand (no generator heading, header or facet in it) is the
-      # project's: no citation or relevance line is added to it. MEASURED: an always-loaded rule's
-      # hand-written block got "Where this applies here … responsive.mjs:7" and a citation line
-      # above the project's own heading.
-      _gen_block=1
-      block_is_generated "$f" || _gen_block=0
-      if [[ "$_gen_block" -eq 1 ]] && anchor_toplevel_is_stale "$f"; then
-        if [[ "$APPLY" -eq 1 ]]; then
-          mkdir -p "$backup_dir"
-          rel="${f#$TARGET/}"
-          bak="$backup_dir/$rel"
-          mkdir -p "$(dirname "$bak")"
-          [[ -f "$bak" ]] || { mkdir -p "$(dirname "$bak")"; cp "$f" "$bak"; }
-          repair_citeable_line "$f"
-          echo "  REPAIR  $rel  (stale top-level citation refreshed)"
-        else
-          echo "  would-REPAIR $kind/$base  (stale top-level citation)"
-        fi
-        repaired=$((repaired + 1))
-        touched_this_file=1
-      fi
-      # The uniqueness migration. An anchor written by an earlier release carries no
-      # per-artifact line, so it is byte-identical to every other block that release wrote —
-      # and "already anchored" meant it could never be improved. Add the one line that makes
-      # the block about THIS artifact; touch nothing else.
-      if [[ "$_gen_block" -eq 0 ]]; then
-        :
-      elif anchor_lacks_relevance "$f"; then
-        if [[ "$APPLY" -eq 1 ]]; then
-          mkdir -p "$backup_dir"
-          rel="${f#$TARGET/}"
-          bak="$backup_dir/$rel"
-          mkdir -p "$(dirname "$bak")"
-          [[ -f "$bak" ]] || cp "$f" "$bak"
-          insert_relevance_line "$f" "$(artifact_relevance_line "$f")"
-          echo "  RELEV   $rel  (per-artifact relevance line added to an existing anchor)"
-        else
-          echo "  would-RELEV $kind/$base  (anchor has no per-artifact relevance line)"
-        fi
-        relev=$((relev + 1))
-        touched_this_file=1
-      elif anchor_relevance_is_stale "$f"; then
-        # Present but pointing at a file that is gone. Recompute from the codebase as it is now.
-        if [[ "$APPLY" -eq 1 ]]; then
-          mkdir -p "$backup_dir"
-          rel="${f#$TARGET/}"
-          bak="$backup_dir/$rel"
-          mkdir -p "$(dirname "$bak")"
-          [[ -f "$bak" ]] || cp "$f" "$bak"
-          replace_relevance_line "$f" "$(artifact_relevance_line "$f")"
-          echo "  RELEV   $rel  (relevance line cited a file that no longer exists — recomputed)"
-        else
-          echo "  would-RELEV $kind/$base  (relevance line cites a file that no longer exists)"
-        fi
-        relev=$((relev + 1))
-        touched_this_file=1
-      fi
-      # The re-anchor (learning KN-13 / KN-14, and KN-05 for the header). A facet line is a
-      # projection of one profile section; when the profile is corrected, every anchor that
-      # projected the old text is stale, and "already anchored" used to mean "never looked at
-      # again". MEASURED on a real NestJS monorepo: the profile and the lockfile said Postgres and
-      # UUIDv7 while 177 installed anchors still said "MikroORM (MySQL)" and "ULID PKs", citing the
-      # very profile line that had been corrected. Only the generator-owned lines change: the
-      # legacy header and the five facet lines; any hand-written line in the block is untouched.
-      # Fixture: scripts/test-anchor-citations.sh § 12, § 13.
-      for mode in header facets; do
-        block_lines_stale "$f" "$mode" || continue
-        if [[ "$APPLY" -eq 1 ]]; then
-          mkdir -p "$backup_dir"
-          rel="${f#$TARGET/}"
-          bak="$backup_dir/$rel"
-          mkdir -p "$(dirname "$bak")"
-          [[ -f "$bak" ]] || cp "$f" "$bak"
-          apply_block_lines "$f" "$mode"
-          [[ "$mode" == facets ]] && record_manifest "$f"
-          if [[ "$mode" == header ]]; then echo "  HEADER  $rel  (framework-path header rewritten)"
-          else echo "  REANCHOR $rel  (profile facet line(s) re-derived from codebase-profile.md)"; fi
-        else
-          if [[ "$mode" == header ]]; then echo "  would-HEADER $kind/$base  (header names framework paths)"
-          else echo "  would-REANCHOR $kind/$base  (a facet line no longer matches codebase-profile.md)"; fi
-        fi
-        if [[ "$mode" == header ]]; then headers=$((headers + 1)); else reanchored=$((reanchored + 1)); fi
-        touched_this_file=1
-      done
-      [[ "$touched_this_file" -eq 0 ]] && already=$((already + 1))
+    if [[ $CHECK -eq 1 ]]; then
+      echo "  UNANCHORED $kind/$base"
+      unanchored=$((unanchored + 1))
       continue
     fi
 
     insert_line=$(find_insertion_line "$f")
 
     if [[ "$APPLY" -eq 1 ]]; then
-      # Backup
-      mkdir -p "$backup_dir"
-      rel="${f#$TARGET/}"
-      bak="$backup_dir/$rel"
-      mkdir -p "$(dirname "$bak")"
-      cp "$f" "$bak"
-
-      tbd_count=$({ grep -oE '<TBD:[^>]+>' "$f" 2>/dev/null || true; } | wc -l | tr -d ' ')
-      ANCHOR_BLOCK=$(build_block "${tbd_count:-0}" "$(artifact_relevance_line "$f")")
+      backup_once "$f"
+      artifact_pointer "$(artifact_identity "$base")"
+      ANCHOR_BLOCK=$(build_block "$(artifact_relevance_line "$f")" "$POINTER")
       inject_block "$f" "$insert_line" "$ANCHOR_BLOCK"
       scrub_upstream_placeholder_blockquote "$f"
-      CUR_HAND=""
-      record_manifest "$f"
-      echo "  INJECT  $rel  (after line $insert_line)"
+      echo "  INJECT  ${f#$TARGET/}  (after line $insert_line)"
     else
       echo "  would-INJECT $kind/$base  (after line $insert_line)"
     fi
@@ -1313,7 +1120,7 @@ if [[ $CHECK -eq 1 ]]; then
   echo "Stale (would be rewritten):    $stale"
   echo "Unanchored (no block yet):     $unanchored"
   echo "Orphans (project-only):        $orphans"
-  echo "Hand-written facets kept:      $hand_kept  (listed above; not stale — the profile is)"
+  echo "Hand-written facets kept:      $hand_kept  (listed above; not stale)"
   if [[ "$stale" -gt 0 ]]; then
     echo "anchors: STALE — $stale artifact(s) no longer match the project; run: apply-anchors.sh $TARGET --apply"
     exit 1
@@ -1327,40 +1134,44 @@ echo "=== summary ==="
 echo "Processed:                     $processed"
 echo "Injected (or would-inject):    $injected"
 echo "Already anchored (skipped):    $already"
-echo "Stale citations repaired:      $repaired"
+echo "Long blocks shortened:         $shortened"
+echo "Profile pointers refreshed:    $repointed"
 echo "Relevance lines retro-fitted:  $relev"
-echo "Profile facets re-anchored:    $reanchored"
 echo "Hand-written facets kept:      $hand_kept"
-echo "Legacy headers rewritten:      $headers"
 echo "Marker-corrupt (left alone):   $corrupted"
 echo "Orphans (project-only):        $orphans"
 echo "Profile facts resolved:        $facts_resolved/5"
 if [[ -n "$facts_missing" ]]; then
   echo ""
   echo "WARN: $((5 - facts_resolved)) of 5 anchor facts did not resolve: $facts_missing"
-  echo "      Every injected block renders those as \`<not declared in codebase-profile.md>\`."
+  echo "      No block can send its reader to those sections."
   echo "      Expected headings in $PROFILE (either \`## Naming\` or \`## 3. Naming\` form):"
   echo "        ## Architecture / ## Naming / ## Testing / ## Data access / ## Error handling"
   echo "      Shape reference: templates/appendices.md § Appendix D."
 fi
-# Gated on `injected` alone, a REPAIR/RELEV-only run took backups and never said where — the
+[[ "$APPLY" -eq 1 && "$processed" -gt 0 ]] && report_repeated_lines
+# Gated on `injected` alone, a SHORTEN/RELEV-only run took backups and never said where — the
 # mirror of the bug above: there, a path was announced that did not exist; here, one exists and is
 # never announced. Both leave a user unable to roll back. Announce whenever the directory is real.
 if [[ "$APPLY" -eq 1 && -d "$backup_dir" ]]; then
   echo "Backups:                       $backup_dir/"
+fi
+# Only a long block needs the record of what an earlier release wrote. None is left: put it away.
+if [[ "$APPLY" -eq 1 && -z "$ONLY" && -f "$MANIFEST" && "$hand_kept" -eq 0 && "$corrupted" -eq 0 && "$facts_resolved" -gt 0 ]]; then
+  mkdir -p "$backup_dir/.claude"
+  mv "$MANIFEST" "$backup_dir/.claude/"
 fi
 [[ "$APPLY" -eq 0 ]] && echo "Dry run — pass --apply to execute."
 
 # Exit 3 — the anchor was written, and it is empty. NOT exit 1: the injection itself
 # succeeded and the run should continue; this is a REPORTED shortfall, which is the whole
 # difference between "anchored" meaning something and meaning nothing. Reserved for the
-# unambiguous case — ZERO of five facets resolved, i.e. a block whose every content line is
-# `<not declared in codebase-profile.md>` and whose five citations all point at line 1.
+# unambiguous case — ZERO of five facets resolved, i.e. a block whose pointer names no section.
 # A partial shortfall (1-4 resolved) warns above and still exits 0.
 if [[ "$facts_resolved" -eq 0 && "$injected" -gt 0 ]]; then
   echo ""
   echo "ERR: anchor blocks were built from ZERO resolved profile facts — the round-one floor"
-  echo "     is five \`<not declared…>\` lines. Fix $PROFILE (Phase 2) and re-run."
+  echo "     names no profile section to read. Fix $PROFILE (Phase 2) and re-run."
   exit 3
 fi
 exit 0

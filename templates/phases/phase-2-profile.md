@@ -235,13 +235,12 @@ Three obligations follow, each checkable against the written artifact:
 Profile content (written to `.claude/codebase-profile.md`):
 
 > **Heading contract (deterministic consumer — do not paraphrase).** `scripts/apply-anchors.sh`
-> parses this file for exactly five headings and builds the round-one `## Project-specific` block of
-> **every** pack-derived artifact out of them: `Architecture`, `Naming`, `Testing`, `Data access`,
+> parses this file for exactly five headings and points the round-one block of **every**
+> pack-derived artifact at the one or two it needs (it never copies their text): `Architecture`, `Naming`, `Testing`, `Data access`,
 > `Error handling`. Write them as H2 headings, either `## Naming` or `## 3. Naming` — the parser
 > accepts both, and the canonical shape in `templates/appendices.md § Appendix D` is the unnumbered
-> one. A heading the parser cannot find renders as `<not declared in codebase-profile.md>` in every
-> artifact in the repo, and if none of the five resolve the script exits 3 rather than shipping an
-> anchor block whose every line is a placeholder. The numbering below is prose structure for the
+> one. A heading the parser cannot find cannot be pointed at, and if none of the five resolve the
+> script exits 3: the blocks point at nothing. The numbering below is prose structure for the
 > reader; the five heading SPELLINGS are a machine contract, in the same way §11's
 > `technical_signals:` array is.
 

@@ -6,6 +6,8 @@ The two blocks `apply-pack-adaptation` writes. Every name and path in them comes
 
 ## Round one: CHANGE-anchor, CHANGE-anchor-with-warn
 
+The script's own block is two lines. Never copy profile facts into it.
+
 ```markdown
 <!-- project-specific:start -->
 ## Project-specific (<project-name>)

@@ -251,9 +251,15 @@ ANCHOR_GEN_RE = re.compile(
     r"|^>\s*Auto-populated by\b"
     r"|^>\s*-\s*\*\*(?:Architecture|Naming|Testing|Data access|Error handling|"
     r"Detected load-bearing idioms|Stack placeholders pending|"
-    r"Where this applies here|Relevance UNCONFIRMED)\*\*"
+    r"Where this applies here|Relevance UNCONFIRMED|Project facts)\*\*"
     r"|^##\s+Project-specific \(auto-generated"
 )
+# The short block: one pointer to codebase-profile.md in place of the facets, the idioms, the header
+# and the source list. A result that carries it was rewritten by apply-anchors.sh, which keeps every
+# line it did not write, so the generated lines of the long form are not owed to that result. With
+# no pointer in the result they still are, by shape.
+ANCHOR_POINTER = re.compile(r"^>\s*-\s*\*\*Project facts\*\*")
+QUOTE_BLANK = re.compile(r"^>\s*$")
 
 
 def anchor_gen_key(line):
@@ -2755,6 +2761,13 @@ def verify_invariant(original_text, result_text, corpus, target_root, fm_may_dro
         set-membership check returned True on all 23. Order is not decoration in a file an
         agent reads top-down.
     """
+    if any(ANCHOR_POINTER.match(l) for l in result_text.split("\n")):
+        kept, inside = [], False
+        for l in original_text.split("\n"):
+            inside = bool(ANCHOR_START.match(l)) or (inside and not ANCHOR_END.match(l))
+            if not (inside and (anchor_gen_key(l) or QUOTE_BLANK.match(l))):
+                kept.append(l)
+        original_text = "\n".join(kept)
     prot_lines, prot_toks, prot_regions = fingerprint(original_text, corpus, target_root)
     # A frontmatter key the RESULT still carries had its value replaced, not lost: pack wins on
     # shared keys, and frontmatter_delta reports the change. Without this, the old value of a

@@ -3,9 +3,10 @@
 #
 # Solves the M25 question: pack templates are generic on purpose. After install,
 # every pack-derived artifact in <target>/.claude/{commands,agents,skills,rules}
-# (and ai/patterns) is supposed to carry a "## Project-specific (anchored)" block
-# populated with facts cited from the codebase scan (path:line). Without that
-# block, the artifact is just a generic skeleton and gives no project-aware help.
+# (and ai/patterns) is supposed to carry a "## Project-specific" block: where the
+# artifact's subject lives (path:line), and which section of codebase-profile.md to
+# read. Without that block, the artifact is just a generic skeleton and gives no
+# project-aware help.
 #
 # This script audits per-artifact anchor coverage and writes a report. M25.1 is
 # WARN-ONLY (always exit 0). Once M25.3 (apply-anchors.sh) is in place and pack
@@ -222,6 +223,37 @@ extract_anchor_block() {
   fi
 }
 
+# --- The pointer line --------------------------------------------------------------
+# The short block copies no fact; it sends the reader to a section of codebase-profile.md. A pointer
+# to a section the profile does not have, or has empty, is the short form's version of a skeleton:
+# it looks like an anchor and leads nowhere. Prints what does not resolve, one per line; nothing for
+# a block with no pointer line. Section names match a profile H2 the way apply-anchors.sh §
+# profile_section_first_line matches it: by prefix, case ignored, `## 3. Testing` = `## Testing`.
+unresolved_profile_sections() {
+  local block="$1" line name
+  line=$(printf '%s\n' "$block" | { grep -m1 -F '**Project facts**' 2>/dev/null || true; })
+  [[ -n "$line" ]] || return 0
+  case "$line" in
+    *'**: <none'*) echo "no section named"; return 0 ;;
+    *'**: read § '*' in `.claude/codebase-profile.md`'*) ;;
+    *) return 0 ;;   # a person's own wording: not a form this can parse
+  esac
+  # `§ A and § B (the web part) in ...` → A, B
+  printf '%s\n' "$line" | sed 's/§ /\
+§ /g' | sed -n 's/^§ //p' | sed -E 's/( and *$| in `.*$| \(.*$)//' \
+    | while IFS= read -r name; do
+        [[ -n "$name" ]] || continue
+        awk -v want="$name" '
+          BEGIN { want = tolower(want) }
+          /^## / { if (on) exit
+                   h = $0; sub(/^##[[:space:]]+/, "", h); sub(/^[0-9]+\.[[:space:]]*/, "", h)
+                   on = (index(tolower(h), want) == 1); next }
+          on && NF { ok = 1; exit }
+          END { exit ok ? 0 : 1 }
+        ' "$TARGET/.claude/codebase-profile.md" 2>/dev/null || printf '%s\n' "$name"
+      done
+}
+
 # Returns 0 if file has anchor block + ≥1 citation in it; else 1, with reason on stderr.
 #
 # Detects the canonical Phase-4.6 anchor block as established by the existing
@@ -275,6 +307,22 @@ check_anchor() {
   substantive="${substantive:-0}"
   if [[ "$substantive" -lt 3 ]]; then
     echo "anchor-too-thin(${substantive}-lines)"
+    return 1
+  fi
+
+  # (b2) a line that sends the reader to the profile must name a section that is there.
+  local nowhere
+  nowhere=$(unresolved_profile_sections "$block" | tr '\n' ',' | sed 's/,$//')
+  if [[ -n "$nowhere" ]]; then
+    echo "anchor-profile-section-missing($nowhere)"
+    return 1
+  fi
+
+  # (b3) the pointer's own path is in every short block, so it proves nothing about this one:
+  # without it, the block must still say where the artifact applies, or that it found nowhere.
+  if printf '%s\n' "$block" | grep -qF '**Project facts**' \
+     && ! printf '%s\n' "$block" | grep -vF '**Project facts**' | grep -qE "\*\*Relevance UNCONFIRMED\*\*|$CITATION_RE"; then
+    echo "anchor-without-citation"
     return 1
   fi
 
@@ -536,7 +584,7 @@ declare -a leak_list=()
   printf '# Anchoring audit — %s\n\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   printf 'Target: `%s`\n\n' "$TARGET"
   printf 'Mode: %s\n\n' "$([[ $STRICT -eq 1 ]] && echo STRICT || echo warn-only)"
-  printf '> Each pack-derived artifact (commands/agents/skills/rules/ai-patterns) is supposed to carry a `## Project-specific (anchored)` section with at least one `path:line` citation pointing into the target codebase. Without that, the artifact is generic and gives no project-aware help.\n\n'
+  printf '> Each pack-derived artifact (commands/agents/skills/rules/ai-patterns) is supposed to carry a `## Project-specific` block that says where its subject lives in the target codebase and names a section of `codebase-profile.md` that exists. Without that, the artifact is generic and gives no project-aware help.\n\n'
   printf -- '---\n\n'
 
   for kind in commands agents skills rules ai-patterns; do
@@ -636,13 +684,13 @@ declare -a leak_list=()
     printf 'Distinct anchor bodies:        %d of %d anchored (%d%%)\n' "$uniq_bodies" "$total_anchored" "$uniq_pct"
     printf 'Largest identical group:       %d artifact(s) share one byte-identical block (%d%%)\n\n' "$top_share" "$top_pct"
     if [[ $total_anchored -ge 10 && $top_pct -ge 60 ]]; then
-      printf '⚠ **Anchor uniqueness below floor.** %d%% of anchored artifacts carry the SAME block. An anchor that is identical across a caching agent, a saga command and a DLQ skill is a global constant wearing a citation costume — it satisfies every presence check while telling the reader nothing about THIS artifact. `apply-anchors.sh` emits a per-artifact `Where this applies here` / `Relevance UNCONFIRMED` line; if these blocks lack it they predate that change — delete the stale blocks and re-run `apply-anchors.sh %s --apply`.\n\n' "$top_pct" "$TARGET"
+      printf '⚠ **Anchor uniqueness below floor.** %d%% of anchored artifacts carry the SAME block. An anchor that is identical across a caching agent, a saga command and a DLQ skill is a global constant wearing a citation costume — it satisfies every presence check while telling the reader nothing about THIS artifact. `apply-anchors.sh` emits a per-artifact `Where this applies here` / `Relevance UNCONFIRMED` line; if these blocks lack it they predate that change — re-run `apply-anchors.sh %s --apply`, which rewrites them.\n\n' "$top_pct" "$TARGET"
     fi
   fi
   if [[ $total_unanchored -eq 0 && $total_leaks -eq 0 ]]; then
     printf '✓ All pack-derived artifacts are anchored with real project facts.\n'
   else
-    [[ $total_unanchored -gt 0 ]] && printf '⚠ %d pack-derived artifact(s) lack an anchor block, carry a placeholder skeleton, are too thin (<3 lines), or cite nothing real.\n' "$total_unanchored"
+    [[ $total_unanchored -gt 0 ]] && printf '⚠ %d pack-derived artifact(s) lack an anchor block, carry a placeholder skeleton, are too thin (<3 lines), name a profile section that is not there, or cite nothing real.\n' "$total_unanchored"
     [[ $total_leaks -gt 0 ]] && printf '⚠ %d cross-project leak(s) — anchor cites a fact absent from the target codebase.\n' "$total_leaks"
     # SAME FINDING, TWO SEVERITIES, DEPENDING ON THE ENTRY POINT — say so here rather than
     # letting a reader conclude from `EXIT=0` that the finding is cosmetic. Standalone this
@@ -656,6 +704,7 @@ declare -a leak_list=()
     printf '\nNext: run `apply-anchors.sh %s --apply` (M25.3) to populate from `_codebase-scan.md` + `codebase-profile.md`.\n' "$TARGET"
     printf 'Per reason:\n'
     printf -- '- `no-anchor-section` / `anchor-documented-not-applied` — the injector writes the missing block; re-run the command above. (`anchor-documented-not-applied` means the file MENTIONS the markers, inline or inside a ``` fence, but carries no live block; the injector ignores fenced examples and will inject.)\n'
+    printf -- '- `anchor-profile-section-missing(<section>)` — the block sends its reader to a section `%s/.claude/codebase-profile.md` does not have. Write that section (Phase 2), then re-run the command above; it refreshes the line.\n' "$TARGET"
     printf -- '- `anchor-too-thin(N-lines)` / `anchor-placeholder-skeleton` / `anchor-without-citation` — a live block exists and re-running the injector will NOT touch it (it skips already-anchored files). Deepen it with `/setup-project --refine` (Phase 4.6-DEEP), or fix `%s/.claude/codebase-profile.md` and delete the stale block so the injector rebuilds it.\n' "$TARGET"
   fi
 } > "$REPORT"

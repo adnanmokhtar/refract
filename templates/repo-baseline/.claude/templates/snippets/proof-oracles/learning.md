@@ -23,7 +23,7 @@ Settled questions: [`../precedents/learning.md`](../precedents/learning.md).
   check after a fix.
 - **Regenerate twice** (V493, V496): regenerate in a scratch copy, then run the generator again and
   `cmp` the two outputs. Anchors: `bash ~/.claude/scripts/apply-anchors.sh "$COPY" --apply`. It
-  re-anchors the five profile facets when `codebase-profile.md` changed, rewrites the legacy header
+  rewrites a long block to the short form, refreshes the profile pointer
   and reports a corrupt marker set without touching it. Index, cheatsheet and digest:
   `@knowledge-curator` § 8. A second run that changes a byte is a non-idempotent generator: the
   variant fails.
@@ -56,7 +56,7 @@ Settled questions: [`../precedents/learning.md`](../precedents/learning.md).
 ### V493. Marker and generator repair (`knowledge-ref-scan` §5, §6)
 
 - a doubled start marker; a start without an end; an end without a start; six live blocks in one file; the generator's framework path in every anchor header
-- pass: after `apply-anchors.sh --apply` one live pair per file and no framework path in the header; a second run prints no REPAIR, RELEV, REANCHOR or HEADER row and `cmp` finds no byte changed (a marker inside a fenced example is the control)
+- pass: after `apply-anchors.sh --apply` one live pair per file and no framework path in the header; a second run prints no SHORTEN, POINTER or RELEV row and `cmp` finds no byte changed (a marker inside a fenced example is the control)
 
 ### V494. Typed fact (`knowledge-fact-scan` §1, §4)
 

@@ -140,7 +140,7 @@ if a script grows a non-zero exit this table does not name.
 | `apply-study-decisions.sh` | 6 | auto-merge requested but `merge-decide.py` cannot run — **nothing written** | HALT — fix python3 / the engine. Never fall back to `--conservative` silently |
 | `apply-anchors.sh` | 1 | target missing / prerequisites absent — nothing written | HALT |
 | `apply-anchors.sh` | 2 | usage error | HALT |
-| `apply-anchors.sh` | 3 | blocks were injected but every profile fact was `<not declared>` — **files DID land** | CONTINUE; fix `codebase-profile.md` in Phase 2 and re-run `apply-anchors.sh --apply` (idempotent) |
+| `apply-anchors.sh` | 3 | blocks were injected but the profile has none of the five sections to point at — **files DID land** | CONTINUE; fix `codebase-profile.md` in Phase 2 and re-run `apply-anchors.sh --apply` (idempotent) |
 | `apply-adapter-sync.sh` | 1 | target missing / unusable | HALT |
 | `apply-adapter-sync.sh` | 2 | usage error | HALT |
 | `apply-adapter-sync.sh` | 3 | the projection landed, but N artifact(s) carry frontmatter that does not parse — **files DID land** and are silently degraded in the tool they were translated for | CONTINUE; fix the named files (usually one unquoted `colon-space` value) and re-run. Before this exit existed the run printed `MALFORMED FRONTMATTER: 5` and returned 0, and C2e downgraded it to a WARN |
@@ -149,11 +149,10 @@ if a script grows a non-zero exit this table does not name.
 | `audit-setup.sh` | 1 | the audit REFUSED — at least one mandatory check failed | Do not declare success. Fix and re-audit |
 | `audit-setup.sh` | 2 | usage error | HALT |
 
-**`apply-anchors.sh` exit 3 — injected, but empty.** The script builds every anchor block from five
+**`apply-anchors.sh` exit 3 — injected, but empty.** The script points every anchor block at five
 headings in `.claude/codebase-profile.md` (`phase-2-profile.md § Profile content` § Heading contract).
-If ZERO of the five resolve, the blocks it wrote are five `<not declared in codebase-profile.md>` lines
-with five identical `codebase-profile.md:1` citations — structurally present, semantically empty, and
-passing every presence check downstream. That is now exit **3**, distinct from exit 1 (nothing was
+If ZERO of the five resolve, the pointer names no section (`**Project facts**: <none — …>`);
+`audit-anchoring.sh` refuses that block. That is now exit **3**, distinct from exit 1 (nothing was
 written) precisely because the files WERE written: do not roll back, do not halt the run. Fix
 `codebase-profile.md` in Phase 2 and re-run `apply-anchors.sh --apply`; the marker check makes it
 idempotent. A partial shortfall (1-4 of 5 resolved) prints a counted WARN and exits 0. Phase 5's
