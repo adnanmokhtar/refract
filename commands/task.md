@@ -64,12 +64,12 @@ Time: understand <n> · code <n> · after <n>
 Came back: no
 ```
 
-A line-sized card's file is the header, `Done when` and `What happened`: five lines are enough.
+A line-sized card needs the header, `Done when` and `What happened`.
 
 ## 2. Size, then sensitivity: two questions
 
 **Size is what the change reaches**, read from the code: how many places, rules, roles and actions. Never its line
-count, and never a word in a file's name.
+count or a file's name.
 
 | | What it is | Before the code | Who reads it |
 |---|---|---|---|
@@ -82,7 +82,7 @@ count, and never a word in a file's name.
 then `Sensitive: money — <which figure>` (or `permission`, `schema`) and one more reader: `domain-model-auditor`,
 `security-auditor`, `schema-reviewer`. The card gets no bigger. A label on a money screen is `none`.
 
-Decide it after reading the code, say it in one line, go on. The person changes it with a word. A card that turns out bigger
+Decide after reading the code, in one line; the person changes it with a word. A card that turns out bigger
 while you build takes the next size: add what is missing, redo nothing.
 
 ## 3. Understand (the refine)
@@ -91,7 +91,7 @@ while you build takes the next size: add what is missing, redo nothing.
    `.env`; the provider's calls are in `templates/integrations/task-providers.md`.
 2. Name the thing: "X is a kind of Y, differing only in Z". Search the code for every place Y appears. Fill
    `Done when` and `Where it reaches`. **This is where cards fail:** of 36 a tester sent back, 31 had missed a place, a role,
-   the design file or a second action. Spend the time here.
+   the design file or a second action.
 3. A gap: the definition, today's rules or a precedent settles it → decide it and write it. A technical choice is
    yours. Only a business rule nothing settles is a question, and only after you looked for its answer in every file
    the product owner sent. All of them at once, on the card, under «أسئلة» / «Questions»: what happens today, an example with
@@ -112,7 +112,8 @@ and waiting on whom. `plan <ref>` goes on to § 4 and stops.
 3. While coding run only the test in hand, several files in one command, never an older suite to look around. The project's whole-tree rules run once more, alone, when the first slice's files exist: met late, a rule costs a second round. Type check, lint and the card's own tests run once, when the code is whole, side
    by side, in the background: the project's one command (`.claude/testing.json` `card`), else the touched
    packages' type check, the touched files' lint and tests, and the project's whole-tree rules. The wider suite runs once, at the end, on all the ready cards joined, or when the person says test; no card waits for it.
-4. Try it as the person who will use it. A screen is opened and its picture kept.
+4. Walk the card's own steps, gaps and second actions in the running app as its user, also when only the server changed: an open screen or
+   its refresh button may still show the old. Keep pictures.
 
 ## 5. One review
 

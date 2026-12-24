@@ -20,6 +20,9 @@ the machine's swap filled, and a one-minute check took fourteen.
 - **`post-edit-check.sh` skips the linter where `testing.json` names a `card` check**, which lints every changed file once.
   Started per edit it took 6 to 12 seconds each time: 22 minutes over the 208 edits of one large card.
 - **`/task` and `/add-feature` run the whole-tree rules when the first slice exists**, so a rule is met before the rest is written.
+- **`/task` walks the card's own steps in the running app, also when only the server changed, and `code-reviewer` fills a row for each reader
+  of what a change removes** and each other writer of its rows. As a question the same check found nothing; as rows to fill it found the export. A card built again in 32 minutes, for 3 hours the first time, passed 214 of
+  the first build's 219 server tests; it missed an export of an emptied group, which would have held every order, and a stale open screen.
 
 ### Every instruction file is shorter, and finds more (2026-12-24)
 
