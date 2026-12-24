@@ -70,7 +70,7 @@ cp "$P1"/.claude/commands/*.md "$P1/.claude/backups/$PLANT1/.claude/commands/"
 touch "$P1/.claude/backups/$PLANT1"        # the git-reset effect: mtime = now
 LIVE1=$(live_files "$P1")
 out1=$(bash "$PREFLIGHT" "$P1" --mode=ENHANCE-extend 2>&1)
-if printf '%s' "$out1" | grep -q 'not duplicating'; then
+if grep -q 'not duplicating' <<<"$out1"; then
   bad "§1 a stale-named backup is not treated as recent" "preflight said: $(printf '%s' "$out1" | grep 'not duplicating' | head -1)"
 else
   ok "§1 a stale-named backup is not treated as recent"
@@ -89,7 +89,7 @@ mkdir -p "$P2/.claude/backups/$PLANT2/.claude"
 printf '{"x":1}\n' > "$P2/.claude/backups/$PLANT2/.claude/settings.local.json"
 LIVE2=$(live_files "$P2")
 out2=$(bash "$PREFLIGHT" "$P2" --mode=ENHANCE-extend 2>&1)
-if printf '%s' "$out2" | grep -q 'not duplicating'; then
+if grep -q 'not duplicating' <<<"$out2"; then
   bad "§2 a partial snapshot is not accepted as the backup" "preflight deferred to a 1-file directory"
 else
   ok "§2 a partial snapshot is not accepted as the backup"
@@ -107,7 +107,7 @@ PLANT3="$(date +%Y%m%d-%H%M)"
 mkdir -p "$P3/.claude/backups/$PLANT3/.claude/commands"
 cp "$P3"/.claude/commands/*.md "$P3/.claude/backups/$PLANT3/.claude/commands/"
 out3=$(bash "$PREFLIGHT" "$P3" --mode=ENHANCE-extend 2>&1)
-if printf '%s' "$out3" | grep -q 'not duplicating'; then
+if grep -q 'not duplicating' <<<"$out3"; then
   ok "§3 the fresh backup was reused"
 else
   bad "§3 the fresh backup was reused" "preflight took a redundant backup"
@@ -132,7 +132,7 @@ mkdir -p "$P4/.claude/backups/$PLANT4/.opencode/commands"
 # Deliberately LARGER than the live setup, so a count-only test would accept it.
 i=0; while [ "$i" -lt 200 ]; do : > "$P4/.claude/backups/$PLANT4/.opencode/commands/c$i.md"; i=$((i+1)); done
 out4=$(bash "$PREFLIGHT" "$P4" --mode=ENHANCE-extend 2>&1)
-if printf '%s' "$out4" | grep -q 'not duplicating'; then
+if grep -q 'not duplicating' <<<"$out4"; then
   bad "§4 a script-prefixed snapshot is refused as the Phase-0 backup" \
       "preflight reused $PLANT4 and took no real backup"
 else

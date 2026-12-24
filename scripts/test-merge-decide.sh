@@ -165,7 +165,7 @@ before=$(shasum "$R" | cut -d' ' -f1)
 out2=$(python3 "$ENGINE" "$TD/proj" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git 2>&1)
 after=$(shasum "$R" | cut -d' ' -f1)
 [ "$before" = "$after" ] && ok "second run is a byte-for-byte no-op" || bad "idempotent" "$out2"
-printf '%s' "$out2" | grep -q 'Files written:             0' \
+grep -q 'Files written:             0' <<<"$out2" \
   && ok "second run reports 0 files written" || bad "second run writes nothing" "$(printf '%s' "$out2" | grep 'Files written')"
 
 # ── 5a. pre-write refusal, on a corpus that lies ─────────────────────────────────────────
@@ -198,9 +198,9 @@ rc3=$?; out3=$(cat "$TD/out3.txt")
 # project content lives in a section the pack does not own, the engine recomposes as ADJUST
 # and re-verifies from scratch rather than handing the row to a human. The check FIRING is
 # the assertion; recovering from it is the improvement.
-printf '%s' "$out3" | grep -q 'REFUSED by the invariant' \
+grep -q 'REFUSED by the invariant' <<<"$out3" \
   && ok "the pre-write check FIRED on a corpus that lied" || bad "pre-write check fired" "$out3"
-printf '%s' "$out3" | grep -q 'recomposed as ADJUST' \
+grep -q 'recomposed as ADJUST' <<<"$out3" \
   && ok "the engine recomposed instead of writing the bad bytes" || bad "recomposed" "$out3"
 grep -qF 'DomainMiddleware resolves tenant from the X-Product-Id header' "$TD/proj2/.claude/commands/thing.md" \
   && ok "the owner's line survived the lie byte-for-byte" || bad "owner line survived" "$(cat "$TD/proj2/.claude/commands/thing.md")"
@@ -243,15 +243,15 @@ md.build_corpus = lying_corpus
 sys.exit(md.main([proj, "--packs-root=" + packs, "--apply", "--no-git"]))
 DRIVER
 rc3b=$?; out3b=$(cat "$TD/out3b.txt")
-printf '%s' "$out3b" | grep -qi 'INVARIANT FAILED before write' \
+grep -qi 'INVARIANT FAILED before write' <<<"$out3b" \
   && ok "the pre-write check refused with no fallback available" || bad "no-fallback refusal" "$out3b"
-printf '%s' "$out3b" | grep -qE 'Refused or rolled back: +1' \
+grep -qE 'Refused or rolled back: +1' <<<"$out3b" \
   && ok "the run counts the refusal" || bad "refusal counted" "$(printf '%s' "$out3b" | grep -i refused)"
 [ "$rc3b" -eq 3 ] && ok "the run exits 3 — a refusal is never reported as success" || bad "exit 3 on refusal" "rc=$rc3b"
 cmp -s "$TD/proj2b.before" "$TD/proj2b/.claude/commands/thing.md" \
   && ok "the file on disk was never touched" \
   || bad "file untouched" "$(diff "$TD/proj2b.before" "$TD/proj2b/.claude/commands/thing.md" | head -8)"
-printf '%s' "$out3b" | grep -q 'DEFER' && ok "the row was downgraded to DEFER" || bad "downgraded to DEFER"
+grep -q 'DEFER' <<<"$out3b" && ok "the row was downgraded to DEFER" || bad "downgraded to DEFER"
 
 # ── 5b. post-write rollback, with the pre-write check ALSO fooled ─────────────────────────
 say ""
@@ -286,9 +286,9 @@ sys.exit(md.main([proj, "--packs-root=" + packs, "--apply", "--no-git"]))
 DRIVER
 rc5=$?; out5=$(cat "$TD/out5.txt")
 
-printf '%s' "$out5" | grep -q 'ROLLED BACK' \
+grep -q 'ROLLED BACK' <<<"$out5" \
   && ok "the post-write read-back caught the loss" || bad "post-write read-back" "$out5"
-printf '%s' "$out5" | grep -qE 'Refused or rolled back: +1' \
+grep -qE 'Refused or rolled back: +1' <<<"$out5" \
   && ok "the run counts the rollback" || bad "rollback counted" "$(printf '%s' "$out5" | grep -i refused)"
 [ "$rc5" -eq 3 ] && ok "the run exits 3 after a rollback" || bad "exit 3 on rollback" "rc=$rc5"
 cmp -s "$TD/proj.orig/.claude/commands/thing.md" "$TD/proj5/.claude/commands/thing.md" \
@@ -305,7 +305,7 @@ cp "$TD/proj/.claude/_study-existing-report.md" "$TD/proj3/.claude/_study-existi
 out4=$(python3 "$ENGINE" "$TD/proj3" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git --conservative 2>&1)
 cmp -s "$TD/proj.orig/.claude/commands/thing.md" "$TD/proj3/.claude/commands/thing.md" \
   && ok "--conservative left the file untouched" || bad "--conservative is read-only on artifacts"
-printf '%s' "$out4" | grep -q 'DEFER' && ok "--conservative reports the row as DEFER" || bad "--conservative defers"
+grep -q 'DEFER' <<<"$out4" && ok "--conservative reports the row as DEFER" || bad "--conservative defers"
 
 # ── 7. dry-run writes nothing at all ─────────────────────────────────────────────────────
 say ""
@@ -443,7 +443,7 @@ if [ -f "$LINT" ]; then
   perl -i -ne 'print unless /\{4\}\(snippets\|governance\)/' "$R7/scripts/study-existing.sh"
   r7_out=$(bash "$LINT" --repo-root="$R7" 2>&1 | grep 'R7-deploy-rewrite-parity' || true)
   for w in merge-decide.py apply-study-decisions.sh study-existing.sh; do
-    printf '%s' "$r7_out" | grep -qF "scripts/$w" \
+    grep -qF "scripts/$w" <<<"$r7_out" \
       && ok "9c Rule 7 fires when scripts/$w loses the skill rewrite" \
       || bad "9c Rule 7 fires when scripts/$w loses the skill rewrite" "$(printf '%s' "$r7_out" | head -3 | tr '\n' ' ')"
   done
@@ -462,9 +462,9 @@ chmod 444 "$TD/proj7/.claude/commands/thing.md"
 out7=$(python3 "$ENGINE" "$TD/proj7" --packs-root="$TD/packs" --base-root="$TD/base" --apply --no-git 2>&1); rc7=$?
 chmod 644 "$TD/proj7/.claude/commands/thing.md"
 [ "$rc7" -eq 3 ] && ok "an unwritable target exits 3, never 0" || bad "exit 3 on unwritable target" "rc=$rc7"
-printf '%s' "$out7" | grep -q 'WRITE REFUSED' \
+grep -q 'WRITE REFUSED' <<<"$out7" \
   && ok "the refusal is named on stdout" || bad "refusal named" "$out7"
-printf '%s' "$out7" | grep -qi 'Traceback' \
+grep -qi 'Traceback' <<<"$out7" \
   && bad "engine traced back instead of refusing" "$out7" || ok "no traceback — the write is a refusable operation"
 [ -f "$TD/proj7/.claude/_merge-decisions.md" ] \
   && ok "the durable record was written anyway" || bad "record written on a refused run"
@@ -583,7 +583,7 @@ w2=$(python3 -c "import json,sys;print([r['key'] for r in json.load(open(sys.arg
   && ok "the winner is the pack the installed file matches, not the first listed" || bad "collision winner" "got $w1"
 [ "$w1" = "$w2" ] \
   && ok "reversing the report does not change the winner" || bad "collision order-independence" "$w1 vs $w2"
-printf '%s' "$out10" | grep -q 'CROSS-PACK NAME COLLISION' \
+grep -q 'CROSS-PACK NAME COLLISION' <<<"$out10" \
   && ok "the SKIP is NAMED on stdout, not just counted" || bad "collision SKIP named" "$out10"
 python3 "$ENGINE" "$TD/proj10" --packs-root="$TD/packs" --no-git --quiet --apply >/dev/null 2>&1
 grep -q 'CROSS-PACK NAME COLLISION' "$TD/proj10/.claude/_merge-decisions.md" \
@@ -610,7 +610,7 @@ RPT10C
 out10c=$(python3 "$ENGINE" "$TD/proj10c" --packs-root="$TD/packs" --no-git --apply 2>&1)
 cmp -s "$TD/dup-before.md" "$TD/proj10c/.claude/commands/dup.md" \
   && ok "the installed zeta variant is untouched" || bad "lone foreign row overwrote the variant" "$(head -4 "$TD/proj10c/.claude/commands/dup.md" | tr '\n' ' ')"
-printf '%s' "$out10c" | grep -q 'CROSS-PACK NAME COLLISION' \
+grep -q 'CROSS-PACK NAME COLLISION' <<<"$out10c" \
   && ok "the lone foreign row is SKIPped as a collision" || bad "lone foreign row SKIP" "$(printf '%s' "$out10c" | head -6)"
 
 # ── 13b. M36 — study-existing.sh's own alarm changes the composition ────────────────────
@@ -697,7 +697,7 @@ if [ -f "$WRAP" ] && [ -f "$TWIN_SRC" ] && [ -f "$ADD_SRC" ]; then
 RPTW
   outw=$(bash "$WRAP" "$TD/w1" --apply 2>&1); rcw=$?
   [ "$rcw" -eq 4 ] && ok "a twin that blocks a write exits 4" || bad "wrapper exit 4" "rc=$rcw: $outw"
-  printf '%s' "$outw" | grep -q 'NOTHING HAS BEEN WRITTEN' \
+  grep -q 'NOTHING HAS BEEN WRITTEN' <<<"$outw" \
     && ok "the halt says nothing was written" || bad "halt message" "$outw"
   [ ! -f "$TD/w1/.claude/commands/simplify.md" ] \
     && ok "and nothing WAS written — the unrelated ADD did not land" || bad "exit 4 wrote files anyway"
@@ -718,11 +718,11 @@ RPTW
 RPTW2
   outw2=$(bash "$WRAP" "$TD/w2" --apply 2>&1); rcw2=$?
   [ "$rcw2" -eq 0 ] && ok "an idle twin does not fail the run" || bad "idle twin exit 0" "rc=$rcw2: $outw2"
-  printf '%s' "$outw2" | grep -q 'installed in BOTH shapes' \
+  grep -q 'installed in BOTH shapes' <<<"$outw2" \
     && ok "the idle twin is still reported as a WARN" || bad "idle twin warned" "$outw2"
   [ -f "$TD/w2/.claude/commands/simplify.md" ] \
     && ok "the unrelated ADD landed" || bad "unrelated ADD landed" "$outw2"
-  printf '%s' "$outw2" | grep -q 'ADD .*→ \.claude/commands/simplify\.md' \
+  grep -q 'ADD .*→ \.claude/commands/simplify\.md' <<<"$outw2" \
     && ok "the ADD names its real destination, not basename(dir)/basename(file)" \
     || bad "ADD destination display" "$(printf '%s' "$outw2" | grep 'ADD ')"
 
@@ -897,9 +897,9 @@ if [ -f "$AUDIT" ]; then
   [ "$a_ok" -ge 1 ] && ok "C2n ERRs on a real loss with a working python3" || bad "C2n line mode errs"
   mkdir -p "$TD/stub"; ln -sf /usr/bin/false "$TD/stub/python3"
   a_bad=$(PATH="$TD/stub:$PATH" bash "$AUDIT" "$TD/c2n" --read-only 2>&1)
-  printf '%s' "$a_bad" | grep -q 'ERR  C2n: the LINE-level provenance check FAILED TO RUN' \
+  grep -q 'ERR  C2n: the LINE-level provenance check FAILED TO RUN' <<<"$a_bad" \
     && ok "a failed engine call is an ERR, not a WARN" || bad "C2n fails closed" "$(printf '%s' "$a_bad" | grep -i 'c2n' | head -3)"
-  printf '%s' "$a_bad" | grep -q 'ERR  KNOWLEDGE_LOSS' \
+  grep -q 'ERR  KNOWLEDGE_LOSS' <<<"$a_bad" \
     && ok "and the token fallback still catches the same loss" || bad "C2n token fallback ran"
 else
   bad "SKIPPED — : audit-setup.sh not found (a renamed pack path silently drops these assertions; fix the path or delete the section)"
@@ -1007,7 +1007,7 @@ PYX
     [ "$r17s" -eq 0 ] && [ -z "$o17s" ] && ok "a long block shortened by apply-anchors.sh is NOT reported as loss" \
       || bad "a long block shortened by apply-anchors.sh is NOT reported as loss" "rc $r17s: $(printf '%s' "$o17s" | head -1)"
   else
-    printf '%s' "$o17s" | grep -q 'Owner note' && ok "shortening that drops the owner's line IS reported" \
+    grep -q 'Owner note' <<<"$o17s" && ok "shortening that drops the owner's line IS reported" \
       || bad "shortening that drops the owner's line IS reported" "the pointer excused a hand-written line: $o17s"
   fi
 done
@@ -1238,7 +1238,7 @@ RES
 printf '.claude/commands/redesign.md\t%s\t%s\n' \
   "$A20/bak/.claude/commands/redesign.md" "$A20/.claude/commands/redesign.md" > "$A20/pairs.tsv"
 out20=$(python3 "$ENGINE" --verify-pairs="$A20/pairs.tsv" --target="$A20" 2>/dev/null || true)
-printf '%s' "$out20" | grep -q 'FRONTMATTER' \
+grep -q 'FRONTMATTER' <<<"$out20" \
   && ok "an unreadable composed frontmatter is a violation, not a silent write" \
   || bad "an unreadable composed frontmatter is a violation" "$(printf '%s' "$out20" | head -2)"
 
@@ -1252,7 +1252,7 @@ cp "$A20/.claude/commands/redesign.md" "$A21/.claude/commands/redesign.md"
 printf '.claude/commands/redesign.md\t%s\t%s\n' \
   "$A21/bak/.claude/commands/redesign.md" "$A21/.claude/commands/redesign.md" > "$A21/pairs.tsv"
 out21=$(python3 "$ENGINE" --verify-pairs="$A21/pairs.tsv" --target="$A21" 2>/dev/null || true)
-printf '%s' "$out21" | grep -q 'FRONTMATTER' \
+grep -q 'FRONTMATTER' <<<"$out21" \
   && bad "an already-broken original is NOT charged to the merge" "$(printf '%s' "$out21" | head -2)" \
   || ok "an already-broken original is NOT charged to the merge"
 
@@ -1279,7 +1279,7 @@ print("UNCHANGED" if m.carry_target_only_frontmatter(res, '---\nname: r\n---\n\n
 PYEOF
 )
 for want in KEPT_PATHS KEPT_LIST PACK_WINS NO_DUP UNCHANGED; do
-  printf '%s' "$out22" | grep -qx "$want" \
+  grep -qx "$want" <<<"$out22" \
     && ok "carry-back: $want" \
     || bad "carry-back: $want" "$(printf '%s' "$out22" | tr '\n' ' ')"
 done
@@ -1309,7 +1309,7 @@ print("UNSCOPED_TAKES_PACK" if m.keep_owner_scope(pack, '---\nname: r\n---\n\nx\
 PYEOF
 )
 for want in OWNER_KEPT MARKER_DROPPED PACK_WINS_REST DEFAULT_TAKES_PACK EDITED_KEPT UNSCOPED_TAKES_PACK; do
-  printf '%s' "$out23" | grep -qx "$want" \
+  grep -qx "$want" <<<"$out23" \
     && ok "owner scope: $want" \
     || bad "owner scope: $want" "$(printf '%s' "$out23" | tr '\n' ' ')"
 done
@@ -1498,7 +1498,7 @@ grep -qF 'Questions for the person go last' "$C1" && ! grep -qF 'Questions for t
 grep -qF '> - Our tenant rule: every query filters by the session tenant' "$C1" \
   && ok "the block's hand-written line moved to the command" || bad "hand-written block line" "$(cat "$C1")"
 _blk_c1=$(sed -n '/^<!-- project-specific:start -->/,/^<!-- project-specific:end -->/p' "$C1")
-printf '%s' "$_blk_c1" | grep -qF 'MikroORM with a tenant filter' && ! grep -qF 'MikroORM with a tenant filter' "$L1" \
+grep -qF 'MikroORM with a tenant filter' <<<"$_blk_c1" && ! grep -qF 'MikroORM with a tenant filter' "$L1" \
   && ok "the project block moved into the command whole, its facets with it (R3-r3), not into a lane" \
   || bad "project block not carried" "$(grep -rn MikroORM "$S1/.claude")"
 grep -qF 'Our money modules mirror src/modules/orders/order.repository.ts and nothing else.' "$L1" \
@@ -1517,9 +1517,9 @@ grep -qF 'Near-duplicate found: extend it' "$L1" && grep -qF 'Near-duplicate fou
   && ok "a lane line reaches a lane whose section is an ### heading too" \
   || bad "### routing" "$(grep -l 'Near-duplicate' "$C1" "$L1" "$F1")"
 _carried_c1=$(sed -n '/Project-specific — carried/,$p' "$C1")
-! printf '%s' "$_carried_c1" | grep -qF 'Phase 7 (Improved): learn-from-task queued.' \
-  && ! printf '%s\n' "$_carried_c1" | grep -q '^```$' \
-  && printf '%s' "$_carried_c1" | grep -qF 'Questions for the person go last' \
+! grep -qF 'Phase 7 (Improved): learn-from-task queued.' <<<"$_carried_c1" \
+  && ! grep -q '^```$' <<<"$_carried_c1" \
+  && grep -qF 'Questions for the person go last' <<<"$_carried_c1" \
   && ok "from an old output template only the project's line moves, not the template" \
   || bad "fence carried whole" "$_carried_c1"
 [ "$(grep -cF 'Read two siblings in the same layer' "$L1")" = "1" ] \
@@ -1542,7 +1542,7 @@ if [ -x "$REPO_ROOT/scripts/apply-anchors.sh" ]; then
   bash "$REPO_ROOT/scripts/apply-anchors.sh" "$S1" --apply >/dev/null 2>&1
   anc=$(bash "$REPO_ROOT/scripts/apply-anchors.sh" "$S1" --check 2>&1); arc=$?
   _c1_starts=$(grep -c '^<!-- project-specific:start -->' "$C1")
-  ! printf '%s' "$anc" | grep -q 'MARKER-CORRUPT' && [ "$_c1_starts" -le 1 ] \
+  ! grep -q 'MARKER-CORRUPT' <<<"$anc" && [ "$_c1_starts" -le 1 ] \
     && ok "apply-anchors.sh after the supersede: one clean block per file, no MARKER-CORRUPT" \
     || bad "apply-anchors after supersede" "rc=$arc $(printf '%s' "$anc" | grep -E 'CORRUPT|STALE' | head -3)"
   grep -qF '> - Our tenant rule: every query filters by the session tenant' "$C1" \
@@ -1587,7 +1587,7 @@ S6="$TD/sup6"; sup_target "$S6"
 grep -v '^pack: delivery$' "$SP/delivery/commands/add-feature.md" > "$S6/.claude/commands/add-feature.md"
 cp "$S6/.claude/skills/lane-backend/SKILL.md" "$TD/sup6-lane.orig"
 out26=$(python3 "$ENGINE" "$S6" --packs-root="$SP" --apply --no-git 2>&1); rc26=$?
-[ $rc26 -eq 0 ] && ! printf '%s' "$out26" | grep -q 'SUPERSEDE ' \
+[ $rc26 -eq 0 ] && ! grep -q 'SUPERSEDE ' <<<"$out26" \
   && cmp -s "$S6/.claude/skills/lane-backend/SKILL.md" "$TD/sup6-lane.orig" \
   && grep -qF 'The orchestrator: risk tier first' "$S6/.claude/commands/add-feature.md" \
   && ok "own lineage → MERGE path, exit 0, no lane touched, nothing of the command lost" \
@@ -1622,14 +1622,14 @@ printf -- '---\ndescription: the September procedure\n---\n\n# /add-feature\n\nO
 out25=$(bash "$REPO_ROOT/scripts/study-existing.sh" "$S5" --stdout 2>/dev/null)
 _sec_delivery=$(printf '%s\n' "$out25" | awk '/^## delivery$/{f=1;next} /^## /{f=0} f')
 _sec_backend=$(printf '%s\n' "$out25" | awk '/^## backend$/{f=1;next} /^## /{f=0} f')
-printf '%s' "$_sec_delivery" | grep -q '`add-feature.md`.*\*\*REPLACE-SUPERSEDED\*\*' \
+grep -q '`add-feature.md`.*\*\*REPLACE-SUPERSEDED\*\*' <<<"$_sec_delivery" \
   && ok "delivery is studied although the profile never listed it, and the old file is superseded" \
   || bad "delivery add-feature verdict" "$(printf '%s' "$_sec_delivery" | grep add-feature)"
-printf '%s' "$_sec_backend" | grep -q 'installs as `add-feature.backend.md`.*\*\*ADD\*\*' \
+grep -q 'installs as `add-feature.backend.md`.*\*\*ADD\*\*' <<<"$_sec_backend" \
   && ok "the backend preset is compared against add-feature.backend.md (an ADD here)" \
   || bad "backend preset row" "$(printf '%s' "$_sec_backend" | grep add-feature)"
-printf '%s' "$_sec_delivery" | grep -q '`lane-mobile/SKILL.md`.*DECLINED-TRACK-NOT-SELECTED' \
-  && printf '%s' "$_sec_delivery" | grep -q '`lane-backend/SKILL.md`.*\*\*ADD\*\*' \
+grep -q '`lane-mobile/SKILL.md`.*DECLINED-TRACK-NOT-SELECTED' <<<"$_sec_delivery" \
+  && grep -q '`lane-backend/SKILL.md`.*\*\*ADD\*\*' <<<"$_sec_delivery" \
   && ok "lane skills follow the stack tracks (backend proposed, mobile declined)" \
   || bad "lane skill selection" "$(printf '%s' "$_sec_delivery" | grep lane-)"
 
@@ -1657,7 +1657,7 @@ print("NOT_A_RULE_UNTOUCHED" if "paths:" in got3 and "scope_decision" not in rec
 PYEOF
 )
 for want in STAYS_ALWAYS LISTED OWNER_SCOPE_KEPT NOTHING_TO_DECIDE NOT_A_RULE_UNTOUCHED; do
-  printf '%s' "$out26" | grep -qx "$want" \
+  grep -qx "$want" <<<"$out26" \
     && ok "rule loading: $want" || bad "rule loading: $want" "$(printf '%s' "$out26" | tr '\n' ' ')"
 done
 
@@ -1757,7 +1757,7 @@ grep -qF '](../templates/snippets/proof-oracles.md)' "$L22/.claude/lenses/review
 cp "$L22/.claude/lenses/review-backend.md" "$TD/lens1.after"
 out22b=$(python3 "$ENGINE" "$L22" --packs-root="$LP" --apply --no-git 2>&1)
 cmp -s "$L22/.claude/lenses/review-backend.md" "$TD/lens1.after" \
-  && printf '%s' "$out22b" | grep -q 'Files written: *0' \
+  && grep -q 'Files written: *0' <<<"$out22b" \
   && ok "a second run writes nothing" \
   || bad "lens not converged" "$(printf '%s' "$out22b" | grep -E 'Files written|OVERRIDE|ADJUST' | head -3)"
 
@@ -1784,7 +1784,7 @@ RPT
       "$W23/.claude/skills/ui-design-sweep/references/measured-from-the-render.md" \
     && ok "the project's line in the sidecar survives the refresh" \
     || bad "edited sidecar overwritten" "$(diff "$TD/w23-sidecar.orig" "$W23/.claude/skills/ui-design-sweep/references/measured-from-the-render.md" | head -4)"
-  printf '%s' "$out23" | grep -q 'sidecar-kept: .claude/skills/ui-design-sweep/references/measured-from-the-render.md' \
+  grep -q 'sidecar-kept: .claude/skills/ui-design-sweep/references/measured-from-the-render.md' <<<"$out23" \
     && ok "and the run names it as kept" || bad "sidecar-kept not reported" "$(printf '%s' "$out23" | grep sidecar)"
   [ -f "$W23/.claude/skills/ui-design-sweep/SKILL.md" ] && ok "the skill itself was added" || bad "skill ADD"
 else
@@ -1858,7 +1858,7 @@ print("REPLACED_STAYS_OUT" if not any("320, 768" in l for l in got) else "REPLAC
 PYEOF
 )
 for want in DELETED_STAYS_OUT NEW_PACK_LINE_ARRIVES REPLACED_STAYS_OUT; do
-  printf '%s' "$out24" | grep -qx "$want" && ok "with the base version: $want" \
+  grep -qx "$want" <<<"$out24" && ok "with the base version: $want" \
     || bad "with the base version: $want" "$(printf '%s' "$out24" | tr '\n' ' ')"
 done
 
@@ -2032,7 +2032,7 @@ say "fixture: the frontmatter gate refuses a value line under no key"
 G25="$TD/g25"; mkdir -p "$G25/.claude/rules"
 printf -- '---\n  - "apps/api/src/**"\nname: broken\n---\n\nbody\n' > "$G25/.claude/rules/broken.md"
 out25g=$(python3 "$ENGINE" --check-frontmatter="$G25" 2>&1)
-printf '%s' "$out25g" | grep -q 'BROKEN  .claude/rules/broken.md' \
+grep -q 'BROKEN  .claude/rules/broken.md' <<<"$out25g" \
   && ok "a list item before any key is reported BROKEN" || bad "frontmatter gate missed a broken file"
 
 say ""
@@ -2177,7 +2177,7 @@ print("R2-NO-SWALLOW" if "- Our own line a conflict kept." in res3 and "- Print 
 DRIVER
 )
 for k in Q4B-SECTION Q4B-BLOCK Q4B-CONFLICTS=0 Q4B-REWORD Q4B-FENCE Q4B-TOP SPELL-CLEAN SPELL-KEPT SPELL-INSTALLED SPELL-WRITTEN-BACK R2-KEPT R2-HELD R2-LISTED R2-NO-SWALLOW; do
-  printf '%s\n' "$q4out" | grep -qx "$k" && ok "merge3: $k" || bad "merge3: $k" "$q4out"
+  grep -qx "$k" <<<"$q4out" && ok "merge3: $k" || bad "merge3: $k" "$q4out"
 done
 
 say ""
@@ -2273,7 +2273,7 @@ print("N1-BEFORE-RELATED" if kb and lb.index("## Output") < lb.index("## Related
 DRIVER
 )
 for k in N1-UNDER-OUTPUT-FORMAT N1-BEFORE-RELATED; do
-  printf '%s\n' "$n1out" | grep -qx "$k" && ok "contract: $k" || bad "contract: $k" "$n1out"
+  grep -qx "$k" <<<"$n1out" && ok "contract: $k" || bad "contract: $k" "$n1out"
 done
 
 say ""
@@ -2299,8 +2299,8 @@ print("N2-CONFLICT-KEPT-ROOT" if c2 and "  rg a apps/" in r2 and "  rg b apps/" 
       and all("src/" not in o for _t, o in c2) else "N2-CONFLICT-SRC:" + r2 + repr(c2))
 DRIVER
 )
-printf '%s\n' "$n2out" | grep -qx "N2-KEPT-ROOT" && ok "the pack's reworded probes search the project's apps/, not src/" || bad "N2 probe root" "$n2out"
-printf '%s\n' "$n2out" | grep -qx "N2-CONFLICT-KEPT-ROOT" && ok "a conflict-kept probe keeps apps/, in the file and in the record" || bad "N2 conflict probe root" "$n2out"
+grep -qx "N2-KEPT-ROOT" <<<"$n2out" && ok "the pack's reworded probes search the project's apps/, not src/" || bad "N2 probe root" "$n2out"
+grep -qx "N2-CONFLICT-KEPT-ROOT" <<<"$n2out" && ok "a conflict-kept probe keeps apps/, in the file and in the record" || bad "N2 conflict probe root" "$n2out"
 
 say ""
 say "fixture: three runs on one input — runs 2 and 3 write and back up nothing (R1-r5)"

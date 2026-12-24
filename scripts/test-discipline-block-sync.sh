@@ -107,7 +107,7 @@ else
     || bad "the template's new line did not arrive: $new_line"
   _g "$H" "$(date -u +%Y-%m-%dT%H:%M:%S)" commit -qam refreshed
   out3b=$(bash "$SYNC" "$H" --adapters=opencode --apply 2>&1)
-  printf '%s\n' "$out3b" | grep -q 'NO-OP    AGENTS.md discipline-enforcement block' \
+  grep -q 'NO-OP    AGENTS.md discipline-enforcement block' <<<"$out3b" \
     && ok "the merged block is a NO-OP on the next run" || bad "the merged block churns on the next run"
 fi
 
@@ -134,7 +134,7 @@ sum_after=$(shasum "$T/AGENTS.md" | cut -d' ' -f1)
 assert_eq "an AGENTS.md with no markers is left byte-identical" "$sum_after" "$sum_before"
 # Match the printed DETAIL, not the row kind: report_missing_author prints path + detail and
 # never the kind, so grepping for 'discipline-block' passed on nothing being reported at all.
-printf '%s\n' "$out3" | grep -q 'no <!-- discipline-enforcement:start --> markers' \
+grep -q 'no <!-- discipline-enforcement:start --> markers' <<<"$out3" \
   && ok "the missing block is REPORTED rather than guessed at" \
   || bad "no report for an AGENTS.md with no markers"
 

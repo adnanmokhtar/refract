@@ -98,7 +98,7 @@ check_vocabulary() {  # $1=file $2=value $3=key
   local t
   while IFS= read -r t; do
     [ -n "$t" ] || continue
-    printf '%s' "$t" | grep -qE "^($KNOWN|$MCP)$" || fail "$1: $3 names an unknown tool '$t'"
+    grep -qE "^($KNOWN|$MCP)$" <<<"$t" || fail "$1: $3 names an unknown tool '$t'"
   done <<< "$(tool_names "$2")"
 }
 
@@ -119,12 +119,12 @@ while IFS= read -r f; do
   # Rule 4. A judge is matched on the WHOLE name, any segment (plan-critic-v2, security-review),
   # not only the last one: a suffix-only match let a versioned or renamed judge hold Edit.
   holds_write=0
-  printf '%s' "$val" | grep -qE "(^|[, ])($WRITING)([, ]|$)" && holds_write=1
-  if printf '%s' "$name" | grep -qE "(^|-)($JUDGE)(-|$)"; then
+  grep -qE "(^|[, ])($WRITING)([, ]|$)" <<<"$val" && holds_write=1
+  if grep -qE "(^|-)($JUDGE)(-|$)" <<<"$name"; then
     [ "$holds_write" = 1 ] \
       && fail "$f: '$name' is a judge and holds a writing tool — a judge returns findings and never edits what it judges"
-  elif printf '%s' "$role" | grep -qE "^($ADVISORY)$" && [ "$holds_write" = 1 ]; then
-    printf '%s' "$name" | grep -qE "^($ADVISORY_WRITE_OK)$" \
+  elif grep -qE "^($ADVISORY)$" <<<"$role" && [ "$holds_write" = 1 ]; then
+    grep -qE "^($ADVISORY_WRITE_OK)$" <<<"$name" \
       || fail "$f: advisory role '$role' holds a writing tool — it returns a report, not a file"
   fi
 done <<< "$(find . -path ./.git -prune -o -path '*/agents/*.md' -type f -print 2>/dev/null | grep -v '/tests/')"

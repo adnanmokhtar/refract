@@ -573,7 +573,7 @@ elif [ "$after9" -gt "$before9" ]; then
 else
   bad "§9 identical legacy anchors became distinct" "still $after9 distinct body/bodies over $n9 artifacts"
 fi
-if printf '%s' "$out9" | grep -qE '^Relevance lines retro-fitted:[[:space:]]*[1-9]'; then
+if grep -qE '^Relevance lines retro-fitted:[[:space:]]*[1-9]' <<<"$out9"; then
   ok "§9 the run reports the retro-fit rather than counting them as 'already anchored'"
 else
   bad "§9 the run reports the retro-fit" "$(printf '%s' "$out9" | grep -E 'Relevance|Already' | tr '\n' ' ')"
@@ -588,7 +588,7 @@ fi
 # and it must be idempotent — a second run adds nothing
 out9b=$(bash "$ANCHORS" "$P9" --apply 2>&1)
 dup9=$(grep -c 'Relevance UNCONFIRMED\|Where this applies here' "$P9"/.claude/agents/*.md | awk -F: '{s+=$2} END{print s+0}')
-if printf '%s' "$out9b" | grep -qE '^Relevance lines retro-fitted:[[:space:]]*0' && [ "$dup9" -eq "$n9" ]; then
+if grep -qE '^Relevance lines retro-fitted:[[:space:]]*0' <<<"$out9b" && [ "$dup9" -eq "$n9" ]; then
   ok "§9 re-running adds nothing (one relevance line per artifact)"
 else
   bad "§9 re-running adds nothing" "$dup9 relevance line(s) across $n9 artifact(s)"
@@ -631,7 +631,7 @@ else
 fi
 sed '/^<!-- project-specific:start -->/,/^<!-- project-specific:end -->/d' "$A12" | cmp -s - "$TD/p12-outside" \
   && ok "§12 no byte outside the markers moved" || bad "§12 no byte outside the markers moved"
-printf '%s' "$out12" | grep -qE '^Long blocks shortened:[[:space:]]*1$' \
+grep -qE '^Long blocks shortened:[[:space:]]*1$' <<<"$out12" \
   && ok "§12 the run reports the rewrite" || bad "§12 the run reports the rewrite" "$(printf '%s' "$out12" | grep -i shorten | tr '\n' ' ')"
 ls "$P12"/.claude/backups/anchors-*/.claude/commands/add-page.md >/dev/null 2>&1 \
   && ok "§12 the long block was backed up first" || bad "§12 the long block was backed up first"
@@ -643,7 +643,7 @@ printf '# Codebase profile\n\n## Architecture\nFeature-module architecture.\n' >
 out12c=$(bash "$ANCHORS" "$P12" --apply 2>&1)
 F12="$P12/.claude/commands/fix-bug.md"
 if grep -q 'Data access.*One shared client' "$F12" && ! grep -q '^> - \*\*Architecture\*\*' "$F12" \
-   && printf '%s' "$out12c" | grep -q 'HAND-KEPT .*fix-bug.md .*Data access'; then
+   && grep -q 'HAND-KEPT .*fix-bug.md .*Data access' <<<"$out12c"; then
   ok "§12 a facet the profile no longer declares stays and is listed; one it declares goes"
 else
   bad "§12 a facet the profile no longer declares stays" "$(block_of "$F12")"
@@ -691,7 +691,7 @@ if [ "$n14" -eq 3 ] && [ "$h14a" = "$h14b" ]; then
 else
   bad "§14 three corrupt files reported, none written" "$n14 reported; bytes $([ "$h14a" = "$h14b" ] && echo unchanged || echo CHANGED)"
 fi
-if printf '%s' "$out14" | grep -qE '^Marker-corrupt \(left alone\):[[:space:]]*3$'; then
+if grep -qE '^Marker-corrupt \(left alone\):[[:space:]]*3$' <<<"$out14"; then
   ok "§14 the summary counts them"
 else
   bad "§14 the summary counts them" "$(printf '%s' "$out14" | grep -i 'corrupt' | tail -1)"
@@ -737,7 +737,7 @@ seed_artifact "$P16" add-page; seed_artifact "$P16" add-endpoint
 bash "$ANCHORS" "$P16" --apply >/dev/null 2>&1
 mv "$P16/.claude/_codebase-scan.md" "$TD/p16-scan"
 out16=$(bash "$ANCHORS" "$P16" --check 2>&1); rc16=$?
-if [ "$rc16" -eq 0 ] && printf '%s' "$out16" | grep -q '^anchors: current'; then
+if [ "$rc16" -eq 0 ] && grep -q '^anchors: current' <<<"$out16"; then
   ok "§16 a current project passes --check, with no Phase-0 scan on disk"
 else
   bad "§16 a current project passes --check" "rc $rc16: $(printf '%s' "$out16" | tail -3 | tr '\n' ' ')"
@@ -752,8 +752,8 @@ h16a=$(cat "$P16"/.claude/commands/*.md | shasum)
 out16=$(bash "$ANCHORS" "$P16" --check 2>&1); rc16=$?
 h16b=$(cat "$P16"/.claude/commands/*.md | shasum)
 if [ "$rc16" -eq 1 ] && [ "$h16a" = "$h16b" ] \
-   && printf '%s\n' "$out16" | grep -q '^  STALE .*add-page.md  (long form: ' \
-   && printf '%s\n' "$out16" | grep -q '^  STALE .*add-endpoint.md  (the profile sections'; then
+   && grep -q '^  STALE .*add-page.md  (long form: ' <<<"$out16" \
+   && grep -q '^  STALE .*add-endpoint.md  (the profile sections' <<<"$out16"; then
   ok "§16 a long block and a pointer to a missing section are both STALE, and no byte is written"
 else
   bad "§16 a long block and a dead pointer are STALE" "rc $rc16, bytes $([ "$h16a" = "$h16b" ] && echo unchanged || echo CHANGED): $(printf '%s\n' "$out16" | grep STALE | tr '\n' ' ')"
@@ -839,7 +839,7 @@ grep -qF "$HAND19" "$A19" && ok "§19 the hand-written Testing facet survived" \
 grep -q '^> - \*\*Data access\*\*' "$A19" && bad "§19 a facet from the profile's history went" "$(grep 'Data access' "$A19")" \
   || ok "§19 a facet from the profile's history went"
 grep -q 'Recorded text' "$A19" && bad "§19 a facet the manifest records went" || ok "§19 a facet the manifest records went"
-printf '%s' "$out19" | grep -q 'HAND-KEPT .claude/commands/add-page.md .*Testing' \
+grep -q 'HAND-KEPT .claude/commands/add-page.md .*Testing' <<<"$out19" \
   && ok "§19 the run lists the kept facet" || bad "§19 HAND-KEPT not reported" "$(printf '%s' "$out19" | grep -i hand)"
 bash "$ANCHORS" "$P19" --check >/dev/null 2>&1 \
   && ok "§19 --check is current: a hand-written facet is not stale" \
@@ -867,7 +867,7 @@ cp "$P22/.claude/commands/add-endpoint.md" "$TD/p22-endpoint"
 printf -- '---\nname: add-page\n---\n\n```markdown\n## An example\n```\n\nDo the thing.\n' > "$P22/.claude/commands/add-page.md"
 printf '' | seed_long_artifact "$P22" add-module
 m22=$(bash "$ANCHORS" "$P22/" --missing 2>&1)   # a trailing slash is the same repo
-printf '%s\n' "$m22" | grep -q '^  MISSING commands/add-page' && printf '%s\n' "$m22" | grep -q '^missing: 1$' \
+grep -q '^  MISSING commands/add-page' <<<"$m22" && grep -q '^missing: 1$' <<<"$m22" \
   && ok "§22 --missing lists the one file whose subject is here" || bad "§22 --missing lists the one file whose subject is here" "$(printf '%s' "$m22" | tail -4 | tr '\n' ' ')"
 bash "$ANCHORS" "$P22" --apply >/dev/null 2>&1
 cmp -s "$TD/p22-endpoint" "$P22/.claude/commands/add-endpoint.md" && cmp -s "$TD/p22" "$P22/.claude/commands/fix-bug.md" \
@@ -1022,8 +1022,8 @@ mkdir -p "$P21Z/src/app"; printf 'export const a = 1\n' > "$P21Z/src/app/page.ts
 seed_setup "$P21Z" src src/app; seed_artifact "$P21Z" add-page
 printf '# Codebase profile\n\n## Notes\nnothing yet\n' > "$P21Z/.claude/codebase-profile.md"
 out21=$(bash "$ANCHORS" "$P21Z" --apply 2>&1); rc21=$?
-if [ "$rc21" -eq 3 ] && printf '%s' "$out21" | grep -q '^ERR: anchor blocks were built from ZERO resolved profile facts' \
-   && printf '%s' "$out21" | grep -q '5 of 5 anchor facts did not resolve'; then
+if [ "$rc21" -eq 3 ] && grep -q '^ERR: anchor blocks were built from ZERO resolved profile facts' <<<"$out21" \
+   && grep -q '5 of 5 anchor facts did not resolve' <<<"$out21"; then
   ok "§21 a profile with no fact: exit 3 and its message"
 else
   bad "§21 a profile with no fact: exit 3 and its message" "rc $rc21: $(printf '%s' "$out21" | tail -4 | tr '\n' ' ')"

@@ -53,9 +53,9 @@ for f in "$ROOT"/scripts/*.sh "$ROOT"/tests/*/run.sh; do
     # (`v=$(grep …) || v=0`). Narrowing this to a fixed list of fallbacks produced five false
     # positives on the first run, every one of them already correct code. A linter that flags
     # correct code is one someone silences.
-    printf '%s' "$line" | grep -qF '||' && continue
+    grep -qF '||' <<<"$line" && continue
     # Guarded: the assignment is itself the condition of an if/while.
-    printf '%s' "$line" | grep -qE '^[[:space:]]*(if|while|until|elif)[[:space:]]' && continue
+    grep -qE '^[[:space:]]*(if|while|until|elif)[[:space:]]' <<<"$line" && continue
     if grep -qxF "$rel:$ln" "$BASELINE" 2>/dev/null; then
       baselined=$((baselined + 1)); continue
     fi

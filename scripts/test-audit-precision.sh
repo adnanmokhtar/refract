@@ -78,7 +78,7 @@ got="$(CL="$CL" c2n_run_backups | sed 's#/$##' | xargs -n1 basename 2>/dev/null)
 # § 1 — nothing from an earlier run
 leaked=""
 for d in "${STALE[@]}"; do
-  printf '%s\n' "$got" | grep -qxF "$d" && leaked="$leaked $d"
+  grep -qxF "$d" <<<"$got" && leaked="$leaked $d"
 done
 if [ -z "$leaked" ]; then ok "§1 dirs from earlier runs excluded (${#STALE[@]} of them)"
 else bad "§1 a previous run's backup would supply the baseline" "leaked:$leaked"; fi
@@ -86,7 +86,7 @@ else bad "§1 a previous run's backup would supply the baseline" "leaked:$leaked
 # § 2 — everything from this run, floor included
 missing=""
 for d in "${CURRENT[@]}"; do
-  printf '%s\n' "$got" | grep -qxF "$d" || missing="$missing $d"
+  grep -qxF "$d" <<<"$got" || missing="$missing $d"
 done
 if [ -z "$missing" ]; then ok "§2 all ${#CURRENT[@]} of this run's backups included"
 else bad "§2 this run's own backup is not being read" "missing:$missing"; fi
@@ -163,7 +163,7 @@ got_y="$(CL="$PROJ/.claude" TARGET="$PROJ" c2y_code_probes \
           | while IFS="$(printf '\t')" read -r loc code; do printf '%s\n' "$code"; done)"
 
 # recall — the two REAL probes must both be seen
-if printf '%s' "$got_y" | grep -q 'src/' && printf '%s' "$got_y" | grep -q 'migrations/'; then
+if grep -q 'src/' <<<"$got_y" && grep -q 'migrations/' <<<"$got_y"; then
   ok "§6 the fenced probe AND the inline-code probe are both read"
 else
   bad "§6 a real probe was dropped — this check's whole point is the zero-hit it catches" \
@@ -173,7 +173,7 @@ fi
 # precision — no sentence may reach the path extractor
 prose_leak=""
 for w in JSX/template analytics/telemetry tool/function store/service; do
-  printf '%s' "$got_y" | grep -qF "$w" && prose_leak="$prose_leak $w"
+  grep -qF "$w" <<<"$got_y" && prose_leak="$prose_leak $w"
 done
 if [ -z "$prose_leak" ]; then ok "§7 English sentences are not mistaken for probes"
 else bad "§7 prose reached the path extractor" "leaked:$prose_leak"; fi
@@ -202,7 +202,7 @@ mkclaude "$TMP/c200" 200 1; mkclaude "$TMP/c201" 201 1; mkclaude "$TMP/c201n" 20
 if c2x_claude_md_over "$TMP/c200" >/dev/null; then ok "§9 a 200-line CLAUDE.md passes"
 else bad "§9 a 200-line CLAUDE.md was failed" "$(c2x_claude_md_over "$TMP/c200")"; fi
 if out_x=$(c2x_claude_md_over "$TMP/c201"); then bad "§10 a 201-line CLAUDE.md passed" ""
-elif printf '%s' "$out_x" | grep -q "^CLAUDE.md.201$"; then ok "§10 a 201-line CLAUDE.md fails, and names its line count"
+elif grep -q "^CLAUDE.md.201$" <<<"$out_x"; then ok "§10 a 201-line CLAUDE.md fails, and names its line count"
 else bad "§10 a 201-line CLAUDE.md fails, and names its line count" "got: $out_x"; fi
 if c2x_claude_md_over "$TMP/c201n" >/dev/null; then bad "§11 201 lines without a final newline passed (counted as 200)" ""
 else ok "§11 the last line counts without a trailing newline"; fi
@@ -345,7 +345,7 @@ fi
 R13="$TMP/r13"; mkdir -p "$R13/scripts"; dead="no-such-helper"; sk="scripts"
 printf '#!/usr/bin/env bash\necho "run .claude/skills/k8s-render-scan/%s/render.sh"\necho "run %s/%s.sh"\n' "$sk" "$sk" "$dead" > "$R13/$sk/probe.sh"
 r13="$(bash "$REPO_ROOT/scripts/lint-setup-contracts.sh" --repo-root="$R13" 2>&1 | grep -A1 'R13-dead-remediation' || true)"
-if printf '%s' "$r13" | grep -qF "$sk/$dead.sh" && ! printf '%s' "$r13" | grep -qF "$sk/render.sh"; then
+if grep -qF "$sk/$dead.sh" <<<"$r13" && ! grep -qF "$sk/render.sh" <<<"$r13"; then
   ok "§24b R13 reads a skill's own scripts/ path as the target's, and still names a missing framework script"
 else
   bad "§24b R13 on a skill's scripts/ path" "got: $(printf '%s' "$r13" | tr '\n' '|')"

@@ -113,12 +113,12 @@ rg "createQueryBuilder" apps/tenant/
 ```
 A2
   o2=$(bash "$AUDIT" "$P2" --read-only 2>&1 | sed -n '/^C2y:/,/^$/p')
-  if printf '%s' "$o2" | grep -q 'ERR .*shell probe'; then
+  if grep -q 'ERR .*shell probe' <<<"$o2"; then
     ok "§2 the dead probe is reported"
   else
     bad "§2 the dead probe is reported" "$(printf '%s' "$o2" | head -3 | tr '\n' ' ')"
   fi
-  if printf '%s' "$o2" | grep -q 'apps/tenant/'; then
+  if grep -q 'apps/tenant/' <<<"$o2"; then
     bad "§2 a probe over a directory that EXISTS is not reported" "apps/tenant/ was flagged"
   else
     ok "§2 a probe over a directory that EXISTS is not reported"
@@ -130,7 +130,7 @@ A2
   sed 's|rg "skipTenantPrefix" src/|rg "skipTenantPrefix" apps/|' \
     "$P2/.claude/agents/tenant-isolation-reviewer.md" > "$P2B/.claude/agents/tenant-isolation-reviewer.md"
   o2b=$(bash "$AUDIT" "$P2B" --read-only 2>&1 | sed -n '/^C2y:/,/^$/p')
-  if printf '%s' "$o2b" | grep -q 'ok .*every shell probe'; then
+  if grep -q 'ok .*every shell probe' <<<"$o2b"; then
     ok "§2 a target whose probes all resolve passes"
   else
     bad "§2 a target whose probes all resolve passes" "$(printf '%s' "$o2b" | head -3 | tr '\n' ' ')"
@@ -160,19 +160,19 @@ else
     bad "§3 the audit never emitted a C2t: section" \
         "sections seen: $(printf '%s\n' "$a3" | grep -oE '^C2[a-z]:' | tr '\n' ' ')| ended: $(printf '%s\n' "$a3" | grep -vE '^[[:space:]]*$' | tail -2 | tr '\n' ' ' | cut -c1-150)"
   fi
-  if printf '%s' "$o3" | grep -q 'do NOT resolve on disk'; then
+  if grep -q 'do NOT resolve on disk' <<<"$o3"; then
     ok "§3 an unresolved rewritten link is reported"
   else
     bad "§3 an unresolved rewritten link is reported" "$(printf '%s' "$o3" | head -3 | tr '\n' ' ')"
   fi
-  if printf '%s' "$o3" | grep -q 'review-action-plan.md'; then
+  if grep -q 'review-action-plan.md' <<<"$o3"; then
     ok "§3 it names the link that is dead"
   else
     bad "§3 it names the link that is dead" "$(printf '%s' "$o3" | head -4 | tr '\n' ' ')"
   fi
   printf 'snippet body\n' > "$P3/.claude/templates/snippets/review-action-plan.md"
   o3b=$(bash "$AUDIT" "$P3" --read-only 2>&1 | sed -n '/^C2t:/,/^$/p' || true)
-  if printf '%s' "$o3b" | grep -q 'ok .*every relative .md link'; then
+  if grep -q 'ok .*every relative .md link' <<<"$o3b"; then
     ok "§3 deploying the missing snippet clears it"
   else
     bad "§3 deploying the missing snippet clears it" "$(printf '%s' "$o3b" | head -3 | tr '\n' ' ')"
@@ -184,19 +184,19 @@ else
   mkdir -p "$P3/.claude/skills/sk"
   printf -- '---\nname: sk\n---\n# SK\n\nSee [r](../../../../snippets/plan-flag.md).\n' > "$P3/.claude/skills/sk/SKILL.md"
   o3c=$(bash "$AUDIT" "$P3" --read-only 2>&1 | sed -n '/^C2t:/,/^$/p' || true)
-  if printf '%s' "$o3c" | grep -q 'un-rewritten pack links' && printf '%s' "$o3c" | grep -q 'skills/sk/SKILL.md'; then
+  if grep -q 'un-rewritten pack links' <<<"$o3c" && grep -q 'skills/sk/SKILL.md' <<<"$o3c"; then
     ok "§3b a skill still carrying the four-level pack link is reported by the shape check"
   else
     bad "§3b a skill still carrying the four-level pack link is reported by the shape check" "$(printf '%s' "$o3c" | head -4 | tr '\n' ' ')"
   fi
   printf -- '---\nname: sk\n---\n# SK\n\nSee [r](../../templates/snippets/plan-flag.md) and [p](../../templates/snippets/precedents/data.md).\n' > "$P3/.claude/skills/sk/SKILL.md"
   o3d=$(bash "$AUDIT" "$P3" --read-only 2>&1 | sed -n '/^C2t:/,/^$/p' || true)
-  if printf '%s' "$o3d" | grep -q 'do NOT resolve on disk' && printf '%s' "$o3d" | grep -q 'precedents/data.md'; then
+  if grep -q 'do NOT resolve on disk' <<<"$o3d" && grep -q 'precedents/data.md' <<<"$o3d"; then
     ok "§3b a rewritten skill link into an undeployed snippet SUBDIRECTORY is reported"
   else
     bad "§3b a rewritten skill link into an undeployed snippet SUBDIRECTORY is reported" "$(printf '%s' "$o3d" | head -4 | tr '\n' ' ')"
   fi
-  if printf '%s' "$o3d" | grep -q 'un-rewritten pack links'; then
+  if grep -q 'un-rewritten pack links' <<<"$o3d"; then
     bad "§3b a correctly rewritten skill is not called un-rewritten" "$(printf '%s' "$o3d" | head -3 | tr '\n' ' ')"
   else
     ok "§3b a correctly rewritten skill is not called un-rewritten"
@@ -204,7 +204,7 @@ else
   mkdir -p "$P3/.claude/templates/snippets/precedents"
   printf 'precedents\n' > "$P3/.claude/templates/snippets/precedents/data.md"
   o3e=$(bash "$AUDIT" "$P3" --read-only 2>&1 | sed -n '/^C2t:/,/^$/p' || true)
-  if printf '%s' "$o3e" | grep -q 'ok .*every relative .md link'; then
+  if grep -q 'ok .*every relative .md link' <<<"$o3e"; then
     ok "§3b deploying the subdirectory snippet clears it"
   else
     bad "§3b deploying the subdirectory snippet clears it" "$(printf '%s' "$o3e" | head -3 | tr '\n' ' ')"
@@ -246,7 +246,7 @@ else
     l3=$(bash "$LINT" --repo-root="$FX" 2>&1 | grep 'R19-undeployed-snippet' || true)
     l3_miss=""
     for want in snippets/skill-only.md snippets/precedents/skill-sub.md governance/gov-only.md snippets/precedents/cmd-sub.md; do
-      printf '%s' "$l3" | grep -qF "templates/$want" || l3_miss="$l3_miss $want"
+      grep -qF "templates/$want" <<<"$l3" || l3_miss="$l3_miss $want"
     done
     [ -z "$l3_miss" ] && ok "§3c lint-setup-contracts Rule 19 fires on a skill's link and on a snippet subdirectory" \
                       || bad "§3c lint-setup-contracts Rule 19 fires on a skill's link and on a snippet subdirectory" "missed:$l3_miss | $(printf '%s' "$l3" | head -3 | tr '\n' ' ')"
@@ -292,12 +292,12 @@ python3 .claude/scripts/grab-thing.py <url>
 M4
   printf -- '---\nname: dead\n---\n# dead\n\nRun `.claude/scripts/nothing.py` first.\n' > "$P4/.claude/commands/dead.md"
   o4=$(bash "$AUDIT" "$P4" --read-only 2>&1 | sed -n '/^C2w:/,/^$/p')
-  if printf '%s' "$o4" | grep -q 'grab-thing.py'; then
+  if grep -q 'grab-thing.py' <<<"$o4"; then
     bad "§4 a command that ships its own helper is not flagged" "$(printf '%s' "$o4" | grep grab-thing | head -1)"
   else
     ok "§4 a command that ships its own helper is not flagged"
   fi
-  if printf '%s' "$o4" | grep -q 'nothing.py'; then
+  if grep -q 'nothing.py' <<<"$o4"; then
     ok "§4 a genuinely dead path IS still flagged"
   else
     bad "§4 a genuinely dead path IS still flagged" "the exemption became a mute button"

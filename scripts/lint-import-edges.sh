@@ -219,7 +219,7 @@ trap 'rm -f "$RECORDS"' EXIT
     printf '%s\n' "$prot" | sed 's/ + /,/g' | tr ',' '\n' | while IFS= read -r frag; do
       frag=$(printf '%s' "$frag" | tr '\001' ',' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
       [ -n "$frag" ] || continue
-      if printf '%s' "$frag" | grep -qE "$NEGATION_RE"; then echo "SKIP-NEGATED"; continue; fi
+      if grep -qE "$NEGATION_RE" <<<"$frag"; then echo "SKIP-NEGATED"; continue; fi
       toks=$(printf '%s' "$frag" | grep -oE "${ROOTS_RE}[A-Za-z0-9_.{},/-]*\.md" || true)
       tgts=""
       if [ -n "$toks" ]; then

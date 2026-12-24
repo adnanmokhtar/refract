@@ -156,7 +156,7 @@ run_irreversible() {
     out=$(cd "$w" && env -u DATABASE_URL -u REFRACT_IRREVERSIBLE bash "$hook" < "$f" 2>/dev/null) || got=$?
     ok=0
     case "$base" in
-      *-ask-*)   [ "$got" = 0 ] && printf '%s' "$out" | grep -q '"permissionDecision": *"ask"' && ok=1 ;;
+      *-ask-*)   [ "$got" = 0 ] && grep -q '"permissionDecision": *"ask"' <<<"$out" && ok=1 ;;
       *-allow-*) [ "$got" = 0 ] && [ -z "$out" ] && ok=1 ;;
       *-block-*) [ "$got" = 2 ] && ok=1 ;;
       *) echo "SKIP  guard-irreversible/$base (no ask/allow/block in name)"; rm -rf "$w"; continue ;;
@@ -168,7 +168,7 @@ run_irreversible() {
   w=$(mktemp -d)
   # a non-local $DATABASE_URL in the hook's environment makes a bare migrate a shared-database step
   out=$(cd "$w" && printf '%s' "$p" | env -u REFRACT_IRREVERSIBLE DATABASE_URL='postgres://app:x@db.prod.example.com/app' bash "$hook" 2>/dev/null)
-  if printf '%s' "$out" | grep -q '"permissionDecision": *"ask"'; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  guard-irreversible: non-local DATABASE_URL did not ask"; fi
+  if grep -q '"permissionDecision": *"ask"' <<<"$out"; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  guard-irreversible: non-local DATABASE_URL did not ask"; fi
   # REFRACT_IRREVERSIBLE=deny refuses outright (CI, unattended runs)
   got=0; (cd "$w" && printf '%s' '{"tool_input":{"command":"helm rollback web 41"}}' | env -u DATABASE_URL REFRACT_IRREVERSIBLE=deny bash "$hook" >/dev/null 2>&1) || got=$?
   if [ "$got" = 2 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  guard-irreversible: REFRACT_IRREVERSIBLE=deny exited $got, not 2"; fi
@@ -248,7 +248,7 @@ run_inject() {
         if [ -z "$out" ]; then pass=$((pass+1)); else
           fail=$((fail+1)); echo "FAIL  inject-path-rules/$base — expected no injection, got output"; fi ;;
       *match*)
-        if printf '%s' "$out" | grep -q 'migration-safety'; then pass=$((pass+1)); else
+        if grep -q 'migration-safety' <<<"$out"; then pass=$((pass+1)); else
           fail=$((fail+1)); echo "FAIL  inject-path-rules/$base — expected migration-safety injection, got none"; fi ;;
       *) echo "SKIP  inject-path-rules/$base (no match/nomatch in name)" ;;
     esac
@@ -336,8 +336,8 @@ run_recall() {
       if [ -z "$out" ]; then pass=$((pass+1)); else
         fail=$((fail+1)); echo "FAIL  recall-inject/$base — expected no injection, got output"; fi
     else
-      if printf '%s' "$out" | grep -q 'ai/failures/_index.md' \
-         && printf '%s' "$out" | grep -q '"hookEventName":"UserPromptSubmit"'; then
+      if grep -q 'ai/failures/_index.md' <<<"$out" \
+         && grep -q '"hookEventName":"UserPromptSubmit"' <<<"$out"; then
         pass=$((pass+1))
       else
         fail=$((fail+1)); echo "FAIL  recall-inject/$base — expected a failure-catalog pointer, got: ${out:0:120}"
@@ -791,9 +791,9 @@ GEOF
   # The payload must carry the caveat. A count with no provenance reads as exact, and this graph
   # is deliberately allowed to be stale.
   out=$( cd "$proj" && printf '%s' '{"session_id":"'"$S"'-3","tool_input":{"file_path":"hub.ts"}}'          | bash "$hook" 2>/dev/null | jq -r '.hookSpecificOutput.additionalContext' )
-  if printf '%s' "$out" | grep -q 'may be one or more edits behind'; then pass=$((pass+1))
+  if grep -q 'may be one or more edits behind' <<<"$out"; then pass=$((pass+1))
   else fail=$((fail+1)); echo "FAIL  inject-blast-radius/discloses-staleness — caveat missing"; fi
-  if printf '%s' "$out" | grep -q 'floor on the blast radius'; then pass=$((pass+1))
+  if grep -q 'floor on the blast radius' <<<"$out"; then pass=$((pass+1))
   else fail=$((fail+1)); echo "FAIL  inject-blast-radius/discloses-floor — caveat missing"; fi
 
   : > "$proj/.claude/.no-blast-radius"
@@ -1400,7 +1400,7 @@ print(json.dumps({"type": {"ask": "user", "copy": "api-request-blob", "back": "a
         "PASS/PASS/PASS" "fresh-locked-verified-run-passes"
   printf 'def refund(order):\n    return {"id": order, "count": 2}\n' > "$p/src/refund.py"
   out=$(gc --only=G1)
-  p2_ok "$(printf '%s' "$out" | v G1 acceptance)/$(printf '%s' "$out" | grep -q 'after review: src/refund.py' && echo stale)" "FAIL/stale" "stale-verdict-after-code-change-fails"
+  p2_ok "$(printf '%s' "$out" | v G1 acceptance)/$(grep -q 'after review: src/refund.py' <<<"$out" && echo stale)" "FAIL/stale" "stale-verdict-after-code-change-fails"
   printf 'from src.refund import refund\n\ndef test_refund_once():\n    refund(7)\n' > "$p/tests/test_refund.py"
   rc=0; out=$(gc --only=G0,G2) || rc=$?
   p2_ok "$rc/$(printf '%s' "$out" | v G0 acceptance-lock)" "2/FAIL" "tampered-locked-test-blocks-at-G0"
@@ -1656,7 +1656,7 @@ print(d if not isinstance(d,(list,dict)) else json.dumps(d,sort_keys=True))' "$1
   out=$(gc --only=G4)
   p5_ok "$(printf '%s' "$out" | v G4)" N-A "G4-is-CI-only-at-Stop"
   out=$(REFRACT_G4_LOCAL=1 gc --only=G4)
-  p5_ok "$(printf '%s' "$out" | v G4)/$(printf '%s' "$out" | grep -q 'quote-bench: REGRESSION' && echo regression)" "FAIL/regression" "20pct-perf-regression-fails-G4"
+  p5_ok "$(printf '%s' "$out" | v G4)/$(grep -q 'quote-bench: REGRESSION' <<<"$out" && echo regression)" "FAIL/regression" "20pct-perf-regression-fails-G4"
 
   # A deliberate slowdown is legal only when an AC declares it — the same changes_baseline G14 reads.
   R=20261005-validate-lines-cd34; mkdir -p "$p/ai/runs/$R"
