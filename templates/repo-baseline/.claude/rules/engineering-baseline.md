@@ -3,7 +3,7 @@
 Every change, with or without a command, meets the rows of `.claude/templates/governance/engineering-baseline/` it fires. How: `.claude/templates/snippets/standards-gate.md`. Size decides who checks and what is written, never which rows count:
 
 - **line**: you check it by trying it.
-- **small, medium, large**: the one `code-reviewer` checks the rows and asks the security and speed questions. No table.
+- **small, medium, large**: the `code-reviewer` (two share a large diff) checks the rows and asks the security and speed questions. No table.
 - **money, permission or schema changes**: one more reader, its specialist.
 
 A row is met by a `file:line`, a green test or a command's output. Without one, fix it or report `INCOMPLETE` and name it.

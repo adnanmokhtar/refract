@@ -13,7 +13,7 @@ Take the rows whose **Fires when** fits, from `architecture.md`, `quality-gates.
 ## Step 1b: Who checks
 
 - **line**: you, by trying it.
-- **small, medium, large**: the one `code-reviewer`, given the rows. It asks: who may call this, whose data shows, is input trusted, is a retry safe, does it slow with data?
+- **small, medium, large**: the `code-reviewer` (two share a large diff), given the rows. It asks: who may call this, whose data shows, is input trusted, is a retry safe, does it slow with data?
 - **Sensitive**: one more: money `domain-model-auditor`, permission (login, roles, tenant scope) `security-auditor`, schema `schema-reviewer`.
 
 A reader that cannot run: its rows are `SKIPPED`, never self-graded.
