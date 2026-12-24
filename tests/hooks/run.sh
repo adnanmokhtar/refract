@@ -1661,8 +1661,13 @@ print(d if not isinstance(d,(list,dict)) else json.dumps(d,sort_keys=True))' "$1
   # A deliberate slowdown is legal only when an AC declares it — the same changes_baseline G14 reads.
   R=20261005-validate-lines-cd34; mkdir -p "$p/ai/runs/$R"
   printf '{"schema":"refract/acceptance/v1","run_id":"%s","source":{"kind":"request","ref":"x"},"tier":"T2","criteria":[{"id":"AC-002","ears":"WHEN a quote is computed THE quote SHALL copy the lines first","kind":"unit","tests":[{"path":"tests/test_quote.py","name":"t"}],"command":"pytest","changes_baseline":["quote-bench"]}]}\n' "$R" > "$p/ai/runs/$R/acceptance.json"
-  out=$( cd "$p" && python3 .claude/scripts/behavior-diff.py --gate=G4 --json 2>/dev/null )
-  p5_ok "$(printf '%s' "$out" | st quote-bench)" "PASS/EXPLAINED" "AC-declared-slowdown-is-explained-in-G4"
+  # A loaded machine makes the comparison too noisy to judge (REFUSED): measure again, up to three times.
+  for _ in 1 2 3; do
+    out=$( cd "$p" && python3 .claude/scripts/behavior-diff.py --gate=G4 --json 2>/dev/null )
+    got=$(printf '%s' "$out" | st quote-bench)
+    [ "$got" = "UNVERIFIED/REFUSED" ] || break
+  done
+  p5_ok "$got" "PASS/EXPLAINED" "AC-declared-slowdown-is-explained-in-G4"
   rm -rf "$p/ai/runs"
   # A registration never overwrites a stored expectation: without --rebaseline the golden is kept and checked.
   rc=0; ( cd "$p" && bash .claude/scripts/baseline-capture.sh capture --out=main --entries=quote-characterization >/dev/null 2>&1 ) || rc=$?
