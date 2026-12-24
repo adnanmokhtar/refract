@@ -1,7 +1,7 @@
 ---
 description: "Port V1 to V2 with one command, the whole project or one area: scan both, compare, port, prove, one commit per feature. No questions on the way except real blockers; ends with a short summary. Use when asked to migrate a module, page or everything."
 kind: command
-pack: orchestration
+pack: migration
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
 disable-model-invocation: true
 ---

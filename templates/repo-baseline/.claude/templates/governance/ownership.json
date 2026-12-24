@@ -436,7 +436,7 @@
       "note": "controller spec (prune, waves, selfHeal × HPA, ignoreDifferences) → infrastructure; plaintext kind: Secret in git → security"
     },
     "ci-supply-chain": {
-      "detector": "security/skills/ci-security-scan (until it ships: security/skills/iac-scan §5)",
+      "detector": "security/skills/ci-security-scan",
       "owner": "security/agents/security-auditor",
       "fixer": "/security-fix",
       "fallback": "security/agents/security-auditor",

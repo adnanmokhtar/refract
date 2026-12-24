@@ -41,9 +41,11 @@ h '3 label keys per manifest'; rg -l --pcre2 '^\s*kind:\s*(Deployment|StatefulSe
   END { for (f in keys) print f ":" keys[f] }' | sort
 h '3 label transformers and chart labels'; rg -n --pcre2 '^\s*(commonLabels|labels|includeTemplates|podLabels|extraLabels)\s*:' -g '**/kustomization.{yaml,yml}' -g '**/values*.{yaml,yml}' "${X[@]}" "${ROOTS[@]}"; ck 3b $?
 # 4 TG-4 resources a runbook or script creates: continuation lines joined, then the create lines with no tag/project/label flag
-h '4 create lines with no tag, label or project'; rg -l --pcre2 '\b(doctl|gcloud|az|hcloud|aws)\s+\S' -g '*.{md,mdx,sh}' "${X[@]}" -g '!**/CHANGELOG.md' "${ROOTS[@]}" > "$OUT/R.txt"; ck 4 $?
+#   (D: doctl by name, or held in a variable: `"$DO" compute droplet create`)
+D='(\bdoctl|"?\$\{?\w+\}?"?)'
+h '4 create lines with no tag, label or project'; rg -l --pcre2 '\b(doctl|gcloud|az|hcloud|aws)\s+\S|\$\{?\w+\}?"?\s+(kubernetes|databases|compute|spaces)\s' -g '*.{md,mdx,sh}' "${X[@]}" -g '!**/CHANGELOG.md' "${ROOTS[@]}" > "$OUT/R.txt"; ck 4 $?
 [ -s "$OUT/R.txt" ] && tr '\n' '\0' < "$OUT/R.txt" | xargs -0 awk '{ if (sub(/\\[ \t]*$/, "")) { if (!s) s=FNR; b=b $0 " "; next } print FILENAME ":" (s ? s : FNR) ": " b $0; b=""; s=0 }' \
-  | rg --pcre2 '\b(doctl\s+(kubernetes\s+cluster|databases(\s+replica)?|compute\s+(droplet|volume|load-balancer|cdn)|spaces)\s+create|gcloud\s+\S+(\s+\S+)?\s+create|az\s+\S+(\s+\S+)?\s+create|hcloud\s+\S+\s+create|aws\s+\S+\s+(create-\S+|run-instances))\b' \
+  | rg --pcre2 "$D"'\s+(kubernetes\s+cluster|databases(\s+replica)?|compute\s+(droplet|volume|load-balancer|cdn)|spaces)\s+create\b|\b(gcloud\s+\S+(\s+\S+)?\s+create|az\s+\S+(\s+\S+)?\s+create|hcloud\s+\S+\s+create|aws\s+\S+\s+(create-\S+|run-instances))\b' \
   | rg -v --pcre2 '\s--(tag-names?|tags?|labels?|project-id|project)\b|^[^:]+:\d+:\s*\|'   # table rows are prose: dropped
 # plans and renders against the policy
 h 'P plans and renders against the policy (tags.jq, labels.jq)'

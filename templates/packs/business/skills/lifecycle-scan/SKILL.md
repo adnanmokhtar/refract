@@ -20,13 +20,13 @@ Every record with a status has a graph, drawn or not. It is spread over three pl
 
 ## Classes
 
-Answer each at every place it applies, in every service: one hit does not finish a class. **Safe** clears a place. **Proof** names a row of [`proof-oracles.md`](../../../../snippets/proof-oracles.md): grep the number, never open the whole file.
+Answer each at every place it applies, in every service: one hit does not finish a class. **Safe** clears a place. **Proof** names a row of [`proof-oracles.md`](../../../../snippets/proof-oracles.md): grep the number in the `proof-oracles/` folder beside it, never open a whole file.
 
 **§1 LC-1, medium: is there a state nothing reaches?** For each declared state look for a write, a table row that leads to it, a library event, the default, an import or a provider sync. Does a filter, tab or report still wait for it? Do the database and the code list different states? Words: the state's name; `status:`, `.status =`, `set status`. **Safe:** old states, documented and locked. **Proof V474:** declared minus reached is empty or the documented list.
 
 **§2 LC-2, high: is there a state nobody can leave?** For each state not meant to be final, find the move out: a table row, a job, a provider event, an admin repair. Read the setter: does a state missing from the table mean locked, free, or a crash? Is there any final state? Words: `TRANSITIONS`, `canTransition`, `final`. **Safe:** a declared reversal table. **Proof V474:** from the first state, every state reaches a final one.
 
-**§3 LC-3, medium: do the declared flow and the code agree?** Compare the written lifecycle (`ai/business-flows.md`, a diagram, a decision record) with the moves the code allows, both ways: a needed step missing, or a forbidden step allowed. It may exist under another name. Nothing declared: `N/A (no declared lifecycle)`, and name the gap. Words: `-->`, `stateDiagram`, `lifecycle`. **Safe:** an audited admin repair. **Proof V474**, against the declared moves.
+**§3 LC-3, medium: do the declared flow and the code agree?** Compare the written lifecycle (`ai/business-flows.md`, `ai/business-rules.md`, a diagram, a decision record) with the moves the code allows, both ways: a needed step missing, or a forbidden step allowed. It may exist under another name. Nothing declared: `N/A (no declared lifecycle)`, and name the gap. Words: `-->`, `stateDiagram`, `lifecycle`. **Safe:** an audited admin repair. **Proof V474**, against the declared moves.
 
 **§4 LC-4, high: can two linked records contradict each other?** Find code that writes two statuses (order and payment, shipment and order). Can a crash, retry or second handler leave one written and not the other? Does a job find such pairs? Words: `paid`, `captured`, `failed`, `transaction`. **Safe:** one transaction; an event the second record consumes once; a written policy that allows the pair. **Proof V475:** random steps over the real handlers, checking the pair after each.
 

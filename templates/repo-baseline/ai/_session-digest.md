@@ -79,4 +79,4 @@ Watch list: `ai/dynamic/learned-patterns.md`
 
 ---
 
-**This file is auto-maintained.** Don't hand-edit — your changes will be overwritten on next `knowledge-curator` run. To update: change the source file (status.md, decisions/, conventions.md, etc.) and run `/audit-knowledge` to regenerate.
+**This file is auto-maintained.** Don't hand-edit — your changes will be overwritten on next `knowledge-curator` run. To update: change the source file (status.md, decisions/, conventions.md, etc.) and run `/refresh-knowledge` to regenerate.

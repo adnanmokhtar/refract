@@ -53,9 +53,27 @@ import datetime
 import fnmatch
 import json
 import os
+import subprocess
 import re
 import sys
 import tempfile
+
+
+def git_walk(root, **kw):
+    """os.walk without the folders git ignores under root (backups, other checkouts, tool output), as rg does.
+    .claude, ai and docs are read even when a project keeps them out of git; no git: every folder is read."""
+    skip = set()
+    try:
+        r = subprocess.run(['git', '-C', root, 'ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
+                           capture_output=True, timeout=60, env=dict(os.environ, GIT_OPTIONAL_LOCKS='0'))
+        if r.returncode == 0:
+            skip = set(os.path.normpath(os.path.join(root, x)) for x in r.stdout.decode('utf-8', 'replace').split('\0')
+                       if x.endswith('/') and x != './' and x.split('/')[0] not in ('.claude', 'ai', 'docs'))
+    except (OSError, subprocess.SubprocessError):
+        pass
+    for dp, dns, fns in os.walk(root, **kw):
+        dns[:] = [d for d in dns if os.path.normpath(os.path.join(dp, d)) not in skip]
+        yield dp, dns, fns
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_RULES = os.path.normpath(os.path.join(HERE, "..", "rules.json"))
@@ -153,7 +171,7 @@ def type_check(kind, val, today):
 
 
 def walk_files(repo):
-    for root, dirs, files in os.walk(repo):
+    for root, dirs, files in git_walk(repo):
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
         for f in files:
             yield os.path.relpath(os.path.join(root, f), repo).replace(os.sep, "/")

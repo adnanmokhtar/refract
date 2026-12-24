@@ -34,7 +34,7 @@ next:       /align-phase <N> --start-from=<id> · /align-park <id> · /align-rol
 
 ## Before check 1
 
-Halt unless: phase N is in `ai/align/plan.md` and has rows; its base commit is known (`phase_base` in the ledger when it was resumed, else the commit before its first); the tree is clean; both scripts exist. If the caller did not run them, run each once: `validate-align-artifacts.sh --phase=<N> --phase-base=<base> --strict`, and `align-sweep-gate.py ladder --all --repo=. --base=<base> --ledger=ai/align/ledger.md --json` with `TMPDIR` in a new temp folder.
+Halt unless: phase N is in `ai/align/plan.md` and has rows; its base commit is known (`phase_base` in the ledger when it was resumed, else the commit before its first); the tree is clean; both scripts exist. If the caller did not run them, run each once: `~/.claude/scripts/validate-align-artifacts.sh --phase=<N> --phase-base=<base> --strict`, and `align-sweep-gate.py ladder --all --repo=. --base=<base> --ledger=ai/align/ledger.md --json` with `TMPDIR` in a new temp folder.
 
 ## The 17 checks
 

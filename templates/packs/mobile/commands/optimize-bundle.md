@@ -17,7 +17,7 @@ Everything else is the project's own budget.
 | Play, base module | 500 MB | same |
 | Play, old APK format | 100 MB | same |
 | Apple, whole app uncompressed | 4 GB | [Apple maximum build file sizes](https://developer.apple.com/help/app-store-connect/reference/maximum-build-file-sizes) |
-| Apple, all `__TEXT` sections | 80 MB | same |
+| Apple, all `__TEXT` sections, built for iOS 9 or later | 500 MB | same |
 | Android, start-up called excessive | cold 5 s, warm 2 s, hot 1.5 s | [vitals launch time](https://developer.android.com/topic/performance/vitals/launch-time) |
 
 16 KB pages are a rebuild rule, not a size: `store-compliance-scan` § The dated store gates, G16.

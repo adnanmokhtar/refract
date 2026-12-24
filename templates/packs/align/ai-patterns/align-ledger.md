@@ -7,7 +7,7 @@ pack: align
 
 # Pattern: Align ledger
 
-> **Hard rule:** every finding has exactly one row in `ai/align/ledger.md`, and its update is in the same commit as the fix. **The row must open with `- id: A<digits>`**; a blank line ends it. `scripts/validate-align-artifacts.sh` skips any other shape, and a clean run over rows it cannot read is worthless: zero readable rows is a halt.
+> **Hard rule:** every finding has exactly one row in `ai/align/ledger.md`, and its update is in the same commit as the fix. **The row must open with `- id: A<digits>`**; a blank line ends it. `~/.claude/scripts/validate-align-artifacts.sh` skips any other shape, and a clean run over rows it cannot read is worthless: zero readable rows is a halt.
 
 Use it for a sweep of more than about ten findings, more than a day, or more than one person. `/align-recheck` keeps its state in commit messages instead.
 
@@ -77,6 +77,8 @@ fixed ─ trivial, standard: gate PASS ────────────→ v
   notes: |
     one or two lines
 ```
+
+A phase resumed after its oracle changed (`/align-phase <N> --start-from`) also has a line `phase_base: <N> <sha>` above the rows; the gate counts from that commit.
 
 **Required fields per state** (each adds to the one before):
 

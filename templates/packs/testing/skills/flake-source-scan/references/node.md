@@ -14,7 +14,7 @@
 - **Seed and order:** `--sequence.shuffle --sequence.seed=N`; cross-file leaks only with `isolate: false`
 - **Network guard:** as Jest
 - **Leak / race oracle:** `--reporter=hanging-process`
-- **Repeat:** `--repeats=N --retry=0`
+- **Repeat:** no repeat flag (4.1 stops on `--repeats`): a shell loop of `npx --no vitest run <file> --retry=0`, or `{ repeats: N }` on the test
 
 ## Playwright 1.63 / Cypress 16
 

@@ -9,7 +9,7 @@ paths:
 
 # Rule: Migration safety (path-scoped)
 
-> **Loads only when editing a migration file** (via `inject-path-rules.sh`). It is NOT in the always-on set — it costs zero tokens until you touch a migration. TL;DR: an applied migration is immutable; change the schema forward, never in place.
+> **Loads only when a migration file is read or edited** (`inject-path-rules.sh` adds it before an edit). It is NOT in the always-on set — it costs zero tokens until you touch a migration. TL;DR: an applied migration is immutable; change the schema forward, never in place.
 
 ## Must
 

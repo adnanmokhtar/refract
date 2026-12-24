@@ -7,7 +7,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: agent
   triggers: { ci_or_dockerfile_detected: true }
   extracts_from: _extracted-codebase.md § Stack (build tools) + .github/workflows scan + Dockerfile if any
-  sections: [persona, current_pipeline, deploy_targets, env_strategy, secret_strategy, output_format]
+  sections: [contract, read_first, choose_the_target, design_rules, stop, output]
   fallback: agents/devops-architect.md
   cite_evidence: strict
 
@@ -15,21 +15,21 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: agent
   triggers: { ci_config_detected: true }
   extracts_from: _extracted-codebase.md (CI config files)
-  sections: [persona, contract, halt_conditions, detector_dispatch, axis_ownership, sibling_workflow_check, versions_read, generator_closure, output_format]
+  sections: [contract, read_first, judge, the_three_checks_that_are_yours, not_graded_here, stop, output]
   fallback: agents/ci-reviewer.md
 
 - name: deployment-engineer
   kind: agent
   triggers: { dockerfile_or_k8s_detected: true }
   extracts_from: _extracted-codebase.md (deploy artifacts)
-  sections: [persona, contract, halt_conditions, render, detector_dispatch, axis_ownership, deploy_strategy, rollback_strategy, safe_delivery_verdict, output_format]
+  sections: [contract, read_first, judge_the_rows, decide_s1_to_s5, advice_you_may_give, not_graded_here, stop, output]
   fallback: agents/deployment-engineer.md
 
 - name: cicd-pipeline
   kind: pattern
   triggers: { ci_config_detected: true }
   extracts_from: _extracted-codebase.md (CI config files + scripts)
-  sections: [overview, current_stages, project_test_commands, project_build_commands, deploy_gate, examples, pitfalls]
+  sections: [versions_are_looked_up_never_copied, example, principles, enforcement, forbidden]
   mirror_existing: true
   fallback: ai-patterns/cicd-pipeline.md
 
@@ -37,7 +37,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: pattern
   triggers: { dockerfile_or_k8s_detected: true }
   extracts_from: _extracted-codebase.md (deploy artifacts)
-  sections: [overview, target_environment, deploy_unit, rollback_path, observability_during_deploy, examples, pitfalls]
+  sections: [the_path, migrations_and_code, promote_the_same_digest, rollback, health, secrets_and_signals, review_checklist, forbidden]
   mirror_existing: true
   fallback: ai-patterns/deployment.md
 
@@ -45,7 +45,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: rule
   triggers: { ci_or_dockerfile_detected: true }
   extracts_from: _extracted-codebase.md (CI config + secrets handling)
-  sections: [project_specific_first, secrets_never_in_repo, ci_must_run_on_pr, deploy_only_from_main, immutable_artifacts]
+  sections: [project_specific_first, must, must_not, should]
   mirror_existing: true
   fallback: rules/devops-principles.md
 
@@ -63,35 +63,35 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: command
   triggers: { deploy_target_detected: true }
   extracts_from: _extracted-codebase.md § Deploy (deploy mechanism + target env) + CI config (green-gate)
-  sections: [premise, when_to_use, when_not_to_use, prerequisites, optional_flags, phases, halts, hard_rules, cross_references]
+  sections: [flags, phase_1_before, phase_2_deploy_and_watch, phase_3_is_it_safe_or_only, phase_4_record, output]
   fallback: commands/deploy-stage.md
 
 - name: rollback-deploy
   kind: command
   triggers: { deploy_target_detected: true }
   extracts_from: _extracted-codebase.md § Deploy (deploy mechanism + revision-history source + the deploy ledger that records which revisions were healthy)
-  sections: [premise, when_to_use, args, what_happens, platform_mapping, halts, hard_rules, output, cross_references]
+  sections: [steps, output]
   fallback: commands/rollback-deploy.md
 
 - name: release
   kind: command
   triggers: { deploy_target_detected: true }
   extracts_from: _extracted-codebase.md § Deploy (production deploy mechanism, progressive-delivery objects — Argo Rollouts, Flagger, mesh weights, cloud traffic splits — flag provider) + the deploy ledger + ai/runs/<run>/verdict.json
-  sections: [premise, when_to_use, when_not_to_use, args, release_gate, strategy, step_analysis, plan_and_execute, update, result, hard_rules, failure_modes, related]
+  sections: [the_premise, phase_1_the_gate, phase_2_the_plan, phase_3_execute, phase_4_record, result]
   fallback: commands/release.md
 
 - name: devops-audit
   kind: command
   triggers: { ci_or_dockerfile_detected: true }   # any CI file (six platforms), Dockerfile/Containerfile, compose file, render root, release config or GitOps object
   extracts_from: _extracted-codebase.md § Deploy (CI files, deploy units, images, compose sets, render roots, release tooling)
-  sections: [understand, organize, retrieve, generate, update, validate, improve]
+  sections: [scope, the_questions, refute_every_candidate, report]
   fallback: commands/devops-audit.md
 
 - name: devops-fix
   kind: command
   triggers: { ci_or_dockerfile_detected: true }
   extracts_from: _extracted-codebase.md § Deploy (CI files, deploy units, images, compose sets)
-  sections: [understand, organize, retrieve, generate, update, validate, improve]
+  sections: [what_to_fix, ask_before_these, each_finding_one_at_a_time, after_the_last_finding, output]
   fallback: commands/devops-fix.md
 
 - name: container-build-scan
@@ -156,6 +156,6 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: agent
   triggers: { ci_config_detected: true }
   extracts_from: _extracted-codebase.md § Deploy (CI files, images, IaC roots) + ai/runtime/
-  sections: [premise, contract, lanes, output]
+  sections: [contract, how, output, boundary]
   fallback: agents/platform-engineer.md
 ```

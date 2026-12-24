@@ -14,6 +14,12 @@ second, independent telling of the release that had grown well past a one-line s
 preserved below verbatim and unabridged; `summary` now carries a single line for the current
 version.
 
+## 2.7.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: the topic list, `agents/business-analyst`, `agents/domain-model-auditor`, `agents/workflow-integrity`, `commands/analyze-task`, `commands/business-fix`, `commands/expand-task`, `commands/suggest-features`, `commands/suggest-metrics`, `skills/check-business-coverage`, `skills/ledger-scan`, `skills/lifecycle-scan`, `skills/lifecycle-scan/scripts/status-graph.py`, `skills/pricing-rule-scan`, `skills/report-scan`, `skills/tax-invoice-scan`.
+
 ## 2.7.0 — 2026-12-23
 
 A whole-repo audit missed faults in every family at once: a class counted as done after its first hit.

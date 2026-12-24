@@ -31,10 +31,10 @@ async function updateProfile(session: Session, raw: unknown, key: string) {
     const changed = await users.update(tx,
       { id: session.userId, tenantId: session.tenantId, version },  // from the session, never from the form
       { displayName: input.displayName, email: input.email, bio: input.bio, tags: input.tags });   // undefined is not written
-    if (changed === 0) return { status: 409, error: "changed_meanwhile" };
+    if (changed === 0) throw new ChangedMeanwhile();                // answered as 409; a return would keep the claim and burn the key
 
     const result = { status: 200, version: version + 1 };
-    await submissions.finish(tx, key, result);                      // same transaction: both or neither
+    await submissions.finish(tx, { userId: session.userId, form: "profile", key }, result);   // same transaction: both or neither
     return result;
   });
 }

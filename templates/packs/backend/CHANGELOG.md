@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.9.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: `STACK`, the topic list, `agents/api-reviewer`, `commands/endpoint-test`, `commands/refactor`, `references/dotnet`, `references/express`, `references/fastapi`, `references/hexagonal-nestjs`, `references/laravel`, `references/rails`, `references/spring-boot`, `skills/endpoint-test-method`, `skills/env-diff`, `skills/http-contract-scan/scripts/http-contract-scan.sh`, `skills/parallelize-independent-ops`, `skills/validation-boundary-scan/scripts/dto-types.py`, `skills/validation-boundary-scan/scripts/wiring-map.sh`.
+
 ## 2.9.0 — 2026-12-23
 
 A plain request to audit a whole project found more than `/backend-audit` did: the detectors looked only

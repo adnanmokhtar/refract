@@ -23,7 +23,7 @@ Ask what the files do not say, once, as `askPolicy` says ([`ask-policy.md`](../.
 ## 2. Build
 
 1. **Draw the tree** before touching data. Every branch names what is billed: requests, vCPU-seconds, GB-months, GB moved, operations, hours, tokens.
-2. **Fill it** through `@finops-analyst` and `bill-lane.py` (`.claude/skills/unit-cost-probe/scripts/`): `columns` first (the cost column read), `summary` per branch, `attribution` for the share with no owner, `split` for the change. A unit price is the bill line's cost ÷ quantity, or a provider page opened now (address, region, date, "list price"); never memory or a runbook.
+2. **Fill it** through `@finops-analyst` (not installed: yourself) and `bill-lane.py` (`.claude/skills/unit-cost-probe/scripts/`): `columns` first (the cost column read), `summary` per branch, `attribution` for the share with no owner, `split` for the change. A unit price is the bill line's cost ÷ quantity, or a provider page opened now (address, region, date, "list price"); never memory or a runbook.
 3. **Label every branch:** `measured` · `ALLOCATED (basis: <named proxy>)` · `NOT DERIVABLE: <what would provide it>`. There is no fourth.
 4. **Compare** with the last model: rate, usage or mix.
 5. **Revenue per unit**, when known: margin = revenue − cost. Without it nobody can say whether the number is a problem.
@@ -33,7 +33,7 @@ Ask what the files do not say, once, as `askPolicy` says ([`ask-policy.md`](../.
 - Branches + unallocated = the bill, to the cent, per currency (V589 in [`proof-oracles.md`](../../../snippets/proof-oracles.md) § FinOps). A gap is found, not rounded away.
 - The count agrees with a second source; if not, that is a finding.
 - One branch run again with `unit-cost-probe` gives the same.
-- `@cost-architect` agrees the tree matches the system.
+- `@cost-architect` agrees the tree matches the system. Not installed: put each billed part of the infrastructure code beside its branch, and mark the check `self-verified`.
 
 ## 4. Output
 

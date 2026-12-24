@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.0.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: the topic list, `commands/analyze-complexity`, `commands/design-algorithm`, `skills/complexity-scan/scripts/algo-sites.py`.
+
 ## 3.0.0 — 2026-12-23
 
 The audit, its three detectors, its judge and the derivation page were about 22,000 words, read before a line was judged. Every command, flag, class, `§` number, V-number, verdict and file path a script reads is unchanged.

@@ -20,7 +20,7 @@ Give the feature a gate that can stop a bad change. `--plan` prints steps 1 to 3
    No case stands in the prompt, its examples or training data. A person confirms each expected answer.
 5. **A judge,** only where nothing cheaper sees it: a scale with an example per grade, reason before grade, both orders, another model than the one graded, a pinned id, and its agreement with some 30 human grades written down. Sampling settings only where that model takes them.
 6. **Run it** through `eval-run`, after the user agreed to the cost. Below the bar is a FAIL: fix the feature, or change the bar as a decision with a reason. Commit the baseline with the set's version, prompt version and model id.
-7. **Wire CI.** The paths cover prompts, feature code, model ids, retrieval settings, the set and the lockfile. The tool is pinned, telemetry off, a key with a low limit. The exit code reaches the job; the job is required (if you cannot set that, say who must). Register it: `eval-run` § Baseline registration.
+7. **Wire CI.** The paths cover prompts, feature code, model ids, retrieval settings, the set and the lockfile; on GitHub filter them inside the job, since a required check whose workflow `paths:` skipped stays Pending ([`ci-platform-semantics.md`](../../../snippets/ci-platform-semantics.md) R3). The tool is pinned, telemetry off, a key with a low limit. The exit code reaches the job; the job is required (if you cannot set that, say who must). Register it: `eval-run` § Baseline registration.
 8. **Prove the gate:** break one case or the prompt, see the job's command exit non-zero, put it back.
 9. **Keep it alive:** write where a production failure is filed and who turns it into a case. Add one line to `ai/dynamic/changelog.md`.
 

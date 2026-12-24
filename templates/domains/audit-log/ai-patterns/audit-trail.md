@@ -6,7 +6,7 @@ kind: ai-pattern
 
 # Pattern: audit trail
 
-**Use it** where someone will ask "who did this?": permissions, money, exports, admin work, deletes, regulated data. **Not** for debugging (application log), product events (analytics), or a stream you rebuild state from (`ai/patterns/event-sourcing.md`).
+**Use it** where someone will ask "who did this?": permissions, money, exports, admin work, deletes, regulated data. **Not** for debugging (application log), product events (analytics), or a stream you rebuild state from (`ai/patterns/event-store.md`).
 
 ```sql
 CREATE TABLE audit_log (              -- owned by audit_owner, not by the app role
@@ -14,7 +14,7 @@ CREATE TABLE audit_log (              -- owned by audit_owner, not by the app ro
   seq bigint NOT NULL,                -- head + 1, taken under the head's lock; not a database sequence
   event_id uuid NOT NULL UNIQUE,      -- made where the event happens, so a second delivery is refused
   occurred_at timestamptz NOT NULL,
-  tenant_id uuid NOT NULL, actor_id uuid NOT NULL, on_behalf_of uuid,
+  tenant_id uuid NOT NULL, actor_id uuid NOT NULL, on_behalf_of uuid,   -- failed sign-in, user unknown: fixed "nobody" ids
   action text NOT NULL, target_type text NOT NULL, target_id text NOT NULL,
   changes jsonb, outcome text NOT NULL CHECK (outcome IN ('success', 'denied', 'error')),
   request_id text NOT NULL, source_ip inet, user_agent text,

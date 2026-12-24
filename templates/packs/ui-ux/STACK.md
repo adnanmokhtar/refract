@@ -20,7 +20,7 @@ A missing one lowers what can be proved, never what is checked: the row says `NO
 | `:focus-visible` CSS | same | same | `.focusable()` modifier | `Modifier.focusable` | `Focus` widget | focus indicator |
 | Tailwind / SCSS tokens | CSS Modules / styled-components | Material theme tokens | Asset Catalog colors | `MaterialTheme.colors` | `ThemeData` / `ThemeExtension` | design tokens |
 | Playwright visual diff | same / Chromatic / Percy | same | XCUITest snapshots | Compose UI tests + Showkase | golden tests | visual regression |
-| `@vueuse/i18n` | `react-i18next` / `formatjs` | `@ngx-translate/core` | `Localizable.strings` | string resources | `flutter_localizations` + ARB | i18n |
+| `vue-i18n` | `react-i18next` / `formatjs` | `@ngx-translate/core` | `Localizable.strings` | string resources | `flutter_localizations` + ARB | i18n |
 
 ## Where the project's own names live
 

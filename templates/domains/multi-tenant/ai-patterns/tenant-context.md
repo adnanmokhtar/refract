@@ -1,12 +1,12 @@
 ---
-name: multi-tenancy
+name: tenant-context
 description: "Pattern: Multi-Tenancy (Request-Scoped Context)"
 kind: ai-pattern
 ---
 
 # Pattern: Multi-Tenancy (Request-Scoped Context)
 
-Where the tenant comes from, and how it reaches every layer. How queries use it: `ai/patterns/tenant-isolation.md`.
+Where the tenant comes from, and how it reaches every layer. How queries use it: `ai/patterns/tenant-data-access.md`.
 
 **Use it** when several customers share an app, whatever the database layout.
 

@@ -1,10 +1,14 @@
 import csv, re, statistics, sys, collections
 groups = collections.defaultdict(list)          # <table>_<YYYY-MM[-DD]>.csv → one group per table, ordered by date
-for p in sys.argv[1:]:
+pair = sys.argv[1] == '--pair'                  # two files the caller named (SNAP_A, SNAP_B): compared whatever their names
+for p in sys.argv[2 if pair else 1:]:
     m = re.match(r'(.*/)?([A-Za-z]\w*?)_(\d{4}-\d{2}(?:-\d{2})?)\.csv$', p)
     if m:
         groups[m.group(2)].append((m.group(3), p))
 pairs = [(t, sorted(v)[-2], sorted(v)[-1]) for t, v in groups.items() if len(v) >= 2]
+if pair:
+    pa, pb = sys.argv[2:4]
+    pairs = [(re.sub(r'.*/|\.\w+$', '', pb), ('', pa), ('', pb))]
 if not pairs:
     sys.exit(1)
 def load(p):

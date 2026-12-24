@@ -84,7 +84,7 @@ ai/design/canvas/<scope>/
 
 Say plainly that **nothing in the app has changed**, and name the next command:
 
-- `system`: **`/redesign <scope> --from-canvas=<path>`**, which checks it (§ Phase 4.5) and builds it.
+- `system`: **`/redesign <scope> --from-canvas=<path>`**, which checks it (§ Phase 4.5) and builds it. A page that does not exist yet: **`/add-feature`**, naming the canvas as its reference.
 - `independent`: **`/art-direct <scope>`**. `/redesign` refuses this canvas. After the language is codified, draw it again at `system`; never edit the manifest to say so.
 
 Not for: a real page from an outside reference (`/clone-design`), pictures of what exists (`/ui-crawl`), variants of a live screen (`design-iterate`).

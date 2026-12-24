@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.0.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: the topic list, `agents/tdd-orchestrator`, `agents/test-reviewer`, `commands/flaky-test-hunt`, `commands/test-fix`, `skills/contract-test`, `skills/coverage-gap/references/go`, `skills/flake-source-scan/references/node`, `skills/mutation-probe`, `skills/suite-execution-scan`, `skills/suite-execution-scan/scripts/suite-execution-scan.sh`.
+
 ## 3.0.0 — 2026-12-23
 
 - **`/test-audit` is one page with every class on it.** The reader reads freely first, then asks the page's questions, then refutes, and reports every

@@ -85,7 +85,7 @@ Not asked: <axis or page> <why>
 - **P0**: an incident at the target: corruption, deadlock, exhaustion, unbounded growth. Name the mechanism and the number that triggers it. **P1**: a security gap or wrong result. **P2**: a hot path, with a measured or worked-out gain. **P3**: a structure that causes other findings. **P4**: clean-up.
 - No "slow at scale", "etc." or "several places".
 - With Write, save the rows in `ai/audit/findings.md` (`findings-check.py ai/audit` exits 0 where installed), the ranked plan in `ai/audit/plan.md`. A plan or assessment opens with the cell ledger: sheet § *Phase 2b*.
-- Next steps: the fixing order and one ready command each. Filing leftovers as cards waits for the person's word: `/task add ai/audit/final-report.md`.
+- Next steps: the fixing order and one ready command each. Filing leftovers as cards waits for the person's word: `/task add ai/audit/final-report.md`, or `ai/audit/findings.md` when nothing was fixed.
 
 ## Flags and rare cases
 

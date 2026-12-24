@@ -25,7 +25,7 @@ skills:     [release-integrity-scan, deploy-safety-scan, container-build-scan, c
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: PRODUCTION-GRADE→PASS · INCOMPLETE→CONCERNS · RED/BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING   # critical→BLOCKER · high/medium→REQUEST · low→NIT (display)
-next:       /devops-fix (detector findings) · /rollback-deploy (an S1 gap) · the owner named in § Axis ownership (routed rows)
+next:       /devops-fix (detector findings) · /rollback-deploy (an S1 gap) · the owner named in § Not graded here (routed rows)
 ```
 
 ## Read first
@@ -34,7 +34,7 @@ next:       /devops-fix (detector findings) · /rollback-deploy (an S1 gap) · t
 - The deploy roots, found with `rg --files -g 'kustomization.y*ml' -g 'Chart.yaml' -g '*compose*.y*ml' -g '!**/{node_modules,vendor,fixtures,testdata}/**' .`, never guessed (`k8s/`, `helm/`).
 - **The render of the environment you judge**, not the source: an overlay's value exists only there, and a dev overlay's `replicas: 1` is not production's. How to render and how each S line is read: [`safe-delivery-full.md`](../../../snippets/safe-delivery-full.md).
 
-Every command is offline. Before `kubectl`, `helm` or a render: `export KUBECONFIG="$SCAN/empty-kubeconfig"; : > "$KUBECONFIG"`. Never `--dry-run=server`, never the default context.
+Every command is offline. Before `kubectl`, `helm` or a render: `SCAN=$(mktemp -d); export KUBECONFIG="$SCAN/empty-kubeconfig"; : > "$KUBECONFIG"`. Never `--dry-run=server`, never the default context.
 
 ## Judge the rows
 

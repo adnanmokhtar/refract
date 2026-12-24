@@ -24,7 +24,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
     grep_evidence: "status\\s*(:|=|==).*'|enum .*(pending|paid|shipped|active|cancelled|closed)|xstate|aasm|state_machine|CHECK\\s*\\(.*status|status_changes|\\b(state|phase)\\b\\s*column"
     OR_codebase_section: "an entity carries a status / state / phase column, a state-machine library config, or scattered `if status ==` checks (a lifecycle exists whether drawn or not)"
   extracts_from: _extracted-business.md § "Business cycles" + ai/business-flows.md if exists (declared lifecycle) + lifecycle-scan's graph (status-graph.py) when run
-  sections: [persona, contract, how_to_work, transition_matrix, conserve_register, not_yours, stop, grades, output]
+  sections: [contract, how_to_work, not_yours, stop, grades, output]
   mirror_existing: true
   fallback: agents/workflow-integrity.md   # source-as-fallback
   cite_evidence: strict
@@ -70,7 +70,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-business.md + ai/business-domain.md + ai/users-and-personas.md + the analytics surface
-  sections: [gates, dashboard, funnel]
+  sections: [the_dashboard, funnel_flow_one_flow_one_fix]
   fallback: commands/suggest-metrics.md   # source-as-fallback (phase-4.2-apply.md step 2). A `stub-from-sections` stub here materialised as three empty headings on greenfield, losing all three recommendation gates and the closure verbs that ARE the command.
 
 - name: suggest-features
@@ -83,7 +83,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: business-completeness
   kind: rule
   triggers: { always: true }
-  sections: [must, must_not, should, review_checklist, enforcement]
+  sections: [must, must_not]
   fallback: rules/business-completeness.md
 
 - name: check-business-coverage
@@ -135,6 +135,6 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: missing-counterparts
   kind: ai-pattern
   triggers: { always: true }
-  sections: [cost_of_half_cycles, forward_inverse_table, completion_table, recovery_table, anti_patterns, detection]
+  sections: [what_half_cycles_actually_cost, the_pairs, project_specific_anchors, anti_patterns, see_also]
   fallback: ai-patterns/missing-counterparts.md
 ```

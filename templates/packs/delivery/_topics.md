@@ -7,7 +7,7 @@ Schema: `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` names 
   kind: command
   triggers: { always: true }
   extracts_from: none; the run contract is project-independent (templates/snippets/run-ledger.md)
-  sections: [premise, contract, roles, p0, p1, p2, p3, p4, p5, p6, p7, p8_p11, p12, loop_control, output, hard_rules]
+  sections: [one_file_per_feature, size_then_sensitivity, understand, plan_and_build, one_review, close, output]
   dispatches: product-analyst, requirements-reviewer, architect, architecture-reviewer, test-engineer, plan-critic, implementer, verifier
   fallback: commands/add-feature.md
 
@@ -15,28 +15,28 @@ Schema: `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` names 
   kind: agent
   triggers: { always: true }
   extracts_from: ai/business-domain.md + ai/users-and-personas.md (vocabulary the requirements must use)
-  sections: [premise, contract, method, output, hard_rules]
+  sections: [contract, how_to_work, p1_requirements_md_at_most_150_lines, p2_impact, output, boundaries, boundary]
   fallback: agents/product-analyst.md
 
 - name: requirements-reviewer
   kind: agent
   triggers: { always: true }
   extracts_from: ai/business-domain.md (vocabulary) + _extracted-codebase.md § Modules (surfaces requirements land on)
-  sections: [premise, contract, preflight, review_dimensions, severity, output, hard_rules]
+  sections: [contract, read_first, judge, output, boundary]
   fallback: agents/requirements-reviewer.md
 
 - name: architect
   kind: agent
   triggers: { always: true }
   extracts_from: ai/architecture.md + ai/modules.md + ai/_decision-index.md
-  sections: [premise, contract, method, output, hard_rules]
+  sections: [contract, rules_of_the_design, step_1_constraints_first, step_2_design_md_at_most_250, step_3_quality_attributes_md, step_4_threat_model_md, step_5_adr, p5_freeze, output, boundary]
   fallback: agents/architect.md
 
 - name: architecture-reviewer
   kind: agent
   triggers: { always: true }
   extracts_from: ai/architecture.md + ai/modules.md
-  sections: [premise, contract, mode_design, mode_conformance, output, hard_rules]
+  sections: [contract, mode_design, mode_conformance, before_you_report, output, boundary]
   fallback: agents/architecture-reviewer.md
 
 - name: performance-reviewer
@@ -57,21 +57,21 @@ Schema: `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` names 
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Tests (runner, layout, helpers)
-  sections: [premise, contract, run_mode, standalone_mode, output, hard_rules]
+  sections: [contract, what_a_test_is, in_a_run, outside_a_run, output, never, boundary, lenses]
   fallback: agents/test-engineer.md
 
 - name: plan-critic
   kind: agent
   triggers: { always: true }
   extracts_from: ai/project-goals.md (the scope rubric)
-  sections: [premise, contract, checks, output, hard_rules]
+  sections: [contract, how_to_judge, at_p2, at_p5, output, boundary]
   fallback: agents/plan-critic.md
 
 - name: implementer
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-idioms.md (sibling shapes the lane skills mirror)
-  sections: [premise, contract, method, hard_rules]
+  sections: [contract, how_to_work, stop, boundary]
   fallback: agents/implementer.md
 
 - name: feature-requirements
@@ -85,7 +85,7 @@ Schema: `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` names 
   kind: skill
   triggers: { primary_framework_detected: true }
   extracts_from: _extracted-idioms.md § backend (controller / service / repository shapes)
-  sections: [premise, prior_art, sibling_shape_halt, new_dependency, floors, standards, signals, constraints, retrieve, generate, update, validate, improve]
+  sections: [prior_art_gate, phase_1_signals, phase_2_signal_reads_and_binding_constraints, phase_3_retrieve, phase_4_generate, phase_5_update, phase_6_validate, phase_7_improve, hard_rules]
   fallback: skills/lane-backend/SKILL.md
 
 - name: lane-frontend

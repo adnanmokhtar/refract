@@ -17,7 +17,7 @@ Shape: `.claude/templates/snippets/contract-block.md`.
 role: judge
 inputs:
   required: [scope]             # a diff (the default), or "whole repo" with rows from /obs-audit
-  reads:    [the diff, the nearest sibling of each changed signal, detector rows, the proof table of a change that claims COMPLETE, ai/runtime/slos.md, ai/patterns/]
+  reads:    [the diff, the nearest sibling of each changed signal, detector rows, the proof table of a change that claims COMPLETE, ai/runtime/slos.md, ai/runtime/metrics-catalog.md, ai/runtime/alerts.md, ai/patterns/]
   never:    [the builder's summary, PR text, commit messages, the reasoning behind a row]
 output:
   returns:  the '## Output' block

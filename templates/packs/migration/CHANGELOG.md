@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.0.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: the topic list, `_v2-anchors-schema`, `ai-patterns/migration-guardrails`, `ai-patterns/migration-ledger`, `commands/find-and-fix`, `commands/migrate`, `commands/migration-deprecate`, `commands/migration-fast`, `commands/migration-final`, `commands/migration-gate`, `commands/migration-park`, `commands/migration-phase`, `commands/migration-plan`, `commands/migration-promote-tier`, `commands/migration-replan`, `commands/migration-unpark`, `commands/port-feature`, `skills/data-cutover-orchestrate`.
+
 ## 3.0.0 — 2026-12-23
 
 The pack told the same tiers, halts, closure verbs and gates in five to twelve files each, and one port read tens of thousands of words of it. Every command, class, `§` number, status, field, file path and heading a script reads is unchanged.

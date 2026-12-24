@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 For a decision nobody has made, work by a third party, an architecture question of its own, or a break whose ADR is not ready. `--blocker`: `decision-pending`, `third-party`, `arch-debt`, `adr-needed`, `other`. A feature that will never be ported: `/migration-deprecate`.
 
-**Halt and write nothing unless** the row exists, its status is `unverified`, `in-flight`, `halted` or `failed`, and the reason is at least one sentence.
+**Halt and write nothing unless** the row exists, its status is `unverified`, `in-progress`, `halted` or `failed`, and the reason is at least one sentence.
 
 Write together, or not at all:
 

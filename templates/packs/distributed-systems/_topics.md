@@ -10,7 +10,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: agent
   triggers: { repo_shape: monorepo, OR: { signal_confirmed_any: [event-sourced, real-time, background-jobs] } }
   extracts_from: _extracted-codebase.md § Architecture + § "Repository shape" + § "Cross-cutting concerns"
-  sections: [persona, current_topology, service_boundaries, data_consistency_decisions, communication_patterns, output_format]
+  sections: [contract, read_first, decide, stop_when, leader_rows, output]
   fallback: agents/system-architect.md
   cite_evidence: strict
 
@@ -18,14 +18,14 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: agent
   triggers: { service_count_above_1: true }
   extracts_from: _extracted-codebase.md § Modules + § "Cross-cutting concerns"
-  sections: [persona, failure_modes_for_this_app, retry_idempotency_check, circuit_breaker_check, output_format]
+  sections: [contract, how_to_work, questions_only_you_answer, blocker, whose_finding_is_it, output]
   fallback: agents/resilience-reviewer.md
 
 - name: capacity-planner
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § "Scale targets" + SLO + datastore + § Modules (write-path)
-  sections: [persona, capacity_model, bottleneck_ledger, scaling_strategy, migration_cutover, output_format]
+  sections: [contract, read_first, the_sums, scale_in_this_order, stop_when, output]
   fallback: agents/capacity-planner.md
   cite_evidence: strict
 
@@ -33,21 +33,21 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: agent
   triggers: { signal_confirmed: event-sourced }
   extracts_from: _extracted-codebase.md § "Cross-cutting concerns" § event-sourced + sample aggregates
-  sections: [persona, aggregate_design, event_versioning, snapshot_strategy, projection_strategy, output_format]
+  sections: [contract, is_it_needed, design, judge, output]
   fallback: agents/event-sourcing-architect.md
 
 - name: workflow-orchestrator
   kind: agent
   triggers: { signal_confirmed: background-jobs, OR: { signal_confirmed: workflow-orchestration } }
   extracts_from: _extracted-codebase.md § "Cross-cutting concerns" + sample workflows
-  sections: [persona, orchestration_engine, saga_vs_choreography, retry_strategy, output_format]
+  sections: [contract, workflow_or_activity, design, judge, output]
   fallback: agents/workflow-orchestrator.md
 
 - name: saga
   kind: pattern
   triggers: { signal_confirmed_any: [event-sourced, payment, background-jobs] }
   extracts_from: _extracted-codebase.md § "Cross-cutting concerns" + sample saga code if any
-  sections: [overview, saga_pattern_in_use, compensation_actions, examples, pitfalls]
+  sections: [shape, others_see_the_middle, wrong]
   mirror_existing: true
   fallback: ai-patterns/saga.md
 
@@ -55,7 +55,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: pattern
   triggers: { signal_confirmed_any: [event-sourced, background-jobs] }
   extracts_from: _extracted-codebase.md § "Data model" (outbox table presence) + sample handlers
-  sections: [overview, outbox_table, dispatcher_strategy, examples, pitfalls]
+  sections: [shape, detectors, forbidden]
   mirror_existing: true
   fallback: ai-patterns/outbox.md
 
@@ -78,7 +78,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: pattern
   triggers: { signal_confirmed_any: [webhook, payment, background-jobs] }
   extracts_from: _extracted-codebase.md (idempotency-key handling if detected)
-  sections: [overview, idempotency_key_strategy, dedup_window, retry_safe_operations, examples, pitfalls]
+  sections: [dedup_by_event_id_within_the_business, idempotency_keys, better_an_operation_that_can_be_repeated, detectors, forbidden]
   mirror_existing: true
   fallback: ai-patterns/idempotency.md
 
@@ -111,7 +111,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: rule
   triggers: { service_count_above_1: true, OR: { signal_confirmed: event-sourced } }
   extracts_from: _extracted-codebase.md § "Cross-cutting concerns"
-  sections: [project_specific_first, idempotent_handlers, retry_with_backoff, no_distributed_transactions, observability_required]
+  sections: [project_specific_first, must, must_not]
   mirror_existing: true
   fallback: rules/distributed-principles.md
 
@@ -197,13 +197,13 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § "Cross-cutting concerns" (broker, cache, lock, retry and workflow-SDK clients with versions; broker images and managed services; a managed server's settings are UNREAD) + § Deploy (process types, replicas, autoscalers, TZ) + § "Data model" (outbox, inbox, claims and event-store tables) + schema files, the container harness and the CI replay and contract gates
-  sections: [understand, organize, retrieve, generate, update, validate, improve]
+  sections: [read_it_all_once, the_questions, severity, answer]
   fallback: commands/ds-audit.md
 
 - name: ds-fix
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § "Cross-cutting concerns" (broker and store versions the throwaway containers must match) + the shared roots (base processor, producer wrapper, outbox port, lock helper, retry constant)
-  sections: [understand, organize, retrieve, generate, update, validate, improve]
+  sections: [stop_and_ask_first, order, for_each_finding, answer]
   fallback: commands/ds-fix.md
 ```

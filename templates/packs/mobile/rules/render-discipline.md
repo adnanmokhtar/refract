@@ -32,7 +32,7 @@ applies-to: mobile-track, every-code-writing-task-in-mobile
 | 7 | **store-overinvalidation** | the whole store read for one field | `select-store-slice` |
 | 8 | **logic-in-view** | rules, parsing or error mapping in the view | route to `/align`: move it to the state layer |
 
-How each looks in this stack, its lint and its profiler: `references/<framework>.md` § Render-discipline fingerprints. Name the detector by number and name.
+How each looks in this stack, its lint and its profiler: `.claude/references/<framework>.md` § Render-discipline fingerprints. Name the detector by number and name.
 
 ## Must not
 

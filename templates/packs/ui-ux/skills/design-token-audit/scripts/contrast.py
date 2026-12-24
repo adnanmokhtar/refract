@@ -69,7 +69,8 @@ def main(argv):
     root = argv[0]
     rows, _, themes = tm.build_map(root)
     pkgs = tm.package_dirs(root)
-    rows = [t for t in rows if rgba(t.value)]
+    coloured = {t.name for t in rows if rgba(t.value)}
+    rows = [t for t in rows if t.name in coloured]   # a theme whose value cannot be computed stays, so it is not read as light
     if not rows:
         print('NOT-RUN: no colour token found; compute the raw pairs with --pair'); return 2
     scopes = {}
@@ -151,7 +152,7 @@ def main(argv):
             base = m and ''.join(m.groups())
             if base in names:
                 add(names, n, base, 'named', names[n][themes[0]].source if themes[0] in names[n] else '-')
-    out, seen = [], set()
+    out, seen, unseen = [], set(), 0
     for (fg, bg, only, fa, ba, _), (how, site, names) in pairs.items():
         for th in themes:
             if only and th != only:
@@ -160,15 +161,19 @@ def main(argv):
             if not f or not b:
                 continue
             fc, bc = rgba(f.value), rgba(b.value)
-            fc[3] *= fa; bc[3] *= ba
-            if bc[3] < 0.999:
-                continue            # a see-through background needs the render
+            if fc and bc:
+                fc[3] *= fa; bc[3] *= ba
+            if not fc or not bc or bc[3] < 0.999:
+                unseen += how != 'on'   # a see-through or mixed colour needs the render
+                continue
             r = ratio(fc, bc)
             if (r < 4.5 or show_all) and (th, fg, bg, fa) not in seen:
                 seen.add((th, fg, bg, fa))
                 out.append((how == 'on', r, th, fg + ('/%d' % (fa * 100) if fa < 1 else ''), bg, how, site, f.source, b.source))
     out.sort()
     print('contrast: %d pairs · themes %s · %d row(s)%s' % (len(pairs), ', '.join(themes), len(out), '' if show_all else ' under 4.5:1'))
+    if unseen:
+        print('%d same or named pair(s) use a see-through or mixed colour in a theme: NOT-RUN here, measure the render' % unseen)
     for _, r, th, fg, bg, how, site, fs, bs in out:
         print('%.2f:1  [%s]  %s on %s  (%s)  %s  · tokens %s, %s%s' % (r, th, fg, bg, how, site, fs, bs, '' if r >= 3 else '  · under 3:1 too'))
     return 1 if any(o[1] < 4.5 for o in out) else 0

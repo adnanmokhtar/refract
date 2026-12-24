@@ -3,7 +3,7 @@ phase: 3
 name: plan
 applies-to-modes: [all]
 inputs: [user-prompt, codebase-profile, mode]
-outputs: [delta (additions/removals/conflicts), plan.md, --plan handoff artifact when --plan flag set]
+outputs: [delta (additions/removals/conflicts), plan.md]
 exit-criteria: plan shown; every conflict settled or asked; the person approved
 ---
 
@@ -56,7 +56,7 @@ STACK:   <profile + prompt>
 TRACKS:  always: delivery, security, code-quality, documentation, learning
          + <track> (<member>): <evidence>
          − <track>: <why not>
-REFERENCES:     + <framework found in the profile>
+REFERENCES:     + <framework, database engine or infrastructure tool found in the profile>
 DOMAIN TOOLING: + <key>: <evidence>
 MERGE DECISIONS: <N> REPLACE, <N> MERGE, <N> KEEP, <N> SKIP (from _study-existing-report.md)
 TOOL ADAPTERS:  <selected>; newly found: <list>
@@ -70,4 +70,4 @@ OPEN:           <[unconfirmed] items and questions>
 - workspace: one block for the root, which has only orchestration files, then one block per member.
 - monorepo: one block. TRACKS says which member brought each track.
 
-**Show it and wait for approval.** `--dry-run` stops here. `--plan` writes it to `.claude/plans/` in the format of `templates/repo-baseline/.claude/plans/README.md`, and stops.
+**Show it and wait for approval.** `--dry-run` stops here.

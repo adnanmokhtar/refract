@@ -1,6 +1,23 @@
 # Profiles the schema map per convention: case, time zone, type and nullable drift, audit fields, object names.
-import os, re, sys
+import os, re, subprocess, sys
 from collections import Counter, defaultdict
+
+
+def git_walk(root, **kw):
+    """os.walk without the folders git ignores under root (backups, other checkouts, tool output), as rg does.
+    .claude, ai and docs are read even when a project keeps them out of git; no git: every folder is read."""
+    skip = set()
+    try:
+        r = subprocess.run(['git', '-C', root, 'ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
+                           capture_output=True, timeout=60, env=dict(os.environ, GIT_OPTIONAL_LOCKS='0'))
+        if r.returncode == 0:
+            skip = set(os.path.normpath(os.path.join(root, x)) for x in r.stdout.decode('utf-8', 'replace').split('\0')
+                       if x.endswith('/') and x != './' and x.split('/')[0] not in ('.claude', 'ai', 'docs'))
+    except (OSError, subprocess.SubprocessError):
+        pass
+    for dp, dns, fns in os.walk(root, **kw):
+        dns[:] = [d for d in dns if os.path.normpath(os.path.join(dp, d)) not in skip]
+        yield dp, dns, fns
 sql, root = open(sys.argv[1], encoding='utf-8').read(), sys.argv[2]
 cols = defaultdict(dict)                                   # cols[table][column] = (type, nullable)
 for m in re.finditer(r'(?im)^alter table "(\w+)" add column "(\w+)" ([^;\n]+?)(?: default [^;\n]*)?;', sql):
@@ -26,7 +43,7 @@ print('collation: %d explicit COLLATE clauses (Postgres has no per-table charset
 pat = lambda n: next((p for p, r in (('idx_*', r'^idx_'), ('ix_*', r'^ix_'), ('*_idx', r'_idx$'), ('*_index', r'_index$'), ('*_unique', r'_unique$'), ('*_uniq', r'_uniq$'),
         ('*_key', r'_key$'), ('*_pkey', r'_pkey$'), ('*_fkey', r'_fkey$'), ('*_foreign', r'_foreign$'), ('*_fk', r'_fk$'), ('*_check', r'_check$')) if re.search(r, n)), 'other')
 first, last, count = {}, {}, Counter()
-for dp, dns, fns in os.walk(root):
+for dp, dns, fns in git_walk(root):
     dns[:] = [d for d in dns if d not in ('node_modules', '.git', 'dist', 'build', 'vendor', '.venv')]
     if not re.search(r'(^|/)(migrations?|migrate|alembic|versions)(/|$)', os.path.relpath(dp, root)): continue
     for f in sorted(fns):

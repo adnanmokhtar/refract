@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.0.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: the minimal set, the topic list, `agents/ci-reviewer`, `agents/deployment-engineer`, `agents/devops-architect`, `ai-patterns/cicd-pipeline`, `commands/add-ci`, `commands/deploy-stage`, `commands/devops-fix`, `commands/dockerize`, `commands/release`, `skills/container-build-scan/scripts/container-build-scan.sh`, `skills/deploy-safety-scan`, `skills/pipeline-cache-scan`, `skills/pipeline-cache-scan/scripts/pipeline-cache-scan.sh`, `skills/progressive-delivery/scripts/progressive-delivery.sh`.
+
 ## 3.0.0 — 2026-12-23
 
 Long pages were not read whole, and a plain request often found as much. The method is now short and reads first.

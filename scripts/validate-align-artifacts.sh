@@ -155,6 +155,16 @@ FIX
   mk_good; expect 0 "the GOOD fixture passes" --all
   mk_good; expect 0 "--check=scan-evidence passes on a full AL report" --check=scan-evidence
   mk_good; expect 1 "a NOT RUN check fails under --strict (no git, no --phase-base)" --all --strict
+  # The inventory is where setup writes it (.claude/): a new export it names is an idiom, not a new wrapper.
+  if command -v git >/dev/null 2>&1; then
+    mk_good; mkdir -p "$td/case/.claude"
+    ( cd "$td/case" && git init -q . && git add -A && git -c user.name=t -c user.email=t@t commit -q -m base
+      printf 'export const sharedFmt = 1\n' >> src/b.ts; printf '## Wrappers\n- sharedFmt (src/b.ts)\n' > .claude/_extracted-idioms.md
+      git add -A && git -c user.name=t -c user.email=t@t commit -q -m next ) >/dev/null 2>&1
+    expect 0 "an export named in .claude/_extracted-idioms.md passes" --all --check=no-new-symbols --phase-base=HEAD~1
+    printf '## Wrappers\n' > "$td/case/.claude/_extracted-idioms.md"
+    expect 1 "an export the inventory does not name fails" --all --check=no-new-symbols --phase-base=HEAD~1
+  fi
   # `parallelise` — the British spelling of a verb that IS in the vocabulary. A closed set is only
   # closed if a near-miss is refused; a substring or fuzzy match would let this by.
   mk_good; edit 's/closure_verb: remove/closure_verb: parallelise/' ai/align/ledger.md; expect 1 "verb outside the closed 21" --all
@@ -652,7 +662,10 @@ check_no_new_symbols() {
 
   # New exports exist but no idioms inventory to check them against = un-verifiable → FAIL
   # (fail-closed, #30): we cannot claim these are exempt reuses without the inventory.
-  if [[ ! -f "_extracted-idioms.md" ]]; then
+  # Setup writes the inventory in .claude/; a copy at the root is the older place.
+  local inv=".claude/_extracted-idioms.md"
+  [[ -f "$inv" ]] || inv="_extracted-idioms.md"
+  if [[ ! -f "$inv" ]]; then
     log_fail "$id: new exports added but _extracted-idioms.md not found — cannot verify they reuse existing idioms (Reinvented Wrapper un-verifiable; add the idioms inventory or justify)."
     return 1
   fi
@@ -663,7 +676,7 @@ check_no_new_symbols() {
     local symbol
     symbol=$(echo "$exline" | grep -oE '(function|class|const|let|interface|type)\s+[A-Za-z_][A-Za-z0-9_]*' | awk '{print $2}' | head -1)
     [[ -z "$symbol" ]] && continue
-    if ! grep -q "$symbol" "_extracted-idioms.md" 2>/dev/null; then
+    if ! grep -q "$symbol" "$inv" 2>/dev/null; then
       log_fail "$id: new export '$symbol' not named in _extracted-idioms.md (Reinvented Wrapper anti-pattern)"
       violations=$((violations + 1))
     fi

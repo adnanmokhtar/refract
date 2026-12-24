@@ -43,7 +43,7 @@ while [ $# -gt 0 ]; do
     --status) mode=status; shift ;;
     --reason=*) reason="${1#*=}"; shift ;;
     --editor=*) editor="${1#*=}"; shift ;;
-    -h|--help) sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "lock-acceptance: unknown flag $1" >&2; exit 1 ;;
     *) run="$1"; shift ;;
   esac

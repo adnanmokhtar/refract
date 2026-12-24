@@ -17,10 +17,10 @@ Wherever this pack's files show concrete syntax (decorators, base classes, frame
 |---|---|---|---|---|
 | `@Injectable()` | `@Component` / `@Service` | `Depends(...)` | `App\Container` binding | DI marker |
 | `@Controller('foo')` | `@RestController` | `APIRouter()` | `Route::resource` | HTTP router |
-| `@Get(':id')` + DTO | `@GetMapping("/:id")` | `@router.get("/{id}")` | `Route::get` | endpoint declaration |
+| `@Get(':id')` + DTO | `@GetMapping("/{id}")` | `@router.get("/{id}")` | `Route::get` | endpoint declaration |
 | `class FooDto` (class-validator) | record + Bean Validation | `class FooSchema(BaseModel)` | Form Request | DTO + validation |
 | `Repository<T>` | `JpaRepository<T, ID>` | SQLAlchemy session | Eloquent model | repository pattern |
-| `Result<T, E>` envelope | sealed exceptions | `Either[T, E]` (returns) | exceptions | error contract |
+| `Result<T, E>` envelope | sealed exceptions | `Result[T, E]` (returns) | exceptions | error contract |
 | `HttpModule` / Axios | `RestTemplate` / `WebClient` | `httpx.AsyncClient` | Guzzle | outbound HTTP |
 | `Logger` (NestJS) | `Logger` (slf4j) | `logging.getLogger` | `Log::` | structured logger |
 

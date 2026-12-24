@@ -50,7 +50,7 @@ Each is fine when written down, with the metric and the date it was chosen. Not 
 
 ## Showback, then chargeback
 
-**Showback** tells a named person their number, their unit cost and its trend, at the pace they decide, with an action. Two reports nobody acted on: the problem is ownership, not the report.
+**Showback** tells each owner (a team or a role) their number, their unit cost and its trend, at the pace they decide, with an action. Two reports nobody acted on: the problem is ownership, not the report.
 
 **Chargeback** moves money between budgets, so 15 % unallocated now needs a rule, and an `ASSERTED` basis will be disputed. Before switching: work both out again, name who settles a dispute, and say what happens to last quarter when a tag was wrong.
 

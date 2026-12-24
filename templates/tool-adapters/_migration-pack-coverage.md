@@ -6,7 +6,7 @@ Open this page when a project has the migration pack and another tool than Claud
 
 | Part | What |
 |---|---|
-| Rule and its reference | `rules/migration-discipline.md`, `references/migration-discipline-catalogue.md` |
+| Rule | `rules/migration-discipline.md`. Not `references/`: those are examples for pack authors |
 | Patterns | the four in `templates/packs/migration/ai-patterns/`. Most of the rules live here: tiers, halts, closure verbs, statuses |
 | Commands | all 21 in `templates/packs/migration/commands/`. The ones people type: `/migrate`, `/port-feature`, `/migration-recheck`, `/migration-sync` |
 | Skills | all 10 in `templates/packs/migration/skills/` |
@@ -17,7 +17,7 @@ From an edit hook, call the check with `--hook-mode` on edits under `ai/migratio
 
 ### Rule-bundle requirement
 
-The rule points at the catalogue. Copy both, so the link works, and never paste one into the other.
+The rule points at the four patterns. Copy them with it, so the names work, and never paste one into the other.
 
 ## Files every tool reads and writes the same way
 

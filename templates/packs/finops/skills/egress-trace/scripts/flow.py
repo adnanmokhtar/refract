@@ -1,5 +1,5 @@
-import ipaddress, sys, collections
-# usage: flow.py <inventory.tsv: cidr<TAB>label<TAB>zone> <flow-log files (AWS default v2 format)...>
+import gzip, ipaddress, sys, collections
+# usage: flow.py <inventory.tsv: cidr<TAB>label<TAB>zone> <flow-log files (AWS default v2 format, .gz too)...>
 inv = []
 for line in open(sys.argv[1]):
     if line.strip() and not line.startswith('#'):
@@ -14,13 +14,15 @@ def who(ip):
     return ('internet' if a.is_global else 'unmapped'), '-'
 pairs, total, bad = collections.Counter(), 0, 0
 for path in sys.argv[2:]:
-    for line in open(path):
+    for line in (gzip.open(path, 'rt') if path.endswith('.gz') else open(path)):   # S3 delivers .log.gz
         f = line.split()
-        if len(f) < 14 or f[0] == 'version' or f[13] != 'OK' or f[12] != 'ACCEPT':
-            bad += f[0] != 'version'
+        if not f or f[0] == 'version':
+            continue
+        if len(f) < 14 or f[13] != 'OK' or f[12] != 'ACCEPT':
+            bad += 1
             continue
         (s, sz), (d, dz) = who(f[3]), who(f[4])
-        boundary = 'internet' if 'internet' in (s, d) else ('same-zone' if sz == dz else ('cross-zone' if '-' not in (sz, dz) else 'unmapped'))
+        boundary = 'internet' if 'internet' in (s, d) else ('unmapped' if '-' in (sz, dz) else ('same-zone' if sz == dz else 'cross-zone'))
         pairs[(s, d, boundary)] += int(f[9]); total += int(f[9])
 for (s, d, b), n in pairs.most_common(20):
     print(f"{n:>15} B  {100 * n / max(total, 1):5.1f}%  {s} -> {d}  [{b}]")

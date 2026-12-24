@@ -9,7 +9,7 @@ paths:
   - "**/*.{yml,yaml,json,jsonc,json5,toml,ini,cfg,conf,properties,xml,env,plist,gradle}"
 paths-origin: pack-default-4a839a9c
 name: event-sourcing-discipline
-description: Events
+description: Event sourcing discipline
 kind: rule
 ---
 
@@ -41,4 +41,4 @@ Use it only where history itself is the product. If not, a table with an audit l
 - Change two streams in one step because it is easy. Use a process with a way back (`ai/patterns/saga.md`).
 - Decide a rule that must hold (a unique email, a balance) from a view that may be behind.
 
-Shape: `ai/patterns/event-sourcing.md`. Rebuild: `/replay-projection`.
+Shape: `ai/patterns/event-store.md`. Rebuild: `/replay-projection`.

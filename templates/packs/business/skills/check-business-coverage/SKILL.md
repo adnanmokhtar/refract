@@ -21,7 +21,7 @@ The action is built as the feature; its undo is left for later. People then meet
 
 ## Classes
 
-Answer each at every place it applies, in every service: one hit does not finish a class. **Safe** clears a place. **Proof** names a row of [`proof-oracles.md`](../../../../snippets/proof-oracles.md): grep the number, never open the whole file.
+Answer each at every place it applies, in every service: one hit does not finish a class. **Safe** clears a place. **Proof** names a row of [`proof-oracles.md`](../../../../snippets/proof-oracles.md): grep the number in the `proof-oracles/` folder beside it, never open a whole file.
 
 **§1 CY-1, high: is there an action with no undo?** For each create, invite, subscribe, connect, share or start, look for the undo under the resource, on the settings and account screens, and under another name (archive, close, void, a flag on PATCH). Words: `Post(`, `Delete(`, `cancel`, `revoke`, `disconnect`. **Safe:** a command that leaves nothing behind; irrevocable by nature or policy (signed, filed, paid out); a legal hold; a provider's portal the app links to; an admin undo for an admin action. **Proof V478:** do, undo, and check the state is back.
 

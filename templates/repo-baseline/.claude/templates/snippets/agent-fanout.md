@@ -40,6 +40,26 @@ Agents read, write code in their own worktree, and run what is theirs alone. The
   meet in — those are built once, by the orchestrator, after the wave;
 - run a formatter or fixer in write mode on paths outside their own change.
 
+## Builders of one change write; one check runs
+
+Builders that share a change (its slices, side by side) write the code and its tests, then hand over. The orchestrator
+runs one joined check when all of them are in: type check, lint, the tests of every slice, the whole-tree rules.
+
+- **A builder runs** the unit test file it is writing, by name, and nothing else. No type check, no end-to-end or
+  database test, no package suite: it writes those tests and names them in its report as `not run`.
+- **One exception:** a slice that writes raw SQL or a migration runs the one test file that proves it, once.
+- **It hands over when the code is written.** It never waits for another builder, nor ends its turn on a run in the
+  background.
+- **A red in the joined check** goes back, all at once, to the builder whose slice it is; the check then repeats only
+  what the fix reaches. The round that fixes a review's findings works the same way.
+
+Why: four builders on one card had about 15 to 25 minutes of writing each and took 43 to 72. They ran 18 end-to-end runs and 30 type
+checks against each other, and the joined check then ran the same tests again.
+
+A builder alone, or one in a separate change with its own branch, follows its command's own test step.
+
+## A lane of its own
+
 When an agent must run something heavy, its brief gives it its own lane — a test database name, a
 port offset, `isolation: worktree` — and the run goes through `test-lane.sh`, a type check too. Several
 test files are one command: ten runners side by side take longer than one with ten files.

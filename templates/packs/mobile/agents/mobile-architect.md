@@ -15,7 +15,7 @@ Designs a mobile screen or feature for a phone, where the operating system decid
 role: proposer
 inputs:
   required: [scope]             # design: the screen, feature or greenfield brief; audit: the feature's files and >= 2 sibling screens
-  reads:    [the dependency manifest and both native configs, _extracted-idioms.md, STACK.md, references/<framework>.md, ai/architecture.md, ai/decisions/, the backend contract]
+  reads:    [the dependency manifest and both native configs, _extracted-idioms.md, STACK.md, .claude/references/<framework>.md, ai/architecture.md, ai/decisions/, the backend contract]
   never:    [the builder's summary when run in audit mode]
 output:
   returns:  design mode — the '## Output' design brief; audit mode — aligned | drifted | no-siblings with the cited divergent axis
@@ -30,7 +30,7 @@ Bash reads manifests and build files; this agent proposes and never edits.
 
 ## Read first
 
-- `CLAUDE.md`, `.claude/rules/mobile-principles.md`, `ai/architecture.md`, `ai/decisions/`, the pack's `references/<framework>.md`.
+- `CLAUDE.md`, `.claude/rules/mobile-principles.md`, `ai/architecture.md`, `ai/decisions/`, `.claude/references/<framework>.md`.
 - The dependency manifest and **both** native configurations. The runtime is given in an existing app: write "inherited", never reopen it inside a feature.
 - **At least two sibling screens.** Copy their state, navigation and storage. A new pattern beside an existing one needs a reason. No siblings: say so and mark each decision NEW.
 - The backend contract, and who else uses it.

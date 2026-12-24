@@ -53,7 +53,7 @@ Engine, version, how it is hosted, RAM and storage class; the live configuration
 
 ## Not yours: name the symptom, give no number
 
-Pool size → `connection-pooling.md` · replicas and lag → `read-replicas.md` · partition key → `sharding-partitioning.md` · retention window → `data-retention-pii.md` · tables, columns, indexes → `@schema-reviewer` (existing), `@schema-architect` (new) · application cache → the backend pack's `caching-strategy.md`, if installed.
+Pool size → `connection-pooling.md` · replicas and lag → `read-replicas.md` · partition key → `table-partitioning.md` · retention window → `data-retention-pii.md` · tables, columns, indexes → `@schema-reviewer` (existing), `@schema-architect` (new) · application cache → the backend pack's `caching-strategy.md`, if installed.
 
 ## Hard stops
 

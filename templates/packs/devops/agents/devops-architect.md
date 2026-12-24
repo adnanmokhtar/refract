@@ -19,7 +19,7 @@ inputs:
 output:
   returns:  the '## Output' block — target, files, CI workflow, deploy strategy, rollback, env checklist, migration coupling, open questions
   writes:   none                # designs; /add-ci, /dockerize or the implementer writes the files
-  persisted_by: caller          # /dockerize Phase 4 takes the base-image decision; @architect folds the rest into design.md
+  persisted_by: caller          # /dockerize Phase 2 takes the base-image decision; @architect folds the rest into design.md
 skills:     []                  # the detectors judge the built files later; this agent reads no skill output
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT   # a halt condition returns BLOCKED with the halt
 next:       /add-ci and /dockerize build it · pipeline-integrity-scan and @ci-reviewer judge the pipeline · @deployment-engineer adjudicates the deploy path

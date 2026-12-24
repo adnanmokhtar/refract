@@ -20,7 +20,7 @@ Gives existing surfaces the finish they lack, without changing what they do. `<s
 
 ## How to run
 
-1. **Kind and scope.** `PROJECT_KIND` from `.claude/_extracted-codebase.md` (`--stack=<override>` forces it). Unknown: stop, `/setup-project --refine`. List every surface in scope: pages, dialogs, charts and tables; endpoints; tables and migrations; screens. Read the project's conventions: `_extracted-idioms.md`, `ai/conventions.md`, `ai/api-conventions.md`, `ai/schema-conventions.md`, and two finished siblings: they say what "finished" means here.
+1. **Kind and scope.** `PROJECT_KIND` from `.claude/_extracted-codebase.md`, else what `codebase-profile.md` or the manifests show (`--stack=<override>` forces it); in a monorepo, the kind of the member in scope. Still unknown: stop, `/setup-project --refine`. List every surface in scope: pages, dialogs, charts and tables; endpoints; tables and migrations; screens. Read the project's conventions: `_extracted-idioms.md`, `ai/conventions.md`, `ai/api-conventions.md`, `ai/schema-conventions.md`, and two finished siblings: they say what "finished" means here.
 2. **Look freely, first.** Go through each surface as its user (open it when a browser is there; else read its code) and note everything unfinished, with `path:line`. Take the starting picture: screenshots, the OpenAPI file, the schema, or screens per platform.
 3. **Then ask the questions of its kind below**, for what you did not see. `--focus=<list>` takes the verbs below.
 4. **Refute.** Drop a note only when a rule, comment or decision says it is meant, or a whole group of siblings does it. A mix is drift; one shape everywhere is not, whichever it is.

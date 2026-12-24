@@ -46,9 +46,9 @@ The default target is this machine: the service, its dependencies in containers,
 3. **Baseline:** `k6 run --duration 5m --vus 50 load.js | tee baseline.txt`, or the project's load tool.
 4. **Break it, under the same load:**
    ```bash
-   toxiproxy-cli toxic add redis -t timeout -a timeout=0 --downstream
+   toxiproxy-cli toxic add -t timeout -a timeout=0 --downstream redis
    sleep 60
-   toxiproxy-cli toxic remove redis -n timeout_downstream
+   toxiproxy-cli toxic remove -n timeout_downstream redis
    ```
    A process instead of a network: `pumba kill --signal SIGKILL <container>` on the local engine. On a cluster the user named: the line above, then `kubectl apply -f experiments/<name>.yaml`.
 5. **Compare** error rate, p50, p95, p99, retries, queue depth, pool use and the effects themselves (orders made once, mails sent once). Then five minutes after recovery.

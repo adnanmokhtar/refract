@@ -39,7 +39,7 @@ None of these: say so in one line.
 ## Phase 4: Prove
 
 1. `container-build-scan` on the Dockerfile. Any finding stops here.
-2. Build and start it, named, and poll:
+2. Build and start it, named, and poll. An app that needs variables or a database to boot also gets `--env-file <a local file>` and `--network <the compose network>` on the `docker run`; without them it exits and the smoke fails for the wrong reason:
 
    ```bash
    docker build -t app:test . && docker run -d --name app-smoke -p "$PORT:$PORT" app:test

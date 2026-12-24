@@ -124,14 +124,14 @@ rg --files . -g 'vite.config.*' -g '!**/node_modules/**' | xargs -r -n1 dirname 
 #     "No files were searched" here means no build output — blocked, not clean.
 B=(-uu -g '**/dist/**' -g '**/build/**' -g '**/out/**' -g '**/.next/static/**' -g '**/.output/public/**' -g '!**/node_modules/**')
 h 12d 'secret prefixes in the built output'
-[ -n "$(command rg --files "${B[@]}" . 2>/dev/null | head -1)" ] || echo "NOT-RUN: $G (no build output here: build in a throwaway worktree or read CI's artifact)"
+[ -n "$(command rg --files "${B[@]}" . 2>/dev/null | head -1)" ] || echo "NOT-RUN: $_g (no build output here: build in a throwaway worktree or read CI's artifact)"
 rg -n --pcre2 '\b(sk_live_|rk_live_|sk-ant-|sk-proj-|AKIA[0-9A-Z]{16}|ghp_|github_pat_|xox[baprs]-|service_role|-----BEGIN [A-Z ]*PRIVATE KEY)' "${B[@]}" .
 
 # 13. Source maps: (a) a production config that emits them, (b) maps actually present in the build output.
 h 13a 'config that emits source maps'
 rg -n --hidden --pcre2 'productionBrowserSourceMaps\s*:\s*true|\bsourcemap\s*:\s*(true|[\x22\x27](inline|hidden)[\x22\x27]|\{[^}]*client\s*:\s*true)|devtool\s*:\s*[\x22\x27][\w-]*source-map|GENERATE_SOURCEMAP\s*=\s*true|[\x22\x27]sourceMap[\x22\x27]\s*:\s*(true|\{)' "${X[@]}" -g '!**/tsconfig*.json' .
 h 13b 'maps in the built output'
-[ -n "$(command rg --files "${B[@]}" . 2>/dev/null | head -1)" ] || echo "NOT-RUN: $G (no build output here: build in a throwaway worktree or read CI's artifact)"
+[ -n "$(command rg --files "${B[@]}" . 2>/dev/null | head -1)" ] || echo "NOT-RUN: $_g (no build output here: build in a throwaway worktree or read CI's artifact)"
 rg -l 'sourceMappingURL=' "${B[@]}" .; rg --files "${B[@]}" . | rg '\.map$'
 
 # 14. Cross-origin <script> / stylesheet with no integrity attribute (multi-line tags); scripts injected at runtime;

@@ -10,13 +10,13 @@ npx --no autocannon -c 64 -d 60 -R "$RATE" -l -j --renderStatusCodes -H "authori
 # oha 1.16.0: the correction only works together with -q
 oha -z 60s -c 64 -q "$RATE" --latency-correction --no-tui --output-format json -H "Authorization: Bearer $TOKEN" "$URL" > prof/load.json
 # k6 2.x: constant-arrival-rate; thresholds exit non-zero. AGPL-3.0; run it as a tool, never vendor it into the project
-k6 run -e URL="$URL" -e TOKEN="$TOKEN" --summary-trend-stats="avg,med,p(95),p(99),max" prof/load.js
+k6 run -e URL="$URL" -e RATE="$RATE" -e TOKEN="$TOKEN" --summary-trend-stats="avg,med,p(95),p(99),max" prof/load.js
 ```
 
 ```js
 // prof/load.js
 import http from 'k6/http';
-export const options = { scenarios: { s: { executor: 'constant-arrival-rate', rate: 200, timeUnit: '1s', duration: '60s', preAllocatedVUs: 100 } },
+export const options = { scenarios: { s: { executor: 'constant-arrival-rate', rate: Number(__ENV.RATE), timeUnit: '1s', duration: '60s', preAllocatedVUs: 100 } },
   thresholds: { dropped_iterations: ['count<1'] } };
 export default () => http.get(__ENV.URL, { headers: { Authorization: `Bearer ${__ENV.TOKEN}` } });
 ```

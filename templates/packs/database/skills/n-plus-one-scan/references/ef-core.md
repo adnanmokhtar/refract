@@ -21,10 +21,10 @@ Versions are the ones each fact was checked on; read the installed version first
 - Dump the DDL the ORM really emits: `dotnet ef migrations script`
 
 ## Constraints and types
-- DB FK switched off by: `DisableForeignKeyConstraintWhenMigrating: true` / a scalar `…Id` with no navigation and no `HasForeignKey`
+- DB FK switched off by: a scalar `…Id` with no navigation and no `HasForeignKey`
 - Default type of a timestamp (Postgres): read the generated DDL
-- Soft-delete scope · its escapes: `gorm.DeletedAt` · `Unscoped()`, `Raw` / `HasQueryFilter` · `IgnoreQueryFilters()`
-- Auto-sync switch (§8): `AutoMigrate` at boot (additive) / `EnsureCreated()`
+- Soft-delete scope · its escapes: `HasQueryFilter` · `IgnoreQueryFilters()`
+- Auto-sync switch (§8): `EnsureCreated()`
 
 ## Transactions
 - Open · the handle every statement must use (§2): `await db.Database.BeginTransactionAsync(…)`; `SaveChanges` is one transaction by itself

@@ -12,7 +12,7 @@ The fault: the code is right, and the file that decides **where it runs, who can
 
 ## Run
 
-1. **Small target (about 60 files or fewer): read every file whole and put each class below to it.** Larger: run `bash <this skill's base directory>/scripts/iac-scan.sh <root>`; group **N** feeds class **§N**, and `NOT-RUN` was not searched. No Bash: search for the words each class names, and mark it `checked (manual)`.
+1. **Small target (about 60 files or fewer): read every file whole and put each class below to it.** Larger: run `bash <this skill's base directory>/scripts/iac-scan.sh <root>`; group 1 is the inventory, and each later group feeds the class one below it (2 → §1 … 8 → §7). `NOT-RUN` was not searched. No Bash: search for the words each class names, and mark it `checked (manual)`.
 2. The script prints a scratch folder. Proxy config embedded in YAML and rendered Kustomize output land there: `edge/deploy__k8s__edge.yaml.conf:88` is `deploy/k8s/edge.yaml:88`. Render Helm there too: `helm template <chart> -f <values>`. `NOT-RENDERED`: apply the overlay's patches by hand and mark §3 `partial (unrendered)`.
 3. Scanners already installed: [`references/scanners.md`](references/scanners.md) has each command and the ways it reads nothing and exits 0. Never install, pull or download one. **A scanner that read zero files is NOT-RUN.** Scanners miss much of this page, so the classes are read whatever they said.
 4. A hit is a candidate. Read the enclosing block: the image, the port, the trigger, the auth. A scanner rule id alone is not a finding. Health checks, limits, replicas, versioning and log retention are `ops, out of scope`.

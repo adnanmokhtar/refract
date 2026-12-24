@@ -42,7 +42,24 @@ Exit:   0 graph built · 1 usage · 2 cannot build (a root missing, --out inside
         (the dbt lane is absent: every dbt § prints N/A, never `checked`).
 Reads files; writes only under --out.
 """
-import ast, json, os, re, shutil, sys, tempfile
+import ast, json, os, re, shutil, subprocess, sys, tempfile
+
+
+def git_walk(root, **kw):
+    """os.walk without the folders git ignores under root (backups, other checkouts, tool output), as rg does.
+    .claude, ai and docs are read even when a project keeps them out of git; no git: every folder is read."""
+    skip = set()
+    try:
+        r = subprocess.run(['git', '-C', root, 'ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
+                           capture_output=True, timeout=60, env=dict(os.environ, GIT_OPTIONAL_LOCKS='0'))
+        if r.returncode == 0:
+            skip = set(os.path.normpath(os.path.join(root, x)) for x in r.stdout.decode('utf-8', 'replace').split('\0')
+                       if x.endswith('/') and x != './' and x.split('/')[0] not in ('.claude', 'ai', 'docs'))
+    except (OSError, subprocess.SubprocessError):
+        pass
+    for dp, dns, fns in os.walk(root, **kw):
+        dns[:] = [d for d in dns if os.path.normpath(os.path.join(dp, d)) not in skip]
+        yield dp, dns, fns
 
 SKIP_DIRS = {'node_modules', '.git', '.venv', 'venv', '__pycache__', 'target', 'dbt_packages',
              'dbt_modules', 'logs', '.tox', 'dist', 'build', '.idea', '.vscode', 'site-packages'}
@@ -717,7 +734,7 @@ def final_select_star(text):
 
 # ----------------------------------------------------------------------------- project model
 def walk(root, names=None, exts=None, include_packages=False):
-    for d, dirs, files in os.walk(root):
+    for d, dirs, files in git_walk(root):
         dirs[:] = sorted(x for x in dirs if (x not in SKIP_DIRS or (include_packages and x in (
             'dbt_packages', 'dbt_modules'))) and not x.startswith('.'))
         for f in sorted(files):

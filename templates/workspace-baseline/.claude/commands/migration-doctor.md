@@ -18,7 +18,7 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 Read-only. Never modifies ledgers, audits, or code.
 
-Cross-repo health check for every <your-org> project that has a migration ledger. Runs `validate-migration-artifacts.sh` across all 7 repos, aggregates results, surfaces drift between repos.
+Cross-repo health check for every <your-org> project that has a migration ledger. Runs `validate-migration-artifacts.sh` across every registered repo, aggregates results, surfaces drift between repos.
 
 ## When to use
 
@@ -47,7 +47,7 @@ For each registered <your-org> repo with `ai/migration/ledger.md`:
 
 ## Repos checked
 
-Per `PROJECTS.md`:
+Every row of `PROJECTS.md`. For example:
 
 - `<backend-v1>/` — V1 API (no ledger expected; reads contract surfaces consumed by frontends)
 - `<backend-v2>/` — V2 API (hex-purity check; ledger if present)
@@ -55,7 +55,7 @@ Per `PROJECTS.md`:
 - `<frontend-v2>/` — V2 frontend (full ledger + audits)
 - `<admin-v1>/` — V1 frontend (no ledger expected)
 - `<admin-v2>/` — V2 frontend (ledger if present)
-- `store/` — storefront (no migration; sibling reference only)
+- `<other-repo>/` — no migration; sibling reference only
 
 A repo without a ledger is skipped silently with a count entry.
 

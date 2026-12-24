@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "distributed-systems",
-  "version": "3.0.0",
-  "released": "2026-12-23",
+  "version": "3.0.1",
+  "released": "2026-12-24",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "Every page rewritten short: `/ds-audit` holds the whole class list and one reader puts it to each file; the search patterns moved to a script beside each skill; `_examples/` dropped, each fallback is the source file.",
+  "summary": "Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.",
   "changelog": "CHANGELOG.md"
 }

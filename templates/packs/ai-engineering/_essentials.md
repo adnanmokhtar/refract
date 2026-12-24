@@ -6,7 +6,7 @@ essentials:
   commands: [add-ai-feature]
   skills: []
   rules: [ai-engineering-principles]
-  ai-patterns: [evals]
+  ai-patterns: [evals, llm-gateway]
 ---
 
 # AI engineering: the minimal set
@@ -17,4 +17,4 @@ Copied by `/setup-project --minimal`; standard mode copies the whole pack.
 - **Command:** `add-ai-feature` builds one. `/ai-audit` and `/add-eval-set` work on features that already exist.
 - **Skills:** none on day one. All five need model calls to read; four of them need `llm-gateway-audit` beside them for the inventory.
 - **Rule:** AI-1 to AI-9, on one page.
-- **Pattern:** `evals`, since nothing ships without one. The others install on their signals.
+- **Patterns:** `evals`, since nothing ships without one, and `llm-gateway`, which `add-ai-feature` builds first. The others install on their signals.

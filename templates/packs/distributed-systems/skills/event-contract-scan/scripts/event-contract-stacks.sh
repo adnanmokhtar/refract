@@ -10,7 +10,7 @@ rg --pcre2-version >/dev/null 2>&1 || { echo 'NOT-RUN: this ripgrep has no PCRE2
 O="$(mktemp -d "${TMPDIR:-/tmp}/event-contract-stacks.XXXXXX")"
 g() { echo "## $1"; echo "## $1" >&2; }
 scan() {
-export LC_ALL=C; ROOTS=(.)
+export LC_ALL=C
 XT=(-g '!**/node_modules/**' -g '!**/{dist,build,out,coverage,generated,__generated__,vendor,target,bin,obj}/**'
     -g '!**/{test,tests,__tests__,spec,specs,e2e,fixtures,__fixtures__,mocks,__mocks__,testdata}/**'
     -g '!**/{test_*,*_test}.{py,go}' -g '!**/*{Test,Tests,IT}.{java,kt,cs}' -g '!**/{migrations,migration,seeders,seeds}/**' -g '!**/{docs,ai,.claude,.refract-fixture}/**')

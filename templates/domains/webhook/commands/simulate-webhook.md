@@ -24,6 +24,7 @@ Fixtures: `test/fixtures/<provider>/<name>.json` (for example `test/fixtures/wha
 Sign with the provider's scheme and the **current** time, over the exact bytes you send:
 
 ```bash
+F=test/fixtures/whatsapp/text-message.json; URL="http://localhost:<port>/<webhook route>"
 SIG=$(openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" < "$F" | sed 's/^.* //')
 curl -s -w '\n%{http_code} %{time_total}s\n' -X POST "$URL" \
   -H 'Content-Type: application/json' -H "X-Hub-Signature-256: sha256=$SIG" --data-binary @"$F"

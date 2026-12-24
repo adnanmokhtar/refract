@@ -60,7 +60,7 @@ Every row is audited for these as well (keep those the project has):
 (same shape, one per phase)
 
 ## Phase K — Cleanup and V1 retirement
-Flip routes, V1 read-only, V1 traffic 0 % for 7 days, archive V1; exit: `/migration-final` passed
+Flip routes, V1 read-only, V1 traffic 0 % for 14 days, archive V1; exit: `/migration-final` passed
 
 ## Dead, not ported
 ## Total features: <N> across <K> phases

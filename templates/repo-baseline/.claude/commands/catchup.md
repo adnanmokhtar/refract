@@ -23,7 +23,7 @@ allowed-tools: [Read, Grep, Glob, Bash, Write]
 
 ## The handoff note — `.claude/HANDOFF.md`
 
-- Personal + ephemeral: **gitignored** (see `templates/repo-baseline/.claude/.gitignore`), like `CLAUDE.local.md`. It is your note to your next self, not a project artifact.
+- Personal + ephemeral: **gitignored** (see `.claude/.gitignore`), like `CLAUDE.local.md`. It is your note to your next self, not a project artifact.
 - Overwritten each `/catchup handoff` — it holds the *current* task, not a log. (Durable history goes to `ai/dynamic/` via the Stop hook.)
 - Shape (kept short — every line earns its place):
 

@@ -12,7 +12,7 @@ Compares setting names, never values. A value in the output is a leak: read file
 
 ## Steps
 
-1. **List the files and the schema.** `ls -1 .env* apps/*/.env* 2>/dev/null`; the schema is where joi, zod, pydantic-settings or the framework reads them. Pair `.env` with its example for each app found on disk. No schema found: report `triage: NOT RUN (schema not located)`; do not guess what is required.
+1. **List the files and the schema.** `find . -maxdepth 3 -name '.env*' -not -path '*/node_modules/*'`; the schema is where joi, zod, pydantic-settings or the framework reads them. Pair `.env` with its example for each app found on disk. No schema found: report `triage: NOT RUN (schema not located)`; do not guess what is required.
 2. **Compare the names:**
    ```bash
    keys() { sed -nE 's/^(export +)?([A-Za-z_][A-Za-z0-9_]*)=.*/\2/p' "$1" | sort -u; }

@@ -47,4 +47,4 @@ Last updated: <YYYY-MM-DD>
 
 - `ai/business-domain.md` — entities and vocabulary
 - `ai/runbooks/` — step-by-step operational guides per phase
-- `templates/business-domains/<domain>/feature-checklist.md` — product checklist source
+- `ai/business-feature-checklist.md` — product checklist (when a business domain was detected)

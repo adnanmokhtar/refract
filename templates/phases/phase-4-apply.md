@@ -18,7 +18,7 @@ Do these in order. Open a file when its step starts. The scripts of STEP ZERO in
 | 4.2 | Copy or author each track | `phase-4.2-apply.md` | always |
 | 4.2.d | CI job in shadow mode | same | always |
 | 4.2.e | Short listing of skills | same | always |
-| 4.3 | Framework references | same | a framework was detected |
+| 4.3 | Reference pages: framework, database engine, infrastructure tool | same, the loop in § 4.2.b | the profile shows one a track has a page for |
 | 4.4 | Technical domains | same | a signal was detected or `--include` |
 | 4.4a | Modules and stack into `ai/` | same | always |
 | 4.4b | Business domain, regulatory overlay | same | a domain or regime is known |

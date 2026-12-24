@@ -25,7 +25,7 @@ Lint, typecheck, test, build and a security job, on the project's own platform. 
 - **Jobs** run side by side; `needs:` only for a real dependency. `timeout-minutes` on every job. Runtime version from the project's file (`.nvmrc`, `go.mod`), not written here. Pin the runner label when the build must be repeatable.
 - **Cache** the package manager's download cache, keyed by lockfile, OS and architecture; always run the install.
 - **Tests** report coverage and fail under the project's own threshold, if it has one.
-- **Security job**: `deps-audit` and `secret-scan-method`, beside the tests.
+- **Security job**: `deps-audit` and `secret-scan-method`, beside the tests. `--no-security` leaves it out, and the output says so.
 - **Untrusted text** (`github.event.*`: titles, branch names, bodies) goes through `env:` and is used as `"$VAR"`, never inside `run:`. No `pull_request_target` on fork code.
 - **Image**: `hadolint --failure-threshold warning` first (a `DL1000` parse error is a failure). Build **once**: on a pull request load it; on the default branch push it by digest only. Scan that digest, then sign and deploy **that digest** with [`release-security`](../skills/release-security/SKILL.md).
 - **Cancelling**: pull request runs cancel older ones (`group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}`, `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`). A job that deploys, publishes or migrates has its own `deploy-<environment>` group with `cancel-in-progress: false`. GitLab: `resource_group`, and `interruptible: true` only before it.

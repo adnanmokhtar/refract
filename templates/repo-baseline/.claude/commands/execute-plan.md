@@ -17,7 +17,7 @@ allowed-tools: [Read, Grep, Glob, Bash, Edit, Write, Task, Skill]
 - A `## Step` would violate a `## Constraint` — the plan is internally inconsistent; surface it, do not deviate silently.
 - The plan is **stale** (Output paths changed since the plan timestamp) and the user has not confirmed.
 
-This is the executor side of the contract written in `.claude/plans/README.md` and produced by the universal `--plan` flag (`templates/snippets/plan-flag.md`). The plan can have been authored by Claude Code, OpenCode, Cursor, Aider, or a human — the file is the only input.
+This is the executor side of the contract written in `.claude/plans/README.md` and produced by the universal `--plan` flag (`.claude/templates/snippets/plan-flag.md`). The plan can have been authored by Claude Code, OpenCode, Cursor, Aider, or a human — the file is the only input.
 
 ## Model contract — Opus plans, Sonnet executes
 
@@ -57,7 +57,7 @@ Re-running `/execute-plan` on a plan with already-`[x]` Outputs **resumes** — 
 - **Clean-tree precondition.** If the working tree has uncommitted changes that touch any `## Output` path, halt — per-Output commits would bundle unrelated work. Ask the user to commit that work first, or run in a fresh worktree — never `git stash`: one stash serves every worktree, and parallel agents pop each other's (or pass `--allow-dirty` to accept the mix, owning the bundling).
 - **Resume check (idempotent re-run).** If the plan's `## Status` already has `[x]` Outputs (a prior partial run), treat this as a **resume**: re-confirm each completed Output still exists + still satisfies its Constraints, skip it, and continue from the first incomplete Output. Never redo a committed Output.
 - **Staleness check** (the top failure mode — executing a plan written against a codebase that has since moved):
-  - `git log` each `## Output` path since the plan timestamp. If any was touched after the plan was written → ⚠ surface the commits and **ask**: proceed / re-plan (`<command> --plan`) / abort. Under `--dry-run`, just report.
+  - `git log` each `## Output` path since the plan timestamp, leaving out commits that cite this Plan ID (a resume's own). If any was touched after the plan was written → ⚠ surface the commits and **ask**: proceed / re-plan (`<command> --plan`) / abort. Under `--dry-run`, just report.
 - **Build the execution DAG** from `## Steps` order + Output dependencies (create-before-modify, helper-before-consumer, remove-callers-before-remove-target). Independent Output groups become parallel Sonnet sub-agents in Phase 4.
 - If `--dry-run`: print the DAG, the intended file operations (CREATE/MODIFY/DELETE per Output), and the Verification commands — then **exit, no edits**.
 
@@ -65,7 +65,7 @@ Re-running `/execute-plan` on a plan with already-`[x]` Outputs **resumes** — 
 
 - Read every file in `## Inputs` BEFORE any edit — the plan lists them precisely so the executor doesn't guess.
 - **Read each MODIFY / DELETE Output file before editing it**, even when the plan did not list it under `## Inputs` — the `read-before-write` rule applies to the executor too. You cannot apply a surgical MODIFY to a file you haven't read; a DELETE needs its current callers checked first.
-- Read `templates/governance/core-discipline.md` (SOLID + clean-code) before generating code — the same gate every executor in this system honours.
+- Read `.claude/templates/governance/core-discipline.md` (SOLID + clean-code) before generating code — the same gate every executor in this system honours.
 - Read any project `ai/conventions.md` / `ai/architecture.md` the plan's `## Context` cites.
 
 ## Phase 4 — Generate (execute the Steps — Sonnet)
@@ -85,7 +85,7 @@ Re-running `/execute-plan` on a plan with already-`[x]` Outputs **resumes** — 
 ## Phase 6 — Validate (Verification, then auto-/verify-plan)
 
 - Run every command in `## Verification` (Bash). Any failure → surface stderr, mark the run **FAILED**, stop. Do NOT report success on a red verification.
-- **On any mid-run halt (here, a Constraint collision in Phase 4, or a stale-plan abort), report the partial state, never leave it silent:** which Outputs were committed (with shas), which are incomplete, and the exact revert path — `git revert`/`reset` over the Plan-ID commit range. Tick only the truly-complete Outputs in `## Status` so a later `/execute-plan` resumes cleanly (Phase 2 resume check) rather than redoing them.
+- **On any mid-run halt (here, a Constraint collision in Phase 4, or a stale-plan abort), report the partial state, never leave it silent:** which Outputs were committed (with shas), which are incomplete, and the exact revert path — `git revert` over the Plan-ID commits. Tick only the truly-complete Outputs in `## Status` so a later `/execute-plan` resumes cleanly (Phase 2 resume check) rather than redoing them.
 - **Confirm the `## Goal` acceptance criterion** — green Verification commands prove the mechanics ran; the acceptance criterion proves the *objective* was met. If the commands pass but the stated acceptance criterion is not observably true, the run is **not** done — say so, don't report success on "tests green" alone.
 - **A plan that serves a card closes against its requirement list, however many executors it had** (the standards gate's Step 2, `.claude/templates/snippets/standards-gate.md`). Every line is `built`, a question said to the person in this run, or `skipped` approved by name; an executor's report or a notes file is never the record of what was built.
 - **A hand-back Step** (`/<command> --resume=<run-id>`, the last Step of an `/add-feature` or `/fix-bug` plan) is run with the Skill tool once every other Step and Verification passed. It produces the plan's record and rules Outputs. When the Skill tool cannot run it, print it as the run's `Next:` line: the plan is not complete until it has run.
@@ -127,6 +127,6 @@ Verdict: EXECUTED + VERIFIED | EXECUTED + DRIFT | HALTED (<reason>)
 
 ## Related
 
-- **`<command> --plan`** — produces the file this consumes (`templates/snippets/plan-flag.md`). The planning half; best run on Opus.
+- **`<command> --plan`** — produces the file this consumes (`.claude/templates/snippets/plan-flag.md`). The planning half; best run on Opus.
 - **`/verify-plan`** — the independent audit half; auto-invoked at Phase 6.
 - **`.claude/plans/README.md`** — the plan-file contract (Context / Inputs / Outputs / Steps / Constraints / Verification / Status) and the full plan→execute→verify workflow.

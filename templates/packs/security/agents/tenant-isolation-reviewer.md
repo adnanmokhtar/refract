@@ -64,7 +64,7 @@ Take away the global list. What is left cannot be filtered at all. A per-person 
 **D. Ways around the filter:** raw SQL, query builders, `upsert`, `insertMany`, `unscoped`, `withoutGlobalScopes`, `IgnoreQueryFilters`, and the project's own opt-out helper and every use of it.
 
 ### Know which ORM calls the filter actually reaches
-From the installed version's source, not memory. MikroORM 6: `find`, `nativeUpdate`, `nativeDelete` are filtered; a `QueryBuilder` only after `applyFilters()`; `execute` and `upsert` never; `em.insert` skips the subscriber that stamps the tenant. Prisma: `$queryRaw` skips every extension. TypeORM: `createQueryBuilder` skips subscriber scoping. A comment saying "the policy covers this" is checked against this.
+From the installed version's source, not memory. MikroORM 6: `find`, `nativeUpdate`, `nativeDelete` are filtered; a `QueryBuilder` only after `applyFilters()`; `execute` and `upsert` never; `em.insert` skips the subscriber that stamps the tenant. Prisma: `$queryRaw` skips a `$allModels` extension; only a top-level `$allOperations` or `$queryRaw` one sees it. TypeORM: `createQueryBuilder` skips subscriber scoping. A comment saying "the policy covers this" is checked against this.
 
 ### Caches
 **E. Shared keys:** cache, in-process map, memo, lock, limiter, breaker. The key holds the tenant. A breaker with one fixed key lets one tenant's broken host stop everyone.
@@ -105,7 +105,7 @@ the block below, with ONE JSON object: `{"schema": "refract/findings/v1", "run_i
 "tenant/<class>", "file": "<path>", "line": <n>, "claim": "When <condition>, <file:line> produces
 <wrong outcome> instead of <expected>"}]}` — `[]` when you found nothing. `persist-review.sh` stamps
 that object; without it the card is refused ("returned no findings object — dispatch it again").
-`templates/snippets/card-run-record.md` § 4.
+[`card-run-record.md`](../../../snippets/card-run-record.md) § 4.
 
 ```
 /tenant-isolation-reviewer — <scope>

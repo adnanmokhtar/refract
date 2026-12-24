@@ -11,7 +11,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Skill, Task]
 ## 1. Decide
 
 1. `--route-only` → § 5. `card=` in the call → § 4 *From `/task`*. No description, or no commands installed (print `/setup-project --include=<pack>`) → stop.
-2. Read the ask's meaning, not keywords: action, thing, stack (`.claude/_extracted-codebase.md`). Two independent asks → § 4 *Several asks*.
+2. Read the ask's meaning, not keywords: action, thing, stack (`.claude/_extracted-codebase.md`, else `codebase-profile.md`). Two independent asks → § 4 *Several asks*.
 3. Find its row in § 2. No row → match it against what is installed:
    `find -L .claude/commands ~/.claude/commands .claude/skills -name '*.md' -exec grep -HE '^(description|disable-model-invocation):' {} + | cut -c1-300`
 4. A **Build** row → § 3, installed or not. Any other → § 4.

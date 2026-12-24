@@ -39,6 +39,6 @@ Which laws apply, and each period, is a decision for the owner or their lawyer. 
 - Load a tracker, or send marketing, before consent. Saying no is as easy as yes, and stops it at once.
 - Let an admin or a script erase by another path than the one the person uses: it skips vendors and legal holds.
 - Let `ON DELETE CASCADE` from the user take the invoices with it.
-- Edit or delete events in an event store: encrypt the personal part per person and destroy the key (`ai/patterns/event-sourcing.md`).
+- Edit or delete events in an event store: encrypt the personal part per person and destroy the key (`ai/patterns/gdpr-export-delete.md`).
 
 Shape: `ai/patterns/gdpr-export-delete.md`. Check: `/compliance-audit`.

@@ -94,7 +94,7 @@ Each topic declares:
   triggers:
     grep_evidence: "extends.*Exception|extends.*Error|HttpException|class.*Error\\("
   extracts_from: _extracted-codebase.md § "Error handling" (auto-detected base error class) + sample exception files
-  sections: [overview, error_class_hierarchy, http_mapping, i18n_in_errors, when_to_create_new_exception, examples, pitfalls]
+  sections: [the_mapper_in_this_order, status_mapping, field_level_validation_errors, log_once, detectors]
   mirror_existing: true
   fallback: ai-patterns/error-handling.md
 
@@ -103,7 +103,7 @@ Each topic declares:
   triggers:
     signal_confirmed: multi-tenant
   extracts_from: _extracted-codebase.md § "Cross-cutting concerns" § multi-tenant + tenant resolution code
-  sections: [overview, resolution_chain, context_propagation, automatic_filtering, manual_bypass_rules, testing_isolation, pitfalls]
+  sections: [resolution_chain, by_construction, detectors]
   mirror_existing: true
   fallback: ai-patterns/multi-tenancy.md
 
@@ -112,7 +112,7 @@ Each topic declares:
   triggers:
     grep_evidence: "@Cacheable|cache\\.(get|set)|getOrSet|Cache::|redis|memcached|fastcache|cachetools"   # generic cache-API shapes across stacks; Phase 2 fills in the actual cache lib name
   extracts_from: _extracted-codebase.md (cache layer detection) + sample usages
-  sections: [overview, key_construction, ttl_strategy, tenant_aware_keys, invalidation_via_subscribers, what_not_to_cache, pitfalls]
+  sections: [what_not_to_cache, lifetimes_to_start_from, detectors]
   mirror_existing: true
   fallback: ai-patterns/caching-strategy.md
 
@@ -124,7 +124,7 @@ Each topic declares:
     # documents, and the topic would be skipped on the project that needs it most.
     grep_evidence: "/v1/|/v2/|@Version\\(|api_version|version_prefix|-[Aa]pi-[Vv]ersion|[Ss]tripe-[Vv]ersion|anthropic-version|pinned_version|version_pin"
   extracts_from: _extracted-codebase.md § "API surface" (route prefix analysis + the version-resolution site: header parse → fallback)
-  sections: [overview, version_prefix_strategy, version_pinning_model, deprecation_path, breaking_change_rules, examples]
+  sections: [choose_the_scheme_once_in_an_adr, where_the_version_lives, retiring_a_version, detectors]
   mirror_existing: true
   fallback: ai-patterns/api-versioning.md
 
@@ -136,7 +136,7 @@ Each topic declares:
   # `resource_naming` records THIS project's declared URL shape (plural/singular, case style, nesting
   # depth, custom-method form). Without it extraction drops the convention, and `skills/api-consistency-audit`
   # halts rather than guessing a canonical — so the omission disables an enforcement path, not just a section.
-  sections: [overview, dto_in_out_split, response_envelope, resource_naming, status_code_conventions, idempotency, pagination, examples]
+  sections: [response_envelope, resource_naming_and_url_structure, evolution_rules, bulk_batch_endpoints, field_selection_expansion, size_and_compression, publishing_the_contract_the_first_delivery, detectors]
   mirror_existing: true
   fallback: ai-patterns/api-contract.md
 
@@ -145,7 +145,7 @@ Each topic declares:
   triggers:
     always: true                                                   # every handler reading attacker-controlled input needs boundary validation + a writable-field allow-list
   extracts_from: _extracted-codebase.md § "API surface" (handlers + write paths) + § Conventions (validation lib) + sample DTOs + _extracted-idioms.md (boundary/allow-list primitive)
-  sections: [overview, validate_at_boundary, validate_normalize_authorize_order, mass_assignment_allow_list, bounds, content_type_body_size_limits, error_to_field_contract, adapt, detectors, related]
+  sections: [the_order, what_is_checked, the_error, per_stack, detectors]
   mirror_existing: true
   fallback: ai-patterns/request-validation.md
 
@@ -172,7 +172,7 @@ Each topic declares:
   triggers:
     always: true                                                   # every list/collection endpoint paginates (backend-principles MUST)
   extracts_from: _extracted-codebase.md § "API surface" (list endpoints + sort/filter columns + existing pagination primitive)
-  sections: [overview, cursor_vs_offset, rules, detectors, examples]
+  sections: [rules, detectors]
   mirror_existing: true
   fallback: ai-patterns/pagination.md
 
@@ -199,7 +199,7 @@ Each topic declares:
   triggers:
     grep_evidence: "webhook|x-signature|x-hub-signature|stripe-signature|svix|verifyHmac|timingSafeEqual|compare_digest|raw_post|rawBody|event\\.id"
   extracts_from: _extracted-codebase.md § "API surface" (webhook endpoints + signature verification + outbound delivery/retry) + _extracted-idioms.md (queue for enqueue-then-ack)
-  sections: [overview, inbound, outbound, detectors, examples]
+  sections: [receiving, sending, detectors]
   mirror_existing: true
   fallback: ai-patterns/webhook-flow.md
 
@@ -217,7 +217,7 @@ Each topic declares:
   triggers:
     grep_evidence: "multipart/form-data|createReadStream|UploadFile|MultipartFile|CarrierWave|ActiveStorage|presigned|putObject|multer|busboy|formidable|StreamedResponse.*upload|magic.?bytes|file-type"
   extracts_from: _extracted-codebase.md § "API surface" (upload endpoints + storage adapter) + _extracted-idioms.md (object-storage / presigned flow)
-  sections: [overview, rules, detectors, examples]
+  sections: [rules, the_three_upload_shapes_and_what_each, detectors]
   mirror_existing: true
   fallback: ai-patterns/file-upload.md
 
@@ -233,7 +233,7 @@ Each topic declares:
     # from human-written clients to agents leaves no distinguishing code shape at all. That case is a
     # human call (or a traffic observation), and the topic is added by hand — grep cannot see it.
   extracts_from: _extracted-codebase.md § "API surface" (tool/endpoint definitions, auth scheme, response DTOs) + _extracted-idioms.md (schema/validation lib, error envelope)
-  sections: [overview, caller_differences, descriptions, input_schemas, actionable_errors, response_budget, destructive_ops, auth_scoping, when_not_to_expose, boundaries, detectors, examples]
+  sections: [the_description, the_input, the_error, the_answer, what_it_can_destroy, who_is_calling, do_not_expose_it_when, detectors]
   mirror_existing: true
   fallback: ai-patterns/agent-callable-api.md
 
@@ -272,7 +272,7 @@ Each topic declares:
   triggers:
     primary_framework_detected: true
   extracts_from: _extracted-codebase.md (stack + conventions + base classes) + _extracted-idioms.md (all)
-  sections: [persona, when_to_invoke, preflight_reading, methodology, output_format, verification, pitfalls]
+  sections: [contract, read, judge_a_shape, show_the_fork, what_you_produce, stop_when]
   mirror_existing: true            # mirror the shipped agent's section order + voice; author the stack specifics inside it
   fallback: agents/api-architect.md
 
@@ -284,7 +284,7 @@ Each topic declares:
   triggers:
     primary_framework_detected: true
   extracts_from: _extracted-codebase.md § "API surface" (the bootstrap: adapter, pipe, filters, interceptors, serializer) + _extracted-idioms.md (all)
-  sections: [persona, contract, premise, halt_conditions, preflight, detector_dispatch, axis_ownership, example_finding, output_format, production_readiness_verdict, hard_rules]
+  sections: [contract, read, ask, refute, axis_ownership, output]
   mirror_existing: true
   fallback: agents/api-reviewer.md
 
@@ -293,7 +293,7 @@ Each topic declares:
   triggers:
     always: true
   extracts_from: _extracted-codebase.md § Modules + § Tests + § Anti-patterns
-  sections: [persona, methodology, layer_walk_path, log_grep_strategy, common_root_causes_in_this_codebase, output_format]
+  sections: [contract, read, find_the_cause, find_the_others_before_the_fix, output]
   mirror_existing: true
   fallback: agents/bug-investigator.md
 
@@ -302,7 +302,7 @@ Each topic declares:
   triggers:
     api_surface_detected: true
   extracts_from: _extracted-codebase.md § "API surface" + sample DTOs
-  sections: [persona, dev_server_targets, request_construction, response_verification, dto_shape_check, output_format]
+  sections: [contract, never, pick_the_cases, output]
   mirror_existing: true
   fallback: agents/endpoint-tester.md
 
@@ -311,7 +311,7 @@ Each topic declares:
   triggers:
     signal_confirmed: real-time
   extracts_from: _extracted-codebase.md § "Cross-cutting concerns" § real-time + WS handler files
-  sections: [persona, gateway_pattern, auth_at_handshake, room_strategy, message_contracts, scaling_concerns, output_format]
+  sections: [contract, read, choose_the_transport, ask_of_every_design_and_diff, output]
   mirror_existing: true            # the envelope this agent designs must copy the project's EXISTING event shape, not the template's
   fallback: agents/websocket-engineer.md
 
@@ -331,7 +331,7 @@ Each topic declares:
   triggers:
     migration_layout_detected: true   # only ships when migration pack is loaded
   extracts_from: _extracted-codebase.md § Stack + § Layering + _extracted-idioms.md (full)
-  sections: [stack_assumption, transposition_trap_fingerprints, di_markers, backend_audit_axes, phase_3_retrieve_specifics, cross_references]   # audit axes ARE the primitive table's axis column — one list, not two
+  sections: [backend_transposition_trap_fingerprints, di_markers, backend_audit_axes, before_writing]   # audit axes ARE the primitive table's axis column — one list, not two
   mirror_existing: true
   fallback: rules/migration-backend.md
 
@@ -385,14 +385,14 @@ Each topic declares:
   cite_evidence: strict
 
 # ============ COMMANDS (.claude/commands/<name>.md) ============
-# Commands inherit canonical 7-phase structure; AUTHOR mode customizes the Retrieve / Generate / Validate phases per project.
+# `sections` are the shipped file's own headings; AUTHOR mode customizes what they say, and adds none.
 
 - name: add-module
   kind: command
   triggers:
     module_per_feature_layout: true
   extracts_from: _extracted-codebase.md § Modules + § Conventions + _extracted-idioms.md (full layer set)
-  sections: [understand, organize, retrieve, generate, update, validate, improve, output_format, failure_modes]
+  sections: [steps, gate, output]
   mirror_existing: true
   fallback: commands/add-module.md
 
@@ -401,7 +401,7 @@ Each topic declares:
   triggers:
     api_surface_detected: true
   extracts_from: _extracted-codebase.md § "API surface" + sample controller + DTOs
-  sections: [understand, organize, retrieve, generate, update, validate, improve]
+  sections: [steps, production_readiness_gate, output]
   fallback: commands/add-endpoint.md
 
 - name: add-feature
@@ -409,7 +409,7 @@ Each topic declares:
   triggers:
     always: true
   extracts_from: _extracted-codebase.md § Modules + § Architecture
-  sections: [lane_preset_handoff, where_the_procedure_went, missing_orchestrator]   # thin preset of the delivery /add-feature (Phase 4, decision O6); the procedure is delivery/skills/lane-backend
+  sections: [where_the_procedure_that_lived_here_went, when_it_is_missing]   # thin preset of the delivery /add-feature (Phase 4, decision O6); the procedure is delivery/skills/lane-backend
   fallback: commands/add-feature.md
 
 - name: fix-bug
@@ -417,7 +417,7 @@ Each topic declares:
   triggers:
     always: true
   extracts_from: _extracted-codebase.md (full) + bug-investigator agent
-  sections: [understand, organize, retrieve, generate, update, validate, improve]
+  sections: [a_bug_or_a_recorded_rule, size_then_sensitivity, on_the_backend, reproduce_then_name_the_cause, failing_test_then_least_fix, same_fault_elsewhere, checks_once_one_review, close]
   fallback: commands/fix-bug.md
 
 - name: endpoint-test
@@ -425,7 +425,6 @@ Each topic declares:
   triggers:
     api_surface_detected: true
   extracts_from: _extracted-codebase.md § "API surface" + dev server start command (from package.json scripts)
-  sections: [understand, organize, retrieve, generate, validate]
   fallback: commands/endpoint-test.md
 
 - name: endpoint-test-method
@@ -439,7 +438,7 @@ Each topic declares:
   triggers:
     api_surface_detected: true
   extracts_from: _extracted-idioms.md § "API conventions" + ai/api-conventions.md + OpenAPI spec
-  sections: [purpose, when_to_use, inputs, outputs, the_15_detectors, procedure, hard_rules, failure_modes]
+  sections: [run, the_22_fingerprints, output, rules_for_the_fix]
   fallback: skills/api-consistency-audit/SKILL.md
   cite_evidence: strict
 
@@ -524,7 +523,7 @@ Each topic declares:
   triggers:
     api_surface_detected: true   # any HTTP edge, job processor or scheduler; a whole-repo run dispatches all six detectors and a surface the repo lacks prints N/A
   extracts_from: _extracted-codebase.md § "API surface" (server roots, the bootstrap and its wiring, framework/adapter/validator/ORM versions, the spec and its CI step, jobs and schedules, the e2e harness)
-  sections: [understand, organize, retrieve, generate, update, validate, improve]
+  sections: [how_to_run, the_questions, proof, report]
   fallback: commands/backend-audit.md
 
 - name: backend-fix
@@ -532,7 +531,7 @@ Each topic declares:
   triggers:
     api_surface_detected: true
   extracts_from: _extracted-codebase.md § "API surface" (the bootstrap, the e2e harness and its database engine)
-  sections: [understand, organize, retrieve, generate, update, validate, improve]
+  sections: [before_the_first_edit, stop_and_ask_first, the_loop_for_each_finding, finish]
   fallback: commands/backend-fix.md
 
 - name: log-tail
@@ -540,7 +539,6 @@ Each topic declares:
   triggers:
     logger_lib_detected: true
   extracts_from: _extracted-codebase.md (logger lib + log file paths)
-  sections: [understand, retrieve]
   fallback: commands/log-tail.md
 
 - name: log-tail-method
@@ -554,7 +552,7 @@ Each topic declares:
   triggers:
     api_surface_detected: true
   extracts_from: _extracted-codebase.md § Modules + § "API surface" (layer chain: adapter → service → repository)
-  sections: [understand, retrieve, generate]
+  sections: [steps, output]
   fallback: commands/trace-flow.md
 
 - name: refactor
@@ -562,7 +560,7 @@ Each topic declares:
   triggers:
     always: true       # backend overlay on the universal /refactor — the DI-mirror gate the universal one cannot know
   extracts_from: _extracted-idioms.md § DI / module wiring
-  sections: [understand, organize, generate]
+  sections: [pack_overlay_backend]
   fallback: commands/refactor.md
 
 - name: analyze-module
@@ -570,7 +568,7 @@ Each topic declares:
   triggers:
     module_per_feature_layout: true
   extracts_from: _extracted-codebase.md § Modules
-  sections: [understand, organize, retrieve, generate]
+  sections: [steps, output]
   fallback: commands/analyze-module.md
 ```
 

@@ -16,7 +16,7 @@ role: judge
 inputs:
   required: [run_id, mode]                          # mode: design (P4) | conformance (P10)
   reads:    [ai/runs/{run_id}/design.md, ai/runs/{run_id}/requirements.md, ai/runs/{run_id}/quality-attributes.md,
-             ai/runs/{run_id}/threat-model.md, ai/decisions/*.md, ai/architecture.md, ai/modules.md,
+             ai/runs/{run_id}/threat-model.md, the project's ADRs, ai/architecture.md, ai/modules.md,
              .claude/skills/lane-{lane}/SKILL.md § Binding constraints, the diff (conformance), sibling code]
   never:    [ai/runs/{run_id}/ledger.md, the implementer's summary, PR text, commit messages]
 output:

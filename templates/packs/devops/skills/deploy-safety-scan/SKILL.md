@@ -50,7 +50,7 @@ A key the code reads that no `.env.example`, compose file or manifest declares. 
 
 ## Prove it
 
-Oracles: [`proof-oracles.md`](../../../../snippets/proof-oracles.md) § DevOps. Platform facts: [`ci-platform-semantics.md`](../../../../snippets/ci-platform-semantics.md) C1 to C3. Settled cases: [`precedents/devops.md`](../../../../snippets/precedents/devops.md) § 15, § 22 to § 28, § 42. Before any `kubectl`, `helm` or render: `export KUBECONFIG="$SCAN/empty-kubeconfig"; : > "$KUBECONFIG"`. Never a real cluster.
+Oracles: [`proof-oracles.md`](../../../../snippets/proof-oracles.md) § DevOps. Platform facts: [`ci-platform-semantics.md`](../../../../snippets/ci-platform-semantics.md) C1 to C3. Settled cases: [`precedents/devops.md`](../../../../snippets/precedents/devops.md) § 15, § 22 to § 28, § 42. Before any `kubectl`, `helm` or render: `SCAN=$(mktemp -d); export KUBECONFIG="$SCAN/empty-kubeconfig"; : > "$KUBECONFIG"`. Never a real cluster.
 
 Not this skill: whether a migration statement is safe (`migration-safety`), probes and grace in the manifest (`k8s-availability-scan`), a deploy that skips tests (`pipeline-integrity-scan` §4), canary analysis (`progressive-delivery`). An owner that is not installed: list the row tagged `<class> (owner pack <x> not installed)`.
 

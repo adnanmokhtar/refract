@@ -19,10 +19,10 @@ The gate checks one phase; this checks all of them together at HEAD. It changes 
 
 ```bash
 RUN=$(mktemp -d "${TMPDIR:-/tmp}/align-final.XXXXXX"); export GIT_OPTIONAL_LOCKS=0
-V=$(command -v validate-align-artifacts.sh || echo scripts/validate-align-artifacts.sh)
+V="$HOME/.claude/scripts/validate-align-artifacts.sh"
 G=$(find .claude/skills -path '*/find-and-align/scripts/align-sweep-gate.py' 2>/dev/null | head -1)
 TM=$(find .claude/skills -name token-map.py -path '*design-token-audit*' 2>/dev/null | head -1)
-bash "$V" --all --strict > "$RUN/validate.txt" 2>&1; echo "validator exit $?"
+bash "$V" --all --phase-base="$FIRST_BASE" --strict > "$RUN/validate.txt" 2>&1; echo "validator exit $?"
 TMPDIR="$RUN" python3 -I "$G" ladder --all --repo=. --base="$FIRST_BASE" --ledger=ai/align/ledger.md ${TM:+--tokens="$TM"} \
   --json > "$RUN/ladder-cumulative.json"; echo "sweep gate exit $? (0 PASS · 1 FAIL · 4 NOT RUN or pending-review)"
 ```

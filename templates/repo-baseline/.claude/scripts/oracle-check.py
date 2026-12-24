@@ -29,7 +29,7 @@ least one added line. --files= checks the named files whole; --all checks every 
 
 Per-case bodies are delimited by braces (JS/TS, Go, JVM, .NET, PHP, Rust, Dart, Swift) — an arrow body
 with no braces by the call's closing parenthesis, over as many lines as it takes — indentation (Python)
-or `end` (Ruby, Elixir). A case "declared" inside a comment (`it (\`x\`)` in a docblock) is not a case.
+or `end` (Ruby, Elixir). A case "declared" inside a comment (`it (`x`)` in a docblock) is not a case.
 
 PRECEDENT COLUMN (JS/TS rows). A row whose weak lines are HTTP status checks carries `precedent`:
 `§16 status-4xx` (a refusal status is the behaviour — bulk-close by precedents/testing.md § 16),
@@ -275,6 +275,9 @@ it('is always true', () => { expect(true).toBe(true); });
 def main(argv):
     if argv == ["--self-test"]:
         return self_test()
+    if "-h" in argv or "--help" in argv:
+        print("\n\n".join(__doc__.split("\n\n")[:2]))
+        return 0
     opts = dict(a[2:].split("=", 1) for a in argv if a.startswith("--") and "=" in a)
     flags = {a for a in argv if a.startswith("--") and "=" not in a}
     if (set(opts) - {"base", "head", "repo", "files"}) or (flags - {"--json", "--all"}) or any(not a.startswith("--") for a in argv):

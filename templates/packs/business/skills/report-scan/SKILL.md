@@ -15,11 +15,11 @@ A report is a claim about the business that nobody re-derives by hand. The query
 - **About 60 files or fewer, or no Bash:** read them whole, note everything wrong, then put each question to them. "Words" are search terms.
 - **Larger:** from the repo root, `OUT=<folder outside the repo> bash <this skill's folder>/scripts/report-scan.sh <server root>...`. Group N feeds §N. Exit 3 (nothing searched) and `BLOCKED` (that group not searched) are never "none found".
 - Open one stack page, for the stack you found: `references/typescript.md`, `references/orm.md`, `references/dbt.md`. For business days, also `references/calendar.md`.
-- **Write the register first**, `$OUT/metrics.md`: per named figure, its definition and source (`ai/business-domain.md`, a metrics module, else the label people see), every place that computes it, the event that counts it, rows left out, zone, currency; plus one row for the business day. No definition: `UNDECLARED`, which is a gap, not a finding.
+- **Write the register first**, `$OUT/metrics.md`: per named figure, its definition and source (`ai/business-rules.md`, `ai/business-domain.md`, a metrics module, else the label people see), every place that computes it, the event that counts it, rows left out, zone, currency; plus one row for the business day. No definition: `UNDECLARED`, which is a gap, not a finding.
 
 ## Classes
 
-Answer each at every place it applies, in every service: one hit does not finish a class. **Safe** clears a place. **Proof** names a row of [`proof-oracles.md`](../../../../snippets/proof-oracles.md): grep the number, never open the whole file.
+Answer each at every place it applies, in every service: one hit does not finish a class. **Safe** clears a place. **Proof** names a row of [`proof-oracles.md`](../../../../snippets/proof-oracles.md): grep the number in the `proof-oracles/` folder beside it, never open a whole file.
 
 **§1 RP-1, high: does a join count a parent more than once?** For each sum or count, say what one row of every joined table stands for. Is an order's amount summed after joining its lines, payments or shipments? Words: `join` with `sum(` or `count(`. **Safe:** children grouped before the join; a join on a primary key; counting the child itself. **Proof V469:** two children per parent; the total equals the hand total.
 

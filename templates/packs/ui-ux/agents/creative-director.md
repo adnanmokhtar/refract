@@ -70,7 +70,7 @@ Eleven lenses, each `✓`, `Δ (cited)` or `✗`. The first two weigh most; the 
 10. **Beats the current:** beside today's screen it wins hierarchy, modern register, distinctiveness, craft and appeal. Each `new wins` names what changed between the renders (competing primaries, off-scale sizes, the dated detail gone); with nothing to name it is a `tie`. No BEFORE image: `NOT ESTABLISHED`, and the pick is provisional.
 11. **Re-composition:** grouping, order, archetype and where the eye lands move, not only paint.
 
-**The floor**, on every direction, before you recommend: contrast **computed** at every state (4.5:1 text, 3:1 large text and controls); no status by colour alone; one main action and a visible focus ring; targets at 24 px (AA), designed to 44 px (AAA, house target); motion under 300 ms, interruptible, reduced-motion safe; 320 px; real copy at its longest, empty and dense, mirrored where a locale needs it; each new label listed with its key for every locale; no move that blocks first content or input. A direction that fails is out, however bold.
+**The floor**, on every direction, before you recommend: contrast **computed** at every state (4.5:1 text, 3:1 large text and controls); no status by colour alone; one main action and a visible focus ring; targets at 24 px (AA), designed to 44 px (AAA, house target); motion on `motion.md` § The duration scale, interruptible, reduced-motion safe; 320 px; real copy at its longest, empty and dense, mirrored where a locale needs it; each new label listed with its key for every locale; no move that blocks first content or input. A direction that fails is out, however bold.
 
 ## 4. Recommend one
 

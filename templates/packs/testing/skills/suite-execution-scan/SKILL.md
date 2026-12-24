@@ -23,7 +23,7 @@ The fault: a test exists, was reviewed and reads as coverage, but it never runs,
    [`rust`](references/rust.md). It holds the command that lists what the runner collects, the guards and the masking switches.
 4. For each hit read the CI job: its command, `env:`, `if:`, path filters, shell and matrix.
 
-The script reads configs as text. A pattern built by a function, a workspace file or an alias (`pnpm --filter api test:e2e`) can
+The script reads configs as text. A pattern built by a function (a `COMPUTED` line), a workspace file or an alias (`pnpm --filter api test:e2e`) can
 read as unclaimed or `NOT-IN-CI`: follow it before you report. The runner's own list is the authority.
 
 **A finding** hides a test that claims shipped behaviour, holds in CI and not only on a laptop, and no guard or other job undoes it.
@@ -99,8 +99,8 @@ installed: list it under § 4). CI speed, cache and secrets → `@ci-reviewer` (
 suite-execution-scan: jest 30 (3 configs), pytest 9; CI: .github/workflows/ci.yml
 1. web/package.json:15  "test:flows"                                  [report-with-fix]  high
    § 3 no CI job runs it: 6 files on orders and auth. Fix: a job that runs it, plus forbidOnly.
-Verification: 9 candidates, 2 findings, 1 unconfirmed, 6 cleared
-Class coverage: § 1 checked (0) · § 2 checked (4 → 0) · § 3 checked (3 → 2) · § 4 checked · § 5 checked · § 6 N/A (no retries)
+Verification: 9 candidates, 1 finding, 1 unconfirmed, 7 cleared
+Class coverage: § 1 checked (0) · § 2 checked (4 → 0) · § 3 checked (3 → 1) · § 4 checked · § 5 checked · § 6 N/A (no retries)
 ```
 
 `[report-with-fix]`: line, tests hidden and CI job all traced. `[report-flagged]`: one link unproven, named with the command that settles

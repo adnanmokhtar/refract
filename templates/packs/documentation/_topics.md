@@ -7,7 +7,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Modules + § "API surface" + ai/README.md if exists
-  sections: [persona, audience_target, doc_layering_rule, project_glossary_use, output_format]
+  sections: [before_writing, stop_and_say_why, what_you_may_write, the_kinds, how_it_reads, report, boundary]
   fallback: agents/doc-writer.md
   cite_evidence: lenient
 
@@ -15,14 +15,14 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: agent
   triggers: { api_surface_detected: true }
   extracts_from: _extracted-codebase.md § "API surface" + DTOs
-  sections: [persona, openapi_strategy, dto_to_schema, example_payloads, error_doc, output_format]
+  sections: [before_writing, stop_do_not_ship_the_spec, write, prove_it, verdict_the_first_row_that_is_true, report]
   fallback: agents/api-documenter.md
 
 - name: doc-principles
   kind: rule
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Conventions + ai/conventions.md if exists
-  sections: [project_specific_first, no_redundant_docs, why_not_what, code_comment_discipline, adr_when_required, link_back_to_code]
+  sections: [project_specific_first, must, must_not, four_docs_that_must_be_proven]
   mirror_existing: true
   fallback: _examples/doc-principles.md
 
@@ -36,7 +36,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   # Named `slo-doc-template`, not `slo`: observability ships `ai-patterns/slo.md`, and two packs with one file name overwrite each other. This one is the document, that one the alert arithmetic.
   triggers: { logger_lib_detected: true, OR: { metrics_lib_detected: true } }
   extracts_from: _extracted-codebase.md § Observability + ai/project-goals.md (KPIs)
-  sections: [overview, slo_for_this_app, slis_to_track, error_budget, examples]
+  sections: [choosing, the_document_ai_runbooks_slo_name_md, mistakes]
   mirror_existing: true
   fallback: ai-patterns/slo-doc-template.md
 

@@ -22,5 +22,5 @@ The IMMUTABLE foundation — domain language, architecture invariants, base abst
 ## Empty?
 
 If this folder is empty, `/setup-project` didn't detect a business domain. To populate:
-- Run `/setup-project` with `--domain=<ecommerce|lms|fintech|...>` flag, OR
+- Run `/setup-project --refresh` and name the domain in words ("this is an e-commerce shop"), OR
 - Manually copy from `~/.claude/templates/business-domains/<your-domain>/glossary.md` and `stakeholders.md` here.

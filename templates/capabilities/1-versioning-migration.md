@@ -69,7 +69,7 @@ tool_adapters:
 
 #### 1.3 Drift detection at session start
 
-`session-start.sh` reads recorded versions from `.claude/codebase-profile.md` and compares against `_version.json` of each currently-installed template. Output (only if drift detected):
+**Not built: `session-start.sh` checks no version.** Today Phase 5.6 and `/setup-project --diff` compare the stamps. The design: `session-start.sh` reads recorded versions from `.claude/codebase-profile.md` and compares against `_version.json` of each currently-installed template. Output (only if drift detected):
 
 ```
 ⚠ Setup updates available (run /setup-project --diff for details, --refresh to apply):
@@ -131,7 +131,7 @@ Each pack maintains a `CHANGELOG.md`:
 
 #### 1.6 Migration scripts
 
-For breaking changes (major version bump), add a migration script:
+**Not built for packs: none has a `migrations/` folder, and no phase runs one.** The setup's own migration is `scripts/migrate-setup.sh` (UPGRADE, `templates/phases/phase-1-detect-mode.md`). The design, for breaking changes (major version bump): add a migration script:
 
 ```
 ~/.claude/templates/packs/security/migrations/v1.0-to-v1.1.sh
@@ -151,7 +151,7 @@ for f in "$PROJECT_ROOT/CLAUDE.md" "$PROJECT_ROOT/AGENTS.md" "$PROJECT_ROOT/.cla
 done
 ```
 
-REFRESH mode auto-runs migration scripts in version order before regen. Plan output shows which scripts will run + lets user approve.
+In that design, REFRESH mode auto-runs migration scripts in version order before regen. Plan output shows which scripts will run + lets user approve.
 
 #### 1.7 Hard rule
 

@@ -328,7 +328,7 @@
       "value": {"rule": "visibility_s >= 6 * (function_timeout_s + batching_window_s)", "aws_rejects_below": "1x function timeout"},
       "unit": "seconds",
       "floor": true,
-      "owner": "packs/infrastructure/skills/serverless-reliability-scan §2 (vis.jq)",
+      "owner": "packs/infrastructure/skills/serverless-reliability-scan §2 (plan-joins.jq, row VIS)",
       "why": "a message whose visibility expires while the consumer still works on it is delivered twice; AWS validates only the 1x floor, so a queue at 1-5x passes deployment and double-executes under retries and batching (SLS-02)"
     },
     "THR-KMS-WINDOW": {

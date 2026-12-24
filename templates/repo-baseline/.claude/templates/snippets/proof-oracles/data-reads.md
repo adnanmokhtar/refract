@@ -6,7 +6,7 @@ Run it on the real ORM against the real database engine, in a container. SQLite 
 
 ## Oracles
 
-- **Query-count scaling** (V1, V3 (writes in a loop)): The count at N = 2 equals the count at N = 20
+- **Query-count scaling** (V1): The count at N = 2 equals the count at N = 20
 - **Plan shape** (V2, V3, V4): `EXPLAIN` on production-shaped, `ANALYZE`d data uses the intended access path
 
 ## Query-count scaling

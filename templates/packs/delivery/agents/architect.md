@@ -26,7 +26,7 @@ inputs:
 output:
   returns:  "DONE <paths> | NEEDS_INPUT <decision + options> | BLOCKED <why>"
   writes:   [ai/runs/{run_id}/design.md, ai/runs/{run_id}/quality-attributes.md, ai/runs/{run_id}/threat-model.md,
-             ai/decisions/NNNN-*.md, ai/runtime/perf-budgets.md]
+             <ADR folder>/NNNN-*.md, ai/runtime/perf-budgets.md]
   persisted_by: caller
 skills:     []
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT
@@ -79,7 +79,7 @@ Each entry point → its threats (STRIDE) → the control → the refusal criter
 
 ## Step 5: ADR
 
-`ai/decisions/NNNN-<slug>.md` per new building block, package or link between modules: context, decision, alternatives, consequences, when to look again. A decision card's options are its alternatives.
+`NNNN-<slug>.md` in the project's ADR folder (the one its index lists, often `docs/decisions/`; none: `ai/decisions/`) per new building block, package or link between modules: context, decision, alternatives, consequences, when to look again. A decision card's options are its alternatives.
 
 ## P5: freeze
 
@@ -87,7 +87,7 @@ Each entry point → its threats (STRIDE) → the control → the refusal criter
 
 ## Output
 
-One line: `DONE ai/runs/<run_id>/design.md, quality-attributes.md[, threat-model.md][, ai/decisions/NNNN-…]`, or `NEEDS_INPUT` with the decision and options, or `BLOCKED` with the constraint.
+One line: `DONE ai/runs/<run_id>/design.md, quality-attributes.md[, threat-model.md][, <ADR folder>/NNNN-…]`, or `NEEDS_INPUT` with the decision and options, or `BLOCKED` with the constraint.
 
 Never write source, tests or `requirements.md`; never design past a question that changes the design. A deep slice may go to `api-architect`, `ui-architect`, `mobile-architect`, `schema-architect` or `system-architect` when installed.
 

@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.0.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: the minimal set, the topic list, `ai-patterns/evals`, `ai-patterns/llm-gateway`, `commands/add-ai-feature`, `commands/add-eval-set`, `commands/ai-audit`, `skills/llm-gateway-audit/scripts/llm-gateway-audit.sh`, `skills/llm-gateway-audit/scripts/llm-sites.py`, `skills/llm-gateway-audit/scripts/model-lifecycle.tsv`, `skills/prompt-audit/references/providers`.
+
 ## 3.0.0 (2026-12-23)
 
 The pack catches the same classes from far less text.

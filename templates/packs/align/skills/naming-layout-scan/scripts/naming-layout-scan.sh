@@ -28,7 +28,8 @@ echo "name-check exit $? (0 none · 1 candidates · 2 usage or an empty list)"; 
 if [ -x node_modules/.bin/ls-lint ]; then node_modules/.bin/ls-lint > "$RUN/ls-lint.txt" 2>&1; echo "ls-lint exit $?"; else echo "ls-lint: blocked (not installed)"; fi
 if [ -x node_modules/.bin/eslint ]; then
   node_modules/.bin/eslint -f json "${ROOTS[@]}" > "$RUN/eslint.json"; echo "eslint exit $? (2 = config error or crash, not findings)"
-  python3 -I -c 'import json,sys,re; n=re.compile(r"naming-convention|check-file/|filename-case|^camelcase$|^id-match$")
+  [ -s "$RUN/eslint.json" ] || echo "eslint lane: blocked (no result: read the error above; name the code roots as arguments when another folder holds its own config)"
+  [ -s "$RUN/eslint.json" ] && python3 -I -c 'import json,sys,re; n=re.compile(r"naming-convention|check-file/|filename-case|^camelcase$|^id-match$")
 for f in json.load(open(sys.argv[1])):
     for m in f["messages"]:
         if m.get("ruleId") and n.search(m["ruleId"]): print("%s:%s\t%s\t%s" % (f["filePath"], m.get("line"), m["ruleId"], m["message"][:90]))' "$RUN/eslint.json"

@@ -33,7 +33,7 @@ Words: `<a href="/` inside a component, `prefetch={false}`. The page loads whole
 Only where the framework link cannot help (no client router, another app, a docs site) and the next page is a plain GET with no side effect. Never prerender sign-out or delete. Reported for a decision, with who owns the list.
 
 ### 3. A page the back button cannot restore
-Words: `'unload'`, `'beforeunload'`; `new WebSocket`, `EventSource`, `BroadcastChannel`, `indexedDB` in a file with no `pagehide`. Use `pagehide` or `visibilitychange`. Libraries add listeners no search sees: Lighthouse `bf-cache` names the real reason. `no-store` is only a note.
+Words: `'unload'`, `'beforeunload'`; `new WebSocket`, `EventSource`, `BroadcastChannel`, `indexedDB` in a file with no `pagehide`. Use `pagehide` or `visibilitychange`; a `beforeunload` added only while a form has unsaved changes is right. Libraries add listeners no search sees: Lighthouse `bf-cache` names the real reason. `no-store` is only a note.
 
 ### 4. Nothing shows after the press
 Words: a `page.tsx` that awaits with no `loading.tsx` beside or above it; a router outlet with no `useNavigation`, `navigating` or loading indicator. The placeholder keeps the final size.

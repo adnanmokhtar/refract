@@ -45,7 +45,7 @@ Add `--lightweight` when the run was, and `--no-adapters` when the adapters are 
 | Extract § | Where it must be now |
 |---|---|
 | 2 decisions, audits, failures | Each file is there, word for word |
-| 3 corrections | `ai/dynamic/corrections.md` |
+| 3 corrections | `ai/dynamic/feedback-learned.md` |
 | 4 intent, people, terms | `ai/project-goals.md`, `ai/users-and-personas.md`, `ai/core/glossary.md` |
 | 5 rules, conventions | A rule file or `ai/conventions.md` |
 | 6, 7 custom files | By name and by path |
@@ -57,6 +57,8 @@ Then each line of the profile's `## Stale extract items` was dropped or confirme
 Something is missing: write it back and check again. Still missing: **HALT**, name it, and print the backup path with its `restore.sh` line.
 
 ## 5.3 The project blocks are real
+
+Not in a `--lightweight` run, which skips Phase 4.6: say so in the report.
 
 Read `.claude/_phase-4-6-decisions.md`. No such file: **HALT** with `MISSING_PHASE_4_6_DECISIONS_FILE`, because Phase 4.6 did not run.
 

@@ -38,4 +38,4 @@ applies-to: mobile-track, every-code-writing-task-in-mobile
 - Block the main thread with file, database or parsing work.
 - Call it proved on a simulator with the app open, or on the best phone.
 
-More: `ai/patterns/`, `references/<framework>.md`, `render-discipline.md`. Store dates: `store-compliance-scan`.
+More: `ai/patterns/`, `.claude/references/<framework>.md`, `render-discipline.md`. Store dates: `store-compliance-scan`.

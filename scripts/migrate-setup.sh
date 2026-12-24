@@ -119,7 +119,7 @@ case "$MIGRATION" in
     log "  # non-backup target paths, then copy the backup back over the target."
     log "  rm -rf '$TARGET/CLAUDE.md' '$TARGET/AGENTS.md' '$TARGET/ai'"
     log "  find '$TARGET/.claude' -mindepth 1 -maxdepth 1 ! -name backups -exec rm -rf {} +"
-    log "  cp -R '$backup'/* '$TARGET/'"
+    log "  cp -R '$backup/.' '$TARGET/'"
 
     log ""
     if [[ "$APPLY" -eq 1 ]]; then

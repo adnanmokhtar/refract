@@ -80,7 +80,7 @@ Boundaries: which folders MUST NOT import from which? (Cross-link to `ai/modules
 - **Base class hierarchy**: `<DetectedBase>` at `<path>` — extends to <DomainError, InfraError, ValidationError, …>
 - **HTTP mapping** (if applicable): <`status_code` per error type — from extraction>
 - **Never throw**: <generic `Error` / `Exception` — must use project hierarchy>
-- **Catch policy**: every `catch` must (a) route through `<project-error-handler>` OR (b) include a comment explaining recovery + log at debug level. **No silent catches.** (**Silent Catch** is named vocabulary in `templates/packs/migration/rules/migration-discipline.md`; the definition lives in `.claude/references/migration-discipline-catalogue.md § Anti-patterns`.)
+- **Catch policy**: every `catch` must (a) route through `<project-error-handler>` OR (b) include a comment explaining recovery + log at debug level. **No silent catches.** (**Silent Catch** is named in `ai/patterns/migration-guardrails.md`, when the migration pack is installed.)
 
 ## Logging
 
@@ -120,7 +120,7 @@ Boundaries: which folders MUST NOT import from which? (Cross-link to `ai/modules
 - **Primitive**: <`Promise.all` / `asyncio.gather` / goroutines + channels / virtual threads>
 - **Bounding**: <`pLimit(N)` / `asyncio.Semaphore(N)` / WaitGroups>
 - **Default for independent I/O**: <bounded parallel — never sequential `await`>
-- **Forbidden**: sequential `await` of independent operations (see `templates/packs/backend/rules/concurrency-discipline.md`)
+- **Forbidden**: sequential `await` of independent operations (see `.claude/rules/concurrency-discipline.md`, when the backend pack is installed)
 
 ## API contract conventions
 
@@ -180,8 +180,8 @@ These come from the formatter config (`.prettierrc`, `pyproject.toml`, `.editorc
 
 1. Notice an emerging pattern (3+ occurrences) in `ai/dynamic/learned-patterns.md`.
 2. Decide whether to formalize: open `ai/dynamic/decisions-pending.md`.
-3. If formalized: write the rule here AND update `ai/_convention-cheatsheet.md` (top 20).
-4. If contradicting an existing rule: write an ADR at `ai/decisions/<NNNN>-<slug>.md` AND update both files.
+3. If formalized: write the rule here, not in `ai/_convention-cheatsheet.md` (step 5 regenerates it).
+4. If contradicting an existing rule: write an ADR at `ai/decisions/<NNNN>-<slug>.md` AND update the rule here.
 5. Run `/refresh-knowledge` (its `knowledge-curator` mode `regenerate`) to regenerate the cheatsheet + session digest from the new rule; `/audit-knowledge` then confirms nothing is stale.
 
 ## Anti-leak (the failure mode this scaffold prevents)

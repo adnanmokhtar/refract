@@ -9,7 +9,7 @@ This pack is the machinery the other packs are built with, so almost every topic
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md (full) — to know which patterns/decisions exist + dynamic/ files
-  sections: [persona, methodology, promotion_rules, project_specific_dynamic_files, output_format]
+  sections: [contract, modes, stop_when, read_first, mode_judge, duties, return]
   fallback: agents/knowledge-curator.md
   cite_evidence: lenient
 
@@ -17,14 +17,14 @@ This pack is the machinery the other packs are built with, so almost every topic
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Conventions + § "Anti-patterns" + ai/conventions.md if exists
-  sections: [persona, drift_detection_methodology, project_conventions_to_watch, output_format]
+  sections: [read_first, look_for, sort_every_finding, drop_a_finding_when, return]
   fallback: agents/convention-drift-detector.md
 
 - name: pattern-emergence-watcher
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § "Recent activity" + § Modules + dynamic/learned-patterns.md if exists
-  sections: [persona, recurrence_threshold, project_pattern_promotion_signals, output_format]
+  sections: [read_first, look_for, not_a_pattern, write, return]
   fallback: agents/pattern-emergence-watcher.md
 
 - name: extract-project-context

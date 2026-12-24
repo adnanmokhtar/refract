@@ -117,7 +117,7 @@ PASCAL=$(to_pascal "$FEATURE")
 CAMEL=$(to_camel "$FEATURE")
 KEBAB="$FEATURE"
 
-trace() { [[ $QUIET -eq 0 ]] && echo "  • $*" >&2; }
+trace() { if [[ $QUIET -eq 0 ]]; then echo "  • $*" >&2; fi; }   # never a non-zero status: set -e is on
 
 # Score signals — each one bumps a score; thresholds at the end pick none/partial/full
 score=0
@@ -170,7 +170,7 @@ if [[ -n "$route_hits" ]]; then
 fi
 
 # ---------- i18n keys ----------
-locale_dirs=$(find "$V2_SCAN_ROOT" "$TARGET/src" -type d \( -name 'locales' -o -name 'i18n' -o -name 'translations' \) 2>/dev/null | head -8)
+locale_dirs=$(find "$V2_SCAN_ROOT" "$TARGET/src" -type d \( -name 'locales' -o -name 'i18n' -o -name 'translations' \) 2>/dev/null | head -8 || true)   # $TARGET/src is absent in a monorepo
 if [[ -n "$locale_dirs" ]]; then
   i18n_hits=$(grep -rlE "(\"${PASCAL}\\.|\"${CAMEL}\\.|^[[:space:]]+${PASCAL}:|^[[:space:]]+${CAMEL}:)" \
     $locale_dirs 2>/dev/null | head -5 || true)

@@ -25,8 +25,7 @@ cur_dir=$(get '.workspace.current_dir' 'current_dir')
 [ -z "$cur_dir" ] && cur_dir="$PWD"
 dir=$(basename "$cur_dir")
 model=$(get '.model.display_name' 'display_name')
-used=$(getnum '.context.used_tokens' 'used_tokens')
-max=$(getnum '.context.max_tokens' 'max_tokens')
+pct=$(getnum '.context_window.used_percentage' 'used_percentage')
 cost=$(getnum '.cost.total_cost_usd' 'total_cost_usd')
 
 branch=""
@@ -38,10 +37,7 @@ fi
 line="📁 $dir"
 [ -n "$branch" ] && line="$line  ⎇ $branch"
 [ -n "$model" ] && line="$line  🤖 $model"
-if [ -n "$used" ] && [ -n "$max" ] && [ "$max" != "0" ]; then
-  pct=$(awk -v u="$used" -v m="$max" 'BEGIN{printf "%d", (u/m)*100}')
-  line="$line  🧠 ${pct}%"
-fi
+[ -n "$pct" ] && line="$line  🧠 $(awk -v p="$pct" 'BEGIN{printf "%d", p}')%"
 [ -n "$cost" ] && line="$line  💲$(awk -v c="$cost" 'BEGIN{printf "%.2f", c}')"
 
 echo "$line"

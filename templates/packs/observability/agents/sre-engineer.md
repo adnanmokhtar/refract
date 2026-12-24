@@ -41,7 +41,7 @@ It never writes `ai/runtime/slos.md` or a rule file.
 ## Postmortem
 
 Written to `ai/reliability/postmortems/<YYYY-MM-DD>-<slug>.md` from the timeline `@incident-responder` kept; `/postmortem` sets the sections and checks them: Summary, Impact (with budget spent), Timeline, Root cause (one sentence), Contributing factors,
-What went well, What went wrong, Action items (a named person, a date, a check that is red today). Blameless: people acted sensibly on what they knew; the causes are in the system. One person saving production is a gap, not a success.
+What went well, What went wrong, Action items (one person, by role where the project keeps names out of the repository; a date; a check that is red today). Blameless: people acted sensibly on what they knew; the causes are in the system. One person saving production is a gap, not a success.
 
 ## Output
 

@@ -11,7 +11,7 @@ O="$(mktemp -d "${TMPDIR:-/tmp}/retry-deadline-scan.XXXXXX")"
 g() { echo "## $1"; echo "## $1" >&2; }
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 scan() {
-export LC_ALL=C; ROOTS=(.)   # the server-side code: in a monorepo name the apps (ROOTS=(apps/api apps/worker services)); config greps always search .
+export LC_ALL=C   # the roots given hold the server-side code: in a monorepo name the apps (apps/api apps/worker services); config greps always search .
 CODE=(-g '*.{ts,mts,cts,js,mjs,cjs,py,go,java,kt,cs,rb,php}')
 X=(-g '!**/node_modules/**' -g '!**/vendor/**' -g '!**/{dist,build,out,bin,obj,target,coverage,.next,.nuxt,.output,generated,__generated__}/**'
    -g '!**/{test,tests,__tests__,spec,specs,e2e,fixtures,__fixtures__,mocks,__mocks__,testdata}/**'
@@ -57,13 +57,11 @@ rg -l0 --pcre2 '\bwhile\s*\(\s*(?:true|1)\s*\)|\bfor\s*\(\s*;\s*;\s*\)|^\s*while
 g '3a zero, constant or unjittered delay'
 rg -n --no-heading --pcre2 '\bBackoffType\s*=\s*DelayBackoffType\.Constant\b|\bUseJitter\s*=\s*false\b|\brandomize\s*:\s*false\b|\bnew\s+DefaultErrorHandler\(\s*\)|\bnew\s+FixedBackOff\(|\.Immediate\(\s*\d+\s*\)|\bretryDelay\s*:\s*\(\s*\)\s*=>\s*\d+|\bretry_backoff\s*=\s*False\b|\bwait_fixed\(|\bwaitDuration\(' "${CODE[@]}" "${X[@]}" "${ROOTS[@]}" | "${NC[@]}"
 g '3b a library that waits not at all or without jitter by default, and no option that adds it'
-while IFS= read -r p; do rg -l0 --pcre2 "${p%%~~*}" "${CODE[@]}" "${X[@]}" "${ROOTS[@]}" | xargs -0 -r rg --files-without-match --pcre2 "${p#*~~}" | sed "s/$/  (3b)/"; done <<'EOF'
-\baxiosRetry\(~~\bretryDelay\b|\bexponentialDelay\b
-\bpRetry\(~~\brandomize\s*:\s*true\b
-\bretryablehttp\.NewClient\(~~\bLinearJitterBackoff\b|\.Backoff\s*=
-\bRetryConfig\.|\bRetry\.of\(~~\bofExponentialRandomBackoff\b|\brandomizedWaitFactor\b|\bRandomized\w*
-\bautoretry_for\b~~\bretry_backoff\s*=\s*True\b
-EOF
+for p in '\baxiosRetry\(~~\bretryDelay\b|\bexponentialDelay\b' '\bpRetry\(~~\brandomize\s*:\s*true\b' \
+  '\bretryablehttp\.NewClient\(~~\bLinearJitterBackoff\b|\.Backoff\s*=' \
+  '\bRetryConfig\.|\bRetry\.of\(~~\bofExponentialRandomBackoff\b|\brandomizedWaitFactor\b|\bRandomized\w*' \
+  '\bautoretry_for\b~~\bretry_backoff\s*=\s*True\b'; do   # a list, not a here-document: bash 3.2 writes one to a temp file a sandbox refuses
+  rg -l0 --pcre2 "${p%%~~*}" "${CODE[@]}" "${X[@]}" "${ROOTS[@]}" | xargs -0 -r rg --files-without-match --pcre2 "${p#*~~}" | sed "s/$/  (3b)/"; done
 g '3c handles 429 and never reads Retry-After'
 rg -l0 --pcre2 "$RLIB" "${CODE[@]}" "${X[@]}" "${ROOTS[@]}" | xargs -0 -r rg -l0 --pcre2 '\b429\b|\bthrottl\w*|TooManyRequests' | xargs -0 -r rg --files-without-match -i --pcre2 'retry-?after|\bretryAfter\w*|\bRetryAfter\w*'
 # 4a an SDK that retries by itself (AWS 3 attempts, RY10; Google/Azure clients) inside a retry construct; 4b .NET handlers stacked on one client or on every client; 4c a retry annotation or policy on a listener whose container also retries

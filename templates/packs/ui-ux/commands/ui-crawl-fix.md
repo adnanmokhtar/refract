@@ -13,7 +13,7 @@ A crawl report is mostly a few faults repeated a thousand times. Fix the shared 
 
 ## What it fixes
 
-Component and helper names come from `.claude/_extracted-idioms.md § Wrappers`. **A role with no named owner halts its row; never invent one:** `/setup-project --refine` when the code has it, `/unify-surfaces` or `/add-component` when it does not.
+Component and helper names come from `.claude/_extracted-idioms.md § Wrappers`, else `codebase-profile.md` or `ai/conventions.md`. **A role with no named owner halts its row; never invent one:** `/setup-project --refine` when the code has it, `/unify-surfaces` or `/add-component` when it does not.
 
 | Fault | Fix | Verb |
 |---|---|---|

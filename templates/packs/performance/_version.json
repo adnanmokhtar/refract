@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "performance",
-  "version": "2.7.0",
-  "released": "2026-12-23",
+  "version": "2.7.1",
+  "released": "2026-12-24",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "Every file shortened: `/perf-audit` holds the whole question list on one page, search patterns moved into scripts, fixes and stack tables open only when needed.",
+  "summary": "Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.",
   "changelog": "CHANGELOG.md"
 }

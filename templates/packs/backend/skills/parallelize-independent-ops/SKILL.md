@@ -15,10 +15,10 @@ Turns one-at-a-time waiting into a bounded number at once. The rule is `concurre
 A wait inside a loop on a database, cache, HTTP, queue or disk call; also `forEach(async …)`, which runs all at once with no limit. Time the route or job three times and take the middle. Three items known when the code was written, or time already in the noise: change nothing.
 
 ```bash
-rg -nU 'for \(const \w+ of \w+\) \{[^}]*await ' -g '*.{ts,js}' .
+rg -nU 'for \((const|let) [^;)]+ of [^;{]+\) \{[^}]*await ' -g '*.{ts,js}' .
 rg -n '\.forEach\(\s*async ' -g '*.{ts,js}' .
-rg -nU 'for \w+ in \w+:\s*$\s*\w+ = await ' -g '*.py' .
-rg -nU 'for _, \w+ := range \w+ \{[^}]*\.\w+\(ctx, ' -g '*.go' .
+rg -nU 'for [^\n:]+ in [^\n]+:\s*\n\s*(\w+ = )?await ' -g '*.py' .
+rg -nU 'for [^\n{]+ range [^\n{]+ \{[^}]*\.\w+\(ctx, ' -g '*.go' .
 ```
 
 ## 2. Prove the calls are independent

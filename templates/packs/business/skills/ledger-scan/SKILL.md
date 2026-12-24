@@ -19,7 +19,7 @@ In a ledger the entries are the truth, not the code: each entry balances per cur
 
 ## Classes
 
-Answer each at every place it applies, in every service: one hit does not finish a class. **Safe** clears a place. **Proof** names a row of [`proof-oracles.md`](../../../../snippets/proof-oracles.md): grep the number, never open the whole file.
+Answer each at every place it applies, in every service: one hit does not finish a class. **Safe** clears a place. **Proof** names a row of [`proof-oracles.md`](../../../../snippets/proof-oracles.md): grep the number in the `proof-oracles/` folder beside it, never open a whole file.
 
 **§1 LG-1, critical: can an unbalanced entry commit?** For every writer of the line table: two or more legs, summed per entry *and* currency? Can a raw insert, backfill or second service skip the check? Words: `insert`, `create(…Entry`, `assertBalanced`. **Safe:** a deferred trigger that sums at commit; a ledger engine. **Proof V463:** one leg by SQL; commit refuses.
 
@@ -41,7 +41,7 @@ Answer each at every place it applies, in every service: one hit does not finish
 
 **§10 FR-3, high: is personal data stuck in permanent rows?** Do entries copy names or emails instead of a party id? Does masking blank the buyer on an issued invoice? Words: `memo`, `email`, `anonymi`. **Safe:** the invoice keeps the legally required buyer data and the rest is erasable. **Proof V468.**
 
-**§11 DM-1, critical: is a limit enforced anywhere?** For each limit in the register or `ai/business-domain.md` (stock not below zero, balance within limit, parts equal the total), name the layer that refuses: CHECK, trigger, guard in the model, conditional update with its row count checked. None is the finding. No register: list them from the schema. **Safe:** clearing and receivable accounts may go negative. **Proof V481.**
+**§11 DM-1, critical: is a limit enforced anywhere?** For each limit in the register, `ai/business-rules.md` or `ai/business-domain.md` (stock not below zero, balance within limit, parts equal the total), name the layer that refuses: CHECK, trigger, guard in the model, conditional update with its row count checked. None is the finding. No register: list them from the schema. **Safe:** clearing and receivable accounts may go negative. **Proof V481.**
 
 **§12 DM-2, high: does one writer skip the guard?** List every writer of the column: services, bulk updates, raw SQL, admin, imports. **Safe:** a database constraint covers them all. **Proof V481:** the breaking write through each writer.
 

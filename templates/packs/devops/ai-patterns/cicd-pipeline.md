@@ -42,7 +42,7 @@ concurrency:
 
 jobs:
   quality:
-    runs-on: ubuntu-latest        # see § Action versions — this label moves
+    runs-on: ubuntu-latest        # this label moves: § Versions are looked up
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -56,7 +56,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run lint
       - run: pnpm run typecheck
-      - run: pnpm run test -- --coverage
+      - run: pnpm run test --coverage   # pnpm hands a `--` on to the runner, which then drops the flag
       - uses: codecov/codecov-action@v7
 
   build-scan-publish:

@@ -43,7 +43,7 @@ Exit:   0 no plan-backed drift · 2 at least one AN1-unplanned, AN2, AN3-spellin
         AN1 no-plan, AN3 convention, AN5, AN6 and AN7 are read lists and never set the exit code.
         Reads files; writes nothing (the self-test uses a temp dir it removes).
 """
-import bisect, json, os, re, shutil, sys, tempfile, time
+import bisect, json, os, re, shutil, subprocess, sys, tempfile, time
 
 SKIP_DIRS = {'node_modules', 'vendor', 'dist', 'build', 'out', '.next', '.nuxt', '.output', '.svelte-kit', '.turbo',
              'coverage', '.git', '.venv', 'venv', '__pycache__', '.dart_tool', 'Pods', 'DerivedData', 'target', '.cache'}
@@ -159,11 +159,28 @@ def close_of(s, i):
     return n
 
 
+def ignored_dirs(root):
+    """Folders git ignores under root: backups, other checkouts, tool output. rg skips them; so does this walk.
+    Generated Ampli / Avo code is often ignored and is the plan: it is still read."""
+    try:
+        r = subprocess.run(['git', '-C', root, 'ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
+                           capture_output=True, timeout=60, env=dict(os.environ, GIT_OPTIONAL_LOCKS='0'))
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    if r.returncode:
+        return set()          # not a git checkout: every folder is read
+    out = r.stdout.decode('utf-8', 'replace').split('\0')
+    return set(os.path.normpath(os.path.join(root, x)) for x in out if x.endswith('/') and x != './'
+               and not re.search(r'(?i)(?:^|/)(?:ampli|avo|generated)/', x))
+
+
 def walk(roots, include_tests, ledger):
     files, plans, gen = [], [], []
     for root in roots:
+        ignored = ignored_dirs(root)
         for d, dirs, names in os.walk(root):
-            dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS and not (x.startswith('.') and x != '.avo'))
+            dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS and not (x.startswith('.') and x != '.avo')
+                             and os.path.normpath(os.path.join(d, x)) not in ignored)
             for nm in sorted(names):
                 p = os.path.join(d, nm)
                 rel = (os.path.relpath(p, root) if len(roots) == 1 else p).replace(os.sep, '/')
@@ -983,6 +1000,13 @@ def self_test():
         check(events_from(y).get('A') == ({'x': 'string'}, {'x'}) and 'B' in events_from(y), 'yaml list plan')
         seg = {'rules': {'events': [{'name': 'Order Completed', 'rules': {'properties': {'properties': {'properties': {'total': {'type': ['number']}}, 'required': ['total']}}}}]}}
         check(events_from(seg).get('Order Completed') == ({'total': 'number'}, {'total'}), 'segment protocols export shape')
+        old = os.path.join(tmp, 'ignored-copy')
+        for rel, body in (('.gitignore', 'local/\nampli/\n'), ('kept.ts', 'x\n'), ('local/copy.ts', 'x\n'), ('ampli/index.ts', 'x\n')):
+            os.makedirs(os.path.dirname(os.path.join(old, rel)), exist_ok=True)
+            with open(os.path.join(old, rel), 'w', encoding='utf-8') as fh:
+                fh.write(body)
+        if subprocess.run(['git', 'init', '-q', old], capture_output=True).returncode == 0:
+            check([f.rel for f in walk([old], False, {})[0]] == ['kept.ts', 'ampli/index.ts'], 'a folder git ignores is not read, generated Ampli code is')
         no = run([tmp], dict(opts, plans=[os.path.join(tmp, 'web', 'src', 'x.test.ts')], success=os.path.join(tmp, 'none')), emit=False)[0]
         check(any(r[0] == 'AN1' and r[1] == 'no-plan' for r in no) and not any(r[0] == 'AN4' for r in no), 'no plan: one no-plan row, AN4 N/A')
     finally:

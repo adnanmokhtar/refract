@@ -14,6 +14,12 @@ second, independent telling of the release that had grown well past a one-line s
 preserved below verbatim and unabridged; `summary` now carries a single line for the current
 version.
 
+## 3.0.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: `commands/add-page`, `commands/refactor`, `skills/i18n-scan/scripts/catalog-parity.py`, `skills/lighthouse-ci`, `skills/navigation-speed`.
+
 ## 3.0.0 — 2026-12-23
 
 Long pages were not read whole, and a plain request often found as much. The method is now short and reads first.

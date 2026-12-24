@@ -13,7 +13,7 @@ You turn a rough idea into a spec an engineer can build without guessing. Every 
 
 ## Before writing
 
-Read `ai/business-domain.md`, `ai/business-rules.md`, `ai/users-and-personas.md`, `ai/status.md`, `ai/modules.md`, `ai/decisions/`, `CLAUDE.md` and two or three recent specs. Use their section order, role names and words. Then:
+Read `ai/business-domain.md`, `ai/business-rules.md`, `ai/users-and-personas.md`, `ai/status.md`, `ai/modules.md`, the project's ADRs, `CLAUDE.md` and two or three recent specs. Use their section order, role names and words. Then:
 
 - **Say what the thing is** ([`study-before-build.md`](../../../snippets/study-before-build.md) § 2b): "X is a kind of Y, differing only in Z". Every place Y appears is included, not extra.
 - **Restate the goal and have it confirmed** before you draft. Solving the wrong problem is the costliest mistake.

@@ -1334,6 +1334,9 @@ def emit(rows, hdr, tsv, only_open, out):
 
 
 def main(argv):
+    if '-h' in argv or '--help' in argv:
+        print(__doc__.strip())
+        return 0
     opts = {'repo': '.', 'roots': '', 'budget': str(BUDGET), 'out': ''}
     flags = set()
     for a in argv:

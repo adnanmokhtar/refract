@@ -46,7 +46,7 @@ rg -n --no-heading --pcre2 '\.createWorker\(\s*\{[^\n]*\btaskType\b|\bcreateWork
 g 'F3 replay tests (control)'
 rg -n --no-heading --pcre2 '\brunReplayHistor(?:y|ies)\(|\bWorkflowReplayer\b|\bReplayer\(\s*workflows|\bReplayWorkflowHistory\w*\(|\breplay_workflows?\(' "${CODE[@]}" "${XB[@]}" . | "${NC[@]}"
 g 'F3 determinism tools in CI (control)'
-rg -n --no-heading --pcre2 '\bworkflowcheck\b|\borchestratorvet\b|\bdotnet_diagnostic\.DURABLE00\d\d|(?i:warnaserror|WarningsAsErrors)[^\n]*DURABLE' -g '*.{yml,yaml,json,toml,csproj,props,editorconfig,mk}' -g 'Makefile' -g '!**/node_modules/**' --hidden -g '!.git/**' .
+rg -n --no-heading --pcre2 '\bworkflowcheck\b|\borchestratorvet\b|\bdotnet_diagnostic\.DURABLE00\d\d|(?i:warnaserror|WarningsAsErrors)[^\n]*DURABLE' -g '*.{yml,yaml,json,toml,csproj,props,editorconfig,mk}' -g 'Makefile' -g '!**/node_modules/**' --hidden -g '!**/{.git,.claude}/**' .
 g 'F3 worker versioning, sandbox off'
 rg -n --no-heading --pcre2 '\b(?:buildId|useVersioning|UseBuildIdForVersioning|versioningBehavior|VersioningBehavior|WorkerDeploymentVersion|deploymentOptions|DeploymentOptions|applicationVersion|enablePatching)\b|\bUnsandboxedWorkflowRunner\b|\bsandboxed\s*=\s*False\b|\bignoreModules\b' "${CODE[@]}" "${X[@]}" "${ROOTS[@]}" | "${NC[@]}"
 # 1 non-determinism, scoped to F2's lists. 1a TS (never Date.now/Math.random/setTimeout: WK1, precedent 25); 1b Python (severity rides on F3's sandbox line); 1c Go fallback; 1d Java; 1e .NET Temporal, then Durable (Task.WhenAll over durable tasks is the documented fan-out there; .Result on one is the hazard); 1f Durable JS/Python orchestrators that are async; 1g Restate/DBOS/Inngest tokens outside a step (read)

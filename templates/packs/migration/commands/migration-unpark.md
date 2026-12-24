@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 # /migration-unpark <feature-id> --reason="<what changed>"
 
-**Halt and write nothing unless** the row is `parked`, `prior_status` (`unverified`, `in-flight`, `halted`, `failed`) and `prior_phase` are filled, `ai/migration/parked/<id>.md` exists, and the reason is given. Read that file: is what it asked for done?
+**Halt and write nothing unless** the row is `parked`, `prior_status` (`unverified`, `in-progress`, `halted`, `failed`) and `prior_phase` are filled, `ai/migration/parked/<id>.md` exists, and the reason is given. Read that file: is what it asked for done?
 
 Write together, or not at all:
 

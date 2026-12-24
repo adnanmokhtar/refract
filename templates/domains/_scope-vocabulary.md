@@ -15,10 +15,10 @@ Adding a domain: a row here with its rule file, and no word so common that it ma
 
 | domain | rule file(s) | module-name tokens |
 |---|---|---|
-| ab-testing | ab-testing-discipline.md | experiment, experiments, ab, abtest, variant, variants, split |
+| ab-testing | ab-testing-discipline.md | experiment, experiments, ab, abtest, split |
 | admin | admin-backoffice-discipline.md | admin, backoffice, console |
 | ai | ai-cost-discipline.md | ai, llm, prompt, prompts, openai, anthropic, embedding, embeddings |
-| analytics | analytics-tracking-discipline.md | analytics, tracking, telemetry, stats |
+| analytics | analytics-tracking-discipline.md | analytics, telemetry, stats |
 | audit-log | audit-log-discipline.md | audit, auditlog, activity |
 | auth | auth-discipline.md | auth, authentication, authorization, login, session, sessions, rbac, permission, permissions |
 | background-jobs | job-design.md | job, jobs, queue, queues, worker, workers, cron, scheduler |
@@ -28,7 +28,7 @@ Adding a domain: a row here with its rule file, and no word so common that it ma
 | document-generation | document-generation-discipline.md | pdf, docx, invoice, invoices, document, documents |
 | event-sourced | event-sourcing-discipline.md | eventstore, aggregate, aggregates, projection, projections, saga |
 | feature-flags | flag-discipline.md | flag, flags, toggle, toggles, unleash, launchdarkly |
-| file-upload | upload-safety.md | upload, uploads, attachment, attachments, storage |
+| file-upload | upload-safety.md | upload, uploads, attachment, attachments |
 | forms | forms-discipline.md | form, forms |
 | i18n | i18n-localization-discipline.md | i18n, locale, locales, translation, translations, intl |
 | import | import-ingest-discipline.md | import, imports, csv, xlsx |
@@ -46,7 +46,7 @@ Adding a domain: a row here with its rule file, and no word so common that it ma
 | scheduling | scheduling-discipline.md | schedule, scheduling, booking, bookings, appointment, appointments, availability |
 | search | search-discipline.md | search, elasticsearch, opensearch, algolia, indexing |
 | settings | settings-config-discipline.md | setting, settings, preference, preferences |
-| streaming-delivery | streaming-delivery-discipline.md | streaming, hls, cdn, delivery |
+| streaming-delivery | streaming-delivery-discipline.md | streaming, hls, cdn |
 | subscriptions | subscription-billing-discipline.md | subscription, subscriptions, plan, plans, entitlement, entitlements |
 | webhook | webhook-signature-verification.md | webhook, webhooks, callback, callbacks |
 | workflow | workflow-discipline.md | workflow, workflows, statemachine, approval, approvals |

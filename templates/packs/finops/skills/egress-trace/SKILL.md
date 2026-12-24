@@ -28,7 +28,7 @@ Traffic is billed by the path it takes, and the path is set by one address in on
 
 **§4 Out and back in** (low). One service calls another by its public name, so each call passes the load balancer and is billed as outgoing traffic. Check code defaults as well as manifests. Safe: a name used to build links or e-mails; an outside probe; a third party's callback. → the internal service name. V588
 
-**§5 Flow logs** (rows, not findings; only when the person gives `--flow-logs`). `FLOW_LOGS=<folder> INVENTORY=<file: cidr, component, zone, tab separated>`: `flow.py` prints bytes per pair and boundary. It reads the AWS default format. For each top pair: how it happens, bytes the fix removes, what it gives up (same zone means less availability). Use whole weeks; transfer belongs to a pair, not to one side; report the unmapped share. No logs: `NOT-RUN (no flow logs)`.
+**§5 Flow logs** (rows, not findings; only when the person gives `--flow-logs`). `FLOW_LOGS=<folder> INVENTORY=<file: cidr, component, zone, tab separated>`, which you write from the subnets in the infrastructure code: `flow.py` prints bytes per pair and boundary. It reads the AWS default format. For each top pair: how it happens, bytes the fix removes, what it gives up (same zone means less availability). Use whole weeks; transfer belongs to a pair, not to one side; report the unmapped share. No logs: `NOT-RUN (no flow logs)`.
 
 ## Prove it
 

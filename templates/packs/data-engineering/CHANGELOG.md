@@ -6,6 +6,12 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 3.0.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: the topic list, `skills/contract-diff`, `skills/contract-diff/scripts/contract-diff.sh`, `skills/contract-diff/scripts/snapshot-diff.py`, `skills/data-test-scan/scripts/data-test-scan.sh`, `skills/derived-data-scan/scripts/derived-data-scan.sh`, `skills/extract-scan/scripts/extract-scan.sh`, `skills/incremental-load-scan/scripts/incremental-load-scan.sh`, `skills/incremental-load-scan/scripts/model-graph.py`, `skills/orchestration-scan/scripts/orchestration-scan.sh`, `skills/pii-copy-scan/scripts/pii-copy-scan.sh`, `skills/warehouse-scan-audit`.
+
 ## 3.0.0 (2026-12-23)
 
 The pack catches the same classes from far less text.

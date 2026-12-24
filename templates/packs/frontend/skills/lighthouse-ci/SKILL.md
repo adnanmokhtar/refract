@@ -56,7 +56,8 @@ LHCI 0.15.1 (12.6.1) ships both sets; `npx lighthouse` (13) only the `-insight` 
 | Layout shift | `layout-shifts`, `unsized-images`; `cls-culprits-insight` | `layout-shifts`, `unsized-images`, `cls-culprits-insight` |
 | Unchanged | `largest-contentful-paint`, `cumulative-layout-shift`, `total-blocking-time`, `server-response-time`, `bf-cache`, `resource-summary`, `unused-javascript` | same |
 
-Read the runner's version and pick the column. When both ids exist, assert on the insight id so the assertion survives the upgrade, and keep the legacy id beside it while CI runs LHCI 0.15.x:
+Read the runner's version and pick the column. When both ids exist, assert on the insight id so the assertion survives the upgrade, and keep the legacy id beside it while CI runs LHCI 0.15.x.
+
 ## Output
 
 One row per metric: `PASS|FAIL|INFO  <metric>  <value>  (budget <n>)  <against baseline>`, then the likely cause with its source, then what was run next, then the report path.

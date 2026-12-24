@@ -27,7 +27,7 @@ These rules are auto-applied when the `web-backend-django` track is selected. Th
 
 ## Async rules (when async views detected)
 
-- `async def` views require an async URL pattern.
+- `async def` views need an ASGI server; the URL pattern is the same.
 - Sync ORM calls inside async views go through `sync_to_async`.
 
 ## Test rules

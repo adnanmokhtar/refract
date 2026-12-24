@@ -59,7 +59,7 @@ fix.
 ```bash
 BASE=$(git merge-base origin/main HEAD); W="${TMPDIR:-/tmp}/cq-base"; git worktree add -q "$W" "$BASE"
 CHANGED=$(git diff --name-only --diff-filter=AM "$BASE"...HEAD -- '*.ts' '*.tsx')
-for t in "$W" .; do echo "== $t"; (cd "$t" && for f in $CHANGED; do [ -f "$f" ] && printf '%5s %s\n' "$(rg -c --pcre2 '\bas\s+unknown\s+as\b|:\s*any\b|<any>' "$f" || echo 0)" "$f"; done); done
+for t in "$W" .; do echo "== $t"; (cd "$t" && printf '%s\n' "$CHANGED" | while IFS= read -r f; do [ -f "$f" ] && printf '%5s %s\n' "$(rg -c --pcre2 '\bas\s+unknown\s+as\b|:\s*any\b|<any>' "$f" || echo 0)" "$f"; done); done
 git worktree remove "$W"
 ```
 

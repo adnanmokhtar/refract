@@ -26,7 +26,7 @@ Status: WATCHING (1 occurrence) | RULE_CANDIDATE (2+ occurrences, or one explici
 
 ## Lifecycle
 
-1. User corrects AI: "don't do X, do Y instead." → `update-session-log.sh` (or `/learn-from-task`) appends entry, status `WATCHING`.
+1. User corrects AI: "don't do X, do Y instead." → `/learn-from-task` (or you, by hand; no hook does it) appends entry, status `WATCHING`.
 2. Same correction given again → `Repeated` count increments; status becomes `RULE_CANDIDATE`. A correction stated as standing the first time — "always", "never", "from now on", "make it a rule" — is a `RULE_CANDIDATE` at once; the person already said it is not a one-off.
 3. `knowledge-curator` (or manual) promotes a `RULE_CANDIDATE` to a formal `.claude/rules/<name>.md` entry. Original entry marked `PROMOTED`.
 4. If correction proves wrong (user reverses position), mark `REJECTED` with reason.

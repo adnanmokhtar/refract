@@ -812,6 +812,9 @@ def self_test():
 
 
 def main(argv):
+    if '-h' in argv or '--help' in argv:
+        print(__doc__.strip())
+        return 0
     opts = {'classes': (1, 2, 3, 4, 5, 6), 'only': None, 'corpus': None, 'gdir': os.path.expanduser('~/.claude'),
             'history': True, 'expand': False, 'all': False, 'json': False}
     root = None

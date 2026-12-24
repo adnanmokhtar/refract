@@ -45,4 +45,4 @@ kind: rule
 - Keep global tables (countries, currencies) out of the scoped base, on a written list.
 - Put the tenant id in every log line.
 
-Examples: `ai/patterns/multi-tenancy.md` (context), `ai/patterns/tenant-isolation.md` (data access). Check: `/tenant-leak-audit`.
+Examples: `ai/patterns/tenant-context.md` (context), `ai/patterns/tenant-data-access.md` (data access). Check: `/tenant-leak-audit`.

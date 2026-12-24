@@ -22,7 +22,7 @@ inputs:
 output:
   returns:  the cycle table, discipline checks, mutation score and verdict ('## Output')
   writes:   [the cycle's test files, the minimal source change each GREEN step needs]
-  persisted_by: caller          # /tdd writes the cycle record
+  persisted_by: caller          # /tdd relays the report whole
 skills:     [mutation-probe]
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | SPEC_CONFLICT
 verdict:    PASS | CONCERNS | FAIL        # display: DISCIPLINE MAINTAINED→PASS · MINOR DEVIATIONS→CONCERNS · MAJOR VIOLATIONS→FAIL
@@ -58,7 +58,7 @@ single-test command. The suite is green; if it is red, that is fixed first.
 
 **GREEN**
 5. The least code that passes. No field, branch or option no test needs.
-6. Run the test three times, then the whole suite. Another test went red: stop, name it and the change that did it. No new cycle on red.
+6. Run the test three times, then the suite: `stage2` of `.claude/testing.json` where the project has one ([`test-level.md`](../../../snippets/test-level.md)), else the whole of it. Another test went red: stop, name it and the change that did it. No new cycle on red.
 
 **REFACTOR**
 7. Only while green, tests after each step. Red: undo it. No new behaviour, and no edit to a test's assertions.

@@ -29,10 +29,10 @@ They run by themselves. A hook that refuses says why and what to do instead: fol
 | `module-boundaries` | before an edit | shows what the file's module may and may not import | `.no-module-boundaries` |
 | `guard-destructive` | before a shell command | refuses a push to a protected branch, force push, wide deletes, `DROP`, `DELETE` with no `WHERE` | `.no-guard-destructive` |
 | `guard-irreversible` | before a shell command | asks before a change to a remote system: deploy, cluster, cloud, live database, release tag | `.no-guard-irreversible` |
-| `test-lane` | before a shell command | heavy test runs wait their turn: `.claude/hooks/test-lane.sh run '<command>'`. One named test file, a type check and a lint are free | `.no-test-lane` |
+| `test-lane` | before a shell command | heavy test runs and type checks wait their turn, each in its own lane: `.claude/hooks/test-lane.sh run '<command>'`. One named test file and a lint are free | `.no-test-lane` |
 | `card-record-gate` | before a PR or a card move | refuses a card whose record is not complete | `.no-card-record-gate` |
 | `judge-bash-guard` | before a judge's command | a judge reads and tests, and gets paths, never the builder's story | `.no-judge-guard` |
-| `post-edit-check`, `format-on-save` | after an edit | lints and formats the file | `.no-format` |
+| `post-edit-check`, `format-on-save` | after an edit | lints and formats the file; no lint where `testing.json` names a `card` check, which lints once | `.no-format` |
 | `auto-test` | after an edit | runs the matching test. Off until `.auto-test` exists | – |
 | `record-edit` | after an edit | notes files edited in other worktrees, for `verify-gate` | – |
 | `persist-verdict`, `persist-review` | a judge ends | checks its answer and saves it signed | – |
@@ -43,7 +43,7 @@ They run by themselves. A hook that refuses says why and what to do instead: fol
 | `recall-inject` | a person writes | points at matching project notes. Off until `.recall` exists | – |
 | `notify` | Claude needs you | a system notification | – |
 
-`_edit-root.sh` is shared code for the hooks above. Settings by environment: `CLAUDE_PROTECTED_BRANCHES`, `CLAUDE_TEST_LANE_MAX`, `CLAUDE_TEST_LANE_RUN_MB`, `BR_MIN`; the rest are in each hook's header.
+`_edit-root.sh` is shared code for the hooks above. Settings by environment: `CLAUDE_PROTECTED_BRANCHES`, `CLAUDE_TEST_LANE_SLOTS`, `CLAUDE_TEST_LANE_MIN_FREE`, `BR_MIN`; the rest are in each hook's header.
 
 ## What breaks if I change this file?
 

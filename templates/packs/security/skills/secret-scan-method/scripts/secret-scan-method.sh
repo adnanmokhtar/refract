@@ -48,8 +48,13 @@ echo; echo "== secrets passed into an image by ARG or ENV"
 rg -n --pcre2 '^\s*(ARG|ENV)\s+\w*(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|CREDENTIALS?|AUTH)\w*' -g '*Dockerfile*' -g '*.dockerfile' -g '*Containerfile*' -g '!**/node_modules/**' .
 [ $GL = 1 ] || exit 0
 echo; echo "== files an agent loads every session (ignored ones too)"
-i=0; rg --files --hidden --no-ignore -g '**/{CLAUDE,CLAUDE.local,AGENTS,GEMINI}.md' -g '**/.cursor/rules/**' -g '**/.cursorrules' \
-  -g '**/.github/copilot-instructions.md' -g '**/.github/instructions/**' -g '**/ai/**/*.md' -g '**/.claude/**/*.md' -g '!**/node_modules/**' . |
-while IFS= read -r f; do i=$((i + 1)); gitleaks dir "$f" --redact --no-banner --report-format json --report-path "$SCAN/ctx-$i.json" >/dev/null 2>&1
-  [ -s "$SCAN/ctx-$i.json" ] && [ "$(tr -d '[:space:]' < "$SCAN/ctx-$i.json")" != "[]" ] && show "$SCAN/ctx-$i.json" "$f" 1; done
+# One scan of a copy, not one gitleaks per file: 1,484 files took 80 seconds one by one. The copy keeps the paths and is removed.
+C="$(mktemp -d "$SCAN/ctx.XXXXXX")"; ROOT="$PWD"
+rg --files --hidden --no-ignore -g '**/{CLAUDE,CLAUDE.local,AGENTS,GEMINI}.md' -g '**/.cursor/rules/**' -g '**/.cursorrules' \
+  -g '**/.github/copilot-instructions.md' -g '**/.github/instructions/**' -g '**/ai/**/*.md' -g '**/.claude/**/*.md' -g '!**/node_modules/**' . > "$SCAN/ctx-files.txt"
+if [ -s "$SCAN/ctx-files.txt" ]; then
+  tar -cf - -T "$SCAN/ctx-files.txt" | tar -xf - -C "$C"
+  (cd "$C" && gitleaks dir . -i "$ROOT" --redact --no-banner --report-format json --report-path "$SCAN/ctx.json" >/dev/null 2>"$SCAN/ctx.err"); show "$SCAN/ctx.json" "$(wc -l < "$SCAN/ctx-files.txt" | tr -d ' ') files" $?
+else echo "none"; fi
+rm -r "$C"
 exit 0

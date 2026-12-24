@@ -9,7 +9,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: lens
   triggers: { test_framework_detected: true }
   extracts_from: _extracted-codebase.md § Tests + § Modules + _extracted-idioms.md (base classes, to know what is mockable)
-  sections: [premise, test_pyramid, what_to_test, test_shape, test_doubles, determinism, async, fixtures, e2e, coverage, speed, output]
+  sections: [stop_when, before_writing, cases, shape, the_same_result_every_time, data, before_you_say_done, output]
   fallback: lenses/test-craft.md
   cite_evidence: strict
 
@@ -17,21 +17,21 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: agent
   triggers: { test_framework_detected: true }
   extracts_from: _extracted-codebase.md § Tests + sample tests
-  sections: [persona, review_checklist, project_specific_anti_patterns, output_format]
+  sections: [contract, read, ask, strength, what_kills_a_finding, verdict, output, boundary]
   fallback: agents/test-reviewer.md
 
 - name: tdd-orchestrator
   kind: agent
   triggers: { test_framework_detected: true }
   extracts_from: _extracted-codebase.md § Tests
-  sections: [persona, red_green_refactor, project_test_runner, output_format]
+  sections: [contract, before_the_first_cycle, one_cycle, broken_order, helpers, output]
   fallback: agents/tdd-orchestrator.md
 
 - name: test-strategy
   kind: pattern
   triggers: { test_framework_detected: true }
   extracts_from: _extracted-codebase.md § Tests + § Modules
-  sections: [overview, unit_vs_integration_vs_e2e, project_split, what_to_test_at_which_layer, examples_from_codebase, pitfalls]
+  sections: [which_level, what_to_test, keep_it_honest, starting_from_nothing]
   mirror_existing: true
   fallback: ai-patterns/test-strategy.md
 
@@ -47,7 +47,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: rule
   triggers: { test_framework_detected: true }
   extracts_from: _extracted-codebase.md § Tests + dynamic/feedback-learned.md
-  sections: [project_specific_first, test_colocation_rule, mock_rules, db_in_tests_rule, isolation_rule, no_console_in_tests]
+  sections: [project_specific_first, must, must_not]
   mirror_existing: true
   fallback: rules/testing-principles.md
 
@@ -55,14 +55,14 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: command
   triggers: { test_framework_detected: true }
   extracts_from: _extracted-codebase.md § Tests
-  sections: [understand, organize, retrieve, generate, validate]
+  sections: [read_before_writing, write, prove_each_file, report]
   fallback: commands/add-test.md
 
 - name: flaky-test-hunt
   kind: command
   triggers: { test_framework_detected: true }
   extracts_from: _extracted-codebase.md (CI logs path if known)
-  sections: [understand, retrieve, generate]
+  sections: [start, how_many_runs, run_and_compare, cause_then_every_place_it_appears, record_and_report]
   fallback: commands/flaky-test-hunt.md
 
 - name: tdd
@@ -77,7 +77,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: command
   triggers: { test_framework_detected: true }
   extracts_from: _extracted-codebase.md § Tests (runner + per-scope test commands)
-  sections: [understand, retrieve, generate]
+  sections: [scope, run, report, record]
   fallback: commands/run-tests.md
 
 - name: coverage-gap
@@ -134,7 +134,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: command
   triggers: { test_framework_detected: true }
   extracts_from: _extracted-codebase.md § Tests (runners AND VERSIONS from the lockfile: four verdicts change with the major) + the CI files that invoke them + the risk surfaces (auth, tenant, money, webhook modules)
-  sections: [understand, organize, retrieve, generate, update, validate, improve]
+  sections: [scope_and_readers, does_each_test_run_and_can_it, each_test_file, each_shipped_file, refute_then_name_every_class, report]
   fallback: commands/test-audit.md
 
 - name: test-fix
@@ -146,6 +146,6 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: command
   triggers: { test_framework_detected: true }
   extracts_from: ai/business-flows.md + _extracted-codebase.md § Modules (entry points, status columns, side effects)
-  sections: [understand, organize, retrieve, generate, update, validate, improve]
+  sections: [find_the_flow, write_the_cases, walk_each_case, write_the_sheet_and_report]
   fallback: commands/walk-scenarios.md
 ```

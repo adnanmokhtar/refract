@@ -1,12 +1,12 @@
 ---
-name: tenant-isolation
+name: tenant-data-access
 description: "Pattern: Tenant isolation (shared-DB, row-level)"
 kind: ai-pattern
 ---
 
 # Pattern: Tenant isolation (shared-DB, row-level)
 
-How data access applies the tenant found by `ai/patterns/multi-tenancy.md`. Layers under the app (row policies, a schema or database each) and how they fail without a sound: the security pack.
+How data access applies the tenant found by `ai/patterns/tenant-context.md`. Layers under the app (row policies, a schema or database each) and how they fail without a sound: the security pack.
 
 **Use it** when tenants share tables.
 

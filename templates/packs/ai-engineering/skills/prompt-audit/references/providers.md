@@ -18,7 +18,7 @@ project configures, and cite it with the date. Behind a gateway, the rules of th
 **Anthropic**
 - `temperature`, `top_p`, `top_k`: refused on every model under API version `2026-10-21`; under earlier versions a non-default value is refused on Claude 4.7 and later. So on those models "temperature is not 0" is never a fault; setting it is.
 - `thinking: {type: "enabled", budget_tokens}`: refused on Opus 4.7 and later, Sonnet 5 and later, Haiku 5.5, Fable and Mythos 5. They take adaptive thinking.
-- `thinking: {type: "disabled"}`: refused on Opus 5.5 and 5.6, Sonnet 5.5 and 5.6, Fable and Mythos 5.
+- `thinking: {type: "disabled"}`: refused on Opus 5.5 and 5.6, Sonnet 5.5 and 5.6, Fable and Mythos 5; on Opus 5 and Haiku 5.5 only at effort `xhigh` or `max`.
 - Forced `tool_choice` (`any` or a named tool): refused on Opus 5.5 and 5.6, Sonnet 5.5 and 5.6, Fable and Mythos 5.1 and 5.2. Use `auto` with a strict tool, or structured output.
 - An assistant message as the last one sent (prefill): refused on Claude 4.6 and later.
 

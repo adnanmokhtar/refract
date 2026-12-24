@@ -19,7 +19,7 @@ Checked 2026-12. Laws differ per market: confirm the countries you sell to.
 ## Tax
 
 - **EU VAT**: the buyer's country rate for consumers, one registration (One-Stop-Shop). Below €10,000 a year, a seller established in one EU country may charge its own rate. A business with a valid VAT number in another country accounts for it itself.
-- **EU imports, since 2026-07-01**: the €150 duty exemption is gone; a flat €3 duty per item applies to small consignments until 2028.
+- **EU imports, since 2026-07-01**: the €150 duty exemption is gone; a flat €3 duty per kind of item (tariff heading), not per piece, applies to small consignments until mid 2028.
 - **US sales tax**: owed where you have presence or enough sales, usually $100,000. Fewer states each year also count 200 orders. Use a tax service.
 - **Saudi Arabia**: VAT 15%, invoices integrated with ZATCA. Wave 25 brings in sellers above SAR 187,500 by 2027-02-01. UAE: 5%.
 - The rate and amount are stored on each line. A refund gets a credit note that points to the invoice.

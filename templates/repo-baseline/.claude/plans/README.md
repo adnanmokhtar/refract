@@ -12,7 +12,7 @@ Worth it for work of several steps with a clear "done". Not for a one-line fix, 
 
 ## The file
 
-Its frontmatter carries a short id (`Plan ID: phc-7f4a`), for `/verify-plan --plan-id <id>`; `--latest` takes the newest plan not yet fulfilled.
+Its frontmatter carries a short id (`Plan ID: phc-7f4a`), for `/verify-plan --plan-id <id>`; `--latest` takes the newest plan (`/execute-plan`: the newest not yet fulfilled).
 
 | Section | Purpose |
 |---|---|
@@ -35,6 +35,6 @@ A writer keeps this order: Constraints come before Steps because every step is b
 
 - **Fulfilled:** may move to `_archive/`.
 - **Drifted:** `## Drift notes` is added, and the person decides.
-- **Violated:** `## Violation log` is added: build it again, or write the decision that allows it.
+- **Violated:** an entry goes to `ai/failures/_index.md`: build it again, or write the decision that allows it.
 
 Plans stay out of git by default; only this page is committed. To share them, remove the line from `.gitignore`.

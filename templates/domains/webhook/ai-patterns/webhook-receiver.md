@@ -1,5 +1,5 @@
 ---
-name: webhook-flow
+name: webhook-receiver
 description: "Pattern: Inbound webhook flow (verify → dedupe → process)"
 kind: ai-pattern
 ---
@@ -22,7 +22,7 @@ daily: provider's list compared with our rows
 ## Example
 
 ```ts
-app.post('/webhooks/:provider', { rawBody: true, bodyLimit: MAX_BODY }, async (req, res) => {
+app.post('/webhooks/:provider', { config: { rawBody: true }, bodyLimit: MAX_BODY }, async (req, res) => {
   const p = providers.get(req.params.provider);
   if (!p) return res.code(404).send();
   if (!p.verify(req.rawBody, req.headers, p.secrets())) {       // current and previous secret

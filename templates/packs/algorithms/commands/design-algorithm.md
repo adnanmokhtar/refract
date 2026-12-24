@@ -20,7 +20,7 @@ A faster algorithm that is wrong is a regression. Nothing ships without a correc
 
 Elsewhere: finding faults `/analyze-complexity`; slow for a measured reason (N+1, index, I/O) `/perf-audit` or `/db-audit`; same behaviour, cleaner shape `/refactor`; a feature `/add-feature`.
 
-Implementing needs a clean working tree.
+Implementing needs the files it will edit clean (`git status --porcelain -- <files>`). The audit's own uncommitted report, or someone else's change elsewhere, does not stop it.
 
 ## Design a problem
 
@@ -92,7 +92,7 @@ Correct:  the output holds exactly the distinct ids seen so far · edge table �
 Built:    code + 4 edge + 1 property test (10k cases, seed 4242) · set lookups 4.0× from N to 4N ✓
 Not validated: memory at 5e6 on real data
 Risks:         every id is held in memory
-Revert:        git revert <first>..<last>
+Revert:        git revert <first>^..<last>
 ```
 
 An audit run prints instead: the input counts, the closure table in one line each, the siblings count per class, the re-audit verdict, then the same last three lines. With `--plan`, end at `Correct:` or at the plan's path.

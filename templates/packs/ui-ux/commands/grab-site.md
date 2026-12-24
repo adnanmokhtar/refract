@@ -35,7 +35,9 @@ Grabs REAL html + css + images + fonts for one page per template family and
 rewrites every remote reference to a local path so the folder opens offline.
 It identifies itself honestly, obeys each host's robots.txt (RFC 9309) and waits between requests.
 Usage:  grab-site.py <url> [out-dir] [--pages=/a,/b,/c] [--max-assets=N] [--delay=SECONDS]"""
-import os, re, sys, time, hashlib, urllib.request, urllib.parse, urllib.robotparser
+import os, re, socket, sys, time, hashlib, urllib.request, urllib.parse, urllib.robotparser
+
+socket.setdefaulttimeout(30)
 
 if len(sys.argv) < 2 or sys.argv[1].startswith("-"):
     sys.exit("usage: grab-site.py <url> [out-dir] [--pages=/a,/b] [--max-assets=N] [--delay=SECONDS]")
@@ -48,7 +50,7 @@ OUT = next((a for a in argv if not a.startswith("--")), P.netloc.split(":")[0])
 PAGES_ARG = next((a.split("=", 1)[1] for a in argv if a.startswith("--pages=")), None)
 MAX_ASSETS = int(next((a.split("=", 1)[1] for a in argv if a.startswith("--max-assets=")), "800"))
 DELAY = float(next((a.split("=", 1)[1] for a in argv if a.startswith("--delay=")), "1.0"))
-UA = "grab-site/1.1 (static design-reference mirror; python-urllib)"   # honest: never a browser UA
+UA = "grab-site/1.1 (static design-reference mirror; python-urllib)"   # never a browser UA
 WALL = ("just a moment", "enable javascript", "access denied", "cf-browser-verification",
         "captcha", "attention required", "checking your browser", "ddos-guard")
 
@@ -78,12 +80,12 @@ def fetch(u, binary=False):
 
 def norm(u, page):
     if not u: return None
-    u = u.strip().strip('"\'')
+    u = u.strip().strip('"\'').replace("&amp;","&")
     if u[:5] in ("data:", "javas") or u.startswith("#") or u.startswith("mailto"): return None
     if u.startswith("//"): return "https:" + u
     if u.startswith("http"): return u
     if u.startswith("/"):  return BASE + u
-    return urllib.parse.urljoin(page, u)   # page-relative resolves against the PAGE, not the root
+    return urllib.parse.urljoin(page, u)   # resolves against the PAGE, not the root
 
 def looks_blocked(html):
     low = html.lower()

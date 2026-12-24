@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.0.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: the topic list, `skills/chaos-test`, `skills/event-contract-scan/scripts/event-contract-scan.sh`, `skills/event-contract-scan/scripts/event-contract-stacks.sh`, `skills/messaging-scan/scripts/ds-inventory.py`, `skills/retry-deadline-scan/scripts/retry-deadline-scan.sh`, `skills/workflow-scan/scripts/workflow-scan.sh`.
+
 ## 3.0.0 (2026-12-23)
 
 The pack catches the same classes from far less text.

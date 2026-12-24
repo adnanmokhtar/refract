@@ -19,7 +19,7 @@ The authority sets the rate and its date, what is taxed, how totals round, and t
 
 ## Classes
 
-Answer each at every place it applies, in every service: one hit does not finish a class. **Safe** clears a place. **Proof** names a row of [`proof-oracles.md`](../../../../snippets/proof-oracles.md): grep the number, never open the whole file.
+Answer each at every place it applies, in every service: one hit does not finish a class. **Safe** clears a place. **Proof** names a row of [`proof-oracles.md`](../../../../snippets/proof-oracles.md): grep the number in the `proof-oracles/` folder beside it, never open a whole file.
 
 **§1 TX-1, high: does the rate follow the document's date?** A constant, a setting edited in place, a dated table or an engine? Looked up at the tax date, or "now" on a reprint? Words: `VAT_RATE`, `taxRate`, `rates.`. **Safe:** the rate is stored on each line; one country with dated config *and* the stored rate. **Proof V458:** documents dated the day before and after a change.
 

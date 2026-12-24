@@ -13,7 +13,7 @@ Throws away the page's layout, keeps the app's visual language and every feature
 
 **Arguments:** `--direction="<seed>"` · `--canvas` (show the proposal as artboards, `design-canvas` with `$SOURCE=system`) · `--from-canvas=<path>` (Phase 4.5) · `--max-refine=<n>` (default 3) · `--yes` (variants refine themselves; **the approval gate stays**) · `--plan` (stop at the proposal, in `.claude/plans/`; [`plan-flag.md`](../../../snippets/plan-flag.md)).
 
-**Halt when:** no user interface; the working tree is not clean (never `git stash`); `.claude/_extracted-idioms.md` is missing (`/setup-project --refine`; no token source in the code: `/polish` first).
+**Halt when:** no user interface; the working tree is not clean (never `git stash`); no page names the tokens and shared components: `.claude/_extracted-idioms.md`, else `codebase-profile.md` or `ai/conventions.md` (`/setup-project --refine`; no token source in the code: `/polish` first).
 
 ## Design principles
 

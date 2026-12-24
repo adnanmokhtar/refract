@@ -31,9 +31,9 @@ Not for: a feature V1 never had (`/add-feature`), a clean-up (`/refactor`), a sc
 
 - `_v2-anchors.md` names both roots and the ledger has a row for the feature. No row: run `/migration-scan`.
 - Every feature it depends on is in V2, or `--depend-on-v1` is given.
-- V1 is a clean tree. Pin its commit: `git -C <v1-root> rev-parse HEAD` into `v1_commit_pinned`.
+- V1 is a clean tree. Keep the row's `v1_commit_pinned`; a row without one takes `v1_reference_commit` from the anchors, else `git -C <v1-root> rev-parse HEAD`.
 - `ai/architecture.md` is settled for the migration window.
-- V2 does not already have it: `~/.claude/scripts/migration-detect-existing.sh "$V2_ROOT" "$FEATURE_SLUG"`. The files decide, not the ledger. `partial` halts until the user picks: go on with what is there, or `--merge-existing`. `full` halts: correct the ledger row, and re-port only with `--overwrite-v2`.
+- V2 does not already have it: `~/.claude/scripts/migration-detect-existing.sh "$V2_ROOT" "$FEATURE_SLUG"`, where `V2_ROOT` is the repository folder that holds `.claude/` and `ai/` (`.` inside it), not `v2_root` from the anchors. The files decide, not the ledger. `partial` halts until the user picks: go on with what is there, or `--merge-existing`. `full` halts: correct the ledger row, and re-port only with `--overwrite-v2`.
 
 ## 1. Contract
 

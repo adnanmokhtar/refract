@@ -15,7 +15,7 @@ For a V1 feature the product dropped, a workaround V2 does not need, or one nobo
 `--symbol` names what the feature exposes (controller, job, command, route name); needed unless `ai/migration/reachability/<id>.md` has a `symbols:` line. Count on the pinned commit, never on the live checkout:
 
 ```bash
-PIN=$(awk '/^- id: <feature-id>$/{f=1} f&&/v1_commit_pinned:/{print $2; exit}' ai/migration/ledger.md)
+PIN=$(awk '/^[ \t]*- id:/{f=($3=="<feature-id>")} f&&/v1_commit_pinned:/{print $2; exit}' ai/migration/ledger.md)
 [ -n "$PIN" ] || { echo "HALT: the row has no v1_commit_pinned: pin V1 before deciding it is dead"; exit 2; }
 SNAP="$(mktemp -d "${TMPDIR:-/tmp}/deprecate.XXXXXX")"; : > "$SNAP/stamp"
 GIT_OPTIONAL_LOCKS=0 git -C "<v1-root>" archive "$PIN" | tar -x -C "$SNAP"
@@ -28,7 +28,7 @@ Exit 4 is a blocked axis: halt. Any axis `yes`: it is alive; print the callers a
 
 ## 2. Halt and write nothing unless
 
-- `ai/decisions/<NNNN>-*.md` exists, is about this feature, and its Status is exactly `Accepted`;
+- `ai/decisions/<NNNN>-*.md` exists, is about this feature, and its Status is `Accepted` (any case), nothing else;
 - the reason is at least one sentence;
 - with several tenants, `--tenant-impact` is given (who used it, who was told);
 - no active row has `composes: [<this id>]`, and rows whose `depends_on` names it are settled first.

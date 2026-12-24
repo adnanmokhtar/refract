@@ -37,7 +37,7 @@ next:       /add-migration (turns the design into migrations); @schema-reviewer 
 
 ## Read first
 
-`CLAUDE.md`, `ai/architecture.md`, two sibling tables and their migrations, engine and version, `.claude/references/<engine>.md`, and the patterns the design touches: `indexing-strategy.md`, `migrations.md`, `data-retention-pii.md`, `sharding-partitioning.md`. `multi-tenancy.md` comes with the backend pack: read it if it exists.
+`CLAUDE.md`, `ai/architecture.md`, two sibling tables and their migrations, engine and version, `.claude/references/<engine>.md`, and the patterns the design touches: `indexing-strategy.md`, `migrations.md`, `data-retention-pii.md`, `table-partitioning.md`. `multi-tenancy.md` comes with the backend pack: read it if it exists.
 
 ## Decide, for each table
 

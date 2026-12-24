@@ -4,7 +4,7 @@
 
 1. Restore. **Prefer a volume snapshot or `xtrabackup`.** A logical dump rebuilds each table, sets `TOTAL_ROW_VERSIONS` to 0 and removes fragmentation, so an INSTANT change passes here and may be refused in production: read that number in **production** too and report both.
 ```bash
-mysql --defaults-file=... "$REHEARSAL_DB" < /backups/prod-latest.sql    # logical: see the caveat below
+mysql --defaults-file=... "$REHEARSAL_DB" < /backups/prod-latest.sql    # logical: see the caveat above
 
 ```
 2. Baseline

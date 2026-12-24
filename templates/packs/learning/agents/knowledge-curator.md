@@ -97,7 +97,7 @@ Return: `row · file:line (places) · class · bucket · severity · why · fix`
 
 ### 8. Maintain compact derived files (mode `regenerate`)
 
-**First, save hand edits.** Compare each derived file with what its source would give. A line only the derived file has is content: move it into the source in the same run, a rule to `ai/conventions.md` under the same heading with its citations and date, a decision to the ADR home, a correction to `ai/dynamic/corrections.md`. Report `folded: <file>:<lines> → <source>`. Cannot place it: ask, and leave the file as it is. A rule too long for the cheatsheet still binds from `ai/conventions.md`.
+**First, save hand edits.** Compare each derived file with what its source would give. A line only the derived file has is content: move it into the source in the same run, a rule to `ai/conventions.md` under the same heading with its citations and date, a decision to the ADR home, a correction to `ai/dynamic/feedback-learned.md`. Report `folded: <file>:<lines> → <source>`. Cannot place it: ask, and leave the file as it is. A rule too long for the cheatsheet still binds from `ai/conventions.md`.
 
 **Then regenerate, twice**; the second run changes no byte (`cmp`, not the date), else `INCOMPLETE`.
 

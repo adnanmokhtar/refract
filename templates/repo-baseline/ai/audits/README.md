@@ -4,15 +4,15 @@ Dated, point-in-time audit artifacts. Read for historical context; don't edit th
 
 ## What goes here
 
-- `tenant-isolation-YYYY-MM-DD.md` — adversarial cross-tenant tests + findings.
-- `security-YYYY-MM-DD.md` — output of a `/security-audit` run.
-- `dep-audit-YYYY-MM-DD.md` — output of `/deps-audit` (vulns, outdated, unused, bundle impact).
-- `perf-snapshot-YYYY-MM-DD.md` — load-test results, baseline numbers.
-- `i18n-coverage-YYYY-MM-DD.md` — translation gaps.
-- `a11y-audit-YYYY-MM-DD.md` — WCAG 2.2 conformance report.
-- `coverage-gap-YYYY-MM-DD.md` — which modules have <X% test coverage.
-- `business-domain-audit-YYYY-MM-DD.md` — output of `business-auditor` agent (missing cycles, broken flows, incomplete impl).
-- `tech-debt-YYYY-MM-DD.md` — backlog of debt items with cost estimates.
+- `YYYY-MM-DD-tenant-isolation.md` — adversarial cross-tenant tests + findings.
+- `YYYY-MM-DD-security.md` — output of a `/security-audit` run.
+- `YYYY-MM-DD-dependencies.md` — output of `/deps-audit` (vulns, outdated, unused, bundle impact).
+- `YYYY-MM-DD-perf-snapshot.md` — load-test results, baseline numbers.
+- `YYYY-MM-DD-frontend-i18n.md` — translation gaps.
+- `YYYY-MM-DD-frontend-a11y.md` — WCAG 2.2 conformance report.
+- `YYYY-MM-DD-coverage-gap.md` — which modules have <X% test coverage.
+- `YYYY-MM-DD-business.md` — output of `/audit-business` (missing cycles, broken flows, incomplete impl).
+- `YYYY-MM-DD-tech-debt.md` — backlog of debt items with cost estimates.
 
 ## How to use
 
@@ -23,7 +23,7 @@ Dated, point-in-time audit artifacts. Read for historical context; don't edit th
 
 ## Naming convention
 
-- ISO date in filename: `<audit-type>-YYYY-MM-DD.md`.
+- The name its command gives, else `YYYY-MM-DD-<audit-type>.md`: the `*-fix` commands and the next audit look for `*-<audit-type>.md`.
 - Multiple audits same day: append `-N` (e.g., `-2`).
 - Re-run of same audit: NEW file, don't overwrite. History matters.
 

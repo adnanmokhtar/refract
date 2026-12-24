@@ -15,8 +15,8 @@ templates/packs/<pack-name>/
 ├── skills/<name>/SKILL.md # scripted procedures
 ├── rules/*.md             # prose rules / guardrails
 ├── ai-patterns/*.md       # worked-example patterns (loaded into ai/patterns/ at apply)
-├── references/*.md        # reference material (loaded into ai/references/ at apply)
-└── runbooks/*.md          # step-by-step ops/dev runbooks
+├── references/*.md        # reference material (copied into .claude/references/ when the profile shows its name)
+└── runbooks/*.md          # step-by-step ops/dev runbooks; no pack has one today
 ```
 
 ### `_essentials.md` vs `_examples/`
@@ -25,11 +25,11 @@ templates/packs/<pack-name>/
 
 `_examples/` is **optional**. When `/setup-project` Phase 4.2-AUTHOR needs a concrete-shape example to seed an artifact for the project, it falls back in this order:
 
-1. If `_examples/<artifact-name>` exists → use it as the structural template (still rewritten with project specifics).
-2. Else if `_topics.md` describes the topic in enough detail → generate a stub from the topic description.
-3. Else → copy the closest literal template file from this pack and inject project specifics.
+1. The pack's own file, already copied, stays.
+2. Else the file the topic's `fallback:` field in `_topics.md` names, copied word for word; `stub-from-sections` means a stub made from the topic's `sections:`.
+3. No `fallback:` field → `_examples/<artifact-name>.md`, then the nearest file of this pack, then a stub.
 
-**Pack authors don't need to fill `_examples/` for every artifact.** If you skip it, fallbacks 2 and 3 still produce a viable artifact. Half-filling `_examples/` (some artifacts have examples, others don't) is acceptable — the fallback chain handles it cleanly.
+**Pack authors don't need to fill `_examples/` for every artifact.** If you skip it, the other steps still produce a viable artifact. Half-filling `_examples/` (some artifacts have examples, others don't) is acceptable — the fallback chain handles it cleanly.
 
 ### `_version.json`
 
@@ -38,7 +38,7 @@ Every pack MUST have a `_version.json`. Bump the version when:
 - An artifact is renamed or removed → major bump (writes a `deprecated.md` mapping note).
 - An artifact's body changes substantively (not just typo fixes) → patch bump.
 
-`/setup-project` Phase 1.1 reads `_version.json` files for drift detection at session-start. Without a version stamp, drift detection silently skips that pack.
+Phase 5.6 of `/setup-project` and its `--diff` flag compare it with the version stamped in the project. Without a version stamp, drift detection silently skips that pack.
 
 ## When pack content changes
 
@@ -47,9 +47,9 @@ Phase 4.6 (STUDY → DECIDE → ACT) is what reconciles new pack content against
 ## Adding a new pack
 
 1. Create `templates/packs/<new-pack>/` with the required files (`_version.json`, `_essentials.md`, `_topics.md`).
-2. Add at least one of: `agents/`, `commands/`, `skills/`, `rules/`, `ai-patterns/`, `runbooks/`.
-3. Update `templates/packs/_trigger-vocabulary.md` with detection signals for this pack.
-4. If the pack should be added by default for a profile, update `setup-project.md` Phase 4.0 minimums table.
+2. Add at least one of: `agents/`, `commands/`, `skills/`, `rules/`, `ai-patterns/`.
+3. Add its row to `templates/packs/_registry.md`, and any new trigger name to `templates/packs/_trigger-vocabulary.md`.
+4. Do the rest of the list in `CONTRIBUTING.md` § "Add a pack": detection, leakage scan, docs, counts.
 5. Run `scripts/seed-versions.sh` to confirm the version file is well-formed.
 
 ## A rule's `paths:` at source

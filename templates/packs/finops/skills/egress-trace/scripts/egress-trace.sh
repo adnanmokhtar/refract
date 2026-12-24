@@ -25,5 +25,5 @@ h '4 public hosts'; rg -o --no-filename -N --pcre2 '^\s*-?\s*host:\s*["\x27]?\K[
 h '4 public hosts used as a target'; rg -n -F -f "$OUT/hosts.txt" "${CODE[@]}" "${CFG[@]}" -g '!**/{scripts,seeds,web,frontend,client}/**' "${ROOTS[@]}" | rg -i --pcre2 '^[^:]+:\d+:\s*(-\s*)?(value|url|endpoint|base_?url|\w*_(URL|HOST|ENDPOINT)|target)["\x27]?\s*[:=]' | rg -v --pcre2 '^[^:]*(ingress|httproute|gateway|certificate|dns|cors|csp)[^:]*:'; ck 4b ${PIPESTATUS[0]}
 # 5 flow logs
 h '5 bytes per pair of components'
-if [ -n "${FLOW_LOGS:-}" ] && [ -n "${INVENTORY:-}" ]; then need python3 && python3 -I -B "$HERE/flow.py" "$INVENTORY" "$FLOW_LOGS"/*; else echo '   no flow logs or no inventory given (ledger line: NOT-RUN (no flow logs))'; fi
+if [ -n "${FLOW_LOGS:-}" ] && [ -n "${INVENTORY:-}" ]; then need python3 && python3 -I -B "$HERE/flow.py" "$INVENTORY" "$FLOW_LOGS"/* || { echo '   NOT-RUN (flow.py failed on these files)'; RC=3; }; elif [ -n "${FLOW_LOGS:-}" ]; then echo '   NOT-RUN (flow logs given, no INVENTORY): write one from the subnets first'; RC=3; else echo '   no flow logs given (ledger line: NOT-RUN (no flow logs))'; fi
 exit $RC

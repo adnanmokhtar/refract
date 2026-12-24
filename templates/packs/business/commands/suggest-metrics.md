@@ -16,7 +16,7 @@ A dashboard tends to show what is easy to count, not what helps someone decide. 
 
 ## The dashboard
 
-1. **Read** `ai/business-domain.md` and `business-domains/<domain>/` (domain unclear: ask once, never guess), and `ai/users-and-personas.md` for who decides what (missing: go on, and print `Not validated: personas, decisions inferred`).
+1. **Read** `ai/business-domain.md` and `~/.claude/templates/business-domains/<domain>/` (domain unclear: ask once, never guess), and `ai/users-and-personas.md` for who decides what (missing: go on, and print `Not validated: personas, decisions inferred`).
 2. **List what is shown**, from the screens and the queries behind them: `metric | count, rate, money or trend | source`.
 3. **Compare** with six groups. The domain's `feature-checklist.md` § Reports is the least to cover, not the whole.
 

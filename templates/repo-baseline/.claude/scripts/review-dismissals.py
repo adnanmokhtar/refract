@@ -314,8 +314,11 @@ def _self_test():
 def main(argv):
     if "--self-test" in argv:
         return self_test()
+    if argv[:1] in (["-h"], ["--help"]):
+        print("\n\n".join(__doc__.split("\n\n")[:2]))
+        return 0
     if not argv:
-        print(__doc__.split("\n\n")[0], file=sys.stderr)
+        print("\n\n".join(__doc__.split("\n\n")[:2]), file=sys.stderr)
         return 1
     cmd, rest = argv[0], argv[1:]
     opts = {}

@@ -23,7 +23,7 @@ The live hunt. Run `memory-growth-scan` first when no suspect is known: it is ch
 | Runtime | Snapshot and compare |
 |---|---|
 | Node | `node --heapsnapshot-signal=SIGUSR2` or `v8.writeHeapSnapshot()`, three times; Chrome DevTools "Comparison", or `memlab analyze unbound-object --snapshot-dir <dir>` |
-| Python | `tracemalloc` `take_snapshot()` and `compare_to()`; `memray --leaks`; `objgraph.show_growth()`, `show_backrefs()` |
+| Python | `tracemalloc` `take_snapshot()` and `compare_to()`; `memray flamegraph --leaks <capture>`; `objgraph.show_growth()`, `show_backrefs()` |
 | JVM | `jcmd <pid> GC.heap_dump <file>` into Eclipse MAT; `async-profiler` alloc mode for where |
 | Go | `go tool pprof -inuse_space -base a.pb.gz b.pb.gz`; goroutine count |
 | Ruby | `ObjectSpace.dump_all` compared; `derailed exec perf:objects` |

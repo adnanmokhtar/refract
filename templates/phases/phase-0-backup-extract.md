@@ -54,7 +54,7 @@ Read in this order. A file equal to its pack source is not extracted; write only
 | Read | Into § | Keep |
 |---|---|---|
 | `ai/decisions/*.md`, `ai/audits/*.md`, `ai/failures/*.md` | 2 | All, word for word. They only grow, and are never made again |
-| `ai/dynamic/corrections.md`, `ai/dynamic/learnings.md` | 3 | All, word for word: the person said "not like that" |
+| `ai/dynamic/feedback-learned.md`, `ai/dynamic/learnings.md`, an older setup's `ai/dynamic/corrections.md` | 3 | All, word for word: the person said "not like that" |
 | `ai/business-domain.md`, `ai/project-goals.md`, `ai/users-and-personas.md`, the project blocks of `CLAUDE.md` and `AGENTS.md` | 4 | Goals, users, limits, anti-goals, terms, core flows |
 | `ai/conventions.md`, `ai/_convention-cheatsheet.md`, `.claude/rules/*.md` | 5 | What is not generic; the difference from the pack rules |
 | `.claude/agents/`, `.claude/skills/`, `.claude/commands/` | 6 | Files in no pack; the team's edits to pack files, and which generic one each replaces |
@@ -82,9 +82,10 @@ REFRESH MODE: preview before apply
   Backup:      <folder> (<files>, <size>); restore with <folder>/restore.sh
   Extracted:   <N> items: ADRs <n>, terms <n>, conventions <n>, custom rules <n>, corrections <n>
   Drop list:   <P> pack-equal files
-  Regenerated: .claude/{rules,agents,skills,commands}, ai/conventions.md, ai/patterns/, the compact files
+  Merged:      .claude/{rules,agents,skills,commands}, ai/patterns/: new pack text in, your edits kept
+  Rewritten:   ai/conventions.md, the compact files
   Kept:        every ADR, glossary, project intent, corrections, everything in no pack
 Proceed with backup + regen? [y/n]
 ```
 
-Wait for `y`, unless `--force-replace-all` is set. `--dry-run` prints this and ends.
+Wait for `y`, unless `--yes` or `--force-replace-all` is set. `--dry-run` prints this and ends.

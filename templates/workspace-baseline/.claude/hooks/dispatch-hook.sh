@@ -18,7 +18,7 @@ for dir in "$workspace_root"/*/; do
   # skip workspace's own .claude
   [ "$repo" = ".claude" ] && continue
   [ "$repo" = "ai" ] && continue
-  if [[ "$file_path" == "$workspace_root/$repo"* ]]; then
+  if [[ "$file_path" == "$workspace_root/$repo/"* ]]; then
     if [ -z "$best_match" ] || [ ${#repo} -gt ${#best_match} ]; then
       best_match="$repo"
     fi

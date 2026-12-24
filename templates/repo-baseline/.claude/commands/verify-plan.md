@@ -92,7 +92,7 @@ For each Verification command:
   Pass = ✓; Fail = ✗ with stderr surfaced.
 
 Staleness:
-  If git log shows touched files modified BEFORE plan timestamp by other commits → ⚠ "plan may be stale, files changed since plan written".
+  If git log shows touched files modified AFTER the plan timestamp by commits that do not cite its Plan ID → ⚠ "plan may be stale, files changed since plan written".
 ```
 
 ### Independent verdict — the verifier grades the Goal, not this command

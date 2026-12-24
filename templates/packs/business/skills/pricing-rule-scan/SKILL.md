@@ -15,11 +15,11 @@ A price is a rule before it is a number: which rounding, at which step, on which
 - **About 60 files or fewer, or no Bash:** read them whole, note everything wrong, then put each question to them. "Words" are search terms.
 - **Larger:** from the repo root, `OUT=<folder outside the repo> bash <this skill's folder>/scripts/pricing-rule-scan.sh <server root>...`. Group N feeds §N. Exit 3 (nothing searched) and `BLOCKED` (that group not searched) are never "none found".
 - Open one stack page, for the stack you found: `references/typescript.md`, `references/python.md`, `references/ruby.md`, `references/php.md`, `references/jvm.md`, `references/go.md`, `references/dotnet.md`. For subscriptions, also `references/providers.md`.
-- **Write the money policy first**, `$OUT/money-policy.md`: per kind of amount (line, discount, tax, fee, commission, refund, exchange, proration) its unit, rounding mode, the step where it rounds, where its decimal places come from, and the source: a decision record, the one money module, else the library's default at the locked version. None: `UNDECLARED`, which is a gap, not a finding alone.
+- **Write the money policy first**, `$OUT/money-policy.md`: per kind of amount (line, discount, tax, fee, commission, refund, exchange, proration) its unit, rounding mode, the step where it rounds, where its decimal places come from, and the source: `ai/business-rules.md`, a decision record, the one money module, else the library's default at the locked version. None: `UNDECLARED`, which is a gap, not a finding alone.
 
 ## Classes
 
-Answer each at every place it applies, in every service: one hit does not finish a class. **Safe** clears a place. **Proof** names a row of [`proof-oracles.md`](../../../../snippets/proof-oracles.md): grep the number, never open the whole file.
+Answer each at every place it applies, in every service: one hit does not finish a class. **Safe** clears a place. **Proof** names a row of [`proof-oracles.md`](../../../../snippets/proof-oracles.md): grep the number in the `proof-oracles/` folder beside it, never open a whole file.
 
 **§1 MP-1, high: is one amount rounded two ways?** Find every module that rounds it: API, worker, document, report. Does each call state its mode or take a default? Defaults differ: Python and .NET round ties to even; decimal.js and Postgres `round(numeric)` do not. Words: `round`, `toFixed`, `quantize`, `toDecimalPlaces`. **Safe:** one module with a written mode, any mode; rounding only for display. **Proof V450:** ties (`1.005`, `2.675`, `-2.5`) through every path.
 

@@ -18,9 +18,9 @@ Shape: `.claude/templates/snippets/contract-block.md`.
 ```yaml
 role: proposer
 inputs:
-  required: [scope]             # the time window and the services; the sink is resolved in Pre-flight
+  required: [scope]             # the time window and the services; the sink is named first, before any query
   reads:    [the log sink, the error tracker, traces for the window, CLAUDE.md, .claude/codebase-profile.md]
-  never:    [the source tree as evidence: telemetry only]
+  never:    [the source tree as evidence that an error happened: telemetry only]
 output:
   returns:  the '## Error detective report: <window>' block
   writes:   none

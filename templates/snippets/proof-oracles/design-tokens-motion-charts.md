@@ -10,8 +10,6 @@ Prove it on a **production build** driven by Playwright (Testing Library for one
 - **Keyboard path** (V87, V90, V92, V95, V96, V99, V100, V142): Tab reaches the control, Enter / Space activate it, Escape closes what it opened, focus returns to the trigger, nothing traps focus outside a modal
 - **Media emulation** (V89, V98, V143): Under `reducedMotion: 'reduce'` no long animation runs; under `forcedColors: 'active'` the focus ring is still drawn
 
-## Design tokens, motion and chart encoding
-
 ## Token conformance
 
 On a production build, at each route × theme, after the route's own content marker is visible. Resolve the palette from

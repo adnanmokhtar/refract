@@ -73,7 +73,7 @@ Phase 4.6 (convention adaptation) detects:
 | Jest + TypeORM | factory-pattern with `DataSource` injection |
 | Jest + Prisma | factory using `prisma.<model>.create()` |
 | Vitest + Drizzle | factory using `db.insert(<table>)` |
-| Pytest + SQLAlchemy | factory_boy DjangoFactory |
+| Pytest + SQLAlchemy | factory_boy SQLAlchemyModelFactory |
 | pytest + Django | factory_boy DjangoModelFactory |
 | Go + standard test | builder-pattern function returning `*Entity` |
 | Phoenix + Ecto | ExMachina factories |

@@ -46,7 +46,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: rule
   triggers: { dockerfile_or_k8s_or_terraform_detected: true }
   extracts_from: _extracted-codebase.md (infra files)
-  sections: [project_specific_first, hard_rule, must, must_not]
+  sections: [project_specific_first, must, must_not]
   mirror_existing: true
   fallback: rules/infra-principles.md
 

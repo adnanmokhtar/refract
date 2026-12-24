@@ -6,6 +6,12 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 3.0.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: the topic list, `skills/acceptance-criteria-check/scripts/acceptance-criteria-check.sh`, `skills/feature-surface-scan/scripts/surface-map.py`, `skills/launch-readiness/scripts/readiness-score.py`, `skills/tracking-plan-scan/scripts/event-inventory.py`.
+
 ## 3.0.0 — 2026-12-23
 
 Long pages were not read whole, and a plain request often found as much. The method is now short and reads first.

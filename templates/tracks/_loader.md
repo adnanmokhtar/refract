@@ -85,7 +85,7 @@ Stack-specific MUST / MUST-NOT rules with RATIONALE. Follows the format in `temp
 2. Validate with `scripts/lint-track.sh <name>` (M3).
 3. Add a fixture under `tests/setup-project/fixtures/<name>/`.
 4. Run the snapshot suite; commit the snapshot if intentional.
-5. Run `./scripts/sync-to-global.sh && ./scripts/verify-sync.sh`.
+5. Run `./scripts/sync-to-global.sh --apply && ./scripts/verify-sync.sh`.
 
 ## Existing artifacts and their relation
 

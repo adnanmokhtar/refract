@@ -3,7 +3,7 @@ name: extract-base-class-idiom
 description: Use in /setup-project Phase 2.5 and 4.2a, or /refresh-knowledge, to write ai/patterns/<unit>.md for one unit three or more files depend on (base class, composable or hook, wrapper component, shared service, generic type). Reads the unit and its dependents and documents its protocol, automatic behaviors, escape hatches and pitfalls.
 kind: skill
 pack: learning
-allowed-tools: [Read, Grep, Glob, Bash]
+allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 ---
 
 # Skill: extract-base-class-idiom

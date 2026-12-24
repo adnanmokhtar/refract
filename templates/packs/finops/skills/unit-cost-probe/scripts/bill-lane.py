@@ -10,7 +10,7 @@ only; the script never writes beside its input.
 Usage (run isolated: python3 -I bill-lane.py ...):
   columns     <export.csv[.gz]>                 canonical column -> actual header, cost column, periods
   summary     <export> [--by service|sku|region|resource|subaccount|tag:<key>] [--top N]
-  attribution <export> --required-keys team,env [--allowed team=a|b --allowed env=prod|staging]
+  attribution <export> --required-keys team,env [--allowed 'team=a|b' --allowed 'env=prod|staging']
               [--untaggable types.txt]           tagged + mis-tagged + untagged + untaggable = total
   split       <export> --base YYYY-MM --cur YYYY-MM [--by sku|service]
                                                  rate + usage + mix + unexplained = delta total

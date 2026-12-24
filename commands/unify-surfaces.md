@@ -1,6 +1,6 @@
 ---
 description: "Use when asked to put every table, form, header, tab bar, filter panel, button or validation in an app behind ONE shared implementation: 'unify all tables', 'every page header should look the same', 'standardise form validation everywhere', 'some pages use the shared PageHeader and some roll their own'. Picks the best existing shape, makes or extends the one wrapper (for validation, one three-part pipeline), and moves every user onto it. Not when a token, accessibility or naming rule the project has is just applied in place and the wrapper stays as it is, nor a general 'make it consistent' with no surface named (/align). Not to add what does not exist yet, such as tokens, motion or missing states (/polish), nor one mechanical accessibility class (/ui-crawl-fix)."
-compatibility: Frontend stacks only - PROJECT_KIND frontend-*, mobile-web or mobile-rn; anything else stops with the command to use. Needs _extracted-idioms.md. A browser tool makes the visual check strong; without one it is text only.
+compatibility: Frontend stacks only - PROJECT_KIND frontend-*, mobile-web or mobile-rn; anything else stops with the command to use. Needs _extracted-idioms.md or codebase-profile.md. A browser tool makes the visual check strong; without one it is text only.
 kind: command
 pack: orchestration
 version: 1.2.0
@@ -17,7 +17,7 @@ Makes every surface of one kind go through one shared implementation, and remove
 /unify-surfaces --canonical=tables=src/shared/ui/BaseDataTable.vue --keep-ad-hoc=src/marketing/**
 ```
 
-**Stop first** when `PROJECT_KIND` is not `frontend-*`, `mobile-web` or `mobile-rn`: an API, a schema or a `mobile-native` app goes to `/polish`, drift from a declared rule to `/align`. No `.claude/_extracted-idioms.md`: `/setup-project --refine`. Checks are red: say what is red.
+**Stop first** when `PROJECT_KIND` (in a monorepo, of the member in scope) is not `frontend-*`, `mobile-web` or `mobile-rn`: an API, a schema or a `mobile-native` app goes to `/polish`, drift from a declared rule to `/align`. Neither `.claude/_extracted-idioms.md` nor `codebase-profile.md`: `/setup-project --refine`; below, read whichever is there. Checks are red: say what is red.
 
 ## The seven kinds
 
@@ -41,7 +41,7 @@ For each kind:
 
 1. **List every use**, with `path:line`, and group them by shape. Leave out `--exclude=<scope>`, `--exclude-consumer=<glob>`, `--keep-ad-hoc=<glob>`, and any an ADR keeps apart. Note what each does that others do not: a prop, a slot, an event, a state. That list is what the one shape must carry.
 2. **Choose the one.** `--canonical=<kind>=<path>`, else the one `_extracted-idioms.md § Wrappers` names, else the most used. Two used about equally and none named: show both and ask; with `--no-iterate`, take the most used, and at a tie the first by name.
-3. **Reuse before create.** A wrapper that is close is extended, never copied beside. None: take it out of the best use into the shared folder. One wrapper per kind, no extra ones on the way. In the same commit declare it in `_extracted-idioms.md § Wrappers`, and as a `wrapper` row in `ai/declared-idioms.md`, or the next setup drops it. Read [`core-discipline.md`](../templates/governance/core-discipline.md) first.
+3. **Reuse before create.** A wrapper that is close is extended, never copied beside. None: take it out of the best use into the shared folder. One wrapper per kind, no extra ones on the way. In the same commit declare it in `_extracted-idioms.md § Wrappers`, where that file exists, and as a `wrapper` row in `ai/declared-idioms.md`, or the next setup drops it. Read [`core-discipline.md`](../templates/governance/core-discipline.md) first.
 4. **Move every use onto it**, and delete what it replaces. The same fields send the same data, the same rows show the same content, the same buttons do the same thing, permission checks included. A use that cannot move without losing something stays, and is reported with why.
 5. **Check.** Lint, types, scoped tests. List again: only the skipped ones are left, and moved + skipped = found. Compare pictures of screens you did not mean to change: one that moved undoes this kind's commit; the others go on. Look at one changed screen of each group, on a phone width too.
 6. **One commit per kind**, so that one revert undoes it. Validation: the pipeline first, then the forms.

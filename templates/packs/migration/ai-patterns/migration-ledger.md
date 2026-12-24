@@ -69,7 +69,7 @@ A new status is a change to this page and the validator, never a free edit.
 
 ## Other fields
 
-`phase_passed_at`, `ported_in_phase`, `ported_at` · `tier_history` · `reachability:` (the six axes) · `changes_baseline` (what an accepted difference changes; with its ADR in `intentional_break: ADR-NNN`) · `audit_provenance` · `perf_decisions` · `cross_repo_task` · `depends_on` · `composes` (V1 rows this one joins) and `composite_of` (rows it was split into) · `cutover_mechanism` (`feature-flag`, `strangler`, `dns-swap`, `blue-green`, `parallel-write`, `shadow-read`, `sticky-session`, `direct`) · `cutover_stage_targets` (`shadow_min_days: 7`, `canary_stages: [1, 10, 50, 100]`, `v1_idle_min_days: 14`) · `soft_parity_tolerance` (cosmetic axes only; never money or permission) · `unparked_at`, `unparked_reason`.
+`parity_test` (`missing`, then `passing` with its recorded run) · `phase_passed_at`, `ported_in_phase`, `ported_at` · `tier_history` · `reachability:` (the six axes) · `changes_baseline` (what an accepted difference changes; with its ADR in `intentional_break: ADR-NNN`) · `audit_provenance` · `perf_decisions` · `cross_repo_task` · `depends_on` · `composes` (V1 rows this one joins) and `composite_of` (rows it was split into) · `cutover_mechanism` (`feature-flag`, `strangler`, `dns-swap`, `blue-green`, `parallel-write`, `shadow-read`, `sticky-session`, `direct`) · `cutover_stage_targets` (`shadow_min_days: 7`, `canary_stages: [1, 10, 50, 100]`, `v1_idle_min_days: 14`) · `soft_parity_tolerance` (cosmetic axes only; never money or permission) · `unparked_at`, `unparked_reason`.
 
 ## Who writes
 

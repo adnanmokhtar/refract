@@ -24,7 +24,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 1. **Start** as `/align-phase` § 1. Skip `verified` rows.
 2. **Waves.** A wave is rows with disjoint `scope`: no shared file, none inside another row's folder. The rest wait. A row with an empty `scope` runs alone. Heavy rows run one at a time and stop at `pending-review`.
 3. **In a wave** each row is one helper running `find-and-align`. **Helpers edit and verify; they never commit and never write the ledger.** Each returns its file list and its record fields. This command is the only one that commits, in ledger order: check the changed files are inside the row's `scope` (a file outside halts the row), stage exactly those and the row's ledger update, commit `align/<N>/<id>: …`.
-   With no helpers, `scripts/align-parallel.sh` gives the same guarantee (`--isolation=worktree`, the default, or `--isolation=serial`).
+   With no helpers, `~/.claude/scripts/align-parallel.sh` gives the same guarantee (`--isolation=worktree`, the default, or `--isolation=serial`).
 4. **Sweep gate after each wave,** over the run so far, `W` being the wave:
 
    ```bash

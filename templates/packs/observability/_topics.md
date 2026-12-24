@@ -11,7 +11,7 @@ so `always` is safe: a repo with no logger, metrics or tracer needs the pack mos
   kind: agent
   triggers: { logger_lib_detected: true }
   extracts_from: _extracted-codebase.md § Observability (logger / metrics / tracer detected)
-  sections: [persona, current_stack, what_to_instrument_per_request, sampling_strategy, dashboard_recommendations, output_format]
+  sections: [contract, questions_in_order, a_design_is_not_done_when, output]
   fallback: agents/telemetry-architect.md
   cite_evidence: strict
 
@@ -19,21 +19,21 @@ so `always` is safe: a repo with no logger, metrics or tracer needs the pack mos
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Observability + sample handlers + the sibling service per signal
-  sections: [persona, contract, halt_conditions, detector_dispatch, axis_ownership, sibling_divergence_check, emit_and_assert_closure, output_format]
+  sections: [contract, how_to_work, questions_only_you_ask, blocker, never, output]
   fallback: agents/observability-reviewer.md
 
 - name: sre-engineer
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Tests + § Observability + ai/runbooks/ if exists
-  sections: [persona, slo_definition_for_this_app, runbook_authoring, alert_design, postmortem_template]
+  sections: [contract, judgement, postmortem, output]
   fallback: agents/sre-engineer.md
 
 - name: incident-responder
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Modules + § Observability + ai/runbooks/incident-response.md if exists
-  sections: [persona, severity_definitions, comms_template, rollback_decisions, postmortem_required]
+  sections: [contract, live_incident, writing_a_runbook, one_hypothesis, output]
   fallback: agents/incident-responder.md
 
 - name: structured-logging
@@ -72,7 +72,7 @@ so `always` is safe: a repo with no logger, metrics or tracer needs the pack mos
   kind: pattern
   triggers: { signal_confirmed_any: [compliance, payment, multi-tenant] }
   extracts_from: _extracted-codebase.md § "Cross-cutting concerns" (audit trail + retention regime)
-  sections: [record, tamper_evidence, real_values, retention_by_regime]
+  sections: [one_record, nobody_can_rewrite_it, real_values_guarded_reads, how_long]
   mirror_existing: true
   fallback: ai-patterns/audit-logging.md
 
@@ -80,7 +80,7 @@ so `always` is safe: a repo with no logger, metrics or tracer needs the pack mos
   kind: pattern
   triggers: { signal_confirmed: performance_critical }
   extracts_from: _extracted-codebase.md § Observability (profiler) + runtime
-  sections: [profile_types, choosing_one, trace_linkage]
+  sections: [what_each_profile_shows, choosing_one]
   mirror_existing: true
   fallback: ai-patterns/profiling.md
 
@@ -96,7 +96,7 @@ so `always` is safe: a repo with no logger, metrics or tracer needs the pack mos
   kind: rule
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Observability + § Anti-patterns
-  sections: [project_specific_first, no_console_log, structured_only, correlation_required, error_logging_pattern, secret_redaction]
+  sections: [project_specific_first, must, must_not]
   mirror_existing: true
   fallback: rules/observability-principles.md
 
@@ -188,7 +188,7 @@ so `always` is safe: a repo with no logger, metrics or tracer needs the pack mos
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Observability (logger, tracer, tracker and metric-client versions; Prometheus / Alertmanager image tags, chart pins and the Prometheus CR spec.version: an unpinned chart leaves the Prometheus major UNREAD) + process types and entry points + rule, Alertmanager, SLO, collector, shipper and dashboard locations + the test harness and the CI rules gate
-  sections: [understand, organize, retrieve, generate, update, validate, improve]
+  sections: [read_it_all_once, the_questions, severity, answer]
   fallback: commands/obs-audit.md
 
 - name: obs-fix

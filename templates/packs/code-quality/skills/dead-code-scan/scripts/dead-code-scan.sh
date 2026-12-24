@@ -42,9 +42,12 @@ rg -n --pcre2 '\bimport\.meta\.glob(?:Eager)?\s*(?:<[^>\n]*>)?\s*\(|\brequire\.c
 #    0b loader reads is one group, not N findings. (Other stacks: the tool lane, then this question by hand.)
 rg -o --no-filename --pcre2 '(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+|\bexport\s+\*\s+from\s+)["\x27]\K[^"\x27]+' -t ts -t js -g '!**/node_modules/**' -g '!**/dist/**' . | sed -E 's#.*/##; s#\.(ts|tsx|js|jsx|mjs|cjs)$##' | sort -u > "$W/dcs-imported.txt"
 rg -o --no-filename --pcre2 '(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+|\bexport\s+\*\s+from\s+)["\x27]\K[^"\x27]+' -t ts -t js "${X[@]}" . | sed -E 's#.*/##; s#\.(ts|tsx|js|jsx|mjs|cjs)$##' | sort -u > "$W/dcs-imported-prod.txt"   # production importers only
+unnamed() {   # prints "NONE|TEST <file>": no import holds the file's name, or only a test's does (an index.* goes by its folder)
+  rg --files -t ts -t js "${X[@]}" . | rg -v --pcre2 "$ENTRY" | awk -v all="$W/dcs-imported.txt" -v prod="$W/dcs-imported-prod.txt" '
+    BEGIN { while ((getline l < all) > 0) A[l]; while ((getline l < prod) > 0) P[l] }
+    { n = split($0, d, "/"); b = d[n]; sub(/\.[^.]*$/, "", b); if (b == "index") b = d[n-1]; if (!(b in A)) print "NONE " $0; else if (!(b in P)) print "TEST " $0 }'; }
 say '1 JS/TS files whose name no import holds, by folder (TEST-ONLY: only tests import it)'
-rg --files -t ts -t js "${X[@]}" . | rg -v --pcre2 "$ENTRY" | while IFS= read -r f; do b=${f##*/}; b=${b%.*}; [ "$b" = index ] && { d=${f%/*}; b=${d##*/}; }
-  if ! grep -qxF "$b" "$W/dcs-imported.txt"; then echo "$f"; elif ! grep -qxF "$b" "$W/dcs-imported-prod.txt"; then echo "TEST-ONLY $f"; fi; done | sed -E 's#/[^/]+$##' | sort | uniq -c | sort -rn
+unnamed | sed -E 's#^NONE ##; s#^TEST #TEST-ONLY #' | sed -E 's#/[^/]+$##' | sort | uniq -c | sort -rn
 # 1b. The resolver lane: files no PRODUCTION import resolves to (tsconfig paths, workspace exports and barrels resolved, so a dead
 #     file cannot hide behind another file's basename — 2 did on a real monorepo). Tests are not importers here.
 say '1b files no production import resolves to, by folder'
@@ -73,7 +76,7 @@ rg -o --no-filename --hidden --pcre2 '^(?:#[ \t]*)?\K[A-Z][A-Z0-9_]*(?==)' -g '*
 # 1c, 4b: names nothing else holds; on/off keys with one value everywhere.
 if command -v python3 >/dev/null 2>&1; then python3 -B "$HERE/dead-names.py" . "$ENTRY"; else echo "NOT-RUN: 1c and 4b (python3 is not installed)"; fi
 say '1d candidates of group 1, by name (first 60)'
-rg --files -t ts -t js "${X[@]}" . | rg -v --pcre2 "$ENTRY" | while IFS= read -r f; do b=${f##*/}; b=${b%.*}; [ "$b" = index ] && { d=${f%/*}; b=${d##*/}; }; grep -qxF "$b" "$W/dcs-imported-prod.txt" || echo "$f"; done | head -60
+unnamed | cut -d' ' -f2- | sort | head -60
 
 exec 2>&3
 if [ -s "$W/err" ]; then echo; echo "== FAILED searches: these groups are blocked, never clean"; sort -u "$W/err" | head -20; exit 1; fi

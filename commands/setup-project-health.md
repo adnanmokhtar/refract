@@ -13,7 +13,7 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # /setup-project-health
 
-Is this repo's setup alive or rotting? Run the eleven checks, print one table, say what to do. `/setup-project --health` is an alias for this.
+Is this repo's setup alive or rotting? Run the twelve checks, print one table, say what to do. `/setup-project --health` is an alias for this.
 
 - **It never writes, not even logs.** A fix is a line under *Recommended actions* for the person to run.
   Refract scripts are run in their read-only mode only (`audit-setup.sh --read-only`; the others `--stdout`): plain, they write reports into the repo.

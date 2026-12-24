@@ -99,8 +99,9 @@ install's shape, not its trustworthiness.
 
 ### 2. It ships hooks that execute
 
-`/setup-project` installs 13 hook scripts into a target repository's `.claude/hooks/` and wires them
-into that repo's `.claude/settings.json` across `PreToolUse`, `PostToolUse`, `SessionStart`, `Stop`
+`/setup-project` installs the hook scripts of `templates/repo-baseline/.claude/hooks/` into a target
+repository's `.claude/hooks/` and wires them into that repo's `.claude/settings.json` across
+`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `SessionStart`, `PreCompact`, `SubagentStop`, `Stop`
 and `Notification`. From then on they run — with your user's privileges — on every matching agent
 tool call in that project.
 
@@ -112,21 +113,27 @@ Three of them are security gates that can **block** a tool call (exit 2):
 | `pre-edit-guard.sh` (PreToolUse: Edit/Write/MultiEdit) | Writes to `.env*`, `*.pem`, `*.key`, `*.crt`, `*.p12`, `id_rsa`, `credentials.json`, `.npmrc`, `.pypirc`, secrets directories, lockfiles, generated and minified files, `node_modules/`, binaries — **and the hook files themselves**, so an agent cannot disable its own guardrails by editing them. |
 | `secret-scan.sh` (PreToolUse: Edit/Write/MultiEdit) | Writes introducing a credential shape: `sk-ant-…`, `sk-…`, `AKIA…`/`ASIA…`, `AIza…`, `gh[pousr]_…`, `github_pat_…`, `xox[baprs]-…`, Twilio SIDs, `-----BEGIN … PRIVATE KEY-----`, JWTs, and connection strings with embedded `user:pass@host`. |
 
-The other ten (`post-edit-check`, `format-on-save`, `auto-test`, `session-start`,
-`update-session-log`, `verify-gate`, `notify`, `post-commit-learn`, `post-merge-learn`,
-`inject-path-rules`) are workflow hooks. `inject-path-rules.sh` is context-only and always exits 0.
+A fourth, `guard-irreversible.sh` (PreToolUse: Bash), does not block: it makes the tool **ask a
+person** before an infrastructure apply, a cluster or cloud change, a production deploy, a migration
+on a database that is not local, or a release tag.
+
+The others are workflow hooks. Some of them refuse too: `module-boundaries`, `test-lane`,
+`card-record-gate`, `verify-gate` (at the stop) and, inside a delivery run, `test-lock`,
+`artifact-ownership`, `judge-bash-guard`, `persist-review` and `persist-verdict`. The rest only add
+context, format, log or notify. Each script's header says what it does.
 
 **Mitigations:**
 
-- **Every gate is pinned by fixtures, and the fixtures run in CI.** `tests/hooks/run.sh` replays 40
-  cases — 17 for `guard-destructive`, 11 for `pre-edit-guard`, 7 for `secret-scan`, 5 for
-  `inject-path-rules` — on every push and pull request. The filename encodes the required exit code,
+- **Every gate is pinned by fixtures, and the fixtures run in CI.** `tests/hooks/run.sh` replays the
+  cases under `tests/hooks/cases/`, one folder per hook, `guard-destructive`, `guard-irreversible`,
+  `pre-edit-guard` and `secret-scan` among them, on every push and pull request. The filename encodes the required exit code,
   so a hook silently regressing to always-allow is a red build, not a field incident. If you report
   a bypass, the fix ships with a new fixture.
 - **The hooks are plain, readable bash** and they land in *your* repository under version control.
   You can read them, diff them, and delete them.
 - **Opt-outs are explicit and local**: `touch .claude/.no-guard-destructive`,
-  `.claude/.no-pre-edit-guard`, `.claude/.no-secret-scan`, `.claude/.no-path-rules`. Protected
+  `.claude/.no-guard-irreversible`, `.claude/.no-pre-edit-guard`, `.claude/.no-secret-scan`; for
+  another hook, the file its header names. Protected
   branches are configurable via `CLAUDE_PROTECTED_BRANCHES`.
 
 **Where it ends — read this part:**
