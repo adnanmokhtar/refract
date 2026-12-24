@@ -1,7 +1,7 @@
 ---
 description: fixture — the marker appears ONLY as fenced documentation; no live anchor
 ---
-# /review-changes
+# /add-endpoint
 
 This file TEACHES the marker convention, so it shows the markers inside a fence.
 A fenced marker is documentation, not an anchor this artifact carries — so the
@@ -17,7 +17,7 @@ anchored" by the injector, failed as an empty block by the auditor, forever.
 ```markdown
 <!-- project-specific:start -->
 ## Project-specific (anchored)
-- Architecture (`src/app.ts:1`): layered router → service → repository flow.
+- Architecture (`src/endpoint.ts:1`): layered router → service → repository flow.
 - Data access: a single DataSource is configured at app bootstrap.
 - Error handling: domain errors live under the core errors module.
 <!-- project-specific:end -->

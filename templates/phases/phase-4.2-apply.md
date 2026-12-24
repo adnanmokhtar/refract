@@ -52,10 +52,10 @@ note() { echo "  $1"; printf -- '- %s\n' "$1" >> .claude/_command-variants.md; }
 bash "$S/install-claim.sh" "$PWD" --reset
 for t in $TRACKS; do
   for kind in agents lenses rules; do                            # lenses are never reduced: agents read them
-    stage=$(mktemp -d)
+    stage=$(mktemp -d "${TMPDIR:-/tmp}/stage.XXXXXX") || exit 1
     for f in "$P/$t/$kind"/*.md; do n=$(basename "$f" .md)
       [ -f "$f" ] && { [ "$kind" = lenses ] || want "$t" "$kind" "$n"; } && cp "$f" "$stage/"; done
-    bash "$S/install-claim.sh" "$PWD" "$kind" "$t" "$stage" || { echo "HALT: $t/$kind collides (exit 4)"; exit 4; }
+    bash "$S/install-claim.sh" "$PWD" "$kind" "$t" "$stage" || { rc=$?; echo "HALT: install-claim.sh exit $rc on $t/$kind"; exit $rc; }
   done
   for f in "$P/$t"/commands/*.md; do [ -f "$f" ] || continue
     n=$(basename "$f" .md); want "$t" commands "$n" || continue
@@ -83,7 +83,6 @@ if grep -qE '^[[:space:]]*is_multi_track:[[:space:]]*true' "$PROFILE"; then
     [ -z "$roots" ] || for f in "$P/$t"/rules/*.md; do [ ! -f ".claude/rules/$(basename "$f")" ] || bash "$S/scope-rules.sh" ".claude/rules/$(basename "$f")" "$roots"; done
   done
 fi
-bash "$S/scope-domain-rules.sh" . --apply
 bash "$S/wire-rule-imports.sh" . --apply
 bash "$S/retarget-probes.sh" . --apply
 bash "$S/apply-study-decisions.sh" "$PWD" --rewrite-links
@@ -142,7 +141,7 @@ Last, after every copy:
 ~/.claude/scripts/apply-skill-overrides.sh "$TARGET_REPO" --apply
 ```
 
-It lists most skills by name only, so the main ones keep their descriptions. It only adds entries. Copy its last block into the report. `REFUSED`: report it, do not edit around it. It has no effect on skills that come from a plugin; say so.
+It lists most skills by name only, and only adds entries. Copy its last block into the report. `REFUSED`: report it, do not edit around it. It does not reach a plugin's skills; say so.
 
 ## 4.4 Technical domains
 
@@ -162,13 +161,14 @@ for sig in $(printf '%s\n%s\n' "$found" "$forced" | tr -d ' ' | grep -v '^$' | s
   fi
   if [ -z "$conf" ]; then printf '%s\n' "$forced" | grep -qx "$sig" && conf="forced by --include" || { echo "- ❌ $sig: no confidence row" >> "$R"; continue; }; fi
   for kind in lenses rules ai-patterns; do
-    bash "$S/install-claim.sh" "$PWD" "$kind" "domain:$sig" "$D/$sig/$kind" || { echo "HALT: domain $sig/$kind collides (exit 4)"; exit 4; }
+    bash "$S/install-claim.sh" "$PWD" "$kind" "domain:$sig" "$D/$sig/$kind" || { rc=$?; echo "HALT: install-claim.sh exit $rc on domain $sig/$kind"; exit $rc; }
   done
   mkdir -p .claude/commands
   for f in "$D/$sig"/commands/*.md; do [ -f "$f" ] || continue; d=".claude/commands/$(basename "$f")"
     if [ ! -e "$d" ]; then cp "$f" "$d"; elif ! cmp -s "$f" "$d"; then echo "  kept: $d, domain $sig's copy not installed"; fi; done
   echo "- ✅ $sig: applied ($conf)" >> "$R"
 done
+bash "$S/scope-domain-rules.sh" . --apply
 bash "$S/apply-study-decisions.sh" "$PWD" --rewrite-links
 ```
 

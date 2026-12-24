@@ -51,7 +51,7 @@ code. No match, or more files breaking it than following it: `warn`, with both c
 | `CLAUDE.md` | 200 lines | `fail` |
 | `ai/_session-digest.md` | 300 lines | `fail` |
 | Other `ai/` files, decisions excepted | 300 lines each | `fail` |
-| Files in `ai/` | 50 | `fail` |
+| `ai/` files the setup did not bring (baseline, pack or domain) | 50 | `fail` |
 | `.claude/rules/` without `paths:`, together | 12,000 tokens (bytes ÷ 4) | `warn` |
 
 **5. Dead files.** An `ai/` file with no commit in 180 days that `CLAUDE.md`, the conventions and the rules never name: `warn`. Never delete one.

@@ -132,7 +132,7 @@ files_identical() {
 # target with no matching id in baseline are left alone (user-defined sections).
 sync_managed_regions() {
   local baseline="$1" target="$2" tmp
-  tmp=$(mktemp)
+  tmp=$(mktemp "${TMPDIR:-/tmp}/baseline-sync.XXXXXX")
   awk -v BASELINE="$baseline" '
     BEGIN {
       # Pre-load baseline blocks keyed by id="X"
@@ -318,10 +318,10 @@ while IFS= read -r src; do
   if [[ $STRICT -eq 1 ]]; then
     strict_violations=$((strict_violations + 1))
   fi
-# `*.py` is listed because .claude/scripts/ ships executables (gate-check.py, test-integrity.py,
-# standards-check.py): the extension list once stopped at `*.sh`, and a baseline script that the
-# Stop hook calls would have reached no project while every ADD row read like a success.
-done < <(find -L "$BASELINE_ROOT" -type f \( -name '*.md' -o -name '*.json' -o -name '*.yml' -o -name '*.yaml' -o -name '*.sh' -o -name '*.py' \) | sort)
+# Every file of the baseline is delivered; the exceptions are named. An extension list used to stand
+# here and dropped, in silence, each kind it did not know: first the `*.py` scripts the Stop hook
+# calls, then the extensionless git hooks and `.claude/.gitignore`.
+done < <(find -L "$BASELINE_ROOT" -type f ! -name '.baseline-hashes' ! -name '.gitkeep' ! -name '.DS_Store' ! -name '*.tpl' ! -name '*.pyc' | sort)
 
 echo ""
 echo "=== summary ==="
@@ -383,7 +383,9 @@ if [[ -f "$SELF_DIR/task-file.py" ]] && command -v python3 >/dev/null 2>&1; then
   policy_apply=""
   [[ $APPLY -eq 1 && "$MODE" == "create" ]] && policy_apply="--apply"
   policy_out="$(python3 "$SELF_DIR/task-file.py" policy --init --repo="$TARGET" $policy_apply 2>&1)" || policy_rc=$?
-  printf '%s\n' "$policy_out" | sed 's/^/  /'
+  # A run that sets nothing here prints only the closing line: the dry-run text of the command it
+  # asked would read as if this whole run were dry.
+  [[ -z "$policy_apply" && $APPLY -eq 1 && $policy_rc -eq 0 ]] || printf '%s\n' "$policy_out" | sed 's/^/  /'
   if [[ $policy_rc -ne 0 ]]; then
     echo "  WARN askPolicy not written (exit $policy_rc) — runs keep today's behaviour until it is set by hand."
   elif [[ -z "$policy_apply" ]] && grep -qE "would (write|add)" <<<"$policy_out"; then

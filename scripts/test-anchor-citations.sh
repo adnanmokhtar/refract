@@ -145,7 +145,7 @@ printf 'x\n'         > "$P1/.husky/_/husky.sh"
 printf '{}\n'        > "$P1/.playwright-mcp/trace.json"
 printf 'readme\n'    > "$P1/new-architecture-standalone/README.md"
 printf 'svg\n'       > "$P1/src/assets/logo.svg"
-for i in 1 2 3 4 5 6 7 8 9 10; do printf 'export const x%s = %s // artifact\n' "$i" "$i" > "$P1/src/components/C$i.ts"; done
+for i in 1 2 3 4 5 6 7 8 9 10; do printf 'export const x%s = %s\n' "$i" "$i" > "$P1/src/components/PageC$i.ts"; done
 for i in 1 2 3; do printf '<template><div/></template>\n' > "$P1/src/views/V$i.vue"; done
 printf 'export const useX = () => {}\n' > "$P1/src/composables/useX.ts"
 printf '{"name":"spa"}\n' > "$P1/package.json"
@@ -175,7 +175,7 @@ esac
 say "§ 2  an old source list, comma- or space-separated, is retired; a hand-extended one stays"
 P2="$TD/spa-legacy"
 mkdir -p "$P2"/src/{assets,components,composables}
-for i in 1 2 3; do printf 'export const y%s = %s // artifact\n' "$i" "$i" > "$P2/src/components/D$i.ts"; done
+for i in 1 2 3; do printf 'export const y%s = %s\n' "$i" "$i" > "$P2/src/components/PageD$i.ts"; done
 printf '{"name":"legacy"}\n' > "$P2/package.json"
 seed_setup "$P2" .claude .claude/commands src src/assets src/components src/composables
 seed_cite() {  # $1=name $2=the line
@@ -207,7 +207,7 @@ say "§ 3  monorepo — no regression on the layout that was already correct"
 P3="$TD/mono"
 mkdir -p "$P3"/apps/{master,tenant}/src "$P3"/libs/database/src "$P3/chrome-extension" "$P3/caddy"
 for i in 1 2 3 4 5; do printf 'export class M%s {}\n' "$i" > "$P3/apps/master/src/m$i.ts"; done
-for i in 1 2 3 4 5 6 7 8; do printf 'export class T%s {} // artifact\n' "$i" > "$P3/apps/tenant/src/t$i.ts"; done
+for i in 1 2 3 4 5 6 7 8; do printf 'export class T%s {}\n' "$i" > "$P3/apps/tenant/src/endpoint-t$i.ts"; done
 for i in 1 2 3; do printf 'export class L%s {}\n' "$i" > "$P3/libs/database/src/l$i.ts"; done
 for i in 1 2 3 4; do printf 'console.log(%s)\n' "$i" > "$P3/chrome-extension/bg$i.js"; done
 printf 'reverse proxy\n' > "$P3/caddy/Caddyfile"
@@ -237,7 +237,7 @@ esac
 say "§ 4  a source list naming a directory that does not exist leaves the block"
 P4="$TD/stale"
 mkdir -p "$P4/src/components"
-for i in 1 2 3; do printf 'export const z%s = %s // artifact\n' "$i" "$i" > "$P4/src/components/E$i.ts"; done
+for i in 1 2 3; do printf 'export const z%s = %s\n' "$i" "$i" > "$P4/src/components/PageE$i.ts"; done
 printf '{"name":"stale"}\n' > "$P4/package.json"
 seed_setup "$P4" .claude .claude/commands src src/components
 cat > "$P4/.claude/commands/add-page.md" <<'ART'
@@ -280,8 +280,8 @@ seed_setup "$P10" src src/components
 mkdir -p "$P10/.claude/agents"
 cat > "$P10/.claude/agents/ui-reviewer.md" <<'ART'
 ---
-name: ui-reviewer
-description: Reviews components.
+name: components-reviewer
+description: Fixture agent.
 ---
 
 # ui-reviewer
@@ -321,8 +321,8 @@ seed_setup "$P11" apps apps/web
 mkdir -p "$P11/.claude/agents"
 cat > "$P11/.claude/agents/ui-reviewer.md" <<'ART'
 ---
-name: ui-reviewer
-description: Reviews components.
+name: components-reviewer
+description: Fixture agent.
 ---
 
 # ui-reviewer
@@ -345,7 +345,7 @@ esac
 say "§ 6  an anchored artifact with neither generator line gains both, and keeps its own"
 P6="$TD/no-cite"
 mkdir -p "$P6/src/components"
-for i in 1 2 3; do printf 'export const w%s = %s // artifact\n' "$i" "$i" > "$P6/src/components/F$i.ts"; done
+for i in 1 2 3; do printf 'export const w%s = %s\n' "$i" "$i" > "$P6/src/components/PageF$i.ts"; done
 printf '{"name":"nocite"}\n' > "$P6/package.json"
 seed_setup "$P6" .claude .claude/commands src src/components
 cat > "$P6/.claude/commands/add-page.md" <<'ART'
@@ -468,6 +468,7 @@ while IFS= read -r src; do
   [ -f "$P8/.claude/$kind/$bn" ] && continue
   cp "$src" "$P8/.claude/$kind/$bn"
   cp "$src" "$P8/orig/$kind-$bn"
+  printf 'export const s = 1\n' > "$P8/src/components/${bn%.md}.ts"   # its subject is in this code
   n8=$((n8+1))
   [ "$n8" -ge 6 ] && break
 done < <(find -L "$REPO_ROOT/templates/packs" -maxdepth 3 \( -path '*/commands/*.md' -o -path '*/agents/*.md' \) -type f 2>/dev/null | sort)
@@ -531,6 +532,7 @@ say "§ 9  a legacy anchor with no per-artifact line is upgraded in place"
 P9="$TD/legacy-anchor"
 mkdir -p "$P9/.claude/agents" "$P9/src/components"
 for i in 1 2 3; do printf 'export class Widget%s {}\n' "$i" > "$P9/src/components/W$i.ts"; done
+for i in tenant auth cache; do printf 'export const %s = 1\n' "$i" > "$P9/src/components/$i.ts"; done
 printf '{"name":"legacy-anchor"}\n' > "$P9/package.json"
 seed_setup "$P9" .claude .claude/agents src src/components
 n9=0
@@ -560,7 +562,7 @@ for i, l in enumerate(t):
 open(dst, "w", encoding="utf-8").write("\n".join(t[:at] + blk + t[at:]))
 PY9
   n9=$((n9+1)); [ "$n9" -ge 3 ] && break
-done < <(find -L "$REPO_ROOT/templates/packs" -maxdepth 3 -path '*/agents/*.md' -type f 2>/dev/null | sort)
+done < <(find -L "$REPO_ROOT/templates/packs" -maxdepth 3 \( -name tenant-isolation-reviewer.md -o -name auth-reviewer.md -o -name caching-architect.md \) -type f 2>/dev/null | sort)
 before9=$(for f in "$P9"/.claude/agents/*.md; do awk '/project-specific:start/,/project-specific:end/' "$f" | shasum | cut -c1-12; done | sort -u | grep -c .)
 out9=$(bash "$ANCHORS" "$P9" --apply 2>&1)
 after9=$(for f in "$P9"/.claude/agents/*.md; do awk '/project-specific:start/,/project-specific:end/' "$f" | shasum | cut -c1-12; done | sort -u | grep -c .)
@@ -598,7 +600,7 @@ fi
 # and key type (learning KN-13 / KN-14). A block that copies nothing cannot go stale that way.
 say "§ 12  a long block becomes the short one; hand-written lines and a 2nd run stay"
 P12="$TD/shorten"
-mkdir -p "$P12/src/app"; printf 'x // artifact\n' > "$P12/src/app/a.ts"; printf '{"name":"re"}\n' > "$P12/package.json"
+mkdir -p "$P12/src/app"; printf 'x\n' > "$P12/src/app/a.ts"; printf '{"name":"re"}\n' > "$P12/package.json"
 seed_setup "$P12" .claude .claude/commands src src/app
 A12="$P12/.claude/commands/add-page.md"
 printf '%s\n' '> - Our rule: orders never import billing internals.' '' '- **Naming**: a person wrote this one too.' \
@@ -610,7 +612,6 @@ cat > "$TD/p12-want" <<'WANT'
 <!-- project-specific:start -->
 ## Project-specific (auto-generated)
 
-> - **Relevance UNCONFIRMED**: none of `x` occurs in this codebase.
 > - **Project facts**: read § Architecture and § Naming in `.claude/codebase-profile.md` before you act; this block does not repeat them.
 > - Our rule: orders never import billing internals.
 
@@ -654,7 +655,7 @@ fi
 # headers on a real monorepo).
 say "§ 13  no generator header stays in a block"
 P13="$TD/legacy-header"
-mkdir -p "$P13/src/app"; printf 'x\n' > "$P13/src/app/a.ts"; printf '{"name":"lh"}\n' > "$P13/package.json"
+mkdir -p "$P13/src/app"; printf 'x\n' > "$P13/src/app/page.ts"; printf '{"name":"lh"}\n' > "$P13/package.json"
 seed_setup "$P13" .claude .claude/commands src src/app
 printf '' | seed_long_artifact "$P13" add-page
 A13="$P13/.claude/commands/add-page.md"
@@ -730,9 +731,9 @@ esac
 # ── § 16  --check: writes nothing, needs no scan, exits 1 on a stale facet, 0 when current ──
 say "§ 16  --check reports stale anchors without writing, and passes when they are current"
 P16="$TD/check"
-mkdir -p "$P16/src/app"; printf 'export const a = 1\n' > "$P16/src/app/a.ts"; printf '{"name":"ck"}\n' > "$P16/package.json"
+mkdir -p "$P16/src/app"; printf 'export const a = 1\n' | tee "$P16/src/app/page.ts" > "$P16/src/app/endpoint.ts"; printf '{"name":"ck"}\n' > "$P16/package.json"
 seed_setup "$P16" src src/app
-seed_artifact "$P16" add-page; seed_artifact "$P16" review-changes
+seed_artifact "$P16" add-page; seed_artifact "$P16" add-endpoint
 bash "$ANCHORS" "$P16" --apply >/dev/null 2>&1
 mv "$P16/.claude/_codebase-scan.md" "$TD/p16-scan"
 out16=$(bash "$ANCHORS" "$P16" --check 2>&1); rc16=$?
@@ -752,7 +753,7 @@ out16=$(bash "$ANCHORS" "$P16" --check 2>&1); rc16=$?
 h16b=$(cat "$P16"/.claude/commands/*.md | shasum)
 if [ "$rc16" -eq 1 ] && [ "$h16a" = "$h16b" ] \
    && printf '%s\n' "$out16" | grep -q '^  STALE .*add-page.md  (long form: ' \
-   && printf '%s\n' "$out16" | grep -q '^  STALE .*review-changes.md  (the profile sections'; then
+   && printf '%s\n' "$out16" | grep -q '^  STALE .*add-endpoint.md  (the profile sections'; then
   ok "§16 a long block and a pointer to a missing section are both STALE, and no byte is written"
 else
   bad "§16 a long block and a dead pointer are STALE" "rc $rc16, bytes $([ "$h16a" = "$h16b" ] && echo unchanged || echo CHANGED): $(printf '%s\n' "$out16" | grep STALE | tr '\n' ' ')"
@@ -764,10 +765,10 @@ bash "$ANCHORS" "$P16" --apply >/dev/null 2>&1; bash "$ANCHORS" "$P16" --check >
 # ── § 17  --only limits the run to the kinds named ───────────────────────────────────────────
 say "§ 17  --only <kind> touches that kind alone"
 P17="$TD/only"
-mkdir -p "$P17/src/app" "$P17/.claude/agents"; printf 'export const a = 1\n' > "$P17/src/app/a.ts"; printf '{"name":"on"}\n' > "$P17/package.json"
+mkdir -p "$P17/src/app" "$P17/.claude/agents"; printf 'export const a = 1\n' | tee "$P17/src/app/page.ts" > "$P17/src/app/tenant.ts"; printf '{"name":"on"}\n' > "$P17/package.json"
 seed_setup "$P17" src src/app
 seed_artifact "$P17" add-page
-first_agent=$(find -L "$REPO_ROOT/templates/packs" -maxdepth 3 -path '*/agents/*.md' -type f ! -name '_*' 2>/dev/null | sort | head -1)
+first_agent=$(find -L "$REPO_ROOT/templates/packs" -maxdepth 3 -path '*/agents/tenant-isolation-reviewer.md' -type f 2>/dev/null | sort | head -1)
 cp "$first_agent" "$P17/.claude/agents/"
 bash "$ANCHORS" "$P17" --apply --only agents >/dev/null 2>&1
 if grep -q '^<!-- project-specific:start -->' "$P17/.claude/agents/$(basename "$first_agent")" \
@@ -785,7 +786,7 @@ fi
 # ── § 18  the idioms line ────────────────────────────────────────────────────────────────────
 say "§ 18  the generator's idioms and placeholder lines go; one a person rewrote stays"
 P18="$TD/idioms"
-mkdir -p "$P18/src/app"; printf 'export const a = 1\n' > "$P18/src/app/a.ts"; printf '{"name":"id"}\n' > "$P18/package.json"
+mkdir -p "$P18/src/app"; printf 'export const a = 1\n' > "$P18/src/app/page.ts"; printf '{"name":"id"}\n' > "$P18/package.json"
 seed_setup "$P18" src src/app
 TAGGED='> - **Detected load-bearing idioms** (`_extracted-idioms.md`): `BaseRepository`'
 PLAIN='> - **Detected load-bearing idioms**: `BaseRepository` (`src/db/base.ts:3`), `Money` (`src/money.ts:1`)'
@@ -819,7 +820,7 @@ fi
 # history), or an earlier run recorded writing it (`.claude/_anchor-manifest.tsv`).
 say "§ 19  hand-written facets are kept and listed; generator-written ones go"
 P19="$TD/handfacet"
-mkdir -p "$P19/src/app"; printf 'x\n' > "$P19/src/app/a.ts"; printf '{"name":"hf"}\n' > "$P19/package.json"
+mkdir -p "$P19/src/app"; printf 'x\n' > "$P19/src/app/page.ts"; printf '{"name":"hf"}\n' > "$P19/package.json"
 seed_setup "$P19" .claude .claude/commands src src/app
 printf '' | seed_long_artifact "$P19" add-page
 ( cd "$P19" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm v1 )
@@ -851,6 +852,32 @@ if ! grep -q '^> - \*\*Testing\*\*' "$A19" && [ ! -f "$P19/.claude/_anchor-manif
 else
   bad "§19 once the profile holds the text, the copy goes" "$(block_of "$A19"; ls "$P19/.claude")"
 fi
+
+# ── § 22  a subject that is not here gets no block ─────────────────────────────────────────────
+# MEASURED on a 13-file API: 245 files got a block, 213 of them saying only "UNCONFIRMED" or citing
+# `first` and `start`, words of the description; and a block put before a `## ` inside a ``` fence
+# was invisible to every reader, so each run added one more.
+say "§ 22  no subject here, no block; an empty old block goes; a fenced heading is not a heading"
+P22="$TD/no-subject"
+mkdir -p "$P22/src/app"; printf 'export const first = 1; const start = 2\n' > "$P22/src/app/page.ts"; printf '{"name":"ns"}\n' > "$P22/package.json"
+seed_setup "$P22" src src/app
+seed_artifact "$P22" add-endpoint; seed_artifact "$P22" fix-bug
+sed 's/^description: .*/description: Finds the first start of a page./' "$P22/.claude/commands/fix-bug.md" > "$TD/p22" && cp "$TD/p22" "$P22/.claude/commands/fix-bug.md"
+cp "$P22/.claude/commands/add-endpoint.md" "$TD/p22-endpoint"
+printf -- '---\nname: add-page\n---\n\n```markdown\n## An example\n```\n\nDo the thing.\n' > "$P22/.claude/commands/add-page.md"
+printf '' | seed_long_artifact "$P22" add-module
+m22=$(bash "$ANCHORS" "$P22/" --missing 2>&1)   # a trailing slash is the same repo
+printf '%s\n' "$m22" | grep -q '^  MISSING commands/add-page' && printf '%s\n' "$m22" | grep -q '^missing: 1$' \
+  && ok "§22 --missing lists the one file whose subject is here" || bad "§22 --missing lists the one file whose subject is here" "$(printf '%s' "$m22" | tail -4 | tr '\n' ' ')"
+bash "$ANCHORS" "$P22" --apply >/dev/null 2>&1
+cmp -s "$TD/p22-endpoint" "$P22/.claude/commands/add-endpoint.md" && cmp -s "$TD/p22" "$P22/.claude/commands/fix-bug.md" \
+  && ok "§22 no subject here, or only words of the description: as shipped" || bad "§22 no subject here: as shipped"
+! grep -q 'project-specific' "$P22/.claude/commands/add-module.md" && grep -rq 'add-module' "$P22"/.claude/backups/anchors-*/_removed-blocks.txt \
+  && ok "§22 a block with nothing but generator lines went, and is recorded" || bad "§22 an empty old block went and is recorded" "$(block_of "$P22/.claude/commands/add-module.md")"
+[ "$(sed -n '4p' "$P22/.claude/commands/add-page.md")" = '<!-- project-specific:start -->' ] \
+  && ok "§22 the block stands above the fenced example, not in it" || bad "§22 the block stands above the fenced example" "$(head -12 "$P22/.claude/commands/add-page.md" | tr '\n' '|')"
+h22=$(cat "$P22"/.claude/commands/*.md | shasum); bash "$ANCHORS" "$P22" --apply >/dev/null 2>&1
+[ "$h22" = "$(cat "$P22"/.claude/commands/*.md | shasum)" ] && ok "§22 a second run changes no byte" || bad "§22 a second run changes no byte"
 
 # ── § 5  every cited directory must resolve on disk, in every fixture above ──────────────
 say "§ 5  every emitted citation resolves on disk"
@@ -916,8 +943,8 @@ if [ "${leaks20:-x}" = "15" ] && [ "$kinds20" = "orders/unknownThing×5 pkg/Vend
 else
   bad "§20 the leak verdicts changed" "leaks=${leaks20:-none} kinds=[$kinds20]"
 fi
-if [ "$finds20" -eq 1 ]; then
-  ok "§20 one find walks the tree for 10 basename citations across 5 artifacts"
+if [ "$finds20" -le 2 ]; then   # the leak scan's own, and one of apply-anchors.sh --missing
+  ok "§20 the tree is walked at most twice for 10 basename citations across 5 artifacts"
 else
   bad "§20 the tree is walked once per citation, not once per run" "find walked the target ${finds20:-0} time(s)"
 fi
@@ -960,14 +987,14 @@ fi
 # ── § 21  short, specific to the kind, and honest when the profile is empty ───────────────────
 say "§ 21  at most 60 words, the right profile sections per kind, exit 3 with none"
 P21="$TD/short"
-mkdir -p "$P21/src/app"; printf 'export const a = 1 // artifact\n' > "$P21/src/app/a.ts"; printf '{"name":"sh"}\n' > "$P21/package.json"
+mkdir -p "$P21/src/app"; for i in page endpoint migration flaky error; do printf 'export const a = 1\n' > "$P21/src/app/$i.ts"; done; printf '{"name":"sh"}\n' > "$P21/package.json"
 seed_setup "$P21" src src/app
-for n in add-test add-migration add-page fix-bug add-endpoint; do seed_artifact "$P21" "$n"; done
+for n in flaky-test-hunt add-migration add-page triage-errors add-endpoint; do seed_artifact "$P21" "$n"; done
 bash "$ANCHORS" "$P21" --apply >/dev/null 2>&1
 max21=0
 for f in "$P21"/.claude/commands/*.md; do w=$(block_of "$f" | wc -w | tr -d ' '); [ "$w" -gt "$max21" ] && max21=$w; done
 [ "$max21" -gt 0 ] && [ "$max21" -le 60 ] && ok "§21 the longest block is $max21 words" || bad "§21 the longest block is at most 60 words" "$max21"
-for pair in 'add-test:Testing' 'add-migration:Data access' 'add-page:Architecture' 'fix-bug:Error handling' 'add-endpoint:Architecture'; do
+for pair in 'flaky-test-hunt:Testing' 'add-migration:Data access' 'add-page:Architecture' 'triage-errors:Error handling' 'add-endpoint:Architecture'; do
   n="${pair%%:*}"; s="${pair#*:}"
   grep -qF "**Project facts**: read § $s" "$P21/.claude/commands/$n.md" && ok "§21 $n → § $s" \
     || bad "§21 $n → § $s" "$(grep 'Project facts' "$P21/.claude/commands/$n.md")"
@@ -985,13 +1012,13 @@ grep -qF 'read § Frontend and § Architecture in' "$P21/.claude/commands/add-pa
   && ok "§21 a UI command is sent to the web section once there is one" || bad "§21 the web section" "$(grep 'Project facts' "$P21/.claude/commands/add-page.md")"
 # a person's own pointer wording is theirs
 sed 's/^> - \*\*Project facts\*\*.*/> - **Project facts**: the money rules are in `ai\/money.md`; the rest is in `.claude\/codebase-profile.md`./' \
-  "$P21/.claude/commands/fix-bug.md" > "$TD/p21" && cp "$TD/p21" "$P21/.claude/commands/fix-bug.md"
+  "$P21/.claude/commands/triage-errors.md" > "$TD/p21" && cp "$TD/p21" "$P21/.claude/commands/triage-errors.md"
 bash "$ANCHORS" "$P21" --apply >/dev/null 2>&1; bash "$ANCHORS" "$P21" --check >/dev/null 2>&1; rc21=$?
-[ "$rc21" -eq 0 ] && cmp -s "$TD/p21" "$P21/.claude/commands/fix-bug.md" \
-  && ok "§21 a pointer a person reworded is kept and is not stale" || bad "§21 a pointer a person reworded is kept" "$(grep 'Project facts' "$P21/.claude/commands/fix-bug.md")"
+[ "$rc21" -eq 0 ] && cmp -s "$TD/p21" "$P21/.claude/commands/triage-errors.md" \
+  && ok "§21 a pointer a person reworded is kept and is not stale" || bad "§21 a pointer a person reworded is kept" "$(grep 'Project facts' "$P21/.claude/commands/triage-errors.md")"
 # nothing in the profile: exit 3, its message, and an audit that refuses the empty block
 P21Z="$TD/zero"
-mkdir -p "$P21Z/src/app"; printf 'export const a = 1 // artifact\n' > "$P21Z/src/app/a.ts"; printf '{"name":"z"}\n' > "$P21Z/package.json"
+mkdir -p "$P21Z/src/app"; printf 'export const a = 1\n' > "$P21Z/src/app/page.ts"; printf '{"name":"z"}\n' > "$P21Z/package.json"
 seed_setup "$P21Z" src src/app; seed_artifact "$P21Z" add-page
 printf '# Codebase profile\n\n## Notes\nnothing yet\n' > "$P21Z/.claude/codebase-profile.md"
 out21=$(bash "$ANCHORS" "$P21Z" --apply 2>&1); rc21=$?

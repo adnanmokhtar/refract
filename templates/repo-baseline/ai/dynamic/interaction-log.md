@@ -1,4 +1,5 @@
 # Interaction log
+<!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
 High-level summary of completed AI-assisted tasks across sessions. Different from `session-log.md` (raw branch + files-changed dump): this is the curated "what was actually accomplished + what was decided + what was learned" record.
 

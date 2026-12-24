@@ -45,7 +45,7 @@ disable-model-invocation: true
 # /setup-project ["<intent>"] [flags]
 
 **The code that exists is the truth. Extract first, plan second, write third.** The repo's base classes, names, layers and test habits
-win; a pack fills what is missing and bends to them. Every file written cites real paths and names from this repo.
+win; a pack fills what is missing and bends to them. What is written about this repo cites its real paths.
 
 Rare cases are in [`setup-project-full.md`](../templates/snippets/setup-project-full.md) (`.claude/templates/snippets/`, else
 `~/.claude/templates/snippets/`): open only the section named here.
@@ -54,7 +54,8 @@ Rare cases are in [`setup-project-full.md`](../templates/snippets/setup-project-
 |---|---|
 | none | Detect the mode |
 | `--create` `--enhance` `--refresh` `--refine` `--upgrade` | Force the mode |
-| `--dry-run` | The plan. Only the preflight's backup and reports are written |
+| `--dry-run` | Stops at the plan. Writes the backup, the reports and the Phase 2 profile, nothing else |
+| `--yes` | Approves the plan in advance |
 | `--include=<pack>` | **Adds** a pack; never narrows the run. `--refresh --include=x` does both |
 | `--tools=<list>` · `--add-tool=<name>` | Which other tools to write for · add one |
 | `--no-adapters` | Skip the other tools' files; pass it to the audit too |
@@ -69,42 +70,43 @@ The other flags and which wins when two clash: `templates/quick-start.md`.
 
 Read `templates/critical-execution-rules.md` first, then each phase file only when its step comes. `$TARGET_REPO` is named in every call,
 never defaulted; for a repo you are not standing in, open sheet § *Another repo*. The working tree is clean before you start:
-git is the way back.
+git is the way back. No git: offer `git init` and a commit.
 
-1. **Phase 1, detect the mode and shape** (`templates/phases/phase-1-detect-mode.md`, the only authority on which mode). Reads only. Say the mode.
-2. **Phase 0.0, preflight, in every mode.** Pass the mode, or it defaults to `refresh`; pass no packs, it detects them.
+1. **Phase 1, detect the mode and shape** (`templates/phases/phase-1-detect-mode.md`). Reads only. Say the mode.
+2. **Phase 0.0, preflight, in every mode.** Pass the mode, or it defaults to `refresh`, and this run's `--dry-run`; no packs, it detects them.
 
    ```bash
    ~/.claude/scripts/run-preflight.sh "$TARGET_REPO" --mode=$MODE
    ```
 
-   It backs up what exists and writes four reports into `.claude/`, which are Phase 4's work list: `_pack-coverage-report.md`,
+   Without `--dry-run` it also adds to `.mcp.json` and to an existing profile's track list, and retires merged agents. It
+   backs up what exists and writes four reports into `.claude/`, which are Phase 4's work list: `_pack-coverage-report.md`,
    `_refresh-extract.md`, `_study-existing-report.md`, `_codebase-scan.md` (fill its open sections; section 15 needs at least 3
    recommendations).
 3. **Phase 0.1–0.2, extract prior knowledge**: REFRESH, REFINE and UPGRADE only (`phase-0-backup-extract.md`). Fill
-   `_refresh-extract.md`; do not make a second file.
+   `_refresh-extract.md`.
 4. **Phase 2, profile the code** (`phase-2-profile.md`): `.claude/codebase-profile.md`. CREATE profiles the prompt.
 5. **Phase 3, plan** (`phase-3-plan.md`): show what is added, merged, kept and skipped. Ask only what nothing in the repo answers, once.
-   **Wait for the person's OK before anything is applied.** `--dry-run` stops here.
+   **Wait for the person's OK before anything is applied** (`--yes` is that OK).
 6. **Phase 4, apply** (`phase-4-apply.md` names the file of each sub-step). These scripts MUST run, in this order:
 
    ```bash
-   ~/.claude/scripts/apply-study-decisions.sh "$TARGET_REPO" --apply
-   ~/.claude/scripts/apply-baseline-sync.sh "$TARGET_REPO" --apply --mode=$MODE
-   ~/.claude/scripts/apply-anchors.sh "$TARGET_REPO" --apply
-   python3 ~/.claude/scripts/check-installed-refs.py "$TARGET_REPO"
+   ~/.claude/scripts/apply-study-decisions.sh "$TARGET_REPO" --apply                 # 4.1
+   ~/.claude/scripts/apply-baseline-sync.sh "$TARGET_REPO" --apply --mode=$MODE      # 4.1
+   ~/.claude/scripts/apply-anchors.sh "$TARGET_REPO" --apply                         # 4.6, after every copy of 4.2 to 4.5
+   python3 ~/.claude/scripts/check-installed-refs.py "$TARGET_REPO"                  # 4.6
    ```
 
    - The first adds missing files and merges changed ones. A line the framework never wrote is the team's and stays byte for byte;
      what it cannot decide is DEFERRED to you. Sheet § *Study rows*.
-   - The second installs hooks and settings and calls `wire-rule-imports.sh`. If it prints `askPolicy: not set`, copy that line word for
-     word into the final report; never set it for the team.
-   - The third writes each file's project-specific block from the profile.
-   - The last lists every command or rule an installed file names that is not here. Point the line at the installed equivalent, or record
-     `UNRESOLVED-REF <file> <ref>` in `.claude/_phase-4-6-decisions.md` and report it.
+   - The second installs hooks and settings and calls `wire-rule-imports.sh`. Copy its
+     `askPolicy: not set` line into the report; never set it for the team.
+   - The third writes a block where a file's subject is in this code, and nowhere else.
+   - The last lists each command or rule a file names that is not here, and its pack. Point the line at one that is, or
+     add `--record`.
    - A non-zero exit: `phase-4.0-preflight.md` § Exit-code contract says halt or go on.
-7. **Phase 5, verify** (`phase-5-verify.md`). Audit, sync the adapters, audit again. First run the sync without `--apply`: a file a person
-   edited by hand in its `REFRESH` rows is about to be replaced, so name it in the report with its backup.
+7. **Phase 5, verify** (`phase-5-verify.md`). Audit, sync the adapters, audit again. First run the sync without `--apply`: a hand-edited file
+   in its `REFRESH` rows is about to be replaced; report it with its backup.
 
    ```bash
    ~/.claude/scripts/audit-setup.sh "$TARGET_REPO" --mode=$MODE
@@ -113,8 +115,7 @@ git is the way back.
    ```
 
    In the first audit a C2m or C2h failure only means the adapters have not run. The **last** audit's exit code is the verdict. For each
-   `MISSING-AUTHOR` row, read `~/.claude/commands/setup-project-adapters.md`, do it in this session, then audit once more. A shortfall is
-   retried once, then reported.
+   `MISSING-AUTHOR` row, read `~/.claude/commands/setup-project-adapters.md`, do it in this session, then audit once more.
 
    Adapters are skipped only by `--no-adapters` (add it to both audits), `claude_config.adapters: false` in `.claude/settings.json`,
    or no other tool enabled.
@@ -122,8 +123,6 @@ git is the way back.
    (`phase-6-learn.md`) keeps it current.
 
 ## Mode → ceremony
-
-Run the mode's own steps, not a heavier or a lighter set.
 
 | Mode | When | What it does |
 |---|---|---|
@@ -139,8 +138,8 @@ A row you decide not to apply goes in `.claude/_refresh-decisions.md` with its r
 ## Never report success when
 
 1. The last audit is not 0.
-2. An anchor block is empty, a placeholder, or names things this repo does not have (another project's names included).
-3. One of the scripts above did not run, or the steps run were another mode's. No script checks this one: check it yourself.
+2. A project block is empty, a placeholder, or names things this repo does not have (another project's names included).
+3. One of the scripts above did not run, or another mode's steps did. No script checks this.
 4. Adapters are enabled and their files are missing.
 5. A decision or pattern file in the backup is gone from the repo.
 

@@ -1,4 +1,5 @@
 # Feedback learned (project-scoped)
+<!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
 User corrections taken during AI-assisted work — captured here so future sessions / other agents don't repeat the same mistake.
 

@@ -17,7 +17,7 @@ Phase 1 runs before this one: 0.0 needs its mode.
 ~/.claude/scripts/run-preflight.sh "$TARGET_REPO" --mode=$MODE
 ```
 
-- Give it no pack list: Phase 3 has not chosen one, and a guess turns detection off and narrows every report. `--include=<keys>` and `--force` pass through.
+- Give it no pack list: a guess turns detection off and narrows every report. `--include=<keys>`, `--force` and `--dry-run` pass through.
 - Exit codes: `phase-4.0-preflight.md` § Exit-code contract.
 
 Read what it wrote in `.claude/`. The reports decide, not your memory of the repo:
@@ -27,7 +27,7 @@ Read what it wrote in `.claude/`. The reports decide, not your memory of the rep
 | `_pack-coverage-report.md` | Which pack files are missing here | nothing |
 | `_study-existing-report.md` | What to do with each file that is in both | nothing |
 | `_codebase-scan.md` | What the code looks like | sections 8 to 15; 15 holds at least 3 structural recommendations on a repo that is not trivial |
-| `_refresh-extract.md` | What must be kept | sections 2 to 12, in 0.2 |
+| `_refresh-extract.md` | What must be kept | sections 2 to 12, in 0.2; CREATE and ENHANCE: only 9, with a V1 to V2 layout |
 | `_mcp-recommendations.md` | Which MCP servers the repo's evidence supports, and what was written | nothing. Name each row of its Unwired section to the person: nothing was configured for it |
 
 **If any report has an actionable item, "no work to do" is forbidden.** Phase 5 compares the reports with what Phase 4 did.
@@ -38,7 +38,7 @@ CREATE and ENHANCE stop here and go to Phase 2.
 
 ## 0.1 Backup
 
-The preflight already copied the whole setup to `.claude/backups/<YYYYMMDD-HHMMSS>/`, with `_backup-manifest.txt` and `restore.sh`. In ENHANCE too.
+The preflight already copied the whole setup to `.claude/backups/<YYYYMMDD-HHMMSS>/`, with `_backup-manifest.txt` and `restore.sh`.
 
 1. Check that the folder exists and is not empty. Missing or empty: **HALT, write nothing.**
 2. `--backup-dir=<path>`: `cp -R` that folder there. Its `restore.sh` works from any place.

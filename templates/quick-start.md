@@ -54,7 +54,7 @@ No `--tools`: CREATE writes for Claude Code and `AGENTS.md`, every other mode de
 | `--refine --force-keep-all` | The project blocks are deepened. The rest is kept |
 | `--max-subagents` outside REFINE | Ignored |
 
-**Both apply:** `--dry-run` with anything (it shows, and writes nothing more than the preflight's reports) · `--refine --minimal` · `--tools` with `--add-tool` · `--validate-schemas --refresh` (checked after the write) · a prompt with `--wizard` (it fills the first answer) · `--lang` in a workspace (every member gets it).
+**Both apply:** `--dry-run` with anything (it only shows) · `--refine --minimal` · `--tools` with `--add-tool` · `--validate-schemas --refresh` (checked after the write) · a prompt with `--wizard` (it fills the first answer) · `--lang` in a workspace (every member gets it).
 
 ## After the setup
 

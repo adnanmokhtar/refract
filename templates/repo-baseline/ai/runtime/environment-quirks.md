@@ -1,4 +1,5 @@
 # Environment quirks (local-dev specifics)
+<!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
 Things that go wrong in your DEV environment but work in prod (or vice versa). Saves a new contributor 4 hours of debugging.
 

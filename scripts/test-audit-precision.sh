@@ -429,5 +429,14 @@ FIX
 fi
 
 say ""
+say "part G — C2b1 reads the mode and the value of the migration field"
+GT="$TMP/c2b1"; mkdir -p "$GT/.claude"
+{ printf '# extract\n\n## 2. ADRs preserved\n\n<TBD>\n\n## 9. Migration mapping\n\n<TBD>\n'; } > "$GT/.claude/_refresh-extract.md"
+c2b1() { bash "$AUDIT" "$GT" --mode="$1" --read-only 2>&1 | awk '/^C2b1:/{f=1} f&&/^$/{exit} f' | grep -c ERR || true; }
+printf '# p\n- **migration_layout_detected**: false\n' > "$GT/.claude/codebase-profile.md"
+n="$(c2b1 ENHANCE-retrofit)"; [ "$n" = 0 ] && ok "§G an ENHANCE run owes no refresh section, and migration false is no migration" || bad "§G ENHANCE without migration" "$n ERR"
+printf '# p\n- **migration_layout_detected**: true\n' > "$GT/.claude/codebase-profile.md"
+n="$(c2b1 ENHANCE-retrofit)"; [ "$n" = 1 ] && ok "§G migration true still owes section 9" || bad "§G migration true still owes section 9" "$n ERR"
+say ""
 say "  $pass passed, $fail failed"
 [ $fail -eq 0 ]

@@ -9,7 +9,7 @@ triggers:
   - post-task hook
   - weekly cron via /schedule
   - manual /learn-from-task
-budget: ai/ ≤ 50 files; each ≤ 300 lines (M3 ceiling enforced by knowledge-curator agent)
+budget: ai/ ≤ 50 files besides what setup brings; each ≤ 300 lines (M3 ceiling enforced by knowledge-curator agent)
 ---
 
 # Phase 6: keep learning
@@ -62,4 +62,4 @@ Agents: `@pattern-emergence-watcher` finds shapes, `@convention-drift-detector` 
 | `CLAUDE.md` | 200 lines |
 | `ai/_session-digest.md` | 300 lines |
 | Any other `ai/` file, decision records excepted | 300 lines: split it or archive the old part |
-| All of `ai/` | 50 files |
+| `ai/` files the setup did not bring | 50 |

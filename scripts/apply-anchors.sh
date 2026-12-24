@@ -2,12 +2,13 @@
 # apply-anchors.sh — deterministic Phase-4.6 round-one anchor injector.
 #
 # For each pack-derived artifact in <target>/.claude/{commands,agents,skills,rules}
-# that lacks the canonical `<!-- project-specific:start --> ... :end -->` markers,
-# inject a SHORT anchor block (at most ~60 words) of two lines:
-#   - where this artifact's own subject lives in the project's source (`path:line`), or an
-#     honest "Relevance UNCONFIRMED";
+# that lacks the canonical `<!-- project-specific:start --> ... :end -->` markers AND whose own
+# subject exists in the project's source, inject a SHORT anchor block (at most ~60 words) of two lines:
+#   - where that subject lives (`path:line`);
 #   - which one or two sections of <target>/.claude/codebase-profile.md to read. The profile's
 #     facts are never copied.
+# A file whose subject is not found gets NO block: it stays as shipped, and a block an earlier
+# release wrote there with nothing in it but generator lines is removed.
 # A block an earlier release wrote in the long form (five facets, idioms, source list) is
 # rewritten to the short one; every line a person or the REFINE step added stays.
 # Inputs: .claude/codebase-profile.md (Phase 2) and .claude/_codebase-scan.md (Phase 0).
@@ -19,8 +20,10 @@
 # round-one floor.
 #
 # Usage:
-#   apply-anchors.sh <target-repo> [--apply | --check] [--only <kind>]...
+#   apply-anchors.sh <target-repo> [--apply | --check | --missing] [--only <kind>]...
 #
+#   --missing      write nothing; print one `MISSING <kind>/<file>` line per file whose subject exists
+#                  here and that carries no block. audit-anchoring.sh reads it. Exit 0.
 #   --check        write nothing; list every anchored artifact whose generator-owned lines are not what
 #                  this run would write — a block still in the long form, a pointer naming other
 #                  profile sections, no per-artifact line, a relevance line citing a file that is
@@ -56,18 +59,21 @@ REPO_ROOT="$(cd -P "$(dirname "$_ss")/.." && pwd)"; unset _ss _sd
 PACKS_ROOT="$REPO_ROOT/templates/packs"
 
 if [[ $# -lt 1 ]]; then
-  echo "Usage: $0 <target-repo> [--apply | --check] [--only <kind>]..." >&2
+  echo "Usage: $0 <target-repo> [--apply | --check | --missing] [--only <kind>]..." >&2
   exit 2
 fi
 
 TARGET="$1"; shift
+[[ "$TARGET" == / ]] || TARGET="${TARGET%/}"   # `repo/` lists its files as `repo//src/…`, and no path would match
 APPLY=0
 CHECK=0
+MISSING=0
 ONLY=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --apply) APPLY=1; shift ;;
     --check) CHECK=1; shift ;;
+    --missing) MISSING=1; shift ;;
     --only)
       [[ $# -ge 2 ]] || { echo "--only needs a kind" >&2; exit 2; }
       case "$2" in
@@ -78,18 +84,18 @@ while [[ $# -gt 0 ]]; do
     *)       echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
-[[ $APPLY -eq 1 && $CHECK -eq 1 ]] && { echo "--apply and --check are exclusive" >&2; exit 2; }
+[[ $((APPLY + CHECK + MISSING)) -gt 1 ]] && { echo "--apply, --check and --missing are exclusive" >&2; exit 2; }
 
 [[ -d "$TARGET" ]] || { echo "ERR: target not found: $TARGET" >&2; exit 1; }
 
 PROFILE="$TARGET/.claude/codebase-profile.md"
 SCAN="$TARGET/.claude/_codebase-scan.md"
 
-if [[ ! -f "$PROFILE" ]]; then
+if [[ ! -f "$PROFILE" && $MISSING -eq 0 ]]; then
   echo "ERR: $PROFILE not found — Phase 2 has not run" >&2
   exit 1
 fi
-if [[ ! -f "$SCAN" && $CHECK -eq 0 ]]; then
+if [[ ! -f "$SCAN" && $CHECK -eq 0 && $MISSING -eq 0 ]]; then
   echo "ERR: $SCAN not found — Phase 0 has not run" >&2
   exit 1
 fi
@@ -207,7 +213,7 @@ profile_section_first_line() {
       print
       exit
     }
-  ' "$PROFILE" 2>/dev/null
+  ' "$PROFILE" 2>/dev/null || true      # --missing runs without a profile
 }
 
 ARCH_LINE=$(profile_section_first_line "Architecture")
@@ -389,26 +395,22 @@ done
 # are anchored with real project facts": the facts were real, they just were not ABOUT the
 # artifact.
 #
-# This adds one line that can only be computed per artifact: does this artifact's own subject
-# appear in this codebase, and where? It is also the honest answer to the other half of the
-# complaint — a saga command whose own body says "saga runtime unconfirmed … halt" installed
-# anyway now says so on its first line, with the grep that proves it.
+# This adds one line that can only be computed per artifact: where this artifact's own subject
+# lives in this codebase. When it does not live here there is nothing to say, and nothing is written.
 
-# Distinctive terms for an artifact: from its frontmatter `name`, plus the longest words of its
-# `description`, minus a stoplist of words that appear in every artifact.
-# The artifact's NAME is its subject; the description is prose and full of ordinary English.
-# HISTORY: this read name AND description together and scored by hit count, so the winning
-# "distinctive term" for an agent came out as `already` and `against` — words that appear
-# everywhere and mean nothing. Name tokens first (`caching-architect` -> caching, architect),
-# and only fall back to long description words when no name token resolves.
+# Subject words of an artifact: the words of its NAME, minus the ones that name a role, an act or
+# any project ("reviewer", "audit", "code"). HISTORY: the description was read too, and an agent's
+# "subject" came out as `already` or `against`; a small API got 156 blocks citing `first` and `start`.
+GENERIC_WORDS=" acceptance access adaptation add admission adoption adr adrs agent algorithm align allocation analyst analyze anchor and anomaly api app apply arbiter architect architectural architecture art assertion assisted assumption async attribution audit auditor availability axis backend backfill base boundaries boundary brief bug bugs build business capacity change changelog changes chaos characterize check class client clone code codebase commit commitment common compare completeness complexity compliance compute conditional config configuration consistency context contract convention conventions copy core correctness cost counterparts coverage crawl creative criteria critic critical cross crud curator dark data dead deep deeply define delivery density dependency derivation derived design designer detect detection detective detector dev diagnosis diff dimensional direct direction director discipline doc docs double doubles draft drift dual economics edge effect emergence emerging engineer engineering enhance env evidence execution expand extract fact fast feature features field file final find finder fine first fix flow flows for format frame framework framing from frontend full gap gate generate grab grain growth guardian guardrail guardrails handler handling harness health helper history hunt hygiene idiom idioms implementer incremental independent index indexing integrity inventory investigate investigator iterate knowledge lane launch layer layers layout lazy learn legacy lifecycle list live loop main management matrix method methods missing mode model modeler models modernizer multi new next one operability opportunity ops optimization optimize optimizer oracle orchestrate orchestration orchestrator overview pack paired parallel path pattern patterns perf performance phase plan planner platform port pre principles probe problem product profile profiling progressive project promote proof property quality quick quickstart ratchet read readiness recheck record ref refactor refactorer refactoring refresh release reliability replan repo report request requests requirements research resilience responder response review reviewer rule rules run safety sample scaffold scan scenarios scope score scoring server service set setup shape shared shield side signal simplify site size sizing smell smoke source sourcing specialist speed stability stage start state status strategist strategy strength structure structured structures sublinear success suggest suite support suppression surface surfaces survey sweep sync synthesis synthesize synthesizer synthetic system systems tail task technical template test tester testing tests text tier track transformation transition triage trust tuning type types unit update updates uplift user utils value variant verifier verify version versioning visual walk watcher web wire wiring with workflow workflows wrapper write writer zero "
 artifact_terms() {
-  local f="$1" want="${2:-name}"
-  awk -v w="$want" 'NR==1 && $0!="---"{exit} NR>1 && $0=="---"{exit} $0 ~ "^"w":"{print}' "$f" 2>/dev/null \
-    | sed -E 's/^(name|description):[[:space:]]*//' \
-    | tr 'A-Z' 'a-z' | tr -cs 'a-z0-9-' '\n' \
-    | awk -v w="$want" '(w=="name" && length($0) >= 4) || (w=="description" && length($0) >= 8)' \
-    | grep -vwE 'about|above|after|again|against|agent|alone|along|already|also|always|among|another|apply|around|audit|based|because|before|being|below|between|both|build|cannot|check|claude|clean|codebase|command|could|create|does|done|during|each|either|else|enough|even|every|exist|files|first|found|framework|from|generate|given|guide|have|helper|here|however|inside|instead|into|itself|junior|just|kind|less|like|list|made|makes|many|more|most|much|must|name|need|never|next|nothing|once|only|other|output|over|pattern|point|project|rather|repository|report|review|rules|running|same|scope|senior|shape|shipped|should|since|skill|some|source|steps|still|style|such|surface|take|target|than|that|their|them|then|there|these|they|thing|this|those|three|through|toolchain|track|under|until|update|upon|used|uses|using|value|very|what|when|where|which|while|whole|will|with|within|without|would|write|writes|written|your' \
-    | sort -u | head -6
+  local f="$1" n w
+  n=$(awk 'NR==1 && $0!="---"{exit} NR>1 && $0=="---"{exit} /^name:/{sub(/^name:[[:space:]]*/, ""); print; exit}' "$f" 2>/dev/null)
+  if [[ -z "$n" ]]; then n=$(artifact_identity "$f"); n="${n%.md}"; fi
+  for w in $(printf '%s' "$n" | tr 'A-Z' 'a-z' | tr -cs 'a-z0-9' ' '); do
+    [[ ${#w} -ge 3 ]] || continue
+    case "$GENERIC_WORDS" in *" $w "*) continue ;; esac
+    printf '%s\n' "$w"
+  done
 }
 
 # Search the target's SOURCE (not .claude/, not ai/ — those are our own writing) for a term.
@@ -435,19 +437,33 @@ TERM_EVIDENCE=""
 # word of the artifact's name, found in a file that says nothing about where the thing lives.
 # A source file is one with a source extension (the ranking list above), outside test, mock,
 # fixture, story and generated paths; Markdown, logs and JSON never qualify.
-term_evidence() {
-  local term="$1" key files first ln
+#
+# Two kinds of evidence, strongest first. PATH: a word of a source file's path is the term (singular,
+# plural and -ing count as one: `caching` finds `src/cache/`). NAME: a word of an identifier in the
+# code is the term (`tenant` finds `tenantId`), for terms of five letters or more; the bare word in a
+# comment or a string is not evidence.
+_stem() {
+  printf '%s' "$1" | awk '{ w = tolower($0); sub(/ies$/, "y", w); if (w !~ /ss$/) sub(/s$/, "", w); if (length(w) > 5) sub(/ing$/, "", w); sub(/e$/, "", w); print w }'
+}
+term_evidence() {  # $1 = term, $2 = path | name
+  local term="$1" how="$2" key stem cap files first ln
   TERM_HITS=0
   TERM_EVIDENCE=""
   [[ -s "$_SRC_LIST" ]] || return 0
-  key="$_TERM_CACHE/t-$term"
+  key="$_TERM_CACHE/$how-$term"
   if [[ ! -f "$key" ]]; then
-    files=$(tr '\n' '\0' < "$_SRC_LIST" | xargs -0 grep -lI -- "$term" 2>/dev/null || true)
+    stem=$(_stem "$term"); files=""
+    if [[ "$how" == path ]]; then
+      files=$(awk -F'\t' -v s="$stem" '$1 == s { print $2 "\t" $3 }' "$_PATH_WORDS" | sort -u | awk -F'\t' '!seen[$2]++ { print $2 }')
+    elif [[ ${#term} -ge 5 ]]; then
+      cap="$(printf '%s' "${stem:0:1}" | tr 'a-z' 'A-Z')${stem:1}"
+      files=$(tr '\n' '\0' < "$_SRC_LIST" | xargs -0 grep -lIE -- "(^|[^A-Za-z])(${stem}(e|s|es|ing)?[A-Z_]|${cap}(e|s|es|ing)?[A-Z])|[a-z0-9]${cap}(e|s|es|ing)?([^a-z]|\$)|_${stem}(e|s|es|ing)?([^a-z]|\$)" 2>/dev/null || true)
+    fi
     if [[ -z "$files" ]]; then
       printf '0\t\n' > "$key"
     else
       first="${files%%$'\n'*}"
-      ln=$({ grep -nI -m1 -- "$term" "$first" 2>/dev/null || true; } | head -1 | cut -d: -f1)
+      ln=$({ grep -niI -m1 -- "$stem" "$first" 2>/dev/null || true; } | head -1 | cut -d: -f1)
       printf '%s\t%s\n' "$(printf '%s\n' "$files" | grep -c .)" "${first#$TARGET/}:${ln:-1}" > "$key"
     fi
   fi
@@ -467,6 +483,7 @@ done < <(printf '%s\n' "$SRC_DIRS" | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:
 
 _SRC_LIST=$(mktemp "${TMPDIR:-/tmp}/anchor-src.XXXXXX")
 _TERM_CACHE=$(mktemp -d "${TMPDIR:-/tmp}/anchor-terms.XXXXXX")
+_PATH_WORDS="$_TERM_CACHE/_path-words"
 trap 'rm -rf "$_SRC_LIST" "$_TERM_CACHE" ${KNOWN_FACETS:+"$KNOWN_FACETS"} ${SHARED_IDIOMS:+"$SHARED_IDIOMS"} ${_SEEN_FILES:+"$_SEEN_FILES"}' EXIT
 if [[ $CHECK -eq 0 ]]; then
   for _sd in "${SEARCH_DIRS[@]}"; do
@@ -490,33 +507,38 @@ if [[ $CHECK -eq 0 ]]; then
       if (!(tolower(substr(base, RSTART + 1)) in SRC)) next
       print $0
     }' | sort -u > "$_SRC_LIST"
+  # One row per word of a source path: stem, 0 = in the file's name / 1 = in a folder's, the file.
+  awk -v tgt="$TARGET/" '
+    function stem(w) { w = tolower(w); sub(/ies$/, "y", w); if (w !~ /ss$/) sub(/s$/, "", w); if (length(w) > 5) sub(/ing$/, "", w); sub(/e$/, "", w); return w }
+    function words(s, rank,   c, i, w, prev) {
+      w = ""; prev = ""
+      for (i = 1; i <= length(s) + 1; i++) {
+        c = substr(s, i, 1)
+        if (c !~ /[A-Za-z0-9]/ || (c ~ /[A-Z]/ && prev ~ /[a-z0-9]/)) { if (w != "") print stem(w) "\t" rank "\t" $0; w = "" }
+        if (c ~ /[A-Za-z0-9]/) w = w c
+        prev = c
+      }
+    }
+    { rel = $0; if (index(rel, tgt) == 1) rel = substr(rel, length(tgt) + 1)
+      n = split(rel, p, "/"); base = p[n]; sub(/\.[A-Za-z0-9]+$/, "", base)
+      words(base, 0); for (i = 1; i < n; i++) words(p[i], 1) }' "$_SRC_LIST" > "$_PATH_WORDS"
 fi
 
-# The per-artifact line. Always emitted, always true, and never the same for two artifacts
-# whose subjects differ.
+# The per-artifact line, or nothing when no subject word of the artifact is found here.
 artifact_relevance_line() {
-  local f="$1" term best_term="" best_ev="" best_hits=0 tried="" dirs
-  for _src in name description; do
+  local f="$1" term how dirs
+  for how in path name; do
     while IFS= read -r term; do
       [[ -z "$term" ]] && continue
-      tried="$tried${tried:+, }\`$term\`"
-      term_evidence "$term"
-      if [[ -n "$TERM_EVIDENCE" && "$TERM_HITS" -gt "$best_hits" ]]; then
-        best_hits="$TERM_HITS"; best_term="$term"; best_ev="$TERM_EVIDENCE"
-      fi
-    done < <(artifact_terms "$f" "$_src")
-    [[ -n "$best_term" ]] && break     # a name-token hit beats any description word
+      term_evidence "$term" "$how"
+      [[ -n "$TERM_EVIDENCE" ]] || continue
+      dirs="${SEARCH_DIRS[*]#$TARGET/}"; [[ "$dirs" == "$TARGET" ]] && dirs="."
+      printf '> - **Where this applies here** (`%s`): `%s`, %d file(s) in %s' \
+        "$term" "$TERM_EVIDENCE" "$TERM_HITS" "$(printf '%s' "$dirs" | tr ' ' ',')"
+      return 0
+    done < <(artifact_terms "$f")
   done
-
-  if [[ -n "$best_term" ]]; then
-    dirs="${SEARCH_DIRS[*]#$TARGET/}"; [[ "$dirs" == "$TARGET" ]] && dirs="."
-    printf '> - **Where this applies here** (`%s`): `%s`, %d file(s) in %s' \
-      "$best_term" "$best_ev" "$best_hits" "$(printf '%s' "$dirs" | tr ' ' ',')"
-  elif [[ -n "$tried" ]]; then
-    printf '> - **Relevance UNCONFIRMED**: none of %s occurs in this codebase. Treat this artifact as generic guidance and verify its preconditions before acting on it.' "$tried"
-  else
-    printf '> - **Relevance UNCONFIRMED**: this artifact declares no distinctive subject terms to search for.'
-  fi
+  return 0
 }
 
 # --- The block ------------------------------------------------------------------------------
@@ -739,7 +761,8 @@ BLOCK_AWK='
   BEGIN { while ((getline _s < ENVIRON["SHARED"]) > 0) shared[_s] = 1 }
 '
 
-# "<n generator lines of the long form> <has a relevance line> <pointer: ok|stale|missing>"
+# "<n generator lines of the long form> <relevance: 0 none | 1 cites a place | 2 says UNCONFIRMED>
+#  <pointer: ok|stale|missing> <n lines that are not the generator's>"
 block_state() {
   KEEP="$CUR_KEEP" SHARED="$SHARED_IDIOMS" PTR="$POINTER" awk "$BLOCK_AWK"'
     /^[[:space:]]*```/ { fence = !fence; next }
@@ -747,10 +770,11 @@ block_state() {
     /^<!-- project-specific:start -->[[:space:]]*$/ { inb = 1; next }
     /^<!-- project-specific:end -->[[:space:]]*$/ { inb = 0; next }
     !inb { next }
-    long_line($0) { n++ }
-    relevance($0) { rel = 1 }
-    pointer($0) { if (ptr != "ok") ptr = (pointer_is_generated($0) && $0 != ENVIRON["PTR"]) ? "stale" : "ok" }
-    END { print n + 0, rel + 0, (ptr == "" ? "missing" : ptr) }
+    long_line($0) { n++; next }
+    relevance($0) { if (rel != 1) rel = ($0 ~ /Relevance UNCONFIRMED/) ? 2 : 1; next }
+    pointer($0) { if (!pointer_is_generated($0)) own++; if (ptr != "ok") ptr = (pointer_is_generated($0) && $0 != ENVIRON["PTR"]) ? "stale" : "ok"; next }
+    !/^## Project-specific \(auto-generated/ && !/^>?[[:space:]]*$/ { own++ }
+    END { print n + 0, rel + 0, (ptr == "" ? "missing" : ptr), own + 0 }
   ' "$1"
 }
 
@@ -764,8 +788,8 @@ commit_rewrite() {
 }
 
 # Rewrite the one live block in the short form: heading, relevance line, pointer, then every line
-# that is not the generator's, in its own order. $2 = a new relevance line, or empty to keep the
-# block's own. Bytes outside the markers do not move.
+# that is not the generator's, in its own order. $2 = a new relevance line, empty to keep the
+# block's own, or `-` to drop it. Bytes outside the markers do not move.
 shorten_block() {
   local f="$1" tmp
   tmp=$(mktemp "${f}.anchor-short.XXXXXX")
@@ -777,7 +801,8 @@ shorten_block() {
       if (own && !gen && kept[1] ~ /^## /) { print kept[1]; print ""; first = 2 }
       else if (gen || !own) { print ENVIRON["HEAD"]; print "" }
       while (first <= nk && kept[first] ~ /^[[:space:]]*$/) first++
-      print (ENVIRON["REL"] != "" ? ENVIRON["REL"] : rel)
+      if (ENVIRON["REL"] == "-") rel = ""; else if (ENVIRON["REL"] != "") rel = ENVIRON["REL"]
+      if (rel != "") print rel
       print (ptr != "" ? ptr : ENVIRON["PTR"])
       if (first <= nk && kept[first] !~ /^>/) print ""
       for (i = first; i <= nk; i++) print kept[i]
@@ -849,11 +874,10 @@ block_is_generated() {
 # that cannot see it. A citation is a claim about the codebase NOW, so it is re-verified on every
 # run, not frozen at the moment it was first written.
 #
-# `Relevance UNCONFIRMED` is deliberately NOT stale — it cites nothing, so there is nothing to go
-# out of date, and re-running the term search on every artifact that legitimately matched nothing
-# would be the expensive half of the scan repeated for no verdict change.
+# A line citing a word that is not one of the artifact's subject words is stale too: an earlier
+# release cited description prose (`first`, `start`).
 anchor_relevance_is_stale() {
-  local f="$1" line ev path
+  local f="$1" line ev path term
   line=$(grep -m1 -E '^>[[:space:]]*-[[:space:]]*\*\*Where this applies here\*\*' "$f" 2>/dev/null || true)
   [[ -z "$line" ]] && return 1          # absent, or UNCONFIRMED — not this function's business
   # `> - **Where this applies here** (`term`): `path/to/file.ts:12`, N file(s) in a,b`
@@ -862,19 +886,40 @@ anchor_relevance_is_stale() {
   ev="${ev%%\`*}"
   path="${ev%%:*}"                      # drop the :LINE suffix; the line number is not verified
   [[ -z "$path" ]] && return 1
-  [[ -e "$TARGET/$path" ]] && return 1
+  [[ -e "$TARGET/$path" ]] || return 0
+  term="${line#*(\`}"; term="${term%%\`*}"
+  [[ $'\n'"$(artifact_terms "$f")"$'\n' == *$'\n'"$term"$'\n'* ]] && return 1
   return 0
+}
+
+# Take a block that holds nothing but generator lines out of the file, with the one blank line that
+# follows it: what is left is the file as the pack ships it.
+remove_block() {
+  local f="$1" tmp
+  tmp=$(mktemp "${f}.anchor-rm.XXXXXX")
+  awk '
+    /^[[:space:]]*```/ && !skip { fence = !fence }
+    !fence && /^<!-- project-specific:start -->[[:space:]]*$/ { skip = 1; next }
+    skip { if (/^<!-- project-specific:end -->[[:space:]]*$/) { skip = 0; drop = 1 } next }
+    drop && /^[[:space:]]*$/ { drop = 0; next }
+    { drop = 0; print }
+  ' "$f" > "$tmp" && commit_rewrite "$tmp" "$f"
 }
 
 # ---------- Inject into eligible artifacts ----------
 
 # Find insertion point in a file: after frontmatter (if any), after the first H1
-# (if any), before the first H2 (if any). If none of those exist, prepend.
+# (if any), before the first H2 (if any). If none of those exist, prepend. A heading inside a ```
+# fence is an example, not a heading: a block put there is invisible to every reader, and the next
+# run would inject a second one.
 # Returns the line number AFTER which to insert (1-based; 0 = prepend).
 find_insertion_line() {
   local f="$1"
   awk '
     BEGIN { state="start"; fm_end=0; h1=0; h2=0 }
+    NR == h1 + 1 && h1 && /^[[:space:]]*$/ { h1b = 1 }
+    state != "fm" && /^[[:space:]]*```/ { fence = !fence; if (state == "start") state = "body"; next }
+    fence { next }
     NR == 1 && /^---[[:space:]]*$/ { state="fm"; next }
     state == "fm" && /^---[[:space:]]*$/ { fm_end=NR; state="body"; next }
     state == "body" && /^# / && !h1 { h1=NR; next }
@@ -883,7 +928,7 @@ find_insertion_line() {
     state == "start" && /^## / && !h2 { h2=NR; exit }
     END {
       if (h2 > 0) print h2 - 1
-      else if (h1 > 0) print h1
+      else if (h1 > 0) print h1 + h1b
       else if (fm_end > 0) print fm_end
       else print 0
     }
@@ -910,9 +955,7 @@ inject_block() {
   # against a 189-line pack and the complete unified diff was `@@ -9,0 +10 @@` / `+`. A fully
   # successful run reported as total failure.
   #
-  # The leading blank is emitted only when the preceding line is not already blank, because
-  # find_insertion_line() returns `h2 - 1` and that line is usually — not always — the pack's
-  # own separator. Fixture: scripts/test-anchor-citations.sh § 8.
+  # No blank is ever added before the block, for the same reason. Fixture: scripts/test-anchor-citations.sh § 8.
   if [[ "$insert_after" -eq 0 ]]; then
     {
       printf '%s\n\n' "$block"
@@ -921,9 +964,6 @@ inject_block() {
   else
     {
       head -n "$insert_after" "$f"
-      local prev
-      prev="$(sed -n "${insert_after}p" "$f")"
-      [[ -n "${prev//[[:space:]]/}" ]] && printf '\n'
       printf '%s\n\n' "$block"
       tail -n +$((insert_after + 1)) "$f"
     } > "$tmp"
@@ -970,6 +1010,9 @@ orphans=0
 processed=0
 stale=0
 unanchored=0
+as_shipped=0
+removed=0
+missing=0
 
 _SEEN_FILES=$(mktemp "${TMPDIR:-/tmp}/anchor-seen.XXXXXX")
 
@@ -1000,7 +1043,7 @@ backup_once() {  # one backup per artifact per run, taken before its first write
 
 echo "=== apply-anchors ==="
 echo "Target:  $TARGET"
-echo "Mode:    $([[ $APPLY -eq 1 ]] && echo APPLY || { [[ $CHECK -eq 1 ]] && echo check; } || echo dry-run)"
+echo "Mode:    $([[ $APPLY -eq 1 ]] && echo APPLY || { [[ $CHECK -eq 1 ]] && echo check; } || { [[ $MISSING -eq 1 ]] && echo missing; } || echo dry-run)"
 [[ -n "$ONLY" ]] && echo "Only:   $ONLY"
 echo "Profile: $PROFILE"
 [[ $CHECK -eq 0 ]] && echo "Scan:    $SCAN"
@@ -1037,6 +1080,7 @@ for kind in commands agents skills rules ai-patterns; do
     # Only the generator's own lines can be stale: a hand-written block, and a person's line inside a
     # generated one, are never compared and never dropped.
     if has_live_anchor "$f"; then
+      [[ $MISSING -eq 1 ]] && continue
       if ! block_is_generated "$f"; then already=$((already + 1)); continue; fi
 
       CUR_KEEP=$(kept_facets "$f")
@@ -1045,8 +1089,27 @@ for kind in commands agents skills rules ai-patterns; do
         hand_kept=$((hand_kept + 1))
       fi
       artifact_pointer "$(artifact_identity "$base")"
-      read -r n_long has_rel ptr_state < <(block_state "$f")
-      rel_dead=0; anchor_relevance_is_stale "$f" && rel_dead=1
+      read -r n_long has_rel ptr_state n_own < <(block_state "$f")
+      rel_dead=0; [[ "$has_rel" -eq 1 ]] && anchor_relevance_is_stale "$f" && rel_dead=1
+      # What the relevance line should be now, looked up only when the one there says nothing true.
+      rel_new=""; rel_why=""
+      [[ "$rel_dead" -eq 1 ]] && rel_why="relevance line cites a file that is gone or a word that is not its subject"
+      [[ "$has_rel" -eq 2 ]] && rel_why="relevance line says nothing about this project"
+      if [[ "$CHECK" -eq 0 && ( "$has_rel" -ne 1 || "$rel_dead" -eq 1 ) ]]; then
+        rel_new=$(artifact_relevance_line "$f")
+        [[ "$has_rel" -eq 0 && -n "$rel_new" ]] && rel_why="no per-artifact line"
+        if [[ -z "$rel_new" && "$n_own" -eq 0 ]]; then
+          if [[ "$APPLY" -eq 1 ]]; then
+            backup_once "$f"; remove_block "$f"
+            printf '%s\n' "${f#$TARGET/}" >> "$backup_dir/_removed-blocks.txt"
+            echo "  REMOVE  ${f#$TARGET/}  (its block said nothing about this project)"
+          else
+            echo "  would-REMOVE $kind/$base  (its block said nothing about this project)"
+          fi
+          removed=$((removed + 1))
+          continue
+        fi
+      fi
       # Zero facets: there is no section to send a reader to, so what the block says stays.
       if [[ "$facts_resolved" -eq 0 ]]; then n_long=0; ptr_state=ok; fi
 
@@ -1054,15 +1117,12 @@ for kind in commands agents skills rules ai-patterns; do
       if [[ "$n_long" -gt 0 || "$ptr_state" == missing ]]; then
         action=SHORTEN; why="long form: $n_long line(s) that codebase-profile.md already holds"
         [[ "$n_long" -eq 0 ]] && why="no line says which profile section to read"
-        [[ "$has_rel" -eq 0 ]] && why="$why; no per-artifact line"
-        [[ "$rel_dead" -eq 1 ]] && why="$why; relevance line cites a file that is gone"
+        [[ -n "$rel_why" ]] && why="$why; $rel_why"
       elif [[ "$ptr_state" == stale ]]; then
         action=POINTER; why="the profile sections it names are not the ones to read now"
-        [[ "$rel_dead" -eq 1 ]] && why="$why; relevance line cites a file that is gone"
-      elif [[ "$rel_dead" -eq 1 ]]; then
-        action=RELEV; why="relevance line cites a file that is gone"
-      elif [[ "$has_rel" -eq 0 ]]; then
-        action=SHORTEN; why="no per-artifact line"
+        [[ -n "$rel_why" ]] && { action=SHORTEN; why="$why; $rel_why"; }
+      elif [[ -n "$rel_why" ]]; then
+        action=RELEV; why="$rel_why"
       fi
 
       if [[ -z "$why" ]]; then already=$((already + 1)); continue; fi
@@ -1073,26 +1133,37 @@ for kind in commands agents skills rules ai-patterns; do
       fi
       if [[ "$APPLY" -eq 1 ]]; then
         backup_once "$f"
-        rel_new=""
-        [[ "$has_rel" -eq 0 || "$rel_dead" -eq 1 ]] && rel_new=$(artifact_relevance_line "$f")
-        if [[ "$action" == SHORTEN ]]; then
-          shorten_block "$f" "$rel_new"
+        [[ -n "$rel_why" && -z "$rel_new" ]] && rel_new="-"
+        if [[ "$action" == RELEV && "$rel_new" != "-" && "$has_rel" -ne 0 ]]; then
+          replace_block_line "$f" relevance "$rel_new"
+        elif [[ "$action" == POINTER ]]; then
+          replace_block_line "$f" pointer "$POINTER"
         else
-          [[ -n "$rel_new" ]] && replace_block_line "$f" relevance "$rel_new"
-          [[ "$action" == POINTER ]] && replace_block_line "$f" pointer "$POINTER"
+          shorten_block "$f" "$rel_new"
         fi
         echo "  $action  ${f#$TARGET/}  ($why)"
       else
         echo "  would-$action $kind/$base  ($why)"
       fi
       case "$action" in SHORTEN) shortened=$((shortened + 1)) ;; POINTER) repointed=$((repointed + 1)) ;; esac
-      [[ "$has_rel" -eq 0 || "$rel_dead" -eq 1 ]] && relev=$((relev + 1))
+      [[ -n "$rel_why" ]] && relev=$((relev + 1))
       continue
     fi
 
-    if [[ $CHECK -eq 1 ]]; then
-      echo "  UNANCHORED $kind/$base"
-      unanchored=$((unanchored + 1))
+    if [[ $CHECK -eq 1 ]]; then unanchored=$((unanchored + 1)); continue; fi
+
+    # The subject of this file is not in this codebase: nothing to say, so nothing is written.
+    rel_new=$(artifact_relevance_line "$f")
+    if [[ -z "$rel_new" ]]; then
+      as_shipped=$((as_shipped + 1))
+      if [[ "$APPLY" -eq 1 ]] && grep -qF '<extracted-from-codebase>' "$f" 2>/dev/null; then
+        backup_once "$f"; scrub_upstream_placeholder_blockquote "$f"
+      fi
+      continue
+    fi
+    if [[ $MISSING -eq 1 ]]; then
+      echo "  MISSING $kind/$base  (${rel_new#> - \*\*Where this applies here\*\* })"
+      missing=$((missing + 1))
       continue
     fi
 
@@ -1101,7 +1172,7 @@ for kind in commands agents skills rules ai-patterns; do
     if [[ "$APPLY" -eq 1 ]]; then
       backup_once "$f"
       artifact_pointer "$(artifact_identity "$base")"
-      ANCHOR_BLOCK=$(build_block "$(artifact_relevance_line "$f")" "$POINTER")
+      ANCHOR_BLOCK=$(build_block "$rel_new" "$POINTER")
       inject_block "$f" "$insert_line" "$ANCHOR_BLOCK"
       scrub_upstream_placeholder_blockquote "$f"
       echo "  INJECT  ${f#$TARGET/}  (after line $insert_line)"
@@ -1118,7 +1189,7 @@ if [[ $CHECK -eq 1 ]]; then
   echo "Processed:                     $processed"
   echo "Current:                       $already"
   echo "Stale (would be rewritten):    $stale"
-  echo "Unanchored (no block yet):     $unanchored"
+  echo "No block (as shipped, or new):  $unanchored"
   echo "Orphans (project-only):        $orphans"
   echo "Hand-written facets kept:      $hand_kept  (listed above; not stale)"
   if [[ "$stale" -gt 0 ]]; then
@@ -1129,10 +1200,17 @@ if [[ $CHECK -eq 1 ]]; then
   exit 0
 fi
 
+if [[ $MISSING -eq 1 ]]; then
+  echo "missing: $missing"
+  exit 0
+fi
+
 echo ""
 echo "=== summary ==="
 echo "Processed:                     $processed"
 echo "Injected (or would-inject):    $injected"
+echo "As shipped (subject not here): $as_shipped"
+echo "Empty blocks removed:          $removed"
 echo "Already anchored (skipped):    $already"
 echo "Long blocks shortened:         $shortened"
 echo "Profile pointers refreshed:    $repointed"

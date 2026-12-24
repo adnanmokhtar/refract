@@ -1,4 +1,5 @@
 # Failure catalog (don't-retry index)
+<!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
 Append-only catalog of approaches that were tried and **failed** — so future agents don't burn time and tokens repeating them. If an approach is listed here, it was already attempted in this repo and did not work; read the "What to do instead" before reaching for the same idea.
 

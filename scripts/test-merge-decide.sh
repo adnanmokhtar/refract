@@ -1001,7 +1001,8 @@ open(dst, "w", encoding="utf-8").write(
     re.sub(r"<!-- project-specific:start -->.*?<!-- project-specific:end -->", lambda m: "\n".join(blk), t, flags=re.S))
 PYX
   printf '.claude/agents/api-architect.md\t%s\t%s\n' "$A17/bak-hand.md" "$A17/short-$keep.md" > "$A17/pairs-c2.tsv"
-  o17s=$(python3 "$ENGINE" --verify-pairs="$A17/pairs-c2.tsv" --target="$A17" 2>&1); r17s=$?
+  # stdout only: the engine names its corpus on stderr.
+  o17s=$(python3 "$ENGINE" --verify-pairs="$A17/pairs-c2.tsv" --target="$A17" 2>/dev/null); r17s=$?
   if [ "$keep" = 1 ]; then
     [ "$r17s" -eq 0 ] && [ -z "$o17s" ] && ok "a long block shortened by apply-anchors.sh is NOT reported as loss" \
       || bad "a long block shortened by apply-anchors.sh is NOT reported as loss" "rc $r17s: $(printf '%s' "$o17s" | head -1)"

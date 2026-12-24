@@ -300,6 +300,9 @@ bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$C" --apply --mode=CREATE >/de
 python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["askPolicy"]; sys.exit(0 if p=={"technical":"decide","business":"ask","plan":"approve","midRun":"park","report":"end"} else 1)' \
   "$C/.claude/task-flow.json" 2>/dev/null \
   && ok "a CREATE run writes the recommended askPolicy" || bad "no recommended askPolicy after --apply --mode=create"
+lost=""; for f in .claude/.gitignore .claude/git-hooks/post-commit .claude/git-hooks/post-merge; do [ -f "$C/$f" ] || lost="$lost $f"; done
+[ -z "$lost" ] && [ ! -e "$C/.baseline-hashes" ] \
+  && ok "files without an extension are delivered, the template's own hash list is not" || bad "not delivered:$lost"
 JP="$TMP/own-policy"; mkdir -p "$JP/.claude"
 printf '{\n  "pickFrom": ["Approved"],\n  "askPolicy": {"technical": "ask", "midRun": "ask"}\n}\n' > "$JP/.claude/task-flow.json"
 cp "$JP/.claude/task-flow.json" "$TMP/flow.orig"

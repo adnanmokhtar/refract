@@ -1,4 +1,5 @@
 # Decisions pending (informal → formal)
+<!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
 Decisions made in conversation, in PRs, or in standups that haven't yet been written as formal ADRs. This is the holding pen — entries graduate to `ai/decisions/<NNNN>-<slug>.md` once they prove durable.
 

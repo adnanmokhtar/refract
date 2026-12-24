@@ -80,7 +80,7 @@ The floor is the pack itself: every row of `_pack-coverage-report.md` for a sele
 
 `apply-baseline-sync.sh` installs them. After 4.1 they must exist; 5.1 tries once more, then halts.
 
-- `CLAUDE.md`, `AGENTS.md`, `.claude/settings.json`, `.claude/codebase-profile.md`
+- `CLAUDE.md`, `.claude/settings.json`. `AGENTS.md` comes with the adapters, the profile from Phase 2
 - `.claude/hooks/`: at least `post-edit-check`, `pre-edit-guard`, `guard-destructive`, `session-start`, `update-session-log`, `post-commit-learn`, `post-merge-learn`; and the two shims in `.claude/git-hooks/`
 - `.claude/rules/`: `read-before-write`, `read-codebase-deeply`, `code-quality`, `think-simplify-surgical`, `engineering-baseline`
 - `ai/`: everything in `templates/repo-baseline/ai/`

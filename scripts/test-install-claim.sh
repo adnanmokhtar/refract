@@ -57,6 +57,13 @@ bash "$IC" "$P" --reset
 rc=0; bash "$IC" "$P" agents packB "$W/packB/agents" >/dev/null 2>&1 || rc=$?
 ok "$rc" 0 "after --reset the earlier run's file is the project's (skip, not halt)"
 
+# the pack's own copy, its links rewritten and a project block added since: same file, no skip
+P4="$W/proj4"; mkdir -p "$W/packE/agents" "$P4/.claude/agents"
+printf '# z\n\nRead [d](../../../governance/d.md) and [s](../../security/skills/s/SKILL.md).\n' > "$W/packE/agents/z.md"
+printf '# z\n\n<!-- project-specific:start -->\nhere\n<!-- project-specific:end -->\n\nRead [d](../templates/governance/d.md) and [s](../skills/s/SKILL.md).\n' > "$P4/.claude/agents/z.md"
+bash "$IC" "$P4" --reset
+ok "$(bash "$IC" "$P4" agents packE "$W/packE/agents" 2>&1 | grep -c skip)" 0 "an installed copy that differs by links and block alone is the pack's own"
+
 # lenses are a kind too
 mkdir -p "$W/packD/lenses"; printf 'lens\n' > "$W/packD/lenses/l.md"
 rc=0; bash "$IC" "$P" lenses packD "$W/packD/lenses" >/dev/null 2>&1 || rc=$?

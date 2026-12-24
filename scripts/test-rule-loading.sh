@@ -326,6 +326,27 @@ else
       "$(cat "$R3B/.claude/settings.json" | tr '\n' ' ' | cut -c1-200)"
 fi
 
+# a rule CLAUDE.md already imports on its own line is not imported a second time
+R3C="$TD/own-imports"; seed_target "$R3C"
+mkrule "$R3C/.claude/rules/code-quality.md" "" 20; mkrule "$R3C/.claude/rules/security-principles.md" "" 20
+printf '# P\n\n@.claude/rules/code-quality.md\n' > "$R3C/CLAUDE.md"
+bash "$WIRE" "$R3C" --apply >/dev/null 2>&1 || true
+if [ "$(grep -c '^@.claude/rules/code-quality.md' "$R3C/CLAUDE.md")" = 1 ] && grep -q '^@.claude/rules/security-principles.md' "$R3C/CLAUDE.md"; then
+  ok "§3 a rule imported outside the managed block is not listed again"
+else
+  bad "§3 a rule imported outside the managed block is not listed again" "$(grep '^@' "$R3C/CLAUDE.md" | tr '\n' ' ')"
+fi
+out3c=$(bash "$WIRE" "$R3C" 2>&1) || true
+printf '%s' "$out3c" | grep -q 'CURRENT' && ok "§3 a second run finds nothing to write" || bad "§3 a second run finds nothing to write" "$(printf '%s' "$out3c" | tail -2 | tr '\n' ' ')"
+
+# the module map as the extraction skill writes it: no row number, no backticks
+R3D="$TD/modmap"; seed_target "$R3D"; mkdir -p "$R3D/src/payments" "$R3D/src/orders" "$R3D/src/users"
+cp "$REPO_ROOT/templates/domains/payment/rules/payment-idempotency.md" "$R3D/.claude/rules/"
+printf '## Modules\n| api | orders | src/orders | service | x | - | 3 |\n| api | payments | src/payments | service | x | - | 3 |\n| api | users | src/users | service | x | - | 3 |\n' > "$R3D/.claude/_extracted-codebase.md"
+bash "$REPO_ROOT/scripts/scope-domain-rules.sh" "$R3D" --apply >/dev/null 2>&1 || true
+grep -q '"src/payments/\*\*"' "$R3D/.claude/rules/payment-idempotency.md" \
+  && ok "§3 a domain rule is scoped from the module map the extraction writes" || bad "§3 a domain rule is scoped from the module map" "$(sed -n 1,6p "$R3D/.claude/rules/payment-idempotency.md" | tr '\n' ' ')"
+
 # ── § 4  the migration base loads wherever its extensions do ─────────────────────────────
 # migration-discipline.md shipped scoped to DB-migration dirs while migration-backend.md was
 # scoped to the track root, so a port of a service loaded the extension without its base.

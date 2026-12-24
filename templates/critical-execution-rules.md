@@ -18,7 +18,7 @@ All four must be zero:
 4. **Pack files absent from the repo**: every file in the folders of each selected pack and signal is installed, or its row is settled in this run.
 
 The pack's **folder** decides what the pack holds. Its `_essentials.md` and `_topics.md` can be out of date, and so can last run's report: a
-"skip" decided for one file says nothing about a file added since. Print the four numbers when you report the verdict.
+"skip" decided for one file says nothing about a file added since. Print the four numbers.
 
 ### Rule 2: look for gaps after the profile, not before
 
@@ -45,6 +45,6 @@ setup as done.
 2. **What the old setup knows is extracted** into `.claude/_refresh-extract.md`: every decision, correction, business term and custom rule.
    Fill the file the preflight made; make no second one and do not delete it. Phases 2 and 4 read it, and Phase 5 checks nothing in it was lost.
 
-### Rule 7: every pack file is fitted to this project
+### Rule 7: project facts are written once, and every file leads to them
 
-Phase 4.6 is never skipped. How: [`rule-7-phase-4-6-file-adaptation.md`](rule-7-phase-4-6-file-adaptation.md), opened at Phase 4.6 only.
+Phase 4.6 always runs; most files stay as shipped. Which do not: [`rule-7-phase-4-6-file-adaptation.md`](rule-7-phase-4-6-file-adaptation.md), opened at Phase 4.6 only.

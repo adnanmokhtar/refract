@@ -65,6 +65,10 @@ assert_contains "turbo monorepo: ui-ux"                  "ui-ux"    "$t_turbo"
 t_be=$(tracks_of "$FIX/express-backend")
 assert_absent   "backend-only: no ui-ux"  "ui-ux"    "$t_be"
 assert_absent   "backend-only: no mobile" "mobile"   "$t_be"
+# Five packs come with every project (templates/packs/_registry.md); the rest need a signal.
+assert_absent   "no test file, no test runner: no testing"  "testing"  "$t_be"
+assert_absent   "no money or status word: no business"      "business" "$t_be"
+for u in delivery security code-quality learning documentation; do assert_contains "backend-only: $u is always on" "$u" "$t_be"; done
 
 # The database detector read npm alone: a Laravel, Django or Go backend with a database got no
 # database pack, and with it no schema-reviewer and no database-principles rule.
@@ -144,6 +148,25 @@ assert_contains "--write lists it as proposed in the profile" "proposed-track: a
 assert_absent   "--write does not select it" "- track: ai-engineering" "$(cat "$SEL/.claude/codebase-profile.md")"
 assert_contains "--write names it in the ledger for a person" "track/ai-engineering" "$(cat "$SEL/.claude/_refresh-decisions.md" 2>/dev/null)"
 rm -r "$SEL"
+
+# ---------------------------------------------------------------- study after a clean install
+echo ""
+echo "[study] a clean install has nothing left to decide"
+STU="$(mktemp -d "${TMPDIR:-/tmp}/stu.XXXXXX")"
+mkdir -p "$STU/.claude/commands"
+printf '# profile\n\n- track: backend\n- track: code-quality\n' > "$STU/.claude/codebase-profile.md"
+cp "$ROOT/templates/packs/code-quality/commands/refactor.md" "$STU/.claude/commands/refactor.md"
+cp "$ROOT/templates/packs/backend/commands/refactor.md" "$STU/.claude/commands/refactor.backend.md"
+bash "$ROOT/scripts/apply-study-decisions.sh" "$STU" --rewrite-links >/dev/null 2>&1
+bash "$ROOT/scripts/study-existing.sh" "$STU" backend code-quality >/dev/null 2>&1
+assert_absent   "a copy whose links were rewritten is not a MERGE" "→ **MERGE**" "$(grep refactor "$STU/.claude/_study-existing-report.md")"
+rm "$STU/.claude/commands/refactor.backend.md"
+bash "$ROOT/scripts/study-existing.sh" "$STU" backend code-quality >/dev/null 2>&1
+assert_contains "a name another pack brought first is declined, not merged" "DECLINED-NAME-TAKEN" "$(grep '`refactor.md`' "$STU/.claude/_study-existing-report.md")"
+bash "$ROOT/scripts/pack-coverage-scan.sh" "$STU" delivery backend --stdout > "$STU/cov" 2>/dev/null
+assert_absent   "coverage: the lane of an unselected track is not missing" 'lane-mobile/SKILL.md` ← from' "$(grep lane- "$STU/cov")"
+assert_contains "coverage: the lane of a selected track is"                'lane-backend/SKILL.md` ← from' "$(grep lane- "$STU/cov")"
+rm -r "$STU"
 
 # ---------------------------------------------------------------- scanner
 echo ""

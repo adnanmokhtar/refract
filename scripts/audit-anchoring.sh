@@ -3,10 +3,10 @@
 #
 # Solves the M25 question: pack templates are generic on purpose. After install,
 # every pack-derived artifact in <target>/.claude/{commands,agents,skills,rules}
-# (and ai/patterns) is supposed to carry a "## Project-specific" block: where the
-# artifact's subject lives (path:line), and which section of codebase-profile.md to
-# read. Without that block, the artifact is just a generic skeleton and gives no
-# project-aware help.
+# (and ai/patterns) whose own subject exists in the project carries a "## Project-specific"
+# block: where that subject lives (path:line), and which section of codebase-profile.md to
+# read. `apply-anchors.sh --missing` answers which files those are. A file without a block
+# that is not on its list is counted "as shipped": there is nothing about this project to say.
 #
 # This script audits per-artifact anchor coverage and writes a report. M25.1 is
 # WARN-ONLY (always exit 0). Once M25.3 (apply-anchors.sh) is in place and pack
@@ -572,8 +572,12 @@ UNIQ_TMP=$(mktemp "${TMPDIR:-/tmp}/anchor-uniq.XXXXXX")
 trap 'rm -f "$UNIQ_TMP" "$BN_INDEX" "$TOK_CACHE"' EXIT
 token_basename_index
 token_cache_prewarm
+_missing_out="$(bash "$REPO_ROOT/scripts/apply-anchors.sh" "$TARGET" --missing 2>&1)" \
+  || { echo "ERR: apply-anchors.sh --missing did not finish, so no verdict on missing blocks: $(printf '%s' "$_missing_out" | tail -1)" >&2; exit 1; }
+MISSING_BLOCKS="$(printf '%s\n' "$_missing_out" | sed -nE 's/^  MISSING ([^ ]+)  .*/\1/p')"
 
 total_eligible=0
+total_shipped=0
 total_anchored=0
 total_unanchored=0
 total_orphans=0
@@ -584,7 +588,7 @@ declare -a leak_list=()
   printf '# Anchoring audit — %s\n\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   printf 'Target: `%s`\n\n' "$TARGET"
   printf 'Mode: %s\n\n' "$([[ $STRICT -eq 1 ]] && echo STRICT || echo warn-only)"
-  printf '> Each pack-derived artifact (commands/agents/skills/rules/ai-patterns) is supposed to carry a `## Project-specific` block that says where its subject lives in the target codebase and names a section of `codebase-profile.md` that exists. Without that, the artifact is generic and gives no project-aware help.\n\n'
+  printf '> Each pack-derived artifact (commands/agents/skills/rules/ai-patterns) whose subject exists in the target carries a `## Project-specific` block that says where, and names a section of `codebase-profile.md` that exists. The others stay as shipped, with no block.\n\n'
   printf -- '---\n\n'
 
   for kind in commands agents skills rules ai-patterns; do
@@ -597,6 +601,7 @@ declare -a leak_list=()
     kind_anchored=0
     kind_unanchored=0
     kind_orphans=0
+    kind_shipped=0
     kind_rows=""
 
     while IFS= read -r f; do
@@ -611,10 +616,17 @@ declare -a leak_list=()
         continue
       fi
 
+      ok_block=0; reason=$(check_anchor "$f") && ok_block=1
+      if [[ "$ok_block" -eq 0 && ( "$reason" == no-anchor-section || "$reason" == anchor-documented-not-applied ) ]] \
+         && ! grep -qxF -- "$kind/$base" <<<"$MISSING_BLOCKS"; then
+        kind_shipped=$((kind_shipped + 1))
+        total_shipped=$((total_shipped + 1))
+        continue
+      fi
       kind_eligible=$((kind_eligible + 1))
       total_eligible=$((total_eligible + 1))
 
-      if reason=$(check_anchor "$f"); then
+      if [[ "$ok_block" -eq 1 ]]; then
         kind_anchored=$((kind_anchored + 1))
         total_anchored=$((total_anchored + 1))
       else
@@ -642,11 +654,11 @@ declare -a leak_list=()
       done < <(scan_leaks_in_file "$f")
     done < <(enumerate_kind_dir "$tgt_dir")
 
-    [[ $kind_eligible -eq 0 && $kind_orphans -eq 0 ]] && continue
+    [[ $kind_eligible -eq 0 && $kind_orphans -eq 0 && $kind_shipped -eq 0 ]] && continue
 
     printf '## %s\n\n' "$kind"
-    printf 'eligible (pack-derived): %d / anchored: %d / unanchored: %d / orphans (project-only, skipped): %d\n' \
-      "$kind_eligible" "$kind_anchored" "$kind_unanchored" "$kind_orphans"
+    printf 'eligible (subject exists here): %d / anchored: %d / unanchored: %d / as shipped: %d / orphans (project-only, skipped): %d\n' \
+      "$kind_eligible" "$kind_anchored" "$kind_unanchored" "$kind_shipped" "$kind_orphans"
     if [[ -n "$kind_rows" ]]; then
       printf '\nUnanchored:%b\n' "$kind_rows"
     fi
@@ -668,6 +680,7 @@ declare -a leak_list=()
   printf 'Anchored (with citation):      %d\n' "$total_anchored"
   printf 'Unanchored:                    %d\n' "$total_unanchored"
   printf 'Cross-project leaks:           %d\n' "$total_leaks"
+  printf 'As shipped (subject not here): %d\n' "$total_shipped"
   printf 'Orphans (project-only, skipped): %d\n\n' "$total_orphans"
   if [[ $total_eligible -gt 0 ]]; then
     pct=$(( total_anchored * 100 / total_eligible ))
@@ -684,13 +697,13 @@ declare -a leak_list=()
     printf 'Distinct anchor bodies:        %d of %d anchored (%d%%)\n' "$uniq_bodies" "$total_anchored" "$uniq_pct"
     printf 'Largest identical group:       %d artifact(s) share one byte-identical block (%d%%)\n\n' "$top_share" "$top_pct"
     if [[ $total_anchored -ge 10 && $top_pct -ge 60 ]]; then
-      printf '⚠ **Anchor uniqueness below floor.** %d%% of anchored artifacts carry the SAME block. An anchor that is identical across a caching agent, a saga command and a DLQ skill is a global constant wearing a citation costume — it satisfies every presence check while telling the reader nothing about THIS artifact. `apply-anchors.sh` emits a per-artifact `Where this applies here` / `Relevance UNCONFIRMED` line; if these blocks lack it they predate that change — re-run `apply-anchors.sh %s --apply`, which rewrites them.\n\n' "$top_pct" "$TARGET"
+      printf '⚠ **Anchor uniqueness below floor.** %d%% of anchored artifacts carry the SAME block. An anchor that is identical across a caching agent, a saga command and a DLQ skill is a global constant wearing a citation costume — it satisfies every presence check while telling the reader nothing about THIS artifact. `apply-anchors.sh` emits a per-artifact `Where this applies here` line; if these blocks lack it they predate that change — re-run `apply-anchors.sh %s --apply`, which rewrites them.\n\n' "$top_pct" "$TARGET"
     fi
   fi
   if [[ $total_unanchored -eq 0 && $total_leaks -eq 0 ]]; then
-    printf '✓ All pack-derived artifacts are anchored with real project facts.\n'
+    printf '✓ Every pack file whose subject exists here says where it lives.\n'
   else
-    [[ $total_unanchored -gt 0 ]] && printf '⚠ %d pack-derived artifact(s) lack an anchor block, carry a placeholder skeleton, are too thin (<3 lines), name a profile section that is not there, or cite nothing real.\n' "$total_unanchored"
+    [[ $total_unanchored -gt 0 ]] && printf '⚠ %d pack-derived artifact(s) lack a block although their subject exists here, carry a placeholder skeleton, are too thin (<3 lines), name a profile section that is not there, or cite nothing real.\n' "$total_unanchored"
     [[ $total_leaks -gt 0 ]] && printf '⚠ %d cross-project leak(s) — anchor cites a fact absent from the target codebase.\n' "$total_leaks"
     # SAME FINDING, TWO SEVERITIES, DEPENDING ON THE ENTRY POINT — say so here rather than
     # letting a reader conclude from `EXIT=0` that the finding is cosmetic. Standalone this

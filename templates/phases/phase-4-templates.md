@@ -24,7 +24,7 @@ Each declared regime has a section in `ai/business-compliance.md`, an overlay or
 
 ## 4.5 Write a missing agent
 
-Only for a strong signal that no pack or domain agent covers.
+Only for a strong signal with no pack or domain agent.
 
 1. Write it in the shape of the closest pack agent: its contract, the least `tools:` it needs (a reviewer or designer has no Edit), `model:` like its sibling.
 2. Lead with the project's own paths and classes.
@@ -32,7 +32,7 @@ Only for a strong signal that no pack or domain agent covers.
 
 ## 4.6 Fit to this project
 
-Run the skill `apply-pack-adaptation` (`~/.claude/templates/packs/learning/skills/apply-pack-adaptation/SKILL.md`) on every installed file. It is the only source for how: study, decide, act, block shapes, `[EXTRACTION-WEAK]`, sampled claims. It writes `.claude/_phase-4-6-decisions.md`. `templates/rule-7-phase-4-6-file-adaptation.md` says what may never be skipped.
+Run `apply-anchors.sh`, then `check-installed-refs.py` (STEP ZERO). `templates/rule-7-phase-4-6-file-adaptation.md` says which files then need a hand; most need none. For those, the skill `apply-pack-adaptation` (`~/.claude/templates/packs/learning/skills/apply-pack-adaptation/SKILL.md`) has the how: block shapes, `[EXTRACTION-WEAK]`, sampled claims. Write `.claude/_phase-4-6-decisions.md`.
 
 Where facts belong: names on top of each rule and in `ai/conventions.md`; base-class paths in agents and rules; the test framework in the testing rule; error, auth, i18n and folder layout in the rule for each.
 
@@ -57,9 +57,9 @@ with this repo's real commands.
 
 ## 4.7 Knowledge base
 
-**What decides is the file, not the mode.** A file is a **stub** when it is missing, equal to its copy in `templates/repo-baseline/ai/`, or still has one of `<src/path`, `<e.g.,`, `<YYYY-MM-DD>`, `<detected`, `<EntityA>`, `<DetectedBase>` (a bare `<name>` is fine).
+A file is a **stub** when it is missing, equal to its copy in `templates/repo-baseline/ai/`, or still has one of `<src/path`, `<e.g.,`, `<YYYY-MM-DD>`, `<detected`, `<EntityA>`, `<DetectedBase>` (a bare `<name>` is fine).
 
-- Stub: fill it, in every mode. The baseline copied it a moment ago; there is nothing to protect.
+- Stub: fill it, in every mode.
 - Anything else is the team's: leave it. `ai/status.md` gets a dated `Recent Changes` line.
 
 Facts come from the first of these that exists: `.claude/_extracted-codebase.md`, `.claude/_codebase-scan.md`, `.claude/codebase-profile.md`. **None: HALT**, extraction never ran. Never take a class, path or library name from another project. No code yet: `_TBD — populate as code is written_`.
@@ -73,14 +73,14 @@ Facts come from the first of these that exists: `.claude/_extracted-codebase.md`
 | `ai/core/invariants.md` | From `_refine-extract.md` § Domain entities, else the data model. Keep a generic invariant only when the code shows it, with the file. Remove the rest: a false one is worse than none |
 | `ai/runtime/domain-anti-patterns.md` | From the business domain (4.4b) |
 | `ai/runtime/dependencies-with-traps.md` | Each variable in `.env.example`: required or not, default, what breaks without it. Leave `Trap:` empty |
-| `ai/runtime/context.md`, `ai/runtime/environment-quirks.md` | **Nothing.** They hold what people discover; do not make it up |
+| A file whose second line is `<!-- refract:registry` (`ai/runtime/context.md`, `ai/dynamic/*`, `ai/business-rules.md`, …) | **Nothing.** People fill it as they learn. The audit accepts it empty |
 | `ai/references/models.md` | From the baseline |
 
 CREATE also writes `ai/patterns/project-structure.md` with 1 to 3 patterns, `ai/runbooks/phase-1-mvp-plan.md` for this domain's main flow, and 2 to 4 ADRs. Real content only.
 
 ### CLAUDE.md
 
-At most 200 lines: the audit fails above that. A `CLAUDE.md` that exists stays; add only missing sections.
+At most 200 lines, or the audit fails. The team's `CLAUDE.md` stays; add only missing sections. The baseline's own is a stub: this shape replaces it.
 
 ```markdown
 # <Project>: project rules
@@ -109,7 +109,7 @@ You are the principal engineer here: decide and give the reason, say when an ide
 - One file at a time, when needed: `ai/patterns/`, `ai/decisions/`, `ai/runbooks/`, `ai/audits/`.
 ```
 
-Keep the `@.claude/rules/…` lines of the baseline file.
+Keep the `@.claude/rules/…` lines of the baseline file, once: `wire-rule-imports.sh` does not list them again.
 
 ## 4.7b Project-context files
 

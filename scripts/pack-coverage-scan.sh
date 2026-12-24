@@ -222,12 +222,16 @@ pcs_stripped_target() {  # deployed artifact with its generated anchor block rem
   [[ -z "$PCS_STRIP_TMP" ]] && PCS_STRIP_TMP=$(mktemp -d "${TMPDIR:-/tmp}/pcs-strip.XXXXXX")
   local out="$PCS_STRIP_TMP/$(basename "$tgt")"
   awk '
-    /^<!-- project-specific:start -->[[:space:]]*$/ { skip=1; next }
+    /^[[:space:]]*```/ && !skip { fence = !fence }
+    !fence && /^<!-- project-specific:start -->[[:space:]]*$/ { skip=1; next }
     skip { if (/^<!-- project-specific:end -->[[:space:]]*$/) { skip=0; drop_blank=1 } next }
     drop_blank && /^[[:space:]]*$/ { drop_blank=0; next }
     { drop_blank=0; print }
   ' "$tgt" > "$out" 2>/dev/null || { printf '%s' "$tgt"; return; }
   printf '%s' "$out"
+}
+pcs_fold_links() {
+  perl -pe 's{\]\((?:\.\./)+(?:(?!(?:ai-patterns|skills|agents|commands|rules|lenses)/)[A-Za-z0-9_.-]+/)?(ai-patterns|skills|agents|commands|rules|lenses)/}{](\@$1/}g; s{\]\((?:\.\./)+ai/patterns/}{](\@ai-patterns/}g; s{\]\(\./}{](}g;' "$1" 2>/dev/null || cat "$1"
 }
 # CURRENT | CURRENT-WS | STALE
 pcs_currency() {
@@ -236,6 +240,8 @@ pcs_currency() {
   b="$(pcs_normalized_src "$src" "$kind" "$tgt")"
   if cmp -s "$a" "$b"; then printf 'CURRENT'; return; fi
   if diff -q -w -B "$a" "$b" >/dev/null 2>&1; then printf 'CURRENT-WS'; return; fi
+  # A link to another artifact has a pack form and an installed form (study-existing.sh post_normalize).
+  if [[ "$(pcs_fold_links "$a")" == "$(pcs_fold_links "$b")" ]]; then printf 'CURRENT'; return; fi
   printf 'STALE'
 }
 
@@ -321,10 +327,27 @@ artifact_project_kind() {
          print; exit }' "$1" 2>/dev/null
 }
 
-# 0 = applies here, 1 = declined for project kind. Sets KIND_DECLINE_REASON on a decline.
+profile_tracks() {
+  [[ -f "$TARGET/.claude/codebase-profile.md" ]] || return 0
+  grep -E '^[[:space:]]*-?[[:space:]]*track:' "$TARGET/.claude/codebase-profile.md" 2>/dev/null \
+    | sed -E 's/.*track:[[:space:]]+([a-z0-9-]+).*/\1/' || true
+}
+
+# 0 = applies here, 1 = declined (project kind, or a lane whose track is not selected). Sets KIND_DECLINE_REASON on a decline.
 artifact_applies_to_target() {
-  local f="$1" want
+  local f="$1" want stack
   KIND_DECLINE_REASON=""
+  # A lane skill follows its stack track (phase-4.2-apply.md § Track order), as in study-existing.sh.
+  case "$f" in
+    */skills/lane-*/SKILL.md)
+      stack="${f%/SKILL.md}"; stack="${stack##*/lane-}"
+      if [[ -d "$PACKS_ROOT/$stack" ]]; then
+        case " ${PACKS[*]} $(profile_tracks | tr '\n' ' ') " in
+          *" $stack "*) ;;
+          *) KIND_DECLINE_REASON="installs only with the $stack track, which is not selected"; return 1 ;;
+        esac
+      fi ;;
+  esac
   want="$(artifact_project_kind "$f")"
   [[ -z "$want" || "$want" == "any" ]] && return 0
   # An undetectable repo matches everything — trading one silent wrong for another is not a fix.

@@ -31,8 +31,6 @@ Order: 5.0, 5.1, audit, 5.2, 5.3, 5.3.5, 5.3.6, adapters, audit again, checklist
 
 Add `--lightweight` when the run was, and `--no-adapters` when the adapters are off. `--read-only` writes nothing in the repo.
 
-In this first audit a C2m or C2h failure only means that the adapters have not run.
-
 ## 5.2 The files agree with each other
 
 - Every file, command, agent and skill a generated file names exists. `check-installed-refs.py` lists the ones that do not.
@@ -62,9 +60,9 @@ Something is missing: write it back and check again. Still missing: **HALT**, na
 
 Read `.claude/_phase-4-6-decisions.md`. No such file: **HALT** with `MISSING_PHASE_4_6_DECISIONS_FILE`, because Phase 4.6 did not run.
 
-The audit's C2d counted the files with no block and wrote them to `.claude/_anchoring-audit.md`. Each of those has a `LEAVE` row in the log. One without a row was forgotten.
+The audit's C2d fails a bad block, and a missing one where the file's subject is in this code (`.claude/_anchoring-audit.md`). Files left as shipped are only counted.
 
-C2d cannot judge what a block says. Check each file by its action in the log:
+C2d cannot judge what a hand-written block says. Check each row of the log:
 
 | Action | Check |
 |---|---|

@@ -1,4 +1,5 @@
 # Runtime context — project-specific gotchas
+<!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
 The "stuff a new contributor will trip on" list. Distinct from `.claude/rules/` (general framework rules) — this is THIS project's quirks.
 

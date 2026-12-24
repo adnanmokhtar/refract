@@ -169,7 +169,7 @@ else:
 print("")
 PYMIG
 
-# The module map: extraction writes `| N | <repo> | <module> | \`<path>\` | <kind> | <files> |`.
+# The module map: extraction writes one row per module under `## Modules`.
 MAP="$TARGET/.claude/_extracted-codebase.md"
 if [ ! -f "$MAP" ]; then
   echo "no .claude/_extracted-codebase.md — no module map to scope against."
@@ -190,12 +190,21 @@ target, vocab, mapfile, apply_s, max_share_s, self_dir = sys.argv[1:7]
 apply_ = apply_s == "1"; max_share = int(max_share_s)
 
 # ── module map ───────────────────────────────────────────────────────────────
+# A row names a module and its path from the repo root, with or without a leading number and
+# backticks: the module is the cell before the first cell that is a directory of the target.
 mods = []
-for m in re.finditer(r'^\|\s*\d+\s*\|\s*[^|]+\|\s*([A-Za-z0-9._-]+)\s*\|\s*`([^`]+)`\s*\|',
-                     open(mapfile, encoding='utf-8', errors='replace').read(), re.M):
-    mods.append((m.group(1), m.group(2)))
+for line in open(mapfile, encoding='utf-8', errors='replace'):
+    if not line.startswith('|'):
+        continue
+    cells = [c.strip() for c in line.strip().strip('|').split('|')]
+    quoted = [i for i, c in enumerate(cells) if i and re.match(r'^`[^`]+`$', c)]
+    dirs = [i for i, c in enumerate(cells) if i and '/' in c.strip('`') and not c.startswith('/')
+            and os.path.isdir(os.path.join(target, c.strip('`')))]
+    at = (quoted[:1] if re.match(r'^\d+$', cells[0]) else []) or dirs[:1]
+    if at and re.match(r'^[A-Za-z0-9._-]+$', cells[at[0] - 1]):
+        mods.append((cells[at[0] - 1], cells[at[0]].strip('`').rstrip('/')))
 if not mods:
-    print("  module map present but no rows parsed — every domain rule stays always-loaded.")
+    print("  the map has no row with a module and its path — every domain rule stays as installed.")
     sys.exit(0)
 print("  modules mapped: %d" % len(mods))
 

@@ -1,26 +1,27 @@
 ---
 artifact: rule-7-phase-4-6-file-adaptation
-purpose: What may never be skipped when pack files are fitted to a project (Phase 4.6), and the placeholder names it fills. Opened at Phase 4.6 only.
+purpose: Which pack files need work in Phase 4.6 and which stay as shipped, and the placeholder names it fills. Opened at Phase 4.6 only.
 ---
 
-# Rule 7: Phase 4.6 is never skipped
+# Rule 7: project facts once, blocks where they say something
 
-A pack file arrives generic. A generic file that ships unread sends the next agent after classes this project does not have.
+**The facts live in a few files, filled by hand**: `ai/conventions.md`, `ai/_convention-cheatsheet.md`, `.claude/codebase-profile.md`, and `.claude/templates/snippets/in-this-project.md` in a project that has it. Installed files point there. They do not repeat them.
 
-How it is done is in the skill `apply-pack-adaptation`: study each file, decide one action, act, log it. This page holds what the skill may not bend.
+1. `apply-anchors.sh` gives a block to each file whose own subject is in this code: the place, and the profile section to read. It leaves the rest as shipped. The audit's C2d checks exactly that.
+2. By hand, with the skill `apply-pack-adaptation`, only a file that:
+   - still has a `<TBD: …>` token (below);
+   - gives advice this project does the opposite of, or that failed here: the block says so on top (`CHANGE-anchor-with-warn`);
+   - covers a topic the project has a fuller file for: point at it (`LEAVE-with-redirect`), never compete with it;
+   - has no use here: `LEAVE-delete`, with the reason.
+3. Log one row per file of step 2 in `.claude/_phase-4-6-decisions.md`, and one line with the counts of step 1. No row for a file left as shipped.
 
-- It runs in **every** mode, for **every** file that Phases 4.2, 4.4 and 4.4b added. Running short of context is not a reason: stop and say how many files are left.
-- Each file gets its own decision. One block pasted on top of all of them is not a decision.
-- The project has a fuller file of its own on the topic: point at it (`LEAVE-with-redirect`). Never compete with it.
-- The pack's advice failed here before, or this project does the opposite: the block says so on top (`CHANGE-anchor-with-warn`).
-- Every name in a block comes from this repo's extraction. Never from another project's run.
-- The text under the block stays as it was.
+Every name in a block comes from this repo's extraction, never from another project's run. The text under the block stays as it was.
 
-How deep:
+How deep, by hand:
 
-| Mode | The block is built from |
+| Mode | A block is built from |
 |---|---|
-| CREATE | The prompt, the chosen stack and the planned layers, in 5 to 10 lines. What is not known yet is `_TBD: fill in when code exists_`. A thin block still beats none: it fixes the starting point |
+| CREATE | The prompt, the chosen stack and the planned layers. No code, so the script finds no subject and writes none |
 | ENHANCE | The profile: real classes, their dependents, paths, names |
 | REFRESH, UPGRADE | The same, plus what the old setup knew: decisions, corrections, failures |
 | REFINE | `phase-4.6-deep.md` |
