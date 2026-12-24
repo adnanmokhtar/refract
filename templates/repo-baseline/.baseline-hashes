@@ -346,10 +346,12 @@
 .claude/scripts/behavior-diff.py  2c004150fa005f0befc7753670da4bd7437deaf9a7a13a91432c3d0915726264
 .claude/scripts/behavior-diff.py  3581a2f75175051cf82c03d2b87dd4d13d732c63fa7302b18db758be702cad56
 .claude/scripts/card-file.py  ee6d981e0d1007bafc55c455455ee50c5a354addb16e3775f64921f7ce2f14bb
+.claude/scripts/card-sessions.py  00674ad821e6ed5fb82b7f30a7c01feffc7bd6865453f1b08a9937aed2f73dc3
 .claude/scripts/card-sessions.py  032dea036571c9e7713f7c9cf9f0f10a2ae5c15824a921463c57859b046d8eeb
 .claude/scripts/card-sessions.py  068acd14c66472953c16d9af7192d56085fc25e846b1b1a72c24b4e0a4cf011a
 .claude/scripts/card-sessions.py  513a801384980784c8338d56240510c404888bcd6532adfc5fbccbba1b4a4ccd
 .claude/scripts/card-sessions.py  b29f8d493cb5d82b938bd9c48dc03b5b33a68299dcf270c3e4bbcab2bcad4a08
+.claude/scripts/card-sessions.py  b8c5617a864ce075d86dd658bc1342f0a577de9eef38644e66f31a1d67962dcd
 .claude/scripts/card-sessions.py  bed9dbac73b659d2e04adb41aeae0099c4b9968a264779169c8bc8e295884188
 .claude/scripts/card-sessions.py  d5069400e19189609d3edd4d60ba852517a3f64f3f754ff2e853e63e72ffe174
 .claude/scripts/card-sessions.py  ee844ab89814bddd7e34fc18762c691891d14bf185b4b707bf3265b0e7a05402
@@ -1003,6 +1005,7 @@
 .claude/templates/snippets/task-file.md  cf775196fdfb95ac4af56349c9a31d446193e26f38d2df60ebf83d1efc58e5e8
 .claude/templates/snippets/task-file.md  e65ddf8cb6dbad49ec424aac9002ebc617be759ff507c3e4c603f8b33fa68d67
 .claude/templates/snippets/task-file.md  eb0419cfecec0bddc454038009a929ed5f9742e82ecf9ac487fef3966b7f47c5
+.claude/templates/snippets/task-full.md  1ec609d156037d352bada692ce59f97bfdbd9765b03e826fc82fe55baa2e6fa0
 .claude/templates/snippets/task-full.md  d9d87c09efc86c45094f26134c9b8a813f9263371a3e587d2112e1d15d17aab0
 .claude/templates/snippets/test-level.md  1392733aac13526473656d5692e4152eb257b885e459618b41ddcb50257c0792
 .claude/templates/snippets/test-level.md  3866ceee305411826ca4938899715f962124c59346714ca38afd1c445b777dd2

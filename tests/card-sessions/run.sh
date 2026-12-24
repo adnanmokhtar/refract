@@ -64,6 +64,18 @@ rows blocked; old 0; ok "$(wait_)" over "a-blocked-session-is-told"
 printf '[]' > "$W/rows"; ok "$(wait_)" over "a-missing-session-is-told"
 printf 'not json' > "$W/rows"; ok "$(wait_)" works "a-list-that-cannot-be-read-says-nothing"
 rows 'done'; ok "$(python3 "$CS" wait aaaaaaaa --every=0.1)" "aaaaaaaa: done" "the-wait-ends-and-says-why"
+# …and one listed as working that never began: no process and no transcript, two minutes after it was opened
+rm "$T"; now=$(python3 -c 'import time; print(int(time.time()*1000))')
+rows working ",\"startedAt\":$((now-300000))"; ok "$(wait_)" over "a-session-that-never-began-is-told"
+rows working ",\"startedAt\":$now"; ok "$(wait_)" works "a-session-just-opened-is-given-time"
+rows working ",\"startedAt\":$((now-300000)),\"pid\":7"; ok "$(wait_)" works "a-session-with-a-process-works"
+# …and one whose turn ended a minute ago is over when its process runs nothing, not while a test of it runs
+: > "$T"; say "done"; end 0; old 60
+sleep 60 & lone=$!; bash -c 'sleep 60 & wait' & busy=$!
+until pgrep -P "$busy" >/dev/null; do sleep 0.1; done
+rows working ",\"status\":\"idle\",\"pid\":$lone"; ok "$(wait_)" over "an-idle-session-that-runs-nothing-is-over"
+rows working ",\"status\":\"idle\",\"pid\":$busy"; ok "$(wait_)" works "an-idle-session-waiting-for-its-test-works"
+kill $(pgrep -P "$busy") "$busy" "$lone" 2>/dev/null; wait 2>/dev/null
 # 4. last words
 rows working; : > "$T"; say "first"; say "the last thing"; end 0
 ok "$(python3 "$CS" last aaaaaaaa | tail -1)" "the last thing" "last-words"
