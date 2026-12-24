@@ -28,6 +28,7 @@ Record the actual seams, not the inferred ones: which member calls which, at wha
 - `/cross-repo-task` — orchestrate a feature touching multiple repos; contract-first, dependency-ordered.
 - `/sync-contract` — after a producer contract change, derive the diff, classify it, and find every consumer.
 - `/project-map` — dump this registry or locate a concept across members.
+- `/migration-workspace-status`, `/migration-doctor` — the members' migration ledgers: where each stands, and what is wrong in them.
 
 ## Commits
 
@@ -36,8 +37,8 @@ Each member has its own git remote (or, in the single-repo variant, its own revi
 ## Dispatching hook
 
 Workspace `.claude/hooks/dispatch-hook.sh` runs on every Edit/Write/MultiEdit:
-1. Detects which member owns the edited file (longest path match against the Path column)
+1. Detects which member owns the edited file: the folder directly under this one that holds it. It does not read the table above
 2. Invokes that repo's `.claude/hooks/post-edit-check.sh`
-3. Silently passes for files outside the registered repos
+3. Silently passes for every other file
 
-A member absent from the table above therefore gets **no** post-edit checks. Keeping this table current is not bookkeeping — it is what makes the hook work.
+A member that is not directly under this folder (`apps/web`) therefore gets **no** post-edit check from here; it gets its own when a session is opened in it.

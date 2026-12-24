@@ -22,10 +22,10 @@ pricing page; finops prices the candidates when installed. Log retention (V260) 
 
 ## Class variants
 
-### V255. Queue timing (IV-5): `vis.jq` (`serverless-reliability-scan` §2)
+### V255. Queue timing (IV-5): the `VIS` row of `plan-joins.jq` (`serverless-reliability-scan` §2)
 
 - Lambda + SQS standard and FIFO; a batching window added; Lambda Managed Instances (90 min, precedents § 24); ECS or Kubernetes workers polling SQS (visibility vs the worst-case job); SNS → SQS → Lambda; EventBridge Pipes; Cloud Run + Pub/Sub push (ack deadline); Azure Functions + Service Bus (lock duration)
-- pass: `vis.jq` prints nothing: every `visibility ≥ 6 × (timeout + batching window)` per `THR-QUEUE-VISIBILITY` (AWS itself rejects only below 1×)
+- pass: `plan-joins.jq` prints no `VIS` row: every `visibility ≥ 6 × (timeout + batching window)` per `THR-QUEUE-VISIBILITY` (AWS itself rejects only below 1×)
 
 ### V256. DLQ path (IV-6): plan join (`serverless-reliability-scan` §3)
 

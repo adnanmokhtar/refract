@@ -7,7 +7,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Conventions + § "Anti-patterns" + _extracted-idioms.md (all base classes)
-  sections: [persona, review_methodology, project_conventions_to_enforce, anti_patterns_to_flag, output_format]
+  sections: [contract, lens_mode, read, diagnose, ask, prove_then_refute, output_format, lenses]
   fallback: _examples/code-reviewer.md
   cite_evidence: strict
 
@@ -60,7 +60,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: rule
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Conventions + § "Anti-patterns" + dynamic/feedback-learned.md
-  sections: [project_specific_first, naming_rules, file_size_guidance, function_complexity, comment_discipline, todo_handling]
+  sections: [project_specific_first, must, must_not, should]
   mirror_existing: true
   fallback: _examples/quality-principles.md
 
@@ -68,7 +68,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: rule
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Conventions + ai/architecture.md
-  sections: [project_specific_first, solid, clean_code, separation_of_concerns, dependency_direction]
+  sections: [project_specific_first, structure_and_module_boundaries, layered_architecture, feature_development, ai_assisted_development, change_control, consistency]
   mirror_existing: true
   fallback: rules/engineering-principles.md
   note: "Ships as a peer governance rule alongside quality-principles (both always-on). Phase 4.6 apply-pack-adaptation has a dedicated special case for it."
@@ -82,7 +82,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: pattern
   triggers: { module_per_feature_layout: true, OR: { layered_backend_detected: true } }
   extracts_from: _extracted-codebase.md § Modules + _extracted-idioms.md § Layers + ai/architecture.md
-  sections: [context, where_a_feature_lives, the_shared_test, layer_direction, enforcement]
+  sections: [where_a_feature_lives, layer_direction, enforcement, related]
   mirror_existing: true
   fallback: ai-patterns/module-boundaries.md
 
@@ -117,7 +117,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-idioms.md (shared helpers + exported surface) + _extracted-codebase.md § Modules
-  sections: [premise, dispatch, when_this_pack_leads, boundary]
+  sections: [three_gates_it_adds, how, under_task]
   fallback: commands/refactor.md   # source-as-fallback
   overlay_of: commands/refactor.md
 

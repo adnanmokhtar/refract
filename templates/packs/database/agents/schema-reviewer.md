@@ -109,7 +109,7 @@ Checked, nothing found: <each question or detector>
 
 BLOCK on any blocker or a D2, D4 or D5 failure; REQUEST_CHANGES on any request; APPROVE only when every D line that applies passed.
 
-**Under a run record (`/task`).** When your brief names a `run_id`, end your final message, after the block, with ONE JSON object: `{"schema": "refract/findings/v1", "run_id": "<run_id>", "lens": "schema", "findings": [{"id": "F-1", "severity": "IMPORTANT|NIT|PRE-EXISTING", "kind": "schema/<class>", "file": "<path>", "line": <n>, "claim": "When <condition>, <file:line> produces <wrong outcome> instead of <expected>"}]}`, with `[]` when you found nothing. Without it the card is refused (`templates/snippets/card-run-record.md` § 4).
+**Under a run record (`/task`).** When your brief names a `run_id`, end your final message, after the block, with ONE JSON object: `{"schema": "refract/findings/v1", "run_id": "<run_id>", "lens": "schema", "findings": [{"id": "F-1", "severity": "IMPORTANT|NIT|PRE-EXISTING", "kind": "schema/<class>", "file": "<path>", "line": <n>, "claim": "When <condition>, <file:line> produces <wrong outcome> instead of <expected>"}]}`, with `[]` when you found nothing. Without it the card is refused ([`card-run-record.md`](../../../snippets/card-run-record.md) § 4).
 
 ## Lenses
 

@@ -58,7 +58,7 @@ Find the deploy roots as `/deploy-stage` does. Choose the strategy the platform 
 **A plan never reaches a cluster or a cloud:**
 
 ```bash
-export KUBECONFIG="$SCRATCH/empty-kubeconfig"; : > "$KUBECONFIG"    # always first
+SCRATCH=$(mktemp -d); export KUBECONFIG="$SCRATCH/empty-kubeconfig"; : > "$KUBECONFIG"    # always first
 RS=.claude/skills/k8s-render-scan/scripts/render.sh                # the infrastructure pack's renderer
 if [ -f "$RS" ]; then bash "$RS" . --out="$SCRATCH"
 else echo "render.sh absent: the infrastructure pack ships it (/setup-project --include=infrastructure); rendering by hand"; fi

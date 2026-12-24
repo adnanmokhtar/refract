@@ -17,7 +17,7 @@ A field number without the element and the slow part is not a finding.
 2. Send each metric from the **attribution** build. The plain import has no `attribution`.
    ```ts
    import { onINP, onLCP, onCLS, onTTFB, onFCP } from 'web-vitals/attribution';
-   const send = (m) => navigator.sendBeacon('/rum', JSON.stringify(m));
+   const send = (m) => navigator.sendBeacon('/rum', JSON.stringify({ route: location.pathname, ...m })); // no route, no step 3
    onINP(send); onLCP(send); onCLS(send); onTTFB(send); onFCP(send);
    ```
    Flush on `visibilitychange` or `pagehide`, never `unload`: that disables the back cache. Send no personal data.
@@ -33,7 +33,7 @@ A field number without the element and the slow part is not a finding.
 | | `processingDuration` | the handlers are slow | yield, do less |
 | | `presentationDelay` | slow render or layout after | smaller update |
 | | `longAnimationFrameEntries[].scripts[]` `.invoker`, `.sourceURL` | the script that blocked | its owner |
-| LCP (≤ 2.5 s) | `element`, `url` | the largest element | `lcp-audit` |
+| LCP (≤ 2.5 s) | `target` (once `element`), `url` | the largest element | `lcp-audit` |
 | | `timeToFirstByte` | the server | `streaming-ssr` |
 | | `resourceLoadDelay` | found late | preload, priority |
 | | `resourceLoadDuration` (once `resourceLoadTime`) | too big or far | compress, CDN |

@@ -28,7 +28,7 @@ Ask of each scheduled query: how much does it read, and how much of that does it
 
 **§4 The same work many times** (low). Three or more views in a chain with several readers; `select *` on a wide column store where a few columns are used. → store the middle step; name the columns. V568
 
-**§5 What really costs most.** Only from a history file the user gives (`HISTORY=<csv>`), or live history on their word. It orders the rows above. A costly job with no cause found is reported as `measured, cause not found`, never with a made-up one.
+**§5 What really costs most.** Only from a history file the user gives (`HISTORY=<csv, absolute path>`), or live history on their word. It orders the rows above. A costly job with no cause found is reported as `measured, cause not found`, never with a made-up one.
 
 ## Prove it
 

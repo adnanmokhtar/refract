@@ -30,7 +30,7 @@ Code-level faults → `/security-audit`. Closing findings → `/security-fix`. A
 
 ## Phase 2 — Organize
 
-Which hosts are pages, which are API. Which tools are installed (`testssl.sh`, `nmap`, `nuclei`). Each check ends as `RAN`, `SKIPPED (<reason>)`, `NOT-INSTALLED` or `N/A`. One that did not run is a gap, never a pass. Proof comes from [`exploit-payloads.md`](../../../snippets/exploit-payloads.md) § Oracle taxonomy.
+Which hosts are pages, which are API. Which tools are installed (`testssl.sh`, `nmap`, `nuclei`). Set `BASE=https://<host>` and `T=$(mktemp -d)` in each shell call that uses them. Each check ends as `RAN`, `SKIPPED (<reason>)`, `NOT-INSTALLED` or `N/A`. One that did not run is a gap, never a pass. Proof comes from [`exploit-payloads.md`](../../../snippets/exploit-payloads.md) § Oracle taxonomy.
 
 ## Phase 3 — Retrieve
 

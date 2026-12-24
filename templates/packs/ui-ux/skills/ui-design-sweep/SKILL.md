@@ -36,7 +36,7 @@ When: raw markup where a shared wrapper fits. Fix: map props, replace, remove de
 
 ### 4. extract-pattern
 
-When: 5 copies of one pattern, no wrapper. Fix: build the wrapper, then verb 3. Proof: 5 sites use it.
+When: 3 copies of one pattern (`THR-DRY`), no wrapper. Fix: build the wrapper, then verb 3. Proof: every copy uses it.
 
 ### 5. normalize-hierarchy
 

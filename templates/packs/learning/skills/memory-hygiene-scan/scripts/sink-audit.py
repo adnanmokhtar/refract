@@ -608,6 +608,9 @@ def self_test():
 
 
 def main(argv):
+    if '-h' in argv or '--help' in argv:
+        print(__doc__.strip())
+        return 0
     classes, only, entry, mdir, stuck, today, as_json, root, cov = tuple(range(1, 10)), None, None, None, 14, None, False, None, False
     for a in argv:
         if a == '--self-test':

@@ -29,7 +29,8 @@ When `--tools` is not given:
 |---|---|
 | `.claude/` | Claude Code |
 | `opencode.json` | OpenCode |
-| `AGENTS.md` | OpenCode if the text names it, else Codex |
+| `.agents/skills/`, `AGENTS.override.md`, or `<!-- managed-by: codex -->` in `AGENTS.md` | Codex |
+| `AGENTS.md` alone | nothing: every tool reads it |
 | `.cursor/` or `.cursorrules` | Cursor |
 | `.aider.conf.yml` or `.aiderignore` | Aider |
 | `.continue/` | Continue.dev |
@@ -37,8 +38,8 @@ When `--tools` is not given:
 | `.windsurf/` or `.windsurfrules` | Windsurf |
 | `.github/copilot-instructions.md` | Copilot |
 | `GEMINI.md` | Gemini CLI |
-| `.kimi/` or `~/.kimi/config.toml` | Kimi Code |
-| `.qwen/`, `QWEN.md` or `~/.qwen/` | Qwen Code |
+| `.kimi/` | Kimi Code |
+| `.qwen/` or `QWEN.md` | Qwen Code |
 | nothing | Claude Code and `AGENTS.md` |
 
 A tool with no folder here: say "Detected X, no adapter available" and go on.

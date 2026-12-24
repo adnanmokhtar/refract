@@ -13,7 +13,7 @@ Find spend that nobody bounded, nobody hears, nobody owns, or that runs whether 
 
 1. **Map.** List every file by group below, **each root, environment, service and language apart**: infrastructure code and its `plan.json`, workflows, manifests per overlay, alert rules, runbooks, scripts, decisions and docs (`ai/` included: where a platform is made by hand, the runbook is the infrastructure code), paid clients, schedules, consumers, stores, tables, env files. Note which environments are billed and always on, the production replica count of each workload, and what has a fixed price.
 2. **Read freely first.** About 60 files, or 30,000 words of source (`wc -w`), or fewer: read them all yourself, whole, no helpers, and write down everything that looks wrong, whether or not a question names it. More: run the scripts first (`RUN=<new folder outside the repository> bash <skills folder>/<name>/scripts/<name>.sh`), then split the **files**, never the questions, among at most 4 helpers that work the same way; you refute and merge.
-3. **Then put the questions** of the matching group to **each file in turn**: every root, every job, every overlay, every queue, every table, every client. The second service in the other language and the second environment are where the misses are. A file with one fault can hold a second.
+3. **Then put the questions** of the matching group to **each file in turn**: every root, every job, every overlay, every queue, every table, every client. Misses sit in the second service, the other language and the second environment. A file with one fault can hold a second.
 4. **Cross-check** (group J), then **try to refute each candidate**: is it deployed; who calls it and how often; what a default, a module, an overlay or an ADR already sets, and whether that reason is still true ([`precedents/finops.md`](../../../snippets/precedents/finops.md)). It survives with two places that prove it, a plan value or a test.
 5. Open a detector skill only when its class needs proof this page does not give, or a person asks for that one thing.
 
@@ -55,12 +55,12 @@ Find spend that nobody bounded, nobody hears, nobody owns, or that runs whether 
 - ST-1: each line that writes an object: does a rule cover **exactly** its prefix, or does code that runs delete it? ST-2: each upload helper that splits files: its bucket's abort rule. Report both at the writer, with the bucket beside it.
 - ST-3: each table that only grows: which job deletes from **this** table? Is that job registered? ST-4: log files, temp files, caches on disk: a cap, a rotation, a `finally`?
 
-**H. Every address and download** (`egress-trace`)
+**H. Every address and download** (`egress-trace`; `--flow-logs`: its §5)
 - EG-1: the public media URL in the **deployed** env file: the CDN or the store itself? EG-2: a route that streams a stored file it could redirect to.
 - EG-3: every region, host and default in every config, against the deploy region. EG-4: one service calling another by its public name, defaults in code included.
 
-**I. The bill**, only with `--export`: `python3 -I <skills folder>/unit-cost-probe/scripts/bill-lane.py`, `columns` first, then all of these for the last whole month
-- UE-1: `attribution --required-keys <policy keys> --allowed <key>=<v1|v2>`: the share with no owner, then **each** large untagged or mis-tagged resource. UE-2: `summary --by sku`: cost of a unit against `ai/finops/unit-economics.md`.
+**I. The bill**, only with `--export`: `python3 -I <skills folder>/unit-cost-probe/scripts/bill-lane.py`, `columns` first, then all these for the last whole month
+- UE-1: `attribution --required-keys <policy keys> --allowed '<key>=<v1|v2>'`: the share with no owner, then **each** large untagged or mis-tagged resource. UE-2: `summary --by sku`: cost of a unit against `ai/finops/unit-economics.md`.
 - UE-3: `commitments --expiry <inventory> --as-of <today> --within-days 90`: each one partly unused, each one ending soon and who knows it. UE-4: `split --base <month before> --cur <month> --by sku`: each line that is new or grew: rate, usage or mix, and **which file causes it**.
 - Each opens with the `path:line` of its row in the export or inventory. A line here often proves the size of a fault in groups A to H: join them. No file: `NOT-RUN (no billing export)`.
 

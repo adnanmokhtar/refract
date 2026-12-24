@@ -30,7 +30,7 @@ This is a permission, and only the product's owner holds it. Never infer it: a "
 | either | the ask is to **impress**: premium, award-level, "wow", in any language | `/art-direct <scope> --studio` (with `--reimagine` when `independent`). This wins over the test: the other routes give a clean page, which is not what was asked |
 | `system` | exists; the test says composition | `/redesign <scope> --canvas` |
 | `system` | exists; the test says language | `/art-direct <scope> --canvas` |
-| `system` | does not exist yet | `design-canvas` with `$SOURCE=system`, then `/add-feature` or `/redesign --from-canvas` |
+| `system` | does not exist yet | `design-canvas` with `$SOURCE=system`, then `/add-feature`, naming the canvas as its reference |
 | `independent` | a URL or picture was given | `/clone-design <ref>` (`/art-direct` ignores a URL) |
 | `independent` | "show me what is out there" | [`design-system-catalog.md`](../references/design-system-catalog.md): shortlist three or four, `design-canvas` draws **the same screen** in each, the chosen one through `/clone-design`. Nobody can choose from adjectives |
 | `independent` | nothing to start from | `/art-direct <scope> --reimagine --canvas` |

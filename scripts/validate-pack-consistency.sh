@@ -1796,7 +1796,7 @@ else
   ok "skill frontmatter: every pack skill declares kind: skill and its pack"
 fi
 
-# 11. SAME-NAME TWINS (FAIL) — Track B Phase 6, PLAN.md §6.4. No two agents, skills or lenses across
+# 11. SAME-NAME TWINS (FAIL) — Track B Phase 6, PLAN.md §6.4. No two agents, skills, lenses or patterns across
 #     templates/packs, templates/domains and templates/repo-baseline share a name with DIFFERENT
 #     content. The installer copies them into one flat `.claude/<kind>/` directory, so a twin is
 #     resolved by install ORDER — measured 2026-10-19: four agent twins (auth-reviewer,
@@ -1804,14 +1804,16 @@ fi
 #     p6-b1 resolved all four (scripts/_agent-merge-map.json), so the ratchet is 0. Identical bytes
 #     are not a twin (a deliberate copy). Commands are exempt: a same-name command is a declared
 #     `<name>.<track>.md` variant (docs/CHEATSHEET.md). scripts/install-claim.sh enforces the same
-#     rule at install time (exit 4).
+#     rule at install time (exit 4). Patterns land in one flat `ai/patterns/`: four domain patterns were
+#     never installed beside the pack page of the same name.
 twin_out="$(python3 - <<'PYTWIN' 2>&1
 import glob, os, hashlib, collections
 seen = collections.defaultdict(list)
 for kind, pats in (("agent", ["templates/packs/*/agents/*.md", "templates/domains/*/agents/*.md",
                               "templates/repo-baseline/.claude/agents/*.md"]),
                    ("lens", ["templates/packs/*/lenses/*.md", "templates/domains/*/lenses/*.md"]),
-                   ("skill", ["templates/packs/*/skills/*/SKILL.md", "templates/repo-baseline/.claude/skills/*/SKILL.md"])):
+                   ("skill", ["templates/packs/*/skills/*/SKILL.md", "templates/repo-baseline/.claude/skills/*/SKILL.md"]),
+                   ("pattern", ["templates/packs/*/ai-patterns/*.md", "templates/domains/*/ai-patterns/*.md"])):
     for pat in pats:
         for p in glob.glob(pat):
             name = os.path.basename(os.path.dirname(p)) if kind == "skill" else os.path.basename(p)[:-3]
@@ -1824,7 +1826,7 @@ PYTWIN
 if [[ -n "$twin_out" ]]; then
   while IFS= read -r l; do err "same-name twin (check 11) — $l — rename or merge; record it in scripts/_agent-merge-map.json"; done <<< "$twin_out"
 else
-  ok "same-name twins: no agent, lens or skill name ships with two different contents"
+  ok "same-name twins: no agent, lens, skill or pattern name ships with two different contents"
 fi
 
 echo ""

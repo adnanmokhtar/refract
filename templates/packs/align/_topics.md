@@ -118,7 +118,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Names and paths are 
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-codebase.md + _extracted-idioms.md
-  sections: [flags, steps, print]
+  sections: [steps, print]
   mirror_existing: true
   fallback: commands/align-fast.md   # source-as-fallback
   dispatches: [align-idiom-auditor, align-gate-auditor]
@@ -153,7 +153,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Names and paths are 
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-codebase.md
-  sections: [flags, refuse, do]
+  sections: [refuse_and_write_nothing, do]
   mirror_existing: true
   fallback: commands/align-park.md   # source-as-fallback
 

@@ -1,6 +1,6 @@
 # The Phase 0 artifact `/optimize` reads
 
-Written to `ai/optimize/_architecture-decisions.md` and checked by `scripts/validate-optimize-artifacts.sh`, so headings and field names stay exactly as below.
+Written to `ai/optimize/_architecture-decisions.md` and checked by `~/.claude/scripts/validate-optimize-artifacts.sh`, so headings and field names stay exactly as below.
 
 1. Pin `git rev-parse HEAD` in the header.
 2. Run `scripts/architectural-diagnosis.sh`; copy `$TMPDIR/arch-diag/_dep-graph.json` (rows `{from, to, layer_from, layer_to}`) to `ai/optimize/_dep-graph.json`.

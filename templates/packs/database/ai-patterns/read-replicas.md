@@ -9,7 +9,7 @@ pack: database
 
 > **Rule:** a replica shows the recent past. A read goes there only if that is acceptable. A read after one's own write, or one that decides something, goes to the primary or waits for a known position.
 
-Replicas help reads, never writes (`sharding-partitioning.md`). Consistency theory: the distributed-systems pack.
+Replicas help reads, never writes (`table-partitioning.md`). Consistency theory: the distributed-systems pack.
 
 ## Sort the reads
 

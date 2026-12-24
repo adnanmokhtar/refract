@@ -40,7 +40,7 @@ Set the first two lines, then run it all in bash.
 
 ```bash
 TRACKS="delivery security code-quality documentation learning"   # delivery first, then every selected track
-FRAMEWORKS=""; MINIMAL=0                                         # FRAMEWORKS: names detected in the profile; MINIMAL=1 for --minimal
+FRAMEWORKS=""; MINIMAL=0                                         # FRAMEWORKS: every name in the tracks' references/ folders that the profile shows, not frameworks only: nestjs, postgres, docker, terraform, kubernetes; MINIMAL=1 for --minimal
 cd "$TARGET_REPO" || exit 1
 P="$HOME/.claude/templates/packs"; S="$HOME/.claude/scripts"; PROFILE=.claude/codebase-profile.md
 mkdir -p .claude/commands .claude/skills .claude/references ai/patterns
@@ -73,7 +73,8 @@ for t in $TRACKS; do
     n=$(basename "$f"); want "$t" ai-patterns "${n%.md}" || continue
     if [ ! -e "ai/patterns/$n" ]; then cp "$f" ai/patterns/; elif ! cmp -s "$f" "ai/patterns/$n"; then echo "  kept: ai/patterns/$n, $t's copy not installed"; fi
   done
-  for fw in $FRAMEWORKS; do f="$P/$t/references/$fw.md"; [ ! -f "$f" ] || [ -e ".claude/references/$fw.md" ] || cp "$f" .claude/references/; done
+  linked=$(grep -hoE '\.\./references/[a-z0-9-]+' "$P/$t"/agents/*.md "$P/$t"/commands/*.md 2>/dev/null | sed 's|.*/||' | sort -u)   # pages this track's own files link to
+  for fw in $FRAMEWORKS $linked; do f="$P/$t/references/$fw.md"; [ ! -f "$f" ] || [ -e ".claude/references/$fw.md" ] || cp "$f" .claude/references/; done
 done
 
 bash "$S/verify-profile-contract.sh" . --warn-only

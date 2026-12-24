@@ -64,7 +64,7 @@ column: <column-name OR null for table-level findings>
 file: <migration-path:line OR schema-file:line>
 canonical: <what the project's convention says>
 divergence: <what this column/table does differently>
-closure_verb: <one of the verbs below>
+closure_verb: <one of the verbs above>
 migration_strategy: rename-in-place | expand-contract | rename-with-dual-read | meta
 risk: low | medium | high
 integrity_class: <one of: corrupts-data | loses-precision | breaks-queries | cosmetic>

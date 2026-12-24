@@ -40,8 +40,10 @@ A live look (`api-resources`, `get ingressclass`) needs `--context=<ctx>` the us
 ## 4. Check the render
 
 ```bash
+SCAN="$(mktemp -d "${TMPDIR:-/tmp}/k8s.XXXXXX")"; TARGET_MINOR="<the minor from § 1>"
 export KUBECONFIG="$SCAN/empty.kubeconfig"; : > "$KUBECONFIG"
 bash .claude/skills/k8s-render-scan/scripts/render.sh . --out="$SCAN" --kube-version="$TARGET_MINOR"
+bash .claude/skills/k8s-render-scan/scripts/render-json.sh "$SCAN"     # the JSON the next three read, when yq is absent
 bash .claude/skills/k8s-api-version-scan/scripts/apiversion.sh "$SCAN" --target="$TARGET_MINOR"
 bash .claude/skills/k8s-availability-scan/scripts/availability.sh "$SCAN" --repo=.
 bash .claude/skills/k8s-wiring-scan/scripts/wiring.sh "$SCAN" --repo=.

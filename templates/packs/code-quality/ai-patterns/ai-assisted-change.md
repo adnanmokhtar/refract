@@ -44,4 +44,4 @@ Model mistakes look plausible, unlike a beginner's. Trust running it over readin
 
 ## Capturing corrections
 
-Write a correction to `ai/dynamic/corrections.md` when you make it, so the next session does not need it again. `/learn-from-task` turns repeated ones into rules.
+Write a correction to `ai/dynamic/feedback-learned.md` when you make it, so the next session does not need it again. `/learn-from-task` turns repeated ones into rules.

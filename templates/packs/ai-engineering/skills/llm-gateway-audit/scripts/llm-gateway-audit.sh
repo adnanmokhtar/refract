@@ -29,7 +29,7 @@ r '\bcache_control\b|\bcacheControl\b|\bprompt_cache_key\b|\bcachePoint\b' "${X[
 g '§L1 calls inside a loop'
 site '$3=="call" && $21!="-"' '"loop="$21"\tcap="$22'
 g '§L1 SDK and framework versions'
-cat "$INV/versions.tsv"
+awk 'NR > 1 && NF' "$INV/versions.tsv"
 g '§L1 loop conditions and caps'
 r '\bwhile\b[^\n]*\b(?:stop_reason|finish_reason|finishReason|tool_calls|toolCalls)\b|\bmax_iterations\s*=\s*None\b|\bmax_turns\s*=\s*None\b|\brecursion_limit\b|\brecursionLimit\b|\bstopWhen\b|\bmaxSteps\b|\b(?:ModelCall|ToolCall)LimitMiddleware\b|\bMAX_\w*(?:ITERATION|STEP|ROUND|TURN|HOP)S?\b' "${X[@]}" "${T[@]}" "${MOD_DIRS[@]}"
 g '§L2 tool definitions and call ids'

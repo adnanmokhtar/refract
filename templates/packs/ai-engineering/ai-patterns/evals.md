@@ -37,16 +37,20 @@ pack: ai-engineering
 ## The gate
 
 ```yaml
-on:
-  pull_request:
-    paths: ["src/ai/**", "prompts/**", "evals/**", "config/models.*", "package-lock.json"]
+on: pull_request                     # no `paths:` here: a required check that is skipped by it stays Pending for ever
 jobs:
   evals:
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@<full commit sha>
-      - run: npm ci
-      - run: node_modules/.bin/promptfoo eval -c evals/invoice/promptfooconfig.yaml --no-cache
+        with: { fetch-depth: 0 }
+      - id: touched                  # a git error also runs the evals
+        run: git diff --quiet "origin/$GITHUB_BASE_REF...HEAD" -- src/ai prompts evals 'config/models.*' package-lock.json || echo "run=yes" >> "$GITHUB_OUTPUT"
+      - if: steps.touched.outputs.run == 'yes'
+        run: npm ci
+      - if: steps.touched.outputs.run == 'yes'
+        run: node_modules/.bin/promptfoo eval -c evals/invoice/promptfooconfig.yaml --no-cache
         env:
           CI: "true"
           PROMPTFOO_DISABLE_TELEMETRY: "1"

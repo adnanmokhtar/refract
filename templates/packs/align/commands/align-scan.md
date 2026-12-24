@@ -96,4 +96,4 @@ End with:
 
 Put it whole in the answer, in `ai/audits/<YYYY-MM-DD>-align.md` and in `ai/align/scan-report.md`. Write each finding and unconfirmed group to `ai/align/ledger.md` at `detected` (`ai/patterns/align-ledger.md` § Record format). Re-run `detector_cmd` of rows already there: no hit, though it matched files, is `archived-pre-existing`. `--first-run`: 20 rows per class, the rest in `ai/align/_deferred.md` and `Live, unreviewed`.
 
-With a shell, run `validate-align-artifacts.sh --check=scan-evidence` and `--all --check=oracle-cited`; then `@align-evidence-auditor` on the new rows.
+With a shell, run `~/.claude/scripts/validate-align-artifacts.sh --check=scan-evidence` and `--all --check=oracle-cited`; then `@align-evidence-auditor` on the new rows.

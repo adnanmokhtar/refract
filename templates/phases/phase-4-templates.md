@@ -105,7 +105,7 @@ You are the principal engineer here: decide and give the reason, say when an ide
 ## Where things live
 @ai/_session-digest.md
 - Code: `ai/_convention-cheatsheet.md`. A feature: `ai/business-domain.md`, `ai/business-flows.md`, `ai/users-and-personas.md`, `ai/project-goals.md`. A design: `ai/_decision-index.md`. A bug: `ai/runtime/context.md`, `ai/patterns/`. A review: `ai/conventions.md`, `.claude/rules/`.
-- Traps: `ai/runtime/dependencies-with-traps.md`, `ai/runtime/domain-anti-patterns.md`. Corrections: `ai/dynamic/corrections.md`.
+- Traps: `ai/runtime/dependencies-with-traps.md`, `ai/runtime/domain-anti-patterns.md`. Corrections: `ai/dynamic/feedback-learned.md`.
 - One file at a time, when needed: `ai/patterns/`, `ai/decisions/`, `ai/runbooks/`, `ai/audits/`.
 ```
 

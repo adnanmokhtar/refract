@@ -1,5 +1,22 @@
 # Reads every schema source under the root and prints foreign keys and predicates with no serving index.
-import os, re, sys
+import os, re, subprocess, sys
+
+
+def git_walk(root, **kw):
+    """os.walk without the folders git ignores under root (backups, other checkouts, tool output), as rg does.
+    .claude, ai and docs are read even when a project keeps them out of git; no git: every folder is read."""
+    skip = set()
+    try:
+        r = subprocess.run(['git', '-C', root, 'ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
+                           capture_output=True, timeout=60, env=dict(os.environ, GIT_OPTIONAL_LOCKS='0'))
+        if r.returncode == 0:
+            skip = set(os.path.normpath(os.path.join(root, x)) for x in r.stdout.decode('utf-8', 'replace').split('\0')
+                       if x.endswith('/') and x != './' and x.split('/')[0] not in ('.claude', 'ai', 'docs'))
+    except (OSError, subprocess.SubprocessError):
+        pass
+    for dp, dns, fns in os.walk(root, **kw):
+        dns[:] = [d for d in dns if os.path.normpath(os.path.join(dp, d)) not in skip]
+        yield dp, dns, fns
 R = sys.argv[1] if len(sys.argv) > 1 else '.'
 SKIP = {'node_modules','vendor','dist','build','target','.git','.venv','coverage','test','tests','__tests__','spec','e2e','__mocks__','mocks','fixtures','__fixtures__','testdata','.next','.claude','tmp'}
 SQ = os.environ.get('SCHEMA_SQL') or ''; COV = re.findall(r'(?m)^-- schema-map covers (.+)$', open(SQ, encoding='utf-8').read()) if SQ else []
@@ -21,7 +38,7 @@ def cols(s): return [('(' + ' '.join(q.split()) + ')') if '(' in q else re.match
 fks, idx, preds = {}, {}, []                                                      # fks[name] = (table, cols, parent, at)
 def add(n, t, c, k, w=''): idx[(n or '').strip('"`[]\\').lower() or '%s(%s)#%d' % (t, ','.join(c), len(idx))] = (t.lower(), c, k, w)
 def fk(n, t, c, par, at): fks[(n or '').strip('"`[]\\').lower() or '%s_%s_fkey' % (t.lower(), '_'.join(c))] = (t.lower(), c, par.lower(), at)
-files = sorted(os.path.join(dp, f) for dp, dns, fns in os.walk(R) for f in fns if not dns.__setitem__(slice(None), [d for d in dns if d not in SKIP])
+files = sorted(os.path.join(dp, f) for dp, dns, fns in git_walk(R) for f in fns if not dns.__setitem__(slice(None), [d for d in dns if d not in SKIP])
                and re.search(r'\.(sql|prisma|ts|js|mjs|py|rb|php|java|kt|go|cs|exs)$', f) and not re.search(r'\.(spec|test|e2e-spec|mock|stories)\.', f)) + sys.argv[2:] + [SQ][:bool(SQ)]
 for p in files:
     t = open(p, encoding='utf-8', errors='replace').read().replace('\\"', '"'); rel = p if p in sys.argv[2:] + [SQ] else os.path.relpath(p, R)

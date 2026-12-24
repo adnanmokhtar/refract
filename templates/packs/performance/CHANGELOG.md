@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.7.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: `STACK`, the topic list, `skills/memory-leak-hunt`, `skills/profile-endpoint/references/runtimes`, `skills/web-vitals-field`.
+
 ## 2.7.0 — 2026-12-23
 
 The pack does the same checks and reads far less.

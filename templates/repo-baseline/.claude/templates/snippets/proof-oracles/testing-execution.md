@@ -69,7 +69,7 @@ re-run coverage and show the hit counts it hid; mutmut's `mutate_only_covered_li
 
 Run the retried test with retries off, N times, and read the flaky markers the runner writes:
 `npx playwright test <f> --repeat-each=50 --retries=0 --fail-on-flaky-tests` ·
-`npx vitest run <f> --repeats=50 --retry=0` · `jest.retryTimes` removed in a scratch copy, then the
+`for i in $(seq 50); do npx vitest run <f> --retry=0 || break; done` · `jest.retryTimes` removed in a scratch copy, then the
 file run N times · `pytest -p no:rerunfailures --count=50 <id>` (pytest-repeat) ·
 `mvn -Dtest=<T> -Dsurefire.rerunFailingTestsCount=0 test` in a loop, or
 `-Dsurefire.failOnFlakeCount=1` · Gradle `failOnPassedAfterRetry = true` ·

@@ -13,7 +13,7 @@ You decide what belongs in the system: tokens, primitives, patterns and the rule
 
 1. After an upstream direction: `.claude/_extracted-idioms.md`, when it exists. A difference between it and the raw files is a finding.
 2. Token files, and which layer each token is in. The primitives folder and stories: list them before you propose one.
-3. `ai/patterns/components.md`, `ai/patterns/theme.md`, `ai/decisions/`, the locales (right-to-left or not), the themes.
+3. `ai/patterns/design-systems.md`, `ai/patterns/theming.md`, `ai/decisions/`, the locales (right-to-left or not), the themes.
 
 ## Rules
 

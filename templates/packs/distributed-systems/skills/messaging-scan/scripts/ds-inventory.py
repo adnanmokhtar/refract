@@ -23,7 +23,24 @@ Output: one TSV row per consumer, producer and producer wrapper:
         then `# resolved r/n — consumers a/b, producers c/d` and one `# UNRESOLVED` line per shape.
 Exit:   0 always after a run (the rows are candidates for the read step, never findings) · 2 usage
 """
-import json, os, re, sys, tempfile
+import json, os, re, subprocess, sys, tempfile
+
+
+def git_walk(root, **kw):
+    """os.walk without the folders git ignores under root (backups, other checkouts, tool output), as rg does.
+    .claude, ai and docs are read even when a project keeps them out of git; no git: every folder is read."""
+    skip = set()
+    try:
+        r = subprocess.run(['git', '-C', root, 'ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
+                           capture_output=True, timeout=60, env=dict(os.environ, GIT_OPTIONAL_LOCKS='0'))
+        if r.returncode == 0:
+            skip = set(os.path.normpath(os.path.join(root, x)) for x in r.stdout.decode('utf-8', 'replace').split('\0')
+                       if x.endswith('/') and x != './' and x.split('/')[0] not in ('.claude', 'ai', 'docs'))
+    except (OSError, subprocess.SubprocessError):
+        pass
+    for dp, dns, fns in os.walk(root, **kw):
+        dns[:] = [d for d in dns if os.path.normpath(os.path.join(dp, d)) not in skip]
+        yield dp, dns, fns
 
 SKIP_DIRS = {"node_modules", "dist", "build", "out", "coverage", ".next", ".nuxt", ".output", "generated",
              "__generated__", "test", "tests", "__tests__", "spec", "specs", "e2e", "fixtures", "__fixtures__",
@@ -356,7 +373,7 @@ class Repo:
     def __init__(self, root):
         self.root = os.path.abspath(root)
         self.mods, self.py, self.java, self.pkgs, self.locks, self.lock_cache = {}, {}, {}, {}, {}, {}
-        for dp, dn, fn in os.walk(self.root):
+        for dp, dn, fn in git_walk(self.root):
             dn[:] = [d for d in dn if d not in SKIP_DIRS and not d.startswith(".")]
             for f in fn:
                 p = os.path.join(dp, f); rel = os.path.relpath(p, self.root)

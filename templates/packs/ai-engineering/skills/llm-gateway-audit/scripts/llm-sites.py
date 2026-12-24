@@ -716,6 +716,9 @@ def inside(child, parent):
 
 
 def run(argv, stdout=sys.stdout, stderr=sys.stderr):
+    if '-h' in argv or '--help' in argv:
+        print(__doc__.strip())
+        return 0
     roots, opts = [], {'out': None, 'seam': None, 'models': None, 'evals': False, 'strict': False,
                        'today': None, 'tests': False, 'quiet': False}
     for a in argv:

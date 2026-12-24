@@ -12,7 +12,7 @@ The fault: every line is correct, and the gap between two of them loses money, s
 
 ## Run
 
-1. **Small target (about 60 files or fewer): read every file whole and put each class below to it.** Larger: run `bash <this skill's base directory>/scripts/logic-race-scan.sh <root>`; group **N** feeds class **§N**, and `NOT-RUN` was not searched. No Bash: search for the words each class names, and mark it `checked (manual)`.
+1. **Small target (about 60 files or fewer): read every file whole and put each class below to it.** Larger: run `bash <this skill's base directory>/scripts/logic-race-scan.sh <root>`; its groups are numbered apart from the classes: 2 and 3 → §1, §3, §13 · 4 → §2 · 5 → §3 · 6 → §4 · 7 → §5 · 8 → §5, §6 · 10 → §7 · 11 → §8 · 12 → §9 · 13 → §15 · 14 → §11, §10 · 15 → §12 · 16 → §13, §14. Group 1 ranks the files, 9 is what already protects 7, 8 and 10. `NOT-RUN` was not searched. Send the output to a file; too long to answer line by line, take 1, then 7, 8 and 10 minus 9, and put the rest in the coverage line as `live, unreviewed (n)`. No Bash: search for the words each class names, and mark it `checked (manual)`.
 2. Read the ORM and its version from the lockfile, then open its file: [`node`](references/node.md), [`python`](references/python.md), [`go`](references/go.md), [`jvm`](references/jvm.md), [`ruby`](references/ruby.md), [`php`](references/php.md). It names the conditional update, row lock, upsert and per-role test. The wrong ORM makes every safe site look like a race.
 3. For each candidate: walk up to the route, consumer or job (none → dead code). **State the invariant in one business sentence**; none to state → not this skill's. Find where it is enforced:
    - nowhere, or only in the client → finding;

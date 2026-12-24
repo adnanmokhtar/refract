@@ -6,6 +6,12 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 3.0.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: the topic list, `agents/finops-analyst`, `ai-patterns/spend-allocation`, `commands/audit-cost-attribution`, `commands/cost-model`, `commands/cost-review`, `skills/allocation-scan`, `skills/allocation-scan/scripts/allocation-scan.sh`, `skills/egress-trace`, `skills/egress-trace/scripts/egress-trace.sh`, `skills/egress-trace/scripts/flow.py`, `skills/guardrail-scan/scripts/guardrail-scan.sh`, `skills/unit-cost-probe`, `skills/unit-cost-probe/scripts/bill-lane.py`.
+
 ## 3.0.0 (2026-12-23)
 
 The pack catches the same classes from far less text.

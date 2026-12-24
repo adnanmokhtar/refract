@@ -100,7 +100,7 @@ Summary: tool 21 · read 19 · manual 9 · N/A 6 · blocked 0
 
 **SC coverage** has all 55 lines, from `.claude/skills/a11y-quick-check/references/success-criteria.md`: `checked-by-tool (<detector §> → n)`, `checked-by-read`, `manual-required`, `N/A (<why>)` or `blocked (<reason>)`. Never upgrade a row, never say "accessible" or "compliant".
 
-**Under a run record (`/task`).** When the brief names a `run_id`, end with ONE JSON object, after the block: `{"schema": "refract/findings/v1", "run_id": "<run_id>", "lens": "a11y", "findings": [{"id": "F-1", "severity": "IMPORTANT|NIT|PRE-EXISTING", "kind": "a11y/<class>", "file": "<path>", "line": <n>, "claim": "When <condition>, <file:line> produces <wrong outcome> instead of <expected>"}]}`, with `[]` for none. Without it the card is refused (`templates/snippets/card-run-record.md` § 4, § 5).
+**Under a run record (`/task`).** When the brief names a `run_id`, end with ONE JSON object, after the block: `{"schema": "refract/findings/v1", "run_id": "<run_id>", "lens": "a11y", "findings": [{"id": "F-1", "severity": "IMPORTANT|NIT|PRE-EXISTING", "kind": "a11y/<class>", "file": "<path>", "line": <n>, "claim": "When <condition>, <file:line> produces <wrong outcome> instead of <expected>"}]}`, with `[]` for none. Without it the card is refused ([`card-run-record.md`](../../../snippets/card-run-record.md) § 4, § 5).
 
 ## What to do next
 

@@ -17,7 +17,7 @@ This pack is stack-agnostic — algorithms + complexity are language-independent
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Stack (language + standard libs) + § Conventions (test framework, property library or own fuzzer — the oracle harness)
-  sections: [flags, design_a_problem, close_an_audit, closure_table, never, say_at_the_end]
+  sections: [design_a_problem, close_an_audit, never, say_at_the_end]
   fallback: commands/design-algorithm.md
   cite_evidence: strict
 

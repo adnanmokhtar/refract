@@ -1,12 +1,18 @@
 {
   "kind": "domain",
   "name": "ai",
-  "version": "1.3.0",
-  "released": "2026-12-23",
+  "version": "1.3.1",
+  "released": "2026-12-24",
   "min_setup_command": "3.0.0",
   "deprecated": false,
   "summary": "Rule, pattern, command and lens rewritten short: one fact in one file, the lens holds the questions, the command reads the files first and then asks them.",
   "changelog": {
+    "1.3.1": {
+      "released": "2026-12-24",
+      "changes": [
+        "Read whole; fixed: ai-patterns/prompt-builder."
+      ]
+    },
     "1.3.0": {
       "released": "2026-12-23",
       "changes": [

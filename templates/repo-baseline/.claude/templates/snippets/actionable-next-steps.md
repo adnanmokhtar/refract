@@ -14,7 +14,7 @@ The validator (`check_actionable_next_steps` in each command's `validate-*-artif
 
 ## Required shape
 
-```markdown
+````markdown
 ## Actionable next steps
 
 > Run these commands directly. Each block is one paste-ready instruction with the exact path / args. Sorted by leverage (highest impact first).
@@ -26,7 +26,7 @@ The validator (`check_actionable_next_steps` in each command's `validate-*-artif
 # <next item>
 /<command> ...
 ```
-```
+````
 
 ## Nothing it did not fix stays in the report alone
 
@@ -44,11 +44,11 @@ person's call. The report records the answer (`Filed: <card links>` or `Not file
 
 ## Required per-command flag mapping
 
-When a finding maps to a closed verb vocabulary, the actionable line MUST include `--focus=<verb>` so the receiving command runs the right closure verb instead of re-detecting blindly.
+When a finding maps to a closed verb vocabulary and the command takes `--focus` (`/polish`, `/optimize`, `/audit`, `/align`), the line MUST include `--focus=<verb>` so the receiving command runs the right closure verb instead of re-detecting blindly.
 
 | Producing command | Verb vocabulary cited | Common receivers |
 |---|---|---|
-| `/optimize` | `architectural-diagnosis` (foundations) + `refactoring-sweep` (10 verbs) | `/refactor` (with `--focus=extract-method` etc.), `/polish` (for visual deferrals) |
+| `/optimize` | `architectural-diagnosis` (foundations) + `refactoring-sweep` (10 verbs) | `/refactor <path>` (the move named in the comment line), `/polish` (for visual deferrals) |
 | `/polish` (frontend) | `ui-design-sweep` (19 verbs: `consolidate-tokens`, `extract-token`, `unify-component`, `extract-pattern`, `normalize-hierarchy`, `apply-type-scale`, `tighten-rhythm`, `simplify-density`, `wire-empty-state`, `wire-loading-state`, `wire-error-state`, `lift-contrast`, `align-focus-ring`, `unify-iconography`, `normalize-motion`, `expand-tap-target`, `unify-cta-placement`, `clarify-affordance`, `normalize-surface`) | `/enhance-ui`, `/refactor` |
 | `/polish` (backend) | `api-consistency-audit` (15 detectors → `unify-envelope`, `unify-error-contract`, `unify-naming`, `unify-pagination`, …) | `/add-endpoint`, `/refactor` |
 | `/polish` (data) | `schema-consistency-audit` | `/add-migration` |
@@ -59,7 +59,7 @@ When a finding maps to a closed verb vocabulary, the actionable line MUST includ
 
 ## Worked example (real `/optimize` report)
 
-```markdown
+````markdown
 ## Actionable next steps
 
 > Run these commands directly. Each block is one paste-ready instruction with the exact path / args. Sorted by leverage (highest impact first).
@@ -69,19 +69,19 @@ When a finding maps to a closed verb vocabulary, the actionable line MUST includ
 /polish
 
 # God file: OrdersListPage.vue 1438 LOC → extract form logic to composable, then split sections
-/refactor src/modules/orders/pages/OrdersListPage.vue --focus=extract-method,extract-class
+/refactor src/modules/orders/pages/OrdersListPage.vue
 
 # God file: OperationsPage.vue 1276 LOC → extract sections to child components
-/refactor src/modules/operations/pages/OperationsPage.vue --focus=extract-method,extract-class
+/refactor src/modules/operations/pages/OperationsPage.vue
 
 # God file: ReportsPage.vue 948 LOC → extract filter logic
-/refactor src/modules/reports/pages/ReportsPage.vue --focus=extract-method
+/refactor src/modules/reports/pages/ReportsPage.vue
 
 # God file: ProductsPage.vue 919 LOC → extract table logic
-/refactor src/modules/inventory/pages/ProductsPage.vue --focus=extract-method,extract-class
+/refactor src/modules/inventory/pages/ProductsPage.vue
 
 # God file: PurchaseSettingsPanel.vue 889 LOC → extract sub-panels
-/refactor src/modules/inventory/components/product-edit/advanced/PurchaseSettingsPanel.vue --focus=extract-method
+/refactor src/modules/inventory/components/product-edit/advanced/PurchaseSettingsPanel.vue
 
 # Parity tests for new service methods (S2sPanel: getS2sConfigs, saveS2sConfigs)
 /add-test src/modules/store-management/services/index.ts
@@ -90,12 +90,12 @@ When a finding maps to a closed verb vocabulary, the actionable line MUST includ
 /add-adr crossModuleServices
 
 # CI guard: ban inline style attributes via ESLint rule
-/add-ci eslint-no-inline-style
+/do "ban inline style attributes with an ESLint rule"
 
 # CI guard: enforce LOC budget (warn at 500, fail at 1000)
-/add-ci loc-budget
+/do "add a file-length limit to the lint config: warn at 500, fail at 1000"
 ```
-```
+````
 
 ## Anti-patterns (what NOT to write)
 
@@ -107,7 +107,7 @@ When a finding maps to a closed verb vocabulary, the actionable line MUST includ
 
 ## Commands that use this block SHOULD link here, not paste verbatim
 
-```markdown
+````markdown
 ## Actionable next steps
 
 See `~/.claude/templates/snippets/actionable-next-steps.md` for the contract. Each row in this section follows the 3-rule format (comment + command + sorted by leverage).
@@ -115,4 +115,4 @@ See `~/.claude/templates/snippets/actionable-next-steps.md` for the contract. Ea
 ```bash
 # (paste-ready commands here)
 ```
-```
+````

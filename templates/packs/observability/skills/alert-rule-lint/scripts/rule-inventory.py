@@ -714,6 +714,9 @@ def emit(rows, out):
 
 
 def run(argv):
+    if '-h' in argv or '--help' in argv:
+        print(__doc__.strip())
+        return 0
     o = opts(argv)
     if not o["paths"]:
         print(__doc__, file=sys.stderr)

@@ -397,6 +397,9 @@ The hooks are in `templates/repo-baseline/.claude/hooks/`; each header says what
 | `[<worktree>] NOT verified — could not run: <reason>` | `verify-gate.sh` | install the dependencies there. It does not block |
 | `stopped at the deadline` | `verify-gate.sh` | run the suite yourself, or raise `CLAUDE_VERIFY_GATE_BUDGET` (480 s; keep it under the hook's 600 s) |
 | `.claude/hooks/_edit-root.sh is missing` | the edit hooks | a warning: no rule was applied to this edit. Run `apply-baseline-sync.sh` or `/setup-project --refresh` |
+| the tool asks you to approve a deploy, an infrastructure change, a remote migration or a release tag | `guard-irreversible.sh` | a person answers; the agent never does |
+| a full suite or a type check is refused | `test-lane.sh` | run it the way the message says, through `test-lane.sh run`. One named test file or a lint is not stopped |
+| an agent's write to a file of a delivery run is denied | `artifact-ownership.sh` | the agent the message names writes it |
 | exit 2 from `persist-review.sh` | `persist-review.sh` | the reviewer corrects its findings object |
 | a brief to a reviewer is refused | `judge-bash-guard.sh` | send the run id and paths, not findings |
 | reopening a locked acceptance test is denied | `test-lock.sh` | to add, tighten or repair one: `lock-acceptance.sh --amend`. To drop or loosen one, the requirement must have changed: record which, and report `SPEC_CONFLICT` |

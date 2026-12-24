@@ -59,7 +59,7 @@ The app asks the server for the lowest version it accepts. Below it: a screen th
 
 ## Providers
 
-- **Expo / EAS Update:** channels, branches, `eas update`, `eas update:rollback`. Read the installed SDK's options (`references/expo.md`).
+- **Expo / EAS Update:** channels, branches, `eas update`, `eas update:rollback`. Read the installed SDK's options (`.claude/references/expo.md`).
 - **CodePush:** the hosted service closed on 2025-03-31 ([notice](https://learn.microsoft.com/en-us/appcenter/retirement)). Any `appcenter codepush` command calls nothing. The self-hosted server leaves signing, steps and going back to you.
 - **Your own server:** sign the update and check the signature in the app; everything above is yours to build.
 

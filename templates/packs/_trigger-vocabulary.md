@@ -66,7 +66,7 @@ Boolean ops in topic specs: `AND`, `OR`, `NOT`. Default join across multiple key
 - `signal_confirmed_any: [<name1>, <name2>, ...]` — at least one must match.
 - `signal_confirmed_all: [<name1>, <name2>, ...]` — all must match.
 
-Valid signal names (must match `~/.claude/templates/domains/<name>/`):
+Valid signal names (a folder `~/.claude/templates/domains/<name>/`, or a reserved key of `domains/_registry.md`):
 `ai`, `webhook`, `multi-tenant`, `payment`, `real-time`, `event-sourced`, `file-upload`, `search`, `feature-flags`, `notifications`, `background-jobs`, `compliance`, `workflow-orchestration`, `data-pipeline`, `analytics`, `reporting`.
 
 > This list names the signals a topic spec may currently gate on — it is a subset of

@@ -41,7 +41,7 @@ Strategy: flag ramp (refund-v2 guards the refund write; progressive-delivery §4
   Step 3  flag 5 %     …                                                   H3   hold 10m
   Step 4  flag 25 % · Step 5 50 % · Step 6 100 %                           H3   hold 30m at 100 % before close
 Abort at any step: refund-v2 → 0 % (kill switch), then /rollback-deploy --env=production --to=rev 57 if the artifact must go
-Analysis per step: PROMOTE / HOLD / ABORT as Phase 3, error budget 0.1 %, abort above 1.44 % canary error ratio
+Analysis per step: PROMOTE / HOLD / ABORT as Phase 2, error budget 0.1 %, abort above 1.44 % canary error ratio
 
 Result: PLAN: 7 H3 steps. Re-run with --execute to perform them one at a time.
 ```

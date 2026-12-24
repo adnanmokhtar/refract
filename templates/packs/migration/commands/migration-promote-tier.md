@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 For a port that turned out bigger, or smaller, than the scan thought. Tiers and what each needs: `ai/patterns/migration-guardrails.md`.
 
-**Halt unless** the row exists and is `unverified`, `in-flight`, `halted`, `failed` or `pending-review`. `done`, `deprecated` and `parked` rows are refused. Same tier: say so and stop.
+**Halt unless** the row exists and is `unverified`, `in-progress`, `halted`, `failed` or `pending-review`. `done`, `deprecated` and `parked` rows are refused. Same tier: say so and stop.
 
 **Lowering is refused, and no flag overrides it,** for a row with a P0 in its audit, a `cross_repo_task`, a contract break (it has an ADR), a data write, or a security finding (never below standard). Name the rule that refused. When the P0 was a false alarm, run the audit again first. Any other lowering needs `--reason`; the files of the higher tier stay.
 

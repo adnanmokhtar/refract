@@ -56,7 +56,7 @@
     "P1": { "name": "Requirement", "writer": "product-analyst", "artifact": "requirements.md", "verified_by": "requirements-reviewer + ears-lint.py" },
     "P2": { "name": "Analysis", "writer": "product-analyst", "artifact": "requirements.md §Impact, quality-attributes.md (draft)", "verified_by": "plan-critic + trace-matrix.py --phase=analysis" },
     "P3": { "name": "UX", "writer": "ux-designer", "artifact": "ux.md", "verified_by": "ux-reviewer" },
-    "P4": { "name": "Architecture", "writer": "architect", "artifact": "design.md, threat-model.md, ADR", "verified_by": "architecture-reviewer (+ security-reviewer threat lens)" },
+    "P4": { "name": "Architecture", "writer": "architect", "artifact": "design.md, threat-model.md, ADR", "verified_by": "architecture-reviewer (+ security-auditor threat lens)" },
     "P5": { "name": "Technical design & plan", "writer": "architect + test-engineer + orchestrator", "artifact": "design.md §Interfaces/§Work split, test-plan.md, acceptance.json, plan.md", "verified_by": "plan-critic + trace-matrix.py --phase=plan; H2 → lock-acceptance.sh" },
     "P6": { "name": "Implementation", "writer": "implementer (one task at a time); P6b doc-writer", "artifact": "code, internal tests, docs", "verified_by": "PostToolUse sensors" },
     "P7": { "name": "Testing", "writer": "scripts (+ test-engineer for E2E / property tests)", "artifact": "evidence G1, G2", "verified_by": "test-reviewer" },

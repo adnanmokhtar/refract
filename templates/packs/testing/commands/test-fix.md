@@ -64,7 +64,7 @@ Proof steps and variant numbers: [`proof-oracles.md`](../../../snippets/proof-or
 
 1. **Re-check and prove.** Try to refute it ([`refute-before-report.md`](../../../snippets/refute-before-report.md)). Refuted: leave it, note why.
    Unconfirmed: run its settling command first. Then run the proof in a scratch worktree
-   (`git worktree add --detach "${TMPDIR:-/tmp}/test-fix-probe" HEAD`). A broken value is a constant of the right type, an empty
+   (`git worktree add --detach "${TMPDIR:-/tmp}/test-fix-probe" HEAD`; it has no installed packages: install or link them first). A broken value is a constant of the right type, an empty
    one, or one off by one; never a `throw`. The test turns red: the finding was wrong.
 2. **Fix** in the project's own idiom. Add before you change; a changed assertion may only accept less. A shared cause is fixed
    where it is shared. New tests may go through `@test-engineer` with the finding and the spec.
@@ -90,7 +90,7 @@ Proof steps and variant numbers: [`proof-oracles.md`](../../../snippets/proof-or
    `N_found == N_fixed + N_explained + N_followup` ([`fix-bug-core.md`](../../../snippets/fix-bug-core.md)).
 7. **Commit** one finding at a time where the repo allows it (`test(<scope>): <what could ship green>, <id>`); else leave it staged and say so.
 
-After the last one, run every suite whole and shuffled with a recorded seed (flags: `flake-source-scan`'s `references/`), through
+After the last one, run every suite whole (with `.claude/testing.json`, its level instead: [`test-level.md`](../../../snippets/test-level.md)) and shuffled with a recorded seed (flags: `flake-source-scan`'s `references/`), through
 `bash .claude/hooks/test-lane.sh run '<cmd>'` when installed; then typecheck and lint. No shuffle: `order: NOT TESTED`. Then
 `/test-audit` on the touched scope: its verdict must not get worse.
 

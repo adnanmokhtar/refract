@@ -13,7 +13,7 @@ Needs the ledger and `ai/migration/plan.md`. Audit first; a row moves only when 
 | Mode | What runs |
 |---|---|
 | none | per feature: audit, port, verify, ledger; decisions go to the user |
-| `--audit-only` | snapshot and audits only; rows stay `unverified`; ends with the phase summary. Next: `/draft-phase-adrs <N>` when a P0, another repo or a contract break showed up, else `--chain` |
+| `--audit-only` | snapshot and audits only; rows stay `unverified`; ends with the phase summary. Next: `/draft-phase-adrs <N>` (it writes the index a chain needs, also when no ADR is due), then `--chain` |
 | `--chain` | `/find-and-fix <id>` row after row, in `depends_on` order |
 | `--chain --heavy` | `/port-feature <id> --heavy --unattended` for every row, after the ADRs are accepted |
 
@@ -39,7 +39,7 @@ No command ever deletes it.
 ## Per feature, in plan order
 
 ### 4a. Stop unless
-The ledger has the row; what it depends on is in V2 (or `--depend-on-v1` is written down); V1 is a clean tree; `~/.claude/scripts/migration-detect-existing.sh "<v2-root>" "<feature-slug>"` is not `full` without `--overwrite-v2`.
+The ledger has the row; what it depends on is in V2 (or `--depend-on-v1` is written down); V1 is a clean tree; for a row whose `v2_path` is `<unmapped>`, `~/.claude/scripts/migration-detect-existing.sh . "<feature-slug>"` (from the V2 repository's root) is not `full`: then the row is wrong, so correct its `v2_path`.
 
 ### 4b. Audit
 Dispatch [`parity-auditor`](../agents/parity-auditor.md), one per feature; never do it inline and never use a general search agent. Its prompt carries: id, V1 entry `path:line`s, V2 paths, the pin, the axes for this kind of feature, "read V1 line by line, trust no earlier audit, list every item, no `...`, `etc.` or `N+`", and the target `ai/migration/audits/<feature>.md`. The file's shape is on the agent's page; it opens with `auditor_agent_id: <the run id the dispatch returned>` and a `tier:` with its reason.

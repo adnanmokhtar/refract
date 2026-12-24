@@ -88,7 +88,7 @@ runner setting or its version already makes it fail. A skip with owner, reason a
 
 **Under a run record (`/task`):** when the brief names a `run_id`, end the final message, after the block below, with ONE JSON object,
 `"findings": []` when there are none. `persist-review.sh` stamps it; without it the card is refused
-(`templates/snippets/card-run-record.md` § 4):
+([`card-run-record.md`](../../../snippets/card-run-record.md) § 4):
 
 `{"schema": "refract/findings/v1", "run_id": "<run_id>", "lens": "test", "findings": [{"id": "F-1", "severity": "IMPORTANT|NIT|PRE-EXISTING", "kind": "test/<class>", "file": "<path>", "line": <n>, "claim": "When <condition>, <file:line> produces <wrong outcome> instead of <expected>"}]}`
 

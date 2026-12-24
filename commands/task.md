@@ -11,18 +11,19 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Skill, Task]
 
 Understand, plan, code, one review. **This page is all a card needs.** The rest of the command is
 [`task-full.md`](../templates/snippets/task-full.md) (`.claude/templates/snippets/`, else `~/.claude/templates/snippets/`);
-open only the section named here, only when the call needs it:
+open only the section named here, when the call needs it:
 
 | The call | Read there |
 |---|---|
 | several cards, `next --drain` | § *Drain mode*: a session per card, each on this page |
 | `add <source>` · `status` | § *Add mode* · § *Status mode* |
+| a card's user story | [`user-story.md`](../templates/snippets/user-story.md) alone |
 | a field of `.claude/task-flow.json` you do not know · a push or a comment that was refused | § *Board flow* · § *Phase 5* |
 | `--path=full` / «المسار الكامل», only on a person's word | all of it: every stage, the whole panel |
 
 ## 1. One file per card
 
-It is written once and grows; no study, design, review or run file beside it. The refine
+Written once, it grows; no study, design, review or run file beside it. The refine
 starts it (`ops-local/refine/<key>/brief.md` in the main checkout, shared by `task-briefs.py`); the build moves it to the
 card's branch as `taskFile` (`.claude/task-flow.json`, else `ai/tasks/<key>.md`) and leaves in `brief.md` one line that
 names the file and the `branch:`. In the repository's language, a role for a person, no customer data.
@@ -82,18 +83,18 @@ count or a file's name.
 then `Sensitive: money — <which figure>` (or `permission`, `schema`) and one more reader: `domain-model-auditor`,
 `security-auditor`, `schema-reviewer`. The card gets no bigger. A label on a money screen is `none`.
 
-Decide after reading the code, in one line; the person changes it with a word. A card that turns out bigger
+Decide after reading the code; the person changes it with a word. A card that turns out bigger
 while you build takes the next size: add what is missing, redo nothing.
 
 ## 3. Understand (the refine)
 
 1. Read the card, every comment (the newest word wins) and every attachment, and the project's rules for its area. Credentials are in
-   `.env`; the provider's calls are in `templates/integrations/task-providers.md`.
+   `.env`; the provider's calls in [`task-providers.md`](../templates/integrations/task-providers.md).
 2. Name the thing: "X is a kind of Y, differing only in Z". Search the code for every place Y appears. Fill
    `Done when` and `Where it reaches`. **This is where cards fail:** of 36 a tester sent back, 31 had missed a place, a role,
    the design file or a second action.
 3. A gap: the definition, today's rules or a precedent settles it → decide it and write it. A technical choice is
-   yours. Only a business rule nothing settles is a question, and only after you looked for its answer in every file
+   yours. Only a business rule nothing settles is a question, and only after looking for its answer in every file
    the product owner sent. All of them at once, on the card, under «أسئلة» / «Questions»: what happens today, an example with
    numbers, the options, the one you recommend. The card waits in `waitIn`.
 
@@ -107,7 +108,7 @@ and waiting on whom. `plan <ref>` goes on to § 4 and stops.
    on; stop for an OK only when `askPolicy.plan` is `approve`.
 2. The test first: it fails for the reason the card gives. A rule is replaced: search the older tests that hold the old one and change them here. Then the least code that passes, as the sibling does it.
    Tick each step in the file as it is done, with what you noticed. Commit as you go.
-   Slices built side by side: each builder writes its code and tests and hands over; you run the one check below when all are in
+   Slices built side by side: each builder writes code and tests and hands over; you run the one check below when all are in
    ([`agent-fanout.md`](../templates/snippets/agent-fanout.md) § *Builders of one change write*).
 3. While coding run only the test in hand, several files in one command, never an older suite to look around. The project's whole-tree rules run once more, alone, when the first slice's files exist. Type check, lint and the card's own tests run once, when the code is whole, in the background: the project's one command (`.claude/testing.json` `card`), else the touched
    packages' type check, the touched files' lint and tests, and the project's whole-tree rules. The wider suite runs once, at the end, on all the ready cards joined, or when the person says test; no card waits for it.

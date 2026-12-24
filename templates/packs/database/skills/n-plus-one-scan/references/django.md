@@ -24,7 +24,7 @@ Versions are the ones each fact was checked on; read the installed version first
 - DB FK switched off by: `db_constraint=False`
 - Default type of a timestamp (Postgres): read `sqlmigrate`; with `USE_TZ = False` values are naive and the connection `timezone` follows `TIME_ZONE` (databases docs, read 2026-10-02)
 - Soft-delete scope · its escapes: custom manager · `all_objects`, `_base_manager`, `raw()`
-- Auto-sync switch (§8):: (`migrate` only); `--run-syncdb`
+- Auto-sync switch (§8): none in normal use (`migrate` only); `migrate --run-syncdb`
 
 ## Transactions
 - Open · the handle every statement must use (§2): `transaction.atomic()`; `ATOMIC_REQUESTS = True` wraps every view

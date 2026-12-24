@@ -13,7 +13,7 @@ tools: Read, Grep, Glob, Bash
 **Halt conditions** — refuse to emit an impact matrix if:
 - A sibling appears in the matrix that wasn't read in this session.
 - A "likely affected" verdict isn't backed by a concrete signal (file path, contract field, route, or ADR reference).
-- `PROJECTS.md` is missing or out-of-date (last updated > 30 days ago without a sibling-list audit).
+- `PROJECTS.md` is missing, or out-of-date: a row whose folder is gone, or a member folder with no row.
 
 Use when a user describes a task and you need to figure out which siblings it touches.
 

@@ -18,7 +18,7 @@ order_insensitive · ignore), so one golden-master format serves a port and a re
 
 G14 (behaviour). The entries of .claude/baselines/<base sha>/manifest.json (a P5 capture), else of the
 committed registry .claude/baselines/main/manifest.json, whose scope_paths meet the touched files.
-  --local (default) quick kinds: characterization, api-contract, schema, golden-flow.
+  without --ci      quick kinds: characterization, api-contract, schema, golden-flow.
   --ci              every kind except performance (G4 owns it); visual and accessibility included.
   The base side is the stored artifact when it was captured at the merge-base; otherwise (or with
   --recapture-base) it is re-captured in a `git worktree` at the base sha with the entry's
@@ -44,8 +44,10 @@ delegate the comparison to the engine (oasdiff, Playwright) and see only its exi
 "explained" by a criterion that NAMES the entry; whether the new output is the RIGHT one is the
 criterion's own test's job (G1), not this script's.
 """
+import contextlib
 import datetime
 import fnmatch
+import io
 import json
 import os
 import re
@@ -798,6 +800,9 @@ def self_test():
     ok(glob_match("src/orders/service.py", "src/**") and glob_match("src/a.py", "src/**/*.py") and not glob_match("lib/a.py", "src/**"), "globs")
     d = [("r", "AC-007", "pricing-quote/*-discount-*")]
     ok(explained_by(d, "pricing-quote", "020-edge-discount-cap") == "AC-007 (r)" and explained_by(d, "pricing-quote", "001-happy") is None, "AC declarations")
+    with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(out):
+        ok(main(["--help"]) == 0 and "Usage:" in out.getvalue(), "--help prints the usage and exits 0")
+        ok(main(["--no-such-flag"]) == 2, "an unknown flag is a usage error, not a crash")
     for f in fails:
         print("FAIL  behavior-diff self-test: %s" % f)
     print("behavior-diff self-test: %d failure(s)" % len(fails))
@@ -811,12 +816,15 @@ def main(argv):
     flags = {a for a in args if a.startswith("--") and "=" not in a}
     if "--self-test" in flags:
         return self_test()
+    if "-h" in args or "--help" in args:
+        print("\n\n".join(__doc__.split("\n\n")[:2]))
+        return 0
     known = {"rebaseline", "gate", "repo", "base", "manifest", "kinds", "entries", "touched", "runs", "out", "owner", "repeat", "paths",
              "id", "kind", "engine", "command", "scope", "artifact", "compare", "harness", "tolerance", "cadence", "unit",
              "bench", "higher-is-better", "runs"}
     if (set(opts) - known) or (flags - {"--json", "--ci", "--recapture-base", "--require-coverage", "--all-entries", "--against-committed"}) \
             or any(not a.startswith("--") for a in args) or opts.get("gate", "G14") not in ("G14", "G4"):
-        print(__doc__.split("\n\n")[0].split("\n", 1)[1], file=sys.stderr)
+        print(__doc__.split("\n\n")[1], file=sys.stderr)
         return 2
     repo = git(os.path.abspath(opts.get("repo", ".")), "rev-parse", "--show-toplevel")
     if not repo:

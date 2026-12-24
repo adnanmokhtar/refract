@@ -17,7 +17,7 @@ A scanner says "an advisory matches a version in the lockfile". This skill says 
 3. Ask whether it is reachable: which file imports it, does outside input get there, is the vulnerable option on? Only `govulncheck` answers this by itself.
 4. Rank by severity **with** EPSS (chance of attack in 30 days) and CISA KEV (attacked already). A medium in KEV comes before a theoretical critical.
 5. Compare with the last audit in `ai/audits/*-security*.md`: `new since <date>` or `carried`, with its age.
-6. Check that the fix stays inside the declared range. A fix in a major version needs a test plan. A parent that has not released: use an override (`pnpm.overrides`, `resolutions`).
+6. Check that the fix stays inside the declared range. A fix in a major version needs a test plan. A parent that has not released: use an override (npm `overrides`; pnpm `overrides` in `pnpm-workspace.yaml` from pnpm 10, or `pnpm.overrides` in `package.json`; Yarn `resolutions`).
 
 | Case | Verdict |
 |---|---|

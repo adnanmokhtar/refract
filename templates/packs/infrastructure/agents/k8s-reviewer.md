@@ -25,7 +25,7 @@ skills:     [k8s-render-scan, k8s-availability-scan, k8s-wiring-scan, k8s-api-ve
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: APPROVE→PASS · REQUEST_CHANGES→CONCERNS · BLOCK→FAIL; PRODUCTION-GRADE is printed beside it
 severity:   IMPORTANT | NIT | PRE-EXISTING   # BLOCKER/HIGH→IMPORTANT · MEDIUM→IMPORTANT · LOW→NIT
-next:       /infra-fix (detector findings) · the owner named in § Axis ownership (routed rows)
+next:       /infra-fix (detector findings) · the owner named in § Not graded here (routed rows)
 ```
 
 ## Read first

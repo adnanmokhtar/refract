@@ -1572,6 +1572,7 @@ PYEOF
   p4_ok "$(own "$(ed src/x.ts product-analyst)")" 2 "own-analyst-writing-source-denied"
   p4_ok "$(own "$(ed "ai/runs/$R/requirements.md" product-analyst)")" 0 "own-analyst-writing-requirements-allowed"
   p4_ok "$(own "$(ed src/x.ts verifier)")" 2 "own-judge-write-denied"
+  p4_ok "$(own "$(ed docs/decisions/0053-x.md architect)")/$(own "$(ed src/x.ts architect)")" "0/2" "own-architect-writing-docs-decisions-allowed-source-denied"
   p4_ok "$(own "$(ed "ai/runs/$R/design.md" implementer)")" 2 "own-implementer-writing-design-denied"
   p4_ok "$(own "$(ed src/x.ts my-plugin:implementer)")" 0 "own-implementer-writing-source-allowed"
   p4_ok "$(own "$(ed src/x.ts)")" 0 "own-no-open-run-main-unrestricted"
@@ -1613,6 +1614,10 @@ PYEOF
   p4_ok "$(printf '%s' "$out" | grep -c 'Handoff (before compaction)')/$(printf '%s' "$out" | grep -c '"next": "P6 Implementation"')" "1/1" "session-start-prints-handoff-after-compact"
   out=$( cd "$p" && bash .claude/hooks/session-start.sh </dev/null 2>/dev/null )
   p4_ok "$(printf '%s' "$out" | grep -c 'Handoff (before compaction)')" 0 "session-start-plain-start-prints-no-handoff"
+  mkdir -p "$p/ai/dynamic"; printf '### Closed one\n- Severity: high\n- Status: RESOLVED\n### Open one\nSeverity: high\nStatus: OPEN\n' > "$p/ai/dynamic/drift-log.md"
+  printf '### Seven\nLifespan so far: 7 days\n### Eight\nLifespan so far: 8 days\n' > "$p/ai/dynamic/decisions-pending.md"
+  out=$( cd "$p" && bash .claude/hooks/session-start.sh </dev/null 2>/dev/null )
+  p4_ok "$(printf '%s' "$out" | grep -E '^### (Closed|Open|Seven|Eight)' | tr '\n' '/')" "### Open one/### Eight/" "session-start-hides-closed-drift-and-counts-from-eight-days"
 
   # The installed run schema and tier matrix are the published ones, byte for byte.
   rc=0; cmp -s "$REPO_ROOT/templates/schemas/refract/run.schema.json" "$B/schemas/run.schema.json" || rc=1

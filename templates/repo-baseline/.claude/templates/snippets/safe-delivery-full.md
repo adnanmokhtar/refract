@@ -7,7 +7,7 @@ Read by `/deploy-stage` (staging) and `@deployment-engineer` (the environment it
 S2 to S5 read what is really deployed, not source folders: a field an overlay or values file sets exists only in the render. It runs offline; the first line keeps every later command away from a cluster.
 
 ```bash
-export KUBECONFIG="$SCAN/empty-kubeconfig"; : > "$KUBECONFIG"      # always first
+SCAN=$(mktemp -d); export KUBECONFIG="$SCAN/empty-kubeconfig"; : > "$KUBECONFIG"   # always first
 RS=.claude/skills/k8s-render-scan/scripts/render.sh                # the infrastructure pack's renderer
 if [ -f "$RS" ]; then bash "$RS" . --out="$SCAN"                   # render-<env>.yaml per environment
 else echo "render.sh absent: the infrastructure pack ships it (/setup-project --include=infrastructure): rendering by hand"; fi

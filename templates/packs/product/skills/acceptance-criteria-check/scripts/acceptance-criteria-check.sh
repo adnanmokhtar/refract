@@ -50,4 +50,4 @@ echo '# 4 run-ledger specs: the ears-lint lane'
 EL=.claude/scripts/ears-lint.py; [ -f "$EL" ] || EL="$HOME/.claude/templates/repo-baseline/.claude/scripts/ears-lint.py"
 for f in ai/runs/*/requirements.md; do [ -f "$f" ] || continue
   if [ -f "$EL" ]; then python3 -I "$EL" "$f"; else echo "§4 ears lane NOT-RUN (no ears-lint.py: repo-baseline not installed)"; break; fi; done
-[ -s "$O/rg.err" ] && echo "BLOCKED (rg exit 2): $(head -3 "$O/rg.err")"
+if [ -s "$O/rg.err" ]; then echo "BLOCKED (rg exit 2): $(head -3 "$O/rg.err")"; fi

@@ -3,11 +3,6 @@
 Versions are the ones each fact was checked on; read the installed version first.
 
 ## Per-element queries
-**Mongoose 9**
-- Per-element shape (the finding): `findById`, per-document `populate` per element
-- Fix primitive: `populate` on the list query; `$in`
-- Lazy-load-raise / bulk runtime oracle: `mongoose.set('debug', fn)`
-- Query counter for the proof test: debug-function counter
 **GORM v1.31**
 - Per-element shape (the finding): `db.First` / `Find` / `Take` per element in a `range` loop
 - Fix primitive: `Preload` (1 + k queries, which is fine), `Joins` (to-one only), `Where("id IN ?", ids)`
@@ -15,12 +10,6 @@ Versions are the ones each fact was checked on; read the installed version first
 - Query counter for the proof test: `db.Callback().Query().After("gorm:query").Register(…)`; go-sqlmock expectations
 
 ## Query shape
-**Mongoose 9**
-- Read with no cap (§1): `find({})` with no `.limit()`
-- Cap + keyset primitive (§1, §2, §8): `.limit()`, `_id` range
-- Projection (§3): `.select()`, `.lean()`
-- Index-servable search (§4): an unanchored or `i`-flag `$regex` cannot use an index range efficiently
-- Existence (§6): `exists()`
 **GORM v1.31**
 - Read with no cap (§1): `Find(&rows)` with no `Limit`
 - Cap + keyset primitive (§1, §2, §8): `Limit`, keyset `Where("id > ?", c)`, `FindInBatches`
@@ -34,10 +23,10 @@ Versions are the ones each fact was checked on; read the installed version first
 - Dump the DDL the ORM really emits: `AutoMigrate` against a scratch DB, then `pg_dump`
 
 ## Constraints and types
-- DB FK switched off by: `DisableForeignKeyConstraintWhenMigrating: true` / a scalar `…Id` with no navigation and no `HasForeignKey`
+- DB FK switched off by: `DisableForeignKeyConstraintWhenMigrating: true`
 - Default type of a timestamp (Postgres): read the generated DDL
-- Soft-delete scope · its escapes: `gorm.DeletedAt` · `Unscoped()`, `Raw` / `HasQueryFilter` · `IgnoreQueryFilters()`
-- Auto-sync switch (§8): `AutoMigrate` at boot (additive) / `EnsureCreated()`
+- Soft-delete scope · its escapes: `gorm.DeletedAt` · `Unscoped()`, `Raw`
+- Auto-sync switch (§8): `AutoMigrate` at boot (additive)
 
 ## Transactions
 - Open · the handle every statement must use (§2): `db.BeginTx(ctx, opts)` + `defer tx.Rollback()`; `db.Transaction(func(tx *gorm.DB) error {…})`. Escape: `db.` inside

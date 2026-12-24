@@ -46,4 +46,4 @@ kind: rule
 - Refuse addresses inside your own network, checked again at sending; do not follow redirects.
 - Retry with growing gaps, stop after a written limit, tell the customer, let them send again.
 
-Example: `ai/patterns/webhook-flow.md`. Try it: `/simulate-webhook`.
+Example: `ai/patterns/webhook-receiver.md`. Try it: `/simulate-webhook`.

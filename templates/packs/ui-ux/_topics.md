@@ -95,7 +95,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: pattern
   triggers: { rtl_locale_detected: true }
   extracts_from: _extracted-business.md (constraints — RTL required?) + sample components
-  sections: [overview, rtl_strategy, logical_properties_required, examples, pitfalls]
+  sections: [logical_properties_and_the_four_families_they, mixed_text_the_bug_that_survives_a, what_turns_and_what_does_not, javascript, type_and_formats, testing, forbidden]
   mirror_existing: true
   fallback: ai-patterns/rtl.md
 
@@ -103,7 +103,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: rule
   triggers: { primary_frontend_framework_detected: true }
   extracts_from: _extracted-codebase.md § Conventions (frontend) + _extracted-business.md (personas — affects micro-copy tone)
-  sections: [project_specific_first, design_token_use, component_composition, accessibility_required, micro_copy_voice]
+  sections: [project_specific_first, must, must_not, should, axis_catalog]
   mirror_existing: true
   fallback: rules/ui-principles.md
 

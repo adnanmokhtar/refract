@@ -11,6 +11,7 @@ Read by `/refresh-knowledge --from-audit`. Classes are named in the five knowled
 | KN-05, KN-15, stale anchors, copies | `bash ~/.claude/scripts/apply-anchors.sh . --apply`, twice; never by hand | V493, V496 |
 | KN-07, KN-11 wrong fact | write the lockfile's value at the source, then regenerate what derives from it | V494 |
 | KN-08, KN-09 count, module map | count again and write it, with the set named and dated | V495, V498 |
+| KN-12 one fact in many copies | keep it at its source, a pointer in the others; a generated copy: regenerate, twice | V496 |
 | KN-13 index, digest, cheatsheet | `@knowledge-curator` mode `regenerate`, twice | V496 |
 | KN-14 citation | the text moved: new line number; the text changed: check the claim, then it is KN-07 | V497 |
 | KN-20 stale entry | still true: repoint; fixed: `RESOLVED → <sha>`; obsolete: `SUPERSEDED` with the reason | V499 |

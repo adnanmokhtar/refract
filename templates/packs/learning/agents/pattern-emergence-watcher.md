@@ -1,7 +1,7 @@
 ---
 name: pattern-emergence-watcher
 description: "Use after a task or from /learn-from-task: spots code shapes repeated three or more times and proposes them as candidate patterns in ai/dynamic/learned-patterns.md before the next copy diverges. Not for enforcing an existing convention (@convention-drift-detector)."
-tools: Read, Write, Grep, Glob, Bash
+tools: Read, Write, Edit, Grep, Glob, Bash
 model: sonnet
 kind: agent
 pack: learning

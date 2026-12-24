@@ -95,9 +95,12 @@ HELPER = re.compile(r'(?:export\s+)?(?:const|let|var)\s+(\w+)\s*(?::[^=\n]+)?=\s
 INLINE = re.compile(r'\(\s*([^?;\n()]+(?:\([^()\n]*\))?)\s*\?\s*(describe|it|test)(?:\.skip)?\s*:\s*(?:describe|it|test)(?:\.skip)?\s*\)\s*\(|\b(?:describe|it|test|suite)\.(skipIf|runIf)\s*\(([^\n]*?)\)\s*\(')
 PYSKIP = re.compile(r'(?:^|\n)\s*(?:(\w+)\s*=\s*)?@?pytest\.mark\.skipif\(([^\n]*)\)')
 ENV = re.compile(r'process\.env(?:\.(\w+)|\[\s*[\'"](\w+)[\'"]\s*\])|import\.meta\.env\.(\w+)|os\.(?:environ\.get|getenv|environ\[)\s*\(?\s*[\'"](\w+)[\'"]')
+MAYBE = re.compile(r'\?\s*(?:describe|it|test)\b|\b(?:skipIf|runIf|skipif)\b')   # every gate shape holds one of these: the slow patterns run only there
 rows = []
 for f in files:
-    s = src[f]; consts = dict(re.findall(r'(?m)^(\w+)\s*=\s*([^\n]+)', s) if f.endswith('.py') else []); consts.update(CONST.findall(s))
+    s = src[f]
+    if not MAYBE.search(s): continue
+    consts = dict(re.findall(r'(?m)^(\w+)\s*=\s*([^\n]+)', s) if f.endswith('.py') else []); consts.update(CONST.findall(s))
     def gate(expr):   # follow the constant chain to the env read: HAS_V1 -> Boolean(V1_REPO_PATH) -> process.env.V1_REPO_PATH
         text, todo, seen = [expr], [(n, 0) for n in re.findall(r'\b[A-Za-z_]\w*\b', expr)], set()
         while todo and len(seen) < 50:
@@ -113,7 +116,7 @@ for f in files:
     for pos, helper, expr in hits:
         env = gate(expr)
         v1 = re.search(r'V1', ' '.join(env + [expr, helper]))
-        users = [u for u in files if helper != 'inline' and len(re.findall(r'\b%s\b' % re.escape(helper), src[u])) > (u == f)]
+        users = [u for u in files if helper != 'inline' and helper in src[u] and len(re.findall(r'\b%s\b' % re.escape(helper), src[u])) > (u == f)]
         rows.append(('v1' if v1 else 'env' if env else 'capability', '%s:%d' % (f, s.count('\n', 0, pos) + 1), helper, ' '.join(expr.split())[:80],
                      ','.join(env) or '-', ci_sets(env, [f] + users), str(len(users)), ','.join(users[:5]) or '-'))
 out = os.environ.get('GATES_TSV') or os.path.join(sys.argv[1], 'gated-suites.tsv')
@@ -175,12 +178,14 @@ for c in cfgs:
     consts = dict(re.findall(r'\b(?:const|let|var)\s+(\w+)\s*=\s*([^;\n]+)', s))
     roots = re.findall(r"['\"]<rootDir>/([^'\"]+)['\"]", ' '.join(value(s, 'roots'))) + re.findall(r"testDir\s*:\s*['\"]([^'\"]+)", s)
     rx = [x.replace('\\\\', '\\') for x in re.findall(r"testRegex\s*:\s*['\"]([^'\"]+)['\"]", s)]
-    globs = []
+    globs, computed = [], []
     for key in ('testMatch', 'include'):          # include: Vitest's test.include (coverage.include is stripped); testMatch: Jest / Playwright
-        for e in value(s, key):
-            e = ' '.join([e] + [consts.get(w, '') for w in re.findall(r'\b[A-Za-z_]\w*\b', e)])   # a ternary or a named constant: every branch
+        for raw in value(s, key):
+            e = ' '.join([raw] + [consts.get(w, '') for w in re.findall(r'\b[A-Za-z_]\w*\b', raw)])   # a ternary or a named constant: every branch
             rx += re.findall(RXLIT, re.sub(r"(['\"`])(?:\\.|(?!\1).)*\1", '""', e))
-            globs += [g for g in re.findall(r"['\"`]([^'\"`\n]*[*/.][^'\"`\n]*)['\"`]", e) if not g.startswith('!')]
+            lit = [g for _, g in re.findall(r"(['\"`])((?:\\.|(?!\1)[^\\\n])*)\1", e) if re.search('[*/.]', g)]   # whole literals, in order: `''` never pairs with the next quote
+            globs += [g for g in lit if not g.startswith('!')]
+            if not lit and not re.search(RXLIT, e) and e.strip() not in ('', '[]'): computed.append(raw.split('\n')[0].strip()[:60])
     if not rx and not globs: rx = [r'\.(?:test|spec)\.[cm]?[jt]sx?$'] + ([] if pw or 'vitest' in c else [r'/__tests__/.+\.[cm]?[jt]sx?$'])   # the runners' default shapes
     grx = [glob_rx(g.lstrip('./')) for g in globs]
     for f in fs(d):
@@ -189,6 +194,7 @@ for c in cfgs:
         rels = [rel] + [os.path.relpath(f, os.path.join(d, r)) for r in roots if '.' not in os.path.basename(r)]
         if any(re.search(r, f) for r in rx) or any(re.fullmatch(g, x) for g in grx for x in rels): claimed.add(os.path.normpath(f))
     print('config %-44s roots=%s match=%s globs=%s' % (c, roots or '-', rx or '-', globs or '-'))
+    if computed: print('COMPUTED %s: `%s` is built by code, so what it leaves out is not known here; ask the runner for its list' % (c, computed[0]))
 for d in sorted(dirs):
     for f in fs(d):
         if LOOK.search(f) and os.path.normpath(f) not in claimed: print('UNCLAIMED', f)

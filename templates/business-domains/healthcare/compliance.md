@@ -6,7 +6,7 @@ Checked 2026-12. For US privacy and security see the `hipaa.md` overlay; for Eur
 
 | Rule | What it means |
 |---|---|
-| **42 CFR Part 2** (addiction treatment) | one consent may cover treatment, payment and operations; without it nothing leaves, not even for treatment. Never for use against the patient in court without consent or order. In force since 2026-02-16, now enforced by the health department. **Mark these records from day one** |
+| **42 CFR Part 2** (addiction treatment) | one consent may cover treatment, payment and operations; without it nothing leaves, not even for treatment, except in a medical emergency. Never for use against the patient in court without consent or order. In force since 2026-02-16, now enforced by the health department. **Mark these records from day one** |
 | **Information blocking** | patients, clinicians and apps get data without delay; "the doctor must look first" as a general hold is not allowed. The exceptions are in 45 CFR 171. Up to 1 million dollars per violation for software makers, lower Medicare pay for providers. Active enforcement since 2025 |
 | **ONC certification** | needed if customers report to Medicare programmes. A final rule of October 2026 removes 14 criteria, most from 2027-01-01 |
 | **CMS programmes** | quality reports decide pay. Medicare Advantage, Medicaid and CHIP plans must answer prior requests in 7 days, 72 hours if urgent, since January 2026; by interface from January 2027 |

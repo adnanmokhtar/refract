@@ -371,6 +371,9 @@ def check(repo, base, head):
 def main(argv):
     opts = dict(a[2:].split("=", 1) for a in argv if a.startswith("--") and "=" in a)
     flags = {a for a in argv if a.startswith("--") and "=" not in a}
+    if "-h" in argv or "--help" in argv:
+        print("\n\n".join(__doc__.split("\n\n")[:2]))
+        return 0
     unknown = (set(opts) - {"base", "head", "repo"}) | (flags - {"--json", "--quiet"})
     if unknown or any(not a.startswith("--") for a in argv):
         print("usage: test-integrity.py [--base=<ref>] [--head=<ref>] [--repo=<dir>] [--json] [--quiet]",

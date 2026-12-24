@@ -1,6 +1,6 @@
 # model-lifecycle.tsv — dated model and platform lifecycle rows read by llm-sites.py --models.
 # Columns: provider, id, match (exact|prefix|regex|api), status (deprecated|retired|platform), date (shutdown or retirement, YYYY-MM-DD; blank = not announced; UNVERIFIED = no primary date), replacement, source, checked_on, note.
-# A row whose date is on or before the run date prints RETIRED; after it, DEPRECATED with the days left. A table whose newest checked_on is more than 90 days old prints STALE and llm-sites.py --strict exits 1.
+# A row whose date is on or before the run date prints RETIRED; after it, DEPRECATED with the days left. A table whose newest checked_on is more than 90 days old prints STALE and llm-sites.py --strict exits 4.
 # Refresh from the three sources below before each release; never edit a date from memory. Ids only, no vendor text.
 provider	id	match	status	date	replacement	source	checked_on	note
 anthropic	claude-1.	prefix	retired	2024-11-06	claude-haiku-4-5-20251001	https://platform.claude.com/docs/en/about-claude/model-deprecations	2026-12-23	claude-1.0 to 1.3

@@ -25,7 +25,7 @@ skills:     [pipeline-integrity-scan, pipeline-cache-scan, release-integrity-sca
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: APPROVE→PASS · REQUEST_CHANGES→CONCERNS · BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING   # critical→BLOCKER · high/medium→REQUEST · low→NIT (display)
-next:       /devops-fix (pipeline and cache findings) · @deployment-engineer (handed rows) · the owner named in § Axis ownership (routed rows)
+next:       /devops-fix (pipeline and cache findings) · @deployment-engineer (handed rows) · the owner named in § Not graded here (routed rows)
 ```
 
 ## Read first

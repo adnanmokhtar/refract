@@ -51,13 +51,13 @@ fi
 
 # Surface learning-queue items from post-commit / post-merge hooks.
 # NOTE: this hook only PRINTS the queue — nothing auto-runs the curator. Drain it
-# manually with /audit-knowledge (sweep) or /learn-from-task (scoped to current work).
+# with /refresh-knowledge (sweep) or /learn-from-task (scoped to current work), then empty the file.
 if [ -f "ai/dynamic/.review-queue" ] && [ -s "ai/dynamic/.review-queue" ]; then
   QUEUE_COUNT=$( { grep -c . ai/dynamic/.review-queue 2>/dev/null || echo 0; } | tail -1 )
   echo ""
   echo "--- 🔁 Learning queue ($QUEUE_COUNT pending — surfaced for MANUAL dispatch) ---"
   tail -10 ai/dynamic/.review-queue
-  echo "→ drain with: /audit-knowledge  (or /learn-from-task for the current task)"
+  echo "→ drain with: /refresh-knowledge  (or /learn-from-task for the current task), then empty ai/dynamic/.review-queue"
 fi
 
 # Sink reader shared by the drift and pattern blocks: entries are `### ` headings outside code fences
@@ -65,8 +65,8 @@ fi
 # (`Severity: high`), list (`- Severity: high`) or bold (`- **Severity:** high`) shape. A sink whose
 # entries carry NONE of the field prints `format not recognised` instead of a silent 0: a project
 # that redefined the sink format (KN-27) must hear that this hook cannot read it.
-sink_scan() {  # $1=file $2=field $3=value regex → prints "<entries>\t<with field>\t<heading>..." lines
-  awk -v F="$2" -v V="$3" '
+sink_scan() {  # $1=file $2=field $3=value regex, $4=Status regex that hides an entry → prints "<entries>\t<with field>\t<heading>..." lines
+  awk -v F="$2" -v V="$3" -v SKIP="${4:-}" '
     /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
     fence { next }
     /^### / { n++; h = $0; next }
@@ -75,16 +75,17 @@ sink_scan() {  # $1=file $2=field $3=value regex → prints "<entries>\t<with fi
       if (tolower(substr(line, 1, length(F) + 1)) == tolower(F) ":") {
         if (!(n in seen)) { seen[n] = 1; with++ }
         val = substr(line, length(F) + 2); sub(/^[[:space:]]+/, "", val)
-        if (tolower(val) ~ V && h != "") { hits[++k] = h }
+        if (tolower(val) ~ V && h != "") { hits[++k] = h; at[k] = n }
       }
+      if (SKIP != "" && tolower(line) ~ "^status:[[:space:]]*(" SKIP ")") closed[n] = 1
     }
-    END { printf "%d\t%d\n", n, with; for (i = 1; i <= k; i++) print hits[i] }
+    END { printf "%d\t%d\n", n, with; for (i = 1; i <= k; i++) if (!(at[i] in closed)) print hits[i] }
   ' "$1" 2>/dev/null
 }
 
 # Surface OPEN drift findings (HIGH severity only — keep noise low)
 if [ -f "ai/dynamic/drift-log.md" ]; then
-  DRIFT_OUT=$(sink_scan ai/dynamic/drift-log.md Severity '^high')
+  DRIFT_OUT=$(sink_scan ai/dynamic/drift-log.md Severity '^high' 'resolved|rejected')
   DRIFT_N=$(printf '%s\n' "$DRIFT_OUT" | head -1 | cut -f1); DRIFT_W=$(printf '%s\n' "$DRIFT_OUT" | head -1 | cut -f2)
   HIGH_DRIFT=$(printf '%s\n' "$DRIFT_OUT" | sed -n '2,$p' | grep -c . || true)
   if [ "${DRIFT_N:-0}" -gt 0 ] && [ "${DRIFT_W:-0}" -eq 0 ]; then
@@ -99,7 +100,7 @@ fi
 
 # Surface pending decisions aging >7 days
 if [ -f "ai/dynamic/decisions-pending.md" ]; then
-  AGING=$(awk '/^### / {h=$0} /^Lifespan so far: [1-9][0-9]+ days/ {print h}' ai/dynamic/decisions-pending.md 2>/dev/null | head -3)
+  AGING=$(awk '/^### / {h=$0} /^Lifespan so far: ([89]|[1-9][0-9]+) days/ {print h}' ai/dynamic/decisions-pending.md 2>/dev/null | head -3)
   if [ -n "$AGING" ]; then
     echo ""
     echo "--- 📌 Decisions pending (>7 days, consider /promote-decision) ---"

@@ -15,7 +15,7 @@ DOC=(-g '*.{md,mdx,sh}' "${X[@]}" -g '!**/CHANGELOG.md')   # runbooks and ADRs A
 h '0a provider blocks per file'; rg -c --pcre2 '^\s*provider\s+"(aws|google|google-beta|azurerm|digitalocean|hcloud|oci)"' -g '*.{tf,tofu}' "${X[@]}" "${ROOTS[@]}"; ck 0a $?
 h '0b CloudFormation and SAM templates'; rg -l --pcre2 '^\s*AWSTemplateFormatVersion|^\s*Transform:\s*["\x27]?AWS::Serverless' -g '*.{yaml,yml,json,template}' "${X[@]}" "${ROOTS[@]}"; ck 0b $?
 h '0c Pulumi projects'; rg --files -g '**/Pulumi*.yaml' "${X[@]}" "${ROOTS[@]}"; ck 0c $?
-h '0d resources a runbook creates'; rg -n --pcre2 '\b(doctl\s+(kubernetes\s+cluster|databases|compute\s+(droplet|volume|load-balancer))\s+create|gcloud\s+\S+(\s+\S+)?\s+create|az\s+\S+(\s+\S+)?\s+create|hcloud\s+\S+\s+create)\b' "${DOC[@]}" "${ROOTS[@]}"; ck 0d $?
+h '0d resources a runbook creates'; rg -n --pcre2 '(\bdoctl|"?\$\{?\w+\}?"?)\s+(kubernetes\s+cluster|databases|compute\s+(droplet|volume|load-balancer))\s+create\b|\b(gcloud\s+\S+(\s+\S+)?\s+create|az\s+\S+(\s+\S+)?\s+create|hcloud\s+\S+\s+create)\b' "${DOC[@]}" "${ROOTS[@]}"; ck 0d $?
 # 1 BG-1 budgets as code (1a) and documentary alerts (1b: runbook/ADR lines naming a billing, budget or spend alert)
 h '1 budgets in code'; rg -n --pcre2 '^\s*resource\s+"(aws_budgets_budget\w*|google_billing_budget|azurerm_consumption_budget_\w+|oci_budget_budget)"|AWS::Budgets::Budget\b|\bnew\s+aws\.budgets\.Budget\b|\baws\.budgets\.Budget\(|\bbudgets\.CfnBudget\b' "${IAC[@]}" "${ROOTS[@]}"; ck 1a $?
 h '1 billing or spend alerts written in a runbook'; rg -n -i --pcre2 '\b(billing|spend|cost)\s+(alerts?|alarms?|notifications?|thresholds?|caps?)\b|(?<!latency )(?<!error )(?<!burn )\bbudget\s+(alerts?|alarms?|notifications?)\b' "${DOC[@]}" "${ROOTS[@]}"; ck 1b $?

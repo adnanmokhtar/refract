@@ -1,6 +1,6 @@
 ---
 description: Restructure one named target without changing behaviour, any stack, with the refactoring-sweep moves only. For shared code, libraries and repos with no stack pack. Not for subtraction only (/simplify) or a whole project (/optimize).
-allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
+allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
 ---
 
 # /refactor [<scope>]

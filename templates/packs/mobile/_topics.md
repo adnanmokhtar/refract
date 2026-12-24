@@ -15,7 +15,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: rule
   triggers: { mobile_framework_detected: true }
   extracts_from: _extracted-codebase.md § Conventions
-  sections: [project_specific_first, hard_rule, must, must_not]
+  sections: [project_specific_first, must, must_not]
   mirror_existing: true
   fallback: rules/mobile-principles.md
 
@@ -23,7 +23,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: rule
   triggers: { mobile_framework_detected: true }
   extracts_from: _extracted-codebase.md § Stack (mobile framework) + _extracted-idioms.md § State management
-  sections: [project_specific_first, hard_rule, the_8_detectors, must_not]
+  sections: [project_specific_first, the_8_detectors, must_not]
   mirror_existing: true
   fallback: rules/render-discipline.md
   cite_evidence: strict

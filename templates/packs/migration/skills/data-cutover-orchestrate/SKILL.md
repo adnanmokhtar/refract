@@ -28,7 +28,7 @@ No shell: read every script, sync, loader, flag, release plan and runbook on the
 
 ## When it is a finding
 
-1. The file runs in the cutover: a runner, runbook, CI job or flag names it (else hardening)..
+1. The file runs in the cutover: a runner, runbook, CI job or flag names it (else hardening).
 2. V1 has the column, constraint, id, zone or live writer the step breaks: cite it.
 3. Nothing else covers it: the runner, the library, loader defaults, the CDC config, the runbook.
 4. No ADR with `changes_baseline`, and no declared lag with a matching threshold.

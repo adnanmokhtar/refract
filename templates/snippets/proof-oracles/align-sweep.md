@@ -15,7 +15,7 @@ Settled questions: [`../precedents/align.md`](../precedents/align.md).
 
 ## Harnesses
 
-- **Sweep gate** (V391–V393, V398, V399, V408): `align-sweep-gate.py <scope|consistency|lock|diffkind|names|roundtrip|redetect|vacuous>` reads the ledger (the indented `- id:` form), `git diff -U0 <base>` and the run folder. It prints a TSV verdict per row and per run, exits 1 on any FAIL, and writes nothing outside `$RUN`.
+- **Sweep gate** (V391–V393, V398, V399, V408): `align-sweep-gate.py <oracle|approval|diffkind|lock-paths|scope|redetect|consistency|names|roundtrip|ratchet|lock-count|vacuous> --repo=. --base=<ref> --ledger=<md>` reads the ledger (the indented `- id:` form), `git diff -U0 <base>` and the run folder. It prints a TSV verdict per row and per run, exits 1 on any FAIL and 4 on NOT RUN or pending-review, and never writes into the repo.
   - `diffkind` rejects whitespace-only files (`git diff -w --ignore-blank-lines` empty) and AST-unchanged files (`difft --exit-code` when installed; its exit codes on 0.71 are [K?]; else a token-stream compare).
   - `names` uses `token-map.py --names`, package `exports` and the wrapper's prop types. For CSS, `stylelint-value-no-unknown-custom-properties` with `importFrom` the token file is the deterministic check when installed.
   - `vacuous` reads `matched N files` lines, or plants a canary in `mktemp -d` under `$TMPDIR`. dependency-cruiser and eslint-plugin-boundaries pass silently on patterns that match nothing.

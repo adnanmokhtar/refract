@@ -15,7 +15,7 @@ Sends real requests to a local server and compares what comes back with what the
 - Only `localhost`, `127.0.0.1`, `::1`, or a tunnel the user named in this session. Any other host: refuse.
 - Development credentials only (`.env.local`, `.env.dev`). Never a file or key that says production. Never print a token.
 - Print each `curl` so it can be repeated, with the token as `$DEV_JWT`.
-- Read the port from the project (`CLAUDE.md`, scripts, compose). Not running: ask the user to start it.
+- Read the port from the project (`CLAUDE.md`, scripts, compose). Not running: start it where the project's own page says you may, else ask the user to.
 
 ## Steps
 

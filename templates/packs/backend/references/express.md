@@ -28,7 +28,7 @@ src/
 
 ## Rules
 
-- Use `express-async-errors` or `asyncHandler` wrappers — never leave async errors unhandled.
+- On Express 4 use `express-async-errors` or `asyncHandler` wrappers (5 forwards a rejected handler itself) — never leave async errors unhandled.
 - Validate inputs with `zod` / `joi` — mount as middleware per route.
 - Global error handler in `app.ts` — maps domain errors to statuses.
 - Don't export `req` / `res` / `next` types from service layer.

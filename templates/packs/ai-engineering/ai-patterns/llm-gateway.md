@@ -13,13 +13,15 @@ pack: ai-engineering
 
 ```ts
 export async function complete(req: Req): Promise<Res> {
-  const deadline = AbortSignal.any([req.signal, AbortSignal.timeout(req.timeoutMs ?? 25_000)]);
+  const total = req.timeoutMs ?? 25_000;
+  const deadline = AbortSignal.any([req.signal, AbortSignal.timeout(total)]);
+  const firstTry = AbortSignal.any([deadline, AbortSignal.timeout(Math.round(total * 0.6))]);   // or a timeout leaves the fallback no time
   const started = Date.now();
   let res: Res | undefined;
   let outcome = "error";
   try {
     try {
-      res = await primary.call(redact(req), { signal: deadline });       // SDK: maxRetries 1
+      res = await primary.call(redact(req), { signal: firstTry });       // SDK: maxRetries 1
     } catch (err) {
       if (req.signal.aborted || !isOverloadOrDown(err)) throw err;       // a 400 is our bug: do not hide it
       res = await fallback.call(redact(req), { signal: deadline });      // same schema, inside the same deadline

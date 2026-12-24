@@ -22,6 +22,7 @@ Read the limiter, its store, the address resolver, the outage branch and the rou
 Send `limit + 5` calls (or `--count`) from **one** identity, **in parallel**: calls one after another cannot show a race. Record status, `Retry-After` and the quota headers of each.
 
 ```bash
+COUNT=25; URL="http://localhost:<port>/<endpoint>"      # COUNT = limit + 5; TEST_KEY comes from the environment
 seq "$COUNT" | xargs -P 20 -I{} curl -s -o /dev/null --max-time 10 \
   -w '%{http_code} %header{retry-after} %header{ratelimit-remaining}\n' \
   -H "Authorization: Bearer $TEST_KEY" "$URL"

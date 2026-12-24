@@ -19,7 +19,7 @@ The shape this agent takes and returns: `.claude/templates/snippets/contract-blo
 role: judge
 inputs:
   required: [scope]             # the whole ledger, or one phase; the sweep's commit range
-  reads:    [ai/align/ledger.md, ai/align/plan.md, ai/align/gate-history.md, ai/align/_history.md, ai/align/halts/, ai/align/impact/, ai/audits/, ai/patterns/align-ledger.md, git log]
+  reads:    [ai/align/ledger.md, ai/align/plan.md, ai/align/gate-history.md, ai/align/_history.md, ai/align/park-history.md, ai/align/halts/, ai/align/impact/, ai/audits/, ai/patterns/align-ledger.md, git log]
   never:    [source files, to explain a mismatch]
 output:
   returns:  the '## Output' block
@@ -45,7 +45,7 @@ Check **both directions** every time: what the row claims, and what exists with 
 |---|---|---|
 | `halted` | `ai/align/halts/<id>.md` | a halt file with no halted row |
 | heavy at `pending-review` or `verified` | `ai/align/impact/<id>.md`; at `verified` a `reviewer_approval` that parses | an impact file on a lighter row |
-| `parked` | a reason, and a line in `ai/align/_history.md` | a park line with no parked row |
+| `parked` | a reason, and a line in `ai/align/park-history.md` | a park line with no parked row |
 | VC at `fixed` or `verified` | `approval`, in another commit than the fix | an approval on an EQ row |
 | `routed` | its audit id exists in the report it names | a routed finding with no row |
 | `pending-ratification` | `oracle_tier: T2g` and the question | a T2g row in another open state |

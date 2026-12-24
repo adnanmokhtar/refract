@@ -24,7 +24,7 @@ No `_examples/` ships: every `fallback:` is the live source file, so a copy can 
   kind: agent
   triggers: { orm_detected: true }
   extracts_from: _extracted-idioms.md § (repo base class) + _extracted-codebase.md (slow query log if present) + db engine AND VERSION (plan vocabulary and the online index-build path are engine-specific) + whether pg_stat_statements / performance_schema digest stats are available (the worth-it verdict needs them)
-  sections: [halts, contract, sibling_boundary]   # its method is lenses/query.md
+  sections: [halt_when, contract, not_yours]   # its method is lenses/query.md
   fallback: agents/query-optimizer.md
 
 - name: database-optimizer
@@ -46,16 +46,16 @@ No `_examples/` ships: every `fallback:` is the live source file, so a copy can 
   kind: pattern
   triggers: { migration_dir_detected: true }
   extracts_from: _extracted-codebase.md (migration tool + dir + recent migrations + db engine AND VERSION — the operation class of every statement below is version-specific) + _extracted-idioms.md (repo base if migrations affect tenant filter)
-  sections: [checklist, expand_contract_sequences, batched_fill, index_builds_per_engine, definition_lock_and_timeout, column_with_default, forbidden]
+  sections: [before_writing, expand_contract_for_breaking_changes, filling_data, index_creation_on_populated_tables, the_lock_that_is_not_in_any, adding_a_column_with_a_default, never, owners]
   mirror_existing: true
   fallback: ai-patterns/migrations.md
 
-- name: sharding-partitioning
+- name: table-partitioning
   kind: pattern
   triggers: { signal_confirmed: multi-tenant, OR: { entity_count_above: 30 } }
   extracts_from: _extracted-codebase.md § "Data model" (largest tables + their primary/unique keys — the unique-key check below cannot be answered without them) + ai/decisions/ (existing partitioning or sharding ADR if any)
   sections: [unique_key_constraint_check, what_partitioning_buys, operational_cost, sharding_threshold_signals]
-  fallback: ai-patterns/sharding-partitioning.md
+  fallback: ai-patterns/table-partitioning.md
 
 - name: transaction-isolation
   kind: pattern
@@ -77,7 +77,7 @@ No `_examples/` ships: every `fallback:` is the live source file, so a copy can 
   kind: pattern
   triggers: { orm_detected: true }
   extracts_from: _extracted-codebase.md (db engine + version) + text columns + search endpoints (LIKE '%..%' usages)
-  sections: [fts_primitive_and_index, maintenance_rule, fuzzy_trgm, mysql_fulltext, graduate_to_external, review_checks]
+  sections: [postgres, mysql, when_to_leave_the_database, check_in_review]
   mirror_existing: true
   fallback: ai-patterns/full-text-search.md
 
@@ -85,7 +85,7 @@ No `_examples/` ships: every `fallback:` is the live source file, so a copy can 
   kind: pattern
   triggers: { orm_detected: true }
   extracts_from: _extracted-codebase.md (db engine + server max_connections) + _extracted-idioms.md (driver/pool config) + deploy topology (instance/replica count)
-  sections: [sizing_arithmetic, every_setting, pooler_modes, serverless, symptoms, by_layer]
+  sections: [the_arithmetic, every_setting_on_purpose, pooler_modes, reading_the_symptom]
   mirror_existing: true
   fallback: ai-patterns/connection-pooling.md
 

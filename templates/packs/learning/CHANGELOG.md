@@ -18,6 +18,12 @@ Headings carry the `released` date recorded for that version. A few early versio
 described in the `summary` narrative and never had a dated `changelog` block — those headings have
 no date, which is the honest state of the record rather than an omission.
 
+## 2.3.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: the topic list, `agents/pattern-emergence-watcher`, `skills/context-load-scan/scripts/load-budget.py`, `skills/decision-record-scan/scripts/adr-index.py`, `skills/extract-base-class-idiom`, `skills/knowledge-fact-scan/scripts/knowledge-facts.py`, `skills/knowledge-ref-scan/scripts/knowledge-refs.py`, `skills/memory-hygiene-scan/scripts/sink-audit.py`.
+
 ## 2.3.0 — 2026-12-23
 
 Long pages were not read whole, and a plain request often found as much. The method is now short and reads first.

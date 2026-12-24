@@ -2,11 +2,11 @@
 track: devops
 purpose: CI/CD pipelines, container images, and deployment workflows.
 essentials:
-  agents: [devops-architect, ci-reviewer, deployment-engineer]
+  agents: [devops-architect, ci-reviewer, deployment-engineer, platform-engineer]
   commands: [add-ci, dockerize, deploy-stage, rollback-deploy, devops-audit, devops-fix]
   skills: [pipeline-integrity-scan, pipeline-cache-scan, release-integrity-scan, deploy-safety-scan, container-build-scan, compose-scan, progressive-delivery, gitops-audit, release-security, monitor-deploy]
   rules: [devops-principles]
-  ai-patterns: [deployment]
+  ai-patterns: [deployment, cicd-pipeline]
 ---
 
 # Devops: essentials

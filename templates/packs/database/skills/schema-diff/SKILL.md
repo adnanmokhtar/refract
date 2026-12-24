@@ -10,9 +10,7 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 Drift is a difference between what the code maps and what the database has. It breaks the next generated migration, or the deploy. Both sides must be captured; nothing is reported from intuition.
 
-## No database reachable
-
-## Run it
+## Run it (no database needed)
 
 ```bash
 bash <this skill's folder>/scripts/schema-diff.sh <root>
@@ -31,7 +29,7 @@ Each `== <class> <what>: <count>` line opens a group. Its lines are places to re
 Never production: a restored copy, or a development or staging database whose `<host>/<db>` you confirmed. Write to a fresh folder from `mktemp -d`, never inside the repository.
 
 1. The database's side: `pg_dump --schema-only --no-owner --no-privileges "$DATABASE_URL"`, or `mysqldump --no-data --skip-comments`.
-2. The code's side, with the project's own tool (absent: `NOT-RUN`): `npx --no prisma migrate diff --from-schema-datamodel prisma/schema.prisma --to-schema-datasource "$DATABASE_URL" --script` · `npx --no typeorm schema:log -d <data-source>` · `alembic check` · `python manage.py makemigrations --check --dry-run` · `npx --no mikro-orm schema:update --dump`.
+2. The code's side, with the project's own tool (absent: `NOT-RUN`): `npx --no prisma migrate diff --from-schema-datamodel prisma/schema.prisma --to-url "$DATABASE_URL" --script` (Prisma 7: `--from-schema prisma/schema.prisma --to-config-datasource`) · `npx --no typeorm schema:log -d <data-source>` · `alembic check` · `python manage.py makemigrations --check --dry-run` · `npx --no mikro-orm schema:update --dump`.
 3. Compare table by table.
 
 | Difference | Meaning |

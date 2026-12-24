@@ -13,7 +13,7 @@ Every finding names three things: the offending `path:line`, the token or primit
 
 ## Read first
 
-1. Token files (`tokens.css`, `theme.ts`, Tailwind config, `design-tokens.json`), the primitives folder, the component library in use, `ai/conventions.md`, `ai/patterns/components.md`, theme rules. `.claude/_extracted-idioms.md` helps when present; the real files win.
+1. Token files (`tokens.css`, `theme.ts`, Tailwind config, `design-tokens.json`), the primitives folder, the component library in use, `ai/conventions.md`, `ai/patterns/design-systems.md`, theme rules. `.claude/_extracted-idioms.md` helps when present; the real files win.
 2. Locales. Judge right-to-left only when the project ships such a locale.
 3. `ai/decisions/`: the accepted exceptions.
 

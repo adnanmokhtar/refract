@@ -12,7 +12,7 @@ The fault: an outsider chooses the bytes, name, type or size of a file the serve
 
 ## Run
 
-1. **Small target (about 60 files or fewer): read every file whole and put each class below to it.** Larger: run `bash <this skill's base directory>/scripts/file-access-scan.sh <root>`; group **N** feeds class **§N**, and `NOT-RUN` was not searched. No Bash: search for the words each class names, and mark it `checked (manual)`.
+1. **Small target (about 60 files or fewer): read every file whole and put each class below to it.** Larger: run `bash <this skill's base directory>/scripts/file-access-scan.sh <root>`; its groups are numbered apart from the classes: 2 → §1 · 3 → §2 · 4 → §3, §4, §10 · 5 → §3 · 6 → §5 · 7 → §6 · 8 → §7 · 9 → §8 · 10 → §9, §15 · 10acl, 10b → §10 · 10c → §15 · 11, 12, 13 → §11 · 14 → §12, §13 · 15 → §14 · 16 → §16, §17. Group 1 lists the upload routes. `NOT-RUN` was not searched. No Bash: search for the words each class names, and mark it `checked (manual)`.
 2. Open the stack file for each stack found: [`node`](references/node.md), [`python`](references/python.md), [`go`](references/go.md), [`jvm`](references/jvm.md), [`ruby`](references/ruby.md), [`php`](references/php.md), [`dotnet`](references/dotnet.md). It names the caps, what the client controls, the byte sniffer and the safe-path call.
 3. Read the whole function of each hit and trace the argument back to a route parameter, query, body, header, multipart field, model output (`llm-trust-scan`'s `completion-sources.txt`), or a **stored** value a user once gave (a saved file name, a `path` column). Group 11 is the work list for reads.
 

@@ -53,6 +53,8 @@ else stats.median), JMH -rf json (primaryMetric.rawData, else score), vitest ben
 per line, with the LAST number on the output taken when a run prints one measurement. --bench=<name>
 picks one benchmark out of several. --wall times the command itself instead of reading its output.
 """
+import contextlib
+import io
 import json
 import math
 import os
@@ -338,6 +340,9 @@ def self_test():
     ok(parse_values(json.dumps({"results": [{"command": "a", "times": [0.1, 0.2, 0.3]}]}), per_run=True) == [0.2], "hyperfine json, one run")
     ok(parse_values(json.dumps({"benchmarks": [{"name": "test_q", "stats": {"median": 0.5, "data": [0.4, 0.5, 0.6]}}]})) == [0.4, 0.5, 0.6], "pytest-benchmark raw data")
     ok(parse_values("warming up\nelapsed 12.5\n", per_run=True) == [12.5], "plain output: last number")
+    with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(out):
+        ok(main(["--help"]) == 0 and "Usage:" in out.getvalue(), "--help prints the usage and exits 0")
+        ok(main(["--no-such-flag"]) == 2, "an unknown flag is a usage error, not a crash")
     for f in fails:
         print("FAIL  perf-compare self-test: %s" % f)
     print("perf-compare self-test: %d failure(s)" % len(fails))
@@ -351,8 +356,11 @@ def main(argv):
     known_o = {"base-cmd", "head-cmd", "base-dir", "head-dir", "runs", "warmup", "bench", "save", "pairs", "base",
                "head", "threshold", "min-runs", "repo", "timeout"}
     known_f = {"--wall", "--higher-is-better", "--json", "--not-interleaved-ok", "--self-test"}
+    if "-h" in argv or "--help" in argv:
+        print("\n\n".join(__doc__.split("\n\n")[:2]))
+        return 0
     if (set(opts) - known_o) or (flags - known_f) or any(not a.startswith("--") for a in argv):
-        print(__doc__.split("\n\n")[0].split("\n", 1)[1], file=sys.stderr)
+        print(__doc__.split("\n\n")[1], file=sys.stderr)
         return 2
     if "--self-test" in flags:
         return self_test()

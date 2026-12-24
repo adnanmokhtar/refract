@@ -35,7 +35,7 @@ Read only the rows that apply, in `ai/patterns/`:
 | Webhook | `webhook-flow.md` |
 | Cross-service call | `outbox.md`, `saga.md`, `circuit-breaker.md`, `idempotency.md`, `api-versioning.md` |
 | Event-sourced | `event-sourcing.md`, `cqrs.md` |
-| New tables, heavy reads, scale | `migrations.md`, `indexing-strategy.md`, `caching-strategy.md`, `sharding-partitioning.md` |
+| New tables, heavy reads | `migrations.md`, `indexing-strategy.md`, `caching-strategy.md`, `table-partitioning.md`, `sharding-partitioning.md` |
 | AI | `prompt-builder.md`, `ai-cost-tracking.md` |
 | Security surface | `auth-flow.md`, `zero-trust.md` |
 | Signals to emit, deploy change | `structured-logging.md`, `metrics.md`, `tracing.md`; `zero-downtime-deploys.md` |

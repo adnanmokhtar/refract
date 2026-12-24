@@ -14,7 +14,7 @@ Clean first, then improve, then check. The structure and the visual language sta
 ## Before you start
 
 - **Right command?** "add", "new" → `/add-feature`. "broken", "crash" → `/fix-bug`. "review" → `/design-review`. "redesign", "new layout" → `/redesign`. "only the tokens" → `/align-recheck` when installed, else the `design-token-audit` skill. "generic", "dated" → halt and run the test in [`redesign.md § Phase 1`](redesign.md): finish cannot fix a language. Full map: [`ui-sweep.md § The ui-ux command map`](ui-sweep.md).
-- Halt when: not a frontend; the description matches no file, or a file that is no component; red CI; a working tree that is not clean; `.claude/_extracted-idioms.md` missing (`/setup-project --refine`; what the code lacks, its builder: [`decide-before-change.md`](../../../snippets/decide-before-change.md) § 10).
+- Halt when: not a frontend; the description matches no file, or a file that is no component; red CI; a working tree that is not clean; no page names the tokens and shared components: `.claude/_extracted-idioms.md`, else `codebase-profile.md` or `ai/conventions.md` (`/setup-project --refine`; what the code lacks, its builder: [`decide-before-change.md`](../../../snippets/decide-before-change.md) § 10).
 - **Pictures:** no browser tool is `SKIPPED (no harness)`: clean and check, skip the variants, claim nothing visual. A sign-in page is `RENDER BLOCKED`: halt.
 
 ## 1. Scope tier: change it where it lives

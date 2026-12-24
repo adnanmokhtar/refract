@@ -6,7 +6,7 @@ Open this page when a project has the align pack and another tool than Claude Co
 
 | Part | What |
 |---|---|
-| Rule, its long sheet and its reference | `rules/align-discipline.md`, `templates/snippets/align-discipline-full.md`, `references/align-discipline-catalogue.md` |
+| Rule and its long sheet | `rules/align-discipline.md`, `templates/snippets/align-discipline-full.md`. Not `references/`: those are examples for pack authors |
 | Patterns | `ai-patterns/align-ledger.md`, `ai-patterns/align-guardrails.md` |
 | Commands | `/align`, and the pack's 13: scan, plan, phase, gate, fast, recheck, status, final, rollback, park, unpark, promote-tier, replan |
 | Skills, each with its `scripts/` | `align-detect`, `convention-oracle`, `wrapper-adoption-scan`, `naming-layout-scan`, `convention-ratchet-scan`, `find-and-align` |
@@ -15,7 +15,7 @@ Open this page when a project has the align pack and another tool than Claude Co
 
 ### Rule-bundle requirement
 
-The rule is only the short part and points at its long sheet. Copy the sheet and the catalogue with it, so the links work. Never paste them into the rule: it is loaded every session.
+The rule is only the short part and points at its long sheet. Copy the sheet with it, so the link works. Never paste it into the rule: it is loaded every session.
 
 A tool with no skills still gets the six `SKILL.md` files and their scripts, as pages to read.
 

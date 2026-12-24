@@ -5,7 +5,8 @@ it, and a list of variants the fix must survive. This page holds the rules for a
 [`refute-before-report.md`](refute-before-report.md) gate 6 and by every fix command. Security payloads:
 [`exploit-payloads.md`](exploit-payloads.md).
 
-**Open the one file your class is in** (table at the end), and read only the class you need.
+**Open the one file your class is in** (table at the end), and read only the class you need. The table gives number ranges: grep one
+number (`V474`) in the `proof-oracles/` folder, not here.
 
 ## Failing first, then green
 

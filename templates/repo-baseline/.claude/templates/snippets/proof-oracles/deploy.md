@@ -29,7 +29,7 @@ workflow found, an unreadable settings API).
 python3 .claude/scripts/ci-graph.py --self-test
 python3 .claude/scripts/ci-graph.py . --all                                   # every structural check
 python3 .claude/scripts/ci-graph.py . --check=deploy-concurrency,deploy-gate,timeout
-python3 .claude/scripts/ci-graph.py . --required --deploy-ancestors           # needs gh + a token
+python3 .claude/scripts/ci-graph.py . --required --online --deploy-ancestors  # needs gh + a token; without --online: NOT-RUN
 python3 .claude/scripts/ci-graph.py . --job-of=.github/workflows/ci.yml:42 --shell-of=.github/workflows/ci.yml:42
 python3 .claude/scripts/ci-graph.py . --diff-guard="$FIX_BASE" --allow-job=.github/workflows/deploy.yml:deploy-prod
 python3 .claude/scripts/ci-graph.py . --diff-guard="$FIX_BASE" --allow-workflow=.github/workflows/ci.yml:concurrency   # a workflow-level finding

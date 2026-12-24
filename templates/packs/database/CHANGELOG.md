@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.7.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: the topic list, `agents/database-optimizer`, `agents/schema-architect`, `agents/schema-reviewer`, `ai-patterns/data-retention-pii`, `ai-patterns/read-replicas`, `ai-patterns/table-partitioning`, `commands/db-audit`, `skills/index-coverage-scan`, `skills/index-coverage-scan/scripts/index-facts.py`, `skills/migration-rehearsal/references/mysql`, `skills/n-plus-one-scan/references/django`, `skills/n-plus-one-scan/references/ef-core`, `skills/n-plus-one-scan/references/engines`, `skills/n-plus-one-scan/references/go`, `skills/n-plus-one-scan/references/sequelize`, `skills/n-plus-one-scan/references/sql-node`, `skills/schema-consistency-audit`, `skills/schema-consistency-audit/scripts/schema-profile.py`, `skills/schema-diff`, `skills/schema-integrity-scan/scripts/schema-facts.py`.
+
 ## 2.7.0 — 2026-12-23
 
 - **`/db-audit` walks the tables and the connection setup first.** The page holds every question, grouped by kind of file. About 60 files or fewer: one reader, no helpers. More: scripts first, then the files are split among at most four. Its coverage line names every question as found, looked or not run.

@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.6.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: the topic list, `agents/error-detective`, `commands/check-health`, `commands/pre-commit`, `commands/quality-audit`, `commands/refactor`, `skills/architectural-diagnosis/references/phase-0-artifact`, `skills/dead-code-scan/scripts/dead-code-scan.sh`, `skills/dead-code-scan/scripts/dead-names.py`, `skills/debt-ledger/scripts/debt-ledger.sh`.
+
 ## 2.6.0 — 2026-12-23
 
 Measured runs of the pack read far more than a plain review and found no more. They also passed over faults that look like style: a file nothing imports, a flag with one possible value, a suppression with no rule over a whole file, a check that can never run.

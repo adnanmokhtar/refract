@@ -64,7 +64,24 @@ Stderr: the ledger — files, tsconfigs (extends unread, strictNullChecks), raw-
 Exit:   0 ran · 2 usage · 3 self-test failed. Stdlib only; reads files, writes nothing (the self-test writes
         a temp dir and removes it). Node, tsc and node_modules are not needed.
 """
-import bisect, json, os, re, shutil, sys, tempfile, time
+import bisect, json, os, re, shutil, subprocess, sys, tempfile, time
+
+
+def git_walk(root, **kw):
+    """os.walk without the folders git ignores under root (backups, other checkouts, tool output), as rg does.
+    .claude, ai and docs are read even when a project keeps them out of git; no git: every folder is read."""
+    skip = set()
+    try:
+        r = subprocess.run(['git', '-C', root, 'ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
+                           capture_output=True, timeout=60, env=dict(os.environ, GIT_OPTIONAL_LOCKS='0'))
+        if r.returncode == 0:
+            skip = set(os.path.normpath(os.path.join(root, x)) for x in r.stdout.decode('utf-8', 'replace').split('\0')
+                       if x.endswith('/') and x != './' and x.split('/')[0] not in ('.claude', 'ai', 'docs'))
+    except (OSError, subprocess.SubprocessError):
+        pass
+    for dp, dns, fns in os.walk(root, **kw):
+        dns[:] = [d for d in dns if os.path.normpath(os.path.join(dp, d)) not in skip]
+        yield dp, dns, fns
 
 TS_EXT = ('.ts', '.tsx', '.mts', '.cts')
 SKIP_DIRS = {'node_modules', 'dist', 'build', '.git', 'coverage', '.next', 'out', '.turbo', '.nx', '.cache'}
@@ -917,7 +934,8 @@ class World:
         m, info = dsrc.m, None
         nest = {loc: imp[1] for loc, imp in mod['imports'].items()
                 if imp[0].startswith('@nestjs/') and imp[1] in PARAM_DECS + ('createParamDecorator',)}
-        nm = re.search(r'([A-Za-z_$][\w$]*)', m[dstart:end][len(re.match(r'\s*(?:export\s+)?(?:const|let|var|function)\s*\*?\s*', m[dstart:end]).group(0)):])
+        kw = re.match(r'\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:const|let|var|function)\s*\*?\s*', m[dstart:end])
+        nm = re.search(r'([A-Za-z_$][\w$]*)', m[dstart:end][kw.end() if kw else 0:])
         calls = [mo for mo in re.finditer(r'(?<![@\w$.])([A-Za-z_$][\w$]*)\s*\(', m[dstart:end])
                  if nest.get(mo.group(1)) in PARAM_DECS]
         for mo in calls:
@@ -1061,7 +1079,7 @@ def list_files(roots, include_tests):
     for r in roots:
         if os.path.isfile(r):
             out.append(os.path.abspath(r)); continue
-        for dp, dns, fns in os.walk(r):
+        for dp, dns, fns in git_walk(r):
             dns[:] = sorted(x for x in dns if x not in SKIP_DIRS and (include_tests or x not in TEST_DIRS))
             for f in sorted(fns):
                 if f.endswith(TS_EXT) and not f.endswith('.d.ts') and (include_tests or not TEST_FILE.search(f)):
@@ -1964,6 +1982,9 @@ def self_test():
 
 
 def main(argv):
+    if '-h' in argv or '--help' in argv:
+        print(__doc__.strip())
+        return 0
     if argv == ['--self-test']:
         return self_test()
     modes, roots, as_json, flagged, tests, words = set(), [], False, False, False, ACTION_WORDS

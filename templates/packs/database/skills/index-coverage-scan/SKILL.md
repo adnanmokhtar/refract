@@ -12,8 +12,6 @@ An access path with no index reads the whole table; an index nobody uses is paid
 
 Know the engine and ORM first. InnoDB, Django, Rails `t.references` and EF Core create an index for a foreign key; Postgres and SQLite do not, nor does MikroORM on Postgres. On Laravel the answer follows the engine. Postgres 18 and MySQL 8 can sometimes skip a missing leading column when it has few values.
 
-## Pre-flight (static lane)
-
 ## Run it
 
 ```bash

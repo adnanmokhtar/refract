@@ -42,7 +42,7 @@ Tofu needs valid-looking ARNs in `mock_resource` defaults. A root output that re
 attribute aborts the test run first: test a child module, or that output is the TF-11 finding.
 Module-nested resources live under `.configuration.root_module.module_calls.<m>.module.resources`;
 walk them recursively. `plan-joins.jq` (`iac-lifecycle-scan/scripts/`) holds the stateful-replace,
-`vis.jq`, API-Gateway ↔ Lambda and bucket ↔ versioning joins.
+queue-visibility (`VIS`), API-Gateway ↔ Lambda and bucket ↔ versioning joins.
 
 ## Class variants
 

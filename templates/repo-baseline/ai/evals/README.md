@@ -64,8 +64,8 @@ in the baseline (same honesty contract as `/learn-from-task`). You choose when i
 
 1. **Manual** (`/eval`) — start here. Run it by hand after you change a rule or finish a task.
    You stay in control and you learn what the scores mean.
-2. **Auto after a task** — once you trust the scores, add a `Stop` hook in `settings.json`
-   that runs `/eval` when a task finishes. Now you never forget.
+2. **Reminded after a task** — once you trust the scores, add a `Stop` hook in `settings.json`
+   that asks for `/eval` when a task finishes (a hook cannot run a slash command itself).
 3. **Auto on push (CI)** — run `/eval` in CI and fail the build if coverage or pass-rate drops.
    The team safety net.
 

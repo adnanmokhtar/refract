@@ -25,7 +25,7 @@ Row units, and why each one survives being read alone (the `docs/RETRIEVAL.md` d
   ai/dynamic/session-log.md each `## <timestamp>` entry        memory-session  (POINTER ONLY —
                                                               branch + file count, no content)
   ai/failures/_index.md    each `###` block under `## Catalog` memory-failure
-  ai/decisions/*.md        one row per ADR                     memory-adr
+  ai/decisions/*.md        one row per ADR (also docs/decisions/, docs/adr/)  memory-adr
   ai/patterns/*.md         one row per file                    memory-pattern
   ai/runbooks/*.md         one row per file                    memory-runbook
   ai/conventions.md        bullets under a MUST / MUST-NOT /   memory-convention
@@ -267,9 +267,12 @@ def extract_failures(root):
 # ---------------------------------------------------------------------------
 # extractor 3 — formal ADRs (number, title, status, the Context paragraph)
 # ---------------------------------------------------------------------------
+ADR_DIRS = ("ai/decisions", "docs/decisions", "docs/adr")
+
+
 def extract_adrs(root):
     rows = []
-    for f in sorted(glob.glob(os.path.join(root, "ai/decisions/*.md"))):
+    for f in sorted(p for d in ADR_DIRS for p in glob.glob(os.path.join(root, d, "*.md"))):
         base = os.path.basename(f)
         if base in SKIP_BASENAMES or base.startswith("_"):
             continue
@@ -455,7 +458,7 @@ def source_files(root):
     pats = [
         "ai/dynamic/*.md",
         "ai/failures/_index.md",
-        "ai/decisions/*.md",
+        *(d + "/*.md" for d in ADR_DIRS),
         "ai/patterns/*.md",
         "ai/runbooks/*.md",
         "ai/conventions.md",

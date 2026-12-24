@@ -20,7 +20,7 @@ kind: rule
 ## Must
 
 - **Record** sign-in and failed sign-in, MFA and permission changes, exports and bulk reads, admin overrides, acting as a user, deletes and erasures, and reads of the log itself. On every path: page, API, job, script.
-- **Fill every field**: actor (and who acts for them), action from a closed list, target type and id, what changed, outcome (`success`, `denied`, `error`), tenant, request id, IP, client. Actor, time and tenant come from the server, never from the request; IP only through a trusted proxy.
+- **Fill every field**: actor (and whom they act for), action from a closed list, target type and id, what changed, outcome (`success`, `denied`, `error`), tenant, request id, IP, client. Actor, time and tenant come from the server, never from the request; IP only through a trusted proxy.
 - **Write inside the same transaction** as the change, or as an outbox row in it.
 - **Write a refusal or a failure in its own transaction**: the business one rolls back, and the row would go with it.
 - **Let the app role only `INSERT` and `SELECT`.** The table belongs to another role, since an owner can grant itself back what you revoke; a trigger also refuses `UPDATE`, `DELETE` and `TRUNCATE`.

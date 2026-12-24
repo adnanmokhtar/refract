@@ -84,7 +84,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: rule
   triggers: { signal_confirmed_any: [data-pipeline, analytics, reporting] }
   extracts_from: _extracted-codebase.md § Data layer + § Anti-patterns + dynamic/feedback-learned.md
-  sections: [hard_rule, must, must_not]
+  sections: [must, must_not]
   mirror_existing: true
   fallback: rules/data-engineering-principles.md
 

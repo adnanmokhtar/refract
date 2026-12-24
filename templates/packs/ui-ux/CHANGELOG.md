@@ -14,6 +14,12 @@ each release inside the `_version.json` `summary` string, and every release appe
 v1.24.0 it had reached 22,498 characters nested nine `[prior <version>: …]` levels deep, all on one
 JSON line. Each telling is preserved below under the version it describes, verbatim and unabridged.
 
+## 1.40.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: `STACK`, the topic list, `agents/creative-director`, `agents/design-system-architect`, `agents/design-system-guardian`, `agents/ux-reviewer`, `ai-patterns/axis-catalog`, `commands/add-theme-variant`, `commands/design-first`, `commands/enhance-ui`, `commands/grab-site`, `commands/redesign`, `commands/ui-crawl-fix`, `commands/ui-sweep`, `skills/a11y-quick-check/references/success-criteria`, `skills/design-canvas`, `skills/design-token-audit/scripts/contrast.py`, `skills/design-token-audit/scripts/token-map.py`, `skills/ui-design-sweep`.
+
 ## 1.40.0 — 2026-12-23
 
 Audits judged a sample and missed the rest: a field with no label beside ten good ones, an error nobody hears, a

@@ -1,6 +1,6 @@
 ---
 description: "Weekly or milestone pulse of the whole repo, with no diff: the project's checks must be green, then each area gets RED, AMBER or GREEN and one ordered plan. Not for a branch (/review-changes), staged files (/pre-commit), a deep ranked audit (/audit) or the .claude setup (/setup-project-health)."
-allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
+allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ---
 
 # /check-health
@@ -27,6 +27,7 @@ Install from the lockfile, lint, type check, build, and test **with coverage**, 
 | Docs | `doc-writer`: `ai/status.md` with no `Updated:`, or older than 30 days, fails |
 | API, screens, schema | `api-reviewer`, `ui-reviewer`, `schema-reviewer`, for the parts the repo has |
 | Quality | newest `ai/audits/<date>-quality.md` from `/quality-audit` |
+| Debt | the header of `ai/debt-ledger.md`, when `debt-ledger` keeps one: quoted, never counted again |
 | Tests | newest `ai/audits/<date>-tests.md` from `/test-audit` (testing pack, when installed) |
 | Business rules | newest `ai/audits/<date>-business.md` from `/audit-business` (business pack, when installed) |
 | Security and speed audits | newest `ai/audits/<date>-security.md` and `-perf.md` from `/security-audit` and `/perf-audit` (when installed) |

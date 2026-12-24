@@ -158,3 +158,4 @@ if docker info >/dev/null 2>&1; then while IFS= read -r f; do docker build --che
 echo '# 10 reproducibility claims (only a claim makes §10 a finding) and the recorded size baseline'
 rg -n -i --pcre2 --hidden -g '*.{md,yml,yaml,hcl,json}' --iglob 'Dockerfile*' --iglob '!**/{node_modules,vendor,fixtures,testdata,.claude,.opencode,.cursor,.git,ai}/**' '\breproducible[- ](builds?|images?|containers?)\b|\bSLSA\b[^\n]*\b(L|level\s*)3\b|SOURCE_DATE_EPOCH|rewrite-timestamp' . | "${NC[@]}"
 rg -n -i --pcre2 -g '**/runbooks/docker.md' '\b\d+(\.\d+)?\s*(MB|GB|MiB|GiB)\b' .
+exit 0   # the last search finding nothing is a normal end, not a failure

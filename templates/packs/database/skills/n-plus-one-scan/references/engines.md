@@ -9,7 +9,7 @@ Server-side facts. The class numbers are the detectors' own.
 - Dump the DDL the ORM really emits: `pg_dump --schema-only` of a migrated scratch DB
 **MySQL / MariaDB (InnoDB)**
 - Indexes declared in: migrations
-- FK index created for you?: **Yes.** It creates one leading with the FK columns, and may drop it later when a composite leading with them appears (`ai/patterns/indexing-strategy.md` § "Foreign keys: the engines differ, and the advice inverts"). §1 is `N/A`
+- FK index created for you?: **Yes.** It creates one leading with the FK columns, and may drop it later when a composite leading with them appears (`ai/patterns/indexing-strategy.md` § "Foreign keys — the engines differ, and the advice inverts"). §1 is `N/A`
 - Dump the DDL the ORM really emits: `mysqldump --no-data`
 **SQLite**
 - Indexes declared in: migrations

@@ -61,10 +61,10 @@ Without a row lock: `UPDATE … WHERE id = ? AND version = ?`; zero rows means r
 ## Time limits
 
 ```sql
-SELECT id FROM orders WHERE status = 'awaiting_payment' AND state_since < now() - interval '24 hours' LIMIT 500;
+SELECT id, tenant_id, state_since FROM orders WHERE status = 'awaiting_payment' AND state_since < now() - interval '24 hours' LIMIT 500;
 ```
 
-Then `move(id, 'expire', SYSTEM, …)` for each. The function checks again, so a payment that arrived a second ago wins. `updated_at` is wrong here: any edit starts the clock again.
+Then `move(id, 'expire', systemOf(tenant_id), …)` for each: `move` locks by the actor's tenant. The function checks again, so a payment that arrived a second ago wins. `updated_at` is wrong here: any edit starts the clock again.
 
 ## Several services
 

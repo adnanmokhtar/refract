@@ -31,14 +31,14 @@ Read the report, not the exit code: gremlins can exit 0 below its threshold. `mu
 
 ## By hand: no tool, or one line
 
-One operator per branch, one line at a time. The file must be clean; else use `git worktree add "$W/seed" HEAD`.
+One operator per branch, one line at a time. The file must be clean; else use `git worktree add "$W/seed" HEAD`, with the packages installed or linked there.
 
 ```bash
 f=src/pricing.ts; L=42; T='npx --no vitest run src/pricing.spec.ts'      # T = the tests that run line L
 git diff --quiet -- "$f" || echo "uncommitted edits in $f: seed in a scratch worktree instead"
 cp "$f" "$W/seed.orig"; sed -i.bak "${L}s/ > / >= /" "$f" && rm -f "$f.bak"
 git diff --numstat -- "$f"                                          # must read `1 1 <f>`
-$T; echo "exit=$? (0 = SURVIVED)"
+eval "$T"; echo "exit=$? (0 = SURVIVED; 127 = the tests never ran)"
 cp "$W/seed.orig" "$f"; git diff --exit-code -- "$f" && echo restored
 ```
 

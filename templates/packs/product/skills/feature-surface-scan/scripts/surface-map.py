@@ -54,7 +54,7 @@ Stderr: the ledger - files per lane, route / page / reference counts, unresolved
 Exit:   0 no FS1 / FS3 row (the two-ended joins) · 2 at least one FS1 or FS3 row · 1 usage or unreadable
         root · 3 self-test failed. FS2, FS4, FS5 and CONTROL rows are read lists and never set the exit code. Reads files; writes nothing (the self-test uses a temp dir it removes).
 """
-import bisect, json, os, re, shutil, sys, tempfile, time
+import bisect, json, os, re, shutil, subprocess, sys, tempfile, time
 
 SKIP_DIRS = {'node_modules', 'vendor', 'dist', 'build', 'out', '.next', '.nuxt', '.output', '.svelte-kit',
              '.turbo', 'coverage', '.git', '.venv', 'venv', '__pycache__', 'generated', '__generated__',
@@ -175,11 +175,26 @@ def close_of(s, i):
     return n
 
 
+def ignored_dirs(root):
+    """Folders git ignores under root: backups, other checkouts, tool output. rg skips them; so does this walk."""
+    try:
+        r = subprocess.run(['git', '-C', root, 'ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
+                           capture_output=True, timeout=60, env=dict(os.environ, GIT_OPTIONAL_LOCKS='0'))
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    if r.returncode:
+        return set()          # not a git checkout: every folder is read
+    out = r.stdout.decode('utf-8', 'replace').split('\0')
+    return set(os.path.normpath(os.path.join(root, x)) for x in out if x.endswith('/') and x != './')
+
+
 def walk(roots, include_tests, ledger):
     files, controls, catalogs, envs = [], [], [], []
     for root in roots:
+        ignored = ignored_dirs(root)
         for d, dirs, names in os.walk(root):
-            dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS and not (x.startswith('.') and x not in ('.github',)))
+            dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS and not (x.startswith('.') and x not in ('.github',))
+                             and os.path.normpath(os.path.join(d, x)) not in ignored)
             for nm in sorted(names):
                 p = os.path.join(d, nm)
                 rel = os.path.relpath(p, root) if len(roots) == 1 else p
@@ -1492,6 +1507,13 @@ def self_test():
         check(has('FS5', 'literal-disabled', 'Nav.tsx:11'), 'FS5 literal disabled')
         check(has('FS5', 'noop-handler', 'Confirm.tsx:2', 'handler:5'), 'FS5 no-op submit names the sibling handler (PP-FS-3)')
         check(any('every-call-names-a-served-route' in c[1] for c in ctrls), 'CONTROL project parity test listed')
+        old = os.path.join(tmp, 'ignored-copy')
+        os.makedirs(os.path.join(old, 'local'))
+        for rel, body in (('.gitignore', 'local/\n'), ('kept.ts', 'x\n'), ('local/copy.ts', 'x\n')):
+            with open(os.path.join(old, rel), 'w', encoding='utf-8') as fh:
+                fh.write(body)
+        if subprocess.run(['git', 'init', '-q', old], capture_output=True).returncode == 0:
+            check([f.rel for f in walk([old], False, {})[0]] == ['kept.ts'], 'a folder git ignores (an old copy of the repo) is not read')
         check(clean_path('${API_URL}/orders/${id}?x=1', False)[0] == '/orders/${id}?x=1', 'base-URL template stripped')
         check(canon('/api/v1/orders/:id/', {'api'}) == '/orders/{}' and canon('/[...slug]', set()) == '/{*}', 'canon')
         check(seg_match('/orders/{}', '/orders/7') and not seg_match('/orders', '/orders/7'), 'seg_match')

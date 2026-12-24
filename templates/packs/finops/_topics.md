@@ -35,7 +35,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: pattern
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Infrastructure (billed components) + ai/business-domain.md (the business unit)
-  sections: [hard_rule, settle_first, the_tree, what_to_look_for]
+  sections: [the_tree, what_to_look_for]
   mirror_existing: true
   fallback: ai-patterns/unit-economics.md
   cite_evidence: strict
@@ -60,7 +60,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: pattern
   triggers: { dockerfile_or_k8s_or_terraform_detected: true }
   extracts_from: _extracted-codebase.md § Observability (alert routing conventions) + § Infrastructure (groupings with material spend)
-  sections: [hard_rule, settle_first, what_to_watch, what_to_look_for]
+  sections: [what_to_watch, what_to_look_for]
   mirror_existing: true
   fallback: ai-patterns/cost-anomaly-detection.md
 

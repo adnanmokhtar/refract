@@ -19,7 +19,7 @@ Staging only. "Deploy to production" goes to `/release` or the project's own rel
 Stop, saying which, when one of these fails:
 
 - The working tree is clean. Commit first or use a fresh worktree; never `git stash`.
-- CI is green on the commit being deployed.
+- CI is green on the commit being deployed. Where the project runs its checks from its own script with CI off (`CLAUDE.md` says so), that script's green record for this commit counts instead.
 - The target answers and you have access.
 - No other staging deploy is running.
 

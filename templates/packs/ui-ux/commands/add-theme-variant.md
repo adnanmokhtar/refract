@@ -24,7 +24,7 @@ When the words ask for something "new", "different" or "bold" and `--reimagine` 
 
 ## Before the first file
 
-Halt when: no user interface in the repo; no multi-theme slot; the name is taken; the working tree is not clean (commit it or use a new worktree; never `git stash`); `.claude/_extracted-idioms.md` is missing or empty (`/setup-project --refine`; when the code has no token source, `/polish` first).
+Halt when: no user interface in the repo; no multi-theme slot; the name is taken; the working tree is not clean (commit it or use a new worktree; never `git stash`); no page names the tokens and shared components: `.claude/_extracted-idioms.md`, else `codebase-profile.md` or `ai/conventions.md` (`/setup-project --refine`; when the code has no token source, `/polish` first).
 
 Read from the project, never assume: slot folder, token file, how themes are resolved, the server-rendering rule, locales, the speed check it really has.
 

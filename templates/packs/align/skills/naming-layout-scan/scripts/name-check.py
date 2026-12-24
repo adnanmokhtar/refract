@@ -70,7 +70,7 @@ Exit: 0 no candidate · 1 at least one candidate/unconfirmed row · 2 usage · 3
 Stdlib only, Python >= 3.8, `python3 -I` safe; reads files, never writes into <root> (the self-test writes a
 mktemp -d tree under $TMPDIR and removes it).
 """
-import importlib.util, json, os, re, shutil, sys, tempfile
+import importlib.util, json, os, re, shutil, subprocess, sys, tempfile
 
 SKIP_DIRS = {'node_modules', '.git', 'dist', 'build', 'out', '.next', '.nuxt', '.output', '.svelte-kit', 'coverage',
              'vendor', 'third_party', '.turbo', '.cache', 'storybook-static', '.venv', 'venv', '__pycache__', 'target',
@@ -598,11 +598,27 @@ def load_oracle(root, odir):
     return {'rules': t['rules'], 'docs': t['docs']}, 'built in memory by oracle-map.py'
 
 
+def ignored_dirs(root):
+    """Folders git ignores under root (old copies of the repo, backups, tool output): not the project, so not read.
+    .claude, ai and docs are read even when a project keeps them out of git."""
+    try:
+        r = subprocess.run(['git', '-C', root, 'ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
+                           capture_output=True, timeout=60, env=dict(os.environ, GIT_OPTIONAL_LOCKS='0'))
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    if r.returncode:
+        return set()          # not a git checkout: every folder is read
+    out = set(x.rstrip('/') for x in r.stdout.decode('utf-8', 'replace').split('\0') if x.endswith('/') and x != './')
+    return out - {'.claude', '.claude/rules', 'ai', 'docs'}
+
+
 def list_files(root):
+    ignored = ignored_dirs(root)
     out = []
     for d, dirs, fs in os.walk(root):
         rd = os.path.relpath(d, root).replace(os.sep, '/')
-        dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS and not (x.startswith('.') and x not in ('.github', '.storybook')))
+        dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS and not (x.startswith('.') and x not in ('.github', '.storybook'))
+                         and (x if rd == '.' else rd + '/' + x) not in ignored)
         for f in sorted(fs):
             out.append(f if rd == '.' else rd + '/' + f)
     return out
@@ -811,6 +827,15 @@ def self_test():
             S.setdefault(r['site'].split(':')[0], []).append(r)
         def has(site, verdict='candidate', expected=None):
             return any(r['verdict'] == verdict and (expected is None or expected in str(r['expected'])) for r in S.get(site, []))
+        if shutil.which('git'):
+            old = os.path.join(root, 'ignored-copy')
+            os.makedirs(os.path.join(old, 'local'))
+            for p, body in (('.gitignore', 'local/\n'), ('kept.ts', 'x\n'), ('local/copy.ts', 'x\n')):
+                with open(os.path.join(old, p), 'w', encoding='utf-8') as fh:
+                    fh.write(body)
+            subprocess.run(['git', 'init', '-q', old], capture_output=True)
+            check('a folder git ignores is not read', list_files(old) == ['.gitignore', 'kept.ts'])
+            shutil.rmtree(old)
         check('oracle built from sibling oracle-map.py', 'built in memory' in how)
         check('invoicelist.tsx not PascalCase', has('src/components/invoicelist.tsx', expected='pascal'))
         check('invoicelist export mismatch cites the export line', any(r['site'] == 'src/components/invoicelist.tsx:3' for r in rows))
@@ -879,7 +904,6 @@ def self_test():
         both = d1 + d2
         dd = settle(check_files(root, ['src/itemRow.tsx', 'src/A.tsx', 'src/B.tsx', 'src/C.tsx', 'src/D.tsx'], both), both)
         check('one site broken under two rules is one row', len(dd) == 1 and 'also N2' in dd[0]['note'])
-        import subprocess
         me = os.path.abspath(__file__)
         # An open stdin that never closes (an agent shell): without --files the run must walk the root, not block.
         pr = subprocess.Popen([sys.executable, '-I', me, root, '--census'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,

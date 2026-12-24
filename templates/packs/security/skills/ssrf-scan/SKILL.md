@@ -12,7 +12,7 @@ The fault: the server sends a request to an address the user chose, so it reache
 
 ## Run
 
-1. **Small target (about 60 files or fewer): read every file whole and put each class below to it.** Larger: run `bash <this skill's base directory>/scripts/ssrf-scan.sh <root>`; group **N** feeds class **§N**, and `NOT-RUN` was not searched. No Bash: search for the words each class names, and mark it `checked (manual)`.
+1. **Small target (about 60 files or fewer): read every file whole and put each class below to it.** Larger: run `bash <this skill's base directory>/scripts/ssrf-scan.sh <root>`; its groups are numbered apart from the classes: 1 is every outbound call, 2 → §1 · 3 → §4 · 4 → §2, §3 · 5 → §7. Nothing prints for §5 and §6: ask them of each call by hand. `NOT-RUN` was not searched. No Bash: search for the words each class names, and mark it `checked (manual)`.
 2. **Follow the address back.** It is often not in the route: a shared client receives `request.url`, `input.shopDomain`, or a saved `settings.apiUrl` a tenant wrote. A helper that fetches its own parameter is the client; every caller (2c) is the sink. Rules inside it cover only callers that cannot go around it.
 3. Look first at: webhook and callback registration, image or avatar by URL, link preview, HTML to PDF or image, import from URL, any proxy route.
 4. When `llm-trust-scan` ran, its `completion-sources.txt` lists model output: an address the model chose is outside input.

@@ -64,7 +64,7 @@ These conventions ship into `ai/conventions/web-backend-django.md` under a manag
 
 ## Async (when detected)
 
-- **MUST** mark async views with `async def` AND register a corresponding async URL pattern.
+- **MUST** mark async views with `async def` AND serve them under ASGI; `path()` is the same for both.
 - **MUST NOT** call sync ORM methods from an async view without `sync_to_async`.
   - **Rationale:** silent runtime errors at scale.
 

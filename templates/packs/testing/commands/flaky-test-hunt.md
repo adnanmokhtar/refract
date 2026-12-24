@@ -33,18 +33,18 @@ A test that fails with rate `p` passes `N` runs with chance `(1-p)^N`; no failur
 ## 3. Run and compare
 
 ```bash
-N=20; for i in $(seq 1 $N); do <command below> || true; done
+OUT=$(mktemp -d); N=20; for i in $(seq 1 $N); do <command below> || true; done   # results stay out of the repository
 ```
 
 | Runner | One run, with results in a file | Order |
 |---|---|---|
-| Jest | `jest --randomize --seed=$i --json --outputFile=run-$i.json` | inside a file only |
-| Vitest | `vitest run --sequence.shuffle --sequence.seed=$i --reporter=json --outputFile=run-$i.json` | shuffled |
-| Mocha | `mocha --reporter json > run-$i.json` | needs a plugin |
-| Playwright | `playwright test --reporter=json > run-$i.json` | no order flag |
-| pytest | `pytest --junitxml=run-$i.xml --randomly-seed=$i` | needs `pytest-randomly`; never `-p no:randomly` |
-| Go | `go test -count=1 -shuffle=on -json ./... > run-$i.json` | inside a package only |
-| Cargo | `cargo test -- -Z unstable-options --format json --shuffle --test-threads=1 > run-$i.json` | nightly only |
+| Jest | `jest --randomize --seed=$i --json --outputFile=$OUT/run-$i.json` | inside a file only |
+| Vitest | `vitest run --sequence.shuffle --sequence.seed=$i --reporter=json --outputFile=$OUT/run-$i.json` | shuffled |
+| Mocha | `mocha --reporter json > $OUT/run-$i.json` | needs a plugin |
+| Playwright | `playwright test --reporter=json > $OUT/run-$i.json` | no order flag |
+| pytest | `pytest --junitxml=$OUT/run-$i.xml --randomly-seed=$i` | needs `pytest-randomly`; never `-p no:randomly` |
+| Go | `go test -count=1 -shuffle=on -json ./... > $OUT/run-$i.json` | inside a package only |
+| Cargo | `cargo test -- -Z unstable-options --format json --shuffle --test-threads=1 > $OUT/run-$i.json` | nightly only |
 
 Compare the result files, not the screen. A test that changed once is flaky. **No shuffle: print `Order dependence: NOT TESTED (<runner>)`,**
 never leave it out.

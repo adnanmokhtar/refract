@@ -23,7 +23,7 @@ Probe (V210): `bash -e -c 'false | tee /dev/null'` → 0; `bash -eo pipefail -c 
 - **R1** GitHub Actions: A job skipped by its own `if:` reports **success**.
 - **R2** GitHub Actions: A job whose `needs:` dependency failed or was skipped is skipped and does **not** report failure, unless its `if:` uses a status function (`always()`, `!cancelled()`); an aggregator needs `if: always()` plus an explicit check of `needs.*.result`.
 - **R3** GitHub Actions: A workflow skipped by `paths`, `paths-ignore`, `branches` or a commit-message skip leaves its checks **Pending**: the PR waits ("Waiting for status to be reported"). Path filters are not evaluated on tag pushes; `branches` and `paths` must both match.
-- **R4** GitHub Actions: Passing states for a required check: `success`, `skipped`, `neutral`; it must pass on the latest SHA within 7 days; a `workflow_dispatch` run on the head branch does **not** satisfy it.
+- **R4** GitHub Actions: Passing states for a required check: `success`, `skipped`, `neutral`; it must pass on the latest SHA; a check can be picked as required only if it ran in the repository in the last 7 days; a `workflow_dispatch` run on the head branch does **not** satisfy it.
 - **R5** GitHub Actions: With the merge queue on, a required-check workflow needs `on: merge_group` beside `pull_request`, or the check is never reported and the merge fails.
 - **R6** GitHub Actions: A check run and a commit status with the same required name must **both** pass.
 - **R7** GitHub Actions: Two workflows emitting one job name for one required context: which run the rule matches. `[K?]`

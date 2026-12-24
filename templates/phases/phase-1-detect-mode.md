@@ -25,7 +25,7 @@ First match wins.
 
 | Signal | Mode |
 |---|---|
-| `--upgrade`, `.claude/` exists | **UPGRADE**: run `~/.claude/scripts/migrate-setup.sh "$TARGET_REPO"` first (it backs up; a second run changes nothing), then go on as REFRESH |
+| `--upgrade`, `.claude/` exists | **UPGRADE**: run `~/.claude/scripts/migrate-setup.sh v1-to-v2 "$TARGET_REPO"` first, read its list, then again with `--apply` (it backs up), then go on as REFRESH. With no `--apply` it writes nothing |
 | `--refine`, at least one generated agent, skill, rule or command | **REFINE** |
 | `--refresh`, `.claude/` or `ai/` exists | **REFRESH** |
 | `--upgrade`, `--refine` or `--refresh` with nothing to work on | Refuse. Suggest plain `/setup-project` |

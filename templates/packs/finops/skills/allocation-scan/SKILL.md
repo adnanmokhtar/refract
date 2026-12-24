@@ -20,7 +20,7 @@ Spend with no owner is spend nobody cuts. The policy says which keys and values 
 
 (`TG-n` = §n.) Low each; medium when a whole root or module has the gap: then one row, on the module or provider line.
 
-**§1 A key is missing** (low). A resource that takes tags, and after defaults, module merges and its own tags still lacks one. AWS `default_tags` cover all types in that root; each `provider` block and alias needs its own. DigitalOcean has no default: droplets, volumes, clusters, node pools and databases take `tags`; Spaces buckets and load balancers do not (read 2026-10-19). Safe: a type that cannot be tagged. → the provider default or the shared module. V575
+**§1 A key is missing** (low). A resource that takes tags, and after defaults, module merges and its own tags still lacks one. AWS `default_tags` cover the types in that root except `aws_autoscaling_group`, which needs its own `tag` blocks with `propagate_at_launch`; each `provider` block and alias needs its own. DigitalOcean has no default: droplets, volumes, clusters, node pools and databases take `tags`; Spaces buckets and load balancers do not (read 2026-10-19). Safe: a type that cannot be tagged. → the provider default or the shared module. V575
 
 **§2 A wrong value or a second spelling** (low). `production` where the policy lists `prod`; `Team` in one root and `team` in another. It is counted as untagged on the bill. Google Cloud keys are lower case only. No value list in the policy: `blocked`. Look in overlays and transformers too. → the policy's spelling, in one place. V575
 

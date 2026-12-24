@@ -5,7 +5,24 @@
 4b  on/off keys the code reads from the environment, with every value any committed file gives them.
 Candidates only: a loader, a decorator, a string token or a public API can still reach a name. Standard library, read-only.
 """
-import collections, os, re, sys
+import collections, os, re, subprocess, sys
+
+
+def git_walk(root, **kw):
+    """os.walk without the folders git ignores under root (backups, other checkouts, tool output), as rg does.
+    .claude, ai and docs are read even when a project keeps them out of git; no git: every folder is read."""
+    skip = set()
+    try:
+        r = subprocess.run(['git', '-C', root, 'ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
+                           capture_output=True, timeout=60, env=dict(os.environ, GIT_OPTIONAL_LOCKS='0'))
+        if r.returncode == 0:
+            skip = set(os.path.normpath(os.path.join(root, x)) for x in r.stdout.decode('utf-8', 'replace').split('\0')
+                       if x.endswith('/') and x != './' and x.split('/')[0] not in ('.claude', 'ai', 'docs'))
+    except (OSError, subprocess.SubprocessError):
+        pass
+    for dp, dns, fns in os.walk(root, **kw):
+        dns[:] = [d for d in dns if os.path.normpath(os.path.join(dp, d)) not in skip]
+        yield dp, dns, fns
 
 root, entry = sys.argv[1], re.compile(sys.argv[2])
 SKIP = {'node_modules', 'vendor', 'dist', 'build', '.next', 'target', '.venv', 'venv', '.git', 'coverage', '__pycache__'}
@@ -23,7 +40,7 @@ READ = re.compile(r'(?:process\.env|import\.meta\.env)(?:\.|\[["\'])([A-Z][A-Z0-
 SWITCH = {'true', 'false', 'on', 'off', 'yes', 'no', '0', '1', 'enabled', 'disabled'}
 
 files = []
-for d, ds, fs in os.walk(root):
+for d, ds, fs in git_walk(root):
     ds[:] = sorted(x for x in ds if x not in SKIP)
     for f in sorted(fs):
         p = os.path.relpath(os.path.join(d, f), root)

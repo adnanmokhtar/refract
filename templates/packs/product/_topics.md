@@ -66,7 +66,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: rule
   triggers: { always: true }
   extracts_from: ai/conventions.md + ai/business-domain.md + dynamic/feedback-learned.md
-  sections: [project_specific_first, hard_rule, must, must_not]
+  sections: [project_specific_first, must, must_not]
   mirror_existing: true
   fallback: rules/product-principles.md
 

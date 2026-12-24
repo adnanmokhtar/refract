@@ -9,7 +9,7 @@ paths:
   - "**/*.{yml,yaml,json,jsonc,json5,toml,ini,cfg,conf,properties,xml,env,plist,gradle}"
 paths-origin: pack-default-4a839a9c
 name: flag-discipline
-description: Declaration
+description: Feature flag discipline
 kind: rule
 ---
 

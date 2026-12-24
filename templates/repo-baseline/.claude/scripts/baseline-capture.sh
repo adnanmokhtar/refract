@@ -36,6 +36,7 @@
 # comparator for capture and diff, so the two can never disagree about what "the same" means.
 # Bash 3.2 compatible.
 set -uo pipefail
+case "${1:-}" in ""|-h|--help) sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENGINE="$HERE/behavior-diff.py"
@@ -99,6 +100,5 @@ for e in m["entries"]:
                                             "  QUARANTINED until %s (%s)" % (q["expiry"], q["owner"]) if q else ""))
 PY
     ;;
-  ""|-h|--help) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) die "unknown subcommand '$sub' (register | capture | list | validate)" ;;
 esac

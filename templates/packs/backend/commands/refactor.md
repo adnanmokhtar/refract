@@ -1,6 +1,6 @@
 ---
 description: "Use when asked to refactor, clean up, split or rename backend code without changing what it does: keeps routes, fields, codes, statuses and order exactly as clients see them."
-allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
+allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
 ---
 
 # /refactor [<scope>]

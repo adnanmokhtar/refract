@@ -24,7 +24,7 @@ Gemini CLI reads `GEMINI.md`.
 
 | Driver | Default provider | Switchable to | Switching mechanism |
 |---|---|---|---|
-| Claude Code | Anthropic Claude (Opus 5, Sonnet 5, Haiku 4.5) | Any Anthropic-compatible endpoint (Kimi K2, self-hosted) | `ANTHROPIC_BASE_URL` + `ANTHROPIC_AUTH_TOKEN` env vars |
+| Claude Code | Anthropic Claude (Opus, Sonnet, Haiku) | Any Anthropic-compatible endpoint (Kimi K2, self-hosted) | `ANTHROPIC_BASE_URL` + `ANTHROPIC_AUTH_TOKEN` env vars |
 | OpenCode | User-configured (supports many) | Any OpenAI-compatible or Anthropic-compatible | `opencode.json` `provider` block |
 | Cursor | Cursor-hosted (GPT + Claude + Gemini) | Bring-your-own-key for Anthropic / OpenAI / Google | Settings > Models |
 | Aider | OpenAI / Anthropic / others (CLI picks) | Any LiteLLM-supported (incl. Kimi, Qwen, DeepSeek, Ollama) | `--model`, `--openai-api-base`, `OPENAI_API_BASE` env |
@@ -79,7 +79,7 @@ aider --model deepseek/deepseek-chat --api-key deepseek=sk-...
 models:
   - name: Claude Sonnet
     provider: anthropic
-    model: claude-sonnet-5
+    model: claude-sonnet-5-6
   - name: Kimi K2
     provider: openai
     model: kimi-k2-turbo-preview
@@ -90,14 +90,18 @@ models:
 ```
 
 ### OpenCode → any provider
-`opencode.json`:
+`opencode.json` (keys come from the environment, never from this committed file):
 ```json
 {
   "provider": {
-    "anthropic": { "api_key": "sk-ant-..." },
-    "moonshot": { "api_key": "sk-moonshot-...", "base_url": "https://api.moonshot.ai/anthropic" }
+    "anthropic": { "options": { "apiKey": "{env:ANTHROPIC_API_KEY}" } },
+    "moonshot": {
+      "npm": "@ai-sdk/openai-compatible",
+      "options": { "apiKey": "{env:MOONSHOT_API_KEY}", "baseURL": "https://api.moonshot.ai/v1" },
+      "models": { "kimi-k2-turbo-preview": {} }
+    }
   },
-  "model": "anthropic/claude-sonnet-5"
+  "model": "anthropic/claude-sonnet-5-6"
 }
 ```
 

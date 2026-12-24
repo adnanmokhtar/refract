@@ -93,4 +93,4 @@ After the last: tests, types, lint; one commit per finding where the repository 
 | A-05 | charge | fails (proof) | - | - | waiting: what a refused answer costs |
 ```
 
-`Status: COMPLETE` only when every must-fix is closed or waits on a named person; else `INCOMPLETE` with the list. End with **`## What to do next`**, then `/ai-audit` again on the touched files.
+`Status: COMPLETE` only when every must-fix is closed or waits on a written decision and the role that takes it; else `INCOMPLETE` with the list. End with **`## What to do next`**, then `/ai-audit` again on the touched files.

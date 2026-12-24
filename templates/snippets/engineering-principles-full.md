@@ -54,7 +54,7 @@ Each section has an **Applies when** clause; a section your project doesn't matc
 - **Identify the blast radius before changing.** "What does this affect downstream?" If the answer is "the whole system", the change needs MORE review, not less — and an ADR.
 - **Side-effects are surfaced, not hidden.** Adding a write (DB, log, event, network) inside a function that previously had none is a behaviour change. Document it; if the function is named like a query (`getX`, `findX`), rename it.
 - **Reversibility is a feature.** Prefer changes that revert in one commit. Two-phase migrations (add new → deprecate old → remove old) over big-bang rewrites; a big-bang rewrite needs an ADR explaining why the phased path was rejected.
-- **Don't fix unrelated things in the same change.** Mixed concerns make review impossible and revert dangerous. (The Boy Scout Rule in `quality-principles.md` is bounded to *adjacent* cleanup — same diff context — for exactly this reason.)
+- **Don't fix unrelated things in the same change.** Mixed concerns make review impossible and revert dangerous. (The Boy Scout Rule in `quality-principles.md` applies only to lines this change already touches, for exactly this reason.)
 
 ## Consistency
 

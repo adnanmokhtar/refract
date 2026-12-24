@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "security",
-  "version": "3.0.0",
-  "released": "2026-12-23",
+  "version": "3.0.1",
+  "released": "2026-12-24",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`/security-audit` reads the code freely first, then asks its class questions and each stack's list; skills and agents are a fraction of their old length, and lenses an agent already covers are gone.",
+  "summary": "Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.",
   "changelog": "CHANGELOG.md"
 }

@@ -40,7 +40,7 @@ Three or more jobs in a line that hand nothing over; GitLab stages with no `need
 
 ## Prove it
 
-In a sandbox repository: a pull request that bumps one dependency misses the key and installs, and with every cache deleted the build is still green. Image cache: the second run prints `CACHED` for every builder step. Oracles: [`proof-oracles.md`](../../../../snippets/proof-oracles.md) § DevOps, V217 to V219. Platform facts: [`ci-platform-semantics.md`](../../../../snippets/ci-platform-semantics.md) C1, C6. Settled cases: [`precedents/devops.md`](../../../../snippets/precedents/devops.md) § 5, § 6, § 15, § 45, § 55, § 56. Never purge the user's caches.
+In a sandbox repository: a pull request that bumps one dependency misses the key and installs, and with every cache deleted the build is still green. Image cache: the second run prints `CACHED` for every builder step. Oracles: [`proof-oracles.md`](../../../../snippets/proof-oracles.md) § DevOps, V217 to V219. Platform facts: [`ci-platform-semantics.md`](../../../../snippets/ci-platform-semantics.md) C1, C6 to C8, C11. Settled cases: [`precedents/devops.md`](../../../../snippets/precedents/devops.md) § 5, § 6, § 15, § 45, § 55, § 56. Never purge the user's caches.
 
 A cache an outsider can write and a release reads is security's (`ci-security-scan` §5): list it, tagged when that pack is absent. Layer order in the Dockerfile is `container-build-scan` §3.
 

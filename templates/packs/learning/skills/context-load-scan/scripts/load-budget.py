@@ -413,6 +413,9 @@ def self_test():
 
 
 def main(argv):
+    if '-h' in argv or '--help' in argv:
+        print(__doc__.strip())
+        return 0
     opts = {'classes': (1, 2, 3, 4, 5), 'mem': None, 'rb': 12000, 'cm': 200, 'af': 100, 'al': 300}
     root, as_json, sec_list = None, False, False
     for a in argv:

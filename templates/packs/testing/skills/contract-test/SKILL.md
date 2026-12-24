@@ -43,7 +43,7 @@ await userApi.getUser(42);   // the real client, against the mock
 
 ## Verify it, on the provider
 
-1. Fetch the contracts of the consumer versions in use: `pact-broker list-latest-pact-versions --broker-base-url "$PACT_BROKER_URL" --provider <provider>`.
+1. Fetch the contracts of the consumer versions in use: the verifier's consumer version selectors `mainBranch` and `deployedOrReleased`. To see which consumers exist, `pact-broker list-latest-pact-versions --broker-base-url "$PACT_BROKER_URL"` (every provider; read this one's rows).
 2. Start the **real** provider, with a handler that sets up each `state` and cleans up after itself.
 3. Replay every interaction and keep the machine-readable result (JS `verifier.verify()`, JVM `./gradlew pactVerify`, Go `pact-provider-verifier … --format=json`).
 4. For each mismatch take the interaction, the field, status or header that differs, and the consumer's call site. A mismatch fails the build; it is never a warning.

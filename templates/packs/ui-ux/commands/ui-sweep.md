@@ -36,7 +36,7 @@ Someone else must approve? The `design-canvas` skill draws the proposal and writ
 
 ## Before you start
 
-Frontend only. Halt when: no browser tool (Playwright; the `visual-check` skill when installed); no tokens in `.claude/_extracted-idioms.md` (`/setup-project --refine`; none in the code: `/polish`); red CI; a working tree that is not clean (unless `--allow-dirty`).
+Frontend only. Halt when: no browser tool (Playwright; the `visual-check` skill when installed); no tokens named in `.claude/_extracted-idioms.md`, else `codebase-profile.md` or `ai/conventions.md` (`/setup-project --refine`; none in the code: `/polish`); red CI; a working tree that is not clean (unless `--allow-dirty`).
 
 **Signed-in screens need a session.** After sign-in open a known page and check the address and a known element. Failed: halt, `RENDER BLOCKED`. Later, a route that lands on the sign-in page or a 403 is `BLOCKED`: never scored, never in a percentage. Print `rendered N / skipped M / blocked K` with reasons.
 

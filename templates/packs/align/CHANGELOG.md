@@ -14,6 +14,12 @@ each release inside the `_version.json` `summary` string, and every release appe
 one JSON line. Each telling is preserved below under the version it describes, verbatim and
 unabridged.
 
+## 3.0.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: the topic list, `agents/align-gate-auditor`, `agents/align-ledger-auditor`, `ai-patterns/align-ledger`, `commands/align-fast`, `commands/align-final`, `commands/align-gate`, `commands/align-scan`, `skills/convention-oracle/scripts/oracle-map.py`, `skills/naming-layout-scan/scripts/name-check.py`, `skills/naming-layout-scan/scripts/naming-layout-scan.sh`.
+
 ## 3.0.0 — 2026-12-23
 
 One audit read tens of thousands of words and still missed the second place of a fault. Every command, flag, class, `§` number, status, field, file path and heading a script reads is unchanged.

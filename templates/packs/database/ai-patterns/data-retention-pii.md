@@ -25,7 +25,7 @@ Look for name, email, phone, government id, location, money and health data, inc
 
 | Way | When |
 |---|---|
-| Drop a time partition | large, append-only. Instant. Every unique key must contain the partition column: check first (`sharding-partitioning.md`) |
+| Drop a time partition | large, append-only. Instant. Every unique key must contain the partition column: check first (`table-partitioning.md`) |
 | A date column and a scheduled delete, in batches, on an index | the rest |
 | TTL index | MongoDB; runs about once a minute, not exact |
 

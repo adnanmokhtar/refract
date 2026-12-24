@@ -17,6 +17,7 @@ imported-by: commands/setup-project.md (orchestrator), opened when a flag is not
 | `--force-keep-all` | No file that exists is changed | off |
 | `--backup-dir=<path>` | REFRESH: where the backup goes | `.claude/backups/<time>/` |
 | `--no-backup` | REFRESH: no backup, so no way back but git. Refuse it unless the person types it and says yes again at the plan | off |
+| `--with-factories` | Test factories for each detected business domain; one without `factories.md` is then an error (`templates/capabilities/5-fixtures-factories.md`) | on when the project already has a factory library |
 | `--no-telemetry` | No line in `.claude/_telemetry.jsonl`. That file never leaves the machine | off |
 | `--include-incidents=<path>` | REFINE: also read postmortems. Customer names, money and blame are left out of what is written | git log only |
 | `--include-runbooks` | REFINE: may write `ai/runbooks/<flow>.md` | off |

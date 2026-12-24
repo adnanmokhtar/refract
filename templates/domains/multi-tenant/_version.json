@@ -1,12 +1,18 @@
 {
   "kind": "domain",
   "name": "multi-tenant",
-  "version": "1.2.0",
-  "released": "2026-12-23",
+  "version": "1.2.1",
+  "released": "2026-12-24",
   "min_setup_command": "3.0.0",
   "deprecated": false,
   "summary": "Phase 6: the domain's reviewer agent became lenses/multi-tenant-review.md, read by @security-auditor (security pack). The agent file is retired; /setup-project --refresh retires an unedited installed copy (scripts/retire-merged-agents.sh); the old name gets a redirect stub only while no other pack ships an agent of that name (today the security pack does).",
   "changelog": {
+    "1.2.1": {
+      "released": "2026-12-24",
+      "changes": [
+        "Read whole; fixed: ai-patterns/tenant-context, ai-patterns/tenant-data-access, rules/multi-tenancy."
+      ]
+    },
     "1.1.0": {
       "released": "2026-10-19",
       "changes": [

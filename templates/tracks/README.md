@@ -62,6 +62,6 @@ emits:
 ## Adding a new track
 
 1. Create `templates/tracks/<name>/` with the four files above.
-2. Run `scripts/verify-sync.sh` then `scripts/sync-to-global.sh`.
+2. Run `scripts/sync-to-global.sh --apply`, then `scripts/verify-sync.sh`.
 3. Add a fixture under `tests/setup-project/fixtures/<name>/` with an expected snapshot.
 4. CI snapshot test (M1 scaffold, populated through M2/M3) catches regressions.

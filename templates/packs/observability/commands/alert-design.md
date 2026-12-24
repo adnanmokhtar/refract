@@ -42,7 +42,7 @@ Ask only when: there is no sibling to copy, the signal is new to this repository
 Severity, owner label, `runbook_url` on every page, why this threshold, when it resolves, a window of at least twice the job's scrape interval, `for` under
 `THR-OBS-ALERT`, `$value` in annotations only, no personal data. A generated rule comes from its spec.
 
-A runbook names a first action a tired person can do. `@incident-responder` writes it to `ai/runbooks/<alert>.md`. "Investigate" is not an action.
+A runbook names a first action a tired person can do. `@incident-responder` writes it to `ai/runbooks/alert-<name>.md`, or as the runbooks already there are named. "Investigate" is not an action.
 
 Words like "sensible default" or "industry standard" beside a threshold mean there is no reason: name the sibling alert or the number ([`hand-wave-grep.md`](../../../snippets/hand-wave-grep.md)).
 

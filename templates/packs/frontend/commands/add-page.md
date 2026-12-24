@@ -28,7 +28,7 @@ A new route family (several steps, a new kind of segment, server or browser draw
 - a raw element where the project has a wrapper; the project's list or form helper not used; the HTTP client called directly;
 - another file place, lazy-loading way or refetch-on-return way than theirs;
 - a key missing in one language; a wrapper's default-on button left on by silence;
-- no prefetch, no fixed-size loading state, or no streaming where they have it; an `unload` or `beforeunload` listener.
+- no prefetch, no fixed-size loading state, or no streaming where they have it; an `unload` listener, or a `beforeunload` one outside a guard for unsaved changes.
 
 Every gap is closed or the run is INCOMPLETE. `technical: decide`: fix once more, then list what stays open. Accepting a gap is the user's call. A `regressed` row stops the run. One sibling: compare with it and say so. None: `n/a (first page in area)`.
 

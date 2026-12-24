@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.0.1 — 2026-12-24
+
+Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.
+
+- Changed: the topic list, `agents/mobile-architect`, `ai-patterns/ota-updates`, `commands/mobile-audit`, `commands/optimize-bundle`, `commands/refactor`, `rules/mobile-principles`, `rules/render-discipline`, `skills/mobile-perf-scan`.
+
 ## 3.0.0 — 2026-12-23
 
 Long pages were not read whole, and a plain request often found as much. The method is now short and reads first.

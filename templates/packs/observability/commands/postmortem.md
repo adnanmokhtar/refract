@@ -34,7 +34,7 @@ release that aborted, a production rollback, or a revert of something that reach
    | AI-1 | pool size has a floor of 10 | Dana Reyes | 2026-10-26 | prevent | tests/config/test_pool.py::test_floor, exit 1 |
    ```
 
-   Owner: a person, not a team. Due: a date to come. Proof, run and failing on the incident's code: a regression test
+   Owner: a person, not a team; where the project keeps names out of the repository, the role one person holds. Due: a date to come. Proof, run and failing on the incident's code: a regression test
    (`/fix-bug`), a promtool test fed the incident's series, a policy or pipeline test, or a seeded defect. Something no check
    can prove goes to Notes.
 4. **At least one seeded defect**, so the next review or detector is measured on it:
@@ -48,7 +48,7 @@ release that aborted, a production rollback, or a revert of something that reach
 
 - **Blameless:** `rg -n -i '\b(human error|should have|failed to|careless|forgot|negligen\w*|blame\w*|fault of)\b' <postmortem>`:
   rewrite each hit as what the system allowed. People appear as roles.
-- Every action has a named person, a future date, and a recorded failing run. A test that passes on the incident's code proves
+- Every action has its one owner (step 3), a future date, and a recorded failing run. A test that passes on the incident's code proves
   nothing.
 - The seeded anchor is found once, at its line. Cause, impact and timeline each cite a source. A missing number is
   `NO-DATA (<what would answer it>)`.

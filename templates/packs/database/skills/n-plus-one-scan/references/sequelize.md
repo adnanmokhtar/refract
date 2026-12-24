@@ -16,15 +16,15 @@ Versions are the ones each fact was checked on; read the installed version first
 - Existence (§6): `findOne({ attributes: ['id'] })`
 
 ## Indexes
-- Indexes declared in: `index()` in the table builder / `.index()` / `indexes:`
+- Indexes declared in: `indexes:`
 - FK index created for you?: Postgres: no
-- Dump the DDL the ORM really emits: `drizzle-kit generate`; read the migration SQL
+- Dump the DDL the ORM really emits: run the migrations on a scratch DB, then `pg_dump --schema-only`
 
 ## Constraints and types
-- DB FK switched off by: `constraints: false` (v6; v7 `@sequelize/core`: `foreignKeyConstraints: false`) / no `.references()` / no `.references(() => …)`
-- Default type of a timestamp (Postgres): Sequelize `DATE` → `TIMESTAMP WITH TIME ZONE` (v6 docs, read 2026-10-02); Knex and Drizzle: read the migration SQL
+- DB FK switched off by: `constraints: false` (v6; v7 `@sequelize/core`: `foreignKeyConstraints: false`)
+- Default type of a timestamp (Postgres): `DATE` → `TIMESTAMP WITH TIME ZONE` (v6 docs, read 2026-10-02)
 - Soft-delete scope · its escapes: `paranoid: true` · `paranoid: false`, raw
-- Auto-sync switch (§8): `sync({ alter | force })` /: / `drizzle-kit push`
+- Auto-sync switch (§8): `sync({ alter | force })`
 
 ## Transactions
 - Open · the handle every statement must use (§2): `sequelize.transaction(async (t) => …)`: every call needs `{ transaction: t }` unless `Sequelize.useCLS(ns)`

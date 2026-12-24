@@ -228,6 +228,9 @@ def main(argv):
     pos = [a for a in argv if not a.startswith("--")]
     if "self-test" in opts:
         return self_test()
+    if "help" in opts or "-h" in argv:
+        print("\n\n".join(__doc__.split("\n\n")[:2]))
+        return 0
     if len(pos) != 1:
         print(__doc__.split("\n\n")[0] + "\n" + __doc__.split("\n\n")[1], file=sys.stderr)
         return 1

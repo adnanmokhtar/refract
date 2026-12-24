@@ -1,6 +1,6 @@
 ---
 name: prompt-builder
-description: "Pattern: prompt builder, one builder and four layers (system, context, strategy, user)"
+description: "Pattern: prompt builder, one builder and four layers (system, strategy, context, user)"
 kind: ai-pattern
 ---
 

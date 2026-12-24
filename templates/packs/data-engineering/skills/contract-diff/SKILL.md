@@ -14,7 +14,7 @@ Somebody reads the table you are changing. For each changed or published table a
 
 `bash <this skill's folder>/scripts/contract-diff.sh <root>`. Each `== §…` line opens a group of places to read, not findings. Nothing under it: searched and empty. `NOT-RUN`: not searched. It needs the `incremental-load-scan` folder beside it (shared script and dbt reader). `RUN=<folder outside the repository>` keeps the tables, `DIRS="a b"` narrows the search.
 
-**About 40 files or fewer, or no shell:** read every file whole, put each class to it, mark it `checked (manual)`. Read **each** migration against every reader that names the column: dbt sources, connector lists, exports, raw SQL in jobs. Set `BASE=<branch or sha>` to read a diff, `SNAP_A` and `SNAP_B` for two data files.
+**About 40 files or fewer, or no shell:** read every file whole, put each class to it, mark it `checked (manual)`. Read **each** migration against every reader that names the column: dbt sources, connector lists, exports, raw SQL in jobs. Set `BASE=<branch or sha>` to read a diff, `SNAP_A` and `SNAP_B` for two CSV files (absolute paths).
 
 ## Classes
 

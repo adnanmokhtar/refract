@@ -17,7 +17,7 @@ Use it to **name** a finding (which axis?) and to **close** it (which verb?). It
 |---|---|---|
 | **tokens** | colours, spacing, radius, shadow, type and motion come from `_extracted-idioms.md § Tokens`; no literal in a component | `consolidate-tokens`, `extract-token` |
 | **wrappers** | a recurring shape uses its shared wrapper, not raw markup | `unify-component` |
-| **patterns** | no shape is repeated 5 times without a wrapper | `extract-pattern` |
+| **patterns** | no shape is repeated 3 times (`THR-DRY`) without a wrapper | `extract-pattern` |
 | **hierarchy** | one dominant primary action per screen; heading levels do not skip; prominence 80 or more | `normalize-hierarchy` |
 | **type-scale** | every font size is a step of the scale | `apply-type-scale` |
 | **rhythm** | margins, padding and gaps are multiples of the spacing base (4 or 8 px) | `tighten-rhythm` |

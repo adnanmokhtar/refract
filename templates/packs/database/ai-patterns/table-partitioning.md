@@ -1,5 +1,5 @@
 ---
-name: sharding-partitioning
+name: table-partitioning
 description: "Pattern: Partitioning (and the sharding threshold) — when splitting one table into partitions pays, the unique-key constraint that decides whether you can, and the measured signal that would ever justify sharding."
 kind: ai-pattern
 pack: database

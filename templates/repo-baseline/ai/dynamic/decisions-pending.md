@@ -13,7 +13,7 @@ Many decisions are made informally and never recorded. Six months later, someone
 ### <YYYY-MM-DD> — <short decision title>
 Made by: <person / pair / team>
 Source: <conversation / PR #N / standup / Slack thread link>
-Lifespan so far: <weeks since first decided>
+Lifespan so far: <N> days
 
 Context: <what problem prompted this — 2-3 sentences>
 

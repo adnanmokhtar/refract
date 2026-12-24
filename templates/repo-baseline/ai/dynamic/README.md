@@ -22,7 +22,7 @@ Session-scoped state — the parts of the knowledge base that change between ses
 
 ## How to use
 
-- **Read** at session start (the `session-start.sh` hook surfaces the latest entries).
+- **Read** at session start (the `session-start.sh` hook prints what is open, see below).
 - **Write** as you work — append-only is the default.
 - **Prune** monthly — these files grow without bound otherwise.
 
@@ -38,8 +38,8 @@ This folder is the WORKING DRAFT; permanent knowledge lives in `core/`, `decisio
 
 ## Hook behavior
 
-- `update-session-log.sh` (Stop hook) appends to `session-log.md` if 5+ files changed.
-- `session-start.sh` (SessionStart hook) reads the last few entries to brief the new session.
+- `update-session-log.sh` (Stop hook) appends to `session-log.md` when any file changed.
+- `session-start.sh` (SessionStart hook) prints the session digest, the learning queue, open high drift, ageing decisions and ready patterns. It does not print `session-log.md`.
 
 ## Empty?
 

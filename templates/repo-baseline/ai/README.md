@@ -10,7 +10,7 @@ Treat this folder as the long-lived project brain. Claude reads it at session st
 | **2 — WARM** | Task-matched | `_convention-cheatsheet.md`, `_decision-index.md`, `business-domain.md`, `business-flows.md` |
 | **3 — COLD** | On demand (load-trigger documented at top of each file) | Full `conventions.md`, `architecture.md`, `stack.md`, `modules.md`, `business-model.md`, `competitive-context.md`, `roadmap.md`, `core/*`, `runtime/*`, `patterns/*`, `decisions/*`, `runbooks/*`, `.claude/rules/*` |
 
-Derived Tier 1–2 files (`_session-digest.md`, `_decision-index.md`, `_convention-cheatsheet.md`) are **auto-maintained** from sources — prefer editing `status.md`, `decisions/`, `conventions.md`, then regenerating via `knowledge-curator` / `/audit-knowledge`.
+Derived Tier 1–2 files (`_session-digest.md`, `_decision-index.md`, `_convention-cheatsheet.md`) are **auto-maintained** from sources — prefer editing `status.md`, `decisions/`, `conventions.md`, then regenerating via `knowledge-curator` / `/refresh-knowledge`.
 
 ## Root files
 

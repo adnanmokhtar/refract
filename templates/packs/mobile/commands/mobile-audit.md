@@ -73,7 +73,7 @@ Put every line of a group to every file of that kind. List doubts before judging
 **Text** (`i18n-scan`)
 - **↔ Each key in each language.** Text in the code, a date or price with a fixed locale, `left`/`right` where start and end belong?
 
-**Security** (`mobile-security-scan`; absent: `not run (mobile-security-scan absent)`, and a whole-repo verdict is at best `GO-UNVERIFIED`)
+**Security** (`mobile-security-scan`; absent: ask here, write `not run (mobile-security-scan absent)`, whole-repo verdict at best `GO-UNVERIFIED`)
 - A secret in the bundle or a public env var (`EXPO_PUBLIC_`)? A token in plain storage or a log? `allowBackup` with no exclusion rules, in each manifest? Clear-text traffic, or a trust-all check? An exported component or a WebView bridge anyone can call? Debug left on in release?
 
 A row whose owner pack is missing: answer its questions here, and tag it `(owner pack <x> not installed)`.

@@ -35,7 +35,7 @@ export const SETTINGS = {
 } as const;
 ```
 
-`def` refuses a key without `write`. A test walks the list: each default passes its own schema.
+`def` refuses a key without `write`. A test walks the list: each default passes its own schema, or is `null` for "not set".
 
 ## Example: the only reader and the only writer
 

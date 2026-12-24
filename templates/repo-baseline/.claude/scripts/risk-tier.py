@@ -689,6 +689,9 @@ def self_test():
 
 
 def main(argv):
+    if argv[:1] in (["-h"], ["--help"]):
+        print("\n\n".join(__doc__.split("\n\n")[:2]))
+        return 0
     opts = {}
     for a in argv:
         if a.startswith("--"):

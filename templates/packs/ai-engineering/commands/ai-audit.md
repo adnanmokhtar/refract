@@ -11,12 +11,12 @@ With a base branch, only what the diff touches; otherwise the whole target. What
 
 ## Read it all, once
 
-1. **Map.** Run the inventory, with `RUN` a new folder outside the repository:
-   `python3 -I -B <skills folder>/llm-gateway-audit/scripts/llm-sites.py . --out="$RUN/inv" --models --evals`. It finds calls through SDKs, frameworks and plain HTTP, model ids with their
+1. **Map.** Run the inventory (later calls name the printed folder):
+   `RUN=$(mktemp -d); echo "$RUN"; python3 -I -B <skills folder>/llm-gateway-audit/scripts/llm-sites.py . --out="$RUN/inv" --models --evals`. It finds SDK, framework and plain HTTP calls, model ids with
    shutdown dates, and evals. No Bash: search for the SDK imports, `max_tokens`, `/chat/completions`, `/v1/messages`, `/v1/responses`. Then list every file by group below, each app or service apart, with
    the SDK and framework versions. `--plan-only` stops here and prints the map.
 2. **Read freely first.** About 60 files, or 30,000 words of source (`wc -w`), or fewer: read them all yourself, whole, no helpers, and write down everything that looks wrong, whether or not a question
-   names it. More: run the scripts first (`RUN="$RUN" bash <skills folder>/<name>/scripts/<name>.sh`), then split the **files**, never the questions, among at most 4 helpers that work the same way; you refute and merge.
+   names it. More: run the scripts first (`RUN=<folder> bash <skills folder>/<name>/scripts/<name>.sh`), then split the **files**, never the questions, among at most 4 helpers that work the same way; you refute and merge.
 3. **Then put the questions** of the matching group to **each file in turn**, for what the free read did not see. A clean gateway says nothing about the calls that go around it.
 4. **Cross-check** (group I), then **try to refute each candidate**: who calls it, what the client, gateway or deploy config sets, what this version does by default, a comment or ADR that chose it, and whether
    that reason is true ([`precedents/ai-engineering.md`](../../../snippets/precedents/ai-engineering.md)). It survives with two places that prove it, a tool's output or a test.

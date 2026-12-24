@@ -7,7 +7,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Performance (harness, budgets, APM) + § Tests (perf tests if any) + _extracted-idioms.md (the project's concurrency, cache and pool primitives)
-  sections: [inputs, build_lens, ranking, guardrail_matrix, halt_conditions, output_format]
+  sections: [contract, what_you_were_given, as_a_build_command_s_lens_the, rank, design_the_fix, stop_when, output_per_finding]
   fallback: agents/performance-optimizer.md
   cite_evidence: strict
 
@@ -15,7 +15,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: rule
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § "Cross-cutting concerns" (cache layer) + § "Data model"
-  sections: [hard_rule, must, must_not]
+  sections: [must, must_not]
   mirror_existing: true
   fallback: rules/performance-principles.md
 
@@ -61,7 +61,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
 - name: load-test
   kind: skill
   triggers: { api_surface_detected: true }
-  sections: [test_kinds, procedure, output, halt_conditions]
+  sections: [pick_the_campaign, run_it, output, do_not]
   mirror_existing: true
   fallback: skills/load-test/SKILL.md
 
@@ -74,7 +74,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § "Cross-cutting concerns" (cache layer + key convention) + § "Data model" (read/write frequency per entity)
-  sections: [is_a_cache_needed, layers, key_design, invalidation, failure_modes, output_format]
+  sections: [contract, first_is_a_cache_the_answer, design, stop_when, output]
   fallback: agents/caching-architect.md
 
 - name: lazy-loading
@@ -94,13 +94,13 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: command
   triggers: { primary_frontend_framework_detected: true }
   extracts_from: _extracted-codebase.md § Frontend (build tool, route map, bundle budget) + _extracted-idioms.md (image + font primitives)
-  sections: [understand, organize, retrieve, generate, validate]
+  sections: [scope, the_questions, refute, measure, report]
   fallback: commands/bundle-perf.md
 
 - name: profile-perf
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Performance (profiler, slow-query log, APM) + § Modules
-  sections: [understand, organize, retrieve, generate, validate]
+  sections: [know_the_target, profile, the_cause_and_its_siblings, fix_only_when_asked, report]
   fallback: commands/profile-perf.md
 ```

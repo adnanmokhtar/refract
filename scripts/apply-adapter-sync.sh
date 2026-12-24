@@ -88,6 +88,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -d "$TARGET" ]] || { echo "ERR: target not found: $TARGET" >&2; exit 1; }
+TARGET="$(cd "$TARGET" && pwd)"   # a relative path breaks the finds that run after a cd
 [[ -d "$TARGET/.claude" ]] || { echo "ERR: $TARGET/.claude/ missing — run /setup-project first" >&2; exit 1; }
 
 ts=$(date +%Y%m%d-%H%M%S)

@@ -75,7 +75,7 @@ Label every number measured or estimated.
 
 ## 4. Live lane (only with `--live`)
 
-Always confirm `<host>/<db>` before connecting, whatever `askPolicy` says ([`ask-policy.md`](../../../snippets/ask-policy.md) § 6). Production or unknown: read-only session, short timeouts, catalog reads and plain `EXPLAIN`. `EXPLAIN ANALYZE` only on a target the user confirmed as non-production in this session. Queries: `references/live-lane.md` in `index-coverage-scan`, `connection-config-scan` and `transaction-scan`. Slowest statements by total time → `@query-optimizer`; memory, dead rows, wraparound → `@database-optimizer`.
+Always confirm `<host>/<db>` before connecting, whatever `askPolicy` says ([`ask-policy.md`](../../../snippets/ask-policy.md) § 6). Production or unknown: read-only session, short timeouts, catalog reads and plain `EXPLAIN`. `EXPLAIN ANALYZE` only on a target the user confirmed as non-production in this session. Queries: `references/live-lane.md` in `index-coverage-scan`, `connection-config-scan`, `transaction-scan`, `schema-integrity-scan`. Slowest statements by total time → `@query-optimizer`; memory, dead rows, wraparound → `@database-optimizer`.
 
 ## 5. Output
 

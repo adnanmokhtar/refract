@@ -34,6 +34,7 @@ run reports, and stops when it started it.
 
 ```bash
 bash k8s-render-scan/scripts/render.sh . --out="$SCAN" --kube-version="$TARGET_MINOR"
+bash k8s-render-scan/scripts/render-json.sh "$SCAN"     # the JSON the last three read, when yq is absent
 kubeconform -strict -summary -output json -kubernetes-version "$TARGET_MINOR" \
   -schema-location default -schema-location '<CRDs-catalog URL>' "$SCAN/render-prod.yaml" "$SCAN/canary.yaml"
 pluto detect-files -d "$SCAN" -o json --target-versions "k8s=v$TARGET_MINOR"
@@ -52,13 +53,13 @@ API into `skipped`, exit 0.
 
 - every `values-<env>.yaml` and CI `--set`; subchart values; `Capabilities` branches at the oldest and newest target `--kube-version` (precedents § 12); hooks; `crds/`; library charts; `tpl` strings
 - every overlay over its base; Argo `valueFiles` / `parameters` / in-Application patches; Flux `postBuild.substitute`, `HelmRelease.spec.values`
-- K-HELM-VALUE-UNUSED / -UNDEFINED (`helm-values-xref.sh`); K-HELM-LOOKUP (empty offline and under Argo); -CRDS; -HOOK-DELETE; -REQUIRED
+- K-HELM-VALUE-UNUSED / -UNDEFINED (rows `1a`, `1b` of `k8s-render-scan.sh`); K-HELM-LOOKUP (empty offline and under Argo); -CRDS; -HOOK-DELETE; -REQUIRED
 - pass: every env renders with exit 0 and an empty `render.err` for the class, kubeconform reads every object, and a `values.schema.json` with `additionalProperties: false` makes `helm lint --strict` fail on a typo key
 
 ### V263. Patch no-op and phantom: render diff (`k8s-render-scan` §3)
 
 - K-KZ-PATCH-NOOP: a strategic-merge or JSON6902 patch whose `target` (name, label, kind) or path matches nothing; K-KZ-PHANTOM: an SMP naming a container that does not exist (K-IMAGE-MISSING corroborates); -NAMEPREFIX references not rewritten; -HASH generators referenced by a literal name; -COMMONLABELS (deprecated, rewrites selectors); `components`; a remote base by an unpinned ref
-- pass: `kz-patch-noop.sh` shows the render with and without each patch differs exactly where the patch intends
+- pass: `k8s-render-scan.sh` prints no `3d` or `3e` row, and the render with and without each patch differs exactly where the patch intends
 
 ### V264. SSA / upgrade twice: kind (`k8s-render-scan` §2)
 

@@ -34,6 +34,7 @@ run reports, and stops when it started it.
 
 ```bash
 bash k8s-render-scan/scripts/render.sh . --out="$SCAN" --kube-version="$TARGET_MINOR"
+bash k8s-render-scan/scripts/render-json.sh "$SCAN"     # the JSON the last three read, when yq is absent
 kubeconform -strict -summary -output json -kubernetes-version "$TARGET_MINOR" \
   -schema-location default -schema-location '<CRDs-catalog URL>' "$SCAN/render-prod.yaml" "$SCAN/canary.yaml"
 pluto detect-files -d "$SCAN" -o json --target-versions "k8s=v$TARGET_MINOR"

@@ -59,6 +59,23 @@ CANDIDATES (printed, never exit 1 — each needs a read):
 import json, os, re, subprocess, sys, tempfile
 import xml.etree.ElementTree as ET
 
+
+def git_walk(root, **kw):
+    """os.walk without the folders git ignores under root (backups, other checkouts, tool output), as rg does.
+    .claude, ai and docs are read even when a project keeps them out of git; no git: every folder is read."""
+    skip = set()
+    try:
+        r = subprocess.run(['git', '-C', root, 'ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
+                           capture_output=True, timeout=60, env=dict(os.environ, GIT_OPTIONAL_LOCKS='0'))
+        if r.returncode == 0:
+            skip = set(os.path.normpath(os.path.join(root, x)) for x in r.stdout.decode('utf-8', 'replace').split('\0')
+                       if x.endswith('/') and x != './' and x.split('/')[0] not in ('.claude', 'ai', 'docs'))
+    except (OSError, subprocess.SubprocessError):
+        pass
+    for dp, dns, fns in os.walk(root, **kw):
+        dns[:] = [d for d in dns if os.path.normpath(os.path.join(dp, d)) not in skip]
+        yield dp, dns, fns
+
 ISO639_1 = set(
     "aa ab ae af ak am an ar as av ay az ba be bg bh bi bm bn bo br bs ca ce ch co cr cs cu cv cy da de dv dz "
     "ee el en eo es et eu fa ff fi fj fo fr fy ga gd gl gn gu gv ha he hi ho hr ht hu hy hz ia id ie ig ii ik io "
@@ -587,7 +604,7 @@ def lv_plural(v):
 # ── the run ─────────────────────────────────────────────────────────────────────────────────────
 def discover(repo, extra):
     found = []
-    for dp, dns, fns in os.walk(repo):
+    for dp, dns, fns in git_walk(repo):
         dns[:] = [d for d in dns if d not in SKIP_DIRS and not (d.startswith(".") and d not in (".i18n",))]
         for fn in fns:
             rel = os.path.relpath(os.path.join(dp, fn), repo).replace(os.sep, "/")
@@ -675,6 +692,9 @@ def used_keys(repo, roots):
 
 
 def main(argv):
+    if '-h' in argv or '--help' in argv:
+        print(__doc__.strip())
+        return 0
     args = {"repo": ".", "locales": None, "base": None, "used": None, "max": 40, "json": False, "v1": None}
     for a in argv:
         if a == "--self-test":

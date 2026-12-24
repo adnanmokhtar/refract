@@ -1,6 +1,6 @@
 # V2 anchors: schema
 
-`ai/migration/_v2-anchors.md` tells the migration commands and `scripts/validate-migration-artifacts.sh` what is particular to this project. `/setup-project` writes it; `/migration-scan` fills what is missing.
+`ai/migration/_v2-anchors.md` tells the migration commands and `~/.claude/scripts/validate-migration-artifacts.sh` what is particular to this project. `/setup-project` writes it; `/migration-scan` fills what is missing.
 
 ## Frontmatter
 

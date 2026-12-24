@@ -39,7 +39,7 @@ A raw note goes into `ai/dynamic/` at once. It becomes a rule, a pattern or a de
 | `/learn-from-task`, after a task | Writes the notes | You type it, or a command ends with it |
 | `session-start.sh` | Shows the digest, high drift, what is ready to move up, the queue | Yes |
 | `update-session-log.sh`, at the end | One line in the session log | Yes |
-| `post-commit-learn.sh`, `post-merge-learn.sh` | Put work in `ai/dynamic/.review-queue` | No: a person adds the git hook |
+| `post-commit-learn.sh`, `post-merge-learn.sh` | Put work in `ai/dynamic/.review-queue` | Yes: Phase 4.1 wires them. No where the project's own hooks folder was left alone |
 | `recall-inject.sh` | Finds notes that match the prompt | No: `touch .claude/.recall` |
 | A weekly schedule | `/detect-drift`, then `/audit-knowledge` | No: a person sets it |
 

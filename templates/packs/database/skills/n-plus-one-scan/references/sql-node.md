@@ -29,17 +29,17 @@ Versions are the ones each fact was checked on; read the installed version first
 - Existence (§6): `SELECT EXISTS (…)`, `LIMIT 1`
 
 ## Indexes
-**Drizzle / Knex / Sequelize**
-- Indexes declared in: `index()` in the table builder / `.index()` / `indexes:`
+**Drizzle / Knex**
+- Indexes declared in: `index()` in the table builder / `.index()`
 - FK index created for you?: Postgres: no
-- Dump the DDL the ORM really emits: `drizzle-kit generate`; read the migration SQL
+- Dump the DDL the ORM really emits: Drizzle `drizzle-kit generate`, then read the SQL; Knex: migrate a scratch DB, then `pg_dump --schema-only`
 
 ## Constraints and types
-**Sequelize / Knex / Drizzle**
-- DB FK switched off by: `constraints: false` (v6; v7 `@sequelize/core`: `foreignKeyConstraints: false`) / no `.references()` / no `.references(() => …)`
-- Default type of a timestamp (Postgres): Sequelize `DATE` → `TIMESTAMP WITH TIME ZONE` (v6 docs, read 2026-10-02); Knex and Drizzle: read the migration SQL
-- Soft-delete scope · its escapes: `paranoid: true` · `paranoid: false`, raw
-- Auto-sync switch (§8): `sync({ alter | force })` /: / `drizzle-kit push`
+**Knex / Drizzle**
+- DB FK switched off by: no `.references()` / no `.references(() => …)`
+- Default type of a timestamp (Postgres): read the migration SQL
+- Soft-delete scope · its escapes: none built in; every query carries it
+- Auto-sync switch (§8): Knex none / `drizzle-kit push`
 
 ## Transactions
 **Drizzle / Knex / pg**

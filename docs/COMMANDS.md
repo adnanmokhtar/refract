@@ -46,7 +46,7 @@ What each command does, when to use it, how to call it, its flags and what it le
 
 - **A, the front door:** `/do`, `/add-feature`, `/fix-bug`, `/review-changes`, `/security-audit`. Listed with a full description.
 - **B, everything else:** listed by name, so the list stays inside its size limit; `/do` reads the description from disk and routes to it. `/setup-project` writes this into `.claude/settings.json` (`skillOverrides`) and never changes an entry you set. A plugin install stays fully listed.
-- **D, hard to undo:** only you type them; `/do` prints the line and stops. They are `/deploy-stage`, `/release`, `/rollback-deploy`, `/provision-tier`, `/security-live-scan`, `/migrate`, `/migration-fast`, `/migration-phase`, `/migration-sync`, `/migration-rollback`, `/migration-park`, `/migration-unpark`, `/migration-deprecate`, `/migration-promote-tier`, `/delegate`, `/merge-to`, `/setup-project`, `/setup-project-adapters`.
+- **D, hard to undo:** only you type them; `/do` prints the line and stops. They are `/deploy-stage`, `/release`, `/rollback-deploy`, `/provision-tier`, `/security-live-scan`, `/migrate`, `/migration-fast`, `/migration-phase`, `/migration-sync`, `/migration-rollback`, `/migration-park`, `/migration-unpark`, `/migration-deprecate`, `/migration-promote-tier`, `/port-feature`, `/delegate`, `/merge-to`, `/setup-project`, `/setup-project-adapters`.
 
 ---
 
@@ -103,7 +103,7 @@ Use it after you edited `.claude/` by hand, or to add a tool. It asks before it 
 
 ### `/setup-project-health`
 
-Read-only, eleven checks: digest freshness, ADR coverage, convention drift, budgets, dead files, adapters, markers and anchors, setup version, whether a person approved what setup read from the code, plan support and product context. Each line is `ok`, `warn`, `fail` or `n/a`; the whole is `healthy`, `drifting`, `stale` or `broken`. Exit code 0 for ok or warn, 1 for a failure, 2 for wrong usage, so a script can run it.
+Read-only, twelve checks: digest freshness, ADR coverage, convention drift, budgets, dead files, adapters, markers and anchors, setup version, whether a person approved what setup read from the code, plan support and product context. Each line is `ok`, `warn`, `fail` or `n/a`; the whole is `healthy`, `drifting`, `stale` or `broken`. Exit code 0 for ok or warn, 1 for a failure, 2 for wrong usage, so a script can run it.
 
 Not the same as `/check-health`, which looks at the **code**.
 

@@ -122,6 +122,6 @@ with one line in `notes`.
 
 ## Enforcement
 
-`/align-gate <N>` runs the matrix: `scripts/validate-align-artifacts.sh` (ledger, commits, all 34 AL rows) and
+`/align-gate <N>` runs the matrix: `~/.claude/scripts/validate-align-artifacts.sh` (ledger, commits, all 34 AL rows) and
 `align-sweep-gate.py` (line scope, re-detect zero, one way per pattern, test lock, names, ratchet). Mechanical run, boot and
 zero-diff evidence are labelled `(agent-side)`.

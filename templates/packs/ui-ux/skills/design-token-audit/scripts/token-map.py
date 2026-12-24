@@ -80,7 +80,24 @@ Exit:   0 ran (--scan: no EXACT/NEAREST site) · 1 --scan found EXACT or NEAREST
 Stdlib only, Python >= 3.8, `python3 -I` safe; reads files, never writes into <root>. The self-test writes a
 mktemp -d tree under $TMPDIR and removes it.
 """
-import json, math, os, re, shutil, sys, tempfile
+import json, math, os, re, shutil, subprocess, sys, tempfile
+
+
+def git_walk(root, **kw):
+    """os.walk without the folders git ignores under root (backups, other checkouts, tool output), as rg does.
+    .claude, ai and docs are read even when a project keeps them out of git; no git: every folder is read."""
+    skip = set()
+    try:
+        r = subprocess.run(['git', '-C', root, 'ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
+                           capture_output=True, timeout=60, env=dict(os.environ, GIT_OPTIONAL_LOCKS='0'))
+        if r.returncode == 0:
+            skip = set(os.path.normpath(os.path.join(root, x)) for x in r.stdout.decode('utf-8', 'replace').split('\0')
+                       if x.endswith('/') and x != './' and x.split('/')[0] not in ('.claude', 'ai', 'docs'))
+    except (OSError, subprocess.SubprocessError):
+        pass
+    for dp, dns, fns in os.walk(root, **kw):
+        dns[:] = [d for d in dns if os.path.normpath(os.path.join(dp, d)) not in skip]
+        yield dp, dns, fns
 
 SKIP_DIRS = {'node_modules', '.git', 'dist', 'build', 'out', '.next', '.nuxt', '.output', '.svelte-kit', 'coverage',
              'vendor', 'third_party', '.turbo', '.cache', 'storybook-static', 'test', 'tests', '__tests__', 'e2e',
@@ -475,7 +492,7 @@ def rel(root, p):
 
 
 def walk(root):
-    for d, dirs, files in os.walk(root):
+    for d, dirs, files in git_walk(root):
         rd = rel(root, d)
         dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS and not (x.startswith('.') and x not in ('.storybook',)))
         for f in sorted(files):

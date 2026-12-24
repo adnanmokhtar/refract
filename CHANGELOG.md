@@ -6,6 +6,25 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Every instruction file read again, one by one (2026-12-24)
+
+Fourteen readers read every page whole, outside the archive: agents, commands, skills, rules, patterns, domains, snippets, phases and docs.
+Each was held against the scripts it names, its neighbours and one real project. About one page in six had something wrong.
+
+- **Commands that could not run as written**: shell variables never set, a pipe read inside an unquoted value, files under names nothing
+  writes, a clean tree asked for while the audit's own report was uncommitted.
+- **Scanners that answered wrongly**: scripts that ended red with nothing wrong, two finops scanners blind to a tool held in a variable, and
+  `--help` crashing in some thirty scripts. Eleven code scanners now skip what git ignores: old copies of a project were read as the project.
+- **Examples that would fail in production**: a form that burned the user's key on a conflict, a notification sent twice, an expiry job with no
+  tenant, a webhook whose signature could never match.
+- **Five patterns were never installed**, because a page of the same name came first. They have their own names: `webhook-receiver`,
+  `tenant-context`, `tenant-data-access`, `event-store`, `table-partitioning`. Check 11 of `validate-pack-consistency.sh` now refuses two
+  patterns of one name.
+- **103 topics listed sections their pages no longer have**, so a new project was given empty ones. The lists follow the pages.
+- **`session-start.sh`** hides closed drift, counts from the eighth day, and names the command that empties the queue. `statusline.sh` shows
+  the context used again.
+- **`lint-skill-budget.sh` fails when it read nothing**; `gen-memory-catalog.py` and the ownership guard know `docs/decisions` and `docs/adr`.
+
 ### A large change is read by two, and the reviewer fills four rows more (2026-12-24)
 
 A finished large card was built again and read blind, by the page before and after. One reader covered about 60% of its 390 files.

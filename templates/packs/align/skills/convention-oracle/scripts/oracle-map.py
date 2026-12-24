@@ -131,12 +131,28 @@ def read(p):
         return ''
 
 
+def ignored_dirs(root):
+    """Folders git ignores under root (old copies of the repo, backups, tool output): not the project, so not read.
+    .claude, ai and docs are read even when a project keeps them out of git."""
+    try:
+        r = subprocess.run(['git', '-C', root, 'ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
+                           capture_output=True, timeout=60, env=dict(os.environ, GIT_OPTIONAL_LOCKS='0'))
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    if r.returncode:
+        return set()          # not a git checkout: every folder is read
+    out = set(x.rstrip('/') for x in r.stdout.decode('utf-8', 'replace').split('\0') if x.endswith('/') and x != './')
+    return out - {'.claude', '.claude/rules', 'ai', 'docs'}
+
+
 def list_files(root):
+    ignored = ignored_dirs(root)
     out = []
     for d, dirs, files in os.walk(root):
         rd = rel(root, d)
         dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS and not (x.startswith('.') and x not in
-                         ('.github', '.claude', '.storybook', '.circleci', '.gitlab', '.refract-fixture')))
+                         ('.github', '.claude', '.storybook', '.circleci', '.gitlab', '.refract-fixture'))
+                         and (x if rd == '.' else rd + '/' + x) not in ignored)
         for f in sorted(files):
             out.append(f if rd == '.' else rd + '/' + f)
     return out
@@ -2213,6 +2229,13 @@ def self_test():
         write_out(m, outdir)
         back = load_out(outdir)
         check('tsv round trip', len(back['rules']) == len(t['rules']) and len(back['docs']) == len(t['docs']))
+        if shutil.which('git'):
+            old = os.path.join(gitdir, 'local-copy')
+            os.makedirs(old)
+            for p, body in ((os.path.join(old, 'package.json'), '{}\n'), (os.path.join(gitdir, '.gitignore'), 'local-copy/\n')):
+                with open(p, 'w', encoding='utf-8') as fh:
+                    fh.write(body)
+            check('a folder git ignores is not read', not any(x.startswith('local-copy/') for x in list_files(gitdir)))
         check('never wrote into the root', not any(x.endswith('.tsv') for x in list_files(root)))
         rc = main([root, '--out=' + os.path.join(root, 'o')])
         check('--out inside root refused', rc == 2 and not os.path.exists(os.path.join(root, 'o')))

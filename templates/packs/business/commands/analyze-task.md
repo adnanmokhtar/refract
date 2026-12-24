@@ -26,7 +26,7 @@ Search `specs/`, then the board (`/task`'s provider, read-only). A spec exists: 
 - The code: the screens, routes and jobs the idea's nouns already have, and a precedent. A story follows its precedent unless the idea says otherwise.
 - Every portal, role, list, export, print and API where the thing appears. Inherited places are in; one that neither the idea nor the definition settles is a question with the list.
 - What already exists, counted: rows that break the rule, open records that would change, every action on the record.
-- `ai/decisions/`, `ai/architecture.md`, `CLAUDE.md` for the stack.
+- The project's ADRs, `ai/architecture.md`, `CLAUDE.md` for the stack.
 
 All of it goes in `What exists today` (behaviour, precedent, places, data, conflicts) or in `Open questions`, never into an assumption.
 
@@ -78,7 +78,7 @@ By stack: frontend adds screens and state, an accessibility criterion and transl
 
 **`--to-board`**, only after § 5 passes with no question open, through `/task` § *Add mode* steps 3–7. One card per story or epic part, by `user-story.md`: the idea, its own rules renumbered from 1, their cases, and its criteria as `## Acceptance Criteria`; the board's labels; `After: <card>`; `Source: specs/<file>` and the `Spec-ID`. Duplicates are skipped. Cards land in `addTo`, never a pick list, after one confirmation that shows each card's own brief in three lines.
 
-The brief never goes on a card. After `study-before-build.md` § 0's `git check-ignore` line, write under `ops-local/refine/<card-key>/`: `brief.md` (this story only, with a link to the spec, never the whole idea's brief; status `approved`, `approved by <who> <date> (said OK)` after the OK; its decisions as answers; origin list empty), `study.md` (its part of the study) and `requirements.md` (its `R<n>` lines, `open`). Then `task-briefs.py push <card-key>…` (exit codes: `/task` § *Board comments*). Without the flag, offer it at the end.
+The brief never goes on a card. After `study-before-build.md` § 0's `git check-ignore` line, write one file, `ops-local/refine/<card-key>/brief.md`, in the shape of `/task` § 1 (*One file per card*): this story only, with a link to the spec, never the whole idea's brief. Its criteria, with their `R<n>`, are `Done when`; its part of the study is `Where it reaches`; its decisions, and the OK (the role and the date), are answered `Questions`. No study or requirements file beside it. Then `task-briefs.py push <card-key>…` (exit codes: [`task-full.md`](../../../snippets/task-full.md) § *Board comments*). Without the flag, offer it at the end.
 
 ```
 ## /analyze-task: <slug>   [Spec-ID: <slug>-<4char-hash>]

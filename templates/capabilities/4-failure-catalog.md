@@ -92,7 +92,7 @@ Tier 2 context loading adds `ai/failures/_index.md` for "architecture decision" 
 ```markdown
 ## Pre-flight (auto-injected)
 - @file ai/failures/_index.md  ← "have we tried this before?"
-- @file ai/decisions/_decision-index.md
+- @file ai/_decision-index.md
 - @file ai/conventions.md
 ```
 

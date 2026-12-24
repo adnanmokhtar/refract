@@ -37,7 +37,7 @@ Settled questions: [`../precedents/algorithms.md`](../precedents/algorithms.md).
 
 ### V606. Axis round trip (`algorithm-contract-scan` §9)
 
-- **Proof**: the asymmetric point (−33.87, 151.21) crosses every boundary (API, DB, GeoJSON, map) unchanged; a swapped latitude fails `
+- **Proof**: the asymmetric point (−33.87, 151.21) crosses every boundary (API, DB, GeoJSON, map) unchanged; a swapped latitude fails `|lat| ≤ 90` at the boundary
 - `ST_MakePoint(lat, lng)` / `ST_Point(lat, …)`; GeoJSON `coordinates: [lat, lng]`; Mongo `2dsphere` points; Mapbox calls fed `[lat, lng]`; a mapper between a lat-first API (Google, Leaflet) and a lon-first store
 - pass: the asymmetric point unchanged through every hop; a boundary validator rejects `|lat| > 90`; a Leaflet `[lat, lng]` call is the control (§ 24)
 

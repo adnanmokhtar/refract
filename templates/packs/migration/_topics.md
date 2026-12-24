@@ -247,7 +247,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. The V1 and V2 facts 
 - name: draft-phase-adrs
   kind: command
   triggers: { always: true }
-  extracts_from: ai/migration/audits/ + ai/migration/phase-<N>.md
+  extracts_from: ai/migration/audits/ + ai/migration/audits/phase-<N>.md
   fallback: commands/draft-phase-adrs.md   # source-as-fallback
 
 - name: cross-repo-task

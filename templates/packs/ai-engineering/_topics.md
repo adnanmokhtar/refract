@@ -102,7 +102,7 @@ need `llm-gateway-audit` beside them: it holds the call inventory (`llm-sites.py
 
 - name: fine-tuning
   kind: pattern
-  triggers: { grep_evidence: "fine.?tun|lora|peft|adapter|training.?data|\\.jsonl|axolotl|unsloth" }
+  triggers: { grep_evidence: "fine.?tun(e|ed|ing)|\\b(q?lora|peft|axolotl|unsloth)\\b|training.?data|\\.jsonl" }
   extracts_from: _extracted-codebase.md § "AI/LLM integration" (any fine-tune / training pipeline + dataset + eval)
   sections: [ladder, where, data, what_goes_wrong]
   mirror_existing: true

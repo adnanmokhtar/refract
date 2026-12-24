@@ -46,7 +46,6 @@ Open follow-ups:
 
 - "Did we try this approach before?" → grep here first.
 - New team member's first read → 90 days of decisions in one place.
-- `business-auditor` agent → cross-references interactions against project goals to find drift.
 - Performance review for AI-assisted work → measurable record of what shipped.
 
 ## See also

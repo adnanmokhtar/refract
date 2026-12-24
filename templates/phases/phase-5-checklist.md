@@ -27,7 +27,7 @@ Check these by hand after the last audit. A `must` that fails is fixed once and 
 | Each other tool works with `.claude/` absent (N09) | must | adapters on |
 | Telemetry holds no personal data, no secret, no file content, and nothing calls the network (A33) | must | all |
 | Agents that design read `ai/failures/_index.md` first (A29) | must | all |
-| `_session-digest.md` has 300 lines or fewer, `_convention-cheatsheet.md` 200 or fewer | must | all |
+| `_session-digest.md` has 300 lines or fewer, `_convention-cheatsheet.md` 80 or fewer | must | all |
 | `ai/_setup-history.md` has one line for this run | should | all |
 
 REFRESH also ran in this order: backup, extract, detect, merge, write, audit (A25). REFINE also has its verdict in `.claude/_setup-quality.md`.

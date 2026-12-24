@@ -1,5 +1,5 @@
 ---
-name: event-sourcing
+name: event-store
 description: "Pattern: event sourcing with a safe append, readable old events, and views that can be rebuilt"
 kind: ai-pattern
 ---

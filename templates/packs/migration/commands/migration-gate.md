@@ -23,7 +23,7 @@ Its exit code is the verdict. Without the script, check every row of the table b
 
 | Every tier | Standard adds | Heavy adds |
 |---|---|---|
-| `status` is `done`, or `intentional-break` with an ADR file that says Accepted | contract with Inputs, Outputs, Known V1 bugs | all 9 contract sections |
+| `status` is `done`; an `intentional_break:` on it names an ADR file that says Accepted | contract with Inputs, Outputs, Known V1 bugs | all 9 contract sections |
 | `gaps_in` and `gaps_closed` present and equal | short plan | full plan |
 | the row's fields for its status are filled | 10 or more parity cases, `parity_test: passing` | 30 or more, or record and replay |
 | audit exists with a real `auditor_agent_id` (or `rule-only-mode/<tool>/<UTC>`), lists each axis, no `...`, `etc.`, `N+`, `and so on`, `deferred to port-phase parity`, `by audit-by-inspection` | `tolerance.yaml` covers those outputs | perf decisions, each applied one measured |

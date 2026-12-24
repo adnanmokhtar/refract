@@ -44,7 +44,7 @@ async function deliver(id: string) {
 }
 ```
 
-`handleStuck`: a row left in `sending` by a crash also has an unknown outcome. Ask the provider by your reference where it can be asked. Else repeat it when a second copy is harmless (security, codes) and leave it when it is not (marketing, texts that cost money).
+`handleStuck` acts only on a row in `sending` for longer than the send timeout; a finished one, or one another worker is sending now, is left alone. A row left in `sending` by a crash also has an unknown outcome. Ask the provider by your reference where it can be asked. Else repeat it when a second copy is harmless (security, codes) and leave it when it is not (marketing, texts that cost money).
 
 ## Provider webhooks
 

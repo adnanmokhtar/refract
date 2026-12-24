@@ -48,7 +48,7 @@ async function writeRows(imp: Import, spec: ImportSpec) {
   await imports.finish(imp.id);                                          // counts come from the waiting table
 }
 
-// A cell that goes back into a CSV or XLSX.
+// A cell that goes back into a CSV or XLSX. `readFile` drops this quote again, or a repaired "+2010…" is stored with it.
 export const safeCell = (v: string) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
 ```
 

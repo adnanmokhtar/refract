@@ -131,7 +131,7 @@ git is the way back. No git: offer `git init` and a commit.
 | ENHANCE-extend | Full setup, no flag: the common case | The same, and each `_study-existing-report.md` row is settled; the project's richer file wins |
 | REFRESH | `--refresh` | Backup, extract, study; every flagged row is APPLIED or recorded in the ledger |
 | REFINE | `--refine` | Deepens shallow project-specific blocks only |
-| UPGRADE | `--upgrade` | `~/.claude/scripts/migrate-setup.sh "$TARGET_REPO"` before step 2, then REFRESH |
+| UPGRADE | `--upgrade` | `~/.claude/scripts/migrate-setup.sh v1-to-v2 "$TARGET_REPO"`, read its list, again with `--apply`, before step 2; then REFRESH |
 
 A row you decide not to apply goes in `.claude/_refresh-decisions.md` with its reason (sheet § *The ledger*), never only in the chat.
 

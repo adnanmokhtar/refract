@@ -9,21 +9,21 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § "Cross-cutting concerns" + § Auth + § "Anti-patterns" + ai/failures/_index.md if exists
-  sections: [persona, owasp_checklist_for_this_stack, auth_review_for_this_app, signal_specific_checks, output_format]
+  sections: [method, contract, halt_conditions, what_to_judge, the_production_bar, output, lenses]
   fallback: agents/security-auditor.md
 
 - name: api-security-reviewer
   kind: agent
   triggers: { api_surface_detected: true }
   extracts_from: _extracted-codebase.md § "API surface" (endpoints + OpenAPI/GraphQL + object-ownership + role gates)
-  sections: [persona, api_top10_checklist, graphql_checks, output_format]
+  sections: [contract, halt_conditions, before_you_start, checklist_owasp_api_security_top_10_2023, what_refutes_a_finding, output]
   fallback: agents/api-security-reviewer.md
 
 - name: llm-security-reviewer
   kind: agent
   triggers: { llm_usage_detected: true }
   extracts_from: _extracted-codebase.md § "AI/LLM integration" (prompt assembly + tool/function calling + RAG + output sinks + agent loops)
-  sections: [persona, llm_top10_checklist, output_format]
+  sections: [contract, judge_mode_over_llm_trust_scan_and, halt_conditions, before_you_start, checklist_owasp_top_10_for_llm_applications, what_refutes_a_finding, output]
   fallback: agents/llm-security-reviewer.md
   cite_evidence: strict
 
@@ -31,21 +31,21 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: agent
   triggers: { auth_scheme_detected: true }
   extracts_from: _extracted-codebase.md § Auth + sample guards/middleware
-  sections: [persona, scheme_in_use, guard_chain, token_handling, refresh_strategy, output_format]
+  sections: [contract, halt_conditions, before_you_start, authn_checklist, authz_checklist, attack_surface, what_refutes_a_finding, output]
   fallback: agents/auth-reviewer.md
 
 - name: tenant-isolation-reviewer
   kind: agent
   triggers: { signal_confirmed: multi-tenant }
   extracts_from: _extracted-codebase.md § "Cross-cutting concerns" § multi-tenant + _extracted-idioms.md (repo base — auto-tenant-filter)
-  sections: [persona, premise, halt_conditions, isolation_contract, probe_kit, places_to_audit, escape_hatch_audit, layer2_grading, output_format, hard_rules, sibling_boundaries]
+  sections: [contract, halt_conditions, before_you_start, probe_kit, what_is_easy_to_miss, grading_the_below_app_layer, output]
   fallback: agents/tenant-isolation-reviewer.md
 
 - name: data-privacy-reviewer
   kind: agent
   triggers: { signal_confirmed_any: [compliance, pii, payment] }
   extracts_from: _extracted-codebase.md § "Data model" (PII/PHI fields + classification tags) + § "Cross-cutting concerns" § compliance + collection/log/analytics/third-party-SDK sinks + configured jurisdiction(s)
-  sections: [persona, pii_inventory, dataflow_egress_checklist, regulation_mapping, output_format]
+  sections: [contract, halt_conditions, before_you_start, checklist, the_duty_to_cite, what_refutes_a_finding, output]
   fallback: agents/data-privacy-reviewer.md
   cite_evidence: strict
 
@@ -53,7 +53,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: pattern
   triggers: { auth_scheme_detected: true }
   extracts_from: _extracted-codebase.md § Auth + sample login/refresh handlers
-  sections: [overview, scheme, token_lifecycle, guard_application, refresh_handling, logout, examples_from_codebase, pitfalls]
+  sections: [login_and_refresh, password_reset, password_hashing, mfa_and_passkeys, csrf, forbidden]
   mirror_existing: true
   fallback: ai-patterns/auth-flow.md
 
@@ -61,7 +61,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: pattern
   triggers: { signal_confirmed_any: [multi-tenant, payment, compliance] }
   extracts_from: _extracted-codebase.md § Auth + § "Cross-cutting concerns"
-  sections: [overview, principles_for_this_app, deny_by_default_examples, secret_handling, audit_trail]
+  sections: [boundaries, example, order_of_work, forbidden]
   fallback: ai-patterns/zero-trust.md
 
 - name: tenant-isolation
@@ -76,7 +76,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: rule
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Auth + § "Cross-cutting concerns" + dynamic/feedback-learned.md
-  sections: [project_specific_first, secret_management, input_validation_rule, auth_decorators_required, signal_specific_rules, never_log_secrets]
+  sections: [project_specific_first, must, must_not]
   mirror_existing: true
   fallback: _examples/security-principles.md
 
@@ -121,7 +121,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: dependency-vuln-check
   kind: command
   triggers: { always: true }
-  sections: [premise, closure_verbs, mechanical_halt, phases, report_format, hard_rules]
+  sections: [phase_1_understand, phase_2_organize, phase_3_retrieve, phase_4_generate, phase_6_validate, output_format, what_to_do_next]
   fallback: commands/dependency-vuln-check.md   # the source IS the fallback (per phase-4.2-apply.md step 2): the prior `stub-from-sections` had no `sections:` list, so a no-signal project received an empty skeleton instead of a command
 
 - name: injection-scan

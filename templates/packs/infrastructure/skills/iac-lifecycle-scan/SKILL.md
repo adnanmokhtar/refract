@@ -53,9 +53,10 @@ Safe: throwaway roots (TTL tag, per-PR name), unless the same module default rea
 On a **copy**, never the repo, with fake provider keys and skip flags in an override file, all cloud variables unset:
 
 ```
-cp -R <root> "$SCAN/stack" && cd "$SCAN/stack"          # delete the backend block in the copy
-terraform init -backend=false && terraform plan -refresh=false -out=p && terraform show -json p > "$SCAN/plan.json"
-jq -r -f scripts/plan-joins.jq "$SCAN/plan.json"        # class · address · detail
+SCAN="${SCAN:-$(mktemp -d "${TMPDIR:-/tmp}/iac.XXXXXX")}"
+cp -R <the folder that holds the root and its local modules> "$SCAN/stack"; T="$SCAN/stack/<root>"     # delete the backend block in the copy
+terraform -chdir="$T" init -backend=false && terraform -chdir="$T" plan -refresh=false -out=p && terraform -chdir="$T" show -json p > "$SCAN/plan.json"
+jq -r -f scripts/plan-joins.jq "$SCAN/plan.json"        # from this skill's folder: class · address · detail
 ```
 
 A data source that calls the cloud: `blocked (data source <address>)`. Rows `VIS` and `APIGW` belong to `serverless-reliability-scan`, `BUCKET-NO-VERSIONING` to `dr-audit` §7.

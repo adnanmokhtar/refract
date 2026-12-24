@@ -42,7 +42,7 @@ Every number comes from `.claude/skills/unit-cost-probe/scripts/bill-lane.py` (`
 |---|---|
 | which cost column was read | `columns <export>` |
 | sums, and whether the month is whole | `summary <export> --by service|sku|resource|tag:<key> --period YYYY-MM` |
-| tagged, mis-tagged, untagged, untaggable | `attribution <export> --required-keys <keys> --allowed <key>=<v1|v2> --untaggable <list>` |
+| tagged, mis-tagged, untagged, untaggable | `attribution <export> --required-keys <keys> --allowed '<key>=<v1|v2>' --untaggable <file>` |
 | rate, usage, mix | `split <export> --base YYYY-MM --cur YYYY-MM --by sku|service` |
 | commitments and what ends | `commitments <export> --period YYYY-MM [--expiry <inventory> --as-of <date> --within-days 90]` |
 

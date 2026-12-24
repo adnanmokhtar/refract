@@ -1,11 +1,11 @@
 ---
 description: "Commit gate on the STAGED files, just before git commit: the project's own lint, type check and tests (stops on red), secrets, missing tests, one review, a change brief. Refuses the commit on any blocker and edits nothing. Not for a branch (/review-changes) or a repo pulse (/check-health)."
-allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
+allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ---
 
 # /pre-commit
 
-May this commit be made? Scope: `git diff --cached`. Nothing staged: say so and stop. It writes no file and fixes nothing.
+May this commit be made? Scope: `git diff --cached`. Nothing staged: say so and stop. It fixes nothing and writes only the one-line notes named at the end.
 
 ## 1. The project's own checks, first
 
@@ -23,8 +23,8 @@ Run the lint, type check and test commands the project declares (`package.json`,
 ## 3. One review
 
 - `code-reviewer` on the staged diff.
-- The readers a file kind needs are in [`review-changes.md`](review-changes.md) § Category-based. That page is the one source; read the row there and never keep a second list. Any staged path may match: screens, schema, tests, access, CI, containers, infrastructure, AI prompts.
-- The code-quality detectors by signal: the same page, § Code-quality detectors (this pack), by signal on the changed lines. Staged lines only.
+- The readers a file kind needs are in [`review-changes-full.md`](../../../snippets/review-changes-full.md) § *The panel*. That table is the one source; read the row there and never keep a second list. Any staged path may match: screens, schema, tests, access, CI, containers, infrastructure, AI prompts.
+- The code-quality detectors by signal: [`review-changes.md`](review-changes.md) § Code-quality detectors (this pack), by signal on the changed lines. Staged lines only.
 
 Their rows are candidates until you have tried to break them ([`refute-before-report.md`](../../../snippets/refute-before-report.md)). A fault on a line not staged is Pre-existing and never blocks. Not installed, or did not return: `UNREVIEWED(<axis>)`, and the gate is incomplete. A stand-in check is written `inline:<skill>`.
 

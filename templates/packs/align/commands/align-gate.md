@@ -18,7 +18,7 @@ Halt with the reason unless: `ai/align/plan.md` has phase N; the ledger has rows
 ## 2. Run
 
 ```bash
-V=$(command -v validate-align-artifacts.sh || echo scripts/validate-align-artifacts.sh)
+V="$HOME/.claude/scripts/validate-align-artifacts.sh"
 G=$(find .claude/skills -path '*/find-and-align/scripts/align-sweep-gate.py' 2>/dev/null | head -1)
 TM=$(find .claude/skills -name token-map.py -path '*design-token-audit*' 2>/dev/null | head -1)
 RUN=$(mktemp -d "${TMPDIR:-/tmp}/align-gate.XXXXXX"); export GIT_OPTIONAL_LOCKS=0

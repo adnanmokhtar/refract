@@ -114,6 +114,7 @@ PY
   done
 done <<< "$(find . -path ./.git -prune -o -name SKILL.md -type f -print 2>/dev/null | grep -v '/tests/')"
 
+[ "$N" -gt 0 ] || fail "no SKILL.md could be read: nothing was checked"
 if [ "$ERRORS" -eq 0 ]; then
   green "✓ skill budget: $N skills, largest is $BIGGEST_NAME at $BIGGEST/$MAX_LINES lines; every sidecar resolves and is cited"
   exit 0

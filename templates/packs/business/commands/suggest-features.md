@@ -18,11 +18,11 @@ Compare the whole product with what this business needs, and write a file of mis
 
 ## 1. Read
 
-- The domain, from `ai/business-domain.md`, the entities and `business-domains/<domain>/`. Unclear: ask once, never guess.
+- The domain, from `ai/business-domain.md`, the entities and `~/.claude/templates/business-domains/<domain>/`. Unclear: ask once, never guess.
 - `ai/users-and-personas.md` (missing: go on, and print `Not validated: personas, reach inferred`), `ai/project-goals.md`, `ai/roadmap.md`, `ai/business-rules.md`. A candidate against a recorded rule is named as such.
 - What people keep asking: the board's last 60 days (`/task`'s provider, read-only) and the FEATURE REQUEST lines in `ai/_history.md`.
 - **What exists, from the code:** routes, modules, entities, admin screens, integrations. One row each: `capability | surface | full / partial / stub`.
-- `business-domains/<domain>/feature-checklist.md`, with its lists "Things v1s commonly miss" and "Things often over-built". Cite the section.
+- That folder's `feature-checklist.md`, with its lists "Things v1s commonly miss" and "Things often over-built". Cite the section.
 
 ## 2. Compare, rank, write
 

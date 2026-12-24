@@ -36,7 +36,7 @@ next:       /business-fix (graded rows) · the owner named in § Routed (routed 
 
 1. **The project's rules come first.** Read `ai/business-rules.md` and `ai/business-rules-history.md`. What a recorded rule asks for is the business's decision, not a finding. When code and rule disagree, quote both. A diff that changes a rule and leaves either file untouched is an IMPORTANT finding (`.claude/templates/snippets/study-before-build.md` § 8).
 2. **Where rows come from.** Given rows: judge those. Given files (an audit's share): read them whole, write down everything wrong, then put the questions you were given to every place they apply; return every fault with its `path:line`, and the places you cleared. A diff or one feature: run the detectors it touches through the Skill tool, on the server code. A § printed `blocked`, `N/A` or `Live, unreviewed` stays so.
-3. **Refute first,** with [`refute-before-report.md`](../../../snippets/refute-before-report.md) and [`precedents/business.md`](../../../snippets/precedents/business.md). Restate the row: the written rule and its source (or `UNDECLARED`), the way in, the `file:line`, the input, the proof (grep its V-number in [`proof-oracles.md`](../../../snippets/proof-oracles.md)). A rounding level, legal period, chain rule or business day with no dated source is dropped.
+3. **Refute first,** with [`refute-before-report.md`](../../../snippets/refute-before-report.md) and [`precedents/business.md`](../../../snippets/precedents/business.md). Restate the row: the written rule and its source (or `UNDECLARED`), the way in, the `file:line`, the input, the proof (grep its V-number in the folder beside [`proof-oracles.md`](../../../snippets/proof-oracles.md)). A rounding level, legal period, chain rule or business day with no dated source is dropped.
 4. **Then the limits.** For each limit on money, stock or a balance, name the layer: database check, trigger or unique index; guard in the model; check in a service; a test; or **NOWHERE**. A guard that was never tried at its edge is `edge: UNVERIFIED`.
 
 | Must hold | Try | Why a simple guard fails |
@@ -75,7 +75,7 @@ the block below, with ONE JSON object: `{"schema": "refract/findings/v1", "run_i
 "domain/<class>", "file": "<path>", "line": <n>, "claim": "When <condition>, <file:line> produces
 <wrong outcome> instead of <expected>"}]}` — `[]` when you found nothing. `persist-review.sh` stamps
 that object; without it the card is refused ("returned no findings object — dispatch it again").
-`templates/snippets/card-run-record.md` § 4.
+[`card-run-record.md`](../../../snippets/card-run-record.md) § 4.
 
 ```
 /domain-model-auditor: <scope>

@@ -71,7 +71,7 @@ TEST_GLOBS = ["**/test/**", "**/tests/**", "**/__tests__/**", "**/spec/**", "**/
 DEFAULT_ROLES = {
     "product-analyst": ["ai/runs/*/requirements.md", "ai/runs/*/quality-attributes.md", "ai/product/**"],
     "architect": ["ai/runs/*/design.md", "ai/runs/*/quality-attributes.md", "ai/runs/*/threat-model.md",
-                  "ai/decisions/**", "ai/runtime/perf-budgets.md"],
+                  "ai/decisions/**", "docs/decisions/**", "docs/adr/**", "ai/runtime/perf-budgets.md"],
     "test-engineer": ["ai/runs/*/test-plan.md", "ai/runs/*/acceptance.json", ".claude/holdouts/**"] + TEST_GLOBS,
     "ux-designer": ["ai/runs/*/ux.md", "ai/design/**"],
     "doc-writer": ["docs/**", "CHANGELOG*", "README*", "CONTRIBUTING*", "mkdocs.yml", "mkdocs.yaml",

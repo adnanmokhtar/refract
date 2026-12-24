@@ -47,7 +47,7 @@ g '5 where each probe notifies'
 rg -n --pcre2 '\balertChannels\s*:|\bnew\s+\w+AlertChannel\s*\(|\bmessage\s*=\s*"[^"]*@[\w-]+|\balert_policy\b|\bnotification_channels\b' "${PROBE_PATHS[@]}"
 RULE_DIRS=(); while IFS= read -r d; do RULE_DIRS+=("$d"); done < <(rg -l --pcre2 'probe_success' -g '*.{yml,yaml}' "${X[@]}" . | xargs -n1 dirname 2>/dev/null | sort -u)
 g '5 alert rules on a probe series (also reads = gated on a white-box metric)'
-[ ${#RULE_DIRS[@]} -gt 0 ] && { if [ -f "$RI" ]; then python3 "$RI" "${RULE_DIRS[@]}" --format=json > "$T/rules.ndjson"; echo "rule-inventory exit $?"; python3 -c 'import json, sys
+[ ${#RULE_DIRS[@]} -gt 0 ] && { if [ -f "$RI" ]; then python3 "$RI" "${RULE_DIRS[@]}" --format=json > "$T/rules.ndjson" 2> "$T/ri.err"; echo "rule-inventory exit $?"; grep -v '^rule-inventory: [0-9]* alerts, ' "$T/ri.err" >&2; python3 -c 'import json, sys
 for l in open(sys.argv[1]):
     r = json.loads(l); m = r.get("metrics") or []
     if r.get("kind") != "alert" or not any(x.startswith("probe_") for x in m): continue

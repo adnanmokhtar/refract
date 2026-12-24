@@ -16,7 +16,7 @@ From `ai/finops/attribution.md` or a policy file; ask what is missing, as `askPo
 ## 2. Two halves
 
 - **Code, always.** Run `allocation-scan` §1 to §4 with the policy: plans after defaults and modules, pod templates and namespaces in every environment, create lines in runbooks. A resource made from code with no key is a gap in the module, not in the resource.
-- **Money, with `--export`.** `python3 -I .claude/skills/unit-cost-probe/scripts/bill-lane.py columns <export>`, then `attribution <export> --required-keys <keys> --allowed <key>=<v1|v2> --untaggable <list>`. Never pull the bill yourself. No export: `NOT-RUN (no billing export)`; do not put a resource count in its place.
+- **Money, with `--export`.** `python3 -I .claude/skills/unit-cost-probe/scripts/bill-lane.py columns <export>`, then `attribution <export> --required-keys <keys> --allowed '<key>=<v1|v2>' --untaggable <file, one service or type a line>` (the quotes keep the shell from reading `|` as a pipe). Never pull the bill yourself. No export: `NOT-RUN (no billing export)`; do not put a resource count in its place.
 
 Four categories, each with its own fix:
 
