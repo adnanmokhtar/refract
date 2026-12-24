@@ -81,6 +81,7 @@ def tpl: if .kind == "CronJob" then (.spec.jobTemplate.spec.template // {}) elif
 def ps: (tpl.spec // {});
 def everyc: (ps.containers // [])[], (ps.initContainers // [])[];
 JQEOF
+[ -n "$JQLIB" ] || { printf 'NOT-RUN: this shell could not write a here-document; run from a folder it can write to\n' >&2; exit 4; }
 
 # ---------------------------------------------------------------- self-test ----------------------
 if [ "$SELFTEST" -eq 1 ]; then

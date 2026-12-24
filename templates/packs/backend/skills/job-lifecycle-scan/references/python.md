@@ -1,0 +1,6 @@
+# Python schedulers and queues: defaults
+
+**Celery.** Arguments are JSON unless a serializer is set to pickle, which sends the whole object. A task that raises ends as FAILURE; it is retried when `autoretry_for` or `self.retry` covers the error. A task called by name (`send_task`, `.s()`, a beat entry's `args`) is not checked against its signature: compare every sender with the parameters. `Model.objects.get` raises `DoesNotExist`; `.filter().first()` returns `None`. `ignore_result=True` with a later `AsyncResult(...).get()` or status poll never sees a result. Beat sends on time whatever the last run did, so a slow task overlaps. No `timezone` means UTC; Django's `CELERY_` settings may set it.
+**APScheduler 3.** `max_instances=1`: it does not overlap itself, so report only an override. `misfire_grace_time` is 1 second: a run later than that is skipped, so a restart, a busy pool or a paused scheduler drops it. A memory job store forgets everything on restart. The grace time may be set on the job, in `job_defaults` or on the scheduler: read all three.
+**FastAPI / Starlette.** `BackgroundTasks` run after the response and in memory: a raise leaves a 200, a restart loses the work.
+**Django.** A signal or `save()` hook that enqueues can run before the row is visible; `transaction.on_commit` clears that (database's class).

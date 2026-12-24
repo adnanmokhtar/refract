@@ -77,19 +77,18 @@ declare -a TRACKS=()
 # artifacts were installed. Measured on a live multi-tenant seller portal handling bearer
 # tokens, refresh rotation and payment configuration: 0/6 agents, 0/4 commands, 0/1 rules,
 # 0/3 ai-patterns, 0/4 skills. A track that cannot produce a gap row is not a default, it is
-# an absence. scripts/lint-track.sh § universal-track parity now pins this list against the
-# phase files so the two cannot drift apart again.
-trace "universal: delivery, security, code-quality, business, learning, documentation, testing"
+# an absence.
+# FIVE, as those pages and templates/packs/_registry.md say. `business` and `testing` stood here too,
+# so a repo with no test and no money in it got both packs whole; each now needs its signal, below.
+trace "universal: delivery, security, code-quality, learning, documentation"
 # `delivery` is ALWAYS-ON and FIRST: it owns the bare /add-feature (the cross-stack run orchestrator,
 # architecture proposal Phase 4); phase-4.2 applies tracks in this order, so a stack pack's
 # add-feature.md lands beside it as the add-feature.<stack>.md lane preset, never in its place.
 add delivery
 add security
 add code-quality
-add business
 add learning
 add documentation
-add testing
 
 # ---------- Read package.json once if it exists ----------
 PKG="$TARGET/package.json"
@@ -373,12 +372,29 @@ elif [[ $FRONTEND -eq 1 ]]; then
   add performance
 elif [[ $HAS_DB -eq 1 ]]; then
   # A project with a database is exactly where a per-row query, a re-read or a usually-empty
-  # poll costs the most, and the standards gate's Step 1b performance review needs this pack to
+  # poll costs the most, and the full gate's performance review needs this pack to
   # run at all. Keyed on the database alone: BACKEND is never set for a Spring/JPA or a stdlib Go
   # service, and those got the database pack but no performance review.
   trace "a database — adding performance (the standards gate's performance review runs from it)"
   add performance
 fi
+
+# ---------- Testing, business: from the file names ----------
+# Testing: a test file, a test folder or a runner's config. Business: a file or folder named for
+# money, orders, tenants or a domain model. Names are enough: both packs read the code themselves.
+_paths=$(find "$TARGET" -maxdepth 7 \( -name node_modules -o -name .git -o -name vendor -o -name dist -o -name build -o -name .venv \
+           -o -name venv -o -name .claude -o -path "$TARGET/ai" -o -name coverage \) -prune -o -type f -print 2>/dev/null \
+         | sed "s|^$TARGET/||" || true)
+if grep -qE '(^|/)(tests?|__tests__|specs?|e2e|cypress)/|[._-](test|spec|cy)\.[a-z]+$|(^|/)test_[^/]*\.py$|_test\.(go|py|dart|exs)$|_spec\.rb$|Tests?\.(java|kt|cs|php)$|(^|/)(jest|vitest|playwright|cypress|karma)\.config\.|(^|/)(pytest\.ini|phpunit\.xml|conftest\.py)' <<<"$_paths" \
+   || has_dep jest || has_dep vitest || has_dep mocha || has_dep '@playwright/test' || has_dep cypress; then
+  trace "tests or a test runner → testing"
+  add testing
+fi
+if grep -qiE '(^|/)(domain|entities|models?)/|\.(entity|aggregate|model)\.[a-z]+$|(^|[/._-])(billing|invoices?|payments?|orders?|pricing|prices?|subscriptions?|wallets?|ledgers?|checkout|refunds?|payouts?|tenants?|accounting)([/._-]|$)|(billing|invoice|payment|order|pricing|subscription|wallet|ledger|tenant)[a-z]*\.(java|kt|cs|rb|php|swift|dart|py|go)$' <<<"$_paths"; then
+  trace "domain model, money or tenant files → business"
+  add business
+fi
+unset _paths
 
 # ---------- AI engineering ----------
 # A product that calls an LLM. There was no rule at all until 2026-10-19, so the pack was never
@@ -746,7 +762,7 @@ unique_sorted=$(printf '%s\n' "${TRACKS[@]}" | sort -u)
 # PROPOSAL once the project has a track list: with --write or --selected, the answer is the
 # project's own tracks plus the always-on ones, and anything else detected is listed for a person
 # (the profile's managed block and the decisions ledger), never installed by the refresh.
-UNIVERSAL_TRACKS="delivery security code-quality business learning documentation testing"
+UNIVERSAL_TRACKS="delivery security code-quality learning documentation"
 PROPOSED=""
 _profile="$TARGET/.claude/codebase-profile.md"
 if [[ ( $WRITE -eq 1 || $SELECTED -eq 1 ) && -f "$_profile" ]] \

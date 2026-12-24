@@ -26,7 +26,7 @@
 #      A fenced key-block dispatched to a named skill may only use keys that skill's
 #      `## Inputs` declares. Measured at HEAD 5ffd22b: 114 uniquely-named skills, 11 with a
 #      parseable `## Inputs`, 1 real caller handoff site, 0 findings. BE HONEST ABOUT THE REACH:
-#      this is a regression lock on exactly ONE edge — templates/phases/phase-2-profile.md:176
+#      this is a regression lock on exactly ONE edge — templates/phases/phase-2-profile.md § 2.0.a Shape and members
 #      handing repo_shape / shape_signal / members / name / root / manifest to
 #      extract-codebase-overview. Reconstructing the defect state (HEAD's caller block against
 #      that skill's `## Inputs` as it stood at 2e77692, which declared only project_root /

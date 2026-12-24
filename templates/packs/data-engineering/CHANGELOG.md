@@ -6,6 +6,16 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 3.0.0 (2026-12-23)
+
+The pack catches the same classes from far less text.
+
+- **`/audit-data-quality`** holds every class as a short question, grouped by kind of file. Up to about 60 files one reader opens each file whole and puts its group's questions to it, each pipeline apart; above that the scripts run first and the files are split among at most four readers. New at the end: one row, one delete and one late change are followed from the source to the last reader.
+- **Skills** are one page each. The search patterns are unchanged and moved to `scripts/<skill>.sh`, over a shared `incremental-load-scan/scripts/data-lib.sh`. The § numbers and class ids are the same. Version and engine tables are in `references/`.
+- **Commands, agents, the rule and the patterns** say each thing once. No command, agent or skill was removed, and every closure verb is kept. `@analytics-engineer` now has a contract block, as a writer.
+- **Fallbacks:** `_topics.md` names the source file of each topic; the copies under `_examples/` are no longer read.
+- Descriptions of the commands and detectors open with what a person asks for.
+
 ## 2.1.0 — 2026-12-21
 
 - **askPolicy.** The pack's "asks the user / STOPS and asks" lead-ins now name the project's `askPolicy` (`templates/snippets/ask-policy.md`): it decides which of the listed points are asked, and when — at the start, or parked with their piece mid-run. Each line keeps the decision it is about; what that snippet's § 6 reserves (data deleted, production, money moved, a live migration, a one-way door) is asked under any policy.

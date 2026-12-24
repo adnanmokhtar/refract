@@ -42,134 +42,134 @@ Columns: **Command** (with its arg signature shown in the example) · **Summary*
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/align` | Enforce conventions the project ALREADY has, project-wide or across several areas. | `--plan`, `--from-audit`, `--status`, `--resume`, `--reset`, `--refresh`, `--ignore-ledger`, `--re-audit`, `--restart`, `--dry-run`, `--strict`, `--quiet`, `--allow-dirty`, `--max-parallel=<N>`, `--focus=<list>`, `--exclude=<scope>`, `--surface-blockers` | `/align the orders module` |
-| `/audit` | Rank what is WRONG with code that already exists, across eight engineering axes at once. | `--target-rps=<N>`, `--target-p95=<ms>`, `--plan-only`, `--assess`, `--target-vitals=<spec>`, `--target-cold-start=<ms>`, `--target-startup=<ms>`, `--target-bundle=<bytes>`, `--focus`, `--status`, `--resume`, `--reset`, `--refresh`, `--re-audit`, `--restart`, `--ignore-ledger`, `--dry-run`, `--strict`, `--quiet`, `--allow-dirty`, `--max-parallel=<N>`, `--surface=<list>`, `--concern=<list>`, `--exclude=<scope>`, `--surface-blockers`, `--skip-p4` | `/audit --target-rps=50000 --target-p95=120` |
-| `/delegate` | Dispatch ONE bounded coding task to a different AI coding CLI, then review its diff and land it. | `--to=<cli>`, `--read-only`, `--gate=<cmd>`, `--model=<id>`, `--session=<id>`, `--max-rounds=<N>`, `--plan`, `--files=<globs>`, `--allow-dirty`, `--timeout=<dur>`, `--dry-run`, `--repo` | `/delegate "extract the retry/backoff duplication in src/clients/ into one helper" --to=codex --gate="npm test"` |
-| `/do` | Route one natural-language request to the right specialized command, then run it. | `--route-only`, `--ask` | `/do enhance the sidebar with cleaner padding` |
+| `/align` | Use when asked to apply a convention the project ALREADY has, across the project or several areas… | `--from-audit`, `--plan`, `--dry-run`, `--status`, `--focus=<list>` | `/align the orders module` |
+| `/audit` | Use when asked to audit, assess or harden existing code on several axes at once: architecture… | `--target-rps=<N>`, `--target-p95=<ms>`, `--plan-only`, `--assess`, `--focus=<list>`, `--strict`, `--skip-p4`, `--max-parallel=<N>`, `--no-boot-check`, `--allow-dirty`, `--status`, `--target-vitals=<spec>`, `--surface=<list>`, `--exclude=<scope>` | `/audit [<scope>] [--target-rps=<N>] [--target-p95=<ms>] [--plan-only \| --assess]` |
+| `/delegate` | Hand ONE bounded coding task to a different AI coding CLI, then review its diff. | `--to=<cli>`, `--read-only`, `--gate=<cmd>`, `--model=<id>`, `--session=<id>`, `--max-rounds=<N>`, `--files=<globs>`, `--allow-dirty`, `--timeout=<dur>`, `--dry-run`, `--plan` | `/delegate "extract the retry duplication in src/clients/ into one helper" --to=codex --gate="npm test"` |
+| `/do` | Route one natural-language request to the right specialized command, then run it. | `--route-only` | `/do enhance the sidebar with cleaner padding` |
 | `/merge-to` | Merge open PRs into the branch a person names, after checking what they break together — migration… | `--dry-run` | `/merge-to staging — 4 merged · 1 open fix · ready for your word` |
-| `/optimize` | Diagnose architecture first, then sweep code quality and measured performance. | `--plan`, `--status`, `--resume`, `--reset`, `--refresh`, `--ignore-ledger`, `--re-audit`, `--restart`, `--dry-run`, `--strict`, `--quiet`, `--allow-dirty`, `--max-parallel=<N>`, `--focus=<list>`, `--exclude=<scope>`, `--surface-blockers` | `/optimize the orders module` |
-| `/polish` | Introduce finish the project does not have yet, on the axis its PROJECT_KIND dictates. | `--plan`, `--direction`, `--status`, `--resume`, `--reset`, `--refresh`, `--ignore-ledger`, `--re-audit`, `--restart`, `--dry-run`, `--allow-dirty`, `--max-parallel=<N>`, `--focus=<list>`, `--exclude=<scope>`, `--no-iterate`, `--surface-blockers`, `--stack=<override>` | `/polish the orders module` |
-| `/refactor` | Apply the closed Fowler verb set to ONE named file, module, or symbol. | `--plan`, `--dry-run`, `--allow-dirty`, `--status`, `--resume`, `--strict`, `--quiet`, `--phase-base=<git-ref>`, `--ledger=<path>` | `/refactor [<scope>]` |
-| `/refine-prompt` | Turn a rough idea, one-liner, or ticket into an execution-ready prompt file. | `--interview` | `/refine-prompt "<rough idea>"` |
-| `/roadmap` | Map what is INTENDED but not yet built, then phase the build order. | `--goal`, `--build`, `--status`, `--refresh`, `--dry-run`, `--allow-dirty`, `--max-parallel=<N>`, `--exclude=<scope>`, `--no-table-stakes` | `/roadmap the payments domain` |
-| `/scaffold-project` | Generate a working codebase from nothing, up to a booting dev server. | `--name=<repo-name>`, `--into=<path>`, `--stack=<key>`, `--no-claude-orchestration`, `--no-prompt`, `--dry-run` | `/scaffold-project "<idea-or-refined-spec-path>"` |
-| `/setup-project` | Install or refresh the Claude orchestration layer for a repo. | `--mode`, `--refine`, `--refresh`, `--include`, `--no-adapters`, `--upgrade`, `--health`, `--validate-schemas`, `--diff`, `--max-subagents=<N>` | `/setup-project --upgrade` |
-| `/setup-project-adapters` | Re-sync tool adapters so every enabled CLI offers the same surface as Claude Code here. | — | `/setup-project-adapters` |
-| `/setup-project-health` | Read-only report on whether this repo's /setup-project artifacts have drifted or gone stale. | — | `/setup-project-health` |
+| `/optimize` | Use when asked to optimize, clean up or speed up code across a project or several areas - 'optimize… | `--focus`, `--plan`, `--dry-run`, `--status` | `/optimize the dashboard --focus=performance` |
+| `/polish` | Use when asked to polish, finish or tidy a surface that works but feels unfinished: 'polish the… | `--direction`, `--focus`, `--plan`, `--dry-run`, `--status` | `/polish the dashboard --direction="cleaner padding, stronger CTA"` |
+| `/refactor` | Use when asked to extract, rename, flatten, split or move one named file, module or symbol without… | `--dry-run`, `--plan`, `--status`, `--resume` | `/refactor src/orders/service.ts` |
+| `/refine-prompt` | Turn a rough idea, one-liner or ticket into a prompt file that is ready to run, and name the… | `--interview`, `--no-prompt` | `/refine-prompt "<rough idea>" [--interview] [--no-prompt]` |
+| `/roadmap` | Find what is still missing to finish the project, then plan the order to build it. | `--goal`, `--build`, `--status`, `--refresh`, `--dry-run`, `--exclude=<areas>`, `--no-table-stakes`, `--allow-dirty`, `--max-parallel=<N>` | `/roadmap [<scope>] [--goal "<intent>"] [--build [<N>]] [--status]` |
+| `/scaffold-project` | Use for 'new project', 'from scratch', 'greenfield', 'build a product from nothing', or an ai/ideas… | `--name=<repo>`, `--stack=<key>`, `--no-prompt`, `--dry-run`, `--no-install`, `--no-claude-orchestration` | `/scaffold-project "<idea, or ai/ideas/<YYYYMMDD>-<slug>.md>"` |
+| `/setup-project` | Use to 'set up Claude here', 'analyze this codebase and generate tooling', 'refresh my setup'… | `--create`, `--dry-run`, `--yes`, `--include=<pack>`, `--tools=<list>`, `--no-adapters`, `--lightweight`, `--max-subagents=<N>`, `--diff`, `--health`, `--include-runbooks` | `/setup-project ["<intent>"] [flags]` |
+| `/setup-project-adapters` | Use for 'add Cursor / Windsurf / Cline support to this repo', 're-sync the adapters', 'push my rule… | — | `/setup-project-adapters [<tool>...]` |
+| `/setup-project-health` | Use for 'is my setup stale', 'check setup health', 'are the conventions still in sync with the… | — | `/setup-project-health` |
 | `/task` | Execute ONE tracker item end to end, close it against its requirement list, and write its status… | `--drain`, `--path` | `/task <ref> \| plan <ref> \| refine \| add <source> \| status \| next --drain [--path=full] [test word] [«من غير كومنت»]` |
-| `/unify-surfaces` | Consolidate every instance of ONE surface type behind ONE canonical shared implementation, app-wide. | `--surfaces=<list>`, `--status`, `--resume`, `--reset`, `--refresh`, `--re-audit`, `--restart`, `--ignore-ledger`, `--dry-run`, `--allow-dirty`, `--max-parallel=<N>`, `--exclude=<scope>`, `--exclude-consumer=<glob>`, `--surface-blockers`, `--no-iterate`, `--canonical=<category>`, `--keep-ad-hoc=<glob>`, `--validation-library=<name>` | `/unify-surfaces --surfaces=tables,filters` |
-| `/upgrade-dep` | Upgrade one dependency, framework or runtime to a named version — any ecosystem, any stack. | `--runtime`, `--all`, `--max-class`, `--security`, `--dry-run`, `--ecosystem=<name>`, `--oracle=<command>`, `--no-codemod`, `--allow-prerelease`, `--relock`, `--allow-dirty`, `--stay-on-major` | `/upgrade-dep tailwindcss@4` |
+| `/unify-surfaces` | Use when asked to put every table, form, header, tab bar, filter panel, button or validation in an… | `--surfaces=<list>`, `--dry-run`, `--canonical`, `--keep-ad-hoc`, `--status` | `/unify-surfaces --surfaces=tables,filters` |
+| `/upgrade-dep` | Upgrade one dependency, framework or runtime to a named version, any stack, and prove nothing broke. | `--all`, `--security`, `--runtime`, `--stay-on-major`, `--ecosystem=<name>`, `--oracle=<command>`, `--no-codemod`, `--no-guide`, `--allow-prerelease`, `--dry-run` | `/upgrade-dep <plugin-a> --dry-run` |
 
 ## Pack — ai-engineering
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/add-ai-feature` | Build an LLM feature end-to-end — prompt/gateway wiring + structured output + retrieval (if RAG) +… | `--from-audit=<report: ai/audits/DATE-ai.md>`, `--all` | `/add-ai-feature [<feature>] \| --from-audit=<report: ai/audits/DATE-ai.md> [finding-id ... \| --all]` |
-| `/add-eval-set` | Retrofit a regression-gating eval harness onto an existing LLM feature that has none — pick the… | `--plan` | `/add-eval-set <feature> [--plan]` |
-| `/ai-audit` | Read-only AI/LLM audit: call-site inventory, every ai detector, trust rows routed to security… | `--plan-only` | `/ai-audit [base-branch] [--plan-only]` |
+| `/add-ai-feature` | Use when asked to build an LLM feature (prompt, extraction, chat, RAG, agent) or, with… | `--from-audit=<report: ai/audits/DATE-ai.md>`, `--all` | `/add-ai-feature [<feature>] \| --from-audit=<report: ai/audits/DATE-ai.md> [finding-id ... \| --all]` |
+| `/add-eval-set` | Use when a live LLM feature has no evals or a gate that cannot fail: builds the cases, scorers… | `--plan` | `/add-eval-set <feature> [--plan]` |
+| `/ai-audit` | Use when asked to audit, review or check the AI parts of a product (model calls, prompts, agents… | `--plan-only` | `/ai-audit [base-branch] [--plan-only]` |
 
 ## Pack — algorithms
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/analyze-complexity` | Read-only algorithms audit: three detectors on the whole repo (--diff: last commit), refuted rows… | `--diff`, `--classes=<list>`, `--include-cli`, `--plan-only` | `/analyze-complexity [<path>] [--diff[=<base>]] [--classes=<list>] [--include-cli] [--plan-only]` |
-| `/design-algorithm` | Design an algorithm to the scale's budget, prove it, ship it with property tests. | `--from-audit=<report: ai/audits/DATE-algorithms.md>`, `--all`, `--plan`, `--scale=<spec>`, `--budget=<class>`, `--candidates=<n>`, `--no-tests` | `/design-algorithm "dedup 5M event ids preserving first-seen order"` |
+| `/analyze-complexity` | Use when asked to audit, review or check algorithms, or what breaks, hangs or answers wrong as data… | `--diff`, `--classes=<list>`, `--include-cli`, `--plan-only` | `/analyze-complexity [<path>] [--diff[=<base>]] [--classes=<list>] [--include-cli] [--plan-only]` |
+| `/design-algorithm` | Use when a problem needs the right algorithm or data structure for its size, or to fix what… | `--from-audit=<report: ai/audits/DATE-algorithms.md>`, `--all`, `--scale=<spec>`, `--budget=<class>`, `--candidates=<n>`, `--no-tests`, `--plan` | `/design-algorithm "remove repeated scan ids, keep first-seen order, 5M"` |
 
 ## Pack — align
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/align-fast` | Runs one align phase unattended: find-and-align per row in parallel waves (disjoint scopes, serial… | `--max-parallel=<N>`, `--scope=<path>`, `--exclude-tier=<list>`, `--re-audit`, `--dry-run`, `--allow-main`, `--gate-strict` | `/align-fast <N+1>` |
-| `/align-final` | Final sweep — confirms every align row is verified, routed or accounted for across ALL phases… | `--re-audit`, `--re-scan`, `--strict` | `/align-final` |
-| `/align-gate` | Phase exit gate for align: 17 checks over phase N — ledger state, line-level scope, re-detect zero… | — | `/align-gate <N>` |
-| `/align-park` | Park a hairy alignment finding so it doesn't block the phase gate. | `--blocker=<idiom-missing \| cross-repo \| reviewer \| scope \| cadence \| other>`, `--unpark-after=<date \| event>`, `--no-confirm`, `--override-high` | `/align-park <id> [reason]` |
-| `/align-phase` | Executes one align phase row by row: find-and-align per row (route, re-detect, EQ/VC/FN proof… | `--dry-run`, `--start-from=<row-id>`, `--stop-on-halt`, `--heavy`, `--max-parallel=<N>` | `/align-phase <N>` |
-| `/align-plan` | Forces a phased alignment plan from the align ledger. | `--phases=<N>`, `--max-findings-per-phase=<N>`, `--strategy=<class\|domain\|mixed>`, `--exclude-class=<list>`, `--exclude-tier=<list>` | `/align-plan` |
-| `/align-promote-tier` | Promote (or demote) an align ledger row's tier mid-fix. | `--reason` | `/align-promote-tier <finding-id> <new-tier> [--reason="<text>"]` |
-| `/align-recheck` | Area-scoped align audit + fix: resolve \"the sidebar\" or a path, run align-detect fresh there… | `--no-confirm`, `--always-confirm`, `--max-matches=<N>`, `--register-ledger`, `--ledger-only`, `--class=<list>`, `--max-parallel=<N>`, `--dry-run`, `--allow-dirty`, `--re-detect-only`, `--rescan-fresh` | `/align-recheck the sidebar` |
-| `/align-replan` | Regenerate the phased alignment plan from the current ledger state. | `--re-scan-first`, `--include-drifted`, `--phases=<N>`, `--preserve-verified`, `--include-parked`, `--max-findings-per-phase=<N>`, `--strategy=<class\|domain\|mixed>` | `/align-replan` |
-| `/align-rollback` | Roll back an alignment phase. | `--dry-run`, `--cascade`, `--no-confirm` | `/align-rollback <N>` |
-| `/align-scan` | Read-only align audit: oracle map, every align and owner detector dispatched, each candidate… | `--changed`, `--scope=<path>`, `--with-owners`, `--first-run`, `--max-subagents=<N>` | `/align-scan [--changed <base>] [--scope=<path>] [--with-owners] [--first-run] [--max-subagents=<N>]` |
-| `/align-status` | Read ai/align/ledger.md and report per-finding state, blockers, stalled rows, and aggregate… | `--phase=<N>`, `--class=<list>`, `--stalled`, `--blockers`, `--summary`, `--json` | `/align-status` |
-| `/align-unpark` | Reverse /align-park. | — | `/align-unpark <id> [reason]` |
+| `/align-fast` | Use to run one align phase unattended after /align-scan and /align-plan: rows that share no file… | `--max-parallel=<N>`, `--scope=<path>`, `--exclude-tier=<list>`, `--re-audit`, `--dry-run`, `--gate-strict`, `--allow-main` | `/align-fast <N>` |
+| `/align-final` | Use when every align phase has passed its gate: checks the whole sweep again end to end and reports… | `--re-audit`, `--re-scan`, `--strict` | `/align-final` |
+| `/align-gate` | Use when an align phase is finished and must be allowed to advance: runs the 17 exit checks and… | — | `/align-gate <N>` |
+| `/align-park` | Use to set one real but blocked align finding aside with a reason so its phase can pass the gate… | `--blocker=<idiom-missing\\|cross-repo\\|reviewer\\|scope\\|cadence\\|other>`, `--unpark-after=<date\\|event>`, `--no-confirm`, `--override-high` | `/align-park <id> [reason]` |
+| `/align-phase` | Use to fix one phase of the align plan row by row, one commit per row, each proved before the next… | `--dry-run`, `--start-from=<id>`, `--stop-on-halt`, `--heavy`, `--max-parallel=<N>`, `--reviewer=<name>`, `--allow-main` | `/align-phase <N>` |
+| `/align-plan` | Use after /align-scan to turn the align ledger into phases of at most 12 rows, regressions first… | `--phases=<N>`, `--max-findings-per-phase=<N>`, `--strategy=<class\\|domain\\|mixed>`, `--exclude-class=<list>` | `/align-plan` |
+| `/align-promote-tier` | Use when an align row proves larger or smaller than its tier while it is being fixed: changes the… | `--reason` | `/align-promote-tier <finding-id> <trivial\|standard\|heavy> [--reason="<text>"]` |
+| `/align-recheck` | Use when asked to align or re-check one area against the project's conventions (\"the sidebar\"… | `--re-detect-only`, `--class=<list>`, `--no-confirm`, `--max-matches=<N>`, `--register-ledger`, `--ledger-only`, `--max-parallel=<N>`, `--allow-dirty` | `/align-recheck <description-or-path> [<more>...]` |
+| `/align-replan` | Use when the align plan no longer fits (new findings, a rollback, parked rows that returned, idioms… | `--re-scan-first`, `--include-drifted`, `--include-parked`, `--preserve-verified`, `--phases` | `/align-replan` |
+| `/align-rollback` | Use when a finished align phase caused a regression or was the wrong cut: reverts its commits with… | `--dry-run` | `/align-rollback <N>` |
+| `/align-scan` | Use when asked to audit, review or check whether code follows the project's own written conventions… | `--changed`, `--scope=<path>`, `--with-owners`, `--first-run`, `--max-subagents=<N>`, `--online` | `/align-scan [--changed <base>] [--scope=<path>] [--with-owners] [--first-run] [--max-subagents=<N>] [--online]` |
+| `/align-status` | Use to see where an align sweep stands: progress per phase, halted and parked rows with their age… | `--phase=<N>`, `--stalled`, `--blockers`, `--summary`, `--json` | `/align-status` |
+| `/align-unpark` | Use when the blocker of a parked align finding has cleared: puts the row back in the exact status… | `--list-unrevivable` | `/align-unpark <id> [reason]` |
 
 ## Pack — backend
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/add-endpoint` | Add a new endpoint to an EXISTING module. | — | `/add-endpoint` |
-| `/add-feature` | Backend lane preset of the delivery /add-feature — runs the cross-stack orchestrator with… | `--lane` | `/add-feature --lane=backend <the ask, verbatim, with every flag the user passed>` |
-| `/add-module` | Scaffold a new backend module end-to-end following the project's declared architecture. | `--plan` | `/add-module` |
-| `/analyze-module` | Deep module analysis — architecture, performance, security, DB, tests, dead code, in parallel. | — | `/analyze-module <path\|name>` |
-| `/backend-audit` | Read-only backend audit: six detectors, wiring map, verdict. | `--whole-repo`, `--classes=<family,…>`, `--live=<base-url>`, `--spec=<path>` | `/backend-audit [base-branch] [--whole-repo] [--classes=<family,…>] [--live=<base-url>] [--spec=<path>]` |
-| `/backend-fix` | Close /backend-audit findings failing-first, real bootstrap. | `--all`, `--live=<base-url>` | `/backend-fix [audit-report-path \| finding-id ... \| --all] [--live=<base-url>]` |
-| `/endpoint-test` | Hit a dev endpoint with curl and verify status + response shape via the endpoint-tester agent. | — | `/endpoint-test [controller\|method-path]` |
-| `/fix-bug` | Comprehensive orchestration for a bug fix. | `--plan`, `--fast`, `--resume=<run-id>` | `/fix-bug` |
-| `/log-tail` | Tail structured dev logs filtered by level, correlation id, or module. | — | `/log-tail [filter]` |
-| `/refactor` | Backend-targeted refactor — preserves API contracts, error envelopes, DI, and layer boundaries. | — | `/refactor [<scope>]` |
-| `/trace-flow` | Trace a request / event / job lifecycle through every layer — controller → service → repo →… | — | `/trace-flow <endpoint>` |
+| `/add-endpoint` | Use when asked to add a route, endpoint, webhook receiver or queue handler to a module that already… | — | `/add-endpoint <module> <METHOD> <path> [purpose]` |
+| `/add-feature` | Backend lane preset of the delivery /add-feature — hands it the ask with --lane=backend. | `--lane` | `/add-feature --lane=backend <the ask, verbatim, with every flag the user passed>` |
+| `/add-module` | Use when asked to add, create or scaffold a new backend module or resource with its own table… | `--plan` | `/add-module <name> [--plan]` |
+| `/analyze-module` | Use when asked to analyse, review or check one backend module before extending, refactoring or… | — | `/analyze-module <path \| name>` |
+| `/backend-audit` | Use when asked to audit, review or check a backend, an API or a service, whole or one module… | `--whole-repo`, `--classes=<validation\|edge\|http\|wire\|jobs\|transitions>`, `--live=<base-url>`, `--spec=<path>` | `/backend-audit [base-branch \| module dir] [--whole-repo] [--classes=<validation\|edge\|http\|wire\|jobs\|transitions>] [--live=<base-url>] [--spec=<path>]` |
+| `/backend-fix` | Use when asked to fix, close or repair the findings of a /backend-audit report. | `--all`, `--live=<base-url>` | `/backend-fix [audit-report-path \| finding-id … \| --all] [--live=<base-url>]` |
+| `/endpoint-test` | Use when asked to try, call or check a route on the running local server: sends the requests and… | — | `/endpoint-test [METHOD /path \| controller]` |
+| `/fix-bug` | Use when something is broken, crashes, regressed or gives a wrong result. | `--plan`, `--fast`, `--resume=<run-id>` | `/fix-bug <what is wrong> [--plan \| --fast \| --resume=<run-id>] [test word]` |
+| `/log-tail` | Use when asked to show, follow or filter the logs of the local server, or to find what a failed… | `--since=<time>` | `/log-tail [error \| correlation:<id> \| module:<name> \| tenant:<id>] [--since=<time>]` |
+| `/refactor` | Use when asked to refactor, clean up, split or rename backend code without changing what it does… | — | `/refactor [<scope>]` |
+| `/trace-flow` | Use when asked how a request, event or job works end to end, or before changing a flow: follows it… | — | `/trace-flow <METHOD path \| event \| job \| function>` |
 
 ## Pack — business
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
 | `/analyze-task` | Turn a rough business idea into studied user stories and a spec — what exists today, every place it… | `--to-board`, `--resume`, `--decisions` | `/analyze-task "<idea>" [--to-board] [--resume <spec>] [--decisions <plan>]` |
-| `/audit-business` | Read-only business audit: six detectors, class ledger, refuted findings, verdict. | `--whole-repo`, `--classes=<MP,PR,BL,TX,IV,LG,FR,DM,RP,BT,LC,CY>`, `--live=<url>` | `/audit-business [<feature>] [--whole-repo] [--classes=<MP,PR,BL,TX,IV,LG,FR,DM,RP,BT,LC,CY>] [--live=<url>]` |
+| `/audit-business` | Use when asked for a business audit, or to check orders, payments, refunds, tax, ledger, payouts… | `--whole-repo`, `--classes=<MP,PR,BL,TX,IV,LG,FR,DM,RP,BT,LC,CY>`, `--live=<url>` | `/audit-business [<feature>] [--whole-repo] [--classes=<MP,PR,BL,TX,IV,LG,FR,DM,RP,BT,LC,CY>] [--live=<url>]` |
 | `/business-fix` | Close /audit-business findings failing-first; stops on rounding, tax, business-zone and retention… | `--all` | `/business-fix [audit-report-path \| finding-id ... \| --all]` |
 | `/expand-task` | Turn a one-line task into a full implementer-ready prompt with context, acceptance criteria, scope… | `--to-board` | `/expand-task "<brief>" [--to-board]` |
-| `/suggest-features` | Analyze the whole product against what a business in its domain should have, and WRITE a file of… | — | `/suggest-features` |
+| `/suggest-features` | Use when asked what to build next or what a product like this is missing. | — | `/suggest-features [<scope>]` |
 | `/suggest-metrics` | Recommend the decision-driving KPIs a dashboard should show, cited and prioritized; --funnel=<flow>… | `--funnel=<flow>` | `/suggest-metrics [<scope>] [--funnel=<flow>]` |
 
 ## Pack — code-quality
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/check-health` | Periodic whole-repo health pulse (no diff) — mechanical checks that must go green, then a standing… | — | `/check-health` |
-| `/find-module` | Locate a module, feature, or concept across the codebase quickly. | — | `/find-module <name\|concept>` |
-| `/pre-commit` | Commit gate on the STAGED index — the project's own lint/typecheck/test on staged scope (halt on… | — | `/pre-commit` |
-| `/quality-audit` | Read-only code-quality audit: every correctness and maintainability detector on a whole repo, by… | `--whole-repo` | `/quality-audit [base-branch] [--whole-repo]` |
-| `/quality-fix` | Close the findings a /quality-audit report lists, in two lanes: correctness proved failing-first… | `--all` | `/quality-fix [audit-report-path \| finding-id ... \| --all]` |
-| `/refactor` | Language-agnostic targeted refactor — behaviour-preserving structure changes using… | — | `/refactor [<scope>]` |
-| `/review-changes` | Comprehensive, signal-aware review of a PENDING DIFF, ending in a merge verdict (APPROVE /… | — | `/review-changes` |
-| `/simplify` | Reduce entropy in CHANGED code using four closed verbs (remove / inline / dedupe /… | — | `/simplify [path]` |
+| `/check-health` | Weekly or milestone pulse of the whole repo, with no diff: the project's checks must be green, then… | — | `/check-health` |
+| `/find-module` | Find where a module, feature or concept lives in the codebase, with its related files, tests and… | — | `/find-module <name\|concept>` |
+| `/pre-commit` | Commit gate on the STAGED files, just before git commit: the project's own lint, type check and… | — | `/pre-commit` |
+| `/quality-audit` | Use when asked to audit, review or check code before a release or handover, or to find everything… | `--whole-repo` | `/quality-audit [base-branch] [--whole-repo]` |
+| `/quality-fix` | Close the findings of a /quality-audit report, or one by id: wrong behaviour is proved by a failing… | `--all` | `/quality-fix [audit-report-path \| finding-id ... \| --all]` |
+| `/refactor` | Restructure one named target without changing behaviour, any stack, with the refactoring-sweep… | — | `/refactor [<scope>]` |
+| `/review-changes` | Reviews a PENDING DIFF and ends in a merge verdict (APPROVE / REQUEST_CHANGES / BLOCK) backed by a… | `--full` | `/review-changes [<base>] [--full]` |
+| `/simplify` | Make CHANGED code smaller without changing what it does: remove, inline, reuse an existing helper… | — | `/simplify [path]` |
 
 ## Pack — data-engineering
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/add-data-model` | Author a new warehouse model (staging / intermediate / fact / dimension) in the project's own… | `--layer`, `--grain` | `/add-data-model <model-name> [--layer staging\|intermediate\|mart] [--grain "<one sentence>"]` |
-| `/audit-data-model` | Audit the analytical model: probed grain, joins, SCD, conformance. | `--layer` | `/audit-data-model [<scope>] [--layer mart\|intermediate\|staging]` |
-| `/audit-data-quality` | Read-only data audit: ten detectors, class ledger, refuted findings, verdict. | `--whole-repo`, `--classes` | `/audit-data-quality [base-branch] [--whole-repo] [--classes=IN,OR,…]` |
-| `/backfill-plan` | Plan a safe backfill or reprocess of a warehouse model — bounded scope, shadow target, cost and… | `--from`, `--to`, `--reason` | `/backfill-plan <model> [--from <date>] [--to <date>] [--reason "<why>"]` |
-| `/data-fix` | Close data audit findings failing-first; re-scan the class. | `--all`, `--write-tests` | `/data-fix [report-path \| finding-id ... \| --all] [--write-tests]` |
+| `/add-data-model` | Use when asked to add a warehouse or dbt model (staging, intermediate, fact, dimension): grain… | `--layer`, `--grain` | `/add-data-model <model-name> [--layer staging\|intermediate\|mart] [--grain "<one sentence>"]` |
+| `/audit-data-model` | Use when two dashboards disagree, a total looks inflated, or before a mart is shown: checks what… | `--layer` | `/audit-data-model [<scope>] [--layer mart\|intermediate\|staging]` |
+| `/audit-data-quality` | Use when asked to audit, review or check pipelines, warehouse models, rollups, exports or data… | `--whole-repo`, `--classes` | `/audit-data-quality [base-branch] [--whole-repo] [--classes=IN,OR,…]` |
+| `/backfill-plan` | Use when asked to backfill, reprocess or restate a warehouse table: limits, a side table, cost… | `--from`, `--to`, `--reason` | `/backfill-plan <model> [--from <date>] [--to <date>] [--reason "<why>"]` |
+| `/data-fix` | Use when asked to fix the findings of a data audit, or to write the data tests it says are missing. | `--all`, `--write-tests` | `/data-fix [report-path \| finding-id ... \| --all] [--write-tests]` |
 
 ## Pack — database
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/add-migration` | Generate a safe, reversible, deploy-compatible DB migration. | — | `/add-migration` |
-| `/db-audit` | Read-only database audit. | `--live` | `/db-audit [base-branch] [--live <dev\|staging>]` |
-| `/db-fix` | Close the findings a /db-audit report lists, one at a time: re-verify, a failing-first oracle test… | `--all` | `/db-fix [audit-report-path \| finding-id ... \| --all]` |
-| `/migration-review` | Review a migration for safety, lock impact, reversibility, and deploy compatibility. | — | `/migration-review [file\|recent]` |
-| `/optimize-query` | Profile and optimize one query (SQL string or endpoint that owns it). | — | `/optimize-query <endpoint\|sql>` |
+| `/add-migration` | Use when asked to add, change, rename or drop a column, table, index or constraint, or to backfill… | `--plan` | `/add-migration` |
+| `/db-audit` | Use when asked to audit, review or check a database, its schema, migrations, queries, transactions… | `--live` | `/db-audit [base-branch] [--live <dev\|staging>]` |
+| `/db-fix` | Use when asked to fix or close the findings of a /db-audit report, or one database fault already… | `--all` | `/db-fix [audit-report-path \| finding-id ... \| --all]` |
+| `/migration-review` | Use when asked to review or check one migration, or a branch's migrations, before merge or deploy… | — | `/migration-review [file\|recent]` |
+| `/optimize-query` | Use when one query, or the endpoint that runs it, is slow and must be made faster. | `--plan` | `/optimize-query <endpoint\|sql>` |
 
 ## Pack — delivery
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/add-feature` | Build a feature as a run — risk tier chosen before code, then requirements, design, a locked… | `--lane=<lane>`, `--tier`, `--reason`, `--yes`, `--plan`, `--resume=<run-id>`, `--request-file=<spec>` | `/add-feature <description \| specs/<file> \| Spec-ID> [--lane=<lane>[,<lane>]] [--tier=T<n> --reason="…"] [--yes] [--plan] [--resume=<run-id>]` |
+| `/add-feature` | Build a feature in any stack from one page — understand, plan, test first, code, one review, sized… | `--lane=<lane>`, `--yes`, `--plan`, `--test=<level>`, `--path`, `--tier`, `--reason`, `--resume=<run-id>` | `/add-feature <description \| specs/<file> \| Spec-ID> [--lane=<lane>[,<lane>]] [--yes] [--plan] [--test=<level>] [--path=full] [--tier=T<n> --reason="…"] [--resume=<run-id>]` |
 
 ## Pack — devops
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/add-ci` | Generate or update a CI workflow for the detected platform and stack. | — | `/add-ci [platform]` |
-| `/deploy-stage` | Deploy current branch to staging environment. | `--branch=<name>`, `--commit=<sha>`, `--no-monitor`, `--watch=<duration>`, `--allow-dirty`, `--skip-ci-check` | `/deploy-stage --branch=feature/refund-button` |
-| `/devops-audit` | Read-only CI/CD audit: gates, caches, releases, deploys, images, compose; verdict. | `--whole-repo`, `--classes=<family,…>`, `--contexts=<a,b>`, `--settings`, `--settings-dir=<dir>`, `--sandbox=<owner/repo>` | `/devops-audit [base-branch] [--whole-repo] [--classes=<family,…>] [--contexts=<a,b>] [--settings \| --settings-dir=<dir>] [--sandbox=<owner/repo>]` |
+| `/add-ci` | Generate or update a CI workflow for the detected platform and stack. | `--no-security` | `/add-ci [platform] [--no-security]` |
+| `/deploy-stage` | Deploy the current branch to staging. | `--branch=<name>` | `/deploy-stage --branch=feature/refund-button` |
+| `/devops-audit` | Use when asked to audit, review or check how a project is built, shipped or run: CI pipelines… | `--whole-repo`, `--classes=<family,…>`, `--contexts=<a,b>`, `--settings`, `--settings-dir=<dir>`, `--sandbox=<owner/repo>` | `/devops-audit [base-branch] [--whole-repo] [--classes=<family,…>] [--contexts=<a,b>] [--settings \| --settings-dir=<dir>] [--sandbox=<owner/repo>]` |
 | `/devops-fix` | Close /devops-audit findings failing-first, diff-guarded. | `--all`, `--sandbox=<owner/repo>` | `/devops-fix [audit-report-path \| finding-id ... \| --all] [--sandbox=<owner/repo>]` |
 | `/dockerize` | Generate a production-ready Dockerfile, .dockerignore, and optional compose for local dev. | — | `/dockerize` |
-| `/release` | Production progressive release (canary, blue-green, flag ramp) of a READY run, plan by default, H3… | `--run=<run-id>`, `--strategy`, `--steps`, `--hold`, `--execute`, `--resume` | `/release --strategy=canary\|blue-green\|flag-ramp\|rolling` |
-| `/rollback-deploy` | Roll back the current environment to a previous known-good deploy. | `--to=<version>`, `--env`, `--dry-run`, `--force` | `/rollback-deploy --env=staging` |
+| `/release` | Production progressive release (canary, blue-green, flag ramp) of a READY run, plan by default, H3… | `--execute`, `--run=<run-id>`, `--strategy`, `--steps`, `--hold`, `--resume` | `/release --strategy=canary\|blue-green\|flag-ramp\|rolling` |
+| `/rollback-deploy` | Roll back an environment to its last healthy deploy. | `--to=<version>`, `--env`, `--dry-run`, `--force` | `/rollback-deploy --env=staging` |
 
 ## Pack — distributed-systems
 
@@ -178,26 +178,26 @@ Columns: **Command** (with its arg signature shown in the example) · **Summary*
 | `/add-event-handler` | Add an event handler. | — | `/add-event-handler` |
 | `/add-saga` | Implement a saga (orchestration / choreography) for a multi-step distributed transaction with… | — | `/add-saga` |
 | `/audit-distributed-tx` | Runtime lane of /ds-audit: stuck sagas, DLQ depth, compensation gaps, unknown event versions on… | `--live=<source=target,…>` | `/audit-distributed-tx --live=<source=target,…>` |
-| `/design-system` | Produce a system design — service boundaries, data ownership, consistency, failure modes, ADRs. | — | `/design-system <feature>` |
-| `/ds-audit` | Read-only distributed-systems audit: queues, outbox, retries, locks, workflows, contracts; verdict. | `--whole-repo`, `--classes=<family,…>`, `--live=<source=target,…>`, `--contract-base=<dir>`, `--runtime` | `/ds-audit [base-branch] [--whole-repo] [--classes=<family,…>] [--live=<source=target,…>] [--contract-base=<dir>] [--runtime]` |
-| `/ds-fix` | Close /ds-audit findings failing-first on a throwaway broker, across the class. | `--all` | `/ds-fix [audit-report-path \| finding-id ... \| --all]` |
+| `/design-system` | Produce a system design: service boundaries, data ownership, consistency, failure modes, ADRs. | — | `/design-system <feature>` |
+| `/ds-audit` | Use when asked to audit, review or check queues, workers, consumers, events, outbox, retries… | `--whole-repo`, `--classes=<family,…>`, `--contract-base=<dir>`, `--live=<source=target,…>`, `--runtime` | `/ds-audit [base-branch] [--whole-repo] [--classes=<family,…>] [--contract-base=<dir>] [--live=<source=target,…>] [--runtime]` |
+| `/ds-fix` | Use when asked to fix or close distributed-systems findings from /ds-audit: queue, outbox, retry… | `--all` | `/ds-fix [audit-report-path \| finding-id ... \| --all]` |
 
 ## Pack — documentation
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
 | `/add-adr` | Write a new ADR where the project keeps them (docs/adr, docs/decisions, ai/decisions…): sibling… | — | `/add-adr [title]` |
-| `/add-runbook` | Author an operational runbook (incident, deploy, rollback, on-call) beside the project's runbooks… | `--type=<incident\|deploy\|rollback\|migration\|cutover\|on-call>`, `--related-adr=<NNN>`, `--related-feature=<id>` | `/add-runbook <name> [<description>]` |
-| `/doc-refresh` | Docs refresh after a change (default), a read-only docs audit with a class ledger and verdict… | `--audit`, `--whole-repo`, `--from-audit=<report>`, `--user`, `--classes=<family,…>`, `--network`, `--no-exec` | `/doc-refresh [base] [--audit] [--whole-repo] [--from-audit=<report>] [--user[=<feature\|release>]] [--classes=<family,…>] [--network] [--no-exec]` |
+| `/add-runbook` | Author an operational runbook (incident, deploy, rollback, on-call) beside the project's runbooks… | `--type=<incident\|deploy\|rollback\|migration\|cutover\|on-call>`, `--related-adr=<NNN>`, `--related-feature=<id>` | `/add-runbook <name> [<description>] [--type=<incident\|deploy\|rollback\|migration\|cutover\|on-call>] [--related-adr=<NNN>] [--related-feature=<id>]` |
+| `/doc-refresh` | Use when asked to audit, review or check documentation (--audit, read-only: README, setup steps… | `--audit`, `--whole-repo`, `--from-audit=<report>`, `--user`, `--classes=<family,…>`, `--network`, `--no-exec` | `/doc-refresh [base] [--audit] [--whole-repo] [--from-audit=<report>] [--user[=<feature\|release>]] [--classes=<family,…>] [--network] [--no-exec]` |
 
 ## Pack — finops
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/audit-cost-attribution` | Who owns the spend: allocation keys in code and coverage by dollar from an export. | `--period`, `--export=<FOCUS or CUR path>` | `/audit-cost-attribution [--period <billing-period>] [--export=<FOCUS or CUR path>]` |
-| `/cost-guardrails` | Fix cost findings failing-first (--from-audit) or install guardrails proven offline. | `--from-audit`, `--all`, `--scope` | `/cost-guardrails [--from-audit <report> \| finding-id ... \| --all] [--scope <account\|project\|service\|env>]` |
-| `/cost-model` | Unit economics from a billing export: driver tree, cost per unit, declared expectation. | `--refresh`, `--export=<FOCUS or CUR path>` | `/cost-model [<unit>] [--refresh] [--export=<FOCUS or CUR path>]` |
-| `/cost-review` | Read-only cost audit: finops detectors, pricing step, coverage ledger, verdict. | `--whole-repo`, `--classes=<BG,TG,PS,FQ,ST,EG,PX,UE>`, `--export=<path>`, `--flow-logs=<path>` | `/cost-review [base-branch] [--whole-repo] [--classes=<BG,TG,PS,FQ,ST,EG,PX,UE>] [--export=<path>] [--flow-logs=<path>]` |
+| `/audit-cost-attribution` | Use when asked who owns the cloud spend, or how much of the bill has no tag or team: keys missing… | `--period`, `--export=<FOCUS or CUR path>` | `/audit-cost-attribution [--period <billing-period>] [--export=<FOCUS or CUR path>]` |
+| `/cost-guardrails` | Use when asked to fix the findings of a cost review, or to set up budgets, spend alerts, quotas and… | `--from-audit`, `--all`, `--scope` | `/cost-guardrails [--from-audit <report> \| finding-id ... \| --all] [--scope <account\|project\|service\|env>]` |
+| `/cost-model` | Use when asked what one customer, order or request costs to serve, before pricing or a budget: a… | `--refresh`, `--export=<FOCUS or CUR path>` | `/cost-model [<unit>] [--refresh] [--export=<FOCUS or CUR path>]` |
+| `/cost-review` | Use when asked to audit, review or check what a repository will cost, or why a cloud, SMS or AI… | `--whole-repo`, `--classes=<BG,TG,PS,FQ,ST,EG,PX,UE>`, `--export=<path>`, `--flow-logs=<path>` | `/cost-review [base-branch] [--whole-repo] [--classes=<BG,TG,PS,FQ,ST,EG,PX,UE>] [--export=<path>] [--flow-logs=<path>]` |
 
 ## Pack — frontend
 
@@ -206,191 +206,191 @@ Columns: **Command** (with its arg signature shown in the example) · **Summary*
 | `/a11y-audit` | WCAG 2.2 AA audit: preset of /frontend-audit --classes=a11y. | `--whole-repo`, `--routes=<glob>` | `/a11y-audit [base-branch] [--whole-repo] [--routes=<glob>]` |
 | `/add-component` | Scaffold a reusable component with typed props, tests, and (optional) Storybook entry. | — | `/add-component <name>` |
 | `/add-crud-page` | Scaffold list + create + edit + delete pages for one entity end-to-end. | — | `/add-crud-page <entity>` |
-| `/add-feature` | Frontend lane preset of the delivery /add-feature — runs the cross-stack orchestrator with… | `--lane` | `/add-feature --lane=frontend <the ask, verbatim, with every flag the user passed>` |
+| `/add-feature` | Frontend lane preset of the delivery /add-feature — hands it the ask with --lane=frontend. | `--lane` | `/add-feature --lane=frontend <the ask, verbatim, with every flag the user passed>` |
 | `/add-page` | Scaffold a page/route with view, store slice, service, types, i18n keys, and tests. | — | `/add-page <route>` |
-| `/frontend-audit` | Read-only frontend audit: a11y, states, render, data, routing, i18n, perf; class ledger and verdict. | `--whole-repo`, `--classes=<family,…>`, `--routes=<glob>` | `/frontend-audit [base-branch] [--whole-repo] [--classes=<family,…>] [--routes=<glob>]` |
+| `/frontend-audit` | Use when asked to audit, review or check a web front end, a storefront, a page or its components… | `--whole-repo`, `--classes=<family,...>`, `--routes=<glob>` | `/frontend-audit [base-branch] [--whole-repo] [--classes=<family,...>] [--routes=<glob>]` |
 | `/frontend-fix` | Close /frontend-audit findings, failing-first, fixed at the component. | `--all` | `/frontend-fix [audit-report-path \| finding-id ... \| --all]` |
 | `/i18n-audit` | i18n audit: preset of /frontend-audit --classes=i18n. | `--whole-repo`, `--routes=<glob>` | `/i18n-audit [base-branch] [--whole-repo] [--routes=<glob>]` |
-| `/refactor` | Frontend-targeted refactor — preserves render output, props contracts, and hydration safety. | — | `/refactor [<scope>]` |
+| `/refactor` | Frontend-targeted refactor: preserves render output, props contracts, and hydration safety. | — | `/refactor [<scope>]` |
 | `/setup-storybook` | Install Storybook with the MCP addon and a story for every shared component; on a repo that already… | — | `/setup-storybook [app-dir]` |
 
 ## Pack — infrastructure
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/audit-iam` | Audit IAM (cloud + service) policies for least-privilege violations, dead permissions, overly-broad… | — | `/audit-iam` |
-| `/cost-audit` | Cloud cost audit. | — | `/cost-audit` |
-| `/infra-audit` | Read-only infrastructure audit: IaC, DR, serverless, k8s, edge, DNS/TLS, network; class ledger and… | `--whole-repo`, `--classes=<family,…>`, `--env=<overlay\|values\|workspace>`, `--plan`, `--kind`, `--live=<context\|profile>` | `/infra-audit [base-branch] [--whole-repo] [--classes=<family,…>] [--env=<overlay\|values\|workspace>] [--plan] [--kind] [--live=<context\|profile>]` |
-| `/infra-fix` | Close /infra-audit findings, failing-first at each oracle tier, with a full re-scan. | `--all`, `--kind`, `--live=<context\|profile>` | `/infra-fix [audit-report-path \| finding-id ... \| --all] [--kind] [--live=<context\|profile>]` |
-| `/k8s-generate` | Generate production-ready k8s manifests (Deployment, Service, Ingress, HPA, PDB, NetworkPolicy). | — | `/k8s-generate <service>` |
-| `/provision-tier` | Provision a new environment tier (dev / staging / prod / DR). | — | `/provision-tier` |
+| `/audit-iam` | Use when asked to audit IAM or who can do what in a cloud account: wide or admin grants, unused… | — | `/audit-iam` |
+| `/cost-audit` | Use when asked to cut the cloud bill or find idle, oversized or forgotten resources in a live… | — | `/cost-audit` |
+| `/infra-audit` | Use when asked to audit, review or check infrastructure (Terraform, OpenTofu, CloudFormation, CDK… | `--whole-repo`, `--classes=<family,…>`, `--env=<overlay\|values\|workspace>`, `--plan`, `--kind`, `--live=<context\|profile>` | `/infra-audit [base-branch] [--whole-repo] [--classes=<family,…>] [--env=<overlay\|values\|workspace>] [--plan] [--kind] [--live=<context\|profile>]` |
+| `/infra-fix` | Use after /infra-audit, to close its findings: each is shown failing first on a copy, a render or a… | `--all`, `--kind`, `--live=<context\|profile>` | `/infra-fix [audit-report-path \| finding-id ... \| --all] [--kind] [--live=<context\|profile>]` |
+| `/k8s-generate` | Use to write the Kubernetes manifests or Helm chart for one service (Deployment, Service, Ingress… | — | `/k8s-generate <service>` |
+| `/provision-tier` | Use to write the infrastructure code of a new environment (dev, staging, production, disaster… | — | `/provision-tier` |
 
 ## Pack — learning
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/audit-knowledge` | Read-only audit of the AI knowledge layer: five detectors, class ledger, refute, verdict. | `--whole-repo`, `--classes=<family,…>`, `--memory-dir=<dir>` | `/audit-knowledge [base-branch] [--whole-repo] [--classes=<family,…>] [--memory-dir=<dir>]` |
-| `/detect-drift` | Code vs documented conventions: dispatches align's oracle when installed; logs divergences to… | — | `/detect-drift` |
-| `/eval` | Score the AI knowledge against saved eval cases; --coverage counts guarded units with… | `--seed`, `--case`, `--coverage` | `/eval` |
+| `/audit-knowledge` | Use when asked to audit, review or check what the AI is told (CLAUDE.md, AGENTS.md, rules, ai/… | `--whole-repo`, `--classes=<refs\|facts\|memory\|decisions\|load\|routed>`, `--memory-dir=<dir>` | `/audit-knowledge [base-branch] [--whole-repo] [--classes=<refs\|facts\|memory\|decisions\|load\|routed>] [--memory-dir=<dir>]` |
+| `/detect-drift` | Code vs documented conventions: dispatches align's oracle when installed; logs divergences to… | — | `/detect-drift [path]` |
+| `/eval` | Score the AI knowledge against saved eval cases; --coverage counts guarded units with… | `--case`, `--coverage`, `--seed` | `/eval [--case <slug>] [--coverage] [--seed [rules\|conventions\|failures]]` |
 | `/learn-from-task` | Capture a finished task's decisions, patterns, corrections and failures into the sinks, with… | — | `/learn-from-task` |
-| `/promote-decision` | Graduate a VALIDATED entry in decisions-pending.md into a numbered ADR in the project's detected… | — | `/promote-decision <id>` |
+| `/promote-decision` | Graduate a VALIDATED entry in decisions-pending.md into a numbered ADR in the project's detected… | — | `/promote-decision [id]` |
 | `/promote-pattern` | Graduate a READY entry in learned-patterns.md into a formal ai/patterns/<name>.md (curator draft… | — | `/promote-pattern <name>` |
-| `/recall` | Search this project's ai/ memory (sinks, failures, ADRs, patterns, archives) with BM25; returns… | `--kind`, `--owner`, `--since`, `--limit`, `--format`, `--catalog` | `/recall "cart cache key tenant"` |
+| `/recall` | Search this project's ai/ memory (sinks, failures, ADRs, patterns, archives) with BM25; returns… | `--kind`, `--owner`, `--since`, `--limit`, `--format` | `/recall <query> [--kind=] [--owner=] [--since=] [--limit=] [--format=]` |
 | `/refresh-knowledge` | Re-derive the oracle and profile from source, or close /audit-knowledge findings failing first… | `--dry-run`, `--from-audit=<report>`, `--all` | `/refresh-knowledge [--dry-run] [--from-audit=<report> \| <finding-id> … \| --all]` |
 
 ## Pack — migration
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/compare-v1` | Read-only V1↔V2 parity audit: paired lanes plus six detectors, refuted by @parity-auditor; 48-class… | `--whole-repo`, `--v1=<path>`, `--v2=<path>`, `--v1-inventory=<dir>`, `--mig=<dir>`, `--pin=<sha>`, `--live-v1`, `--classes=<family,…>`, `--runs=<dir>`, `--out=<file>` | `/compare-v1 [<feature> \| --whole-repo] [--v1=<path>] [--v2=<path>] [--v1-inventory=<dir>] [--mig=<dir>] [--pin=<sha>] [--live-v1] [--classes=<family,…>] [--runs=<dir>] [--out=<file>]` |
-| `/cross-repo-task` | Track and drive cross-repo blockers in V1↔V2 migration. | `--upstream=<repo>`, `--owner=<name>`, `--contract=<spec>`, `--status=<open\|in-flight\|landed\|abandoned>`, `--stale`, `--evidence=<url>`, `--reason=<text>`, `--severity=<low\|medium\|high\|critical>`, `--upstream-pr=<url>` | `/cross-repo-task drain` |
-| `/draft-phase-adrs` | Reads phase-N.md summary + per-feature audits, drafts one ADR per P0 finding + cross-cutting… | `--include-cross-cutting`, `--exclude-features` | `/draft-phase-adrs <N> complete:` |
-| `/find-and-fix` | Default V1→V2 port loop for one ledger row: detect, decide, fix, re-detect, verify, record. | `--from-audit=<report>`, `--plan`, `--from-plan`, `--pair-inventory=<run dir>` | `/find-and-fix <feature>:` |
-| `/migrate` | One command V1→V2 port. | `--plan`, `--from-plan`, `--dry-run`, `--allow-dirty`, `--max-parallel=<N>`, `--exclude=<scope>`, `--include-dead`, `--surface-blockers`, `--re-detect-fields`, `--status`, `--refresh`, `--resume`, `--reset`, `--ignore-ledger`, `--re-audit`, `--include-superseded`, `--restart` | `/migrate the orders module` |
-| `/migration-deprecate` | Mark a V1 feature as deprecated — it will NOT be ported to V2. | `--adr=<NNNN>`, `--reason=<text>`, `--tenant-impact=<low\|medium\|high>`, `--symbol=<name>` | `/migration-deprecate <feature-id>` |
-| `/migration-fast` | One-shot deep-migration phase runner. | `--feature=<id>`, `--max-features=<N>`, `--max-parallel=<N>`, `--serial`, `--no-gate`, `--strict-clean`, `--re-audit` | `/migration-fast <N> complete:` |
-| `/migration-final` | Final sweep — confirms every feature in the ledger is done + parity-passing across ALL phases. | `--re-audit`, `--no-retirement` | `/migration-final` |
-| `/migration-gate` | Phase exit gate. | — | `/migration-gate <N>` |
-| `/migration-park` | Park a hairy feature so it doesn't block the phase gate. | `--blocker=<type>` | `/migration-park <feature-id>` |
-| `/migration-phase` | Executes one migration phase. | `--feature=<id>`, `--audit-only`, `--chain`, `--heavy`, `--stop-on-halt` | `/migration-phase 8 --audit-only` |
-| `/migration-plan` | Forces a phased migration plan from the scan output. | `--phases=<N>`, `--max-features-per-phase=<N>`, `--max-parallel=<N>` | `/migration-plan` |
-| `/migration-promote-tier` | Promote (or demote) a migration ledger row's tier mid-port. | `--reason` | `/migration-promote-tier <feature-id> <new-tier> [--reason="<text>"]` |
-| `/migration-recheck` | Independent V1↔V2 spot-check + fix. | `--phase=<N>`, `--no-confirm`, `--always-confirm`, `--max-matches=<N>`, `--ledger-only`, `--max-parallel=<N>`, `--dry-run`, `--allow-dirty`, `--re-detect-only`, `--v1-commit=<sha>`, `--match-on` | `/migration-recheck the sidebar` |
-| `/migration-replan` | Regenerate the phased migration plan from the current ledger state. | `--re-scan-first`, `--include-drifted`, `--phases=<N>`, `--preserve-passed` | `/migration-replan` |
-| `/migration-rollback` | Roll back a migration phase. | `--snapshot=<dir>`, `--keep-audits`, `--dry-run` | `/migration-rollback <N>` |
-| `/migration-scan` | Deep V1↔V2 inventory at a pinned V1 snapshot: maps every V1 feature to its V2 location or… | `--scope`, `--include-deferred`, `--since=<commit>`, `--include-deprecated=<re-scan\|skip>`, `--include-dead`, `--external-consumer=<feature-list>`, `--in-development=<feature-list>`, `--pin=<sha\|ref>`, `--record-v1-inventory`, `--workspace`, `--caller-evidence=<path:line>` | `/migration-scan` |
-| `/migration-status` | Read ai/migration/ledger.md and report per-feature state, blockers, stalled rows, and aggregate… | — | `/migration-status` |
-| `/migration-sync` | Incremental V1→V2 sync. | `--since`, `--analyze-only`, `--no-pull`, `--until=<sha\|tag>`, `--bootstrap`, `--plan`, `--dry-run`, `--offline`, `--v1-branch=<name>`, `--allow-dirty`, `--max-parallel=<N>`, `--include-dead`, `--no-boot-check`, `--re-audit-touched` | `/migration-sync [<scope>]` |
-| `/migration-unpark` | Reverse /migration-park. | — | `/migration-unpark <feature-id>` |
-| `/port-feature` | Per-feature V1→V2 port orchestrator. | `--heavy`, `--simple`, `--no-prompt`, `--resume`, `--advance`, `--depend-on-v1`, `--overwrite-v2`, `--merge-existing`, `--override-paths`, `--unattended`, `--plan`, `--from-plan` | `/port-feature` |
+| `/compare-v1` | Use when asked to audit, review or check a port against V1 before a cutover, or whether V2 still… | `--whole-repo`, `--v1=<path>`, `--v2=<path>`, `--v1-inventory=<dir>`, `--mig=<dir>`, `--pin=<sha>`, `--live-v1`, `--classes=<surface,semantics,effects,data,cutover,proof,ui>`, `--runs=<dir>`, `--out=<file>` | `/compare-v1 [<feature> \| --whole-repo] [--v1=<path>] [--v2=<path>] [--v1-inventory=<dir>] [--mig=<dir>] [--pin=<sha>] [--live-v1] [--classes=<surface,semantics,effects,data,cutover,proof,ui>] [--runs=<dir>] [--out=<file>]` |
+| `/cross-repo-task` | Track what another repo must ship before a migration row can go on: register the need with its… | — | `/cross-repo-task <register \| list \| update \| close \| reopen \| drain>` |
+| `/draft-phase-adrs` | After /migration-phase <N> --audit-only: put every place V2 departs from V1 to the user once, and… | `--exclude-features=<ids>`, `--include-cross-cutting` | `/draft-phase-adrs <N> [--exclude-features=<ids>] [--include-cross-cutting]` |
+| `/find-and-fix` | Port one V1 feature, or close the gaps on one ledger row: compare V1 and V2, fix V2, compare again… | `--from-audit=<report>` | `/find-and-fix <feature> \| --from-audit=<report> [finding-id …]` |
+| `/migrate` | Port V1 to V2 with one command, the whole project or one area: scan both, compare, port, prove, one… | `--plan`, `--dry-run`, `--max-parallel=<N>`, `--exclude=<areas>`, `--surface-blockers`, `--re-detect-fields`, `--status`, `--resume`, `--refresh`, `--restart`, `--re-audit`, `--ignore-ledger` | `/migrate [<scope>]` |
+| `/migration-deprecate` | Record that a V1 feature will never be ported. | `--adr=<NNNN>`, `--reason`, `--tenant-impact=<low\|medium\|high>`, `--symbol=<name>` | `/migration-deprecate <feature-id> --adr=<NNNN> --reason="<text>" [--tenant-impact=<low\|medium\|high>] [--symbol=<name> …]` |
+| `/migration-fast` | Port every row of one migration phase in parallel, in dependency order, unattended: audits, ports… | `--feature=<id>`, `--max-parallel=<N>`, `--re-audit`, `--strict-clean`, `--no-gate` | `/migration-fast <N> complete:` |
+| `/migration-final` | Last check of the whole migration: every feature done or an accepted break, every phase passed… | `--re-audit`, `--no-retirement` | `/migration-final [--re-audit] [--no-retirement]` |
+| `/migration-gate` | Decide whether migration phase N may close: runs the validator, reads the ledger and audits… | — | `/migration-gate <N>` |
+| `/migration-park` | Set one migration feature aside with a reason so it does not block its phase gate… | `--reason`, `--blocker=<type>` | `/migration-park <feature-id> --reason="<text>" [--blocker=<type>]` |
+| `/migration-phase` | Run one phase of the migration plan: audit each feature against V1, port what is missing, prove it… | `--audit-only`, `--chain`, `--heavy`, `--feature=<id>` | `/migration-phase <N> [--audit-only \| --chain [--heavy]] [--feature=<id>]` |
+| `/migration-plan` | Group the scanned V1 features into phases by dependency and domain and write ai/migration/plan.md. | `--phases=<N>`, `--max-features-per-phase=<N>`, `--max-parallel=<N>` | `/migration-plan [--phases=<N>] [--max-features-per-phase=<N>] [--max-parallel=<N>]` |
+| `/migration-promote-tier` | Change the tier (trivial, standard, heavy) of a migration row while it is being ported, and make… | `--reason` | `/migration-promote-tier <feature-id> <trivial\|standard\|heavy> [--reason="<text>"]` |
+| `/migration-recheck` | Check one area of V2 against V1 now and fix what differs, named in plain words (\"the sidebar\"… | `--phase=<N>`, `--re-detect-only`, `--no-confirm`, `--max-matches=<N>`, `--match-on`, `--register-ledger`, `--v1-commit=<sha>`, `--max-parallel=<N>` | `/migration-recheck <description or path …> \| --phase=<N>` |
+| `/migration-replan` | Rewrite the migration plan from today's ledger when it no longer fits: new or dropped V1 features… | `--reason`, `--re-scan-first`, `--include-drifted`, `--phases=<N>`, `--preserve-passed` | `/migration-replan --reason="<text>" [--re-scan-first] [--include-drifted] [--phases=<N>] [--preserve-passed]` |
+| `/migration-rollback` | Undo one migration phase in the repo: ledger rows, audits and ported code go back to the snapshot… | `--reason`, `--dry-run`, `--snapshot=<dir>`, `--keep-audits`, `--cascade-ack=<ids>` | `/migration-rollback <N> --reason="<text>" [--dry-run] [--snapshot=<dir>] [--keep-audits] [--cascade-ack=<ids>]` |
+| `/migration-scan` | List every V1 feature at a pinned commit and map it to V2 or <unmapped>: routes, screens down to… | `--scope`, `--pin=<sha>`, `--since=<commit>`, `--include-deferred`, `--include-dead`, `--external-consumer=<ids>`, `--record-v1-inventory`, `--workspace`, `--max-subagents=<N>` | `/migration-scan` |
+| `/migration-status` | Show where the V1 to V2 migration stands: counts per status, stalled and blocked rows, parked ones… | `--json` | `/migration-status [--json]` |
+| `/migration-sync` | Bring V2 up to date with what V1 merged since last time: pull V1, list its new commits, say what… | `--since=<sha>`, `--analyze-only`, `--plan`, `--dry-run`, `--bootstrap`, `--no-pull`, `--v1-branch`, `--re-audit-touched` | `/migration-sync [<scope>]` |
+| `/migration-unpark` | Bring a parked migration feature back with the status and phase it had, once its blocker is gone. | `--reason` | `/migration-unpark <feature-id> --reason="<what changed>"` |
+| `/port-feature` | Port one V1 feature with the full chain: contract, plan, code, parity tests, audit, staged cutover. | `--heavy`, `--advance`, `--resume`, `--plan`, `--no-prompt`, `--depend-on-v1`, `--merge-existing`, `--override-paths`, `--unattended` | `/port-feature <feature> [--heavy] [--advance] [--resume]` |
 
 ## Pack — mobile
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/add-feature` | Mobile lane preset of the delivery /add-feature — runs the cross-stack orchestrator with… | `--lane` | `/add-feature --lane=mobile <the ask, verbatim, with every flag the user passed>` |
-| `/add-screen` | Add a new screen — full chain — route + screen component + navigation wiring + state + i18n + a11y… | — | `/add-screen` |
-| `/mobile-audit` | Read-only mobile audit: lifecycle, a11y, perf, offline, store, platform; device-proved ledger and… | `--whole-repo`, `--classes=<family,…>`, `--device=<name>`, `--profile` | `/mobile-audit [base-branch] [--whole-repo] [--classes=<family,…>] [--device=<name>] [--profile=L1\|L2]` |
-| `/mobile-fix` | Close /mobile-audit findings, failing-first on a device, across the class. | `--all`, `--device=<name>` | `/mobile-fix [audit-report-path \| finding-id ... \| --all] [--device=<name>]` |
-| `/optimize-bundle` | Mobile bundle-size + cold-start optimization. | — | `/optimize-bundle` |
+| `/add-feature` | Mobile lane preset of the delivery /add-feature — hands it the ask with --lane=mobile. | `--lane` | `/add-feature --lane=mobile <the ask, verbatim, with every flag the user passed>` |
+| `/add-screen` | Use to add ONE mobile screen to an existing flow, tab or modal stack: route, screen, state, links… | — | `/add-screen` |
+| `/mobile-audit` | Use when asked to audit, review or check a mobile app (React Native, Expo, Flutter, Android, iOS)… | `--whole-repo`, `--classes=<family,…>`, `--device=<name>`, `--profile` | `/mobile-audit [base-branch] [--whole-repo] [--classes=<family,…>] [--device=<name>] [--profile=L1\|L2]` |
+| `/mobile-fix` | Use after /mobile-audit, to close its findings: each is shown failing on a device first, fixed at… | `--all`, `--device=<name>` | `/mobile-fix [audit-report-path \| finding-id ... \| --all] [--device=<name>]` |
+| `/optimize-bundle` | Use when a mobile app is too large or starts slowly: measures the release build, finds the heaviest… | — | `/optimize-bundle` |
 | `/refactor` | Mobile-targeted refactor — preserves navigation contracts, platform lifecycle, and bundle budgets. | — | `/refactor [<scope>]` |
 
 ## Pack — observability
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/add-metrics` | Add metrics (counters / gauges / histograms) to a service. | — | `/add-metrics` |
-| `/add-slo` | Define one SLO as code: registry row, OpenSLO/Sloth spec, recording rules, multiwindow burn alerts… | `--sli`, `--period` | `/add-slo <service> "<journey>"` |
-| `/add-telemetry` | Wire structured logs, metrics, and traces into a feature; create alert + runbook stubs. | — | `/add-telemetry <feature>` |
-| `/add-tracing` | Add distributed tracing to a service / endpoint / job. | — | `/add-tracing` |
-| `/alert-design` | Design alerts for a service. | — | `/alert-design` |
-| `/investigate-incident` | Read-only incident RCA: three or more competing hypotheses, evidence for and against each… | `--since=<ISO>`, `--until=<ISO>`, `--bundle=<dir>`, `--run=<run-id>`, `--telemetry=<url>`, `--hypotheses` | `/investigate-incident --hypotheses=N` |
-| `/obs-audit` | Read-only observability audit: logs, traces, metrics, errors, alerts, SLOs, pipeline; class ledger… | `--whole-repo`, `--classes=<family,…>`, `--live=<source=url,…>` | `/obs-audit [base-branch] [--whole-repo] [--classes=<family,…>] [--live=<source=url,…>]` |
-| `/obs-fix` | Close /obs-audit findings, failing-first at each oracle tier, across the class. | `--all`, `--live=<source=url,…>` | `/obs-fix [audit-report-path \| finding-id ... \| --all] [--live=<source=url,…>]` |
-| `/postmortem` | Blameless postmortem: timeline, contributing factors, owned action items each proved by a red test… | `--run=<run-id>`, `--revert=<sha>`, `--incident=<id>`, `--notes=<path>` | `/postmortem --run=<run-id>` |
-| `/triage-errors` | Daily production error triage: read the error tracker (or the log backend) for a window, group… | `--since`, `--env`, `--yes` | `/triage-errors [--since=24h] [--env=production] [--yes]` |
+| `/add-metrics` | Use when asked to add metrics, counters, histograms or gauges to a service: rate, errors, duration… | — | `/add-metrics` |
+| `/add-slo` | Use when asked to define an SLO or error budget for a journey: registry row, spec, generated… | `--sli`, `--period` | `/add-slo <service> "<journey>" [--sli=availability\|latency\|freshness\|correctness] [--period=30d]` |
+| `/add-telemetry` | Use when asked to instrument a feature so its failures can be seen: logs, metrics, traces, an… | — | `/add-telemetry <feature>` |
+| `/add-tracing` | Use when asked to add distributed tracing or OpenTelemetry to a service, endpoint or job: start-up… | — | `/add-tracing` |
+| `/alert-design` | Use when asked to add or design alerts for a service: burn-rate pages, tickets, a heartbeat, a… | — | `/alert-design` |
+| `/investigate-incident` | Use when asked why production broke, once it is stable: tests at least three competing causes… | `--since=<ISO>`, `--until=<ISO>`, `--bundle=<dir>`, `--run=<run-id>`, `--telemetry=<url>`, `--hypotheses` | `/investigate-incident "<alert or symptom>" [--since=<ISO> --until=<ISO>]` |
+| `/obs-audit` | Use when asked to audit, review or check logging, tracing, metrics, alerts, SLOs, dashboards or… | `--whole-repo`, `--classes=<family,…>`, `--live=<source=url,…>` | `/obs-audit [base-branch] [--whole-repo] [--classes=<family,…>] [--live=<source=url,…>]` |
+| `/obs-fix` | Use when asked to fix or close observability findings from /obs-audit: logging, tracing, metrics… | `--all`, `--live=<source=url,…>` | `/obs-fix [audit-report-path \| finding-id ... \| --all] [--live=<source=url,…>]` |
+| `/postmortem` | Use when asked to write a postmortem or incident review: timeline, causes, and action items that… | `--run=<run-id>`, `--revert=<sha>`, `--incident=<id>`, `--notes=<path>` | `/postmortem --run=<run-id>` |
+| `/triage-errors` | Use when asked what broke in production today or to go through Sentry errors: groups them, finds… | `--since`, `--env`, `--yes` | `/triage-errors [--since=24h] [--env=production] [--yes]` |
 
 ## Pack — performance
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/bundle-perf` | Web bundle + page-load audit. | `--changed`, `--plan` | `/bundle-perf [routes \| --changed] [--plan]` |
-| `/perf-audit` | Read-only performance audit — dispatches every performance detector (plus the database, frontend… | — | `/perf-audit [base-branch \| path \| endpoint]` |
-| `/perf-fix` | Close the findings a /perf-audit or /bundle-perf report lists, one at a time — re-verify, a… | `--all`, `--plan` | `/perf-fix [audit-report-path \| finding-id ... \| --all] [--plan]` |
-| `/profile-perf` | Profile a slow endpoint / page / flow. | `--plan` | `/profile-perf` |
+| `/bundle-perf` | Use when asked why a web page loads slowly, why the bundle is big, or to check page-load speed or… | `--changed`, `--plan` | `/bundle-perf [routes \| --changed] [--plan]` |
+| `/perf-audit` | Use when asked to audit, review or check performance, scaling or load readiness of a repo, folder… | — | `/perf-audit [base-branch \| path \| endpoint]` |
+| `/perf-fix` | Use when asked to fix or close the findings of a /perf-audit or /bundle-perf report, one id or all. | `--all`, `--plan` | `/perf-fix [audit-report-path \| finding-id ... \| --all] [--plan]` |
+| `/profile-perf` | Use when one endpoint, page, job or flow is slow and the cause is unknown. | `--plan` | `/profile-perf <endpoint \| page \| job \| flow> [--plan]` |
 
 ## Pack — product
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/audit-requirements` | Product audit: --spec reviews requirement prose; --repo finds half-built features, tracking-plan… | `--spec`, `--repo`, `--classes`, `--feature=<slug>`, `--live=<url>` | `/audit-requirements [--spec <spec \| ticket \| path>] \| [--repo [--classes=fs,an,en,lr,tr] [--feature=<slug>] [--live=<url>]]` |
-| `/define-success` | Define what success and damage look like before a change ships — the success metric with a baseline… | `--readout` | `/define-success [<change or feature>] \| --readout <slug>` |
-| `/frame-problem` | Produce the problem brief before anyone designs a solution — who has it, what evidence says so… | — | `/frame-problem [<problem or feature request>]` |
-| `/product-fix` | Close /audit-requirements --repo findings: failing test first per class, root-cause fix, owning… | `--all` | `/product-fix [audit-report-path \| finding-id ... \| --all]` |
-| `/synthesize-research` | Turn raw research material — interview notes, support tickets, session recordings, sales notes… | — | `/synthesize-research [<corpus or path>]` |
-| `/to-questionnaire` | Turn the decisions you cannot make alone into a questionnaire for the person who can — each… | — | `/to-questionnaire [<decision, or path to a brief / interview ledger>]` |
-| `/triage-support` | One customer message to a decision: find the feature it is about in the code, say whether it is a… | `--yes` | `/triage-support <message \| file> [--yes]` |
+| `/audit-requirements` | Use when asked to review a spec, ticket or requirements before building, or to audit what shipped… | `--spec`, `--repo`, `--classes`, `--feature=<slug>`, `--live=<url>` | `/audit-requirements [--spec <spec \| ticket \| path>] \| [--repo [--classes=fs,an,en,lr,tr] [--feature=<slug>] [--live=<url>]]` |
+| `/define-success` | Use when asked how a change will be judged, before it ships: one success metric with its baseline… | `--readout` | `/define-success [<change or feature>] \| --readout <slug>` |
+| `/frame-problem` | Use when asked whether something is worth building, or when a request names a solution and nobody… | — | `/frame-problem [<problem or feature request>]` |
+| `/product-fix` | Use after /audit-requirements --repo, to close its findings: each gets a test that fails first, a… | `--all` | `/product-fix [audit-report-path \| finding-id ... \| --all]` |
+| `/synthesize-research` | Use when asked what users are telling us, from material that exists: interviews, support tickets… | — | `/synthesize-research [<corpus or path>]` |
+| `/to-questionnaire` | Use when a decision waits on someone who is not here (legal, finance, a client, the owner): writes… | — | `/to-questionnaire [<decision, or path to a brief / interview ledger>]` |
+| `/triage-support` | Use when a customer message, chat or ticket is pasted: finds the feature in the code, says bug… | `--yes` | `/triage-support <message \| file> [--yes]` |
 
 ## Pack — security
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/dependency-vuln-check` | Audit dependencies for known CVEs + abandoned maintainers + license-incompatible licenses +… | — | `/dependency-vuln-check` |
-| `/secret-scan` | Scan repo + commit history for leaked secrets. | — | `/secret-scan` |
-| `/security-audit` | Security audit — OWASP pass via security-auditor, plus auth + tenant reviews if relevant. | `--working-tree`, `--run=<run-id>` | `/security-audit [base-branch] [--working-tree [--run=<run-id>]]` |
-| `/security-fix` | Close the findings a /security-audit report lists — one finding at a time, an exploit test that… | `--all` | `/security-fix [audit-report-path \| finding-id ... \| --all]` |
-| `/security-live-scan` | Non-destructive external scan of hosts you own — TLS, security headers, exposed files and admin… | — | `/security-live-scan will send NON-DESTRUCTIVE requests to ONLY these hosts:` |
-| `/threat-model` | Run a structured threat-model session against a feature / system. | — | `/threat-model` |
+| `/dependency-vuln-check` | Use when asked to check, audit or review dependencies or packages before a release: known… | — | `/dependency-vuln-check` |
+| `/secret-scan` | Use when a key, token or password may have leaked, before a repo goes public, or when asked to scan… | — | `/secret-scan` |
+| `/security-audit` | Use when asked to audit, review or check code for security before a release, merge or handover, to… | `--working-tree`, `--run=<run-id>` | `/security-audit [base-branch] [--working-tree [--run=<run-id>]]` |
+| `/security-fix` | Use when asked to fix, close or resolve the findings of a security audit or live scan: one finding… | `--all` | `/security-fix [audit-report-path \| finding-id ... \| --all]` |
+| `/security-live-scan` | Read-only outside check of a running site or API you own: TLS, headers, exposed files, admin pages… | — | `/security-live-scan will send NON-DESTRUCTIVE requests to ONLY these hosts:` |
+| `/threat-model` | Use before building or shipping a feature that touches login, payments, personal data, tenants or… | — | `/threat-model <feature>` |
 
 ## Pack — testing
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/add-test` | Add tests for a target file or feature, mirroring the repo's test framework and style. | `--review` | `/add-test [target]` |
-| `/flaky-test-hunt` | Expose flaky tests by re-running the suite N times (N chosen for the flake rate you need to detect… | `--force` | `/flaky-test-hunt [pattern]` |
-| `/run-tests` | Run the project's test suite (or a scoped subset) and surface results. | `--all`, `--feature`, `--since`, `--coverage`, `--watch`, `--bail`, `--update-snapshots`, `--shard=<i>` | `/run-tests <modules-root>/orders/` |
-| `/tdd` | Drive a feature test-first via the tdd-orchestrator — strict RED→GREEN→REFACTOR, one behavior per… | — | `/tdd [feature]` |
-| `/test-audit` | Read-only test-suite audit: every testing detector on a whole repo, by signal on a diff; each… | `--whole-repo` | `/test-audit [base-branch] [--whole-repo]` |
-| `/test-fix` | Close the findings a /test-audit report lists: prove each failing-first with its testing oracle… | `--all` | `/test-fix [audit-report-path \| finding-id ... \| --all]` |
-| `/walk-scenarios` | A tester's walk through ONE flow: write its cases — the normal one and the what-ifs (wrong state, a… | `--diff`, `--live`, `--max` | `/walk-scenarios <flow> [--diff [<base>]] [--live <local-url>] [--max=N]` |
+| `/add-test` | Add tests for a target file or feature, mirroring the repo's test framework and style, and prove… | `--review` | `/add-test [target] [--review]` |
+| `/flaky-test-hunt` | Use when tests fail now and then, pass on a re-run, or fail only in CI. | `--detect` | `/flaky-test-hunt [pattern]` |
+| `/run-tests` | Run the project's tests (what the changed files reach, a path, one feature, or all on the person's… | `--feature=<id>`, `--all` | `/run-tests <scope>` |
+| `/tdd` | Build a feature or a fix test-first with the tdd-orchestrator agent. | — | `/tdd [feature]` |
+| `/test-audit` | Use when asked to audit, review or check a test suite before a release, a rewrite or a handover, or… | `--whole-repo`, `--pass` | `/test-audit [base-branch] [--whole-repo]` |
+| `/test-fix` | Use when asked to close, fix or work through the findings of a test audit. | `--all` | `/test-fix [audit-report-path \| finding-id ... \| --all]` |
+| `/walk-scenarios` | Use when asked what can go wrong in ONE flow, or to walk it like a tester. | `--diff`, `--live`, `--max` | `/walk-scenarios <flow> [--diff [<base>]] [--live <local-url>] [--max=N]` |
 
 ## Pack — ui-ux
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/add-theme-variant` | One command to ADD a new theme variant to a multi-theme app — creates a NEW theme slot only (never… | `--plan`, `--name`, `--reimagine`, `--skin` | `/add-theme-variant dark` |
-| `/art-direct` | One command to DESIGN and BUILD a product / surface / flow's visual direction. | `--plan`, `--evolve`, `--reimagine`, `--yes`, `--direction`, `--surfaces=<n>`, `--render`, `--canvas`, `--studio` | `/art-direct the dashboard` |
-| `/clone-design` | One command to CLONE an external design reference (a live URL or a screenshot) into a… | `--plan`, `--pages=<a,b,c>`, `--sections-only`, `--fidelity=<0-100>`, `--max-refine=<n>`, `--adopt=<tokens \| pages \| project>`, `--all-routes` | `/clone-design https://shop.example.com/` |
-| `/design-first` | The design-first front door. | `--source`, `--no-canvas`, `--plan` | `/design-first orders/list` |
-| `/design-review` | Review UI changes for UX, design system compliance, and accessibility in parallel. | — | `/design-review [path\|screenshot]` |
-| `/enhance-ui` | Orchestrator for UI/UX enhancement. | `--plan`, `--direction`, `--scope`, `--dry-detect`, `--auto-extract`, `--skip-cleanup`, `--skip-iterate`, `--re-detect-only` | `/enhance-ui the sidebar — complete` |
-| `/grab-site` | FAITHFULLY MIRROR a live website into a folder of static HTML/CSS that looks like the ORIGINAL… | `--plan`, `--pages`, `--max-assets=<N>`, `--delay=<seconds>` | `/grab-site https://shop.example.com/` |
-| `/redesign` | One command full UI/UX redesign of a page / screen / flow — rethinks layout + UX from scratch (NOT… | `--plan`, `--direction`, `--yes`, `--max-refine=<n>`, `--canvas`, `--from-canvas=<path-or-url>` | `/redesign <description-or-path> [<more>...]` |
-| `/ui-audit` | The design team in one command — the visual sibling of /audit. | `--plan`, `--scope=<path>`, `--reimagine`, `--max-parallel=<N>`, `--first-run`, `--tier=<V0\|V1\|V2\|V3>`, `--re-scan` | `/ui-audit --plan` |
-| `/ui-crawl` | Automated cross-route UI crawler. | `--smoke`, `--filter=<substr>`, `--full-matrix`, `--skip-interactions`, `--refresh-inventory`, `--workers`, `--no-dark` | `/ui-crawl --smoke` |
-| `/ui-crawl-fix` | Auto-fixes the mechanical UI findings from /ui-crawl by applying the closure-verb vocabulary from… | `--dry-run`, `--plan`, `--safe-only`, `--verify`, `--no-commit`, `--module=<name>` | `/ui-crawl-fix label` |
-| `/ui-sweep` | Project-wide UI/UX specialist sweep. | `--plan`, `--first-run`, `--scope=<path>`, `--with-iterate`, `--detector=<list>`, `--breakpoints=<list>`, `--baseline-only`, `--report-only`, `--allow-dirty` | `/ui-sweep --first-run` |
+| `/add-theme-variant` | Use when asked to add a theme, a dark mode, a tenant or brand skin, or a market variant to an app… | `--reimagine`, `--plan` | `/add-theme-variant <name>` |
+| `/art-direct` | Use when asked for a new visual identity or direction, or to make a product look premium… | `--evolve`, `--yes`, `--direction`, `--canvas`, `--reimagine` | `/art-direct <scope>` |
+| `/clone-design` | Use when asked to take the design system out of a site or screenshot, without its brand, as tokens… | — | `/clone-design <url-or-image> [<out-dir>]` |
+| `/design-first` | Use when someone wants a design to look at before any code and does not know which command that is… | — | `/design-first <scope>` |
+| `/design-review` | Use when asked to audit, review or check a screen, page, form, component or UI change for… | — | `/design-review [path\|screenshot]` |
+| `/enhance-ui` | Use when asked to polish, improve or tidy the look of one screen or component with its layout kept… | — | `/enhance-ui the sidebar — complete` |
+| `/grab-site` | Use when asked to copy or mirror a live website so it looks like the original: downloads the real… | — | `/grab-site <url> [<out-dir>]` |
+| `/redesign` | Use when asked to redesign, rethink or rebuild one page, screen or flow whose layout or steps are… | — | `/redesign <description-or-path>` |
+| `/ui-audit` | Use when asked to go through every page and make the design better with nobody steering, or when an… | — | `/ui-audit [<scope>]` |
+| `/ui-crawl` | Use when asked to open every route of a frontend in a real browser and say what is broken: page and… | — | `/ui-crawl [<scope>]` |
+| `/ui-crawl-fix` | Use when a /ui-crawl report exists and the same mechanical faults repeat across routes: buttons… | — | `/ui-crawl-fix [<class>]` |
+| `/ui-sweep` | Use when asked to measure UI and UX quality across a whole frontend and fix it in stages, or before… | — | `/ui-sweep [<phase>]` |
 
 ## Domain commands — materialized when the domain is detected
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/audit-access-control` _(auth)_ | Audit every endpoint for broken access control — enumerate endpoint × who-can-call-it × the… | — | `/audit-access-control` |
-| `/audit-admin-surface` _(admin)_ | Enumerate every admin / back-office endpoint + action and audit each for authorization granularity… | — | `/audit-admin-surface` |
-| `/audit-api-contract` _(public-api)_ | Audit the public / external API surface — versioning, deprecation safety, key… | — | `/audit-api-contract` |
-| `/audit-document-pipeline` _(document-generation)_ | Audit a specific document (PDF / DOCX / print) pipeline — where the renderer is invoked, sync vs.… | — | `/audit-document-pipeline` |
-| `/audit-experiment` _(ab-testing)_ | Audit a specific experiment — deterministic/stable bucketing, server-vs-client identity, exposure… | — | `/audit-experiment` |
-| `/audit-form-handling` _(forms)_ | Audit a specific form / submit handler — server-side validation, CSRF, idempotency… | — | `/audit-form-handling` |
-| `/audit-integration` _(integrations)_ | Audit a specific third-party integration — token storage, refresh, per-tenant isolation… | — | `/audit-integration` |
-| `/audit-ledger` _(ledger)_ | Audit a specific money-movement path — immutability, the balance invariant, money type… | — | `/audit-ledger` |
-| `/audit-media-pipeline` _(media-processing)_ | Audit a specific media pipeline end-to-end — codec invocation site, sync vs async, magic-byte… | — | `/audit-media-pipeline` |
-| `/audit-moderation` _(moderation)_ | Audit the content-moderation pipeline — where UGC enters, scan coverage (pre/post-publish + edit… | — | `/audit-moderation` |
-| `/audit-pipeline` _(data-pipeline)_ | Audit a specific data pipeline (ETL / batch / backfill / CDC / warehouse load) end-to-end — sink… | — | `/audit-pipeline` |
-| `/audit-scheduling` _(scheduling)_ | Audit a calendar / availability / booking / recurrence feature — timezone storage, RRULE vs naive… | — | `/audit-scheduling` |
-| `/audit-settings` _(settings)_ | Audit the settings/configuration subsystem — store, precedence resolver, typing/validation, secret… | — | `/audit-settings` |
-| `/audit-state-machine` _(workflow)_ | Audit an entity's state machine — locate the status field + transitions, reconstruct the actual… | — | `/audit-state-machine` |
-| `/audit-streaming-delivery` _(streaming-delivery)_ | Audit a specific stream end-to-end — manifest generation + cache, byte-range/206 segment serving… | — | `/audit-streaming-delivery` |
-| `/audit-tracking-plan` _(analytics)_ | Inventory every tracking call-site, match it against the declared tracking plan, and flag drift… | — | `/audit-tracking-plan` |
-| `/audit-trail-verify` _(audit-log)_ | Verify the audit trail end-to-end — recompute the hash chain / sequence integrity against the… | `--from`, `--to`, `--coverage-only`, `--integrity-only`, `--replica` | `/audit-trail-verify --from 1 --to 50000` |
-| `/compliance-audit` _(compliance)_ | Scan the codebase for PII fields, verify retention + deletion + export coverage, audit log presence… | `--full` | `/compliance-audit` |
-| `/dry-run-import` _(import)_ | Validate a bulk-import file / endpoint WITHOUT committing — detected schema vs. spec, per-row… | — | `/dry-run-import` |
-| `/flag-audit` _(feature-flags)_ | Inventory every feature flag in code — site count, age, ownership, rollout state, eval rate. | `--provider` | `/flag-audit` |
-| `/inspect-queue` _(background-jobs)_ | Dump queue health — depth, oldest-job-age, failed count, throughput. | `--dlq` | `/inspect-queue` |
-| `/probe-cache` _(caching)_ | Probe a specific cache usage — key scope (tenant/permission/version), TTL (bounded? jittered?)… | — | `/probe-cache` |
-| `/probe-limits` _(rate-limiting)_ | Fire a controlled burst at a target endpoint (LOCAL / STAGING ONLY) to verify the rate limit… | `--count`, `--reset-wait` | `/probe-limits` |
-| `/profile-report-query` _(reporting)_ | Profile a specific report / analytics query — plan, row count, replica targeting, and tenant-scope… | — | `/profile-report-query` |
-| `/prompt-eval` _(ai)_ | Run golden prompt evaluations — send a fixed set of customer messages through the real… | `--case` | `/prompt-eval` |
-| `/replay-charge` _(payment)_ | Replay a recorded payment provider webhook / charge event against the local dev server to verify… | — | `/replay-charge` |
-| `/replay-projection` _(event-sourced)_ | Rebuild a read-model projection from the event store. | `--name`, `--drop`, `--aggregate`, `--dry-run`, `--id` | `/replay-projection order_summary --drop` |
-| `/scan-i18n-coverage` _(i18n)_ | Scan a codebase for i18n defects — hardcoded user-facing strings, missing/orphan catalog keys per… | — | `/scan-i18n-coverage` |
-| `/search-audit` _(search)_ | Run realistic queries against the search engine; verify tenant scoping, relevance ordering, no… | `--index`, `--query`, `--target`, `--explain`, `--tenant`, `--raw`, `--no-tenant-filter` | `/search-audit` |
-| `/simulate-renewal` _(subscriptions)_ | Replay a subscription renewal cycle (and a failed-renewal / dunning cycle) against the local dev… | `--fail`, `--exhaust` | `/simulate-renewal` |
-| `/simulate-webhook` _(webhook)_ | Replay a WhatsApp webhook fixture against the local (or staging) API, with valid HMAC. | `--tamper` | `/simulate-webhook` |
-| `/tenant-leak-audit` _(multi-tenant)_ | Scan the codebase for tenant-isolation leaks — queries and repo methods missing tenant_id filters. | — | `/tenant-leak-audit` |
-| `/test-notification` _(notifications)_ | Send a notification through every wired channel to a test recipient with full headers + delivery… | `--template`, `--channel`, `--to`, `--provider`, `--debug` | `/test-notification` |
-| `/test-realtime` _(real-time)_ | Open a WebSocket / SSE connection, send N messages, verify ordering, delivery, auth, reconnect… | `--auth`, `--fanout`, `--burst`, `--reconnect`, `--negative`, `--target` | `/test-realtime` |
-| `/token-audit` _(ai)_ | Scan the codebase for prompt bloat, unbounded contexts, and missing cost accounting. | — | `/token-audit` |
-| `/upload-test` _(file-upload)_ | End-to-end upload smoke — request presigned URL, PUT to S3, trigger backend completion, verify… | `--file`, `--size`, `--type`, `--bomb`, `--eicar`, `--target` | `/upload-test` |
+| `/audit-access-control` _(auth)_ | Use when asked to audit, review or check access control, permissions, roles, IDOR, or who can open… | — | `/audit-access-control [path]` |
+| `/audit-admin-surface` _(admin)_ | Use when asked to audit, review or check the admin panel, back office, support console or… | — | `/audit-admin-surface [path]` |
+| `/audit-api-contract` _(public-api)_ | Use when asked to audit, review or check a public, partner or external API before release, a new… | — | `/audit-api-contract [<path \| version>]` |
+| `/audit-document-pipeline` _(document-generation)_ | Use when asked to audit, review or check how invoices, contracts, statements or other PDF and DOCX… | — | `/audit-document-pipeline [document type or path \| whole repo]` |
+| `/audit-experiment` _(ab-testing)_ | Use when asked to audit, review or check an A/B test, an experiment or its result: do people keep… | — | `/audit-experiment [experiment id \| path]` |
+| `/audit-form-handling` _(forms)_ | Use when asked to audit, review or check forms and what they submit: double orders on a second… | — | `/audit-form-handling [form, route or path \| whole repo]` |
+| `/audit-integration` _(integrations)_ | Use when asked to audit, review or check an integration with an outside service (CRM, accounting… | — | `/audit-integration [<vendor or path>]` |
+| `/audit-ledger` _(ledger)_ | Use when asked to audit, review or check a wallet, credits, balances, a journal, payouts or… | — | `/audit-ledger [<wallet, posting or path>]` |
+| `/audit-media-pipeline` _(media-processing)_ | Use when asked to audit, review or check image or video processing (thumbnails, resizing… | — | `/audit-media-pipeline [<pipeline or path>]` |
+| `/audit-moderation` _(moderation)_ | Use when asked to audit, review or check content moderation, user reports, bans or trust and… | — | `/audit-moderation [<content type or path>]` |
+| `/audit-pipeline` _(data-pipeline)_ | Use when asked to audit, review or check a data pipeline, ETL, sync, backfill or warehouse load… | — | `/audit-pipeline [pipeline or path \| whole repo]` |
+| `/audit-scheduling` _(scheduling)_ | Use when asked to audit, review or check bookings, appointments, calendars, availability, recurring… | — | `/audit-scheduling [<path \| feature>]` |
+| `/audit-settings` _(settings)_ | Use when asked to audit, review or check settings, preferences, configuration or admin options, or… | — | `/audit-settings [<path \| key>]` |
+| `/audit-state-machine` _(workflow)_ | Use when asked to audit, review or check statuses, a workflow, approval or order lifecycle, or why… | — | `/audit-state-machine [<entity \| path>]` |
+| `/audit-streaming-delivery` _(streaming-delivery)_ | Use when asked to audit, review or check video or audio streaming, HLS, DASH, DRM, playback links… | — | `/audit-streaming-delivery [<path \| stream>]` |
+| `/audit-tracking-plan` _(analytics)_ | Use when asked to audit, review or check analytics, tracking, events, a tracking plan or cookie… | — | `/audit-tracking-plan [path]` |
+| `/audit-trail-verify` _(audit-log)_ | Use when asked to audit, review, check or verify an audit log, audit trail or activity history: is… | `--from`, `--to`, `--coverage-only`, `--integrity-only`, `--replica` | `/audit-trail-verify [--from <seq> --to <seq>] [--coverage-only \| --integrity-only] [--replica]` |
+| `/compliance-audit` _(compliance)_ | Use when asked to audit, review or check privacy, GDPR or personal data: fields nobody listed, data… | `--full` | `/compliance-audit [module \| whole repo] [--full]` |
+| `/dry-run-import` _(import)_ | Use when asked to check a data file before importing it, or to audit or review an import: which… | — | `/dry-run-import [file] [import type or path]` |
+| `/flag-audit` _(feature-flags)_ | Use when asked to audit, review or check feature flags: old flags nobody removed, flags with no… | `--provider=<name>` | `/flag-audit [flag or path \| whole repo] [--provider=<name>]` |
+| `/inspect-queue` _(background-jobs)_ | Use when asked whether a queue is healthy, why jobs are stuck, late, failing or run twice, or to… | `--dlq` | `/inspect-queue [queue] [--dlq]` |
+| `/probe-cache` _(caching)_ | Use when asked to audit, review or check a cache: one user sees another's data, stale data after a… | — | `/probe-cache [entity, file or key \| whole repo]` |
+| `/probe-limits` _(rate-limiting)_ | Use when asked to test, check or prove a rate limit, quota or throttle, or whether sign-in can be… | `--key`, `--count`, `--reset-wait`, `--target` | `/probe-limits <endpoint> [--key <test key>] [--count N] [--reset-wait] [--target <non-production url>]` |
+| `/profile-report-query` _(reporting)_ | Use when asked to check, profile or audit a report, dashboard, export or analytics query: slow… | — | `/profile-report-query <report name \| path:line>` |
+| `/prompt-eval` _(ai)_ | Use when asked to test, check or compare a prompt or model change: runs the saved cases through the… | `--case=<id>`, `--runs=<n>` | `/prompt-eval [--case=<id>] [--runs=<n>]` |
+| `/replay-charge` _(payment)_ | Use when asked to test, check or debug payment handling: charges, refunds, disputes or a provider's… | — | `/replay-charge [<event or fixture>]` |
+| `/replay-projection` _(event-sourced)_ | Use when a read model or view of an event-sourced system is wrong, stale, new or changed and must… | `--drop`, `--aggregate=<id>`, `--dry-run` | `/replay-projection <view> [--drop \| --shadow] [--aggregate=<id>] [--dry-run]` |
+| `/scan-i18n-coverage` _(i18n)_ | Use when asked to audit, review or check translations, languages, Arabic or right-to-left: text… | — | `/scan-i18n-coverage [path or feature \| whole repo]` |
+| `/search-audit` _(search)_ | Use when asked to audit, review or check search: results from another tenant, hidden or deleted… | `--index=<name>`, `--query`, `--tenant=<A>`, `--target=<url>`, `--explain`, `--raw` | `/search-audit [--index=<name>] [--query='<text>'] [--tenant=<A>] [--target=<url>] [--explain]` |
+| `/simulate-renewal` _(subscriptions)_ | Use when asked to test, check or debug subscription billing: renewals, trials, failed payments… | `--fail`, `--exhaust` | `/simulate-renewal [<fixture>] [--fail] [--exhaust] [-u <local url>]` |
+| `/simulate-webhook` _(webhook)_ | Use when asked to test, check or debug a webhook: webhook replay, a forged or changed message… | `--tamper` | `/simulate-webhook [<fixture>] [--tamper] [-u <non-production url>]` |
+| `/tenant-leak-audit` _(multi-tenant)_ | Use when asked to audit, review or check whether one customer can see or change another's data in a… | — | `/tenant-leak-audit [<module or path>]` |
+| `/test-notification` _(notifications)_ | Use when asked to test, check or debug email, SMS, push or WhatsApp sending: after changing a… | `--template=<name>`, `--channel=<email\|sms\|push\|whatsapp>`, `--provider=<name>`, `--to=<test recipient>`, `--debug` | `/test-notification [--template=<name>] [--channel=<email\|sms\|push\|whatsapp>] [--provider=<name>] [--to=<test recipient>] [--debug]` |
+| `/test-realtime` _(real-time)_ | Use when asked to test, check or debug WebSockets, live updates, chat, presence or server-sent… | `--auth`, `--fanout`, `--burst`, `--reconnect`, `--negative`, `--target=<url>` | `/test-realtime [--auth] [--fanout] [--burst=1000] [--reconnect] [--negative] [--target=<url>]` |
+| `/token-audit` _(ai)_ | Use when asked to audit, review or check AI cost or token use, or why the model bill grows: calls… | — | `/token-audit [path]` |
+| `/upload-test` _(file-upload)_ | Use when asked to test, audit or check file uploads end to end: does a file arrive, get checked and… | `--file=<path>`, `--size=<n>`, `--type=<mime>`, `--eicar`, `--bomb`, `--target=<url>` | `/upload-test [--file=<path>] [--size=<n>MB] [--type=<mime>] [--eicar] [--bomb] [--target=<url>]` |
 
 ## Baseline — universal infra (repo + workspace)
 
@@ -399,7 +399,7 @@ Columns: **Command** (with its arg signature shown in the example) · **Summary*
 | `/catchup` _(repo)_ | Rebuild working context fast after /clear or a break. | — | `/catchup handoff` |
 | `/cross-repo-task` _(workspace)_ | Orchestrate a feature that spans multiple sibling repos — contract-first, dependency-ordered, with… | — | `/cross-repo-task` |
 | `/execute-plan` _(repo)_ | Execute a saved plan file produced by <command> --plan — implements its Steps + Outputs verbatim… | `--latest`, `--plan-id`, `--dry-run`, `--no-verify`, `--allow-dirty` | `/execute-plan .claude/plans/add-feature-prescription-filter-20260427-1430.md` |
-| `/fix-bug` _(repo)_ | Universal bug-fix workflow. | `--plan`, `--resume=<run-id>`, `--fast` | `/fix-bug` |
+| `/fix-bug` _(repo)_ | Use when something is broken, crashes, regressed or gives a wrong result, in any stack. | `--plan`, `--resume=<run-id>`, `--fast` | `/fix-bug <what is wrong> [--plan \| --resume=<run-id> \| --fast] [test word]` |
 | `/migration-doctor` _(workspace)_ | Find real ledger / artifact issues across the workspace's per-repo migration ledgers. | — | `/migration-doctor` |
 | `/migration-workspace-status` _(workspace)_ | Aggregate per-repo migration ledgers into a workspace-level status report. | `--repo=<name>`, `--phase=<N>`, `--show-deprecated` | `/migration-workspace-status` |
 | `/project-map` _(workspace)_ | Dump the workspace registry or locate a concept across sibling repos. | — | `/project-map "<concept>"` |

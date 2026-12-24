@@ -9,6 +9,23 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.9.0 — 2026-12-23
+
+A plain request to audit a whole project found more than `/backend-audit` did: the detectors looked only
+for their own patterns, and rows were lost on the way to the report.
+
+- `/backend-audit` reads every file whole and notes anything wrong first. Then it puts one page of class
+  questions, and the list of every stack found, to each file. A note is dropped only when a line that makes
+  it right can be quoted; every finding that stands is printed with its `path:line`. Above about 60 files the
+  files, not the classes, are split among at most four helpers.
+- The six detectors keep every class, `§` number and V-proof. Their search patterns moved unchanged to
+  `scripts/<skill>.sh`; what each framework does when nothing is set is in `references/<stack>.md`.
+- New questions: a job whose record was deleted, no shared error handler, a create without `Location`, a
+  list with no fixed order, a scheduler that skips a missed run, and the framework defaults behind them.
+- `@code-reviewer`'s backend lens and `@api-reviewer` ask the same page, so the questions live in one place.
+- The other commands, agents, rules, patterns and tool skills say the same in far fewer words.
+- `_examples/` is gone: `_topics.md` falls back to the pack's own live files.
+
 ## 2.8.1 — 2026-12-22
 
 Carries 2.7.1, released on main beside 2.8.0:
@@ -349,7 +366,7 @@ move (~4943 / 6000 either side of this release).
 - **`commands/endpoint-test.md` — the tier table stops dispatching into space.** Phase 2 is the one block
   this command genuinely owns, and it was the only broken one. `Standard` promised "mandatory cases + the
   idempotency-replay variant on writes", but idempotency replay is already one of the mandatory five
-  (`skills/endpoint-test/SKILL.md` § Procedure step 6; `agents/endpoint-tester.md` § Case selection), so
+  (`skills/endpoint-test/SKILL.md` § Procedure step 6; `agents/endpoint-tester.md`, its case-selection table at the time), so
   Standard added nothing over Trivial while reading as if it did. `Heavy` named `signature-tampered` and
   `replay-with-stale-key`, two cases that appeared nowhere else in `templates/` — neither the skill's
   conditional-case list nor the agent's selection table implements them, so the command was handing the agent

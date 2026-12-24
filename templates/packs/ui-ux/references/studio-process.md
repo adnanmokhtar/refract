@@ -1,139 +1,99 @@
-# Studio creative direction — the `/art-direct --studio` procedure
+# Studio creative direction: the `/art-direct --studio` procedure
 
-> **What this is**: the procedure [`/art-direct --studio`](../commands/art-direct.md) follows when the ask is to **impress** — "make it beautiful", "premium", "award-level", "like a top studio would", «أبهرني», «فخم», «بمستوى استوديو عالمي». Six steps, each ending in a written artefact and a STOP check, then a craft-pitfalls list learned on a real run.
->
-> **What this is NOT**: a replacement for the usability floor, the parity gate or the coverage gate in `/art-direct`. Those still apply. This lane changes what the run aims at and who judges it.
+For asks to **impress**: "beautiful", "premium", "award-level", "like a top studio", «أبهرني», «فخم», «بمستوى استوديو عالمي». Six steps; each ends in a written file and a STOP check. The usability floor, the parity gate and the coverage gate of [`/art-direct`](../commands/art-direct.md) still apply.
 
-## Why this lane exists (measured, 2026-10)
-
-A real website job: the homepage of a 38-year B2B travel-management firm, bilingual AR/EN, Arabic first.
-
-- **The normal flow produced hygiene, not impression.** It ran `/design-review` → `/design-first` → `/art-direct --reimagine` (three directions). Every direction was clean: axe 0, AA computed, CLS ≤ 0.055, headline in 0.33 s on slow 4G, 701–784 words without JavaScript. On `design-score` they summed 25, 25 and 24 of 26. The owner rejected all three as "different, not the best a heavyweight creative would do". Three shallow directions, each graded by the agent that built it, cleared every gate and impressed nobody.
-- **A studio process worked.** It wrote a strategy brief from assumptions, studied 17 reachable reference sites, picked ONE concept and went deep, built it with the guardrails as constraints, then sent screenshots only to an independent critic. Scores (Design / Creativity / Usability / Content): **7 / 7 / 6 / 7 → 7.5 / 7.5 / 6.5 / 7.5 → 8 / 8 / 7 / 7.5**. Round 3 verdict: "would impress a C-level client: yes; looks like a top studio: yes, just". The guardrails held while the craft went up: CLS 0.003, axe 0 across 10 viewports × 2 locales, 830 words without JS, 305 KB first load on slow 4G.
-
-So the two questions are separate. `design-score` answers "is it clean?". Only an independent critic who sees the page as a jury would answers "is it impressive?" ([`design-score/SKILL.md § What the score measures`](../skills/design-score/SKILL.md)).
+**Why it exists.** On a real job the normal flow gave three clean directions (no axe violation, 24 to 25 of 26 on `design-score`) and the owner refused all three. One deep concept, judged by a critic who saw only pictures, went from 7 / 7 / 6 / 7 to 8 / 8 / 7 / 7.5 in three rounds and held the same technical floor. "Is it clean?" and "is it impressive?" are two questions.
 
 ## The run directory
 
-Every artefact lives under `.claude/artifacts/art-direct/<iso>/studio/`. Each step's STOP check tests that the file exists and has every required field filled. A missing artefact HALTs the run at that step. "I did the study in my head" fails the check.
+All files live in `.claude/artifacts/art-direct/<iso>/studio/`. A missing file or an empty required field stops the run at that step.
 
-| Step | Artefact | STOP if missing |
+| Step | File | Stop when missing |
 |---|---|---|
-| 1 Strategy | `01-strategy-brief.md` | audience (decides / uses / influences), the one feeling, positioning vs ≥ 2 named competitor types, tone per language, ONE big idea with its signature moment and page arc |
-| 2 References | `02-reference-study.md` + `ref/` frames | ≥ 12 sites captured and dated, each with a "wow" line and an "avoid" line; the 10-rule craft bar |
-| 3 Concept | `03-concept.md` + `board/board.html` + one `board-<locale>.png` per locale | one direction; signature moment; type system; colour; photo grade; motion choreography + reduced-motion fallback |
-| 4 Build | `04-guardrails.md` (measured) | every budget row has a measured number, not a target |
-| 5 Critic | `crit/r<N>/` per round: `brief.md`, frames, crops, `verdict.md`, `fixes.md` | a verdict file for every round that ran |
-| 6 Owner notes | `05-owner-notes.md` | big idea, scores per round, numbers, what is still below a top studio, the real assets that would lift it |
+| 1 Strategy | `01-strategy-brief.md` | who decides, uses and influences; the one feeling; position against 2 or more kinds of competitor; tone per language; ONE big idea with its signature moment and page arc |
+| 2 References | `02-reference-study.md`, `ref/` | 12 or more sites, captured and dated, each with a "wow" and an "avoid"; the 10-rule craft bar |
+| 3 Concept | `03-concept.md`, `board/board.html`, `board-<locale>.png` | one direction; signature moment; type; colour; photo grade; motion with its reduced-motion form |
+| 4 Build | `04-guardrails.md` | a measured number on every row |
+| 5 Critic | `crit/r<N>/`: `brief.md`, frames, crops, `verdict.md`, `fixes.md` | a verdict for each round that ran |
+| 6 Owner notes | `05-owner-notes.md` | idea, scores per round, numbers, the honest gap, the assets that would lift it |
 
-## Step 1 — Strategy brief (`01-strategy-brief.md`)
+## Step 1 — Strategy brief
 
-One page. Read `ai/project-goals.md` and `ai/users-and-personas.md` when they exist. When the owner cannot answer, **write it from assumptions about the business type**. Head the page `assumptions made from the business type (owner unavailable)` and mark each assumed fact. This file then becomes the named concept oracle that `creative-director` accepts in place of an absent goals file (`concept oracle: 01-strategy-brief.md`).
+One page. Read `ai/project-goals.md` and `ai/users-and-personas.md` when they exist. When the owner cannot answer, write from assumptions about the business type, head the page `assumptions made from the business type (owner unavailable)` and mark each one. The file then serves `creative-director` as `concept oracle: 01-strategy-brief.md`.
 
-1. **Audience.** Who decides (and what they are measured on), who uses it daily, and who influences. For premium B2B the influencer is usually the executive who judges the site on a phone in 5 seconds.
-2. **The one feeling.** One phrase the page must feel like. Name it as a scene, not an adjective list: "being received at a private terminal at night", not "premium, trustworthy, modern".
-3. **Positioning.** What the global or category leaders' sites all do (measure it: capture three of them). Then say where this client cannot win and where it can. Premium usually means **more crafted and more senior**, not more technical.
-4. **Tone per language.** Write each language to the same idea, never word for word. Name the verbs the copy uses and the hype words it bans.
-5. **ONE big idea.** Draft up to three in one line each, then pick one. The idea must have:
-   - a **visual system** (what the brand's colour, shapes and motion stand for inside the idea);
-   - a **signature moment**: the one thing people describe after leaving;
-   - a **page arc**: the idea carries the page from the first screen to the last, and the close echoes the opening;
-   - **a line** per language.
+1. **Audience:** who decides and what they are measured on, who uses it daily, who influences.
+2. **The one feeling,** as a scene, not adjectives: "received at a private terminal at night".
+3. **Position:** capture three category leaders, note what they all do, say where this client can win. Premium usually means more crafted and more senior, not more technical.
+4. **Tone per language:** each written to the same idea, never word for word. Name the verbs used and the hype words banned.
+5. **One big idea,** from up to three one-line drafts. It has a visual system, a signature moment people describe afterwards, an arc from first screen to last, and a line per language. Look first in the client's own name, city, history and logo; keep the idea that could belong to nobody else.
 
-   Mine the client's own material first: its name, its city, its history, its founding year, its logo. The idea that fails the logo-swap test (it could belong to no one else) is the one to keep.
+## Step 2 — Reference study
 
-STOP: no big idea with a signature moment and an arc → do not start the reference study.
+**12 or more reachable sites**, captured the same day at 1440×900 in three frames (load, +900 px, +2300 px). One that blocks the browser or shows only its loader is listed, not counted. Draw from five pools: the category's leaders, the sector's premium tier, nearby premium sectors, regional premium brands in the same script, award-level studio work.
 
-## Step 2 — Reference study (`02-reference-study.md`)
+One row each: `# · site (date) · what creates the wow · avoid`. A wow names something visible in a frame.
 
-**≥ 12 reachable sites**, captured the same day, dated. Capture each in headless Chrome at 1440×900 with three frames per site: on load, +900 px, +2300 px. Save the frames under `ref/`. A site that walls the headless browser, times out or renders only its loader is **listed and not scored**; it does not count toward the 12.
+Then write **ten rules** this page must meet, each checkable from a picture. A tested set to adapt:
 
-Draw them from five pools so the study is not a moodboard of one taste:
+1. One image and one idea per screen; no carousel in the hero.
+2. Display type about 9 times body size; everything else small and quiet.
+3. One grade on every photo.
+4. One signature graphic that is **true to data** and owned by this client.
+5. The main script leads; Arabic is composed, not translated.
+6. Motion is staged: one entrance, one scroll-driven change, line reveals. Nothing loops for attention.
+7. First paint is content: HTML text and a poster image.
+8. Section colour follows the story, not stripes.
+9. One action colour, reachable in the header at every width; the premium accent is never a button.
+10. Details hold: hairlines, tabular figures, real focus states, no placeholder posing as real.
 
-| Pool | Why it is in the study |
+## Step 3 — Concept and moodboard
+
+**One direction, deep.** It replaces the three-direction step. The file holds:
+
+- **The story in one breath,** first screen to last.
+- **Signature moment,** frame by frame: how it is built, its data source, and what a reduced-motion visitor sees (the last frame, captions as a list).
+- **Type.** A display face with a reason, used only large; a crisp text face; at most one accent face. With Arabic: an Arabic display and an Arabic text face, body 17 px or more, no letter-spacing. Labels 13 px or more in both scripts. One written rule for digits; Western digits in data, isolated with `<bdi>` or `dir="ltr"`; tabular figures for anything that counts.
+- **Colour:** base, depth, one action colour for buttons only, the premium accent, the light sections. A hex and a job each.
+- **Photo grade:** one, applied to every image offline; crops per breakpoint; no ungraded image left.
+- **Motion:** entrance, scroll moments with their ranges, small interactions, durations from [`motion.md`](../ai-patterns/motion.md), a reduced form for each.
+
+The **moodboard** is one HTML page: type in every script, palette, graded images side by side, key frames of the signature moment, rendered per locale. **It is the approval gate.** Under `--canvas`, `design-canvas` draws it (`$SOURCE=independent`).
+
+STOP: more than one direction, no reduced-motion form, no Arabic face for an Arabic locale, or no board render.
+
+## Step 4 — Build inside the guardrails
+
+They are the floor, not the goal. Measure each in a real browser, and again after every critic round:
+
+| Guardrail | Budget |
 |---|---|
-| The category's global leaders | to measure what is generic, and avoid it |
-| The sector's premium tier (e.g. private aviation for travel) | the ceiling inside the sector |
-| Adjacent premium sectors (hospitality, luxury retail, private banking) | how restraint, grade and type read as luxury |
-| Regional premium brands in the same script and culture | proof that the local script can lead the composition |
-| Award-level studio work (Site-of-the-Day regulars, top agencies) | the craft and motion ceiling |
+| Largest paint, mobile, slow 4G, every locale | 2.5 s or less |
+| Layout shift, every locale | 0.1 or less |
+| Headline visible, slow 4G | 1 s or less |
+| First load at 390 px | 500 KB or less |
+| axe, WCAG 2.2 AA, every viewport and locale | 0 violations |
+| Contrast, every pair and state | AA, computed |
+| Sideways scroll at 360, 390, 768, 1024, 1440, 1920 | none |
+| News, events and lists | one structured block, with empty and error states |
+| JavaScript off | every heading and the core copy present |
+| Reduced motion | no pinning or scrubbing; final frames shown |
 
-One row per site: `# · site (date) · what creates the wow · avoid`. Every "wow" names something visible in a frame. "Feels premium" names nothing.
+In a repo the build is `design-system-architect` → `/redesign` → `/polish`. With no frontend repo it is a standalone page ([`art-direct.md § Studio lane`](../commands/art-direct.md)).
 
-Then **distil a 10-rule craft bar**: ten rules this page must meet, each checkable from a screenshot. The measured run used these. Rewrite them per product, keep ten, and keep each one testable:
-
-1. One image, one idea per screen. No collage, no carousel in the hero.
-2. Scale contrast is the luxury signal: display type ≈ 9× body (8–10vw on desktop), set tight; everything else small and quiet.
-3. One grade for every photo, so stock reads as one shoot.
-4. One signature graphic that is **data-true** and owned by this client (a map, a timeline, a product), not decoration.
-5. The primary script leads. In a bilingual site with Arabic first, Arabic is composed, not translated.
-6. Motion has choreography: one staged entrance, one scroll-scrubbed transformation, line reveals. Nothing loops for attention. All of it off under reduced motion.
-7. First paint is content: HTML text plus a poster image. No loader, no blank hero waiting for video or JS.
-8. Section colour follows the narrative arc. It is not alternating stripes.
-9. One action colour, reachable in the header at every width. The premium accent is never a button.
-10. Details hold the premium: hairline rules, tabular figures, real focus states, no broken alt, and no placeholder pretending to be real.
-
-STOP: fewer than 12 scored rows, an undated study, or no craft bar → do not write the concept.
-
-## Step 3 — Concept and moodboard (`03-concept.md`, `board/`)
-
-**ONE direction, deep.** This lane replaces `creative-director`'s three-direction Diverge step. Three shallow directions are what failed. The concept file holds:
-
-- **Story in one breath.** The big idea as the visitor experiences it, from the first screen to the last.
-- **Signature moment.** What happens, frame by frame. How it is built (canvas, SVG, WebGL, CSS). Its data source when it shows real data. What the reduced-motion visitor sees instead: the final frame as a still, plus its captions as a list.
-- **Typography with character.**
-  - A display face with a reason to be here: heritage, place or the logo. Used only at display sizes.
-  - A text face that is crisp at body size.
-  - At most one accent face, subset to the glyphs it sets.
-  - Bilingual with Arabic: pair an Arabic display face with an Arabic text face. Neither is the Latin face's fallback. Arabic body ≥ 17 px (the run used 18 px at line-height 1.9). Every label ≥ 13 px in both scripts. Never letter-space Arabic.
-  - **Numerals rule, written once:** Arabic-Indic or Western digits in Arabic display copy. Western digits in data (times, phone numbers, coordinates), isolated with `dir="ltr"` / `<bdi>`. Tabular figures for anything that counts or ticks.
-- **Colour.** Base, depth, action (one colour, buttons only), the premium accent (never a button) and the light sections, each a hex value with its job.
-- **One-shoot photo grade.** One grade applied offline to every image (shadow tint, highlight tint, saturation, lifted blacks), plus any CSS grain or vignette. Name the crops per breakpoint. List every image that is still ungraded; there should be none.
-- **Motion choreography.** The entrance sequence, the scroll-driven moments with their progress ranges, and the micro-interactions. Durations follow [`motion.md`](../ai-patterns/motion.md). Every moment has its reduced-motion form.
-
-The **moodboard** is one HTML board (`board/board.html`): type specimens in every script, the palette, the graded image set side by side, and the signature moment's key frames. Render it to `board-<locale>.png` for each locale. **This board is the approval gate.** The owner approves the concept by looking at it. Under `--canvas`, the board is drawn with `design-canvas` at `$SOURCE=independent`.
-
-STOP: more than one direction, no reduced-motion form for the signature moment, no Arabic face when Arabic is a shipped locale, or no board render → do not build.
-
-## Step 4 — Build, with guardrails as guardrails (`04-guardrails.md`)
-
-The guardrails are the floor the build may not break, **not the goal**. A page that only meets them is the v5 failure again. Measure each row in a real browser and record the number:
-
-| Guardrail | Default budget | How it is measured |
-|---|---|---|
-| LCP, mobile, slow 4G, every locale | ≤ 2.5 s | Chrome trace or PerformanceObserver per locale |
-| CLS, every locale | ≤ 0.1 | same |
-| Headline visible, slow 4G | ≤ 1 s | first paint containing the H1 text |
-| First-load transfer at 390 px | ≤ 500 KB | network log, no scroll |
-| axe (WCAG 2.2 AA) | 0 violations | every capture viewport × every locale |
-| Contrast | AA, computed for every pair and state | computed ratios, never a swatch claim |
-| Horizontal scroll | none from 360 to 1920 px | `scrollWidth ≤ clientWidth` at 360, 390, 768, 1024, 1440, 1920 |
-| CMS-ready content | news / events / lists read from one structured block, with empty and error states | test switches such as `?feed=empty` and `?feed=error` |
-| No-JS copy | every heading and the core copy present with JS off | word count with JS disabled > 0, all H1–H2 present |
-| Reduced motion | no pinning, no scrubbing, final frames shown | emulate `prefers-reduced-motion: reduce` and capture |
-
-In a repo, the build runs `/art-direct`'s own chain: `design-system-architect` → `/redesign` → `/polish`. For an independent surface with no frontend repo, it authors a standalone page into a folder ([`art-direct.md § Studio lane`](../commands/art-direct.md)). Either way, the guardrails are re-measured after every critic round, because fixes break budgets.
-
-STOP: any row unmeasured or over budget → fix it before the critic sees anything. A critic is not asked to judge a page that fails the floor.
+STOP: a row unmeasured or over budget. The critic never judges a page that fails the floor.
 
 ## Step 5 — The independent critic loop (`crit/r<N>/`)
 
-**Who.** A fresh-context sub-agent, a new one each round, dispatched through `Task`. It sees **only**:
+**Who:** a fresh sub-agent each round, sent through `Task`. It sees **only** the strategy brief, the capture pack and, from round 2, its own last `verdict.md`. Never the builder's reasoning, the concept, `fixes.md`, the code or this page.
 
-- the strategy brief (01);
-- the capture pack (below);
-- from round 2 on, its own previous `verdict.md`, so it can check its fixes.
+**The capture pack,** made new each round:
 
-It never sees the builder's reasoning, the concept file, `fixes.md`, the code or this procedure. A critic that reads the builder's explanation grades the explanation.
+1. **Page frames,** one per viewport height, at 1440×900 and 390×844 in every locale, plus 768×1024 and 1920×1080 in the main one, tiled into contact sheets.
+2. **The signature sequence** at fixed points (0, 0.15, 0.30, 0.45, 0.62, 0.85, 1), the same every round.
+3. **1:1 crops** of body text, the smallest label, the signature graphic, the main action and each protected frame. A contact sheet makes 18 px text look small.
+4. Optional: measured numbers only, no intent.
 
-**The capture pack**, rebuilt from scratch every round:
-
-1. **Page frames.** One frame per viewport height down the whole page, at 1440×900 and 390×844 in every locale, plus 768×1024 and 1920×1080 in the primary locale. Tile them into contact sheets, 2 columns on desktop and up to 6 on mobile.
-2. **Signature scroll sequence.** The pinned moment captured at fixed progress points (0, 0.15, 0.30, 0.45, 0.62, 0.85, 1). Use the same points every round so the rounds compare.
-3. **1:1 crops.** Body text, the smallest label, the signature graphic's labels, the primary CTA and any protected frame, cropped at device scale 1. A downscaled contact sheet makes 18 px body text read as small. Crops are how the critic judges size.
-4. Optional **facts sheet**: measured numbers only (font sizes, contrast ratios, guardrail results). No intent, no reasoning.
-
-**The critic prompt** (pass it verbatim, with the brief and the pack attached):
+**The prompt,** word for word:
 
 ```text
 You are an award jury member and an executive creative director at a top studio.
@@ -153,65 +113,51 @@ Judge type size from the 1:1 crops, never from the contact sheets.
 Do not soften. A score of 8 means you would put it in front of a jury.
 ```
 
-**The loop.**
+**The loop**
 
-- **Exit** when all four scores are ≥ 8 **and** both answers are `yes`.
-- **Maximum 3 rounds.** After round 3 the run stops whatever the scores are, and reports the gap honestly. The measured run ended at 8 / 8 / 7 / 7.5: it was reported as two axes short of the bar, never as passing.
-- **Between rounds** the builder writes `fixes.md`: each weakness, the change made, and the frame that shows it. Fix in rank order. Re-measure the guardrails.
-- **Protect the strongest frames.** Every frame the critic named as strongest is re-captured at the same position next round and compared. If a fix degraded one, revert that fix and find another way. In the measured run, round fixes that touched the signature moment were the ones that risked it.
-- **Record every round.** `verdict.md` keeps the critic's output verbatim. Scores go into the owner notes per round. Never keep only the last one.
+- **Exit** when all four scores are 8 or more **and** both answers are `yes`.
+- **Three rounds at most.** Then stop and report the gap as it is.
+- Between rounds write `fixes.md` (weakness, change, frame), fix in rank order, measure the guardrails again.
+- **Protect the strongest frames:** capture them again and compare; a fix that hurt one is reverted.
+- Keep every `verdict.md` verbatim and every round's scores.
 
-STOP: a round with no `verdict.md`, a critic that saw the builder's reasoning, or an exit claimed below the bar → the loop is invalid. Re-run that round with a fresh critic.
+STOP: a round with no verdict, a critic who saw the reasoning, or an exit below the bar. Run that round again with a fresh critic.
 
-## Step 6 — Owner notes (`05-owner-notes.md`)
+## Step 6 — Owner notes
 
-Written for the client, in the client's primary language, short. Include:
+Short, in the client's language: the big idea; why it impresses in five seconds; the craft choices; scores per round with both answers, what was fixed and what was not; every guardrail number; the **real assets that would lift it** (a shoot list, 8 to 12 s of video, logos and a testimonial with written permission, real figures and addresses, real data for the signature graphic); and the honest gap to a top studio.
 
-1. **The big idea and the signature moment**, in their own words.
-2. **Why it will impress**: the first five seconds, what is data-true, and what competitors' sites do instead.
-3. **Craft decisions**: the faces and why, the numerals rule, the colours, the details.
-4. **Critic scores per round** in a table with both yes/no answers. List what was fixed each round and what remains unfixed.
-5. **The numbers**: every guardrail, against the previous version when there was one.
-6. **What real assets would lift it further.** This list is often the most valuable part:
-   - a commissioned shoot list (places, the team's real faces, the client's real events, vehicles or aircraft with local registrations);
-   - 8–12 s of video for the opening;
-   - client logos and one real testimonial, each with written permission;
-   - the real figures, addresses and accreditations that are still marked sample;
-   - real data for the signature graphic.
-7. **Honest gap.** In what ways it is still below a top studio (stock versus a commissioned shoot, 2D versus WebGL depth, client-rendered locales, no human screen-reader or 200 % zoom pass yet).
+## Craft pitfalls
 
-## Craft pitfalls (learned on the measured run, generalized)
+Check each before the critic sees the page.
 
-Check each before the critic sees the page. Each one cost a critic round or a point.
-
-| # | Pitfall | How it shows | Fix |
-|---|---|---|---|
-| 1 | Animating `top` / `left` / `height` | CLS spikes during the entrance or a pinned moment | animate `transform` and `opacity` only; reserve the box |
-| 2 | RTL motion direction | marquee, progress fill or slide-in runs the Latin way in Arabic | flip with logical properties and a `[dir=rtl]` sign on every `translateX`; capture RTL separately |
-| 3 | Retouched patches | a removed registration, logo or sign shows as a smear in a 1:1 crop | swap the photo or crop the area out; never patch |
-| 4 | Frosted header over photos and light sections | `backdrop-filter` smears the photo, then turns muddy over light sections | solid header over light sections; frosted glass only over dark, calm areas, if at all |
-| 5 | Bidi-flipped numerals | English shows "+60", Arabic shows "60+" in the wrong place | write "60+" in English; isolate numerals with `<bdi>` / `dir="ltr"` |
-| 6 | Wrapping data | coordinates, dates or a label wrap to 2–3 lines on mobile | `white-space: nowrap`, a shorter form, or a smaller tabular size ≥ 13 px |
-| 7 | Labels drowning in a dot field | city or point labels lost in map dots | text halo, dim the dots near a label, label ≥ 13 px (14–17 px worked) |
-| 8 | Critic misreads type size | "body copy looks small" when it is 18 px | send 1:1 crops; judge size only from them |
-| 9 | Empty pinned frames | a progress point of the signature sequence shows nothing | capture every progress point; no frame may be blank or a lone fragment |
-| 10 | Mid-motion artefacts | particles or streaks read as scratches halfway through | fewer, tapered, each heading toward its destination; capture mid-transition |
-| 11 | The headline fades during a transition | the scene changes and the H1 dims to unreadable | the headline stays legible from the first frame to the last |
-| 12 | Empty screens after a pinned moment | a full viewport of flat colour before the next section | measure the gap after every pinned section; hand the motion off straight into content |
-| 13 | The last third forgets the idea | news, offices and the form are tidy but carry nothing of the concept | the idea returns at the close, e.g. the route ends at the submit button |
-| 14 | Placeholder noise | a "Sample" tag on every line | one tag per card or block |
-| 15 | Off-grade images | one or two photos keep a green or blue cast and break "one shoot" | grade every image; check the whole set side by side |
-| 16 | Stock with foreign identifiers | an aircraft, car or sign with another country's registration | pick images with no legible registration, or crop it out; list local ones in the shoot list |
-| 17 | Invented proof | made-up clients, awards, accreditations, testimonials or dated news | never invent; mark every unverified fact as sample; verify claimed accreditations from the client's own public source |
-| 18 | Duplicate live data | two clocks that show the same time | show what differs: open / closed status plus local time |
-| 19 | Late first paint in the second locale | the default locale paints fast, the other paints after JS (1.8 s measured) | render each locale on the server (separate URLs, `hreflang`) in production |
-| 20 | Builder grades its own work | three directions graded by the builder all score high | the critic is a fresh sub-agent; the builder never scores impression |
+| # | Pitfall | Fix |
+|---|---|---|
+| 1 | Animating `top`, `left`, `height` shifts the layout | `transform` and `opacity` only; reserve the box |
+| 2 | Motion runs the Latin way in Arabic | a sign from `[dir=rtl]` on each `translateX`; capture RTL apart |
+| 3 | A retouched patch smears at 1:1 | swap the photo or crop |
+| 4 | A frosted header turns muddy over photos and light sections | a solid header there |
+| 5 | "+60" shows as "60+" | `<bdi>` or `dir="ltr"` |
+| 6 | Dates or coordinates wrap on mobile | `nowrap`, a shorter form, 13 px or more |
+| 7 | Labels drown in a dot map | a halo, dimmer dots nearby, 14 to 17 px |
+| 8 | The critic misjudges type size | 1:1 crops only |
+| 9 | An empty frame inside the pinned sequence | capture every point; none may be blank |
+| 10 | Mid-motion streaks look like scratches | fewer, tapered, each with a target |
+| 11 | The headline fades in a transition | legible from first frame to last |
+| 12 | An empty screen after a pinned moment | measure the gap; hand over straight into content |
+| 13 | The last third forgets the idea | bring it back at the close |
+| 14 | "Sample" on every line | one tag per block |
+| 15 | One photo keeps its own colour cast | view the whole set together |
+| 16 | A foreign number plate or registration in stock | crop it, or list a local shot |
+| 17 | Invented clients, awards, news or quotes | never; mark unverified facts as sample |
+| 18 | Two clocks with the same time | show what differs |
+| 19 | The second locale paints late | render each locale on the server |
+| 20 | The builder grades its own work | the critic is always a fresh agent |
 
 ## Halt conditions
 
-- An artefact from the run-directory table is missing or has an empty required field at its step → HALT at that step. Never skip ahead.
-- More than one direction reaches Step 4 → HALT; studio is one concept, deep.
-- The critic received the builder's reasoning, the concept file or the code → that round is void; re-run it with a fresh critic.
-- The run reports `studio bar met` with any score < 8 or either answer `no` → refuse. Report the measured gap instead.
-- A guardrail regressed after a critic fix and was not re-measured → HALT before the next round.
-- Any invented client, award, accreditation or testimonial on the page → HALT. Remove it or mark it sample.
+- A file missing or incomplete at its step, or more than one direction at Step 4.
+- The critic got the reasoning, the concept or the code: the round is void.
+- `studio bar met` with a score under 8 or a `no`: refuse, report the gap.
+- A guardrail not measured again after a fix.
+- Any invented client, award, accreditation or testimonial on the page.

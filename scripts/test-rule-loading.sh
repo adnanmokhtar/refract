@@ -88,7 +88,7 @@ if grep -qF '@.claude/rules/controllers.md' "$R1/CLAUDE.md" 2>/dev/null; then
 else
   ok "§1 a \`globs:\` rule is NOT imported as always-loaded"
 fi
-if printf '%s' "$out1" | grep -q 'Path-scoped (NOT imported'; then
+if grep -q 'Path-scoped (NOT imported' <<<"$out1"; then
   ok "§1 it is reported in the path-scoped tier"
 else
   bad "§1 it is reported in the path-scoped tier" "$(printf '%s' "$out1" | tail -5 | tr '\n' ' ')"
@@ -108,7 +108,7 @@ if [ -f "$BUDGET_SH" ]; then
   if [ "$b1_rc" -gt 1 ]; then
     bad "§1 check-rule-budget.sh ran over the fixture" "it exited $b1_rc (crash, not a verdict)"
   fi
-  if printf '%s' "$b1" | grep -q 'Path-scoped (exempt'; then
+  if grep -q 'Path-scoped (exempt' <<<"$b1"; then
     ok "§1 check-rule-budget.sh classifies path-scoped rules as exempt from the budget"
   else
     bad "§1 check-rule-budget.sh classifies path-scoped rules as exempt" \\
@@ -134,7 +134,7 @@ if [ ! -f "$R2/.claude/rules/_unloaded.md" ]; then
 else
   bad "§2 a stale _unloaded.md is removed, and none is written" "$(head -2 "$R2/.claude/rules/_unloaded.md" | tr '\n' ' ')"
 fi
-if printf '%s' "$out2" | grep -q 'loads them at launch whether or not' && printf '%s' "$out2" | grep -q 'scope-rules.sh'; then
+if grep -q 'loads them at launch whether or not' <<<"$out2" && grep -q 'scope-rules.sh' <<<"$out2"; then
   ok "§2 the run states that over-budget rules load anyway, and names path-scoping as the remedy"
 else
   bad "§2 the run states that over-budget rules load anyway" "$(printf '%s' "$out2" | grep -A3 'OVER BUDGET' | tr '\n' ' ' | cut -c1-220)"
@@ -153,18 +153,18 @@ if [ -f "$AUDIT" ]; then
     bad "§2 the audit never emitted a C2u: section" \
         "audit ended at: $(printf '%s\n' "$a2" | grep -vE '^[[:space:]]*$' | tail -3 | tr '\n' ' | ' | cut -c1-220)"
   fi
-  if printf '%s' "$c2u" | grep -q 'ERR'; then
+  if grep -q 'ERR' <<<"$c2u"; then
     bad "§2 C2u does not ERR on an over-budget install" "$(printf '%s' "$c2u" | grep 'ERR' | head -1)"
   else
     ok "§2 C2u does not ERR on an over-budget install"
   fi
-  if printf '%s' "$c2u" | grep -q 'this is a cost, not a loss'; then
+  if grep -q 'this is a cost, not a loss' <<<"$c2u"; then
     ok "§2 C2u reports the over-budget set as a cost"
   else
     bad "§2 C2u reports the over-budget set as a cost" "$(printf '%s' "$c2u" | head -4 | tr '\n' ' ')"
   fi
   c2x=$(printf '%s\n' "$a2" | sed -n '/^C2x:/,/^$/p')
-  if printf '%s' "$c2x" | grep -q '  ok   CLAUDE.md within'; then
+  if grep -q '  ok   CLAUDE.md within' <<<"$c2x"; then
     ok "§2 C2x passes a short CLAUDE.md"
   else
     bad "§2 C2x passes a short CLAUDE.md" "$(printf '%s' "$c2x" | head -3 | tr '\n' ' ')"
@@ -176,18 +176,18 @@ if [ -f "$AUDIT" ]; then
   printf '# Rules on disk that do NOT load\n' > "$R2B/.claude/rules/_unloaded.md"
   a2b=$(bash "$AUDIT" "$R2B" --read-only 2>&1 || true)
   c2ub=$(printf '%s\n' "$a2b" | sed -n '/^C2u:/,/^$/p')
-  if printf '%s' "$c2ub" | grep -q 'ERR'; then
+  if grep -q 'ERR' <<<"$c2ub"; then
     bad "§2 zero @-imports is not an error" "$(printf '%s' "$c2ub" | grep 'ERR' | head -1)"
   else
     ok "§2 zero @-imports is not an error — the rules load anyway"
   fi
-  if printf '%s' "$c2ub" | grep -q '_unloaded.md is a stale record'; then
+  if grep -q '_unloaded.md is a stale record' <<<"$c2ub"; then
     ok "§2 a stale _unloaded.md is flagged"
   else
     bad "§2 a stale _unloaded.md is flagged" "$(printf '%s' "$c2ub" | head -4 | tr '\n' ' ')"
   fi
   c2xb=$(printf '%s\n' "$a2b" | sed -n '/^C2x:/,/^$/p')
-  if printf '%s' "$c2xb" | grep -q 'ERR  CLAUDE.md is 201 lines'; then
+  if grep -q 'ERR  CLAUDE.md is 201 lines' <<<"$c2xb"; then
     ok "§2 C2x fails a 201-line CLAUDE.md (an ERR, not a WARN)"
   else
     bad "§2 C2x fails a 201-line CLAUDE.md" "$(printf '%s' "$c2xb" | head -3 | tr '\n' ' ')"
@@ -224,7 +224,7 @@ if [ -f "$SCOPE" ] && [ -f "$HOOK_SRC" ]; then
   else
     eval "$FNG"
     got="$(rule_globs "$R2C/.claude/rules/demo.md" | tr '\n' ' ')"
-    if printf '%s' "$got" | grep -q 'payment' && printf '%s' "$got" | grep -q 'billing'; then
+    if grep -q 'payment' <<<"$got" && grep -q 'billing' <<<"$got"; then
       ok "§2b the hook reads back both globs scope-rules.sh wrote"
     else
       bad "§2b the hook cannot read what scope-rules.sh wrote" \
@@ -326,6 +326,27 @@ else
       "$(cat "$R3B/.claude/settings.json" | tr '\n' ' ' | cut -c1-200)"
 fi
 
+# a rule CLAUDE.md already imports on its own line is not imported a second time
+R3C="$TD/own-imports"; seed_target "$R3C"
+mkrule "$R3C/.claude/rules/code-quality.md" "" 20; mkrule "$R3C/.claude/rules/security-principles.md" "" 20
+printf '# P\n\n@.claude/rules/code-quality.md\n' > "$R3C/CLAUDE.md"
+bash "$WIRE" "$R3C" --apply >/dev/null 2>&1 || true
+if [ "$(grep -c '^@.claude/rules/code-quality.md' "$R3C/CLAUDE.md")" = 1 ] && grep -q '^@.claude/rules/security-principles.md' "$R3C/CLAUDE.md"; then
+  ok "§3 a rule imported outside the managed block is not listed again"
+else
+  bad "§3 a rule imported outside the managed block is not listed again" "$(grep '^@' "$R3C/CLAUDE.md" | tr '\n' ' ')"
+fi
+out3c=$(bash "$WIRE" "$R3C" 2>&1) || true
+grep -q 'CURRENT' <<<"$out3c" && ok "§3 a second run finds nothing to write" || bad "§3 a second run finds nothing to write" "$(printf '%s' "$out3c" | tail -2 | tr '\n' ' ')"
+
+# the module map as the extraction skill writes it: no row number, no backticks
+R3D="$TD/modmap"; seed_target "$R3D"; mkdir -p "$R3D/src/payments" "$R3D/src/orders" "$R3D/src/users"
+cp "$REPO_ROOT/templates/domains/payment/rules/payment-idempotency.md" "$R3D/.claude/rules/"
+printf '## Modules\n| api | orders | src/orders | service | x | - | 3 |\n| api | payments | src/payments | service | x | - | 3 |\n| api | users | src/users | service | x | - | 3 |\n' > "$R3D/.claude/_extracted-codebase.md"
+bash "$REPO_ROOT/scripts/scope-domain-rules.sh" "$R3D" --apply >/dev/null 2>&1 || true
+grep -q '"src/payments/\*\*"' "$R3D/.claude/rules/payment-idempotency.md" \
+  && ok "§3 a domain rule is scoped from the module map the extraction writes" || bad "§3 a domain rule is scoped from the module map" "$(sed -n 1,6p "$R3D/.claude/rules/payment-idempotency.md" | tr '\n' ' ')"
+
 # ── § 4  the migration base loads wherever its extensions do ─────────────────────────────
 # migration-discipline.md shipped scoped to DB-migration dirs while migration-backend.md was
 # scoped to the track root, so a port of a service loaded the extension without its base.
@@ -343,8 +364,8 @@ name: migration-backend' 10
   printf -- '---\nv2_root: apps/\nv1_root: ../v1\n---\n' > "$R4/ai/migration/_v2-anchors.md"
   bash "$SCOPE_DOM" "$R4" --apply >/dev/null 2>&1 || true
   fm4=$(awk 'NR==1&&/^---/{d=1;next} d&&/^---/{exit} d' "$R4/.claude/rules/migration-discipline.md")
-  if printf '%s' "$fm4" | grep -qF '"apps/api/src/**"' && printf '%s' "$fm4" | grep -qF '"apps/**"' \
-     && printf '%s' "$fm4" | grep -qF '"**/migrations/**"'; then
+  if grep -qF '"apps/api/src/**"' <<<"$fm4" && grep -qF '"apps/**"' <<<"$fm4" \
+     && grep -qF '"**/migrations/**"' <<<"$fm4"; then
     ok "§4 the base gains its extension's glob and the v2_root, and keeps its own"
   else
     bad "§4 the base gains its extension's glob and the v2_root" "$(printf '%s' "$fm4" | tr '\n' ' ')"
@@ -372,7 +393,7 @@ if [ -f "$SCOPE_DOM" ] && [ -f "$MB" ] && [ -f "$MF" ] && [ -f "$MD" ]; then
     [ -n "$(rule_globs "$ext")" ] || miss="$miss $(basename "$ext"):no-paths"
     while IFS= read -r g; do
       [ -z "$g" ] && continue
-      printf '%s\n' "$base_g" | grep -qxF "$g" || miss="$miss $(basename "$ext"):$g"
+      grep -qxF "$g" <<<"$base_g" || miss="$miss $(basename "$ext"):$g"
     done <<< "$(rule_globs "$ext")"
   done
   if [ -z "$miss" ]; then ok "§4b at source every extension glob is in the base's list"
@@ -412,7 +433,7 @@ if [ -f "$SCOPE_DOM" ] && [ -f "$MB" ] && [ -f "$MF" ] && [ -f "$MD" ]; then
   R4C="$TD/miginverted"; seed_target "$R4C"
   cp "$MD" "$R4C/.claude/rules/"; mkrule "$R4C/.claude/rules/migration-backend.md" 'name: migration-backend' 10
   out4c=$(bash "$SCOPE_DOM" "$R4C" 2>&1)
-  if printf '%s' "$out4c" | grep -q 'INVERTED migration-backend.md'; then ok "§4b an unscoped extension beside a scoped base is reported INVERTED"
+  if grep -q 'INVERTED migration-backend.md' <<<"$out4c"; then ok "§4b an unscoped extension beside a scoped base is reported INVERTED"
   else bad "§4b an unscoped extension beside a scoped base is reported INVERTED" "$(printf '%s' "$out4c" | head -3 | tr '\n' ' ')"; fi
 fi
 
@@ -471,7 +492,7 @@ for f in "$REPO_ROOT"/templates/packs/*/rules/*.md "$REPO_ROOT"/templates/domain
     hit=0
     while IFS= read -r g; do
       [ -z "$g" ] && continue
-      printf '%s' "$s" | grep -qE "$(glob_to_re "$g")" && { hit=1; break; }
+      grep -qE "$(glob_to_re "$g")" <<<"$s" && { hit=1; break; }
     done <<< "$(rule_globs "$f")"
     [ "$hit" = 1 ] || { dead="$dead $b:$s"; break; }
   done
@@ -529,7 +550,7 @@ MAP
     ok "§5b a domain rule at its pack default is narrowed to its module"
   else bad "§5b a domain rule at its pack default is narrowed to its module" "$(printf '%s' "$out5d" | grep payment | head -2 | tr '\n' ' ')"; fi
   if grep -q '^paths-origin: pack-default-' "$R5D/.claude/rules/search-discipline.md" \
-     && printf '%s' "$out5d" | grep -q 'search-discipline.md.*keeps its pack-default paths:'; then
+     && grep -q 'search-discipline.md.*keeps its pack-default paths:' <<<"$out5d"; then
     ok "§5b a domain rule with no module keeps its broad default (never a glob matching nothing)"
   else bad "§5b a domain rule with no module keeps its broad default" "$(printf '%s' "$out5d" | grep search | head -2 | tr '\n' ' ')"; fi
 fi
@@ -565,28 +586,28 @@ if [ -f "$BUDGET_SH" ]; then
   o6=$(bash "$BUDGET_SH" --target="$R6" 2>&1); rc6=$?
   sec_always=$(printf '%s\n' "$o6" | sed -n '/without paths:/,/^$/p')
   sec_globs=$(printf '%s\n' "$o6" | sed -n '/globs: only — not scoped by Claude Code/,/^$/p')
-  if [ "$rc6" -eq 0 ] && ! printf '%s' "$o6" | grep -qE 'INERT|::error::'; then ok "§6 measures and exits 0 — no INERT verdict"
+  if [ "$rc6" -eq 0 ] && ! grep -qE 'INERT|::error::' <<<"$o6"; then ok "§6 measures and exits 0 — no INERT verdict"
   else bad "§6 measures and exits 0 — no INERT verdict" "rc=$rc6 $(printf '%s' "$o6" | grep -E 'INERT|error' | head -1)"; fi
   m6=""
   for r in unimported.md README.md _notes.md nested/sub.md; do
-    printf '%s' "$sec_always" | grep -qF ".claude/rules/$r " || m6="$m6 $r"
+    grep -qF ".claude/rules/$r " <<<"$sec_always" || m6="$m6 $r"
   done
   if [ -z "$m6" ]; then ok "§6 an unimported rule, README.md, _notes.md and a nested rule all count as loaded"
   else bad "§6 a rule Claude Code loads was not counted" "$m6"; fi
-  if printf '%s' "$sec_always" | grep -q 'imported.md .*counted once'; then ok "§6 a rule both imported and in rules/ is counted once"
+  if grep -q 'imported.md .*counted once' <<<"$sec_always"; then ok "§6 a rule both imported and in rules/ is counted once"
   else bad "§6 a rule both imported and in rules/ is counted once" "$(printf '%s' "$sec_always" | grep 'imported.md' | head -1)"; fi
-  if printf '%s' "$sec_globs" | grep -q 'globonly.md' && ! printf '%s' "$sec_always" | grep -q 'globonly.md'; then
+  if grep -q 'globonly.md' <<<"$sec_globs" && ! grep -q 'globonly.md' <<<"$sec_always"; then
     ok "§6 a globs:-only rule is reported separately, as loaded"
   else bad "§6 a globs:-only rule is reported separately, as loaded" "$(printf '%s' "$o6" | grep globonly | head -1)"; fi
-  if printf '%s' "$o6" | grep -q 'docs/deep.md.*@-import 2' && ! printf '%s' "$o6" | grep -q 'not-an-import'; then
+  if grep -q 'docs/deep.md.*@-import 2' <<<"$o6" && ! grep -q 'not-an-import' <<<"$o6"; then
     ok "§6 @-imports are followed past the first hop, and a code span is not an import"
   else bad "§6 @-imports are followed past the first hop" "$(printf '%s' "$o6" | grep -E 'docs/|not-an' | tr '\n' ' ')"; fi
   # listing: delta 5+4+1536 (cap), alpha 5+4+100, gamma name-only 5+2, beta hidden; 2 newlines
-  if printf '%s' "$o6" | grep -q '(1663 chars of a 8000-char budget)'; then
+  if grep -q '(1663 chars of a 8000-char budget)' <<<"$o6"; then
     ok "§6 the listing uses the platform formula (cap, name-only override, disable-model-invocation)"
   else bad "§6 the listing uses the platform formula" "$(printf '%s' "$o6" | grep 'listing as the model' | head -1)"; fi
   o6b=$(SLASH_COMMAND_TOOL_CHAR_BUDGET=600 bash "$BUDGET_SH" --target="$R6" 2>&1)
-  if printf '%s' "$o6b" | grep -q '1 description(s) truncated to the name' && printf '%s' "$o6b" | grep -qE '^    delta$'; then
+  if grep -q '1 description(s) truncated to the name' <<<"$o6b" && grep -qE '^    delta$' <<<"$o6b"; then
     ok "§6 over the listing budget, the truncated-to-name entries are named"
   else bad "§6 over the listing budget, the truncated-to-name entries are named" "$(printf '%s' "$o6b" | grep -A1 'OVER BUDGET' | tr '\n' ' ')"; fi
   bash "$BUDGET_SH" --target="$R6" --budget=1 >/dev/null 2>&1; rc6c=$?
@@ -610,7 +631,7 @@ bash "$WIRE" "$R7" --apply >/dev/null 2>&1
 perl -0pi -e 's/Everything outside these two markers is/Our own note inside the block. Everything outside these two markers is/; s/(\@\.claude\/rules\/aa-small\.md\n)(\@\.claude\/rules\/zz-big\.md\n)/$2$1/' "$R7/CLAUDE.md"
 cp "$R7/CLAUDE.md" "$TD/r7.before"
 o7=$(bash "$WIRE" "$R7" --apply 2>&1)
-cmp -s "$R7/CLAUDE.md" "$TD/r7.before" && printf '%s' "$o7" | grep -q 'CURRENT  CLAUDE.md' \
+cmp -s "$R7/CLAUDE.md" "$TD/r7.before" && grep -q 'CURRENT  CLAUDE.md' <<<"$o7" \
   && ok "§7 same import set: CLAUDE.md is not written, the project's line and order stay" \
   || bad "§7 same import set rewrote CLAUDE.md" "$(diff "$TD/r7.before" "$R7/CLAUDE.md" | head -6)"
 printf -- '---\nname: mm-new\n---\n\n# mm\n\nNew.\n' > "$R7/.claude/rules/mm-new.md"

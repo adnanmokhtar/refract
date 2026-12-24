@@ -6,7 +6,11 @@
 # instead of "run these 4 separate scripts in order."
 #
 # Usage:
-#   run-preflight.sh <target-repo> [--mode=refresh|refine|enhance|create] [packs...]
+#   run-preflight.sh <target-repo> [--mode=refresh|refine|enhance|create] [--dry-run] [packs...]
+#
+#   --dry-run  writes the backup and the .claude/_*.md reports only. Without it the preflight also adds
+#              the recommended servers to .mcp.json, writes the detected tracks into an existing
+#              codebase-profile.md, and moves retired agents into .claude/backups/.
 #
 # Modes:
 #   refresh / refine / enhance — runs all 4 scripts (full deterministic preflight).
@@ -33,7 +37,7 @@ REPO_ROOT="$(cd -P "$(dirname "$_ss")/.." && pwd)"; unset _ss _sd
 SCRIPTS="$REPO_ROOT/scripts"
 
 if [[ $# -lt 1 ]]; then
-  echo "Usage: $0 <target-repo> [--mode=refresh|refine|enhance|create] [packs...]" >&2
+  echo "Usage: $0 <target-repo> [--mode=refresh|refine|enhance|create] [--dry-run] [packs...]" >&2
   exit 2
 fi
 
@@ -42,6 +46,7 @@ MODE="refresh"
 PACKS=()
 INCLUDE_PACKS=()
 FORCE=0
+DRY=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -54,6 +59,7 @@ while [[ $# -gt 0 ]]; do
                   done
                   shift ;;
     --force)      FORCE=1; shift ;;
+    --dry-run)    DRY=1; shift ;;
     *)            PACKS+=("$1"); shift ;;
   esac
 done
@@ -331,7 +337,7 @@ if [[ $run_detection -eq 1 ]]; then
   detected_tracks=()
   while IFS= read -r t; do
     [[ -n "$t" ]] && detected_tracks+=("$t")
-  done < <("$SCRIPTS/detect-tracks.sh" "$TARGET" --write 2>/dev/null)
+  done < <("$SCRIPTS/detect-tracks.sh" "$TARGET" "$([[ $DRY -eq 1 ]] && echo --selected || echo --write)" 2>/dev/null)
   # Union: existing PACKS (which may carry --include + positionals) + detected,
   # de-duplicated, order-stable (existing first, then new detected).
   # Guard empty-array expansion under `set -u` (bash 3.2).
@@ -423,8 +429,13 @@ unset _mlt _mlt_age _mlt_date _mlt_days _mlt_src
 # Merge semantics: user-added servers are preserved; only adds entries whose
 # server key isn't already present. Never overwrites or removes.
 if [[ -x "$SCRIPTS/detect-mcp.sh" ]]; then
-  echo "[0.5/5] detect-mcp.sh"
-  "$SCRIPTS/detect-mcp.sh" "$TARGET" --apply 2>&1 | tail -4
+  if [[ $DRY -eq 1 ]]; then
+    echo "[0.5/5] detect-mcp.sh (dry run: .mcp.json not written)"
+    "$SCRIPTS/detect-mcp.sh" "$TARGET" 2>&1 | tail -4
+  else
+    echo "[0.5/5] detect-mcp.sh --apply (adds to .mcp.json; never edits or removes)"
+    "$SCRIPTS/detect-mcp.sh" "$TARGET" --apply 2>&1 | tail -4
+  fi
   echo ""
 fi
 
@@ -435,8 +446,9 @@ fi
 # one-release stub redirects its name; an owner-edited copy is kept and reported EDITED. Writes
 # nothing when nothing matches.
 if [[ "$MODE" != "create" && -f "$SCRIPTS/retire-merged-agents.sh" ]]; then
-  echo "[0.6/5] retire-merged-agents.sh --apply"
-  bash "$SCRIPTS/retire-merged-agents.sh" "$TARGET" --apply 2>&1 | sed 's/^/  /' | tail -40
+  _ra="--apply"; [[ $DRY -eq 1 ]] && _ra=""
+  echo "[0.6/5] retire-merged-agents.sh $_ra"
+  bash "$SCRIPTS/retire-merged-agents.sh" "$TARGET" $_ra 2>&1 | sed 's/^/  /' | tail -40
   echo ""
 fi
 
@@ -461,7 +473,12 @@ if [[ "$MODE" == "create" ]]; then
   echo "[2/5] refresh-extract-checklist.sh — SKIPPED (CREATE mode has nothing to extract)"
 else
   echo "[2/5] refresh-extract-checklist.sh"
-  "$SCRIPTS/refresh-extract-checklist.sh" "$TARGET" $FORCE_FLAG 2>&1 | tail -2
+  if [[ "$MODE" == "enhance" ]]; then
+    "$SCRIPTS/refresh-extract-checklist.sh" "$TARGET" $FORCE_FLAG >/dev/null 2>&1
+    echo "  written for its § 9 only (the V1 to V2 mapping, when there is one): an ENHANCE run leaves the rest as it is"
+  else
+    "$SCRIPTS/refresh-extract-checklist.sh" "$TARGET" $FORCE_FLAG 2>&1 | tail -2
+  fi
 fi
 
 # 3. Study existing — always
@@ -500,6 +517,10 @@ echo ""
 echo "Reports written to $TARGET/.claude/:"
 ls -1 "$TARGET/.claude/" 2>/dev/null | grep -E '^_(pack-coverage|refresh-extract|study-existing|codebase-scan)' | sed 's/^/  /'
 echo ""
-echo "Next: agent reads ALL reports, fills <TBD> sections, applies decisions in Phase 4."
-echo "Phase 5 will fail the run if any required section is left <TBD> OR if any actionable row was silently skipped."
+if [[ "$MODE" == "refresh" || "$MODE" == "refine" ]]; then
+  echo "Next: read the reports; fill _refresh-extract.md § 2-12 and _codebase-scan.md § 8-15 (Phase 0.2)."
+else
+  echo "Next: read the reports; fill _codebase-scan.md § 8-15."
+fi
+echo "Phase 5 fails the run on a required section left <TBD>, and on a report row that was silently skipped."
 exit 0

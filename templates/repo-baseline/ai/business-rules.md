@@ -1,4 +1,5 @@
 # Business rules — the current state (Tier 2)
+<!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
 How this business works **today**: the rules the product applies, area by area, in one line each,
 with where the code enforces them. Read before analysing a task, before asking the owner a

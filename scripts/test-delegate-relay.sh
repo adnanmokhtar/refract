@@ -239,9 +239,9 @@ R2B="$(new_sandbox committed-summary)"
 SUMMARY="$(DELEGATE_CASE=commit-abs PATH="$WORK/bin:$PATH" bash "$RELAY" --implementer=kimi \
            --repo="$R2B" --brief="$WORK/brief.md" --timeout=60 2>&1)"
 check "the summary does NOT print 'Nothing was committed' over a moved HEAD" \
-      "$(printf '%s' "$SUMMARY" | grep -q 'Nothing was committed' && echo 1 || echo 0)"
+      "$(grep -q 'Nothing was committed' <<<"$SUMMARY" && echo 1 || echo 0)"
 check "the summary names the commit count and the recovery command" \
-      "$(printf '%s' "$SUMMARY" | grep -q '^commits:' && printf '%s' "$SUMMARY" | grep -q 'git reset --soft' && echo 0 || echo 1)" \
+      "$(grep -q '^commits:' <<<"$SUMMARY" && grep -q 'git reset --soft' <<<"$SUMMARY" && echo 0 || echo 1)" \
       "$(printf '%s' "$SUMMARY" | grep -A2 'HEAD:' | head -4)"
 assert_isolated "$R2B"
 
@@ -276,9 +276,9 @@ info "5. Implementer runs 'git add -A' then commits (the 51-file sweep)"
 R5="$(new_sandbox swept)"
 run_relay sweep "$R5"
 SWEPT="$("$REAL_GIT" -C "$R5" show --pretty=format: --name-only HEAD)"
-check "the commit contains a.txt" "$(printf '%s' "$SWEPT" | grep -q '^a\.txt$' && echo 0 || echo 1)"
+check "the commit contains a.txt" "$(grep -q '^a\.txt$' <<<"$SWEPT" && echo 0 || echo 1)"
 check "the commit contains NO .claude/delegate path (artifact dir ignores itself)" \
-      "$(printf '%s' "$SWEPT" | grep -q '\.claude/delegate' && echo 1 || echo 0)" \
+      "$(grep -q '\.claude/delegate' <<<"$SWEPT" && echo 1 || echo 0)" \
       "$(printf '%s' "$SWEPT" | tr '\n' ' ')"
 check "the artifact dir carries its own .gitignore" \
       "$([ "$(cat "$OUTDIR/.gitignore" 2>/dev/null)" = "*" ] && echo 0 || echo 1)"
@@ -303,7 +303,7 @@ check "repo is still clean after both" "$([ -z "$STATUS_AFTER_2" ] && echo 0 || 
 check "no .claude/ directory was created in the target repo" \
       "$([ -d "$R6/.claude" ] && echo 1 || echo 0)"
 check "the plan still names the composed brief" \
-      "$(printf '%s' "$DRY1_OUT" | grep -q 'brief:' && echo 0 || echo 1)"
+      "$(grep -q 'brief:' <<<"$DRY1_OUT" && echo 0 || echo 1)"
 assert_isolated "$R6"
 
 # ───────────────── 7. self-target: refused by default, opt-out honoured ─────────────────

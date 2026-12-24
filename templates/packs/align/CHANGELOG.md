@@ -14,6 +14,17 @@ each release inside the `_version.json` `summary` string, and every release appe
 one JSON line. Each telling is preserved below under the version it describes, verbatim and
 unabridged.
 
+## 3.0.0 — 2026-12-23
+
+One audit read tens of thousands of words and still missed the second place of a fault. Every command, flag, class, `§` number, status, field, file path and heading a script reads is unchanged.
+
+- **`/align-scan` asks its 34 classes itself,** rule by rule and file by file, after a free first read. Up to about 40,000 words of source: one reader, no helper, no detector page. More: the detectors' scripts first, then the folders, not the classes, split among at most four helpers. One line per finding, opening with the full path.
+- **What the commands share is written once.** The 17 checks are in `align-gate-auditor`, the time limits in `align-ledger-auditor`, the proof ladder and the routing in `find-and-align`, the row and its states in `align-ledger`, the guards and named mistakes in `align-guardrails`. The 13 command pages keep only what each one alone does.
+- **The four detectors, `align-detect` and `find-and-align` are short.** Their searches moved unchanged to `scripts/<skill>.sh`; lane tables to `references/lanes.md`. `scripts/align-scan-context.sh` is the scan's first look at a large tree.
+- **The four auditors** have a contract block and only their judgement.
+- **Small rulings where two pages disagreed:** a row planned again is `planned`, not `detected`; a rolled-back phase archives only the halt files of the rows that moved; a site under a rule at `warn`, or in a package CI does not lint, is counted under AL-03 unless a written line says it too; `/align-recheck --ledger-only` replaces the `--rescan-fresh` its examples named, which never existed; `/align-gate` sends each row that adds lines to `@align-idiom-auditor`, because the gate auditor cannot dispatch.
+- **Removed:** `references/align-discipline-procedures.md`, a second telling of `find-and-align`, `/align-scan` and the gate table that no project received; `align-discipline-catalogue` keeps short examples.
+
 ## 2.2.0 — 2026-12-21
 
 - **askPolicy.** The pack's "asks the user / STOPS and asks" lead-ins now name the project's `askPolicy` (`templates/snippets/ask-policy.md`): it decides which of the listed points are asked, and when — at the start, or parked with their piece mid-run. Each line keeps the decision it is about; what that snippet's § 6 reserves (data deleted, production, money moved, a live migration, a one-way door) is asked under any policy.
@@ -344,7 +355,7 @@ Transposition Trap fingerprints / Phase 3 / Locale parity / Cross-references. No
 - **default-true wrapper prop** → this one was not inherited from `migration-frontend.md` in any
   sense: the string does not appear in that file. The discipline lives in the frontend pack's
   sibling-shape halt, so the row now cites
-  `frontend/commands/add-crud-page.md § Sibling-shape mechanical halt` and says where the
+  `frontend/commands/add-crud-page.md` and says where the
   inheritance actually comes from.
 
 ## 1.9.0 — 2026-08-20

@@ -4,149 +4,82 @@ description: "Pattern: Adaptive streaming delivery (HLS/DASH manifests, byte-ran
 
 # Pattern: Adaptive streaming delivery
 
-> **Hard rule** — A stream is delivered as a SHORT-cache manifest pointing at IMMUTABLE long-cache segments; segment/file responses honor `Range` exactly (`Accept-Ranges: bytes` → `206 Partial Content` + `Content-Range`, `416` on a bad range); each artifact carries its correct `Content-Type`; CORS is set for the player's origin on the manifest AND the segments AND the key/license endpoint; and delivery URLs are signed/short-lived from a private origin, never public-guessable. Live and VOD differ in exactly one place: the live media playlist is a bounded sliding window with no `EXT-X-ENDLIST`.
+**Use it** to serve HLS or DASH, live or on demand.
 
-## Why
+**Not** for short clips where one MP4 with range support is enough, for calls and other sub-second video (WebRTC), or for a hosted video service that serves the manifests itself: then only the signing part is yours.
 
-Players (hls.js, Shaka, AVPlayer, ExoPlayer) are unforgiving about three things: a manifest that lies about its segments, a server that won't do range requests (seek/scrub dies, bandwidth explodes), and missing CORS on cross-origin playback (silent failure with a useless error). Get the manifest + range + CORS contract right and almost every player "just works"; get any one wrong and it fails in a way that looks like a player bug.
-
-## The spine
+## Shape
 
 ```
-client GET master.m3u8 (short-cache, CORS)        ← lists the ABR variants
-  -> GET media.m3u8 for chosen rung (short-cache)  ← lists segments (+ EXT-X-KEY if encrypted)
-     -> GET segment.ts/.m4s  (Range -> 206, immutable long-cache, signed)
-        -> [if encrypted] GET key/license (authorized — see encrypted-segment-delivery.md)
+player → master playlist → playlist of one quality → segments (CDN, private origin)
+                                                  ↘ key or licence, if encrypted
 ```
 
-## HLS manifests (master + media)
+Let the CDN and object storage serve bytes. Your application decides who may watch and signs.
+
+## The playlists
 
 ```m3u8
-# master.m3u8 — the ABR ladder. One EXT-X-STREAM-INF per rung.
 #EXTM3U
-#EXT-X-VERSION:7
-#EXT-X-STREAM-INF:BANDWIDTH=628000,RESOLUTION=640x360,CODECS="avc1.4d401e,mp4a.40.2"
-360p/media.m3u8
-#EXT-X-STREAM-INF:BANDWIDTH=1828000,RESOLUTION=1280x720,CODECS="avc1.4d401f,mp4a.40.2"
-720p/media.m3u8
-#EXT-X-STREAM-INF:BANDWIDTH=3528000,RESOLUTION=1920x1080,CODECS="avc1.640028,mp4a.40.2"
-1080p/media.m3u8
-```
-
-```m3u8
-# media.m3u8 (VOD) — EXACT segment durations; ENDLIST present.
-#EXTM3U
-#EXT-X-VERSION:7
-#EXT-X-TARGETDURATION:6                  # ceil of the LONGEST segment; players reject if a segment exceeds it
+#EXT-X-VERSION:6
+#EXT-X-TARGETDURATION:6
 #EXT-X-MEDIA-SEQUENCE:0
 #EXT-X-PLAYLIST-TYPE:VOD
 #EXTINF:6.006,
 seg-00000.ts
-#EXTINF:6.006,
+#EXTINF:4.200,
 seg-00001.ts
-#EXT-X-ENDLIST                            # VOD only — its ABSENCE is what makes a playlist "live"
+#EXT-X-ENDLIST
 ```
 
-```m3u8
-# media.m3u8 (LIVE) — sliding window, NO ENDLIST, MEDIA-SEQUENCE advances each reload.
-#EXTM3U
-#EXT-X-VERSION:7
-#EXT-X-TARGETDURATION:4
-#EXT-X-MEDIA-SEQUENCE:1487                # increments as old segments roll off the window
-#EXTINF:4.000,
-seg-01487.ts
-#EXTINF:4.000,
-seg-01488.ts
-#EXTINF:4.000,
-seg-01489.ts
-# (no EXT-X-ENDLIST) — bounded DVR window of N segments; oldest drops as new ones append
-```
+- Each `EXTINF`, **rounded to the nearest whole number**, must not exceed `TARGETDURATION`. It does not change during a live stream.
+- **Live**: no `ENDLIST` until it ends, a window of recent segments, and `MEDIA-SEQUENCE` up by one for each segment removed. Keep removed files for at least the window's length; slow players still ask for them. Upload the segment before the playlist names it, and do not let the CDN remember a 404.
+- After a break or an advertisement: `EXT-X-DISCONTINUITY`.
+- In the master, `BANDWIDTH` is the peak, and `CODECS` must be true, or players choose what they cannot play. Offer a low quality for phones. Cut all qualities at the same moments.
+- DASH says the same with `type="static"` or `"dynamic"`. Live players need a correct clock.
 
-DASH is the same idea in XML (`.mpd`): `<MPD type="static">` (VOD) vs `type="dynamic"` (live) with `availabilityStartTime` + `timeShiftBufferDepth`; `<Representation bandwidth=... codecs=...>` per rung.
-
-## Byte-range / 206 segment server (the part most people get wrong)
+## Example: open a playback session
 
 ```ts
-// src/modules/streams/delivery/segment.controller.ts
-async function serveSegment(req: Request, res: Response) {
-  const { size, contentType, read } = await locateSegment(req.params);  // private origin; signed-URL already verified by middleware
+async function play(titleId: string, viewer: Session, res: Response) {
+  const right = await rights.check(viewer, titleId, { country: countryOf(viewer.ip) });
+  if (!right.ok) return res.status(403).json({ error: right.reason });
+  const session = await sessions.open(viewer.id, titleId, right.maxScreens);   // too many: refused here
+  const asset = await titles.asset(titleId);
 
-  res.setHeader('Accept-Ranges', 'bytes');
-  res.setHeader('Content-Type', contentType);                            // video/mp2t | video/mp4 | video/iso.segment
-  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); // segments never change; safe ONLY because the URL is signed/unguessable
-
-  const range = req.headers.range;
-  if (!range) {
-    res.setHeader('Content-Length', String(size));
-    return streamFull(res, read);                                        // 200
+  // One signed cookie covers manifest, playlists and segments under this folder only.
+  for (const [name, value] of Object.entries(cdn.signedCookies({
+    resource: `https://media.example.com/v/${asset.folder}/*`, expiresIn: PLAYBACK_TTL,
+  }))) {
+    res.cookie(name, value, {
+      domain: '.example.com', path: `/v/${asset.folder}/`, secure: true, httpOnly: true, sameSite: 'lax',
+    });
   }
-
-  const m = /^bytes=(\d*)-(\d*)$/.exec(range);
-  let start = m?.[1] ? parseInt(m[1], 10) : 0;
-  let end   = m?.[2] ? parseInt(m[2], 10) : size - 1;
-  if (!m || start > end || end >= size) {
-    res.setHeader('Content-Range', `bytes */${size}`);
-    return res.status(416).end();                                        // Range Not Satisfiable
-  }
-
-  res.status(206);                                                       // Partial Content
-  res.setHeader('Content-Range', `bytes ${start}-${end}/${size}`);
-  res.setHeader('Content-Length', String(end - start + 1));
-  return streamRange(res, read, start, end);
+  return res.json({ url: `https://media.example.com/v/${asset.folder}/master.m3u8`, session: session.id });
 }
 ```
 
-> Note: most production stacks let a CDN / object store (S3 + CloudFront, etc.) do range serving natively — then you don't hand-roll the above, but the **cache split**, **signing**, and **CORS** below still apply, and you still verify the origin honors `Range`.
+The player calls `/sessions/:id/renew` before the cookie ends; that is where a cancelled right or a third screen is noticed. Player on another site: cookies may be blocked, so put the signature in the path, or write signed addresses into the playlist per viewer (then do not share that playlist's cache).
 
-## Cache + CORS contract
+## Headers
 
-```ts
-// Manifests CHANGE (live edge, VOD updates) → short/no cache.
-manifestRes.setHeader('Cache-Control', 'no-cache');                      // live
-// or for VOD that can change: 'public, max-age=10'
+| | `Content-Type` | `Cache-Control` |
+|---|---|---|
+| HLS playlist, finished | `application/vnd.apple.mpegurl` | minutes |
+| live playlist | same | `max-age` about half a segment |
+| DASH manifest | `application/dash+xml` | same split |
+| segments | `video/mp2t`, `video/mp4` | `public, max-age=31536000, immutable` |
 
-// Segments / init segments are immutable → long cache (URL must be signed/unguessable).
-segmentRes.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+`public` on segments is right only if the CDN checks the signature on every request, cached or not. With cookies: exact `Access-Control-Allow-Origin`, `Allow-Credentials: true`, `Vary: Origin`. Expose `Content-Range` and `Content-Length`.
 
-// CORS for a cross-origin player — REQUIRED on manifest, segments, AND key/license endpoint.
-res.setHeader('Access-Control-Allow-Origin', allowedPlayerOrigin);
-res.setHeader('Access-Control-Allow-Headers', 'Range, Authorization');
-res.setHeader('Access-Control-Expose-Headers', 'Content-Range, Accept-Ranges, Content-Length');
-```
+## Ranges, if you serve bytes yourself
 
-## Signed, private delivery
+Use the framework's file sender. If you must write it: `bytes=0-` and `bytes=500-999` give 206; an end past the file is **cut to the file**, not refused; `bytes=-500` means the last 500; 416 only when the start is past the end; for several ranges a plain 200 is allowed.
 
-```ts
-// Origin is PRIVATE; the player gets short-lived signed URLs (CDN signed URL/cookie or app-signed).
-// One signed playback session → manifest + its segments authorized together; revocable.
-const manifestUrl = signer.sign(`/v/${assetId}/master.m3u8`, { expiresIn: '5m', session: playbackToken });
-```
+## Prove it
 
-## Common mistakes
-
-### Segment server ignores Range
-Returns `200` + full body for every request. Seeking re-downloads from byte 0, players stall mid-scrub, egress balloons. Fix: the `206`/`Content-Range`/`416` handler above (or a range-capable CDN/origin).
-
-### Manifest cached as immutable
-`.m3u8` served `max-age=31536000` → live edge freezes; VOD never updates. Fix: manifests are `no-cache` (live) / short max-age (VOD); only segments are immutable.
-
-### `EXT-X-ENDLIST` on a live playlist (or missing on VOD)
-Present on live → player thinks the stream ended. Missing on VOD → player waits forever for more segments. Fix: `ENDLIST` ⇔ VOD only.
-
-### TARGETDURATION too small
-A segment's `EXTINF` exceeds `EXT-X-TARGETDURATION` → spec violation, players reject. Fix: `TARGETDURATION = ceil(max segment duration)`.
-
-### Missing CORS on the key endpoint
-Manifest + segments have CORS, the key/license endpoint doesn't → playback fails ONLY for encrypted streams, cross-origin, with an opaque error. Fix: CORS on the key/license endpoint too.
-
-### Public, guessable segment URLs
-Immutable long-cache on `/<asset>/seg-00001.ts` with no signing → the whole asset is enumerable and rippable. Fix: signed/unguessable URLs from a private origin (and for encrypted content, see the encrypted pattern).
-
-### Wrong Content-Type
-`.m3u8` served as `text/plain`, segments as `application/octet-stream` → some players/CDNs misbehave. Fix: correct MIME per artifact.
-
-## Cross-references
-- `<patterns-path>/encrypted-segment-delivery.md` — when segments are encrypted: `EXT-X-KEY`, the authorized key/license endpoint, server-side-decrypt containment, key management.
-- `<rules-path>/streaming-delivery-discipline.md` — the must/must-not this pattern implements.
-- `<rules-path>/media-processing-discipline.md` — the transcode/packaging step that produces these segments.
-- `<patterns-path>/media-pipeline.md` — sandboxed-async-transcode + signed-delivery spine shared with this domain.
+- `curl -r 0-99`, `-r -100`, `-r 0-999999999`: 206 with the right `Content-Range`.
+- A segment address without the cookie, after it is in the CDN's cache: 403.
+- Seek, change quality, and lose the network in hls.js and in Safari.
+- An hour of live: no stall, window moves.
+- Apple's `mediastreamvalidator` or another checker: no errors.

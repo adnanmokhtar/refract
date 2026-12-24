@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# metric-hygiene-scan.sh: metrics that mislead or explode, and health routes that lie (candidates by class)
+# Usage: bash metric-hygiene-scan.sh [root]; default root "."
+# Prints hits under one heading per class, then the classes with no hit. A hit is a candidate, not a finding.
+# CAP=<n> lines printed per heading (default 40). Exit: 0 ran, 1 a search failed (named), 3 nothing ran.
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "${1:-.}" 2>/dev/null || { echo "NOT-RUN: no such root: $1"; exit 3; }
+command -v rg >/dev/null 2>&1 || { echo 'NOT-RUN: ripgrep (rg) is absent. Nothing was searched; search by hand.'; exit 3; }
+rg --pcre2-version >/dev/null 2>&1 || { echo 'NOT-RUN: this ripgrep has no PCRE2. Nothing was searched; search by hand.'; exit 3; }
+O="$(mktemp -d "${TMPDIR:-/tmp}/metric-hygiene-scan.XXXXXX")"
+g() { echo "## $1"; echo "## $1" >&2; }
+scan() {
+X=(-g '!**/node_modules/**' -g '!**/{dist,build,out,target,bin,obj,vendor,.venv,venv,__pycache__,coverage,.next,.nuxt,.output,generated,__generated__}/**'
+   -g '!**/{test,tests,__tests__,spec,specs,e2e,fixtures,__fixtures__,mocks,__mocks__,testdata,playwright,cypress}/**'
+   -g '!**/*.{spec,test,e2e,stories,story}.*' -g '!**/*_test.go' -g '!**/test_*.py' -g '!**/conftest.py'
+   -g '!**/{migrations,migration,seeders,seeds,db/migrate,alembic/versions}/**' -g '!**/{locales,locale,i18n,translations,messages,lang}/**'
+   -g '!**/{docs,ai,.claude}/**' -g '!*.{md,mdx,snap,lock}' -g '!**/*.min.*')
+J=(-g '*.{ts,tsx,js,jsx,mjs,cjs}'); PY=(-g '*.py'); GO=(-g '*.go'); CODE=(-g '*.{ts,tsx,js,jsx,mjs,cjs,py,go,java,kt,kts,cs,rb,php}')
+CFG=(-g '*.{yml,yaml,json,jsonnet,libsonnet,alloy,river,tf}' -g '!**/node_modules/**' -g '!**/{vendor,charts/*/charts}/**' -g '!**/package*.json' -g '!**/tsconfig*.json' -g '!**/{test,tests,__tests__,fixtures,testdata}/**' -g '!**/.github/**' -g '!**/{locales,locale,i18n,translations,messages,lang}/**')
+NC=(rg -v --pcre2 '^[^:]+:\d+:\s*(?://|/\*|\*(?:\s|/|$)|#)')
+MET='\.(?:inc|dec|observe|startTimer|labels|record|increment|decrement|timing|histogram|distribution|gauge|time)\(|\.(?:Inc|Add|Observe|Set)\(|\bWithLabelValues\(|\bmetrics?\.\w|\bMetrics\.\w|\bmeter\.\w|\bstatsd\.\w|@Timed\b|@Counted\b|\bTimer\.(?:start|builder)|\bregistry\.(?:counter|timer|gauge)\('
+# METRIC_PATHS: files importing a metrics client, then files importing a module that registers metrics
+METRIC_PATHS=(); while IFS= read -r f; do METRIC_PATHS+=("$f"); done < <(rg -l --pcre2 'from\s+["\x27](?:prom-client|@willsoto/nestjs-prometheus|@opentelemetry/api|hot-shots)["\x27]|require\(\s*["\x27](?:prom-client|hot-shots)["\x27]|^\s*(?:from|import)\s+(?:prometheus_client|datadog)\b|"github\.com/prometheus/client_golang/prometheus(?:/promauto)?"|^import\s+io\.micrometer\.|\bSystem\.Diagnostics\.Metrics\b|^using\s+Prometheus\b|\bopentelemetry\.metrics\b|\bmetrics\.getMeter\(' "${CODE[@]}" "${X[@]}" .)
+MB=$([ "${#METRIC_PATHS[@]}" -gt 0 ] && rg -l --pcre2 '\bnew\s+(?:\w+\.)?(?:Counter|Gauge|Histogram|Summary)\b|\b(?:Counter|Gauge|Histogram|Summary)\(\s*["\x27]|\bmake(?:Counter|Gauge|Histogram|Summary)Provider\(|\bcreate(?:Counter|Histogram|UpDownCounter|Gauge)\(|\bNew\w+Vec\(' "${METRIC_PATHS[@]}" | while read -r f; do b="${f##*/}"; b="${b%.*}"; printf '%s\n' "${b//./\\.}"; done | sort -u | paste -sd'|' -)
+[ -n "$MB" ] && while IFS= read -r f; do case " ${METRIC_PATHS[*]} " in *" $f "*) ;; *) METRIC_PATHS+=("$f");; esac; done < <(rg -l --pcre2 "(?:from|import|require\\()\\s*[\"']\\.{1,2}/(?:[\\w.-]+/)*(?:$MB)[\"']|^\\s*from\\s+[\\w.]*\\b(?:$MB)\\s+import\\b" "${CODE[@]}" "${X[@]}" .)
+# 0a GATE: metrics and health libraries with versions (lanes, gate 3); 0b the dependencies a readiness must reflect
+g '0a GATE metrics and health libraries (Node)'
+rg -n --no-heading --pcre2 '"(?:prom-client|@willsoto/nestjs-prometheus|fastify-metrics|express-prom-bundle|@opentelemetry/(?:api|sdk-metrics|sdk-node|exporter-prometheus)|hot-shots|node-statsd|@nestjs/terminus|@fastify/under-pressure)"\s*:\s*"[^"]+"' -g '**/package.json' -g '!**/node_modules/**' .
+g '0a the same (Python, Go, JVM, .NET)'
+rg -n --no-heading -i --pcre2 '^\s*["\x27]?(?:prometheus[-_]client|prometheus-fastapi-instrumentator|django-prometheus|starlette-exporter|datadog|opentelemetry-sdk|github\.com/prometheus/client_golang\S*|go\.opentelemetry\.io/otel/sdk/metric\S*)\b|<artifactId>(?:micrometer-registry-\w+|micrometer-core|spring-boot-starter-actuator)</artifactId>|["\x27]io\.micrometer:micrometer-[\w-]+|PackageReference\s+Include="(?:prometheus-net[\w.]*|OpenTelemetry\.Exporter\.Prometheus[\w.]*|AspNetCore\.HealthChecks[\w.]*)"' -g '**/{requirements*.txt,pyproject.toml,Pipfile,go.mod,pom.xml,*.gradle,*.gradle.kts,*.csproj,Directory.Packages.props}' -g '!**/node_modules/**' .
+g '0b clients a readiness route must reflect'
+rg -n --no-heading -i --pcre2 '"(?:@mikro-orm/core|typeorm|@prisma/client|pg|mysql2|mongoose|ioredis|redis|bullmq|kafkajs|amqplib)"\s*:|^\s*(?:asyncpg|psycopg2?(?:-binary)?|psycopg|sqlalchemy|redis|celery|pymongo)\b|\b(?:github\.com/jackc/pgx\S*|gorm\.io/gorm|github\.com/redis/go-redis\S*)\s+v\d|<artifactId>(?:spring-boot-starter-data-\w+|postgresql|spring-kafka)</artifactId>|Include="(?:Npgsql[\w.]*|StackExchange\.Redis)"' -g '**/{package.json,requirements*.txt,pyproject.toml,go.mod,pom.xml,*.gradle,*.gradle.kts,*.csproj}' -g '!**/node_modules/**' .
+# 0c consumers: rule, recording-rule, dashboard, SLO and analysis files (the §6 set-diff, the §3 thresholds, §8c)
+CONSUMER_PATHS=(); while IFS= read -r f; do CONSUMER_PATHS+=("$f"); done < <(rg -l --pcre2 '^\s*-?\s*(?:alert|record|expr)\s*:|"(?:expr|query)"\s*:|kind:\s*(?:PrometheusRule|AnalysisTemplate|ServiceLevelObjective)|^\s*(?:slos|objectives)\s*:' "${CFG[@]}" .); [ "${#CONSUMER_PATHS[@]}" -gt 0 ] && printf '%s\n' "${CONSUMER_PATHS[@]}"
+# 1a label NAMES unbounded by kind (R10a, widened to every lane); 1b label VALUES from the raw request or an error string (R10b, widened; § 29 is the decoy)
+g '1a label names that are unbounded by kind (ids, emails, urls, trace ids)'
+rg -n --no-heading -U --pcre2 '(?:labelNames\s*:\s*\[|labelnames\s*=\s*[\[(]|\bNew\w+Vec\([^\n]*\[\]string\{|\b(?:Counter|Gauge|Histogram|Summary)\(\s*["\x27][\w:]+["\x27]\s*,\s*["\x27][^"\x27\n]*["\x27]\s*,\s*[\[(]|\bTag\.of\(\s*|\.tags?\(\s*|\bTags\.of\(\s*)[^\]\})\n]*?["\x27](?:user_?id|userId|email|e_?mail|path|url|uri|request_?id|requestId|session_?id|sessionId|ip|client_?ip|token|trace_?id|traceId|span_?id|order_?id|orderId|customer_?id|customerId|tenant_?id|tenantId|error|message)["\x27]' "${CODE[@]}" "${X[@]}" . | "${NC[@]}"
+g '1b label values from the raw request or an error text'
+[ "${#METRIC_PATHS[@]}" -gt 0 ] && rg -H -n --no-heading --pcre2 '(?:\.(?:labels|inc|dec|set|observe|startTimer|add|record|increment|timing|histogram|distribution|counter|timer)\(|\bWithLabelValues\(|\.With\(|\bTag\.of\(|\bTags\.of\(|\.tags?\(|\bKeyValuePair<)[^\n]*?(?:\b(?:req|request|ctx|c)\.(?:originalUrl|url|path|raw\.url)\b(?!\s*[(.]|\w)|\brequest\.url\.path\b|\br\.URL\.(?:Path|String\(\)|RawQuery)|\br\.RequestURI\b|\brequest\.(?:get_full_path\(\)|path_info)|\bgetRequestURI\(\)|\bRequest\.Path\b|\b(?:e|err|error|ex|exc)\.(?:message|Error\(\))|\bstr\(\s*(?:e|err|exc|ex)\s*\)|\bString\(\s*(?:e|err|error)\s*\))|[{,]\s*["\x27]?(?:route|path|url|uri|endpoint|handler|error|reason)["\x27]?\s*[:=]\s*(?:\b(?:req|request|ctx|c)\.(?:originalUrl|url|path|raw\.url)\b(?!\s*[(.]|\w)|\brequest\.url\.path\b|\br\.URL\.(?:Path|String\(\)|RawQuery)|\br\.RequestURI\b|\bgetRequestURI\(\)|\bRequest\.Path\b|\b(?:e|err|error|ex|exc)\.(?:message|Error\(\))|\bstr\(\s*(?:e|err|exc|ex)\s*\)|\bString\(\s*(?:e|err|error)\s*\))' "${METRIC_PATHS[@]}" | "${NC[@]}"
+# 1c OTel meter attributes and StatsD/DogStatsD tags carrying ids or interpolations (PL-08)
+g '1c OTel attributes and StatsD tags that carry ids'
+[ "${#METRIC_PATHS[@]}" -gt 0 ] && rg -H -n --no-heading --pcre2 '\.(?:add|record|increment|decrement|gauge|timing|histogram|distribution|Add|Record)\([^\n]*(?:["\x27](?:\w+[._])?(?:user|order|session|request|customer|tenant|trace|account)[._]?id["\x27]\s*:|`[^`\n]*\$\{[^}\n]*\}`|\bf["\x27][^"\x27\n]*\{|tags\s*=\s*\[[^\]\n]*\{)' "${METRIC_PATHS[@]}"
+# 2 entry points whose body moves no metric (cron, intervals, schedulers, queue workers, consumers, tasks); 2c the wrapper that may meter them all; 2b pools with no gauge
+g '2 cron, worker, consumer or task whose body moves no metric (read 2c first)'
+rg -n --no-heading -U --pcre2 '^[ \t]*(?:@(?:Cron|Interval|Timeout|Process|Processor|Scheduled|SqsMessageHandler|EventPattern|MessagePattern|KafkaListener|RabbitListener|JmsListener|SqsListener|shared_task|(?:\w+\.)?task|periodic_task)\b[^\n]*\n[^\n]*|[^\n]*\bnew\s+Worker\(\s*[^\n]*=>\s*\{|[^\n]*\b(?:cron\.schedule|schedule\.scheduleJob|consumer\.run|\.AddFunc)\([^\n]*)\n(?:(?![ \t]*(?:@|def |async def |func |public |private |protected ))(?![^\n]*(?:'"$MET"'))[^\n]*\n){0,40}?(?=[ \t]*(?:\}\)?;?[ \t]*$|@|def |async def |func |public |private |protected )|\z)' "${CODE[@]}" "${X[@]}" . | rg --pcre2 '^[^:]+:\d+:\s*(?:@(?:Cron|Interval|Timeout|Process|Processor|Scheduled|SqsMessageHandler|EventPattern|MessagePattern|KafkaListener|RabbitListener|JmsListener|SqsListener|shared_task|(?:\w+\.)?task|periodic_task)\b|.*\bnew\s+Worker\(|.*\b(?:cron\.schedule|scheduleJob|consumer\.run|AddFunc)\()'
+g '2c a wrapper that may meter them all: one read settles the group'
+[ "${#METRIC_PATHS[@]}" -gt 0 ] && rg -H -n --no-heading --pcre2 '\b(?:SchedulerRegistry|ScheduleExplorer|DiscoveryService|MetadataScanner|wrapFunctionInTryCatchBlocks)\b|\.on\(\s*["\x27](?:completed|failed)["\x27]|\bworker_(?:process_init|ready)\b|\b(?:task_prerun|task_postrun|task_failure)\b|@(?:Timed|Counted)\b|\babstract\s+class\s+\w+' "${METRIC_PATHS[@]}" | "${NC[@]}"
+g '2b pools with no gauge'
+rg -l0 --pcre2 '\bnew\s+Pool\(|\bcreatePool\(|\bcreate_pool\(|\bcreate_async_engine\(|\bSetMaxOpenConns\(|\bnew\s+HikariDataSource\(|\bpgxpool\.New' "${CODE[@]}" "${X[@]}" . | xargs -0 -r rg --files-without-match --pcre2 "$MET|\bcollectDefaultMetrics\b|\bmetricsCollector\b"
+# 3a a millisecond delta observed raw (R10c, plus the Python and Go shapes); 3b non-base-unit names; 3c every histogram and its buckets; 3d SLO thresholds (le literals)
+g '3a a millisecond value observed raw'
+rg -n --no-heading --pcre2 '\.observe\(\s*(?:\{[^\n]*value\s*:\s*)?\(?\s*(?:Date\.now\(\)|performance\.now\(\))\s*-\s*[\w.]+(?![\w.(])(?!\s*\)?\s*[/*])|\.observe\(\s*\(\s*time\.(?:time|perf_counter|monotonic)\(\)\s*-\s*\w+\s*\)\s*\*\s*1000|\.Observe\(\s*float64\(\s*time\.Since\([^)]*\)\.Milli(?:seconds)?\(\)\s*\)|\.(?:record|Record)\(\s*(?:Date\.now\(\)|performance\.now\(\))\s*-\s*\w+\s*[,)]' "${CODE[@]}" "${X[@]}" . | "${NC[@]}"
+g '3b names not in base units (_seconds, _bytes)'
+rg -n --no-heading --pcre2 '(?:\bname\s*:\s*|\bName:\s*|\b(?:Counter|Gauge|Histogram|Summary)\(\s*|\b(?:builder|counter|timer|summary|Create\w+<\w+>)\(\s*|createHistogram\(\s*)["\x27][\w.:]*[._](?:ms|millis|milliseconds|msec|us|micros|microseconds|minutes|hours|kb|mb|kilobytes|megabytes|percent)["\x27]' "${CODE[@]}" "${X[@]}" . | "${NC[@]}"
+g '3c every histogram and its buckets'
+[ "${#METRIC_PATHS[@]}" -gt 0 ] && rg -H -n --no-heading --pcre2 '\bnew\s+(?:\w+\.)?Histogram\(|\bmakeHistogramProvider\(|\bHistogram\(\s*["\x27]|\bNewHistogram(?:Vec)?\(|\bHistogramOpts\b|\bbuckets\s*[:=]\s*(?:\[|\(|\w+Buckets\b|[A-Z][A-Z_]*BUCKETS\b|linearBuckets|exponentialBuckets)|\b[A-Z][A-Z_]*BUCKETS\s*=|\bBuckets:\s*(?:\[\]float64|prometheus\.)|\bDefBuckets\b|\b(?:Exponential|Linear)Buckets(?:Range)?\(|\bpublishPercentileHistogram\(|\bserviceLevelObjectives\(|\bCreateHistogram<|\b[Ee]xplicitBucketBoundaries\b|\badvice\s*:' "${METRIC_PATHS[@]}" | "${NC[@]}"
+g '3c Micrometer histogram and slo settings'
+rg -n --no-heading --pcre2 '\bpercentiles-histogram\b|\bslo\.[\w.-]+\s*[:=]|\bpublishPercentileHistogram\b' -g '**/application*.{yml,yaml,properties}' -g '!**/{test,tests}/**' .
+g '3d le edges that rules and SLOs read: each must be a bucket in 3c'
+rg -n --no-heading -o --pcre2 '\w+_bucket\{[^}\n]*\ble\s*=~?\s*\\?["\x27][^"\x27\\]+|\ble\s*:\s*["\x27]?[0-9.]+\b' "${CFG[@]}" . | sort -u
+# 4a a gauge named like a counter; 4b gauges only ever incremented; 4c summaries and client-side percentiles (replicas printed only when one exists)
+g '4a a gauge named like a counter'
+rg -n --no-heading -U --pcre2 '\b(?:new\s+(?:\w+\.)?Gauge\(\s*\{\s*name\s*:|makeGaugeProvider\(\s*\{\s*name\s*:|Gauge\(|NewGauge(?:Vec)?\(\s*prometheus\.GaugeOpts\{[^}]*?Name:)\s*["\x27][\w:]*(?:_total|_count|_processed|_handled|_served)["\x27]' "${CODE[@]}" "${X[@]}" . | rg --pcre2 '_total|_count|_processed|_handled|_served'
+g '4b gauges that are only ever incremented'
+rg -o -I --no-filename --no-heading --pcre2 '\b(?:(?:const|let|var|val)\s+|self\.)?\K\w+(?=\s*(?::\s*\w+(?:<[^>]*>)?)?\s*:?=\s*(?:new\s+)?(?:\w+\.)?(?:Gauge|NewGauge(?:Vec)?|makeGaugeProvider)\()' "${CODE[@]}" "${X[@]}" . | sort -u | while read -r g; do
+  rg -q --pcre2 "\\b$g\\b[^\\n]*\\.(?:inc|Inc)\\(" "${CODE[@]}" "${X[@]}" . && ! rg -q --pcre2 "\\b$g\\b[^\\n]*\\.(?:dec|set|Dec|Set|Sub|set_function|set_to_current_time|track_inprogress)\\(" "${CODE[@]}" "${X[@]}" . && echo "4b gauge only incremented: $g"; done
+g '4c summaries and client-side percentiles'
+rg -n --no-heading --pcre2 '\bnew\s+(?:\w+\.)?Summary\(|\bmakeSummaryProvider\(|\bSummary\(\s*["\x27]|\bNewSummary(?:Vec)?\(|\bpublishPercentiles\(|@Timed\([^)\n]*percentiles' "${CODE[@]}" "${X[@]}" . | "${NC[@]}"
+g '4c replica counts (a summary cannot be combined across replicas)'
+rg -q --pcre2 '\bnew\s+(?:\w+\.)?Summary\(|\bmakeSummaryProvider\(|\bSummary\(\s*["\x27]|\bNewSummary(?:Vec)?\(|\bpublishPercentiles\(' "${CODE[@]}" "${X[@]}" . && rg -n --no-heading --pcre2 '^\s*(?:replicas|minReplicas|maxReplicas|replicaCount)\s*:\s*\d+' -g '*.{yml,yaml}' -g '!**/node_modules/**' .
+# 5a registration inside a function body (module scope is column 0; the getSingleMetric ?? guard is the decoy); 5b Go registration with its enclosing func; 5c counters without _total
+g '5a a metric registered inside a function'
+rg -n --no-heading --pcre2 '^[ \t]+(?!export\b)(?:(?:const|let|var|final)\s+\w+(?:\s*:\s*[\w<>]+)?\s*=\s*|\w+\s*=\s*|return\s+|this\.\w+\s*=\s*)?(?:new\s+(?:\w+\.)?(?:Counter|Gauge|Histogram|Summary)\b(?:<[^>]*>)?\(|(?:prometheus_client\.)?(?:Counter|Gauge|Histogram|Summary)\(\s*["\x27])(?![^\n]*\?\?)' "${J[@]}" "${PY[@]}" "${X[@]}" . | "${NC[@]}"
+g '5b registration and its enclosing function (Go)'
+rg -n --no-heading --pcre2 '^\s+(?:prometheus\.(?:MustRegister|Register)\(|\w+\s*:?=\s*promauto\.New|prometheus\.New\w+\()' "${GO[@]}" "${X[@]}" . | while IFS=: read -r f l _; do awk -v L="$l" -v F="$f" 'NR<=L && /^func /{fn=$0} NR==L{print F":"L": in "fn; exit}' "$f"; done | rg -v --pcre2 'in func (?:init|main)\(\)|in func New\w*\('
+g '5c counters without _total'
+rg -n --no-heading -U --pcre2 '(?:\bnew\s+(?:\w+\.)?Counter\(\s*\{\s*name\s*:|makeCounterProvider\(\s*\{\s*name\s*:|\bCounterOpts\{[^}]*?Name:)\s*["\x27](?![\w:]*_total["\x27])[\w:]+["\x27]' "${J[@]}" "${GO[@]}" "${X[@]}" . | rg --pcre2 'name\s*:|Name:'
+# 6 dead metrics: names registered in METRIC_PATHS (dots → underscores, precedents § 43) that no consumer file (0c) names
+g '6 registered metrics that no rule, dashboard or SLO file names'
+if [ "${#METRIC_PATHS[@]}" -eq 0 ]; then echo "6: N/A (no metric registered in code)"; elif [ "${#CONSUMER_PATHS[@]}" -eq 0 ]; then echo "6: NO-DATA(no consumer file in the repo)"; else
+  rg -U -o -I -r '$1' --no-filename --no-heading --pcre2 '(?:(?:^[ \t]*|[{,(][ \t]*)name\s*:\s*|\bName:\s*|\b(?:Counter|Gauge|Histogram|Summary|Info|Enum)\(\s*|\b(?:builder|counter|timer|gauge|summary)\(\s*|\bCreate\w+<\w+>\(\s*|\bcreate(?:Counter|Histogram|UpDownCounter|ObservableGauge|Gauge)\(\s*)["\x27]([A-Za-z_:][\w:.]*)["\x27]' "${METRIC_PATHS[@]}" | sort -u | while read -r n; do
+    rg -q -F -e "$n" -e "${n//./_}" "${CONSUMER_PATHS[@]}" || echo "6: no consumer: $n"; done; fi
+# 7a probe routes and health wiring; 7b readiness/health handlers answering a constant with no dependency touched first; 7c liveness touching a dependency (routed to performance §15)
+g '7a health routes and their wiring'
+rg -n --no-heading --pcre2 '@Controller\(\s*["\x27][\w/-]*health["\x27]|@(?:Get|GetMapping)\(\s*["\x27][\w/:-]*(?:health|healthz|ready|readyz|readiness|live|livez|liveness)["\x27]|\.(?:get|route|Get|HandleFunc|Handle|MapGet)\(\s*["\x27][\w/:{}-]*/(?:health|healthz|ready|readyz|readiness|live|livez|liveness)["\x27]|@(?:app|router|\w+_router)\.(?:get|api_route)\(\s*["\x27][\w/-]*(?:health|ready|live)|\bMapHealthChecks\(|\bmanagement\.endpoint\.health\.\w+|^\s*(?:readiness|liveness)(?:Probe)?\s*:' "${CODE[@]}" -g '**/application*.{yml,yaml,properties}' "${X[@]}" . | "${NC[@]}"
+g '7b readiness or health handler that answers a constant'
+rg -n --no-heading -U --pcre2 '(?:@(?:Get|GetMapping)\(\s*["\x27][\w/:-]*(?:health|healthz|ready|readyz|readiness)["\x27]|\.(?:get|Get|HandleFunc|MapGet)\(\s*["\x27][\w/:-]*/(?:health|healthz|ready|readyz|readiness)["\x27]|@(?:app|router|\w+_router)\.get\(\s*["\x27][\w/-]*(?:health|ready)\w*["\x27]|\bfunc\s+\w*(?:[Rr]eady|[Hh]ealth)\w*\(|\bdef\s+\w*(?:ready|health)\w*\()(?:[^\n]*\n(?:(?![^\n]*(?:[Pp]ing|\bcheck\(\s*\[\s*\(|\bisHealthy|select\s+1|SELECT\s+1|fetchval|\bexecute\(|\.query\(|isConnected|isReady|PingContext|\bdb\.|\bpool\.|\bredis\.|\bstatus\(\)|ShuttingDown|draining))[^\n]*\n){0,6}?)?[^\n]*?\K(?:\.check\(\s*\[\s*\]\s*\)|return\s*\{\s*["\x27]?(?:status|ok|healthy)["\x27]?\s*:\s*(?:["\x27](?:ok|up|UP|healthy)["\x27]|true|True)\s*\}|res\.sendStatus\(\s*200\s*\)|res\.(?:status\(\s*200\s*\)\.)?(?:json|send)\(\s*(?:\{\s*["\x27]?(?:status|ok)["\x27]?\s*:\s*(?:["\x27](?:ok|up)["\x27]|true)\s*\}|["\x27](?:ok|OK)["\x27])?\s*\)|res\.status\(\s*200\s*\)\.end\(|reply\.(?:code\(\s*200\s*\)\.)?send\(|w\.WriteHeader\(\s*http\.StatusOK\s*\)|return\s+["\x27](?:ok|OK)["\x27]|Results\.Ok\(|ResponseEntity\.ok\()' "${CODE[@]}" "${X[@]}" .
+g '7c liveness that touches a dependency (routed: performance)'
+rg -n --no-heading -U --pcre2 '(?:@(?:Get|GetMapping)\(\s*["\x27][\w/:-]*(?:live|livez|liveness)["\x27]|\.(?:get|Get|HandleFunc|MapGet)\(\s*["\x27][\w/:-]*/(?:live|livez|liveness)["\x27]|@(?:app|router)\.get\(\s*["\x27][\w/-]*live\w*["\x27]|\bfunc\s+\w*[Ll]ive\w*\(|\bdef\s+\w*live\w*\()[^\n]*\n(?:[^\n]*\n){0,6}?[^\n]*?\K(?:[Pp]ingCheck\(|[Pp]ing(?:Context)?\(|select\s+1|SELECT\s+1|fetchval\(|\.query\(|\bdb\.|\bpool\.|\bredis\.)' "${CODE[@]}" "${X[@]}" .
+# 8a probe exclusions present; 8b request-telemetry surfaces (tracer, HTTP metric hook, request logger) whose file has no exclusion; 8c RED selectors in consumers with no probe filter
+g '8a probe exclusions that exist'
+rg -n --no-heading --pcre2 '\bignoreIncomingRequestHook\b|\bignoreIncomingPaths\b|\bOTEL_PYTHON_(?:\w+_)?EXCLUDED_URLS\b|\bexcluded_urls\b|\bautoLogging\b|\brouteBlacklist\b|\bexclude(?:Routes|Paths|_paths|d_handlers)\b|\bexcludedHandlers\b|\bignore(?:Paths|Routes)\b|\bObservationPredicate\b|\bmanagement\.observations\b|\bshould_ignore\b' "${CODE[@]}" -g '**/*.{yml,yaml,env}' -g '**/.env*' "${X[@]}" . | "${NC[@]}"
+g '8b tracer, metric hook or request logger with no probe exclusion'
+rg -l0 --pcre2 '\bnew\s+NodeSDK\(|\bgetNodeAutoInstrumentations\(|\bFastAPIInstrumentor\b|\botelhttp\.NewHandler\(|\bAddAspNetCoreInstrumentation\(|\bfastify-metrics\b|\bexpress-prom-bundle\b|\bInstrumentator\(\)|\bpromhttp\.InstrumentHandler\w*\(|addHook\(\s*["\x27]onResponse["\x27]|@app\.middleware\(\s*["\x27]http["\x27]\)|\bpinoHttp\s*[:(]|(?:from\s+|require\(\s*)["\x27]pino-http["\x27]|\bmorgan\(|\bexpress-winston\b|\bUseSerilogRequestLogging\(' "${CODE[@]}" "${X[@]}" . | xargs -0 -r rg --files-without-match --pcre2 '\bignore\w*|\bexclude\w*|\bskip\w*|\b\w*(?:[Bb]lack|[Dd]eny)list\b|\bPROBE\w*|\bPredicate\b|["\x27]/(?:health|healthz|ready|readyz|live|livez|metrics)\b[^\n]*(?:===?|!==?|\bin\b|startsWith|includes|has\()|(?:startsWith|includes|has)\(\s*["\x27]/(?:health|ready|live|metrics)'
+g '8c request-rate selectors with no probe filter'
+[ "${#CONSUMER_PATHS[@]}" -gt 0 ] && rg -H -n --no-heading -o --pcre2 '\b(?:http|grpc)_\w*(?:requests?|duration|latency)\w*\{[^}\n]*\}' "${CONSUMER_PATHS[@]}" | rg -v --pcre2 'health|ready|live|probe|metrics["\\]|route\s*!~|handler\s*!~|path\s*!~'
+}
+scan > "$O/hits" 2> "$O/err"
+awk -v cap="${CAP:-40}" -v full="$O/hits" '
+  function done() { if (h != "" && !n) none = none "\n  " h; if (n > cap) print "   ... " n - cap " more in " full }
+  /^## / { done(); h = substr($0, 4); n = 0; next }
+  h != "" { if (++n == 1) print "## " h; if (n <= cap) print }
+  END { done(); print "searched, no hit:" (none == "" ? " none" : none) }' "$O/hits"
+awk '/^## / { h = substr($0, 4); next } NF { if (!(h in s)) print "NOT-RUN: " h ": " $0; s[h] = 1; bad = 1 } END { exit bad }' "$O/err"

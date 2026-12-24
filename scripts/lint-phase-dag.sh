@@ -11,7 +11,7 @@
 # and under which mode. Before this gate, `grep -rn 'outputs:' scripts/` matched exactly one
 # script, and that one only greps for the word. Nothing had ever joined an input to an output.
 #
-# What that let through, measured at the commit this landed: phase-2-profile.md:16 states in
+# What that let through, measured at the commit this landed: phase-2-profile.md stated in
 # prose that Phase 2 produces four extraction artifacts under `.claude/` — naming each one —
 # and its own `outputs:` line named none of them, saying `deep-extraction (REFINE only)`
 # instead. Three of the four are consumed BY NAME in a later phase's `inputs:`. So the declared

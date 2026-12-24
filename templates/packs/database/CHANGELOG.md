@@ -9,6 +9,16 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.7.0 — 2026-12-23
+
+- **`/db-audit` walks the tables and the connection setup first.** The page holds every question, grouped by kind of file. About 60 files or fewer: one reader, no helpers. More: scripts first, then the files are split among at most four. Its coverage line names every question as found, looked or not run.
+- **Classes the old method skipped, asked in any engine:** a reference column with no foreign key (now also `*_by`, `*_uuid` and other id-typed columns); a value the code treats as unique with no unique constraint, found from the lookups that expect one row; an instant with no time zone, whatever the column's name; a client that sets some timeouts and not the idle-in-transaction one, printed per client and per limit; a statement inside a transaction that runs on the pool or the global client. A read sent to the primary on purpose after a write is named as safe.
+- **Detectors:** each `SKILL.md` is one page that also works with no shell. The search blocks moved unchanged into `scripts/<skill>.sh`, which prints labelled groups and `NOT-RUN` for a lane it could not run. ORM and engine facts are one sheet per stack, in `n-plus-one-scan/references/`.
+- **Descriptions** open with the asks a person types.
+- **Corrected:** a plain Postgres `CREATE INDEX` blocks writes, not reads; InnoDB creates the index a foreign key needs; most `ALTER`s on current MySQL do not rewrite the table; `gen_random_uuid()` is v4; `EXPLAIN ANALYZE` counters on MySQL are per loop; money cites `THR-MONEY`.
+- **Schema profile** reads SQL, Prisma, Django and Rails schemas, not only MikroORM, and no search reads the `.claude` folder.
+- **Removed:** `_examples/` (19 copies of live files). Every `fallback:` names the live source.
+
 ## 2.6.0 — 2026-12-21
 
 - **askPolicy.** The pack's "asks the user / STOPS and asks" lead-ins now name the project's `askPolicy` (`templates/snippets/ask-policy.md`): it decides which of the listed points are asked, and when — at the start, or parked with their piece mid-run. Each line keeps the decision it is about; what that snippet's § 6 reserves (data deleted, production, money moved, a live migration, a one-way door) is asked under any policy.

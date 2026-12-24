@@ -294,6 +294,8 @@ pack_substantive_sha8() {
 # list — scope-rules.sh), and every bare
 # one-segment search root (`src/`, `apps/`, `apps/ libs/`) folded to one token. It changes the
 # comparison only — no file is written.
+# A link to another artifact is one link in the pack (`../../code-quality/skills/x`, `../ai-patterns/y`)
+# and in the project (`../skills/x`, `../../ai/patterns/y`): both sides fold to `@skills/x`.
 post_normalize() {   # $1=in $2=out
   perl -0pe '
     if (/\A---\n(.*?)\n---\n/s) {
@@ -305,6 +307,7 @@ post_normalize() {   # $1=in $2=out
     }
     s{(?<![\w/.-])[\w.-]+/(?=[\s|`"\x27)\]]|$)}{ROOT/}mg;
     s{ROOT/(?:[ \t]+ROOT/)+}{ROOT/}g;
+    s{\]\((?:\.\./)+(?:(?!(?:ai-patterns|skills|agents|commands|rules|lenses)/)[A-Za-z0-9_.-]+/)?(ai-patterns|skills|agents|commands|rules|lenses)/}{](\@$1/}g; s{\]\((?:\.\./)+ai/patterns/}{](\@ai-patterns/}g; s{\]\(\./}{](}g;
   ' "$1" > "$2" 2>/dev/null
 }
 
@@ -349,8 +352,10 @@ stripped_target() {
   [[ -z "$STRIP_TMP" ]] && STRIP_TMP=$(mktemp -d "${TMPDIR:-/tmp}/study-strip.XXXXXX")
   local out="$STRIP_TMP/$(basename "$tgt")" mid="$STRIP_TMP/.mid-$(basename "$tgt")"
   if grep -qE '^<!-- project-specific:start -->[[:space:]]*$' "$tgt" 2>/dev/null; then
+    # A marker inside a ``` fence documents the convention; it is the pack's own text.
     awk '
-      /^<!-- project-specific:start -->[[:space:]]*$/ { skip=1; next }
+      /^[[:space:]]*```/ && !skip { fence = !fence }
+      !fence && /^<!-- project-specific:start -->[[:space:]]*$/ { skip=1; next }
       skip { if (/^<!-- project-specific:end -->[[:space:]]*$/) { skip=0; drop_blank=1 } next }
       drop_blank && /^[[:space:]]*$/ { drop_blank=0; next }
       { drop_blank=0; print }
@@ -633,6 +638,20 @@ resolve_target_artifact() {  # <kind> <tgt_dir> <pack-relative-base>
   return 0
 }
 
+# owned_by_other_pack <pack> <kind> <base> <installed> <stripped installed> <this pack's normalised copy>
+# → the other selected pack whose copy the installed file is, when it is not this pack's own.
+owned_by_other_pack() {
+  local p o
+  diff -q -w -B "$5" "$6" >/dev/null 2>&1 && return 0
+  for p in "${PACKS[@]}"; do
+    [[ "$p" != "$1" && -f "$PACKS_ROOT/$p/$2/$3" ]] || continue
+    # normalized_src writes to one name per basename: give this copy its own folder.
+    o="$(NORM_TMP=$(mktemp -d "$UNION_TMP/own.XXXXXX"); normalized_src "$PACKS_ROOT/$p/$2/$3" "$2" "$4")"
+    if diff -q -w -B "$5" "$o" >/dev/null 2>&1; then printf '%s' "$p"; return 0; fi
+  done
+  return 0
+}
+
 # Appendix C decision based on size ratio (target/pack) + byte-identity check.
 # Codifies "Same name overlap" rules in shell so the agent can't override.
 decide() {
@@ -742,6 +761,13 @@ decide() {
         resolve_target_artifact "$kind" "$tgt_dir" "$tgt_base"
         tgt="$SHAPE_TGT"
 
+        # Two packs ship this name: the later one is installed as `<name>.<pack>.md`
+        # (phase-4.2-apply.md § Track order), and that copy is the one to compare.
+        if [[ "$kind" == "commands" && -n "$tgt" && -f "$tgt_dir/${base%.md}.$pack.md" ]]; then
+          tgt="$tgt_dir/${base%.md}.$pack.md"
+          printf '%s\n' "${tgt##*/}" >> "$UNION_TMP/$kind"
+        fi
+
         # M35: a ledger entry reconciles this row unless the pack source changed
         # since the decision was stamped (content hash, not mtime).
         ledger_entry="$(ledger_lookup "$pack/$kind/$base")"
@@ -787,6 +813,14 @@ decide() {
           # anchor-STRIPPED target so the auto-generated block (regenerable by
           # apply-anchors.sh) never counts as hand-authored knowledge; the anchor's
           # mere presence is carried separately as has_anchor.
+          # The installed file is word for word another selected pack's: that pack brought the name
+          # first, nobody edited it, and this pack has nothing to merge into it.
+          _owner="$(owned_by_other_pack "$pack" "$kind" "$base" "$tgt" "$cmp_tgt" "$cmp_src")"
+          if [[ -n "$_owner" ]]; then
+            kind_rows+=$'\n'"  - \`$base\` — the installed file is the $_owner pack's copy, unedited → **DECLINED-NAME-TAKEN**"
+            total_ledger=$(( total_ledger + 1 ))
+            continue
+          fi
           know_reason="$(project_knowledge_reason "$cmp_tgt" "$cmp_src" "$has_anchor")"
           has_knowledge=0
           [[ -n "$know_reason" ]] && has_knowledge=1
@@ -903,6 +937,7 @@ decide() {
 * ADOPT-PACK-TRIM — target is larger than the pack but carries NO project knowledge outside its anchor block, so the size gap is a deliberate pack shrink rather than project depth. Actionable: adopt the smaller pack file (the anchor block is re-injected by Phase 4.6). This verdict exists because the ratio ladder alone reads every shrink as a downgrade and preserves the fat copy forever — measured, 12 rules in one repo.
 * REPLACE-SUPERSEDED — the installed command is a procedure the packs restructured away: a lane preset's old body, or a pre-orchestrator stack procedure sitting at the orchestrator's bare name. `scripts/merge-decide.py` replaces it with the pack file and carries its project block and every owner-written section into the lane skill the preset names, under the same invariant as every other write. Never kept as the command.
 * DECLINED-TRACK-NOT-SELECTED — a delivery lane skill whose stack track is not selected here. Not missing.
+* DECLINED-NAME-TAKEN — two selected packs ship this name; the installed file is the first pack's copy, unedited.
 * DECLINED-DELETED-BY-PROJECT — the target's git history deleted this path. Never re-added.
 * DECLINED-PACK-NOT-SELECTED — the artifact `extends:` a pack this project does not use or retired.
 * REVIEW — file in target but NOT in pack. Could be project-specific (keep) or deprecated upstream (consider deleting). Human judgment required.

@@ -7,251 +7,85 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 # /analyze-task "<idea>" [--to-board] [--resume <spec>] [--decisions <plan>]
 
-Build command for the spec layer (not code yet). Two-pass: business spec → confirmation → technical spec. All 7 phases apply with a hard pause between Phase 4a and 4b.
+Two passes: a business spec (4a), the person's answers, then the technical spec (4b). It writes specs, not code. For a one-liner that only needs a clear prompt use `/expand-task`. Not for a one-file change.
 
-> **`--resume <spec-file>`**: resume a paused spec after answering its open questions — skip 4a, **fold the confirmed answers into the existing `Resolved decisions` section** (do NOT add a new section), mark the answered `Open questions` resolved, flip `Status` to `COMPLETE`, then append 4b only (idempotent; never regenerate 4a, never change the `Spec-ID`). See Phase 4b.
->
-> **`--decisions <plan-file>`** (or inline `--decisions "q1=…; q2=…"`): decisions are already made — e.g. from a prior Plan Mode discussion — so there is nothing left to confirm. Ingest them, fold into `Resolved decisions`, and emit **4a + 4b in one pass with no gate/pause**. See Phase 4.
+- **`--resume <spec>`:** the questions are answered. Skip 4a, fold the answers in, add 4b (§ 4).
+- **`--decisions <plan-file | "q1=…; q2=…">`:** the answers come with the ask. Write 4a, fold them in and write 4b in one go. Only when no question is left; never to save time.
 
-## The Premise (read this first, internalize, do not deviate)
+## 1. Is it new?
 
-**Existing specs are the truth.** The repo's `specs/` folder is the canon of how this team writes a spec — section names, terminology, stakeholder fields, acceptance-criteria phrasing, scope-tag format (MVP/v2), risk + rollout shape. A new spec is a **sibling**, not a new style. Inventing sections / renaming `Acceptance criteria` to `Behavior` / dropping `Out of scope` because the brief is small — these are drift, not improvement.
+Search `specs/`, then the board (`/task`'s provider, read-only). A spec exists: point at it. An open card has it: name it in the spec, and with `--to-board` ask whether to add to that card or file a new one. Adding posts nothing on the card: `task-briefs.py pull`, write the spec's path in its `brief.md` as part of the ask, status `awaiting approval`, push.
 
-**The agent's job is exactly this:**
-1. Read 2-3 recent specs in `specs/` before drafting. They define the shape.
-2. Mirror their section list, ordering, terminology, stakeholder-question format, MVP/v2 tagging convention.
-3. Diverge only where the new task's domain genuinely demands it (e.g., adding a Native-capability section for a mobile-only spec). Document the divergence in 1 line at the top.
-4. Use the team's own vocabulary — if specs say "tenant" never write "workspace"; if specs say "owner-confirmed" never write "stakeholder-validated."
+**Copy the house shape.** Read two or three recent specs and use their sections, order, words and tag format; name them. None: use the shape here and print `Shape: business-pack default (no sibling specs)`; never halt for it. Invent and rename nothing. Three sections are always there: **`Brief`** (top), **`What exists today`** and **`Rules`** (before the stories). A section this task needs and no spec has gets one line saying why.
 
-**The agent does NOT:**
-- Invent sections that no sibling spec has (e.g., "Strategic alignment", "Vision statement"). If no sibling has it, the new spec doesn't either. Three sections are required whatever the siblings have, because the study produces them: **`Brief`** (at the top), **`What exists today`** and **`Rules`** (before the stories).
-- Drop required sections because the brief is short. `Out of scope` empty = scope creep guaranteed; force the section non-empty.
-- Skip the confirmation gate between 4a and 4b. The whole point of this command is the clarification round. **Exception:** when decisions are supplied up front via `--decisions` (e.g. a prior Plan Mode plan), the round is already complete — fold the answers into `Resolved decisions` and emit 4a+4b in one pass. Skipping the gate is legal ONLY when there are no open questions left to ask, never to save time.
-- Tag every criterion `MVP`. That's broken scope discipline; force a real MVP/v2 split.
-- Substitute its own assumptions for stakeholder answers. Open questions stay open — UNLESS the answer was explicitly supplied (`--decisions`, or a `--resume` answer set), in which case it is a recorded decision, not an assumption.
-- Add a separate section to record confirmed answers (`Gate answers`, `Confirmed decisions`, …). Answers have ONE home: the `Resolved decisions` section. A second section is sibling-shape drift (no sibling spec has it) and scatters the same decision across three places.
+## 2. Study before a single story
 
-**Mechanical halt — sibling-shape parity (mandatory before Phase 4a draft):**
+[`phase-3-always-reads.md`](../../../snippets/phase-3-always-reads.md), then [`study-before-build.md`](../../../snippets/study-before-build.md) § 1–5 (§ 2b: what the thing is, the places it inherits, the walk):
 
-Before dispatching `business-analyst`, the agent MUST:
-- List the 2-3 sibling specs read (`specs/*.md` paths).
-- Name the section list those specs share (e.g., `Problem / Stories / AC / Out of scope / Open questions / Affected modules / DB / API / Test plan / Risk`).
-- Confirm the new spec will use that exact section list, in that order.
-- If no sibling specs exist, use the business pack's spec shape (the 4a list below, then 4b), and say so in one line at the top of the spec: `Shape: business-pack default (no sibling specs)`. Never halt for it: a project without `specs/` still needs its first spec.
+- `ai/business-rules.md`: a rule there is a decision. A story that changes it says "today X; after this, Y" and asks.
+- The code: the screens, routes and jobs the idea's nouns already have, and a precedent. A story follows its precedent unless the idea says otherwise.
+- Every portal, role, list, export, print and API where the thing appears. Inherited places are in; one that neither the idea nor the definition settles is a question with the list.
+- What already exists, counted: rows that break the rule, open records that would change, every action on the record.
+- `ai/decisions/`, `ai/architecture.md`, `CLAUDE.md` for the stack.
 
-Section renaming or section invention without a sibling precedent is rejected; the spec is regenerated mirroring siblings. `Brief`, `What exists today` and `Rules` are the three exceptions, and are always present.
+All of it goes in `What exists today` (behaviour, precedent, places, data, conflicts) or in `Open questions`, never into an assumption.
 
-## When to use / NOT to use
-- USE: owner / stakeholder gave a one-liner that needs unpacking before code.
-- USE: sibling of `/expand-task` — reach for `/analyze-task` when an idea needs a full business + technical spec; reach for `/expand-task` when a one-liner just needs an implementer-ready prompt. Neither consumes the other.
-- NOT: when a spec already exists in `specs/` or a tracker ticket — use that.
-- NOT: for trivial single-file changes — over-process for under-scope.
+## 3. 4a: the business spec, then stop
 
-## Phase 1 — Understand
-- Take rough input as quoted string argument.
-- Confirm: is this a real ambiguous brief, or already specified elsewhere? Search `specs/` first, then the board: an open card with the same item (`/task`'s provider, read-only) is named in the spec, and `--to-board` asks whether to add the spec to that card or to file a new one. Adding it posts nothing on the card: after `task-briefs.py pull`, the spec's path is written into the card's `brief.md` as part of what is asked, its status set to `awaiting approval` (a changed ask, so the next `/task` run studies the spec and re-briefs), and it is pushed.
+Give `business-analyst` the study and `ai/business-domain.md`; it writes, it does not search again. Not installed: write it yourself to the same list and note `inline:business-analyst`. It holds:
 
-## Phase 2 — Organize
-- Decide the two passes:
-  - 4a Business spec → user confirmation gate.
-  - 4b Technical spec (only after confirmation).
-- **One-pass branch:** if invoked with `--decisions` (or the brief itself already resolves every open question — e.g. it pastes a finished Plan Mode plan), there is no gate. Produce 4a, fold the supplied answers into `Resolved decisions`, set `Status: COMPLETE`, and continue straight to 4b in the same run. The gate guards against *guessing*; when answers are given, that risk is gone.
-- Identify which agents to dispatch: `business-analyst` for 4a, defer technical agent until after the gate.
+- **Brief** (`study-before-build.md` § 6), in the person's language: problem, what we will do, steps, what will not change, where, how to test.
+- **Rules** ([`user-story.md`](../../../snippets/user-story.md)): numbered "if …, then …" sentences grouped by moment, changed ones *(new)*; then cases with names and numbers: the rule, now, wanted.
+- User stories; `Given/When/Then` criteria, each naming its rule; `Out of scope`, never empty.
+- **Requirement list** (§ 6), saved as `specs/<YYYYMMDD>-<slug>.requirements.md`. Every criterion cites its `R<n>` lines.
+- **Open questions:** every gap, at once, each with options, what each changes and the nearest sentence found. Each first passes both stages of § 6: your search, then a second reader with [`question-second-reader.md`](../../../snippets/question-second-reader.md), recorded in `specs/<YYYYMMDD>-<slug>.questions.md` and held by `questions-check.py`. Those the files answered go under `Answered from the files`.
 
-## Phase 3 — Retrieve
+Save `specs/<YYYYMMDD>-<slug>.md`. Line one: `Spec-ID: <slug>-<4char-hash>` (of slug, time and project; it never changes). If who, what, why or the success metric cannot be answered, save first, then HALT as `INSUFFICIENT BRIEF` with the questions. Many questions alone never halt.
 
-ALWAYS (universal pre-flight): see [`templates/snippets/phase-3-always-reads.md`](../../../snippets/phase-3-always-reads.md).
+**Print the draft and the questions. STOP and wait.** A guess written as an answer reads exactly like an answer.
 
-Spec-specific — **study what exists before writing a single story**
-([`study-before-build.md`](../../../snippets/study-before-build.md) § 1–5, § 2b included: what
-the thing is — "X is a kind of Y, differing only in Z" —, the places it inherits, the walk as the
-people who meet it):
-- `ai/business-rules.md` — the rules of the areas the idea touches. A rule written there is the
-  business's decision; a story that changes it says so ("today X; after this, Y") and asks.
-- The code — the screens, routes and jobs the idea's nouns already have, the rule each applies
-  today, and **a precedent** (a sister integration, the same filter on another list): a story
-  follows its precedent unless the idea says otherwise.
-- **Scope** — every portal, role, list, export, print and API the same thing appears in. The
-  places § 2b marks `inherits` are in scope; only a place neither the idea nor the definition
-  settles is one open question with the list ("also in A, B, C?").
-- **What already exists, counted** (§ 4) — how many rows do not meet the rule, how many open records
-  would change, what happens to each group; and every action on the record, not its birth alone (§ 2b).
-- These land in a `What exists today` section of the spec (current behaviour · precedent · places
-  · existing data · conflicts) and in `Open questions` — never in assumptions.
-- `ai/decisions/` — recent ADRs (don't redesign around an active constraint).
-- `specs/` — search for related drafts.
-- `ai/architecture.md` — boundary the spec must respect.
+## 4. 4b: the technical spec, after the answers
 
-## Phase 4 — Generate (two passes with confirmation gate)
+In this order, and safe to repeat (4a is never rewritten, nothing answered is asked again):
 
-**4a — Business spec (then PAUSE):**
-- Dispatch `business-analyst` with input + the Phase 3 study (`What exists today`, its paths and questions) + `ai/business-rules.md` + `ai/business-domain.md` + recent ADRs. It writes from the study; it does not search again.
-  - **Missing-agent fallback:** if `business-analyst` is not installed in this project, produce the 4a business spec inline against the business-pack spec checklist (problem / stories / G+W+T AC / out-of-scope / open questions) — never skip the structured pass. Note `inline:business-analyst` in the consolidation note.
-- Agent produces:
-  - Problem statement (one sentence).
-  - **Rules** ([`user-story.md`](../../../snippets/user-story.md)), before any story: one plain "if …, then …" sentence each, numbered straight through, grouped by the moment they apply, the added or changed ones marked *(new)*. Then the cases, each with names and numbers: its rule, what happens now, what is wanted.
-  - User stories (`As <role>, I want <action>, so that <outcome>`).
-  - Acceptance criteria per story (`Given/When/Then`), each naming the rule it checks (`rule 3`).
-  - Out of scope (explicit non-goals).
-  - Open questions — every gap the study could not close, each with its options, what each changes, and the nearest sentence found. All of them now, in one list: a question found after the build costs a rebuild. Each passed both stages of `study-before-build.md` § 6 first: the writer's search, then a second reader with [`question-second-reader.md`](../../../snippets/question-second-reader.md), recorded in `specs/<YYYYMMDD>-<slug>.questions.md` and held by `questions-check.py`. The ones the files answered are listed under `Answered from the files`.
-  - **The brief** (`study-before-build.md` § 6) at the top: problem, what we will do, steps, what will not change, where, how to test — in the person's language.
-  - **The requirement list** (`study-before-build.md` § 6 *The requirement list*): a spec always has one, saved beside the spec as `specs/<YYYYMMDD>-<slug>.requirements.md`. Every story's ACs cite their `R<n>` lines; a line no AC covers is a gap, and a spec line with no `R<n>` is one too.
-- **INSUFFICIENT-BRIEF halt:** when a core dimension (who / what / why / success-metric) is unanswerable from the brief → save the draft first (below), then HALT with status `INSUFFICIENT BRIEF`, the questions listed, so `--resume` has a file to resume. The number of questions alone never halts: the study's scope questions ("also in A, B, C?") are expected.
-- Save draft to `specs/<YYYYMMDD>-<slug>.md`, with a `Spec-ID:` header as the first line (Plan-ID style): `Spec-ID: <slug>-<4char-hash>` — a short hash of `(slug + timestamp + project-name)`, stable for the file, cited later by `/add-feature`, PRs, and commits.
-- Print draft + open questions. **STOP. Wait for user to confirm or amend.**
+1. Fold each answer into the existing `Resolved decisions`: their one home, no second section.
+2. Mark each question `→ resolved: <answer>`.
+3. Status `COMPLETE (gate passed — answers folded into Resolved decisions)`.
+4. Append 4b to the same file.
 
-**Spec-file header (top of the saved file):**
-```
-Spec-ID: <slug>-<4char-hash>
-```
+Always: the **traceability table** (`Story | AC-ID | Test-plan item | Affected module(s)`), affected modules by path, a test plan by layer, success metrics (from `ai/project-goals.md`), and a sizing signal (`trivial | standard | heavy`). Tag each criterion `MVP` or `v2`; all `MVP` is no split.
 
-**4b — Technical spec (after confirmation):**
+Only when the task touches it: data (tables, keys, indexes, retention) · API (method, path) · who may do what, and personal data · speed and availability targets · failure, empty, two at once, half-written, abuse · what to log and hide · rollout (flag, order, way back, old rows) · what ships first.
 
-> **Resume mechanism (4a → 4b).** To resume after answering the open questions: reply in-session, or re-run `/analyze-task --resume specs/<YYYYMMDD>-<slug>.md`. On resume, skip 4a entirely — ingest the existing draft + the answers, then in this exact order:
-> 1. **Fold each confirmed answer into the existing `Resolved decisions` section.** Do NOT add a new section (`Gate answers`, `Confirmed`, etc.) — no sibling spec has one, so it is sibling-shape drift. One home for decisions, not three.
-> 2. **Update the `Open questions` section in place** — append `→ resolved: <answer>` to each, or drop the section. Never leave an answered question phrased as still-open.
-> 3. **Flip `Status`** from `AWAITING CONFIRMATION (gate between 4a + 4b)` to `COMPLETE (gate passed — answers folded into Resolved decisions)`.
-> 4. **Append 4b only.**
-> Idempotent: never regenerate 4a, never re-ask answered questions, never change the `Spec-ID`.
->
-> **One-pass mechanism (`--decisions`).** When decisions are supplied up front (a prior Plan Mode plan, or inline `--decisions`), there is no pause: produce 4a, run steps 1–3 above against the supplied answers (same one-home rule), then append 4b in the same run. The gate exists to avoid *guessing*; when the answers are given, guessing isn't a risk, so the gate is satisfied — not skipped.
+By stack: frontend adds screens and state, an accessibility criterion and translation, and lists the API without designing it; fullstack adds the contract between the halves; mobile adds device features and iOS/Android parity.
 
-> **Section-shape rule (read before listing sections).** Mirror the section list of sibling specs in `specs/`. Where a concern below applies to *this* task and no sibling covers it, add its section — `Non-functional requirements & SLOs`, `Authorization & data sensitivity`, and `Observability requirements` are strongly recommended for any non-trivial feature. The list below is **signal-gated**, not a checklist to fill on every spec: add a section when its signal is present, omit it (don't stub it) when it isn't.
+## 5. Check, in order
 
-- Append to the same file:
-  - **Traceability table** (required) — one row per acceptance criterion:
-
-    | Story | AC-ID (G/W/T) | Test-plan item | Affected module(s) |
-    |---|---|---|---|
-
-  - Affected modules (file paths).
-  - DB changes (new/changed tables / columns / indexes / migrations) → relations + FKs + constraints + retention.
-  - API surface (new/changed endpoints with method + path).
-  - Authorization & data sensitivity — who-can-do-what per endpoint (promote the bare "auth" attribute); PII / data-classification of any new fields.
-  - Non-functional requirements & SLOs — latency / throughput / availability targets where the signal applies.
-  - Error & edge-case behavior — failure, empty, concurrent, partial-write, abusive-input handling.
-  - Observability requirements — what to log / measure / trace, plus redaction of sensitive fields.
-  - Rollout & migration (split the catch-all rollout note): feature-flag decision; expand → migrate → contract order + backward-compat; rollback path; backfill of existing rows.
-  - Dependencies & sequencing — what must ship first (feature / migration / ADR).
-  - Test plan (unit / integration / e2e by layer).
-  - Success metrics — product outcome, traceable to `ai/project-goals.md`.
-  - Sizing signal — `trivial` / `standard` / `heavy` hint that feeds `/add-feature`'s tier selection.
-- Tag each criterion `MVP` or `v2` for scope discipline.
-
-## Phase 5 — Update
-- `specs/<YYYYMMDD>-<slug>.md` — created (and appended after gate).
-- `ai/dynamic/changelog.md` — one-line: `spec drafted: <slug>`.
-- `ai/status.md` — `## Recent Changes` bullet if spec is non-trivial.
-
-## Phase 6 — Validate
-
-Each check below is the mechanical execution of one Hard rule (stated once, below — not restated here). Run them in order; the first four HALT, the rest re-emit.
-
-| # | Check (run it) | On failure |
+| # | Check | If not |
 |---|---|---|
-| 1 | Every rule is named by ≥1 AC and every AC names a rule; every AC-ID appears in exactly one test-plan row AND ≥1 affected module; every affected module appears in ≥1 AC row | **HALT** — traceability open (a rule with no AC is unchecked, an AC with no rule is a missing rule; an orphan AC does not constrain the build; a module with no AC was fabricated) |
-| 2 | Grep every `Then` clause for `works` / `good` / `fast` / `properly` / `gracefully` with no adjacent number or observable | **HALT** — vague AC; rewrite with a threshold or move to `Open questions` |
-| 3 | Every story that takes input, mutates state, or calls out has ≥1 negative-path AC | **HALT** — error-path floor unmet (unless the story is declared read-only with no failure modes) |
-| 4 | Check who / what / why / success-metric each answerable from the brief (the number of open questions alone never halts) | **HALT** — save the draft, then `INSUFFICIENT BRIEF` with its questions; do not ship a guessed spec as complete |
-| 5 | Exactly one section holds confirmed answers, named `Resolved decisions`; no answered question still phrased as open | re-fold and re-emit (a second answers section is sibling-shape drift) |
-| 6 | Every criterion carries `MVP` or `v2`; `Out of scope` non-empty | re-emit with a real split / a real boundary |
-| 7 | Story count ≤ ~5-7, one bounded context, no independently-shippable halves mixed | flag `EPIC: consider splitting` into `<slug>-1` / `<slug>-2` with a dependency note |
-| 8 | Cross-check against active ADRs in `ai/decisions/` | surface the conflict in the spec; never quietly redesign around it |
+| 1 | Every rule has a criterion and every criterion a rule; each AC-ID sits in one test row and at least one module; each module has a criterion | HALT |
+| 2 | No `Then` says works, good, fast, properly or gracefully without a number or something seen | HALT: rewrite, or make it a question |
+| 3 | Each story that takes input, changes data or calls out has a failure criterion | HALT, unless read-only |
+| 4 | Who, what, why and the metric are answered | `INSUFFICIENT BRIEF` |
+| 5 | One section holds the answers; no answered question reads as open | fold again |
+| 6 | Real `MVP` / `v2` split; `Out of scope` not empty | write it again |
+| 7 | About 7 stories at most, one area | `EPIC: consider splitting` into `<slug>-1`, `<slug>-2`, with the order |
+| 8 | No conflict with an active ADR | show it; never design around it quietly |
 
-## Phase 7 — Improve
-- **`--to-board`** — only after Phase 6 passed and with **no open question left**: a spec with
-  open questions is not filed; the run ends with the questions instead. It files the stories on
-  the project's board through `/task`'s § *Add mode* steps 3–7:
-  - one card per story, or per epic part when Phase 6 split it;
-  - the story by `user-story.md`'s skeleton: the idea, the spec's rules this story owns, renumbered
-    from 1, their cases, and its `Given/When/Then` as its `## Acceptance Criteria` section, each
-    naming its rule. The card's brief (`We will`, `Steps`, `Where`, `Test it`)
-    is never put on the card: it goes only in `brief.md` below;
-  - the board's own labels, and `After: <card>` for dependencies;
-  - `Source: specs/<file>` and the `Spec-ID`.
+## 6. Record, file, hand over
 
-  Duplicates already on the board are skipped. The cards land in `addTo`, never a pick list, with
-  one confirmation first. That confirmation shows each card's own brief in three lines, and the
-  approval below is recorded only after the person's OK on it.
+`ai/dynamic/changelog.md`: `spec drafted: <slug>`; `ai/status.md` if not trivial. Questions still open go to `ai/dynamic/decisions-pending.md`, and the spec stays `AWAITING CONFIRMATION`. `/learn-from-task` for questions that keep coming; three specs on one theme: propose an ADR.
 
-  **Each card gets its own brief** in its `brief.md`: its own `We will`, `Steps`, `Where` and
-  `Test it`, scoped to its story, with a link back to the spec. The spec's whole-idea brief is never copied onto every
-  card, because cards built against the whole idea overlap.
+**`--to-board`**, only after § 5 passes with no question open, through `/task` § *Add mode* steps 3–7. One card per story or epic part, by `user-story.md`: the idea, its own rules renumbered from 1, their cases, and its criteria as `## Acceptance Criteria`; the board's labels; `After: <card>`; `Source: specs/<file>` and the `Spec-ID`. Duplicates are skipped. Cards land in `addTo`, never a pick list, after one confirmation that shows each card's own brief in three lines.
 
-  No brief, answer or approval is posted on the card: the card carries only questions, answers
-  and test steps (`/task` § *Board comments*), and a filed card has no open question. After § 0's
-  `git check-ignore` line, it writes `ops-local/refine/<card-key>/brief.md` (status `approved`,
-  `approved by <who> <date> (said OK)` after the OK on the confirmation, and the spec's resolved
-  decisions that touch the card as its answers), `study.md` (the part of `What exists today`
-  this story touches) and `requirements.md` (the spec's `R<n>` lines this story owns, each
-  `open`), then pushes them (`task-briefs.py push <card-key>…`; its exit codes,
-  the public-repository guard included, are `/task` § *Board comments*), so any machine reads
-  the same brief (§ 0). The origin list is left empty: `/task` records it when it first takes the
-  card from a pick list.
-  Without `--to-board`, the run ends by offering it.
-- **Handoff (single next command):** with `--to-board`, `Next: a person moves the cards from addTo to a pick list, then /task next --drain` (each card's brief is already approved). Without it, `Next: /add-feature specs/<YYYYMMDD>-<slug>.md` — cite the `Spec-ID`. Add `--plan` to plan the feature and exit before any edit (`/add-feature specs/<…>.md --plan`). Mirror `/expand-task`'s one-next-command discipline; do not list a menu of follow-ups.
-- `/learn-from-task` — capture clarification patterns (which ambiguities recur).
-- If 3+ specs share a theme → queue ADR proposal: domain primitive (e.g. "every export needs async + permission gate").
-- Open questions left unresolved → append to `ai/dynamic/decisions-pending.md`; the spec stays `AWAITING CONFIRMATION` and is not filed to the board.
+The brief never goes on a card. After `study-before-build.md` § 0's `git check-ignore` line, write under `ops-local/refine/<card-key>/`: `brief.md` (this story only, with a link to the spec, never the whole idea's brief; status `approved`, `approved by <who> <date> (said OK)` after the OK; its decisions as answers; origin list empty), `study.md` (its part of the study) and `requirements.md` (its `R<n>` lines, `open`). Then `task-briefs.py push <card-key>…` (exit codes: `/task` § *Board comments*). Without the flag, offer it at the end.
 
-## Output format
 ```
-## /analyze-task — <slug>   [Spec-ID: <slug>-<4char-hash>]
-
-Phase 1 (Understand): brief = <input>; not in specs/ or tracker
-Phase 3 (Retrieved): N ADRs scanned; business-domain consulted
-Phase 4a (Generated): business spec at specs/<date>-<slug>.md
-   Open questions (confirm before 4b):
-     - Export to CSV only or also XLSX?
-     - Async via job queue or sync if < N rows?
-     - Permission: tenant admin only, or any user with orders.read?
-Phase 4b (Generated, after confirmation): technical spec appended; traceability table complete
-Phase 5 (Updated): spec file, changelog, status.md
-Phase 6 (Validated): every story has G/W/T; traceability closed (AC↔test↔module); no vague AC;
-   error-path floor met; out-of-scope listed; no ADR conflict; epic-split checked
-Phase 7 (Improved): decisions-pending updated; patterns queued
-
-Next: /add-feature specs/<date>-<slug>.md  (add --plan to plan-only)
-
-Status: AWAITING CONFIRMATION (gate between 4a + 4b) | INSUFFICIENT BRIEF | EPIC (split suggested) | COMPLETE (gate passed, or one-pass via --decisions)
+## /analyze-task: <slug>   [Spec-ID: <slug>-<4char-hash>]
+Spec: specs/<date>-<slug>.md   ·   Open questions: <each, with its options>
+Checked: <1–8>
+Next: /add-feature specs/<date>-<slug>.md
+Status: AWAITING CONFIRMATION (gate between 4a + 4b) | INSUFFICIENT BRIEF | EPIC (split suggested) | COMPLETE
 ```
 
-## Failure modes
-These are the ways a spec passes every check and is still wrong — the ones the Phase-6 table cannot catch:
-
-- **"It should just work" / "make it good"** → the brief is incomplete; push back rather than inferring. A guessed requirement reads identically to a gathered one.
-- **Open questions glossed over with assumed answers** → the spec looks complete and is fictional. An assumption belongs in `Open questions` with its blast radius, never folded silently into prose.
-- **A duplicate of an existing spec** → `specs/` and the tracker were never searched; two interpretations of one feature now exist and will diverge in build.
-- **Solving the wrong problem beautifully** → every check passes because they all check the spec against itself. The goal restatement + confirmation is the only guard, and it happens before any of them.
-- **Writing 4b on a moving target** → the technical spec is derived from unconfirmed business decisions; the gate exists precisely so this cannot happen.
-
-## Hard rules
-
-- **Two-pass with mandatory PAUSE between 4a and 4b.** Confirmation gate is non-negotiable. Skipping it produces wrong code.
-- **Every user story has Given/When/Then acceptance criteria.** Vague AC = vague tests = missed bugs.
-- **Out-of-scope section non-empty.** Without explicit anti-scope, scope creep guaranteed.
-- **MVP / v2 tagging on every criterion.** Don't ship "everything is MVP" specs.
-- **No invented requirements.** Every spec line traces back to brief or stakeholder answer.
-- **ADR-aware.** Spec that conflicts with an active ADR halts; surface the conflict, don't redesign around it.
-- **One spec at a time.** Don't expand a brief that already has a spec — point at the existing spec.
-- **Traceability is mandatory.** Every AC maps to exactly one test-plan item + ≥1 module; every module traces to ≥1 AC. No orphan ACs, no fabricated modules.
-- **Insufficient brief halts.** If the brief can't answer who / what / why / success-metric, save the draft and ship `INSUFFICIENT BRIEF` with its questions — never guess to fill the spec.
-- **Observable ACs only.** Every `Then` asserts a measurable outcome; mutation / external-call stories carry ≥1 negative-path AC.
-- **Stable Spec-ID.** Each spec gets a `Spec-ID` at creation; it never changes (including across `--resume`) and is cited by `/add-feature`, PRs, and commits.
-- **Epic discipline.** Specs over ~5-7 stories or >1 bounded context split into sibling specs with a dependency note — never one oversized spec.
-
-## Stack-awareness
-
-While the spec is stack-agnostic at Phase 4a, Phase 4b adapts to the project's stack:
-- Backend-only project → API surface section dominates; no UI section.
-- Frontend-only → Components/screens/state section; API consumed (existing or proposed) listed but not designed. Add an a11y acceptance criterion (keyboard / focus / contrast / ARIA) and i18n requirements (string keys, RTL, locale formatting) for any user-facing surface.
-- Fullstack → Both sections; cross-stack contract specified as the seam.
-- Mobile → Add native-capability section (camera/location/etc.) + iOS+Android parity note.
-
-Read CLAUDE.md to determine stack at Phase 3; tailor Phase 4b sections accordingly.
-
-## Related
-
-### Sibling commands in business pack
-- `/audit-business` — sibling command in business pack
-- `/expand-task` — sibling command in business pack
+One next command only: `/add-feature specs/<file>` (`--plan` to stop before edits), or after filing: a person moves the cards to a pick list, then `/task next --drain`.

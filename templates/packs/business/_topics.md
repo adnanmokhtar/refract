@@ -7,16 +7,16 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-business.md § Mission + § "Target users" + ai/business-domain.md if exists
-  sections: [persona, project_business_context, requirement_template, user_story_template, output_format]
-  fallback: _examples/business-analyst.md
+  sections: [persona, before_writing, spec_rules, output_format]
+  fallback: agents/business-analyst.md   # source-as-fallback
   cite_evidence: lenient
 
 - name: business-auditor
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-business.md § Mission + § Anti-goals + ai/business-flows.md if exists + ai/users-and-personas.md if exists + _extracted-codebase.md § "API surface"
-  sections: [persona, contract, premise, halt_conditions, dispatch, routed, cycle_register, output, hard_rules]
-  fallback: _examples/business-auditor.md   # literal copy (generated-from) of the cycle judge; re-copy on every edit
+  sections: [persona, contract, how_to_work, cycle_register, not_yours, stop, grades, output]
+  fallback: agents/business-auditor.md   # source-as-fallback
 
 - name: workflow-integrity
   kind: agent
@@ -24,9 +24,9 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
     grep_evidence: "status\\s*(:|=|==).*'|enum .*(pending|paid|shipped|active|cancelled|closed)|xstate|aasm|state_machine|CHECK\\s*\\(.*status|status_changes|\\b(state|phase)\\b\\s*column"
     OR_codebase_section: "an entity carries a status / state / phase column, a state-machine library config, or scattered `if status ==` checks (a lifecycle exists whether drawn or not)"
   extracts_from: _extracted-business.md § "Business cycles" + ai/business-flows.md if exists (declared lifecycle) + lifecycle-scan's graph (status-graph.py) when run
-  sections: [persona, contract, premise, halt_conditions, dispatch, routed, transition_matrix, conserve_register, output, hard_rules]
+  sections: [persona, contract, how_to_work, transition_matrix, conserve_register, not_yours, stop, grades, output]
   mirror_existing: true
-  fallback: _examples/workflow-integrity.md   # literal copy (generated-from) of the lifecycle judge; re-copy on every edit
+  fallback: agents/workflow-integrity.md   # source-as-fallback
   cite_evidence: strict
 
 - name: domain-model-auditor
@@ -35,49 +35,49 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
     grep_evidence: "class .*(Model|Entity|Aggregate)|schema\\.(prisma|rb)|@Entity|models\\.Model|ActiveRecord::Base|CheckConstraint|BigDecimal|@Embeddable|value.?object"
     OR_codebase_section: "a domain layer exists — ORM model classes, a schema (schema.prisma / schema.rb), migrations with CHECK / UNIQUE constraints, or entities carrying money / inventory / balance invariants"
   extracts_from: _extracted-business.md § Mission + .claude/_refine-extract.md § "Domain entities" if exists + _extracted-codebase.md § Modules (ORM models / migrations) + the money, tax, ledger and report detectors' registers when run
-  sections: [persona, contract, premise, halt_conditions, dispatch, routed, edge_battery, output, grading, hard_rules]
-  fallback: _examples/domain-model-auditor.md   # literal copy (generated-from) of the business judge; re-copy on every edit
+  sections: [persona, contract, how_to_work, edge_battery, not_yours, stop, grades, output]
+  fallback: agents/domain-model-auditor.md   # source-as-fallback
   cite_evidence: strict
 
 - name: analyze-task
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-business.md (full)
-  sections: [understand, organize, retrieve, generate]
-  fallback: _examples/analyze-task.md
+  sections: [is_it_new, study, business_spec, technical_spec, check, record_and_file]
+  fallback: commands/analyze-task.md   # source-as-fallback
 
 - name: audit-business
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-business.md + _extracted-codebase.md § Modules
-  sections: [understand, organize, retrieve, generate, update, validate]
-  fallback: _examples/audit-business.md   # literal copy (generated-from); the whole-repo audit over the six detectors, feature mode kept
+  sections: [read, ask_place_by_place, refute, report]
+  fallback: commands/audit-business.md   # source-as-fallback
 
 - name: business-fix
   kind: command
   triggers: { always: true }
-  sections: [understand, organize, retrieve, generate, update, validate]
+  sections: [take_the_list, decisions, per_finding, close]
   fallback: commands/business-fix.md   # source-as-fallback: the failing-first loop and its STOP list are the command
 
 - name: expand-task
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-business.md
-  sections: [understand, generate]
-  fallback: _examples/expand-task.md
+  sections: [study_then_ask, write, save_and_file]
+  fallback: commands/expand-task.md   # source-as-fallback
 
 - name: suggest-metrics
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-business.md + ai/business-domain.md + ai/users-and-personas.md + the analytics surface
-  sections: [understand, retrieve, generate]
+  sections: [gates, dashboard, funnel]
   fallback: commands/suggest-metrics.md   # source-as-fallback (phase-4.2-apply.md step 2). A `stub-from-sections` stub here materialised as three empty headings on greenfield, losing all three recommendation gates and the closure verbs that ARE the command.
 
 - name: suggest-features
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-business.md + ai/business-domain.md + business-domains/<domain>/feature-checklist.md + the codebase capability inventory
-  sections: [understand, retrieve, generate]
+  sections: [gates, read, compare_rank_write, check]
   fallback: commands/suggest-features.md   # source-as-fallback (phase-4.2-apply.md step 2). Same defect as suggest-metrics: the stub dropped the Domain-warranted / Missing / Analyze-task-ready gates, the reverse `defer-capability` gate and the → Spec it pipeline.
 
 - name: business-completeness

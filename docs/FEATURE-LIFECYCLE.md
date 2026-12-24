@@ -1,199 +1,128 @@
 # Feature Lifecycle Playbook
 
-One page. How a new project or a new feature moves from idea → shipped, mapped to the commands in this repo. Every build command runs the same 7-phase spine; the ceremony scales to the work.
-
-**The spine (every build command):** `Understand → Organize → Retrieve → Generate → Update → Validate → Improve`
+How a product or a feature goes from an idea to shipped, and which command does each step. What each command does and its flags: [`COMMANDS.md`](COMMANDS.md).
 
 ---
 
 ## Scenario A — New project (greenfield)
 
 ```
-1. /refine-prompt "<idea>"          idea → structured spec   →  ai/ideas/<YYYYMMDD>-<slug>.md
-2. /scaffold-project <spec-path>     spec → working repo (boots; starter design system + auth + dashboard)
-      └─ ends by printing /setup-project --create — you type it (level D)  (→ .claude/ + ai/ + rules + adapters)
-3. /art-direct --reimagine           [frontend, optional] invent the REAL visual identity from goals
-      └─ approve once → it BUILDS it: auto-runs design-system-architect → /redesign → /polish
-                        (--yes skips the approval · --plan stops at the design
-                         · --canvas shows the three directions as artboards, not paragraphs)
-4. then every feature → Scenario B
+1. /refine-prompt "<idea>"        → ai/ideas/<date>-<slug>.md
+2. /scaffold-project <that file>  → a project that runs, with a starter design system
+3. /setup-project --create        → its commands, rules and knowledge folder (you type it)
+4. /art-direct --reimagine        → optional, frontend: a look of its own
+5. every feature                  → Scenario B
 ```
 
-- `/scaffold-project` **embeds** `/setup-project` — you do **not** run setup-project as a separate third step for a fresh scaffold. Its declared "next" is `/add-feature`.
-- Run `/setup-project` **standalone** only for an **existing** repo that needs the `.claude/` knowledge layer retrofitted (`--enhance`) or brought to the current Refract (`--refresh` — a three-way merge that keeps every project line).
-- Step 3 is **optional and frontend-only** — `/scaffold-project` already ships a *starter* design system, so you can skip straight to features. Run `/art-direct` when you want a real, ownable visual identity instead of the defaults. See the walkthrough below. Not sure whether the fault is the look or one screen's layout? `/design-first <scope>` runs the language-or-composition test and routes for you, rather than asking you to diagnose it.
+- Step 2 stops for you three times: the stack, the architecture and look, the plan. It ends by printing step 3.
+- Step 4 needs screens to look at and the goals written down (`ai/project-goals.md`, `ai/users-and-personas.md`), so it comes after the project runs. It shows three directions, you approve one, and it builds it: the tokens first, then each screen with `/redesign`, then `/polish`. `--plan` stops at the design, `--yes` skips the approval, `--canvas` draws the directions.
+- You are not sure whether the look is wrong or only one page? `/design-first <scope>` finds out and sends you to the right command.
 
-### Designing the visual identity — the scaffold → art-direct → build loop (frontend)
-
-`/scaffold-project` gives you a working app with a *starter* design system — sensible defaults, not an identity. To give the product a real, ownable look, run the creative-direction loop **after the scaffold boots** (it needs surfaces to critique + the goals/personas oracles, which the scaffold produces — pointing `/art-direct` at an empty folder has nothing to read):
-
-```
-1. /scaffold-project "<idea>"     → working app (boots) + starter design system + the oracles
-                                     art-direct reads (ai/project-goals.md, ai/users-and-personas.md)
-
-2. /art-direct --reimagine        → reads the goals + the starter surfaces; invents THREE distinct
-                                     directions (concept · layout/shape language · type/colour/motion
-                                     · signature moments); renders + scores them  →  ONE APPROVAL
-     └─ on approval it BUILDS — auto-runs, in order (the creative-director designs; the
-        command runs the builders):
-          design-system-architect  → codifies the chosen direction into the scaffolded tokens/primitives
-          /redesign  (per surface) → rebuilds each key surface in the new language (one commit each)
-          /polish                  → finishes motion / states / contrast / rhythm
-
-3. then every feature → Scenario B → new pages inherit the now-real design system
-```
-
-- **One approval:** you approve the *direction* once before anything is rewritten; the build then runs to committed screens (`git` is the rollback), re-prompting only to avoid dropping a feature silently (a **keep / move / drop** call when a feature has no home in the new layout).
-- **Skip the stop:** `--yes` builds without the approval (design → build in one shot). **Lighter look:** if the starter system is already close, use `--evolve` (default) instead of `--reimagine`.
-- **Design only:** `/art-direct --reimagine --plan` writes the brief to `.claude/plans/` and stops at the design — review the direction, build nothing.
-- **Boundary:** `/art-direct` *decides the language and runs the build*; `/redesign` *builds each page within it*; `design-system-architect` *codifies it*; `/polish` *finishes*. It halts on a backend/data-only repo (nothing to art-direct).
+A repo that already has code starts at `/setup-project`.
 
 ## Scenario A2 — Completing an unfinished project
 
-You inherited or paused a half-built project and need to know what's left, then finish it in controlled batches (not one giant unreviewable change).
-
 ```
-1. /roadmap [--goal "…"]       map every intended-but-unbuilt feature → ai/roadmap/plan.md (phased, sized, read-only)
-                               (--goal folds in requirements that aren't in the code/docs yet)
-2. read the plan               review the phases before building anything
-3. /roadmap --build            build Phase 1 in parallel waves → halt at the phase gate → review
-4. /roadmap --build            Phase 2 … repeat one phase per run (never all-at-once)
-5. /roadmap                    re-map → converges to 0 missing = done
+1. /roadmap [--goal "…"]   → ai/roadmap/plan.md: what is missing, in phases. Changes no code
+2. read the plan
+3. /roadmap --build        → builds one phase, then stops for your review. Repeat
+4. /roadmap                → looks again, until nothing is missing
 ```
 
-Six detectors reconstruct "done" for a project with no V1 to copy: stubs, dangling wires, feature asymmetry, spec delta (README/PRD/ADRs), domain table-stakes, dead-end flows. Every row cites `<file:line>` — no phantom features. The single-codebase analog of the migration pack's scan → plan → fast loop. Each finished feature then flows into Scenario B for follow-on work.
+It looks for stubs, parts that are not connected, features one entity has and its sibling lacks, promises in the docs, what products of this kind always have, and flows that end nowhere. Every row cites a `file:line`.
 
 ---
 
 ## Scenario B — New feature in an existing project
 
-**Step 0 — pick the entry by how raw the ask is:**
+**Start by how clear the request is**
 
-| You have… | Command | Produces |
+| You have | Command | You get |
 |---|---|---|
-| A vague feature/business idea | `/analyze-task "<idea>"` | business spec → (confirm gate) → technical spec (with a **Spec-ID**) in `specs/`; then `/add-feature specs/<file>` builds from it (consumes the spec, doesn't re-derive). Already decided it (e.g. via Plan Mode)? `--decisions <plan-file>` skips the gate and writes 4a+4b in one pass |
-| A one-line ticket | `/expand-task "<brief>"` | an implementer-ready prompt + ONE suggested next command |
-| A clear feature to build | `/add-feature "<desc>"` ·or· `/add-feature specs/<file>` | scaffold + implement + tests |
-| One specific artifact | `/add-module` · `/add-endpoint` · `/add-component` · `/add-page` · `/add-crud-page` · `/add-screen` | just that piece |
-| A bug | `/fix-bug "<desc>"` | failing test → fix → every place of the thing walked for the same bug (every tier) → postmortem |
-| A card on the board | `/task <ref>` | one file per card: what is asked and every place it reaches → the plan → the code → one review → what happened and the time |
-| Not sure which | `/do "<anything>"` | routes to the right execution command |
+| a rough business idea | `/analyze-task "<idea>"` | user stories and a spec in `specs/`; then `/add-feature specs/<file>` |
+| one line | `/expand-task "<brief>"` | a full task and the command to run next |
+| a clear feature | `/add-feature "<what>"` | the feature, built and reviewed |
+| one part only | `/add-module`, `/add-endpoint`, `/add-page`, `/add-component`, `/add-crud-page`, `/add-screen` | that part |
+| a bug | `/fix-bug "<what is wrong>"` | the cause, a test, the fix everywhere the fault appears |
+| a card | `/task <ref>` | Scenario C |
+| no idea which | `/do "<anything>"` | a small change done there, or the right command |
 
-**Step 1 — `/add-feature` auto-tiers (it never pre-inflates):** `risk-tier.py` picks the tier before code and re-classifies from the design and the diff; it only ever promotes. The matrix is `templates/governance/tiers.json`.
+**What `/add-feature` does**
 
-| Tier | When | Ceremony |
+1. **Understands.** Is it a feature at all? What is it a kind of, and where does that thing already appear? It exists already: it extends it. The project's own neighbours decide the shape.
+2. **Sizes it by what it reaches.** The work before the code and the number of readers follow the size:
+
+   | Size | What it is | Before the code | Read by |
+   |---|---|---|---|
+   | line | a text, a colour, a clear condition | nothing | nobody; it is tried |
+   | small | one known place | a short plan | one code reviewer |
+   | medium | one feature in several places | the places, the plan | the same, and a UI reviewer when a screen changes |
+   | large | a system, or a rule that meets many others | the same in slices; a critic reads the plan | the same, once, on the whole |
+
+   A changed figure of money, permission or database shape adds one more reader at any size.
+3. **Asks once.** Only a business rule that nothing written settles is a question, and all of them come before the code. A new package or service is a decision card, never a silent install.
+4. **Builds**, the test first, then tries it as its user would.
+5. **Is reviewed once**, by someone else, and fixes what matters.
+6. **Closes** its one file (`ai/tasks/<key>.md`): what was asked, where it reaches, the plan, the review and what to know before production.
+
+A merge, a release, live data and money moved are always yours.
+
+### The full path
+
+On your word only (`--path=full`, `--tier=T<n>`, or `--resume=<run-id>`), the same command runs with a run folder, a locked contract and human gates. `risk-tier.py` picks the tier and only ever raises it:
+
+| Tier | When | What runs |
 |---|---|---|
-| **T0** | documentation, a comment, configuration with no runtime effect | direct edit + checks, no run |
-| **T1** | no stronger signal | a lite run: the approved brief is the gate before code; `plan-critic` reads the plan |
-| **T2** | a write path or a UI surface | requirements, design, a locked acceptance contract, one writer, parallel read-only reviews, the verifier's verdict |
-| **T3** | money movement, auth and roles, PII, tenant isolation, a migration on a populated table, CI/infra, crypto, a breaking API, a wide blast radius | every phase + threat model + holdouts, and four human gates (H1–H4) |
+| **T0** | docs, a comment, configuration with no effect at run time | a direct edit and the checks |
+| **T1** | nothing stronger | a short requirement list, the tests written first and locked, one code reviewer, the verifier |
+| **T2** | data is written, or a screen changes | requirements, design, a locked contract, one writer at a time, reviewers side by side, the verifier |
+| **T3** | money moved, sign-in and roles, personal data, tenant isolation, a migration on a full table, CI, a breaking API | the same, with a threat model, hidden tests and four human gates |
 
-**Step 2 — three gates run at every tier that opens a run, T1–T3** (the discipline that keeps the codebase coherent; they live in the lane skills, `lane-backend` / `lane-frontend` / `lane-mobile`):
-1. **Prior-art gate** — HALT on duplicate capability (behaviour, not name).
-2. **Sibling-shape halt** — new code must match an existing sibling's layout/naming/errors; invented shapes rejected.
-3. **New-dependency gate** — a new dependency needs explicit justification.
+The gates: H1 the requirements, H2 the design and plan, H3 each step that cannot be undone, H4 the merge. All details: [`add-feature-full.md`](../templates/snippets/add-feature-full.md).
 
-**When it stops for you** — the project's `askPolicy` (`.claude/task-flow.json`,
-[`ask-policy.md`](../templates/snippets/ask-policy.md)): its questions and, under `plan: approve`,
-the brief's OK come in one batch before any code; after that nothing stops the run but deleted
-data, production, money moved, a live migration, a one-way door or T3's H1/H2. A question met mid-build parks only
-its piece (`midRun: park`), a technical choice is taken from the project's rules
-(`technical: decide`), and the run ends with one list of its own decisions to approve or send back
-(`report: end`). No setting keeps the old ask-and-wait behaviour.
+**When any run stops for you** is one project setting, `askPolicy`: [`REFERENCE.md`](REFERENCE.md#when-a-run-asks-you-askpolicy).
 
-> `/add-feature` accepts either a free-text description **or** a `specs/<file>` path. Given a spec, it consumes it as-is (no re-derivation) and threads the spec's **Spec-ID** into the PR title + commits for traceability back to `/analyze-task`.
+---
 
 ## Scenario C — A card from the board (`/task`)
 
-Every card is understood, planned, coded and reviewed once, from one page ([`commands/task.md`](../commands/task.md)) and in one file. Its size is what the change reaches (line, small, medium, large); a changed money figure, permission or schema adds one specialist reader. `card-file.py check` reads the file, and `card-record-gate.sh` runs it before the PR opens and before the move to the review list.
-
-**The full path**, on a person's word (`--path=full`), runs what is below. It writes the card's run record ([`card-run-record.md`](../templates/snippets/card-run-record.md)) and every step of it is checked afterwards against git and the reviewers' own output:
-
 ```
-1. /task <card> --path=full        brief + plan in the task file; route settled (labels / fixLists / /do --route-only)
-      └─ stale install? (e.g. no delivery pack or plan-critic, a routed command without the record,
-         a reviewer without its refract/findings/v1 clause, an old closure check) → the card stops, unmoved
-2. routed command                  /add-feature · /fix-bug · /enhance-ui · /refactor · /optimize
-      ├─ design.md → plan-critic reads it before any code (every tier but trivial)
-      ├─ red → the new tests fail first, through test-lane.sh record (/fix-bug, /add-feature above T0)
-      ├─ build → @verifier's acceptance verdict, stamped by persist-verdict.sh (the same tiers)
-      ├─ review → code-reviewer + test-reviewer + the reviewer of every area the diff touches, at every tier
-      │    └─ each ends with a refract/findings/v1 object → persist-review.sh stamps it into
-      │       ai/runs/<run_id>/reviews/ (nothing else may write there)
-      └─ review.md: every finding fixed <sha>, decided — <reason>, or asked — <where>
-3. second reader                   fixed prompt (second-reader-build.md); its findings go back to the routed command
-4. requirements-check.py           the record holds — stages in order, design read before code, the red run
-                                   recorded before the code, the verifier's PASS fresh, every required
-                                   reviewer stamped by its own transcript, every finding closed — and the requirement
-                                   list closes: every action × kind of record, no gap still asked, existing records
-                                   counted — or the card stops; task-file.py record commits that list's record
-5. gh pr create / move to review   card-record-gate.sh runs it all again for this session's reviewers: the record, the
-                                   list (the project's closureCheck, else requirements-check.py), the task file's
-                                   close, and gate-check (a FAIL, or G0 in any mode); a PR whose branch or title
-                                   prefix names a card with no record folder is refused
+/task refine      → every waiting card studied; open questions posted on the cards. No code
+/task <card>      → one card: understood, planned, built, reviewed, a pull request, "How to test"
+/task status      → what is done, waiting, stuck
+/merge-to <branch> → the ready pull requests, checked together
 ```
 
-More than one card in a call (`/task next --drain`, several refs, a refined batch): each runs these steps in a session of its own, opened and checked by the one you typed in; `--here` builds them in that one, one after another. What you have to settle before customers meet a change is asked in each card's finish report and holds the production release, not the card (the task file's `## Before production`).
+A card has one file and one review, with the same sizes as above. `card-file.py check` must pass, and a hook runs it again when the pull request opens and when the card moves to review. The card ends in review: a person merges, releases and marks it Done.
 
-A reviewer that returns no findings object is recorded as `reviews/<agent>.no-findings.json`, and the check says "dispatch it again". Step 5 is a hook, so a card whose record does not hold cannot open its PR, or be moved to the review list, from the session (a move by list id is recognised once `reviewListId` is in `.claude/task-flow.json`; opt out per project with `.claude/.no-card-record-gate`).
+Several cards in one call run in a session each, two at a time; `--here` keeps them in this one.
+
+`/task <card> --path=full` sends the card down the full path and keeps a run record that is checked against git and against each reviewer's own output: [`card-run-record.md`](../templates/snippets/card-run-record.md).
 
 ---
 
-## Plan → Execute → Verify (optional overlay)
+## Plan, build, verify
 
-Bolt onto any command when you want a checkpoint or the "strong model plans, cheap model executes" split:
-
-```
-/<command> "..." --plan       writes .claude/plans/<file>.md   (plan on Opus / opusplan)
-/execute-plan <file>          implements it                    (executor sub-agents → Sonnet); auto-verifies
-/verify-plan <file>           audits result vs plan            (FULFILLED / DRIFTED / VIOLATED)
-```
-
-The plan file is a tool-agnostic contract (`Context · Inputs · Outputs · Steps · Constraints · Verification · Status`) — hand it to any tool, or `/execute-plan` it in Claude.
-
-## Afterburners (quality + learning)
+When the one who plans is not the one who builds:
 
 ```
-/audit       full-stack review — 8 axes + 13 scale-lens, ranked P0–P4   → ai/audit/
-/optimize    architectural diagnosis → tactical sweep                    → ai/optimize/
-/polish      stack-conditional consistency (UI / API / schema / mobile)  → ai/polish/
-/align       convention-drift enforcement (closure verbs, no new work)   → ai/align/
-/learn-from-task   promote what was learned into the knowledge layer  (capture)
-/eval              grade the knowledge base against saved cases → ai/evals/_scorecard.md  (measure)
+/<command> "..." --plan   → .claude/plans/<file>.md
+/execute-plan <file>      → builds it, then checks it
+/verify-plan <file>       → compares the code with the plan
 ```
 
----
+The plan file works in any tool. Which commands take `--plan`: [`plan-flag.md`](../templates/snippets/plan-flag.md).
 
-## Cross-cutting (always on)
+## After the feature
 
-- **Foundational rules** (auto-loaded from `.claude/rules/`): `read-before-write` · `read-codebase-deeply` · `think-simplify-surgical` · `code-quality`. Plus `templates/governance/core-discipline.md` (SOLID + clean-code) read before any codegen.
-- **Knowledge layer** — Phase 3 *reads* `ai/conventions.md`, `ai/business-domain.md`, `ai/status.md`, `ai/dynamic/feedback-learned.md`, siblings; Phase 5 *writes* `ai/status.md` (Recent Changes), `ai/dynamic/changelog.md`, `ai/modules.md`, new ADRs/patterns.
+| Command | For |
+|---|---|
+| `/review-changes` | a verdict on the diff before you merge |
+| `/ship` | commit, push, pull request |
+| `/deploy-stage`, `/release`, `/rollback-deploy` | staging, production in steps, the way back. You type them |
+| `/audit`, `/optimize`, `/polish`, `/align` | the whole project: what is wrong, its structure, its finish, its rules |
+| `/learn-from-task`, then `/eval` | keep what was learned; check it still helps |
 
-## Adapters (Claude-native vs translated)
+## In other AI tools
 
-| Class | Commands | Other tools |
-|---|---|---|
-| Setup family (optional translate) | refine-prompt, scaffold-project, setup-project, learn-from-task, eval | surfaced per-adapter if selected; refine-prompt's deep pass is Claude-only |
-| Build / spec (generic translate) | analyze-task, expand-task, add-*, fix-bug | every `.claude/commands/<name>.md` → the tool's native primitive |
-| Simple-surface multi-agent (Claude-only) | do, audit, optimize, polish, align | not translated as slash commands — they depend on parallel sub-agent dispatch; approximate via pack commands or parallel orchestrator scripts |
-| Repo-baseline infra (universal) | execute-plan, verify-plan | ship to every project; execute-plan's fan-out degrades to sequential off-Claude (`--from-plan` / paste fallback) |
-
----
-
-## End-to-end at a glance
-
-```
-NEW PROJECT:   /refine-prompt → /scaffold-project (⤷ /setup-project) → [frontend] /art-direct ⤷ architect→/redesign→/polish → features ↓
-NEW FEATURE:   /do  ·or·  /analyze-task → specs/<file> → /add-feature specs/<file>   (Spec-ID threads into PR/commits)
-                          ·or·  /expand-task → /add-feature
-                                              │
-                         (tiers: T0–T3 · gates: prior-art/sibling-shape/new-dep)
-                                              ↓
-               [optional]  --plan → /execute-plan → /verify-plan
-                                              ↓
-               /polish · /audit · /optimize · /align   →   /learn-from-task (capture) → /eval (grade)
-
-A CARD:        /task → small: red → code → one reviewer · medium: design → red → code → the panel
-                     → large: routed command (Skill) → plan-critic → red → build → verifier → stamped reviews
-                     → second reader → requirements-check.py → card-record-gate.sh at the PR / the move to review
-```
+`/setup-project-adapters` carries the project's commands to the other tools. What each tool can and cannot do is in the `tool-parity.md` it installs (`ai/references/`). Work that needs several agents at once runs one after another there, or through the scripts in [`REFERENCE.md`](REFERENCE.md#running-a-ledger-with-another-tool).

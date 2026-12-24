@@ -1,8 +1,8 @@
-# Learning pack — topic specs (AUTHOR mode)
+# Learning pack: topic specs
 
-The learning pack is the **meta-pack**: it contains the engine that AUTHOR mode itself depends on (the extractors + the curator agents + the refresh commands). Most topics here are CORE — applied to every project regardless of stack — so triggers are mostly `always: true`.
+This pack is the machinery the other packs are built with, so almost every topic is always on. Schema: `~/.claude/templates/packs/backend/_topics.md`.
 
-Schema: see `~/.claude/templates/packs/backend/_topics.md`.
+**`fallback:` names the source file itself.** These files ship the same to every project; there is nothing to author, so there is no `_examples/` folder. A new topic here does the same. `extract-base-class-idiom` covers all five unit kinds through its `unit_kind` input; there is no separate composable, wrapper or service extractor. `knowledge-ref-scan/scripts/kn_common.py` is the reader the other four detectors import, so ship them together.
 
 ```yaml
 - name: knowledge-curator
@@ -35,7 +35,6 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: extract-codebase-overview
   kind: skill
   triggers: { always: true }
-  # The orchestrator skill itself — no fallback because if this is missing, AUTHOR mode is broken everywhere.
   fallback: skills/extract-codebase-overview/SKILL.md
 
 - name: extract-business-context
@@ -45,21 +44,14 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 
 - name: extract-base-class-idiom
   kind: skill
-  # Covers ALL FIVE Phase-2.5 idiom patterns via its `unit_kind` input (base-class /
-  # composable / wrapper / service / type-primitive), so the trigger is "has any
-  # load-bearing unit", not "has base classes". A composition-style frontend has no base
-  # classes and still needs this skill — that gap is what left `_extracted-idioms.md`
-  # § Composables / § Wrappers empty for every functional project.
   triggers: { codebase_has_load_bearing_units: true }
   fallback: skills/extract-base-class-idiom/SKILL.md
 
-# REFINE-mode skills (round-two deep extraction). All gate on the --refine flag.
-# Each consumes round-one extraction PLUS authors a section of .claude/_refine-extract.md.
 
 - name: extract-domain-entities-deeply
   kind: skill
   triggers: { refine_mode: true, business_domain_detected: true }
-  extracts_from: _extracted-codebase.md § Identifiers / § Modules + ORM model files + migrations
+  extracts_from: _extracted-codebase.md § Data model / § Modules + ORM model files + migrations
   fallback: skills/extract-domain-entities-deeply/SKILL.md
 
 - name: extract-architecture-deeply
@@ -71,7 +63,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: extract-flows-deeply
   kind: skill
   triggers: { refine_mode: true }
-  extracts_from: _extracted-codebase.md § Routes / § Handlers + lifecycle events from extract-domain-entities-deeply
+  extracts_from: _extracted-codebase.md § API surface + lifecycle events from extract-domain-entities-deeply
   fallback: skills/extract-flows-deeply/SKILL.md
 
 - name: extract-conventions-emerging
@@ -83,7 +75,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: extract-hotpaths
   kind: skill
   triggers: { refine_mode: true, backend_track: true }
-  extracts_from: _extracted-codebase.md § Routes / § Queries + monitoring config if accessible
+  extracts_from: _extracted-codebase.md § API surface / § Data model + monitoring config if accessible
   fallback: skills/extract-hotpaths/SKILL.md
 
 - name: extract-failures-from-history
@@ -94,21 +86,18 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 
 - name: compute-anchor-density
   kind: skill
-  triggers: { refine_mode: true }   # also invoked by --health (out-of-band)
+  triggers: { refine_mode: true }
   extracts_from: every Phase-4-generated artifact + _extracted-codebase.md + _refine-extract.md
   fallback: skills/compute-anchor-density/SKILL.md
 
 - name: setup-quality-scoring
   kind: ai-pattern
-  triggers: { refine_mode: true }   # ships alongside compute-anchor-density as the rubric documentation
+  triggers: { refine_mode: true }
   fallback: ai-patterns/setup-quality-scoring.md
 
 - name: apply-pack-adaptation
   kind: skill
   triggers: { always: true }
-  # The engine skill Phase 4.6 / 4.6-DEEP / 4.7-DEEP / 4.8-DEEP all delegate per-file writes to.
-  # Ships as-is like its five engine siblings — it is the machinery, not machinery output, so
-  # there is nothing per-project to author into it.
   fallback: skills/apply-pack-adaptation/SKILL.md
 
 - name: refresh-knowledge
@@ -146,21 +135,13 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: recall
   kind: command
   triggers: { always: true }
-  # Ships static. The per-project part is the ai/ corpus itself, which /learn-from-task
-  # writes — there is nothing to author per project, and nothing new to store.
   fallback: commands/recall.md
 
 - name: eval
   kind: command
   triggers: { always: true }
-  # Ships static (like learn-from-task) — not project-customized. Its cases ARE the per-project
-  # part, and those live in ai/evals/cases/ (baseline scaffold), authored via /eval --seed.
   fallback: commands/eval.md
 
-# Detector skills (batch 7): each ships a stdlib engine under scripts/ (knowledge-ref-scan/scripts/kn_common.py
-# is the shared reader the other four import). No _examples/ twin — the source IS the shipped file, for the
-# reason this file's note gives. learning is always installed, so every trigger is `always`; a repo with no
-# knowledge layer prints N/A per class.
 - name: knowledge-ref-scan
   kind: skill
   triggers: { always: true }
@@ -186,37 +167,3 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   triggers: { always: true }
   fallback: skills/context-load-scan/SKILL.md
 ```
-
-## Fallback policy — this pack ships SOURCE-as-fallback, with no `_examples/` twin
-
-Every topic above names its own source file in `fallback:`, and the pack has **no `_examples/`
-directory**. That is deliberate and it is the one fallback decision worth spelling out, because the
-default across the repo is the opposite.
-
-The learning artifacts are the *engine*, not engine output. `_topics.md` exists so Phase 4.2-AUTHOR
-can re-author a generic pack file in a project's own voice from extracted idioms — but there is no
-project-specific version of "how to compute a coverage denominator". Every one of these files ships
-byte-identical to every project, in every mode. So an `_examples/` twin would be a literal copy of
-its source, carrying a standing obligation to re-cut it on every source edit, and no upside.
-
-That obligation is not theoretical. When this pack did ship the twins, five of eight declared
-themselves literal copies via a `generated-from:` header and stayed in sync; the three without the
-header had silently drifted — two had dropped their `## Where the output lands` section (so the
-shipped extractor never named `ai/business-flows.md` or `ai/patterns/parallel-io.md`, the files it
-writes to), one had dropped its entire `**When NOT to apply**` block, and one had re-introduced
-stack-specific test globs and a named vendor SDK its source had been generalised away from. Greenfield
-runs receive the fallback and nothing else, so all four defects shipped to exactly the projects with
-the least other signal to fall back on. Deleting the twins removed 1,632 lines and the whole drift
-class with them; `phase-4.2-apply.md § 4.2-AUTHOR` step 2 copies whatever `fallback:` names, so
-behaviour is unchanged.
-
-**If you add a topic to this pack, name its source in `fallback:`.** Add an `_examples/` twin only
-if that topic genuinely has a project-specific form and a generic form that differ — and if it does,
-give it a `<!-- generated-from: … -->` header so `validate-pack-consistency.sh --recopy` can keep it
-honest.
-
-## Note on AUTHOR mode for the learning pack
-
-Most topics here have lenient extraction needs — the agents/skills are project-aware via the `extracted-*` files but don't deeply customize per project. The `convention-drift-detector` and `pattern-emergence-watcher` ARE project-aware (they read project conventions to know what counts as drift / what counts as a recurring shape).
-
-The extractors themselves (`extract-codebase-overview`, `extract-business-context`, `extract-base-class-idiom`) are stable — they ship as-is. They're the engine, not engine output. `extract-base-class-idiom` is parameterised by `unit_kind` and covers all five Phase-2.5 idiom patterns; there are no separate composable / wrapper / service extractors, and a spec that names one is naming a skill this pack does not contain. Since pack v1.2.0 the engine enforces provenance discipline: every claim written to `_extracted-*` files carries `[found: <path:line>]` / `[inferred: <basis>]` / `[unconfirmed]` (business facets use the equivalent `[CONFIDENT]/[INFERRED]/[UNKNOWN]`), and the oracle files carry an `approved_by:`/`approved_hash:` human sign-off stamp checked by `/setup-project-health` check 9. Spec: `templates/phases/phase-2-profile.md § Provenance discipline` + `§ Oracle approval`.

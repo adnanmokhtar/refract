@@ -1,11 +1,17 @@
-# ai-engineering pack — stack assumption
+# AI engineering pack: stack
 
-This pack is **provider-agnostic**. Its rules, patterns, agent, skill, and command assume:
+Works with any model behind an API: Anthropic, OpenAI, Google, a cloud's hosted models, or open weights behind vLLM, Ollama or a proxy. The code is found by its calls (SDK, framework or plain HTTP), not by the provider's name.
 
-- **An LLM provider accessed via API** — Claude (Anthropic), GPT (OpenAI), Gemini (Google), or a self-hosted / open-weights model (Llama, Mistral, Qwen) via vLLM / Ollama / a gateway. Examples name providers illustratively; substitute the project's.
-- **Structured output** available via the provider's tool/function-calling or JSON/structured-output mode (never regex-parsing free text where a schema is available).
-- **An embedding model + a vector store** for retrieval (pgvector / Pinecone / Weaviate / Qdrant / Milvus / OpenSearch-kNN) when RAG is present.
-- **An eval mechanism** — a test-like harness that runs a dataset of cases and scores outputs (assertion, model-graded / LLM-as-judge, or human), gating regressions in CI.
-- **Cost + latency are first-class** — every LLM call has a token budget, a timeout, and a traced cost.
+It expects, and says so when one is missing:
 
-Boundary: this pack builds LLM features; the **security** pack's `@llm-security-reviewer` secures them (prompt injection, output handling, excessive agency). Model output + retrieved content are untrusted input.
+- **a gateway:** one module all model calls go through;
+- **a schema mode** for output that code reads;
+- **an embedding model and a vector store**, only when the product retrieves;
+- **an eval harness** that CI can fail on;
+- **a price table and usage rows** when users are billed.
+
+Examples are TypeScript. The project's own names come from `_extracted-codebase.md` § AI/LLM integration.
+
+**What goes stale:** model ids and shutdown dates (`skills/llm-gateway-audit/scripts/model-lifecycle.tsv`) and which model refuses which parameter (`skills/prompt-audit/references/providers.md`). Both carry the date they were read. The table reports itself `STALE` after 90 days; refresh it from the pages it names.
+
+**Who owns what.** This pack asks whether the feature is right, measured and paid for. The **security** pack asks whether it can be turned: injection, output used as code, tool rights, whose documents are found, secrets in prompts. **finops** owns the bill, **observability** the pipeline for logs and metrics. When an owner is not installed, the site is listed and tagged, never graded here.

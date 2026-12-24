@@ -9,6 +9,17 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.0.0 — 2026-12-23
+
+The audit, its three detectors, its judge and the derivation page were about 22,000 words, read before a line was judged. Every command, flag, class, `§` number, V-number, verdict and file path a script reads is unchanged.
+
+- **`/analyze-complexity` asks its 27 classes itself,** place by place (each loop, each walk, each search and index, each draw, each coordinate, each statistic, each sketch), after a free first read. Up to about 40,000 words of source: one reader, no helper, no detector page. More: the detectors' scripts first, then the folders, not the classes, split among at most four helpers. One line per finding, opening with the full path.
+- **`/design-algorithm`** keeps both modes and every stop line. The fix, oracle and stop line of each class are one table, `complexity-scan/references/fixes.md`. RD-1, RD-2 and GE-1 now carry in that table the STOP the page already stated above it.
+- **The three detectors are short.** Their searches moved unchanged to `scripts/<skill>.sh`; analyzer rules and primitives per language to `references/lanes.md`. `complexity-scan/scripts/algo-context.sh` lists entry points and the test harness of a large tree. `algo-sites.py` is untouched.
+- **A `--diff` run asks all 27 classes of the changed files.** It used to pick detectors by a word search, so a class that search did not know was never asked.
+- **`@algorithm-designer`** keeps its contract and its three modes. The rule is about 220 words.
+- **Removed:** `_examples/numerical-methods.md`, a shorter copy of `ai-patterns/numerical-methods.md`; the topic's fallback is now that file.
+
 ## 2.1.0 — 2026-12-21
 
 - **askPolicy.** The pack's "asks the user / STOPS and asks" lead-ins now name the project's `askPolicy` (`templates/snippets/ask-policy.md`): it decides which of the listed points are asked, and when — at the start, or parked with their piece mid-run. Each line keeps the decision it is about; what that snippet's § 6 reserves (data deleted, production, money moved, a live migration, a one-way door) is asked under any policy.

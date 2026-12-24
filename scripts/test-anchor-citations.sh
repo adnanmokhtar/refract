@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# test-anchor-citations.sh — fixture suite for the ONE line apply-anchors.sh writes into every
-# artifact it touches: `> Cite-able sources: <manifests>, top-level: <dirs>.`
+# test-anchor-citations.sh — fixture suite for the anchor block apply-anchors.sh writes into every
+# artifact it touches: where the artifact's subject lives, in which source dirs that was looked for,
+# and which section of the profile to read.
 #
-# WHY THIS SUITE EXISTS. That line is the only project-specific fact most artifacts carry, and
-# it is written unconditionally over whatever was there before. On a live Vue 3 SPA the picker
+# WHY THIS SUITE EXISTS. The source dirs decide what an artifact is told about this project, and
+# they were once written unconditionally over whatever was there before. On a live Vue 3 SPA the picker
 # cited `.husky/`, `.husky/_/`, `.playwright-mcp/` and `new-architecture-standalone/` — between
 # them 1 git-tracked file and 0 source files — into 118 of 118 artifacts, replacing
 # `src/assets src/components src/composables`, and the run logged the overwrite as "Stale
@@ -16,20 +17,21 @@
 #   § 1  the picker took the first four survivors in ALPHABETICAL order and broke at the cap,
 #        so a dot-directory that sorts early beat the source tree that sorts late.
 #   § 2  the staleness test split the existing citation on commas only, so the older
-#        space-separated form read as one unresolvable token — every artifact carrying it was
-#        declared stale and overwritten with the bad value from § 1.
+#        space-separated form read as one unresolvable token. Both forms are now recognised as the
+#        generator's and retired by the short form.
 #   § 3  the monorepo layout that looked fine must STILL look fine (no-regression).
-#   § 4  a citation that genuinely does not resolve must still be repaired — the fix must not
-#        buy safety by turning the repair off.
-#   § 12 a profile correction re-anchors the five facet lines (and nothing else); a 2nd run is a no-op.
-#   § 13 the anchor header names no framework-only path; a legacy header is migrated in place.
+#   § 4  a source list naming a directory that is gone leaves the block with it.
+#   § 12 a long block is shortened; a hand-written line, and a fact the profile no longer holds, stay;
+#        a 2nd run is a no-op.
+#   § 13 the generator's header goes, in every wording it had; a fenced example of it stays.
 #   § 14 a corrupt marker set (nested, duplicate, unpaired) is reported and never written to.
 #   § 15 a log, a doc, a mock or a test is never cited as evidence; only source files count.
-#   § 16 --check writes nothing, needs no Phase-0 scan, exits 1 on a stale facet and 0 when current.
+#   § 16 --check writes nothing, needs no Phase-0 scan, exits 1 on a long or stale block, 0 when current.
 #   § 17 --only <kind> limits the run; an unknown kind is refused.
-#   § 18 the idioms line names real declarations with their paths, never a heading; no block cites
-#        an extract file, and an older block that does is flagged by --check and fixed by --apply.
-#   § 19 a facet line a person wrote is kept and listed; one the generator wrote is re-derived.
+#   § 18 the generator's idioms line goes; one a person rewrote stays.
+#   § 19 a facet line a person wrote is kept and listed, until the profile holds it.
+#   § 21 the block is short, points each kind of artifact at its own sections, and says so when the
+#        profile holds none (exit 3).
 #   § 20 the leak scan walks the tree once and decides each token once, with the same verdicts;
 #        § 20b a `worktrees` directory in the source is searched, only `.claude/worktrees` is pruned.
 #
@@ -104,11 +106,33 @@ Do the thing.
 ART
 }
 
-cite_of() {  # $1=file → the value after `top-level:`, minus the trailing period
-  local v
-  v=$(grep -m1 -E '^>[[:space:]]*Cite-able sources:' "$1" 2>/dev/null || true)
-  v="${v#*top-level:}"
-  printf '%s' "${v%.}" | sed 's/^[[:space:]]*//'
+cite_of() {  # $1=file → the source dirs the per-artifact line was searched in, one comma list
+  sed -n 's/^> - \*\*Where this applies here\*\* .* file(s) in //p' "$1" 2>/dev/null | head -1
+}
+
+block_of() { sed -n '/^<!-- project-specific:start -->/,/^<!-- project-specific:end -->/p' "$1"; }
+
+# The block an earlier release wrote, facets as the seeded profile gives them. $1=root $2=name;
+# stdin = extra lines a person added, placed under the facets.
+seed_long_artifact() {
+  { printf -- '---\nname: %s\ndescription: Fixture artifact.\n---\n\n# %s\n\n' "$2" "$2"
+    cat <<'LONG'
+<!-- project-specific:start -->
+## Project-specific (auto-generated, regenerate with `/setup-project --refine`)
+
+> Auto-populated by Refract's anchor generator (`/setup-project`) from `.claude/codebase-profile.md`. Round-one floor — `/setup-project --refine` deepens shallow blocks based on `compute-anchor-density` scoring.
+>
+> - **Architecture** (`.claude/codebase-profile.md:3`): Feature-module architecture.
+> - **Naming** (`.claude/codebase-profile.md:6`): PascalCase components.
+> - **Testing** (`.claude/codebase-profile.md:9`): Vitest.
+> - **Data access** (`.claude/codebase-profile.md:12`): One shared client.
+> - **Error handling** (`.claude/codebase-profile.md:15`): Interceptor maps 401.
+LONG
+    cat
+    printf '%s\n' '' '> - **Relevance UNCONFIRMED**: none of `x` occurs in this codebase.' \
+      '> Cite-able sources: `package.json`, `tsconfig.json`, top-level: `src/`, `src/app/`.' '' \
+      '<!-- project-specific:end -->' '' 'Do the thing.'
+  } > "$1/.claude/commands/$2.md"
 }
 
 # ── § 1  SPA layout: tooling dot-dirs sort first, the source tree sorts last ──────────────
@@ -121,7 +145,7 @@ printf 'x\n'         > "$P1/.husky/_/husky.sh"
 printf '{}\n'        > "$P1/.playwright-mcp/trace.json"
 printf 'readme\n'    > "$P1/new-architecture-standalone/README.md"
 printf 'svg\n'       > "$P1/src/assets/logo.svg"
-for i in 1 2 3 4 5 6 7 8 9 10; do printf 'export const x%s = %s\n' "$i" "$i" > "$P1/src/components/C$i.ts"; done
+for i in 1 2 3 4 5 6 7 8 9 10; do printf 'export const x%s = %s\n' "$i" "$i" > "$P1/src/components/PageC$i.ts"; done
 for i in 1 2 3; do printf '<template><div/></template>\n' > "$P1/src/views/V$i.vue"; done
 printf 'export const useX = () => {}\n' > "$P1/src/composables/useX.ts"
 printf '{"name":"spa"}\n' > "$P1/package.json"
@@ -131,59 +155,47 @@ seed_artifact "$P1" add-page
 bash "$ANCHORS" "$P1" --apply >/dev/null 2>&1
 C1=$(cite_of "$P1/.claude/commands/add-page.md")
 if [ -z "$C1" ]; then
-  bad "§1 a citation line was written" "no Cite-able-sources line in the artifact"
+  bad "§1 a citation line was written" "no per-artifact line naming source dirs"
 else
   ok "§1 a citation line was written"
 fi
 # The defect, stated as an assertion: no directory that holds zero source files may be cited.
 for junk in '.husky' '.playwright-mcp' 'new-architecture-standalone'; do
-  case "$C1" in
-    *"\`$junk/\`"*) bad "§1 does not cite $junk/" "citation is: $C1" ;;
+  case ",$C1," in
+    *",$junk,"*|*",$junk/"*) bad "§1 does not cite $junk/" "citation is: $C1" ;;
     *)              ok  "§1 does not cite $junk/" ;;
   esac
 done
-case "$C1" in
-  *'`src/'*) ok  "§1 cites the source tree" ;;
+case ",$C1," in
+  *',src,'*) ok  "§1 cites the source tree" ;;
   *)         bad "§1 cites the source tree" "citation is: $C1" ;;
 esac
 
-# ── § 2  the older space-separated citation must not read as stale ───────────────────────
-say "§ 2  a resolvable space-separated citation is NOT stale"
+# ── § 2  both spellings of the old source list are the generator's ───────────────────────
+say "§ 2  an old source list, comma- or space-separated, is retired; a hand-extended one stays"
 P2="$TD/spa-legacy"
-mkdir -p "$P2"/src/{assets,components,composables} "$P2/.husky"
-printf '#!/bin/sh\n' > "$P2/.husky/pre-commit"
-printf 'svg\n' > "$P2/src/assets/logo.svg"
-for i in 1 2 3; do printf 'export const y%s = %s\n' "$i" "$i" > "$P2/src/components/D$i.ts"; done
-printf 'export const useY = () => {}\n' > "$P2/src/composables/useY.ts"
+mkdir -p "$P2"/src/{assets,components,composables}
+for i in 1 2 3; do printf 'export const y%s = %s\n' "$i" "$i" > "$P2/src/components/PageD$i.ts"; done
 printf '{"name":"legacy"}\n' > "$P2/package.json"
-seed_setup "$P2" .claude .claude/commands .husky src src/assets src/components src/composables
-cat > "$P2/.claude/commands/add-page.md" <<'ART'
----
-name: add-page
-description: Fixture artifact.
----
-
-# add-page
-
-<!-- project-specific:start -->
-> Cite-able sources: `package.json`, top-level: src/assets src/components src/composables.
-<!-- project-specific:end -->
-
-Do the thing.
-ART
-BEFORE2=$(cite_of "$P2/.claude/commands/add-page.md")
-out2=$(bash "$ANCHORS" "$P2" --apply 2>&1)
-AFTER2=$(cite_of "$P2/.claude/commands/add-page.md")
-if [ "$BEFORE2" = "$AFTER2" ]; then
-  ok "§2 the existing citation survived untouched"
+seed_setup "$P2" .claude .claude/commands src src/assets src/components src/composables
+seed_cite() {  # $1=name $2=the line
+  printf -- '---\nname: %s\ndescription: Fixture artifact.\n---\n\n# %s\n\n<!-- project-specific:start -->\n%s\n<!-- project-specific:end -->\n\nDo the thing.\n' \
+    "$1" "$1" "$2" > "$P2/.claude/commands/$1.md"
+}
+seed_cite add-page 'x'; seed_cite fix-bug 'x'; seed_cite add-test 'x'
+seed_cite add-page '> Cite-able sources: `package.json`, top-level: src/assets src/components src/composables.'
+seed_cite fix-bug  '> Cite-able sources: `package.json`, top-level: `src/`, `src/components/`.'
+seed_cite add-test '> Cite-able sources: `package.json`, `docs/money.md`, top-level: `src/`; read the money file first.'
+bash "$ANCHORS" "$P2" --apply >/dev/null 2>&1
+if ! grep -q 'Cite-able' "$P2/.claude/commands/add-page.md" "$P2/.claude/commands/fix-bug.md"; then
+  ok "§2 both generated spellings left the block"
 else
-  bad "§2 the existing citation survived untouched" "was [$BEFORE2] now [$AFTER2]"
+  bad "§2 both generated spellings left the block" "$(grep -h 'Cite-able' "$P2"/.claude/commands/{add-page,fix-bug}.md | tr '\n' ' ')"
 fi
-rep2=$(printf '%s' "$out2" | sed -n 's/^Stale citations repaired:[[:space:]]*//p')
-if [ "${rep2:-0}" = "0" ]; then
-  ok "§2 the run reported 0 repairs"
+if grep -qF '`docs/money.md`, top-level: `src/`; read the money file first.' "$P2/.claude/commands/add-test.md"; then
+  ok "§2 a source list a person extended stayed, word for word"
 else
-  bad "§2 the run reported 0 repairs" "reported $rep2"
+  bad "§2 a source list a person extended stayed" "$(block_of "$P2/.claude/commands/add-test.md")"
 fi
 
 # ── § 3  monorepo layout — the shape that already worked must keep working ───────────────
@@ -195,7 +207,7 @@ say "§ 3  monorepo — no regression on the layout that was already correct"
 P3="$TD/mono"
 mkdir -p "$P3"/apps/{master,tenant}/src "$P3"/libs/database/src "$P3/chrome-extension" "$P3/caddy"
 for i in 1 2 3 4 5; do printf 'export class M%s {}\n' "$i" > "$P3/apps/master/src/m$i.ts"; done
-for i in 1 2 3 4 5 6 7 8; do printf 'export class T%s {}\n' "$i" > "$P3/apps/tenant/src/t$i.ts"; done
+for i in 1 2 3 4 5 6 7 8; do printf 'export class T%s {}\n' "$i" > "$P3/apps/tenant/src/endpoint-t$i.ts"; done
 for i in 1 2 3; do printf 'export class L%s {}\n' "$i" > "$P3/libs/database/src/l$i.ts"; done
 for i in 1 2 3 4; do printf 'console.log(%s)\n' "$i" > "$P3/chrome-extension/bg$i.js"; done
 printf 'reverse proxy\n' > "$P3/caddy/Caddyfile"
@@ -204,29 +216,28 @@ seed_setup "$P3" .claude .claude/commands apps apps/master apps/tenant caddy chr
 seed_artifact "$P3" add-endpoint
 bash "$ANCHORS" "$P3" --apply >/dev/null 2>&1
 C3=$(cite_of "$P3/.claude/commands/add-endpoint.md")
-case "$C3" in
-  *'`apps/`'*) ok  "§3 cites apps/" ;;
+case ",$C3," in
+  *',apps,'*) ok  "§3 cites apps/" ;;
   *)           bad "§3 cites apps/" "citation is: $C3" ;;
 esac
-case "$C3" in
-  *'`caddy/`'*) bad "§3 does not cite caddy/ (config, no source)" "citation is: $C3" ;;
+case ",$C3," in
+  *',caddy,'*) bad "§3 does not cite caddy/ (config, no source)" "citation is: $C3" ;;
   *)            ok  "§3 does not cite caddy/ (config, no source)" ;;
 esac
 # BREADTH BEFORE DEPTH. The cap is 4 and the candidate list contains nested dirs, so the
 # ranking used to spend three slots inside ONE tree (`apps/`, `apps/tenant/`, `apps/master/`)
-# and cut `libs/` — the shared-library root half the codebase lives in, and the one the anchor
-# block cites `DataAccess<…> at libs/database/src/…` from three lines above. Every path it did
+# and cut `libs/` — the shared-library root half the codebase lives in. Every path it did
 # print resolved, so no gate saw it. Each distinct top-level root gets a slot first.
-case "$C3" in
-  *'`libs/`'*|*'`libs/database/`'*) ok  "§3 cites the second source root (libs/) — breadth before depth" ;;
+case ",$C3," in
+  *',libs,'*|*',libs/database,'*) ok  "§3 cites the second source root (libs/) — breadth before depth" ;;
   *)                                bad "§3 cites the second source root (libs/)" "citation is: $C3 — one tree ate the cap" ;;
 esac
 
-# ── § 4  a citation that really is dead must still be repaired ───────────────────────────
-say "§ 4  a citation naming a directory that does not exist IS repaired"
+# ── § 4  a dead source list leaves the block, and real dirs are searched ───────────────────────────
+say "§ 4  a source list naming a directory that does not exist leaves the block"
 P4="$TD/stale"
 mkdir -p "$P4/src/components"
-for i in 1 2 3; do printf 'export const z%s = %s\n' "$i" "$i" > "$P4/src/components/E$i.ts"; done
+for i in 1 2 3; do printf 'export const z%s = %s\n' "$i" "$i" > "$P4/src/components/PageE$i.ts"; done
 printf '{"name":"stale"}\n' > "$P4/package.json"
 seed_setup "$P4" .claude .claude/commands src src/components
 cat > "$P4/.claude/commands/add-page.md" <<'ART'
@@ -245,11 +256,14 @@ Do the thing.
 ART
 bash "$ANCHORS" "$P4" --apply >/dev/null 2>&1
 C4=$(cite_of "$P4/.claude/commands/add-page.md")
-case "$C4" in
-  *'`lib/`'*|*'`pkg/`'*) bad "§4 the dead citation was replaced" "citation is still: $C4" ;;
-  *'`src/'*)             ok  "§4 the dead citation was replaced" ;;
-  *)                     bad "§4 the dead citation was replaced" "citation is: $C4" ;;
-esac
+if grep -q 'lib/\|pkg/' "$P4/.claude/commands/add-page.md"; then
+  bad "§4 the dead citation is gone" "$(block_of "$P4/.claude/commands/add-page.md")"
+else
+  case ",$C4," in
+    *',src,'*) ok "§4 the dead citation is gone; the search ran in src" ;;
+    *)         bad "§4 the search ran in src" "dirs: $C4" ;;
+  esac
+fi
 
 # ── § 10  a relevance line whose EVIDENCE FILE is gone must be recomputed ────────────────
 # The gap this pins: `anchor_toplevel_is_stale` reads only the `top-level:` DIRECTORIES. A
@@ -266,8 +280,8 @@ seed_setup "$P10" src src/components
 mkdir -p "$P10/.claude/agents"
 cat > "$P10/.claude/agents/ui-reviewer.md" <<'ART'
 ---
-name: ui-reviewer
-description: Reviews components.
+name: components-reviewer
+description: Fixture agent.
 ---
 
 # ui-reviewer
@@ -307,8 +321,8 @@ seed_setup "$P11" apps apps/web
 mkdir -p "$P11/.claude/agents"
 cat > "$P11/.claude/agents/ui-reviewer.md" <<'ART'
 ---
-name: ui-reviewer
-description: Reviews components.
+name: components-reviewer
+description: Fixture agent.
 ---
 
 # ui-reviewer
@@ -327,11 +341,11 @@ case "$R11" in
   *)                                   bad "§11 build output is not cited" "line is: $R11" ;;
 esac
 
-# ── § 6  an anchor with NO citation line at all must gain one ────────────────────────────
-say "§ 6  an anchored artifact carrying no Cite-able line is repaired, not skipped"
+# ── § 6  an anchor with no per-artifact line and no pointer must gain them ────────────────────────────
+say "§ 6  an anchored artifact with neither generator line gains both, and keeps its own"
 P6="$TD/no-cite"
 mkdir -p "$P6/src/components"
-for i in 1 2 3; do printf 'export const w%s = %s\n' "$i" "$i" > "$P6/src/components/F$i.ts"; done
+for i in 1 2 3; do printf 'export const w%s = %s\n' "$i" "$i" > "$P6/src/components/PageF$i.ts"; done
 printf '{"name":"nocite"}\n' > "$P6/package.json"
 seed_setup "$P6" .claude .claude/commands src src/components
 cat > "$P6/.claude/commands/add-page.md" <<'ART'
@@ -350,10 +364,10 @@ Do the thing.
 ART
 bash "$ANCHORS" "$P6" --apply >/dev/null 2>&1
 C6=$(cite_of "$P6/.claude/commands/add-page.md")
-if [ -n "$C6" ]; then
-  ok "§6 the missing citation line was written ($C6)"
+if [ -n "$C6" ] && grep -q '^> - \*\*Project facts\*\*: read § ' "$P6/.claude/commands/add-page.md"; then
+  ok "§6 the missing lines were written ($C6)"
 else
-  bad "§6 the missing citation line was written" "still no Cite-able-sources line — an anchored file with no citation is a permanent skip"
+  bad "§6 the missing lines were written" "an anchored file with neither is a permanent skip: $(block_of "$P6/.claude/commands/add-page.md")"
 fi
 # and the pre-existing anchor body must survive
 if grep -q 'Architecture: feature modules' "$P6/.claude/commands/add-page.md"; then
@@ -454,6 +468,7 @@ while IFS= read -r src; do
   [ -f "$P8/.claude/$kind/$bn" ] && continue
   cp "$src" "$P8/.claude/$kind/$bn"
   cp "$src" "$P8/orig/$kind-$bn"
+  printf 'export const s = 1\n' > "$P8/src/components/${bn%.md}.ts"   # its subject is in this code
   n8=$((n8+1))
   [ "$n8" -ge 6 ] && break
 done < <(find -L "$REPO_ROOT/templates/packs" -maxdepth 3 \( -path '*/commands/*.md' -o -path '*/agents/*.md' \) -type f 2>/dev/null | sort)
@@ -517,6 +532,7 @@ say "§ 9  a legacy anchor with no per-artifact line is upgraded in place"
 P9="$TD/legacy-anchor"
 mkdir -p "$P9/.claude/agents" "$P9/src/components"
 for i in 1 2 3; do printf 'export class Widget%s {}\n' "$i" > "$P9/src/components/W$i.ts"; done
+for i in tenant auth cache; do printf 'export const %s = 1\n' "$i" > "$P9/src/components/$i.ts"; done
 printf '{"name":"legacy-anchor"}\n' > "$P9/package.json"
 seed_setup "$P9" .claude .claude/agents src src/components
 n9=0
@@ -546,7 +562,7 @@ for i, l in enumerate(t):
 open(dst, "w", encoding="utf-8").write("\n".join(t[:at] + blk + t[at:]))
 PY9
   n9=$((n9+1)); [ "$n9" -ge 3 ] && break
-done < <(find -L "$REPO_ROOT/templates/packs" -maxdepth 3 -path '*/agents/*.md' -type f 2>/dev/null | sort)
+done < <(find -L "$REPO_ROOT/templates/packs" -maxdepth 3 \( -name tenant-isolation-reviewer.md -o -name auth-reviewer.md -o -name caching-architect.md \) -type f 2>/dev/null | sort)
 before9=$(for f in "$P9"/.claude/agents/*.md; do awk '/project-specific:start/,/project-specific:end/' "$f" | shasum | cut -c1-12; done | sort -u | grep -c .)
 out9=$(bash "$ANCHORS" "$P9" --apply 2>&1)
 after9=$(for f in "$P9"/.claude/agents/*.md; do awk '/project-specific:start/,/project-specific:end/' "$f" | shasum | cut -c1-12; done | sort -u | grep -c .)
@@ -557,107 +573,101 @@ elif [ "$after9" -gt "$before9" ]; then
 else
   bad "§9 identical legacy anchors became distinct" "still $after9 distinct body/bodies over $n9 artifacts"
 fi
-if printf '%s' "$out9" | grep -qE '^Relevance lines retro-fitted:[[:space:]]*[1-9]'; then
+if grep -qE '^Relevance lines retro-fitted:[[:space:]]*[1-9]' <<<"$out9"; then
   ok "§9 the run reports the retro-fit rather than counting them as 'already anchored'"
 else
   bad "§9 the run reports the retro-fit" "$(printf '%s' "$out9" | grep -E 'Relevance|Already' | tr '\n' ' ')"
 fi
-# the pre-existing anchor content must survive untouched
-# The facet line agrees with the profile (§ 12 covers one that does not), so neither it nor the
-# hand-written line may change.
-if grep -q 'Architecture.*Feature-module architecture' "$P9"/.claude/agents/*.md && grep -q '^> Hand-written: keep widgets' "$P9"/.claude/agents/*.md; then
-  ok "§9 the existing anchor body survived the upgrade"
+# what a person wrote must survive
+if [ "$(grep -l '^> Hand-written: keep widgets' "$P9"/.claude/agents/*.md | grep -c .)" -eq "$n9" ] \
+   && ! grep -q '^> - \*\*Architecture\*\*' "$P9"/.claude/agents/*.md; then
+  ok "§9 the hand-written line survived in all $n9; the profile's own fact did not stay copied"
 else
-  bad "§9 the existing anchor body survived the upgrade" "the retro-fit rewrote the block"
+  bad "§9 the hand-written line survived, the copied fact did not" "$(grep -h 'Hand-written\|Architecture' "$P9"/.claude/agents/*.md | head -4 | tr '\n' ' ')"
 fi
 # and it must be idempotent — a second run adds nothing
 out9b=$(bash "$ANCHORS" "$P9" --apply 2>&1)
 dup9=$(grep -c 'Relevance UNCONFIRMED\|Where this applies here' "$P9"/.claude/agents/*.md | awk -F: '{s+=$2} END{print s+0}')
-if printf '%s' "$out9b" | grep -qE '^Relevance lines retro-fitted:[[:space:]]*0' && [ "$dup9" -eq "$n9" ]; then
+if grep -qE '^Relevance lines retro-fitted:[[:space:]]*0' <<<"$out9b" && [ "$dup9" -eq "$n9" ]; then
   ok "§9 re-running adds nothing (one relevance line per artifact)"
 else
   bad "§9 re-running adds nothing" "$dup9 relevance line(s) across $n9 artifact(s)"
 fi
 
-# ── § 12  the profile changes: every anchor's facet line is re-derived, nothing else moves ──
-# MEASURED on a real NestJS monorepo: the profile and the lockfile said Postgres and UUIDv7 while
-# 177 installed anchors still said "MikroORM (MySQL)" and "ULID PKs", citing the corrected profile
-# line. "Already anchored" meant "never looked at again" (learning KN-13 / KN-14).
-say "§ 12  a profile correction re-anchors the facet lines; hand-written lines and a 2nd run stay"
-P12="$TD/reanchor"
+# ── § 12  a long block is shortened; what only it holds stays ────────────────────────────────
+# MEASURED on a real monorepo: the long block put ~380 words, the same six paragraphs, in each of
+# 346 installed files; when the profile was corrected, 177 of them went on naming the old database
+# and key type (learning KN-13 / KN-14). A block that copies nothing cannot go stale that way.
+say "§ 12  a long block becomes the short one; hand-written lines and a 2nd run stay"
+P12="$TD/shorten"
 mkdir -p "$P12/src/app"; printf 'x\n' > "$P12/src/app/a.ts"; printf '{"name":"re"}\n' > "$P12/package.json"
 seed_setup "$P12" .claude .claude/commands src src/app
-seed_artifact "$P12" add-page
-bash "$ANCHORS" "$P12" --apply >/dev/null 2>&1
-# hand-written depth a human added inside the block
-awk '/^<!-- project-specific:end -->/ { print "> Hand-written: orders never import billing internals." } { print }' \
-  "$P12/.claude/commands/add-page.md" > "$TD/p12.tmp" && mv "$TD/p12.tmp" "$P12/.claude/commands/add-page.md"
-# the profile is corrected: one facet changes
-sed 's/^One shared client\.$/MikroORM on Postgres 16, UUIDv7 keys./' "$P12/.claude/codebase-profile.md" > "$TD/p12p" && mv "$TD/p12p" "$P12/.claude/codebase-profile.md"
+A12="$P12/.claude/commands/add-page.md"
+printf '%s\n' '> - Our rule: orders never import billing internals.' '' '- **Naming**: a person wrote this one too.' \
+  '' '```ts' '> - **Testing** (`.claude/codebase-profile.md:9`): Vitest.' '```' | seed_long_artifact "$P12" add-page
+printf '\nBelow the block a person wrote this.\n' >> "$A12"
+sed '/^<!-- project-specific:start -->/,/^<!-- project-specific:end -->/d' "$A12" > "$TD/p12-outside"
 out12=$(bash "$ANCHORS" "$P12" --apply 2>&1)
-if grep -q '^> - \*\*Data access\*\* (`.claude/codebase-profile.md:[0-9]*`): MikroORM on Postgres 16, UUIDv7 keys\.$' "$P12/.claude/commands/add-page.md"; then
-  ok "§12 the Data access facet now says what the profile says"
+cat > "$TD/p12-want" <<'WANT'
+<!-- project-specific:start -->
+## Project-specific (auto-generated)
+
+> - **Project facts**: read § Architecture and § Naming in `.claude/codebase-profile.md` before you act; this block does not repeat them.
+> - Our rule: orders never import billing internals.
+
+- **Naming**: a person wrote this one too.
+
+```ts
+> - **Testing** (`.claude/codebase-profile.md:9`): Vitest.
+```
+
+<!-- project-specific:end -->
+WANT
+block_of "$A12" > "$TD/p12-got"
+if cmp -s "$TD/p12-want" "$TD/p12-got"; then
+  ok "§12 every generator line went, every other line stayed, in order"
 else
-  bad "§12 the Data access facet now says what the profile says" "$(grep 'Data access' "$P12/.claude/commands/add-page.md")"
+  bad "§12 every generator line went, every other line stayed, in order" "$(diff "$TD/p12-want" "$TD/p12-got" | head -6 | tr '\n' ' ')"
 fi
-if printf '%s' "$out12" | grep -qE '^Profile facets re-anchored:[[:space:]]*1$' && printf '%s' "$out12" | grep -q 'REANCHOR'; then
-  ok "§12 the run reports the re-anchor"
-else
-  bad "§12 the run reports the re-anchor" "$(printf '%s' "$out12" | grep -E 'REANCHOR|re-anchored' | tr '\n' ' ')"
-fi
-if grep -q '^> Hand-written: orders never import billing internals\.$' "$P12/.claude/commands/add-page.md" && \
-   grep -q '^> - \*\*Architecture\*\* (`.claude/codebase-profile.md:3`): Feature-module architecture\.$' "$P12/.claude/commands/add-page.md"; then
-  ok "§12 the hand-written line and the unchanged facets survived"
-else
-  bad "§12 the hand-written line and the unchanged facets survived"
-fi
-h12a=$(shasum < "$P12/.claude/commands/add-page.md")
-out12b=$(bash "$ANCHORS" "$P12" --apply 2>&1)
-h12b=$(shasum < "$P12/.claude/commands/add-page.md")
-if [ "$h12a" = "$h12b" ] && printf '%s' "$out12b" | grep -qE '^Profile facets re-anchored:[[:space:]]*0$'; then
-  ok "§12 a second run changes no byte (regenerate twice)"
-else
-  bad "§12 a second run changes no byte" "$(printf '%s' "$out12b" | grep -E 're-anchored' | tr '\n' ' ')"
-fi
-# an unresolved facet never overwrites a line that says something
+sed '/^<!-- project-specific:start -->/,/^<!-- project-specific:end -->/d' "$A12" | cmp -s - "$TD/p12-outside" \
+  && ok "§12 no byte outside the markers moved" || bad "§12 no byte outside the markers moved"
+grep -qE '^Long blocks shortened:[[:space:]]*1$' <<<"$out12" \
+  && ok "§12 the run reports the rewrite" || bad "§12 the run reports the rewrite" "$(printf '%s' "$out12" | grep -i shorten | tr '\n' ' ')"
+ls "$P12"/.claude/backups/anchors-*/.claude/commands/add-page.md >/dev/null 2>&1 \
+  && ok "§12 the long block was backed up first" || bad "§12 the long block was backed up first"
+h12a=$(shasum < "$A12"); bash "$ANCHORS" "$P12" --apply >/dev/null 2>&1; h12b=$(shasum < "$A12")
+[ "$h12a" = "$h12b" ] && ok "§12 a second run changes no byte (regenerate twice)" || bad "§12 a second run changes no byte"
+# a fact whose section the profile no longer declares has no other home: it stays, and is listed
+printf '' | seed_long_artifact "$P12" fix-bug
 printf '# Codebase profile\n\n## Architecture\nFeature-module architecture.\n' > "$P12/.claude/codebase-profile.md"
-bash "$ANCHORS" "$P12" --apply >/dev/null 2>&1
-if grep -q 'Data access.*MikroORM on Postgres 16' "$P12/.claude/commands/add-page.md"; then
-  ok "§12 a facet the profile no longer declares is left alone"
+out12c=$(bash "$ANCHORS" "$P12" --apply 2>&1)
+F12="$P12/.claude/commands/fix-bug.md"
+if grep -q 'Data access.*One shared client' "$F12" && ! grep -q '^> - \*\*Architecture\*\*' "$F12" \
+   && grep -q 'HAND-KEPT .*fix-bug.md .*Data access' <<<"$out12c"; then
+  ok "§12 a facet the profile no longer declares stays and is listed; one it declares goes"
 else
-  bad "§12 a facet the profile no longer declares is left alone" "$(grep 'Data access' "$P12/.claude/commands/add-page.md")"
+  bad "§12 a facet the profile no longer declares stays" "$(block_of "$F12")"
 fi
 
-# ── § 13  the header names no framework path; a legacy header is rewritten in place ──────────
-# The legacy header told every installed agent to read `scripts/apply-anchors.sh` and
+# ── § 13  the generator's header goes, whatever release wrote it ─────────────────────────────
+# The oldest header told every installed agent to read `scripts/apply-anchors.sh` and
 # `.claude/_codebase-scan.md`, two paths an install does not have (learning KN-05: 341 anchor
 # headers on a real monorepo).
-say "§ 13  no framework path in the anchor header; a legacy header is migrated"
-if grep -q 'scripts/apply-anchors\.sh\|_codebase-scan\.md' "$P1/.claude/commands/add-page.md"; then
-  bad "§13 a fresh anchor names no framework path" "$(grep -m1 'Auto-populated' "$P1/.claude/commands/add-page.md")"
-else
-  ok "§13 a fresh anchor names no framework path"
-fi
+say "§ 13  no generator header stays in a block"
 P13="$TD/legacy-header"
-mkdir -p "$P13/src/app"; printf 'x\n' > "$P13/src/app/a.ts"; printf '{"name":"lh"}\n' > "$P13/package.json"
+mkdir -p "$P13/src/app"; printf 'x\n' > "$P13/src/app/page.ts"; printf '{"name":"lh"}\n' > "$P13/package.json"
 seed_setup "$P13" .claude .claude/commands src src/app
-seed_artifact "$P13" add-page
-bash "$ANCHORS" "$P13" --apply >/dev/null 2>&1
+printf '' | seed_long_artifact "$P13" add-page
+A13="$P13/.claude/commands/add-page.md"
 sed 's|^> Auto-populated by .*$|> Auto-populated by `scripts/apply-anchors.sh` from `.claude/codebase-profile.md` + `.claude/_codebase-scan.md`. Round-one floor.|' \
-  "$P13/.claude/commands/add-page.md" > "$TD/p13" && mv "$TD/p13" "$P13/.claude/commands/add-page.md"
-out13=$(bash "$ANCHORS" "$P13" --apply 2>&1)
-if ! grep -q 'scripts/apply-anchors\.sh' "$P13/.claude/commands/add-page.md" && printf '%s' "$out13" | grep -qE '^Legacy headers rewritten:[[:space:]]*1$'; then
-  ok "§13 the legacy header was rewritten and reported"
-else
-  bad "§13 the legacy header was rewritten and reported" "$(grep -m1 'Auto-populated' "$P13/.claude/commands/add-page.md")"
-fi
+  "$A13" > "$TD/p13" && mv "$TD/p13" "$A13"
 # a header shown inside a fenced example is documentation, never rewritten
-printf '\n```markdown\n> Auto-populated by `scripts/apply-anchors.sh` from x.\n```\n' >> "$P13/.claude/commands/add-page.md"
+printf '\n```markdown\n> Auto-populated by `scripts/apply-anchors.sh` from x.\n```\n' >> "$A13"
 bash "$ANCHORS" "$P13" --apply >/dev/null 2>&1
-if grep -q '^> Auto-populated by `scripts/apply-anchors.sh` from x\.$' "$P13/.claude/commands/add-page.md"; then
-  ok "§13 a fenced example header is left alone"
+if [ "$(grep -c 'Auto-populated' "$A13")" = 1 ] && grep -q '^> Auto-populated by `scripts/apply-anchors.sh` from x\.$' "$A13"; then
+  ok "§13 the oldest header went; a fenced example of it stayed"
 else
-  bad "§13 a fenced example header is left alone"
+  bad "§13 the oldest header went; a fenced example of it stayed" "$(grep 'Auto-populated' "$A13" | tr '\n' ' ')"
 fi
 
 # ── § 14  a corrupt marker set is reported and never written to ──────────────────────────────
@@ -681,7 +691,7 @@ if [ "$n14" -eq 3 ] && [ "$h14a" = "$h14b" ]; then
 else
   bad "§14 three corrupt files reported, none written" "$n14 reported; bytes $([ "$h14a" = "$h14b" ] && echo unchanged || echo CHANGED)"
 fi
-if printf '%s' "$out14" | grep -qE '^Marker-corrupt \(left alone\):[[:space:]]*3$'; then
+if grep -qE '^Marker-corrupt \(left alone\):[[:space:]]*3$' <<<"$out14"; then
   ok "§14 the summary counts them"
 else
   bad "§14 the summary counts them" "$(printf '%s' "$out14" | grep -i 'corrupt' | tail -1)"
@@ -721,35 +731,44 @@ esac
 # ── § 16  --check: writes nothing, needs no scan, exits 1 on a stale facet, 0 when current ──
 say "§ 16  --check reports stale anchors without writing, and passes when they are current"
 P16="$TD/check"
-mkdir -p "$P16/src/app"; printf 'export const a = 1\n' > "$P16/src/app/a.ts"; printf '{"name":"ck"}\n' > "$P16/package.json"
+mkdir -p "$P16/src/app"; printf 'export const a = 1\n' | tee "$P16/src/app/page.ts" > "$P16/src/app/endpoint.ts"; printf '{"name":"ck"}\n' > "$P16/package.json"
 seed_setup "$P16" src src/app
-seed_artifact "$P16" add-page; seed_artifact "$P16" review-changes
+seed_artifact "$P16" add-page; seed_artifact "$P16" add-endpoint
 bash "$ANCHORS" "$P16" --apply >/dev/null 2>&1
-rm -f "$P16/.claude/_codebase-scan.md"
+mv "$P16/.claude/_codebase-scan.md" "$TD/p16-scan"
 out16=$(bash "$ANCHORS" "$P16" --check 2>&1); rc16=$?
-if [ "$rc16" -eq 0 ] && printf '%s' "$out16" | grep -q '^anchors: current'; then
+if [ "$rc16" -eq 0 ] && grep -q '^anchors: current' <<<"$out16"; then
   ok "§16 a current project passes --check, with no Phase-0 scan on disk"
 else
   bad "§16 a current project passes --check" "rc $rc16: $(printf '%s' "$out16" | tail -3 | tr '\n' ' ')"
 fi
 sed -i.bak 's/^Vitest\.$/Jest with ts-jest./' "$P16/.claude/codebase-profile.md"; rm -f "$P16/.claude/codebase-profile.md.bak"
+bash "$ANCHORS" "$P16" --check >/dev/null 2>&1 \
+  && ok "§16 a corrected fact makes no block stale: none copies it" || bad "§16 a corrected fact makes no block stale"
+# an old long block IS stale; so is a pointer to a section that is gone
+printf '' | seed_long_artifact "$P16" add-page
+sed -i.bak '/^## Naming$/,/^$/d' "$P16/.claude/codebase-profile.md"; rm -f "$P16/.claude/codebase-profile.md.bak"
 h16a=$(cat "$P16"/.claude/commands/*.md | shasum)
 out16=$(bash "$ANCHORS" "$P16" --check 2>&1); rc16=$?
 h16b=$(cat "$P16"/.claude/commands/*.md | shasum)
-n16=$(printf '%s\n' "$out16" | grep -c '^  STALE ')
-if [ "$rc16" -eq 1 ] && [ "$n16" -eq 2 ] && [ "$h16a" = "$h16b" ]; then
-  ok "§16 a profile correction makes --check exit 1 naming both artifacts, and no byte is written"
+if [ "$rc16" -eq 1 ] && [ "$h16a" = "$h16b" ] \
+   && grep -q '^  STALE .*add-page.md  (long form: ' <<<"$out16" \
+   && grep -q '^  STALE .*add-endpoint.md  (the profile sections' <<<"$out16"; then
+  ok "§16 a long block and a pointer to a missing section are both STALE, and no byte is written"
 else
-  bad "§16 a profile correction makes --check exit 1" "rc $rc16, $n16 STALE, bytes $([ "$h16a" = "$h16b" ] && echo unchanged || echo CHANGED)"
+  bad "§16 a long block and a dead pointer are STALE" "rc $rc16, bytes $([ "$h16a" = "$h16b" ] && echo unchanged || echo CHANGED): $(printf '%s\n' "$out16" | grep STALE | tr '\n' ' ')"
 fi
+cp "$TD/p16-scan" "$P16/.claude/_codebase-scan.md"
+bash "$ANCHORS" "$P16" --apply >/dev/null 2>&1; bash "$ANCHORS" "$P16" --check >/dev/null 2>&1 \
+  && ok "§16 after --apply, --check passes" || bad "§16 after --apply, --check passes" "$(bash "$ANCHORS" "$P16" --check 2>&1 | grep STALE)"
 
 # ── § 17  --only limits the run to the kinds named ───────────────────────────────────────────
 say "§ 17  --only <kind> touches that kind alone"
 P17="$TD/only"
-mkdir -p "$P17/src/app" "$P17/.claude/agents"; printf 'export const a = 1\n' > "$P17/src/app/a.ts"; printf '{"name":"on"}\n' > "$P17/package.json"
+mkdir -p "$P17/src/app" "$P17/.claude/agents"; printf 'export const a = 1\n' | tee "$P17/src/app/page.ts" > "$P17/src/app/tenant.ts"; printf '{"name":"on"}\n' > "$P17/package.json"
 seed_setup "$P17" src src/app
 seed_artifact "$P17" add-page
-first_agent=$(find -L "$REPO_ROOT/templates/packs" -maxdepth 3 -path '*/agents/*.md' -type f ! -name '_*' 2>/dev/null | sort | head -1)
+first_agent=$(find -L "$REPO_ROOT/templates/packs" -maxdepth 3 -path '*/agents/tenant-isolation-reviewer.md' -type f 2>/dev/null | sort | head -1)
 cp "$first_agent" "$P17/.claude/agents/"
 bash "$ANCHORS" "$P17" --apply --only agents >/dev/null 2>&1
 if grep -q '^<!-- project-specific:start -->' "$P17/.claude/agents/$(basename "$first_agent")" \
@@ -764,120 +783,101 @@ else
   ok "§17 an unknown kind is refused"
 fi
 
-# ── § 18  idioms: a declaration with its path, never a heading; no extract file cited ────────
-say "§ 18  the idioms line names declarations with their paths; no extract file is cited"
+# ── § 18  the idioms line ────────────────────────────────────────────────────────────────────
+say "§ 18  the generator's idioms and placeholder lines go; one a person rewrote stays"
 P18="$TD/idioms"
-mkdir -p "$P18/src/db" "$P18/src/app"
-printf 'export abstract class BaseRepository<T> {}\n' > "$P18/src/db/base.repository.ts"
-printf 'export const a = 1\n' > "$P18/src/app/a.ts"; printf '{"name":"id"}\n' > "$P18/package.json"
-seed_setup "$P18" src src/db src/app
-cat > "$P18/.claude/_extracted-idioms.md" <<'IDI'
-# Extracted idioms — demo (apps/api)
-
-## Base classes
-- BaseRepository (src/db/base.repository.ts) — data access — 12 dependents
-- GhostBase (src/nowhere/ghost.ts) — gone — 0 dependents
-
-# BaseRepository<T> Pattern
-# NotAClass Pattern
-IDI
-seed_artifact "$P18" add-page
+mkdir -p "$P18/src/app"; printf 'export const a = 1\n' > "$P18/src/app/page.ts"; printf '{"name":"id"}\n' > "$P18/package.json"
+seed_setup "$P18" src src/app
+TAGGED='> - **Detected load-bearing idioms** (`_extracted-idioms.md`): `BaseRepository`'
+PLAIN='> - **Detected load-bearing idioms**: `BaseRepository` (`src/db/base.ts:3`), `Money` (`src/money.ts:1`)'
+printf '%s\n' "$TAGGED" '>' '> - **Stack placeholders pending**: 2 `<TBD:...>` token(s) in this file — Phase 4.6-DEEP / REFINE substitutes from `_extracted-codebase.md` / `_extracted-idioms.md`.' \
+  | seed_long_artifact "$P18" add-page
+printf '%s\n' "$PLAIN" | seed_long_artifact "$P18" fix-bug
+printf '%s\n' "$PLAIN" | seed_long_artifact "$P18" add-test
+printf '%s\n' "$PLAIN — extend BaseRepository, never Money" | seed_long_artifact "$P18" add-endpoint
+printf '%s\n' '> - **Detected load-bearing idioms**: `OnlyHere` (`src/only.ts:1`)' | seed_long_artifact "$P18" review-changes
 bash "$ANCHORS" "$P18" --apply >/dev/null 2>&1
-L18=$(grep -m1 'Detected load-bearing idioms' "$P18/.claude/commands/add-page.md" 2>/dev/null || true)
-case "$L18" in
-  *'Extracted idioms'*|*'NotAClass'*|*'GhostBase'*) bad "§18 only real declarations are named" "line is: $L18" ;;
-  *'`BaseRepository` (`src/db/base.repository.ts`)'*) ok "§18 only real declarations are named, each with its path" ;;
-  *) bad "§18 only real declarations are named" "line is: $L18" ;;
-esac
-if grep -q '_extracted-' "$P18/.claude/commands/add-page.md"; then
-  bad "§18 a fresh block cites no extract file" "$(grep -m1 '_extracted-' "$P18/.claude/commands/add-page.md")"
+if ! grep -q 'Detected\|_extracted-\|Stack placeholders' "$P18"/.claude/commands/{add-page,fix-bug,add-test}.md; then
+  ok "§18 the generated idioms and placeholder lines went"
 else
-  ok "§18 a fresh block cites no extract file"
+  bad "§18 the generated idioms and placeholder lines went" "$(grep -h 'Detected\|_extracted-\|Stack' "$P18"/.claude/commands/{add-page,fix-bug,add-test}.md | head -3 | tr '\n' ' ')"
 fi
-# a block written by the older generator cites the extract; the project no longer keeps it
-P18b="$TD/idioms-legacy"
-mkdir -p "$P18b/src/app"; printf 'export const a = 1\n' > "$P18b/src/app/a.ts"; printf '{"name":"il"}\n' > "$P18b/package.json"
-seed_setup "$P18b" src src/app
-cat > "$P18b/.claude/commands/add-page.md" <<'ART'
----
-name: add-page
-description: Fixture artifact.
----
-
-# add-page
-
-<!-- project-specific:start -->
-> Auto-populated by Refract's anchor generator (`/setup-project`) from `.claude/codebase-profile.md` + `.claude/_extracted-idioms.md`. Round-one floor.
->
-> - **Architecture** (`.claude/codebase-profile.md:3`): Feature-module architecture.
-> - **Detected load-bearing idioms** (`_extracted-idioms.md`): `BaseRepository`
-> - **Stack placeholders pending**: 2 `<TBD:...>` token(s) in this file — Phase 4.6-DEEP / REFINE substitutes from `_extracted-codebase.md` / `_extracted-idioms.md`.
-> - **Relevance UNCONFIRMED**: none.
-> Cite-able sources: `package.json`, top-level: `src/`.
-<!-- project-specific:end -->
-
-Do the thing.
-ART
-if bash "$ANCHORS" "$P18b" --check >/dev/null 2>&1; then
-  bad "§18 --check flags a block citing an extract the project does not keep"
+if grep -q 'extend BaseRepository, never Money$' "$P18/.claude/commands/add-endpoint.md" && grep -q 'OnlyHere' "$P18/.claude/commands/review-changes.md"; then
+  ok "§18 an idioms line with a person's words, or found in one artifact alone, stayed"
 else
-  ok "§18 --check flags a block citing an extract the project does not keep"
+  bad "§18 an idioms line that is not the shared generated one stayed" "$(grep -h 'Detected' "$P18"/.claude/commands/{add-endpoint,review-changes}.md | tr '\n' ' ')"
 fi
-bash "$ANCHORS" "$P18b" --apply >/dev/null 2>&1
-if grep -q '_extracted-' "$P18b/.claude/commands/add-page.md"; then
-  bad "§18 --apply drops the extract citations" "$(grep '_extracted-' "$P18b/.claude/commands/add-page.md" | head -2 | tr '\n' ' ')"
-elif grep -q '^> - \*\*Detected load-bearing idioms\*\*: `BaseRepository`$' "$P18b/.claude/commands/add-page.md"; then
-  ok "§18 --apply drops the extract citations and keeps the names"
-else
-  bad "§18 --apply drops the extract citations and keeps the names" "$(grep -m1 'Detected' "$P18b/.claude/commands/add-page.md")"
-fi
-if bash "$ANCHORS" "$P18b" --check >/dev/null 2>&1; then
+if bash "$ANCHORS" "$P18" --check >/dev/null 2>&1; then
   ok "§18 after --apply, --check passes"
 else
   bad "§18 after --apply, --check passes"
 fi
 
-
-# ── § 19  a facet line a person wrote is never overwritten; one the generator wrote is ────────
-# MEASURED on a real refresh: the re-anchor replaced the Testing and Error-handling facet of 209
-# blocks each with the profile's stale text — the project had corrected those lines by hand and
-# not the profile. A facet is the generator's only when its text is one the generator wrote: the
-# value recorded in `.claude/_anchor-manifest.tsv`, or a value some version of the profile gave
-# (git history — the other machine, with no manifest).
-say "§ 19  hand-written facets are kept and listed; generator-written ones are re-derived"
+# ── § 19  a facet line a person wrote stays until the profile holds it ────────────────────────
+# MEASURED on a real refresh: a project had corrected the Testing and Error-handling facet of 209
+# blocks by hand and not its profile, and a re-anchor put the stale text back. A facet is the
+# generator's only when the profile holds its text, some earlier version of the profile gave it (git
+# history), or an earlier run recorded writing it (`.claude/_anchor-manifest.tsv`).
+say "§ 19  hand-written facets are kept and listed; generator-written ones go"
 P19="$TD/handfacet"
-mkdir -p "$P19/src/app"; printf 'x\n' > "$P19/src/app/a.ts"; printf '{"name":"hf"}\n' > "$P19/package.json"
+mkdir -p "$P19/src/app"; printf 'x\n' > "$P19/src/app/page.ts"; printf '{"name":"hf"}\n' > "$P19/package.json"
 seed_setup "$P19" .claude .claude/commands src src/app
-seed_artifact "$P19" add-page
+printf '' | seed_long_artifact "$P19" add-page
 ( cd "$P19" && git init -q && git add -A && git -c user.email=t@t -c user.name=t commit -qm v1 )
-bash "$ANCHORS" "$P19" --apply >/dev/null 2>&1
 A19="$P19/.claude/commands/add-page.md"
-# a person corrects the Testing facet by hand; the profile is not corrected
-perl -pi -e 's{^(> - \*\*Testing\*\* \(`\.claude/codebase-profile\.md:[0-9]+`\): ).*$}{${1}Vitest units, and the e2e lane runs on the local database through bin/e2e-local.}' "$A19"
-# the profile changes two facets: Testing (hand-edited above) and Data access (generator-written)
+HAND19='Vitest units, and the e2e lane runs on the local database through bin/e2e-local.'
+perl -pi -e 's{^(> - \*\*Testing\*\* \(`\.claude/codebase-profile\.md:[0-9]+`\): ).*$}{${1}'"$HAND19"'}' "$A19"
+# recorded by an earlier run, and in no version of the profile
+perl -pi -e 's{^(> - \*\*Error handling\*\* \(`\.claude/codebase-profile\.md:[0-9]+`\): ).*$}{${1}Recorded text.}' "$A19"
+printf '.claude/commands/add-page.md\tError handling\t%s\n' "$(printf 'Recorded text.' | shasum | cut -c1-12)" > "$P19/.claude/_anchor-manifest.tsv"
+# the profile moved on: the block's Data access text is only in its history
 sed -e 's/^Vitest\.$/Vitest + Playwright./' -e 's/^One shared client\.$/MikroORM on Postgres 16./' \
   "$P19/.claude/codebase-profile.md" > "$TD/p19p" && mv "$TD/p19p" "$P19/.claude/codebase-profile.md"
 out19=$(bash "$ANCHORS" "$P19" --apply 2>&1)
-grep -qF 'Vitest units, and the e2e lane runs on the local database through bin/e2e-local.' "$A19" \
-  && ok "§19 the hand-written Testing facet survived the re-anchor" \
-  || bad "§19 hand-written facet overwritten" "$(grep 'Testing' "$A19")"
-grep -q 'Data access.*MikroORM on Postgres 16\.' "$A19" \
-  && ok "§19 the generator-written Data access facet was re-derived" \
-  || bad "§19 generator facet not re-derived" "$(grep 'Data access' "$A19")"
-printf '%s' "$out19" | grep -q 'HAND-KEPT .claude/commands/add-page.md .*Testing' \
+grep -qF "$HAND19" "$A19" && ok "§19 the hand-written Testing facet survived" \
+  || bad "§19 hand-written facet lost" "$(block_of "$A19")"
+grep -q '^> - \*\*Data access\*\*' "$A19" && bad "§19 a facet from the profile's history went" "$(grep 'Data access' "$A19")" \
+  || ok "§19 a facet from the profile's history went"
+grep -q 'Recorded text' "$A19" && bad "§19 a facet the manifest records went" || ok "§19 a facet the manifest records went"
+grep -q 'HAND-KEPT .claude/commands/add-page.md .*Testing' <<<"$out19" \
   && ok "§19 the run lists the kept facet" || bad "§19 HAND-KEPT not reported" "$(printf '%s' "$out19" | grep -i hand)"
 bash "$ANCHORS" "$P19" --check >/dev/null 2>&1 \
   && ok "§19 --check is current: a hand-written facet is not stale" \
   || bad "§19 --check reports the hand facet as stale" "$(bash "$ANCHORS" "$P19" --check 2>&1 | grep -E 'STALE|HAND')"
-# another machine: no manifest. A facet whose text an older profile gave is still the generator's.
-( cd "$P19" && git add -A && git -c user.email=t@t -c user.name=t commit -qm v2 )
-mv "$P19/.claude/_anchor-manifest.tsv" "$TD/p19-manifest.bak"
-sed 's/^MikroORM on Postgres 16\.$/MikroORM on Postgres 17./' "$P19/.claude/codebase-profile.md" > "$TD/p19p" \
-  && mv "$TD/p19p" "$P19/.claude/codebase-profile.md"
+# the profile takes the person's text: the copy goes, and the record nobody needs is put away
+sed "s|^Vitest + Playwright\.\$|$HAND19|" "$P19/.claude/codebase-profile.md" > "$TD/p19p" && mv "$TD/p19p" "$P19/.claude/codebase-profile.md"
 bash "$ANCHORS" "$P19" --apply >/dev/null 2>&1
-grep -q 'Data access.*MikroORM on Postgres 17\.' "$A19" && grep -qF 'bin/e2e-local.' "$A19" \
-  && ok "§19 without a manifest, profile history tells the generator's line from the person's" \
-  || bad "§19 history fallback" "$(grep -E 'Data access|Testing' "$A19")"
+if ! grep -q '^> - \*\*Testing\*\*' "$A19" && [ ! -f "$P19/.claude/_anchor-manifest.tsv" ]; then
+  ok "§19 once the profile holds the text, the copy and the old record go"
+else
+  bad "§19 once the profile holds the text, the copy goes" "$(block_of "$A19"; ls "$P19/.claude")"
+fi
+
+# ── § 22  a subject that is not here gets no block ─────────────────────────────────────────────
+# MEASURED on a 13-file API: 245 files got a block, 213 of them saying only "UNCONFIRMED" or citing
+# `first` and `start`, words of the description; and a block put before a `## ` inside a ``` fence
+# was invisible to every reader, so each run added one more.
+say "§ 22  no subject here, no block; an empty old block goes; a fenced heading is not a heading"
+P22="$TD/no-subject"
+mkdir -p "$P22/src/app"; printf 'export const first = 1; const start = 2\n' > "$P22/src/app/page.ts"; printf '{"name":"ns"}\n' > "$P22/package.json"
+seed_setup "$P22" src src/app
+seed_artifact "$P22" add-endpoint; seed_artifact "$P22" fix-bug
+sed 's/^description: .*/description: Finds the first start of a page./' "$P22/.claude/commands/fix-bug.md" > "$TD/p22" && cp "$TD/p22" "$P22/.claude/commands/fix-bug.md"
+cp "$P22/.claude/commands/add-endpoint.md" "$TD/p22-endpoint"
+printf -- '---\nname: add-page\n---\n\n```markdown\n## An example\n```\n\nDo the thing.\n' > "$P22/.claude/commands/add-page.md"
+printf '' | seed_long_artifact "$P22" add-module
+m22=$(bash "$ANCHORS" "$P22/" --missing 2>&1)   # a trailing slash is the same repo
+grep -q '^  MISSING commands/add-page' <<<"$m22" && grep -q '^missing: 1$' <<<"$m22" \
+  && ok "§22 --missing lists the one file whose subject is here" || bad "§22 --missing lists the one file whose subject is here" "$(printf '%s' "$m22" | tail -4 | tr '\n' ' ')"
+bash "$ANCHORS" "$P22" --apply >/dev/null 2>&1
+cmp -s "$TD/p22-endpoint" "$P22/.claude/commands/add-endpoint.md" && cmp -s "$TD/p22" "$P22/.claude/commands/fix-bug.md" \
+  && ok "§22 no subject here, or only words of the description: as shipped" || bad "§22 no subject here: as shipped"
+! grep -q 'project-specific' "$P22/.claude/commands/add-module.md" && grep -rq 'add-module' "$P22"/.claude/backups/anchors-*/_removed-blocks.txt \
+  && ok "§22 a block with nothing but generator lines went, and is recorded" || bad "§22 an empty old block went and is recorded" "$(block_of "$P22/.claude/commands/add-module.md")"
+[ "$(sed -n '4p' "$P22/.claude/commands/add-page.md")" = '<!-- project-specific:start -->' ] \
+  && ok "§22 the block stands above the fenced example, not in it" || bad "§22 the block stands above the fenced example" "$(head -12 "$P22/.claude/commands/add-page.md" | tr '\n' '|')"
+h22=$(cat "$P22"/.claude/commands/*.md | shasum); bash "$ANCHORS" "$P22" --apply >/dev/null 2>&1
+[ "$h22" = "$(cat "$P22"/.claude/commands/*.md | shasum)" ] && ok "§22 a second run changes no byte" || bad "§22 a second run changes no byte"
 
 # ── § 5  every cited directory must resolve on disk, in every fixture above ──────────────
 say "§ 5  every emitted citation resolves on disk"
@@ -886,8 +886,8 @@ for pair in "$P1" "$P2" "$P3" "$P4" "$P6"; do
   for f in "$pair"/.claude/commands/*.md; do
     [ -f "$f" ] || continue
     v=$(cite_of "$f")
-    case "$v" in *'<'*) continue ;; esac
-    printf '%s' "$v" | tr ',[:space:]' '\n\n' | tr -d '`' | grep -v '^$' | while IFS= read -r d; do
+    [ -n "$v" ] || continue
+    printf '%s\n' "$v" | tr ',' '\n' | while IFS= read -r d; do
       [ -d "$pair/${d%/}" ] || { printf '  FAIL §5 %s cites %s which does not exist\n' "${f#$TD/}" "$d"; exit 1; }
     done || bad "§5 $(basename "$pair") citations resolve"
   done
@@ -943,8 +943,8 @@ if [ "${leaks20:-x}" = "15" ] && [ "$kinds20" = "orders/unknownThing×5 pkg/Vend
 else
   bad "§20 the leak verdicts changed" "leaks=${leaks20:-none} kinds=[$kinds20]"
 fi
-if [ "$finds20" -eq 1 ]; then
-  ok "§20 one find walks the tree for 10 basename citations across 5 artifacts"
+if [ "$finds20" -le 2 ]; then   # the leak scan's own, and one of apply-anchors.sh --missing
+  ok "§20 the tree is walked at most twice for 10 basename citations across 5 artifacts"
 else
   bad "§20 the tree is walked once per citation, not once per run" "find walked the target ${finds20:-0} time(s)"
 fi
@@ -983,6 +983,57 @@ if [ "$l20b" = "lib/OnlyInCopy.ts " ]; then
 else
   bad "§20b src/worktrees/ and .claude/worktrees" "leaks: [$l20b]"
 fi
+
+# ── § 21  short, specific to the kind, and honest when the profile is empty ───────────────────
+say "§ 21  at most 60 words, the right profile sections per kind, exit 3 with none"
+P21="$TD/short"
+mkdir -p "$P21/src/app"; for i in page endpoint migration flaky error; do printf 'export const a = 1\n' > "$P21/src/app/$i.ts"; done; printf '{"name":"sh"}\n' > "$P21/package.json"
+seed_setup "$P21" src src/app
+for n in flaky-test-hunt add-migration add-page triage-errors add-endpoint; do seed_artifact "$P21" "$n"; done
+bash "$ANCHORS" "$P21" --apply >/dev/null 2>&1
+max21=0
+for f in "$P21"/.claude/commands/*.md; do w=$(block_of "$f" | wc -w | tr -d ' '); [ "$w" -gt "$max21" ] && max21=$w; done
+[ "$max21" -gt 0 ] && [ "$max21" -le 60 ] && ok "§21 the longest block is $max21 words" || bad "§21 the longest block is at most 60 words" "$max21"
+for pair in 'flaky-test-hunt:Testing' 'add-migration:Data access' 'add-page:Architecture' 'triage-errors:Error handling' 'add-endpoint:Architecture'; do
+  n="${pair%%:*}"; s="${pair#*:}"
+  grep -qF "**Project facts**: read § $s" "$P21/.claude/commands/$n.md" && ok "§21 $n → § $s" \
+    || bad "§21 $n → § $s" "$(grep 'Project facts' "$P21/.claude/commands/$n.md")"
+done
+A21=$(bash "$ANCHOR_AUDIT" "$P21" --strict --quiet --stdout 2>/dev/null) && ok "§21 the auditor passes the blocks the writer wrote" \
+  || bad "§21 the auditor passes the blocks the writer wrote" "$(printf '%s\n' "$A21" | grep -E '\*\*anchor|→' | head -3 | tr '\n' ' ')"
+# the profile gains a web part and a web section: a UI artifact is sent there
+sed 's/^PascalCase components\.$/PascalCase components in the web app./' "$P21/.claude/codebase-profile.md" > "$TD/p21" && cp "$TD/p21" "$P21/.claude/codebase-profile.md"
+bash "$ANCHORS" "$P21" --apply >/dev/null 2>&1
+grep -qF 'read § Architecture and § Naming (the web part) in' "$P21/.claude/commands/add-page.md" \
+  && ok "§21 a UI command is sent to the web part of the two sections" || bad "§21 the web part" "$(grep 'Project facts' "$P21/.claude/commands/add-page.md")"
+printf '\n## 6. Frontend\nReact.\n' >> "$P21/.claude/codebase-profile.md"
+bash "$ANCHORS" "$P21" --apply >/dev/null 2>&1
+grep -qF 'read § Frontend and § Architecture in' "$P21/.claude/commands/add-page.md" \
+  && ok "§21 a UI command is sent to the web section once there is one" || bad "§21 the web section" "$(grep 'Project facts' "$P21/.claude/commands/add-page.md")"
+# a person's own pointer wording is theirs
+sed 's/^> - \*\*Project facts\*\*.*/> - **Project facts**: the money rules are in `ai\/money.md`; the rest is in `.claude\/codebase-profile.md`./' \
+  "$P21/.claude/commands/triage-errors.md" > "$TD/p21" && cp "$TD/p21" "$P21/.claude/commands/triage-errors.md"
+bash "$ANCHORS" "$P21" --apply >/dev/null 2>&1; bash "$ANCHORS" "$P21" --check >/dev/null 2>&1; rc21=$?
+[ "$rc21" -eq 0 ] && cmp -s "$TD/p21" "$P21/.claude/commands/triage-errors.md" \
+  && ok "§21 a pointer a person reworded is kept and is not stale" || bad "§21 a pointer a person reworded is kept" "$(grep 'Project facts' "$P21/.claude/commands/triage-errors.md")"
+# nothing in the profile: exit 3, its message, and an audit that refuses the empty block
+P21Z="$TD/zero"
+mkdir -p "$P21Z/src/app"; printf 'export const a = 1\n' > "$P21Z/src/app/page.ts"; printf '{"name":"z"}\n' > "$P21Z/package.json"
+seed_setup "$P21Z" src src/app; seed_artifact "$P21Z" add-page
+printf '# Codebase profile\n\n## Notes\nnothing yet\n' > "$P21Z/.claude/codebase-profile.md"
+out21=$(bash "$ANCHORS" "$P21Z" --apply 2>&1); rc21=$?
+if [ "$rc21" -eq 3 ] && grep -q '^ERR: anchor blocks were built from ZERO resolved profile facts' <<<"$out21" \
+   && grep -q '5 of 5 anchor facts did not resolve' <<<"$out21"; then
+  ok "§21 a profile with no fact: exit 3 and its message"
+else
+  bad "§21 a profile with no fact: exit 3 and its message" "rc $rc21: $(printf '%s' "$out21" | tail -4 | tr '\n' ' ')"
+fi
+bash "$ANCHOR_AUDIT" "$P21Z" --strict --quiet --stdout >/dev/null 2>&1 \
+  && bad "§21 the auditor refuses the block that names no section" || ok "§21 the auditor refuses the block that names no section"
+seed_setup "$P21Z" src src/app
+bash "$ANCHORS" "$P21Z" --apply >/dev/null 2>&1
+bash "$ANCHOR_AUDIT" "$P21Z" --strict --quiet --stdout >/dev/null 2>&1 \
+  && ok "§21 once the profile is written, a re-run fills the pointer" || bad "§21 once the profile is written, a re-run fills the pointer" "$(block_of "$P21Z/.claude/commands/add-page.md")"
 
 say ""
 say "anchor-citation fixtures: $pass passed, $fail failed"

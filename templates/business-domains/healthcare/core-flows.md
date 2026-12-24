@@ -1,214 +1,64 @@
-# Healthcare — core flows
+# Healthcare: core flows
 
-The flows every clinical software must support. P1 is "without these, you can't open the doors." P2 is "you'll lose the practice as a customer." P3 is "differentiator vs incumbent EHRs."
+## Arrive
 
-## P1 — must-have for v1
+Find the person by at least two facts → if unsure, a human decides → insurance checked **today** → consents → in. A wrong match is worse than a double record.
 
-### 1. Patient registration + insurance verification
-The intake gate. Wrong here = denied claims downstream.
+## See and write
 
-```
-Front desk receives patient (new or returning)
-  → match against MPI (master patient index) — DOB + name + last4 SSN; manual review if fuzzy match
-  → if new: create patient record with MRN
-  → capture demographics + addresses + emergency contact
-  → capture insurance card (front + back image)
-  → run real-time eligibility check (270/271 transaction or payer API)
-  → display: active? copay? deductible remaining? authorization required?
-  → capture consent forms (treatment, NPP acknowledgment, financial responsibility)
-  → patient flagged ready for clinical
-```
+Open one patient, name and birth date always in view → history, medicines, allergies → findings → decision → orders → sign.
 
-Key invariants:
-- MRN never reused, never edited (issue corrections via merge, not overwrite).
-- Eligibility check stamped with date + payer response code; re-run if stale (>24h).
-- Consent acknowledgment requires signature + timestamp + version of NPP at time of signing.
-- Idempotency on patient creation — duplicate prevention via demographic hash.
+- Signing locks. Later: an addendum with name and time.
+- A trainee's note waits for the supervisor and is not billed before.
+- Copied text is marked as copied.
+- Drafts of others are visible as drafts.
 
-### 2. Appointment scheduling
-```
-Patient or staff requests slot
-  → check provider availability (block schedule, lunch, off days)
-  → check resource availability (exam room, equipment if procedure)
-  → reserve slot (status=requested)
-  → if requires authorization: pre-auth workflow before confirming
-  → confirm slot (status=confirmed)
-  → send reminders (text/email/call) per patient preference + per practice rules (24h, 1h)
-  → patient arrives → status=arrived → encounter created from slot
-  → no-show → status=no_show → optional fee + rebook prompt
-```
+## Prescribe
 
-Self-scheduling adds: consent-to-text capture, blocked appointment types (new patient must call), insurance verification before confirm.
+Choose → checks: allergy, other medicines, dose by weight, age and kidneys, pregnancy → sign → send → pharmacy confirms.
 
-### 3. Encounter documentation (SOAP note)
-The chart note is the legal record. Edits after signing are forbidden.
+- **Checks run before signing**, on current data. If the check service is down, say so; never show "no problem".
+- Overriding a severe warning needs a reason.
+- Cancelling is a message to the pharmacy. Deleting here changes nothing there.
+- Controlled medicines: stronger sign-in, own rules, often a look in a state register.
 
-```
-Provider opens encounter
-  → reviews chart (problem list, meds, allergies, recent labs)
-  → captures chief complaint
-  → SUBJECTIVE — patient narrative
-  → OBJECTIVE — vitals + exam findings
-  → ASSESSMENT — diagnoses (ICD-10) added to problem list if new
-  → PLAN — orders (Rx, labs, imaging, referrals) + follow-up
-  → reviews + signs note (cryptographic attestation: user + timestamp + IP)
-  → note locked; addenda only path for changes
-  → coding (CPT) finalized → claim queued
-```
+## Order and result
 
-Key invariants:
-- Allergy + drug interaction check fires when Rx is added to plan (NOT after signing).
-- Co-signing required for residents/students by attending — chart cannot be billed until co-signed.
-- Time-spent fields populated for time-based E/M coding (>50% counseling rule).
-- Note signed in <72h or compliance flag (CMS expectations).
-- Signed notes are immutable; corrections via addendum that references original.
+Order → sample → result → right patient, right order → who must see it → **seen** → acted on → patient told.
 
-### 4. e-Prescribing
-```
-Provider chooses medication during encounter
-  → search drug DB (RxNorm)
-  → drug allergy check vs patient allergies — block on severe match, warn on moderate
-  → drug-drug interaction check vs current med list
-  → dosage check (weight-based for peds; renal function for many)
-  → formulary check via patient's insurance (preferred? PA required?)
-  → prescription drafted with sig, qty, refills, DAW
-  → for controlled substances: EPCS two-factor auth required (DEA mandate)
-  → patient's preferred pharmacy retrieved
-  → SureScripts NCPDP transmission to pharmacy
-  → pharmacy responds with received/dispensed (RxFill notification — opt-in by pharmacy)
-  → if cancel needed: CancelRx transaction (NOT just delete the order)
-```
+- A list of orders without results.
+- Critical value: call a person, note who took it, escalate if nobody does. Open until a prescriber has seen it.
+- Corrected: tell again, louder.
+- If the orderer is away, someone else gets it.
 
-Key invariants:
-- Controlled substance (Schedule II-V) ALWAYS via EPCS — paper Rx illegal in most states post-2023.
-- Schedule II: no refills allowed, ever.
-- Prescriber NPI + DEA on every transmission; expired DEA blocks send.
-- Sig must be human-readable AND structured (FHIR `Dosage` or NCPDP SIG segments).
+## Hand over
 
-### 5. Lab order + result
-```
-Provider orders lab during encounter
-  → choose tests by LOINC (or panel that maps to LOINC list)
-  → ABN (Advance Beneficiary Notice) prompt if Medicare + non-covered
-  → order routed to lab (HL7 ORM, or FHIR ServiceRequest, or interface to LIS)
-  → specimen collected → label/requisition printed/transmitted
-  → lab performs test
-  → result returned (HL7 ORU or FHIR Observation)
-  → result auto-filed to patient chart with abnormal flag
-  → provider review queue populated
-  → provider reviews + writes interpretation note
-  → result released to patient portal (Cures Act: must be released without delay; no provider-blocking holds except per state-specific exceptions)
-  → critical/panic values: page provider immediately + document acknowledgment
-```
+Discharge, referral, shift: medicines compared, open results named, next step has an owner. **Most harm happens here.**
 
-### 6. Billing claim 837/835
-```
-Encounter signed → coder reviews CPT/ICD pairing → scrubber checks
-  → claim built per CMS-1500 (professional) or UB-04 (institutional)
-  → 837P/I transmitted to clearinghouse → forwarded to payer
-  → payer 277CA acknowledgment (accepted/rejected with edits)
-  → adjudication → 835 ERA returned with payments + adjustments
-  → ERA auto-posted: contractual adjustment, patient responsibility, denial codes
-  → patient statement generated for residual responsibility (after secondary if any)
-  → denials routed to denial management worklist
-  → appeals filed where appropriate (within payer's filing limit; 90-180 days typical)
-```
+## Emergency access
 
-## P2 — keep the practice
+Closed record → "emergency" and reason → in at once → someone checks later, every time.
 
-### 7. Refill request handling
-- Pharmacy sends RefillRequest (RxRenewalRequest in NCPDP).
-- Routed to provider or designee per protocol (chronic meds delegable; controlled never delegable).
-- Approve / deny / change — response transmitted within 24h or pharmacy follows up with patient.
-- New Rx generated with new fill quantity + refills.
+## Bill (US)
 
-### 8. Referral coordination
-- Referral order → eligibility/auth check vs receiving specialty.
-- Records package sent (labs, recent notes, imaging) to specialist.
-- Receiving specialist's note returned → filed to referring provider's review queue.
-- Loop closed when consult note received and reviewed.
+Signed visit → codes → check → claim → accepted? → payment or denial → fix or appeal in time → second insurer, if any → patient's part. Denied and rejected differ: the second never arrived.
 
-### 9. Patient portal
-- Secure messaging (provider-patient) — must comply with timely-response expectations.
-- Lab results visible (timing per Cures Act + state law).
-- Visit summaries downloadable (CCDA or FHIR bundle).
-- Appointment self-scheduling, prescription refill request, bill pay.
-- Proxy access (parent for minor, caregiver for elderly) with explicit authorization.
+## Patient's own access
 
-### 10. Denial management
-- Daily denial worklist by reason code (CARC/RARC).
-- Appeal templates per payer.
-- Track appeal outcome + filing-limit timer per claim.
+Results and notes soon, in plain words, with whom to ask. Parent, teenager, carer: each sees another part, by age and law.
 
-### 11. Care gaps + quality reporting
-- Identify patients overdue for screenings (mammogram, colonoscopy, A1C, etc.).
-- MIPS / MACRA / HEDIS measures computed automatically.
-- Gap-closure outreach lists for staff.
+## Merge and unmerge
 
-## P3 — differentiator
+Two records are one person: link, keep both sources, tell connected systems. Must be reversible.
 
-### 12. Population health + chronic disease registries
-- Diabetes registry (last A1C, BP, foot exam).
-- Hypertension control rates.
-- Risk stratification (HCC scoring for ACOs).
+## System down
 
-### 13. Telehealth
-- Video integrated into encounter UI; recording with consent capture.
-- Geofencing — provider must be licensed in the state where patient is located AT TIME OF VISIT.
-- Different CPT codes (99421-99423 vs in-person 99213-99215); place-of-service code (02 telehealth, 10 from home).
+Read-only copy, paper forms, entering later with **both** times: done and typed.
 
-### 14. CDS (Clinical Decision Support)
-- Hard stops vs warnings vs FYIs.
-- Alert fatigue is real — track override rate; suppress noisy rules.
-- USCDI v3 + USCDI+ data classes integrated.
+## Cannot be undone
 
-### 15. Interop — FHIR R4 APIs
-- Bulk export (Flat FHIR / $export) for analytics partners.
-- SMART on FHIR app launch (third-party integrations).
-- TEFCA participation for nationwide exchange.
+A medicine given · a result told · data disclosed · a signed note · a wrong merge acted on.
 
-### 16. Direct messaging (Direct Trust)
-- Provider-to-provider secure email-style messaging via DIRECT protocol.
-- Common for referrals, transition of care.
+## Must be safe to repeat
 
-## Specific concerns
-
-### Break-glass workflow
-Emergency override of consent restrictions (e.g., patient unconscious; clinician needs sealed psych/SUD record).
-- Requires reason + supervisor co-sign + automatic post-event audit notification to compliance.
-- All access logged + visible to patient/representative on request.
-
-### Patient merge
-Two records for same person (common after marriage, MRN reissue).
-- Soft-merge (alias linkage) vs hard-merge (data unification).
-- Audit trail preserves original records; reversible for 30+ days.
-- Insurance, claims, prescriptions all reattributed.
-
-### Patient unmerge
-Mistaken merge → unmerge restores both records.
-
-## Webhooks / interfaces the system must produce
-
-- ADT (admission/discharge/transfer) — A04 register, A08 update, A40 merge, A11 cancel.
-- ORU — outbound results to referring providers.
-- DFT — charge/billing events.
-- FHIR Subscription notifications (modern equivalent).
-- ePrescribing: NEWRX, RXCHG, RXRENEW, RXFILL, CANRX.
-- Claim: 837P, 837I.
-
-## Webhooks / interfaces the system must consume
-
-- Eligibility: 270/271 (or payer real-time API).
-- Claim status: 276/277.
-- Remittance: 835.
-- Lab: ORM/ORU via interface engine (Mirth, Rhapsody, Cloverleaf) or FHIR.
-- Pharmacy: NCPDP SCRIPT messages from SureScripts.
-- Patient device data (FHIR Observation, Apple HealthKit, Google Fit).
-
-## Idempotency-critical endpoints
-
-- `POST /encounters/:id/sign` — re-sign must be no-op; never produces second signature.
-- `POST /prescriptions/:id/transmit` — duplicate transmissions = duplicate dispenses.
-- `POST /claims/:id/submit` — submitting twice triggers payer duplicate rejection (J1 code).
-- Webhook handlers for HL7/FHIR — same message delivered multiple times under at-least-once semantics.
-- `POST /patients/merge` — must produce same outcome on retry.
+Every message in: result, admission, prescription answer · orders · prescriptions sent · signing · merge · claims · reminders.

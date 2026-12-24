@@ -1,228 +1,63 @@
-# Real estate — compliance + legal
+# Real estate: compliance
 
-Real estate is regulated by federal + state + MLS contractual layers. Penalties for Fair Housing alone are 7-figure + reputational. License loss = no business.
+Checked 2026-12. **All of it is local: country, state, often city.** Keep rules as data by place and date.
 
-## Federal — Fair Housing Act (42 U.S.C. § 3601, 1968)
+## Fair treatment
 
-The defining federal statute. Recent enforcement aggressive.
+- US: no preference or refusal by race, colour, religion, national origin, sex, family with children, disability; states and cities add more, such as housing vouchers. It covers **adverts, filters, ranking, ad targeting and tenant scores**. Describe the house, not who should live there.
+- UK: Equality Act; England also bars refusing children or benefits. EU: by country, not verified.
+- Same questions, same order, same limits for each applicant; keep the reasons.
+- Refused because of a report: in the US a notice naming its source.
 
-### Protected classes
-Race, color, religion, national origin, sex (including sexual orientation + gender identity per Bostock + 2021 HUD guidance), familial status (presence of children), disability.
+## Agents
 
-State + local often add: age, marital status, source of income (Section 8), military status, ancestry.
+Licence for person and office, by place; shown in adverts. Whose agent, and what they earn, in writing.
 
-### What's prohibited
-- Refusing to sell/rent.
-- Different terms/conditions.
-- Discriminatory advertising.
-- Steering (directing toward/away from areas based on protected class).
-- Blockbusting (inducing sale via class-based fear).
-- Disability accommodations refused.
-- Algorithmic discrimination (HUD's 2023 guidance + Algorithmic Accountability — applies to AI matching, search ranking, ad targeting).
+- US: since August 2024, after a settlement, buyers sign an agreement before touring with an agent using a member database, and that database shows no pay offered to the buyer's agent. Rules on early marketing differ by database: check locally.
+- US home loans: no reward between agent, lender, title firm for sending customers; broker splits are allowed (12 CFR 1024.14).
+- US: known defects in writing; lead paint notice for homes before 1978, sale and let.
+- Use of shared listing data is by contract: which fields, credit, how fresh, who may see sold prices and owners.
 
-### Discriminatory language in listings
-- "Walking distance to church" (religion proxy).
-- "Family-friendly", "perfect for kids" (familial status).
-- "Empty nesters", "active adult community" (familial/age).
-- "Master bedroom" → use "primary" (cultural shift; not statutory but expected).
-- "Exclusive neighborhood", "safe area", "good schools" — racial proxies in case law.
-- "English-speaking" (national origin).
+## Adverts
 
-Build NLP filter scanning descriptions before publish.
+- EU: energy class and figure in the advert.
+- **Saudi Arabia**: advert licence with number shown, removed when done (rules of May 2026).
+- UK: leaving out key facts breaks consumer law (April 2025). The old trade guidance is withdrawn.
+- Edited photos: say so.
 
-### Steering via search filters
-- Don't expose filters that proxy protected classes.
-- "Schools rated 8+" — racially correlated; use neutral data with disclaimer.
-- Avoid "demographics" filters in any consumer-facing search (often pulled from data partners; remove).
-- Don't recommend listings based on user's name, language preference, or zip-code-derived demographic.
+## Letting
 
-### Penalties
-- HUD: up to $25,597 per violation (1st), $63,990 (2nd), $127,981 (3rd, 7-year window) — 2024 figures.
-- DOJ: civil suits + enforcement.
-- Private right of action — actual + punitive damages + attorney's fees.
+| Place | What |
+|---|---|
+| **England** | since 2026-05-01: no eviction without a reason, tenancies run on without end date, at most one month's rent in advance, no offer above the advertised rent. Landlord database follows in stages from late 2026 |
+| **Saudi Arabia** | leases registered on Ejar. In Riyadh rents are frozen for five years from 2025-09-25 |
+| **US** | by state: deposit limits, days to return, rent control, notices |
+| **EU** | strong tenant protection, by country; many cities limit rent |
+| **Emirates, Egypt and others** | own registers and rent laws; not verified here |
 
-## Equal Credit Opportunity Act + ECOA / Reg B
+Deposits: apart, or in a protected scheme, returned by a set day; fines are multiples.
 
-- Discrimination in mortgage credit prohibited.
-- Affects lender partnerships, pre-qual integrations.
-- Adverse action notices required.
+## Short stays
 
-## RESPA (Real Estate Settlement Procedures Act, 12 USC 2601)
+EU since 2026-05-20: where a state registers hosts, the platform shows and checks the number and reports stays monthly. City limits on nights go on top.
 
-- **Section 8** — kickbacks for referrals prohibited (between settlement service providers: lenders, title, inspectors, agents).
-- Affiliated business arrangements require written disclosure.
-- Marketing service agreements (MSAs) heavily scrutinized; CFPB enforcement.
-- Co-marketing arrangements need to reflect actual fair-market-value services.
+## Money
 
-## TILA-RESPA Integrated Disclosure (TRID)
+- Client money apart, compared monthly at least.
+- **Laundering**: agents in the UK and EU identify customers and owners behind firms. US: the federal report on cash purchases by firms was struck down in March 2026 and is under appeal.
+- US home loan: final costs shown at least 3 business days before closing.
+- US: foreign seller, the buyer usually holds back 15% of the price for tax.
 
-For federally-related mortgage transactions:
-- **Loan Estimate** within 3 business days of application.
-- **Closing Disclosure** delivered ≥3 business days before consummation.
-- Tolerance categories on fee changes; recalculation if exceeded.
-- Cure provisions if disclosed wrong.
+## Data
 
-## Anti-Money Laundering (FinCEN)
+Applicants send pay slips and identity papers: ask late, only from the likely one, delete the rest soon. Location in photos: remove. Door codes and cameras: record of who, short.
 
-- **Geographic Targeting Order (GTO)** — currently covers ≥12 metropolitan areas (Manhattan, Miami, LA, SF, etc.) — title companies must report all-cash residential purchases ≥$300k by legal entities.
-- **Beneficial ownership disclosure** (CTA / Corporate Transparency Act 2024).
-- 2024 final rule expanding to non-financed transfers in residential real estate by some entities.
-- Title agents are reporters; brokers must support data collection.
+US sales calls and texts: do-not-call lists, 8:00 to 21:00 local, stop within 10 business days. Automatic or recorded ones: written consent, apart from the terms, wording and time kept (47 CFR 64.1200).
 
-## Consumer Financial Protection Bureau (CFPB)
+## Signing
 
-- Consumer complaint database scanning real estate agents.
-- Lender partnership rules.
-- "Mini-Miranda" disclosures on debt collection (rare in resale; common in property management).
+Electronic is fine for many contracts; deeds often need a notary or paper.
 
-## State licensing (real estate commissions)
+## Keep
 
-Each state has a real estate commission with its own rules. Key dimensions vary:
-
-### License requirements
-- Pre-license education hours (60-150).
-- Continuing education annually (some states).
-- Sponsoring broker required.
-- Background check.
-- Errors & Omissions insurance (required in most).
-
-### Agency relationships
-- **Designated agency** (state-dependent): one broker, one agent reps buyer, another agent reps seller.
-- **Dual agency** disclosed in writing — illegal in some states (FL real estate practitioners can't be dual agents in residential).
-- **Transaction broker** (FL default, CO option) — neutral, non-fiduciary.
-- **Customer vs Client** distinction — customer = no fiduciary; client = fiduciary.
-
-### Disclosure obligations
-- **Material defects** — disclose known defects to buyer.
-- **Stigmatized property** — meth lab, deaths, hauntings — varies by state on disclosure requirement.
-- **Lead paint** — federal disclosure for pre-1978 properties.
-- **Property condition disclosure form** (state-specific seller-completed form).
-- **Megan's Law** notification (state-specific).
-- **Natural hazard zones** (CA NHD, FL flood, etc.).
-
-### Advertising
-- License # in all advertising (state-varies which formats).
-- Brokerage name displayed.
-- "Equal Housing Opportunity" required.
-- Team names regulated (must clearly identify under brokerage).
-- Personal logos vs brokerage logos prominence rules.
-
-## MLS rules (contractual, per MLS)
-
-Each MLS = a private organization with binding rules on members.
-
-### Common MLS requirements
-- Listing must enter MLS within 1 business day of marketing (no off-MLS for >1d unless specific exemption).
-- Photos of listing only — no plagiarism from other listings.
-- Status updates required within 1-2 business days.
-- Co-broke compensation offered to buyer brokers (post-NAR settlement August 2024: rules changing — listings DON'T offer compensation in MLS; negotiated outside).
-- Display of MLS information governed by IDX/VOW agreement.
-- Citations + fines for violations ($100-$5000 typical per).
-
-### NAR Settlement (August 2024) impact
-- Buyer's representation written agreement required before showing.
-- Broker compensation NO LONGER advertised in MLS.
-- Buyer compensation negotiated separately; many models emerging.
-- Compliance dates: August 17, 2024.
-
-### IDX/VOW
-- IDX = display of other brokers' listings on your site (public).
-- VOW = display with sold data + more detail to registered users (with seller opt-in).
-- Both have rules on what fields display, attribution, refresh frequency, removal of sold/withdrawn.
-- DMCA takedown if non-member uses MLS data.
-
-## Privacy
-
-### CCPA / CPRA (California)
-- Brokers/agents capturing California consumer data subject.
-- Right to know, delete, opt-out of sale.
-- Sensitive personal info category (precise geolocation, ethnicity, health).
-
-### GDPR
-- If marketing to EU, consent + DPA.
-- Transfer mechanism (SCCs) for US receipt of EU data.
-
-### State-specific privacy
-- Texas, Virginia, Colorado, Connecticut, Utah enacted comprehensive laws 2023-2024.
-- Real estate often "non-exempt" data.
-
-### TCPA (Telephone Consumer Protection Act)
-- SMS to mobile requires prior express written consent.
-- Robocall + autodial restrictions.
-- Do Not Call list compliance for cold calls.
-- Quiet hours (8am-9pm local).
-- $500-$1500 per violation.
-
-### CAN-SPAM
-- Opt-out within 10 days.
-- Sender identification.
-- Subject line not misleading.
-
-## Real estate-specific privacy
-
-- **Owner name privacy** — public-record names; some MLSs don't display on consumer-facing.
-- **Showing visitor data** — visitor sign-ins → leads. Disclosure that data is collected + shared with seller/agent.
-- **Smart-lockbox data** — entry events; tied to agent identity.
-
-## Cybersecurity + wire fraud
-
-- **Wire fraud is THE crime** in real estate — phishing on closing emails redirecting funds.
-- $300M+/year FBI estimates.
-- DMARC/DKIM/SPF on email domains mandatory for serious operations.
-- Out-of-band wire verification scripts at every step.
-- Cyber liability insurance pricing reflects industry risk.
-
-## Disability accommodations
-
-- **ADA Title III** — websites serving public must be accessible (case law applies).
-- WCAG 2.2 AA target.
-- Reasonable accommodation in property showings.
-
-## Property type specific
-
-### Rentals
-- **Fair Credit Reporting Act (FCRA)** — tenant screening reports.
-- Adverse action notice required if denied based on screening.
-- **Local rent control** — varies wildly (NYC, SF, LA, Berkeley, NJ).
-- **Source of income** protected class in many cities (Section 8 vouchers).
-- **Security deposit limits + return timing** — state law; failure to return triggers penalties (up to 3x in some).
-
-### Commercial
-- Less consumer protection; more contract-driven.
-- ADA accessibility critical for tenant build-outs.
-
-### New construction
-- Builder warranty laws (state-specific).
-- Coastal disclosure (FL, NC, SC).
-- HOA disclosure documents (CC&Rs).
-
-### Foreign nationals
-- **FIRPTA** — withholding 15% on sale by foreign person; title agent withholds.
-- **Treaty-based exemptions** filed with IRS Form 8288-B.
-
-## Recordkeeping
-
-- Transaction file: 3-7 years (state-varies).
-- Trust accounts (escrow): rigorous segregation + monthly reconciliation; commission audit common.
-- Email + SMS records: 3 years typical for marketing audit.
-- License renewal + CE: state-managed; agents responsible.
-
-## Common compliance gaps in v1
-
-- Description editor allows "great for families" without flag.
-- Search filter "luxury communities" reads as racial proxy.
-- AI-generated listing copy producing protected-class language.
-- Login required to see crime stats but not gun ownership; app appears to steer.
-- TCPA consent UI buried; no version + timestamp captured.
-- Lead source attribution lost after first session; ad spend ROI fiction.
-- Wire instructions sent in transaction email without warning banner.
-- IDX display of sold prices to anonymous users (MLS rules require registration).
-- Stale listings flagged sold by manual workflow; no auto-suppress.
-- E&O insurance expiry not blocking listing/closing actions.
-- Agent license expiry not blocking actions.
-- CFPB-flagged lender kickback workflow disguised as "marketing services agreement" without fair-market-value documentation.
-- No DMCA takedown procedure for unauthorized listing use by competitors.
-- Cookie consent absent for international visitors.
-- MLS auto-suppress on expire missing — listings stay live past MLS rules.
-- Photo dedup absent — broker uses MLS photos from other agent's listing.
-- Co-broke compensation field still in MLS post-NAR settlement.
+Deals, client money, identity checks: differs by country, not verified here.

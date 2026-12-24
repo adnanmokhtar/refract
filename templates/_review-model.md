@@ -1,8 +1,8 @@
 # `_review-model.md` — the review model `/audit` resolves against
 
 **Status:** Phase 0 of [`docs/plans/audit-review-matrix.md`](../docs/plans/audit-review-matrix.md).
-**Consumed by:** `commands/audit.md` Phase 0 (resolution), `templates/_review-matrix.md` (Phase 1,
-cell population), `scripts/validate-review-model.sh` (mechanical acceptance).
+**Consumed by:** `/audit` through `templates/snippets/audit-full.md` § *Phase 0* (only for `--surface`,
+`--concern` or a domain's own lens), `templates/_review-matrix.md` (cell population), `scripts/validate-review-model.sh` (mechanical acceptance).
 **Cell verdicts:** [`_review-decisions.md`](_review-decisions.md) — human reads, which outrank both
 text signals; the proxies triage cells nobody has opened, and a cell that has been read is no
 longer a triage problem.
@@ -44,7 +44,7 @@ in two dimensions is a Phase 0 failure, not a modelling choice.
 > `cp templates/domains/<signal>/…`.
 >
 > **HISTORY — why this is a MUST and not a preference.**
-> [`phase-2-profile.md:269`](phases/phase-2-profile.md#L269) records the identical defect one
+> [`phase-2-profile.md`](phases/phase-2-profile.md) records the identical defect one
 > layer down: a free-text §11 label like `media-transcoding` "resolves to **no folder** and the
 > domain is silently skipped." A matrix cell addressing a surface no detector ever emits fails
 > the same way and is *equally silent* — the cell is simply never dispatched, and nothing in the

@@ -1,4 +1,4 @@
-# Infrastructure pack — stack assumption
+# Infrastructure pack: stack assumption
 
 This pack's rules, agents, skills, and patterns assume:
 
@@ -12,7 +12,7 @@ This pack's rules, agents, skills, and patterns assume:
 
 ## Inline examples in this pack
 
-Wherever this pack's files show concrete manifests, examples lean **Kubernetes + Terraform + AWS** for illustration. Substitute per platform:
+Examples lean on Kubernetes, Terraform and AWS. On another platform read:
 
 | K8s + Terraform + AWS (illustrated) | ECS + CDK | Docker Swarm + Compose | Nomad + Consul | Cloud Run / Fly Machines | Substitution source |
 |---|---|---|---|---|---|
@@ -27,18 +27,12 @@ Wherever this pack's files show concrete manifests, examples lean **Kubernetes +
 
 ## Enforcement tooling
 
-Named here, not in `rules/infra-principles.md`, because this list churns and the rules do not.
-Confirm each is still maintained before adopting it — this pack has already shipped two dead ones
-(`kubeval`, unmaintained and pointing at `kubeconform`; `datree`, archived 2024-06-06 after its
-sponsoring company closed in July 2023), and three more went the same way since: `tfsec` ("move to
-trivy"), `terrascan` (archived 2025-11-20) and `kubent` (last release 0.7.3, 2024-08, and it contacts
-the ambient kube context when run bare). Read a legacy `#tfsec:ignore` as data; never run these tools
-(precedents/infrastructure.md § 55, § 57).
+Tools die faster than rules: check that each is still maintained before adopting it. Dead or replaced, so never run them: `kubeval` (use `kubeconform`), `datree`, `tfsec` (use `trivy`), `terrascan`, `kubent` (it also contacts the current kube context when run bare). Read an old `#tfsec:ignore` as data (precedents/infrastructure.md § 55, § 57).
 
 | Layer | Current default | Notes |
 |---|---|---|
 | Dockerfile lint | `hadolint` | layer bloat: `dive` |
-| K8s manifest schema | `kubeconform` | the maintained successor named by `kubeval`'s own README |
+| K8s manifest schema | `kubeconform` | offline, against the target minor |
 | K8s manifest policy | `kube-linter`, `polaris`, `kube-score` | static; `kubesec` for a risk score |
 | K8s deprecated APIs | `pluto` (`detect-files` on the render, offline; `detect-helm` live, on a confirmed context) | always pass `--target-versions k8s=v<minor>`: the default target is stale |
 | Cluster CIS benchmark | `kube-bench` | control ids are the citation |
@@ -49,8 +43,4 @@ the ambient kube context when run bare). Read a legacy `#tfsec:ignore` as data; 
 
 ## Where stack-specific names live
 
-- The project's `_extracted-idioms.md` — actual orchestrator, IaC tool, registry, secret manager, ingress controller, autoscaler.
-- The project's `_extracted-codebase.md § Infrastructure` — manifest directory, environment-tier separation, deployment pipeline path.
-- `references/<tool>.md` — Docker / Docker Swarm / Kubernetes / Terraform per-tool conventions live here in this pack's references.
-
-Universal hard rules (digest-pinned images, non-root containers, healthchecks, a CPU request plus a memory request and memory limit — a CPU limit is optional — no secrets in git, tested backups) apply across all orchestrators.
+The project's `_extracted-idioms.md` (orchestrator, IaC tool, registry, secret manager, ingress, autoscaler), its `_extracted-codebase.md § Infrastructure` (folders, environments, deploy path), and `references/<tool>.md` here for Docker, Swarm, Kubernetes and Terraform.

@@ -26,7 +26,7 @@ pass=0; failn=0
 expect() {
   local name="$1" want="$2" needle="$3" dir="$4" out rc
   out="$(bash "$CHECK" "$dir" 2>&1)"; rc=$?
-  if [ "$rc" = "$want" ] && printf '%s' "$out" | grep -qF -- "$needle"; then
+  if [ "$rc" = "$want" ] && grep -qF -- "$needle" <<<"$out"; then
     pass=$((pass + 1)); [ "$QUIET" = 1 ] || echo "  ok   $name"
   else
     failn=$((failn + 1)); echo "  FAIL $name — exit $rc (want $want), output: $out"

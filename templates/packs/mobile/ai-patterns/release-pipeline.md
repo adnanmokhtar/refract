@@ -1,228 +1,77 @@
 ---
 name: release-pipeline
-description: Pattern — mobile release engineering. Identity separation across dev/beta/prod, signing material held by CI and never the repo, symbol upload as a build step, beta track before production, staged rollout with a halt criterion, and the dated store gates that block an upload. Platform file names live in references/; the discipline here is platform-neutral.
+description: "Pattern: from a tag to people's phones. Separate dev, beta and production apps, signing keys held by CI, crash symbols uploaded with the build, beta first, a small share first, and a written reason to stop."
 kind: ai-pattern
 pack: mobile
 ---
 
 # Pattern: Release pipeline
 
-> **Hard rule:** Every build that reaches a human is produced by CI from a tagged commit, signed with material CI holds and the repository never contains, and uploads its **debug symbols** in the same job that produced the binary. Every production release goes to a **beta track first** and then to a **staged rollout with a written halt criterion**. A build signed on a laptop, a signing key committed to the repository, a release with no symbol upload, or a rollout with no stated condition for halting it, is forbidden.
+> **Hard rule.** CI builds every release from a tag, signs it with keys the repository never holds, and uploads the crash symbols in the same job. It goes to testers first, then to a small share, with a stop rule written before it starts. An installed version cannot be taken back.
 
-**When to apply**
-- Setting up the first CI build, the first beta distribution, or the first store submission.
-- Planning a rollout, a phased release, or a hotfix path.
-- Adding a step that produces or consumes signing material, provisioning, or store credentials.
-- Onboarding a second developer — the moment "it builds on my machine" stops being a viable release process.
+**Use it** from the first CI build on. **Not** for whether the store accepts the content (`@app-store-reviewer`), JavaScript updates (`ota-updates`) or servers (devops pack).
 
-**When NOT to apply**
-- What a reviewer will accept or reject in the app itself — `@app-store-reviewer` owns the content and metadata verdict.
-- Delivering a JS-layer fix between store releases — `ota-updates` owns that mechanism and its native boundary.
-- Which server contract change is safe for old clients — `mobile-api-contract`.
-- Generic service deployment, container builds, or infrastructure — the `devops` pack. Mobile release engineering is different work: the artefact is signed, distributed by a third party, reviewed by a human, and installed at the user's discretion.
+**Cite:** the job and the tag, where the keys are, the symbol upload line, the stop rule, and for any store date its row in `store-compliance-scan`.
 
-**Halt conditions / mandatory cites**
-- Any release claim MUST cite the **CI job** that produced the binary and the **tag or commit** it was built from. A build whose provenance is a developer's machine cannot be reproduced or audited; reject.
-- Any signing step MUST cite where the material lives — a secret store, not the repository. A key, keystore, provisioning profile, or API key found under version control is a **blocker**, not a finding; reject and rotate.
-- Any release MUST cite the **symbol upload step** at `<path:line>` in the CI config. Without it every production crash is an unreadable stack trace.
-- Any staged rollout MUST cite its **halt criterion** — the metric and the threshold at which a human stops it. "Watch the dashboards" is not a criterion.
-- Any store-gate claim (target API level, SDK version, testing prerequisite) MUST cite the platform page that publishes it, with its date. An uncited deadline is a fabrication; reject.
-- Hand-wave grep on `etc.`, `...`, `appears to`, `roughly` is forbidden when claiming a release pipeline is complete.
-
-> **Project-specific block** — Phase 4.6 fills this from `.claude/_extracted-codebase.md § Mobile` + the CI config.
+> **Project-specific block** (Phase 4.6 fills it from `.claude/_extracted-codebase.md § Mobile` and the CI config)
 >
-> - **CI provider + release workflow**: `<file path>`
-> - **Build identities**: `<dev / beta / prod bundle ids + application ids>`
-> - **Signing material location**: `<secret store name — never a repo path>`
-> - **Beta distribution**: `<TestFlight group(s) / Play testing track(s) / internal distribution>`
-> - **Symbol upload step**: `<file path:line>`
-> - **Rollout policy**: `<staged percentages used by this project + the halt criterion>`
-> - **Store account type**: `<organization / personal — decides whether the closed-testing prerequisite applies>`
+> - **Release workflow**: `<file path>`
+> - **App ids**: `<dev / beta / prod>`
+> - **Keys are in**: `<secret store>`
+> - **Testers**: `<TestFlight groups / Play tracks>`
+> - **Symbol upload**: `<file:line>`
+> - **Rollout steps and stop rule**: `<…>`
+> - **Store account**: `<organization / personal, created when>`
 
-## Why this pattern matters
+## Three apps, not one with a flag
 
-Mobile release engineering is a day-one problem that looks like a launch-week problem, and both readings produce a failure.
+Dev, beta and production have different **ids**, so they sit side by side and never share push tokens, keychain, database or links. One app that switches servers at run time ends with a test push on a customer's phone.
 
-**Deferring it** is the common one. The first build is made on a laptop, the certificate lives in a developer's keychain, the keystore is in the repository "temporarily", and the first production crash arrives as `a.b.a` with no mapping file to un-mangle it. Every one of those is cheap to set up before there is an app and expensive to retrofit after there is a user base — and the store gates in this pattern have *dates*, which means the retrofit happens under a deadline you did not choose.
+## Keys
 
-**Gold-plating it** is the other pole and it is real: a matrix build across six device profiles, three notification channels and a release-notes generator, for an app with no users. The floor below is deliberately small. It is the set of things whose absence costs you a release or a debuggable crash, and nothing else.
+- **Android:** Play App Signing holds the signing key; yours is only the upload key, and Google can replace it if lost ([Play](https://support.google.com/googleplay/android-developer/answer/9842756)).
+- **Apple:** certificates, profiles and an App Store Connect API key, all in CI's secret store.
+- One found in the repository: replace it now, then remove it. The template `debug.keystore` is not one.
+- Fewer people can release than can merge.
 
-The thing that makes this pack's problem different from server deployment: **you cannot roll back an install.** Halting a rollout stops distribution; it does not retrieve the version already on someone's phone.
+## The job
 
-## Identity separation
+```yaml
+on: { push: { tags: ['v*'] } }
+concurrency: { group: mobile-release, cancel-in-progress: false }
+jobs:
+  android:
+    steps:
+      - run: ./gradlew bundleRelease -PversionCode=${{ github.run_number }}   # one source for the number
+      - run: ./scripts/upload-mapping.sh app/build/outputs/mapping/release/mapping.txt   # fails the job
+      - run: bundle exec fastlane supply --track internal --aab app/build/outputs/bundle/release/app-release.aab
+```
 
-Three build identities, separated at the platform's identifier level — not by a flag, a scheme name, or an environment variable.
+**Symbols belong to the build.** Without the dSYM files or `mapping.txt` a crash reads `a.b.a` ([Android](https://developer.android.com/studio/build/shrink-code), [Crashlytics](https://firebase.google.com/docs/crashlytics/get-deobfuscated-reports)). A failed upload fails the job. Keep them as long as anyone may still run that version.
 
-| Identity | Points at | Installed alongside production? |
-|---|---|---|
-| **dev** | Local or staging services, verbose logging, debug tooling enabled | Yes — distinct identifier, distinct icon |
-| **beta** | Production-shaped services (or a dedicated pre-prod), production logging | Yes — distinct identifier |
-| **prod** | Production only | — |
+## Store dates
 
-Why identifier-level separation and not a runtime flag: push tokens, keychain entries, local databases, deep-link registrations and analytics identities are all keyed by the app identifier. A single identity switching environments at runtime cross-contaminates all of them, and the first symptom is usually a test push landing on a real user's phone.
+They are kept once, in `store-compliance-scan` § The dated store gates. Put those that apply on the release calendar. One more, visible in no file: a **personal Play account created after 2023-11-13** needs a closed test with 12 testers for 14 days in a row before production ([Play](https://support.google.com/googleplay/android-developer/answer/14151465)). Find out in week one.
 
-Consequences to accept up front: three sets of push credentials, three deep-link configurations, three store/console entries where the platform requires one. That is the cost of never wondering which backend the crashing build was pointed at.
+## Testers first
 
-## Signing material never lives in the repository
+Also for one line. TestFlight: 100 internal, 10,000 external testers, 90 days per build, and the first build for external testers is reviewed ([Apple](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview)). They find what only real phones show: upgrading over the old version, push, links, permission dialogs.
 
-The rule is absolute and its enforcement is mechanical: CI holds the material in a secret store; the repository holds only the *reference* to it.
+## A small share first
 
-- **Android** — Play App Signing splits the key you can lose from the key you cannot. Google holds the app signing key and "uses this key to sign the final APKs delivered to users' devices"; you hold an upload key that you "use… to sign your app bundle before uploading it to the Play Console. Google uses it to verify your identity." The asymmetry is the point: "If compromised or lost, Google can reset this key for you" ([Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756)). Enrol at first release; retrofitting is possible but is a step nobody wants under time pressure.
-- **Apple** — certificates, provisioning profiles, and an App Store Connect API key for automated upload. All three belong in the CI secret store. The API key in particular is what removes a human's credentials from the release path.
-- **Both** — a leaked signing credential is a rotation event, not a cleanup task. Treat any occurrence in version control as a blocker, rotate, and then fix the pipeline that allowed it.
-- **Restrict who can release.** The set of people who can publish to production should be smaller than the set who can merge, and it should be a deliberate list rather than whoever set up the account.
+- You choose the steps; Play raises nothing by itself ([Play](https://support.google.com/googleplay/android-developer/answer/6346149)). Write yours above.
+- **Stop rule:** which number, which limit, over how long, who decides.
+- Watch the **new version alone**; the average hides it.
+- Stopping gives it to nobody new. Those who have it keep it: plan the next version at once.
 
-## The dated store gates
+## Which way to fix
 
-These are not advice. They are dated conditions that block an upload, and they are the class of thing a new project discovers at the worst possible moment.
+Server, then a switch, then an OTA update, then the store: take the first that can carry the change. Native code, a permission or an SDK needs the store.
 
-**The dates live once, in `store-compliance-scan` § The dated store gates (this pack)** — the Apple toolchain, SDK and deployment floors, required-reason APIs and third-party SDK manifests, age-rating answers, the Play target API and its extension window, Data safety, foreground-service declarations, the Play Billing Library floor, 16 KB page sizes (which bind every app carrying NDK libraries, directly or through an SDK — so every React Native, Flutter, Expo and Capacitor build — and are proved by **rebuilding**, not by a manifest flag), and the scheduled Play vitals and Restore Credentials thresholds. Each row there carries its in-force date, its axis and the primary page with the date it was read. This pattern used to keep a second, *planning* copy of the same table; two copies of a date are one correction that lands in only one place, so it now points there. Put every row that applies to this app on the release calendar with its days remaining.
+## Mistakes
 
-One gate is release planning only, so it is kept here rather than in the scan (no file in the repository can show it):
+- A build from someone's laptop. A key committed "for now". Version numbers typed in two places.
+- Straight to production, to everyone. "We will watch it" as the stop rule, or a limit invented during the incident.
+- A store date found on the day of submission.
 
-| Gate | What it says | Source |
-|---|---|---|
-| **Play closed-testing prerequisite (personal accounts created after 2023-11-13)** | The requirement applies to personal — not organization — developer accounts **created after November 13, 2023**. For those, production access requires a closed test with "a minimum of 12 testers who have been opted in continuously for at least 14 days", and "Testers who opt in, test for fewer than 14 days, and then opt out do not count toward the requirement." | [Play closed testing](https://support.google.com/googleplay/android-developer/answer/14151465) |
-
-**Who owns these dates.** `store-compliance-scan` holds them and probes the shipped configuration against them; `@app-store-reviewer` re-reads the live pages and quotes them at review time. This pattern owns the *calendar*: these dates change the release schedule months before a build is ever uploaded.
-
-**The closed-testing row is a schedule dependency, not a checklist item.** If the account is a personal one created after 2023-11-13, the launch date cannot be earlier than the day the continuous-testing window closes — and the window only starts once twelve real testers have opted in. Discover this in week one, not in launch week. Whether the account is personal or an organization is therefore a **release-planning input**, which is why it appears in the project-specific block above.
-
-## Beta before production
-
-Every production release has been on a beta track first. No exceptions for "it's a one-line fix" — one-line fixes are disproportionately represented in emergency rollbacks.
-
-- **Apple / TestFlight** — internal testing covers "up to 100 App Store Connect users with access to your content"; external testing covers "up to 10,000 people". "You can test a build for up to 90 days" and "your build becomes unavailable for testers after 90 days." Note the review step: "When you add the first build of your app to a group, the build gets sent to App Review to make sure it follows the App Review Guidelines. A review is required only for the first build" ([TestFlight overview](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview)). That first-build review is a schedule item people forget when planning a beta.
-- **Google Play** — internal, closed, and open testing tracks, promoted upward. For personal accounts the closed track is also a *prerequisite*, per the gate table above.
-- **What beta is for:** catching what only real devices and real accounts reveal — install-over-upgrade paths, push on real hardware, deep links from real clients, permission dialogs in the real system language. It is not a substitute for tests; it is the only place some categories of bug exist.
-- **Give beta a feedback channel that reaches the repository.** A crash reported in a chat thread and never filed is a crash you ship.
-
-## Staged rollout and the halt criterion
-
-- **Never publish to 100% at once.** The blast radius of a bad build is the entire installed base, and there is no recall.
-- **Percentages are yours to choose.** Google Play documents that "when you roll out a release, you select the percentage of users who will receive your rollout" and that "your app's staged rollout percentage won't increase automatically" — it prescribes **no canonical ladder** ([staged rollouts](https://support.google.com/googleplay/android-developer/answer/6346149)). A project that uses a fixed ladder should record it in the project-specific block as *its own convention*, not as a platform rule.
-- **Write the halt criterion before the rollout starts.** The metric, the threshold, the observation window, and who is allowed to call it. Deciding mid-incident produces the wrong answer slowly.
-- **Halting is containment, not reversal.** "When you halt a staged rollout, no additional users will receive the app version in your existing staged rollout. Users who already received the app version in your staged rollout version will remain on that version" (same source). Plan the forward fix at the same time you plan the halt.
-- **Watch the version you just shipped, not the aggregate.** A crash rate that looks fine across all versions can hide a new build failing badly at a small rollout percentage. Segment by app version or the rollout tells you nothing.
-- **Do not start a rollout you will not be present for.** A staged rollout with nobody watching is a slower way to ship to everyone.
-
-## Symbols are part of the build
-
-Symbol upload belongs in the job that produced the binary. Not a manual step, not "we'll upload them if we need them" — the binary and its symbols are produced together and only together are they reproducible.
-
-- **Apple platforms** — crash reporting "automatically processes your debug symbol (dSYM) files to give you deobfuscated and human-readable crash reports"; the build setting must produce them (Debug Information Format set to DWARF with dSYM File), and "when an upload fails, Crashlytics displays a 'Missing dSYM' alert in the Firebase console" ([Crashlytics deobfuscated reports](https://firebase.google.com/docs/crashlytics/get-deobfuscated-reports)). Treat that alert as a build failure, not a notification.
-- **Android** — the shrinker "shortens the names of classes, fields, and methods (for example, `com.example.MyActivity` could become `a.b.a`)", and the documentation warns that "enabling app optimization makes stack traces difficult to understand, especially if R8 renames class or method names" ([shrink your app](https://developer.android.com/studio/build/shrink-code)). The `mapping.txt` produced by that build is what makes production stack traces readable; upload it with the release and retain it per release.
-- **Retain per release, forever-ish.** A crash reported against a version from eight months ago needs that version's symbols. Symbols deleted with the CI workspace are gone.
-
-## Store-release, kill-switch, or OTA
-
-Three delivery mechanisms with different latencies and different rules. Pick deliberately.
-
-| Situation | Mechanism | Why |
-|---|---|---|
-| Native change, new dependency, permission change, SDK bump | Store release | Nothing else can deliver it, and the store's rules say so (`ota-updates` owns the boundary). |
-| A feature is misbehaving and can be turned off | Kill switch / remote config | Fastest, reversible, no review. `mobile-api-contract` owns the flag discipline. |
-| JS-layer bug fix within reviewed scope | OTA update | Faster than a release; constrained by what the store permits. `ota-updates` owns it. |
-| Server can absorb the fix | Server change | Reaches everyone, including versions you could not otherwise fix — subject to the additive rule in `mobile-api-contract`. |
-
-**Prefer the mechanism that reaches the most installs fastest and is easiest to reverse** — which usually means the server, then the flag, then OTA, then the store. Reach for the store release when the others genuinely cannot carry the change, not by default.
-
-## Adapt to the codebase
-
-| Concern | What to look for, whatever the stack |
-|---|---|
-| Release workflow | A CI workflow triggered by a tag, not by a push to a branch |
-| Version + build number | Derived in CI from the tag or run number, never hand-edited in two places |
-| Signing | A secret-store reference; a decrypt step scoped to the release job |
-| Symbols | An upload step in the same job as the build |
-| Beta distribution | An automated upload to the platform's beta track on every tagged build |
-| Release notes | Generated from the tag range, not written from memory at submission time |
-
-Cross-platform toolchains bundle several of these behind one command; native projects wire them individually. The steps are the same either way — the file names differ, and platform-specific file names, commands, and credential types belong in this pack's per-platform files under `references/`, not here.
-
-## Detectors (cite-or-halt)
-
-1. **Signing material in the repository.**
-   - BAD: a keystore, `.p12`, `.mobileprovision`, `.p8`, or a password in a properties file under version control.
-   - GOOD: only a reference to a secret-store entry.
-   - `git ls-files | grep -niE "\.(keystore|jks|p12|pem|p8|mobileprovision|cer)$"` and `rg -n -i -e 'storePassword|keyPassword|ASC_KEY|API_KEY' -g '*.properties' -g '*.gradle*' -g '*.plist' .` — any hit is a blocker; rotate. (The template `debug.keystore` is not one: `precedents/mobile.md` § 48.)
-2. **No CI release workflow.**
-   - BAD: releases produced locally; no workflow file references a store upload.
-   - GOOD: a tag-triggered workflow that builds, signs, uploads symbols, and distributes to beta.
-   - `rg --files --hidden -g '.github/workflows/*.{yml,yaml}' -g '.gitlab-ci.yml' -g 'bitrise.yml' -g 'codemagic.yaml' -g '**/fastlane/Fastfile' -g 'eas.json' .` — no line printed is the finding; otherwise read the release job.
-3. **Missing symbol upload.**
-   - BAD: a release job that builds and uploads a binary but never uploads dSYMs or `mapping.txt`.
-   - GOOD: symbol upload in the same job, and a failure there fails the build.
-   - `rg -n -i --hidden -e 'dSYM|upload-symbols|mapping\.txt|uploadCrashlyticsMappingFile|sentry-cli' -g '.github/**' -g '**/fastlane/**' -g '**/ci/**' -g '*.{yml,yaml,gradle,kts,sh}' -g '!**/node_modules/**' .` — read the release job the hit sits in.
-4. **Shared identity across environments.**
-   - BAD: one bundle id / application id for every environment, switched by a runtime flag.
-   - GOOD: distinct identifiers per identity, so both can be installed side by side.
-   - `rg -n -e 'applicationId|PRODUCT_BUNDLE_IDENTIFIER|bundleIdentifier' -g '*.{gradle,kts,pbxproj,xcconfig}' -g 'app.json' -g 'app.config.*' -g '!**/node_modules/**' .`
-5. **Direct-to-production release path.**
-   - BAD: the release job publishes to the production track with no beta step and no rollout percentage.
-   - GOOD: beta track first; production behind a staged rollout.
-   - Read the release job's target track / destination.
-6. **No halt criterion recorded.**
-   - BAD: a rollout policy that says "monitor" with no metric and no threshold.
-   - GOOD: metric, threshold, window, and owner written down before the rollout.
-   - Read the project-specific block above; absence is the finding.
-7. **Version number edited by hand in more than one place.**
-   - BAD: version strings in a manifest, a project file, and a package file, drifting apart.
-   - GOOD: one source, propagated by the build.
-   - `rg -n -e 'versionName|versionCode|MARKETING_VERSION|CURRENT_PROJECT_VERSION|"version":|^version:' -g '*.{gradle,kts,pbxproj,xcconfig}' -g 'package.json' -g 'pubspec.yaml' -g '!**/node_modules/**' .`
-
-## Closure verbs
-
-- **Separate** the three build identities at the platform identifier level.
-- **Move** every piece of signing material into the CI secret store, and rotate anything that was in the repository.
-- **Automate** the release from a tag so no binary is built on a laptop.
-- **Upload** symbols in the job that produced the binary, and fail the build when it fails.
-- **Route** every release through a beta track before production.
-- **Stage** the production rollout and **write** its halt criterion before starting.
-- **Record** the store account type and the gate dates that apply to it.
-- **Derive** the version and build number from one source.
-
-## Anti-patterns
-
-- **The laptop release** — reproducible only by one person, on one machine, with one keychain. It works until that person is unavailable, which is exactly when a hotfix is needed.
-- **The temporary keystore commit** — never temporary. Rotation is the only remedy.
-- **Symbols as a follow-up task** — the first production crash is when you discover the mapping file for that build no longer exists.
-- **One identity for all environments** — cross-contaminated push tokens, keychain entries and analytics, and no way to install beta beside production.
-- **Full-rollout by default** — the entire installed base as the canary group, with no recall.
-- **A halt criterion invented during the incident** — the thresholds get set to whatever makes the current number look acceptable.
-- **Discovering a store gate at submission** — the target-API gate (in `store-compliance-scan`'s table) and the closed-testing gate above have dates; they are plannable, and only ever painful when they are not planned.
-- **Treating a halted rollout as a rollback** — the users who already updated are still on the bad build; the forward fix is still required.
-- **A beta group of one** — the developer who wrote the change is the worst available tester of it.
-
-## Boundary
-
-This pattern owns **how a build becomes a release**: identity separation, signing custody, symbol upload, beta gating, staged rollout, and the dated store gates that block an upload.
-
-It does not own: whether the app's content and metadata will pass review (`@app-store-reviewer`); the JS-layer delivery mechanism and what it may contain (`ota-updates`); which server change is safe for shipped clients (`mobile-api-contract`); the permission and privacy declarations themselves (`permissions` — this pattern owns the *deadline* by which they must exist); bundle and binary size (`optimize-bundle`); platform-specific command names and credential types (this pack's `references/`).
-
-The `devops` pack owns service deployment and infrastructure. It does not currently own mobile release engineering, and this pattern is where that work belongs until it does.
-
-## Related
-
-- `@app-store-reviewer` — runs before submission; this pattern gets the artefact to the point where submission is possible.
-- `ota-updates.md` — the other delivery mechanism, with its own boundary rules; the decision table above routes between them.
-- `mobile-api-contract.md` — kill switches and version gates are the fast alternatives to a store release.
-- `permissions.md` — the declarations the dated gates enforce.
-- `app-lifecycle.md` — a staged rollout is watched through crash and stability data, which is only readable if lifecycle-related crashes are symbolicated.
-- `optimize-bundle` (command) — binary size is measured against store limits before submission.
-- `device-harness` (skill) — installs and drives a build on a real device or simulator before it reaches a beta tester.
-
-## Sources
-
-- Apple, [upcoming requirements](https://developer.apple.com/news/upcoming-requirements/) — Xcode/SDK floor and age-rating dates.
-- Apple, [privacy updates for App Store submissions](https://developer.apple.com/news/?id=3d8a9yyh) — required-reason API enforcement.
-- Apple, [third-party SDK requirements](https://developer.apple.com/support/third-party-SDK-requirements/) — privacy manifests and signatures.
-- Apple, [TestFlight overview](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview) — tester counts, 90-day build window, first-build review.
-- Google Play, [target API level requirements](https://developer.android.com/google/play/requirements/target-sdk) — dates, levels, and the extension.
-- Google Play, [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469) — the form is required of every app.
-- Google Play, [closed testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465) — 12 testers, 14 continuous days.
-- Google Play, [staged rollouts](https://support.google.com/googleplay/android-developer/answer/6346149) — percentage selection and what halting does.
-- Google Play, [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756) — app signing key vs upload key.
-- Android, [foreground service types](https://developer.android.com/develop/background-work/services/fgs/service-types) — Play Console declaration.
-- Android, [shrink your app](https://developer.android.com/studio/build/shrink-code) — obfuscation and the mapping file.
-- Firebase, [get deobfuscated crash reports](https://firebase.google.com/docs/crashlytics/get-deobfuscated-reports) — dSYM processing and the missing-dSYM alert.
+**Next to it:** `permissions` (declarations), `mobile-api-contract` (switches, versions), `/optimize-bundle` (size), `device-harness`.

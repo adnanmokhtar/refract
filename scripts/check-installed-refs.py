@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """check-installed-refs.py — an installed artifact names only commands and rules this project has.
 
-Usage:  check-installed-refs.py <target-repo> [--json]
-Exit:   0  every `/command` and `.claude/rules/<x>.md` an installed artifact names resolves
-        1  at least one does not; each is printed as `file:line  ref  — why`
+Usage:  check-installed-refs.py <target-repo> [--json | --record]
+Exit:   0  every `/command` and `.claude/rules/<x>.md` an installed artifact names resolves or is recorded
+        1  at least one is neither; each is printed as `file:line  ref  — why`
         2  usage
+
+--record writes one `UNRESOLVED-REF <file> <ref>` row per open reference into
+`.claude/_phase-4-6-decisions.md`: the reader knows the command is not here and which pack brings it.
 
 WHY. A pack command composes other commands and cites rules, and the packs a project installs are
 a subset. Measured on a real project without the align pack: `/enhance-ui` named `/align-recheck`
@@ -25,7 +28,7 @@ and fenced examples are illustrations. The generated anchor block is skipped.
 
 Phase 4.6 of /setup-project runs this after the anchors: each hit is rewritten to the installed
 equivalent the command itself names for that case, or recorded in `.claude/_phase-4-6-decisions.md`
-as `UNRESOLVED-REF <file> <ref>`. Standard library only.
+as `UNRESOLVED-REF <file> <ref>` (`--record`). Standard library only.
 """
 import json
 import os
@@ -60,9 +63,20 @@ def refract_commands(repo):
     return names
 
 
+def pack_of(repo, name):
+    """The packs that ship command <name>, for the message."""
+    packs = os.path.join(repo, "templates", "packs")
+    if not os.path.isdir(packs):
+        return ""
+    own = [p for p in sorted(os.listdir(packs))
+           if os.path.isfile(os.path.join(packs, p, "commands", name + ".md"))
+           or os.path.isdir(os.path.join(packs, p, "skills", name))]
+    return " or ".join(own)
+
+
 def main(argv):
     args = [a for a in argv if not a.startswith("--")]
-    if len(args) != 1 or any(a not in ("--json",) for a in argv if a.startswith("--")):
+    if len(args) != 1 or any(a not in ("--json", "--record") for a in argv if a.startswith("--")):
         print(__doc__.split("\n\n")[1], file=sys.stderr)
         return 2
     target = os.path.abspath(args[0])
@@ -80,6 +94,11 @@ def main(argv):
                 or os.path.isfile(os.path.join(cl, "skills", name, "SKILL.md"))
                 or os.path.isfile(os.path.join(cl, "skills", name + ".md")))
 
+    log = os.path.join(cl, "_phase-4-6-decisions.md")
+    recorded = set()
+    if os.path.isfile(log):
+        with open(log, encoding="utf-8", errors="replace") as fh:
+            recorded = set(re.findall(r"UNRESOLVED-REF `?([^\s`]+)`? `?([^\s`]+)`?", fh.read()))
     hits = []
     for kind in ("commands", "agents", "skills", "rules"):
         base = os.path.join(cl, kind)
@@ -111,7 +130,9 @@ def main(argv):
                         for m in CMD.finditer(s):
                             c = m.group(1)
                             if c in known and not command_here(c):
-                                hits.append((rel, n, "/" + c, "command not installed here"))
+                                own = pack_of(repo, c)
+                                hits.append((rel, n, "/" + c, "command not installed here"
+                                             + ("; it comes with the %s pack" % own if own else "")))
                         for m in RULE.finditer(s):
                             r = m.group(1)
                             if "<" in r or "*" in r:
@@ -123,6 +144,16 @@ def main(argv):
         if h[:3] not in seen:
             seen.add(h[:3])
             uniq.append(h)
+    kept = [h for h in uniq if (h[0], h[2]) in recorded]
+    uniq = [h for h in uniq if (h[0], h[2]) not in recorded]
+    if "--record" in argv and uniq:
+        new = not os.path.isfile(log)
+        with open(log, "a", encoding="utf-8") as fh:
+            fh.write("# Phase 4.6 decisions\n\n" if new else "\n")
+            for f, r, w in sorted({(h[0], h[2], h[3]) for h in uniq}):
+                fh.write("- UNRESOLVED-REF %s %s (%s)\n" % (f, r, w))
+        print("installed-refs: %d reference(s) recorded in .claude/_phase-4-6-decisions.md" % len(uniq))
+        return 0
     if "--json" in argv:
         print(json.dumps([{"file": f, "line": n, "ref": r, "why": w} for f, n, r, w in uniq], indent=2))
     else:
@@ -132,7 +163,8 @@ def main(argv):
         print("installed-refs: FAIL — %d reference(s) to commands or rules this project does not have"
               % len(uniq))
         return 1
-    print("installed-refs: every command and rule an installed artifact names is here")
+    print("installed-refs: every command and rule an installed artifact names is here"
+          + (", %d recorded as not installed" % len(kept) if kept else ""))
     return 0
 
 

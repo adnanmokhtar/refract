@@ -14,6 +14,20 @@ second, independent telling of the release that had grown well past a one-line s
 preserved below verbatim and unabridged; `summary` now carries a single line for the current
 version.
 
+## 2.7.0 — 2026-12-23
+
+A whole-repo audit missed faults in every family at once: a class counted as done after its first hit.
+`/audit-business` now reads freely first, then asks its 57 questions on its own page, lists the places each group applies to,
+and reports only when every place has an answer. Up to about 60 files one reader does it alone;
+above that the scripts run first and the files, not the classes, are split among at most four helpers.
+
+- The six detector pages keep every class, `§` number and V-proof; their search patterns moved unchanged
+  to `scripts/<skill>.sh` (`check-business-coverage` also to `scripts/pair-routes.py`), and their stack
+  tables to `references/<stack>.md`. Exit 3 is "not run", 2 is "a group is blocked"; neither is "none found".
+- The four agents, five other commands and `missing-counterparts` are about a third of their length, with
+  the same stops, registers, output fields and decisions left to the owner.
+- `_examples/` is gone: `_topics.md` falls back to the sources.
+
 ## 2.6.0 — 2026-12-22
 
 A story written as prose was approved and then argued about: its reader could not tell which sentence

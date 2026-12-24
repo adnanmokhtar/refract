@@ -9,6 +9,14 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.0.0 — 2026-12-23
+
+Long pages were not read whole, and a plain request often found as much. The method is now short and reads first.
+
+- `/devops-audit` reads every workflow, Dockerfile, compose and deploy file whole, notes what is wrong, then puts one page of class questions to each. Every confirmed finding is printed with its `path:line`.
+- Search patterns moved from the skill pages into each skill's `scripts/`; the pages say how to read the hits.
+- `/dockerize` keeps its work in five phases; the size baseline is recorded in Phase 5.
+
 ## 2.4.0 — 2026-12-22
 
 - **`/release` G-R8 Notes answered.** A task file can now hold what the person settles before customers meet a change (`## Before production`), and its card closes while a note is open. `/release` runs `task-file.py check <file> --stage=release` on every task file changed since the production sha: one note still `open` or `hold:` is `NOT READY (a note waits)`, printed whole. No task file changed, or no script in the project: N-A, said.

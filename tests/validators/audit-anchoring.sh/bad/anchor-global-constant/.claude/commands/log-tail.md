@@ -5,11 +5,11 @@ description: fixture — one global anchor block stamped onto every artifact
 # /log-tail
 
 <!-- project-specific:start -->
-## Project-specific (anchored)
-> - **Architecture** (`src/app.ts:1`): layered router → service → repository flow.
-> - **Data access** (`src/app.ts:1`): a single DataSource is configured at bootstrap.
-> - **Error handling** (`src/app.ts:1`): domain errors route through the shared handler.
-> Cite-able sources: `package.json`, top-level: `src/`.
+## Project-specific (auto-generated)
+
+> - **Where this applies here** (`app`): `src/app.ts:1`, 1 file(s) in src
+> - **Project facts**: read § Architecture and § Naming in `.claude/codebase-profile.md` before you act; this block does not repeat them.
+
 <!-- project-specific:end -->
 
 Every one of these ten commands carries the byte-identical block above. Coverage reads

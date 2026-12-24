@@ -1,4 +1,5 @@
 # Vocabulary (raw term sink)
+<!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
 Append-only sink for **terms this project uses in a sense the plain English reading would get wrong**, and for pairs of terms that look like synonyms and are not. Gathered during AI-assisted work; promoted by `knowledge-curator` into `ai/core/glossary.md § Vocabulary distinctions (don't conflate)` once a term has been seen **twice independently** and carries at least one `<file:line>` citation.
 

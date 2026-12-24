@@ -1,4 +1,5 @@
 # Learned patterns (watch list)
+<!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
 Patterns observed in the code or in AI interactions that aren't yet formal `ai/patterns/` entries — but might graduate. The `pattern-emergence-watcher` agent appends here; `knowledge-curator` promotes to formal patterns.
 

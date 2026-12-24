@@ -28,11 +28,11 @@ A="$TMP/edited"; mkdir -p "$A/.claude/hooks"
 printf '#!/usr/bin/env bash\n# my own version\nexit 0\n' > "$A/.claude/hooks/session-start.sh"
 out="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$A" 2>&1)" || true
 
-echo "$out" | grep -q "KEEP-OURS .claude/hooks/session-start.sh" \
+grep -q "KEEP-OURS .claude/hooks/session-start.sh" <<<"$out" \
   && ok "user-edited guard is kept, not overwritten" \
   || bad "user-edited guard was not reported KEEP-OURS"
 
-echo "$out" | grep -q "withheld from" \
+grep -q "withheld from" <<<"$out" \
   && ok "the run announces that something is being withheld" \
   || bad "SILENT KEEP-OURS: no advisory printed for an edited guard"
 
@@ -50,10 +50,10 @@ cp "$BASELINE/.claude/hooks/session-start.sh" "$B/.claude/hooks/session-start.sh
 rc=0; out2="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$B" 2>&1)" || rc=$?
 
 [ "$rc" -eq 0 ] && ok "clean target exits 0" || bad "clean target exited $rc"
-echo "$out2" | grep -qiE "unbound variable|bad substitution" \
+grep -qiE "unbound variable|bad substitution" <<<"$out2" \
   && bad "empty-array path errored (bash 3.2 set -u trap)" \
   || ok "empty advisory list does not trip set -u"
-echo "$out2" | grep -q "withheld from" \
+grep -q "withheld from" <<<"$out2" \
   && bad "advisory printed when nothing was withheld" \
   || ok "no advisory when nothing is withheld"
 
@@ -66,7 +66,7 @@ cp "$BASELINE/.claude/hooks/secret-scan.sh" "$C/.claude/hooks/secret-scan.sh"
 printf '{"permissions":{}}\n' > "$C/.claude/settings.json"
 out3="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$C" 2>&1)" || true
 
-echo "$out3" | grep -q "NOT WIRED" \
+grep -q "NOT WIRED" <<<"$out3" \
   && ok "a delivered-but-unregistered hook is reported" \
   || bad "SILENT: hook on disk, absent from settings.json, not reported"
 
@@ -159,7 +159,7 @@ printf '# Project\n' > "$F/CLAUDE.md"
 rcF=0; outF="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$F" 2>&1)" || rcF=$?
 [ "$rcF" -eq 0 ] && ok "an over-budget rule set is not a failed run" \
                  || bad "advisory rules-import code escalated to exit $rcF"
-echo "$outF" | grep -q "INCOMPLETE" \
+grep -q "INCOMPLETE" <<<"$outF" \
   && bad "healthy sync reported INCOMPLETE over an advisory code" \
   || ok "no INCOMPLETE banner on an advisory code"
 
@@ -248,7 +248,7 @@ git -C "$REPO_ROOT" show "$prev:templates/repo-baseline/$SHIP" > "$J/$SHIP"
 printf '# Project\n\n## Delivery\n- release: the project release script, never /ship\n- PRs into staging and main\n' > "$J/CLAUDE.md"
 cp "$J/CLAUDE.md" "$TMP/claude.orig"
 outj="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$J" --apply 2>&1)" || true
-echo "$outj" | grep -q "UPDATE    $SHIP" \
+grep -q "UPDATE    $SHIP" <<<"$outj" \
   && ok "an older /ship is updated while the project's rules sit in CLAUDE.md" \
   || bad "an older /ship was not updated: $(echo "$outj" | grep "$SHIP")"
 cmp -s "$J/$SHIP" "$BASELINE/$SHIP" && ok "/ship now carries the upstream change" || bad "/ship did not take the upstream change"
@@ -260,10 +260,10 @@ missing="$(grep -vxF -f "$J/CLAUDE.md" "$TMP/claude.orig" || true)"
 J2="$TMP/delivery-in-ship"; mkdir -p "$J2/.claude/commands"
 { sed -n 1,7p "$BASELINE/$SHIP"; printf '> **In this repo (wins over the generic flow below).** Releases go through the project script.\n\n'; sed -n '8,$p' "$BASELINE/$SHIP"; } > "$J2/$SHIP"
 outj2="$(bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$J2" 2>&1)" || true
-echo "$outj2" | grep -q "KEEP-OURS $SHIP" && ok "a ship.md holding the project's note is kept" || bad "a ship.md with the note was not kept"
+grep -q "KEEP-OURS $SHIP" <<<"$outj2" && ok "a ship.md holding the project's note is kept" || bad "a ship.md with the note was not kept"
 echo "$outj2" | grep -A1 "KEEP-OURS $SHIP" | grep -q "move them into CLAUDE.md, then delete" \
   && ok "the run says how to move the note and take the baseline's /ship" || bad "SILENT: nothing tells the project to move its ship.md note"
-echo "$out2" | grep -q "move them into CLAUDE.md" && bad "the move advice printed for a project with no note" || ok "no move advice without the note"
+grep -q "move them into CLAUDE.md" <<<"$out2" && bad "the move advice printed for a project with no note" || ok "no move advice without the note"
 
 # ---- case J3: the devops pack's /release never stands in for the project's own release ----------
 # A project whose "release" is its own script or pipeline met a pack command of the same name that
@@ -273,9 +273,9 @@ echo "$out2" | grep -q "move them into CLAUDE.md" && bad "the move advice printe
 # PROJECT-OWNED result.
 REL="$REPO_ROOT/templates/packs/devops/commands/release.md"
 rel_head="$(sed -n '1,/^## The Premise/p' "$REL")"
-if printf '%s' "$rel_head" | grep -q "lives in the project, never in" \
-   && printf '%s' "$rel_head" | grep -q 'CLAUDE.md' && printf '%s' "$rel_head" | grep -q 'task-flow.json' \
-   && printf '%s' "$rel_head" | grep -q -- '`--execute` and `--resume`' && printf '%s' "$rel_head" | grep -q 'are refused' \
+if grep -q "lives in the project, never in" <<<"$rel_head" \
+   && grep -q 'CLAUDE.md' <<<"$rel_head" && grep -q 'task-flow.json' <<<"$rel_head" \
+   && grep -q -- '`--execute` and `--resume`' <<<"$rel_head" && grep -q 'are refused' <<<"$rel_head" \
    && grep -q '^- \*\*`PROJECT-OWNED`\*\*' "$REL"; then
   ok "/release reads the project's release rule first, refuses --execute and --resume where the project names one, and ends PROJECT-OWNED"
 else
@@ -300,6 +300,9 @@ bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$C" --apply --mode=CREATE >/de
 python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["askPolicy"]; sys.exit(0 if p=={"technical":"decide","business":"ask","plan":"approve","midRun":"park","report":"end"} else 1)' \
   "$C/.claude/task-flow.json" 2>/dev/null \
   && ok "a CREATE run writes the recommended askPolicy" || bad "no recommended askPolicy after --apply --mode=create"
+lost=""; for f in .claude/.gitignore .claude/git-hooks/post-commit .claude/git-hooks/post-merge; do [ -f "$C/$f" ] || lost="$lost $f"; done
+[ -z "$lost" ] && [ ! -e "$C/.baseline-hashes" ] \
+  && ok "files without an extension are delivered, the template's own hash list is not" || bad "not delivered:$lost"
 JP="$TMP/own-policy"; mkdir -p "$JP/.claude"
 printf '{\n  "pickFrom": ["Approved"],\n  "askPolicy": {"technical": "ask", "midRun": "ask"}\n}\n' > "$JP/.claude/task-flow.json"
 cp "$JP/.claude/task-flow.json" "$TMP/flow.orig"

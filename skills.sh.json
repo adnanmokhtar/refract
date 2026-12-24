@@ -192,8 +192,9 @@
     },
     {
       "title": "Delivery",
-      "description": "The backend, frontend and mobile build lanes an /add-feature delivery run reads.",
+      "description": "What a feature needs before it is built, and the backend, frontend and mobile build lanes an /add-feature run reads.",
       "skills": [
+        "feature-requirements",
         "lane-backend",
         "lane-frontend",
         "lane-mobile"

@@ -1,97 +1,62 @@
 ---
-description: Audit the public / external API surface — versioning, deprecation safety, key scope/hashing/rotation, pagination, error envelope, overexposure, idempotency, per-key rate limit, OpenAPI coverage — against the real routes + spec, never an assumed contract.
-allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
+description: "Use when asked to audit, review or check a public, partner or external API before release, a new version or handing out keys. Finds fields that leak, changes that break callers, unsafe keys, lists with no limit, duplicate creates, mixed errors and routes missing from the OpenAPI file. Read-only."
+allowed-tools: [Read, Grep, Glob, Bash]
 ---
 
-# /audit-api-contract
+# /audit-api-contract [<path | version>]
 
-Enumerate the actual public endpoints and verify each one is a safe, versioned, documented contract: not leaking the DB model, versioned with a deprecation path, key-scoped + hashed, paginated, uniformly enveloped, idempotent on writes, rate-limited per key, and present in the OpenAPI spec — from the REAL routes and the REAL spec, not a guess.
+Find what would leak to a caller, break a caller, or surprise a caller. It reads code and the spec; it does not call the live API, issue keys or edit anything.
 
-## Premise
+## How to run
 
-Real signals only. Cite the actual route registration at `<path:line>`, the response mapper (or the raw entity serialization) at `<path:line>`, the version marker, the key issuance/verify/revoke code, the pagination cap, the error-envelope helper, the idempotency store, the rate-limit decorator, and the OpenAPI spec entry — never narrate a contract you didn't read. Read before auditing: locate every public route in source and resolve which controller/handler serves it BEFORE judging anything.
+1. **Scope.** List every route reachable from outside, from the router itself, with method, version and handler. Say which are internal and what keeps them so (a guard, a network rule), with the line. A route nobody can place counts as public. Print the count.
+2. **Read every handler whole, with its schema, mapper, guard and use-case.** Read freely first: write down everything wrong, in your own words, before the questions. Also read whole: the key store with issue, check, rotate and revoke; the error filter; the idempotency store; the spec; the CI step that compares it.
+3. **Put each question to every route.** A shared layer clears a route only when you saw it applied to that route: note the ones that go round it.
+4. **Compare with the last release** (`git diff <last tag>` on schemas, mappers and spec): each difference is additive or breaking.
+5. **Refute.** Reopen the lines; try to clear the finding with a global guard, serializer or filter. Drop only with the quote that clears it.
+6. **Print everything**, then ask once more: what would hurt a caller and fits no question?
 
-## Mechanical halt
+## The questions
 
-Cite-or-halt: every run MUST print, per audited endpoint, (1) the route + handler at `<path:line>`, (2) how the response body is built — DTO mapper at `<path:line>` or "RAW ENTITY — overexposure", (3) the version marker (or "UNVERSIONED — implicit-latest"), (4) the pagination shape on lists (cursor + cap at `<path:line>` or "UNBOUNDED — DoS"), (5) the error-envelope source (shared helper at `<path:line>` or "DRIFT — inconsistent shapes"), (6) idempotency on unsafe POSTs (`<path:line>` or "MISSING — double-create"), (7) the per-key rate-limit (`<path:line>` or "NONE"), and (8) the OpenAPI spec entry (or "UNDOCUMENTED — contract undefined"). If any of these cannot be produced from real source/spec, HALT and say which — never an assumed contract, never an assumed mapper.
+**!** blocker. *Safe* is what clears it.
 
-This audit READS source + the spec + key-store schema. It does NOT call the live API with a real key, does NOT issue/revoke keys, and does NOT mutate the spec. Behavioural probing (real requests, real 429s) is out of scope here.
+**What goes out**
+- **!** O1 Is a stored record sent whole: returned entity, spread, `toJSON`, a relation loaded with it? *Safe:* a mapper naming fields.
+- **!** O2 Do personal, cost or internal fields go to a key without the scope? Look in nested objects, lists, errors and exports.
+- O3 Do ids show row counts, or do errors show SQL, stack traces or hosts?
 
-## What it does
+**Who may ask**
+- **!** W1 Is each object, in the path, body or filter, checked against the caller's account? *Safe:* the account is in the query.
+- **!** W2 Is any route without a key check or a scope? Does a read scope reach a write?
+- **!** W3 Are secrets stored readable, logged, or accepted in the URL?
+- W4 Can a key be revoked at once, caches included? Does it expire? During rotation do both keys really work?
 
-1. **Enumerate the public surface** — list every externally reachable route (controller/router registration) at `<path:line>`. Separate truly-public (third-party) from internal endpoints; only the public set is in scope.
-2. **Response build** — for each, is the body built by a DTO mapper (cite `<path:line>`) or by serializing the ORM entity (`res.json(entity)` / `return entity`)? Flag raw serialization as OVEREXPOSURE; list the internal fields/PII it leaks.
-3. **Versioning + deprecation** — is the endpoint under an explicit version? Is any field change on a live version a breaking change shipped without a new version + `Deprecation`/`Sunset` headers? Cite the version marker + header emission, or flag.
-4. **API-key handling** — read the key store + issuance/verify/revoke/rotate paths: are keys scoped, hashed at rest (only a prefix clear), revocable, and rotatable? Flag plaintext / unscoped / non-revocable / non-rotatable.
-5. **Pagination** — every list endpoint: cursor-paginated with a server max page size? Cite the cap. Flag any unbounded `findAll()` → `res.json`.
-6. **Error envelope** — do all endpoints share one envelope `{ error: { code, message, details?, requestId } }` + one status mapping? Cite the helper/global filter. Flag drift (mixed shapes, 200-with-error-body).
-7. **Overexposure / PII** — beyond raw serialization, is any sensitive/internal field emitted without a scope check? Cite the field + the missing gate.
-8. **Idempotency** — unsafe POSTs accept + honour `Idempotency-Key` with a `(key,bodyHash)->response` store? Cite it, or flag double-create risk.
-9. **Per-key rate limit** — each endpoint enforces a per-key quota (`<rules-path>/rate-limit-discipline.md`)? Cite the decorator/middleware, or flag.
-10. **OpenAPI coverage + drift** — is every public route in the committed spec, and every spec path a real route? Cite the spec entry; flag undocumented routes and orphaned spec paths.
-11. **Report** — the endpoint contract matrix + ranked findings + the top fix.
+**What comes in**
+- **!** I1 Can the body set a field it should not (`role`, `status`, `accountId`, price)?
+- I2 Are query, path and headers validated? Are unknown fields treated the same everywhere?
+- **!** I3 Can a repeated or simultaneous create make two? *Safe:* the key is reserved under a unique index first. Is a changed body refused?
 
-## Flow
+**Lists and load**
+- **!** L1 Is any list, nested list or `include` without a maximum? Is `limit=100000` cut, and a negative one refused?
+- L2 Is the order total (a unique last column), so pages neither skip nor repeat? Is a broken cursor a 400?
+- L3 Is there a limit per key, heavier for costly routes, answered with 429 and `Retry-After`?
 
-```text
-enumerate public routes (<path:line>)
-  -> response build: DTO mapper | RAW ENTITY                    [BLOCKER if raw — overexposure]
-  -> version marker + deprecation/Sunset on live changes        [BLOCKER if breaking w/o version]
-  -> key store: scoped + hashed + revocable + rotatable         [BLOCKER if plaintext/unscoped/non-revocable]
-  -> lists: cursor + max page cap | UNBOUNDED                   [BLOCKER if unbounded]
-  -> errors: one envelope + status map | DRIFT                  [BLOCKER if drift]
-  -> sensitive fields gated by scope | exposed                  [BLOCKER if PII w/o authz]
-  -> unsafe POST: Idempotency-Key honoured | missing            [BLOCKER if missing]
-  -> per-key rate limit present | none                          [BLOCKER if none]
-  -> OpenAPI: route in spec + spec path real | drift            [BLOCKER if undocumented/drift]
-  -> request body validated at boundary | raw                   [REQUEST if unvalidated]
-  -> report: contract matrix + ranked findings + top fix
+**The promise**
+- **!** P1 Does a live version change in a breaking way: removed, renamed, retyped, stricter, other codes, other default or order, a new value in a closed list?
+- P2 Is a version ending without headers, a date, or knowing who still calls?
+- P3 Do errors differ in shape or status between routes, framework errors included (404, 413, malformed JSON)? Is a failure a 200?
+- P4 Is each route in the spec, each spec path a route, and each field the same type and nullability as the mapper sends? Does CI fail on a difference?
+- P5 Are times in UTC with an offset, and money in minor units with a currency?
+
+## Report
+
+```
+## Public API audit: <NO-GO | GO-UNVERIFIED (n) | GO>   scope=<…>   public routes=<n>   handlers read=<n>/<n>
+<METHOD path>  version  mapper  owner check  scope  page max  idempotency  limit  in spec    ← one row per route
+<path:line>  <BLOCKER|HIGH|MEDIUM|LOW>  <class | other>  <what a caller gets or loses, with a real request>. Fix: <in the project's own helper>
+Unconfirmed: <path:line> · <what would settle it>
+Looked, nothing found: <classes>   Not checked: <class> · <why>
+## What to do next
 ```
 
-## Output
-
-```
-/audit-api-contract — <surface / version>
-
-Public surface: <N> endpoints  (versioned: <v1.. >)   |   OpenAPI: openapi.yaml
-
-Endpoint contract matrix:
-  ENDPOINT                       VER   RESPONSE   PAGE      ERR-ENV  KEY-SCOPE  IDEMP  RATELIM  SPEC
-  GET  /v1/orders                v1    DTO        cursor    shared   read       n/a    per-key  yes
-  GET  /v1/orders/:id            v1    DTO        n/a       shared   read       n/a    per-key  yes
-  POST /v1/charges               v1    DTO        n/a       shared   write      MISSING per-key  yes      <- BLOCKER
-  GET  /v1/customers             v1    RAW(!)     UNBOUND(!) {msg}(!) none(!)   n/a    none(!)  NO(!)    <- BLOCKER x5
-  GET  /internal/metrics         -     -          -         -        -          -      -        n/a (internal — out of scope)
-
-Key store (api_keys @ <path:line>):
-  hashed-at-rest: argon2  prefix-clear: yes   scopes: yes   revocable: yes   rotatable: yes
-  [or: PLAINTEXT token column — BLOCKER]
-
-Findings (ranked):
-  BLOCKER  /v1/customers serializes the User entity      @ clients.controller.ts:22  -> leaks passwordHash, ssn, internalCostMinor
-  BLOCKER  /v1/customers returns the whole table         @ clients.controller.ts:22  -> add cursor + MAX_PAGE
-  BLOCKER  /v1/charges has no Idempotency-Key handling   @ charges.controller.ts:31    -> retry double-creates
-  BLOCKER  /v1/customers not in openapi.yaml             -> contract undefined
-  REQUEST  POST /v1/orders body not schema-validated     @ orders.controller.ts:40
-
-Verdict: OK | NEEDS-DTO | NEEDS-PAGINATION | NEEDS-VERSION | DRIFT | BLOCKER(overexposure)
-
-Top recommendation:
-  - <e.g. route /v1/customers through toPublicCustomerV1 + cursor pagination; add it to the spec>
-```
-
-## Rules
-
-- READ-ONLY audit. Reads source, the OpenAPI spec, and the key-store schema. Never calls the live API with a real key, never issues/revokes keys, never edits the spec.
-- Cite-or-halt: real route, real mapper (or raw entity), real version marker, real pagination cap, real envelope helper, real key store, real spec entry — or halt naming what's missing.
-- A public response built by serializing the DB/ORM entity is OVEREXPOSURE, reported first with the leaked fields named.
-- A breaking change on a live version with no new version + `Sunset` header is a BLOCKER, not a style note.
-- Always print the endpoint contract matrix; an unbounded list, an envelope drift, a plaintext key, a missing idempotency key, and an undocumented route are each BLOCKERs.
-- Distinguish public (third-party) endpoints from internal ones — internal endpoints are out of scope (they're the backend track's internal-polish concern), but say which is which so nothing is mis-classified.
-
-## Cross-references
-
-- `<rules-path>/public-api-discipline.md` — the hard-rule list this command enforces (DTO mapping, versioning, deprecation, scoped/hashed keys, pagination, envelope, idempotency, validation, spec-as-truth).
-- `<patterns-path>/public-api-contract.md` — the DTO mapper, versioning/sunset headers, key issuance, cursor pagination, envelope, idempotency, and OpenAPI-drift-check code shapes.
-- `<rules-path>/rate-limit-discipline.md` — the per-key quota + `429` contract every endpoint must carry.
-- `.claude/lenses/public-api-review.md` — review gate that consumes these findings on a PR.
+NO-GO with any blocker. Every confirmed finding has its own line, low ones too, worst first, each complete by itself: the same fault on five routes names all five. A route's `no` in the table needs a finding.

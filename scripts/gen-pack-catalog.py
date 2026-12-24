@@ -324,13 +324,17 @@ def extract_rule_directives(root):
             r = rel(f, root)
             owner = r.split("/")[2]
             rule = os.path.basename(f)[:-3]
-            section, n = None, 0
-            for lineno, line in enumerate(read_lines(f), 1):
+            lines = read_lines(f)
+            heads = [h.group(2) for h in map(HEADING_RE.match, lines) if h]
+            # A short rule file is one list with no Must / Should headings: every bullet is a directive.
+            plain = not any(DIRECTIVE_SECTION_RE.match(clean(h)) for h in heads)
+            section, n = ("rules" if plain else None), 0
+            for lineno, line in enumerate(lines, 1):
                 h = HEADING_RE.match(line)
                 if h:
                     section = h.group(2)
                     continue
-                if not section or not DIRECTIVE_SECTION_RE.match(clean(section)):
+                if not section or not (plain or DIRECTIVE_SECTION_RE.match(clean(section))):
                     continue
                 b = BULLET_RE.match(line)
                 if not b:

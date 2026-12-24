@@ -9,6 +9,17 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.0.0 (2026-12-23)
+
+The pack catches the same classes from far less text.
+
+- **`/obs-audit`** holds every class as a short question, grouped by kind of file. Up to about 60 files one reader opens each file whole and puts its group's questions to it; above that the scripts run first and the files are split among at most four readers. A detector skill opens only when a class needs its proof.
+- **Skills** are one page each. The search patterns are unchanged and moved to `scripts/<skill>.sh` beside the page; the tables per stack moved to `references/`. A script takes the root as its argument and prints `NOT-RUN` for a tool that is missing. The § numbers other pages cite are the same.
+- **`alert-rule-lint/scripts/silencing-check.sh`** is new: the check `/obs-fix` runs on its own diff for an alert made quieter (a longer `for`, page to ticket, a removed alert, a wider inhibition).
+- **Commands, agents, the rule and the patterns** say each thing once. No command, agent or skill was removed.
+- **`_examples/` is gone:** each file repeated its source. `_topics.md` now names the source as the fallback.
+- Descriptions of the audit and the detectors open with what a person asks for.
+
 ## 2.2.0 — 2026-12-21
 
 - **askPolicy.** The pack's "asks the user / STOPS and asks" lead-ins now name the project's `askPolicy` (`templates/snippets/ask-policy.md`): it decides which of the listed points are asked, and when — at the start, or parked with their piece mid-run. Each line keeps the decision it is about; what that snippet's § 6 reserves (data deleted, production, money moved, a live migration, a one-way door) is asked under any policy.

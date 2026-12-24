@@ -1,136 +1,52 @@
-# Ecommerce — feature checklist
+# Ecommerce: feature checklist
 
-The 80%-of-projects-need-this list. Most ecommerce v1s ship missing several of these — they look "done" but customers churn out on the gap.
+## Shopper
 
-Use this in `business-auditor` reviews + as a P1/P2/P3 planning anchor.
+- [ ] Product list with paging, sort, filters; search that tolerates typos and offers something when it finds nothing.
+- [ ] Product page: variants, price, stock, delivery estimate, reviews; "out of stock" with a notify option, distinct from archived.
+- [ ] Persistent cart; guest and saved cart merging on login.
+- [ ] Guest checkout, with no forced account.
+- [ ] Shipping, tax and total shown before payment; coupon field in cart and checkout.
+- [ ] Address entry that warns and does not refuse; country first.
+- [ ] Cards, wallets, and the local ways to pay: instalments, cash on delivery, bank transfer.
+- [ ] Confirmation page and mail with a tracking link that needs no login.
+- [ ] Self-service cancel before picking; return request after.
+- [ ] Order history, reorder, invoice download, address book, saved payment tokens.
+- [ ] Marketing preferences, data export, account deletion.
 
-## Customer-facing
+## Staff
 
-### Catalog
-- [ ] Product list with pagination + sort + basic filter (category, price).
-- [ ] Product detail page (PDP) with: gallery, description, variants, price, stock indicator, "Add to cart", reviews, related products.
-- [ ] Out-of-stock state — distinct from "draft" or "archived"; shows "Notify when available" CTA.
-- [ ] Search box with autocomplete + typo tolerance.
-- [ ] Category landing page with banner, description, filters.
-- [ ] Empty-state UX on category with no products.
-- [ ] SEO: per-product meta tags, structured data (`Product`, `Offer`, `Review` schema), canonical URLs.
+- [ ] Order search by number, phone, email, name, tracking code.
+- [ ] Manual order; limited edits, each recorded with before and after.
+- [ ] Full and partial refund from inside the system, with an approval limit.
+- [ ] Pick list, packing slip, labels, scan, bulk status.
+- [ ] Stock receipt, count, transfer, adjustment with a reason; low-stock alert.
+- [ ] Product import and bulk price change with preview.
+- [ ] Coupons with minimum, scope, dates, limits per code and per customer, stacking rule.
+- [ ] Customer block and notes; fraud hold queue; payment tries limited per card, address and IP.
+- [ ] Dispute list with deadlines and evidence.
 
-### Cart
-- [ ] Persistent cart (cookie or DB-backed for guests; user-backed for registered).
-- [ ] Cart merging on login (guest cart + saved cart).
-- [ ] Inline qty edit + remove + "save for later".
-- [ ] Cart icon shows item count in header.
-- [ ] Subtotal, shipping estimate, tax estimate, total — all visible before checkout.
-- [ ] Promo code field with validation feedback.
-- [ ] Empty-cart state with "continue shopping" CTA.
+## Money and reports
 
-### Checkout
-- [ ] Guest checkout (no forced signup).
-- [ ] Saved addresses for registered users.
-- [ ] Address auto-complete (Google Places, Mapbox, or local equivalent).
-- [ ] Multiple shipping methods with rate calculation.
-- [ ] Multiple payment methods (card minimum; wallets + BNPL +).
-- [ ] Order review step before "Place order".
-- [ ] Order confirmation page with order number.
-- [ ] Confirmation email (transactional template).
-- [ ] Mobile-optimized — most traffic is mobile.
-
-### Account
-- [ ] Sign up / sign in / forgot password.
-- [ ] Order history with status + tracking link.
-- [ ] Address book CRUD.
-- [ ] Saved payment methods (provider tokens, never PANs).
-- [ ] Email preferences (marketing on/off, notification channels).
-- [ ] Account deletion (GDPR-required even if you're not in EU).
-
-### Post-purchase
-- [ ] Order tracking page (no login required via signed link).
-- [ ] Status notifications (email + SMS + WhatsApp where applicable).
-- [ ] Cancel button (when allowed by status).
-- [ ] Return / refund request flow.
-- [ ] Review prompt N days after delivery.
-
-## Operator-facing (admin)
-
-### Order management
-- [ ] Order list with filter (status, date range, customer, value).
-- [ ] Order detail with line items, customer, addresses, payment, shipments, history.
-- [ ] Manual order creation (phone orders, B2B).
-- [ ] Edit order (carefully — usually limited to: change shipping, add note, refund partial).
-- [ ] Issue refund (full or partial; auto-syncs with provider).
-- [ ] Mark as fulfilled / shipped / delivered.
-- [ ] Print packing slip + invoice.
-- [ ] Export to CSV / Excel for accounting.
-
-### Catalog management
-- [ ] Product CRUD with variants, images, descriptions, SEO fields.
-- [ ] Bulk edit (price update across category).
-- [ ] Bulk import via CSV.
-- [ ] Inventory adjustment (manual + receipt-based).
-- [ ] Category tree management.
-- [ ] Draft / preview / publish workflow.
-
-### Customer management
-- [ ] Customer list with search + filter (lifetime value, last order, etc.).
-- [ ] Customer detail: orders, addresses, lifetime value, notes.
-- [ ] Add note to customer (visible to support).
-- [ ] Block customer (fraud).
-
-### Marketing
-- [ ] Coupon CRUD with conditions (min spend, category, customer segment, usage limit).
-- [ ] Promotion campaigns (sale period, banner, auto-apply rules).
-- [ ] Email campaign integration (sync customers + segments to ESP).
-- [ ] Abandoned cart automation.
-
-### Reports
-- [ ] Revenue today / yesterday / this week / month / YTD.
-- [ ] Top products / categories.
-- [ ] AOV (average order value), conversion rate, cart abandonment rate.
-- [ ] Customer lifetime value distribution.
-- [ ] Refund rate.
-
-## Trust + compliance
-
-- [ ] HTTPS site-wide (no exceptions).
-- [ ] Privacy policy + terms of service + return policy + shipping policy pages.
-- [ ] Cookie banner (GDPR / CCPA).
-- [ ] PCI compliance: never see card data; use provider's hosted fields or token.
-- [ ] Tax invoices for B2B / VAT regions.
-- [ ] Receipts compliant with local rules (some countries require fiscal printers / e-invoice).
-- [ ] Customer data deletion on request (GDPR Article 17).
-- [ ] Audit log of admin actions on orders + customers + refunds.
-- [ ] Rate limiting on auth + checkout (brute-force + scraping).
-
-## Operational
-
-- [ ] Status page or dashboard for stack health.
-- [ ] Stripe / payment provider webhook handler — IDEMPOTENT.
-- [ ] Carrier webhook handlers — idempotent.
-- [ ] Backup + restore procedure (test annually).
-- [ ] DR plan (cold spare DB at minimum).
-- [ ] On-call rotation for Saturday-night order failures.
+- [ ] Payments matched to provider payouts, fees included; carrier cash matched to orders.
+- [ ] Sales, refunds, tax and discounts per period, on one stated date basis; export for the accountant.
+- [ ] Return rate, margin after shipping and returns, test orders left out.
 
 ## Things v1s commonly miss
 
-- Order tracking link in confirmation email (customers email support 3 days later).
-- Refund flow (operators are stuck issuing refunds via provider dashboard, no audit trail).
-- Empty states (cart, search no results, category no products) — looks broken.
-- Cancel-before-fulfillment self-service (every cancel = support ticket).
-- Mobile checkout polish (drop-off cliff at the address step).
-- "Apply coupon" inside checkout (only at cart) — frustrates users who get the code mid-flow.
-- Saving payment for later (90% of repeat checkout friction).
-- Stock indicator on PDP ("Only 3 left") — drives urgency, also avoids angry "oversold" tickets.
-- Per-region tax/shipping disclaimers ("does not include duties").
-- Receipt download / re-send from order page.
-- Search with no results → suggest categories or popular products instead of dead end.
-- "Account deletion" (GDPR-mandated even for non-EU stores serving EU customers).
-- Auditing: who changed an order's status? Operators screw this up; without a log, it's a black hole.
+- Refunds issued in the provider's dashboard, so the shop's own record is wrong.
+- The tracking link in the first mail.
+- Who changed this order, and what it said before.
+- Cancel before picking without a support ticket.
+- Failed and refused deliveries: what happens to stock and money.
+- "Does not include duties" for buyers abroad.
+- Low, exact stock shown, and stock the warehouse cannot find.
+- Resending the invoice or confirmation.
+- Redirects when a product address changes; a useful page when a product is gone.
 
-## Things often over-built in v1 (defer until validated)
+## Things often over-built
 
-- Loyalty programs.
-- Subscriptions (unless that's the business model).
-- Multi-currency (unless serving multiple countries).
-- AR / virtual try-on.
-- Live chat (chatbot is enough for v1).
-- B2B-style net-30 invoicing.
+- Loyalty points, subscriptions, B2B credit terms, before anyone asks.
+- Several currencies while selling in one country.
+- Recommendations by machine learning before "bought together" counts.
+- Try-on in augmented reality; a supplier portal.

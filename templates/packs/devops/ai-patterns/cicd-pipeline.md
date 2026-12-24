@@ -7,77 +7,23 @@ pack: devops
 
 # Pattern: CI/CD Pipeline
 
-> **Hard rule** — Stages gate sequentially: lint → typecheck → test → build → scan → deploy. Each runs from an immutable artifact (image SHA / binary / lambda zip), prod requires approval, secrets come via OIDC or secret manager. Long-lived cloud keys in workflow files are forbidden.
+> **Hard rule.** Lint, typecheck, test, build, scan, then deploy: each step stops the next. One artifact goes all the way, by digest. Production needs approval. Cloud login is OIDC or a secret manager; no long-lived keys in workflow files.
 
-**When to apply**
-- Code is shipped to a hosted environment users reach.
-- Multiple contributors merge to main and merge gates are needed.
-- Deploy frequency exceeds "once a quarter" — manual deploys break at that cadence.
+**Use it** when code ships to an environment people reach and several people merge. **Not** for a library published on a tag (a release pipeline), a local tool, or a prototype that recorded "no CI".
 
-**When NOT to apply**
-- Library / SDK published only on tag — release pipeline differs from CD.
-- Local-only tool with no remote deploy target.
-- Throwaway prototype with explicit "no CI" decision recorded.
+**Before claiming it is there, cite it:** the workflow line of each gate, the cloud trust policy before a deploy job, the scan step with a non-zero exit, the reviewers on the production environment. "We have CI" with no path is not an answer.
 
-**Halt conditions / mandatory cites**
-- Cite the workflow file (`.github/workflows/<name>.yml:<line>`) defining the gate before claiming a stage exists; "we have CI" without a file path is a halt.
-- Cite the OIDC trust policy (`<path:line>` of cloud trust config) before any deploy job; static `AWS_ACCESS_KEY_ID` secrets are forbidden.
-- Cite the security-scan rule as `<path:line>` (Trivy / Snyk action) with non-zero exit on CRITICAL; scan-as-warning is a halt.
-- Cite the prod environment protection rule (`<path>` of repo settings export or doc) showing required reviewers; unguarded prod is a halt.
-- Hand-wave grep ban — never claim "no `:latest` tags in prod" without citing the manifest scan or admission-policy file.
+## Versions are looked up, never copied
 
-## Stages (in order)
+The versions below were right when written and are old when you read them.
 
-```
-commit → lint → typecheck → test → build → scan → publish → deploy staging → smoke → deploy prod
-```
+- `gh api repos/<owner>/<repo>/releases/latest --jq .tag_name`, for each action.
+- In a job with a write permission, an identity token, an environment or a secret: pin the full commit, version in a comment, bumped by Dependabot or Renovate. Elsewhere a major tag is fine. Never a branch.
+- `ubuntu-latest` moves too. Pin `ubuntu-<version>` when the build must be repeatable.
 
-Each stage gates the next. Fail fast — lint fails = don't run tests.
+## Example (GitHub Actions, Node)
 
-## Action versions and runner labels are RESOLVED, never copied
-
-Every action version below was current when written and will not be current when you read it.
-Major releases land continuously; a pipeline copied out of a document is stale on arrival, and the
-staleness is invisible because the workflow keeps passing. Two rules make this survivable:
-
-- **Resolve the current major before you write it** — `gh api repos/<owner>/<repo>/releases/latest
-  --jq .tag_name` gives the authoritative answer for any action, from the source rather than from a
-  blog or from memory. Do this for each action you emit; it is one call each.
-- **Pin the way your threat model requires.** A major tag (`@v7`) is mutable — the owner can move it,
-  and a compromised action org moves it for you. A **commit SHA** is the only immutable pin, and it
-  needs Dependabot/Renovate to stay current or it rots into an unpatched action. Pick one
-  deliberately: SHA + automated bumps for anything that touches secrets or publishes artifacts,
-  major tag for the rest. Never a branch ref (`@master`, `@main`) — that is an unpinned
-  auto-updating remote dependency inside your release path.
-- **`runs-on: ubuntu-latest` is also a moving reference.** GitHub rolls the label to a new image
-  version, which changes preinstalled tool versions under you. Pin `ubuntu-<version>` when the
-  build must be reproducible; accept `ubuntu-latest` when you would rather get the rollover early
-  than late. Decide it; don't inherit it.
-
-## CI example (GitHub Actions, Node stack)
-
-Four structural things in this example are load-bearing, and the obvious shape gets each wrong:
-
-- **What ships is what was scanned.** The image is built **once**. On a pull request it is loaded
-  locally and scanned; on `main` it is pushed **by digest only** (no tag points at it), that digest
-  is scanned, and only that digest flows to the deploy jobs. Scanning a `load: true` image and then
-  publishing a second build is a rebuild: a different artifact from the one the gate passed, and
-  `load: true` also drops its attestations (`proof-oracles.md` V223, *digest continuity*).
-- **Cancel only what mutates nothing.** `cancel-in-progress` is right for a superseded PR run and
-  wrong for any run that deploys: a newer push to `main` would kill the prod deploy mid-apply. Each
-  deploy job therefore takes a job-level group keyed on its **environment** with
-  `cancel-in-progress: false`, so a second push queues behind the running deploy (V228;
-  `precedents/devops.md` § 15).
-- **SHA pins where the job is privileged.** The job that holds `packages: write` and `id-token: write`
-  pins every `uses:` to a commit SHA (the SHAs shown were resolved on 2026-10-10 and are stale by
-  the time you read this — resolve them again); the unprivileged `quality` job keeps major tags
-  (§ Action versions above).
-- **No credential left in `.git/config`.** Every checkout sets `persist-credentials: false`; nothing
-  in this pipeline pushes with git.
-
-`python3 .claude/scripts/ci-graph.py . --check=pin-priv,deploy-concurrency` prints nothing for this
-workflow. The earlier shape of this example printed 6 `PIN×PRIV` and 2 `DEPLOY-CANCEL` rows (measured
-2026-10-10).
+Four things here are easy to get wrong: the image is built **once**, and the scanned digest is the one deployed; only pull request runs cancel, each deploy has its own group; the privileged job pins commits; no checkout leaves a credential behind. `python3 .claude/scripts/ci-graph.py . --check=pin-priv,deploy-concurrency` prints nothing for it.
 
 ```yaml
 name: CI
@@ -209,103 +155,26 @@ jobs:
 
 ## Principles
 
-### Speed
-- Cache dependencies (actions/cache, pnpm cache, apt cache).
-- Parallelize independent jobs (`needs:` only when truly dependent).
-- Incremental builds (Turbo / Nx / remote cache).
-- Target: PR CI < 5 min. Commit to deploy < 15 min.
+- **Fast:** cache downloads, run independent jobs side by side, build only what changed. Aim: PR under 5 minutes, commit to deploy under 15.
+- **Clear:** a failure links to its step; a red main tells someone.
+- **Safe:** `permissions:` at the top of every workflow, widened per job: the default is a repository setting you cannot see here. `${{ github.event.* }}` (titles, branches, bodies) goes through `env:`, never into `run:`. No `pull_request_target` on untrusted code.
+- **Steady:** a time limit on every job. Fix flaky tests; do not retry them all.
+- **Deploys:** by digest, never a rebuild. Rollback is the earlier digest, one command.
 
-### Signals
-- Every stage reports clearly (green / red / yellow with why).
-- Failures link to the failing step + logs.
-- Slack / Discord notification on main failures.
-
-### Security
-- No secrets in workflow files (use `${{ secrets.X }}`).
-- OIDC for cloud auth (no long-lived access keys).
-- **Declare `permissions:` explicitly at the top of every workflow.** Do not reason about "the
-  default" — the default is an enterprise/org/repo *setting*, so it differs per repo and can be
-  changed without touching your workflow. An explicit block also means anything you do not name is
-  set to `none`, which is the posture you want. Widen per job, never workflow-wide.
-- **Never interpolate untrusted input into a `run:` script.** `${{ github.event.* }}` values — PR
-  title, branch name, issue body, commit message — are attacker-controlled and are substituted into
-  the shell *before* it runs, so a crafted title is arbitrary code with your token. Bind them to an
-  intermediate `env:` variable and reference `"$VAR"` inside the script; the shell then treats the
-  value as data. This is the most common Actions vulnerability class and it is invisible on review
-  unless you are looking for the `${{ }}` inside the `run:`.
-- `pull_request_target` avoided with untrusted code.
-- **SHA-pin every `uses:` in a job that holds a write scope, `id-token: write`, an `environment:` or
-  a secret**, with the version as a trailing comment and Dependabot's `github-actions` ecosystem
-  bumping both. A moved tag runs someone else's code with that job's token (trivy-action's tags were
-  force-moved in 2026-03). Attacker-path review of a workflow is the security pack's
-  (`ci-security-scan`, else `iac-scan` § 5) when it is installed.
-- `persist-credentials: false` on every `actions/checkout` unless a later step pushes with git.
-- Scan Docker images **before** anything references them, not after (see the example) — a scan
-  that runs after a tagged publish gates the deploy, not the artifact. Then ship **that** digest:
-  a second build after the scan is a different artifact.
-- SBOM generation + signing (cosign, keyless via OIDC). Sign the digest, not the tag.
-
-### Reliability
-- No flaky tests in the CI config — fix them instead of retrying.
-- If you MUST retry, retry targeted flake-prone suites, not everything.
-- `timeout-minutes:` on every job (prevents hung runs eating billable minutes). It is in the example
-  above because "every job" includes the boring ones — a hung deploy job is the expensive case.
-- `concurrency:` with `cancel-in-progress` **only where the cancelled unit mutates nothing shared**:
-  PR CI and per-PR previews. A deploy, `terraform apply`, migration or publish job takes a job-level
-  group keyed on the environment (`deploy-staging`, `deploy-production`) with
-  `cancel-in-progress: false`; the default `queue: single` then keeps one running and one pending
-  run (`ci-platform-semantics.md` C1). A workflow-level cancel covers every job beneath it,
-  including the deploys.
-
-### Deploys
-- Deploy via immutable artifact (Docker image / binary / lambda zip), not source. Staging and prod
-  receive the **same digest** the scan passed; promotion never rebuilds.
-- Environments (`staging`, `production`) configured in repo settings.
-- Prod requires approval.
-- Rollback = deploy the previous **digest**. One command; a tag may have moved or been pruned.
-
-## GitOps alternative
-
-Instead of CD in CI:
-- CI builds image + updates manifests in a `infra/` repo.
-- Argo CD / Flux watches the `infra/` repo and syncs cluster state.
-- Rollback = git revert.
+**GitOps instead:** CI builds the image and changes the digest in git; Argo CD or Flux applies it; rollback is a git revert.
 
 ## Enforcement
 
-The pipeline's own linters and scanners. These live here rather than in the always-loaded rule
-because they are a toolbox you reach for while building a pipeline, not an invariant you must hold
-in mind on every task — and because tool names are the least durable thing in this pack.
-
-- **Workflow lint:** `actionlint` (syntax, shell, expression errors) and `zizmor` (Actions-specific
-  security audit — injection, over-broad permissions, unpinned actions). `nektos/act` runs a job
-  locally before you push; it is a smoke check, not proof of a gate (`precedents/devops.md` § 45–46).
-- **Pipeline structure:** `.claude/scripts/ci-graph.py` (deploy concurrency, deploy gating, pins ×
-  privilege, timeouts) and the `pipeline-integrity-scan` skill (a red build that still merges or
-  deploys, on every CI platform).
-- **Secrets:** `gitleaks` / `trufflehog` as a pre-commit hook *and* a CI job — the hook catches the
-  author, the job catches everyone who bypassed the hook.
-- **Images:** `hadolint` lints the Dockerfile, `dive` measures layer waste, `trivy` / `grype` scan
-  the built image. The `container-build-scan` and `release-security` skills execute these two halves.
-- **Dependency updates:** Renovate or Dependabot, grouped by ecosystem. Auto-merging patch bumps on
-  green tests is a reasonable default; auto-merging a *major* is how a breaking change reaches main
-  unattended. Note that SHA-pinned actions only stay current because one of these is running.
-- **Branch protection:** required checks matching the job names verbatim, no force-push to the
-  default branch, signed commits where compliance demands them.
-- Alert definitions carry a runbook link (e.g. a `runbook_url` annotation) — an alert without one
-  is noise within a quarter.
+- Workflows: `actionlint`, `zizmor`, `.claude/scripts/ci-graph.py`, the `pipeline-integrity-scan` skill. `act` is a quick look, not proof of a gate.
+- Secrets: `gitleaks` or `trufflehog`, as a commit hook **and** a CI job.
+- Images: `hadolint` on the file, `trivy` or `grype` on the image (`container-build-scan`, `release-security`).
+- Updates: Renovate or Dependabot. Merging patches on green is fine; never a major.
+- Branch protection: required checks spelled as the jobs are, no force-push to the default branch.
 
 ## Forbidden
 
-- Secrets in workflow files.
-- `pull_request_target` running untrusted code.
-- Untrusted `${{ github.event.* }}` interpolated directly into a `run:` block.
-- A branch ref (`@master` / `@main`) as an action version — an unpinned remote dependency in the
-  release path, and worse than the mutable major tag it looks like.
-- `:latest` image tags pushed to prod.
-- Skipping security scans to speed up CI, or running them after publish and calling that a gate.
-- CI green but no deploy gate (prod deploy should require approval OR be tag-triggered).
-- A workflow-level `cancel-in-progress: true` over a workflow that holds a deploy or publish job.
-- Publishing or deploying a rebuild of the image the scan passed.
-- A tag-pinned third-party action in a job that holds a write token, an OIDC identity or a secret.
-- Flaky tests retried on every run (masks real issues).
+- Secrets or static cloud keys in workflow files.
+- An action pinned to a branch, or to a tag in a privileged job.
+- A scan skipped, only warning, or run after publishing.
+- Publishing or deploying a rebuild of the scanned image, or `:latest` in production.
+- One `cancel-in-progress: true` over a workflow that deploys or publishes.

@@ -9,6 +9,16 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.6.0 — 2026-12-23
+
+Measured runs of the pack read far more than a plain review and found no more. They also passed over faults that look like style: a file nothing imports, a flag with one possible value, a suppression with no rule over a whole file, a check that can never run.
+
+- **`/quality-audit` works in three passes:** read every file freely and note everything wrong, run all seven searches and answer every line they print, then ask each class on the page for what was missed. One hit does not finish a class. One reader up to about 60 files or 6,000 lines; above that the files, not the classes, are split among at most four helpers. Every confirmed finding has its own line. "Unused" needs a search for globs, framework folders, config and scripts first.
+- **The seven detector pages keep every class and `§` number.** Their searches moved unchanged to `scripts/<skill>.sh`, their stack tables to `references/<stack>.md`. New searches: names no other file mentions, files nothing names, flags with one value in every settings file (`dead-code-scan`), date-only strings and times compared for equality (`correctness-smell-scan`).
+- **`suppression-scan/scripts/fix-diff-check.sh`** holds the check `/quality-fix` runs on its own diff; **`debt-ledger/scripts/debt-ledger.sh`** holds that skill's searches.
+- **Six agents, six commands, five skills, both patterns and `STACK.md`** are shorter, with the same stops, contracts, verbs and outputs. `debt-ledger` matches items by text, so a moved line is no longer "paid" and "new". `test-shield` breaks the branch by one line to prove a pin works.
+- **`_examples/`:** eleven abridged copies are gone; `_topics.md` falls back to the sources.
+
 ## 2.5.0 — 2026-12-21
 
 - **askPolicy.** The pack's "asks the user / STOPS and asks" lead-ins now name the project's `askPolicy` (`templates/snippets/ask-policy.md`): it decides which of the listed points are asked, and when — at the start, or parked with their piece mid-run. Each line keeps the decision it is about; what that snippet's § 6 reserves (data deleted, production, money moved, a live migration, a one-way door) is asked under any policy.

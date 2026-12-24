@@ -20,7 +20,7 @@ Folder shape and per-pack metadata are documented in `templates/packs/README.md`
 | `code-quality` | always | every project | Linters, formatters, code-review patterns |
 | `data-engineering` | — | dbt/SQLMesh/Meltano project files, orchestration DAG directories (`dags/`), warehouse model layouts (`models/staging`, `warehouse/`), Airflow/Dagster/Prefect/Spark/Beam deps | Warehouse + analytics engineering — declared grain, layered transformations, data contracts, trust assertions, safe backfills |
 | `database` | — | ORMs (Prisma, TypeORM, Sequelize, ActiveRecord, SQLAlchemy, Drizzle), migration directories | Schema, queries, migrations |
-| `delivery` | always | every project | One cross-stack `/add-feature` run: risk tier before code, typed artifacts in `ai/runs/<run-id>/`, a locked acceptance contract, one writer, independent verdict (architecture proposal Phase 4). Applied FIRST so it owns the bare `/add-feature`; lane skills install per selected stack |
+| `delivery` | always | every project | One cross-stack `/add-feature`, whose full run has: risk tier before code, typed artifacts in `ai/runs/<run-id>/`, a locked acceptance contract, one writer, independent verdict. A card's normal path is the short one; the full run is asked for. Applied FIRST so it owns the bare `/add-feature`; lane skills install per selected stack |
 | `devops` | — | Dockerfile, k8s manifests, terraform, CI configs | CI/CD, deployment, infra-as-code |
 | `distributed-systems` | — | message buses (Kafka, NATS, RabbitMQ), service mesh, multi-service repos | Service boundaries, resilience |
 | `documentation` | always | every project | Docs structure, ADR conventions, runbooks |
@@ -41,7 +41,7 @@ Folder shape and per-pack metadata are documented in `templates/packs/README.md`
 
 ## Reserved non-track namespaces
 
-Not every `pack:` frontmatter value names a track. The top-level core commands in `commands/` (`/optimize`, `/align`, `/polish`, `/audit`, `/refactor`, `/roadmap`, `/do`, `/scaffold-project`, `/refine-prompt`, `/task`, `/merge-to`, `/setup-project-adapters`, `/setup-project-health`, `/unify-surfaces`, `/upgrade-dep`) carry `pack: orchestration`. This is a **logical grouping label**, not a track:
+Not every `pack:` frontmatter value names a track. The top-level core commands in `commands/` (`/optimize`, `/align`, `/polish`, `/audit`, `/refactor`, `/roadmap`, `/do`, `/scaffold-project`, `/refine-prompt`, `/task`, `/delegate`, `/merge-to`, `/setup-project-adapters`, `/setup-project-health`, `/unify-surfaces`, `/upgrade-dep`) carry `pack: orchestration`. This is a **logical grouping label**, not a track:
 
 - It has **no `templates/packs/orchestration/` folder** — these commands ship repo-symlinked from `commands/`, not installed via `/setup-project` tracks.
 - It is therefore **not a table row above** and is **excluded from the folder↔row drift check** below (a row would falsely report "row without folder").

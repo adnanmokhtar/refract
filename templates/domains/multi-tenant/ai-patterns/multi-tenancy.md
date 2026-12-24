@@ -6,116 +6,79 @@ kind: ai-pattern
 
 # Pattern: Multi-Tenancy (Request-Scoped Context)
 
-> **Hard rule** — `tenantId` is resolved server-side and propagated via `AsyncLocalStorage` (or equivalent); it is NEVER read from request body/query/header by feature code, NEVER passed as a controller arg from the client. A single leak = security incident.
+Where the tenant comes from, and how it reaches every layer. How queries use it: `ai/patterns/tenant-isolation.md`.
 
-**When to apply**
-- Any system serving multiple tenants from shared infrastructure (DB, cache, queue, search).
-- Webhooks / cron jobs / queue workers that must operate under a specific tenant's context.
-- Internal admin tools that legitimately cross tenants — those use a SEPARATE explicit admin path.
+**Use it** when several customers share an app, whatever the database layout.
 
-**When NOT to apply**
-- Single-tenant deployments (one customer, one DB) where `tenantId` is a constant — skip the ceremony.
-- Truly global data (countries, currencies, system enums) — `skipTenantPrefix: true` with a comment.
-- Pre-auth public endpoints (login, signup before tenant binding) — handle tenancy at resolution boundary.
+**Not** for one customer per deployment, or for pages before a tenant is known (sign-in, sign-up): those run with no context, and tenant repositories refuse to work there.
 
-**Halt conditions / mandatory cites**
-- Cite the resolution chain (`TenantResolutionMiddleware` or webhook resolver) at `<path:line>`. No resolution = halt.
-- Cite `TenantContext.run()` wrapping every async entry point (HTTP handler, queue worker, cron) at `<path:line>`. Missing on any path = leak.
-- Cite the cross-tenant leak test for at least one repo at `<path:line>`. No test = halt.
-- Cite cache-key construction with tenant prefix at `<path:line>`. String-concat keys without prefix helper = halt.
-- Grep ban: "we filter by tenant" without file:line for resolver, context wrapper, repo filter, and leak test.
+## Finding the tenant
 
-Each request carries tenant identity through every layer. A single leak = security incident.
+Decide it once, at the edge. The first line that applies wins, and the order is written down.
 
-## Tenant resolution chain
+| Source | Trust it when |
+|---|---|
+| Session or access token | always: you signed it. Check that the membership still stands |
+| API key | the key's own row names the tenant |
+| Webhook | the signature is verified first, then the provider's account id is looked up in your table |
+| Host name | public pages. For a signed-in user it only *selects*: membership is checked |
+| Header or path from a tenant switcher | the same: a choice among tenants the user belongs to |
+| Job or event | the envelope written by your own producer, never a field inside the payload |
 
-Order of resolution (first match wins):
-
-1. **Domain** — `Host` header → `tenants.domain`
-2. **Landing product** — path prefix → `tenants.landing_product_id`
-3. **A/B test** — feature-flag cookie → experiment tenant
-4. **`X-Product-Id` header** — explicit from admin portals
-5. **`X-API-Key`** — server-to-server
-6. **Webhook** — signed payload's phone_number_id / stripe_account / etc.
-
-Resolution lives in `TenantResolutionMiddleware` (REST) or dedicated webhook resolver. Once resolved, tenant goes into `AsyncLocalStorage` via `TenantContext.run(tenant, handler)`.
-
-## Context access
+## Example: one context, entered at every door
 
 ```ts
-// Read anywhere downstream — services, repos, mappers
-const { tenantId } = TenantContext.get();
+const als = new AsyncLocalStorage<Readonly<Tenant>>();
 
-// NEVER accept tenantId as a function arg from controllers.
-// NEVER read it from request body / params / query.
+export const TenantContext = {
+  run<T>(tenant: Tenant, fn: () => Promise<T>): Promise<T> {
+    return als.run(Object.freeze({ ...tenant }), fn);
+  },
+  get(): Readonly<Tenant> {
+    const t = als.getStore();
+    if (!t) throw new TenantContextMissing(); // never a default, never "all"
+    return t;
+  },
+};
+
+// HTTP: after authentication, before any handler
+app.use(async (req, _res, next) => {
+  const tenant = await resolveTenant(req);    // table above; membership checked
+  if (!tenant) return next(new NotFound());
+  TenantContext.run(tenant, async () => next());
+});
+
+// Queue: the producer's wrapper writes the envelope, the consumer's wrapper reads it
+const enqueue = (name: string, payload: object) =>
+  queue.add(name, { meta: { tenantId: TenantContext.get().id }, payload });
+
+worker.process(async (job) => {
+  const tenant = await tenants.active(job.data.meta.tenantId); // suspended or gone: stop here
+  return TenantContext.run(tenant, () => dispatch(job.name, job.data.payload));
+});
+
+// Schedule: one run per tenant, so one failure does not stop the rest
+for (const t of await tenants.listActive()) await enqueueFor(t, 'daily-report');
 ```
 
-## Repository auto-filter
+## Keys
 
-Every repo extends `TenantScopedRepository<T>`. The base class injects `tenant_id` into every query builder:
-
-```ts
-protected scope<Q extends SelectQueryBuilder<T>>(qb: Q): Q {
-  return qb.andWhere(`${qb.alias}.tenant_id = :tenantId`, {
-    tenantId: TenantContext.get().tenantId,
-  });
-}
-```
-
-Raw SQL must apply this filter explicitly — no exceptions.
-
-## Cache keys
-
-Tenant-prefixed by default via `buildKey(namespace, key)`:
-- `tenant:abc-123:products:all`
-- `tenant:abc-123:settings:*`
-
-`skipTenantPrefix: true` ONLY for truly global data (countries, currencies, static enums). Any other use requires a code-comment justification referencing this rule.
+`buildKey('products', id)` gives `tenant:<id>:products:<id>`. Leaving the prefix out takes an explicit `global: true` with a comment saying why the data is the same for everyone. The clearing call uses the same helper, or it clears nothing.
 
 ## Events
 
-- Tenant ID lives in event metadata, NEVER payload.
-- Receivers call `TenantContext.run(metadata.tenant, () => handler(payload))`.
-- Payloads carry IDs, not cross-tenant data.
+The payload carries ids; the receiver loads them inside the context. An event that lists several tenants becomes one event for each.
 
-## Required tests
+## Where the context gets lost
 
-Every repo ships a cross-tenant leak test:
+- A callback kept from another request: pooled connections, batch loaders and event emitters made at start-up.
+- Work left running after the response.
+- Retries, dead-letter replays and jobs queued before the envelope existed.
+- A test helper that always sets a tenant, hiding the missing one.
 
-```ts
-it('does not return tenant B rows to tenant A', async () => {
-  await seed({ tenantId: 'A', ... });
-  await seed({ tenantId: 'B', ... });
-  const results = await TenantContext.run({ tenantId: 'A' }, () =>
-    repo.findAll()
-  );
-  expect(results).toHaveLength(1);
-});
-```
+## Prove it
 
-## Forbidden
-
-- Hardcoded tenant IDs.
-- `tenantId` from request body/query — always from context.
-- Cross-tenant foreign keys.
-- Raw SQL without explicit tenant filter.
-- Cache keys built by string concat.
-
-## Common mistakes (named anti-patterns)
-
-- **Client-supplied tenant id.** `req.body.tenantId` / `req.query.tenant_id` / `X-Tenant-Id` header read in feature code. Server decides tenant; client never does. The server-side resolution chain is the only authority.
-- **Convenience cross-tenant repo method.** "Just for the admin job" — a method on a tenant-scoped repo that skips the filter. Soon a feature handler imports it. Cross-tenant access lives in a SEPARATE `*.admin-repository.ts` (or equivalent) so audits can grep for it.
-- **Cache key string-concat.** `cache.get('products:' + id)` instead of `buildKey('products', id)` — sooner or later a tenant prefix is missed and tenant A's cache hit serves tenant B. Always go through the helper.
-- **Missing context on async entry points.** HTTP middleware sets `TenantContext` correctly, but the queue worker / cron / webhook handler forgets to call `TenantContext.run()` — downstream repos throw `TenantContextMissing` or, worse, fall back to a default. Every async entry point wraps its work in `TenantContext.run()`.
-- **Cross-tenant FK.** A `share_with_tenant_id` column "for collaboration" creates queries that legitimately need to cross. Separate model (`tenant_share` join table) with explicit admin-path access.
-- **Tenant id load-bearing in payload.** Event payload carries `tenantId` at top level, handler trusts it without re-establishing context. Tenant id lives in event METADATA (envelope), not payload; receiver does `TenantContext.run(metadata.tenant, () => handler(payload))`.
-- **Single-column index instead of composite.** `CREATE INDEX ON products (status)` instead of `(tenant_id, status)`. Query plan ignores it once the table is large; full-scan + filter spikes p95.
-- **Global unique on natural keys.** `UNIQUE (slug)` instead of `UNIQUE (tenant_id, slug)` — tenant B can't pick a slug tenant A already used. Tenant uniqueness is per-tenant unless explicitly global.
-
-## Cross-references
-
-- `<rules-path>/multi-tenancy.md` — hard rules + review checklist + enforcement.
-- `<patterns-path>/tenant-isolation.md` — sibling pattern: row-level enforcement at the repository layer (the "how" for shared-DB).
-- `<commands-path>/tenant-leak-audit.md` — grep-based scanner for the leak surfaces named here.
-- `.claude/lenses/multi-tenant-review.md` — review gate that hard-fails on missing leak tests + client-supplied tenant ids.
-- `<adr-path>/<NNN>-multi-tenant-shared-db-row-level.md` — ADR pinning the deployment shape (shared DB / row-level vs schema-per-tenant vs DB-per-tenant).
+- With no context, any tenant repository throws.
+- A's user with B's subdomain or header: not found.
+- Two requests at once for A and B, with a delay inside: each sees only its own.
+- A replayed job runs as its original tenant.

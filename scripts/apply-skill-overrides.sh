@@ -123,8 +123,8 @@ kept = [n for n in B if n in owner and owner[n] != VALUE]
 say("skill overrides — %s" % T)
 say("  installed names %d: %d front door (A, full description), %d name-only (B), %d D "
     "(disable-model-invocation — never listed)" % (len(src), len(A), len(B), len(D)))
-say("  B already set by the owner: %d (%d with a value other than %s — kept as the owner wrote them%s)"
-    % (len(B) - len(add_names), len(kept), VALUE, (": " + ", ".join(kept[:8])) if kept else ""))
+say("  B already in the settings: %d %s, %d with another value (the owner's, kept%s)"
+    % (len(B) - len(add_names) - len(kept), VALUE, len(kept), (": " + ", ".join(kept[:8])) if kept else ""))
 if not add_names:
     say("  NO-OP — every B name already has an entry; settings.json not touched."); sys.exit(0)
 if not APPLY:

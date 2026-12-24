@@ -80,7 +80,7 @@ for m in "${MIGRATIONS[@]}"; do
   has_framing=no
   if [ "$has_legacy" = "yes" ]; then
     snippet=$(grep -A 12 -F "$legacy" "$doc" | head -20)
-    if echo "$snippet" | grep -qiE "(legacy|backward[- ]?compat|harmless fallback|pre-Apr-2026|Phase 4\.8|on next refresh|migrate)"; then
+    if grep -qiE "(legacy|backward[- ]?compat|harmless fallback|pre-Apr-2026|Phase 4\.8|on next refresh|migrate)" <<<"$snippet"; then
       has_framing=yes
     fi
   fi

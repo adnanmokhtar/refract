@@ -7,54 +7,35 @@ pack: distributed-systems
 
 # Pattern: Distributed Lock
 
-> **Hard rule:** A distributed lock used for **correctness** MUST hand out a monotonically increasing **fencing token** that the protected resource checks and uses to reject stale holders. A lock without fencing, a lock TTL shorter than the work it protects, and Redlock-for-correctness are forbidden. If mutual exclusion isn't actually required, prefer a lock-free conditional write instead.
+> **Hard rule:** a lock that protects **correctness** gives a number that only grows, and the protected write refuses an older one. A lock with no such fence only saves work. Expiry is longer than the work or renewed, and only the owner releases it.
 
-**When to apply**
-- Exactly one worker may run a job / touch a resource at a time (leader-only cron, single-writer migration).
-- A shared external resource has no built-in optimistic concurrency and cannot tolerate concurrent mutation.
+**First ask whether you need one.** A unique constraint, `UPDATE … WHERE version = :v`, `INSERT … ON CONFLICT` or `FOR UPDATE` is simpler and right. A lock service is for work with no such place to stand: one leader, one migration, an outside resource.
+**Say which kind it is:** for correctness, or only to avoid doing work twice. For the second, a simple lock is enough.
 
-**When NOT to apply**
-- The datastore already supports conditional writes / compare-and-set / unique constraints — use those (lock-free) instead; they're correct without a lock service.
-- The lock is only a *performance* optimization (avoid duplicate work, duplicates are harmless) — then a best-effort lock is fine and fencing is optional. Be explicit which case you're in.
+## Why a lock alone fails
 
-## Why a lock alone is not enough
+A takes the lock and stalls. The lock expires, B takes it, A wakes and writes too. No lock service can see that. The write must.
 
-Any lease-based lock can fail the same way: holder A acquires the lock, then **stalls** (GC pause, VM freeze, network delay) past its TTL. The lock expires, holder B acquires it legitimately, and now **both** A (resuming, still believing it holds the lock) and B act on the resource. No lock service can prevent this — the pause is invisible to it.
+## Shape
 
-## Fencing tokens — the actual fix
+```ts
+const lease = await locks.acquire('invoice-run', { ttlMs: 30_000 });   // SET key token NX PX, plus INCR for the fence
+if (!lease) return;
+try {
+  for (const batch of batches) {
+    if (!(await lease.renew())) return;                                // lost it: stop writing
+    await db.query(
+      `UPDATE runs SET cursor = $1, fence = $2 WHERE id = $3 AND fence <= $2`,   // an old holder changes 0 rows
+      [batch.end, lease.fence, runId]);
+  }
+} finally { await lease.release(); }                                   // deletes only if the token is still ours
+```
 
-The lock service issues a **monotonically increasing token** with each grant (A gets 33, B gets 34). Every write to the protected resource carries its token; **the resource rejects any token ≤ the highest it has seen**. When stalled A resumes and writes with token 33, the resource — having already accepted B's 34 — refuses it. Correctness lives at the resource, not at the lock. A lock you cannot fence gives you an illusion of safety.
+- Expiry is in the same command as the lock. Release compares the token in one script.
+- **Postgres advisory locks:** the transaction kind (`pg_advisory_xact_lock`) through a pool; the session kind needs one connection kept, and breaks behind a transaction pooler.
+- **Redlock** over several Redis nodes has no fence and trusts clocks: use it only to save work. For correctness use the database, or etcd and ZooKeeper with their revision as the fence.
+- **No lock at all:** send everything about one thing to one consumer by its key.
 
-## Leases / TTL
+## Wrong
 
-- A lock MUST have a TTL (lease) so a dead holder's lock is reclaimed — but the **TTL must exceed the worst-case protected work**, and the holder should renew (heartbeat) if the work runs long.
-- Renewal failure = you may have lost the lock = stop touching the resource.
-
-## The Redlock controversy (know both sides)
-
-Redlock acquires a lock across N independent Redis nodes (majority = held). **Antirez** designed it for distributed mutual exclusion; **Kleppmann's critique** shows it's unsafe for correctness because it relies on bounded clocks and process pauses it cannot guarantee, and it provides **no fencing token** — so a GC-paused holder still double-acts. For **correctness-critical** mutual exclusion, prefer:
-1. A **single-source-of-truth DB lock** (Postgres advisory lock / `SELECT … FOR UPDATE`) whose transaction *is* the fence, or
-2. A **fencing-token-checked resource** backed by a consensus store (etcd/ZooKeeper lease + monotonic revision as the token).
-
-Redlock is acceptable only for the *efficiency* case (duplicate work is merely wasteful, never incorrect).
-
-## Lock-free alternatives (prefer when available)
-
-- **Optimistic concurrency**: read a `version`/`etag`, write with `WHERE version = :expected`, retry on conflict. No lock service, no fencing needed — the version *is* the fence.
-- **Conditional / compare-and-set writes**: DynamoDB condition expressions, `INSERT … ON CONFLICT`, unique constraints, etcd `CAS`.
-- **Idempotent single-writer via partitioning**: route all keys for an entity to one consumer (partition key) so no cross-writer contention exists — see `sharding-partitioning.md`.
-
-## Detectors (cite-or-halt)
-
-- A distributed lock guarding **correctness** with **no fencing token** checked at the resource — cite the acquire site AND the resource write at `<path:line>`; if the token isn't threaded through, halt.
-- A lock **TTL shorter than the protected work's worst case**, or no heartbeat/renewal — halt; the lease can expire mid-work.
-- **Redlock (or multi-node Redis lock) used for correctness-critical mutual exclusion** — halt; require a DB/consensus lock + fencing, or reclassify as efficiency-only in writing.
-- A **"check-then-act"** sequence (read-decide-write) with no lock, no `FOR UPDATE`, and no CAS/conditional write cited — race condition; halt.
-- Hand-wave (`etc.`, `appears to`, `roughly`) when claiming "only one worker can hold this" — forbidden without the fencing/CAS mechanism cited.
-
-## Related
-
-- `consistency-models.md` — linearizability is what a correct lock service actually needs.
-- `idempotency.md` — often removes the need for a lock entirely.
-- `sharding-partitioning.md` — single-writer-per-partition as a lock-free alternative.
-- `outbox.md` — `FOR UPDATE SKIP LOCKED` as a per-row work lock.
+A result not checked. A lock kept for less time than the longest run. A failed renewal ignored. A read, a decision and a write with nothing guarding them. Found by `coordination-scan`.

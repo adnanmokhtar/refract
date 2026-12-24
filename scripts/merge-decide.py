@@ -251,9 +251,15 @@ ANCHOR_GEN_RE = re.compile(
     r"|^>\s*Auto-populated by\b"
     r"|^>\s*-\s*\*\*(?:Architecture|Naming|Testing|Data access|Error handling|"
     r"Detected load-bearing idioms|Stack placeholders pending|"
-    r"Where this applies here|Relevance UNCONFIRMED)\*\*"
+    r"Where this applies here|Relevance UNCONFIRMED|Project facts)\*\*"
     r"|^##\s+Project-specific \(auto-generated"
 )
+# The short block: one pointer to codebase-profile.md in place of the facets, the idioms, the header
+# and the source list. A result that carries it was rewritten by apply-anchors.sh, which keeps every
+# line it did not write, so the generated lines of the long form are not owed to that result. With
+# no pointer in the result they still are, by shape.
+ANCHOR_POINTER = re.compile(r"^>\s*-\s*\*\*Project facts\*\*")
+QUOTE_BLANK = re.compile(r"^>\s*$")
 
 
 def anchor_gen_key(line):
@@ -555,6 +561,7 @@ def build_corpus(packs_root, use_git=True, quiet=False, rebuild=False):
 # § File model — anchors, sections
 # ---------------------------------------------------------------------------------------
 H2 = re.compile(r"^##\s+(.*?)\s*$")
+FENCE_LINE = re.compile(r"^\s*```")
 PROJECT_HEADING = re.compile(r"^##\s+project-specific\b", re.I)
 
 
@@ -570,8 +577,10 @@ def split_anchors(text):
     of a deployed file is.
     """
     body, anchors, cur = [], [], None
-    drop_blank = False
+    drop_blank = fence = False
     for ln in text.split("\n"):
+        if cur is None and FENCE_LINE.match(ln):
+            fence = not fence        # a marker inside a fence documents the convention
         if cur is not None:
             cur.append(ln)
             if ANCHOR_END.match(ln):
@@ -579,7 +588,7 @@ def split_anchors(text):
                 cur = None
                 drop_blank = True
             continue
-        if ANCHOR_START.match(ln):
+        if not fence and ANCHOR_START.match(ln):
             cur = [ln]
             continue
         if drop_blank and not ln.strip():
@@ -1360,17 +1369,17 @@ def _insertion_index(lines):
         while i < n and lines[i].strip() != "---":
             i += 1
         i = min(i + 1, n)
-    h1 = None
-    j = i
-    while j < n:
-        if lines[j].startswith("## "):
+    h1, fence = None, False
+    for j in range(i, n):
+        if FENCE_LINE.match(lines[j]):
+            fence = not fence
+        elif not fence and lines[j].startswith("## "):
             return j
-        if lines[j].startswith("# ") and h1 is None:
+        elif not fence and lines[j].startswith("# ") and h1 is None:
             h1 = j
-            j += 1
-            continue
-        j += 1
-    return (h1 + 1) if h1 is not None else i
+    if h1 is None:
+        return i
+    return h1 + (2 if h1 + 1 < n and not lines[h1 + 1].strip() else 1)
 
 
 def compose_override(pack_norm, anchors, heading_blocks=()):
@@ -2755,6 +2764,13 @@ def verify_invariant(original_text, result_text, corpus, target_root, fm_may_dro
         set-membership check returned True on all 23. Order is not decoration in a file an
         agent reads top-down.
     """
+    if any(ANCHOR_POINTER.match(l) for l in result_text.split("\n")):
+        kept, inside = [], False
+        for l in original_text.split("\n"):
+            inside = bool(ANCHOR_START.match(l)) or (inside and not ANCHOR_END.match(l))
+            if not (inside and (anchor_gen_key(l) or QUOTE_BLANK.match(l))):
+                kept.append(l)
+        original_text = "\n".join(kept)
     prot_lines, prot_toks, prot_regions = fingerprint(original_text, corpus, target_root)
     # A frontmatter key the RESULT still carries had its value replaced, not lost: pack wins on
     # shared keys, and frontmatter_delta reports the change. Without this, the old value of a
@@ -4771,6 +4787,11 @@ def self_test():
     lines = ["---", "name: x", "---", "# H1", "intro", "## First", "body"]
     chk("insertion index matches apply-anchors.sh (before first H2)", _insertion_index(lines) == 5,
         str(_insertion_index(lines)))
+    lines = ["# H1", "", "```", "## not a heading", "```", "text"]
+    chk("a heading inside a fence is not an insertion point", _insertion_index(lines) == 2,
+        str(_insertion_index(lines)))
+    _f = "```\n<!-- project-specific:start -->\nP\n<!-- project-specific:end -->\n```\n"
+    chk("split_anchors leaves a fenced marker in the body", split_anchors(_f) == (_f, []), repr(split_anchors(_f)))
 
     with tempfile.TemporaryDirectory() as td:
         tgt_root = os.path.join(td, "proj")

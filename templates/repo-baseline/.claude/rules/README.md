@@ -3,21 +3,13 @@ paths:
   - ".claude/rules/**"
 ---
 
-# Rules — two tiers
+# Rules: two tiers
 
-Rules in this directory come in two tiers. The tier is decided by one thing: whether the file has `paths:` frontmatter.
+One thing decides the tier: `paths:` in the frontmatter.
 
-## Always-loaded (no `paths:`)
+**Always-loaded, no `paths:`.** Claude Code loads every such `.md` here at launch, in subfolders too, imported by `CLAUDE.md` or not. It costs tokens in every session, so keep it for what shapes all work, 250 words at most: `read-before-write.md`, `read-codebase-deeply.md`, `think-simplify-surgical.md`, `code-quality.md`, `engineering-baseline.md`. Removing an import unloads nothing: add `paths:` or delete the file. `scripts/check-rule-budget.sh` in Refract guards the total.
 
-Claude Code loads every `.md` here that has no `paths:` at launch, in every session — recursively, whether or not `CLAUDE.md` `@`-imports it, README files included (this one carries `paths:` so it loads only when you work on a rule). They cost tokens **every session**, so they are reserved for the principles that must shape *all* work:
-
-- `read-before-write.md`, `read-codebase-deeply.md`, `think-simplify-surgical.md`, `code-quality.md`, `engineering-baseline.md`
-
-> Adding a file here **loads it**. The `CLAUDE.md` `@`-imports name the always-on set so it can be reviewed; removing an import does not unload a rule — give it `paths:` (below) or delete the file. Source: https://code.claude.com/docs/en/memory § "Organize rules with `.claude/rules/`", and a canary measurement on Claude Code 2.1.236 (`scripts/wire-rule-imports.sh` header in Refract).
-
-The combined size of the always-loaded set is guarded in CI by `scripts/check-rule-budget.sh` (default budget 6000 tokens). A new always-on rule that busts the budget must either trim a foundational rule or become path-scoped.
-
-## Path-scoped (`paths:` frontmatter)
+**Path-scoped.** It loads when Claude reads a file its globs match; the `inject-path-rules.sh` hook adds it before an edit too, once per session. Most stack and domain rules belong here.
 
 ```yaml
 ---
@@ -27,10 +19,7 @@ paths:
 ---
 ```
 
-NOT imported by `CLAUDE.md`. Claude Code loads a path-scoped rule when it reads a file matching its globs; the `inject-path-rules.sh` PreToolUse hook adds it before an Edit/Write too (a new file, or one edited without being read), as `additionalContext`, **once per session** (deduped on `session_id`). Cost is near-zero until you work on a file the rule governs.
-
-- Example shipped here: `migration-safety.md` (loads only near migration files).
-- Glob support: `**` (any depth), `*` (one segment), `**/`, `/**`, literal paths.
-- Opt out of injection entirely: `touch .claude/.no-path-rules`.
-
-**When to make a rule path-scoped:** it only applies to a slice of the tree (a stack, a directory, a file type) and doesn't need to shape unrelated work. That is most domain/stack rules — keep the always-on set small and push the rest here.
+- The key is `paths:`. Claude Code does not read `globs:`, so a rule with only that loads in every session.
+- Globs: `**` any depth, `*` one segment, `**/`, `/**`, literal paths.
+- Example here: `migration-safety.md`.
+- Turn the injection off: `touch .claude/.no-path-rules`.

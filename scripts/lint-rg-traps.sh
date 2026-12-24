@@ -85,7 +85,7 @@ if [ "$MODE" = selftest ]; then
     rm -f "$TD"/templates/x/*; printf '%s\n' "$3" > "$TD/templates/x/${4:-a.md}"
     out=$(bash "$SELF" --repo-root="$TD" 2>&1); rc=$?
     # a crash also exits 1: a red case must be red for a counted trap, not a traceback
-    if [ "$rc" = 1 ] && ! printf '%s\n' "$out" | grep -q '^FAIL'; then rc=crash; fi
+    if [ "$rc" = 1 ] && ! grep -q '^FAIL' <<<"$out"; then rc=crash; fi
     if [ "$rc" = "$2" ]; then p=$((p+1)); else f=$((f+1)); echo "FAIL self-test: $1 (exit $rc, want $2)"; fi
   }
   try "rg -L with a pattern"         1 $'```bash\nrg -L \'removeEventListener\' src/\n```'

@@ -156,7 +156,7 @@ for i in $ids_log; do
   case " $ids_fix " in *" $i "*) ;; *) err "$i is in precedence.md § Conflict log but has no fixture in _rule-conflicts.tsv" ;; esac
 done
 for i in $(printf '%s\n' $ids_fix | sort -u); do
-  printf '%s\n' "$ids_log" | grep -qx "$i" || err "$i has fixtures but no row in precedence.md § Conflict log"
+  grep -qx "$i" <<<"$ids_log" || err "$i has fixtures but no row in precedence.md § Conflict log"
 done
 
 if [ "$RECORD" = 1 ]; then

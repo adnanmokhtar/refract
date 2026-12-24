@@ -7,134 +7,64 @@ pack: documentation
 
 # Pattern: System Design Document
 
-> **Hard rule** — System designs ship BEFORE coding starts, include numbered testable goals, a failure-modes table, and an alternatives-considered section. Skipping any of those three sections is forbidden.
+Written and reviewed before the code, when a feature crosses services, is hard to reverse (data model, sync or async, consistency), or several people build against it. Not for a change inside one module, a bug fix or a throwaway prototype.
 
-**When to apply**
-- Feature spans more than one service or crosses a major architecture boundary.
-- Decision is hard to reverse (data model, async vs sync boundary, consistency model).
-- Multiple engineers / squads will implement against the same design.
+**It does not ship without:** goals a test can decide, a failure table, two or more refused alternatives with reasons, a cited source for each load number (`path:line` or dashboard), what forced it, and the ADRs that record its choices. "The current architecture supports this" names the files that prove it.
 
-**When NOT to apply**
-- Single-service refactor that doesn't change external contracts.
-- Bug fix or small enhancement contained to one module.
-- Throwaway prototype with explicit "won't ship" labelling.
-
-**Halt conditions / mandatory cites**
-- Cite the load-projection source as `<path:line>` (current dashboard, capacity model file); "handles N req/s" without a citation is a halt.
-- Cite the failing baseline or incident that forced the design as `<path>` of postmortem or ticket; designs without a triggering signal drift into speculation.
-- Cite at least 2 rejected alternatives with concrete reject reasons; single-option designs are halted.
-- Cite the ADR(s) that record the strategic choices made inside the design (`ai/decisions/NNNN-*.md`); design + ADR are paired artifacts.
-- Hand-wave grep ban — never claim "current architecture supports this" without citing the relevant module/service files by path.
-
-For features / systems beyond a single service. Written BEFORE coding.
-
-## Structure
+Three pages beat thirty.
 
 ```markdown
-# <System name> — System Design
+# <System>: System Design
 
-Status: Draft | Under review | Accepted | Superseded
-Author: <name> / <team>
-Date: YYYY-MM-DD
+Status: Draft | Under review | Accepted | Superseded · Author · Date
 
 ## Context
-
-Why we're designing this NOW. Business driver. What triggered it.
+Why now: the need or the incident, cited.
 
 ## Goals
-
-Numbered, testable.
-1. Handle N req/s at p95 < 250ms.
-2. Tolerate single-region outage with < 15min RTO.
-3. Support M tenants without cross-tenant leakage.
+1. <n> requests a second at p95 under 250 ms.
+2. A region can be lost and service is back within 15 minutes.
 
 ## Non-goals
-
-What we're explicitly NOT doing.
-- Real-time chat (Phase 5, not now).
-- Multi-currency support (Phase 2).
+What we are not doing, and when we might.
 
 ## High-level architecture
-
-A **generated** diagram, not a hand-drawn one. Run `diagram-sync` (this pack) — it renders the real
-module/import graph as mermaid or C4 and drift-checks the committed picture against it. A hand-drawn
-box diagram is worse than none: it teaches a wrong mental model with the authority of a picture, and
-nothing detects it going stale. If the design predates the code (no graph exists yet), draw the
-INTENDED shape and label it `Status: intended — not yet verified against a dependency graph`, then
-re-render from the graph once the code lands.
+Made by `diagram-sync` from the real modules. Before the code exists, draw it and label it
+`Status: intended, not yet verified against a dependency graph`; redraw it afterwards.
 
 ## Data model
-
-Tables / collections with key fields + relationships.
-Data ownership: which service owns writes to what.
+Tables with key fields and relations. Which service owns writes to each.
 
 ## API surface
-
-Per endpoint: method, path, request, response, auth, errors.
+Per endpoint: method, path, request, response, who may call it, errors.
 
 ## Key flows
+Sequence diagrams for the two or three journeys that matter most.
 
-Sequence diagrams for the 2-3 most important user journeys.
+## Consistency
+Per entity: what is always consistent, what lags and by how much, how a conflict is settled.
 
-## Consistency model
-
-Per entity:
-- Strong consistency within: <scope>
-- Eventual consistency across: <scope>, max lag: <time>
-- Conflict resolution: <strategy>
-
-## Scalability
-
-Current load + projected (6m, 2y). Bottlenecks + mitigations.
+## Load
+Today, in six months, in two years, each cited. The first bottleneck and what is done about it.
 
 ## Failure modes
-
-Per external dependency / cross-service call:
-| Failure | Probability | Impact | Mitigation |
+| What fails (each dependency, each call between services) | How likely | What the user sees | What we do |
 
 ## Security
-
-- AuthN / AuthZ model.
-- Data encryption (at rest + in transit).
-- Tenant isolation.
-- Audit logging.
-- Compliance: GDPR / HIPAA / PCI as relevant.
+Who signs in and how, who may do what, tenant isolation, encryption, audit log, rules that apply (GDPR, PCI).
 
 ## Observability
+Logs, metrics, traces, alerts, SLOs.
 
-- Logs: what's emitted, structure, retention.
-- Metrics: RED + business KPIs.
-- Traces: key spans.
-- Alerts + SLOs.
-
-## Operational concerns
-
-- Deployment model.
-- Rollback path.
-- Backup + restore for stateful components.
-- Runbooks for common incidents.
+## Running it
+Deploy, roll back, back up and restore, runbooks.
 
 ## Open questions
-
-Things not yet decided. Each with an owner + deadline.
+Each with an owner and a date.
 
 ## Alternatives considered
+What else would have worked, and why not.
 
-What else we looked at + why rejected.
-
-## Rollout plan
-
-Phased. What ships first, what waits, what's feature-flagged.
-
-## Success metrics
-
-How we know this worked. Tied to goals.
+## Rollout
+What ships first, what waits, what is behind a flag. How we know it worked, against the goals.
 ```
-
-## Rules
-
-- Ground every number in evidence (current load, benchmarks). Back-of-envelope > guessed.
-- Failure modes section is NOT optional.
-- Alternatives considered is NOT optional (forces articulation of why).
-- Keep it terse — 3 pages beats 30.
-- Review BEFORE coding. Feedback is cheaper here than after implementation.

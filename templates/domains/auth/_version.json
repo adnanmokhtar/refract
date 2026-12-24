@@ -1,12 +1,19 @@
 {
   "kind": "domain",
   "name": "auth",
-  "version": "1.1.0",
-  "released": "2026-10-19",
+  "version": "1.2.0",
+  "released": "2026-12-23",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "Phase 6: the domain's reviewer agent became lenses/auth-review.md, read by @security-auditor (security pack). The agent file is retired; /setup-project --refresh retires an unedited installed copy (scripts/retire-merged-agents.sh); the old name gets a redirect stub only while no other pack ships an agent of that name (today the security pack does).",
+  "summary": "Rule, pattern, command and lens rewritten short: one fact in one file, the lens holds the questions, the command reads the files first and then asks them.",
   "changelog": {
+    "1.2.0": {
+      "released": "2026-12-23",
+      "changes": [
+        "Rule, pattern, command and lens rewritten short: one fact in one file, the lens holds the questions, the command reads the files first and then asks them.",
+        "Corrected: password length follows SP 800-63B-4 (15 where it is the only factor); slow down instead of lock out; added refresh race, account joining, the bcrypt 72-byte limit."
+      ]
+    },
     "1.1.0": {
       "released": "2026-10-19",
       "changes": [

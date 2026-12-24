@@ -9,16 +9,14 @@ essentials:
   ai-patterns: []
 ---
 
-# Infrastructure — essentials manifest
+# Infrastructure: essentials
 
-Files listed above are the minimal subset copied when `/setup-project --minimal` is used. Standard mode copies the entire pack; minimal mode copies only essentials.
+What `/setup-project --minimal` copies; standard mode copies the whole pack.
 
-Rationale per category (one line each):
-- agents: `infra-architect` is the broad designer. **`k8s-reviewer` is here because `/k8s-generate` Phase 6 gates its done-declaration on its PRODUCTION-GRADE verdict**, and it judges the four Kubernetes detectors' rows for `/infra-audit`. **`infra-reviewer`** judges every non-Kubernetes detector's rows (state, lifecycle, DR, serverless, cost candidates, edge, DNS/TLS, network); without it `/infra-audit` falls back to `@verifier`, which minimal mode should not need.
-- agents (excluded): `kubernetes-architect` designs the cluster operating model — it matters once there IS a cluster, and `infra-architect` hands off to it when the pack is installed in full.
-- commands: `k8s-generate` is the creation entry point; `infra-audit` is the pack's audit and `infra-fix` the loop that closes its findings, so a minimal install can find and fix what it generates. `provision-tier`, `cost-audit` and `audit-iam` are standard-mode only.
-- skills: the twelve detectors, because `/infra-audit` dispatches every one on a whole-repo run (`k8s-render-scan` first: its render and platform inventory feed the other three Kubernetes detectors, `iac-state-scan` and `dns-tls-lifecycle-scan`), and `/k8s-generate` Phase 6a runs the four Kubernetes detectors on its own output. `iac-lifecycle-scan` ships `blocks.awk` and `plan-joins.jq`, which `iac-state-scan`, `dr-audit`, `serverless-reliability-scan` and `iac-cost-scan` call, so it is never dropped while they ship. `k8s-audit` because `/infra-audit`'s live row dispatches it behind its context halt. `tf-plan-review` (a saved plan's verdict) and `admission-policy` (a generator) are standard-mode only.
-- rules: `infra-principles` is the single rules file in the pack.
-- ai-patterns: none essential — `zero-downtime-deploys` and `multi-region` are project-specific and kept out of minimal.
+- `/k8s-generate` waits for the verdict of `k8s-reviewer`, so that agent is here. `infra-reviewer` judges the rows that are not Kubernetes.
+- `/infra-audit` opens any of the twelve detectors for proof, and `k8s-audit` for a live cluster. `k8s-render-scan` makes the render the other Kubernetes detectors read.
+- `iac-lifecycle-scan` holds `blocks.awk` and `plan-joins.jq`, which `iac-state-scan`, `dr-audit`, `serverless-reliability-scan` and `iac-cost-scan` call: it stays while they do.
 
-**Rule for editing this file:** if a command listed under `commands:` gates its own completion on an agent or skill, that agent or skill belongs in this manifest too. Otherwise minimal mode ships a gate whose adjudicator is absent, which reads as a broken command rather than a reduced one.
+Left out of minimal on purpose: `kubernetes-architect` (needed once a cluster exists), `provision-tier`, `cost-audit`, `audit-iam`, `tf-plan-review`, `admission-policy`, both patterns.
+
+**When you edit this list:** a command that waits for an agent or skill needs that agent or skill here too.

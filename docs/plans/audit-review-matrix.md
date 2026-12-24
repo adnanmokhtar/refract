@@ -1,9 +1,13 @@
 # Plan — Matrix-based `/audit`
 
-**Status:** proposed, not started
+**Status:** built. Phases 0 to 5 were closed on 2026-08-30; each phase says what was done
 **Owner:** —
 **Target:** `commands/audit.md` + a new model file + a new index file
 **Written:** 2026-08-29
+
+> **A record, not a manual.** It uses the words, counts and line numbers of those days. The commands were rewritten
+> shorter since: `/audit` today is one reader who takes every file whole, then puts the questions, and its matrix,
+> plan and assessment parts are in [`audit-full.md`](../../templates/snippets/audit-full.md).
 
 ---
 
@@ -32,7 +36,7 @@ coverage. It is the **dispatcher** that reaches it, and the **model** that says 
 belongs to which cell.
 
 Today `/audit` runs 8 fixed axis buckets, flat over the whole tree
-([`commands/audit.md:180-195`](../../commands/audit.md#L180-L195)). A finding is "security" or
+([`commands/audit.md:180-195`](../../commands/audit.md)). A finding is "security" or
 "perf". It is never "security × queues", which is where the findings nobody owns actually live.
 
 ---
@@ -258,7 +262,7 @@ cell sets, `--surface=` / `--concern=` added, contract asserted by
 
 **Phase 0 (+3 lines).** The surface list already exists on disk. `/setup-project` Phase 2 writes
 it to `.claude/_extracted-codebase.md § 11` as canonical registry keys with confidence ratios
-([`phase-2-profile.md:269`](../../templates/phases/phase-2-profile.md#L269)):
+([`phase-2-profile.md:269`](../../templates/phases/phase-2-profile.md)):
 
 ```
 technical_signals: [multi-tenant, media-processing, background-jobs, real-time, webhook, file-upload, caching, auth]
@@ -318,7 +322,7 @@ The third column is the actual architecture review. It is the answer to "what is
 looking at."
 
 This inherits a discipline `/audit` already documents for the 13 scale detectors
-([`audit.md:71`](../../commands/audit.md#L71)):
+([`audit.md:71`](../../commands/audit.md)):
 
 > *"A detector that has no meaningful fingerprint for a given PROJECT_KIND is marked N/A and
 > skipped — not silently ignored."*
@@ -410,7 +414,7 @@ mapped by `_review-model.md` §2.2's *Material lives in* column.
 > concern rule that uses them.
 
 `/audit` already does this for the 13 scale detectors — one row, six stack columns
-([`audit.md:52-70`](../../commands/audit.md#L52-L70)). Extend the same shape to the matrix cells,
+([`audit.md:52-70`](../../commands/audit.md)). Extend the same shape to the matrix cells,
 so `Security × Files` means magic-byte validation and SSRF on a backend, and means
 `localStorage` token exposure and `blob:` URL handling on a frontend.
 
@@ -445,7 +449,7 @@ Phase 5  per-kind         open    ← incremental
 |---|---|
 | **Fan-out explosion** — 144 cells cannot be 144 agents | Surface-major dispatch (§4). ~12 agents, same order as today. |
 | **Token budget** — the matrix file loads on every audit | The matrix is read by the *command*, not loaded as a rule. Follows the same scoping discipline as [`_scope-vocabulary.md`](../../templates/domains/_scope-vocabulary.md), which exists because 156,738 tokens of always-loaded rules were measured. |
-| **Surface vocabulary forks from the registry** — `_review-model.md` coins `Files` / `WS` / `Jobs` while `_registry.md` and §11 speak `file-upload` / `real-time` / `background-jobs`, so a cell addresses a surface no detection ever emits and the cell is silently never dispatched | Derive, do not author (Phase 0). Surface names are literal `_registry.md` keys; structural surfaces are a separate marked block; `validate-review-matrix.sh` asserts resolution. **This repo has already bled from this exact class**: [`phase-2-profile.md:269`](../../templates/phases/phase-2-profile.md#L269) documents that a free-text §11 label "resolves to **no folder** and the domain is silently skipped" — same drift, one layer down. |
+| **Surface vocabulary forks from the registry** — `_review-model.md` coins `Files` / `WS` / `Jobs` while `_registry.md` and §11 speak `file-upload` / `real-time` / `background-jobs`, so a cell addresses a surface no detection ever emits and the cell is silently never dispatched | Derive, do not author (Phase 0). Surface names are literal `_registry.md` keys; structural surfaces are a separate marked block; `validate-review-matrix.sh` asserts resolution. **This repo has already bled from this exact class**: [`phase-2-profile.md:269`](../../templates/phases/phase-2-profile.md) documents that a free-text §11 label "resolves to **no folder** and the domain is silently skipped" — same drift, one layer down. |
 | **Matrix goes stale** — a renamed skill silently drops a cell | `validate-review-matrix.sh` in CI, bidirectional. This is exactly the failure `_scope-vocabulary.md` documents for domain scoping. |
 | **N/A dishonesty** — cells marked N/A to avoid work | Every N/A row carries a reason string. The repo has a documented precedent of this failing: the `multi-tenant partial 117/242` demotion that "was cosmetic" because the machine boundary carried no ratio. |
 | **`--focus` breakage** | Map the 8 legacy keys to cell sets before shipping Phase 2; keep them as documented aliases. |

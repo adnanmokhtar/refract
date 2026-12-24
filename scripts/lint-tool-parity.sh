@@ -216,7 +216,7 @@ for f in "$ROOT"/templates/tool-adapters/_*coverage*.md; do
       claude-code) label="Claude Code" ;;
       opencode)    label="OpenCode" ;;
     esac
-    printf '%s\n' "$BLOCK" | grep -qiE "\b${label}\b" || fail "$rel: per-tool table never names '$label' — the adapter exists and ships with no recorded verdict"
+    grep -qiE "\b${label}\b" <<<"$BLOCK" || fail "$rel: per-tool table never names '$label' — the adapter exists and ships with no recorded verdict"
   done
 done
 

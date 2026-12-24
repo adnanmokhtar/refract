@@ -1,62 +1,60 @@
 ---
-description: Audit a specific stream end-to-end — manifest generation + cache, byte-range/206 segment serving, the key/license endpoint's authn AND per-content entitlement check, key source (KMS vs hardcoded), server-side-decrypt cleartext containment, IV/rotation, and CORS — from the real code + config, never an assumed setup.
-allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
+description: "Use when asked to audit, review or check video or audio streaming, HLS, DASH, DRM, playback links or encryption keys: who can watch without paying, or why playback stalls, seeks badly or fails in one browser. Follows a stream from manifest to key. Read-only."
+allowed-tools: [Read, Grep, Glob, Bash]
 ---
 
-# /audit-streaming-delivery
+# /audit-streaming-delivery [<path | stream>]
 
-Diagnose whether a specific HLS/DASH stream is both **correct** (manifest + range + cache + CORS) and **secure** (the key/license path is authorized, keys are in a KMS, and any server-side-decrypted cleartext is contained) — from the REAL code and config, not a guess.
+Can someone watch what they should not, and does it play. Read-only: it fetches no real key, decrypts nothing, changes no storage.
 
-## Premise
+## How to run
 
-Real signals only. Cite the actual key/license handler at `<path:line>` and the exact entitlement-check line (or its absence), the `EXT-X-KEY:URI=` in the manifest generator, the key source (`kms.` fetch vs a literal/env key), the segment handler's `Range` branch, the manifest + segment `Cache-Control`, the bucket/CDN any decrypted cleartext is written to, and the CORS config — never narrate a stream you didn't read. Read before auditing: start at the manifest generator, follow the `EXT-X-KEY` URI to the key endpoint, and follow the decrypted bytes (if server-side) to their destination.
+1. **Scope.** List every manifest maker, playback and key or licence route, segment route, signing code, CDN and storage settings in the repo, player set-up, and any path that decrypts, downloads or previews. Print the count.
+2. **Read every file whole.** Read freely first: write down everything wrong, in your own words, before the questions.
+3. **Follow one title of each kind** (live, on demand, free, paid): play button, right checked, manifest, segment, key, renewal, end. Write down what each address needs before it answers.
+4. **Put each question to every route.** Trailers, previews, downloads, old API versions and admin tools are the ones that go round the check.
+5. **Refute.** Reopen the lines. Drop only with the quote that clears it. CDN settings that are not in the repo are Unconfirmed, never assumed.
+6. **Print everything**, then ask once more: what else could a viewer take, or suffer?
 
-## Mechanical halt
+## The questions
 
-Cite-or-halt: every run MUST print (1) the manifest generator at `<path:line>` + its `Cache-Control` and VOD/live markers; (2) the segment handler at `<path:line>` and whether it honors `Range` (`206`/`Content-Range`/`416`) or a verified range-capable CDN does; (3) the key/license endpoint at `<path:line>`, whether it is authenticated, and **whether it enforces a per-content entitlement check** (or "AUTH-ONLY — bypass" / "OPEN — total bypass"); (4) the key source at `<path:line>` — KMS/secret-manager vs hardcoded/env/manifest (or "HARDCODED — key leak"); (5) for server-side decrypt: where the cleartext goes at `<path:line>` (response-only vs written to a bucket — name it; "PUBLIC/SHARED-CDN — cleartext leak"); (6) IV handling + rotation/revocation; (7) CORS on manifest + segments + key endpoint. If any cannot be produced from real code/config, HALT and say which — never an assumed config.
+**!** blocker. *Safe* is what clears it.
 
-This command is READ-ONLY. It never fetches a real key, never decrypts content, never mutates storage — it reads source + config only.
+**Who can watch**
+- **!** W1 Does each key, licence and playback route check this viewer's right to **this** title? *Safe:* the title comes from the key's own record. Signed in only: anyone takes everything.
+- **!** W2 Do segments open without a signature, once cached too? Can the next number or folder be guessed?
+- **!** W3 Can a download, preview, thumbnail or older route give the full title?
+- W4 After cancelling, how long does it still play? Is the number of screens checked on the server?
+- W5 Is the country taken from a header the viewer can write?
 
-## What it does
+**The key**
+- **!** K1 Is a key in the repo, manifest, app, public storage, or a log or trace?
+- **!** K2 Can the CDN or browser cache a key answer?
+- **!** K3 Is clear-key, or one key for everything, used in production?
+- K4 Is the IV the same for many segments? One `IV=` in an HLS tag covers all that follow.
+- K5 Are requests limited and recorded? What is done when a key leaks?
 
-1. **Locate manifest generation** — cite `<path:line>`; check `Cache-Control` (short/no-cache), `EXT-X-ENDLIST` ⇔ VOD, sliding window + advancing `EXT-X-MEDIA-SEQUENCE` for live, `TARGETDURATION ≥ max segment`, codecs string.
-2. **Segment serving** — cite the handler; does it honor `Range` (`Accept-Ranges`/`206`/`Content-Range`/`416`) or delegate to a range-capable CDN? Ignored Range = finding (broken seek). Manifest immutable-cached = finding.
-3. **Find the key/license endpoint** — follow the manifest's `EXT-X-KEY:URI` / DASH license URL to the route. Cite `<path:line>`.
-4. **Authn vs authz** — does the endpoint authenticate AND check this viewer's entitlement to THIS content? Cite the `canWatch`/authz line. Auth-only = BLOCKER (any user rips any title); open = BLOCKER (total bypass).
-5. **Key source** — KMS/secret manager (scoped per content) vs a literal/env/committed key vs a key in the manifest. Cite `<path:line>`. Hardcoded/manifest = BLOCKER.
-6. **Key hygiene** — `no-store` on key responses; no key/IV/decrypted bytes in logs; rate-limit + access-audit on the endpoint.
-7. **Scheme** — AES-128 / SAMPLE-AES / CENC-DRM / clear-key. Unique IV per segment? Clear-key/static-key in prod = BLOCKER.
-8. **Server-side decrypt containment** (if model C) — trace the cleartext buffer: response-only with `private, no-store`, or written to a bucket / cached on a shared CDN? Cite the destination. Public/shared = BLOCKER.
-9. **CORS** — set for the player origin on manifest, segments, AND key/license endpoint (missing on key endpoint breaks only encrypted cross-origin playback).
-10. **Report** — the stream matrix + the top fix.
+**Decrypted bytes**
+- **!** D1 Are they written to storage, a temporary folder, or a shared cache?
 
-## Flow
+**Does it play**
+- P1 Ranges: end past the file, last N bytes, start past the file?
+- P2 Is a live playlist cached too long, or a 404 remembered? Are finished and live marked right?
+- P3 `TARGETDURATION`, `CODECS`, `BANDWIDTH` true? Is `MEDIA-SEQUENCE` moving?
+- P4 Allow rules on manifest, segments **and** key, exact origin with cookies?
+- P5 Do relative addresses lose the signature? Does Safari's own player get what it needs?
+- P6 What does the viewer see when a key is refused, a token ends in the middle, or the network drops?
 
-```text
-manifest generator (<path:line>)
-  -> cache: short/no-cache | immutable                       [finding if immutable]
-  -> VOD ENDLIST | live sliding window + MEDIA-SEQUENCE       [finding if mismatched]
-segment handler (<path:line>)
-  -> Range: 206/Content-Range/416 | range-capable CDN         [finding if ignored]
-key/license endpoint (<path:line>)  ← follow EXT-X-KEY URI
-  -> authenticated?                                           [BLOCKER if open]
-  -> per-content ENTITLEMENT check?                           [BLOCKER if auth-only]
-  -> key source: KMS | hardcoded/env/manifest                 [BLOCKER if hardcoded]
-  -> no-store + no key in logs + rate-limit + audit           [finding if missing]
-scheme: AES-128 | SAMPLE-AES | CENC-DRM | clear-key
-  -> unique IV per segment                                    [finding if reused]
-  -> clear-key/static-key in prod                             [BLOCKER]
-server-side decrypt? cleartext destination (<path:line>)
-  -> response-only private no-store | public/shared CDN       [BLOCKER if public]
-CORS on manifest + segments + key endpoint                    [finding if missing on key]
-  -> report: stream matrix + top fix
+## Report
+
+```
+## Streaming audit: <NO-GO | GO-UNVERIFIED (n) | GO>   scope=<…>   routes=<n>   files read=<n>/<n>
+<route or address>  needs=<what it checks>  cached=<where, how long>  → <OK | FAULT>    ← one row each
+Scheme: <none | AES-128 | DRM …>   Key from: <path:line>   Decrypted where: <player | device | server>
+<path:line>  <BLOCKER|HIGH|MEDIUM|LOW>  <class | other>  <what someone can take, or what the viewer sees>. Fix: <…>
+Unconfirmed: <setting> · <the request that would settle it>
+Looked, nothing found: <classes>   Not checked: <class> · <why>
+## What to do next
 ```
 
-## Output
-
-A matrix (manifest / range / key-authz / key-source / decrypt-containment / scheme / CORS → status + `<path:line>`), the BLOCKER list with concrete fixes + verification steps, then the single highest-leverage fix.
-
-## Cross-references
-- `.claude/lenses/streaming-delivery-review.md` — the review gate this audit feeds.
-- `<rules-path>/streaming-delivery-discipline.md` — the must/must-not.
-- `<patterns-path>/encrypted-segment-delivery.md` + `<patterns-path>/adaptive-streaming-delivery.md` — the target shapes.
+NO-GO with any blocker. Every confirmed finding has its own line, low ones too, worst first, each complete by itself.

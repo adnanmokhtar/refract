@@ -1,52 +1,15 @@
 # Domain scope vocabulary (authoritative)
 
-Every domain that ships a `rules/*.md` declares the **module-name tokens** that identify where
-its code lives. `scripts/scope-domain-rules.sh` reads this table at Phase 4.2, matches the tokens
-against the module map the extraction already recorded in `.claude/_extracted-codebase.md`, and
-scopes the domain's rule to those real paths.
+The words that show where a domain's code lives. `scripts/scope-domain-rules.sh` compares them, at Phase 4.2, with the module names recorded in `.claude/_extracted-codebase.md`, and points the domain's rule at those real folders.
 
-## Why tokens, and why from the module map
+**Whole words of module names, never a glob guessed from the domain's name.** `**/*ai*` also matches `domain/`, and `**/*tenant*` matched half of one real repository. `ai-provider-settings` splits into `ai`, `provider`, `settings`; `domain` does not hold the word `ai`.
 
-A domain rule is scoped **by definition** — `payment-idempotency` matters when you are in payment
-code and nowhere else. Yet measured 2026-08-24, **0 of 35 domain rules and 0 of 28 pack rules
-carried `paths:`**, so ~156,738 tokens of rules loaded on every turn regardless of what was being
-edited. On the reference monorepo that was ~11,576 tok/turn, of which 3,681 were domain rules with nothing
-to do with most edits.
+Every domain rule ships broad `paths:`, marked `paths-origin: pack-default-<sha8>`. A match replaces that default. `paths:` the owner wrote are never touched. Two safety rules:
 
-The obvious fix — guess a glob from the domain name — was tried and **measured to fail in both
-directions** on that repo's 6,187 source files:
+1. **No module matches: the broad default stays.** A rule pointed at a folder that does not exist would never load.
+2. **The matches cover more than `SCOPE_MAX_SHARE` (default 40%) of the modules: the broad default stays.** The concern is everywhere.
 
-| guessed glob | matched | why it is wrong |
-|---|---|---|
-| `**/*ai*` | 257 files | `account/domain/**` — "dom**ai**n" contains "ai" |
-| `**/*tenant*` | 3,193 files (52%) | the app *is* multi-tenant; a glob over half the repo is not scoping |
-
-A substring is not a word, and a template cannot know a project's layout. The extraction already
-recorded 80 real module paths for that repo. **Tokens matched against recorded module names** hit
-`apps/master/src/ai-provider-settings` and nothing else — because `ai-provider-settings` splits on
-`-` into `ai · provider · settings`, while `domain` does not contain the token `ai` at all.
-
-## The two safety rules
-
-Every domain rule now ships a broad `paths:` at source (the source and config file shapes of every
-stack, marked `paths-origin: pack-default-<sha8>`); a match below REPLACES that default, and a
-`paths:` the owner wrote or edited is never touched.
-
-1. **No module matched → the rule keeps its broad pack default** (or stays always-loaded when it has
-   no `paths:`). Absence of evidence is not evidence the
-   rule is unneeded. Scoping a rule to a path that does not exist makes it load NEVER — the exact
-   knowledge loss this whole mechanism must not cause. Measured on the reference monorepo:
-   `background-jobs`, `file-upload` and `search` matched no module and correctly stayed as they
-   were.
-2. **A domain spanning most of the repo keeps its broad default.** If the matched modules cover more
-   than `SCOPE_MAX_SHARE` (default 40%) of mapped modules, the concept is pervasive rather than
-   local — `multi-tenant` on a multi-tenant app — and scoping it buys nothing while risking a miss.
-
-> Adding a domain here without rules, or a token so generic it matches unrelated modules, puts a
-> rule back into the "configured but never loads" state. `scripts/test-domain-scoping.sh` checks
-> this table against `templates/domains/` in both directions and asserts both safety rules.
-
----
+Adding a domain: a row here with its rule file, and no word so common that it matches unrelated modules.
 
 ## Table
 

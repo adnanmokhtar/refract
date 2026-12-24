@@ -1,232 +1,56 @@
-# Marketplace — core flows
+# Marketplace: core flows
 
-The flows every marketplace must support. P1 is "without these, you don't have a marketplace." P2 = retention + trust. P3 = scale.
+## Seller joins
 
-## P1 — must-have for v1
+Apply → identity and business check → bank account verified → accept terms (version, time) → review → active → list.
 
-### 1. Seller onboarding → KYC → approval → first listing
+- They may prepare listings early. **They cannot sell before a payout is possible.**
+- Check again when documents expire, when name, owner, country or bank change, and against sanctions lists on a schedule.
+- A changed bank account pauses payouts and tells the seller at the old contact: it is the usual theft.
 
-```
-Seller signs up
-  → fills business profile (legal name, country, type)
-  → KYC submission (ID + selfie OR business docs + UBO)
-  → KYB if entity (registration cert, articles)
-  → bank account / payout method (provider tokenizes, micro-deposits or instant verify)
-  → accepts marketplace agreement (versioned T&Cs, IP + timestamp logged)
-  → operator review (or auto-approval below thresholds)
-  → status = active
-  → can create listings
-```
+## List
 
-Invariants:
-- Cannot list before `kyc_status = approved` AND `payout_method_verified = true`.
-- KYC re-verification triggered at: country change, legal-name change, threshold crossings (e.g. >$10k cumulative payouts).
-- Agreement version stored at acceptance — if T&Cs change, seller must re-accept on next login.
+Create → rules for the category → automatic check → person if flagged → live. An edit to title, category, pictures or a big price change goes back to review.
 
-### 2. Listing creation → moderation → published
+## Buy from several sellers
 
-```
-Seller creates listing (title, images, price, stock, category)
-  → category-specific compliance check (restricted goods, regulated)
-  → automated moderation (image, copy, prohibited keywords)
-  → manual queue if flagged
-  → operator approves / rejects with reason
-  → listing.status = active → visible in catalog
-```
+One cart, shown by seller with each one's shipping → **one payment** → in the same transaction: order, suborders, commission, exchange rate, tax.
 
-- Approval can be tiered: trusted sellers auto-publish; new sellers always queued.
-- Edits to active listings re-enter moderation if they touch price > X% delta or core fields.
+If one seller is out of stock at that moment, decide in advance: drop their part and refund it, or stop the order.
 
-### 3. Buyer browses → adds items from N sellers → checkout (single payment) → orders split per seller
+## Fulfil
 
-```
-Buyer adds items: 2 from Seller A, 1 from Seller B
-  → cart shows grouped by seller (with each seller's shipping options)
-  → checkout: ONE payment for the total
-  → on payment success:
-       Order created
-       Suborder A created (Seller A's items, A's shipping)
-       Suborder B created (Seller B's items, B's shipping)
-       Commission rows computed per suborder
-       Payment captured ONCE (provider holds funds in operator's account, escrow style)
-  → buyer sees one order; each suborder fulfilled independently
-```
+Each seller accepts within a deadline (else cancelled and refunded), ships, and the carrier confirms. One seller failing touches only its suborder.
 
-Critical invariants:
-- Buyer pays ONCE. Single charge. Marketplace splits internally — never re-charge the buyer.
-- Each suborder = one seller, one shipping address (buyer's), N line items.
-- Commission rule snapshot taken AT placement (rate could change next week; this suborder is locked).
-- FX rate snapshot taken at placement if multi-currency.
-- Idempotency-Key on Place Order — splits AND charges must be exactly-once.
+## Release and pay
 
-### 4. Seller fulfillment per suborder
+Delivered → hold period → pending becomes available → payout by schedule, above a minimum, only if verified and not frozen.
 
-```
-Suborder.created → notification to seller
-  → seller accepts (within SLA, e.g. 48h, else auto-cancel)
-  → seller marks packed
-  → seller buys label / uses platform-provided label
-  → seller marks shipped + tracking #
-  → carrier webhook → delivered
-  → suborder.status = delivered
-  → hold timer starts (e.g. 7 days post-delivery)
-  → on timer expiry: seller's pending balance → available
-```
+- The hold covers the return and complaint window. Paid before it ends, the operator carries the loss. Hold and reserve are in the seller's terms.
+- The amount leaves "available" before the bank call, with one key per payout. "Paid" is set by the provider's confirmation. A returned payout goes back to the balance and stops until the bank details are fixed.
 
-Per-seller fulfillment, per-seller SLA, per-seller cancellations. Other sellers' suborders unaffected when one seller fails.
+## Refund
 
-### 5. Commission calculation + ledger entry
+The buyer is refunded first. Then entries reverse the seller's share **and** the commission, by the policy: does the operator return its fee, and who bears the payment fee and shipping?
 
-```
-On suborder placement:
-  rule = lookup_rule(seller_id, category_id, listing_id, placed_at)
-  commission_amount = round(subtotal * rule.rate + rule.fixed_fee, currency_minor_units)
-  payout_amount = subtotal - commission_amount - tax_remitted_by_marketplace
-  ledger:
-    seller.pending += payout_amount
-    operator.revenue += commission_amount
-    operator.tax_payable += tax_collected (if marketplace facilitator)
-```
+If the seller was already paid, the balance goes negative: next sales cover it, then a claim. Say so in the terms.
 
-- Rounding policy explicit (banker's vs HALF_UP) — and consistent across reports.
-- Commission is computed once at placement and stored. Refunds recompute via an inverse ledger entry, NOT by mutating the original.
+## Dispute
 
-### 6. Payout schedule + disbursement
+Open → freeze that suborder's money → seller answers by a deadline → decision with written reason → refund, share or release. A bank chargeback closes the internal case, or the buyer is paid twice.
 
-```
-Cron / scheduler runs per seller frequency:
-  available_balance = wallet.available
-  if available_balance >= seller.min_payout AND seller.kyc_active AND no_open_disputes_above_threshold:
-       payout = create(seller, available_balance, scheduled_for=today+1)
-       wallet.available -= payout.amount
-       wallet.pending_payout += payout.amount
-       provider.payout(seller.bank_token, amount, idempotency_key=payout.id)
-  on provider webhook payout.paid:
-       payout.status = paid
-       wallet.pending_payout -= amount
-  on payout.failed:
-       wallet.available += amount  (reverse)
-       payout.status = failed
-       alert seller + ops
-```
+## Seller leaves or is suspended
 
-Critical: idempotency on the provider call. Re-running the cron must NOT double-pay.
+Stop new sales. Finish or refund open orders. Hold the balance until the return window ends, then pay. The seller gets the reason and a way to appeal.
 
-### 7. Refund flow with commission clawback
+## Cannot be undone
 
-```
-Buyer requests refund OR seller approves return
-  → refund initiated against original payment (full or partial)
-  → on provider refund success:
-       suborder.refund_total += amount
-       commission row: write inverse entry (operator gives back its share)
-       seller.wallet: pending or available -= seller's share of refund
-       if seller.balance < 0: debt_recovery process kicks in (next payouts garnished)
-```
+Money that reached the seller's bank · a payment captured (only refunded) · a decision the buyer acted on · goods shipped.
 
-Rule: refund priority is buyer first (always pay buyer back fast); seller balance reconciliation can lag if needed.
+## Must be safe to repeat
 
-### 8. Dispute resolution (buyer ↔ seller)
+Place order · split · release · payout run · refund · every provider webhook.
 
-```
-Buyer opens dispute on suborder (reason: not received, not as described, damaged)
-  → suborder.status = disputed; payout HOLD on seller for that suborder amount
-  → seller has SLA (e.g. 5 days) to respond with evidence
-  → operator mediates → resolution:
-       • full refund to buyer (seller eats it)
-       • partial refund (split)
-       • dismiss (release to seller)
-  → ledger updates accordingly
-  → hold released or consumed
-```
+## Always true
 
-## P2 — keep both sides
-
-### 9. Seller dashboard
-- Sales today / this week / month.
-- Pending payout, next payout date, lifetime payouts.
-- Order queue with SLA timers.
-- Listings: active, pending review, suspended.
-- Disputes: open, awaiting response, resolved.
-- KYC status, document expiry warnings.
-
-### 10. Buyer order experience
-- Single order view BUT with per-seller shipment status visible.
-- Per-seller messaging (buyer ↔ each seller).
-- Per-seller review prompts post-delivery (one star rating per seller, not per item).
-- Cancel before each seller ships (independent per suborder).
-
-### 11. Reviews + seller reputation
-- Buyer reviews seller (separate from product reviews).
-- Aggregate seller score visible on listings (Etsy/eBay style).
-- Disputed orders excluded from rating until resolved.
-- Operators can suspend low-rated sellers per policy.
-
-### 12. Messaging (buyer ↔ seller)
-- In-platform messages, NOT email-forwarded (otherwise sellers + buyers go off-platform = lost commission).
-- PII filter (block phone numbers, external email) — anti-circumvention.
-
-### 13. Returns / RMA per seller
-- Each seller sets their own return policy (or platform-mandated default).
-- Customer initiates return → seller approves → label generated → package sent → seller inspects → refund issued.
-
-### 14. Multi-currency display + settlement
-- Buyer pays in their currency (operator collects, FX margin captured).
-- Seller paid out in their bank's currency.
-- Settlement: convert at payout time at provider's rate; record both rates for audit.
-
-## P3 — scale + sophistication
-
-### 15. Tiered commission rules
-- Volume-based (lower rate above $10k/month).
-- Category-based (different rates for electronics vs handmade).
-- Promotion-based (operator absorbs commission for a sale period).
-- Per-seller negotiated rates.
-
-### 16. Promoted listings / on-platform ads
-- Sellers pay to boost. Auction or fixed CPC.
-- Separate billing from commissions (often pre-paid wallet).
-
-### 17. Subscription / marketplace fees
-- Monthly fee for premium seller tier.
-- Listing fees per item (eBay model).
-- Recurring debit from wallet or separate billing.
-
-### 18. Bulk operations for sellers
-- CSV listing upload.
-- Bulk price update.
-- Bulk inventory sync.
-- API for ERP integration (large sellers).
-
-### 19. Fraud detection
-- Buyer fraud: stolen cards, mule accounts.
-- Seller fraud: fake listings, drop-ship scams, account takeovers.
-- Velocity rules + manual review queues.
-
-### 20. Compliance scaling
-- Marketplace facilitator tax collection per US state.
-- VAT OSS / IOSS for EU.
-- 1099-K / equivalent reporting to tax authorities for sellers above thresholds.
-
-## Idempotency-critical endpoints
-
-- `POST /orders` — split + charge must be exactly-once.
-- `POST /payouts/run` — scheduler retries must not double-pay.
-- `POST /refunds` — re-issuing must return the existing refund record.
-- Provider webhook handlers — payouts/refunds/disputes redelivered repeatedly.
-
-## Webhooks to produce
-
-- `seller.approved`, `seller.suspended`.
-- `listing.published`, `listing.suspended`.
-- `suborder.placed`, `suborder.shipped`, `suborder.delivered`, `suborder.cancelled`.
-- `commission.computed`.
-- `payout.scheduled`, `payout.paid`, `payout.failed`.
-- `dispute.opened`, `dispute.resolved`.
-
-## Webhooks to consume
-
-- Payment provider: charge, refund, chargeback.
-- Payout provider: payout.paid, payout.failed, payout.returned.
-- KYC provider: verification.completed, verification.requires_action.
-- Carrier: tracking events.
+Buyer payments = sellers' balances + payouts + commission after provider fees + provider fees + tax held or paid on + refunds. A daily job checks it and stops payouts when it fails.

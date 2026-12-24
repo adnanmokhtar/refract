@@ -9,6 +9,14 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.0.0 — 2026-12-23
+
+Long pages were not read whole, and a plain request often found as much. The method is now short and reads first.
+
+- `/security-audit` reads every file on the trust boundary whole, notes what is wrong, then puts its class questions to each.
+- The `auth`, `api-security` and `privacy` lenses are removed: their agents carry the same questions.
+- Search patterns moved into each skill's `scripts/`; stack tables into `references/`.
+
 ## 2.8.0 — 2026-12-21
 
 - **askPolicy.** The pack's "asks the user / STOPS and asks" lead-ins now name the project's `askPolicy` (`templates/snippets/ask-policy.md`): it decides which of the listed points are asked, and when — at the start, or parked with their piece mid-run. Each line keeps the decision it is about; what that snippet's § 6 reserves (data deleted, production, money moved, a live migration, a one-way door) is asked under any policy.

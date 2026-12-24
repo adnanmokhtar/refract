@@ -79,8 +79,8 @@ if [ -f "$base" ]; then
     a=$(printf '%s' "$line" | awk '{print $1}')
     b=$(printf '%s' "$line" | awk '{print $2}')
     [ -n "$a" ] && [ -n "$b" ] || continue
-    if printf '%s' "$json" | grep -q "\"from\": \"$b\"" && \
-       printf '%s' "$json" | grep -q "\"to\": \"$a\""; then
+    if grep -q "\"from\": \"$b\"" <<<"$json" && \
+       grep -q "\"to\": \"$a\"" <<<"$json"; then
       leaked=$((leaked+1))
     fi
   done < "$base"
@@ -104,14 +104,14 @@ fi
 
 # ---------- 5. traversal answers the question it advertises ----------------------------------
 who=$(python3 "$G" --who-breaks templates/capabilities.md --repo-root="$REPO_ROOT" 2>/dev/null)
-if printf '%s' "$who" | grep -q 'commands/setup-project.md'; then
+if grep -q 'commands/setup-project.md' <<<"$who"; then
   ok "--who-breaks finds a declared consumer without opening the file"
 else
   bad "--who-breaks missed a consumer the import gate proved"
 fi
 
 miss=$(python3 "$G" --who-breaks does/not/exist.md --repo-root="$REPO_ROOT" 2>&1; echo "rc=$?")
-if printf '%s' "$miss" | grep -q 'rc=2'; then
+if grep -q 'rc=2' <<<"$miss"; then
   ok "an unknown node exits 2 rather than answering emptily"
 else
   bad "an unknown node did not exit 2 — an empty answer reads as 'nothing breaks'"

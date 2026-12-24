@@ -69,11 +69,11 @@ sleep 500ms   # sample, ignored
 MD
   p=0; f=0
   out=$(bash "$SELF" --root="$TD" --list 2>&1)
-  if printf '%s' "$out" | grep -q 'demo.md:3.*2000 ms'; then p=$((p+1)); else f=$((f+1)); echo "  FAIL a literal on a Must line was not reported"; fi
-  if printf '%s' "$out" | grep -q 'demo.md:4'; then f=$((f+1)); echo "  FAIL a line citing THR- was reported"; else p=$((p+1)); fi
-  if printf '%s' "$out" | grep -q 'sleep 500'; then f=$((f+1)); echo "  FAIL a fenced sample was reported"; else p=$((p+1)); fi
-  if printf '%s' "$out" | grep -q '50 items'; then f=$((f+1)); echo "  FAIL a Should line was reported"; else p=$((p+1)); fi
-  if printf '%s' "$out" | grep -q 'same value as THR-RES-TIMEOUT'; then p=$((p+1)); else f=$((f+1)); echo "  FAIL a registry value was not traced to its id"; fi
+  if grep -q 'demo.md:3.*2000 ms' <<<"$out"; then p=$((p+1)); else f=$((f+1)); echo "  FAIL a literal on a Must line was not reported"; fi
+  if grep -q 'demo.md:4' <<<"$out"; then f=$((f+1)); echo "  FAIL a line citing THR- was reported"; else p=$((p+1)); fi
+  if grep -q 'sleep 500' <<<"$out"; then f=$((f+1)); echo "  FAIL a fenced sample was reported"; else p=$((p+1)); fi
+  if grep -q '50 items' <<<"$out"; then f=$((f+1)); echo "  FAIL a Should line was reported"; else p=$((p+1)); fi
+  if grep -q 'same value as THR-RES-TIMEOUT' <<<"$out"; then p=$((p+1)); else f=$((f+1)); echo "  FAIL a registry value was not traced to its id"; fi
   bash "$SELF" --root="$TD" --record --quiet >/dev/null 2>&1
   if bash "$SELF" --root="$TD" --quiet >/dev/null 2>&1; then p=$((p+1)); else f=$((f+1)); echo "  FAIL recorded tree should pass"; fi
   printf -- '- The job MUST stop after 45 seconds.\n' >> "$TD/templates/packs/demo/rules/demo.md"

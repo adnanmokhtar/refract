@@ -1,125 +1,66 @@
 ---
 name: ai-cost-tracking
-description: "Pattern: AI cost tracking"
+description: "Pattern: AI cost tracking, one priced row per model call, written when it returns"
 kind: ai-pattern
 ---
 
 # Pattern: AI cost tracking
 
-> **Hard rule** — Record `input_tokens`, `output_tokens`, and `cost_usd` (computed at write time from a versioned pricing table) on every outbound model call. Never recompute cost on read; never trust client-supplied token counts.
-
-**When to apply**
-- Any product that calls an LLM provider on behalf of tenants/users.
-- Margin/pricing/abuse-detection decisions depend on per-call cost.
-- Pre-billing P1 phase where the data must accumulate before invoicing exists.
-
-**When NOT to apply**
-- Internal-only one-off scripts with no per-tenant accounting.
-- Calls where the provider already bills per fixed unit and tokens are irrelevant.
-- Embedded model usage (local inference) where cost is hardware time, not tokens.
-
-**Halt conditions / mandatory cites**
-- Show the pricing constants at `<path:line>` and the call site that reads them — refuse to ship if either is hand-waved.
-- Show the SDK response field (`usage.input_tokens`, `usage.output_tokens`) being read at `<path:line>`. No "we'll log it from middleware" without a cite.
-- Cite the column types for `input_tokens`, `output_tokens`, `cost_usd` at `<path:line>` (migration or entity). Float columns for cost = halt.
-- Cite where cost is summed for limits/reports at `<path:line>`. If only logs hold token data, halt — logs rotate.
-- Grep ban: do not approve "we track cost somewhere" without a concrete file:line for write + read.
-
-## Why
-
-Claude calls are the single biggest variable cost of this product. We need per-message token + USD accounting from Day 1 — even before billing (P2) — so we can reason about margin, price, and detect runaway tenants.
-
-## What we record
-
-Every outbound `messages` row gets:
-
-- `input_tokens` — from Claude response `usage.input_tokens`.
-- `output_tokens` — from Claude response `usage.output_tokens`.
-- `cost_usd` — computed at write time from current prices (stored in `infrastructure/claude/pricing.ts`).
-
-We store cost at record time, not compute-on-read. Pricing changes → new rows use new price; historical rows keep what was actually paid. This matches how real accounting works.
-
-## Pricing table
-
-Hard-coded constants, one source of truth, versioned when prices change:
+**Use it** when a product calls a paid model for its users or tenants: price, margin, limits and abuse all rest on this row. **Not** for one-off internal scripts, nor for a model you host yourself (its cost is machine time).
 
 ```ts
-// src/infrastructure/claude/pricing.ts
-export const CLAUDE_PRICING = {
-  'claude-sonnet-4-5': {
-    inputPerMTok:  3.00,   // USD per 1M input tokens
-    outputPerMTok: 15.00,
-  },
-  'claude-haiku-4-5': {
-    inputPerMTok:  0.80,
-    outputPerMTok: 4.00,
-  },
-} as const;
+// pricing.ts: the only file with prices. USD per million tokens, copied from the provider's page on that date.
+type Price = { from: string; input: number; output: number; cacheRead: number; cacheWrite: number };
+export const PRICES: Record<string, Price[]> = loadPrices();
 
-export function computeCostUsd(model: keyof typeof CLAUDE_PRICING, inputTokens: number, outputTokens: number): string {
-  const p = CLAUDE_PRICING[model];
-  const cost = (inputTokens * p.inputPerMTok + outputTokens * p.outputPerMTok) / 1_000_000;
-  return cost.toFixed(6);   // 6 dp — we sum thousands of these
+// Providers differ: some report cached tokens inside the input count, some beside it; hidden reasoning inside the output, or (Gemini) beside it. Normalise in the client, once.
+export function costMicroUsd(model: string, at: Date, u: Usage): bigint {
+  const p = PRICES[model]?.filter((x) => new Date(x.from) <= at).at(-1);
+  if (!p) throw new UnknownModelPrice(model);                    // never 0
+  const micro = u.freshInput * p.input + u.output * p.output     // tokens x USD per million = micro-USD
+    + u.cacheRead * p.cacheRead + u.cacheWrite * p.cacheWrite;   // output includes hidden reasoning
+  return BigInt(Math.ceil(micro));
+}
+
+async function call(req: Req): Promise<Res> {
+  await budget.assertRoom(req.tenantId);                         // stop before spending, not after
+  let res: Res | undefined;
+  try {
+    return (res = await provider.generate(req));
+  } finally {
+    await usage.insert({
+      tenantId: req.tenantId, feature: req.feature, promptVersion: req.promptVersion, model: req.model,
+      ...res?.usage, outcome: res?.stop ?? "error",
+      costMicroUsd: res ? costMicroUsd(req.model, new Date(), res.usage) : null,   // null = unknown, not free
+    });
+  }
 }
 ```
 
-Update this file whenever Anthropic changes prices. Commit message references the Anthropic changelog date.
+## The choices
 
-## Where the accounting happens
+- **Cost at write time.** A new price touches new rows only; old rows keep what was paid.
+- **Streams.** Ask for usage and read it at the end. A stream the user leaves may still be billed: abort the provider's call and record what came.
+- **Check with the bill.** Once a month compare the sum of the rows with the provider's invoice. A gap means a call that goes around the client.
+- **Limits.** A daily warning and a monthly stop per tenant. The stop answers the user in a planned way, not with an error.
+- **Reports from the rows**: cost per tenant and day, per feature, margin, a tenant far above its own normal week.
 
-Inside `ClaudeClient.generate()`:
+## Levers, cheapest first
 
-```ts
-const response = await anthropic.messages.create({ ... });
-return {
-  text: response.content[0].text,
-  inputTokens: response.usage.input_tokens,
-  outputTokens: response.usage.output_tokens,
-  costUsd: computeCostUsd(model, response.usage.input_tokens, response.usage.output_tokens),
-};
-```
+1. Cap the output; bound history and lists.
+2. Put the fixed text first, so the provider's prompt cache works. Prove it with the cache-read count in a real response.
+3. A smaller model where the evals still pass.
+4. Retrieval: the few pieces that matter, not the whole catalogue.
+5. The provider's batch price for work nobody waits for.
 
-The use-case forwards these onto the outbound `Message` — never a magic number, always from the Claude response.
+## What goes wrong
 
-## Soft + hard limits (Phase 2 preview)
+| Seen | What it does |
+|---|---|
+| cost worked out in the report | a price change rewrites last year |
+| cached tokens not counted apart | the dashboard shows a cost nobody paid |
+| `cost FLOAT`, or two decimals | small calls add up to zero |
+| the row written only on success | retries and timeouts are free on paper |
+| the budget read from yesterday's total | one loop spends the month in an hour |
 
-Not enforced in P1, but the data collection enables it:
-
-- Soft limit: daily tenant spend > `plan.soft_limit_usd` → flag in dashboard.
-- Hard limit: monthly tenant spend > `plan.hard_limit_usd` → stop calling Claude, reply with a "we'll get back to you shortly" message, notify tenant admin.
-
-## Reports we'll want (P2)
-
-- Per-tenant, per-day tokens + cost (aggregation query on `messages`).
-- Per-tenant margin: price charged – `SUM(cost_usd)`.
-- Outlier detection: tenant with 10× median cost this week.
-
-All derivable from `messages` alone — no separate table needed until aggregation gets expensive (P3+).
-
-## Cost-saving levers (in order of when to pull)
-
-1. **Cap `max_tokens` at 512** — done from day 1.
-2. **Truncate products in context at 40** — done from day 1.
-3. **Prompt caching** — constants (system + sales-strategy) cached cheaply. P2 implement; easy 40-60% input-cost reduction.
-4. **Model selection per tenant** — offer Haiku tier for low-value conversations. P3.
-5. **Embeddings-based product retrieval** — only include the 10 most-relevant products per message. P3+.
-
-## Anti-patterns
-
-- **Cost-on-read** — computing cost from tokens + current pricing when reading. Decouples record from truth; pricing changes rewrite history.
-- **Rounding to 2 decimals** — loses cents when summed over thousands of messages. Store ≥ 6 decimal places; round at display only.
-- **Tokens-in-logs** — tracking only in log lines that rotate / drop / get aggregated away. Persist on the row.
-- **Per-message billing** — charging tenants based on "messages sent" alone. Token variance is 10× across messages; bill on token-cost or token-tier.
-- **Pricing hardcoded across files** — same number in three modules drifts silently when the provider updates prices. One source of truth (`infrastructure/<provider>/pricing.<ext>`).
-- **Float cost column** — `cost_usd FLOAT` accumulates rounding error. Use `NUMERIC(12, 6)` or store as integer micro-cents.
-- **Hot-path flagship model** — Opus / GPT-4-class on per-message reply path. 10× cost. Reserve flagships for offline tooling.
-- **Untracked prompt-cache hits** — provider-side cache hits show in `usage.cache_read_input_tokens` (or equivalent); failing to record them means the dashboard reports the full input cost, not the actual.
-
-## Cross-references
-
-- `<rules-path>/ai-cost-discipline.md` — hard rules + review checklist + enforcement (this pattern's "must / must not / should").
-- `<commands-path>/token-audit.md` — scanner that finds calls without output caps, missing meter rows, flagship-model usage on hot paths, full-prompt info-level logs.
-- `<commands-path>/prompt-eval.md` — golden-case eval against the real provider; gates prompt-builder changes for quality + cost regressions.
-- `.claude/lenses/ai-review.md` — review gate on prompt-builder / LLM-client diffs.
-- `<adr-path>/<NNN>-llm-provider-and-model-tier.md` — ADR pinning provider + per-feature model tier.
-- `<adr-path>/<NNN>-prompt-cache-strategy.md` — ADR for prompt-cache + context-versioning.
+Rule: `.claude/rules/ai-cost-discipline.md`.

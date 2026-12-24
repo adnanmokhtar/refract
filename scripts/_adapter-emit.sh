@@ -356,3 +356,12 @@ emit_gemini_toml() {
     printf "\n'''\n"
   fi
 }
+
+# A Copilot prompt is its command with `mode: agent`: without it the prompt is explained, not run.
+emit_copilot_prompt() {  # $1 = .claude/commands/<name>.md
+  awk 'NR==1 && /^---[[:space:]]*$/ { print; print "mode: agent"; fm=1; next }
+       fm && /^mode:[[:space:]]/ { next }
+       fm && /^---[[:space:]]*$/ { fm=0 }
+       NR==1 { print "---"; print "mode: agent"; print "---" }
+       { print }' "$1"
+}

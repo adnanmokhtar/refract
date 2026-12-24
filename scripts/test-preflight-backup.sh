@@ -70,7 +70,7 @@ cp "$P1"/.claude/commands/*.md "$P1/.claude/backups/$PLANT1/.claude/commands/"
 touch "$P1/.claude/backups/$PLANT1"        # the git-reset effect: mtime = now
 LIVE1=$(live_files "$P1")
 out1=$(bash "$PREFLIGHT" "$P1" --mode=ENHANCE-extend 2>&1)
-if printf '%s' "$out1" | grep -q 'not duplicating'; then
+if grep -q 'not duplicating' <<<"$out1"; then
   bad "§1 a stale-named backup is not treated as recent" "preflight said: $(printf '%s' "$out1" | grep 'not duplicating' | head -1)"
 else
   ok "§1 a stale-named backup is not treated as recent"
@@ -89,7 +89,7 @@ mkdir -p "$P2/.claude/backups/$PLANT2/.claude"
 printf '{"x":1}\n' > "$P2/.claude/backups/$PLANT2/.claude/settings.local.json"
 LIVE2=$(live_files "$P2")
 out2=$(bash "$PREFLIGHT" "$P2" --mode=ENHANCE-extend 2>&1)
-if printf '%s' "$out2" | grep -q 'not duplicating'; then
+if grep -q 'not duplicating' <<<"$out2"; then
   bad "§2 a partial snapshot is not accepted as the backup" "preflight deferred to a 1-file directory"
 else
   ok "§2 a partial snapshot is not accepted as the backup"
@@ -107,7 +107,7 @@ PLANT3="$(date +%Y%m%d-%H%M)"
 mkdir -p "$P3/.claude/backups/$PLANT3/.claude/commands"
 cp "$P3"/.claude/commands/*.md "$P3/.claude/backups/$PLANT3/.claude/commands/"
 out3=$(bash "$PREFLIGHT" "$P3" --mode=ENHANCE-extend 2>&1)
-if printf '%s' "$out3" | grep -q 'not duplicating'; then
+if grep -q 'not duplicating' <<<"$out3"; then
   ok "§3 the fresh backup was reused"
 else
   bad "§3 the fresh backup was reused" "preflight took a redundant backup"
@@ -132,7 +132,7 @@ mkdir -p "$P4/.claude/backups/$PLANT4/.opencode/commands"
 # Deliberately LARGER than the live setup, so a count-only test would accept it.
 i=0; while [ "$i" -lt 200 ]; do : > "$P4/.claude/backups/$PLANT4/.opencode/commands/c$i.md"; i=$((i+1)); done
 out4=$(bash "$PREFLIGHT" "$P4" --mode=ENHANCE-extend 2>&1)
-if printf '%s' "$out4" | grep -q 'not duplicating'; then
+if grep -q 'not duplicating' <<<"$out4"; then
   bad "§4 a script-prefixed snapshot is refused as the Phase-0 backup" \
       "preflight reused $PLANT4 and took no real backup"
 else
@@ -143,6 +143,17 @@ if ls -d "$P4"/.claude/backups/[0-9]*-[0-9]*/ >/dev/null 2>&1; then
 else
   bad "§4 a real bare-timestamp backup was taken instead" "no bare-timestamp dir under backups/"
 fi
+
+# ── § 5  --dry-run writes no file the project owns ───────────────────────────────────────
+say ""
+say "§ 5  --dry-run leaves the profile, .mcp.json and the agents alone"
+P5="$TD/dry"; seed_target "$P5"; mkdir -p "$P5/.claude/agents"
+printf '{"name":"d","dependencies":{"express":"4","pg":"8"}}\n' > "$P5/package.json"
+printf '# Codebase profile\n' > "$P5/.claude/codebase-profile.md"
+own5() { ( cd "$P5" && find . -type f -not -path './.claude/_*' -not -path './.claude/backups/*' | sort | tr '\n' '\0' | xargs -0 shasum ); }
+b5=$(own5); bash "$PREFLIGHT" "$P5" --mode=ENHANCE-retrofit --dry-run >/dev/null 2>&1; rc5=$?; a5=$(own5)
+if [ "$rc5" -eq 0 ] && [ "$b5" = "$a5" ]; then ok "§5 exit 0, and only .claude/_* reports and the backup are new"
+else bad "§5 --dry-run changed a project file" "rc $rc5: $(diff <(printf '%s' "$b5") <(printf '%s' "$a5") | head -4 | tr '\n' ' ')"; fi
 
 say ""
 say "preflight-backup fixtures: $pass passed, $fail failed"

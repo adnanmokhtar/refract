@@ -52,6 +52,18 @@ done
 mkdir -p "$T/clean/.claude/commands"; printf '# c\n\nRun `/task next`.\n' > "$T/clean/.claude/commands/c.md"
 python3 "$S" "$T/clean" >/dev/null 2>&1 && ok || bad "a clean target exits 0"
 python3 "$S" "$T/missing" >/dev/null 2>&1; [[ $? -eq 2 ]] && ok || bad "a missing target exits 2"
+# 3b --record writes what is left as decisions, names the pack, and the next check passes on them
+mkdir -p "$T/rec/.claude/commands"; printf '# c\n\nRun `/align-recheck`.\n' > "$T/rec/.claude/commands/c.md"
+r1=$(python3 "$S" "$T/rec" 2>&1)
+grep -q 'it comes with the align pack' <<<"$r1" && ok || bad "the message names the pack that brings it: $r1"
+python3 "$S" "$T/rec" --record >/dev/null 2>&1 && ok || bad "--record exits 0"
+grep -q '^- UNRESOLVED-REF .claude/commands/c.md /align-recheck' "$T/rec/.claude/_phase-4-6-decisions.md" 2>/dev/null && ok || bad "--record writes the row"
+python3 "$S" "$T/rec" >/dev/null 2>&1 && ok || bad "a recorded reference passes the next check"
+printf '\nThen `/align-status`.\n' >> "$T/rec/.claude/commands/c.md"
+python3 "$S" "$T/rec" >/dev/null 2>&1 && bad "a new dead reference passed because another was recorded" || ok
+# 3c a script the installed commands run is the one Refract tests
+cmp -s "$ROOT/scripts/validate-refactor-artifacts.sh" "$ROOT/templates/repo-baseline/.claude/scripts/validate-refactor-artifacts.sh" \
+  && ok || bad "the baseline's validate-refactor-artifacts.sh differs from scripts/"
 # 4 once the command is installed, its reference resolves (the check reads the target, not a list)
 printf '# align-recheck\n' > "$T/p/.claude/commands/align-recheck.md"
 out2=$(python3 "$S" "$T/p" 2>&1)

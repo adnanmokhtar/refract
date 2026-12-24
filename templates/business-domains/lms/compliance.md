@@ -1,225 +1,51 @@
-# LMS — compliance + legal
+# LMS: compliance
 
-Education has its own regulatory stack on top of generic SaaS rules. Underage learners, accessibility lawsuits, and accreditation revocations are all common failure modes.
+Checked 2026-12. Two questions first: **are there children, and is the customer a school?**
 
-## Student data privacy
+## Pupils and students
 
-### FERPA (US — Family Educational Rights and Privacy Act, 1974)
-- Applies to schools + universities receiving federal funds AND THEIR vendors via DPA.
-- Educational records (grades, attendance, work) treated as confidential.
-- Disclosure requires parental/student consent (student takes over consent at 18 OR enrollment in postsecondary).
-- "Directory information" exception (name, email, dates) — student can opt out.
-- Vendors process data only for the schooling purpose, not for marketing.
-- DPAs (Data Processing Agreements) mandatory with each institutional customer.
-- Right of access: students can review their records; correction requests honored.
-- No commercial use of student data — GENERATIVE-AI training on student data is FERPA violation by default.
+| Rule | What it means here |
+|---|---|
+| **FERPA (US)** | school records belong to the school's care. You act as its "official": only for its purpose, under its control, no passing on. Rights to see and correct go from parent to student at 18 or at college |
+| **State laws (US)** | California's and many like it: no targeted ads, no selling, no profiles beyond school use |
+| **COPPA (US)** | under 13: provable consent of a parent. A school may agree in their place **for school use only**. Since 2026-04-22: written security plan, no endless keeping, separate consent for sharing with others |
+| **GDPR** | school is controller, you processor. Consent of pupils is weak, since they cannot refuse. Own consent age 13 to 16 by country |
+| **Elsewhere** | India, Brazil, China and others protect minors more strictly |
 
-### COPPA (US — Children's Online Privacy Protection Act, 1998)
-- Applies if you knowingly collect data from under-13 children.
-- Verifiable parental consent BEFORE collecting personal info: credit card, signed form, video call, government ID.
-- "School authorization" exception: if a school enrolls the child for educational use, school can consent on parent's behalf (with caveats).
-- Data minimization: collect only what's needed for the activity.
-- No behavioral advertising to under-13.
-- Penalties: $51,744 per violation (2024 inflation-adjusted, FTC).
+No training of models on pupils' work unless the school agreed in writing. Many contracts now ask.
 
-### GDPR + GDPR-K (EU children's data — under 16, varies 13-16 by country)
-- Same shape as GDPR with stricter consent for children.
-- "Children deserve specific protection" — clear, age-appropriate language.
-- Higher bar for legitimate-interest basis when processing children's data.
+## Machines that judge
 
-### State student privacy laws (US)
-- California SOPIPA (Student Online Personal Information Protection Act): bans targeted ads + selling student data + creating profiles for non-edu purposes; applies to K-12 vendors.
-- Connecticut, Colorado, similar laws follow SOPIPA pattern.
-- 30+ states have student privacy laws — track per-state.
+**EU AI Act**: systems that admit, grade, place or watch exams are **high-risk**, with duties from 2027-12-02. **Reading emotions in school or at work is banned since February 2025.** Until then as well: a person decides, the learner can ask why. Detectors of AI-written text are often wrong: never the only proof.
 
-### PIPEDA (Canada), POPIA (South Africa), LGPD (Brazil)
-- GDPR-shaped, same student-protection logic.
+Camera supervision: tell before, offer another way, delete soon. A US court found room scans at a public university unlawful.
 
-### India DPDPA (Digital Personal Data Protection Act, 2023)
-- Stronger restrictions on children's data; verifiable parental consent required.
+## Access for all
 
-## Accessibility (often the biggest legal exposure)
+- **US public schools and universities**: WCAG 2.1 AA, date moved to **2027-04-26** (large) and **2028-04-26** (small and special districts). Other law already applies, and schools ask suppliers for a report.
+- **EU**: online sale of courses to consumers falls under the accessibility act since June 2025.
+- Captions, transcripts, keyboard, formulas as real text, and another form for drag-and-drop questions.
+- Extra time and other adjustments are rights, not favours.
 
-### WCAG 2.2 AA (the global baseline)
-- Captions on ALL prerecorded video (Success Criterion 1.2.2).
-- Audio description or alternative for video without dialogue (1.2.5).
-- Transcripts available.
-- Keyboard-operable throughout.
-- Sufficient color contrast (4.5:1 for normal text).
-- Resizable text to 200%.
-- Focus visible.
-- Skip-to-main link.
+## Selling to consumers
 
-### ADA Title III (US)
-- Public-accommodation websites — case law applies (Robles v. Domino's, 2019).
-- Education services explicitly covered.
-- DOJ rulemaking expected; assume WCAG 2.2 AA enforcement.
+- EU: 14 days to withdraw. For digital content it ends at the start **only** if the buyer asked for that, knew, and got it confirmed. A withdrawal button since 2026-06-19. Live or guided courses are services: pay for the part used.
+- Renewals: say so before purchase; cancel online as easily.
+- France, California and others license or restrict career training: refund rules, no promises of jobs without proof.
+- Say what a certificate is **not**: "degree", "accredited" and "certified" are protected words in many places.
 
-### Section 508 (US Federal)
-- Required for federal agencies + recipients of federal funding.
-- Most universities qualify.
+## Tax
 
-### EAA (EU European Accessibility Act, June 28 2025)
-- Mandatory for digital services in B2C.
-- WCAG 2.2 AA minimum.
-- Accessibility statement required.
+Recognised schools are often exempt; course shops usually not. EU: courses sold online to consumers are taxed at the buyer's place, live online ones too since 2025; sellers outside the EU as well, and on a course marketplace usually the platform owes it. Some US states tax downloads.
 
-### AODA (Ontario, Canada — full enforcement 2021)
-- WCAG 2.0 AA minimum; some 2.1.
+## Works and copies
 
-### Common educational accessibility requirements
-- Math content: MathML or LaTeX rendered with screen-reader support (MathJax/KaTeX).
-- Code samples: semantic markup, syntax highlight without color-only meaning.
-- Quiz question types compatible with assistive tech (drag-drop a notorious problem).
-- Live sessions: real-time captions (CART) for institutional customers.
+Learners own their work. Teachers' rights depend on contract. Copy checkers keep what they are sent: say so. Their reports quote other learners' work: hide it. With outside authors: notice, counter-notice, and repeat offenders lose the account. Classroom exceptions for copying seldom cover a course shop.
 
-## Accreditation
+## Required training
 
-### US regional accreditors (Middle States, NEASC, etc.)
-- Distance-learning programs need separate accreditation review.
-- Identity verification of test-takers (proctoring).
-- Substantive academic integrity policies.
-- Records retention 5+ years post-graduation.
+Keep who, what version, when, result. Some fields need set hours, a named teacher, or proof of presence.
 
-### CHEA (Council for Higher Education Accreditation)
-- US umbrella; many institutional accrediting bodies under it.
+## Keep
 
-### State authorization (US)
-- Each state regulates degrees offered to its residents.
-- SARA (State Authorization Reciprocity Agreement) covers most; California is famously a holdout.
-- Failure to authorize = degrees illegal in that state.
-
-### EU accreditation
-- Bologna Process (3-cycle bachelor/master/doctorate).
-- ECTS credit transferability.
-- National-level recognition; national qualification frameworks.
-
-### Quality certifications
-- Quality Matters (QM) — course design rubric.
-- IACBE / AACSB — business education.
-- ABET — engineering / computing.
-
-These don't directly bind your code, but consume requirements (e.g. "every learning objective must be assessed and reportable").
-
-## Tax on digital education
-
-### US sales tax
-- Most states do NOT tax pure digital education service.
-- BUT: bundled access to software + downloadable materials may be taxable in some states.
-- Live instruction often clearly exempt; self-paced often less clear.
-- Use a tax service.
-
-### EU VAT on digital services
-- Charge VAT at consumer's destination rate (B2C).
-- B2B reverse charge if VAT-registered.
-- OSS for EU-wide single registration.
-- "Electronically supplied services" classification — automated delivery (self-paced video) is taxable; live instruction with substantial human involvement may be exempt.
-
-### UK VAT
-- Same shape as EU post-Brexit.
-
-### Education-specific exemptions
-- Some jurisdictions exempt accredited education entirely.
-- "Tuition" by a recognized educational provider often exempt.
-- Marketplace + bootcamp + non-accredited usually NOT exempt.
-
-## Refunds + consumer protection
-
-### EU 14-day cooling-off
-- Distance-selling B2C: 14 days post-purchase to cancel.
-- Exception: digital content access begun with consumer's express consent — can waive cooling-off.
-- Confirm consent + waiver explicitly at checkout.
-
-### US state refund laws
-- California education code: refunds prorated to date of withdrawal for many programs.
-- Bootcamp regulations (BPPE in California): mandatory refund policy + tuition recovery fund.
-
-### Industry standard
-- 30-day money-back is common (Udemy, Coursera).
-- Specify exclusions (certificate already issued, % completion threshold).
-
-## Payments
-
-- PCI-DSS via provider-hosted fields (same as ecommerce).
-- Subscription billing: clear renewal disclosure, easy cancel (FTC ROSCA + state subscription laws).
-- B2B invoicing for institutional customers (NET-30, NET-60 typical).
-
-## Content + copyright
-
-### DMCA / DSA takedowns
-- Counter-notice procedure required (US).
-- DSA notice + action mechanism (EU).
-- Repeat infringer policy (terminate accounts after N strikes).
-
-### Instructor copyright
-- Instructor retains content copyright by default; platform gets a license.
-- Document scope of license: marketing use? Re-edit? Sublicense?
-- Platform-created content: assignment of rights or work-for-hire.
-
-### Open licenses
-- Creative Commons (CC BY, CC BY-SA, etc.) for OER (Open Educational Resources).
-- Attribution requirements MUST be honored.
-
-### Plagiarism + academic integrity
-- Plagiarism detection (Turnitin, Copyleaks) standard for written assignments.
-- Honor code disclosure required for accredited courses.
-- Proctoring for high-stakes exams.
-
-### Stock content licensing
-- Image, music, font licenses — track per-course.
-- Royalty-free stock platforms (Envato, Adobe Stock) — verify license tier.
-
-## Anti-fraud
-
-### Certificate fraud
-- Verification URL public + signed.
-- Serial number unguessable.
-- Revocation list checked at verification.
-- Some platforms use blockchain certificates (overkill but PR-friendly).
-
-### Watch-time fraud
-- Bots auto-play videos to claim refund AND keep certificate.
-- Detection: interaction signals, mouse movement, focus events, anti-tampering on player.
-- Rate-limit watch-time growth to real-time.
-
-### Account sharing
-- One paid account, 50 students using credentials.
-- Detection: concurrent sessions, IP variance, device fingerprints.
-- Tradeoff: too aggressive = false positives; calibrate.
-
-## Health + safety (for content)
-
-### Mental health content
-- Content disclaimers ("not a substitute for medical advice").
-- Crisis-resource pop-ups in some content categories.
-
-### Restricted topics
-- Some jurisdictions restrict politicized education content.
-- Some platforms ban gambling / weapons / certain financial advice.
-
-## Data retention
-
-| Record | Retention | Reason |
-|---|---|---|
-| Student enrollment + grades | 5-10 years post-graduation | Accreditation, transcripts |
-| Quiz/assignment submissions | 3-7 years | Disputes + appeals |
-| Tax invoices | 7-10 years | Tax audit |
-| Certificate records | Permanent | Verification requests |
-| FERPA-protected records | Per institution's policy | Often 5 years post-completion |
-| Audit logs (instructor edits, admin actions) | 3-5 years | Compliance reviews |
-| Video raw uploads | Per platform policy | Storage cost vs re-encode capability |
-
-## Common compliance gaps in v1
-
-- Captions absent — instant ADA/EAA exposure; institutional customers won't sign.
-- Quiz answers shipped to client — security audit fails.
-- COPPA flow absent on platform that ANYONE under 13 might use → FTC fines.
-- FERPA DPA not offered to institutional customers — they can't legally sign.
-- Refund policy ambiguous → consumer-protection complaints.
-- Certificate verification URL absent → recruiters reject; brand damage.
-- "Course updated mid-enrollment" with no notification → lawsuits in some jurisdictions.
-- Watch-time fraud detection absent → revenue inflation + refund-fraud cycle.
-- Subscription auto-renew without ROSCA disclosure → state AG action.
-- Non-EU instructor selling to EU buyers → VAT not collected → fines on operator (DAC7-style).
-- Student data used to train ML / LLM without explicit opt-in → GDPR + FERPA violation.
-- Plagiarism reports stored unsanitized (showing source URLs from other students) → cross-student data leak.
+Final grades and certificates: decades, often for good. Handed-in work: until appeals end, 1 to 3 years. Camera recordings: weeks. School data: returned and deleted at contract end.

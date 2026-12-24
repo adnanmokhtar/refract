@@ -1,4 +1,5 @@
 # Drift log
+<!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
 Findings where current code DIVERGES from documented conventions / rules / ADRs. Surfaced by `convention-drift-detector` agent or `/detect-drift` command.
 

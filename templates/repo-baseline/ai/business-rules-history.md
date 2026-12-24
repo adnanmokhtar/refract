@@ -1,4 +1,5 @@
 # Business rules — history (append only)
+<!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
 Every change to a business rule, oldest first. `ai/business-rules.md` holds the rules as they are
 today; this file holds how they got there: who changed what, when, and why. Lines are never edited

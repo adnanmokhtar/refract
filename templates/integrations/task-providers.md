@@ -8,7 +8,7 @@ imported-by: commands/task.md (Phase 1 resolve + Phase 5 write-back). Adding a p
 
 `/task` is provider-agnostic. It resolves a task reference, fetches the underlying
 card/issue via **whichever provider MCP is configured in this repo**, normalizes it
-to the canonical **TaskSpec** below, executes the work (via `/do`), then writes status
+to the canonical **TaskSpec** below, executes the work (small and medium work itself, the rest through the matching command), then writes status
 back. Every provider plugs in through a thin adapter — the command itself is identical
 across Trello / Jira / Linear / GitHub.
 

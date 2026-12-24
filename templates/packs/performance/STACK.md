@@ -1,17 +1,10 @@
-# Performance pack — stack assumption
+# Performance pack: stack assumptions
 
-This pack's rules, agents, skills, and patterns assume:
-
-- **A profiler appropriate to the runtime** (`0x` / `node --cpu-prof` for Node, `memlab` for heap snapshots — `clinic.js` is optional, unmaintained since 2023; `py-spy` / `cProfile` / `Pyroscope` for Python; `pprof` for Go; async-profiler / JFR for JVM; Chrome DevTools Performance / Firefox profiler for frontend)
-- **A load-testing tool** for endpoint baselines (`k6` / `Artillery` / `Locust` / `wrk` / `vegeta`)
-- **An APM / RUM** for production p50/p95/p99 (Datadog / New Relic / Sentry Performance / Grafana Tempo / OTel-based)
-- **A bundle analyzer** for frontend (`size-limit` / `bundlesize` / `webpack-bundle-analyzer` / `rollup-plugin-visualizer`)
-- **Lighthouse / Core Web Vitals** for frontend perceived perf (LCP, INP, CLS)
-- **A query plan tool** for DB perf (`EXPLAIN ANALYZE` Postgres / `EXPLAIN FORMAT=TREE` MySQL 8 / `explain()` Mongo)
+The pack needs, for the project's runtime: a CPU and heap profiler, a load-test tool, a query-plan tool, and, when there is a screen, a bundle analyzer and field vitals. A tool that is missing is named in the report, never guessed around. Commands per runtime: `skills/profile-endpoint/references/runtimes.md`.
 
 ## Inline examples in this pack
 
-Wherever this pack's files show concrete syntax, examples lean **Node.js (NestJS) + Postgres + Vue 3 + k6** for illustration. Substitute per stack:
+Examples lean on Node.js, Postgres and k6. Use the equivalent:
 
 | Node + NestJS (illustrated) | Java + Spring | Python + FastAPI | Go (chi/gin) | .NET (ASP.NET Core) | Substitution source |
 |---|---|---|---|---|---|
@@ -24,10 +17,4 @@ Wherever this pack's files show concrete syntax, examples lean **Node.js (NestJS
 | k6 / Artillery script | same | same / Locust | same / vegeta | NBomber + same | load test |
 | `size-limit` (frontend) | bundle analysis tool | n/a (server) | n/a | n/a | frontend bundle gate |
 
-## Where stack-specific names live
-
-- The project's `_extracted-idioms.md` — actual profiler, load-test runner, APM provider, cache primitive, p95 SLO threshold.
-- The project's `_extracted-codebase.md § Performance` — slow-query log path, perf benchmark suite location, RUM / APM dashboard URL.
-- The project's `ai/perf-baselines/` — recorded baselines (p50/p95/p99 + RPS) per critical endpoint.
-
-Universal hard rules (baseline before change, profile before optimize, no N+1, paginate every list, every cache has TTL, no sync I/O on event loop, no DB transaction across external call) apply across all stacks.
+The project's own names (profiler, load runner, APM, cache wrapper, p95 target, slow-query log) are in `_extracted-idioms.md` and `_extracted-codebase.md § Performance`; recorded baselines are in `ai/perf-baselines/`.

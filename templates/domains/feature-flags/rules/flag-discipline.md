@@ -13,74 +13,31 @@ description: Declaration
 kind: rule
 ---
 
-# Feature flag discipline
+# Feature flags
 
-## Hard rule
+> **Hard rule.** A flag is a fork in the code with an owner and an end date. When the flag service is down, the flag gives the safe answer. A flag never decides who may see or do something.
 
-Every flag MUST declare an OWNER + SUNSET DATE at creation, MUST be evaluated at most once per request with an explicit `default`, and MUST be cleaned up within 14 days of reaching 100%. Flags MUST NOT gate auth, tenant isolation, compliance, or other security-relevant behaviour — flags fail to default; security must not.
+## Must
 
-Flags are temporary forks in the codebase. Every flag past its useful life rots into a maintenance trap. These rules keep the inventory honest.
+- **Give each flag an owner, an end date and a kind** (release, experiment, off switch) when it is made, in one list. Code and list must agree.
+- **Write the default at each call**, and make it the known, old behaviour. When the service fails, many clients return the default without an error, also before they have loaded: wait for the load at start-up, and count defaults.
+- **Think about the off switch twice.** Switched off in an incident, then the process restarts while the service is down: a default of "on" turns it on again. Keep the last known values on disk or in your own database.
+- **Ask once and pass the answer on**: per request, before a loop, into the job's payload. Two answers in one order mix old and new prices.
+- **Pick the group by a stable id**: the tenant where people share work, else the user. Never session, IP or a random number.
+- **Check the flag on the server too.** Hiding the button leaves the address open.
+- **Make the way back real**: data written by the new path must be readable by the old one, or switching off breaks it.
+- **Grow in steps** (1, 5, 25, 50, 100 percent) and look at errors and the business number before each. A step too small to show an error proves nothing.
+- **Remove it within 14 days of 100 percent**: the losing branch, the `if`, the tests, then the entry in the list. An off switch stays, and is tried from time to time.
+- **Test on, off, and service down.**
 
-## Declaration
+## Must not
 
-- Every flag has an OWNER (Slack handle or team) and a SUNSET DATE recorded at creation. No owner / no date = no merge.
-- Flag key follows `<domain>.<feature>[.<variant>]` (e.g., `checkout.new-cart.v2`). No `temp_`, no `fix_2024_03`, no human names in keys.
-- Default value is OFF unless an ADR justifies default-ON. Default-ON flag failure = 100% blast radius on day 1.
-- Flag declared in ONE source of truth: provider dashboard OR `flags.yaml` OR `feature_flags` table — never two. `/flag-audit` reconciles code → declaration.
+- Use a flag for sign-in, permission, tenant separation, privacy law or a security setting. Those hold when the flag service does not.
+- Use a flag for what a customer bought: that is plan data in your database.
+- Ask for a flag inside a transaction or per row when the client goes over the network.
+- Use an old key again: old clients and old numbers still know it.
+- Ship the server key to the browser, or a flag name or rule that tells what is not public yet.
+- Send an email address or a name to the flag service when an id does.
+- Let anyone change production flags without a record: it is a deploy.
 
-## Evaluation
-
-- Evaluate a flag at MOST ONCE per request. Memoize on the request context / closure / middleware.
-- NEVER evaluate inside `.map`, `.filter`, `for`, or any per-row code path. Evaluate before the loop, branch on the boolean.
-- ALWAYS pass an explicit `default`: `flag.isOn('key', { default: false })`. SDK outage → known fallback, not undefined.
-- NEVER call the flag SDK from within a DB transaction or hot serialization path — adds network IO to a critical path.
-- Targeting context uses STABLE identifiers (tenantId, userId, deviceHash). Never session id, IP, or random — each eval would re-bucket.
-
-## Rollout cadence
-
-- Start at 1%. Watch metrics for ≥1 hour (or 1 deploy cycle).
-- Then 5% → 25% → 50% → 100%. Each step ≥1 hour with health check.
-- Document the cadence in the PR description. Skipping straight to 100% needs an explicit reason ("hotfix rollback" is the only common one).
-- Kill-switch flags (rollback toggles) are documented separately and ALWAYS default-ON-with-fast-OFF — purpose is operational, not experimental.
-
-## Cleanup
-
-- 100% rollout for >14 days = open a cleanup PR. Both branches stay in code = debt accruing.
-- Cleanup PR removes BOTH the dead branch AND the surviving branch's `if (flag.isOn(...))` wrapper.
-- After code removal, delete the flag from the provider within 24h. Provider plans are priced per active flag.
-- Reused flag keys are FORBIDDEN — historical eval data + analytics events lose meaning. Always a new key.
-
-## Telemetry
-
-- Eval logs are sampled (1-5%) — never log every eval in a hot path.
-- A/B experiment flags emit an `analytics.flag.exposed` event WHENEVER the user is exposed to the variant (not just on eval — only when the variant actually affects the response).
-- Default-fallback rate is monitored — SDK degraded → silent shift to default. Alert when fallback >0.5% of evals.
-- Per-flag eval count is queryable (provider dashboard or analytics) for the audit pass.
-
-## Forbidden uses
-
-- Flag as AUTH boundary. SDK outage = flag returns default = auth bypass or lockout. Use roles + permissions.
-- Flag as TENANT data filter. Tenant scoping is a guard, not a toggle.
-- Flag as COMPLIANCE control (GDPR mode, region redaction). Compliance is environment / config, not flag.
-- Flag controlling SECURITY-relevant behavior (CSP, CORS, rate limit). Same reason as auth.
-- Flag wrapping a NoOp / NoOp branch (`if (flag) { doX(); } else { doX(); }`) — flag does nothing, code rots.
-
-## Tests
-
-- Each flag has unit tests for ON branch AND OFF branch.
-- Default-fallback path tested (mock SDK throw → assert default behavior).
-- Rollout targeting tested with mocked context (assert 1% bucket gets variant, 99% does not).
-
-## Provider hygiene
-
-- Server SDK key NEVER ships in client bundles. Use environment-scoped client keys.
-- Provider webhook events (flag changed, rollout updated) trigger a Slack message to the owner.
-- Provider dashboard access = production-equivalent — anyone who can flip a 100% rollout can break prod.
-
-## Enforcement
-
-- `/flag-audit` command — reconciles code references against the single source of truth, flags owner/sunset misses, surfaces flags >14 days at 100%, surfaces orphaned dead branches.
-- CI lint MUST reject `flag.isOn(...)` calls without an explicit `default` argument.
-- CI lint MUST reject flag evaluation inside loops (`.map`/`.filter`/`for`) — evaluation hoisted before the loop.
-- Provider webhook → Slack owner ping when a flag's rollout/state changes; absence of webhook config fails setup audit.
-- TODO: `scripts/validate-flag-inventory.sh` to grep `flag.isOn('<key>')` / equivalent in code and diff against provider dashboard / `flags.yaml`; missing on either side fails the build.
+Shape: `ai/patterns/feature-flag.md`. Check: `/flag-audit`. Experiments: `.claude/rules/ab-testing-discipline.md`.

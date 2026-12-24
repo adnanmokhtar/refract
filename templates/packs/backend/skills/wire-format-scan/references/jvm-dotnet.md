@@ -1,0 +1,4 @@
+# JVM and .NET: what changes a value
+
+**Jackson 2**: `BigDecimal("1E+3")` prints as `1E+3` without `WRITE_BIGDECIMAL_AS_PLAIN`; `stripTrailingZeros()` gives `1E+2`; `ADJUST_DATES_TO_CONTEXT_TIME_ZONE` rewrites the offset to `Z`; a hand-built `new ObjectMapper()` writes `LocalDateTime` as an array and `Instant` as an epoch; money read from a tree is a double without `USE_BIG_DECIMAL_FOR_FLOATS`. A `long` id over 2^53 is rounded by a JavaScript client. `setScale(2)` with no mode throws when it must round; `HALF_EVEN` must be the charge's mode. A `LocalDateTime` for an instant has no zone. Version 3: check its defaults.
+**.NET**: `Math.Round` and `decimal.Round` are half to even unless `MidpointRounding` is given. A `DateTime` read by EF has no kind and prints with no offset; `DateTimeOffset` keeps it; `DateOnly` for a calendar day.

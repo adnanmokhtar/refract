@@ -1,88 +1,69 @@
 ---
-description: Audit a specific money-movement path — immutability, the balance invariant, money type, idempotency, balance-read consistency / overspend race, reconciliation, and tenant/account scope — from the REAL posting code, never an assumed posting.
-allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
+description: "Use when asked to audit, review or check a wallet, credits, balances, a journal, payouts or transfers, or why balances do not match. Finds unbalanced, editable or repeated postings, double spending, float money, cross-tenant transfers and missing reconciliation. Read-only."
+allowed-tools: [Read, Grep, Glob, Bash]
 ---
 
-# /audit-ledger
+# /audit-ledger [<wallet, posting or path>]
 
-Diagnose whether a specific posting / wallet / balance path is integrity-safe: whether entries are immutable, whether `Σ debits = Σ credits` atomically, whether money is integer, whether the posting is idempotent, whether an overspend can race, whether it reconciles, and whether it is tenant/account-scoped — from the REAL code, not a guess.
+Finds where money can be created, lost, spent twice or changed after the fact. Reads code and schema. Runs no posting and touches no real account.
 
-## Premise
+With the business pack installed and a whole product to check, `/audit-business` covers the ledger beside prices, tax and reports; this command goes deeper on one ledger.
 
-Real signals only. Cite the actual posting/write code at `<path:line>`, the transaction boundary, the `Σdebit = Σcredit` assertion, the money type, the idempotency key + its UNIQUE constraint, the balance read used for any overspend decision + the lock around it, the reconciliation job, and the tenant + account scope — each at `<path:line>`. Never narrate an invariant you didn't read in the source. Read before judging: locate the posting in source and confirm the table the entries land in (and whether it is mutated anywhere) BEFORE issuing a verdict.
+## How to run
 
-## Mechanical halt
+1. **Scope.** The ledger tables and their migrations, every writer of them (services, jobs, admin, imports, raw SQL), every reader that decides a debit, the comparison jobs. Count the files. Write down first: each ledger table, its writers, its keys, triggers and grants, the cached balance and who writes it.
+2. **Read every file whole, freely, first.** Note everything wrong with `path:line`. Walk one top-up, one spend, one refund and one failed retry with real numbers.
+3. **Then put each question below to every writer**, for what you did not see. One safe writer clears no other.
+4. **Refute.** Drop a note only when you can quote the constraint, trigger, lock or caller that makes it right. In doubt it stays, as `Unconfirmed`.
+5. **Print everything that stands**, then ask: what else is wrong that no question named?
 
-Cite-or-halt: every run MUST print, for the path under audit — (1) the posting write at `<path:line>`; (2) the immutability verdict (any `UPDATE`/`DELETE` on the entries/postings/legs tables? cite each, or "INSERT-only"); (3) the balance invariant (the `Σdebit = Σcredit` assertion at `<path:line>` AND whether all legs commit in ONE transaction); (4) the money type at `<path:line>` (integer minor units, or "FLOAT — drift"); (5) the idempotency key + its UNIQUE constraint at `<path:line>` (or "MISSING — retry double-posts"); (6) the balance read used for overspend + the lock around the check-then-post at `<path:line>` (or "RACY / UNLOCKED — double-spend"); (7) the reconciliation job at `<path:line>` (or "MISSING"); (8) the tenant + account scope at `<path:line>` (or "MISSING — cross-account/tenant movement"). If any of these cannot be produced from real source, HALT and say which — never an assumed posting, never an assumed invariant.
+## The questions
 
-This audit READS source and schema only. It does NOT run postings, does NOT execute money movement, and does NOT mutate the ledger. If verifying the overspend race needs a live test, propose an isolated, non-prod concurrency test — never fire concurrent debits at a real account.
+**!** blocker. *Safe* is what clears it.
 
-## What it does
+**History**
+- H1 ! Can a posted amount, account, currency or date be updated or deleted, by code, cascade, admin screen or script? *Safe:* a trigger or missing grant that refuses. Notes and reconciled stamps may change. A rule that ignores the edit in silence is a finding.
+- H2 Does a correction mirror the original legs, or recompute them? Can one posting be reversed twice?
+- H3 Does deleting a user or tenant remove entries?
 
-1. **Locate the posting** — find where money movement is written; cite `<path:line>` and the exact INSERT/posting-service call and the entries/postings/legs table(s) it writes.
-2. **Immutability** — grep the entries/postings/legs tables for any `UPDATE` / `DELETE` / "edit to fix" path. Cite each at `<path:line>`. A correction MUST be a reversing posting; a mutation of history is a BLOCKER.
-3. **Balance invariant + atomicity** — find the `Σ debits = Σ credits` assertion and confirm ALL legs (and any balance update) commit in ONE transaction. Cite the assertion + the transaction boundary. An unbalanced or split-transaction posting is a BLOCKER.
-4. **Money type** — confirm amounts are integer minor units + currency tag (the `Money` type). Any float / `number` arithmetic / `toFixed` on an amount is a BLOCKER. Cite `<path:line>`.
-5. **Idempotency** — confirm every posting carries an idempotency key AND a UNIQUE constraint backs it (check the schema, not just the code). "Check-then-insert" with no unique index is a BLOCKER. Cite the key + the constraint.
-6. **Balance-read consistency / overspend race** — find the balance read used to decide a debit. Is it a running balance / locked aggregate, or a racy live `SUM` / cached value? Is the debit wrapped in `SELECT ... FOR UPDATE` / `SERIALIZABLE` so check-then-post can't race? A racy read or an unlocked debit is a BLOCKER. Cite `<path:line>`.
-7. **Reconciliation** — find the scheduled job that re-derives balances from the journal and compares to the source of truth. Missing reconciliation, or a job that auto-edits entries to square a drift, is a finding. Cite `<path:line>`.
-8. **Tenant + account scope** — confirm every posting + balance read is scoped to `account_id` + `tenant_id` from the auth context, and no path moves funds between tenants. A missing scope is a BLOCKER. Cite `<path:line>`.
-9. **Currency** — if a posting can cross currencies, confirm the rate + source + timestamp are recorded and legs stay single-currency.
-10. **Report** — immutability verdict, balance/atomicity verdict, money verdict, idempotency verdict, overspend verdict, reconciliation verdict, scope verdict, and the top fix.
+**Balance of each posting**
+- B1 ! Can legs commit that do not sum to zero for each currency? *Safe:* a deferred trigger, or one posting service that is truly the only writer.
+- B2 ! Are legs or the cached balance written in separate transactions, or by helpers that open their own connection?
+- B3 ! Is there float, `toFixed` or `parseFloat` in the arithmetic, or an integer past the language's safe range? Do parts of a split add up to the whole?
+- B4 Are two currencies in one balance, or an exchange with two legs and no recorded rate?
+- B5 Is a sign convention mixed, so that a debit in one file adds and in another subtracts?
 
-## Flow
+**Once**
+- I1 ! Can one cause post twice? Read the *schema*: a unique key on the ledger table. An `if (!exists)` is not one.
+- I2 Is the key made from the cause, or a new random one on each attempt?
+- I3 Does the same key with another amount return the old posting as if all were well? Does the losing caller get a 500?
 
-```text
-locate posting (<path:line>)
-  -> immutability: any UPDATE/DELETE on entries?            [BLOCKER if mutated history]
-  -> balance: Σdebit = Σcredit + ONE transaction           [BLOCKER if unbalanced / split tx]
-  -> money: integer minor units (Money type)               [BLOCKER if float]
-  -> idempotency: key + UNIQUE constraint                   [BLOCKER if missing / no unique index]
-  -> overspend: locked balance read + check-then-post       [BLOCKER if racy SUM / unlocked debit]
-  -> reconciliation: re-derive vs source of truth           [finding if missing / auto-squares drift]
-  -> scope: account_id + tenant_id from auth context        [BLOCKER if missing / cross-tenant]
-  -> currency: recorded rate + source + ts on FX postings   [finding if mixed with no rate]
-  -> report: verdicts + top fix
+**Spending**
+- S1 ! Is a debit decided on a balance read without a lock, from a cache or a replica? Both are needed: a consistent read and the lock around check and post.
+- S2 ! Is the lock released before the post, or taken on a row that may not exist yet?
+- S3 Are several accounts locked in no fixed order? Under `SERIALIZABLE`, is the failure retried?
+- S4 Which accounts may go negative, how far, and what stops the rest?
+- S5 Do holds or pending amounts count against what can be spent?
+
+**Whose money**
+- T1 ! Do account ids come from the request with no check that each belongs to the session's tenant, and to a user allowed to spend from it?
+- T2 Can a negative or zero amount be sent, turning a debit into a credit?
+- T3 Can one person both make and approve a manual adjustment? Is it recorded?
+
+**Agreement**
+- R1 Is the cached balance compared with its entries, and the entries with the bank or provider, by amount and at one cut-off? *Safe:* a named outside tool.
+- R2 Does that job edit the books, or finish quietly on a difference?
+- R3 Do reports sum the ledger with an "as of" date, or a table that changes?
+
+## Report
+
+```
+## /audit-ledger: <NO-GO | GO-UNVERIFIED (n) | GO>   scope=<…>   <n> files read
+Ledger map: <table · writers · unique key · trigger/grant · cached balance and its writer>
+<path:line>  <BLOCKER|HIGH|MEDIUM|LOW>  <H1 … R3 | other>  <the sequence, with amounts, and what the books say after>. Fix: <in the project's posting service or schema>. Verify: <test on a test database>
+Unconfirmed: <path:line>  <class>  <what is open> · <check that settles it>
+Classes: H1 <found n | looked, none | N/A why> … R3 · other <n>
+## What to do next
 ```
 
-## Output
-
-```
-/audit-ledger — <wallet/posting path> @ <path:line>
-
-Posting write (<path:line>):
-  posting.post({ legs: [{wallet, -1, amt}, {sink, +1, amt}], idempotencyKey, ... })  -> ledger_entries
-
-Immutability:      INSERT-only; corrections = reversing postings   [or: UPDATE ledger_entries @ x.ts:n — BLOCKER]
-Balance invariant: Σdebit = Σcredit asserted @ posting.ts:48; all legs in ONE tx   [or: split tx — BLOCKER]
-Money type:        integer minor units (Money, bigint) @ money.ts:12   [or: float / toFixed @ x.ts:n — BLOCKER]
-Idempotency:       key + UNIQUE(tenant_id, idempotency_key) @ schema.sql:9   [or: MISSING — retry double-posts]
-Overspend guard:   balance read FOR UPDATE @ wallet.ts:22; check-then-post in one tx
-                                                                   [or: racy SUM / unlocked — double-spend BLOCKER]
-Reconciliation:    re-derive vs PSP settlement @ reconcile.ts:14; alerts on drift   [or: MISSING — finding]
-Tenant/account:    account_id + tenant_id from ctx @ posting.ts:60   [or: MISSING — cross-tenant BLOCKER]
-Currency:          single-currency legs; fx rate+source+ts recorded   [or: mixed, no rate — finding]
-
-Verdict: OK | BLOCKER(immutability) | BLOCKER(balance) | BLOCKER(float) | BLOCKER(idempotency)
-         | BLOCKER(overspend) | BLOCKER(scope) | NEEDS-RECONCILIATION
-
-Top recommendation:
-  - <e.g. add UNIQUE(tenant_id, idempotency_key); wrap debit in FOR UPDATE; replace float with Money;
-     convert the "fix" UPDATE into a reversing posting>
-```
-
-## Rules
-
-- READ-ONLY audit. Never run a posting, never move money, never mutate the ledger. A concurrency check, if needed, runs isolated in non-prod — never concurrent debits against a real account.
-- Cite-or-halt: real posting, real transaction boundary, real `Σdebit = Σcredit` assertion, real money type, real UNIQUE constraint (from the schema), real lock, real reconciliation, real scope — or halt naming what's missing.
-- Always print the immutability verdict first; an `UPDATE`/`DELETE` on the immutable history is reported before anything else.
-- Idempotency is judged from the SCHEMA (a UNIQUE constraint), not from an `if (!exists)` in application code — say so explicitly.
-- The overspend verdict requires BOTH a consistent balance read AND a lock; a consistent read with no lock (or a lock with a racy read) is still a BLOCKER.
-- Never report an invariant you didn't read in the source.
-
-## Cross-references
-
-- `.claude/rules/ledger-integrity-discipline.md` — the hard-rule list this command enforces (append-only, balanced + atomic, integer money, idempotent, locked overspend, scope, reconciliation).
-- `ai/patterns/double-entry-ledger.md` — the immutable journal + balanced atomic posting + locked overspend + reconciliation code shapes.
-- `<patterns-path>/payment-integration.md § Money` — the integer-minor-unit money type amounts must use.
-- `.claude/lenses/ledger-review.md` — review gate that consumes these findings.
+Every confirmed finding has its own line, low ones too, worst first, each complete by itself. NO-GO: a BLOCKER or HIGH. GO-UNVERIFIED: a high item open, or a file not read. A race is proved on a test database only.

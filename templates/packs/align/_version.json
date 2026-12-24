@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "align",
-  "version": "2.2.0",
-  "released": "2026-12-21",
+  "version": "3.0.0",
+  "released": "2026-12-23",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "Asking goes through the project's `askPolicy` (`templates/snippets/ask-policy.md`): technical points decided by the run and listed for approval, business gaps asked once at the start, mid-run questions parked with their piece.",
+  "summary": "Every page is short: one audit page asks all 34 classes place by place, what the commands share is written once, searches moved unchanged into scripts. Commands, classes, fields, statuses and headings are unchanged.",
   "changelog": "CHANGELOG.md"
 }

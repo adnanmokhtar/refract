@@ -1,4 +1,5 @@
 # Learnings (raw observation sink)
+<!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
 Append-only sink for low-confidence raw observations and corrections gathered during AI-assisted work. This is the FIRST rung of the persistence pyramid (`session-context → ai/dynamic/learnings.md → ai/conventions.md`). Entries here are unproven — a single thing noticed once, or one "user told us no, do it this way" correction. Once the same learning recurs **3 times**, the `knowledge-curator` agent promotes it to a formal `ai/conventions.md` entry and marks the original `PROMOTED`.
 

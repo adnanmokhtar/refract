@@ -6,6 +6,16 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 3.0.0 (2026-12-23)
+
+The pack catches the same classes from far less text.
+
+- **`/cost-review`** holds every class as a short question, grouped by kind of file. Up to about 60 files one reader opens each file whole and puts its group's questions to it, each root, job, overlay, service and language apart; above that the scripts run first and the files are split among at most four readers. New at the end: what the documents promise against the code, and one month, one new customer and one idle night followed through the system.
+- **Detectors** are one page each. The search patterns are unchanged and moved to `scripts/<skill>.sh`, over a shared `unit-cost-probe/scripts/cost-lib.sh`; the jq and Python helpers (`guard.jq`, `tags.jq`, `labels.jq`, `flow.py`) are files. Plans kept in the repository are now found without setting a folder. The § numbers, class ids and ledger lines are the same; `bill-lane.py` is untouched.
+- **Commands, agents and patterns** say each thing once. No command, agent or skill was removed. The three agents now have a contract block.
+- **Fallbacks:** `_topics.md` names the source file of each topic; the copies under `_examples/` are no longer read.
+- Descriptions of the commands and skills open with what a person asks for.
+
 ## 2.1.0 — 2026-12-21
 
 - **askPolicy.** The pack's "asks the user / STOPS and asks" lead-ins now name the project's `askPolicy` (`templates/snippets/ask-policy.md`): it decides which of the listed points are asked, and when — at the start, or parked with their piece mid-run. Each line keeps the decision it is about; what that snippet's § 6 reserves (data deleted, production, money moved, a live migration, a one-way door) is asked under any policy.

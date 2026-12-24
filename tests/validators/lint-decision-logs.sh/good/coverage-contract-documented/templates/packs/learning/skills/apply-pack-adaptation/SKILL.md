@@ -21,8 +21,8 @@ MARKERS-INJECTED, RE-TRANSLATED, INDEX-REFRESHED, NO-OP, SKIPPED-NO-CHANGES.
 | Adapter | Output file | Action | Triggered by | Notes |
 |---|---|---|---|---|
 
-## Phase 5.3 audit helpers
-`lookup_phase_4_6_decision`, `DECISIONS_FILE`, `EXTRACTION_FILE`, `IDIOMS_FILE`.
+## Phase 5.3 evidence files
+`.claude/_phase-4-6-decisions.md`, `.claude/_extracted-codebase.md`, `.claude/_extracted-idioms.md`.
 
 ## Halt tokens
 `MISSING_PHASE_4_6_DECISIONS_FILE`.

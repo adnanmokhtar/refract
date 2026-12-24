@@ -1,94 +1,62 @@
 ---
-description: Audit a calendar / availability / booking / recurrence feature — timezone storage, RRULE vs naive recurrence, double-booking protection, DST handling, recurrence bounds, and idempotency — from the REAL code, never an assumed shape.
-allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
+description: "Use when asked to audit, review or check bookings, appointments, calendars, availability, recurring events or reminders, before release or after a double booking or a time that is an hour off. Finds races, clock-change and time-zone faults, endless repeats and wrong reminders. Read-only."
+allowed-tools: [Read, Grep, Glob, Bash]
 ---
 
-# /audit-scheduling
+# /audit-scheduling [<path | feature>]
 
-Diagnose whether a scheduling feature is timezone-correct, recurrence-safe, and conflict-free: how instants are stored, how series expand, what stops a double-booking, how DST boundaries are handled, and whether expansion is bounded and slot creation idempotent — from the ACTUAL code, not a guess.
+Find what would book one slot twice, or show, repeat or remind at the wrong time. It reads code and migrations; it books nothing.
 
-## Premise
+## How to run
 
-Real signals only. Cite the actual model/column at `<path:line>` where an instant is stored (UTC + IANA zone, or a bare local timestamp), the recurrence expansion at `<path:line>` (an RRULE engine call, or an `addDays`/`addMonths` loop), the booking-confirm path at `<path:line>` (a transaction + exclusion/unique constraint, or a read-then-write availability check), the DST handling, the recurrence bound, and the slot idempotency key — never narrate a design you didn't read. Read before judging: open the schema/migration AND the booking service AND the recurrence code BEFORE issuing any verdict.
+1. **Scope.** List every place that saves, compares, expands or shows a time for people: tables, booking, moving and cancelling, availability, repeats, reminders, imports and calendar feeds, screens, admin tools. Print the count.
+2. **Read every file whole.** Read freely first: write down everything wrong, in your own words, before the questions. Include the migrations; a constraint counts only when you have read it.
+3. **Put each question to every place.** Bookings made by an admin, an import or a sync are the ones that go round the guard.
+4. **Work three cases by hand** with the code's own functions: two requests at the same moment; a weekly event across the next clock change in a zone the product serves; a late-evening event for a viewer in another zone. Where a pure function exists, run it in a scratch file with `TZ` set to two values.
+5. **Refute.** Reopen the lines and the constraint. Drop a finding only with the quote that clears it.
+6. **Print everything**, then ask once more: what would a customer complain about that fits no question?
 
-## Mechanical halt
+## The questions
 
-Cite-or-halt: every run MUST print (1) the instant-storage column(s) at `<path:line>` and whether it is UTC+IANA or a bare local timestamp, (2) the recurrence-expansion site at `<path:line>` and whether it is an RRULE engine or a naive date-add, (3) the booking-confirm path at `<path:line>` and whether a transactional exclusion/unique constraint protects it, (4) the DST-boundary handling, (5) the recurrence bound, and (6) the slot/booking idempotency key. If any of these cannot be produced from real code, HALT and say which — never an assumed storage model, never an assumed constraint, never an assumed RRULE.
+**!** blocker. *Safe* is what clears it.
 
-This command READS code; it does not run the booking path or mutate any schedule. If the only way to confirm the exclusion constraint is the live DB, say so — read the migration set; do not infer the constraint from the table name.
+**Two people, one slot**
+- **!** B1 Can two requests both find it free? *Safe:* an exclusion or unique constraint that covers this case, or a lock on the resource before the check.
+- **!** B2 Do all writers meet that guard: moves, admin, import, sync, a repeating series?
+- B3 Does the guard cover buffers, holds, and different lengths? A unique start time misses 10:00 to 11:00 against 10:30.
+- B4 Are ranges half-open everywhere, code and database alike?
+- B5 Do holds end? What if payment lands after?
+- B6 Does cancelling free the slot, and can a move lose both?
+- B7 Does a repeated request book twice, or return someone else's booking by a key that is not per caller?
 
-## What it does
+**The right moment**
+- **!** T1 Is a time saved without a zone, or read in the server's zone?
+- T2 For the future, is the agreed local time kept, so changed clock rules can be applied?
+- **!** T3 Do repeats add days or seconds to an instant? Is the library given local time?
+- T4 What happens at the missing and the double hour? Is it written, and does the code do that?
+- T5 Are "today", week edges and working hours in the resource's zone? Is an all-day event a date?
+- T6 Is the zone shown to a viewer elsewhere? Does the calendar feed carry it?
 
-1. **Locate** the scheduling surface — the event/booking/slot model, the availability service, the recurrence code, the reminder jobs. Cite each at `<path:line>`.
-2. **Timezone storage** — find where an instant is persisted. Is it a UTC instant PLUS a paired IANA-zone column, or a bare local timestamp / an abbreviation (`EST`)? Cite the column + the write site. A bare local timestamp is a finding.
-3. **Recurrence** — find how a series materializes. An RRULE / iCal engine (`rrule`, `ical.js`, `Recurr`, `java.time` + RFC-5545), or an `addDays(7)` / `addMonths(1)` loop? Cite the expansion. A naive add is a BLOCKER.
-4. **Double-booking protection** — find the confirm path. Is it a transaction guarded by an exclusion (`EXCLUDE USING gist`) / unique constraint over `(resource, time-range)`, or an application `if (await isFree(slot))` read-then-write? Cite the constraint in the migration AND the transaction in the service. A read-then-write with no constraint is a BLOCKER (race).
-5. **Overlap detection** — is overlap checked with half-open `[start, end)` intervals, including buffer/setup time? Closed intervals (back-to-back false-positives) or no overlap check is a finding.
-6. **DST handling** — is the skipped wall-clock hour (spring-forward) rejected/shifted by policy, and the duplicated hour (fall-back) resolved to one offset? Cite the policy. No DST handling is a finding.
-7. **Recurrence bounds** — is every expansion bounded by COUNT / UNTIL / a windowed hard cap? An unbounded eager expansion is a BLOCKER.
-8. **Past / availability guard** — are past bookings and out-of-availability bookings rejected server-side against a server `now`? Client-only checks are a finding.
-9. **Idempotency** — is slot + booking creation keyed deterministically (idempotency key / `slot:<resource>:<startUtc>`)? Non-idempotent creation is a finding.
-10. **Zone separation** — are user-tz and resource/business-tz kept distinct, with conversion at the edge? Conflation is a finding.
-11. **Report** — per-axis verdict with the cited `<path:line>` for each, and the top fix.
+**What may be booked**
+- **!** A1 Can a caller book, see or move something of another tenant or person?
+- A2 Are past times, closed hours, duration and notice checked on the server?
 
-## Flow
+**Repeats and reminders**
+- **!** R1 Is any expansion without a bound, or bounded by the caller's number?
+- R2 Do changes to one occurrence, "this and later", and all, keep past ones and exceptions?
+- R3 Does a reminder check the booking again, go once, and move with it?
+- R4 If the job was down at the time, is the reminder lost, or sent after the event?
 
-```text
-locate scheduling surface (model, booking svc, recurrence, reminders) — cite <path:line>
-  -> timezone storage:  UTC+IANA  | bare-local / abbreviation        [BLOCKER if bare-local]
-  -> recurrence:        RRULE engine | addDays/addMonths loop        [BLOCKER if naive]
-  -> double-booking:    txn + EXCLUDE/UNIQUE | read-then-write        [BLOCKER if read-then-write]
-  -> overlap:           half-open [start,end) + buffer | closed/none  [finding]
-  -> DST:               skipped + duplicated hour policy | none       [finding]
-  -> recurrence bound:  COUNT/UNTIL/windowed cap | unbounded          [BLOCKER if unbounded eager]
-  -> past/availability:  server-side reject | client-only             [finding]
-  -> idempotency:       deterministic key | none                      [finding]
-  -> zone separation:   user-tz vs resource-tz distinct | conflated   [finding]
-  -> report: per-axis verdict + cited path:line + top fix
+## Report
+
+```
+## Scheduling audit: <NO-GO | GO-UNVERIFIED (n) | GO>   scope=<…>   files read=<n>/<n>
+Guard: <constraint or lock, path:line>   Saved as: <columns, path:line>   Repeats: <library, path:line>   Zones served: <…>
+Cases by hand: <case> → <result, expected>
+<path:line>  <BLOCKER|HIGH|MEDIUM|LOW>  <class | other>  <who comes at the wrong time or finds the slot taken, with a real date>. Fix: <…>
+Unconfirmed: <path:line> · <what would settle it>
+Looked, nothing found: <classes>   Not checked: <class> · <why>
+## What to do next
 ```
 
-## Output
-
-```
-/audit-scheduling — <feature> @ <path:line>
-
-Instant storage (<path:line>):
-  start_at_utc timestamptz + timezone text ('America/New_York')   OK
-  [or: start_at '2026-03-08 02:30' — BARE LOCAL, no zone — BLOCKER]
-
-Recurrence (<path:line>):
-  rrule.between(window) — RFC-5545 engine, re-resolved per occurrence   OK
-  [or: for(i) addDays(dtstart, 7*i) — NAIVE ADD — BLOCKER]
-
-Double-booking (<path:line>):
-  txn + EXCLUDE USING gist (resource_id WITH =, during WITH &&)  @ migration:14   OK
-  [or: if (await isFree(slot)) await book(slot) — READ-THEN-WRITE RACE — BLOCKER]
-
-Overlap:          half-open [start,end) + buffer                 [or: closed / none — finding]
-DST boundary:     skipped-hour shift + fall-back earlier-offset  [or: none — finding]
-Recurrence bound: windowed, cap 730                              [or: UNBOUNDED — BLOCKER]
-Past/availability: rejected server-side vs server now            [or: client-only — finding]
-Idempotency:      idempotency_key UNIQUE                         [or: none — finding]
-Zone separation:  user-tz vs resource-tz distinct               [or: conflated — finding]
-
-Verdict: OK | NEEDS-TZ-FIX | NEEDS-RRULE | NEEDS-CONSTRAINT | BLOCKER
-
-Top recommendation:
-  - <e.g. add EXCLUDE constraint + wrap confirm in a transaction; or replace addDays loop with rrule; or pair the instant with an IANA-zone column>
-```
-
-## Rules
-
-- READ-ONLY audit. Never run the booking path, never expand a real series into storage, never mutate a schedule.
-- Cite-or-halt: real model, real recurrence call, real constraint in the migration, real DST policy — or halt naming what's missing.
-- A bare local timestamp with no IANA zone, a naive `addDays`/`addMonths` recurrence, an unbounded eager expansion, and a read-then-write confirm with no exclusion/unique constraint are each reported as a BLOCKER, not an aside.
-- Confirm the exclusion/unique constraint from the migration set — never infer it from the table name.
-- Always print the double-booking verdict; a read-then-write with no DB constraint is the most damaging finding and is reported first.
-- Never report a storage model, an RRULE, or a constraint you didn't read in the actual source.
-
-## Cross-references
-
-- `.claude/rules/scheduling-discipline.md` — the hard-rule list this command enforces (UTC+IANA, RRULE, transactional exclusion constraint, bounded recurrence, DST, idempotency).
-- `ai/patterns/scheduling-availability.md` — the UTC+IANA storage, RRULE expansion, transactional booking, and DST-resolution code shapes.
-- `.claude/lenses/scheduling-review.md` — review gate that consumes these findings.
-- `<rules-path>/reporting` — shares the org/entity-timezone day-boundary discipline; cross-check the day-window math here too.
+NO-GO with any blocker. Every confirmed finding has its own line, low ones too, worst first, each complete by itself.

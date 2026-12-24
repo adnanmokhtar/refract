@@ -14,6 +14,28 @@ each release inside the `_version.json` `summary` string, and every release appe
 v1.24.0 it had reached 22,498 characters nested nine `[prior <version>: …]` levels deep, all on one
 JSON line. Each telling is preserved below under the version it describes, verbatim and unabridged.
 
+## 1.40.0 — 2026-12-23
+
+Audits judged a sample and missed the rest: a field with no label beside ten good ones, an error nobody hears, a
+pair of colours that fails only in dark.
+
+- `/design-review` reads every file whole and notes anything wrong first. Then it puts one page of class questions to
+  **every** field, message, read and write, and prints each confirmed finding with its `path:line`. Up to about 60 files
+  it reads alone; above that the scripts run first and the files, not the classes, are split among at most four helpers.
+- `skills/ui-state-scan/references/audit-questions.md`: the same classes for a whole-project audit, with the scripts to
+  run first. `/frontend-audit` opens it when this pack is installed.
+- New `skills/design-token-audit/scripts/contrast.py`: text and background token pairs under 4.5:1, computed in every
+  theme. New lanes in `ui-state-scan.sh`: a table of every view that reads data with the states it never mentions (§16),
+  server pages with no loading state (§16b), where offline use is promised (§17). New lanes in `a11y-quick-check.sh`:
+  every field listed, labels tied to nothing, error text with no live region, dialogs with no focus handling, drag, small
+  targets, blocked zoom, sticky bars, client routers.
+- The detectors keep every class and `§` number. Their search patterns moved unchanged to `scripts/<skill>.sh`; stack
+  tables are in `references/lanes.md`, the 55 WCAG criteria in `a11y-quick-check/references/success-criteria.md`.
+- The other commands, agents, patterns and references say the same in far fewer words. Descriptions open with the asks a
+  person types.
+- `_examples/` is gone: `_topics.md` falls back to the pack's own live files. `lenses/design-system.md`, a second copy of
+  `@design-system-guardian` that nothing loaded, is gone too.
+
 ## 1.39.0 — 2026-12-22
 
 - `@ux-reviewer` § Output: under a run record it ends with one `refract/findings/v1` object (lens `a11y`).

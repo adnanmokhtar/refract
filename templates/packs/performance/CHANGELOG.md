@@ -9,6 +9,17 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.7.0 — 2026-12-23
+
+The pack does the same checks and reads far less.
+
+- **`/perf-audit`** reads freely first, then puts every class as a short question, grouped by kind of file. Up to about 60 source files, one reader does it all; above that, scripts run first and at most four readers share the files. A detector opens only when a class needs its proof.
+- **Search patterns are scripts**: `request-path-scan`, `memory-growth-scan`, `caching-scan` and `inp-scan` (in `web-vitals-field`). Each pattern is unchanged. A group that could not run is printed as `NOT-RUN`, never as clean.
+- **Fixes and stack tables** moved to `references/`, one file per stack for `request-path-scan`.
+- **Two search groups printed hits with no file name** when only one file matched (caching 3a, request path 4b). They now name it.
+- **`_examples/` is gone.** Each file repeated its source; `_topics.md` falls back to the source.
+- Section numbers, headings, contract fields, finding ids and proof variants are unchanged.
+
 ## 2.6.1 — 2026-12-22
 
 - **`memory-growth-scan` § Output is labelled `text`.** The example report quotes a settling probe (`rg -n '\bsnapshots\b' src/`); `audit-setup.sh` C2y read it as a probe to run and reported `src/` missing on every project without one. A block labelled as output is read, not run.

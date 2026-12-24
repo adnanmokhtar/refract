@@ -7,134 +7,53 @@ pack: database
 
 # Pattern: Connection Pooling
 
-> **Hard rule:** Every process talks to the database through a **bounded** connection pool whose size is derived from the DB's real connection ceiling — never a fresh connection per request and never a pool sized by guesswork. `pool_size_per_instance × instance_count` MUST stay below the server's `max_connections` (minus superuser + replication reserve). An unbounded connection strategy, a per-request `connect()`, or a transaction-mode pooler used with prepared statements / session state is forbidden. Cite the engine + version, the server `max_connections`, the pool config at `<path:line>`, and the deployed instance count — or halt.
+> **Rule:** each process has one bounded pool, and all pools together stay under the server's limit. Not one connection per request, not a guessed size.
 
-**Ownership boundary:** THIS pattern owns **pool sizing and pooler mode** — the arithmetic against `max_connections`, transaction-vs-session-vs-statement mode, idle/lifetime/validation settings, and the serverless-proxy decision. The `database-optimizer` agent tunes the *specific* numbers case-by-case against a live workload (this pattern sets the invariants it must respect). The backend pack's `transaction-boundary` owns **not holding a connection across external I/O** — the connection-leak-across-a-network-call hazard is *detected* by `transaction-scan` §1 but *fixed* by narrowing the transaction scope there. Sizing/mode = here; per-workload tuning = `database-optimizer`; don't-hold-across-IO = `transaction-boundary`.
+A one-connection script or a file database needs none of this.
 
-**When to apply**
-- Any service that opens DB connections under request or job concurrency.
-- A `max_connections`-exhaustion incident: "too many clients"/"remaining connection slots" errors, or requests timing out waiting for a connection.
-- Serverless / autoscaling deployments where instance count multiplies the connection footprint.
-- Adding a second app/worker fleet against a shared DB — the ceiling is now shared.
+## The arithmetic
 
-**When NOT to apply**
-- A single-process CLI / one-off migration script with one connection — a pool is noise.
-- An embedded / file DB (SQLite) with no client-server connection model.
-- The bottleneck is query time on a well-sized pool — that's `indexing-strategy` / `query-optimizer`, not pool sizing.
+`pool max × processes × replicas + other clients ≤ max_connections − reserved`
 
-**Halt conditions / mandatory cites**
-- The server `max_connections` MUST be extracted (config, cloud parameter group, `SHOW max_connections`). Without it, sizing is guesswork — halt.
-- Every finding MUST cite the pool config at `<path:line>` AND the deployed instance/replica count — a per-instance pool is only safe relative to the fleet total.
-- A claim of "the pool is fine" MUST cite `per_instance_max × instances < server_max − reserve`. Missing that arithmetic is the bug.
-- A transaction-mode pooler MUST be cited alongside a check that the app uses no prepared statements / session-level features it will break. Missing that check is a latent outage.
-- Hand-wave grep on `etc.`, `...`, `appears bounded`, `should be enough` is forbidden when claiming the connection footprint is safe.
+- Read each term: `SHOW max_connections`, `superuser_reserved_connections`, `max_wal_senders`; MySQL `max_connections`. Count workers, jobs, migrations, dashboards, people, and the extra copies during a rolling deploy.
+- 20 copies with 30 each is 600; Postgres allows 100 by default.
+- **Per process:** start near `cores × 2` of the database, shared out; 5 to 20 is usual. More makes it slower. Measure where throughput stops rising.
+- Over the limit: a server-side pooler or smaller pools, not a higher `max_connections`.
 
-Database connections are a **hard, finite, server-side resource** — each one costs memory and a backend process/thread. The app's job is to multiplex many requests over a small, bounded pool, not to mint a connection per unit of work. Size the pool to the ceiling, pick the pooler mode the app can actually tolerate, and never let a connection sit idle inside a transaction across a network call.
+## Every setting, on purpose
 
-## Sizing the pool
+```ts
+new Pool({
+  max: 10,                                     // from the arithmetic above
+  connectionTimeoutMillis: 3_000,              // wait for a free connection, then fail
+  idleTimeoutMillis: 30_000,
+  maxLifetimeSeconds: 1_800,                   // below any proxy or server cut-off
+  statement_timeout: 15_000,
+  lock_timeout: 3_000,
+  idle_in_transaction_session_timeout: 10_000, // one does not cover another
+});
+```
 
-Bigger is not better — past the DB's parallelism, more connections mean more context-switching and *lower* throughput. Two constraints:
+Setting them on the role or the pooler is as good, and covers every client. Check each client separately: the worker's is often the one forgotten.
 
-- **Per-instance size** — a small pool saturates the DB's real concurrency. A common heuristic (PostgreSQL wiki): `connections ≈ (core_count × 2) + effective_spindle_count`. On SSD/cloud storage `effective_spindle_count` is small; the practical answer for many services is a pool of ~5–20, not 100. Measure the knee, don't inflate.
-- **Fleet ceiling** — the invariant that actually causes outages: `per_instance_pool_max × instance_count + other_clients ≤ server_max_connections − superuser_reserve − replication_slots`. Twenty app pods each with a 30-connection pool = 600 connections; a default Postgres `max_connections` of 100 is exhausted six times over. Autoscaling multiplies this silently.
+## Pooler modes
 
-  **Closing the arithmetic — read every term, do not assume one.** The halt above is unusable while any term is a guess, and each has a query:
-  ```sql
-  -- Postgres
-  SHOW max_connections; SHOW superuser_reserved_connections; SHOW max_wal_senders;
-  SELECT count(*) AS other_clients FROM pg_stat_activity WHERE application_name <> '<this app>';
-  ```
-  ```sql
-  -- MySQL
-  SHOW VARIABLES LIKE 'max_connections';
-  SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE USER <> '<this app user>';
-  ```
-  `other_clients` is the term people forget: migration runners, the BI tool, cron jobs, a replica's own connections, and every engineer's psql session. Budget it explicitly rather than discovering it during an incident.
+- **Session:** everything works, little is saved.
+- **Transaction:** many clients on few connections. Breaks what lives across transactions: named prepared statements (PgBouncer 1.21+ can track them), `SET` (use `SET LOCAL`), `LISTEN`, session advisory locks, temporary tables. The sign: "prepared statement does not exist", now and then.
+- **Statement:** no transactions at all. Rare.
 
-When the fleet ceiling and the per-instance need conflict, the answer is a **server-side pooler** (below), not a raised `max_connections` — Postgres backends are expensive processes, and thousands of them thrash.
+**Serverless:** a burst of 500 calls is 500 connections. A proxy in front (PgBouncer, RDS Proxy, a data API), pool of 1 per instance, client made outside the handler.
 
-## Pooler modes (pgbouncer / ProxySQL / RDS Proxy)
+## Reading the symptom
 
-A server-side pooler multiplexes thousands of client connections onto a few real DB connections. The **mode** decides what the app may safely do:
-
-- **Session mode** — a client holds a real connection for the whole client-session. Safe for everything (prepared statements, `SET`, temp tables, `LISTEN`), but multiplexing ratio ≈ 1:1 — least connection savings.
-- **Transaction mode** — a real connection is assigned only for the duration of each transaction, then returned. **Highest** multiplexing (thousands of clients → dozens of connections). The default for serverless/high-fan-out. **Cost:** anything that spans transactions breaks — server-side **prepared statements**, session `SET` vars, `LISTEN/NOTIFY`, session-level advisory locks, temp tables. The app MUST disable prepared statements (or use protocol-level handling) and avoid session state.
-- **Statement mode** — connection returned after every statement; forbids multi-statement transactions entirely. Rare; only for pure autocommit workloads.
-
-The **transaction-mode / prepared-statement incompatibility is the classic silent break**: an ORM defaulting to server-side prepared statements (e.g. some Postgres drivers) against pgbouncer transaction mode fails intermittently ("prepared statement does not exist") because the next statement lands on a different backend. Fix: set the driver/ORM to disable server-prepared statements, or run session mode.
-
-## Exhaustion symptoms vs the fix
-
-| Symptom | Real cause | Fix |
+| Seen | Usually | Then |
 |---|---|---|
-| "remaining connection slots reserved" / "too many clients" | fleet total > `max_connections` | server-side pooler or shrink per-instance pools |
-| requests hang, then time out acquiring a connection | pool too small OR connections held too long | grow pool to the knee, or stop holding across I/O (`transaction-boundary`) |
-| DB CPU high with modest QPS | pool oversized → context-switch thrash | shrink the pool to the parallelism knee |
-| connections spike on deploy/scale-out | per-instance pool × new instances | pooler; cap autoscale connection budget |
+| "too many clients" | the total is over the limit | pooler, smaller pools |
+| Waiting for a connection | held too long; seldom too few | find what holds it: a slow query, a network call in a transaction, a missing release |
+| Busy CPU, few queries | pool too large | make it smaller |
+| "closed unexpectedly" after a failover | connections live too long | lifetime, a light check |
+| Count grows and never falls | not released on an error path | release in `finally` |
 
-The distinction that matters: **timeouts waiting for a connection** are either "pool too small" or "connections held too long" — never assume the first. A leaked connection held across a slow external call exhausts a correctly-sized pool.
+By layer: Hikari `maximumPoolSize`, `maxLifetime`, `connectionTimeout` · SQLAlchemy `pool_size` + `max_overflow`, `pool_recycle`, `pool_timeout` · Prisma `connection_limit`, `pgbouncer=true` · Django `CONN_MAX_AGE`, one per thread · Go `SetMaxOpenConns`, unlimited by default.
 
-## Serverless / Lambda
-
-Serverless breaks per-instance pooling: each concurrent invocation is its own short-lived environment, and if each opens a raw DB connection, a burst of N invocations = N connections — a **connection storm** that exhausts the DB in seconds, and reconnect cost dominates the invocation.
-
-- Put a **connection proxy in front**: RDS Proxy / a data API (e.g. Aurora Data API) / a pgbouncer sidecar — it holds the warm pool; invocations borrow.
-- Keep per-invocation pool size = 1 (or reuse across warm invocations) and lean on the proxy for multiplexing.
-- Never point raw serverless functions at the DB's native port at scale.
-
-## Idle, lifetime, validation
-
-- **Max idle / min idle** — reclaim idle connections so an idle service doesn't pin the ceiling; keep a small warm floor to avoid cold-connect latency.
-- **Max lifetime** — recycle connections periodically (below any DB/LB idle timeout) so a silently-dead connection is retired before a request gets it. Prevents "server closed the connection unexpectedly" after a failover.
-- **Validation / test-on-borrow** — a cheap liveness check (or lifetime cap) so a broken connection isn't handed to a request; keep it light — validating every borrow adds latency.
-- **Acquire timeout** — bound the wait for a free connection so a saturated pool fails fast (surfacing back-pressure) instead of hanging every request.
-
-## Connection held across an external call (the leak)
-
-The most common way a correctly-sized pool still exhausts: a connection (often inside an open transaction) is checked out, then the code makes an **HTTP/gRPC/queue/slow-compute call**, holding the connection idle for hundreds of ms. Under load the pool drains and every other request waits.
-
-- Do the external I/O **outside** the transaction and **after** returning the connection.
-- This is the pool-side symptom; the *fix* is scoping the transaction to the write-set only — cross-ref backend **`transaction-boundary`**, which owns "no external I/O inside a transaction."
-
-## Adapt to the codebase
-
-Extract the driver/pooler, then map to its sizing knob and mode setting.
-
-| Layer | Pool / size knob | Mode / proxy |
-|---|---|---|
-| **Postgres** | `max_connections` (server); app pool `max` | pgbouncer `pool_mode = transaction\|session`; RDS Proxy |
-| **MySQL** | `max_connections`; app pool | ProxySQL; RDS Proxy |
-| **HikariCP (JVM)** | `maximumPoolSize`, `minimumIdle`, `maxLifetime`, `connectionTimeout` | app-side pool; pgbouncer downstream |
-| **Node (pg / mysql2)** | `pool.max`, `idleTimeoutMillis`, `connectionTimeoutMillis` | disable server-prepared for txn-mode pgbouncer |
-| **SQLAlchemy** | `pool_size`, `max_overflow`, `pool_recycle`, `pool_pre_ping`, `pool_timeout` | `NullPool` behind an external pooler |
-| **Prisma** | `connection_limit` in the URL | `pgbouncer=true` (disables prepared stmts) |
-| **Serverless** | pool = 1 per invocation | RDS Proxy / Data API — mandatory |
-
-## Detectors (cite-or-halt)
-
-This pattern is the method; each class has one detector that cites it. Run the owner and print its class block. Never re-derive a class here.
-
-| # | Class | Owner |
-|---|---|---|
-| 1 | No pool / a connection per request | `connection-config-scan` §1 |
-| 2 | Pool × instances over the server's `max_connections` | `connection-config-scan` §2 (the arithmetic, every term cited) |
-| 3 | Transaction-mode pooler with prepared statements or session state | `connection-config-scan` §3 |
-| 4 | Serverless functions opening raw connections | `connection-config-scan` §4 |
-| 5 | Connection held across a network call inside a transaction | `transaction-scan` §1 |
-| 6 | No acquire timeout, max lifetime or validation | `connection-config-scan` §7 |
-
-`connection-config-scan` also owns statement timeouts (§5), idle-in-transaction and lock timeouts (§6), replica routing (§8) and connections or cursors not released on every path (§9).
-
-## Closure verbs
-
-- `report-with-fix` — matched at `<file:line>` + the concrete bounded-pool / resized `max` / pooler-mode / disable-prepared / lifetime+timeout / proxy patch.
-- `report-flagged` — the fix is a design/ops call (introduce pgbouncer/RDS Proxy; session-vs-transaction mode under measured session usage; the per-workload pool number `database-optimizer` must tune) → surface for ADR.
-- `dismiss` — carve-out applies (single-process script; embedded DB; the wait is a slow query, not a small pool → route to `query-optimizer`) → documented with the reason.
-
-## Related
-
-- `transaction-isolation.md` — a lock/`FOR UPDATE` held too long pins a pooled connection; short transactions keep the pool healthy.
-- `indexing-strategy.md` — a missing index that makes queries slow keeps connections checked out longer, straining the pool; fix the query before growing the pool.
-- `sharding-partitioning.md` — each shard/replica has its own `max_connections`; the fleet ceiling is per-target, not global.
-- `backend` `transaction-boundary` — owns the ownership boundary above: no external I/O inside a transaction, so connections aren't held across the network. State the split when a finding is really about scope, not sizing.
-- `connection-config-scan` — the detector for every class above; `/db-audit` dispatches it and `/db-fix` closes its findings. `@database-optimizer` tunes the case-by-case pool numbers.
+Detector: `connection-config-scan`; a call held inside a transaction is `transaction-scan` §1.

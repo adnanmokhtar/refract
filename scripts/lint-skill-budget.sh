@@ -13,8 +13,8 @@
 #   2. RESOLVES  — a `references/<file>` named in SKILL.md must exist in that skill folder. A
 #                  dangling pointer is worse than the inline text it replaced: the reader is
 #                  told the detail exists and cannot find it.
-#   3. NO ORPHAN — a file under references/ / scripts/ / assets/ must be cited by its SKILL.md,
-#                  or nothing will ever read it. This is also the gate that keeps a sidecar from
+#   3. NO ORPHAN — a file under references/ / scripts/ / assets/ must be cited by its SKILL.md, by
+#                  a cited sidecar, or by another file of its pack, or nothing will ever read it. This is also the gate that keeps a sidecar from
 #                  drifting out of the install path: apply-study-decisions.sh's
 #                  sync_skill_sidecars only carries dirs that exist, and phase-4.2-apply.md's
 #                  `cp -R` only carries what the pack ships.
@@ -63,22 +63,53 @@ while IFS= read -r f; do
   # 2. RESOLVES — but ONLY for a sidecar dir this skill actually ships. `scripts/apply-anchors.sh`
   # and `references/<framework>.md` in a SKILL.md normally mean the REPO's scripts/ and the PACK's
   # references/ — same spelling, different tree. The citation is skill-relative exactly when the
-  # skill has that directory, so that is the condition the check runs under.
+  # skill has that directory, so that is the condition the check runs under. A path that goes on
+  # to the left (`../../references/x.md`, another skill's `scripts/` file) names another folder.
   for d in $SIDECARS; do
     [ -d "$dir/$d" ] || continue
     while IFS= read -r ref; do
       [ -n "$ref" ] || continue
       [ -f "$dir/$ref" ] || fail "$f: names \`$ref\` but $dir/$ref does not exist"
-    done <<< "$(grep -oE "$d/[A-Za-z0-9._-]*[A-Za-z0-9]" "$f" | sort -u)"
+    done <<< "$(perl -ne 'while (m{(?<![\w./>-])('"$d"'/[A-Za-z0-9._-]*[A-Za-z0-9])}g) { print "$1\n" }' "$f" | sort -u)"
   done
 
-  # 3. NO ORPHAN — every sidecar file must be named by the SKILL.md.
+  # 3. NO ORPHAN — every sidecar file is named by the SKILL.md, by a sidecar that is itself reached from
+  #    it (a helper its script loads needs no line in a page the model reads), or by another page or
+  #    script of the pack as `<skill>/<file>`.
+  reached="$(python3 -I - "$f" "$dir" $SIDECARS <<'PY'
+import os, sys
+page, root, dirs = sys.argv[1], sys.argv[2], sys.argv[3:]
+files = [os.path.join(b, n) for d in dirs for b, _, ns in os.walk(os.path.join(root, d)) for n in ns]
+text = lambda p: open(p, encoding="utf-8", errors="replace").read()
+seen, todo = set(), [(page, True)]
+while todo:
+    p, top = todo.pop()
+    t = text(p)
+    for f in files:
+        rel = os.path.relpath(f, root)
+        if f not in seen and ((rel if top else os.path.basename(f)) in t):
+            seen.add(f); todo.append((f, False))
+left = [f for f in files if f not in seen]
+if left:
+    pack = os.path.dirname(os.path.dirname(os.path.abspath(root)))
+    skill = os.path.basename(os.path.abspath(root))
+    own = os.path.abspath(root) + os.sep
+    for b, _, ns in os.walk(pack):
+        for n in ns:
+            p = os.path.join(b, n)
+            if n == "CHANGELOG.md" or p.startswith(own) or not n.endswith((".md", ".sh", ".py")):
+                continue
+            t = text(p)
+            seen.update(f for f in left if skill + "/" + os.path.relpath(f, root) in t)
+print("\n".join(sorted(os.path.relpath(f, root) for f in seen)))
+PY
+)"
   for d in $SIDECARS; do
     [ -d "$dir/$d" ] || continue
     while IFS= read -r side; do
       [ -n "$side" ] || continue
       rel="${side#$dir/}"
-      grep -qF "$rel" "$f" || fail "$f: ships $rel but never names it — nothing will read it"
+      grep -qxF -- "$rel" <<<"$reached" || fail "$f: ships $rel but neither it nor a file it opens names it — nothing will read it"
     done <<< "$(find "$dir/$d" -type f 2>/dev/null)"
   done
 done <<< "$(find . -path ./.git -prune -o -name SKILL.md -type f -print 2>/dev/null | grep -v '/tests/')"

@@ -9,6 +9,20 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.0.0 — 2026-12-23
+
+- **`/test-audit` is one page with every class on it.** The reader reads freely first, then asks the page's questions, then refutes, and reports every
+  confirmed finding. Of each test file it asks: which config collects it, which script and CI job run it,
+  does a red run fail the job, what does coverage leave out. Then each test, then each shipped file (every thrown error and refusal, and the test that
+  asserts it). About 60 files or fewer: one reader, no helpers, no detector page. Larger: the scripts first, then at most 4 helpers, each with a share of the files.
+- **A skip with an owner, a reason and an end is not a finding.**
+- **Detectors:** each `SKILL.md` is under 1,200 words. Its search patterns moved unchanged to `scripts/<skill>.sh`, its per-stack tables to
+  `references/<stack>.md`. `suite-execution-scan` gained a group for the collection settings of pytest, PHPUnit, Surefire and others.
+- **Descriptions** open with what a person asks.
+- **Commands, agents, the rule, the patterns, the lens and `STACK.md`** are rewritten short. Every stop on harm, every output field another tool reads and every `§` cited
+  from outside is kept.
+- **`_examples/` removed:** every fallback in `_topics.md` is the live source.
+
 ## 2.7.2 — 2026-12-23
 
 - `/test-fix`: a test named in a locked acceptance contract may be strengthened by an amendment (`acceptance-contract.md` § 4). It used to send every change to a person.

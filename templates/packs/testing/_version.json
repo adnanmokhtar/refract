@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "testing",
-  "version": "2.7.2",
+  "version": "3.0.0",
   "released": "2026-12-23",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`/test-fix` strengthens a locked test through an amendment; dropping or loosening one stays a human act.",
+  "summary": "Short pages: `/test-audit` holds every class as a question and starts from which tests run, what CI runs and what coverage leaves out; search patterns are scripts; `_examples/` is gone.",
   "changelog": "CHANGELOG.md"
 }

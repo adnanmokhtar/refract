@@ -77,7 +77,7 @@ else
   after_outside=$(sed '/discipline-enforcement:start/,/discipline-enforcement:end/d' "$T/AGENTS.md")
   [ "$before_outside" = "$after_outside" ] && ok "every byte outside the markers survived" \
                                            || bad "content outside the markers was modified"
-  printf '%s\n' "$after_outside" | grep -q 'Also written by a human' \
+  grep -q 'Also written by a human' <<<"$after_outside" \
     && ok "user content AFTER the block is still there" \
     || bad "user content after the block was dropped"
   _g "$T" "$(date -u +%Y-%m-%dT%H:%M:%S)" commit -qam refreshed
@@ -107,7 +107,7 @@ else
     || bad "the template's new line did not arrive: $new_line"
   _g "$H" "$(date -u +%Y-%m-%dT%H:%M:%S)" commit -qam refreshed
   out3b=$(bash "$SYNC" "$H" --adapters=opencode --apply 2>&1)
-  printf '%s\n' "$out3b" | grep -q 'NO-OP    AGENTS.md discipline-enforcement block' \
+  grep -q 'NO-OP    AGENTS.md discipline-enforcement block' <<<"$out3b" \
     && ok "the merged block is a NO-OP on the next run" || bad "the merged block churns on the next run"
 fi
 
@@ -117,7 +117,7 @@ printf '%s\n' '# Project overview' '' '<!-- discipline-enforcement:start -->' '#
 sum_c=$(shasum "$T/AGENTS.md" | cut -d' ' -f1)
 outc=$(bash "$SYNC" "$T" --adapters=opencode --apply 2>&1)
 assert_eq "a block with no exact base is left byte-identical" "$(shasum "$T/AGENTS.md" | cut -d' ' -f1)" "$sum_c"
-printf '%s\n' "$outc" | grep -q 'DEFER    AGENTS.md discipline-enforcement block' \
+grep -q 'DEFER    AGENTS.md discipline-enforcement block' <<<"$outc" \
   && ok "it is listed (DEFER), not overwritten" || bad "no DEFER for a block with no exact base"
 
 # 4.8 on an unchanged tree writes nothing: no backup directory on a run with nothing to change.
@@ -134,7 +134,7 @@ sum_after=$(shasum "$T/AGENTS.md" | cut -d' ' -f1)
 assert_eq "an AGENTS.md with no markers is left byte-identical" "$sum_after" "$sum_before"
 # Match the printed DETAIL, not the row kind: report_missing_author prints path + detail and
 # never the kind, so grepping for 'discipline-block' passed on nothing being reported at all.
-printf '%s\n' "$out3" | grep -q 'no <!-- discipline-enforcement:start --> markers' \
+grep -q 'no <!-- discipline-enforcement:start --> markers' <<<"$out3" \
   && ok "the missing block is REPORTED rather than guessed at" \
   || bad "no report for an AGENTS.md with no markers"
 

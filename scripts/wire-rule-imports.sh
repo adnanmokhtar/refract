@@ -140,6 +140,20 @@ while IFS= read -r f; do
   fi
 done < <(for g in "$RULES_DIR"/*.md; do [[ -e "$g" ]] || continue; printf '%s\t%s\n' "$(wc -c < "$g")" "$g"; done | sort -n | cut -f2)
 
+# A rule the project's own text already imports (a bare `@.claude/rules/x.md` line outside our block,
+# as the baseline CLAUDE.md has) is not listed again: its cost counts once, the line stays where it is.
+OWN_IMPORTS=""
+if [[ -f "$CLAUDE_MD" ]]; then
+  OWN_IMPORTS=$(awk -v mopen="$MARK_OPEN" -v mclose="$MARK_CLOSE" '
+    /^[[:space:]]*```/ { f = !f; next } f { next }
+    index($0, mopen) { b=1 } b { if (index($0, mclose)) b=0; next }
+    /^[[:space:]]*([-*][[:space:]]+)?@\.claude\/rules\/[A-Za-z0-9_.-]+\.md[[:space:]]*$/ { sub(/^.*@\.claude\/rules\//, ""); sub(/[[:space:]]*$/, ""); print }' "$CLAUDE_MD")
+fi
+LISTED=()
+for row in ${IMPORT_LIST[@]+"${IMPORT_LIST[@]}"}; do
+  printf '%s\n' "$OWN_IMPORTS" | grep -qxF -- "${row%%|*}" || LISTED+=("$row")
+done
+
 echo "=== wire-rule-imports ==="
 echo "Target:  $TARGET"
 echo "Mode:    $([[ $APPLY -eq 1 ]] && echo APPLY || echo dry-run)"
@@ -264,8 +278,8 @@ block+="<!-- Written by scripts/wire-rule-imports.sh. Everything outside these t
 block+="     yours and is never touched. Claude Code loads every .claude/rules/ file without"$'\n'
 block+="     paths: at launch on its own; this list names the always-on set so it can be reviewed."$'\n'
 block+="     Deleting a line does not unload a rule — give it paths: or remove the file. -->"$'\n'
-block+=$'\n'"## Project rules (always-loaded)"$'\n'$'\n'
-for row in ${IMPORT_LIST[@]+"${IMPORT_LIST[@]}"}; do
+[[ ${#LISTED[@]} -eq 0 ]] || block+=$'\n'"## Project rules (always-loaded)"$'\n'$'\n'
+for row in ${LISTED[@]+"${LISTED[@]}"}; do
   block+="@.claude/rules/${row%%|*}"$'\n'
 done
 
@@ -276,12 +290,21 @@ done
 # at. Measured: three real projects, zero references, so the tool was never once called.
 # The text is a TEMPLATE, not a string here: see that file's header for why.
 GRAPH_POINTER="$SELF_DIR/../templates/snippets/claude-md-graph-pointer.md"
-if [[ -f "$HOME/.claude/scripts/build-graph.py" && -f "$GRAPH_POINTER" ]]; then
+graph_said=0
+if grep -qF -- '--who-breaks' "$CLAUDE_MD" 2>/dev/null; then graph_said=1; fi
+if [[ -f "$HOME/.claude/scripts/build-graph.py" && -f "$GRAPH_POINTER" && ( $graph_said -eq 0 || ${#LISTED[@]} -gt 0 ) ]]; then
   # Strip the HTML comment header — it explains the file to a maintainer, not to the agent.
   block+=$'\n'"$(sed '1,/-->/d' "$GRAPH_POINTER" | sed '/./,$!d')"$'\n'
 fi
 
 block+=$'\n'"$MARK_CLOSE"
+
+if [[ ${#LISTED[@]} -eq 0 && ${#IMPORT_LIST[@]} -gt 0 && ( $graph_said -eq 1 || ! -f "$GRAPH_POINTER" || ! -f "$HOME/.claude/scripts/build-graph.py" ) ]] \
+   && ! awk -v mopen="$MARK_OPEN" -v mclose="$MARK_CLOSE" 'index($0, mopen) { b=1 } b && /^@\.claude\/rules\// { f=1 } index($0, mclose) { b=0 } END { exit !f }' "$CLAUDE_MD"; then
+  echo ""
+  echo "  CURRENT  CLAUDE.md  (it already imports every rule of the list — nothing written)"
+  exit $rc
+fi
 
 # AN EXISTING BLOCK IS UPDATED BY ITS IMPORT LINES ONLY. Its other lines — the comment, the graph
 # pointer — were written once and may since have been edited by the project; and the import ORDER
@@ -295,7 +318,7 @@ if [[ -f "$CLAUDE_MD" ]] && grep -qF "$MARK_OPEN" "$CLAUDE_MD"; then
     inb && /^@\.claude\/rules\// { print }' "$CLAUDE_MD")
   if [[ -n "$have_list" ]]; then
     want_list=""
-    for row in ${IMPORT_LIST[@]+"${IMPORT_LIST[@]}"}; do want_list="$want_list@.claude/rules/${row%%|*}"$'\n'; done
+    for row in ${LISTED[@]+"${LISTED[@]}"}; do want_list="$want_list@.claude/rules/${row%%|*}"$'\n'; done
     merged_list=""
     while IFS= read -r l; do
       [[ -n "$l" ]] && printf '%s' "$want_list" | grep -qxF -- "$l" && merged_list="$merged_list$l"$'\n'
@@ -327,7 +350,7 @@ if [[ -f "$CLAUDE_MD" ]] && grep -qF "$MARK_OPEN" "$CLAUDE_MD"; then
     if [[ -s "$tmp" ]]; then mv "$tmp" "$CLAUDE_MD"; else rm -f "$tmp"; echo "  ERR  empty result — CLAUDE.md untouched" >&2; rm -f "$lstfile"; exit 1; fi
     rm -f "$lstfile"
     echo ""
-    echo "  UPDATE  CLAUDE.md  (managed block id=rule-imports: import lines only; ${#IMPORT_LIST[@]} import(s), ~$total tok/turn)"
+    echo "  UPDATE  CLAUDE.md  (managed block id=rule-imports: import lines only; ${#LISTED[@]} import(s), ~$total tok/turn)"
     echo "  Backup: .claude/backups/rule-imports-$ts/CLAUDE.md"
     exit $rc
   fi
@@ -381,6 +404,6 @@ mv "$tmp" "$CLAUDE_MD"
 rm -f "$tmp" "$blkfile"
 
 echo ""
-echo "  $action  CLAUDE.md  (managed block id=rule-imports; ${#IMPORT_LIST[@]} import(s), ~$total tok/turn)"
+echo "  $action  CLAUDE.md  (managed block id=rule-imports; ${#LISTED[@]} import(s), ~$total tok/turn)"
 [[ -f "$TARGET/.claude/backups/rule-imports-$ts/CLAUDE.md" ]] && echo "  Backup: .claude/backups/rule-imports-$ts/CLAUDE.md"
 exit $rc

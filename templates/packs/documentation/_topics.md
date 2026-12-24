@@ -8,7 +8,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Modules + § "API surface" + ai/README.md if exists
   sections: [persona, audience_target, doc_layering_rule, project_glossary_use, output_format]
-  fallback: _examples/doc-writer.md
+  fallback: agents/doc-writer.md
   cite_evidence: lenient
 
 - name: api-documenter
@@ -16,7 +16,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   triggers: { api_surface_detected: true }
   extracts_from: _extracted-codebase.md § "API surface" + DTOs
   sections: [persona, openapi_strategy, dto_to_schema, example_payloads, error_doc, output_format]
-  fallback: _examples/api-documenter.md
+  fallback: agents/api-documenter.md
 
 - name: doc-principles
   kind: rule
@@ -29,22 +29,16 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: adr-template
   kind: pattern
   triggers: { always: true }
-  fallback: _examples/adr-template.md
+  fallback: ai-patterns/adr-template.md
 
 - name: slo-doc-template
   kind: pattern
-  # RENAMED from `slo`. Both this pack and `observability` shipped `ai-patterns/slo.md`, and
-  # phase-4.2-apply.md installs ai-patterns with a plain `cp -R ... ai/patterns/` (no -n), so
-  # whichever track applied second silently CLOBBERED the other. `documentation` is always-applied
-  # and `observability` detects on OTel/Datadog/Sentry/Prometheus, so the collision fired on most
-  # production services. The two files are complementary (1 shared heading out of 17 vs 8): this one
-  # owns the SLO DOCUMENT template, observability owns the alerting arithmetic. Distinct filenames
-  # are the fix that needs no change to templates/phases/.
+  # Named `slo-doc-template`, not `slo`: observability ships `ai-patterns/slo.md`, and two packs with one file name overwrite each other. This one is the document, that one the alert arithmetic.
   triggers: { logger_lib_detected: true, OR: { metrics_lib_detected: true } }
   extracts_from: _extracted-codebase.md § Observability + ai/project-goals.md (KPIs)
   sections: [overview, slo_for_this_app, slis_to_track, error_budget, examples]
   mirror_existing: true
-  fallback: _examples/slo-doc-template.md
+  fallback: ai-patterns/slo-doc-template.md
 
 - name: system-design
   kind: pattern
@@ -52,22 +46,22 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   extracts_from: _extracted-codebase.md (full)
   sections: [overview, architecture_diagram, components, data_flow, deploy_topology]
   mirror_existing: true
-  fallback: _examples/system-design.md
+  fallback: ai-patterns/system-design.md
 
 - name: doc-refresh
   kind: command
-  triggers: { always: true }   # three modes: the post-change refresh (default), --audit (read-only ledger + verdict), --from-audit (failing-first docs fix)
-  fallback: commands/doc-refresh.md   # source-as-fallback: the class ledger, the refute step and the STOP list are the command
+  triggers: { always: true }   # refresh (default), --audit (read-only), --from-audit, --user
+  fallback: commands/doc-refresh.md
 
 - name: add-adr
   kind: command
   triggers: { always: true }
-  fallback: _examples/add-adr.md
+  fallback: commands/add-adr.md
 
 - name: add-runbook
   kind: command
   triggers: { always: true }
-  fallback: _examples/add-runbook.md
+  fallback: commands/add-runbook.md
 
 - name: doc-drift-scan
   kind: skill

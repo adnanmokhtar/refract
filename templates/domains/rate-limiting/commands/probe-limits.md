@@ -1,104 +1,59 @@
 ---
-description: Fire a controlled burst at a target endpoint (LOCAL / STAGING ONLY) to verify the rate limit actually triggers and the 429 + Retry-After + RateLimit-* headers are correct.
-allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
+description: "Use when asked to test, check or prove a rate limit, quota or throttle, or whether sign-in can be hammered. Reads how each endpoint is limited, then sends a small burst to a local or staging endpoint and reports the real statuses and headers. Refuses production."
+allowed-tools: [Read, Grep, Glob, Bash]
 ---
 
-# /probe-limits
+# /probe-limits <endpoint> [--key <test key>] [--count N] [--reset-wait] [--target <non-production url>]
 
-Prove the limit is real. A limiter that "should" trigger but doesn't is the most expensive kind of bug — it passes review by inspection and fails in production. This command sends a deliberate burst and reports the ACTUAL status sequence + the ACTUAL headers observed, so the limit is verified by behaviour, not by reading the config.
+Proves a limit by what happens, not by what the config says.
 
-## Premise
+## Stop if any of these fails
 
-Real signals only. Cite the actual target URL, the configured policy under test, the exact number of requests sent, the OBSERVED status sequence (e.g. `200×N, 429×M`), and the ACTUAL `Retry-After` + `RateLimit-Limit` / `RateLimit-Remaining` / `RateLimit-Reset` header values seen on the first 429 — never narrate a probe you didn't run, never report an assumed result. Read before firing: confirm the endpoint + its declared policy (limit, window, keyBy) BEFORE sending, so the expected vs observed comparison is meaningful.
+- The target is `localhost`, `127.0.0.1` or an explicit `--target` known as development or staging. If you cannot tell, stop. A burst on production is an attack on yourself.
+- The identity is a test key or test user. For sign-in and codes: a test account, and no real mail or text goes out.
+- The endpoint does not charge, send or delete. If it does, use input that is refused after the limiter.
 
-## Mechanical halt
+## 1. Read first
 
-Cite-or-halt: every run prints the target URL, the request count sent, the observed status sequence, and the response headers seen on the first throttled response (or "no 429 observed in N requests" with the full sequence). **LOCAL / STAGING ONLY** — refuse to run if the target host resolves outside `localhost` / `127.0.0.1` / an explicit non-prod `--target`. If the host looks like production (no `localhost`, no `staging`/`dev` marker, or matches a configured prod hostname), HALT and refuse — probing prod is a self-inflicted DoS + pollutes real customers' limit windows. Negative results (limit never triggered, missing header) are reported as the actual observation, never softened.
+Read the limiter, its store, the address resolver, the outage branch and the route list whole, and put `.claude/lenses/rate-limiting-review.md` to them. List public, sign-in and costly routes with **no** limit: a probe of one route never shows those. Write down the policy expected here: who is counted, limit, window or refill, cost.
 
-## What it does
+## 2. Probe
 
-1. Resolves the target endpoint + reads its declared rate-limit policy (limit, window, keyBy, expected failMode) from the route metadata / config.
-2. Refuses to proceed unless the target is `localhost` / `127.0.0.1` / an explicit `--target` staging/dev URL.
-3. Sends `limit + buffer` requests (default `buffer = 5`) to the SAME identity (same API key / same user token / same source) so they all land in one bucket — controlling for the keyBy dimension.
-4. Records, per request: status code + the `Retry-After` and `RateLimit-*` headers.
-5. Reports:
-   - target URL + policy under test,
-   - requests sent,
-   - observed status sequence (`200×N then 429×M`),
-   - the header values on the first 429,
-   - a PASS / FAIL verdict against the expected contract.
-6. Optionally (`--reset-wait`) waits `Retry-After` seconds, re-sends one request, and asserts it returns `200` — proving the window actually resets.
-
-## Verdict criteria (all must hold for PASS)
-
-- The first ~`limit` requests return `200` (allowing for any pre-existing window consumption).
-- Subsequent requests return `429` — not 200, not a dropped connection, not 500.
-- The first `429` carries `Retry-After: <seconds>` (a positive integer).
-- Both throttled and successful responses carry `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`; `RateLimit-Remaining` decreases toward 0 and reads `0` on the throttled responses.
-- (`--reset-wait`) after waiting `Retry-After`, one more request returns `200`.
-
-Any deviation is reported as FAIL with the exact observation — e.g. "sent 105, observed 105×200, no 429: limit not triggering (in-memory counter? wrong keyBy? store unreachable?)".
-
-## Usage
+Send `limit + 5` calls (or `--count`) from **one** identity, **in parallel**: calls one after another cannot show a race. Record status, `Retry-After` and the quota headers of each.
 
 ```bash
-# Probe a route on the local dev server (reads the route's declared policy):
-.claude/skills/probe-limits.sh /auth/login
-
-# Different identity dimension — probe per-API-key with an explicit key:
-.claude/skills/probe-limits.sh /products --key "$DEV_API_KEY"
-
-# Override the burst size + wait for the window to reset and re-test:
-.claude/skills/probe-limits.sh /reports/export --count 75 --reset-wait
-
-# Staging target (must be an explicit non-prod host):
-.claude/skills/probe-limits.sh /products --target https://staging.example.com
+seq "$COUNT" | xargs -P 20 -I{} curl -s -o /dev/null --max-time 10 \
+  -w '%{http_code} %header{retry-after} %header{ratelimit-remaining}\n' \
+  -H "Authorization: Bearer $TEST_KEY" "$URL"
 ```
 
-Or slash: `/probe-limits /auth/login`.
+(`%header{}` needs curl 7.84 or later; else dump headers with `-D`.)
 
-## Example output
+| Check | Expected |
+|---|---|
+| calls that pass | the limit; for a token bucket plus what refilled meanwhile |
+| the rest | 429, not 200, 500 or a dropped connection |
+| first 429 | `Retry-After` of at least 1, shared error body |
+| second identity, straight after | passes |
+| a different `X-Forwarded-For` on each call | still refused |
+| `/x/1`, `/x/2`, `/x/3` | share one counter |
+| two instances, if they can run | same total |
+| `--reset-wait`: after `Retry-After` | passes again |
+| store stopped (local only) | the written outage choice |
 
-```
-/probe-limits — POST http://localhost:3000/auth/login
-Policy under test: keyBy=ip limit=5 window=60s failMode=closed
-Identity: ip (same source for all requests)
-Requests sent: 10
+More passed than expected: memory counter, race, wrong caller key, or the store is failing open. Find which, with the line. None passed: the window was already used; wait and repeat.
 
-Status sequence:  200,200,200,200,200,429,429,429,429,429
-First 429 headers:
-  Retry-After: 54
-  RateLimit-Limit: 5
-  RateLimit-Remaining: 0
-  RateLimit-Reset: 54
-
-Verdict: PASS — limit triggered at request 6; 429 + Retry-After + RateLimit-* all present + correct.
-```
+## Report
 
 ```
-/probe-limits — GET http://localhost:3000/products
-Policy under test: keyBy=tenant limit=100 window=60s
-Requests sent: 105
-
-Status sequence:  200 ×105   (no 429 observed)
-
-Verdict: FAIL — limit never triggered after 105 requests against a 100/min policy.
-Likely causes to investigate (cite the source): in-memory counter behind a load balancer,
-wrong keyBy (requests not landing in one bucket), or the limiter store unreachable (silent fail-open).
-RateLimit-Remaining did not decrease across requests -> counter is not shared / not incrementing.
+## /probe-limits: <PASS | FAIL | INCOMPLETE>   <METHOD url>   policy=<who, limit, window, cost>  <path:line>
+sent=<n> parallel=<n>   passed=<n>   429=<n>   other=<…>
+first 429: Retry-After=<…>  <quota headers as received>
+<check>  expected <…>  got <…>  → <OK | FAULT>
+Routes with no limit: <METHOD path>  <path:line>  <why it matters>
+<path:line>  <BLOCKER|HIGH|MEDIUM|LOW>  <what an attacker or a neighbour can do>. Fix: <…>
+Not run: <check> · <why>
+## What to do next
 ```
 
-## Rules
-
-- **LOCAL / STAGING ONLY. Refuse prod.** Probing a production limiter is a self-inflicted burst + pollutes real customers' windows.
-- Always send to a SINGLE identity so the requests share one bucket — otherwise you're testing nothing.
-- Report the OBSERVED status sequence + ACTUAL headers. Never report an assumed or "should be" result.
-- A missing 429, a missing `Retry-After`, or a non-decreasing `RateLimit-Remaining` is a FAIL — surface it, don't soften it.
-- Use a dev/staging identity (test API key / test user), never a real customer's key.
-- Pair with `.claude/lenses/rate-limiting-review.md` for the static review; this command is the behavioural proof.
-
-## Cross-references
-
-- `<rules-path>/rate-limit-discipline.md` — the response-contract + atomicity hard rules this probe verifies.
-- `<patterns-path>/rate-limiter.md` — the limiter shape + header emission the probe asserts against.
-- `.claude/lenses/rate-limiting-review.md` — static review gate (this command is its behavioural counterpart).
+Only numbers you saw. Every fault has its own line, those found by reading too, worst first. PASS needs every check that applies.

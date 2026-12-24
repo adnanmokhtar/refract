@@ -82,7 +82,7 @@ warns=0
 core_names="$(cd "$CORE_DIR" && ls -1 *.md 2>/dev/null | sed 's/\.md$//' || true)"
 
 is_core() {  # $1 = command basename without extension
-  printf '%s\n' "$core_names" | grep -qxF "$1"
+  grep -qxF -- "$1" <<<"$core_names"
 }
 
 # ── [1] contract ────────────────────────────────────────────────────────────
@@ -114,7 +114,7 @@ pack_names="$(find -L "$REPO_ROOT/templates/packs" -path '*/commands/*.md' -type
 for f in "$CORE_DIR"/*.md; do
   [ -e "$f" ] || continue
   b="$(basename "$f" .md)"
-  printf '%s\n' "$pack_names" | grep -qxF "$b" || continue   # not a pack name → core-only → fine
+  grep -qxF "$b" <<<"$pack_names" || continue   # not a pack name → core-only → fine
   case " $OVERRIDE_OK " in
     *" $b "*) continue ;;                                     # sanctioned override → fine
   esac

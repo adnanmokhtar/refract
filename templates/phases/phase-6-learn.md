@@ -9,115 +9,57 @@ triggers:
   - post-task hook
   - weekly cron via /schedule
   - manual /learn-from-task
-budget: ai/ ≤ 50 files; each ≤ 300 lines (M3 ceiling enforced by knowledge-curator agent)
+budget: ai/ ≤ 50 files besides what setup brings; each ≤ 300 lines (M3 ceiling enforced by knowledge-curator agent)
 ---
 
-## Phase 6 — Continuous learning loop (the system that lives with the project)
+# Phase 6: keep learning
 
-Setup is the START, not the end. The knowledge base must continuously evolve as code, decisions, and conventions change. Phase 6 wires the mechanisms that keep `ai/` + `.claude/` in sync with reality.
+At setup there is one thing to do: check that the pieces below are installed, and tell the person which are off. The rest runs later, in daily work.
 
-### The persistence pyramid
+A raw note goes into `ai/dynamic/` at once. It becomes a rule, a pattern or a decision only when it has been seen often enough **and a person says yes**.
 
-Knowledge has layers, ordered from MOST stable (top) to MOST fluid (bottom). Information FLOWS UPWARD as evidence accumulates — a raw observation today might become a formal ADR in 3 weeks if the pattern holds.
+## What is seen, where it goes, when it moves up
 
-```
-TOP (formal, append-only, rare changes)
-├── ai/decisions/                ← formal ADRs (one per major decision; superseded but never deleted)
-├── ai/core/                     ← entities, glossary, stakeholders, invariants (changes quarterly)
-├── ai/business-domain.md        ← what kind of product (changes on pivot)
-├── ai/project-goals.md          ← mission + KPIs (changes when strategy shifts)
-├── ai/conventions.md            ← auto-detected style (refreshed on `/refresh-knowledge`)
-├── ai/architecture.md           ← layer + component overview
-├── ai/patterns/                 ← worked examples (evolves with codebase practice)
-├── ai/runbooks/                 ← operational guides (grows from incidents + feature ships)
-├── ai/status.md                 ← current state, in-flight work, recent changes
-├── ai/dynamic/changelog.md      ← recent code changes (hook-appended every commit; .gitignored local state — see Phase 4.1)
-├── ai/dynamic/session-log.md    ← per-session summary (Stop hook; .gitignored local state — see Phase 4.1)
-├── ai/dynamic/learned-patterns.md ← emerging patterns being watched (NEW — promotion candidates)
-├── ai/dynamic/drift-log.md      ← code-vs-convention divergence findings (NEW)
-├── ai/dynamic/interaction-log.md ← what AI has worked on across sessions (NEW)
-├── ai/dynamic/feedback-learned.md ← user corrections taken (NEW — global memory mirror)
-└── ai/dynamic/decisions-pending.md ← informal decisions waiting to graduate to ADR (NEW)
-BOTTOM (raw, high-churn)
-```
+`templates/snippets/learning-sink.md` is the full list of the note files. In short:
 
-### Promotion rules — how raw knowledge graduates to formal
-
-| From → To | Trigger |
-|---|---|
-| `dynamic/learned-patterns.md` → `ai/patterns/<name>.md` | Pattern observed in 3+ files OR explicitly used in 2+ PRs |
-| `dynamic/decisions-pending.md` → `ai/decisions/<NNNN>-<slug>.md` | Decision survives 2 weeks without being reversed AND influences ≥2 code changes |
-| `dynamic/feedback-learned.md` → `.claude/rules/<rule>.md` | Same correction given 2+ times OR aligns with a documented rule that needs strengthening |
-| `dynamic/drift-log.md` finding → action | Resolved either by (a) updating code to match convention OR (b) updating convention to match new reality OR (c) writing ADR explaining intentional divergence |
-| `dynamic/glossary-evolution.md` entries → `ai/core/glossary.md` | New entity referenced in 5+ files OR explicitly declared in `ai/business-domain.md` |
-| `dynamic/changelog.md` entries → `ai/status.md` Recent Changes | Significant feature ship OR architectural change |
-
-`knowledge-curator` agent (see Phase 6 agents below) runs these promotion rules manually (`/promote-pattern`) or on schedule.
-
-### Triggers — when learning runs
-
-| Trigger | Mechanism | Action |
+| Seen | Becomes | When |
 |---|---|---|
-| Session start | `session-start.sh` hook | Show drift summary, recent changelog, pending decisions, last 3 session-log entries |
-| Edit done | `post-edit-check.sh` hook (existing) | Lint + type-check; flag if new code violates `conventions.md` |
-| Commit | `post-commit-learn.sh` hook (NEW) | Diff scan: new patterns? convention violations? new entities? new dependencies? Append to relevant `dynamic/` file |
-| Merge / rebase | `post-merge-learn.sh` hook (NEW) | Same as commit; catches branch work |
-| Session end | `update-session-log.sh` hook (existing, enhanced) | Append session summary; surface any drift detected this session |
-| Prompt submitted | `recall-inject.sh` hook (NEW — **opt-in**, `touch .claude/.recall`) | BM25-search the existing `ai/` tree with the prompt; inject the top 3 matching POINTERS as context. Reads only — no sink is written. This is the RECALL half: `ai/failures/_index.md` surfaces itself before the failed approach is retried |
-| On demand | `/recall <query>` command | The same search, run by hand, with `--kind` / `--owner` / `--since` / `--format` filters. Ranked `path:line` pointers into `ai/dynamic/`, `ai/failures/`, `ai/decisions/`, `ai/patterns/`, `ai/runbooks/`, `ai/conventions.md`, and the `ai/audits/**` archives |
-| On demand | `/refresh-knowledge` command | Re-run Phase 2 profile detection; diff against current; update `ai/conventions.md` + `.claude/codebase-profile.md`; surface changes |
-| Weekly (optional cron / GitHub Action) | Scheduled `/refresh-knowledge` | Same as on-demand; produce a "weekly drift report" comment on a tracking issue |
+| The same code shape | `ai/patterns/<name>.md` | 3 files or more, over 2 weeks |
+| A decision made in passing | A decision record | 2 weeks old, and the code really uses it |
+| The same correction from a person | `.claude/rules/<rule>.md` | The second time |
+| Code that breaks a written convention | The code is fixed, or the convention is changed | A person chooses |
+| A word with a special meaning here | `ai/core/glossary.md` | The second time |
+| An approach that failed | It stays in `ai/failures/_index.md` | Never removed |
+| Something important shipped | A line in `ai/status.md` | At once |
 
-### Phase 6 commands (added to `.claude/commands/`)
+## What starts it
 
-- `/refresh-knowledge` — re-runs Phase 2 detection, diffs against current `ai/conventions.md` + `.claude/codebase-profile.md`, surfaces changes for user review, applies on confirmation. Use after major refactors, dependency upgrades, architectural changes.
-- `/detect-drift` — invokes `convention-drift-detector` agent. Compares current code against documented conventions; produces a categorized list (drift to fix in code · drift to fix in conventions · acceptable variation · ambiguous).
-- `/promote-pattern <name>` — invokes `knowledge-curator` to promote an entry from `dynamic/learned-patterns.md` to a formal `ai/patterns/<name>.md` with full structure (context, problem, solution, example, trade-offs, common mistakes).
-- `/learn-from-task` — at end of a task, capture: what was decided, what convention was followed/violated, what new pattern emerged, what user correction was applied. Appends to relevant `dynamic/` files.
-- `/promote-decision <id>` — graduate an entry from `dynamic/decisions-pending.md` to a formal ADR with sequential number.
-- `/audit-knowledge` — read-only audit of the knowledge layer (five detectors: dead references, wrong facts, stale derived files, memory-sink hygiene, ADR records, context load) with a class ledger and a verdict; `/refresh-knowledge --from-audit` closes its findings.
-- `/recall <query>` — **retrieval, not capture.** Searches the `ai/` tree this phase writes and returns ranked `path:line` pointers. It adds no sink and no store; the corpus is the pyramid above. This is what makes the budgets below affordable: with the archives indexed, "archive" stops meaning "gone".
+| Trigger | Does | On by default |
+|---|---|---|
+| `/learn-from-task`, after a task | Writes the notes | You type it, or a command ends with it |
+| `session-start.sh` | Shows the digest, high drift, what is ready to move up, the queue | Yes |
+| `update-session-log.sh`, at the end | One line in the session log | Yes |
+| `post-commit-learn.sh`, `post-merge-learn.sh` | Put work in `ai/dynamic/.review-queue` | No: a person adds the git hook |
+| `recall-inject.sh` | Finds notes that match the prompt | No: `touch .claude/.recall` |
+| A weekly schedule | `/detect-drift`, then `/audit-knowledge` | No: a person sets it |
 
-### Phase 6 agents (added to `.claude/agents/`)
+## Commands
 
-- **`knowledge-curator`** — maintains `ai/` over time. Reads all `dynamic/` files, applies promotion rules, surfaces stale entries, refactors `ai/status.md` Recent Changes when too long, archives old entries.
-- **`convention-drift-detector`** — compares actual code against `ai/conventions.md` + `.claude/rules/`. For each finding: (a) suggest code fix, OR (b) suggest convention update, OR (c) flag ambiguity. Output is structured for `/detect-drift` consumption.
-- **`pattern-emergence-watcher`** — runs over recent commits + recent edits to find: same code shape repeated 3+ times → propose to `dynamic/learned-patterns.md`. Same fix recipe applied across files → propose. Same anti-pattern occurring → propose adding to `.claude/rules/`.
+`/learn-from-task` · `/detect-drift` · `/audit-knowledge` (reads only) · `/refresh-knowledge` (`--from-audit` applies its findings) · `/promote-pattern` · `/promote-decision` · `/recall`
 
-These agents are MAINTENANCE agents — different from feature-building agents. They keep the knowledge layer healthy so feature-building agents always work from current truth.
+Agents: `@pattern-emergence-watcher` finds shapes, `@convention-drift-detector` finds drift, `@knowledge-curator` moves notes up and keeps the sizes.
 
-### Phase 6 hooks (added to `.claude/hooks/`)
+## Limits
 
-- **`post-commit-learn.sh`** (NEW) — runs after every commit. Diff scan + append to `dynamic/changelog.md`. If diff includes >5 file edits OR introduces a new entity name (caps + sufix patterns) OR adds a new module, queue a `pattern-emergence-watcher` review for next session.
-- **`post-merge-learn.sh`** (NEW) — same as post-commit; catches merges from feature branches.
-- **`session-start.sh`** (existing — enhanced) — at session open, surface in console: pending drift findings, top 3 recent commits, top 3 entries from `dynamic/decisions-pending.md` aging >7 days. One-screen briefing.
-- **`update-session-log.sh`** (existing — enhanced) — on session end, additionally check: did this session introduce drift? Did it use any `learned-pattern`? Did the user correct the AI? Append signals to relevant `dynamic/` files. It also records the harness's `session_id` + `transcript_path` as POINTERS at the verbatim transcript the host already stores under `~/.claude/projects/<encoded>/` — never a copy of it; a hook write is not an Edit, so `secret-scan.sh` never sees what it writes.
-- **`recall-inject.sh`** (NEW — UserPromptSubmit, **opt-in** via `touch .claude/.recall`) — the recall half of the loop. Context-only, never blocks, always exits 0; injects at most 3 pointer rows per prompt, deduped per row per session.
+- Nothing becomes a rule, a pattern or a decision by itself.
+- Fewer than 3 sightings of a shape is not a pattern. A shape seen once is a note.
+- Decision records and failures are only added to. A changed decision is a new record that names the old one.
+- There is one store: the files in `ai/`. Add no second one.
+- A note holds no secret, no personal data and no customer name.
 
-### How session N+1 benefits from session N
-
-1. Session N writes to `dynamic/` files via hooks + skills.
-2. Session N+1's `session-start.sh` reads `dynamic/` + surfaces what changed.
-3. Every agent's pre-flight reads `ai/conventions.md` + `.claude/codebase-profile.md` (which incorporate prior learnings).
-4. Every agent reads `ai/dynamic/feedback-learned.md` if relevant (user corrections from prior sessions).
-5. The `knowledge-curator` periodically (or on-demand) graduates raw observations into formal patterns, ADRs, conventions — making them visible to all future sessions.
-
-### What this prevents
-
-- **"Same correction every session"** — once user says "don't do X", it's in `feedback-learned.md` + relevant rule; future sessions don't repeat the mistake.
-- **"Pattern reinvention"** — `learned-patterns.md` records the shape; agents pick it up via curator promotion.
-- **"Drift accumulating silently"** — `drift-log.md` tracks every divergence; nothing rots in the dark.
-- **"Knowledge base getting stale"** — refresh + curator + audit cycle keeps it current.
-- **"Onboarding lost on team rotation"** — the formal layer (top of pyramid) captures hard-won knowledge in a form that survives.
-
-### What this is NOT
-
-- NOT a second memory store. `/recall` and `recall-inject.sh` add RETRIEVAL over the pyramid above and nothing else — no new sink, no new file format, no second place to write. The canonical sink set stays defined once, in `templates/snippets/learning-sink.md`.
-- NOT automatic capture. A hook is a shell script; it cannot understand a session. Only `/learn-from-task` (a model call) turns a session into a sink entry, and it stays human-dispatched. Recall does not fix capture discipline and does not claim to.
-- NOT auto-coding new patterns into existing files (curator suggests; user approves).
-- NOT automatic rule changes based on a single observation (promotion thresholds = N=3 minimum).
-- NOT silent adjustments to ADRs (formal layer is append-only; new evidence = new ADR superseding old).
-- NOT a replacement for human review (curator surfaces; humans decide).
-
----
-
+| File | Limit |
+|---|---|
+| `CLAUDE.md` | 200 lines |
+| `ai/_session-digest.md` | 300 lines |
+| Any other `ai/` file, decision records excepted | 300 lines: split it or archive the old part |
+| `ai/` files the setup did not bring | 50 |

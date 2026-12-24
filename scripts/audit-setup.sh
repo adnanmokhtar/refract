@@ -464,6 +464,28 @@ c2n_twin_archived() {
 #
 # No floor found (a project whose Phase-0 backup was pruned) falls back to the
 # old every-dir behaviour: over-reporting beats silently checking nothing.
+# c2n_without_removed_block <rel> <backup file> -> the path of a copy without the project block, when
+# this run's apply-anchors.sh removed exactly that block (its _removed-blocks.txt); else nothing.
+c2n_block_of() { sed -n '/^<!-- project-specific:start -->/,/^<!-- project-specific:end -->/p' "$1" 2>/dev/null; }
+c2n_without_removed_block() {
+  local rel="$1" bf="$2" lst d
+  for lst in "$CL"/backups/anchors-*/_removed-blocks.txt; do
+    [[ -f "$lst" ]] && grep -qxF -- "$rel" "$lst" || continue
+    d="${lst%/*}/$rel"
+    [[ -f "$d" && "$(c2n_block_of "$d")" == "$(c2n_block_of "$bf")" ]] || continue
+    mkdir -p "$C2N_NB/$(dirname "$rel")"
+    awk '
+      /^[[:space:]]*```/ && !skip { fence = !fence }
+      !fence && /^<!-- project-specific:start -->[[:space:]]*$/ { skip = 1; next }
+      skip { if (/^<!-- project-specific:end -->[[:space:]]*$/) { skip = 0; drop = 1 } next }
+      drop && /^[[:space:]]*$/ { drop = 0; next }
+      { drop = 0; print }' "$bf" > "$C2N_NB/$rel"
+    printf '%s' "$C2N_NB/$rel"
+    return 0
+  done
+  return 0
+}
+
 c2n_run_backups() {
   # `|| true` is load-bearing under `set -euo pipefail`: grep exits 1 when a project
   # has no bare-timestamp backup, pipefail promotes that to the substitution, and a bare
@@ -638,6 +660,7 @@ if [[ "$MODE" == "refresh" || "$MODE" == "refine" || "$MODE" == "enhance" ]]; th
   [[ -s "$C2N_REPO_IDX" ]] || warn_msg "C2n: could not index this project's own identifiers — the identifier half of the loss test falls back to an unfiltered set difference (noisier, never quieter)"
   seen_rel=$(mktemp "${TMPDIR:-/tmp}/c2n-seen.XXXXXX")
   kn_checked=0; kn_lost=0; kn_archived=0; kn_ledgered=0
+  C2N_NB=$(mktemp -d "${TMPDIR:-/tmp}/c2n-nb.XXXXXX")
   while IFS= read -r bkdir; do
     bkdir="${bkdir%/}"   # `ls -1d .../*/` yields a trailing slash; without this the
                          # `${bf#"$bkdir"/}` strip never matches and every path is skipped.
@@ -707,6 +730,8 @@ if [[ "$MODE" == "refresh" || "$MODE" == "refine" || "$MODE" == "enhance" ]]; th
         continue
       fi
       kn_checked=$((kn_checked + 1))
+      c2n_nb="$(c2n_without_removed_block "$rel" "$bf")"
+      [[ -n "$c2n_nb" ]] && bf="$c2n_nb"
       if [[ "$C2N_LINE_MODE" -eq 1 ]]; then
         # Collected now, adjudicated in ONE engine call after the loop — the provenance corpus
         # costs ~20s to build and must be built once, not once per file.
@@ -714,6 +739,9 @@ if [[ "$MODE" == "refresh" || "$MODE" == "refine" || "$MODE" == "enhance" ]]; th
       else
         c2n_token_pair "$rel" "$bf" "$live" "${bkdir#$TARGET/}"
       fi
+      # apply-anchors.sh took a block out because it held only its own lines and said nothing about
+      # this project: the backup is compared without that block. Any other block that is gone is a loss.
+      if [[ -n "$c2n_nb" ]]; then continue; fi
       # An anchor that existed and no longer does means the project block was
       # overwritten wholesale, not merged.
       if grep -qE '^<!-- project-specific:start -->[[:space:]]*$' "$bf" 2>/dev/null \
@@ -786,6 +814,7 @@ if [[ "$MODE" == "refresh" || "$MODE" == "refine" || "$MODE" == "enhance" ]]; th
     fi
     rm -f "$c2n_out"
   fi
+  [[ -n "${C2N_NB:-}" ]] && rm -r "$C2N_NB"
   rm -f "$seen_rel" ${C2N_PACK_IDX:+"$C2N_PACK_IDX"} ${C2N_REPO_IDX:+"$C2N_REPO_IDX"} ${C2N_PAIRS:+"$C2N_PAIRS"}
   # Printed, never silent: an exemption nobody can see is indistinguishable from a blind spot.
   if [[ "$kn_ledgered" -gt 0 ]]; then
@@ -868,9 +897,14 @@ if [[ "$MODE" != "create" ]]; then
 fi
 echo ""
 
-# C2b — extract sections non-empty
+# C2b — extract sections non-empty. Sections 2-8 are filled by Phase 0.2 and read by Phases 4 and 5 in
+# REFRESH, REFINE and UPGRADE only; an ENHANCE or CREATE run never fills or reads them. Section 9 is
+# the migration mapping, and Phase 2 field 16 fills it in every mode.
 if [[ -f "$CL/_refresh-extract.md" ]]; then
   echo "C2b1: refresh-extract sections filled"
+  if [[ "$MODE" != "refresh" && "$MODE" != "refine" ]]; then
+    ok "sections 2-8 not required in mode=$MODE (Phase 0.2 does not run)"
+  else
   for section in "ADRs preserved" "Validated user corrections" "Project intent" "Custom rules" "Custom agents" "Architecture decisions" "Detected stack"; do
     # Find section header, then check next non-empty non-blockquote line for <TBD>
     section_first_line=$(awk -v sec="$section" '
@@ -886,8 +920,10 @@ if [[ -f "$CL/_refresh-extract.md" ]]; then
       ok "_refresh-extract.md § \"$section\" filled"
     fi
   done
-  # Section 9 only required when migration in scope
-  if grep -q "include=migration\|migration_layout_detected" "$TARGET"/.claude/codebase-profile.md 2>/dev/null; then
+  fi
+  # Section 9 only when migration is in scope: the VALUE decides, `migration_layout_detected: false`
+  # is the profile saying no.
+  if grep -qE 'include=migration|migration_layout_detected[*`]*[[:space:]]*[:=][[:space:]*`]*(true|yes)' "$TARGET"/.claude/codebase-profile.md 2>/dev/null; then
     if awk '/^## 9\./ { in_sec=1; next } in_sec && /^## / { exit } in_sec && /^>/ { next } in_sec && /^[[:space:]]*$/ { next } in_sec { print; exit }' "$CL/_refresh-extract.md" | grep -q '<TBD>'; then
       # Name the phase that can actually fill it, per MODE. Phase 0.2 is skipped in every
       # ENHANCE mode (commands/setup-project.md § STEP ZERO), so pointing an ENHANCE run at
@@ -1292,7 +1328,7 @@ if [[ "$MODE" != "create" ]]; then
 
   # THE BAR IS THE TARGET'S EXTRACTION, NOT THE PACK SOURCE.
   #
-  # `phase-4-templates.md:150` — "`ai/conventions.md` MUST be auto-populated from the codebase
+  # `phase-4-templates.md § 4.7` — "`ai/conventions.md` MUST be auto-populated from the codebase
   # profile". Every one of the six files below is derived from THIS repo's extraction substrate:
   # codebase-profile.md, _codebase-scan.md, _extracted-idioms.md, _extracted-business.md. The
   # pack source is not an input to any of them.
@@ -1714,9 +1750,9 @@ c2w_command_refs() {   # $1 = command file, $2 = target
       printf 'ERR\t%s\t%s\n' "$ref" "$owner"
     fi
   done < <({ awk '
-               # Skip the generated anchor block: its provenance line names
-               # `scripts/apply-anchors.sh`, a FRAMEWORK script that lives at ~/.claude/scripts
-               # and is not expected under the target. Reading it here produced one false ERR
+               # Skip the generated anchor block: in one an earlier release wrote, the provenance
+               # line names `scripts/apply-anchors.sh`, a FRAMEWORK script that lives at
+               # ~/.claude/scripts and is not expected under the target. It produced one false ERR
                # per anchored command — caught by an end-to-end smoke test.
                /^<!-- project-specific:start -->[[:space:]]*$/ { anc=1; next }
                anc { if (/^<!-- project-specific:end -->[[:space:]]*$/) anc=0; next }
@@ -2189,9 +2225,13 @@ c2y_operands() {
       }
       m = split(out, seg, /[|;&()]/)
       for (k = 1; k <= m; k++) {
-        nw = split(seg[k], w, " "); on = 0
+        nw = split(seg[k], w, " "); on = 0; rooted = 0
+        # `ls -1 .env* apps/*/.env*` lists the root first and the glob beside it: a repo with no apps/
+        # still answers from the root, so the glob is not a probe that finds nothing. `ls -d tests/*/` is.
+        for (j = 2; j <= nw; j++) if (w[1] == "ls" && w[j] !~ /^-/ && w[j] !~ /[\/<>]/) rooted = 1
         for (j = 1; j <= nw; j++) {
           if (!on) { if (w[j] ~ /^(rg|grep|egrep|fgrep|find|ls|fd)$/) on = 1; continue }
+          if (rooted && w[j] ~ /\*/) continue
           if (match(w[j], /^[A-Za-z0-9_][A-Za-z0-9_.*-]*\/[A-Za-z0-9_.\/*-]*/)) printf "%s\t%s\t%s\n", loc, substr(w[j], 1, RLENGTH), code
         }
       }
@@ -2324,6 +2364,7 @@ if [[ -x "$SCRIPTS_DIR/audit-anchoring.sh" ]]; then
     leaks=$(grep -E '^Cross-project leaks:' "$ANCHOR_REPORT" 2>/dev/null \
             | grep -oE '[0-9]+$' | head -1 || true)
     leaks="${leaks:-0}"
+    shipped=$(grep -E '^As shipped' "$ANCHOR_REPORT" 2>/dev/null | grep -oE '[0-9]+$' | head -1 || true)
     # Cross-project leak is always a hard failure in non-CREATE modes — an artifact
     # citing another project's identifiers ships wrong guidance regardless of coverage.
     if [[ "$leaks" -gt 0 ]]; then
@@ -2338,7 +2379,7 @@ if [[ -x "$SCRIPTS_DIR/audit-anchoring.sh" ]]; then
     # Treat that case as a pass: every eligible artifact is anchored when there
     # are zero eligible artifacts.
     if [[ -z "$pct" ]] && grep -qE '^Pack-derived artifacts:[[:space:]]+\*\*0\*\*' "$ANCHOR_REPORT" 2>/dev/null; then
-      ok "anchoring coverage n/a — 0 pack-derived artifacts (all are project-specific orphans)"
+      ok "anchoring coverage n/a — no installed pack file's subject exists here (${shipped:-0} as shipped)"
     fi
     # UNIQUENESS, REPORTED NEXT TO COVERAGE — because on its own "100% anchored" is a
     # sentence about file structure that a reader hears as a sentence about content.
@@ -2352,18 +2393,18 @@ if [[ -x "$SCRIPTS_DIR/audit-anchoring.sh" ]]; then
     top_pct=$(printf '%s' "$top_line" | grep -oE '\(([0-9]+)%\)' | grep -oE '[0-9]+' | head -1 || true)
     if [[ -n "$uniq_pct" ]]; then
       if [[ "${top_pct:-0}" -ge 60 ]]; then
-        warn_msg "anchor uniqueness ${uniq_pct}% distinct, and ${top_pct}% of anchored artifacts share ONE byte-identical block. Coverage says every artifact has an anchor; this says most of those anchors say the same thing, so the anchoring is structural rather than informative. Re-run apply-anchors.sh --apply (it retro-fits the per-artifact relevance line into blocks written by an earlier release), then deepen with /setup-project --refine."
+        warn_msg "anchor uniqueness ${uniq_pct}% distinct, and ${top_pct}% of anchored artifacts share ONE byte-identical block. Coverage says every artifact has an anchor; this says most of those anchors say the same thing, so the anchoring is structural rather than informative. Re-run apply-anchors.sh --apply (it rewrites blocks written by an earlier release), then deepen with /setup-project --refine."
       else
         ok "anchor uniqueness ${uniq_pct}% distinct (largest identical group ${top_pct:-0}%)"
       fi
     fi
     if [[ -n "$pct" ]]; then
       if [[ "$unanchored" == "0" ]]; then
-        ok "anchoring coverage ${pct}% — every pack-derived artifact carries an anchor block"
+        ok "anchoring coverage ${pct}% — every file whose subject exists here says where (${shipped:-0} other file(s) as shipped)"
       elif [[ "$MODE" == "create" ]]; then
         warn_msg "anchoring coverage ${pct}% — ${unanchored} unanchored (CREATE mode; Phase 4.6 may not have run yet — re-run apply-anchors.sh)"
       else
-        err "anchoring coverage ${pct}% — ${unanchored} pack-derived artifact(s) lack project anchors. Phase 4.6 must run: $SCRIPTS_DIR/apply-anchors.sh \"$TARGET\" --apply"
+        err "anchoring coverage ${pct}% — ${unanchored} file(s) have a bad project block, or none although their subject exists here (reasons: $ANCHOR_REPORT). Phase 4.6 must run: $SCRIPTS_DIR/apply-anchors.sh \"$TARGET\" --apply"
       fi
     fi
   fi
@@ -2467,13 +2508,19 @@ fi
 # Stack-agnostic template lint — scans this repo's `commands/` + `templates/**` (not TARGET).
 # Ensures universal docs never pin a single stack without multi-stack diversity / `<TBD:...>`.
 PACK_TEMPLATE_ROOT="$(cd "$SCRIPTS_DIR/.." && pwd)"
+# C2p, C2q and C2r judge Refract itself. In a project a failure there is not the project's, and nobody
+# can fix it from it: a warning. Audited on Refract's own tree, it is an error.
+refract_err() {
+  if [[ "$(cd "$TARGET" && pwd -P)" == "$(cd "$PACK_TEMPLATE_ROOT" && pwd -P)" ]]; then err "$1"
+  else warn_msg "in Refract, not in this project (report it there; nothing to do here): $1"; fi
+}
 if [[ -x "$SCRIPTS_DIR/audit-stack-leakage.sh" ]]; then
   echo "C2p: stack-agnostic language (template pack source)"
   if leakage_out=$("$SCRIPTS_DIR/audit-stack-leakage.sh" --repo-root="$PACK_TEMPLATE_ROOT" 2>&1); then
     ok "stack leakage audit clean ($PACK_TEMPLATE_ROOT)"
   else
-    echo "$leakage_out" >&2
-    err "audit-stack-leakage.sh failed — fix universal docs or placeholders in Refract"
+    printf '%s\n' "$leakage_out" | grep -v '^WARN' >&2 || true
+    refract_err "audit-stack-leakage.sh failed — fix universal docs or placeholders in Refract"
   fi
   echo ""
 fi
@@ -2486,7 +2533,7 @@ if [[ -x "$SCRIPTS_DIR/audit-command-dry.sh" ]]; then
     ok "audit-command-dry.sh clean"
   else
     echo "$dry_out" >&2
-    err "audit-command-dry.sh failed — link core-discipline.md / phase-3-always-reads.md or remove duplicated prose"
+    refract_err "audit-command-dry.sh failed — link core-discipline.md / phase-3-always-reads.md or remove duplicated prose"
   fi
   echo ""
 fi
@@ -2499,7 +2546,7 @@ if [[ -x "$SCRIPTS_DIR/validate-refactor-artifacts.sh" ]]; then
     ok "validate-refactor-artifacts.sh --self-test passed"
   else
     echo "$refactor_self" >&2
-    err "validate-refactor-artifacts.sh --self-test failed"
+    refract_err "validate-refactor-artifacts.sh --self-test failed"
   fi
   echo ""
 fi

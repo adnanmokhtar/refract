@@ -61,9 +61,9 @@ PY
 expect(){ # file, want(pass|fail), pattern, label
   local out; out="$( cd "$W" && bash "$V" --plan="$1" 2>&1 )"
   if [ "$2" = "pass" ]; then
-    if printf '%s' "$out" | grep -q "✓ cell ledger"; then say "  ok    $4"; else say "  FAIL  $4"; FAIL=1; fi
+    if grep -q "✓ cell ledger" <<<"$out"; then say "  ok    $4"; else say "  FAIL  $4"; FAIL=1; fi
   else
-    if printf '%s' "$out" | grep -q "$3"; then say "  ok    $4"; else say "  FAIL  $4 (not rejected)"; FAIL=1; fi
+    if grep -q "$3" <<<"$out"; then say "  ok    $4"; else say "  FAIL  $4 (not rejected)"; FAIL=1; fi
   fi
 }
 say "cell-ledger fixtures"

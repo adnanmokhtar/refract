@@ -19,8 +19,8 @@ Two independent signals per cell. **Neither is trustworthy alone**, which is why
 
 | State | Meaning | Count |
 |---|---|---|
-| ● `confirmed` | both signals agree — material is shipped **and** described for this pair | 360 / 468 (76%) |
-| ○ `proposed` | one signal only — **a review queue, not coverage**. A human must read it. | 1 / 468 (0%) |
+| ● `confirmed` | both signals agree — material is shipped **and** described for this pair | 318 / 468 (67%) |
+| ○ `proposed` | one signal only — **a review queue, not coverage**. A human must read it. | 43 / 468 (9%) |
 | · `empty` | neither signal. No evidence of any material. **This is the deliverable.** | 101 / 468 (21%) |
 | – `n/a` | a `templates/concerns/` rule names this surface as having no meaningful fingerprint, **with a reason** | 6 / 468 (1%) |
 
@@ -35,7 +35,7 @@ is trusted as far as it is trusted:
 | Cell | Plan says | Generated |
 |---|---|---|
 | `C1` × `file-upload` | filled — av-scan, allowlist | `confirmed` |
-| `C9` × `public-api` | filled — idempotent-POST | `confirmed` |
+| `C9` × `public-api` | filled — idempotent-POST | `proposed` |
 | `C8` × `background-jobs` | **empty — a real gap** | `confirmed` |
 
 ---
@@ -45,45 +45,45 @@ is trusted as far as it is trusted:
 ```
 surface                C1  C2  C3  C4  C5  C6  C7  C8  C9 C10 C11 C12
 ---------------------------------------------------------------------
-ab-testing              ●   ●   ·   ●   ●   ●   ·   ●   ●   ●   ●   ●
-admin                   ●   ●   ●   ●   ●   ●   ●   ●   ●   ●   ●   ●
+ab-testing              ●   ●   ·   ●   ○   ●   ·   ●   ○   ●   ●   ●
+admin                   ●   ●   ●   ●   ○   ●   ●   ●   ●   ●   ●   ●
 ai                      ●   ●   ●   ●   ●   ●   ·   ●   ●   ●   ●   ●
-analytics               ●   ●   ●   ●   ●   ●   ●   ●   ●   ·   ●   ●
+analytics               ●   ●   ●   ●   ○   ●   ●   ●   ○   ·   ●   ●
 audit-log               ●   ·   ·   ●   ●   ●   ●   ●   ●   ●   ●   ·
 auth                    ●   ●   ●   ●   ●   ●   ●   ●   ●   ·   ●   ·
-background-jobs         ●   ·   ●   ●   ●   ●   ●   ●   ●   ·   ·   ·
-caching                 ●   ●   ●   ●   ●   ·   –   ●   ●   ●   –   ●
+background-jobs         ●   ·   ●   ●   ●   ●   ●   ●   ○   ·   ·   ·
+caching                 ●   ○   ●   ○   ●   ·   –   ●   ●   ●   –   ●
 compliance              ●   ●   ●   ●   ●   ●   ●   ●   ●   ·   ●   ●
-data-pipeline           ●   ·   ·   ●   ·   ·   ●   ●   ●   ●   ●   ●
-document-generation     ●   ●   ●   ·   ●   ●   ●   ●   ·   ●   ●   ●
+data-pipeline           ●   ·   ·   ○   ·   ·   ●   ●   ○   ○   ●   ●
+document-generation     ●   ●   ●   ·   ●   ●   ○   ●   ·   ●   ●   ●
 event-sourced           ●   ·   ●   ●   ●   ●   ●   ●   ·   ·   ●   ●
 feature-flags           ·   ●   ·   ●   ●   ●   ●   ·   ·   ●   ●   ●
 file-upload             ●   ●   ●   ●   ●   ●   ●   ●   ●   ·   ●   ●
-forms                   ●   ·   ·   ·   ●   ●   ·   ●   ●   ●   ●   ●
+forms                   ○   ·   ·   ·   ●   ●   ·   ●   ○   ●   ●   ●
 i18n                    ·   ●   ●   ·   ·   ●   –   –   ●   ·   ●   ●
-import                  ●   ●   ●   ●   ●   ●   ·   ·   ●   ●   ·   ●
-integrations            ●   ●   ●   ●   ●   ●   ●   ·   ●   ●   ·   ●
-ledger                  ●   ●   ●   ●   ●   ●   ●   ·   ●   ·   ●   ·
+import                  ○   ●   ●   ○   ●   ●   ·   ·   ○   ●   ·   ●
+integrations            ●   ○   ●   ●   ●   ●   ●   ·   ●   ●   ·   ●
+ledger                  ●   ●   ●   ○   ○   ●   ●   ·   ●   ·   ○   ·
 media-processing        ●   ·   ●   ·   ●   ·   ●   ·   ●   ·   ●   ·
 moderation              ●   ●   ·   ·   ●   ●   ●   ●   ·   ·   ●   ●
 multi-tenant            ●   ●   ●   ●   ●   ●   ●   ●   ●   ·   ●   ●
 notifications           ·   ●   ·   ●   ●   ●   ●   ●   ·   ·   ●   ●
-payment                 ●   ●   ·   ●   ●   ●   ●   ·   ●   ·   ●   ●
-public-api              ●   ●   ·   ·   ·   ●   ·   ●   ●   ●   ●   ·
+payment                 ●   ●   ·   ●   ●   ●   ○   ·   ●   ·   ●   ●
+public-api              ●   ●   ·   ·   ·   ●   ·   ○   ○   ●   ●   ·
 rate-limiting           ●   ●   ●   ●   ●   ●   ·   ·   ·   ·   –   –
 real-time               ●   ●   ●   ●   ●   ●   ●   ●   ●   ●   ·   ·
-reporting               ●   ●   ·   ·   ●   ●   ●   ·   ●   ·   ●   ●
-scheduling              ●   ●   ●   ·   ●   ●   ●   ·   ●   ·   ●   ●
+reporting               ●   ○   ·   ·   ●   ●   ●   ·   ●   ·   ●   ●
+scheduling              ●   ●   ●   ·   ●   ●   ●   ·   ○   ·   ●   ●
 search                  ●   ●   ●   ●   ●   ·   ●   ●   ●   ·   ●   ●
-settings                ●   ●   ●   ●   ●   ●   ●   ●   ●   ●   ●   ●
-streaming-delivery      ●   ●   ●   ●   ·   ●   ●   ●   ●   ●   ·   ●
-subscriptions           ·   ●   ●   ·   ●   ●   ·   ●   ●   ●   ●   ●
-webhook                 ●   ●   ●   ●   ●   ·   ●   ·   ●   ●   ●   ●
-workflow                ·   ·   ●   ●   ●   ●   ·   ●   ●   ·   ·   ●
-_database               ·   ●   ●   ●   ·   ●   ●   ·   ●   ●   ●   ●
-_deployment             ●   ●   ●   ●   ●   ●   ○   ●   ●   ·   ●   ●
-_routes                 ●   ●   ●   ●   ●   ●   ●   ●   ●   ●   ·   ●
-_screens                ●   ●   ●   ●   ·   ●   ●   ●   ●   ●   ●   ●
+settings                ●   ●   ●   ●   ○   ●   ●   ●   ●   ●   ●   ●
+streaming-delivery      ●   ●   ●   ●   ·   ●   ●   ○   ●   ●   ·   ●
+subscriptions           ·   ●   ●   ·   ●   ●   ·   ○   ●   ●   ○   ●
+webhook                 ●   ●   ●   ●   ●   ·   ●   ·   ○   ●   ●   ●
+workflow                ·   ·   ●   ○   ○   ●   ·   ○   ○   ·   ·   ●
+_database               ·   ●   ●   ●   ·   ●   ○   ·   ○   ●   ●   ●
+_deployment             ●   ●   ○   ●   ●   ●   ○   ●   ●   ·   ●   ●
+_routes                 ●   ●   ●   ○   ●   ●   ●   ●   ●   ●   ·   ●
+_screens                ●   ●   ●   ●   ·   ○   ●   ●   ○   ●   ○   ●
 ---------------------------------------------------------------------
 legend                  ● confirmed   ○ proposed (needs a read)   · empty   – n/a (reasoned)
 ```
@@ -123,12 +123,22 @@ could not tell a fingerprint from a passing mention, and reading found these.
 
 ### The `proposed` queue
 
-**1 cells.** One signal fired, no human has read them. Ranked by concern
+**43 cells.** One signal fired, no human has read them. Ranked by concern
 severity × queue length, so a reader can start where a single session buys the most:
 
 | Concern | Queued | Severity | Read first |
 |---|---|---|---|
-| **C7  Compliance** | 1 | 4 | `_deployment` |
+| **C9  Idempotency** | 12 | 4 | `_database`, `_screens`, `ab-testing`, `analytics` +8 |
+| **C8  Authorization** | 4 | 5 | `public-api`, `streaming-delivery`, `subscriptions`, `workflow` |
+| **C4  Error Handling** | 6 | 3 | `_routes`, `caching`, `data-pipeline`, `import` +2 |
+| **C5  Logging** | 6 | 3 | `ab-testing`, `admin`, `analytics`, `ledger` +2 |
+| **C7  Compliance** | 4 | 4 | `_database`, `_deployment`, `document-generation`, `payment` |
+| **C11 Data Lifecycle** | 3 | 4 | `_screens`, `ledger`, `subscriptions` |
+| **C1  Security** | 2 | 5 | `forms`, `import` |
+| **C2  Performance** | 3 | 2 | `caching`, `integrations`, `reporting` |
+| **C10 Versioning** | 1 | 3 | `data-pipeline` |
+| **C3  Observability** | 1 | 2 | `_deployment` |
+| **C6  Configuration** | 1 | 2 | `_screens` |
 
 > Resolving one is a read: open the surface's material, decide whether it genuinely
 > addresses the concern, and record the verdict in `_review-decisions.md`.
@@ -148,10 +158,10 @@ the full-text signal. Same thresholds, same three states.
 
 | Structural surface | Packs read | Artifacts | Concerns backed by ≥2 |
 |---|---|---|---|
-| `_database` | `database`, `migration` | 28 | 6 / 12 |
-| `_deployment` | `infrastructure`, `devops` | 35 | 3 / 12 |
-| `_routes` | `backend` | 22 | 7 / 12 |
-| `_screens` | `frontend`, `mobile`, `ui-ux` | 63 | 9 / 12 |
+| `_database` | `database`, `migration` | 28 | 4 / 12 |
+| `_deployment` | `infrastructure`, `devops` | 35 | 2 / 12 |
+| `_routes` | `backend` | 22 | 6 / 12 |
+| `_screens` | `frontend`, `mobile`, `ui-ux` | 63 | 6 / 12 |
 
 **Evidence strength is not symmetric with the domain half, and the grid does not pretend
 otherwise.** A domain surface is backed by 2 files; a structural one by 8 to 46. So the

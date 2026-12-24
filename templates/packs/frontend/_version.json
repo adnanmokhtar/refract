@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "frontend",
-  "version": "2.6.0",
-  "released": "2026-12-22",
+  "version": "3.0.0",
+  "released": "2026-12-23",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "accessibility-auditor says who holds a card's a11y area: ux-reviewer where ui-ux is installed, this agent otherwise.",
+  "summary": "`/frontend-audit` reads every screen freely first, then asks its class questions; skills, agents and commands are a fraction of their old length, with searches in `scripts/` and stack tables in `references/`.",
   "changelog": "CHANGELOG.md"
 }

@@ -1,6 +1,6 @@
 ---
 name: test-shield
-description: Pre-sweep coverage gate for behaviour-preserving work (/optimize, /audit refactor + perf verbs). "Refactor, tests stay green" is only proof of preservation if a test actually exercises the touched branch — on an UNCOVERED branch a structural fix can silently change behaviour and still show green. Before such a fix, this skill detects the touched-but-uncovered branches in scope and pins current behaviour with a characterization test (dispatching /add-test) BEFORE the fix lands, or halts the row. Reuses testing/skills/coverage-gap/SKILL.md for detection.
+description: "Use before a refactor, a clean-up or a speed change to code whose tests may be thin (\"is this safe to refactor\", \"pin this before we change it\"). Finds the branches the change will touch that no test covers and pins today's behaviour with a test first, or blocks that change. Run by /optimize, /audit and /refactor."
 kind: skill
 pack: code-quality
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
@@ -8,54 +8,36 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 
 # Skill: test-shield
 
-## Purpose
+"Behaviour kept, tests green" proves nothing about a branch no test runs. Before a change that must keep behaviour (refactor, clean-up, dedupe, cache, parallel calls), pin that branch, so any difference turns a test red.
 
-A behaviour-preserving fix (refactor, dedup, dead-code, parallelize, cache) is only *safe* if the green suite actually covers the code it touches. On an **uncovered branch**, "tests still pass" proves nothing — the fix can flip behaviour and no test notices. `test-shield` makes the guarantee real: it **pins current behaviour with a test BEFORE the fix**, so any post-fix divergence turns the suite red.
+**Never for a change that corrects behaviour.** A pin records today's behaviour, faults included, so it would lock the fault in. Skip these with `shield: skipped (behaviour-changing: <class>)` and prove them with a test that fails first (`/quality-fix`, or the fix command that owns them): everything in `error-handling-scan` and `correctness-smell-scan`, an unchecked boundary value (`type-safety-scan` §1), a dead check meant to refuse something (`dead-code-scan` §3), copies that disagree (`duplication-scan` §1, §2), any security fix. New code has nothing to pin.
 
-This is the pre-sweep counterpart to `smoke-verify` (which runs after). Dead-code removal is already gated by `dead-code-scan`'s removal proof (pin, delete, boot); this closes the same gap for the refactoring + perf verbs.
+## Steps
 
-## When to use
+1. **List the branches** the change will touch, from the finding or plan. Drop the behaviour-changing ones as above.
+2. **Measure coverage** of those files with the project's own command (`ai/stack.md` § Scripts), through `coverage-gap` (`.claude/skills/coverage-gap/SKILL.md`) when the testing pack is installed. This number is the floor the change may not drop below.
+3. **For each touched branch with no test:** write one, with `/add-test` when installed, else in the project's own test style. Real input in, today's output and side effects asserted, faults included. A fault you see is reported, not corrected here.
+4. **Prove the pin holds:** green now, and red when you break that branch by one line. Undo the break. A pin that stays green on broken code is not a pin.
+5. **Cannot be pinned** (only an outside effect, not repeatable): try a fake for the outside part or a fixed clock first. Still no: `status: blocked` with the reason, and the change to that branch does not happen.
 
-- Dispatched in **Phase 0** of `/optimize` and `/audit` (before any structural/perf fix), per in-scope file set.
-- On demand: `pin coverage before refactoring <area>`.
-- N/A for pure additive work (new feature, new file) — there's no existing behaviour to preserve.
-- **Never for a behaviour-changing class.** A swallowed error (`silent-catch`; `error-handling-scan` § 1–§ 7), a failure returned as success, a correctness smell (`correctness-smell-scan`), a boundary cast with no validator (`type-safety-scan` § 1), a dead check that hid an intended refusal (`dead-code-scan` § 3), a copy that diverged (`duplication-scan` § 1–§ 2), and every security fix change what the caller observes on purpose. A characterization test pins today's behaviour *bugs included*, so pinning one of these pins the defect, and the fix then turns the pin red. Those rows skip this skill with `shield: skipped (behaviour-changing: <class>)` and go to `/quality-fix` (or the owning fix command), whose proof is a failing-first test written against the intended behaviour.
+Only when every touched branch is covered may the change start.
 
-## Procedure (stack-conditional via PROJECT_KIND + project test runner)
+## Without the testing pack or a coverage tool
 
-1. **Determine the touched set**: the files/functions the planned fix will modify (from the optimize/audit finding's scope). First drop every row whose class is behaviour-changing (§ When to use): it is not shielded, it is proved failing-first elsewhere.
-2. **Measure coverage** of that set using the project's coverage tool (reuse `.claude/skills/coverage-gap/SKILL.md`; runner from `ai/stack.md` § Scripts — `pytest --cov` / `vitest --coverage` / `jest --coverage` / `go test -cover` / etc.).
-3. **For each touched branch with no covering test**:
-   - Dispatch `/add-test` to write a **characterization test** that asserts the CURRENT (pre-fix) observable behaviour — inputs → outputs/side-effects as they are TODAY, bugs included (this is a pin, not a correctness judgement).
-   - Re-run; confirm the new test is green against current code.
-   - If the branch genuinely cannot be characterized (true side-effect-only, external dependency, non-deterministic) → **HALT** that finding with `status: blocked` + reason; do NOT apply the structural fix to an un-pinnable branch.
-4. **Gate**: only after every touched branch is covered (pre-existing or freshly pinned) may the sweep apply its fix. Coverage measured here is the floor `/optimize` step 7's "coverage must not drop" compares against.
+Never skip in silence: a skipped shield reads as "covered".
 
-### If the testing pack is not installed
+- No skill, but a coverage flag exists (`--coverage`, `--cov`, `-cover`): run it, and compare its unhit lines with your list by hand. Equally strong.
+- No coverage tool: search the tests for each touched name. No mention means not covered. A mention is only a hint: mark it `shielded [grep-only]`, and let step 4 settle it.
+- No test runner at all: `blocked [unshieldable]`, never `applied`.
 
-Steps 2 and 3 name `coverage-gap` and `/add-test`, which ship in the **testing** pack. A project without it must not silently skip this gate — a skipped shield reads as "covered" when nothing was checked, which is the failure this skill exists to prevent. Degrade in this order:
+Say which replacement you used (`inline:coverage-gap`, `manual-characterization`).
 
-1. **Coverage still measurable without the skill.** The skill is a reading procedure, not the measurement: run the project's own coverage flag (`vitest --coverage` / `pytest --cov` / `go test -cover` / `cargo tarpaulin`) and intersect its `0`-hit lines with the touched set by hand. This loses none of the gate's strength.
-2. **No coverage tooling at all.** Fall back to the weaker but real check: for each touched function, grep the test tree for its symbol. No reference at all is an uncovered branch with certainty; a reference is only *evidence* of coverage, not proof. Record the finding as `shielded [grep-only]` so the reader knows which rows rest on the weaker check.
-3. **Writing the characterization test without `/add-test`.** The test is an ordinary test — capture today's observable output for a representative input (bugs included) and assert on it. What `/add-test` adds is sibling-shape mirroring and the mutation gate, not the ability to write the file.
-4. **Neither available.** The finding is `blocked [unshieldable]` with the reason. Never `applied`.
+## Report
 
-**Never silently skip the axis.** Record the substitution (`inline:coverage-gap`, `manual-characterization`) in the sweep's report.
-## Verify (the check on the check)
+```
+| Branch | Covered before | Pin | Broken by one line | State |
+| <path:line> | no | <test file::name> | red | shielded |
+| <path:line> | no | | | blocked: <reason> |
+```
 
-- The added characterization tests are GREEN against current code (a red pin = the pin is wrong; fix it before proceeding).
-- The touched branches are demonstrably covered now (re-measure, don't assume).
-- Any un-pinnable branch left a `blocked` finding with an explicit reason — never a silent skip.
-
-## Anti-patterns this prevents
-
-- **The Coverage Mirage** — "behaviour preserved, tests green" on a branch no test exercises.
-- **The Silent Coverage Drop** — a fix removes the only path exercising a downstream branch; coverage drops unnoticed in a large suite (test-shield's pre-measure is the baseline that catches it).
-- **The Absent-Shield Mirage** — the testing pack is not installed, the skill no-ops, and the sweep reports "behaviour preserved" having verified nothing. A missing dependency must degrade (above), never disappear.
-
-## See also
-
-- `.claude/skills/coverage-gap/SKILL.md` — the coverage detection this reuses.
-- `.claude/skills/dead-code-scan/SKILL.md` — the analogous gate for dead-code removal: its removal proof pins with this skill, then boots with `smoke-verify`.
-- `.claude/skills/smoke-verify/SKILL.md` — the post-sweep counterpart (boot-check).
-- `/add-test` — the command that writes the characterization tests.
+Measure again after writing the pins; do not assume. After the change: the same pins, unedited, green, coverage not lower, then [`smoke-verify`](../smoke-verify/SKILL.md).

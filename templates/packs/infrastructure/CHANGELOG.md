@@ -9,6 +9,16 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.0.0 — 2026-12-23
+
+Long pages were not read whole, and a plain request often found as much. The method is now short and reads first.
+
+- `/infra-audit` reads every infrastructure file whole, root by root, notes what is wrong, then puts one page of questions to each kind of file. Every confirmed finding is printed with its `path:line`. Flags, class families, the RECOVERY and ROLLOUT bars, the live lane and the verdict words are unchanged.
+- Search patterns moved from the skill pages into each skill's `scripts/`; the pages say how to read the hits and how to work without a shell. Section numbers are unchanged.
+- The Kubernetes scripts now work with neither `yq` nor a writable root, and a chart is rendered with each of its values files, so what only production sets is seen.
+- `_examples/` is gone: every fallback is the source file itself.
+- Agents, commands, patterns, references and the rule are a fraction of their old length. Agent contracts, halts and verdict lines are unchanged.
+
 ## 2.2.0 — 2026-12-21
 
 - **askPolicy.** The pack's "asks the user / STOPS and asks" lead-ins now name the project's `askPolicy` (`templates/snippets/ask-policy.md`): it decides which of the listed points are asked, and when — at the start, or parked with their piece mid-run. Each line keeps the decision it is about; what that snippet's § 6 reserves (data deleted, production, money moved, a live migration, a one-way door) is asked under any policy.

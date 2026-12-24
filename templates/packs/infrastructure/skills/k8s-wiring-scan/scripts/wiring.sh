@@ -210,6 +210,7 @@ def builtin_cr: test("^(cluster-admin|admin|edit|view|system:.*)$");
      | row("6"; "K-RBAC-VERB"; "leader election is on, but ServiceAccount \($sa)'s rendered bindings (\($refs | map("\(.kind)/\(.name)") | join(",") | if . == "" then "none" else . end)) grant no get/create/update on coordination.k8s.io leases"))
   )
 JQEOF
+[ -n "$JQ" ] || { printf 'NOT-RUN: this shell could not write a here-document; run from a folder it can write to\n' >&2; exit 4; }
 
 # ---------------------------------------------------------------- self-test ----------------------
 if [ "$SELFTEST" -eq 1 ]; then

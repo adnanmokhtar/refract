@@ -1,114 +1,43 @@
-# Angular reference (17+, standalone + signals; current major 22)
+# Angular reference (17 to 22)
 
-> **Framework**: Angular 17–22 — `@angular/core` 22.2.1 is the latest on npm (read 2026-10-05; its `engines.node` is `^22.22.3 || ^24.15.0 || >=26.0.0`) • TypeScript per Angular's version-compatibility table • RxJS 7.8+. This file was written against 17–19; deltas from 20–22 are not re-audited here, so read the installed major and check the API against the machine-readable docs below.
+> **Framework**: Angular 17 to 22 (`@angular/core` 22.2.1 on npm, read 2026-10-05), RxJS 7.8.
 > **Official docs**: https://angular.dev/
-> **Version-specific gotchas**: Angular 17 made standalone components default + new control flow (`@if` / `@for` / `@switch`); 17.1 added typed forms inferred from values; 18 stabilized signals + zoneless change detection (preview); 19 promoted standalone components to required default; deferred views (`@defer`) for code-splitting; `inject()` function preferred over constructor DI in new code.
-> **Substitution markers**: Replace `<name>` / `<feature>` with the project's actual feature names.
+> This page is the project's opinion; the docs are the API. When they differ, the docs win: say so. The changes of 20 to 22 were not checked one by one: look up each call in the installed major.
 
-## Machine-readable docs (check these before trusting this file)
+## Machine-readable docs
 
-Angular ships **no documentation inside the installed package** — verified against `@angular/core@22.1.3`, whose
-published tarball carries 105 files and no docs directory. The hosted docs track *latest*, not what is in your
-`package.json`; reconcile the two before you trust an API.
+None in the package. Index: `https://angular.dev/llms.txt`. Short guides: `/assets/context/best-practices.md` and `/assets/context/guidelines.md`. Full: `/assets/context/llms-full.txt`, to search. Adding `.md` to a page answers 200 with the app's empty shell, not the page.
 
-- **Index**: `https://angular.dev/llms.txt` (~7 KB) — the cheap first read.
-- **Full text**: `https://angular.dev/assets/context/llms-full.txt` (~775 KB), which the Angular AI guide
-  describes as the robust compiled set. Grep it; do not read it into context wholesale.
-- **LLM-targeted guidance**: `https://angular.dev/assets/context/best-practices.md` (~2.8 KB) and
-  `https://angular.dev/assets/context/guidelines.md` (~4.8 KB) are written to steer a model toward idiomatic
-  modern Angular. The guidelines file is what Angular tells you to drop into `.github/copilot-instructions.md`
-  or an equivalent rules slot. Note these are *generic* Angular opinion and do not override this pack's rules
-  where the two differ — this file and `rules/frontend-principles.md` win on house conventions.
-- **No per-page Markdown, and the failure is silent.** Appending `.md` to a page URL returns **HTTP 200 with
-  `text/html`** — the Angular site's SPA shell, not documentation. A status-code check will report success while
-  handing you an empty app shell, so do not build a fetch loop on that pattern; use the files above.
+## What moved
 
-Angular also ships an **experimental** Angular CLI MCP server (`angular.dev/ai/mcp`). Experimental is the
-official word for it, so treat anything it returns as advisory, not as a settled API contract.
+17: `@if`, `@for`, `@switch`, `@defer`. 18: running without Zone.js (preview). 19: standalone is the default, so `standalone: true` is not written; incremental hydration. Guards are functions.
 
-Same rule as everywhere in this directory: hosted docs are the **API surface**, this file is the **house
-opinion** (standalone by default, `OnPush` everywhere, new control flow, `provideClientHydration()`). Where the
-two disagree about an API, the docs win and this file is stale — say so rather than emitting the older call.
-Where the network is unavailable, this file is what you have; it does not halt.
+## Rules
 
-## Structure
+- Standalone, `OnPush`, `inject()`. Follow the repo where it differs.
+- `signal`, `computed`, `effect`. An effect does not copy one signal into another: use `computed` or `linkedSignal`.
+- A signal's object is replaced, not changed inside. With `OnPush` an input's object too.
+- `@for (item of items(); track item.id)`: the id, not `$index`.
+- Every `subscribe` ends: `takeUntilDestroyed()`, `async` or `toSignal()`.
+- `switchMap` for reads that follow an input, `exhaustMap` for a submit, `concatMap` for ordered writes. A `subscribe` inside a `subscribe` races.
+- `HttpClient` in a feature service. Interceptors for the token, errors and the trace id. `httpResource` reads only.
+- `catchError` inside the inner stream: outside, the first error ends the stream.
+- Typed reactive forms.
+- `bypassSecurityTrust…` only on a value the server cleaned.
+- A guard hides a page; the API protects it.
 
-```
-src/app/
-├── core/                     # singletons — guards, interceptors, core services
-├── shared/                   # reusable components, pipes, directives
-├── features/
-│   └── <name>/
-│       ├── pages/            # route-level components
-│       ├── components/       # feature-scoped components
-│       ├── services/         # feature services (HTTP)
-│       ├── store/            # signals / NgRx / signalStore
-│       ├── models/           # DTOs, types
-│       └── <name>.routes.ts
-├── app.config.ts             # providers (HttpClient, Router, env)
-└── app.routes.ts
-```
+## Server drawing
 
-## Rules (17+)
+`provideClientHydration()`, or the browser throws the server's page away. `withIncrementalHydration()` with `@defer (hydrate on viewport)`. Browser code in `afterNextRender`. Data crosses with `HttpClient`'s transfer cache: leave out answers that belong to one user when the page is cached.
 
-- Standalone components by default — no `NgModule` unless forced.
-- Use `@Component({ standalone: true, imports: [...] })`.
-- Use `@if` / `@for` / `@switch` — new control flow, NOT `*ngIf`/`*ngFor`.
-- Signals for local reactive state: `signal()`, `computed()`, `effect()`.
-- Use `inject()` function instead of constructor DI for concise DX — consistent with project convention.
-- `ChangeDetectionStrategy.OnPush` for every component.
+## Speed and search
 
-## Forms
+- `loadComponent` and `loadChildren` for each feature, with a preloading strategy.
+- `@defer` with `@placeholder` of the same size, `@loading` and `@error`.
+- `NgOptimizedImage`: `ngSrc` with size; `priority` on the largest image only.
+- `Title` and `Meta` set in a resolver, on the server: a browser-only app sends an empty page.
+- Fonts from `@fontsource/*`, preloaded.
 
-- Reactive forms for anything beyond trivial.
-- Typed forms (`FormGroup<MyFormShape>`).
-- Validators composed — don't inline regex everywhere.
+## Tests
 
-## HTTP
-
-- `HttpClient` behind a feature service.
-- Interceptors for auth + error + correlation id.
-- `toSignal(obs)` to bridge observables into signal-based components.
-- RxJS for streams; prefer `firstValueFrom` when you need a one-off promise.
-
-## Routing
-
-- Lazy-load every feature route: `loadChildren: () => import('./...')`.
-- Route guards are functions (`canActivate: [authGuard]`), not classes (deprecated).
-- Preload lazy chunks after initial load: `provideRouter(routes, withPreloading(PreloadAllModules))`, or a custom `PreloadingStrategy` / network-aware `quicklink` (`ngx-quicklink`) so the next route's chunk is already fetched on navigation.
-
-## Deferred views & images
-
-- `@defer` to lazy-load a block's chunk on a trigger: `(on viewport)`, `on idle`, `on interaction`, `on hover`, `on timer(2s)`. Pair with `@placeholder`, `@loading (minimum 500ms)`, and `@error` blocks. Add `prefetch on idle` to fetch the chunk early without rendering it yet.
-- `NgOptimizedImage`: use `ngSrc` (not `src`) with required `width`/`height`; set `priority` on the LCP image — it emits a preload `<link>` + `fetchpriority=high` so the hero loads first.
-
-## SSR & hydration
-
-- SSR via `@angular/ssr` (`provideServerRendering()`); enable hydration with **`provideClientHydration()`** — without it Angular re-renders and destroys the server DOM (flicker + CLS).
-- **Incremental hydration (v19)**: `withIncrementalHydration()` + `@defer (hydrate on viewport | interaction | idle)` hydrates blocks lazily, cutting TBT / INP.
-- SSR is **mandatory** for `Title` / `Meta` / JSON-LD to reach crawlers — a client-only Angular app ships an empty shell. Resolve route data server-side. See `.claude/skills/ssr-audit/SKILL.md`.
-
-## SEO
-
-- Set metadata via the **`Title`** and **`Meta`** services (`title.setTitle()` / `meta.updateTag()`), ideally in a route resolver so it's server-rendered. Emit unique title + description, canonical, OG/Twitter, and JSON-LD (inject a `<script type="application/ld+json">`). One mechanism only. See `.claude/skills/seo-audit/SKILL.md` + `@technical-seo`.
-
-## Fonts
-
-- No framework font primitive — self-host `@font-face` (or `@fontsource/*`): `font-display: swap`; preload the critical font (`<link rel="preload" as="font" crossorigin>` in `index.html`); size-adjusted fallback (swap-CLS); woff2-first; variable font over ≥3 weights. See `.claude/skills/font-optimization/SKILL.md`.
-
-## Testing
-
-- Jest (preferred) or Karma+Jasmine.
-- Component tests via `@testing-library/angular` or `TestBed`.
-- Test signal updates via `fixture.detectChanges()`.
-
-## Anti-patterns
-
-- `*ngIf` / `*ngFor` when `@if`/`@for` is available
-- NgModule when standalone would do
-- Subscription leaks — use `takeUntilDestroyed()` or `async` pipe
-- Manual `subscribe()` without cleanup
-- Business logic in templates
-- Lazy routes with no `PreloadingStrategy` on a fast network — chunks fetch only on click
-- Raw `<img src>` instead of `ngSrc` (`NgOptimizedImage`)
-- No `priority` on the LCP image — hero loads late, LCP regresses
+The repo's runner, with Testing Library or component harnesses.

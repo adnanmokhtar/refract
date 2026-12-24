@@ -1,183 +1,53 @@
-# Booking — compliance + legal
+# Booking: compliance
 
-Bookings touch consent, fees, refunds, sometimes health data. Vertical matters: a salon's regulatory load is light; a clinic's is heavy.
+Checked 2026-12. For a salon this page is nearly all. A clinic also needs `healthcare/compliance.md`; paid memberships also `saas-b2b/compliance.md`.
 
-## Consumer protection
+## Fees and deposits
 
-### Cancellation + no-show fees
-- Disclosure required at booking (most jurisdictions): the fee, the window, the policy must be visible BEFORE the customer commits.
-- Surprise fees ("we charged you $50 because you didn't show") trigger consumer-protection complaints + chargebacks.
-- EU: Consumer Rights Directive — if the fee isn't transparently disclosed pre-contract, it's unenforceable.
-- US: FTC + state AGs target deceptive cancellation practices.
-- UK: CRA "unfair terms" — penalty fees disproportionate to operator's actual loss = unenforceable.
+- Fee, deadline and deposit are shown **before** confirming and repeated in the message. A policy found only in the terms is hard to enforce anywhere.
+- EU and UK: a fee far above the real loss may be void as unfair. If the slot was sold again, charging in full is weak.
+- If the business cancels, no fee and all money back.
+- EU: the 14-day right to withdraw does **not** cover leisure, food, lodging, transport or car hire booked for a set date. **Other services have it.** If the visit falls inside the 14 days, ask the client to request it expressly.
+- A stored card needs clear consent to later charges, naming when and up to how much. In Europe, set it up with strong authentication, or the fee will be refused.
 
-### Late-cancellation fee math
-- Most defensible: fee = lost revenue * P(can't fill slot) — not punitive.
-- Arbitrary "100% no-show fee" can be void as a penalty clause in EU/UK.
-- Healthcare: many jurisdictions require itemized billing for missed-appointment fees.
+## Messages
 
-### Deposit handling
-- Deposits typically refundable until cancellation cutoff.
-- Forfeit policy must be disclosed.
-- EU: 14-day cooling-off for distance-sale services in some categories — but services already performed are excluded; tricky for booking systems where the "service" is the slot reservation itself.
+| Kind | Rule |
+|---|---|
+| Reminder for this booking | part of the service. Still needs a number given for that use |
+| "Time to come again" | marketing. EU and UK: opt-in, or a narrow exception for own clients. US texts: written consent (one appeals court accepted spoken in 2026; federal rule and states still ask for written), 500 to 1,500 dollars per message |
+| Stop | in any plain words; US: act within 10 business days |
+| Hours | not at night, in the client's zone. Some US states are stricter |
 
-### EU Distance Sales Directive
-- "Performance during cooling-off period" requires explicit consumer consent + acknowledgment that withdrawal right is lost.
+Many countries need a registered sender name for texts.
 
-### "No refund if no-show" policy
-- Must be explicit + acknowledged.
-- Cannot apply if business itself was at fault (provider sick, business closed unannounced).
+## Personal data
 
-## Privacy
+- Notes such as pregnancy, allergy or injury are health data: express consent in the EU and UK, needed, few readers, deleted in time.
+- In the US a name with a clinic appointment is protected health data. Every supplier who sees it, calendar and texts included, signs a contract first.
+- Outside calendars show titles to others: send "Busy" or a first name.
+- Free-text notes about clients can be asked for by the client. Write accordingly.
+- Children: a parent books and consents.
 
-### GDPR
-- Customer name + contact + booking history = personal data.
-- Lawful basis: contract (for the booking itself), legitimate interest (no-show prevention reminders), consent (marketing).
-- Right of erasure: usually granted, but bookings within retention period (financial / legal) can be anonymized.
-- Sensitive data (health-related notes, allergies) = special category; needs explicit consent OR vital interests basis.
-- DPA with calendar/email/SMS providers.
+## By trade
 
-### CCPA / CPRA (California)
-- Same shape; standard ecommerce playbook.
+| Trade | Also |
+|---|---|
+| **Beauty** | licences of staff; patch tests; age limits for some treatments |
+| **Fitness** | health questions, waiver; cancelling a contract by law, in US states strictly |
+| **Restaurants** | card hold terms; allergies |
+| **Law and therapy** | even the fact of a visit is confidential |
+| **Childcare** | staff checks; who may collect |
+| **Lodging** | guest registers, short-let numbers: `real-estate/compliance.md` |
 
-### HIPAA (US healthcare bookings)
-- PHI (Protected Health Information): name + appointment with healthcare provider IS PHI.
-- Encrypted at rest + in transit.
-- BAA (Business Associate Agreement) with every vendor that touches PHI: hosting, email, SMS, analytics.
-- Audit log of every PHI access — 6 years retention.
-- Breach notification: 60 days for breaches affecting 500+ individuals (HHS + media + state AG).
-- Texts containing PHI: most consumer SMS providers (Twilio, MessageBird) offer HIPAA mode + BAA — DEFAULT mode does not. Configure correctly.
-- Voicemails with PHI: leave only "this is a reminder, please call" — no diagnosis details.
+## Access
 
-### PHIPA (Ontario), other provincial healthcare privacy
-- Similar to HIPAA in shape; provincial data residency requirements (data may need to stay in Canada).
-
-### Cookie consent
-- Same as ecommerce: block analytics + marketing until consent.
-
-## Communications consent
-
-### TCPA (US — Telephone Consumer Protection Act)
-- Marketing SMS / robocalls require prior express WRITTEN consent.
-- Transactional SMS (booking reminders) generally allowed without explicit "marketing" consent BUT customer must have provided phone in context where reminders are reasonable.
-- Per-violation fine $500-$1500 (statutory).
-- Class actions are real; massive damages possible.
-
-### CAN-SPAM (US email)
-- Unsubscribe in every marketing email.
-- Honest "From" + "Subject."
-- Physical postal address.
-
-### CASL (Canada Anti-Spam Legislation)
-- Express consent required for commercial messages.
-- Strict; fines real.
-
-### GDPR ePrivacy
-- Marketing email/SMS requires opt-in (not pre-checked).
-- Transactional reminders OK under "necessary for performance of contract."
-
-### India DPDPA + TRAI
-- Commercial SMS requires DLT registration in India.
+The EU's accessibility act covers online booking for consumers since June 2025, with an exception for very small service firms. US sites are sued under the ADA. Date pickers fail most often: test one with a keyboard and a screen reader.
 
 ## Tax
 
-### VAT on services (EU)
-- Most personal services are taxable at standard rate.
-- Healthcare services often exempt (varies country).
-- B2C: VAT at customer's destination (varies by service category).
+Deposits may be taxed when received. A kept deposit or no-show fee is treated differently by country: ask. Packages may be taxed at sale or at use. Saudi Arabia: 15% and ZATCA e-invoices; UAE 5%.
 
-### US sales tax on services
-- Most states do NOT tax personal services (haircut, massage).
-- Some do (Hawaii, New Mexico, South Dakota, West Virginia, others varying).
-- Memberships + retail product sales bundled in: usually taxable.
-- Use a tax service.
+## Keep
 
-### GCC (KSA / UAE)
-- VAT applies (5% UAE, 15% KSA).
-- E-invoicing requirements (KSA ZATCA).
-
-## Industry-specific
-
-### Healthcare
-- HIPAA (US) — see above.
-- State medical board rules — provider licensure verification at booking.
-- Telehealth: different rules per state for cross-state video visits.
-- Controlled-substance prescribing requires in-person OR DEA-registered telehealth.
-- No-show notification regulations (some states regulate medical no-show fees).
-- Mental health: stricter consent + privacy.
-
-### Personal services / beauty (salon, spa)
-- State licensure of operators (cosmetology license).
-- Sanitation reporting (post-COVID, often required).
-- Allergy / patch-test records (waxing, hair color) — keep for liability defense.
-- Minor consent (under-18 service in some states requires parental consent).
-
-### Fitness
-- Waiver / liability release at signup.
-- Trainer certification verification.
-- Membership cancellation laws (most states have specific rules: written notice, refund of pre-paid).
-- "Health Spa Act" in some states (Texas, Florida) regulates fitness contracts.
-
-### Restaurants
-- ADA accessibility for booking site.
-- Allergen info disclosure on menu.
-- Reservation deposit law (varies).
-
-### Legal services
-- ABA Model Rules — confidentiality.
-- Ethics around "intake" vs. "engagement" — intake info from prospective clients is confidential even if no engagement formed.
-
-### Childcare / education
-- Mandatory reporter laws — operator may be required to report suspected abuse.
-- Vaccination records (some states).
-
-### Cannabis / restricted services (where legal)
-- State-specific regulation — age verification at booking.
-- ID check at appointment.
-
-### Adult services
-- Many platforms ban; if allowed locally, KYC + age + payment-processor restrictions are intense.
-
-## Accessibility
-
-- WCAG 2.2 AA — booking form keyboard accessible, screen-reader friendly.
-- Color-only state indicators forbidden.
-- Date pickers a notorious accessibility hole — test with NVDA/VoiceOver/JAWS.
-- ADA Title III applies to booking websites in US.
-- EAA (EU, June 2025): public-facing booking apps in scope.
-
-## Data retention
-
-| Record | Retention | Reason |
-|---|---|---|
-| Bookings (financial) | 7-10 years | Tax + audit |
-| Cancelled / no-show records | 1-3 years | Pattern detection, customer service |
-| Customer notes (non-medical) | Until account deletion + 1 year | GDPR + customer service |
-| Medical / health notes | Per local healthcare law (often 5-15 years) | Healthcare retention |
-| Audit logs (PHI access) | 6 years (HIPAA) | Regulatory |
-| Audit logs (general) | 1-3 years | Operational |
-| Recordings (if any) | Per local consent law | Wiretap / two-party consent states |
-| Payment data | NEVER store PANs; retention of tokens per provider | PCI |
-
-## Insurance
-
-- General liability — slip-and-fall in physical location.
-- Professional liability / E&O — service errors.
-- Cyber — PII / health data breach.
-- Workers' comp — staff injuries.
-
-## Common compliance gaps in v1
-
-- Cancellation fee policy buried in T&Cs only — not displayed at booking → unenforceable + chargebacks.
-- SMS reminders without opt-in flow → TCPA class action.
-- Healthcare bookings without HIPAA hosting / BAA → HHS investigation + fines.
-- Booking confirmations to customer's email + name in subject → some workplaces flag as PHI exposure.
-- Waiver / consent missing in fitness / beauty / spa → liability exposure.
-- Voicemail reminders revealing diagnosis ("This is reminding you of your colonoscopy tomorrow") → HIPAA breach.
-- Automated reminders skipping consent on dynamic content → TCPA penalty class.
-- Calendar sync sending PHI to providers without BAA → HIPAA breach by act of integration.
-- Minor consent absent → state law violations.
-- Membership auto-renewal without ROSCA-compliant disclosure → state subscription law.
-- "Up-front payment, refund less fee" without clear refund timing → consumer-protection complaints.
-- Stored payment for "convenience" without explicit opt-in → state privacy + EU dark-pattern fines.
-- TZ display bug serving customer in operator TZ → no-shows blamed on the customer (real cause: bad UX).
+Money records 6 to 10 years. Cancelled bookings and notes: as short as the purpose allows. Medical records: by health law.

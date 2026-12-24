@@ -497,7 +497,7 @@ unset _llm_pkg _llm_py _llm_go _llm_roots _d _f
 # paid_api_detected — the product calls a dependency billed per call, message, token or lookup.
 # finops IR-7 (batch 8, 2026-10-19): the finops pack was gated on infrastructure-as-code only, so a
 # repo whose spend is an LLM gateway, an SMS provider or a geocoder — and has no Terraform — never
-# got `spend-path-scan`. MEASURED on a read-only real monorepo (spend-path-scan § Measured): 0 paid SDK
+# got `spend-path-scan`. MEASURED on a read-only real monorepo (benchmarks/README.md): 0 paid SDK
 # imports, and 6 third-party services reached only by configured `*_BASE_URL` names, the model
 # gateway among them.
 # Four lanes, the same inventory `spend-path-scan` § 0 builds, every one anchored:
@@ -538,7 +538,7 @@ unset _paid_pkg _paid_py _paid_go _paid_roots _paid_host _paid_env _d _f
 # signal at all, so setup never suggested it (algorithms eval O-4, 2026-10-19). The old numeric
 # gate was a WORD regex over source and matched 3,574 files — about 30 % — of a CRUD monorepo with
 # no numeric code; this one is anchored: a numeric, geo or sketch
-# library as a manifest dependency (numeric-stability-scan grep G1, algorithm-contract-scan grep 0b),
+# library as a manifest dependency (numeric-stability-scan group G1, algorithm-contract-scan group 0b),
 # PostGIS or a spatial column in SQL, or a probabilistic-structure command in source. Map RENDERING
 # libraries (leaflet, mapbox-gl) do not count: a map on a page is not geodesy. A suggestion only —
 # run-preflight prints it, nothing installs the pack.

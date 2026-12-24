@@ -1,6 +1,6 @@
 ---
 name: logging
-description: Cross-cutting rules for what is written to logs — content, correlation, volume and cost
+description: Cross-cutting rules for what is written to logs; content, correlation, volume and cost
 kind: rule
 concern: C5
 ---
@@ -9,49 +9,27 @@ concern: C5
 
 ## Hard rule
 
-Every log line MUST be answerable on four counts: **what is in it**, **who can read it**, **what
-it costs**, and **how it joins to the rest of the request**. A log with none of these is a
-liability that grows at the rate of traffic. Logs are a data store with no schema, no retention
-policy and, usually, the widest read access in the company.
+For every log line: **what is in it, who can read it, what it costs, how it joins the rest of the request**. No personal data, secret, token or user text goes in whole; the log store is no more open than the database; busy paths are sampled; every boundary carries a correlation id. C3 Observability asks whether you can tell it broke.
 
-## Why this concern had no home
+## What to look for, by surface
 
-The repo already extracts *logger identity* — which library, which transport — in
-`_extracted-codebase.md § 8`. Nothing reviewed **what is logged**. That is the gap the plan's own
-Phase 4 list arrived at independently, and it had no home because concerns had no directory.
-
-Distinct from **C3 Observability**, which asks *can you tell it broke*. Logging asks the narrower
-question of what the lines themselves contain and cost.
-
-## Per-surface fingerprints
-
-| Surface | What ends up in the log | Typical finding |
-|---|---|---|
-| `file-upload` | filenames, paths, and sometimes content | user-supplied filenames logged unescaped — log injection; full paths reveal storage layout |
-| `media-processing` | transcoder stderr, EXIF dumps | GPS coordinates from EXIF logged during processing; ffmpeg command lines carrying signed URLs |
-| `multi-tenant` | the tenant anchor, or its absence | logs carry no tenant id, so an incident cannot be scoped to a tenant; or logs are pooled so one tenant's support read exposes another's |
-| `notifications` | full message bodies and recipients | the entire rendered email or SMS body logged on send, including whatever PII the template merged in |
-| `rate-limiting` | every rejected request | a 429 storm logs one line per rejection, so the incident that triggers the limiter also floods the log bill |
-| `scheduling` | attendee lists and appointment subjects | subjects logged verbatim, carrying health or legal context in a store with wide read access |
-| `search` | raw query strings | user queries logged in full — among the most sensitive text a user ever types |
-
-## The four questions, as a checklist
-
-| Question | Finding when unanswered |
+| Surface | The fault |
 |---|---|
-| **What is in it** | PII, secrets, tokens, or user content logged verbatim |
-| **Who can read it** | log store has broader access than the database it describes |
-| **What it costs** | per-request debug logging left on; no sampling on high-volume paths |
-| **How it joins** | no correlation id at boundaries, so a request cannot be reassembled across services |
+| `file-upload` | file names logged unescaped, so lines can be forged; full storage paths |
+| `media-processing` | location data and signed links in tool output |
+| `multi-tenant` | no tenant id on the line, or one tenant's support staff reading another's |
+| `notifications` | whole message bodies and recipients |
+| `rate-limiting` | one line per refusal, so a flood floods the log bill |
+| `scheduling` | subjects and attendees, with health or legal context |
+| `search` | whole user queries |
 
-## Per-`project_kind` rendering
+## The usual miss, by kind of project
 
-| Concern shape | `server` | `browser` | `mobile` | `cli` |
-|---|---|---|---|---|
-| **Where it lands** | a shipped log store with wide read access | the user's console, and any error-reporting SDK | device logs readable by other tooling, plus crash reports | stdout/stderr, and whatever CI archives |
-| **The classic miss** | request/response bodies logged wholesale | `console.log` of an auth response left in prod | a token in logcat; PII in a crash breadcrumb | secrets echoed by a verbose flag, captured in CI logs forever |
+- **`server`**: request and response bodies logged whole
+- **`browser`**: an auth response in `console.log`
+- **`mobile`**: a token in the device log, personal data in a crash report
+- **`cli`**: secrets printed by a verbose flag and kept by CI
 
-## Closure verbs
+## Fixes
 
-`redact-field` · `sample-high-volume` · `add-correlation-id` · `escape-user-input` ·
-`narrow-log-access` · `drop-body-logging`
+Redact · sample · add the correlation id · escape user text · narrow access · stop logging bodies.

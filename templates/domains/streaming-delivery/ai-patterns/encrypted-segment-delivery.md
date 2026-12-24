@@ -4,119 +4,71 @@ description: "Pattern: Encrypted-segment delivery & decryption — entitlement-g
 
 # Pattern: Encrypted-segment delivery & decryption
 
-> **Hard rule** — Encryption only protects content if the **key path is authorized**. Every key/license/playback-token request is gated on a per-viewer entitlement check for *that* content; keys come from a KMS, never from code/manifest/log/public-object; and when the **server** decrypts, the cleartext is ephemeral and never reaches a public bucket or shared CDN. Clear-key or a static shipped key in production is obfuscation, not protection.
+**Use it** when titles are paid, licensed or private, and segments pass through a CDN.
 
-## Why
+**Not** for public video, and not in place of access checks: with an open key address, encryption only adds a step.
 
-The segments can sit on any CDN — they're ciphertext. The entire security of the system collapses to one question: **who can get the key?** The classic failure isn't weak crypto, it's an open `GET /keys/:id` that hands the AES key to anyone who read the manifest. Encryption then just adds a step to ripping. So this pattern is 10% crypto and 90% **authorization + key custody + cleartext containment**.
+## Choose
 
-## Decision: where does decryption happen?
+| | Gives | Costs |
+|---|---|---|
+| Signed links only | stops strangers | anyone with a link, until it ends |
+| HLS AES-128 | a stolen file is useless without the key | a paying viewer can read the key |
+| DRM: Widevine, PlayReady, FairPlay | key stays inside the device's protected part | licence service, device tests, fees |
+| Server decrypts and serves | for old encrypted sources | your server carries the video and its risk |
 
-```
-A. Client/player decrypts (preferred for scale)
-   server packages encrypted segments + serves an AUTHORIZED key/license endpoint;
-   player (hls.js / native CDM) fetches key → decrypts locally. Server never sees cleartext.
+One encrypted copy can serve all three DRM systems (CMAF with `cbcs`). Check older Widevine and PlayReady devices: some know only `cenc`.
 
-B. DRM (Widevine / PlayReady / FairPlay, CENC cbcs/cenc)
-   player's CDM requests a license from YOUR license endpoint (authorized);
-   CDM decrypts in a secure path. Strongest; the key never leaves the CDM.
-
-C. Server decrypts (ingest-then-reserve)
-   server holds keys, decrypts encrypted source segments, re-serves.
-   ONLY safe if cleartext is contained (below). Most dangerous to get wrong.
-```
-
-Whichever model(s) you run, the **entitlement gate** and **key custody** rules are identical.
-
-## The entitlement gate (the one that actually matters)
+## Example: the key endpoint (AES-128)
 
 ```ts
-// src/modules/streams/keys/key.controller.ts
-// HLS AES-128: the manifest's EXT-X-KEY URI points HERE. This endpoint is the lock.
+// #EXT-X-KEY:METHOD=AES-128,URI="https://api.example.com/keys/7f3c"      no IV: sequence number is used
 async function deliverKey(req: Request, res: Response) {
-  const viewer  = await authn(req);                                   // 1. authenticated?  (401 if not)
-  const { contentId, keyId } = parseSignedKeyToken(req);              // 2. token is signed, content+viewer-scoped, short-lived
-  if (!await entitlements.canWatch(viewer.id, contentId)) {           // 3. ENTITLED to THIS title? (sub active / purchased / geo / age)
-    return res.status(403).end();                                     //    auth ≠ authz — this check is the whole point
-  }
-  await keyAccessLog.record(viewer.id, contentId, keyId, req.ip);     // 4. audited (mass pulls = ripping signal)
-  const key = await kms.decryptDataKey(keyId, { contentId });         // 5. key from KMS, scoped, NEVER from code/manifest
-  res.setHeader('Cache-Control', 'no-store');                         // 6. never cache a key response
-  res.setHeader('Content-Type', 'application/octet-stream');
-  return res.end(key);                                                // 16 raw bytes for AES-128, over TLS only
+  const session = await playback.verify(req);              // cookie or short token; 401 if none
+  const key = await keys.find(req.params.keyId);           // the record says which title it opens
+  if (!key || key.titleId !== session.titleId) return res.status(404).end();
+  const right = await rights.check(session.viewer, key.titleId, { country: countryOf(req.ip) });
+  if (!right.ok) return res.status(403).end();
+  await limiter.take(`keys:${session.viewer.id}`);         // many titles in minutes: copying
+  audit.add({ viewer: session.viewer.id, title: key.titleId, key: key.id, ip: req.ip });
+
+  const bytes = await kms.unwrap(key.wrapped, { titleId: key.titleId });
+  res.set({ 'Cache-Control': 'no-store', 'Content-Type': 'application/octet-stream' });
+  return res.end(bytes);                                   // 16 bytes
 }
 ```
 
-The manifest references it — note the key URI is an **endpoint**, not a bucket object:
+- The CDN must not cache this path, whatever its default.
+- Safari's own player does not let you add headers to the key request: use a cookie, or a short token in the address (then keep it out of logs).
+- Cross-origin: the same allow rules here as on the segments.
 
-```m3u8
-#EXT-X-KEY:METHOD=AES-128,URI="https://api.example.com/v/streams/key?kt=<signed-token>",IV=0x<unique-per-segment-or-sequence>
-#EXTINF:6.006,
-seg-00000.ts
-```
+## DRM
 
-## Per-scheme specifics
+- The licence request passes through **your** endpoint, which checks the same right, then calls the provider with rules for this viewer: how long, offline or not, which quality on which security level.
+- HLS marks FairPlay with `METHOD=SAMPLE-AES` and `KEYFORMAT="com.apple.streamingkeydelivery"`. `SAMPLE-AES-CTR` is for `cenc` content, not FairPlay.
+- Packager and licence service know the real key: guard both, and send keys between them through the provider's exchange format, not by hand.
+- Separate keys for high quality and for sound, so a weak device never receives the HD key.
+- Test on real devices. A browser that plays says little about a television.
 
-- **HLS AES-128** — full-segment AES-128-CBC. `EXT-X-KEY:METHOD=AES-128,URI=...,IV=...`. IV unique per key (or `IV = media sequence` convention). Key = 16 bytes from KMS. Simplest; key endpoint authz is everything.
-- **SAMPLE-AES** — sample-level AES (audio/video samples encrypted, container intact). `METHOD=SAMPLE-AES`. The Apple path toward **FairPlay** (`METHOD=SAMPLE-AES-CTR` + `com.apple.fps` key format → license, not raw key).
-- **CENC (DASH/CMAF)** — Common Encryption (`cenc` AES-CTR or `cbcs` AES-CBC) in the `.mpd` `<ContentProtection>`; one ciphertext, multiple DRMs. Player CDM requests a license from your **license server** (Widevine/PlayReady/FairPlay), which runs the SAME entitlement gate before issuing. The content key is wrapped for the CDM; it never appears in cleartext server-side.
-- **Clear-key / custom** — EME `org.w3.clearkey` or a homegrown scheme. **Dev/test only.** A static or client-derivable key is unprotected; document it as such and never ship it as "DRM".
-
-## Server-side decryption containment (model C)
+## When the server decrypts
 
 ```ts
-// src/modules/streams/decrypt/segment-decrypt.service.ts
-// Used when the server ingests ENCRYPTED source and must decrypt before (re)serving.
-async function serveDecryptedSegment(viewer, contentId, segRef, res) {
-  if (!await entitlements.canWatch(viewer.id, contentId)) return res.status(403).end(); // same gate
-
-  const key       = await kms.decryptDataKey(segRef.keyId, { contentId });  // ephemeral, in memory
-  const cipher    = await privateOrigin.readToBuffer(segRef);               // ciphertext from PRIVATE store
-  const cleartext = aes.decrypt(cipher, key, segRef.iv);                    // in-memory buffer
-
-  res.setHeader('Cache-Control', 'private, no-store');                      // NEVER shared-CDN-cache cleartext
-  res.setHeader('Content-Type', 'video/mp2t');
-  res.end(cleartext);                                                       // over authorized + TLS channel only
-  // do NOT write cleartext to the public bucket; if persisting, RE-ENCRYPT at rest.
-  wipe(key); wipe(cleartext);                                               // best-effort scrub scratch/buffers
-}
+if (!(await rights.check(viewer, seg.titleId)).ok) return res.status(403).end();
+res.set({ 'Cache-Control': 'private, no-store', 'Content-Type': 'video/mp2t' });
+await pipeline(origin.read(seg), createDecipheriv('aes-128-cbc', await kms.unwrap(seg.key), seg.iv), res);
 ```
 
-Containment rules for model C: cleartext is **ephemeral** (memory/scratch, wiped); served only over an **authorized + TLS** channel with `private, no-store`; **never** written to a public bucket or cached on a shared CDN; if cached at all, only in a per-viewer private cache; **re-encrypt** for any at-rest copy.
+Stream it: no temporary file, no shared cache, no write to a bucket. Do not clear a buffer you just handed to the response; it may not be sent yet.
 
-## Key management
+## Keys
 
-- Keys + license secrets in **KMS / Vault / secret manager**, fetched at request time, **scoped per content** (and per tenant where multi-tenant). Never in code, env-in-repo, the manifest, or a log.
-- **Rotate** keys per content + on a schedule + immediately on entitlement revocation / suspected leak.
-- Key responses `no-store`; key files (if any) only behind signed, short-lived, unguessable URLs — never a public/long-cache object.
-- **Audit** every key/license issue (viewer, content, ip, time); **rate-limit** + anomaly-watch (a viewer pulling every key in the catalog is ripping).
-- Bind to a **playback session token** so manifest → segment → key are correlatable and revocable mid-stream.
+- One per title at least; for live, a new one every so often.
+- Wrapped by the key service, used by one role, every use recorded there.
+- **A viewer cancels**: their session is not renewed. **A key leaks**: encrypt that title again with a new key and remove the old copies from the CDN. These are different events.
 
-## Common mistakes
+## Prove it
 
-### Open key endpoint
-`GET /keys/:id` returns the key with no authn/authz. The single most common total bypass — encryption becomes decorative. Fix: the entitlement gate above.
-
-### Auth without entitlement
-Endpoint checks the session but not whether the viewer may watch *this* title → any logged-in user pulls any key. Fix: `entitlements.canWatch(viewer, content)`.
-
-### Key in the manifest / repo / log / public bucket
-`URI="https://cdn/keys/abc.key"` on a public bucket, a key committed to the repo, or `logger.debug('key', key)`. Any of these = the key is public. Fix: KMS + authorized endpoint + no-log.
-
-### Cleartext on the CDN (model C)
-Server decrypts, writes the `.ts` back to the same public bucket, returns a "signed" URL the CDN caches publicly → the decrypted asset is world-readable. Fix: `private, no-store`, never a public/shared cache, re-encrypt at rest.
-
-### Clear-key / static key in prod
-One shipped key for the whole catalog, or `org.w3.clearkey` with the key in the page → one extraction unlocks everything. Fix: real per-content keys via an authorized endpoint, or DRM.
-
-### Reused / predictable IV
-Same IV across segments under one key weakens CBC. Fix: unique IV per segment (or the documented sequence-number convention).
-
-### No revocation / rotation
-A leaked key is valid forever; a cancelled subscriber keeps watching. Fix: session-bound tokens, key rotation, revocation on entitlement change.
-
-## Cross-references
-- `<patterns-path>/adaptive-streaming-delivery.md` — the manifest/segment/byte-range delivery this encryption layers onto (incl. CORS on the key endpoint).
-- `<rules-path>/streaming-delivery-discipline.md` — the must/must-not enforced here.
-- `<rules-path>/auth-flow.md` — the entitlement/authorization primitives the key gate calls.
-- `<rules-path>/media-processing-discipline.md` — the packaging/encryption step (during transcode) that produced these encrypted segments.
+- Key address with no session, another viewer's, one for another title, one just cancelled, from a blocked country: refused each time.
+- Ask twice through the CDN: the second is not from cache.
+- Search logs and traces of a full playback for the key and token: nothing.
+- Download the segments alone: they do not play.
