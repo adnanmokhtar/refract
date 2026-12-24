@@ -15,6 +15,8 @@ the machine's swap filled, and a one-minute check took fourteen.
   `CLAUDE_TEST_LANE_SHORT=1`, in places of its own (`CLAUDE_TEST_LANE_CHECKS`, default 2). It never waits for a suite.
 - **`/task`**: several test files are one command, and the branch for a second target is merged once, after the review.
 - **`code-reviewer`** asks what a record carried when it changes kind: three readers had missed the stock's worth.
+- **Builders of one change write, and one check runs** (`agent-fanout.md`, `/task`, `/add-feature`): on the same card four
+  builders spent more time running tests against each other than writing, and the joined check then ran those tests again.
 
 ### Every instruction file is shorter, and finds more (2026-12-24)
 

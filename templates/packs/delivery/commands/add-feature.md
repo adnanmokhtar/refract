@@ -114,6 +114,8 @@ again at `Sensitive`. It opens no run. It grew while you build: take the next si
    says. Its run-folder steps for `/add-feature` are the full path's.
 2. The test first, one per line of `Done when`, each refusal included: it fails for the reason asked. Then the least code
    that passes. Tick each step as it is done. Commit as you go.
+   Slices built side by side: each builder writes its code and tests and hands over; you run the one check below when all are in
+   ([`agent-fanout.md`](../../../snippets/agent-fanout.md) § *Builders of one change write*).
 3. While coding run only the test in hand. When the code is whole, once: `.claude/testing.json` `card`, else the touched
    packages' type check, the touched files' lint and tests and the whole-tree rules; with
    `python3 .claude/scripts/standards-check.py . --changed=<base>`, whose `OPEN` lines are fixed. `--test=<level>`:
