@@ -16,6 +16,8 @@ once, silently (2026-12-23):
     running holds it: a card that ended at 03:18 was seen at 06:00. So the transcript is read as well.
   * a session resumed while its process was still going down became a COPY under a new id. So the resume
     waits until the process is gone.
+  * a session was listed as working with no process and no transcript: it had never begun, and nothing ended the
+    wait (2026-12-25). So one that has neither two minutes after it was opened is told.
   * what the session is told (nobody answers, repair your own locked test, one round and one reader) was retyped
     each time, and differed. So the opening line is here.
 
@@ -35,6 +37,7 @@ import sys
 import time
 
 TAIL = 400_000                                                      # bytes of a transcript that hold its last turn
+UNBORN = 120                                                        # seconds a session has to begin
 OPENING = ("/task {ref}{words} This session is the card's own: build this one card here and open no session. "
            "Nobody is watching to answer: settle every technical point yourself, and hold back only the piece a business "
            "question changes. Open the PR into the branch you were cut from only; the session that opened you joins the "
@@ -109,6 +112,8 @@ def why_over(known, ident, quiet):
     if state != "working":
         return state or "ended"
     path = transcript(row)
+    if not path and not row.get("pid") and time.time() - row.get("startedAt", 0) / 1000 > UNBORN:
+        return "never started (no process, no transcript): stop it and open the card again"
     return "its last turn is over (still listed as working)" if path and turn_over(path, quiet) else None
 
 

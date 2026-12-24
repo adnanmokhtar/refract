@@ -6,6 +6,11 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A card's session that never began is told (2026-12-25)
+
+`card-sessions.py open` printed an id, and `claude agents` listed it as working, but the session had no process and no transcript. The wait
+would have lasted for ever. `wait` now ends on such a session two minutes after it was opened and says to open the card again.
+
 ### Every instruction file read again, one by one (2026-12-24)
 
 Fourteen readers read every page whole, outside the archive: agents, commands, skills, rules, patterns, domains, snippets, phases and docs.
