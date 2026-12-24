@@ -202,6 +202,7 @@
 .claude/hooks/post-commit-learn.sh  7975757cf4b8ce79187ed45cdd9c049679a327cff561d80021e104bafb5810ca
 .claude/hooks/post-commit-learn.sh  be93eb042d26feede649ac40ec5e511cf6de8c953bec4e02cfd1ba9af8ebbe78
 .claude/hooks/post-edit-check.sh  05d7640555da9b4ad8add451385c2efd785398a66585b3aa5568173a417fb490
+.claude/hooks/post-edit-check.sh  3dbdfcf12ca65db0bd91f3c85dc3f5d23715cb92d5a0d7dc1a99930bbbbb6023
 .claude/hooks/post-edit-check.sh  506cc1e711b16ec8dea48dbdd16a26f28b547de60beba56db68bdde484c578a4
 .claude/hooks/post-edit-check.sh  d26c584d1c1bbe8bcebbdf998a8ad3717b1d4773dd9c3d09ac684ed0a82ccdb6
 .claude/hooks/post-edit-check.sh  e15c30f31a3fad499c94ca016d8e427c9d7fd032a8973c6bb519146b715beb0c

@@ -17,6 +17,9 @@ the machine's swap filled, and a one-minute check took fourteen.
 - **`code-reviewer`** asks what a record carried when it changes kind: three readers had missed the stock's worth.
 - **Builders of one change write, and one check runs** (`agent-fanout.md`, `/task`, `/add-feature`): on the same card four
   builders spent more time running tests against each other than writing, and the joined check then ran those tests again.
+- **`post-edit-check.sh` skips the linter where `testing.json` names a `card` check**, which lints every changed file once.
+  Started per edit it took 6 to 12 seconds each time: 22 minutes over the 208 edits of one large card.
+- **`/task` and `/add-feature` run the whole-tree rules when the first slice exists**, so a rule is met before the rest is written.
 
 ### Every instruction file is shorter, and finds more (2026-12-24)
 

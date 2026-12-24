@@ -116,10 +116,11 @@ again at `Sensitive`. It opens no run. It grew while you build: take the next si
    that passes. Tick each step as it is done. Commit as you go.
    Slices built side by side: each builder writes its code and tests and hands over; you run the one check below when all are in
    ([`agent-fanout.md`](../../../snippets/agent-fanout.md) § *Builders of one change write*).
-3. While coding run only the test in hand. When the code is whole, once: `.claude/testing.json` `card`, else the touched
-   packages' type check, the touched files' lint and tests and the whole-tree rules; with
-   `python3 .claude/scripts/standards-check.py . --changed=<base>`, whose `OPEN` lines are fixed. `--test=<level>`:
-   [`test-level.md`](../../../snippets/test-level.md). The wider suite is the release's.
+3. While coding run only the test in hand. The project's whole-tree rules run once more, alone, when the first slice's
+   files exist: a rule met early shapes the rest, met at the end it is a second round. When the code is whole, once:
+   `.claude/testing.json` `card`, else the touched packages' type check, the touched files' lint and tests and the
+   whole-tree rules; with `python3 .claude/scripts/standards-check.py . --changed=<base>`, whose `OPEN` lines are fixed.
+   `--test=<level>`: [`test-level.md`](../../../snippets/test-level.md). The wider suite is the release's.
 4. Try it as its user. A screen is opened and its picture kept.
 5. In the same commits: a changed business rule, in `ai/business-rules.md` and `ai/business-rules-history.md`; a new module,
    in `ai/modules.md`; a shared unit another command halted for, declared (`decide-before-change.md` § 10).
