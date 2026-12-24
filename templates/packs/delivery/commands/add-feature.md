@@ -70,7 +70,7 @@ Came back: no
 | line | a text, a colour, a clear condition | nothing | nobody: you try it |
 | small | one known place | a plan of a few lines | `code-reviewer` |
 | medium | one feature in several places | `Where it reaches`, the plan | `code-reviewer`; `ui-reviewer` when a screen changes |
-| large | a system, or a rule that meets many others | the same, in slices that each work alone; `plan-critic` reads it | as medium, once, on the whole |
+| large | a system, or a rule that meets many others | the same, in slices that each work alone; `plan-critic` reads it | as medium, with two `code-reviewer`s: named areas, and every other file |
 
 **Sensitive** only when it alters a figure of money, who may do what, or the database's shape: `money — <which figure>`,
 `permission — …`, `schema — …`, and one more reader: `domain-model-auditor`, `security-auditor`, `schema-reviewer`.

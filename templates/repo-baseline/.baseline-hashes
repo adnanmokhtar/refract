@@ -78,6 +78,7 @@
 .claude/commands/fix-bug.md  56566e124812581843bc3547909fc860e399675297ecd51a14630599cfb03154
 .claude/commands/fix-bug.md  59acb22daa67dc568563eb91e3e06e98ce96d8a5ef1b9700f2e6695a4f94ee41
 .claude/commands/fix-bug.md  5ca405f88c6e865a1889dfd1f0fe3b3d0ccc584027be3784268ce14d0906186e
+.claude/commands/fix-bug.md  5f2e92fe2ebc927cda5ccdb5c08ff76f71cda33af2e754772ea99dd82460df4b
 .claude/commands/fix-bug.md  6c9ce249a6aa87c1a9e40e2b157c2eae2159f5d6d2e3627716b97ddd215e05ad
 .claude/commands/fix-bug.md  743946fd415564e2b55cefb5954daddaae18d26146f3cc69bc6008a6b8865dda
 .claude/commands/fix-bug.md  788f88caf999af77c0d977ba977f0fa422d9716a09b0adbffa94e5ed9925521e
@@ -285,6 +286,7 @@
 .claude/rules/code-quality.md  c1b7ec0c83250b24da184a71620114ca95843597ed321bfa48638c2542d100f4
 .claude/rules/code-quality.md  e2612f8507c90a54964ab7de9c2aa9a760e3d71fb40fd5073602cd0322bdb1ab
 .claude/rules/code-quality.md  f54dc448c021492655aa73d5310b99b42f720f2dcaf859b10b4b0e7a35bdfb2f
+.claude/rules/engineering-baseline.md  28909e2a522eaf530ebbe39cd272137c652a5c656ca21544c998fcc052873929
 .claude/rules/engineering-baseline.md  6880e785f40e58679e680dc190da3544c79262672ac570da521a00b6d9a30ddb
 .claude/rules/engineering-baseline.md  68cbe8121fe69cc4dfe3385de241780b7120501681aa1b8c03626cdb2383067c
 .claude/rules/engineering-baseline.md  bbc685b9a5e09f9fdf5d8d6df4b2823adb067043dd1df267307bd295ea5e2a39
@@ -910,6 +912,7 @@
 .claude/templates/snippets/standards-gate.md  4b3235547298e86f05df230955c508ecd5f86efb7d680dad2486fee77202389c
 .claude/templates/snippets/standards-gate.md  762d47d0be31c7998872e141bbc743f6ba7c1a3be5b63d394a8e783309fa3123
 .claude/templates/snippets/standards-gate.md  b20fa00d978b6c64fc1ccab7f8994582e0086e1b9382bf7e8c79cca299e92a6c
+.claude/templates/snippets/standards-gate.md  bebe6bb53f606e31316726989ccbfe0932d1b42430d51bb8cb5ebf97af253738
 .claude/templates/snippets/standards-gate.md  d7376c69bda562934ae54ed5051df660e7e9375b04de47cba92a56deba699b05
 .claude/templates/snippets/standards-gate.md  dc9dceaf19249dab93fd6610bbe057480a50116b305e1678c7a4fce389ea6dd6
 .claude/templates/snippets/standards-gate.md  f0d764162fce02a289003df530702775369f0bbb9e2b83cd6bb190d0eda37603

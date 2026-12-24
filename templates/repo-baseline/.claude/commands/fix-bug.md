@@ -33,7 +33,7 @@ The cause, a failing test, the fix everywhere it lives, one review. **This page 
 | line | a wrong text, value or clear condition, in one place | nothing | nobody: you try it |
 | small | one known place | cause and fix, in a few lines | `code-reviewer` |
 | medium | one cause in several places or layers | the same, and the places | `code-reviewer`; `ui-reviewer` when a screen changes |
-| large | a shared library, a race, a rule that meets many others | the same, in slices that each work alone; `plan-critic` reads it | as medium, once, on the whole |
+| large | a shared library, a race, a rule that meets many others | the same, in slices that each work alone; `plan-critic` reads it | as medium, with two `code-reviewer`s: named areas, and every other file |
 
 **Sensitivity is separate.** Does the fix alter a figure of money, who may do what, or the database's shape? Only then
 `Sensitive: money — <which figure>` (or `permission`, `schema`) and one more reader, at any size:
