@@ -38,7 +38,7 @@ A named lens (§ Lenses) is opened first; where it differs, it replaces § Diagn
 
 1. The card's file (`Done when`, `Where it reaches`), else `requirements.md`, else the card and its spec
    files. None: open the report with `spec: not read — <why>`.
-2. `CLAUDE.md`, `.claude/rules/`, `ai/conventions.md`, `ai/_convention-cheatsheet.md`, `ai/status.md`. Cite the line of a broken rule.
+2. `CLAUDE.md`, `.claude/rules/`, `ai/conventions.md`, `ai/_convention-cheatsheet.md`, `ai/status.md`. Cite a broken rule's line.
 3. Every line of the diff, the file around it, its callers, one or two siblings. Name what you skipped.
 4. The row of this diff's stack in [`code-reviewer-stacks.md`](../../../snippets/code-reviewer-stacks.md).
 
