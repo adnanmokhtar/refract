@@ -54,6 +54,7 @@ The brief names a lens (§ Lenses): open it first. Where it differs, it replaces
 4. Who uses what it changed? `grep` every changed function, route, field, column, key and event.
 5. Did it reach every place? "X is a kind of Y": `grep` where Y appears (prices, prints, filters, reports,
    exports, permissions, notifications, API, every portal and role). A missed place is a finding unless the spec exempts it.
+   Kind changed: do stock, cost, links follow?
 6. What does the spec ask that is not here? One row per line, as in `Spec coverage`. "Not done", "left out", "later"
    or "out of scope" in the PR text or notes is a question.
 

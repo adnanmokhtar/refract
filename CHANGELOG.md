@@ -6,6 +6,16 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Type checks take turns, and one card's checks repeat less (2026-12-24)
+
+One large card took 290 minutes, more than a third of it its own checks. Nine type checks ran at once from sessions side by side,
+the machine's swap filled, and a one-minute check took fourteen.
+
+- **`test-lane.sh` queues a type check** (`tsc`, `vue-tsc`, a `typecheck` script), and any short check started with
+  `CLAUDE_TEST_LANE_SHORT=1`, in places of its own (`CLAUDE_TEST_LANE_CHECKS`, default 2). It never waits for a suite.
+- **`/task`**: several test files are one command, and the branch for a second target is merged once, after the review.
+- **`code-reviewer`** asks what a record carried when it changes kind: three readers had missed the stock's worth.
+
 ### Every instruction file is shorter, and finds more (2026-12-24)
 
 The Markdown under `commands/` and `templates/` went from 4.0 million words to 1.4 million. Each of the 23 packs that audit

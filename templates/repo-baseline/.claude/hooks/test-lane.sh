@@ -7,11 +7,16 @@
 # the defect was that nothing made them take turns. Writing and editing parallelise well. Full
 # suites do not: they compete for the same RAM, and a starved suite is slower than a queued one.
 #
+# A TYPE CHECK TAKES A TURN TOO, in a lane of its own. One takes a minute and gigabytes; nine at once,
+# from sessions side by side, filled a 24 GB machine's swap and each took fourteen minutes. Queued
+# behind the suites it would wait half an hour instead, so a type check, and any short check started
+# with CLAUDE_TEST_LANE_SHORT=1, waits only on the checks before it.
+#
 # Three modes, one file:
 #
-#   (no args)  PreToolUse hook on Bash, payload on stdin. Blocks a full-suite or e2e command that
+#   (no args)  PreToolUse hook on Bash, payload on stdin. Blocks a full-suite, e2e or type-check command that
 #              is not going through the lane, and says how to re-run it. Light runs pass
-#              untouched: one named test file, a type-check, a lint. Exit 2 = block, 0 = allow.
+#              untouched: one named test file, a lint. Exit 2 = block, 0 = allow.
 #
 #   run <cmd>  Waits for a free slot in the machine-wide lane, runs <cmd>, releases the slot, and
 #              exits with <cmd>'s status. Pass ONE quoted string when the command has `&&`, pipes
@@ -46,6 +51,8 @@
 # Env:
 #   CLAUDE_TEST_LANE_DIR    lane directory (default /tmp/claude-<uid>/test-lane)
 #   CLAUDE_TEST_LANE_SLOTS  concurrent heavy runs allowed (default 1; raise on a big machine)
+#   CLAUDE_TEST_LANE_SHORT  1 = a check of about a minute: it takes a place among the short checks
+#   CLAUDE_TEST_LANE_CHECKS short checks allowed at once, beside the heavy runs (default 2)
 #   CLAUDE_TEST_LANE_WAIT   seconds `run` waits for a slot before giving up with exit 75
 #                           (default 0 = wait as long as it takes)
 #   CLAUDE_TEST_LANE_MIN_FREE  free-memory floor, in percent, below which `run` stops its command's
@@ -64,6 +71,9 @@ LANE_DIR="${CLAUDE_TEST_LANE_DIR:-/tmp/claude-$(id -u)/test-lane}"
 SLOTS="${CLAUDE_TEST_LANE_SLOTS:-1}"
 WAIT="${CLAUDE_TEST_LANE_WAIT:-0}"
 case "$SLOTS" in ''|*[!0-9]*|0) SLOTS=1 ;; esac
+CHECKS="${CLAUDE_TEST_LANE_CHECKS:-2}"
+case "$CHECKS" in ''|*[!0-9]*|0) CHECKS=2 ;; esac
+POOL=slot
 case "$WAIT"  in ''|*[!0-9]*) WAIT=0 ;; esac
 EX_BUSY=75
 EX_MEMORY=76
@@ -72,7 +82,7 @@ case "$MIN_FREE" in ''|*[!0-9]*) MIN_FREE=10 ;; esac
 CHILD=""
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 
-# ── classify: prints `e2e`, `suite`, or nothing (light / not a test run) ──────────────────────
+# ── classify: prints `e2e`, `suite`, `types` (a type check), or nothing (light / not a test run) ──
 # Split on shell operators, strip env assignments and launchers, then look at the runner and
 # whether any argument names a FILE. A directory or a name filter still runs the whole suite's
 # workers, so only a file-shaped argument makes a run light. Watch mode never exits, so it is
@@ -133,16 +143,19 @@ classify_segment() {
       case "$script" in
         ''|*watch*) return 0 ;;
         *e2e*|*playwright*|*cypress*|*integration*) echo e2e; return 0 ;;
+        typecheck|typecheck:*|type-check|type-check:*|check-types|check:types) echo types; return 0 ;;
         test|tests|t|tst|test:*|test-*|coverage) kind=suite ;;
         # `yarn jest`, `pnpm vitest run`: the "script" is a binary — classify that instead.
         *) classify_segment "$script $*"; return 0 ;;
       esac ;;
+    tsc|vue-tsc) has_arg '-w' "$@" || has_arg '-v' "$@" || has_arg '--version' "$@" || echo types; return 0 ;;
     jest|vitest|mocha|ava|jasmine|tap|phpunit|pest|rspec|pytest|py.test) kind=suite ;;
     # Monorepo task runners: the target name says what runs, whatever project or filter follows.
     nx|turbo)
       has_arg '*e2e*' "$@" && { echo e2e; return 0; }
       if has_arg 'test' "$@" || has_arg '*:test' "$@" || has_arg '*#test' "$@" || has_arg '*=*test*' "$@" \
-         || has_arg 'test:*' "$@" || has_arg '*,test*' "$@"; then echo suite; fi
+         || has_arg 'test:*' "$@" || has_arg '*,test*' "$@"; then echo suite
+      elif has_arg 'typecheck' "$@" || has_arg '*:typecheck' "$@" || has_arg 'type-check' "$@" || has_arg 'check-types' "$@"; then echo types; fi
       return 0 ;;
     # `ng test` and `karma start` watch unless told otherwise; a watcher would hold the lane forever.
     ng)
@@ -222,7 +235,8 @@ classify() {
     out=$(classify_segment "$seg")
     case "$out" in
       e2e)   verdict=e2e ;;
-      suite) [ -z "$verdict" ] && verdict=suite ;;
+      suite) [ "$verdict" = e2e ] || verdict=suite ;;
+      types) [ -n "$verdict" ] || verdict=types ;;
     esac
   done <<EOF
 $(printf '%s\n' "$cmd" | tr ';|&' '\n\n\n')
@@ -326,6 +340,9 @@ describe_slot() {
 
 acquire() {
   local cmd="$1" i slot t0 announced=0 me
+  if [ "${CLAUDE_TEST_LANE_SHORT:-0}" = 1 ] || [ "$(classify "$cmd")" = types ]; then
+    POOL=check SLOTS="$CHECKS"
+  fi
   me=$(proc_start $$)
   mkdir -p "$LANE_DIR" 2>/dev/null
   if [ ! -d "$LANE_DIR" ] || [ ! -w "$LANE_DIR" ]; then
@@ -337,7 +354,7 @@ acquire() {
   while :; do
     i=1
     while [ "$i" -le "$SLOTS" ]; do
-      slot="$LANE_DIR/slot-$i"
+      slot="$LANE_DIR/$POOL-$i"
       if mkdir "$slot" 2>/dev/null; then
         # Written aside and renamed in: a waiter must never read a half-written owner, or it sees a
         # pid with no start time and reclaims a slot whose run is alive.
@@ -354,11 +371,11 @@ acquire() {
       i=$((i + 1))
     done
     if [ "$announced" = 0 ]; then
-      echo "test-lane: waiting — the heavy-test lane is held by $(describe_slot "$LANE_DIR/slot-1")" >&2
+      echo "test-lane: waiting — the lane is held by $(describe_slot "$LANE_DIR/$POOL-1")" >&2
       announced=1
     fi
     if [ "$WAIT" -gt 0 ] && [ $(( $(date +%s) - t0 )) -ge "$WAIT" ]; then
-      echo "test-lane: gave up after ${WAIT}s; the lane is still held by $(describe_slot "$LANE_DIR/slot-1")" >&2
+      echo "test-lane: gave up after ${WAIT}s; the lane is still held by $(describe_slot "$LANE_DIR/$POOL-1")" >&2
       return "$EX_BUSY"
     fi
     sleep 1
@@ -478,14 +495,14 @@ hook() {
   case "$cmd" in *test-lane.sh*) exit 0 ;; esac
   kind=$(classify "$cmd")
   [ -z "$kind" ] && exit 0
-  case "$kind" in e2e) what="an e2e run" ;; *) what="a full-suite run" ;; esac
+  case "$kind" in e2e) what="an e2e run" ;; types) what="a type check" ;; *) what="a full-suite run" ;; esac
   quoted=$(printf '%s' "$cmd" | sed "s/'/'\\\\''/g")
   {
-    echo "Blocked by test-lane: this is $what, and heavy runs take turns — one per machine — so parallel agents cannot exhaust its memory."
+    echo "Blocked by test-lane: this is $what, and these take turns — $SLOTS heavy run(s) and $CHECKS type checks per machine — so parallel agents cannot exhaust its memory."
     echo "Re-run it through the lane (it waits for a free slot, then runs; same output, same exit code):"
     echo "  \"$SELF\" run '$quoted'"
     echo "Use run_in_background if it may wait or run longer than two minutes."
-    echo "Not gated, and still parallel: one named test file, a type-check, a lint. Prefer those while iterating; run the full suite once, before handing over."
+    echo "Not gated, and still parallel: one named test file, a lint. Prefer those while iterating; run the full suite once, before handing over."
     echo "Stop any dev server you started just to verify this change once you have your result."
   } >&2
   exit 2

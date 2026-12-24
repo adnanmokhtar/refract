@@ -41,7 +41,8 @@ Agents read, write code in their own worktree, and run what is theirs alone. The
 - run a formatter or fixer in write mode on paths outside their own change.
 
 When an agent must run something heavy, its brief gives it its own lane — a test database name, a
-port offset, `isolation: worktree` — and the run goes through `test-lane.sh`.
+port offset, `isolation: worktree` — and the run goes through `test-lane.sh`, a type check too. Several
+test files are one command: ten runners side by side take longer than one with ten files.
 
 ## Recovering a dead agent's work
 
