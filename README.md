@@ -195,7 +195,7 @@ what happened and how long it took.
 | line: a text, a colour, a clear condition | nothing | nobody: you try it |
 | small: one known place | a plan of a few lines | `code-reviewer` |
 | medium: a feature in several places | every place, role, design element and second action, then the plan | `code-reviewer`, `ui-reviewer` on a screen |
-| large: a system, or a rule that meets many others | the same in slices, read by `plan-critic` | the same, once |
+| large: a system, or a rule that meets many others | the same in slices, read by `plan-critic` | the same, with two `code-reviewer`s who share the files |
 
 Sensitivity is a separate question. A change to a figure of money, a permission or the schema adds one specialist reader and
 makes nothing bigger; a label on a money screen adds nothing. `card-file.py` reads the file before the PR opens

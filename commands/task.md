@@ -22,7 +22,7 @@ open only the section named here, only when the call needs it:
 
 ## 1. One file per card
 
-It is written once and grows; nothing else is written, no study, design, review or run file beside it. The refine
+It is written once and grows; no study, design, review or run file beside it. The refine
 starts it (`ops-local/refine/<key>/brief.md` in the main checkout, shared by `task-briefs.py`); the build moves it to the
 card's branch as `taskFile` (`.claude/task-flow.json`, else `ai/tasks/<key>.md`) and leaves in `brief.md` one line that
 names the file and the `branch:`. In the repository's language, a role for a person, no customer data.
@@ -76,7 +76,7 @@ count or a file's name.
 | line | a text, a colour, a clear condition | nothing | nobody: you try it |
 | small | one known place | a plan of a few lines | `code-reviewer` |
 | medium | one feature in several places | `Where it reaches`, the plan | `code-reviewer`; `ui-reviewer` when a screen changes |
-| large | a system, or a rule that meets many others | the same, cut in slices that each work alone; `plan-critic` reads it | the same as medium, once, on the whole |
+| large | a system, or a rule that meets many others | the same, cut in slices that each work alone; `plan-critic` reads it | as medium, with two `code-reviewer`s: named areas, and every other file |
 
 **Sensitivity is separate.** Does the change alter a figure of money, who may do what, or the database's shape? Only
 then `Sensitive: money — <which figure>` (or `permission`, `schema`) and one more reader: `domain-model-auditor`,
@@ -105,12 +105,11 @@ and waiting on whom. `plan <ref>` goes on to § 4 and stops.
 1. Cut the branch and its worktree (`git` in `task-flow.json`), move the card to `start`, move the file in. A file from the
    refine is not studied again: open the places it names, look at what changed since, and write the `Plan` on today's code. Show it in the chat and go
    on; stop for an OK only when `askPolicy.plan` is `approve`.
-2. The test first: it fails for the reason the card gives. Then the least code that passes, as the sibling does it.
+2. The test first: it fails for the reason the card gives. A rule is replaced: search the older tests that hold the old one and change them here. Then the least code that passes, as the sibling does it.
    Tick each step in the file as it is done, with what you noticed. Commit as you go.
    Slices built side by side: each builder writes its code and tests and hands over; you run the one check below when all are in
    ([`agent-fanout.md`](../templates/snippets/agent-fanout.md) § *Builders of one change write*).
-3. While coding run only the test in hand, several files in one command, never an older suite to look around. The project's whole-tree rules run once more, alone, when the first slice's files exist: met late, a rule costs a second round. Type check, lint and the card's own tests run once, when the code is whole, side
-   by side, in the background: the project's one command (`.claude/testing.json` `card`), else the touched
+3. While coding run only the test in hand, several files in one command, never an older suite to look around. The project's whole-tree rules run once more, alone, when the first slice's files exist. Type check, lint and the card's own tests run once, when the code is whole, in the background: the project's one command (`.claude/testing.json` `card`), else the touched
    packages' type check, the touched files' lint and tests, and the project's whole-tree rules. The wider suite runs once, at the end, on all the ready cards joined, or when the person says test; no card waits for it.
 4. Walk the card's own steps, gaps and second actions in the running app as its user, also when only the server changed: an open screen or
    its refresh button may still show the old. Keep pictures.
@@ -119,8 +118,8 @@ and waiting on whom. `plan <ref>` goes on to § 4 and stops.
 
 Send the readers of § 2 together, once, with the file, the diff and the results. They run no suite. `code-reviewer`
 answers: is each line of `Done when` built, in every place and for every role the file names; does its test
-fail without it; is there a place the file missed; can it lose data, do a thing twice, or show one tenant another's; does it trust
-anything a user sends; does it slow down as the data grows; does it sit where its siblings sit, and reuse what they reuse; was
+fail without it; what place did the file miss; can it lose data, do a thing twice, or show one tenant another's; does it trust
+anything a user sends; does it slow down as the data grows; does it sit where its siblings sit; was
 anything changed that nobody asked for?
 
 Fix what matters together, run the checks once more, and let one `code-reviewer` look at the fixes, once. Something important still

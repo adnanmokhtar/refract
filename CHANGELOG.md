@@ -6,6 +6,19 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A large change is read by two, and the reviewer fills four rows more (2026-12-24)
+
+A finished large card was built again and read blind, by the page before and after. One reader covered about 60% of its 390 files.
+
+- **`/task`: a large change goes to two `code-reviewer`s side by side**, one with named areas, the other with every other file. Both
+  halves were read whole in the time one reader took for its 60%.
+- **`code-reviewer` fills a row** for each figure a moved or folded record held, each exception a new rule makes (in numbers: held,
+  sent one more, nothing given back), each caller that sends its input in parts, and each writer still holding a page opened before.
+  Readers of what a change removes are searched first in the files the diff leaves alone.
+- **`/task`: a card that replaces a rule changes the older tests that hold the old one.**
+- **Measured on that card**: of five faults known to have passed the first review, the page before found one and this one four, plus two
+  nobody had seen. Still missed: a count filed from a page opened before the change.
+
 ### Type checks take turns, and one card's checks repeat less (2026-12-24)
 
 One large card took 290 minutes, more than a third of it its own checks. Nine type checks ran at once from sessions side by side,
