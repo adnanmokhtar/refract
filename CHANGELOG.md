@@ -10,6 +10,7 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 `card-sessions.py open` printed an id, and `claude agents` listed it as working, but the session had no process and no transcript. The wait
 would have lasted for ever. `wait` now ends on such a session two minutes after it was opened and says to open the card again.
+It also tells a finished session at once: one listed as working with nothing left to run was told only after 20 silent minutes.
 
 ### Every instruction file read again, one by one (2026-12-24)
 

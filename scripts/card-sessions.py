@@ -18,6 +18,8 @@ once, silently (2026-12-23):
     waits until the process is gone.
   * a session was listed as working with no process and no transcript: it had never begun, and nothing ended the
     wait (2026-12-25). So one that has neither two minutes after it was opened is told.
+  * a finished session may stay listed as working with nothing left to run, and was told only after --quiet
+    (2026-12-25: 20 minutes). So an idle one whose process has no child is over as soon as its turn is.
   * what the session is told (nobody answers, repair your own locked test, one round and one reader) was retyped
     each time, and differed. So the opening line is here.
 
@@ -105,6 +107,16 @@ def turn_over(path, quiet):
     return over
 
 
+def runs_nothing(pid):
+    """Whether the session's process is seen and has no child: a test it waits for would be one."""
+    try:
+        seen = subprocess.run(["ps", "-A", "-o", "pid=,ppid="], capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    rows = [line.split() for line in seen.splitlines()]
+    return any(r[0] == str(pid) for r in rows) and not any(r[1] == str(pid) for r in rows)
+
+
 def why_over(known, ident, quiet):
     """-> why this session is over, or None while it works."""
     row = row_of(known, ident)
@@ -114,6 +126,8 @@ def why_over(known, ident, quiet):
     path = transcript(row)
     if not path and not row.get("pid") and time.time() - row.get("startedAt", 0) / 1000 > UNBORN:
         return "never started (no process, no transcript): stop it and open the card again"
+    if row.get("status") == "idle" and row.get("pid") and runs_nothing(row["pid"]):
+        quiet = min(quiet, 30)
     return "its last turn is over (still listed as working)" if path and turn_over(path, quiet) else None
 
 

@@ -451,8 +451,9 @@ session is the **dispatcher**: it understands, opens, checks and reports, and bu
      from the file. The card is not built until it is proved.
 6. **Check each card yourself before telling it as built**, in the worktree its session left (the run folder,
    the reviews and the red run are only there; a copy cut from the branch has none), removed once the card is
-   read and its findings are fixed: the closure check and the run record on the
-   record folder (`python3 .claude/scripts/requirements-check.py <record folder> --diff=<base> --worktree=<the card's worktree>`), and the PR's own state. The card's own second reader has read it (`card-run-record.md` § 7): dispatch another
+   read and its findings are fixed: a one-file card with `python3 .claude/scripts/card-file.py check <file> --base=<branchFrom>`; a
+   `--path=full` one with the closure check and the run record on the
+   record folder (`python3 .claude/scripts/requirements-check.py <record folder> --diff=<base> --worktree=<the card's worktree>`); and the PR's own state. The card's own second reader has read it (`card-run-record.md` § 7): dispatch another
    only when the record holds none. What these find goes, all at once, to the card's own session, which still
    holds the work: `card-sessions.py resume <id> "<findings>"` (never a bare `claude --bg --resume`: on a
    session still going down it opens a copy), then the wait again.
