@@ -5,6 +5,10 @@
 # The linter runs from the checkout that holds the file (`_edit-root.sh`), so a file in a git
 # worktree is linted with that worktree's config and its own node_modules, not the session
 # checkout's. A worktree with no installed linter is skipped, like a project without one.
+#
+# A project whose `.claude/testing.json` names a `card` check is skipped: that one command lints every
+# changed file once, when the code is whole. Started per edit, the linter loads the whole project's
+# config each time: 6 to 12 seconds an edit, 22 minutes over the 208 edits of one large card.
 
 set -uo pipefail
 
@@ -21,6 +25,8 @@ if . "$(dirname "${BASH_SOURCE[0]}")/_edit-root.sh" 2>/dev/null; then
   cd "$HOOK_PROJECT" || exit 0
   file_path="$HOOK_REL"
 fi
+
+grep -qE '"card"[[:space:]]*:[[:space:]]*"[^"]' .claude/testing.json 2>/dev/null && exit 0
 
 # Only check source files — adjust extensions to taste
 case "$file_path" in

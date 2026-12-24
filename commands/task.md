@@ -109,7 +109,7 @@ and waiting on whom. `plan <ref>` goes on to § 4 and stops.
    Tick each step in the file as it is done, with what you noticed. Commit as you go.
    Slices built side by side: each builder writes its code and tests and hands over; you run the one check below when all are in
    ([`agent-fanout.md`](../templates/snippets/agent-fanout.md) § *Builders of one change write*).
-3. While coding run only the test in hand, several files in one command, never an older suite to look around. Type check, lint and the card's own tests run once, when the code is whole, side
+3. While coding run only the test in hand, several files in one command, never an older suite to look around. The project's whole-tree rules run once more, alone, when the first slice's files exist: a rule met early shapes the rest, met at the end it is a second round. Type check, lint and the card's own tests run once, when the code is whole, side
    by side, in the background: the project's one command (`.claude/testing.json` `card`), else the touched
    packages' type check, the touched files' lint and tests, and the project's whole-tree rules. The wider suite runs once, at the end, on all the ready cards joined, or when the person says test; no card waits for it.
 4. Try it as the person who will use it. A screen is opened and its picture kept.

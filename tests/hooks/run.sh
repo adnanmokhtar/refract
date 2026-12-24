@@ -2062,6 +2062,17 @@ MODEOF
   ( cd "$M" && printf '%s' '{"session_id":"'"$S"'-r2","tool_input":{"file_path":"'"$WT/app.py"'"}}' \
       | PATH="/nonexistent-linters:$PATH" bash "$HOOKS/post-edit-check.sh" >/dev/null 2>&1 ) || true
   wt_ok "$([ -s "${TMPDIR:-/tmp}/claude-edit-roots/$S-r2" ] && echo recorded)" "" "the-customisable-linter-hook-records-nothing"
+  # The per-edit linter starts, except where the project names a card check, which lints once.
+  local LP="$work/lint-once"
+  mkdir -p "$LP/node_modules/.bin" "$work/bin-npx" "$LP/.claude" && ( cd "$LP" && git init -q && echo '{}' > package.json && echo 'x' > a.ts )
+  printf '#!/bin/sh\nexit 0\n' > "$LP/node_modules/.bin/eslint"; chmod +x "$LP/node_modules/.bin/eslint"
+  printf '#!/bin/sh\necho started >> "%s"\n' "$LP/started" > "$work/bin-npx/npx"; chmod +x "$work/bin-npx/npx"
+  lint_edit() { ( cd "$LP" && printf '%s' '{"tool_input":{"file_path":"'"$LP/a.ts"'"}}' \
+      | PATH="$work/bin-npx:$PATH" bash "$HOOKS/post-edit-check.sh" >/dev/null 2>&1 ); [ -s "$LP/started" ] && echo started; rm -f "$LP/started"; }
+  echo '{"stage1": "x", "card": ""}' > "$LP/.claude/testing.json"
+  wt_ok "$(lint_edit)" "started" "an-edit-is-linted-where-no-card-check-lints"
+  echo '{"card": "bash scripts/card-check.sh"}' > "$LP/.claude/testing.json"
+  wt_ok "$(lint_edit)" "" "an-edit-is-not-linted-where-the-card-check-lints-once"
   # A FAILED run in a recorded worktree is "could not run" — NOT verified, allowed — only by what
   # cannot be a test result: exit 126/127, a `refract-cannot-run:` line, a node command with no
   # dependencies installed. A red suite blocks whatever its output says. cnr <name> <runner> <file>
