@@ -875,6 +875,16 @@ run_lane() {
   rc=0; CLAUDE_TEST_LANE_WAIT=1 bash "$lane" run 'true' >/dev/null 2>&1 || rc=$?; wait
   lane_ok "$rc" 75 "bounded-wait-gives-up-with-75"
 
+  # Type checks have places of their own: a suite in its slot holds none back, and past the limit
+  # one waits for another check.
+  mkdir -p "$work/lane/slot-1"; printf '%s\n\n0\n/x\nsuite\n' "$$" > "$work/lane/slot-1/owner"
+  rc=0; CLAUDE_TEST_LANE_WAIT=1 bash "$lane" run 'tsc --showConfig -p /nowhere >/dev/null 2>&1; exit 5' >/dev/null 2>&1 || rc=$?
+  lane_ok "$rc" 5 "a-type-check-does-not-wait-for-a-suite"
+  mkdir -p "$work/lane/check-1"; printf '%s\n\n0\n/x\ntsc\n' "$$" > "$work/lane/check-1/owner"
+  rc=0; CLAUDE_TEST_LANE_WAIT=1 CLAUDE_TEST_LANE_CHECKS=1 CLAUDE_TEST_LANE_SHORT=1 bash "$lane" run 'true' >/dev/null 2>&1 || rc=$?
+  lane_ok "$rc" 75 "short-checks-wait-for-each-other"
+  rm -f "$work/lane/slot-1/owner" "$work/lane/check-1/owner"; rmdir "$work/lane/slot-1" "$work/lane/check-1"
+
   mkdir -p "$work/g" && (
     cd "$work/g" && git init -q && echo a > a.js && git add a.js \
       && git -c user.email=t@t -c user.name=t commit -qm init >/dev/null

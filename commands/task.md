@@ -107,7 +107,7 @@ and waiting on whom. `plan <ref>` goes on to § 4 and stops.
    on; stop for an OK only when `askPolicy.plan` is `approve`.
 2. The test first: it fails for the reason the card gives. Then the least code that passes, as the sibling does it.
    Tick each step in the file as it is done, with what you noticed. Commit as you go.
-3. While coding run only the test in hand. Type check, lint and the card's own tests run once, when the code is whole, side
+3. While coding run only the test in hand, several files in one command, never an older suite to look around. Type check, lint and the card's own tests run once, when the code is whole, side
    by side, in the background: the project's one command (`.claude/testing.json` `card`), else the touched
    packages' type check, the touched files' lint and tests, and the project's whole-tree rules. The wider suite runs once, at the end, on all the ready cards joined, or when the person says test; no card waits for it.
 4. Try it as the person who will use it. A screen is opened and its picture kept.
@@ -121,7 +121,8 @@ anything a user sends; does it slow down as the data grows; does it sit where it
 anything changed that nobody asked for?
 
 Fix what matters together, run the checks once more, and let one `code-reviewer` look at the fixes, once. Something important still
-there is fixed and said in `Notes`; no third reading. Write one line per reader in `Review`.
+there is fixed and said in `Notes`; no third reading. Write one line per reader in `Review`. The branch for a second target is
+merged after this, once: made earlier, every fix makes it and checks it again.
 
 ## 6. Close
 
