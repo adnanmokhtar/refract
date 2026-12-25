@@ -6,6 +6,11 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A big cost is asked why (2026-12-25)
+
+A project's test run was measured at 6 GB and its queue was taught to wait for 6 GB; nobody asked why it took 6. The cause was a worker
+count the runner ignored and workers with no heap limit: cutting both halved it. The task rule now says so in one line.
+
 ### A card's PR waits for its own check (2026-12-25)
 
 Nothing stopped a session from opening a card's PR with its check never run, or run before its last commit. A project that names
