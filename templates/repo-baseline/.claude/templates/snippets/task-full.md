@@ -478,8 +478,9 @@ word merges two or more of the drain's cards into a target other than `branchFro
 batch's single test under `--test=once`), list every pair of the batch's branches whose diffs
 against `branchFrom` share a file — the project's own script when it ships one
 (`scripts/card-pairs.sh`), else `comm -12` of the two `git diff --name-only` lists, leaving out the
-lockfile and generated files. Each pair gets one read of the two changes together, as the
-behaviour they make between them: a gate one card adds that the other card's door does not pass,
+lockfile and generated files. The target counts as one more branch, by what it holds that
+`branchFrom` lacks (`git diff --name-only <branchFrom>...<target>`): no card's reviewers saw it.
+Each pair gets one read of the two changes together, as the behaviour they make between them: a gate one card adds that the other card's door does not pass,
 a conflict resolution that drops a name, two migrations safe in one order only. A defect one card
 has alone is fixed on that card's branch; a defect only the two make together is fixed where
 `/merge-to` § *Where a fix goes* says (the branch that lands second takes the other in); either

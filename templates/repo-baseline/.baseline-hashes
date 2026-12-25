@@ -1006,6 +1006,7 @@
 .claude/templates/snippets/task-file.md  e65ddf8cb6dbad49ec424aac9002ebc617be759ff507c3e4c603f8b33fa68d67
 .claude/templates/snippets/task-file.md  eb0419cfecec0bddc454038009a929ed5f9742e82ecf9ac487fef3966b7f47c5
 .claude/templates/snippets/task-full.md  1ec609d156037d352bada692ce59f97bfdbd9765b03e826fc82fe55baa2e6fa0
+.claude/templates/snippets/task-full.md  c5733d643cc288eff7411e38c0391683ad0b6a25c7092c14f1c7a4b7d9f8f942
 .claude/templates/snippets/task-full.md  d9d87c09efc86c45094f26134c9b8a813f9263371a3e587d2112e1d15d17aab0
 .claude/templates/snippets/test-level.md  1392733aac13526473656d5692e4152eb257b885e459618b41ddcb50257c0792
 .claude/templates/snippets/test-level.md  3866ceee305411826ca4938899715f962124c59346714ca38afd1c445b777dd2
