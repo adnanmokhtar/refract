@@ -2604,7 +2604,7 @@ SLOW
   git -C "$C/main" worktree add -q -b merge/two-into-staging "$C/joined" HEAD
   mkdir -p "$C/joined/ai/tasks" "$C/joined/.claude"; cp "$C/main/.claude/task-flow.json" "$C/joined/.claude/"
   for key in K-1 K-2; do printf '# %s — x\n\n## Done when\n1. [x] y\n' "$key" > "$C/joined/ai/tasks/$key.md"; done
-  git -C "$C/joined" add -A && git -C "$C/joined" commit -qm joined
+  git -C "$C/joined" add -A && git -C "$C/joined" -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -qm joined
   rc=$(gate Bash s-other "$TP" "$C/joined" "$(bj 'gh pr create --head merge/two-into-staging --base staging --title t --body b')")
   cg_ok "$rc/$(grep -q 'join-cards.py did not join them' "$W/err" && echo named)" "2/named" "cards-joined-by-hand-block-the-pr"
   rm -rf "$W"
