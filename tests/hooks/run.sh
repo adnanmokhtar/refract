@@ -880,7 +880,7 @@ run_lane() {
   printf '%s\n\n' "$$" > "$work/lane/turn-slot-0000001000-$$"
   rc=0; CLAUDE_TEST_LANE_WAIT=1 bash "$lane" run 'true' >/dev/null 2>&1 || rc=$?
   lane_ok "$rc" 75 "an-older-waiter-goes-first"
-  lane_ok "$(ls "$work/lane" | grep -c '^turn-')" 1 "a-run-that-gave-up-leaves-no-turn"
+  lane_ok "$(find "$work/lane" -name "turn-*" | grep -c .)" 1 "a-run-that-gave-up-leaves-no-turn"
   rc=0; CLAUDE_TEST_LANE_WAIT=5 CLAUDE_TEST_LANE_SINCE=999 bash "$lane" run 'exit 4' >/dev/null 2>&1 || rc=$?
   lane_ok "$rc" 4 "a-run-of-several-parts-keeps-its-place"
   printf '%s\nMon Jan  1 00:00:00 2001\n' "$dead" > "$work/lane/turn-slot-0000001000-$$"
