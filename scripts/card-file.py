@@ -16,6 +16,8 @@ The order is held too: understood, asked, planned, then built. `ready` says whet
 is built from: it is committed by itself first, and `check --base` reads it as it stood just before the branch's first
 commit of code. A card whose code did come first says so in its head: "Built before its plan: <why>".
 
+A project whose .claude/testing.json has `cardPassed` is asked too whether the card's own check passed on this commit.
+
 The project's copy (.claude/scripts/, from templates/repo-baseline/) and scripts/card-file.py are one file.
 """
 import datetime
@@ -23,6 +25,7 @@ import importlib.util
 import json
 import os
 import re
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -183,6 +186,15 @@ def times(path, base):
         + (f" · tests ran {ran // 60} min and waited {waited // 60} for a place" if ran or waited else "")
 
 
+def untested(top):
+    """What the project's own answer says: did the card's check pass on the commit that goes up?"""
+    config = os.path.join(top, ".claude", "testing.json")
+    tests = json.loads(task_file.read(config)) if os.path.isfile(config) else {}
+    if not tests.get("cardPassed") or subprocess.run(["bash", "-c", tests["cardPassed"]], cwd=top, capture_output=True).returncode == 0:
+        return []
+    return [f"the card's own check has not passed on this commit: run `{tests.get('card')}`"]
+
+
 def check(path, base=None):
     text = task_file.read(path)
     top = task_file.top_of(path)
@@ -192,7 +204,7 @@ def check(path, base=None):
     if size in ("small", "medium", "large"):
         wrong += [f"step {n} of the plan is still open" for n, mark, _ in items(sections.get("Plan", [])) if mark == " "]
     if base:
-        wrong += order_problems(path, top, head, base)
+        wrong += order_problems(path, top, head, base) + untested(top)
         changed = task_file.git(top, "diff", "--name-only", f"{base}...HEAD", check=False).stdout.splitlines()
         if "schema" not in touched and any(MIGRATION.search(name) for name in changed):
             wrong.append('the branch adds a migration: "Sensitive: schema — <what changes>"')

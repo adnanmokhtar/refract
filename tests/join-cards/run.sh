@@ -19,7 +19,7 @@ cat > "$T/bin/gh" <<SH
 #!/usr/bin/env bash
 echo "\$*" >> "$T/gh.log"
 case "\$*" in
-  "pr list --head merge/"*) ;;
+  "pr list --head merge/"*) [ ! -f "$T/open" ] || cat "$T/open" ;;
   "pr list --head "*) [ "\$4" = "\$(cat "$T/no-pr" 2>/dev/null)" ] || echo 7 ;;
   "pr create"*) echo https://example.test/pr/9 ;;
 esac
@@ -30,7 +30,7 @@ cat > "$R/.claude/task-flow.json" <<JSON
 {"taskFile": "ai/tasks/<key>.md", "git": {"branchFrom": "origin/main", "worktree": "$W/<slug>", "prTo": ["staging", "main"]}}
 JSON
 cat > "$R/.claude/testing.json" <<JSON
-{"joined": "echo test >> $T/tests.log; test ! -f $T/red", "prepare": "echo ready >> $T/prepared.log", "envFiles": [".env"],
+{"joined": "echo test >> $T/tests.log; test ! -f $T/meanwhile || bash $T/meanwhile; test ! -f $T/red", "prepare": "echo ready >> $T/prepared.log", "envFiles": [".env"],
  "generated": {"paths": ["gen.txt"], "write": "cat src/*.txt > gen.txt"}}
 JSON
 echo .env > "$R/.gitignore"; echo KEY=1 > "$R/.env"
@@ -83,10 +83,17 @@ echo feat/one > "$T/no-pr"; want 1 "a card with no PR into the release branch" "
 # the target moves: beside the cards it changes nothing, in a file of theirs it is taken in first
 git -C "$R" switch -q staging; echo z > "$R/other.md"; commit beside
 want 0 "the target moved beside the cards" "ready, and not merged" j
+# the pairs are read while the test runs, as the first line asks, and the PR that is open says what is so now
+git -C "$R" switch -q feat/two; echo again >> "$R/shared.ts"; commit again
+echo "cd '$R'; for n in 1 2 3; do python3 '$S' read two \$n 'read meanwhile'; done" > "$T/meanwhile"; echo https://example.test/pr/9 > "$T/open"
+want 0 "a pair read while the test runs stays read" "ready, and not merged" j
+grep -q "pr edit https://example.test/pr/9 --body Joined" "$T/gh.log" && grep -q "read meanwhile" "$T/gh.log" && ok || bad "the open PR tells the last join"
+want 0 "and its hours are kept" "pairs read: 2 pair(s)" python3 "$S" times two
+rm "$T/meanwhile"
 # two meanings in one place are left for a reader
 git -C "$R" switch -q staging; sed -i.bak 's/^two$/three/;s/^shared$/shared by staging/' "$R/shared.ts"; rm -f "$R/shared.ts.bak"; commit clash
 want 1 "a conflict with two meanings" "two meanings met in" j
-printf 'staging\nshared by staging\ntwo\nmore\n' > "$J/shared.ts"; git -C "$J" add shared.ts
+printf 'staging\nshared by staging\ntwo\nmore\nagain\n' > "$J/shared.ts"; git -C "$J" add shared.ts
 want 1 "once settled it goes on, and the pair is read again" "nobody read the pair" j
 
 want 1 "a branch that is not pushed" "is not pushed" python3 "$S" staging feat/nowhere --name=other

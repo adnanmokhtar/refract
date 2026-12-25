@@ -61,6 +61,7 @@ One line per task in the run's output. Nothing about local testing goes in a PR 
   "stage2": "<the tests the change since <base> reaches; <base> is replaced>",
   "full":   "<the full run>",
   "card":   "<one command that runs a card's own checks>",
+  "cardPassed": "<exits 0 when they passed on HEAD; the PR gate asks it>",
   "joined": "<the one test of several cards joined onto <base>; else stage2>",
   "prepare": "<makes a new worktree ready to test>",
   "generated": {"paths": ["<a file the project generates>"], "write": "<the command that writes them>"},
