@@ -61,6 +61,9 @@ One line per task in the run's output. Nothing about local testing goes in a PR 
   "stage2": "<the tests the change since <base> reaches; <base> is replaced>",
   "full":   "<the full run>",
   "card":   "<one command that runs a card's own checks>",
+  "joined": "<the one test of several cards joined onto <base>; else stage2>",
+  "prepare": "<makes a new worktree ready to test>",
+  "generated": {"paths": ["<a file the project generates>"], "write": "<the command that writes them>"},
   "readyStatus": "tested-locally",
   "base": "origin/main",
   "default": "ready",
@@ -70,7 +73,7 @@ One line per task in the run's output. Nothing about local testing goes in a PR 
 
 `base` defaults to `task-flow.json`'s `git.branchFrom`, then `origin/main`. `default` is `stage2`, `ready` or `no-test`, never `full`.
 `envFiles` are paths from the folder that holds `.claude`; an existing one is never overwritten. `card` (`/task` § 4) runs side by
-side on the changed files; no level runs it. For speed let the type check go on from its last run (TypeScript: `incremental`
+side on the changed files; no level runs it. `joined`, `prepare` and `generated` are `join-cards.py`'s. For speed let the type check go on from its last run (TypeScript: `incremental`
 with a `tsBuildInfoFile` in an ignored folder, only in the config that emits nothing).
 
 ## The CI side: the project's, set up once

@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# join-cards.py: two cards onto an integration branch, on a real repository with a bare origin and a stand-in `gh`.
+set -uo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+S="$ROOT/scripts/join-cards.py"
+T="$(cd "$(mktemp -d)" && pwd -P)" # a few small files, left to the system's own cleaning
+pass=0; fail=0
+ok()  { pass=$((pass+1)); }
+bad() { fail=$((fail+1)); echo "FAIL: $*"; }
+want() { # want <rc> <name> <text the output holds> <command…>
+  local rc=0 out; out="$(cd "$R" && "${@:4}" 2>&1)" || rc=$?
+  if [[ $rc -eq $1 ]] && { [[ -z "$3" ]] || grep -qF -- "$3" <<<"$out"; }; then ok; else bad "$2: rc $rc — $out"; fi
+}
+R="$T/repo"; W="$T/worktrees"; J="$W/two-into-staging"
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_CONFIG_GLOBAL=/dev/null
+mkdir -p "$T/bin" "$R/.claude" "$R/src/migrations" "$R/ai/tasks"
+# gh: every card has its PR into main unless $T/no-pr names it; what it is asked is kept
+cat > "$T/bin/gh" <<SH
+#!/usr/bin/env bash
+echo "\$*" >> "$T/gh.log"
+case "\$*" in
+  "pr list --head merge/"*) ;;
+  "pr list --head "*) [ "\$4" = "\$(cat "$T/no-pr" 2>/dev/null)" ] || echo 7 ;;
+  "pr create"*) echo https://example.test/pr/9 ;;
+esac
+SH
+chmod +x "$T/bin/gh"; export PATH="$T/bin:$PATH"
+git init -q --bare "$T/origin.git"; git -C "$R" init -q -b main; git -C "$R" remote add origin "$T/origin.git"
+cat > "$R/.claude/task-flow.json" <<JSON
+{"taskFile": "ai/tasks/<key>.md", "git": {"branchFrom": "origin/main", "worktree": "$W/<slug>", "prTo": ["staging", "main"]}}
+JSON
+cat > "$R/.claude/testing.json" <<JSON
+{"joined": "echo test >> $T/tests.log; test ! -f $T/red", "prepare": "echo ready >> $T/prepared.log", "envFiles": [".env"],
+ "generated": {"paths": ["gen.txt"], "write": "cat src/*.txt > gen.txt"}}
+JSON
+echo .env > "$R/.gitignore"; echo KEY=1 > "$R/.env"
+printf 'top\n\n\n  limit: 10,\nend\n' > "$R/count.ts"; echo a > "$R/src/a.txt"; cat "$R"/src/*.txt > "$R/gen.txt"; echo shared > "$R/shared.ts"
+card() { mkdir -p "$R/ai/tasks" "$R/src/migrations"; printf '# %s — x\n\nBranch: %s\n\n## Done when\n1. [x] x\n' "$1" "$2" > "$R/ai/tasks/$1.md"; }
+commit() { git -C "$R" add -A; git -C "$R" commit -qm "$1"; git -C "$R" push -q origin HEAD; }
+commit start; git -C "$R" switch -qc staging; git -C "$R" push -q origin staging
+raise() { python3 - "$R/count.ts" "$1" "$2" <<'PY'
+import sys
+p, reason, to = sys.argv[1:]; s = open(p).read(); open(p, "w").write(s.replace("  limit: 10,", "  // %s\n  limit: %s," % (reason, to)))
+PY
+}
+# one: a later migration, the raised number; two: an earlier one, the same number, the shared file
+git -C "$R" switch -qc feat/one main; card one feat/one; raise "one: two more" 12; echo b > "$R/src/b.txt"; cat "$R"/src/*.txt > "$R/gen.txt"
+echo x > "$R/src/migrations/M20260202.ts"; commit one
+git -C "$R" switch -qc feat/two main; card two feat/two; raise "two: three more" 13; echo c > "$R/src/c.txt"; cat "$R"/src/*.txt > "$R/gen.txt"
+echo x > "$R/src/migrations/M20260101.ts"; echo two >> "$R/shared.ts"; commit two
+# staging touched the shared file too, and main moved since staging last held it
+git -C "$R" switch -q staging; sed -i.bak '1i\
+staging
+' "$R/shared.ts" 2>/dev/null; rm -f "$R/shared.ts.bak"; commit staging
+git -C "$R" switch -q main; echo news > "$R/news.md"; commit news
+j() { python3 "$S" staging feat/one feat/two --name=two "$@"; }
+
+want 1 "it stops at the pair nobody read, the target counted" "nobody read the pair staging x feat/two" j
+want 0 "the target holds the release branch first" "" git -C "$J" merge-base --is-ancestor origin/main HEAD
+order="$(git -C "$J" log --first-parent --reverse --format=%s | grep "into merge/" | cut -d' ' -f2 | tr '\n' ' ')"
+[[ "$order" == "main feat/two feat/one " ]] && ok || bad "migration order: $order"
+[[ "$(sed -n '/limit/p' "$J/count.ts")" == "  limit: 15," && "$(grep -c '// one\|// two' "$J/count.ts")" == 2 ]] && ok || bad "both raises stay: $(cat "$J/count.ts")"
+[[ "$(tr -d '\n' < "$J/gen.txt")" == abc ]] && ok || bad "the generated file is made again: $(cat "$J/gen.txt")"
+[[ -f "$J/.env" && "$(wc -l < "$T/prepared.log")" -eq 1 ]] && ok || bad "the worktree is ready"
+want 1 "no PR opens from it yet" "nobody read the pair" python3 "$S" check merge/two-into-staging
+want 1 "a pair that is not there" "pair(s)" python3 "$S" read two 9 nothing
+for n in 1 2 3; do (cd "$R" && python3 "$S" read two $n "nothing") >/dev/null 2>&1; done
+want 0 "the same line again opens the PR" "ready, and not merged: https://example.test/pr/9" j
+[[ "$(wc -l < "$T/tests.log")" -eq 1 ]] && ok || bad "a test that passed on this content ran again"
+grep -q "M20260101.ts, M20260202.ts" "$T/gh.log" && ok || bad "the PR names the database changes"
+want 0 "its PR may open" "" python3 "$S" check merge/two-into-staging
+want 0 "the hours of each stage" "joined test: passed" python3 "$S" times two
+
+# a fix pushed on one card: taken in, tested, and the pair it changed is read again
+git -C "$R" switch -q feat/two; echo more >> "$R/shared.ts"; commit fix; touch "$T/red"
+want 1 "a red test stops it" "the joined test is red" j
+want 1 "and its PR" "has not passed on this content" python3 "$S" check merge/two-into-staging
+rm "$T/red"; want 1 "a pair that changed is read again" "nobody read the pair staging x feat/two" j
+want 1 "a card with no PR of its own" "nobody read" j
+(cd "$R" && for n in 1 2 3; do python3 "$S" read two $n "nothing"; done) >/dev/null 2>&1
+echo feat/one > "$T/no-pr"; want 1 "a card with no PR into the release branch" "feat/one has no pull request into main" j; rm "$T/no-pr"
+
+# the target moves: beside the cards it changes nothing, in a file of theirs it is taken in first
+git -C "$R" switch -q staging; echo z > "$R/other.md"; commit beside
+want 0 "the target moved beside the cards" "ready, and not merged" j
+# two meanings in one place are left for a reader
+git -C "$R" switch -q staging; sed -i.bak 's/^two$/three/;s/^shared$/shared by staging/' "$R/shared.ts"; rm -f "$R/shared.ts.bak"; commit clash
+want 1 "a conflict with two meanings" "two meanings met in" j
+printf 'staging\nshared by staging\ntwo\nmore\n' > "$J/shared.ts"; git -C "$J" add shared.ts
+want 1 "once settled it goes on, and the pair is read again" "nobody read the pair" j
+
+want 1 "a branch that is not pushed" "is not pushed" python3 "$S" staging feat/nowhere --name=other
+# joined by hand
+git -C "$R" switch -qc merge/hand-into-staging origin/staging; git -C "$R" merge -q origin/feat/one --no-edit >/dev/null; card two feat/two; git -C "$R" add -A; git -C "$R" commit -qm hand
+want 1 "two cards joined by hand open no PR" "join-cards.py did not join them" python3 "$S" check merge/hand-into-staging
+git -C "$R" switch -qc merge/one-into-staging origin/staging; git -C "$R" merge -q origin/feat/one --no-edit >/dev/null
+want 0 "one card's own merge branch is no batch" "" python3 "$S" check merge/one-into-staging
+want 0 "a branch that joins nothing" "" python3 "$S" check chore/any
+cmp -s "$S" "$ROOT/templates/repo-baseline/.claude/scripts/join-cards.py" && ok || bad "join-cards.py: the project copy differs"
+echo "join-cards: $pass passed, $fail failed"
+[[ $fail -eq 0 ]]

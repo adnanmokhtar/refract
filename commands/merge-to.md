@@ -59,7 +59,7 @@ Resolved on a branch of their own, never on the PR's branch, whose other PRs wou
 
 ## Phase 3 — Check the combination, before anything merges
 
-1. **Tests**: `testing.json` `stage2` with base `origin/<target>`; else the changed files' tests; else `Combined test: not configured`. Never `full`.
+1. **Tests**: `testing.json` `joined`, else `stage2`, with base `origin/<target>`, run to its end so every red is named at once; else the changed files' tests; else `Combined test: not configured`. Never `full`.
    **Red: nothing merges.**
 2. **Changed and untested**: the testing pack's `coverage-gap` on the combined tree, `--diff` with `BASE_REF=origin/<target>`. Not a stop; the person decides.
 3. **Scenarios**: when `/walk-scenarios` is installed, `--diff origin/<target>`, else say `not installed`. Its BREAKS join the findings.

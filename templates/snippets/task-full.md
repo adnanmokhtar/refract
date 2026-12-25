@@ -458,9 +458,10 @@ session is the **dispatcher**: it understands, opens, checks and reports, and bu
    holds the work: `card-sessions.py resume <id> "<findings>"` (never a bare `claude --bg --resume`: on a
    session still going down it opens a copy), then the wait again.
 7. **Join the batch once.** With an integration target in `git.prTo`, the cards' sessions open only the PR into
-   `branchFrom`'s side; when the last card is read, the dispatcher joins every branch onto that target one
-   after another, resolves each shared file once, opens those PRs and tests the joined branch once. Joining
-   card by card met the same conflicts again for each card, and tested each join.
+   `branchFrom`'s side; when the last card is read, the dispatcher runs `python3 .claude/scripts/join-cards.py
+   <target> <branch>…` and runs it again until it ends: it takes the target and `branchFrom` in, merges the cards
+   in migration order, lists the pairs to read while the joined test runs, and opens one PR, never merged. It
+   stops for a conflict with two meanings, a red test (fixed on that card's branch) or a pair nobody read.
 8. **One report at the end**, the chat form of § *Refine mode* step 6; the batch is first read in
    pairs (below). The person reads this report, not the ones the cards' sessions printed, so it carries
    each card's end (what was done, what differs from the plan) and every `open` note of every card, whole:
@@ -475,12 +476,8 @@ in silence.
 
 **A batch is read in pairs before it merges onto an integration target.** Before the person's
 word merges two or more of the drain's cards into a target other than `branchFrom` (and before the
-batch's single test under `--test=once`), list every pair of the batch's branches whose diffs
-against `branchFrom` share a file — the project's own script when it ships one
-(`scripts/card-pairs.sh`), else `comm -12` of the two `git diff --name-only` lists, leaving out the
-lockfile and generated files. The target counts as one more branch, by what it holds that
-`branchFrom` lacks (`git diff --name-only <branchFrom>...<target>`): no card's reviewers saw it.
-Each pair gets one read of the two changes together, as the behaviour they make between them: a gate one card adds that the other card's door does not pass,
+batch's single test under `--test=once`), `join-cards.py` lists every pair that shares a file, the
+target counted as one more branch: no card's reviewers saw what it holds. Each pair gets one read of the two changes together, as the behaviour they make between them: a gate one card adds that the other card's door does not pass,
 a conflict resolution that drops a name, two migrations safe in one order only. A defect one card
 has alone is fixed on that card's branch; a defect only the two make together is fixed where
 `/merge-to` § *Where a fix goes* says (the branch that lands second takes the other in); either

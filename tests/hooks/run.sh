@@ -875,6 +875,18 @@ run_lane() {
   rc=0; CLAUDE_TEST_LANE_WAIT=1 bash "$lane" run 'true' >/dev/null 2>&1 || rc=$?; wait
   lane_ok "$rc" 75 "bounded-wait-gives-up-with-75"
 
+  # First come, first in: with a waiter that asked earlier, a free slot is not taken; a run that says
+  # it asked before that waiter goes in; a waiter whose process is gone holds nobody back.
+  printf '%s\n\n' "$$" > "$work/lane/turn-slot-0000001000-$$"
+  rc=0; CLAUDE_TEST_LANE_WAIT=1 bash "$lane" run 'true' >/dev/null 2>&1 || rc=$?
+  lane_ok "$rc" 75 "an-older-waiter-goes-first"
+  lane_ok "$(find "$work/lane" -name "turn-*" | grep -c .)" 1 "a-run-that-gave-up-leaves-no-turn"
+  rc=0; CLAUDE_TEST_LANE_WAIT=5 CLAUDE_TEST_LANE_SINCE=999 bash "$lane" run 'exit 4' >/dev/null 2>&1 || rc=$?
+  lane_ok "$rc" 4 "a-run-of-several-parts-keeps-its-place"
+  printf '%s\nMon Jan  1 00:00:00 2001\n' "$dead" > "$work/lane/turn-slot-0000001000-$$"
+  rc=0; CLAUDE_TEST_LANE_WAIT=5 bash "$lane" run 'exit 4' >/dev/null 2>&1 || rc=$?
+  lane_ok "$rc" 4 "a-dead-waiter-holds-nobody-back"
+
   # Type checks have places of their own: a suite in its slot holds none back, and past the limit
   # one waits for another check.
   mkdir -p "$work/lane/slot-1"; printf '%s\n\n0\n/x\nsuite\n' "$$" > "$work/lane/slot-1/owner"
@@ -893,6 +905,7 @@ run_lane() {
   ( cd "$work/g" && PATH="$work/bin:$PATH" bash "$lane" run 'pytest' >/dev/null 2>&1 )
   rc=0; ( cd "$work/g" && bash "$lane" verified 'pytest' ) || rc=$?
   lane_ok "$rc" 0 "green-suite-verifies-its-own-tree"
+  lane_ok "$(grep -c '"waited_s": [0-9]*, "ran_s": [0-9]' "$work/g/.claude/evidence/test-runs.jsonl")" 1 "a-run-records-its-wait-and-its-length"
   rc=0; ( cd "$work/g" && bash "$lane" verified 'go test ./...' ) || rc=$?
   lane_ok "$rc" 1 "a-different-command-does-not-verify"
   echo b >> "$work/g/a.js"
@@ -2584,6 +2597,16 @@ SLOW
   cg_ok "$(gate mcp__trello__update_card s-other "$TP" "$C/main" "$MV")" 2 "one-file-with-an-open-line-blocks-the-move"
   mv "$C/main/ops-local/refine/ABC-1" "$W/folder"
   cg_ok "$(gate Bash s-other "$TP" "$C/wt" "$PR")" 2 "one-file-is-read-with-no-record-folder"
+  # several cards joined by hand: join-cards.py did not test or read them, so their PR does not open
+  cp "$REPO_ROOT/scripts/join-cards.py" "$C/main/.claude/scripts/"
+  printf '{"git": {"branchFrom": "origin/main", "prTo": ["staging", "main"]}}\n' > "$C/main/.claude/task-flow.json"
+  git -C "$C/main" update-ref refs/remotes/origin/staging HEAD
+  git -C "$C/main" worktree add -q -b merge/two-into-staging "$C/joined" HEAD
+  mkdir -p "$C/joined/ai/tasks" "$C/joined/.claude"; cp "$C/main/.claude/task-flow.json" "$C/joined/.claude/"
+  for key in K-1 K-2; do printf '# %s — x\n\n## Done when\n1. [x] y\n' "$key" > "$C/joined/ai/tasks/$key.md"; done
+  git -C "$C/joined" add -A && git -C "$C/joined" -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -qm joined
+  rc=$(gate Bash s-other "$TP" "$C/joined" "$(bj 'gh pr create --head merge/two-into-staging --base staging --title t --body b')")
+  cg_ok "$rc/$(grep -q 'join-cards.py did not join them' "$W/err" && echo named)" "2/named" "cards-joined-by-hand-block-the-pr"
   rm -rf "$W"
 }
 run_card_gate

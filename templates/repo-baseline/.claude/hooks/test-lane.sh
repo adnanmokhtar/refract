@@ -42,7 +42,8 @@
 # see the same lock. A slot whose owner process is gone — killed, crashed, machine slept through
 # a timeout — is reclaimed; a live owner is never robbed, however long it runs. Liveness is
 # `kill -0`, because `ps` is refused inside the sandbox; the owner's start time is stored too, so
-# where `ps` does work a recycled pid cannot hold a slot forever.
+# where `ps` does work a recycled pid cannot hold a slot forever. First come, first in: a run never
+# takes a place an older live waiter is waiting for.
 #
 # FAIL-OPEN, LOUDLY. If the lane directory cannot be written, `run` warns and runs unserialized.
 # Refusing would stop every test in the project; running quietly would hide that the protection
@@ -55,6 +56,8 @@
 #   CLAUDE_TEST_LANE_CHECKS short checks allowed at once, beside the heavy runs (default 2)
 #   CLAUDE_TEST_LANE_WAIT   seconds `run` waits for a slot before giving up with exit 75
 #                           (default 0 = wait as long as it takes)
+#   CLAUDE_TEST_LANE_SINCE  epoch second this run first asked: a run of several parts sets it once and
+#                           keeps its place in the queue from part to part (default: now)
 #   CLAUDE_TEST_LANE_MIN_FREE  free-memory floor, in percent, below which `run` stops its command's
 #                           whole process group and exits 76 (default 10; 0 turns the watchdog off)
 #
@@ -291,6 +294,7 @@ head = subprocess.run(["git", "-C", top, "rev-parse", "HEAD"], capture_output=Tr
 rec = {"schema": "refract/test-run/v1", "ts": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
        "cmd": os.environ["REC_CMD"], "exit_code": int(os.environ["REC_RC"]), "tree": os.environ.get("REC_TREE") or None,
        "head": head, "cwd": os.getcwd(), "mode": os.environ["REC_MODE"],
+       "waited_s": int(os.environ.get("REC_WAITED") or 0), "ran_s": int(os.environ.get("REC_RAN") or 0),
        "output_sha256": hashlib.sha256(out.encode()).hexdigest() if out else None,
        "output_tail": "\n".join(out.rstrip().split("\n")[-40:])[-4000:] if out else None}
 with open(os.path.join(d, "test-runs.jsonl"), "a", encoding="utf-8") as fh:
@@ -338,6 +342,29 @@ describe_slot() {
   echo "pid $(sed -n 1p "$slot/owner"), $(( (now - ${since:-$now}) / 60 )) min, in $cwd: $cmd"
 }
 
+# ── first come, first in ─────────────────────────────────────────────────────────────────────
+# Waiters poll, so without an order the one that looks first gets the place, and a run that has waited
+# a quarter of an hour loses it to one that came a second ago. Each waiter leaves
+# `turn-<lane>-<when it asked>-<pid>`: the oldest live one goes first. A turn whose process is gone is
+# removed by whoever reads it.
+TURN=""
+take_turn() { # <this process's start time>
+  local since="${CLAUDE_TEST_LANE_SINCE:-}"
+  case "$since" in ''|*[!0-9]*) since=$(date +%s) ;; esac
+  TURN="$LANE_DIR/turn-$POOL-$(printf '%010d' "$((10#$since))")-$$"
+  { echo $$; echo "$1"; } > "$LANE_DIR/.turn.$$" && mv "$LANE_DIR/.turn.$$" "$TURN"
+}
+leave_turn() { [ -z "$TURN" ] || rm -f "$TURN"; TURN=""; }
+ahead() { # how many live waiters of this lane asked before this one
+  local turn n=0
+  for turn in "$LANE_DIR/turn-$POOL"-*; do
+    [ "$turn" != "$TURN" ] || break
+    [ -f "$turn" ] || continue
+    if owner_alive "$(sed -n 1p "$turn" 2>/dev/null)" "$(sed -n 2p "$turn" 2>/dev/null)"; then n=$((n + 1)); else rm -f "$turn"; fi
+  done
+  echo "$n"
+}
+
 acquire() {
   local cmd="$1" i slot t0 announced=0 me
   if [ "${CLAUDE_TEST_LANE_SHORT:-0}" = 1 ] || [ "$(classify "$cmd")" = types ]; then
@@ -351,8 +378,11 @@ acquire() {
     return 1
   fi
   t0=$(date +%s)
+  take_turn "$me"
   while :; do
     i=1
+    # Behind an older waiter no slot is tried at all, not even a free one: it is that waiter's.
+    [ "$(ahead)" = 0 ] || i=$((SLOTS + 1))
     while [ "$i" -le "$SLOTS" ]; do
       slot="$LANE_DIR/$POOL-$i"
       if mkdir "$slot" 2>/dev/null; then
@@ -361,6 +391,7 @@ acquire() {
         { echo $$; echo "$me"; date +%s; pwd; printf '%s\n' "$cmd"; } > "$slot/.owner.$$" \
           && mv "$slot/.owner.$$" "$slot/owner"
         SLOT="$slot"
+        leave_turn
         [ "$announced" = 1 ] && echo "test-lane: slot free after $(( $(date +%s) - t0 ))s — running." >&2
         return 0
       fi
@@ -383,6 +414,7 @@ acquire() {
 }
 
 release() {
+  leave_turn
   [ -n "$SLOT" ] || return 0
   rm -f "$SLOT/owner"; rmdir "$SLOT" 2>/dev/null
   SLOT=""
@@ -432,13 +464,16 @@ run_lane() {
   trap release EXIT
   trap 'stop_child; exit 130' INT
   trap 'stop_child; exit 143' TERM HUP
+  REC_WAITED=$(date +%s)
   acquire "$cmd"; rc=$?
   [ "$rc" = "$EX_BUSY" ] && exit "$EX_BUSY"
+  REC_RAN=$(date +%s); REC_WAITED=$((REC_RAN - REC_WAITED))
   [ "$(classify "$cmd")" = suite ] && fp_before=$(fingerprint 2>/dev/null)
   fp_run=${fp_before:-$(fingerprint 2>/dev/null)}
   run_watched "$@"
   rc=$?
   release
+  export REC_WAITED REC_RAN=$(($(date +%s) - REC_RAN))
   record_run "$cmd" "$rc" "" "$fp_run"
   if [ "$rc" = 0 ] && [ -n "$fp_before" ]; then
     fp_after=$(fingerprint 2>/dev/null)

@@ -147,6 +147,7 @@
 .claude/hooks/card-record-gate.sh  9ae5903ee79fa7d92f765e5d3062a665a66352ba2109a44d1e98be2853d2e66b
 .claude/hooks/card-record-gate.sh  9df903a6727131d4f33ae187c0dffac244cb3d2a6d718125eb92f5f2e3d8c76a
 .claude/hooks/card-record-gate.sh  af634c7d5d4c70227de8745a7252ec11b94a449c6572677afc5e57912243e919
+.claude/hooks/card-record-gate.sh  afd1782c0a9753a11fd4456d9873df3fc36b7551100fadcc4e7dd11d1bde2e82
 .claude/hooks/card-record-gate.sh  bbd1f5412e1d1f2fdf76478f4e06120843a071b085c52c09b123652dcc59b375
 .claude/hooks/card-record-gate.sh  c870fe38536866f45c2352d02e5778ea6ac29f64e0e86321d5b61053439b7c67
 .claude/hooks/card-record-gate.sh  d29f8818952363e5a878fbb1453174ef3467eaa4442ca368420094386aab3bed
@@ -240,6 +241,7 @@
 .claude/hooks/session-start.sh  bf268bdc86ab619a3f9130c49f4054f6b48258b08653a19813f5ced68e0c6260
 .claude/hooks/session-start.sh  fb7afa3dfb675805492fb53ce689d7cd91ca3f22eb921560404f10215898d2b7
 .claude/hooks/session-start.sh  fc47a05f9674bf4260245fc1e4db401d04b6afe62dea535c19aad0ed37792266
+.claude/hooks/test-lane.sh  08c572d2c1a555d3d27e2398e7b9be2c2fbfab2b240c8dc3851c20976ae4f24c
 .claude/hooks/test-lane.sh  2e03fc08d0d763ac994e09bf18f2544173634d78f00e4e17aefe15f30f5189e4
 .claude/hooks/test-lane.sh  7d0c651aafd5696bacbdb45c77528efff77f65f05071aaf34ee14198b52553ed
 .claude/hooks/test-lane.sh  9df3bbe9ac9d2829580d7242fae68187c082fe133603ba32dcc5172677a939e8
@@ -345,6 +347,7 @@
 .claude/scripts/baseline-capture.sh  922decd9349cd0f68296db2324bedff3fe0076e8ceed774231d809d7749e0f27
 .claude/scripts/behavior-diff.py  2c004150fa005f0befc7753670da4bd7437deaf9a7a13a91432c3d0915726264
 .claude/scripts/behavior-diff.py  3581a2f75175051cf82c03d2b87dd4d13d732c63fa7302b18db758be702cad56
+.claude/scripts/card-file.py  7d25152bd0e6b38445c08c79168f325c355e3909335c946a71990ab90b77d0fc
 .claude/scripts/card-file.py  ee6d981e0d1007bafc55c455455ee50c5a354addb16e3775f64921f7ce2f14bb
 .claude/scripts/card-sessions.py  00674ad821e6ed5fb82b7f30a7c01feffc7bd6865453f1b08a9937aed2f73dc3
 .claude/scripts/card-sessions.py  032dea036571c9e7713f7c9cf9f0f10a2ae5c15824a921463c57859b046d8eeb
@@ -373,6 +376,7 @@
 .claude/scripts/gate-check.py  b6b774885f3256bc606c5444a7ce1ee95df8f36717361700693cd694f0d207a6
 .claude/scripts/gate-check.py  bde43a0f630e3835d30262419d7b359d25c93f2971a25257c95692456f3a3bdb
 .claude/scripts/gate-check.py  e142153033c4109121305549adf1caba52ac5e3999de1139e012274182a6a29c
+.claude/scripts/join-cards.py  3a9fee9b383a9fd75bcb43e2373f5e5c2051dfd5e24659b3ad1f9e7fc17096c8
 .claude/scripts/judge-guard.py  1ad2824c462dfe504d2dcee511e23b5822d9d066fd3dac6f1c82e40da0ea39c1
 .claude/scripts/judge-guard.py  1ca3fa0110f42d925797e5479c1af144f9b05440f99954be1b3be67d6bcc7720
 .claude/scripts/judge-guard.py  511cced4ef8bbf7a2f0e09f9dfaca086be74ba3f0839417b465d90fdfbe91a6c
@@ -1006,6 +1010,7 @@
 .claude/templates/snippets/task-file.md  e65ddf8cb6dbad49ec424aac9002ebc617be759ff507c3e4c603f8b33fa68d67
 .claude/templates/snippets/task-file.md  eb0419cfecec0bddc454038009a929ed5f9742e82ecf9ac487fef3966b7f47c5
 .claude/templates/snippets/task-full.md  1ec609d156037d352bada692ce59f97bfdbd9765b03e826fc82fe55baa2e6fa0
+.claude/templates/snippets/task-full.md  5738b139dd4ecc25f59f502246c46c3a58e9d33ecc6bbc5f1b2268a8a08bf62f
 .claude/templates/snippets/task-full.md  c5733d643cc288eff7411e38c0391683ad0b6a25c7092c14f1c7a4b7d9f8f942
 .claude/templates/snippets/task-full.md  d9d87c09efc86c45094f26134c9b8a813f9263371a3e587d2112e1d15d17aab0
 .claude/templates/snippets/test-level.md  1392733aac13526473656d5692e4152eb257b885e459618b41ddcb50257c0792
@@ -1015,6 +1020,7 @@
 .claude/templates/snippets/test-level.md  aabb8f7758cebbcc61d720a2ad9d4c51a7fe7e103329e76025babf3de7c737c1
 .claude/templates/snippets/test-level.md  ac3e6530f11d742fde7e16d6977878a0e71639b8ee6302cb4ac679b1fbd0521b
 .claude/templates/snippets/test-level.md  ac711fe71108747cf299d15ef909d575e62f54aa313e3643ad33979deb67ced6
+.claude/templates/snippets/test-level.md  b62ded4e4253c6a6b9249952a9295482480bde93f6eb73c3e777b2443609f0e1
 .claude/templates/snippets/test-level.md  f6da214974efe3d91c4bb58bd707b3deb1034840b1d8ed3e0a0c6c72cd148f33
 .claude/templates/snippets/ui-principles-full.md  345e3f2da8da25da5252b23e9dcd39854c73dfc1602d259ab483b7befd0c3243
 .claude/templates/snippets/user-story.md  98c58cab76a0a22bd3ae7f6fbd8e19e17d3979cf4981424f74160c12f35f2c17

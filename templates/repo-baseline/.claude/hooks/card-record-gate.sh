@@ -59,6 +59,8 @@
 # A CARD WITH ONE FILE. The card's branch, checked out in a worktree, holds a file in the `taskFile` folder with a
 #     `## Done when` section and that `Branch:`: `card-file.py check` alone decides, and nothing below is read. The
 #     run record is the full path's (`/task … --path=full`) and of cards opened before 2026-12-24.
+# SEVERAL CARDS JOINED. A `merge/<slug>-into-<target>` branch that brings two card files or more is a batch:
+#     `join-cards.py check` decides (its joined test passed on this content, every pair read, the target in).
 # A CARD WITH NO FOLDER. Only the PR's branch, or a card reference at the very start of its title, makes
 # it a card's PR — never its body: a release PR lists several cards, a fix links the card it follows
 # up, and prose holds `UTF-8` and `#12`. A branch (the head, else the checked-out branch) or a title
@@ -675,6 +677,15 @@ if found:
             print(l, file=sys.stderr)
         sys.exit(2)
     sys.exit(0)
+
+joiner = os.path.join(main, ".claude", "scripts", "join-cards.py")
+for name in (heads or [here]) if kind == "pr" and os.path.isfile(joiner) else []:
+    if name.startswith("merge/") and name in checked_out:
+        r = bounded([sys.executable, joiner, "check", name], cwd=checked_out[name])
+        if r is None or r.returncode != 0:
+            print("Blocked by card-record-gate: the joined cards of %s are not ready for their PR:\n%s" % (
+                name, (r.stdout + r.stderr).strip() if r else "the check did not finish in %ds" % BUDGET), file=sys.stderr)
+            sys.exit(2)
 
 card_brief = None
 if kind == "move":
