@@ -99,6 +99,7 @@ The file is tracked, so the whole team shares it.
 | `addTo` | where `/task add` puts new cards |
 | `git` | the branch, the worktree and the pull requests of each card. `/task` never merges them |
 | `taskFile` | where a card's file lives (default `ai/tasks/<key>.md`) |
+| `cases` | the project's own cases a medium or large plan must answer, beside the thirteen of `/task` (`["each merchant kind"]`) |
 | `sessionPerCard`, `sessions` | one session for each card when a call builds several (default yes), and how many at once (default 2) |
 | `askPolicy` | when a run stops to ask you: [`ask-policy.md`](../templates/snippets/ask-policy.md) |
 | `reviewListId` | the review list's id. Without it the card gate cannot recognise a move made by list id, which is how Trello moves cards |

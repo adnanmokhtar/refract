@@ -6,6 +6,18 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### The reviewer's questions are answered before the code (2026-12-25)
+
+On three measured cards the readers found 20, 29 and 37 things after the code was written: a case nobody handled, a rule worked out a second
+time, a door nobody named. The questions they asked were on the reviewer's page only. A card's file (`/task`, `/add-feature`) now has
+`## Before the code`: the one home of each rule, thirteen cases (a project adds its own, `cases` in `.claude/task-flow.json`), cost, access, the
+simplest way, the sibling of each new file. A small card answers two lines, a line-sized one none. `card-file.py ready` refuses the code of a medium or
+large card with one missing, and `plan-critic` now reads a medium card's plan too, before the code; the reader after it checks the code against
+the answers. A card started before 2026-12-26 in the older shape still passes.
+
+Two optional commands of a project, in `.claude/testing.json`: `rulesFor` prints its rules on the files a card names and the room left in them, and `ready`
+shows it; `touches` prints who else reaches or does what the card changes, `card-file.py touches` writes the lines in the file, and `ready` waits for an answer to each.
+
 ### The way of working is reviewed by one command (2026-12-25)
 
 A person had to notice each slow or repeated thing and ask for it. `/review-workflow` measures the last days from the sessions' own

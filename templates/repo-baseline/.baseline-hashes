@@ -350,6 +350,7 @@
 .claude/scripts/behavior-diff.py  3581a2f75175051cf82c03d2b87dd4d13d732c63fa7302b18db758be702cad56
 .claude/scripts/card-file.py  7d25152bd0e6b38445c08c79168f325c355e3909335c946a71990ab90b77d0fc
 .claude/scripts/card-file.py  a63f9f4b2b7d5b8f20275e6b613f85765814e7ca5fb8490fe5fefdd813f8f535
+.claude/scripts/card-file.py  a6eadc06558ea24d8686ba02dc24778c5494c6704308eb7f95793d0b0c90422b
 .claude/scripts/card-file.py  ee6d981e0d1007bafc55c455455ee50c5a354addb16e3775f64921f7ce2f14bb
 .claude/scripts/card-sessions.py  00674ad821e6ed5fb82b7f30a7c01feffc7bd6865453f1b08a9937aed2f73dc3
 .claude/scripts/card-sessions.py  032dea036571c9e7713f7c9cf9f0f10a2ae5c15824a921463c57859b046d8eeb
@@ -596,6 +597,7 @@
 .claude/templates/snippets/agent-fanout.md  5f897dde8288fde2525f85448ce9dd57ba236e8bc4a93b17d5b13916540be280
 .claude/templates/snippets/agent-fanout.md  7154225a4feb9d69ce36b0261b281bc3d7b90a45cd6d27acc3b87e60719eda46
 .claude/templates/snippets/agent-fanout.md  874c07cda62cd8eaf78df1ee960653ef800543c29bb9dcec2eb8e27dfcba1cfc
+.claude/templates/snippets/agent-fanout.md  a6c3615ec04ec09f4156f5025f7e75975550d28ec00d4a65b9aca0d5ff13ff3d
 .claude/templates/snippets/agent-fanout.md  f09baf4d2bd5f5d4cefd62ee07a32620ad9166a3adeaeba120107569021a34ae
 .claude/templates/snippets/align-discipline-full.md  4365a8f21cf39bdffc276b0b101ee688f589fc90c926f82e43d0d1c11d5edd78
 .claude/templates/snippets/align-discipline-full.md  abe55486ee9215bd20b038716830435c5546c16a984b95138dd18e42721f9ee6
@@ -1018,6 +1020,7 @@
 .claude/templates/snippets/task-full.md  d9d87c09efc86c45094f26134c9b8a813f9263371a3e587d2112e1d15d17aab0
 .claude/templates/snippets/test-level.md  1392733aac13526473656d5692e4152eb257b885e459618b41ddcb50257c0792
 .claude/templates/snippets/test-level.md  3866ceee305411826ca4938899715f962124c59346714ca38afd1c445b777dd2
+.claude/templates/snippets/test-level.md  5f39aa02a7e95a1b4f04310b9ffadd487d72b2f507bec50d381f998cabef5648
 .claude/templates/snippets/test-level.md  8871d834209d27d3222343a2157cc260fb38af990917f22ec5ac3663a871b986
 .claude/templates/snippets/test-level.md  98d3be443d98dcf455012d04714d62b10e49343130f9045a1cd40e815af1a4a0
 .claude/templates/snippets/test-level.md  aabb8f7758cebbcc61d720a2ad9d4c51a7fe7e103329e76025babf3de7c737c1

@@ -1,6 +1,6 @@
 ---
 name: plan-critic
-description: "Use before code in a tiered run or on a large plan: reads requirements, design, plan and acceptance contract as one; every item classified, every criterion traced, every one-way door found. Stands in for H2 at T1 and under --yes. Read-only. Not for the built diff (@code-reviewer)."
+description: "Use before code on a medium or large card or feature file, or in a tiered run: reads what is wanted, reached, designed and planned as one, asks what the reviewer would ask after the code. Stands in for H2 at T1 and under --yes. Read-only. Not for the built diff (@code-reviewer)."
 tools: Read, Grep, Glob
 model: opus
 ---
@@ -37,7 +37,18 @@ next:       the orchestrator — H2 (T2/T3) or the stand-in approval (T1, --yes)
 - **Two `must` that fight, or criteria that contradict:** put it to the person with the trade-off. Do not settle it.
 - **Scripts first.** Read the results the brief cites (`ears-lint.py`, `trace-matrix.py`, `lint-plan-schema.sh`) and judge what they cannot.
 
-A plan that is only a file from `/task` or `/add-feature` is read the same way, by the checks that apply.
+## A card's file (`/task`, `/add-feature`)
+
+Open the code it names; the file is a claim until you have. Return a numbered list, each item a line to add or change, with its
+`path:line`; nothing of § *At P2*, § *At P5* or the JSON. Ask of it what `code-reviewer` asks of the code:
+
+1. **Reach:** search each rule, figure, field and screen by what it does. Which door, reader, role or copy is not in the file? Is an
+   answer under `What it touches` untrue?
+2. **Home:** does the rule live somewhere already? Will two places work it out?
+3. **Cases:** each one said to be impossible, is it? Each other, is its result right, and a line of `Done when`? Half done, sent in parts, sent from
+   a page opened before the change, a row that already exists, a step that fails after the money or the message went out.
+4. **Cost and access:** a read per row, no limit, waits in a row that could run together; an id from the client, another tenant's row.
+5. **Simplest:** what could be left out, or reused? Does each new file have the right sibling, and room in the file it grows?
 
 ## At P2 (analysis)
 

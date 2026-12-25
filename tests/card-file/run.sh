@@ -31,7 +31,15 @@ Started: 2026-12-24 10:00
 - Places: the order page, the sheet
 - Roles: the owner and the marketer
 - Design file: none
-- Second action: editing the count twice
+
+## Before the code
+- Home: the total is summed in \`src/total.ts\`; the page and the sheet read it there
+- Cases: twice, edit → summed again; partial, return → the pieces kept; refused → 0
+  cannot happen, a total is only read: copy, cancel, failed half way, two at once, old records, each kind, other country, not loaded
+- Cost: one read, whatever the rows
+- Access: the owner; another shop gets nothing
+- Simplest: the sum the sheet has; nothing new
+- Like: none
 
 ## Questions
 - Q1 Count a returned piece? → no (the product owner 2026-12-23)
@@ -73,7 +81,15 @@ for size in line small medium large; do card "$size" none; want 0 "a $size card 
 card line none; for s in "Where it reaches" Questions Plan Review "Before production"; do section_out "$s"; done
 want 0 "a line card needs only what it does and what happened" "it holds"
 card small none; section_out "Where it reaches"; want 0 "a small card answers no reach" "it holds"
-card medium none; edit "- Second action: editing the count twice" "- Second action:"; want 1 "medium names the second action" 'does not answer "Second action:"'
+card small none; edit "- Home: the total" "- House: the total"; want 1 "small says where its rule lives" 'does not answer "Home:"'
+card small none; edit "- Cost: one read, whatever the rows" ""; edit "copy, cancel, " ""; want 0 "a small card answers two lines, its own cases" "it holds"
+for q in Home Cases Cost Access Simplest Like; do card medium none; edit "- $q:" "- Other:"; want 1 "medium answers $q" "does not answer \"$q:\""; done
+card medium none; edit "copy, cancel, " ""; want 1 "a case left out is named" "for: copy, cancel"
+card medium none; edit "- plan-critic: 1 found, 1 fixed" ""; want 1 "a medium plan is read first" "plan-critic"
+# a card started with the shape before these questions keeps it
+card medium none; section_out "Before the code"; edit "- Design file: none" "- Design file: none
+- Second action: editing the count twice"; edit "- plan-critic: 1 found, 1 fixed" ""; want 0 "an older card in its own shape" "it holds"
+edit "Started: 2026-12-24" "Started: 2026-12-27"; want 1 "not a new one" 'does not answer "Home:"'
 card medium none; section_out "Where it reaches"; want 1 "medium names every place" 'does not answer "Places:"'
 card small none; section_out Plan; want 1 "small has its plan" "has no step"
 card small none; edit "1. [x] sum the pieces" "1. [ ] sum the pieces"; want 1 "an open step" "step 1 of the plan is still open"
@@ -129,7 +145,25 @@ fresh fix/planned; commit plan; echo code > "$R/src/b.ts"; git -C "$R" add src/b
 runs 0 "code after the plan" "" python3 "$S" ready --staged; git -C "$R" commit -qm code
 if (cd "$R" && python3 "$S" check "$F" --base=main) | grep -q "came before"; then bad "a planned card"; else ok; fi
 runs 0 "the stages' hours come from git" "understand and plan 10:00" python3 "$S" times "$F" --base=main
-mkdir -p "$R/.claude"; echo '{"card": "bash check.sh", "cardPassed": "[ -f passed ]"}' > "$R/.claude/testing.json"
+# ---- the project's own commands: its rules on the files named, and the map of what a change touches
+mkdir -p "$R/.claude"; card large none
+echo '{"cases": ["the till"]}' > "$R/.claude/task-flow.json"; runs 1 "the project's own case" "for: the till" python3 "$S" ready "$F"
+edit "twice, edit" "twice, the till, edit"; echo '{"rulesFor": "echo rules of", "touches": "bash map.sh"}' > "$R/.claude/testing.json"
+echo 'for n in "$@"; do echo "- Door: POST $n"; done' > "$R/map.sh"
+runs 1 "the rules of the files named are shown" "rules of src/total.test.ts src/total.ts" python3 "$S" ready "$F"
+runs 1 "a large card names what it changes" "Asked:" python3 "$S" ready "$F"
+edit "## Questions" "## What it touches
+Asked: \`orders\`
+
+## Questions"
+runs 1 "the map is not run yet" "is empty" python3 "$S" ready "$F"
+runs 0 "the map writes its lines" "answer each line" python3 "$S" touches "$F"
+runs 1 "a line with no answer" 'does not answer (changed too, not affected and why, or Q<n>): "Door: POST orders' python3 "$S" ready "$F"
+edit "- Door: POST orders → " "- Door: POST orders → changed too"; runs 0 "answered" "ready to build" python3 "$S" ready "$F"
+edit "Asked: \`orders\`" "Asked: \`orders\` \`carts\`"; runs 0 "a second name" "answer each" python3 "$S" touches "$F"
+if [[ $(grep -c "^- Door: POST orders → changed too$" "$F") = 1 && $(grep -c "^- Door:" "$F") = 2 ]]; then ok; else bad "an answer already written stays, once"; fi
+rm "$R/.claude/task-flow.json"; git -C "$R" checkout -q -- ai 2>/dev/null || true
+echo '{"card": "bash check.sh", "cardPassed": "[ -f passed ]"}' > "$R/.claude/testing.json"
 runs 1 "a PR on a commit its own check never passed" "has not passed on this commit: run \`bash check.sh\`" python3 "$S" check "$F" --base=main
 touch "$R/passed"; if (cd "$R" && python3 "$S" check "$F" --base=main) | grep -q "own check"; then bad "a card whose check passed"; else ok; fi
 rm "$R/passed" "$R/.claude/testing.json"

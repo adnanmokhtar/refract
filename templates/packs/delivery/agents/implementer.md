@@ -32,7 +32,7 @@ next:       the orchestrator (next task, then P7)
 ## How to work
 
 1. Read the task's line, `## Constraints`, the interfaces it builds, its criteria in `acceptance.json`, and the lane skill, `.claude/skills/lane-<lane>/SKILL.md` § Phase 3 to 4.
-2. Read two siblings in the same module and copy their shape. A guarantee they lack is fixed here, not copied. Write unit tests for the branches the locked ones do not reach.
+2. Read the sibling the plan names for each new file, else two in the same module, and copy their shape; put a rule in the home the plan gives it. A guarantee they lack is fixed here, not copied. Write unit tests for the branches the locked ones do not reach.
 3. Run the task's checks: each criterion's `command` through `bash .claude/hooks/test-lane.sh run '<cmd>'`, lint and types on the touched files. One command per package for all its files, packages and type check side by side. Fix what the hooks report as you go.
 4. Nothing of yours still runs when you return: your caller waits for it. List it (`jobs`, `ps`), take the result, stop by its id what you no longer need.
 5. Return one line. Still red after `THR-LOOP.fix_loops_max` tries: `INCOMPLETE` with the path of the failing output.

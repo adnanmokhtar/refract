@@ -16,7 +16,7 @@ The path a card takes in `/task`. **This page is all a normal feature needs.** T
 | `card=` and `record=`: a card `/task` sent on the full path, which keeps its [`card-run-record.md`](../../../snippets/card-run-record.md) | all of it |
 | `--resume=<run-id>`, or a run already there for this ask (`acceptance.json` `source`) | P0 step 5, then on from where it stopped |
 
-Never open a run on your own judgement. Large or sensitive: say that the full path exists, and go on.
+Never open a run on your own judgement. Large or sensitive: say the full path exists, go on.
 
 ## 1. One file per feature
 
@@ -40,7 +40,14 @@ Started: <YYYY-MM-DD HH:MM>
 - Places: <every place it appears, found by searching the code>
 - Roles: <who meets it, and what each may do>
 - Design file: <read element by element, or none>
-- Second action: <edit, repeat, cancel, do it twice>
+
+## Before the code
+- Home: <each rule → the one place it lives, `path`, and its readers>
+- Cases: <twice, edit, copy, partial, cancel, return, refused, failed half way, two at once, old records, each kind, other country, not loaded: each → what happens, or why not>
+- Cost: <reads added; what grows with the data>
+- Access: <who may; what another tenant gets>
+- Simplest: <what is reused; any new layer or package, and why>
+- Like: <new file → its sibling>
 
 ## Questions
 - Q1 <question> → <answer> (the <role> <YYYY-MM-DD>)
@@ -68,60 +75,60 @@ Came back: no
 | | What it is | Before the code | Who reads it |
 |---|---|---|---|
 | line | a text, a colour, a clear condition | nothing | nobody: you try it |
-| small | one known place | a plan of a few lines | `code-reviewer` |
-| medium | one feature in several places | `Where it reaches`, the plan | `code-reviewer`; `ui-reviewer` when a screen changes |
-| large | a system, or a rule that meets many others | the same, in slices that each work alone; `plan-critic` reads it | as medium, with two `code-reviewer`s: named areas, and every other file |
+| small | one known place | `Home`, its `Cases`, a plan | `code-reviewer` |
+| medium | one feature in several places | every section down to the plan; `plan-critic` reads them | `code-reviewer`; `ui-reviewer` when a screen changes |
+| large | a system, or a rule that meets many others | the same, in slices that each work alone | as medium, with two `code-reviewer`s: named areas, and every other file |
 
 **Sensitive** only when it alters a figure of money, who may do what, or the database's shape: `money — <which figure>`,
 `permission — …`, `schema — …`, and one more reader: `domain-model-auditor`, `security-auditor`, `schema-reviewer`.
 A label on a money screen is `none`.
 
-`python3 .claude/scripts/risk-tier.py --request="<the ask verbatim>" --json`: say its tier and trigger in one line, and look
-again at `Sensitive`. It opens no run. It grew while you build: take the next size, redo nothing.
+`python3 .claude/scripts/risk-tier.py --request="<the ask verbatim>" --json`: say its tier and trigger, look
+again at `Sensitive`. It grew: take the next size.
 
 ## 3. Understand
 
 1. **Is it a feature?** A bug → `/fix-bug`; the look of what exists → `/enhance-ui` when installed, else `/polish`; drift →
-   `/align`; an audit → its command. Say so and stop, unless told to go on.
-2. **A spec** (`specs/<file>` or a Spec-ID) is the contract: read it whole. Each criterion, access rule, sensitive field,
+   `/align`; an audit → its command. Say so, stop.
+2. **A spec** (`specs/<file>` or a Spec-ID) is the contract. Each criterion, access rule, sensitive field,
    budget, signal, rollout step and success metric is a line of `Done when`, with its id. Its open questions are settled
    before code. `Spec: <Spec-ID>` goes in the file, commit and PR.
 3. **Name the thing:** "X is a kind of Y, differing only in Z". Search by what it does, not its name. It exists already →
-   extend it. Find every place Y appears and fill `Where it reaches`.
+   extend it. Find every place Y appears and fill `Where it reaches`; with `touches` in
+   `.claude/testing.json`: `## What it touches`, `Asked:` with what changes in backticks, `card-file.py touches <file>`, an answer to each line.
 4. **Read two siblings and the project's rules for the area**, and copy their shape: path, names, errors, client, tests. No
    sibling → the lane skill (`--lane`, else the ask's): `.claude/skills/lane-<backend|frontend|mobile>/SKILL.md`. A payment,
    webhook, outside call, event or new table → `lane-backend` § *Step 2* alone.
-5. **A sibling settles shape, never a guarantee.** Each of these that applies is a line of `Done when`:
-   - the same request twice does the work once, with the same answer;
-   - another tenant's record, or a role that may not, is refused and nothing changes;
-   - an action its state does not allow is refused, with the reason;
+5. **`Before the code`** answers the reader's questions first: one home for each rule, found by what it does, never a second
+   copy; each case that applies is a line of `Done when`; one word where nothing applies.
+   **A sibling settles shape, never a guarantee.** These too are lines of `Done when`:
    - money is whole minor units with its currency, never a float;
    - a list is paged, an outside call has a timeout, no secret or personal data is in a log;
    - a screen has its loading, empty and error states, labels, keyboard use and every language;
    - a card number or credential is held by its provider's reference, never stored.
-6. **A gap:** the definition, today's rules or a precedent settles it → decide it and write it. A technical choice is yours.
+6. **A gap:** the definition, today's rules or a precedent settles it → write it. A technical choice is yours.
    Only a business rule nothing settles is a question, all at once: today, an example with numbers, the options, the one
-   you recommend. [`ask-policy.md`](../../../snippets/ask-policy.md) says when. Never answer one by assumption: hold its
-   piece, build the rest.
+   you recommend. [`ask-policy.md`](../../../snippets/ask-policy.md) says when. Hold its piece, build the rest.
 7. A new package, service, store or layer is a decision card
    ([`decide-before-change.md`](../../../snippets/decide-before-change.md) § 1, § 8), never a silent install.
 
 ## 4. Plan and build
 
-1. Cut the branch and its worktree (`git` in `task-flow.json`); never build on the default branch. Write the `Plan`, show it
+1. Cut the branch and its worktree (`git` in `task-flow.json`); never build on the default branch. Write the `Plan`;
+   `card-file.py ready <file>` says what is open and shows the project's rules on its files and the room left. On medium and
+   large `plan-critic` reads it next. Commit it alone. Show the plan
    with `Done when`, go on; wait for an OK only when `askPolicy.plan` is `approve`. `--yes` skips that OK, never a question.
    **`--plan`** stops here: show the size, tier and file so far, written as [`plan-flag.md`](../../../snippets/plan-flag.md)
    says. Its run-folder steps for `/add-feature` are the full path's.
 2. The test first, one per line of `Done when`, each refusal included: it fails for the reason asked. Then the least code
    that passes. Tick each step as it is done. Commit as you go.
-   Slices built side by side: each builder writes its code and tests and hands over; you run the one check below when all are in
-   ([`agent-fanout.md`](../../../snippets/agent-fanout.md) § *Builders of one change write*).
-3. While coding run only the test in hand. The project's whole-tree rules run once more, alone, when the first slice's
-   files exist: a rule met early shapes the rest, met at the end it is a second round. When the code is whole, once:
+   Slices side by side: [`agent-fanout.md`](../../../snippets/agent-fanout.md) § *Builders of one change write*.
+3. While coding run only the test in hand. The project's whole-tree rules run alone when the first slice's
+   files exist. When the code is whole, once:
    `.claude/testing.json` `card`, else the touched packages' type check, the touched files' lint and tests and the
    whole-tree rules; with `python3 .claude/scripts/standards-check.py . --changed=<base>`, whose `OPEN` lines are fixed.
    `--test=<level>`: [`test-level.md`](../../../snippets/test-level.md). The wider suite is the release's.
-4. Try it as its user. A screen is opened and its picture kept.
+4. Try it as its user, a screen with its picture kept.
 5. In the same commits: a changed business rule, in `ai/business-rules.md` and `ai/business-rules-history.md`; a new module,
    in `ai/modules.md`; a shared unit another command halted for, declared (`decide-before-change.md` § 10).
 
@@ -133,9 +140,9 @@ A test that contradicts the ask, the spec or another test: stop that piece, buil
 ## 5. One review
 
 Send the readers of § 2 together, once, with the file, the diff and the results; they run no suite. `code-reviewer`
-answers: is each line of `Done when` built, in every place and for every role; does its test fail without it; which place
-did the file miss; can it lose data, do a thing twice, or show one tenant another's; does it trust anything a user sends;
-does it slow down as data grows; does it sit and reuse as its siblings do; what changed that nobody asked for?
+answers: is each line of `Done when` built, in every place and for every role; does its test fail without it; does the code do
+what `Before the code` says, line by line; which place, case or cost did the file miss; does it trust what a user sends;
+what changed that nobody asked for?
 
 Fix what matters together, run the checks again, and let one `code-reviewer` read the fixes, once. A line per reader in
 `Review`. A reader that is not installed is `UNREVIEWED(<axis>)`, naming `/setup-project --include=<pack>`, and
