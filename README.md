@@ -11,7 +11,7 @@ native format of every AI coding tool on your machine.
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Tools](https://img.shields.io/badge/tools-12-blue.svg)](#supported-tools)
 [![Packs](https://img.shields.io/badge/packs-24-blueviolet.svg)](#whats-inside)
-[![Commands](https://img.shields.io/badge/commands-188-orange.svg)](#the-commands)
+[![Commands](https://img.shields.io/badge/commands-189-orange.svg)](#the-commands)
 [![quality-gates](https://github.com/adnanmokhtar/refract/actions/workflows/quality-gates.yml/badge.svg)](https://github.com/adnanmokhtar/refract/actions/workflows/quality-gates.yml)
 
 <img src="assets/demo.gif" width="800" alt="Terminal recording: sync-to-global.sh installs one repo into six AI coding tools, then the same /audit command is shown in the native format of Claude Code, Gemini CLI, Kimi and OpenCode">
@@ -127,7 +127,7 @@ Refract owns.
 
 Be aware of what that route is and isn't. Commands arrive namespaced (`/refract:audit`, not
 `/audit`), it reaches Claude Code only, and it does **not** install the `templates/` tree that
-all seventeen commands cite by path — so the long ones like `/refract:setup-project` will not
+all eighteen commands cite by path — so the long ones like `/refract:setup-project` will not
 find their files. Treat the plugin as a way to browse and try the light commands; treat the sync
 above as the install.
 
@@ -146,10 +146,10 @@ line at the bottom.
 
 ## The commands
 
-Seventeen global commands. Each takes an optional scope — omit it for the whole project, or pass a
+Eighteen global commands. Each takes an optional scope — omit it for the whole project, or pass a
 path or a plain-English description of the area you mean.
 
-![The seventeen global commands grouped by intent — /do routes to the rest; create, plan, improve, integrate and maintain groups; plus the --plan handoff to /execute-plan and /verify-plan, and the /task card chain from the routed command to stamped reviews and the card gate](assets/command-map.svg)
+![The eighteen global commands grouped by intent — /do routes to the rest; create, plan, improve, integrate and maintain groups; plus the --plan handoff to /execute-plan and /verify-plan, and the /task card chain from the routed command to stamped reviews and the card gate](assets/command-map.svg)
 
 | Command | What it does |
 |---|---|
@@ -170,6 +170,7 @@ path or a plain-English description of the area you mean.
 | `/setup-project-health` | Read-only health report — drift, staleness, budget breaches, missing ADRs. |
 | `/upgrade-dep` | Upgrades one dependency, framework or runtime to a named version, from the vendor's own list of breaking changes, and proves nothing broke. |
 | `/merge-to <target> [<PRs>]` | Merge open PRs into the branch you name, after checking what they break together — migration order, conflicts, the tests the incoming diff reaches, an overlap review. Typed by a person only. |
+| `/review-workflow` | How the work itself went since the last review: where the time goes, what is refused or goes red again and again, rules read late, faults found only after the code. Then it fixes the way of working and keeps the numbers. |
 
 Another 171 commands ship inside the packs and install per-project when their pack is selected.
 
@@ -269,10 +270,10 @@ re-verify rather than silently shipping a broken translation.
 | **24 packs** | Role-based knowledge tracks, not framework tracks |
 | **99 agents** | Specialised reviewers and architects |
 | **235 skills** | Reusable procedures, as `<name>/SKILL.md` |
-| **188 commands** | 17 global + 171 pack-level |
+| **189 commands** | 18 global + 171 pack-level |
 | **35 domains** | auth, payment, multi-tenant, real-time, search, ledger, … |
 | **12 adapters** | One per supported tool |
-| **165 scripts** | Validators, linters, sync, search and audit tooling |
+| **166 scripts** | Validators, linters, sync, search and audit tooling |
 | **4 overlays** | GDPR · HIPAA · PCI-DSS · SOC 2 |
 
 ### The guards that install with it
@@ -320,7 +321,7 @@ are printed for you to paste.
 
 ```
 refract/
-├── commands/                # the 17 global commands
+├── commands/                # the 18 global commands
 ├── templates/
 │   ├── repo-baseline/       # copied into every new repository
 │   ├── workspace-baseline/  # multi-repo workspaces (dispatcher, cross-repo commands)

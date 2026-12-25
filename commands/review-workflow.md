@@ -1,0 +1,77 @@
+---
+description: Review how the work itself went since the last review, then fix it — where the time goes, what goes red or is refused again and again, rules read late, what readers find after the code, tests and rules of no use, slow tools. Use for 'review the workflow', 'راجع الورك فلو', 'why are our cards slow'. Not for reviewing code (/review-changes) or a project's health (/check-health).
+compatibility: Reads this machine's Claude Code transcripts, git, and the cards' files. Needs python3 and git; `gh` to open pull requests. Finds nothing on a machine where no session of the project ran.
+kind: command
+pack: orchestration
+version: 1.0.0
+allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
+---
+
+# /review-workflow [--since=<YYYY-MM-DD | days>] [--replay=<card>[,<card>]] [--list]
+
+The person hands over an idea or a card, and the work comes back right the first time: understood whole, simple, fast, secure,
+tested, in the least time, whoever typed it and on whatever machine. This command measures how far the last days were from
+that, finds why, and **mends the way of working itself**. Typing it is the word to fix: nobody explains it again.
+
+It never touches product code. `--list` stops after § 3 with the list.
+
+## 1. Measure, before any opinion
+
+1. `python3 ~/.claude/scripts/workflow-measure.py --since=<…> --words` (seconds). No `--since`: it goes on from the last row of
+   `ai/workflow-reviews.md`. The person's words are read for corrections and kept nowhere.
+2. The project's own records beside it: the release's log, the test lane's log, the queue's, whatever `CLAUDE.md` names.
+3. Read the two slowest cards and the two that came back, from hand-over to end. A number says where; only the session says why.
+
+## 2. Ask each question, with its evidence
+
+| | Look for |
+|---|---|
+| **Understanding** | a place, role or case the card did not name and a reader or a tester found; a question asked though it was written; an action done from several places and changed in one |
+| **Before the code** | rules opened only after the first edit; a plan that did not say where a rule lives, each case, what it costs to read, who may; what readers found after the code that the plan could have asked |
+| **The code** | needless layers, second copies, files and functions near their limit, slow reads, access gaps: the same kind on two cards is a missing guard, not two faults |
+| **Checks** | a stop for something small that could be told while writing; a test red in many sessions and never for a real fault; a limit raised by hand every time; a test that repeats another; a check run again on what has not changed |
+| **Time** | the dearest step: why this much, what of it is needed; waiting that another order or running side by side removes; a tool with a faster one that catches the same |
+| **The machine** | memory, disk, processes left running, a queue that is unfair |
+| **Delivery** | how long a release takes and which stage; tries that failed, and for what; a step the test before it already did |
+| **The instructions** | two pages that disagree, a page no session opens, a rule that is old, a command that cannot run as written, a setting that is only on one machine |
+
+A cause is told when it is proved: the session, the line, the run. The rest says `GUESS:`.
+
+## 3. The list
+
+Rank by what it costs over all cards, not by how it looks: minutes × how often, and what reached the person. Leave out what a
+review already settled (`ai/workflow-reviews.md` § Settled) unless its number moved.
+
+## 4. Fix, dearest first
+
+- **In the framework first** when another project would meet it, then refreshed here; a project's own fact stays in the project.
+- A rule missed twice becomes something that refuses or tells while writing, never one more sentence. Text is replaced, not added.
+- A fault's siblings go with it. The simplest thing that ends it wins; a step longer than its use is removed.
+- **Only on the person's word:** removing or loosening a test, a permission, a money or a tenant check; spending; anything on a
+  server; a release. Ask them together, once, with your recommendation.
+- Each change has its own proof and goes through the project's own pull requests and checks.
+
+## 5. Prove it on work already done
+
+Take past cards (`--replay`, else the slowest and the one that came back) and show what the mended way would have caught, and when.
+To time a whole card again: a worktree cut from the commit before that card, a fresh session that is given the card and never its
+old branch, pull request or file, then the same numbers side by side. Nothing of a replay is merged. A change that shows no gain is taken out, and said.
+
+## 6. Keep one row, then tell them
+
+`ai/workflow-reviews.md`, made the first time: the script's row, then under **Changed** one line for each fix with its pull
+request, and under **Settled** what was looked at and left, with why. No names of people or customers.
+
+Tell the person in their language, short: what was slow or wrong, what was fixed, the numbers before and after, what is still not
+good, and the one thing you need from them. No gain is told that was not measured.
+
+## Output
+
+```
+/review-workflow — since <date>   Status: COMPLETE | NEEDS_INPUT | NOTHING_TO_READ
+Work:    <sessions> sessions · <cards> cards
+Before → now: found after the code <n → n> · share in tests <% → %> · waiting <% → %> · release <min → min>
+Fixed:   <what> (<pull request>)
+Left:    <what, why>
+Yours:   <one question, or none>
+```

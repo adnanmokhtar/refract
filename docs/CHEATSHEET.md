@@ -4,13 +4,13 @@
 > The CI gate `gen-cheatsheet.py --check` turns drift red, so this stays in lock-step with the command files —
 > add or change a command and re-run the generator. Full prose lives in [`COMMANDS.md`](COMMANDS.md) + [`REFERENCE.md`](REFERENCE.md).
 
-**234 commands** — core 17 · 24 packs (171) · domains 36 · baseline 10. Every field is derived from the command file (H1 + frontmatter); flags exclude not-supported / script / runner tokens.
+**235 commands** — core 18 · 24 packs (171) · domains 36 · baseline 10. Every field is derived from the command file (H1 + frontmatter); flags exclude not-supported / script / runner tokens.
 
 Columns: **Command** (with its arg signature shown in the example) · **Summary** (first sentence of the command's description) · **Flags** (`—` = none documented) · **Example**.
 
 ## Sections
 
-- [Core commands — global, run anywhere](#core-commands--global-run-anywhere) — 17
+- [Core commands — global, run anywhere](#core-commands--global-run-anywhere) — 18
 - [Pack — ai-engineering](#pack--ai-engineering) — 3
 - [Pack — algorithms](#pack--algorithms) — 2
 - [Pack — align](#pack--align) — 13
@@ -51,6 +51,7 @@ Columns: **Command** (with its arg signature shown in the example) · **Summary*
 | `/polish` | Use when asked to polish, finish or tidy a surface that works but feels unfinished: 'polish the… | `--direction`, `--focus`, `--plan`, `--dry-run`, `--status` | `/polish the dashboard --direction="cleaner padding, stronger CTA"` |
 | `/refactor` | Use when asked to extract, rename, flatten, split or move one named file, module or symbol without… | `--dry-run`, `--plan`, `--status`, `--resume` | `/refactor src/orders/service.ts` |
 | `/refine-prompt` | Turn a rough idea, one-liner or ticket into a prompt file that is ready to run, and name the… | `--interview`, `--no-prompt` | `/refine-prompt "<rough idea>" [--interview] [--no-prompt]` |
+| `/review-workflow` | Review how the work itself went since the last review, then fix it — where the time goes, what goes… | `--since=<YYYY-MM-DD \| days>`, `--replay=<card>`, `--list` | `/review-workflow [--since=<YYYY-MM-DD \| days>] [--replay=<card>[,<card>]] [--list]` |
 | `/roadmap` | Find what is still missing to finish the project, then plan the order to build it. | `--goal`, `--build`, `--status`, `--refresh`, `--dry-run`, `--exclude=<areas>`, `--no-table-stakes`, `--allow-dirty`, `--max-parallel=<N>` | `/roadmap [<scope>] [--goal "<intent>"] [--build [<N>]] [--status]` |
 | `/scaffold-project` | Use for 'new project', 'from scratch', 'greenfield', 'build a product from nothing', or an ai/ideas… | `--name=<repo>`, `--stack=<key>`, `--no-prompt`, `--dry-run`, `--no-install`, `--no-claude-orchestration` | `/scaffold-project "<idea, or ai/ideas/<YYYYMMDD>-<slug>.md>"` |
 | `/setup-project` | Use to 'set up Claude here', 'analyze this codebase and generate tooling', 'refresh my setup'… | `--create`, `--dry-run`, `--yes`, `--include=<pack>`, `--tools=<list>`, `--no-adapters`, `--lightweight`, `--max-subagents=<N>`, `--diff`, `--health`, `--include-runbooks` | `/setup-project ["<intent>"] [flags]` |

@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# tests/workflow-measure/run.sh — pins workflow-measure.py: minutes go to what was running, a page opened after
+# the first code edit is told apart from one opened before it, a card counts what its readers found, and the
+# next review goes on from the last row kept. The transcripts are written here; no real session is read.
+#
+# Usage:  bash tests/workflow-measure/run.sh
+# Exit:   0 every check holds · 1 any check failed · 2 python3 or git is missing.
+set -uo pipefail
+export LC_ALL=C
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+command -v python3 >/dev/null 2>&1 && command -v git >/dev/null 2>&1 || { echo "needs python3 and git"; exit 2; }
+W=$(mktemp -d); W=$(cd "$W" && pwd -P); trap 'rm -r "$W"' EXIT
+pass=0; fail=0
+has() { if grep -qE -- "$1" <<<"$out"; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  $2 — no line matches '$1'"; fi; }
+hasnt() { if grep -qE -- "$1" <<<"$out"; then fail=$((fail+1)); echo "FAIL  $2 — a line matches '$1'"; else pass=$((pass+1)); fi; }
+rc_is() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  $3 — exit $1, expected $2"; fi; }
+
+R="$W/repo"; mkdir -p "$R/ai/cards"; git -C "$R" init -q
+printf '# K1\nSize: medium\nTime: total 40 min\n\n## Review\n- reader: 7 found, 7 fixed\n\n## After\n- x: 9 found\n' > "$R/ai/cards/K1.md"
+git -C "$R" add -A; git -C "$R" -c user.name=t -c user.email=t@t.invalid commit -qm one
+export CLAUDE_CONFIG_DIR="$W/conf"
+measure() { out="$(python3 "$ROOT/scripts/workflow-measure.py" --repo="$R" "$@" 2>&1)"; rc=$?; }
+
+measure; rc_is "$rc" 1 "nothing to read is said"
+measure --what; rc_is "$rc" 2 "an unknown flag is refused"
+
+python3 - "$W/conf/projects" "$R" <<'P'
+import datetime, json, os, re, sys
+folder = os.path.join(sys.argv[1], re.sub(r"[^A-Za-z0-9]", "-", sys.argv[2]))
+os.makedirs(folder)
+def session(name, steps, days=0):
+    at = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=days, hours=3)
+    with open(os.path.join(folder, name + ".jsonl"), "w") as f:
+        def row(kind, content, **more):
+            f.write(json.dumps(dict(type=kind, timestamp=at.isoformat().replace("+00:00", "Z"), message={"content": content}, **more)) + "\n")
+        row("user", "do the card")
+        for n, (tool, given, minutes, answer, error) in enumerate(steps):
+            row("assistant", [{"type": "tool_use", "id": "t%d" % n, "name": tool, "input": given}])
+            at += datetime.timedelta(minutes=minutes)
+            row("user", [{"type": "tool_result", "tool_use_id": "t%d" % n, "content": answer, "is_error": error}])
+red = ("Bash", {"command": "cd /x && pnpm test orders"}, 30, "FAIL test/orders-total.spec.ts", True)
+session("aaaaaaaa-1", [("Read", {"file_path": sys.argv[2] + "/ai/early.md"}, 0, "ok", False),
+                       ("Bash", {"command": "cat src/a.ts 2>/dev/null"}, 0, "ok", False),
+                       ("Read", {"file_path": sys.argv[2] + "/ai/also-early.md"}, 0, "ok", False),
+                       ("Edit", {"file_path": sys.argv[2] + "/src/a.ts"}, 0, "ok", False),
+                       ("Read", {"file_path": sys.argv[2] + "/ai/late.md"}, 0, "ok", False),
+                       red, ("Bash", {"command": "sleep 600"}, 10, "", False)])
+session("bbbbbbbb-1", [red])
+session("cccccccc-1", [("Bash", {"command": "make old"}, 5, "ok", False)], days=5)
+P
+
+measure --since=2
+rc_is "$rc" 0 "it measures"
+has "2 sessions, 0 agents" "a session older than the date is left out"
+has "86%  1.0 h  tests" "a test's minutes are counted as tests"
+has "14%  10 min  waiting" "a sleep is counted as waiting"
+has "2  orders-total.spec.ts" "a test red in two sessions is named once"
+has "1 · 0  ai/early.md" "a page opened before the code"
+has "1 · 0  ai/also-early.md" "reading a code file is not the first edit"
+has "0 · 1  ai/late.md" "a page opened only after it"
+has "  7 · medium · total 40 min  K1" "a card counts its Review section alone"
+has "\| 2 \| 1 \| 7 \| 86% \| 14% \| 2 \| 1 \|" "the row to keep"
+hasnt "do the card" "the person's words stay out unless asked"
+measure --since=2 --words; has "do the card" "and are printed when asked"
+measure --since=2 --session=bbbb; has "1 sessions" "one session alone"
+printf '| date |\n|---|\n| %s |\n' "$(python3 -c 'import datetime as d; print(d.date.today() - d.timedelta(days=8))')" > "$R/ai/workflow-reviews.md"
+measure; has "3 sessions" "no date goes on from the last row kept"
+
+echo "workflow-measure: $pass passed, $fail failed"
+[ "$fail" -eq 0 ]

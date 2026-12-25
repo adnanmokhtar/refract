@@ -40,6 +40,7 @@ What each command does, when to use it, how to call it, its flags and what it le
 | Port V1 to V2 | `/migrate [<scope>]` | yes |
 | Merge open PRs into a branch, checked together | `/merge-to <target>` | merges |
 | Give one bounded task to another CLI | `/delegate "<task>" --to=<cli>` | the other CLI does |
+| Find what slows the work or lets faults through, and fix that | `/review-workflow` | the setup, never product code |
 | Save what a task taught, test it, look it up | `/learn-from-task`, `/eval`, `/recall` | knowledge files only |
 
 **Who can start a command** ([`visibility-levels.json`](../templates/governance/visibility-levels.json)):
@@ -211,6 +212,16 @@ For an unfinished project: finds what is missing, half built or not connected, t
 ```
 
 Also `--status`, `--refresh`, `--dry-run`, `--exclude=<areas>`, `--no-table-stakes`, `--allow-dirty`, `--max-parallel=<N>`. The plan is `ai/roadmap/plan.md`.
+
+### `/review-workflow`
+
+Reviews the way of working, not the code: run it after a week of cards.
+
+```
+/review-workflow [--since=<date | days>] [--replay=<card>] [--list]
+```
+
+`workflow-measure.py` reads this machine's session records and the cards' files: where the minutes went, what was refused or went red again and again, which rules were opened only after the code, what readers found after it. The command finds the cause of the dearest ones, fixes them (in Refract when another project would meet them), tries the fix on past cards, and keeps one row in `ai/workflow-reviews.md` so the next run compares numbers. `--list` stops at the list. Removing a test, spending, a server or a release waits for your word.
 
 ### `/learn-from-task`, `/eval`, `/recall`
 
@@ -681,6 +692,12 @@ Many commands accept `--plan`: they read and think, write `.claude/plans/<comman
 /setup-project --diff           # how far behind
 /setup-project --refresh        # backs up first, keeps what it knew
 /setup-project-health
+```
+
+### Every week or two of cards
+
+```
+/review-workflow
 ```
 
 ### From an idea to production

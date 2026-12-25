@@ -760,6 +760,10 @@ jobs:
       # proof; `where` says where a stopped session got to; no name, email, phone or key passes.
       - name: Task file holds the plan and the ticks (task-file.py)
         run: bash tests/task-file/run.sh
+      # What /review-workflow counts: minutes by what ran, a page opened before or after the first code edit,
+      # findings from a card's Review section alone, and the last row kept as the next start.
+      - name: Workflow measure (workflow-measure.py)
+        run: bash tests/workflow-measure/run.sh
 
       # A card has one file, from the refine to the end, and one short page tells how to build it. The check
       # reads what is written there; the page stays under its word budget.
