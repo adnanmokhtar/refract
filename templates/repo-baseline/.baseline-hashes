@@ -378,6 +378,7 @@
 .claude/scripts/gate-check.py  bde43a0f630e3835d30262419d7b359d25c93f2971a25257c95692456f3a3bdb
 .claude/scripts/gate-check.py  e142153033c4109121305549adf1caba52ac5e3999de1139e012274182a6a29c
 .claude/scripts/join-cards.py  3a9fee9b383a9fd75bcb43e2373f5e5c2051dfd5e24659b3ad1f9e7fc17096c8
+.claude/scripts/join-cards.py  e34381e8365be70efb00a07e655cb409835e2cb9ef1b6d8daa6fed5764897bd3
 .claude/scripts/judge-guard.py  1ad2824c462dfe504d2dcee511e23b5822d9d066fd3dac6f1c82e40da0ea39c1
 .claude/scripts/judge-guard.py  1ca3fa0110f42d925797e5479c1af144f9b05440f99954be1b3be67d6bcc7720
 .claude/scripts/judge-guard.py  511cced4ef8bbf7a2f0e09f9dfaca086be74ba3f0839417b465d90fdfbe91a6c

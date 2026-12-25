@@ -78,14 +78,18 @@ class Join:
         self.pattern = rules.get("worktree") or os.path.join("..", "worktrees", "<slug>")
         self.slug = slug
         self.file = os.path.join(self.common, "card-joins", slug + ".json")
-        self.state = {"branches": [], "pairs": {}, "events": []}
-        if os.path.isfile(self.file):
-            with open(self.file, encoding="utf-8") as f:
-                self.state = json.load(f)
+        self.load()
         self.target = target or self.state.get("target") or ""
         self.branch = f"merge/{slug}-into-{self.target}"
         self.onto = "origin/" + self.target
         self.tree = next((tree for tree, branch in worktrees(self.main) if branch == self.branch), None)
+
+    def load(self):
+        """Read before each write: pairs are read by another call while the joined test runs."""
+        self.state = {"branches": [], "pairs": {}, "events": []}
+        if os.path.isfile(self.file):
+            with open(self.file, encoding="utf-8") as f:
+                self.state = json.load(f)
 
     def save(self):
         os.makedirs(os.path.dirname(self.file), exist_ok=True)
@@ -94,6 +98,7 @@ class Join:
         os.replace(self.file + ".new", self.file)
 
     def event(self, what, began, note=""):
+        self.load()
         self.state["events"].append({"what": what, "from": str(began), "to": str(now()), "note": note})
         self.save()
 
@@ -210,7 +215,9 @@ class Join:
             if code:
                 raise Stop("the joined test is red. Each fault is fixed on its own card's branch (only what two cards make together is fixed "
                            "here), pushed, and this line run again.")
-        self.state["tested"] = git(self.tree, "rev-parse", "HEAD^{tree}")
+        content = git(self.tree, "rev-parse", "HEAD^{tree}")
+        self.load()
+        self.state["tested"] = content
         self.save()
 
     def why_not(self):
@@ -231,8 +238,10 @@ class Join:
                     raise Stop(f"{branch} has no pull request into {other}: a card reaches every target from its own branch")
         git(self.tree, "push", "-u", "origin", self.branch)
         there = gh(self.tree, "pr", "list", "--head", self.branch, "--base", self.target, "--state", "open", "--json", "url", "-q", ".[].url")
-        if not there:
-            names = ", ".join(self.state["branches"])
+        names = ", ".join(self.state["branches"])
+        if there:
+            gh(self.tree, "pr", "edit", there, "--body", self.body(names), must=True)
+        else:
             title = f"chore(merge): {len(self.state['branches'])} cards joined into {self.target}"
             there = gh(self.tree, "pr", "create", "--head", self.branch, "--base", self.target, "--title", title, "--body", self.body(names), must=True)
         print(f"\n  ready, and not merged: {there}\n{self.times()}")
@@ -366,12 +375,13 @@ def main(argv):
         if not 1 <= int(args[2]) <= len(pairs):
             raise Stop(f"{args[1]} has {len(pairs)} pair(s)")
         name, _, key = pairs[int(args[2]) - 1]
+        join.load()
         join.state["pairs"][key] = args[3].strip()
-        left = len(join.unread())
-        if left:
-            join.save()
-        else:
-            join.event("pairs read", stamp(join.state.pop("asked", str(now()))), f"{len(pairs)} pair(s)")
+        left = sum(join.state["pairs"].get(one) is None for _, _, one in pairs)
+        asked = join.state.get("asked", str(now())) if left else join.state.pop("asked", str(now()))
+        join.save()
+        if not left:
+            join.event("pairs read", stamp(asked), f"{len(pairs)} pair(s)")
         print(f"read: {name}. {left} left.")
         return 0
     if len(args) < 2 or args[0] in ("check", "times", "read"):
