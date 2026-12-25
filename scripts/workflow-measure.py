@@ -80,7 +80,12 @@ def words_of(content):
     return " ".join(p.get("text", "") for p in content or [] if isinstance(p, dict) and p.get("type") == "text")
 
 
-def read_session(path, since):
+def inside(path, trees):
+    """The path from its own checkout, so a repository that lives under a folder named tmp or docs still has code."""
+    return next((path[len(t):] for t in trees if path.startswith(t + "/")), path)
+
+
+def read_session(path, since, trees):
     """One transcript: its minutes by kind, its slow, refused and red commands, and what it opened before its code."""
     s = {"id": os.path.basename(path)[:8], "agent": "/subagents/" in path, "by": collections.Counter(),
          "slow": [], "refused": [], "red": set(), "before": [], "after": [], "said": [], "cards": set(), "code": None}
@@ -133,7 +138,7 @@ def read_session(path, since):
                 text = target if p.get("name") != "Bash" else str(given.get("command") or "")
                 s["cards"].update(re.findall(r"ai/(?:cards|tasks)/([\w-]+)\.md", text))
                 writes = p.get("name") in ("Edit", "Write", "MultiEdit")
-                wrote = writes and CODE.search(target) and not NOT_CODE.search(target.replace(HOME, ""))
+                wrote = writes and CODE.search(target) and not NOT_CODE.search(inside(target, trees))
                 if p.get("name") == "Bash" and not TEST.search(text):
                     loud = QUIET.sub("", text)
                     wrote = SHELL_WRITE.search(loud) and SHELL_CODE.search(loud)
@@ -144,9 +149,8 @@ def read_session(path, since):
     return s if "start" in s else None
 
 
-def transcripts(repo, since):
+def transcripts(repo, trees, since):
     slug = re.sub(r"[^A-Za-z0-9]", "-", repo)
-    trees = [l[9:] for l in git(repo, "worktree", "list", "--porcelain").split("\n") if l.startswith("worktree ")]
     slugs = {slug} | {re.sub(r"[^A-Za-z0-9]", "-", t) for t in trees}
     found = [f for g in slugs for f in glob.glob(os.path.join(HOME, "projects", g, "*.jsonl"))
              + glob.glob(os.path.join(HOME, "projects", g, "*", "subagents", "*.jsonl"))]
@@ -200,12 +204,14 @@ def main(argv):
     except ValueError:
         print("--since is a number of days or YYYY-MM-DD, not %r" % asked, file=sys.stderr)
         return 2
-    files = [f for f in transcripts(repo, since) if not only or any(o in f for o in only)]
+    trees = [l[9:] for l in git(repo, "worktree", "list", "--porcelain").split("\n") if l.startswith("worktree ")]
+    trees = sorted({repo, *trees}, key=len, reverse=True)
+    files = [f for f in transcripts(repo, trees, since) if not only or any(o in f for o in only)]
     if not files:
         print("no session of this repository on this machine since %s" % since.date())
         return 1
     with concurrent.futures.ProcessPoolExecutor(max_workers=max(1, min(4, (os.cpu_count() or 2) // 2))) as pool:
-        read = [s for s in pool.map(read_session, files, [since] * len(files), chunksize=8) if s]
+        read = [s for s in pool.map(read_session, files, [since] * len(files), [trees] * len(files), chunksize=8) if s]
     mine = [s for s in read if not s["agent"]]
     print("# The work since %s — %d sessions, %d agents" % (since.date(), len(mine), len(read) - len(mine)))
 
