@@ -4,6 +4,7 @@
 Usage:  card-file.py check <file> [--base=<ref>]     before the PR
         card-file.py ready <file>                    before the first line of code
         card-file.py ready --staged                  the same, from a commit hook: the branch's own card
+        card-file.py touches <file>                  writes under "## What it touches" what the project's map prints
         card-file.py times <file> [--base=<ref>]     the hours of each stage, read from git and the lane's log
 Exit:   0 it holds · 1 one line per problem · 2 usage
 
@@ -15,6 +16,14 @@ file that is there, and a migration makes the card sensitive whatever the file s
 The order is held too: understood, asked, planned, then built. `ready` says whether the file holds what code
 is built from: it is committed by itself first, and `check --base` reads it as it stood just before the branch's first
 commit of code. A card whose code did come first says so in its head: "Built before its plan: <why>".
+
+What a reader would ask after the code is asked before it: "## Before the code" answers it, a medium or large card in
+full, case by case (CASES, and the project's own, `cases` in .claude/task-flow.json), and `plan-critic` reads the answers.
+
+Two commands of the project in .claude/testing.json, each given names on its command line:
+  rulesFor   prints the project's rules on the files the card names, and the room left in them; `ready` shows it
+  touches    prints, one "- " line each, who else reaches or does what the card changes; `touches` writes them in the
+             file, and `ready` refuses a medium or large card with one unanswered
 
 A project whose .claude/testing.json has `cardPassed` is asked too whether the card's own check passed on this commit.
 
@@ -36,7 +45,12 @@ spec.loader.exec_module(task_file)
 SIZE = re.compile(r"^(line|small|medium|large)\s+[—–-]+\s+\S.*$", re.I)
 READER = {"money": "domain-model-auditor", "permission": "security-auditor", "schema": "schema-reviewer"}
 SENSITIVE = re.compile(r"\b(money|permission|schema)\b\s*[—–-]+\s*\S", re.I)
-REACH = ("Places", "Roles", "Design file", "Second action")
+REACH = ("Places", "Roles", "Design file")
+ANSWERS = ("Home", "Cases", "Cost", "Access", "Simplest", "Like")  # a small card: the first two
+CASES = ("twice", "edit", "copy", "partial", "cancel", "return", "refused", "failed half way", "two at once",
+         "old records", "each kind", "other country", "not loaded")
+TOUCHES = "What it touches"
+CODE_PATH = re.compile(r"`([\w@.\[\]()/-]+/[\w@.\[\]()-]+\.[a-z]+)`")
 ITEM = re.compile(r"^\s*(\d+)\.\s+\[([ xX-])\]\s+(.*)$")
 MIGRATION = re.compile(r"(^|/)migrations?/", re.I)
 HAPPENED = ("For the user", "Notes", "Time", "Came back")
@@ -82,29 +96,90 @@ def head_problems(head, title):
     return size, touched, wrong
 
 
-def plan_problems(size, sections):
-    """What is open of the part written before any code: the reach, the plan, the answers, a large card's critic."""
+def answers(sections, name):
+    """A section's "- <Field>: <text>" lines, each with the lines under it."""
+    found, field = {}, None
+    for line in sections.get(name, []):
+        named = re.match(r"\s?[-*]\s+\**([A-Z][\w ]*?)\**:\**\s*(.*)$", line)
+        field = named.group(1) if named else field
+        if field:
+            found[field] = f"{found.get(field, '')} {named.group(2) if named else line.strip()}".strip()
+    return found
+
+
+def config(top, name):
+    path = os.path.join(top, ".claude", name)
+    return json.loads(task_file.read(path)) if os.path.isfile(path) else {}
+
+
+def plan_problems(size, sections, head, top):
+    """What is open of the part written before any code: the reach, the reviewer's questions, the plan, its critic."""
     wrong = []
-    if size in ("medium", "large"):
-        reach = "\n".join(sections.get("Where it reaches", []))
-        wrong += [f'"## Where it reaches" does not answer "{q}:"' for q in REACH
-                  if not re.search(rf"^\s*[-*]\s+\**{q}\**:\**[ \t]*\S", reach, re.M | re.I)]
-    if size in ("small", "medium", "large"):
+    whole = size in ("medium", "large")
+    reach, asked = answers(sections, "Where it reaches"), answers(sections, "Before the code")
+    # The shape before these questions, for a card started with it.
+    old = "Second action" in reach and head.get("Started", "")[:10] < ORDER_SINCE
+    if whole:
+        wrong += [f'"## Where it reaches" does not answer "{q}:"' for q in REACH if not reach.get(q)]
+    if whole or size == "small":
         wrong += [] if items(sections.get("Plan", [])) else ['"## Plan" has no step']
+        wrong += [] if old else [f'"## Before the code" does not answer "{q}:"' for q in ANSWERS[:None if whole else 2]
+                                 if not asked.get(q)]
+    if whole and not old:
+        cases = CASES + tuple(config(top, "task-flow.json").get("cases", []))
+        open_cases = [c for c in cases if not re.search(rf"\b{re.escape(c)}\b", asked.get("Cases", ""), re.I)]
+        wrong += [f'"Cases:" does not say what happens, or why it cannot, for: {", ".join(open_cases)}'] if open_cases else []
+        if config(top, "testing.json").get("touches"):
+            wrong += touched_problems(sections.get(TOUCHES, []))
     wrong += [f'a question has no answer: "{line.strip()[:70]}"' for line in sections.get("Questions", [])
               if re.match(r"\s*[-*]\s+\**Q\d+", line) and not re.search(r"(→|->)\s*\S", line)]
-    if size == "large" and not re.search(r"\bplan-critic\b.*\d", "\n".join(sections.get("Review", []))):
-        wrong.append('"## Review" has no "- plan-critic: <n> found, <n> fixed" line')
+    if (size == "large" or whole and not old) and not re.search(r"\bplan-critic\b.*\d", "\n".join(sections.get("Review", []))):
+        wrong.append('"## Review" has no "- plan-critic: <n> found, <n> fixed" line: it reads the plan before the code')
     return wrong
 
 
-def ready(text):
+def touched_names(lines):
+    return re.findall(r"`([^`]+)`", " ".join(line for line in lines if line.startswith("Asked:")))
+
+
+def touched_problems(lines):
+    if not touched_names(lines):
+        return [f'"## {TOUCHES}" has no "Asked: `<file, class or field it changes>`" line: then `card-file.py touches <file>`']
+    return [f'"## {TOUCHES}" does not answer (changed too, not affected and why, or Q<n>): "{line[2:90]}"'
+            for line in lines if line.startswith("- ") and not re.search(r"→\s*\S", line)] \
+        + ([] if any(line.startswith("- ") for line in lines) else [f'"## {TOUCHES}" is empty: run `card-file.py touches <file>`'])
+
+
+def run_with(top, key, names):
+    """What a command of the project prints for these names."""
+    command = config(top, "testing.json").get(key)
+    if not command or not names:
+        return ""
+    done = subprocess.run(["bash", "-c", f'{command} "$@"', key, *names], cwd=top, capture_output=True, text=True)
+    return done.stdout + (done.stderr if done.returncode else "")
+
+
+def write_touches(path):
+    """The project's map of the names on the "Asked:" line, written under it; an answer already there stays."""
+    top, text = task_file.top_of(path), task_file.read(path)
+    names = touched_names(task_file.parse(text)[2].get(TOUCHES, []))
+    if not names:
+        return touched_problems([])
+    printed = [line for line in run_with(top, "touches", names).splitlines() if line.strip()]
+    new = [f"{line} → " for line in printed if line.startswith("- ") and f"\n{line} →" not in text]
+    before, asked, after = re.split(r"(?m)^(Asked:.*\n?)", text, maxsplit=1)
+    with open(path, "w", encoding="utf-8") as out:
+        out.write(before + asked.rstrip("\n") + "\n" + "".join(f"{line}\n" for line in new) + after)
+    return [line for line in printed if not line.startswith("- ")]
+
+
+def ready(text, top):
     """What the file still lacks before code is written from it."""
     head, title, sections = task_file.parse(text)
     size, _, wrong = head_problems(head, title)
     if not items(sections.get("Done when", [])):
         wrong.append('"## Done when" has no "1. [ ] <what must be true>" line')
-    return wrong + plan_problems(size, sections)
+    return wrong + plan_problems(size, sections, head, top)
 
 
 def lines_of(top, *args):
@@ -127,7 +202,7 @@ def excused(head):
 
 def lacked_at(top, commit, rel):
     then = task_file.git(top, "show", f"{commit}:{rel}", check=False)
-    return ready(then.stdout) if then.returncode == 0 else ["the card's file was not committed yet, by itself, before the code"]
+    return ready(then.stdout, top) if then.returncode == 0 else ["the card's file was not committed yet, by itself, before the code"]
 
 
 def order_problems(path, top, head, base):
@@ -188,8 +263,7 @@ def times(path, base):
 
 def untested(top):
     """What the project's own answer says: did the card's check pass on the commit that goes up?"""
-    config = os.path.join(top, ".claude", "testing.json")
-    tests = json.loads(task_file.read(config)) if os.path.isfile(config) else {}
+    tests = config(top, "testing.json")
     if not tests.get("cardPassed") or subprocess.run(["bash", "-c", tests["cardPassed"]], cwd=top, capture_output=True).returncode == 0:
         return []
     return [f"the card's own check has not passed on this commit: run `{tests.get('card')}`"]
@@ -200,7 +274,7 @@ def check(path, base=None):
     top = task_file.top_of(path)
     head, title, sections = task_file.parse(text)
     size, touched, wrong = head_problems(head, title)
-    wrong += done_problems(sections.get("Done when", []), top) + plan_problems(size, sections)
+    wrong += done_problems(sections.get("Done when", []), top) + plan_problems(size, sections, head, top)
     if size in ("small", "medium", "large"):
         wrong += [f"step {n} of the plan is still open" for n, mark, _ in items(sections.get("Plan", [])) if mark == " "]
     if base:
@@ -235,13 +309,20 @@ def main(argv):
         wrong = staged(task_file.top_of(os.getcwd()))
         print("".join(f"OPEN {w}\n" for w in wrong), end="")
         return 1 if wrong else 0
-    if len(args) != 2 or args[0] not in ("check", "ready", "times") or not os.path.isfile(args[1]):
+    if len(args) != 2 or args[0] not in ("check", "ready", "times", "touches") or not os.path.isfile(args[1]):
         print(__doc__.split("\n\n")[1], file=sys.stderr)
         return 2
     if args[0] == "times":
         print(times(args[1], base or "origin/main"))
         return 0
-    wrong = check(args[1], base) if args[0] == "check" else ready(task_file.read(args[1]))
+    if args[0] == "touches":
+        wrong = write_touches(args[1])
+        print("\n".join(wrong) if wrong else f"{args[1]}: answer each line of \"## {TOUCHES}\" after its arrow")
+        return 1 if wrong else 0
+    text, top = task_file.read(args[1]), task_file.top_of(args[1])
+    wrong = check(args[1], base) if args[0] == "check" else ready(text, top)
+    if args[0] == "ready":
+        print(run_with(top, "rulesFor", sorted(set(CODE_PATH.findall(text)))), end="")
     print("\n".join(f"OPEN {w}" for w in wrong) if wrong
           else f"{args[1]}: {'it holds' if args[0] == 'check' else 'ready to build'}")
     return 1 if wrong else 0

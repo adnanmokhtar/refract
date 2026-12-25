@@ -186,16 +186,22 @@ The plan file is self-contained, so you can also hand it to Cursor, to Aider, or
 
 ### A card from the board: understand, plan, code, one review
 
+**The goal is efficiency and speed together.** Code that works for the business, and is clean, simple, fast and secure when it is
+first written, so nobody goes back over it to mend its speed, its safety or its shape. Quality is not paid for with time, nor time
+with quality. A person who knows none of this pastes a link: the workflow asks, orders and checks it for them.
+
 One short page ([`commands/task.md`](commands/task.md)) is all a card's session reads, and one file is all it writes: the
-refine puts what is asked, every place it reaches and the answers there; the build adds its plan, ticks it, and ends with
-what happened and how long it took.
+refine puts what is asked, every place it reaches and the answers there. **What a reviewer asks after the code is answered before
+it:** the one home of each rule, every case (twice, partial, refused, failed half way…), the cost as data grows, who may, the
+simplest way, the sibling each new file is written like. `card-file.py` refuses the code while an answer is missing, and shows the
+project's own rules on the files the plan names. The build ticks the plan and ends with what happened and how long it took.
 
 | Size, by what the change reaches | Before the code | Who reads it |
 |---|---|---|
 | line: a text, a colour, a clear condition | nothing | nobody: you try it |
-| small: one known place | a plan of a few lines | `code-reviewer` |
-| medium: a feature in several places | every place, role, design element and second action, then the plan | `code-reviewer`, `ui-reviewer` on a screen |
-| large: a system, or a rule that meets many others | the same in slices, read by `plan-critic` | the same, with two `code-reviewer`s who share the files |
+| small: one known place | the home of its rule, its cases, a plan of a few lines | `code-reviewer` |
+| medium: a feature in several places | every place, role and design element, the reviewer's questions, the plan; read by `plan-critic` | `code-reviewer`, `ui-reviewer` on a screen |
+| large: a system, or a rule that meets many others | the same, in slices | the same, with two `code-reviewer`s who share the files |
 
 Sensitivity is a separate question. A change to a figure of money, a permission or the schema adds one specialist reader and
 makes nothing bigger; a label on a money screen adds nothing. `card-file.py` reads the file before the PR opens

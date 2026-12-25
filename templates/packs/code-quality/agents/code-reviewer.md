@@ -35,7 +35,7 @@ A named lens (§ Lenses) is opened first and, where it differs, replaces § Diag
 
 ## Read
 
-1. The card's file (`Done when`, `Where it reaches`), else `requirements.md`, else the card and its specs.
+1. The card's file (`Done when`, `Where it reaches`, `Before the code`: each of its lines is checked in the diff, then what it left out), else `requirements.md`, else the card and its specs.
    None: open with `spec: not read — <why>`.
 2. `CLAUDE.md`, `.claude/rules/`, `ai/conventions.md`, `ai/_convention-cheatsheet.md`, `ai/status.md`. Cite a broken rule's line.
 3. Every line of the diff, or of the part the brief gives you, the file around it, its callers, one or two siblings.

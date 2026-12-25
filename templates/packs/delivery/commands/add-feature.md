@@ -40,7 +40,14 @@ Started: <YYYY-MM-DD HH:MM>
 - Places: <every place it appears, found by searching the code>
 - Roles: <who meets it, and what each may do>
 - Design file: <read element by element, or none>
-- Second action: <edit, repeat, cancel, do it twice>
+
+## Before the code
+- Home: <each rule → the one place it lives, `path`, and who reads it there>
+- Cases: <twice, edit, copy, partial, cancel, return, refused, failed half way, two at once, old records, each kind, other country, not loaded: each → what happens, or why it cannot>
+- Cost: <the reads it adds, and what grows with the data>
+- Access: <who may do it, and what another tenant gets>
+- Simplest: <what is reused; any new layer, package or abstraction, and why>
+- Like: <each new file → the sibling it is written like>
 
 ## Questions
 - Q1 <question> → <answer> (the <role> <YYYY-MM-DD>)
@@ -68,9 +75,9 @@ Came back: no
 | | What it is | Before the code | Who reads it |
 |---|---|---|---|
 | line | a text, a colour, a clear condition | nothing | nobody: you try it |
-| small | one known place | a plan of a few lines | `code-reviewer` |
-| medium | one feature in several places | `Where it reaches`, the plan | `code-reviewer`; `ui-reviewer` when a screen changes |
-| large | a system, or a rule that meets many others | the same, in slices that each work alone; `plan-critic` reads it | as medium, with two `code-reviewer`s: named areas, and every other file |
+| small | one known place | `Home`, its own `Cases`, a plan of a few lines | `code-reviewer` |
+| medium | one feature in several places | every section down to the plan; `plan-critic` reads them | `code-reviewer`; `ui-reviewer` when a screen changes |
+| large | a system, or a rule that meets many others | the same, in slices that each work alone | as medium, with two `code-reviewer`s: named areas, and every other file |
 
 **Sensitive** only when it alters a figure of money, who may do what, or the database's shape: `money — <which figure>`,
 `permission — …`, `schema — …`, and one more reader: `domain-model-auditor`, `security-auditor`, `schema-reviewer`.
@@ -87,14 +94,14 @@ again at `Sensitive`. It opens no run. It grew while you build: take the next si
    budget, signal, rollout step and success metric is a line of `Done when`, with its id. Its open questions are settled
    before code. `Spec: <Spec-ID>` goes in the file, commit and PR.
 3. **Name the thing:** "X is a kind of Y, differing only in Z". Search by what it does, not its name. It exists already →
-   extend it. Find every place Y appears and fill `Where it reaches`.
+   extend it. Find every place Y appears and fill `Where it reaches`; where `.claude/testing.json` has `touches`, name what
+   changes after `Asked:` under `## What it touches` and answer each line `card-file.py touches <file>` prints.
 4. **Read two siblings and the project's rules for the area**, and copy their shape: path, names, errors, client, tests. No
    sibling → the lane skill (`--lane`, else the ask's): `.claude/skills/lane-<backend|frontend|mobile>/SKILL.md`. A payment,
    webhook, outside call, event or new table → `lane-backend` § *Step 2* alone.
-5. **A sibling settles shape, never a guarantee.** Each of these that applies is a line of `Done when`:
-   - the same request twice does the work once, with the same answer;
-   - another tenant's record, or a role that may not, is refused and nothing changes;
-   - an action its state does not allow is refused, with the reason;
+5. **`Before the code`** answers what the reader would ask after it: one home for each rule, found by what it does, never a second
+   copy; each case that applies is a line of `Done when`; a word is enough where nothing applies.
+   **A sibling settles shape, never a guarantee.** These too are lines of `Done when`:
    - money is whole minor units with its currency, never a float;
    - a list is paged, an outside call has a timeout, no secret or personal data is in a log;
    - a screen has its loading, empty and error states, labels, keyboard use and every language;
@@ -108,7 +115,9 @@ again at `Sensitive`. It opens no run. It grew while you build: take the next si
 
 ## 4. Plan and build
 
-1. Cut the branch and its worktree (`git` in `task-flow.json`); never build on the default branch. Write the `Plan`, show it
+1. Cut the branch and its worktree (`git` in `task-flow.json`); never build on the default branch. Write the `Plan`;
+   `card-file.py ready <file>` says what is open and shows the project's rules on its files, with the room left. On medium and
+   large `plan-critic` reads the file before the code. Commit it alone. Show the plan
    with `Done when`, go on; wait for an OK only when `askPolicy.plan` is `approve`. `--yes` skips that OK, never a question.
    **`--plan`** stops here: show the size, tier and file so far, written as [`plan-flag.md`](../../../snippets/plan-flag.md)
    says. Its run-folder steps for `/add-feature` are the full path's.
@@ -133,9 +142,9 @@ A test that contradicts the ask, the spec or another test: stop that piece, buil
 ## 5. One review
 
 Send the readers of § 2 together, once, with the file, the diff and the results; they run no suite. `code-reviewer`
-answers: is each line of `Done when` built, in every place and for every role; does its test fail without it; which place
-did the file miss; can it lose data, do a thing twice, or show one tenant another's; does it trust anything a user sends;
-does it slow down as data grows; does it sit and reuse as its siblings do; what changed that nobody asked for?
+answers: is each line of `Done when` built, in every place and for every role; does its test fail without it; does the code do
+what `Before the code` says, line by line; which place, case or cost did the file miss; does it trust anything a user sends;
+what changed that nobody asked for?
 
 Fix what matters together, run the checks again, and let one `code-reviewer` read the fixes, once. A line per reader in
 `Review`. A reader that is not installed is `UNREVIEWED(<axis>)`, naming `/setup-project --include=<pack>`, and

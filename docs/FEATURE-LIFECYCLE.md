@@ -55,9 +55,9 @@ It looks for stubs, parts that are not connected, features one entity has and it
    | Size | What it is | Before the code | Read by |
    |---|---|---|---|
    | line | a text, a colour, a clear condition | nothing | nobody; it is tried |
-   | small | one known place | a short plan | one code reviewer |
-   | medium | one feature in several places | the places, the plan | the same, and a UI reviewer when a screen changes |
-   | large | a system, or a rule that meets many others | the same in slices; a critic reads the plan | the same, once, on the whole |
+   | small | one known place | the home of its rule, its cases, a short plan | one code reviewer |
+   | medium | one feature in several places | the places, the reviewer's questions answered, the plan; a critic reads them | the same, and a UI reviewer when a screen changes |
+   | large | a system, or a rule that meets many others | the same in slices | the same, once, on the whole |
 
    A changed figure of money, permission or database shape adds one more reader at any size.
 3. **Asks once.** Only a business rule that nothing written settles is a question, and all of them come before the code. A new package or service is a decision card, never a silent install.

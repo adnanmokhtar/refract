@@ -45,6 +45,8 @@ Agents read, write code in their own worktree, and run what is theirs alone. The
 Builders that share a change (its slices, side by side) write the code and its tests, then hand over. The orchestrator
 runs one joined check when all of them are in: type check, lint, the tests of every slice, the whole-tree rules.
 
+- **A builder is sent** the card's file, and from it: the rules on its files as `card-file.py ready` printed them, the sibling each new
+  file is written like, the home of each rule, and its cases. What it writes meets them as it is written.
 - **A builder runs** the unit test file it is writing, by name, and nothing else. No type check, no end-to-end or
   database test, no package suite: it writes those tests and names them in its report as `not run`.
 - **One exception:** a slice that writes raw SQL or a migration runs the one test file that proves it, once.
