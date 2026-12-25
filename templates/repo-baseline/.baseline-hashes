@@ -348,6 +348,7 @@
 .claude/scripts/behavior-diff.py  2c004150fa005f0befc7753670da4bd7437deaf9a7a13a91432c3d0915726264
 .claude/scripts/behavior-diff.py  3581a2f75175051cf82c03d2b87dd4d13d732c63fa7302b18db758be702cad56
 .claude/scripts/card-file.py  7d25152bd0e6b38445c08c79168f325c355e3909335c946a71990ab90b77d0fc
+.claude/scripts/card-file.py  a63f9f4b2b7d5b8f20275e6b613f85765814e7ca5fb8490fe5fefdd813f8f535
 .claude/scripts/card-file.py  ee6d981e0d1007bafc55c455455ee50c5a354addb16e3775f64921f7ce2f14bb
 .claude/scripts/card-sessions.py  00674ad821e6ed5fb82b7f30a7c01feffc7bd6865453f1b08a9937aed2f73dc3
 .claude/scripts/card-sessions.py  032dea036571c9e7713f7c9cf9f0f10a2ae5c15824a921463c57859b046d8eeb

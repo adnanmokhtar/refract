@@ -6,6 +6,11 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A card's PR waits for its own check (2026-12-25)
+
+Nothing stopped a session from opening a card's PR with its check never run, or run before its last commit. A project that names
+`cardPassed` in `.claude/testing.json` is asked by `card-file.py check --base`, which `card-record-gate.sh` runs on every card's PR.
+
 ### The plan comes before the code, and cards are joined by one command (2026-12-25)
 
 Three real cards were timed from hand-over to end. Two had no committed plan before their code, and joining them took longer than any of

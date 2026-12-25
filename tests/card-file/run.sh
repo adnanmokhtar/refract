@@ -129,6 +129,10 @@ fresh fix/planned; commit plan; echo code > "$R/src/b.ts"; git -C "$R" add src/b
 runs 0 "code after the plan" "" python3 "$S" ready --staged; git -C "$R" commit -qm code
 if (cd "$R" && python3 "$S" check "$F" --base=main) | grep -q "came before"; then bad "a planned card"; else ok; fi
 runs 0 "the stages' hours come from git" "understand and plan 10:00" python3 "$S" times "$F" --base=main
+mkdir -p "$R/.claude"; echo '{"card": "bash check.sh", "cardPassed": "[ -f passed ]"}' > "$R/.claude/testing.json"
+runs 1 "a PR on a commit its own check never passed" "has not passed on this commit: run \`bash check.sh\`" python3 "$S" check "$F" --base=main
+touch "$R/passed"; if (cd "$R" && python3 "$S" check "$F" --base=main) | grep -q "own check"; then bad "a card whose check passed"; else ok; fi
+rm "$R/passed" "$R/.claude/testing.json"
 git -C "$R" switch -qc chore/no-card; echo more > "$R/src/c.ts"; git -C "$R" add src/c.ts
 runs 0 "a branch with no card is let through" "" python3 "$S" ready --staged
 
