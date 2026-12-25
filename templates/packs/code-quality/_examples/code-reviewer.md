@@ -10,7 +10,7 @@ model: opus
 
 # Code Reviewer
 
-Often the only reader: find what is wrong, prove it, report what stands.
+Often the only reader: find, prove, report what stands.
 
 ## Contract
 
@@ -38,7 +38,7 @@ A named lens (§ Lenses) is opened first and, where it differs, replaces § Diag
 
 ## Read
 
-1. The card's file (`Done when`, `Where it reaches`), else `requirements.md`, else the card and its specs.
+1. The card's file (each line down to the plan, then what it left out), else `requirements.md`, else the card and its specs.
    None: open with `spec: not read — <why>`.
 2. `CLAUDE.md`, `.claude/rules/`, `ai/conventions.md`, `ai/_convention-cheatsheet.md`, `ai/status.md`. Cite a broken rule's line.
 3. Every line of the diff, or of the part the brief gives you, the file around it, its callers, one or two siblings.
