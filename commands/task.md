@@ -23,7 +23,7 @@ open only the section named here, when the call needs it:
 
 ## 1. One file per card
 
-Written once, it grows; no study, design, review or run file beside it. The refine
+Written once, it grows; no study, design or review file beside it. The refine
 starts it (`ops-local/refine/<key>/brief.md` in the main checkout, shared by `task-briefs.py`); the build moves it to the
 card's branch as `taskFile` (`.claude/task-flow.json`, else `ai/tasks/<key>.md`) and leaves in `brief.md` one line that
 names the file and the `branch:`. In the repository's language, a role for a person, no customer data.
@@ -61,11 +61,11 @@ None: <why>
 ## What happened
 For the user: <what changed>
 Notes: <what differed from the plan and why, or none>
-Time: understand <n> · code <n> · after <n>
+Time: <`card-file.py times <file>`>
 Came back: no
 ```
 
-A line-sized card needs the header, `Done when` and `What happened`.
+A line-sized card needs only the header, `Done when`, `What happened`.
 
 ## 2. Size, then sensitivity: two questions
 
@@ -84,36 +84,36 @@ then `Sensitive: money — <which figure>` (or `permission`, `schema`) and one m
 `security-auditor`, `schema-reviewer`. The card gets no bigger. A label on a money screen is `none`.
 
 Decide after reading the code; the person changes it with a word. A card that turns out bigger
-while you build takes the next size: add what is missing, redo nothing.
+while you build takes the next size: add what is missing.
 
 ## 3. Understand (the refine)
 
-1. Read the card, every comment (the newest word wins) and every attachment, and the project's rules for its area. Credentials are in
+1. Read the card, every comment (the newest word wins) and every attachment, and the project's rules for its area. Credentials:
    `.env`; the provider's calls in [`task-providers.md`](../templates/integrations/task-providers.md).
 2. Name the thing: "X is a kind of Y, differing only in Z". Search the code for every place Y appears. Fill
-   `Done when` and `Where it reaches`. **This is where cards fail:** of 36 a tester sent back, 31 had missed a place, a role,
+   `Done when` and `Where it reaches`. **This is where cards fail:** of 36 sent back, 31 had missed a place, a role,
    the design file or a second action.
 3. A gap: the definition, today's rules or a precedent settles it → decide it and write it. A technical choice is
    yours. Only a business rule nothing settles is a question, and only after looking for its answer in every file
    the product owner sent. All of them at once, on the card, under «أسئلة» / «Questions»: what happens today, an example with
    numbers, the options, the one you recommend. The card waits in `waitIn`.
 
-`refine` does this for every card of the pick lists while the person is there, writes no code, and ends with one short list: ready,
+`refine` does this for every card of the pick lists while the person is there, writes no code, and ends with a short list: ready,
 and waiting on whom. `plan <ref>` goes on to § 4 and stops.
 
 ## 4. Plan and build
 
 1. Cut the branch and its worktree (`git` in `task-flow.json`), move the card to `start`, move the file in. A file from the
-   refine is not studied again: open the places it names, look at what changed since, and write the `Plan` on today's code. Show it in the chat and go
-   on; stop for an OK only when `askPolicy.plan` is `approve`.
-2. The test first: it fails for the reason the card gives. A rule is replaced: search the older tests that hold the old one and change them here. Then the least code that passes, as the sibling does it.
+   refine is not studied again: open the places it names, and write the `Plan` on today's code. Commit the file alone, before any
+   code (`card-file.py ready <file>` says what it lacks). Show the plan in the chat and go on; stop for an OK only when `askPolicy.plan` is `approve`.
+2. The test first: it fails for the reason the card gives. A rule is replaced: search the older tests that hold the old one and change them here. Then the least code that passes, as its sibling does.
    Tick each step in the file as it is done, with what you noticed. Commit as you go.
    Slices built side by side: each builder writes code and tests and hands over; you run the one check below when all are in
    ([`agent-fanout.md`](../templates/snippets/agent-fanout.md) § *Builders of one change write*).
-3. While coding run only the test in hand, several files in one command, never an older suite to look around. The project's whole-tree rules run once more, alone, when the first slice's files exist. Type check, lint and the card's own tests run once, when the code is whole, in the background: the project's one command (`.claude/testing.json` `card`), else the touched
-   packages' type check, the touched files' lint and tests, and the project's whole-tree rules. The wider suite runs once, at the end, on all the ready cards joined, or when the person says test; no card waits for it.
+3. While coding run only the test in hand, never an older suite. The project's whole-tree rules run once more, alone, when the first slice's files exist. Type check, lint and the card's own tests run once, when the code is whole, in the background: the project's one command (`.claude/testing.json` `card`), else the touched
+   packages' type check, the touched files' lint and tests, and the project's whole-tree rules. The wider suite runs once, on all the ready cards joined, or when the person says test.
 4. Walk the card's own steps, gaps and second actions in the running app as its user, also when only the server changed: an open screen or
-   its refresh button may still show the old. Keep pictures.
+   its refresh button may show the old. Keep pictures.
 
 ## 5. One review
 
@@ -124,19 +124,21 @@ anything a user sends; does it slow down as the data grows; does it sit where it
 anything changed that nobody asked for?
 
 Fix what matters together, run the checks once more, and let one `code-reviewer` look at the fixes, once. Something important still
-there is fixed and said in `Notes`; no third reading. Write one line per reader in `Review`. The branch for a second target is
-merged after this, once: made earlier, every fix makes it and checks it again.
+there is fixed and said in `Notes`; no third reading. Write one line per reader in `Review`.
 
 ## 6. Close
 
 1. Fill `What happened`. What a customer or a saved figure would meet goes under `Before production` (its table:
    [`task-file.md`](../templates/snippets/task-file.md)). `python3 .claude/scripts/card-file.py check <file> --base=<branchFrom>`
    passes (`~/.claude/scripts/` where the project has no copy); the hook runs the same check before the PR.
-2. Push, one PR per `prTo` target, the card's link in it. Post «طريقة التست» / «How to test» on the card: numbered steps in the
+2. Push, one PR per `prTo` target, the card's link in it. Several cards go onto an integration target by one
+   command, run again until it ends: `join-cards.py <target> <branch>…`. Post «طريقة التست» / «How to test» on the card: numbered steps in the
    product, what should happen, and «مش في الجولة دي» first when something was left out. Nothing technical on the card. Move it to `review`; never merge, never to Done.
 3. Tell the person in their language, short: what changed, the time, what waits for them.
 
 A card that comes back: `Came back: <n> — <what was missed>` in the same file, the fix on the same branch and PR.
+
+**A fault in the way of working** is fixed when met, with its siblings, in the tool or page that let it happen.
 
 **Stop only for** real harm outside the card, or a question nothing answers; then hold that piece alone and build the
 rest. A database change, a merge and a release are the person's.

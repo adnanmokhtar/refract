@@ -67,6 +67,7 @@ import re, sys
 p, name = sys.argv[1:]; s = open(p).read(); open(p, "w").write(re.sub(r"## %s\n.*?(?=\n## |\Z)" % re.escape(name), "", s, flags=re.S))
 PY
 }
+commit() { git -C "$R" add -A; git -C "$R" commit -qm "$1"; }
 for size in line small medium large; do card "$size" none; want 0 "a $size card holds" "it holds"; done
 # a line is a few lines of file: no plan, no reach, no reader
 card line none; for s in "Where it reaches" Questions Plan Review "Before production"; do section_out "$s"; done
@@ -102,5 +103,34 @@ said="$(python3 "$S" check "$R/page.md")"
 if grep -q '^## Done when$' "$R/page.md" && grep -q '^OPEN ' <<<"$said" && ! grep -qE 'OPEN (no "[#B]|"Size|"Sensitive|"## (Plan|Where|What happened))' <<<"$said"; then ok; else bad "the page's template is not the shape the check knows: $said"; fi
 if [[ $(wc -w < "$ROOT/commands/task.md") -le 1600 ]]; then ok; else bad "commands/task.md grew past 1600 words: it is the one page every card reads"; fi
 if cmp -s "$S" "$ROOT/templates/repo-baseline/.claude/scripts/card-file.py"; then ok; else bad "card-file.py: the project copy differs"; fi
+# ---- the order: understood, asked, planned, then built -------------------------------------------
+# A branch of its own: the file is committed first, by itself, and a commit of code before that is refused.
+runs() { # runs <rc> <name> <text> <command…>, from the repository
+  local rc=0 out; out="$(cd "$R" && "${@:4}" 2>&1)" || rc=$?
+  if [[ $rc -eq $1 ]] && { [[ -z "$3" ]] || grep -qF -- "$3" <<<"$out"; }; then ok; else bad "$2: rc $rc — $out"; fi
+}
+fresh() { # fresh <branch>: from main, the card's file written with its lines still open
+  git -C "$R" add -A; git -C "$R" commit -qm wip; git -C "$R" switch -q main; git -C "$R" switch -qc "$1"
+  mkdir -p "$R/ai/tasks"; card large none; edit "Branch: fix/total" "Branch: $1"; edit "Started: 2026-12-24" "Started: 2026-12-27"
+  edit "1. [x] the total" "1. [ ] the total"; edit "1. [x] sum" "1. [ ] sum"; section_out "What happened"
+}
+fresh fix/order
+runs 0 "an open line and an open step are ready to build" "ready to build" python3 "$S" ready "$F"
+edit "- plan-critic: 1 found, 1 fixed" "- "; runs 1 "a large card has its critic before the code" "plan-critic" python3 "$S" ready "$F"
+echo code > "$R/src/a.ts"; git -C "$R" add src/a.ts
+runs 1 "code with the file uncommitted" "not committed yet" python3 "$S" ready --staged
+git -C "$R" reset -q; git -C "$R" add ai; runs 0 "the file by itself" "" python3 "$S" ready --staged
+git -C "$R" commit -qm plan; git -C "$R" add src/a.ts
+runs 1 "code on a plan its critic has not read" "plan-critic" python3 "$S" ready --staged
+git -C "$R" commit -qm code; runs 1 "the PR check sees the code came first" "the code came before the plan" python3 "$S" check "$F" --base=main
+edit "Started:" "Built before its plan: half of it was there
+Started:"; if (cd "$R" && python3 "$S" check "$F" --base=main) | grep -q "came before"; then bad "a card that says why"; else ok; fi
+fresh fix/planned; commit plan; echo code > "$R/src/b.ts"; git -C "$R" add src/b.ts
+runs 0 "code after the plan" "" python3 "$S" ready --staged; git -C "$R" commit -qm code
+if (cd "$R" && python3 "$S" check "$F" --base=main) | grep -q "came before"; then bad "a planned card"; else ok; fi
+runs 0 "the stages' hours come from git" "understand and plan 10:00" python3 "$S" times "$F" --base=main
+git -C "$R" switch -qc chore/no-card; echo more > "$R/src/c.ts"; git -C "$R" add src/c.ts
+runs 0 "a branch with no card is let through" "" python3 "$S" ready --staged
+
 echo "card-file: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

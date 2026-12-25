@@ -766,6 +766,11 @@ jobs:
       - name: One file closes the card (card-file.py)
         run: bash tests/card-file/run.sh
 
+      # Several finished cards reach the integration branch by one command: no PR opens while the joined
+      # test has not passed on that content, or a pair of changes that share a file is unread.
+      - name: Cards are joined by one command (join-cards.py)
+        run: bash tests/join-cards/run.sh
+
       # A question reaches the person only after a reader who did not write it, given the sources and
       # the bare question, failed to answer it. One with no search, no nearest sentence, no second
       # reader, or the writer as its own second reader exits 1, and nothing is posted.

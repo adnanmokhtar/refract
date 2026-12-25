@@ -6,6 +6,17 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### The plan comes before the code, and cards are joined by one command (2026-12-25)
+
+Three real cards were timed from hand-over to end. Two had no committed plan before their code, and joining them took longer than any of
+them: the target was left out of the pair read, and a test's last parts never ran.
+
+- **`card-file.py ready`** refuses code before the card's file holds its lines, its reach, its plan and its answers; `check` refuses a
+  card whose code was committed first. `times` reads how long each stage took from the commits, so nobody types it.
+- **`join-cards.py`** takes the target and the release branch in, merges in migration order, settles generated files, names the pairs to
+  read while the joined test runs, and opens one PR. `card-record-gate.sh` refuses that PR while a pair is unread or the test has not passed.
+- **`test-lane.sh`**: first come, first in, and each run records how long it waited and how long it ran.
+
 ### A card's session that never began is told (2026-12-25)
 
 `card-sessions.py open` printed an id, and `claude agents` listed it as working, but the session had no process and no transcript. The wait
