@@ -18,6 +18,12 @@ the answers. A card started before 2026-12-26 in the older shape still passes.
 Two optional commands of a project, in `.claude/testing.json`: `rulesFor` prints its rules on the files a card names and the room left in them, and `ready`
 shows it; `touches` prints who else reaches or does what the card changes, `card-file.py touches` writes the lines in the file, and `ready` waits for an answer to each.
 
+### The way of working is reviewed by one command (2026-12-25)
+
+A person had to notice each slow or repeated thing and ask for it. `/review-workflow` measures the last days from the sessions' own
+records, finds why, fixes it, and keeps one row per review. `scripts/workflow-measure.py` does the counting: over two days of one
+project it showed 37% of the time in tests, and 123 tests that went red in more than one session.
+
 ### A big cost is asked why (2026-12-25)
 
 A project's test run was measured at 6 GB and its queue was taught to wait for 6 GB; nobody asked why it took 6. The cause was a worker

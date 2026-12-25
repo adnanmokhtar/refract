@@ -122,6 +122,7 @@ The plan file works in any tool. Which commands take `--plan`: [`plan-flag.md`](
 | `/deploy-stage`, `/release`, `/rollback-deploy` | staging, production in steps, the way back. You type them |
 | `/audit`, `/optimize`, `/polish`, `/align` | the whole project: what is wrong, its structure, its finish, its rules |
 | `/learn-from-task`, then `/eval` | keep what was learned; check it still helps |
+| `/review-workflow` | after a week or two of cards: what was slow or came back, and the fix |
 
 ## In other AI tools
 
