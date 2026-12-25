@@ -28,4 +28,5 @@ severity: must
 ## 4. Goal-driven execution
 
 - Name the check first: a failing test for a bug, the same tests for a refactor, a number for speed.
+- A big cost met on the way (time, memory, disk) is asked why and cut before anything is built round it.
 - Run it before saying done. Never skip a test, lower a threshold or swallow an error to pass.
