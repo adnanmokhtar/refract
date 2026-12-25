@@ -15,7 +15,8 @@ has() { if grep -qE -- "$1" <<<"$out"; then pass=$((pass+1)); else fail=$((fail+
 hasnt() { if grep -qE -- "$1" <<<"$out"; then fail=$((fail+1)); echo "FAIL  $2 — a line matches '$1'"; else pass=$((pass+1)); fi; }
 rc_is() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  $3 — exit $1, expected $2"; fi; }
 
-R="$W/repo"; mkdir -p "$R/ai/cards"; git -C "$R" init -q
+# Under a folder named tmp on purpose: a path is judged from its own checkout.
+R="$W/tmp/repo"; mkdir -p "$R/ai/cards"; git -C "$R" init -q
 printf '# K1\nSize: medium\nTime: total 40 min\n\n## Review\n- reader: 7 found, 7 fixed\n\n## After\n- x: 9 found\n' > "$R/ai/cards/K1.md"
 git -C "$R" add -A; git -C "$R" -c user.name=t -c user.email=t@t.invalid commit -qm one
 export CLAUDE_CONFIG_DIR="$W/conf"
