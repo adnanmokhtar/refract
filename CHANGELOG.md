@@ -12,6 +12,12 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 would have lasted for ever. `wait` now ends on such a session two minutes after it was opened and says to open the card again.
 It also tells a finished session at once: one listed as working with nothing left to run was told only after 20 silent minutes.
 
+### A batch is read beside its target too (2026-12-25)
+
+Each card is built and reviewed on `branchFrom`, so nobody read it beside what the integration target already holds. A card that keeps a
+store's order as it was sent met a target that first fills the order's variant ids, and lost the staff's edit again; both were right alone.
+The pair read before a batch merges now counts the target as one more branch.
+
 ### Every instruction file read again, one by one (2026-12-24)
 
 Fourteen readers read every page whole, outside the archive: agents, commands, skills, rules, patterns, domains, snippets, phases and docs.
