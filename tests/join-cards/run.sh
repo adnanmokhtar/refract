@@ -114,6 +114,11 @@ touch "$T/card-passed"; three fix; want 0 "a check that passed on this commit is
 [[ "$(wc -l < "$T/card.log")" -eq 2 ]] && ok || bad "the check ran again: $(wc -l < "$T/card.log")"
 three pushed; git -C "$W/three" reset -q --keep HEAD~1; want 1 "a worktree behind what is pushed is not what is joined" "is not at what feat/three holds" k
 
+# two red cards are told in one round
+rm -f "$T/card-passed"; git -C "$W/three" merge -q --ff-only origin/feat/three; git -C "$R" worktree add -q -b feat/four "$W/four" main; echo 4 > "$W/four/four.md"; git -C "$W/four" add -A; git -C "$W/four" commit -qm four; git -C "$W/four" push -q origin HEAD; touch "$T/card-red"
+both() { python3 "$S" staging feat/three feat/four --name=both 2>&1 | grep -c "does not pass its own check"; }
+want 1 "every red card is told in one round" 2 both; rm "$T/card-red"
+
 want 1 "a branch that is not pushed" "is not pushed" python3 "$S" staging feat/nowhere --name=other
 # joined by hand
 git -C "$R" switch -qc merge/hand-into-staging origin/staging; git -C "$R" merge -q origin/feat/one --no-edit >/dev/null; card two feat/two; git -C "$R" add -A; git -C "$R" commit -qm hand

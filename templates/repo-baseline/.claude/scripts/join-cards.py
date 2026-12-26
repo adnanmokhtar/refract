@@ -146,8 +146,9 @@ class Join:
 
     def check_first(self):
         """A card whose worktree is here passes its own check before it is joined, a fix made while its batch waits too:
-        found by the joined test, what that check says in a minute costs the batch a round."""
+        found by the joined test, what that check says in a minute costs the batch a round. Every red card is told in one."""
         passed, check = self.testing.get("cardPassed"), self.testing.get("card")
+        red = []
         for tree, branch in worktrees(self.main) if passed and check else ():
             if branch not in self.state["branches"] or self.holds("origin/" + branch):
                 continue
@@ -159,7 +160,9 @@ class Join:
             code = subprocess.run(check, shell=True, cwd=tree).returncode
             self.event("card's own check", began, f"{branch}: {'passed' if code == 0 else f'red ({code})'}")
             if code:
-                raise Stop(f"{branch} does not pass its own check: fix it there, push, and run this line again")
+                red.append(branch)
+        if red:
+            raise Stop("".join(f"{branch} does not pass its own check\n" for branch in red) + "  fix what each says above on its own branch, push, and run this line again")
 
     def finish(self, ref):
         """The merge in hand: what a rule settles is settled here, the rest stops the run."""
