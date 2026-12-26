@@ -105,6 +105,25 @@ card small none; edit "Size: small — one known place" "Size: small"; want 1 "t
 card small "money — the total of an order"; want 1 "a money figure has its reader" "domain-model-auditor"
 edit "- code-reviewer: 2 found, 2 fixed" "- code-reviewer: 2 found, 2 fixed
 - domain-model-auditor: 0 found, 0 fixed"; want 0 "and one is enough: the card stays small" "it holds"
+# what happens to a figure of money after it is made is tried before the reviewers read it
+tried() { # tried <rc> <name> <text>
+  local rc=0 out; out="$(python3 "$S" tried "$F" 2>&1)" || rc=$?
+  if [[ $rc -eq $1 ]] && grep -qF -- "$3" <<<"$out"; then ok; else bad "$2: rc $rc — $out"; fi
+}
+card large "money — the total of an order"; tried 0 "a card started before the rule" "ready for its reviewers"
+edit "Started: 2026-12-24" "Started: 2026-12-27"; tried 1 "no later case is tried" "or why it cannot happen: twice, edit, copy, partial, cancel, return, old records"
+want 1 "and the PR waits for it too" '"## Tried" does not name'
+edit "## Review" "## Tried
+- twice, edit, copy → \`src/total.test.ts\`
+- partial, return → the frozen line, unchanged
+- cancel, old records → cannot happen: a total is only read
+
+## Review"; tried 1 "what the plan believes is no test" '"partial" of Tried names no test in backticks: "the frozen line, unchanged"'
+edit "the frozen line, unchanged" "\`src/gone.test.ts\`"; tried 1 "a test that is not there" "not in the tree"
+edit "src/gone.test.ts" "src/total.ts"; tried 1 "the code is not its test" "names no test"
+edit "return → \`src/total.ts\`" "return → \`src/total.test.ts\`"; tried 0 "each case has its test" "ready for its reviewers"
+mkdir -p "$R/.claude"; echo '{"tried": ["store re-send"]}' > "$R/.claude/task-flow.json"; tried 1 "the project's own case" "cannot happen: store re-send"; rm "$R/.claude/task-flow.json"
+card large none; edit "Started: 2026-12-24" "Started: 2026-12-27"; tried 0 "a card that moves no money" "ready for its reviewers"
 card small "a label on the wallet page"; want 1 "a sensitivity that is no kind" '"Sensitive:"'
 card small none; section_out "Before production"; want 1 "what waits before production is said" "Before production"
 card small none; edit "Time: understand 5 · code 12 · after 8" "Time:"; want 1 "the time is written" 'no "Time:" line'
@@ -167,8 +186,10 @@ echo '{"card": "bash check.sh", "cardPassed": "[ -f passed ]"}' > "$R/.claude/te
 runs 1 "a PR on a commit its own check never passed" "has not passed on this commit: run \`bash check.sh\`" python3 "$S" check "$F" --base=main
 touch "$R/passed"; if (cd "$R" && python3 "$S" check "$F" --base=main) | grep -q "own check"; then bad "a card whose check passed"; else ok; fi
 rm "$R/passed" "$R/.claude/testing.json"
+fresh fix/paid; edit "Sensitive: none" "Sensitive: money — the total"; runs 1 "the branch's own card is found" "twice" python3 "$S" tried --branch
 git -C "$R" switch -qc chore/no-card; echo more > "$R/src/c.ts"; git -C "$R" add src/c.ts
 runs 0 "a branch with no card is let through" "" python3 "$S" ready --staged
+runs 0 "and has nothing to try" "" python3 "$S" tried --branch
 
 echo "card-file: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -89,7 +89,7 @@ again at `Sensitive`. It grew: take the next size.
 ## 3. Understand
 
 1. **Is it a feature?** A bug → `/fix-bug`; the look of what exists → `/enhance-ui` when installed, else `/polish`; drift →
-   `/align`; an audit → its command. Say so, stop.
+   `/align`; an audit → its command. Stop there.
 2. **A spec** (`specs/<file>` or a Spec-ID) is the contract. Each criterion, access rule, sensitive field,
    budget, signal, rollout step and success metric is a line of `Done when`, with its id. Its open questions are settled
    before code. `Spec: <Spec-ID>` goes in the file, commit and PR.
@@ -117,18 +117,18 @@ again at `Sensitive`. It grew: take the next size.
 1. Cut the branch and its worktree (`git` in `task-flow.json`); never build on the default branch. Write the `Plan`;
    `card-file.py ready <file>` says what is open and shows the project's rules on its files and the room left. On medium and
    large `plan-critic` reads it next. Commit it alone. Show the plan
-   with `Done when`, go on; wait for an OK only when `askPolicy.plan` is `approve`. `--yes` skips that OK, never a question.
+   with `Done when`; wait for an OK only when `askPolicy.plan` is `approve`. `--yes` skips that OK, never a question.
    **`--plan`** stops here: show the size, tier and file so far, written as [`plan-flag.md`](../../../snippets/plan-flag.md)
    says. Its run-folder steps for `/add-feature` are the full path's.
-2. The test first, one per line of `Done when`, each refusal included: it fails for the reason asked. Then the least code
-   that passes. Tick each step as it is done. Commit as you go.
+2. The test first, one per `Done when` line, each refusal included: it fails for the reason asked. Then the least code
+   that passes. Tick and commit as you go.
    Slices side by side: [`agent-fanout.md`](../../../snippets/agent-fanout.md) § *Builders of one change write*.
 3. While coding run only the test in hand. The project's whole-tree rules run alone when the first slice's
    files exist. When the code is whole, once:
    `.claude/testing.json` `card`, else the touched packages' type check, the touched files' lint and tests and the
    whole-tree rules; with `python3 .claude/scripts/standards-check.py . --changed=<base>`, whose `OPEN` lines are fixed.
    `--test=<level>`: [`test-level.md`](../../../snippets/test-level.md). The wider suite is the release's.
-4. Try it as its user, a screen with its picture kept.
+4. Try it as its user; keep a screen's picture.
 5. In the same commits: a changed business rule, in `ai/business-rules.md` and `ai/business-rules-history.md`; a new module,
    in `ai/modules.md`; a shared unit another command halted for, declared (`decide-before-change.md` § 10).
 
@@ -139,18 +139,20 @@ A test that contradicts the ask, the spec or another test: stop that piece, buil
 
 ## 5. One review
 
-Send the readers of § 2 together, once, with the file, the diff and the results; they run no suite. `code-reviewer`
-answers: is each line of `Done when` built, in every place and for every role; does its test fail without it; does the code do
-what `Before the code` says, line by line; which place, case or cost did the file miss; does it trust what a user sends;
-what changed that nobody asked for?
+**Money fills `## Tried` first** (`- <later case> → <its test>`); `card-file.py tried <file>` passes before a reader is sent.
 
-Fix what matters together, run the checks again, and let one `code-reviewer` read the fixes, once. A line per reader in
+Send the readers of § 2 together, once, with file, diff and results; they run no suite. `code-reviewer`
+answers: is each line of `Done when` built, in every place and for every role; does its test fail without it; does the code do
+what `Before the code` says, line by line; which place, case or cost did the file miss; does it trust a user's input;
+what did nobody ask for?
+
+Fix what matters together, run the checks again; one `code-reviewer` reads the fixes, once. A line per reader in
 `Review`. A reader that is not installed is `UNREVIEWED(<axis>)`, naming `/setup-project --include=<pack>`, and
 the feature is `INCOMPLETE`: never grade your own work.
 
 ## 6. Close
 
-Fill `What happened`, and `Before production` with what a customer or a saved figure would meet
+Fill `What happened`, and `Before production`: what a customer or a saved figure would meet
 ([`task-file.md`](../../../snippets/task-file.md)). `python3 .claude/scripts/card-file.py check <file> --base=<base>` passes.
 Tell the person, short, in their language.
 
