@@ -6,6 +6,15 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A money card's later cases are tried before the review (2026-12-26)
+
+One measured card took 1 h 56: 21 minutes of code and 80 after it, and 44 of those went in rounds of "the reader finds a case, it is mended, the
+fix is read". Every one was a thing that happens to a figure after it is made (an edit, a second copy, a store sending the order again, a part
+delivery), and the plan had called them "unchanged". A card whose `Sensitive:` is money now has `## Tried`: a line for each later case with the
+test that does it, or `cannot happen: <why>`; a project adds its own (`tried` in `.claude/task-flow.json`). `card-file.py tried <file>` says what
+is missing before a reader is sent (`tried --branch`: the card of this branch, for a project's own check), and `check` asks again before the PR. No other card
+gains a line, and a card started before 2026-12-27 is not asked.
+
 ### The reviewer's questions are answered before the code (2026-12-25)
 
 On three measured cards the readers found 20, 29 and 37 things after the code was written: a case nobody handled, a rule worked out a second

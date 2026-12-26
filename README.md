@@ -205,7 +205,8 @@ project's own rules on the files the plan names. The build ticks the plan and en
 | large: a system, or a rule that meets many others | the same, in slices | the same, with two `code-reviewer`s who share the files |
 
 Sensitivity is a separate question. A change to a figure of money, a permission or the schema adds one specialist reader and
-makes nothing bigger; a label on a money screen adds nothing. `card-file.py` reads the file before the PR opens
+makes nothing bigger; a label on a money screen adds nothing. A money card also names the test for each thing that happens to the
+figure later (an edit, a return, a second copy) before anybody reviews it. `card-file.py` reads the file before the PR opens
 (`card-record-gate.sh`).
 
 **The full path** (`/task <card> --path=full`) runs only when a person asks: a design read before any

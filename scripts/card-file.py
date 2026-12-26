@@ -4,6 +4,7 @@
 Usage:  card-file.py check <file> [--base=<ref>]     before the PR
         card-file.py ready <file>                    before the first line of code
         card-file.py ready --staged                  the same, from a commit hook: the branch's own card
+        card-file.py tried <file> | tried --branch   before the reviewers: a money card's later cases each name their test
         card-file.py touches <file>                  writes under "## What it touches" what the project's map prints
         card-file.py times <file> [--base=<ref>]     the hours of each stage, read from git and the lane's log
 Exit:   0 it holds · 1 one line per problem · 2 usage
@@ -19,6 +20,11 @@ commit of code. A card whose code did come first says so in its head: "Built bef
 
 What a reader would ask after the code is asked before it: "## Before the code" answers it, a medium or large card in
 full, case by case (CASES, and the project's own, `cases` in .claude/task-flow.json), and `plan-critic` reads the answers.
+
+A figure of money is right at the sale and wrong at what happens to it after: measured on one card, four rounds of review
+found only that. So a money card has "## Tried", one line a case (LATER, and the project's own, `tried` in
+.claude/task-flow.json): "- edit, partial → `<its test>`", or "- copy → cannot happen: <why>". "Unchanged" is what a test shows,
+never what a plan says. `tried` is asked before the review, `check` again before the PR.
 
 Two commands of the project in .claude/testing.json, each given names on its command line:
   rulesFor   prints the project's rules on the files the card names, and the room left in them; `ready` shows it
@@ -50,10 +56,15 @@ ANSWERS = ("Home", "Cases", "Cost", "Access", "Simplest", "Like")  # a small car
 CASES = ("twice", "edit", "copy", "partial", "cancel", "return", "refused", "failed half way", "two at once",
          "old records", "each kind", "other country", "not loaded")
 TOUCHES = "What it touches"
+LATER = ("twice", "edit", "copy", "partial", "cancel", "return", "old records")  # what happens to a figure after it is made
+TRIED = "Tried"
+TRIED_SINCE = "2026-12-27"
+TEST_FILE = re.compile(r"(^|[./_-])(tests?|specs?)([./_-]|$)|Tests?\.\w+$")
 CODE_PATH = re.compile(r"`([\w@.\[\]()/-]+/[\w@.\[\]()-]+\.[a-z]+)`")
 ITEM = re.compile(r"^\s*(\d+)\.\s+\[([ xX-])\]\s+(.*)$")
 MIGRATION = re.compile(r"(^|/)migrations?/", re.I)
 HAPPENED = ("For the user", "Notes", "Time", "Came back")
+SAYS = {"check": "it holds", "ready": "ready to build", "tried": "ready for its reviewers"}
 ORDER_SINCE = "2026-12-26"  # a card started before it was built with no such rule
 
 
@@ -138,6 +149,28 @@ def plan_problems(size, sections, head, top):
     return wrong
 
 
+def tried_problems(size, touched, head, sections, top):
+    """A money card before its reviewers: each thing that can happen to the figure later names the test that does it."""
+    if "money" not in touched or size == "line" or head.get("Started", "")[:10] < TRIED_SINCE:
+        return []
+    said, wrong = {}, []
+    cases = LATER + tuple(config(top, "task-flow.json").get("tried", []))
+    for line in sections.get(TRIED, []):
+        row = re.match(r"\s*[-*]\s+(.+?)\s*(?:→|->)\s*(\S.*)$", line)
+        for case in cases if row else ():
+            if re.search(rf"\b{re.escape(case)}\b", row.group(1), re.I):
+                said[case] = row.group(2)
+    missing = [case for case in cases if case not in said]
+    if missing:
+        wrong.append(f'"## {TRIED}" does not name the test that does it to the figure, or why it cannot happen: {", ".join(missing)}')
+    for case, answer in said.items():
+        proofs = [p for p in re.findall(r"`([^`]+)`", answer) if TEST_FILE.search(p)]
+        if not proofs and not re.match(r"cannot happen\W+\w", answer, re.I):
+            wrong.append(f'"{case}" of {TRIED} names no test in backticks: "{answer[:50]}" is what a test shows')
+        wrong += [f'"{case}" of {TRIED} names `{p}`, which is not in the tree' for p in proofs if task_file.held(top, p) is False]
+    return wrong
+
+
 def touched_names(lines):
     return re.findall(r"`([^`]+)`", " ".join(line for line in lines if line.startswith("Asked:")))
 
@@ -214,18 +247,31 @@ def order_problems(path, top, head, base):
         + (['say why in the head: "Built before its plan: <why>"'] if lacked else [])
 
 
-def staged(top):
-    """The commit being made holds code: what the file of this branch's card still lacks."""
+def own_card(top):
+    """The file of this branch's card, or None."""
     branch = "".join(lines_of(top, "branch", "--show-current"))
     folder = os.path.join(top, os.path.dirname(task_file.pattern_of(top)))
-    if not branch or not os.path.isdir(folder) or not holds_code(lines_of(top, "diff", "--cached", "--name-only")):
-        return []
-    for name in sorted(n for n in os.listdir(folder) if n.endswith(".md")):
+    for name in sorted(os.listdir(folder)) if branch and os.path.isdir(folder) else []:
         path = os.path.join(folder, name)
-        head, _, sections = task_file.parse(task_file.read(path))
-        if "Done when" in sections and head.get("Branch", "").split()[:1] == [branch]:
-            return [] if excused(head) else [f"{name}: {what}" for what in lacked_at(top, "HEAD", rel_of(top, path))]
-    return []
+        if name.endswith(".md"):
+            head, _, sections = task_file.parse(task_file.read(path))
+            if "Done when" in sections and head.get("Branch", "").split()[:1] == [branch]:
+                return path
+    return None
+
+
+def staged(top):
+    """The commit being made holds code: what the file of this branch's card still lacks."""
+    path = own_card(top) if holds_code(lines_of(top, "diff", "--cached", "--name-only")) else None
+    if not path or excused(task_file.parse(task_file.read(path))[0]):
+        return []
+    return [f"{os.path.basename(path)}: {what}" for what in lacked_at(top, "HEAD", rel_of(top, path))]
+
+
+def tried(path):
+    head, title, sections = task_file.parse(task_file.read(path))
+    size, touched, _ = head_problems(head, title)
+    return tried_problems(size, touched, head, sections, task_file.top_of(path))
 
 
 def rel_of(top, path):
@@ -275,6 +321,7 @@ def check(path, base=None):
     head, title, sections = task_file.parse(text)
     size, touched, wrong = head_problems(head, title)
     wrong += done_problems(sections.get("Done when", []), top) + plan_problems(size, sections, head, top)
+    wrong += tried_problems(size, touched, head, sections, top)
     if size in ("small", "medium", "large"):
         wrong += [f"step {n} of the plan is still open" for n, mark, _ in items(sections.get("Plan", [])) if mark == " "]
     if base:
@@ -309,7 +356,11 @@ def main(argv):
         wrong = staged(task_file.top_of(os.getcwd()))
         print("".join(f"OPEN {w}\n" for w in wrong), end="")
         return 1 if wrong else 0
-    if len(args) != 2 or args[0] not in ("check", "ready", "times", "touches") or not os.path.isfile(args[1]):
+    if args == ["tried", "--branch"]:
+        args = ["tried", own_card(task_file.top_of(os.getcwd()))]
+        if not args[1]:
+            return 0
+    if len(args) != 2 or args[0] not in ("check", "ready", "times", "touches", "tried") or not os.path.isfile(args[1]):
         print(__doc__.split("\n\n")[1], file=sys.stderr)
         return 2
     if args[0] == "times":
@@ -320,11 +371,11 @@ def main(argv):
         print("\n".join(wrong) if wrong else f"{args[1]}: answer each line of \"## {TOUCHES}\" after its arrow")
         return 1 if wrong else 0
     text, top = task_file.read(args[1]), task_file.top_of(args[1])
-    wrong = check(args[1], base) if args[0] == "check" else ready(text, top)
+    wrong = check(args[1], base) if args[0] == "check" else tried(args[1]) if args[0] == "tried" else ready(text, top)
     if args[0] == "ready":
         print(run_with(top, "rulesFor", sorted(set(CODE_PATH.findall(text)))), end="")
     print("\n".join(f"OPEN {w}" for w in wrong) if wrong
-          else f"{args[1]}: {'it holds' if args[0] == 'check' else 'ready to build'}")
+          else f"{args[1]}: {SAYS[args[0]]}")
     return 1 if wrong else 0
 
 

@@ -59,6 +59,9 @@ Started: <YYYY-MM-DD HH:MM>
 ## Plan
 1. [ ] <step>
 
+## Tried
+- <money only: a later case> → `<its test>`, or cannot happen: <why>
+
 ## Review
 - code-reviewer: <n> found, <n> fixed
 
@@ -89,7 +92,7 @@ A line-sized card needs only the header, `Done when`, `What happened`.
 then `Sensitive: money — <which figure>` (or `permission`, `schema`) and one more reader: `domain-model-auditor`,
 `security-auditor`, `schema-reviewer`. A label on a money screen is `none`.
 
-Decide after reading the code. A card that turns out bigger while you build takes the next size.
+Decide after reading the code. It grew while you build: the next size.
 
 ## 3. Understand (the refine)
 
@@ -98,13 +101,13 @@ Decide after reading the code. A card that turns out bigger while you build take
 2. Name the thing: "X is a kind of Y, differing only in Z". Search the code for every place Y appears. Fill
    `Done when` and `Where it reaches`. **This is where cards fail:** of 36 sent back, 31 had missed a place, a role,
    the design file or a second action.
-   Its writer may not know what else it touches. Where `.claude/testing.json` has `touches`: `## What it touches`, then `Asked:` with
+   Where `.claude/testing.json` has `touches`: `## What it touches`, then `Asked:` with
    the files, classes and fields it changes in backticks, and `card-file.py touches <file>`; answer each line it writes.
 3. A gap: the definition, today's rules or a precedent settles it → decide it and write it. A technical choice is
    yours. Only a business rule that nothing settles, in any file the product owner sent, is a question. All at once, on the card,
    under «أسئلة» / «Questions»: today, an example with numbers, the options, the one you recommend. The card waits in `waitIn`.
 
-`refine` does this for every card of the pick lists, writes no code, and ends with a short list: ready, and waiting on whom.
+`refine` does this for every card of the pick lists, no code, and ends with a list: ready, and waiting on whom.
 `plan <ref>` goes on to § 4 and stops.
 
 ## 4. Plan and build
@@ -114,34 +117,36 @@ Decide after reading the code. A card that turns out bigger while you build take
    **`Before the code` answers the reviewer's questions first:** search each rule by what it does; one home, never a second copy; each case that
    applies is a line of `Done when`; one word where nothing applies.
    `card-file.py ready <file>` says what is open and shows the project's rules on its files and the room left: plan the split now.
-   On medium and large `plan-critic` reads it next. Commit the file alone, then code. Show the plan; stop only when `askPolicy.plan` is `approve`.
+   On medium and large `plan-critic` reads it next. Commit the file alone, then code. Show the plan; stop when `askPolicy.plan` is `approve`.
 2. The test first: it fails for the reason the card gives. A rule is replaced: change the older tests that hold it here. Then the least code that passes, as its sibling does.
-   Tick each step; commit as you go.
+   Tick and commit as you go.
    Slices side by side: [`agent-fanout.md`](../templates/snippets/agent-fanout.md) § *Builders of one change write*.
 3. While coding run only the test in hand. The project's whole-tree rules run alone when the first slice's files exist. When the code is whole, once, in the background: the project's one command (`.claude/testing.json` `card`), else the touched
-   packages' type check, the touched files' lint and tests, and the whole-tree rules. The wider suite runs once, on the ready cards joined, or when the person says test.
-4. Walk the card's steps and cases in the running app as its user, also when only the server changed: an open screen may show the old. Keep pictures.
+   packages' type check, the touched files' lint and tests, and the whole-tree rules. The wider suite runs once, on the joined cards, or on the person's word.
+4. Walk the card's steps and cases in the running app as its user, a server-only change too. Keep pictures.
 
 ## 5. One review
+
+**Money: `Tried` first**, each later case on the record read back; "unchanged" is no answer. `card-file.py tried <file>` passes before a reader is sent.
 
 Send the readers of § 2 together, once, with the file, the diff and the results; they run no suite. `code-reviewer`
 answers: is each line of `Done when` built, in every place and for every role; does its test
 fail without it; does the code do what `Before the code` says, line by line; what place, case or cost did the file miss;
-does it trust anything a user sends; what changed that nobody asked for?
+does it trust a user's input; what did nobody ask for?
 
-Fix what matters together, run the checks once more, and let one `code-reviewer` read the fixes, once. One line per reader in `Review`.
+Fix what matters together, run the checks again; one `code-reviewer` reads the fixes, once. One line per reader in `Review`.
 
 ## 6. Close
 
 1. Fill `What happened`. What a customer or a saved figure would meet goes under `Before production` (table:
    [`task-file.md`](../templates/snippets/task-file.md)). `python3 .claude/scripts/card-file.py check <file> --base=<branchFrom>`
    passes (`~/.claude/scripts/` where the project has no copy); the hook runs the same check before the PR.
-2. Push, one PR per `prTo` target, the card's link in it. Several cards onto one target, run again until it ends: `join-cards.py <target> <branch>…`. Post «طريقة التست» / «How to test» on the card: numbered steps in the
+2. Push, one PR per `prTo` target, with the card's link. Several cards onto one target, run again until it ends: `join-cards.py <target> <branch>…`. Post «طريقة التست» / «How to test» on the card: numbered steps in the
    product, what should happen, «مش في الجولة دي» first when something was left out; nothing technical. Move it to `review`; never merge, never to Done.
 3. Tell the person, short, in their language: what changed, the time, what waits.
 
 A card that comes back: `Came back: <n> — <what was missed>`, same file, branch and PR.
 
-**A fault in the way of working** is fixed when met, in the tool or page that let it happen.
+**A fault in the way of working** is fixed when met, in its tool or page.
 
-**Stop only for** real harm outside the card, or a question nothing answers: hold that piece, build the rest. A database change, a merge and a release are the person's.
+**Stop only for** real harm outside the card, or a question nothing answers: hold that piece, build the rest. Database changes, merges and releases are the person's.

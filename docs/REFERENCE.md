@@ -283,7 +283,7 @@ One setting in the tracked `.claude/task-flow.json` decides when a run stops for
 
 ## `/task`: why a card is refused
 
-**The normal path.** The card's file must pass `card-file.py check`: every "done when" line built and tested, every place answered, the review closed. The hook `card-record-gate.sh` runs the check again when the pull request opens and when the card moves to review. Fix what it lists.
+**The normal path.** The card's file must pass `card-file.py check`: every "done when" line built and tested, every place answered, a money card's later cases each tried, the review closed. The hook `card-record-gate.sh` runs the check again when the pull request opens and when the card moves to review. Fix what it lists.
 
 **The full path** (`--path=full`) also keeps a run record in `ops-local/refine/<card-key>/`, checked against git and against what each reviewer really wrote:
 
