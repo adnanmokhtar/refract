@@ -96,6 +96,24 @@ want 1 "a conflict with two meanings" "two meanings met in" j
 printf 'staging\nshared by staging\ntwo\nmore\nagain\n' > "$J/shared.ts"; git -C "$J" add shared.ts
 want 1 "once settled it goes on, and the pair is read again" "nobody read the pair" j
 
+# a card whose worktree is here passes its own check before it is joined, a fix pushed on it later too
+git -C "$R" switch -q main; git -C "$R" worktree add -q -b feat/three "$W/three" main
+python3 - "$R/.claude/testing.json" "$T" <<'PY'
+import json, sys
+p, t = sys.argv[1:]; d = json.load(open(p))
+d.update(card=f"echo check >> {t}/card.log; test ! -f {t}/card-red", cardPassed=f"test -f {t}/card-passed"); json.dump(d, open(p, "w"))
+PY
+three() { echo "$1" >> "$W/three/three.md"; git -C "$W/three" add -A; git -C "$W/three" commit -qm "$1"; [ -n "${2:-}" ] || git -C "$W/three" push -q origin HEAD; }
+k() { python3 "$S" staging feat/three --name=three; }
+three first; touch "$T/card-red"
+want 1 "a card red on its own check is not joined" "feat/three does not pass its own check" k
+[[ ! -f "$W/three-into-staging/three.md" && "$(wc -l < "$T/card.log")" -eq 1 ]] && ok || bad "it was joined before its check"
+rm "$T/card-red"; want 0 "once green it is" "ready, and not merged" k
+want 0 "and its check is in the hours" "card's own check: feat/three: passed" python3 "$S" times three
+touch "$T/card-passed"; three fix; want 0 "a check that passed on this commit is not run again" "ready, and not merged" k
+[[ "$(wc -l < "$T/card.log")" -eq 2 ]] && ok || bad "the check ran again: $(wc -l < "$T/card.log")"
+three pushed; git -C "$W/three" reset -q --keep HEAD~1; want 1 "a worktree behind what is pushed is not what is joined" "is not at what feat/three holds" k
+
 want 1 "a branch that is not pushed" "is not pushed" python3 "$S" staging feat/nowhere --name=other
 # joined by hand
 git -C "$R" switch -qc merge/hand-into-staging origin/staging; git -C "$R" merge -q origin/feat/one --no-edit >/dev/null; card two feat/two; git -C "$R" add -A; git -C "$R" commit -qm hand
