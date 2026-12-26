@@ -112,6 +112,10 @@ rm "$T/card-red"; want 0 "once green it is" "ready, and not merged" k
 want 0 "and its check is in the hours" "card's own check: feat/three: passed" python3 "$S" times three
 touch "$T/card-passed"; three fix; want 0 "a check that passed on this commit is not run again" "ready, and not merged" k
 [[ "$(wc -l < "$T/card.log")" -eq 2 ]] && ok || bad "the check ran again: $(wc -l < "$T/card.log")"
+# a batch brought the card to the release branch under its own PR: the card needs none there
+echo feat/three > "$T/no-pr"; want 1 "a card in no target needs its own PR" "feat/three has no pull request into main" k
+git -C "$R" merge -q --ff-only feat/three; git -C "$R" push -q origin main
+want 0 "a card the release branch holds needs none" "ready, and not merged" k; rm "$T/no-pr"
 three pushed; git -C "$W/three" reset -q --keep HEAD~1; want 1 "a worktree behind what is pushed is not what is joined" "is not at what feat/three holds" k
 
 # two red cards are told in one round
