@@ -144,6 +144,23 @@ class Join:
             self.event("join", began, ref[7:])
             print(f"  joined {ref[7:]}", flush=True)
 
+    def check_first(self):
+        """A card whose worktree is here passes its own check before it is joined, a fix made while its batch waits too:
+        found by the joined test, what that check says in a minute costs the batch a round."""
+        passed, check = self.testing.get("cardPassed"), self.testing.get("card")
+        for tree, branch in worktrees(self.main) if passed and check else ():
+            if branch not in self.state["branches"] or self.holds("origin/" + branch):
+                continue
+            if git(tree, "rev-parse", "HEAD") != git(self.main, "rev-parse", "origin/" + branch):
+                raise Stop(f"{tree} is not at what {branch} holds on origin: push it or bring it up to date, then run this line again")
+            if subprocess.run(passed, shell=True, cwd=tree, capture_output=True).returncode == 0:
+                continue
+            began = now()
+            code = subprocess.run(check, shell=True, cwd=tree).returncode
+            self.event("card's own check", began, f"{branch}: {'passed' if code == 0 else f'red ({code})'}")
+            if code:
+                raise Stop(f"{branch} does not pass its own check: fix it there, push, and run this line again")
+
     def finish(self, ref):
         """The merge in hand: what a rule settles is settled here, the rest stops the run."""
         made = self.testing.get("generated") or {}
@@ -345,6 +362,7 @@ def run(top, target, branches, slug, pull):
     join.state["target"] = target
     join.save()
     join.open_tree()
+    join.check_first()
     join.merge_all()
     join.tell_pairs()
     join.test()

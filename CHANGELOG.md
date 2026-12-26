@@ -6,6 +6,12 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A card passes its own check before it is joined (2026-12-26)
+
+Nine cards took 2 h 29 to reach staging. The last three red runs were small fixes pushed on a card while its batch waited: the card's own check
+says such a fault in a minute, and the joined test said it after 5 to 17. `join-cards.py` now runs `testing.json` `card` in the card's worktree
+before joining it, when that worktree is here and `cardPassed` does not already say yes. A project without the two commands changes nothing.
+
 ### A money card's later cases are tried before the review (2026-12-26)
 
 One measured card took 1 h 56: 21 minutes of code and 80 after it, and 44 of those went in rounds of "the reader finds a case, it is mended, the
