@@ -11,6 +11,7 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 Nine cards took 2 h 29 to reach staging. The last three red runs were small fixes pushed on a card while its batch waited: the card's own check
 says such a fault in a minute, and the joined test said it after 5 to 17. `join-cards.py` now runs `testing.json` `card` in the card's worktree
 before joining it, when that worktree is here and `cardPassed` does not already say yes. A project without the two commands changes nothing.
+Every red card is named in one round: the first real batch met its second red only after the first was mended.
 
 ### A money card's later cases are tried before the review (2026-12-26)
 
