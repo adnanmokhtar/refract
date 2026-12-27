@@ -251,10 +251,14 @@ class Join:
                 wrong.append(f"{self.target} moved in {len(ours & theirs)} file(s) these cards touch")
         return wrong
 
+    def reached(self, target, branch):
+        """The target holds the card already: a batch brought it there under its own pull request."""
+        return git(self.tree, "merge-base", "--is-ancestor", f"origin/{branch}", f"origin/{target}", check=False).returncode == 0
+
     def pull_request(self):
         for branch in self.state["branches"]:
             for other in self.targets:
-                if other != self.target and not gh(self.tree, "pr", "list", "--head", branch, "--base", other, "--state", "all", "--json", "number", "-q", ".[].number"):
+                if other != self.target and not self.reached(other, branch) and not gh(self.tree, "pr", "list", "--head", branch, "--base", other, "--state", "all", "--json", "number", "-q", ".[].number"):
                     raise Stop(f"{branch} has no pull request into {other}: a card reaches every target from its own branch")
         git(self.tree, "push", "-u", "origin", self.branch)
         there = gh(self.tree, "pr", "list", "--head", self.branch, "--base", self.target, "--state", "open", "--json", "url", "-q", ".[].url")
