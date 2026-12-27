@@ -892,11 +892,14 @@ run_lane() {
   mkdir -p "$work/lane/slot-1"; printf '%s\n\n0\n/x\nsuite\n' "$$" > "$work/lane/slot-1/owner"
   rc=0; CLAUDE_TEST_LANE_WAIT=1 bash "$lane" run 'tsc --showConfig -p /nowhere >/dev/null 2>&1; exit 5' >/dev/null 2>&1 || rc=$?
   lane_ok "$rc" 5 "a-type-check-does-not-wait-for-a-suite"
-  mkdir -p "$work/lane/check-1"; printf '%s\n\n0\n/x\ntsc\n' "$$" > "$work/lane/check-1/owner"
+  mkdir -p "$work/lane/check-1"; printf '%s\n\n%s\n/x\ntsc\n' "$$" "$(date +%s)" > "$work/lane/check-1/owner"
   rc=0; CLAUDE_TEST_LANE_WAIT=1 CLAUDE_TEST_LANE_CHECKS=1 CLAUDE_TEST_LANE_SHORT=1 bash "$lane" run 'true' >/dev/null 2>&1 || rc=$?
   lane_ok "$rc" 75 "short-checks-wait-for-each-other"
   rc=0; CLAUDE_TEST_LANE_WAIT=1 CLAUDE_TEST_LANE_CHECKS=1 CLAUDE_TEST_LANE_SHORT=1 bash "$lane" run 'tsc --showConfig -p /nowhere >/dev/null 2>&1; exit 5' >/dev/null 2>&1 || rc=$?
   lane_ok "$rc" 5 "a-type-check-does-not-wait-for-another-kind-of-check"
+  printf '%s\n\n%s\n/x\nlong\n' "$$" "$(($(date +%s) - 1200))" > "$work/lane/check-1/owner"
+  rc=0; CLAUDE_TEST_LANE_WAIT=1 CLAUDE_TEST_LANE_CHECKS=1 CLAUDE_TEST_LANE_SHORT=1 bash "$lane" run 'exit 6' >/dev/null 2>&1 || rc=$?
+  lane_ok "$rc" 6 "a-long-run-holds-no-short-place"
   rm -f "$work/lane/slot-1/owner" "$work/lane/check-1/owner"; rmdir "$work/lane/slot-1" "$work/lane/check-1"
 
   mkdir -p "$work/g" && (

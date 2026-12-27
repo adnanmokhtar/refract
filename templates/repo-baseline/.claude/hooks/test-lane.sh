@@ -54,6 +54,7 @@
 #   CLAUDE_TEST_LANE_SLOTS  concurrent heavy runs allowed (default 1; raise on a big machine)
 #   CLAUDE_TEST_LANE_SHORT  1 = a check of about a minute: it takes a place among the short checks
 #   CLAUDE_TEST_LANE_CHECKS short checks allowed at once, beside the heavy runs (default 2)
+#   CLAUDE_TEST_LANE_OVERDUE  minutes after which a run in a short check's place no longer counts there (default 15)
 #   CLAUDE_TEST_LANE_TYPES  type checks allowed at once (default 1), in a place of their own: one takes
 #                           seconds, and behind the minutes of the other checks it waited for minutes
 #   CLAUDE_TEST_LANE_WAIT   seconds `run` waits for a slot before giving up with exit 75
@@ -80,6 +81,8 @@ CHECKS="${CLAUDE_TEST_LANE_CHECKS:-2}"
 case "$CHECKS" in ''|*[!0-9]*|0) CHECKS=2 ;; esac
 TYPES="${CLAUDE_TEST_LANE_TYPES:-1}"
 case "$TYPES" in ''|*[!0-9]*|0) TYPES=1 ;; esac
+OVERDUE="${CLAUDE_TEST_LANE_OVERDUE:-15}"
+case "$OVERDUE" in ''|*[!0-9]*) OVERDUE=15 ;; esac
 POOL=slot
 case "$WAIT"  in ''|*[!0-9]*) WAIT=0 ;; esac
 EX_BUSY=75
@@ -369,8 +372,24 @@ ahead() { # how many live waiters of this lane asked before this one
   echo "$n"
 }
 
+# The places of the short checks held past their time. One command that begins with a type check and ends
+# with an hour's run took a short place for 85 minutes, and every card behind it waited: it still
+# runs, and its place is given to the next check beside it.
+overdue_slots() {
+  local slot started now n=0
+  [ "$POOL" != slot ] || { echo 0; return; }
+  now=$(date +%s)
+  for slot in "$LANE_DIR/$POOL"-*; do
+    case "$slot" in *.stale.*) continue ;; esac
+    started=$(sed -n 3p "$slot/owner" 2>/dev/null)
+    case "$started" in ''|*[!0-9]*) continue ;; esac
+    [ $((now - started)) -le $((OVERDUE * 60)) ] || n=$((n + 1))
+  done
+  echo "$n"
+}
+
 acquire() {
-  local cmd="$1" i slot t0 announced=0 me
+  local cmd="$1" i slot t0 announced=0 me last
   if [ "$(classify "$cmd")" = types ]; then
     POOL=types SLOTS="$TYPES"
   elif [ "${CLAUDE_TEST_LANE_SHORT:-0}" = 1 ]; then
@@ -386,10 +405,10 @@ acquire() {
   t0=$(date +%s)
   take_turn "$me"
   while :; do
-    i=1
+    i=1 last=$((SLOTS + $(overdue_slots)))
     # Behind an older waiter no slot is tried at all, not even a free one: it is that waiter's.
-    [ "$(ahead)" = 0 ] || i=$((SLOTS + 1))
-    while [ "$i" -le "$SLOTS" ]; do
+    [ "$(ahead)" = 0 ] || i=$((last + 1))
+    while [ "$i" -le "$last" ]; do
       slot="$LANE_DIR/$POOL-$i"
       if mkdir "$slot" 2>/dev/null; then
         # Written aside and renamed in: a waiter must never read a half-written owner, or it sees a
