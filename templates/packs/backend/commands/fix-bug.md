@@ -28,17 +28,16 @@ The cause, a failing test, the fix everywhere it lives, one review. **This page 
 
 **Size is what the fix reaches**, never its line count. One that grows takes the next size.
 
-| | What it is | Before the fix | Who reads it |
-|---|---|---|---|
-| line | a wrong text, value or clear condition, in one place | nothing | nobody: you try it |
-| small | one known place | cause and fix, in a few lines | `code-reviewer` |
-| medium | one cause in several places or layers | the same, and the places | `code-reviewer`; `ui-reviewer` when a screen changes |
-| large | a shared library, a race, a rule that meets many others | the same, in slices that each work alone; `plan-critic` reads it | as medium, with two `code-reviewer`s: named areas, and every other file |
+| | What it is | Before the fix |
+|---|---|---|
+| line | a wrong text, value or clear condition, in one place | nothing; you try it, nobody reads it |
+| small | one known place | cause and fix, in a few lines |
+| medium | one cause in several places or layers | the same, and the places |
+| large | a shared library, a race, a rule that meets many others | the same, in slices that each work alone; `plan-critic` reads it |
 
 **Sensitivity is separate.** Does the fix alter a figure of money, who may do what, or the database's shape? Only then
-`Sensitive: money — <which figure>` (or `permission`, `schema`) and one more reader, at any size:
-`domain-model-auditor`, `security-auditor`, `schema-reviewer`. A security hole, or one tenant or person seeing
-another's data, is `permission`.
+`Sensitive: money — <which figure>` (or `permission`, `schema`). A security hole, or one tenant or person seeing
+another's data, is `permission`. **What the fix touches picks its team** ([`change-team.md`](../../../snippets/change-team.md)).
 
 ## 3. On the backend
 
@@ -96,12 +95,13 @@ question. Search again after the fix: fixed sites are gone, new hits join the co
 1. Record the same test again, now green. Then, side by side, once: the project's one command (`.claude/testing.json`
    `card`), else the type check, lint and tests of what you touched. The full suite runs only on the person's word.
 2. Try the reported steps yourself, on every layer the fix crosses. Keep the screen's picture.
-3. Send the readers of § 2 together, once, with the report as it came, the diff, the places, both runs.
+3. `card-file.py team --size=<size> --sensitive=<kinds> --base=<base>` (`.claude/scripts/`) names the readers and the files of each; send them all
+   in one message, once, with the report as it came, the places, both runs; `app-tester` walks the reported steps.
    They run no suite. `code-reviewer` answers: does the test state what the report expects, and was it red for that
    reason; is the change at the cause, or does it hide the symptom; is a place missed; can another layer (a retry, a
    cache) still trigger it; can it lose data, do a thing twice, or show one tenant another's; does it trust anything a
    user sends; does it slow down as data grows; was anything changed that nobody asked for?
-4. Fix what matters together, run the checks once more, and let one `code-reviewer` look at the fixes, once. A reader
+4. Fix every finding kept, in one round, then together, once: the checks, one `code-reviewer` on the fixes, the tester's script again. A reader
    not installed is `UNREVIEWED(<axis>) — <agent> not installed`, and the run `INCOMPLETE`: never grade your own fix.
 
 ## 8. Close

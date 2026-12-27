@@ -9,6 +9,11 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.6.2 — 2026-12-27
+
+- Changed: `commands/review-changes` takes its readers from `card-file.py team` instead of a table of its own.
+- Changed: `agents/code-reviewer` clears a row only by quoting the line that stops it; a check one statement earlier stops nothing done between the two.
+
 ## 2.6.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

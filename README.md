@@ -275,7 +275,7 @@ re-verify rather than silently shipping a broken translation.
 | | |
 |---|---|
 | **24 packs** | Role-based knowledge tracks, not framework tracks |
-| **99 agents** | Specialised reviewers and architects |
+| **100 agents** | Specialised reviewers and architects |
 | **235 skills** | Reusable procedures, as `<name>/SKILL.md` |
 | **189 commands** | 18 global + 171 pack-level |
 | **35 domains** | auth, payment, multi-tenant, real-time, search, ledger, … |

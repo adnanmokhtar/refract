@@ -47,6 +47,10 @@ next:       /business-fix (graded rows) · the owner named in § Routed (routed 
 | Decimals survive the read | save the maximum, read, compute | the driver turns it into a float |
 | Currency travels with the amount | a different or missing currency | two currencies are added |
 
+**The exception.** A rule that lets something through (goods already held, an older row, a role) is walked in numbers on the
+next act: held 2, sent 3, nothing given back; then a different price, size or currency on the same line. The extra unit is
+judged as a new one, or it is a finding. Clear it only by quoting the line that judges it.
+
 Proof is one of: **Probe** (the edge value went through the real write path on a scratch database and was refused; paste it), **Test** (a test of the edge passes; name it), **Traced** (a database constraint covers every writer; cite the migration; app code never counts), or **UNVERIFIED** (name the input that would settle it).
 
 ## Not yours

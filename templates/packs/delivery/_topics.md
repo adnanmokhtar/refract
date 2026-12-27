@@ -42,9 +42,16 @@ Schema: `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` names 
 - name: performance-reviewer
   kind: agent
   triggers: { always: true }
-  extracts_from: the lens files its brief names (.claude/lenses/<x>.md)
-  sections: [premise, contract, output, lenses]
-  fallback: agents/performance-reviewer.md   # Phase 6 roster shell; reads lenses, dispatches no detector yet
+  extracts_from: ai/stack.md + the lens files its brief names (.claude/lenses/<x>.md)
+  sections: [premise, contract, ask_of_every_file, judge, output, boundary, lenses]
+  fallback: agents/performance-reviewer.md
+
+- name: app-tester
+  kind: agent
+  triggers: { always: true }
+  extracts_from: how the project starts its app (`app` in .claude/testing.json, ai/stack.md), its roles and languages
+  sections: [premise, contract, 1_write_the_walk_before_opening_anything, 2_walk_it, 3_before_you_tell_it, output, boundary]
+  fallback: agents/app-tester.md
 
 - name: operability-reviewer
   kind: agent

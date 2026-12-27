@@ -72,16 +72,17 @@ Came back: no
 
 **Size is what the change reaches**, never its line count.
 
-| | What it is | Before the code | Who reads it |
-|---|---|---|---|
-| line | a text, a colour, a clear condition | nothing | nobody: you try it |
-| small | one known place | `Home`, its `Cases`, a plan | `code-reviewer` |
-| medium | one feature in several places | every section down to the plan; `plan-critic` reads them | `code-reviewer`; `ui-reviewer` when a screen changes |
-| large | a system, or a rule that meets many others | the same, in slices that each work alone | as medium, with two `code-reviewer`s: named areas, and every other file |
+| | What it is | Before the code |
+|---|---|---|
+| line | a text, a colour, a clear condition | nothing; you try it, nobody reads it |
+| small | one known place | `Home`, its `Cases`, a plan |
+| medium | one feature in several places | every section down to the plan; `plan-critic` reads them |
+| large | a system, or a rule that meets many others | the same, in slices that each work alone |
 
 **Sensitive** only when it alters a figure of money, who may do what, or the database's shape: `money — <which figure>`,
-`permission — …`, `schema — …`, and one more reader: `domain-model-auditor`, `security-auditor`, `schema-reviewer`.
-A label on a money screen is `none`.
+`permission — …`, `schema — …`. A label on a money screen is `none`.
+
+**What it touches picks its team** ([`change-team.md`](../../../snippets/change-team.md)): specialists before the code and after it, named by a script.
 
 `python3 .claude/scripts/risk-tier.py --request="<the ask verbatim>" --json`: say its tier and trigger, look
 again at `Sensitive`. It grew: take the next size.
@@ -116,7 +117,7 @@ again at `Sensitive`. It grew: take the next size.
 
 1. Cut the branch and its worktree (`git` in `task-flow.json`); never build on the default branch. Write the `Plan`;
    `card-file.py ready <file>` says what is open and shows the project's rules on its files and the room left. On medium and
-   large `plan-critic` reads it next. Commit it alone. Show the plan
+   large `plan-critic` reads it next, beside `ux-designer` for a new page and `schema-architect` for a new table. Commit it alone. Show the plan
    with `Done when`; wait for an OK only when `askPolicy.plan` is `approve`. `--yes` skips that OK, never a question.
    **`--plan`** stops here: show the size, tier and file so far, written as [`plan-flag.md`](../../../snippets/plan-flag.md)
    says, its run-folder steps being the full path's.
@@ -128,8 +129,7 @@ again at `Sensitive`. It grew: take the next size.
    `.claude/testing.json` `card`, else the touched packages' type check, the touched files' lint and tests and the
    whole-tree rules; with `python3 .claude/scripts/standards-check.py . --changed=<base>`, its `OPEN` lines fixed.
    `--test=<level>`: [`test-level.md`](../../../snippets/test-level.md). The wider suite is the release's.
-4. Try it as its user, a screen's picture kept: one example through every door, then every later act on it, from the first door
-   that works (the project's script, if any): each surprise is a `Done when` line or a fault.
+4. Try the first door that works, once. The whole walk is the tester's.
 5. In the same commits: a changed business rule, in `ai/business-rules.md` and `ai/business-rules-history.md`; a new module,
    in `ai/modules.md`; a shared unit another command halted for, declared (`decide-before-change.md` § 10).
 
@@ -138,16 +138,17 @@ product code never looks for its test. An older test changes only where the ask 
 A test that contradicts the ask, the spec or another test: stop that piece, build the rest, and end
 `BLOCKED` with `SPEC_CONFLICT: <criterion> — <the requirement it contradicts> — <file:line>`. A person decides.
 
-## 5. One review
+## 5. The team, once
 
 **Money fills `## Tried` first** (`- <later case> → <its test>`); `card-file.py tried <file>` passes.
 
-Once the code is committed, beside its checks, send the readers of § 2 together, once, with the ask, file, diff and
-that script; they run no suite. `code-reviewer` answers: is each `Done when` line built, everywhere, for every
-role; does its test fail without it; is the code what `Before the code` says; what place, case or cost is missing; does it trust user input; what is unasked?
+Once the code is committed, beside its checks: `python3 .claude/scripts/card-file.py team <file> --base=<base>` names the readers and the
+files of each. Send them all in one message, once, as [`change-team.md`](../../../snippets/change-team.md) says. `code-reviewer` answers: is
+each `Done when` line built, everywhere, for every role; does its test fail without it; is the code what `Before the code` says; what
+place, case or cost is missing; what is unasked? `app-tester` walks the product in a browser meanwhile.
 
-Fix all in one round, check again; one `code-reviewer` reads the fixes. A line each in `Review`; a reader not
-installed is `UNREVIEWED(<axis>)`, naming `/setup-project --include=<pack>`, and the feature `INCOMPLETE`.
+Fix all in one round. Then together: the checks, one `code-reviewer` on the fixes, the tester's script again. A line each in
+`Review`; a reader not installed is `UNREVIEWED(<axis>)`, naming `/setup-project --include=<pack>`, and the feature `INCOMPLETE`.
 
 ## 6. Close
 
