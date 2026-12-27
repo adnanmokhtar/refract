@@ -10,7 +10,7 @@ Read the row of this diff's stack only. `.claude/references/<framework>.md` adds
 
 | Stack | Look for |
 |---|---|
-| Node (NestJS, Express, Fastify) | The pipe, filter and adapter the bootstrap really registers, not one a test builds. `@IsOptional()` lets `null` through. An unawaited call in a handler. A framework import in the core layer against the project's rule. String tokens for injection. Logic in the controller. A response outside the project's envelope |
+| Node (NestJS, Express, Fastify) | The pipe, filter and adapter the bootstrap really registers, not one a test builds. `@IsOptional()` lets `null` through. An unawaited call in a handler. Queries sent side by side inside one transaction, which share its one connection. A framework import in the core layer against the project's rule. String tokens for injection. Logic in the controller. A response outside the project's envelope |
 | Python (Django, FastAPI) | Logic in the view. No serializer or `response_model`. A relation read in a loop with no `select_related` or `prefetch_related`. A view with no permission declared. A blocking call inside `async def` |
 | PHP (Laravel) | Input read without a FormRequest. A lazy relation in a loop. A model returned raw where the project shapes it with a resource |
 | Ruby (Rails) | Unfiltered params. No policy object where siblings have one. A relation in a loop with no `includes` |
