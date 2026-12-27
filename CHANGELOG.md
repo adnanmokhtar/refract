@@ -6,6 +6,12 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A workflow review answers for three goals (2026-12-27)
+
+`/review-workflow` 1.1.0: accuracy, speed and tokens are told together in one before-and-now table, a review may leave one goal by name to the
+next, and none is raised by quietly lowering another or by dropping a stage. The reason: bringing the specialists back raised what is caught
+and halved the slowest reader, and the tokens went up on the same card (about 3.7 to 6 million) while the report said "about the same".
+
 ### What a change touches picks its team, and somebody opens the product (2026-12-27)
 
 The road for an ordinary card had shrunk to one or two readers, chosen from memory: on one project, performance was read twice in four days, tests

@@ -3,7 +3,7 @@ description: Review how the work itself went since the last review, then fix it 
 compatibility: Reads this machine's Claude Code transcripts, git, and the cards' files. Needs python3 and git; `gh` to open pull requests. Finds nothing on a machine where no session of the project ran.
 kind: command
 pack: orchestration
-version: 1.0.0
+version: 1.1.0
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ---
 
@@ -13,6 +13,11 @@ The person hands over an idea or a card, and the work comes back right the first
 tested, in the least time, whoever typed it and on whatever machine. This command measures how far the last days were from
 that, finds why, and **mends the way of working itself**. Typing it is the word to fix: nobody explains it again.
 
+**Three goals, always told together:** right the first time (what readers and testers find after the code), fast (hand-over to
+staging or release), cheap (tokens a card). Reviews go on for ever: each raises what it can and leaves the rest, by name, to
+the next one. Two goals raised and the third standing still is a good review; one goal raised by quietly lowering another is
+not, so what a change costs the other two is said with it. No stage and no specialist is taken out to win a goal.
+
 It never touches product code. `--list` stops after § 3 with the list.
 
 ## 1. Measure, before any opinion
@@ -20,7 +25,9 @@ It never touches product code. `--list` stops after § 3 with the list.
 1. `python3 ~/.claude/scripts/workflow-measure.py --since=<…> --words` (seconds). No `--since`: it goes on from the last row of
    `ai/workflow-reviews.md`. The person's words are read for corrections and kept nowhere.
 2. The project's own records beside it: the release's log, the test lane's log, the queue's, whatever `CLAUDE.md` names.
-3. Read the two slowest cards and the two that came back, from hand-over to end. A number says where; only the session says why.
+3. The tokens of the last cards, specialists and main session apart, counted one way before and after (cache reads at their
+   price, a tenth). A record that does not hold them says `not recorded`, never a guess.
+4. Read the two slowest cards and the two that came back, from hand-over to end. A number says where; only the session says why.
 
 ## 2. Ask each question, with its evidence
 
@@ -62,15 +69,17 @@ old branch, pull request or file, then the same numbers side by side. Nothing of
 `ai/workflow-reviews.md`, made the first time: the script's row, then under **Changed** one line for each fix with its pull
 request, and under **Settled** what was looked at and left, with why. No names of people or customers.
 
-Tell the person in their language, short: what was slow or wrong, what was fixed, the numbers before and after, what is still not
-good, and the one thing you need from them. No gain is told that was not measured.
+Tell the person in their language, short: a table first, one line a goal with its number before and now, the same card or
+two of one kind; then what was fixed, which goal waits for the next review, and the one thing you need from them. No gain is
+told that was not measured, and a goal that got worse is said first.
 
 ## Output
 
 ```
 /review-workflow — since <date>   Status: COMPLETE | NEEDS_INPUT | NOTHING_TO_READ
 Work:    <sessions> sessions · <cards> cards
-Before → now: found after the code <n → n> · share in tests <% → %> · waiting <% → %> · release <min → min>
+Goals:   right <n → n found after the code> · fast <min → min a card> · cheap <tokens → tokens a card> · next time: <goal>
+Before → now: share in tests <% → %> · waiting <% → %> · release <min → min>
 Fixed:   <what> (<pull request>)
 Left:    <what, why>
 Yours:   <one question, or none>
