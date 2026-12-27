@@ -82,12 +82,13 @@ question. Search again after the fix: fixed sites are gone, new hits join the co
 1. Record the same test again, now green. Then, side by side, once: the project's one command (`.claude/testing.json`
    `card`), else the type check, lint and tests of what you touched. The full suite runs only on the person's word.
 2. Try the reported steps yourself, on every layer the fix crosses. Keep the screen's picture. Try mobile on both systems.
-3. Send the readers of § 2 together, once, with the report as it came, the diff, the places, both runs.
+3. Once those checks have started, not after them, send the readers of § 2 together, once, with the report as it
+   came, the committed diff, the places, and the runs of the test, red then green.
    They run no suite. `code-reviewer` answers: does the test state what the report expects, and was it red for that
    reason; is the change at the cause, or does it hide the symptom; is a place missed; can another layer (a retry, a
    cache) still trigger it; can it lose data, do a thing twice, or show one tenant another's; does it trust anything a
    user sends; does it slow down as data grows; was anything changed that nobody asked for?
-4. Fix what matters together, run the checks once more, and let one `code-reviewer` look at the fixes, once. A reader
+4. Fix what the checks and the readers found in one round, run the checks once more, and let one `code-reviewer` look at the fixes, once. A reader
    not installed is `UNREVIEWED(<axis>) — <agent> not installed`, and the run `INCOMPLETE`: never grade your own fix.
 
 ## 7. Close

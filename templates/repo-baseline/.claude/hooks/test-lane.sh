@@ -54,6 +54,8 @@
 #   CLAUDE_TEST_LANE_SLOTS  concurrent heavy runs allowed (default 1; raise on a big machine)
 #   CLAUDE_TEST_LANE_SHORT  1 = a check of about a minute: it takes a place among the short checks
 #   CLAUDE_TEST_LANE_CHECKS short checks allowed at once, beside the heavy runs (default 2)
+#   CLAUDE_TEST_LANE_TYPES  type checks allowed at once (default 1), in a place of their own: one takes
+#                           seconds, and behind the minutes of the other checks it waited for minutes
 #   CLAUDE_TEST_LANE_WAIT   seconds `run` waits for a slot before giving up with exit 75
 #                           (default 0 = wait as long as it takes)
 #   CLAUDE_TEST_LANE_SINCE  epoch second this run first asked: a run of several parts sets it once and
@@ -76,6 +78,8 @@ WAIT="${CLAUDE_TEST_LANE_WAIT:-0}"
 case "$SLOTS" in ''|*[!0-9]*|0) SLOTS=1 ;; esac
 CHECKS="${CLAUDE_TEST_LANE_CHECKS:-2}"
 case "$CHECKS" in ''|*[!0-9]*|0) CHECKS=2 ;; esac
+TYPES="${CLAUDE_TEST_LANE_TYPES:-1}"
+case "$TYPES" in ''|*[!0-9]*|0) TYPES=1 ;; esac
 POOL=slot
 case "$WAIT"  in ''|*[!0-9]*) WAIT=0 ;; esac
 EX_BUSY=75
@@ -367,7 +371,9 @@ ahead() { # how many live waiters of this lane asked before this one
 
 acquire() {
   local cmd="$1" i slot t0 announced=0 me
-  if [ "${CLAUDE_TEST_LANE_SHORT:-0}" = 1 ] || [ "$(classify "$cmd")" = types ]; then
+  if [ "$(classify "$cmd")" = types ]; then
+    POOL=types SLOTS="$TYPES"
+  elif [ "${CLAUDE_TEST_LANE_SHORT:-0}" = 1 ]; then
     POOL=check SLOTS="$CHECKS"
   fi
   me=$(proc_start $$)
@@ -533,7 +539,7 @@ hook() {
   case "$kind" in e2e) what="an e2e run" ;; types) what="a type check" ;; *) what="a full-suite run" ;; esac
   quoted=$(printf '%s' "$cmd" | sed "s/'/'\\\\''/g")
   {
-    echo "Blocked by test-lane: this is $what, and these take turns — $SLOTS heavy run(s) and $CHECKS type checks per machine — so parallel agents cannot exhaust its memory."
+    echo "Blocked by test-lane: this is $what, and these take turns — $SLOTS heavy run(s), $CHECKS short checks and $TYPES type check(s) per machine — so parallel agents cannot exhaust its memory."
     echo "Re-run it through the lane (it waits for a free slot, then runs; same output, same exit code):"
     echo "  \"$SELF\" run '$quoted'"
     echo "Use run_in_background if it may wait or run longer than two minutes."

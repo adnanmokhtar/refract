@@ -141,12 +141,13 @@ A test that contradicts the ask, the spec or another test: stop that piece, buil
 
 **Money fills `## Tried` first** (`- <later case> → <its test>`); `card-file.py tried <file>` passes before a reader is sent.
 
-Send the readers of § 2 together, once, with file, diff and results; they run no suite. `code-reviewer`
+Send the readers of § 2 together, once, as soon as the whole code is committed and its checks (§ 4, 3) have started: the two
+run side by side. They get the file and the diff, and run no suite. `code-reviewer`
 answers: is each line of `Done when` built, in every place and for every role; does its test fail without it; does the code do
 what `Before the code` says, line by line; which place, case or cost did the file miss; does it trust a user's input;
 what did nobody ask for?
 
-Fix what matters together, run the checks again; one `code-reviewer` reads the fixes, once. A line per reader in
+Fix what the checks and the readers found in one round, run the checks again; one `code-reviewer` reads the fixes, once. A line per reader in
 `Review`. A reader that is not installed is `UNREVIEWED(<axis>)`, naming `/setup-project --include=<pack>`, and
 the feature is `INCOMPLETE`: never grade your own work.
 
