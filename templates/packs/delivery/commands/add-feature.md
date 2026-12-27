@@ -123,7 +123,7 @@ again at `Sensitive`. It grew: take the next size.
    says, its run-folder steps being the full path's.
 2. The test first, one per `Done when` line, each refusal included: it fails for the reason asked. Then the least code
    that passes. Tick and commit as you go.
-   Slices, or pieces that need nothing of each other, side by side: [`agent-fanout.md`](../../../snippets/agent-fanout.md) § *Builders of one change write*.
+   Slices or separate pieces side by side: [`agent-fanout.md`](../../../snippets/agent-fanout.md) § *Builders of one change write*.
 3. While coding run only the test in hand. The project's whole-tree rules run alone when the first slice's
    files exist. When the code is whole, once:
    `.claude/testing.json` `card`, else the touched packages' type check, the touched files' lint and tests and the
