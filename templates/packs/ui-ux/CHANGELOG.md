@@ -14,6 +14,10 @@ each release inside the `_version.json` `summary` string, and every release appe
 v1.24.0 it had reached 22,498 characters nested nine `[prior <version>: …]` levels deep, all on one
 JSON line. Each telling is preserved below under the version it describes, verbatim and unabridged.
 
+## 1.40.2 — 2026-12-27
+
+- Changed: `agents/ux-reviewer` lists only the criteria a diff touches and counts the rest.
+
 ## 1.40.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

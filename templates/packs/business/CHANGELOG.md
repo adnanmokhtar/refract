@@ -14,6 +14,11 @@ second, independent telling of the release that had grown well past a one-line s
 preserved below verbatim and unabridged; `summary` now carries a single line for the current
 version.
 
+## 2.7.2 — 2026-12-27
+
+- Changed: `agents/domain-model-auditor` walks what a rule lets through (held 2, sent 3, nothing given back) in numbers, and clears it only
+  by quoting the line that judges the extra unit.
+
 ## 2.7.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

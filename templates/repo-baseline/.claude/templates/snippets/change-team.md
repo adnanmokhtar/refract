@@ -1,0 +1,45 @@
+---
+purpose: Who looks at a change, picked by what it touches; what each one is sent, when, and what they cost. Read by every command that builds or fixes.
+---
+
+# The team of a change
+
+Nobody picks the readers from memory. The script reads the branch's files and names them:
+
+```
+python3 .claude/scripts/card-file.py team <file> --base=<base>                        # a change with a card's file
+python3 .claude/scripts/card-file.py team --size=<size> --sensitive=<kinds> --base=<base>   # one without
+```
+
+| It touches | Beside `plan-critic`, before the code | Once the code is committed |
+|---|---|---|
+| anything above `line` | | `code-reviewer`; `app-tester` where there is an app to open |
+| a screen | a new page or flow: `ux-designer` | `ux-reviewer`; medium and large, `ui-reviewer` too |
+| a figure of money | | `domain-model-auditor` |
+| the database's shape | a new table: `schema-architect` | `schema-reviewer` |
+| who may do what; medium and large, a route or a guard | | `security-auditor` |
+| medium and large, a query, a report, an export, a job, a cache | | `performance-reviewer` |
+| large, its tests | | `test-reviewer` |
+
+A project says in `.claude/testing.json` where its own files live, `"team": {"performance-reviewer": "\\.queries\\.ts$"}`, how its app
+starts, `"app": "<command>"`, and which module a tester's script starts from, `"walk": "<path>"`.
+
+## Sending them
+
+- **All in one message, once, beside the checks.** The stage lasts as long as its slowest reader, not their sum. None waits for another.
+- **Each gets only its own:** the ask, the card's file, the files the script printed for it, and who holds the rest. Never the
+  builder's story. They run no suite.
+- **On a large change every file has one reader for its logic,** its specialist, who also asks what `code-reviewer` asks of every
+  file (a wrong result, a lost or doubled write, an outside value trusted). `code-reviewer` keeps the files nobody holds, the ask line by
+  line, and the places the change should have reached. A list over 100 files is cut in two, by area, for two of the same reader.
+- **Ten minutes.** A reader hands in what it has and names what it did not read.
+- **`app-tester`** starts then too: it walks the product while the others read the code.
+
+## After
+
+Every finding is broken or kept, then all are fixed in **one** round. Then, side by side: the checks again, `code-reviewer` on the
+fixes alone, and the tester's same script again, which you run yourself on the app built from the fixed commit. No second round unless one of these is red.
+
+One line each in `## Review`: `- <agent>: <n> found, <n> fixed`. A line whose files hold nothing of its kind:
+`- <agent>: not needed: <why>`. Not installed: `UNREVIEWED(<agent>)`, naming `/setup-project --include=<pack>`. `card-file.py check`
+refuses a card with a reader of the code missing; who read the plan is said in the card's plan.

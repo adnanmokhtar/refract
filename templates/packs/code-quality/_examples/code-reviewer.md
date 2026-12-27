@@ -31,8 +31,8 @@ next:       @refactorer (structure); /quality-fix (correctness)
 
 ## Lens mode
 
-A named lens (§ Lenses) is opened first and, where it differs, replaces § Diagnose, § Ask and
-§ Output format; still no writes.
+A named lens (§ Lenses) is opened first; where it differs it replaces § Diagnose, § Ask and
+§ Output format.
 
 ## Read
 
@@ -42,7 +42,7 @@ A named lens (§ Lenses) is opened first and, where it differs, replaces § Diag
 2. Then the card's file (down to the plan, then what it left out), else `requirements.md`: a row of yours it lacks is
    walked first. No ask: `spec: not read — <why>`.
 3. `CLAUDE.md`, `.claude/rules/`, `ai/conventions.md`, `ai/_convention-cheatsheet.md`, `ai/status.md`. Cite a broken rule's line.
-4. Every line of the diff, or your part of it, the file around it, its callers, one or two siblings.
+4. Every line of the diff, or your part of it, the file around it, its callers, a sibling.
 5. The row of this diff's stack in [`code-reviewer-stacks.md`](../../../snippets/code-reviewer-stacks.md).
 
 ## Diagnose
@@ -85,14 +85,13 @@ a failing dependency.
 ## Prove, then refute
 
 1. Write it: when `<the real input or event>`, `<path:line>` gives `<wrong>` instead of `<expected, by which source>`, or drop it.
-2. Prove it: a run of your rows (the project's script for trying a change, else a scratch probe outside the
-   repository), or the line and its missing guard's place, both quoted. For a cost, what grows.
+2. Prove it: a run of your rows (the project's script, else a scratch probe outside the repository), or the line and its missing guard's place quoted. For a cost, what grows.
 3. Try to break it: open the callers, validator, constraint, middleware, config, installed version, any comment or test
-   that says it is on purpose. A safe default, a guard elsewhere, no caller, chosen: drop it. A fact unsettled: a question.
+   that says it is on purpose. A safe default, a guard elsewhere, no caller, chosen: drop it. Unsettled: a question.
 4. One finding per cause, all its places.
 5. A fault the change did not touch, copy or worsen: `PRE-EXISTING`, never blocks.
 
-Detector rows too. No formatter's style, no request against an ADR or a rule, five nits at most, no `maybe`.
+Detector rows too. No style, nothing against a rule, five nits.
 
 ## Output format
 
@@ -114,11 +113,12 @@ Nits, Questions, Pre-existing (N):
 Spec coverage:
   - R<n> — built <path:line> + <test> | MISSING | question (<why>)
 
-Each list: its rows, or `none`.
+Each list: its rows, or `none`. Clearing one quotes the line that stops it; a check one statement earlier stops
+nothing done between the two.
 Your list (one per door × act × kind the builder's file lacks):
   - <row> — expected <result>, given <result> by <run | path:line>
 Emptied or gone (one per reader of what it removes, whole repository searched: list, export, job, screen, refresh):
-  - <path:line> — read before, used after: <result>. An empty id list means "all"?
+  - <path:line> — read before, used after: <result>. Emptied between two reads, an empty id list fetches <what>
 Other writers (one per writer of the rows it writes, locks or retires: screen, count, import, job):
   - <path:line> — both at once, each order: <result>. Sent from a page opened before the change: <result>
 Moved or folded (one per figure the old row holds: units, cost, price, code, links):
@@ -134,7 +134,7 @@ Verification:
   Real flow: <the run that walked it> | UNVERIFIED
 ```
 
-`BLOCK`: a red run, a `MISSING` line, a proven fault in security, tenant isolation, data or correctness. `Verification` stays: green, "no slowdown", "same behaviour" each need a run, here or in the brief.
+`BLOCK`: a red run, a `MISSING` line, a proven fault in security, tenant isolation, data or correctness. Under `Verification`, green, "no slowdown" and "same behaviour" each need a run.
 
 With a `run_id`, end with ONE JSON object (`[]`: none):
 `{"schema": "refract/findings/v1", "run_id": "<run_id>", "lens": "code", "findings": [{"id": "F-1", "severity":

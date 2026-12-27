@@ -6,6 +6,22 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### What a change touches picks its team, and somebody opens the product (2026-12-27)
+
+The road for an ordinary card had shrunk to one or two readers, chosen from memory: on one project, performance was read twice in four days, tests
+never, and no agent had ever opened a change in a browser. Who looks at a change is now printed by a script from the files it touches
+(`card-file.py team`, `templates/snippets/change-team.md`): each specialist gets its own files, all are sent at once, one round of fixes follows,
+and `card-file.py check` asks for a line of each, so none is left out in silence. On a large change a file has one reader for its logic. The new
+`app-tester` (delivery pack) walks the product as its users while the others read the code. `/add-feature`, both `/fix-bug`s and
+`/review-changes` use it. A card started before 2026-12-28 is not asked. A size or a kind it does not know, and a base with no change, are
+refused; a deleted guard is still read; `money, permission — <what>` is both; code whose name opens with `test-` is code.
+
+`performance-reviewer` had no questions of its own, only the lens a brief named, and stopped when none was: it now carries its list.
+
+Tried blind on three finished cards. On the two whose faults were known, the first pass missed two of six, both cleared by a reader on a check that
+does not hold; `code-reviewer` and `domain-model-auditor` now quote what stops a fault before they clear it, and the same readers then found both.
+A tester given the project's own kit (`"walk"` in `.claude/testing.json`) starts from it instead of writing one.
+
 ### A card passes its own check before it is joined (2026-12-26)
 
 Nine cards took 2 h 29 to reach staging. The last three red runs were small fixes pushed on a card while its batch waited: the card's own check

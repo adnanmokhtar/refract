@@ -5,6 +5,8 @@ Usage:  card-file.py check <file> [--base=<ref>]     before the PR
         card-file.py ready <file>                    before the first line of code
         card-file.py ready --staged                  the same, from a commit hook: the branch's own card
         card-file.py tried <file> | tried --branch   before the reviewers: a money card's later cases each name their test
+        card-file.py team <file> [--base=<ref>]      who reads this change, each with its own files
+        card-file.py team --size=<size> [--sensitive=<kinds>] [--base=<ref>]   the same, for a change with no card
         card-file.py touches <file>                  writes under "## What it touches" what the project's map prints
         card-file.py times <file> [--base=<ref>]     the hours of each stage, read from git and the lane's log
 Exit:   0 it holds · 1 one line per problem · 2 usage
@@ -25,6 +27,10 @@ A figure of money is right at the sale and wrong at what happens to it after: me
 found only that. So a money card has "## Tried", one line a case (LATER, and the project's own, `tried` in
 .claude/task-flow.json): "- edit, partial → `<its test>`", or "- copy → cannot happen: <why>". "Unchanged" is what a test shows,
 never what a plan says. `tried` is asked before the review, `check` again before the PR.
+
+Who reads a change is decided by what it touches, never from memory: `team` prints it from the branch's files, and `check`
+asks for a "## Review" line of each. A project's own `team` in .claude/testing.json, {"<agent>": "<path pattern>"}, replaces a
+row of TEAM or adds one; `app` there is the command that starts the product, for the one who tries it in a browser.
 
 Two commands of the project in .claude/testing.json, each given names on its command line:
   rulesFor   prints the project's rules on the files the card names, and the room left in them; `ready` shows it
@@ -50,7 +56,18 @@ spec.loader.exec_module(task_file)
 
 SIZE = re.compile(r"^(line|small|medium|large)\s+[—–-]+\s+\S.*$", re.I)
 READER = {"money": "domain-model-auditor", "permission": "security-auditor", "schema": "schema-reviewer"}
-SENSITIVE = re.compile(r"\b(money|permission|schema)\b\s*[—–-]+\s*\S", re.I)
+SCREEN = r"\.(tsx|jsx|vue|svelte|astro|css|scss|dart)$|/(screens?|views?|pages?)/"
+TEAM = {  # beside code-reviewer, by the files a medium or large change touches
+    "ui-reviewer": SCREEN,
+    "ux-reviewer": SCREEN,
+    "performance-reviewer": r"(quer(y|ies)|repositor(y|ies)|reports?|exports?|search|jobs?|worker|processor|cache)\b[\w.-]*\.\w+$|\.sql$",
+    "security-auditor": r"(^|/)(auth|permissions?|security)/|(controller|routes?|guards?|auth|permissions?|polic(y|ies)|middleware|webhooks?|sessions?)\b[\w.-]*\.\w+$",
+    "schema-reviewer": r"(^|/)migrations?/|\.(orm-)?entity\.\w+$|schema\.prisma$",
+}
+TESTER = "app-tester"
+TEAM_SINCE = "2026-12-28"
+KIND = r"\b(?:money|permission|schema)\b"
+SENSITIVE = re.compile(rf"({KIND}(?:\W+(?:and\W+)?{KIND})*)\s*[—–-]+\s*\S", re.I)  # "money, permission — <what>" is both
 REACH = ("Places", "Roles", "Design file")
 ANSWERS = ("Home", "Cases", "Cost", "Access", "Simplest", "Like")  # a small card: the first two
 CASES = ("twice", "edit", "copy", "partial", "cancel", "return", "refused", "failed half way", "two at once",
@@ -59,7 +76,7 @@ TOUCHES = "What it touches"
 LATER = ("twice", "edit", "copy", "partial", "cancel", "return", "old records")  # what happens to a figure after it is made
 TRIED = "Tried"
 TRIED_SINCE = "2026-12-27"
-TEST_FILE = re.compile(r"(^|[./_-])(tests?|specs?)([./_-]|$)|Tests?\.\w+$")
+TEST_FILE = re.compile(r"(^|/)(__)?(tests?|specs?)(__)?(/|$)|[._-](tests?|specs?)\.\w+$|(^|/)test_[^/]*$|Tests?\.\w+$")
 CODE_PATH = re.compile(r"`([\w@.\[\]()/-]+/[\w@.\[\]()-]+\.[a-z]+)`")
 ITEM = re.compile(r"^\s*(\d+)\.\s+\[([ xX-])\]\s+(.*)$")
 MIGRATION = re.compile(r"(^|/)migrations?/", re.I)
@@ -97,7 +114,7 @@ def head_problems(head, title):
     if not SIZE.match(size):
         wrong.append('"Size:" is not "line | small | medium | large — <why>"')
     size = size.split(" ")[0].lower()
-    touched = [t.lower() for t in SENSITIVE.findall(sensitive)]
+    touched = [kind.lower() for kinds in SENSITIVE.findall(sensitive) for kind in re.findall(KIND, kinds, re.I)]
     if not touched and not re.match(r"^none\b", sensitive, re.I):
         wrong.append('"Sensitive:" is neither none nor "money | permission | schema — <what changes>"')
     if not head.get("Branch"):
@@ -307,6 +324,52 @@ def times(path, base):
         + (f" · tests ran {ran // 60} min and waited {waited // 60} for a place" if ran or waited else "")
 
 
+def team(top, size, touched, names):
+    """{agent: its files} for a change of this size. On a large one each file has one reader, so nobody reads it all."""
+    tests = config(top, "testing.json")
+    code = [n for n in names if not n.endswith((".md", ".json", ".lock", ".yaml", ".yml")) and not TEST_FILE.search(n)]
+    own = {**TEAM, **tests.get("team", {})}
+    walked = own.pop(TESTER, "")
+    fits = {agent: [n for n in code if re.search(pattern, n)] for agent, pattern in own.items()}
+    # A line has only its kind of sensitivity; one place, that and one reader of a screen.
+    held = {} if size == "line" else {"ux-reviewer": fits["ux-reviewer"]} if size == "small" else dict(fits)
+    for kind in touched:
+        held[READER[kind]] = fits.get(READER[kind]) or [n for n in code if not re.search(SCREEN, n) and not MIGRATION.search(n)] or code
+    if size == "line":
+        return {agent: files for agent, files in held.items() if files}
+    if size == "large":
+        held["test-reviewer"] = [n for n in names if TEST_FILE.search(n)]
+    rest = [n for n in names if size != "large" or not any(n in files for files in held.values())]
+    if code and (tests.get("app") or any(re.search(SCREEN, n) for n in code)):
+        held[TESTER] = [n for n in code if re.search(walked, n)]
+    return {"code-reviewer": rest or names, **{agent: files for agent, files in held.items() if files}}
+
+
+def installed(top, agent):
+    folder = os.path.join(top, ".claude", "agents")
+    return not os.path.isdir(folder) or os.path.isfile(os.path.join(folder, f"{agent}.md"))
+
+
+def changed_names(top, base, uncommitted=False):
+    """Every file the branch changed; a deleted one, and a renamed one's old name, too: what it guarded is gone."""
+    names = lines_of(top, "diff", "--name-only", "--no-renames", f"{base}...HEAD")
+    if uncommitted:
+        names += lines_of(top, "diff", "--name-only", "--no-renames", "HEAD") + lines_of(top, "ls-files", "--others", "--exclude-standard")
+    return list(dict.fromkeys(names))
+
+
+def show_team(top, size, touched, names):
+    readers = team(top, size, touched, names)
+    if not readers:
+        return "line: nobody reads it, you try it"
+    names = {n: n if os.path.exists(os.path.join(top, n)) else f"{n} (deleted)" for n in names}
+    said = [f"Send these {len(readers)} in one message, each with the ask, the card's file and its own files:"]
+    for agent, files in readers.items():
+        what = "the product, as its user" if agent == TESTER else f"{len(files)} files: {' '.join(names[n] for n in files)}"
+        said.append(f"- {agent}: {what}" + ("" if installed(top, agent) else f"  NOT INSTALLED: UNREVIEWED({agent})"))
+    return "\n".join(said)
+
+
 def untested(top):
     """What the project's own answer says: did the card's check pass on the commit that goes up?"""
     tests = config(top, "testing.json")
@@ -326,14 +389,24 @@ def check(path, base=None):
         wrong += [f"step {n} of the plan is still open" for n, mark, _ in items(sections.get("Plan", [])) if mark == " "]
     if base:
         wrong += order_problems(path, top, head, base) + untested(top)
-        changed = task_file.git(top, "diff", "--name-only", f"{base}...HEAD", check=False).stdout.splitlines()
+        changed = changed_names(top, base)
         if "schema" not in touched and any(MIGRATION.search(name) for name in changed):
             wrong.append('the branch adds a migration: "Sensitive: schema — <what changes>"')
             touched.append("schema")
     review = "\n".join(sections.get("Review", []))
     readers = ([] if size == "line" else ["code-reviewer"]) + [READER[t] for t in READER if t in touched]
+    by_team = head.get("Started", "")[:10] >= TEAM_SINCE
+    found = r"^\s*[-*]\s+`?{}`?(\s*\([^)]*\))?:\s*{}"
     wrong += [f'"## Review" has no "- {r}: <n> found, <n> fixed" line' for r in readers
-              if not re.search(rf"\b{r}\b.*\d", review)]
+              if not re.search(found.format(r, r"\d+ found") if by_team else rf"\b{r}\b.*\d", review, re.M)]
+    if base and by_team:
+        for r in team(top, size, touched, changed):
+            if r in readers or re.search(found.format(r, r"(\d+ found|not needed\W+\w)"), review, re.M):
+                continue
+            if installed(top, r):
+                wrong.append(f'"## Review" has no "- {r}: <n> found, <n> fixed" line, nor "- {r}: not needed: <why>": this change touches its files')
+            elif f"UNREVIEWED({r})" not in review:
+                wrong.append(f'"## Review" has no "UNREVIEWED({r})" line: this change touches its files and it is not installed')
 
     if size != "line" or task_file.NOTES in sections:
         lines = sections.get(task_file.NOTES)
@@ -351,7 +424,25 @@ def check(path, base=None):
 
 def main(argv):
     base = next((a.split("=", 1)[1] for a in argv if a.startswith("--base=")), None)
-    args = [a for a in argv if not a.startswith("--base=")]
+    given = {a[2:].split("=", 1)[0]: a.split("=", 1)[1] for a in argv if re.match(r"--(size|sensitive)=", a)}
+    args = [a for a in argv if not re.match(r"--(base|size|sensitive)=", a)]
+    if args[:1] == ["team"] and (len(args) == 2 and os.path.isfile(args[1]) or len(args) == 1 and given.get("size")):
+        if len(args) == 2:
+            head, title, _ = task_file.parse(task_file.read(args[1]))
+            size, touched, _ = head_problems(head, title)
+        else:
+            size, touched = given["size"].lower(), [k for k in re.split(r"\W+", given.get("sensitive", "").lower()) if k not in ("", "none")]
+        unknown = [size] * (size not in ("line", "small", "medium", "large")) + [k for k in touched if k not in READER]
+        if unknown:
+            print(f"not a size or a kind: {' '.join(unknown)}", file=sys.stderr)
+            return 2
+        top = task_file.top_of(args[1] if len(args) == 2 else os.getcwd())
+        names = changed_names(top, base or "origin/main", uncommitted=len(args) == 1)
+        if not names:
+            print(f"no file changed since {base or 'origin/main'}: name the right --base, or commit first", file=sys.stderr)
+            return 1
+        print(show_team(top, size, touched, names))
+        return 0
     if args == ["ready", "--staged"]:
         wrong = staged(task_file.top_of(os.getcwd()))
         print("".join(f"OPEN {w}\n" for w in wrong), end="")

@@ -191,5 +191,50 @@ git -C "$R" switch -qc chore/no-card; echo more > "$R/src/c.ts"; git -C "$R" add
 runs 0 "a branch with no card is let through" "" python3 "$S" ready --staged
 runs 0 "and has nothing to try" "" python3 "$S" tried --branch
 
+# ---- the team: who reads a change is what it touches, and the check asks each for its line
+fresh fix/team; mkdir -p "$R/src/ui" "$R/src/api" "$R/.claude/agents"; card medium none
+edit "2026-12-24 10:00" "2026-12-28 10:00"; commit plan
+echo a > "$R/src/ui/Cart.tsx"; echo b > "$R/src/api/orders.queries.ts"; echo c > "$R/src/ui/Cart.test.tsx"; git -C "$R" add src; git -C "$R" commit -qm code
+runs 0 "a screen has its two readers" "- ux-reviewer: 1 files: src/ui/Cart.tsx" python3 "$S" team "$F" --base=main
+runs 0 "a query has its reader" "- performance-reviewer: 1 files: src/api/orders.queries.ts" python3 "$S" team "$F" --base=main
+runs 0 "somebody uses the product" "- app-tester: the product" python3 "$S" team "$F" --base=main
+runs 0 "one not installed is said" "NOT INSTALLED" python3 "$S" team "$F" --base=main
+runs 1 "a reader the project lacks is said" '"UNREVIEWED(ux-reviewer)"' python3 "$S" check "$F" --base=main
+touch "$R/.claude/agents/ux-reviewer.md"; runs 1 "a reader left out in silence" 'no "- ux-reviewer: <n> found' python3 "$S" check "$F" --base=main
+edit "- code-reviewer: 2" "- ux-reviewer: not sent, the 10 minutes ran out
+- code-reviewer: 2"
+runs 1 "a number in the line is no review" 'no "- ux-reviewer: <n> found' python3 "$S" check "$F" --base=main
+edit "- ux-reviewer: not sent, the 10 minutes ran out" "- ux-reviewer: not needed: a renamed file"
+if (cd "$R" && python3 "$S" check "$F" --base=main) | grep -q "ux-reviewer"; then bad "a reader left out with its reason"; else ok; fi
+team_of() { (cd "$R" && python3 "$S" team --base=main "$@"); }
+if team_of --size=small | grep -q "ui-reviewer\|performance"; then bad "a small change has a small team"; else ok; fi
+if team_of --size=small --sensitive=money | grep -q "domain-model-auditor: 1 files: src/api/orders.queries.ts"; then ok; else bad "money has its reader at any size"; fi
+if team_of --size=line | grep -q "nobody reads it"; then ok; else bad "a line has no team"; fi
+if team_of --size=large | grep "code-reviewer:" | grep -q "Cart.tsx"; then bad "on a large change a file has one reader"; else ok; fi
+echo '{"team": {"performance-reviewer": "/ui/"}}' > "$R/.claude/testing.json"
+if team_of --size=medium | grep -q "performance-reviewer: 1 files: src/ui/Cart.tsx"; then ok; else bad "the project says where its files live"; fi
+echo '{"app": "up", "team": {"app-tester": "^src/"}}' > "$R/.claude/testing.json"
+echo d > "$R/src/total.ts"; git -C "$R" add src; git -C "$R" commit -qm total
+if team_of --size=large | grep "code-reviewer:" | grep -q "src/total.ts"; then ok; else bad "the tester's files still have a reader on a large change"; fi
+rm "$R/.claude/testing.json"
+if team_of --size=line --sensitive=money | grep -q "domain-model-auditor"; then ok; else bad "a line of money has its reader"; fi
+runs 2 "a size nobody knows" "not a size or a kind: huge" python3 "$S" team --size=huge --base=main
+runs 2 "a kind nobody knows" "not a size or a kind: cash" python3 "$S" team --size=small --sensitive=cash --base=main
+if team_of --size=Small --sensitive=Money | grep -q "domain-model-auditor"; then ok; else bad "capitals say the same"; fi
+runs 1 "a base that is not there" "no file changed since nope" python3 "$S" team "$F" --base=nope
+echo e > "$R/src/api/late.queries.ts"
+if team_of --size=medium | grep "performance-reviewer" | grep -q "late.queries.ts"; then ok; else bad "with no card, what is not committed counts"; fi
+mkdir -p "$R/migrations" "$R/src/auth"; echo m > "$R/migrations/1.ts"; echo g > "$R/src/auth/sign-in.ts"; echo t > "$R/src/test-connection.use-case.ts"
+git -C "$R" add src migrations; git -C "$R" commit -qm more
+if team_of --size=small --sensitive=schema | grep "schema-reviewer" | grep -q "migrations/1.ts"; then ok; else bad "a small schema change shows its migration"; fi
+if team_of --size=medium | grep "security-auditor" | grep -q "src/auth/sign-in.ts"; then ok; else bad "a file of the sign-in folder has the security reader"; fi
+if team_of --size=large | grep "test-reviewer" | grep -q "use-case"; then bad "code whose name opens with test is code"; else ok; fi
+git -C "$R" switch -qc fix/gone; git -C "$R" rm -q src/auth/sign-in.ts; git -C "$R" commit -qm gone
+if (cd "$R" && python3 "$S" team --size=medium --base=fix/team) | grep "security-auditor" | grep -q "sign-in.ts (deleted)"; then ok; else bad "a deleted guard is read"; fi
+git -C "$R" switch -q fix/team
+edit "Sensitive: none" "Sensitive: money, permission — the total and who sees it"
+runs 0 "two kinds before one dash" "- domain-model-auditor" python3 "$S" team "$F" --base=main
+runs 0 "both of them" "- security-auditor" python3 "$S" team "$F" --base=main
+
 echo "card-file: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

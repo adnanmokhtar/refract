@@ -94,11 +94,11 @@ G12: PASS — 6 surfaces, 17 rows
 ### Missing
 - [ ] OrdersTable.vue — data-table: affordances present 3/8 (missing: search, bulk actions, …).
 Verification: N candidates → a findings · b unconfirmed · c hardening · d pre-existing · e refuted
-SC coverage (WCAG 2.2 A/AA — 55): one line per criterion
+SC coverage: one line per criterion
 Summary: tool 21 · read 19 · manual 9 · N/A 6 · blocked 0
 ```
 
-**SC coverage** has all 55 lines, from `.claude/skills/a11y-quick-check/references/success-criteria.md`: `checked-by-tool (<detector §> → n)`, `checked-by-read`, `manual-required`, `N/A (<why>)` or `blocked (<reason>)`. Never upgrade a row, never say "accessible" or "compliant".
+**SC coverage**, on a diff: the criteria it touches, the rest as `n/a: <n>`. For G9, all 55, from `.claude/skills/a11y-quick-check/references/success-criteria.md`: `checked-by-tool (<detector §> → n)`, `checked-by-read`, `manual-required`, `N/A (<why>)` or `blocked (<reason>)`. Never upgrade a row, never say "accessible" or "compliant".
 
 **Under a run record (`/task`).** When the brief names a `run_id`, end with ONE JSON object, after the block: `{"schema": "refract/findings/v1", "run_id": "<run_id>", "lens": "a11y", "findings": [{"id": "F-1", "severity": "IMPORTANT|NIT|PRE-EXISTING", "kind": "a11y/<class>", "file": "<path>", "line": <n>, "claim": "When <condition>, <file:line> produces <wrong outcome> instead of <expected>"}]}`, with `[]` for none. Without it the card is refused ([`card-run-record.md`](../../../snippets/card-run-record.md) § 4, § 5).
 

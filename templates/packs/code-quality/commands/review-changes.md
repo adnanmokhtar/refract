@@ -1,11 +1,11 @@
 ---
-description: "Reviews a PENDING DIFF and ends in a merge verdict (APPROVE / REQUEST_CHANGES / BLOCK) backed by a real test run. One code-reviewer by default, one more for money, permission or schema, detectors by signal; `--full` sends the whole panel. Read-only: it never edits. Not for ranking what is wrong with existing code (`/audit`), making code better (`/optimize`), staged files at commit time (`/pre-commit`) or a repo pulse with no diff (`/check-health`)."
+description: "Reviews a PENDING DIFF and ends in a merge verdict (APPROVE / REQUEST_CHANGES / BLOCK) backed by a real test run. code-reviewer and the specialists of what it touches, all at once, detectors by signal; `--full` sends the whole panel. Read-only: it never edits. Not for ranking what is wrong with existing code (`/audit`), making code better (`/optimize`), staged files at commit time (`/pre-commit`) or a repo pulse with no diff (`/check-health`)."
 allowed-tools: [Read, Grep, Glob, Bash, Skill, Task]
 ---
 
 # /review-changes [<base>] [--full]
 
-May this change merge? Read the diff, run its tests, send one reader, try to break what comes back, give the
+May this change merge? Read the diff, run its tests, send its readers, try to break what comes back, give the
 verdict. Never edit. Every finding names a `<file>:<line>` and a fix, or it is dropped.
 
 **This page is all an ordinary diff needs.** The rest is in [`review-changes-full.md`](../../../snippets/review-changes-full.md);
@@ -91,12 +91,9 @@ Fired, installed and did not run: `UNREVIEWED(<detector>)`. Not installed: its q
 
 ## 5. Send the readers
 
-| Change | Readers, in one message |
-|---|---|
-| line, small | `code-reviewer` |
-| medium, large | `code-reviewer`; `ui-reviewer` when a screen changes |
-| `Sensitive`, any size | one more for each kind: money `domain-model-auditor`; permission `security-auditor`, or `tenant-isolation-reviewer` when it is about which tenant's data is reached; schema `schema-reviewer` |
-| `--full` | everyone § *The panel* names |
+`python3 .claude/scripts/card-file.py team --size=<size> --sensitive=<kinds> --base=<base>` names them and the files of each
+([`change-team.md`](../../../snippets/change-team.md)); no script, that page's table. A `permission` about which tenant's data is reached goes to
+`tenant-isolation-reviewer`. `--full` adds everyone § *The panel* names. All in one message, once.
 
 Only formatting or a lockfile: no reader. The brief holds the changed files, the diff, the spec, the size,
 the § 2 results and the § 4 rows, never the builder's story. A `code-reviewer` report whose `Walked` line leaves a
