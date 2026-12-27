@@ -6,6 +6,13 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### One builder, one piece (2026-12-27)
+
+`agent-fanout.md`, § *Builders of one change write*: pieces that need nothing of each other get a builder each, a builder reads by range, and
+the round that fixes a review's findings goes to a new builder. Measured: the builder, not the specialists, was 60% of a card's tokens. Two
+finished pieces built again blind, a builder each: 24 minutes to 8, 2.5 to 2.25 million tokens. The first build also ran the wide checks,
+which the joined check now runs once. The new builder for the fix round is reasoned from the cost of one resumed turn, not yet tried.
+
 ### A workflow review answers for three goals (2026-12-27)
 
 `/review-workflow` 1.1.0: accuracy, speed and tokens are told together in one before-and-now table, a review may leave one goal by name to the

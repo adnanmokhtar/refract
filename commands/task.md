@@ -120,7 +120,7 @@ Decide after reading the code. It grew while you build: the next size.
    On medium and large `plan-critic` reads it next. Commit the file alone, then code. Show the plan; stop when `askPolicy.plan` is `approve`.
 2. The test first: it fails for the reason the card gives. A rule is replaced: change the older tests that hold it here. Then the least code that passes, as its sibling does.
    Tick and commit as you go.
-   Slices side by side: [`agent-fanout.md`](../templates/snippets/agent-fanout.md) § *Builders of one change write*.
+   Slices, or pieces that need nothing of each other, side by side: [`agent-fanout.md`](../templates/snippets/agent-fanout.md) § *Builders of one change write*.
 3. While coding run only the test in hand. The project's whole-tree rules run alone when the first slice's files exist. When the code is whole, once, in the background: the project's one command (`.claude/testing.json` `card`), else the touched
    packages' type check, the touched files' lint and tests, and the whole-tree rules. The wider suite runs once, on the joined cards, or on the person's word.
 4. Walk the card's steps and cases in the running app as its user, a server-only change too. Keep pictures.

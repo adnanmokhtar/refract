@@ -45,6 +45,8 @@ Agents read, write code in their own worktree, and run what is theirs alone. The
 Builders that share a change (its slices, side by side) write the code and its tests, then hand over. The orchestrator
 runs one joined check when all of them are in: type check, lint, the tests of every slice, the whole-tree rules.
 
+- **One builder, one piece.** Pieces that need nothing of each other are a builder each, side by side, two small ones included.
+- **It searches first, then reads by range** the lines it needs, and reads nothing twice.
 - **A builder is sent** the card's file, and from it: the rules on its files as `card-file.py ready` printed them, the sibling each new
   file is written like, the home of each rule, and its cases. What it writes meets them as it is written.
 - **A builder runs** the unit test file it is writing, by name, and nothing else. No type check, no end-to-end or
@@ -53,10 +55,14 @@ runs one joined check when all of them are in: type check, lint, the tests of ev
 - **It hands over when the code is written.** It never waits for another builder, nor ends its turn on a run in the
   background.
 - **A red in the joined check** goes back, all at once, to the builder whose slice it is; the check then repeats only
-  what the fix reaches. The round that fixes a review's findings works the same way.
+  what the fix reaches.
+- **The round that fixes a review's findings** goes to a new builder, sent the card's file, the findings and the names of the changed files.
+  The one who wrote the code has waited for the readers, and its first word then pays for all it ever read again.
 
 Why: four builders on one card had about 15 to 25 minutes of writing each and took 43 to 72. They ran 18 end-to-end runs and 30 type
-checks against each other, and the joined check then ran the same tests again.
+checks against each other, and the joined check then ran the same tests again. One builder kept from plan to fixes cost 60% of a card's
+tokens: it filled its context three times, and a third of what it read it had read before. Two pieces it built in 24 minutes were built
+again blind by two builders in 8, for 11% fewer tokens, with two faults not made that the first build's testers had found.
 
 A builder alone, or one in a separate change with its own branch, follows its command's own test step.
 
