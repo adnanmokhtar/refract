@@ -110,7 +110,7 @@ again at `Sensitive`. It grew: take the next size.
    Only a business rule nothing settles is a question, all at once: today, an example with numbers, the options, the one
    you recommend. [`ask-policy.md`](../../../snippets/ask-policy.md) says when. Hold its piece, build the rest.
 7. A new package, service, store or layer is a decision card
-   ([`decide-before-change.md`](../../../snippets/decide-before-change.md) § 1, § 8), never a silent install.
+   ([`decide-before-change.md`](../../../snippets/decide-before-change.md) § 1, § 8).
 
 ## 4. Plan and build
 
@@ -119,16 +119,17 @@ again at `Sensitive`. It grew: take the next size.
    large `plan-critic` reads it next. Commit it alone. Show the plan
    with `Done when`; wait for an OK only when `askPolicy.plan` is `approve`. `--yes` skips that OK, never a question.
    **`--plan`** stops here: show the size, tier and file so far, written as [`plan-flag.md`](../../../snippets/plan-flag.md)
-   says. Its run-folder steps for `/add-feature` are the full path's.
+   says, its run-folder steps being the full path's.
 2. The test first, one per `Done when` line, each refusal included: it fails for the reason asked. Then the least code
    that passes. Tick and commit as you go.
    Slices side by side: [`agent-fanout.md`](../../../snippets/agent-fanout.md) § *Builders of one change write*.
 3. While coding run only the test in hand. The project's whole-tree rules run alone when the first slice's
    files exist. When the code is whole, once:
    `.claude/testing.json` `card`, else the touched packages' type check, the touched files' lint and tests and the
-   whole-tree rules; with `python3 .claude/scripts/standards-check.py . --changed=<base>`, whose `OPEN` lines are fixed.
+   whole-tree rules; with `python3 .claude/scripts/standards-check.py . --changed=<base>`, its `OPEN` lines fixed.
    `--test=<level>`: [`test-level.md`](../../../snippets/test-level.md). The wider suite is the release's.
-4. Try it as its user; keep a screen's picture.
+4. Try it as its user, a screen's picture kept: one example through every door, then every later act on it, from the first door
+   that works (the project's script, if any): each surprise is a `Done when` line or a fault.
 5. In the same commits: a changed business rule, in `ai/business-rules.md` and `ai/business-rules-history.md`; a new module,
    in `ai/modules.md`; a shared unit another command halted for, declared (`decide-before-change.md` § 10).
 
@@ -139,16 +140,14 @@ A test that contradicts the ask, the spec or another test: stop that piece, buil
 
 ## 5. One review
 
-**Money fills `## Tried` first** (`- <later case> → <its test>`); `card-file.py tried <file>` passes before readers go.
+**Money fills `## Tried` first** (`- <later case> → <its test>`); `card-file.py tried <file>` passes.
 
-Once the code is committed, beside its checks, send the readers of § 2 together, once, with file and diff; they run
-no suite. `code-reviewer` answers: is each line of `Done when` built, in every place and for every role; does its test
-fail without it; does the code do what `Before the code` says, line by line; which place, case or cost did the file
-miss; does it trust user input; what did nobody ask for?
+Once the code is committed, beside its checks, send the readers of § 2 together, once, with the ask, file, diff and
+that script; they run no suite. `code-reviewer` answers: is each `Done when` line built, everywhere, for every
+role; does its test fail without it; is the code what `Before the code` says; what place, case or cost is missing; does it trust user input; what is unasked?
 
-Fix both in one round, check again; one `code-reviewer` reads the fixes, once. Each reader: a line in
-`Review`; one not installed is `UNREVIEWED(<axis>)`, naming `/setup-project --include=<pack>`, and the feature
-`INCOMPLETE`: never grade your own work.
+Fix all in one round, check again; one `code-reviewer` reads the fixes. A line each in `Review`; a reader not
+installed is `UNREVIEWED(<axis>)`, naming `/setup-project --include=<pack>`, and the feature `INCOMPLETE`.
 
 ## 6. Close
 
@@ -156,7 +155,7 @@ Fill `What happened`, and `Before production`: what a customer or a saved figure
 ([`task-file.md`](../../../snippets/task-file.md)). `python3 .claude/scripts/card-file.py check <file> --base=<base>` passes.
 Tell the person, short, in their language.
 
-**Always a person's:** a merge, a release or deploy, a change to live data, deleted data, money moved.
+**Always a person's:** a merge, a release, a change to live data, deleted data, money moved.
 
 ## Output
 
@@ -170,4 +169,4 @@ Waiting: <questions, conflicts, before production>
 Next:    /ship (commit + PR) · a person merges
 ```
 
-`COMPLETE` only when every line is built with a test that ran, the checks passed and the review is closed.
+`COMPLETE`: every line has a test that ran, the checks passed, the review is closed.
