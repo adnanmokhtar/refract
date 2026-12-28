@@ -16,7 +16,7 @@ RNTL and Flutter run on the host. Compose, Views and iOS need an emulator or sim
 - React Native: `@testing-library/react-native` 14.0.1: `await render(<Screen />)`, then `screen.getByRole('button', { name })`; a nameless or role-less control throws (I).
 - Flutter: `tester.ensureSemantics()` (dispose the handle), then `await expectLater(tester, meetsGuideline(…))` with `androidTapTargetGuideline`, `iOSTapTargetGuideline` (44 × 44), `labeledTapTargetGuideline`, `textContrastGuideline` (I).
 - Compose 1.8.0 and later: `androidx.compose.ui:ui-test-junit4-accessibility`, `composeTestRule.enableAccessibilityChecks()`, then `onRoot().tryPerformAccessibilityChecks()` (D; I where the project runs Robolectric).
-- Views: `androidx.test.espresso:espresso-accessibility` 3.7.0, `AccessibilityChecks.enable().setRunChecksFromRootView(true)`: without the root flag only the view acted on is checked (D).
+- Views: `androidx.test.espresso:espresso-accessibility` 3.7.0, `AccessibilityChecks.enable().setRunChecksFromRootView(true)`: without the root flag only the view acted on and its descendants are checked (D).
 - iOS 17 / Xcode 15 and later: `XCUIApplication().performAccessibilityAudit(for:_:)`; audit types `contrast`, `elementDetection`, `hitRegion`, `sufficientElementDescription`, `dynamicType`, `textClipped`, `trait`, `action`, `parentChild`, `all` (D, simulator).
 - Largest size: `adb shell settings put system font_scale 2.0`; `xcrun simctl ui booted content_size accessibility-extra-extra-extra-large` [K]; Flutter `TextScaler.linear(2.0)` in a `MediaQuery` around the widget.
 
