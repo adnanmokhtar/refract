@@ -8,8 +8,8 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ### The test lane reads a file named by a variable (2026-12-28)
 
-`F=a.spec.ts; npx jest $F` was refused as a full-suite run: 162 of 362 refusals in one project's week, each a turn spent on typing the same
-command again. A name set to plain text earlier in the command is now read as that text; one set by a command (`$(...)`) or holding a folder is
+`F=a.spec.ts; npx jest $F` was refused as a full-suite run, and the command was typed again. One project's refused commands of a week, put
+through both versions: 48 of 363 now pass and none that passed is refused. A name set to plain text earlier in the command is now read as that text; one set by a command (`$(...)`) or holding a folder is
 still refused, and a runner held in a variable, which used to pass, is now refused. `--version`, `--showConfig` and `--listTests` run no test
 and pass.
 
