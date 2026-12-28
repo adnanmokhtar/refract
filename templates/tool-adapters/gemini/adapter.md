@@ -66,7 +66,7 @@ In `.gemini/settings.json`, key `hooks`. Read [`_hooks.md`](../_hooks.md) for wh
 | `Notification` | `notify` |
 | `PreCompress` | `precompact-handoff` |
 | by hand | `inject-path-rules` and `inject-blast-radius` (no field for added text is recorded for `BeforeTool`), `verify-gate` (nothing recorded that blocks the finish: `.husky/pre-commit` and CI run it) |
-| not copied | `record-edit`, `card-record-gate`, `judge-bash-guard`, `persist-verdict`, `persist-review`: the payload names no agent and there is no agent-stop event |
+| not copied | `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard`, `persist-verdict`, `persist-review`: the payload names no agent and there is no agent-stop event |
 
 - To block: `decision: "deny"` with `reason`, or exit 2 with the reason on stderr. There is no "ask".
 - Time is in **milliseconds**. Only `type: "command"`. `sequential: true` runs a matcher's hooks in order.

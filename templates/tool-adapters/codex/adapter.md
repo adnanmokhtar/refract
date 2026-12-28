@@ -103,7 +103,7 @@ Codex runs hooks from `.codex/hooks.json` in the project, or `[hooks]` in `.code
 | `SubagentStop` | `persist-verdict`, `persist-review` |
 | `PreCompact` | `precompact-handoff` |
 | `Stop` | `verify-gate`, `update-session-log`, `notify` |
-| not copied | `record-edit`, `card-record-gate` |
+| not copied | `record-edit`, `card-record-gate`, `questions-gate` |
 
 - To block before: `hookSpecificOutput.permissionDecision: "deny"` with the reason. After, and at `Stop`: `decision: "block"` with `reason`.
 - To add text: `hookSpecificOutput.additionalContext`.

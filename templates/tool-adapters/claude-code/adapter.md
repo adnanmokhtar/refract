@@ -55,7 +55,7 @@ The other pages say what each tool does with commands, agents, skills and hooks.
 
 | Event | Hooks |
 |---|---|
-| `PreToolUse` | `guard-destructive`, `guard-irreversible`, `pre-edit-guard`, `secret-scan`, `module-boundaries`, `test-lane`, `test-lock`, `judge-bash-guard`, `artifact-ownership`, `card-record-gate`, `inject-path-rules`, `inject-blast-radius` |
+| `PreToolUse` | `guard-destructive`, `guard-irreversible`, `pre-edit-guard`, `secret-scan`, `module-boundaries`, `test-lane`, `test-lock`, `judge-bash-guard`, `artifact-ownership`, `card-record-gate`, `questions-gate`, `inject-path-rules`, `inject-blast-radius` |
 | `PostToolUse` | `post-edit-check`, `format-on-save`, `auto-test`, `record-edit` |
 | `UserPromptSubmit` | `recall-inject` |
 | `SessionStart` | `session-start` |

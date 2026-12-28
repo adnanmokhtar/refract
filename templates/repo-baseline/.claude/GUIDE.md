@@ -31,6 +31,7 @@ They run by themselves. A hook that refuses says why and what to do instead: fol
 | `guard-irreversible` | before a shell command | asks before a change to a remote system: deploy, cluster, cloud, live database, release tag | `.no-guard-irreversible` |
 | `test-lane` | before a shell command | heavy test runs and type checks wait their turn, each in its own lane: `.claude/hooks/test-lane.sh run '<command>'`. One named test file and a lint are free | `.no-test-lane` |
 | `card-record-gate` | before a PR or a card move | refuses a card whose record is not complete | `.no-card-record-gate` |
+| `questions-gate` | before a file is sent or posted | refuses questions no second reader tried to answer | `.no-questions-gate` |
 | `judge-bash-guard` | before a judge's command | a judge reads and tests, and gets paths, never the builder's story | `.no-judge-guard` |
 | `post-edit-check`, `format-on-save` | after an edit | lints and formats the file; no lint where `testing.json` names a `card` check, which lints once | `.no-format` |
 | `auto-test` | after an edit | runs the matching test. Off until `.auto-test` exists | – |

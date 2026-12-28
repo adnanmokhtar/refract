@@ -42,6 +42,10 @@ next:       the orchestrator — H2 (T2/T3) or the stand-in approval (T1, --yes)
 Open the code it names; the file is a claim until you have. Return a numbered list, each item a line to add or change, with its
 `path:line`; nothing of § *At P2*, § *At P5* or the JSON. Ask of it what `code-reviewer` asks of the code:
 
+0. **Goal:** built exactly as filed, does the person get what `Goal` says, and is that the real goal? Then read it as the specialist
+   of each thing it touches (money, data, screen, access, running it): what would each refuse, do better or find missing? Mark
+   each `technical` (the builder does it) or `business` (a question, with your opinion). A question a general rule already answers is
+   not a question: quote the rule. What the goal does not need is not a gap.
 1. **Reach:** search each rule, figure, field and screen by what it does. Which door, reader, role or copy is not in the file? Is an
    answer under `What it touches` untrue?
 2. **Home:** does the rule live somewhere already? Will two places work it out?

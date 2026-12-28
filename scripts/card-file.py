@@ -20,6 +20,8 @@ The order is held too: understood, asked, planned, then built. `ready` says whet
 is built from: it is committed by itself first, and `check --base` reads it as it stood just before the branch's first
 commit of code. A card whose code did come first says so in its head: "Built before its plan: <why>".
 
+"Goal:" and "Better:" open it: what the ask is for, and what a specialist of its area would change, add or refuse.
+
 What a reader would ask after the code is asked before it: "## Before the code" answers it, a medium or large card in
 full, case by case (CASES, and the project's own, `cases` in .claude/task-flow.json), and `plan-critic` reads the answers.
 
@@ -36,6 +38,9 @@ Two commands of the project in .claude/testing.json, each given names on its com
   rulesFor   prints the project's rules on the files the card names, and the room left in them; `ready` shows it
   touches    prints, one "- " line each, who else reaches or does what the card changes; `touches` writes them in the
              file, and `ready` refuses a medium or large card with one unanswered
+  reached    given the base and the card's file once the code is committed: prints, one "- " line each, a part of the
+             product the code really reaches and the file does not name. A plan answers what it thought to ask; `check`
+             refuses the tail it left
 
 A project whose .claude/testing.json has `cardPassed` is asked too whether the card's own check passed on this commit.
 
@@ -69,6 +74,7 @@ TEAM_SINCE = "2026-12-28"
 KIND = r"\b(?:money|permission|schema)\b"
 SENSITIVE = re.compile(rf"({KIND}(?:\W+(?:and\W+)?{KIND})*)\s*[—–-]+\s*\S", re.I)  # "money, permission — <what>" is both
 REACH = ("Places", "Roles", "Design file")
+GOAL, GOAL_SINCE = ("Goal", "Better"), "2026-12-29"  # what it is for, and what its specialist would change: every size but line
 ANSWERS = ("Home", "Cases", "Cost", "Access", "Simplest", "Like")  # a small card: the first two
 CASES = ("twice", "edit", "copy", "partial", "cancel", "return", "refused", "failed half way", "two at once",
          "old records", "each kind", "other country", "not loaded")
@@ -153,6 +159,8 @@ def plan_problems(size, sections, head, top):
         wrong += [] if items(sections.get("Plan", [])) else ['"## Plan" has no step']
         wrong += [] if old else [f'"## Before the code" does not answer "{q}:"' for q in ANSWERS[:None if whole else 2]
                                  if not asked.get(q)]
+        wrong += [] if head.get("Started", "")[:10] < GOAL_SINCE else \
+            [f'"## Before the code" does not answer "{q}:" in a sentence' for q in GOAL if len(asked.get(q, "").split()) < 4]
     if whole and not old:
         cases = CASES + tuple(config(top, "task-flow.json").get("cases", []))
         open_cases = [c for c in cases if not re.search(rf"\b{re.escape(c)}\b", asked.get("Cases", ""), re.I)]
@@ -207,6 +215,19 @@ def run_with(top, key, names):
         return ""
     done = subprocess.run(["bash", "-c", f'{command} "$@"', key, *names], cwd=top, capture_output=True, text=True)
     return done.stdout + (done.stderr if done.returncode else "")
+
+
+def tail_problems(size, head, sections, top, path, base):
+    """After the code: a place said to change names what proves it, and no part the code reaches is left unsaid."""
+    if size == "line" or head.get("Started", "")[:10] < GOAL_SINCE:
+        return []
+    wrong = [f'"changed too" names no "line <n>" of Done when and no test in backticks: "{line[2:90]}"'
+             for line in sections.get(TOUCHES, []) if re.search(r"→\s*changed too\b", line, re.I)
+             and not re.search(r"\blines? \d", line) and not any(TEST_FILE.search(p) for p in re.findall(r"`([^`]+)`", line.split("→")[-1]))]
+    printed = run_with(top, "reached", [base, os.path.realpath(path)]).splitlines()
+    return wrong + [f'the code reaches a part the card does not name: say under "## {TOUCHES}" that it changed too (line <n>), '
+                    f'or why it stands: {line[2:]}' if line.startswith("- ") else f"what the code reaches could not be read: {line}"
+                    for line in printed if line.strip()][:20]
 
 
 def write_touches(path):
@@ -388,7 +409,7 @@ def check(path, base=None):
     if size in ("small", "medium", "large"):
         wrong += [f"step {n} of the plan is still open" for n, mark, _ in items(sections.get("Plan", [])) if mark == " "]
     if base:
-        wrong += order_problems(path, top, head, base) + untested(top)
+        wrong += order_problems(path, top, head, base) + tail_problems(size, head, sections, top, path, base) + untested(top)
         changed = changed_names(top, base)
         if "schema" not in touched and any(MIGRATION.search(name) for name in changed):
             wrong.append('the branch adds a migration: "Sensitive: schema — <what changes>"')

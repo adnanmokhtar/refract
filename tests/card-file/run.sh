@@ -90,6 +90,14 @@ card medium none; edit "- plan-critic: 1 found, 1 fixed" ""; want 1 "a medium pl
 card medium none; section_out "Before the code"; edit "- Design file: none" "- Design file: none
 - Second action: editing the count twice"; edit "- plan-critic: 1 found, 1 fixed" ""; want 0 "an older card in its own shape" "it holds"
 edit "Started: 2026-12-24" "Started: 2026-12-27"; want 1 "not a new one" 'does not answer "Home:"'
+# from 2026-12-29 every card but a line says what it is for, and what a specialist would change
+for size in small medium; do
+  card "$size" none; edit "Started: 2026-12-24" "Started: 2026-12-29"; want 1 "a $size card says its goal" 'does not answer "Goal:"'
+  edit "- Home: the total" "- Goal: the owner pays each marketer the right total
+- Better: as asked
+- Home: the total"; want 1 "a bare \"as asked\" is no answer" 'does not answer "Better:"'
+  edit "- Better: as asked" "- Better: the sheet sums the same total, so it is mended too"; want 0 "a $size card thought through" "it holds"
+done
 card medium none; section_out "Where it reaches"; want 1 "medium names every place" 'does not answer "Places:"'
 card small none; section_out Plan; want 1 "small has its plan" "has no step"
 card small none; edit "1. [x] sum the pieces" "1. [ ] sum the pieces"; want 1 "an open step" "step 1 of the plan is still open"
@@ -181,6 +189,20 @@ runs 1 "a line with no answer" 'does not answer (changed too, not affected and w
 edit "- Door: POST orders → " "- Door: POST orders → changed too"; runs 0 "answered" "ready to build" python3 "$S" ready "$F"
 edit "Asked: \`orders\`" "Asked: \`orders\` \`carts\`"; runs 0 "a second name" "answer each" python3 "$S" touches "$F"
 if [[ $(grep -c "^- Door: POST orders → changed too$" "$F") = 1 && $(grep -c "^- Door:" "$F") = 2 ]]; then ok; else bad "an answer already written stays, once"; fi
+# ---- after the code: what it really reaches, against what the card names
+echo '{"reached": "bash reached.sh"}' > "$R/.claude/testing.json"
+echo 'grep -q "Screen: reports →" "$2" || echo "- reports: Screen: the day report"' > "$R/reached.sh"
+runs 0 "an older card is not asked for its tail" "holds" python3 "$S" check "$F" --base=main
+edit "Started: 2026-12-24" "Started: 2026-12-29"
+runs 1 "a part the code reaches and nobody said" "the code reaches a part the card does not name" python3 "$S" check "$F" --base=main
+edit "- Door: POST orders → changed too" "- Door: POST orders → changed too
+- Screen: reports → changed too"
+runs 1 "changed too, with nothing to show" '"changed too" names no "line <n>"' python3 "$S" check "$F" --base=main
+sed -i.bak 's/→ changed too$/→ changed too: line 1/' "$F"; rm -f "$F.bak"
+if (cd "$R" && python3 "$S" check "$F" --base=main) | grep -qE "does not name|changed too"; then bad "every part answered with its line"; else ok; fi
+echo 'echo "fatal: bad revision" >&2; exit 128' > "$R/reached.sh"
+runs 1 "a map that fails is said, never read as nothing" "could not be read: fatal: bad revision" python3 "$S" check "$F" --base=main
+rm "$R/.claude/testing.json" "$R/reached.sh"
 rm "$R/.claude/task-flow.json"; git -C "$R" checkout -q -- ai 2>/dev/null || true
 echo '{"card": "bash check.sh", "cardPassed": "[ -f passed ]"}' > "$R/.claude/testing.json"
 runs 1 "a PR on a commit its own check never passed" "has not passed on this commit: run \`bash check.sh\`" python3 "$S" check "$F" --base=main

@@ -61,7 +61,7 @@ In `.windsurf/hooks.json`. Read [`_hooks.md`](../_hooks.md) for what each must k
 | `post_cascade_response` | `update-session-log`, `notify`, and `verify-gate` as a report: it cannot stop the finish, so `.husky/pre-commit` and CI run it |
 | not needed | `inject-path-rules`: `activation_mode: glob` does it |
 | by hand | `inject-blast-radius` (rule 6 of the block in `AGENTS.md`), `session-start` (`00-project.md` says it), `precompact-handoff` |
-| not copied | `record-edit`, `card-record-gate`, `judge-bash-guard`, `persist-verdict`, `persist-review` |
+| not copied | `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard`, `persist-verdict`, `persist-review` |
 
 - Only a `pre_` event blocks: exit 2, reason on stderr. Any other code lets the action through. There is no "ask".
 - **A hook cannot add text to the chat.**

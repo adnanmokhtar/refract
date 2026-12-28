@@ -86,7 +86,7 @@ Continue has none. Read [`_hooks.md`](../_hooks.md) for what each one does.
 | an always-on rule in `00-discipline.md` | `guard-destructive` and `guard-irreversible` (the person runs these), `test-lane` (run a suite through `.claude/hooks/test-lane.sh run '<cmd>'`), `session-start` (read `ai/status.md` first), `inject-blast-radius` (rule 6 of the block), `precompact-handoff` |
 | not needed | `inject-path-rules`: `globs` does it |
 | by hand | `auto-test`, `update-session-log` |
-| not copied | `notify`, `record-edit`, `card-record-gate`, `judge-bash-guard`, `artifact-ownership`, `persist-verdict`, `persist-review` |
+| not copied | `notify`, `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard`, `artifact-ownership`, `persist-verdict`, `persist-review` |
 
 A rule asks; it does not block. Say so under "Driver-dependent safety" in `00-discipline.md`. The person approves each shell command.
 

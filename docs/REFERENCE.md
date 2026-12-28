@@ -393,6 +393,7 @@ The hooks are in `templates/repo-baseline/.claude/hooks/`; each header says what
 | `Blocked by card-record-gate: …` with `RECORD …` or `OPEN …` lines | `card-record-gate.sh` | close each line; [`/task`: why a card is refused](#task-why-a-card-is-refused) |
 | `… Name the branch literally — gh pr create --head <branch> …` | `card-record-gate.sh` | add `--head <branch>` |
 | `its checks did not finish in …s` | `card-record-gate.sh` | raise `REFRACT_CARD_GATE_TIMEOUT` (240 s, at most 280) |
+| `questions-gate: …` | `questions-gate.sh` | search each question again, send it to the second reader, write `questions.md` beside the file |
 | the stop is blocked and a worktree is named | `verify-gate.sh` | a check failed in a tree this session edited: fix the cause. The stop after a block goes through |
 | `[<worktree>] NOT verified — could not run: <reason>` | `verify-gate.sh` | install the dependencies there. It does not block |
 | `stopped at the deadline` | `verify-gate.sh` | run the suite yourself, or raise `CLAUDE_VERIFY_GATE_BUDGET` (480 s; keep it under the hook's 600 s) |

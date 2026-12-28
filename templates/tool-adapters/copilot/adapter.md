@@ -57,7 +57,7 @@ One or more JSON files in `.github/hooks/`. The CLI and the cloud agent read the
 | `agentStop` | `verify-gate` (it can block the finish), `update-session-log`, `notify` |
 | not needed | `inject-path-rules`: `applyTo` does it |
 | by hand | `inject-blast-radius`: no field for added text is recorded for `preToolUse` |
-| not copied | `record-edit`, `card-record-gate` |
+| not copied | `record-edit`, `card-record-gate`, `questions-gate` |
 
 - `preToolUse` can allow, deny or change the call. `postToolUse` can add text. `userPromptSubmitted` only tells; it adds nothing.
 

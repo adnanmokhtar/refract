@@ -51,7 +51,7 @@ A plugin is a file in `.opencode/plugins/`. Read [`_hooks.md`](../_hooks.md) for
 | `session.idle` | `notify`, `update-session-log`, and `verify-gate` as a report: it cannot stop the finish, so `.husky/pre-commit` and CI run it |
 | `experimental.session.compacting` | `precompact-handoff` |
 | by hand | `inject-path-rules`: name the rule in `AGENTS.md` |
-| not copied | `record-edit`, `card-record-gate`, `judge-bash-guard`, `persist-verdict`, `persist-review`: the event names no agent, and there is no agent-stop event |
+| not copied | `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard`, `persist-verdict`, `persist-review`: the event names no agent, and there is no agent-stop event |
 
 To block, throw an error: its text is the reason the model reads. There is no "ask", so an irreversible step is blocked and the person runs it.
 

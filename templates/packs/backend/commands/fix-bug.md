@@ -59,7 +59,8 @@ another's data, is `permission`. **What the fix touches picks its team** ([`chan
 1. Make it happen: the exact steps, the same environment, real-shaped data and load. Read the code the symptom names end
    to end, a sibling that does it right, `git log -10 -- <file>`, `ai/core/invariants.md` and `ai/failures/_index.md`.
 2. **It will not reproduce:** list what you ruled out, add the log or metric that will catch the next one, end
-   `INCOMPLETE`. Never ship a guess.
+   `INCOMPLETE`. Never ship a guess. The record is right and the reporter looked elsewhere or misread the rule: no code;
+   answer with the right steps and what the record shows.
 3. Follow the wrong value back to where it is born. Write the cause in **one sentence with its `file:line`**, proved by a
    trace, a log line, a row or a run, never "likely". Not found: `@bug-investigator`, when installed.
 4. Say in the chat the cause, what changes, every place, and whether records already saved wrong are

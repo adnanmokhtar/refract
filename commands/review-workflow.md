@@ -3,7 +3,7 @@ description: Review how the work itself went since the last review, then fix it 
 compatibility: Reads this machine's Claude Code transcripts, git, and the cards' files. Needs python3 and git; `gh` to open pull requests. Finds nothing on a machine where no session of the project ran.
 kind: command
 pack: orchestration
-version: 1.1.1
+version: 1.2.0
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ---
 
@@ -13,10 +13,11 @@ The person hands over an idea or a card, and the work comes back right the first
 tested, in the least time, whoever typed it and on whatever machine. This command measures how far the last days were from
 that, finds why, and **mends the way of working itself**. Typing it is the word to fix: nobody explains it again.
 
-**Three goals, always told together:** right the first time (what readers and testers find after the code), fast (hand-over to
-staging or release), cheap (tokens a card). Reviews go on for ever: each raises what it can and leaves the rest, by name, to
-the next one. Two goals raised and the third standing still is a good review; one goal raised by quietly lowering another is
-not, so what a change costs the other two is said with it. No stage and no specialist is taken out to win a goal.
+**Four goals, always told together:** right the first time (what readers and testers find after the code), fast (hand-over to
+staging or release), cheap (tokens a card), and thought through as a specialist would: how often the person had to say what the
+work should have seen by itself (a sibling, a better way, a question already answered). Reviews go on for ever: each raises what it can and leaves the rest, by name, to
+the next one. Goals raised while another stands still is a good review; one goal raised by quietly lowering another is
+not, so what a change costs the others is said with it. No stage and no specialist is taken out to win a goal.
 
 It never touches product code. `--list` stops after § 3 with the list.
 
@@ -34,7 +35,7 @@ It never touches product code. `--list` stops after § 3 with the list.
 
 | | Look for |
 |---|---|
-| **Understanding** | a place, role or case the card did not name and a reader or a tester found; a question asked though it was written; an action done from several places and changed in one |
+| **Understanding** | a place, role or case the card did not name and a reader or a tester found; a question asked though it was written, or a general rule covered it; an ask done to its letter while its goal, a sibling or older rows were missed; an action done from several places and changed in one |
 | **Before the code** | rules opened only after the first edit; a plan that did not say where a rule lives, each case, what it costs to read, who may; what readers found after the code that the plan could have asked |
 | **The code** | needless layers, second copies, files and functions near their limit, slow reads, access gaps: the same kind on two cards is a missing guard, not two faults |
 | **Checks** | a stop for something small that could be told while writing; a test red in many sessions and never for a real fault; a limit raised by hand every time; a test that repeats another; a check run again on what has not changed |
@@ -79,7 +80,7 @@ told that was not measured, and a goal that got worse is said first.
 ```
 /review-workflow — since <date>   Status: COMPLETE | NEEDS_INPUT | NOTHING_TO_READ
 Work:    <sessions> sessions · <cards> cards
-Goals:   right <n → n found after the code> · fast <min → min a card> · cheap <tokens → tokens a card> · next time: <goal>
+Goals:   right <n → n found after the code> · fast <min → min a card> · cheap <tokens → tokens a card> · thought through <n → n times the person had to point> · next time: <goal>
 Before → now: share in tests <% → %> · waiting <% → %> · release <min → min>
 Fixed:   <what> (<pull request>)
 Left:    <what, why>

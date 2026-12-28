@@ -24,12 +24,16 @@ For each question:
    is the answer.
 4. Give one verdict, with a word-for-word quote and its place (file and section, or comment date):
    - answered — "<quote>" — <place>. Name every sentence the answer stands on.
+   - leans — <the one result> · "<quote>" — <place>. The sentence was written for a sibling case (another heading, door or kind of
+     record), its reason holds here just as well, and no sentence says otherwise. It is done that way and told, not asked.
    - smaller — ask: <only the part no sentence covers> · "<quote that answers the rest>" — <place>
    - open — "<nearest sentence>" — <place>, and in one line why it does not decide it.
 Never answer from what is usual in such a business. A sentence that only seems to fit is not an
 answer: say open. Read your quote alone, beside the question: it must answer this question, not one
-near it. A rule applied to a case it names is an answer; a sentence about something else, from which
-the answer seems to follow, is an inference: say open and give it as the nearest. Two sentences that disagree: quote both, with their dates.
+near it. A general rule answers every case its words cover, named or not:
+put the case through it, and when one result comes out that is the answer. "The file does not mention this case" is never a
+reason for open; two different results from the same words is. A sentence about another subject, from which the answer only
+seems to follow, is an inference: say open and give it as the nearest. Writing "it leans towards" in an open is a leans. Two sentences that disagree: quote both, with their dates.
 
 Return the verdicts only, one line each, in that form. Change nothing.
 ```
