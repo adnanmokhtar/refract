@@ -9,7 +9,7 @@ concern: C10
 
 ## Hard rule
 
-A surface with a consumer it does not deploy changes without breaking it. That takes a **declared contract**, a **written definition of breaking**, and a **way for the old consumer to keep working**. An app not updated, a queue consumer on the last deploy and a cached bundle are such consumers.
+A surface with a consumer it does not deploy (an app not updated, a queue consumer on the last deploy, a cached bundle) changes without breaking it. That takes a **declared contract**, a **written definition of breaking**, and a **way for the old consumer to keep working**.
 
 ## What to look for, by surface
 
@@ -26,10 +26,7 @@ A surface with a consumer it does not deploy changes without breaking it. That t
 
 ## What breaks
 
-- **Breaking**: remove a field, narrow a type, require a new input, change what a value means, tighten validation.
-- **Not breaking**: an optional field, a wider type, a new value in an enum consumers were told is open.
-
-A project that has not written this down has one finding, not many.
+**Breaking**: remove a field, narrow a type, require a new input, change what a value means, tighten validation. **Not breaking**: an optional field, a wider type, a new value in an enum consumers were told is open. A project that has not written this down has one finding, not many.
 
 ## The usual miss, by kind of project
 
@@ -37,7 +34,3 @@ A project that has not written this down has one finding, not many.
 - **`browser`**: assuming every client reloaded
 - **`mobile`**: a server change that breaks the shipped app; keep a minimum version and serve older ones
 - **`cli`**: a renamed flag breaks every pipeline; keep the old name with a warning
-
-## Fixes
-
-Version the contract · keep the old name · write both · stamp the stored shape · declare breaking · set the oldest supported version · agree the version on connect.

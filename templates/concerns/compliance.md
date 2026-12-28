@@ -9,7 +9,7 @@ concern: C7
 
 ## Hard rule
 
-Where a law or contract applies, the code enforces it at the call site; a policy page is not enforcement. Every surface with regulated data names the regime and the enforcing line. C11 Data lifecycle asks whether deletion runs; this asks which rule applies.
+Where a law or contract applies, the code enforces it at the call site; a policy page is not enforcement. Every surface with regulated data names the regime and the enforcing line. Whether deletion runs is C11.
 
 ## What to look for, by surface
 
@@ -36,10 +36,5 @@ Where a law or contract applies, the code enforces it at the call site; a policy
 ## The usual miss, by kind of project
 
 - **`server`**: a policy with no enforcing code
-- **`browser`**: analytics fire before the consent answer
-- **`mobile`**: an SDK starts before consent
+- **`browser`**, **`mobile`**: analytics or an SDK starts before the consent answer
 - **`cli`**: telemetry on by default
-
-## Fixes
-
-Tag the regime · gate on consent · record the lawful basis · pin the region · store the notice version · enforce at the call site.

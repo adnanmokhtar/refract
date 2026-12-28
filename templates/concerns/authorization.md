@@ -9,7 +9,7 @@ concern: C8
 
 ## Hard rule
 
-Every path that reaches data for someone crosses a permission check, and every check sits at **one layer**. The project records which one in `ai/architecture.md` as `AUTHZ_LAYER: controller | service | repository | policy-object`. A finding is a departure from that layer; no recorded layer is one finding, not many. C1 Security asks whether it can be exploited; this asks where the check is and whether every path crosses it.
+Every path that reaches data for someone crosses a permission check, and all checks sit at **one layer**, recorded in `ai/architecture.md` as `AUTHZ_LAYER: controller | service | repository | policy-object`. A departure from that layer is a finding; no recorded layer is one finding, not many. Whether it can be exploited is C1.
 
 ## What to look for, by surface
 
@@ -37,6 +37,4 @@ Every path that reaches data for someone crosses a permission check, and every c
 - **`mobile`**: the screen is hidden, the sync still pulls the data; links and push payloads enter past the guard
 - **`cli`**: a secret in a world-readable file
 
-## Fixes
-
-Move the check to the layer · carry the actor in the payload · scope in the repository · sign the link · record the layer · apply it again on replay. A second check at a second layer is not a fix.
+A second check at a second layer is not a fix: move the check to the recorded layer, and carry the actor in the payload.

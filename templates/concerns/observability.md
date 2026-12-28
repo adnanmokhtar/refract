@@ -30,7 +30,3 @@ Every surface emits enough to answer *is it broken, how badly, where* without a 
 - **`browser`**: measured in the lab, blind in the field (INP is field data)
 - **`mobile`**: crashes tracked, slow frames not
 - **`cli`**: failure looks like success to a pipeline
-
-## Fixes
-
-Count outcomes · slice by tenant · alert on the symptom · attach the runbook · collect from the player · count refusals.

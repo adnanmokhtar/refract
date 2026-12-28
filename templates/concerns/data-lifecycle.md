@@ -9,7 +9,7 @@ concern: C11
 
 ## Hard rule
 
-Every store has an **owner, a stated lifetime, and code that enforces it**. A surface that cannot say how long its data lives and who deletes it has a finding. C7 Compliance asks which law applies; this asks whether the deletion exists and runs.
+Every store has an **owner, a stated lifetime, and code that enforces it**; one that cannot say so is a finding. Which law applies is C7.
 
 ## What to look for, by surface
 
@@ -44,6 +44,4 @@ Every store has an **owner, a stated lifetime, and code that enforces it**. A su
 - **`mobile`**: cloud backups and keychain entries survive logout or uninstall
 - **`cli`**: a cache or credential file with no limit and no `--purge`
 
-## Fixes
-
-State the retention · add the expiry job · cascade the delete · remove orphans · drop partitions · redact in place · name the owner. A policy with no job is the finding again.
+A policy with no job is the finding again.
