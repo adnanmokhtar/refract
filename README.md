@@ -92,6 +92,21 @@ Two surfaces, because the tools genuinely differ:
 
 Nothing is invented per tool. Every adapter is a derived projection of the same source.
 
+### Who calls whom
+
+![Who calls whom: you type a command or use plain words; a command follows its steps, may call another command, and calls the agents the job needs; an agent opens the skill for the check at hand; a skill runs a script; rules, project knowledge and patterns are read before the work; hooks run by themselves around every step](assets/who-calls-whom.svg)
+
+| Part | What it is | Who calls it |
+|---|---|---|
+| Command | A whole job with its steps | You, or another command |
+| Agent | An expert in one field | A command, or the session by itself |
+| Skill | One written procedure of that field. An expert has several | An agent, a command, or the session by itself |
+| Script | A tool that runs and returns a result | A skill, a command or a hook |
+| Rules, `ai/`, patterns | How we work, what was decided, agreed answers | The tool loads the rules; whoever does the work reads the rest |
+| Hook | The guard | Nobody: it runs around every step |
+
+A part that nothing can reach, or that a caller names and never opens, is a fault: `/review-workflow` looks for both.
+
 ---
 
 ## Quick start

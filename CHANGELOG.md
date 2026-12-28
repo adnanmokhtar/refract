@@ -6,6 +6,10 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Who calls whom, in one picture (2026-12-28)
+
+- README § *Who calls whom* and `assets/who-calls-whom.svg`: command, agent, skill, script, what is read before the work, and the hooks around it.
+
 ### What is installed and not used is told by itself (2026-12-28)
 
 The person had to notice that the skills were hardly opened. Every page had been read and mended; whether any work used it had never been
