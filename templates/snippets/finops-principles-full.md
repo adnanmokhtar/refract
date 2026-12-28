@@ -4,37 +4,16 @@ purpose: The cost rules with their detectors and the providers that have no budg
 
 # FinOps principles, in full
 
-The rule itself is `.claude/rules/finops-principles.md`; this page adds the detail.
+What `.claude/rules/finops-principles.md` leaves out.
 
-## Must
-
-- **Name the billed dimension** (requests, bytes stored, bytes moved, capacity-hours, operations, tokens) before comparing options.
-- **Cite a dated unit price** (SKU or tier, as-of date) and **the usage assumption** (measured, stated target, or explicit guess) for every cost figure.
-- **Label every figure** `measured`, `ALLOCATED (basis: <named proxy>)` or `NOT DERIVABLE: <instrumentation that would provide it>` — the only permitted labels.
-- **Report cost at target and at 10× target**, the **idle floor** with an owner, and the **egress path** (zone, region, internet).
-- **Ship a retention or lifecycle policy with every persistent store**, in the change that creates it.
-- **Tag every resource** as its allocation policy requires, at creation, through the shared module.
-- **Bound every retry and fan-out** against a billed dependency.
-- **Declare an expected cost per unit and a deviation threshold** before installing a detector; a change projecting outside it is a review blocker whatever its size. Derive every threshold from trailing history or that expectation, inline.
-- **Give every guardrail a named recipient and a named action.**
-- **Amortise commitments and apply discounts** in every report.
-
-## Must not
-
-- Present an estimate as a measurement or fill a gap with a plausible figure — `UNKNOWN: <what would settle it>`.
-- Report a saving against list price, or compare architectures on a dimension that does not dominate the access pattern.
-- Create a store, log stream, topic, backup schedule or preview environment with no expiry.
-- Add a paid call inside a loop, a per-row remote call, or an N+1 against a billed dependency.
-- Raise a log level, add a high-cardinality label, or add a cross-zone / cross-region hop without stating the volume it adds.
-- Configure a budget, detector or quota in a console instead of code. Where the provider has no API for it (DigitalOcean Spend Alerts, a provider-side spend cap), the runbook records value and read-back — documentary, never counted as armed.
-- Set a budget from last year plus a margin, suppress a detector without an expiry, or divide shared cost by an undeclared basis.
-- Rank findings by absolute dollars alone, or recommend on cost alone — name what is traded away.
-
-## Should
-
-- Express cost as a **driver tree** from a business unit to billed dimensions; pair unit cost with revenue per unit; report unallocated spend as a headline percentage.
-- Prefer a hard bound (quota, policy, TTL) over an alert in non-production; detect anomalies **per dimension and on rate of change**.
-- Treat commitment expiries as owned decisions; reuse the observability pack's alert routing; track `NOT DERIVABLE` items as an instrumentation backlog.
+- **A unit price** names its SKU or tier and an as-of date; **a usage figure** is measured, a stated target, or an explicit guess. The three labels of the rule are the only ones.
+- **Tags** go on at creation, through the shared module. **Retention** ships in the change that creates the store.
+- **A deviation threshold** is derived from trailing history or the declared cost per unit, shown inline, before a detector is installed.
+- **Guardrails are code.** Where the provider has no API for one (DigitalOcean Spend Alerts, a provider-side spend cap), the runbook records the value and its read-back: documentary, never counted as armed.
+- **Shared cost** is divided by a declared basis only; unallocated spend is a headline percentage.
+- **Outside production** prefer a hard bound (quota, policy, TTL) to an alert. Detect anomalies per dimension and on rate of change.
+- Show cost as a driver tree from a business unit to billed dimensions, unit cost beside revenue per unit. A commitment's expiry is an owned decision. Alerts use the observability pack's routing.
+  `NOT DERIVABLE` items are the instrumentation backlog.
 
 ## Enforcement
 
@@ -44,4 +23,4 @@ Detectors (V570–V589 in `proof-oracles.md` § FinOps); anything not listed is 
 - Allocation tags — `allocation-scan` §1–§4. Paid dependencies and schedules — `spend-path-scan` §1–§6.
 - Retention of what the app writes — `storage-growth-scan` §1–§4 (IaC lifecycle is infrastructure's). Egress — `egress-trace` §1–§5.
 - Dated prices and undated money in docs — `candidate-pricing` §0–§4. Labels, reconciliation, amortisation — `bill-lane.py` (`NOT-RUN (no billing export)` without one).
-- Every row passes [`refute-before-report.md`](refute-before-report.md) with [`precedents/finops.md`](precedents/finops.md) under `@cost-reviewer` (installed with the pack); agent-side, not CI, unless a team adds the steps.
+- Every row passes [`refute-before-report.md`](refute-before-report.md) with [`precedents/finops.md`](precedents/finops.md) under `@cost-reviewer`; agent-side, not CI, unless a team adds the steps.

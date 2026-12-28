@@ -4,31 +4,23 @@ purpose: The rules every command that fans work out to parallel agents follows �
 
 # Agent fan-out — the rules for a parallel wave
 
-A wave of agents fails in three ways a single session does not: it burns the usage limit in an
-hour, one death loses everything the agent knew, and two agents touching the same shared thing
-undo each other. These rules are for every command that dispatches agents in parallel.
-
 ## How many
 
-- The command's own cap (`--max-parallel`, default 5) is the ceiling, never the target: no more
-  agents than the work has independent units.
-- **Near the usage limit, three.** A rate-limit warning in this session, or the person saying the
-  limit is close, drops the cap to 3 for the rest of the run. A wave that dies on the limit costs
-  more than a slower one that finishes.
+- The command's cap (`--max-parallel`, default 5) is the ceiling, never the target: no more agents than
+  independent units of work.
+- **Near the usage limit, three** for the rest of the run: after a rate-limit warning, or when the person
+  says the limit is close.
 
 ## Each agent writes as it goes
 
-- Every agent appends each finding or result to **its own file** the moment it has it —
-  `<run dir>/agents/<agent-id>.md` — not in one block at the end. An agent that dies then loses
-  the item it was on, not the wave.
-- The brief names that file. The orchestrator merges the files after the wave; agents never write
-  to a shared ledger directly.
+- Each finding or result is appended to the agent's **own file**, `<run dir>/agents/<agent-id>.md`, named
+  in its brief, the moment it has it: a death then loses one item, not the wave. The orchestrator merges
+  the files; agents never write to a shared ledger.
 - **When the work serves a card or a spec**, the brief also names the numbered lines of its
   `requirements.md` the agent owns ([`study-before-build.md`](study-before-build.md) § 6 *The
-  requirement list*). The agent returns each one `built` (`file:line` + the test that holds it) or as
-  a question. A line it does not build, or judges already covered elsewhere, comes back as a
-  question, never as a note in its file or a PR body; the orchestrator puts it on the list and says
-  it to the person.
+  requirement list*). Each comes back `built` (`file:line` + the test that holds it) or as a question. A
+  line it does not build, or judges already covered, is a question, never a note in its file or a PR
+  body; the orchestrator puts it on the list and says it to the person.
 
 ## Shared state stays with the orchestrator
 
@@ -36,41 +28,40 @@ Agents read, write code in their own worktree, and run what is theirs alone. The
 
 - commit, push, merge or touch a branch other than their own worktree's;
 - run the e2e suite or migrations against a shared database;
-- regenerate snapshots, ratchet / ceiling files, lockfiles or other generated files many changes
-  meet in — those are built once, by the orchestrator, after the wave;
+- regenerate snapshots, ratchet or ceiling files, lockfiles or other generated files many changes meet
+  in: the orchestrator builds those once, after the wave;
 - run a formatter or fixer in write mode on paths outside their own change.
 
 ## Builders of one change write; one check runs
 
-Builders that share a change (its slices, side by side) write the code and its tests, then hand over. The orchestrator
-runs one joined check when all of them are in: type check, lint, the tests of every slice, the whole-tree rules.
+Builders that share a change write the code and its tests, then hand over. When all are in, the orchestrator runs one
+joined check: type check, lint, the tests of every slice, the whole-tree rules.
 
 - **A builder is sent** the card's file, and from it: the rules on its files as `card-file.py ready` printed them, the sibling each new
-  file is written like, the home of each rule, and its cases. What it writes meets them as it is written.
-- **A builder runs** the unit test file it is writing, by name, and nothing else. No type check, no end-to-end or
-  database test, no package suite: it writes those tests and names them in its report as `not run`.
+  file is written like, the home of each rule, and its cases.
+- **A builder runs** the unit test file it is writing, by name, and nothing else: no type check, no end-to-end or
+  database test, no package suite. It writes those tests and names them in its report as `not run`.
 - **One exception:** a slice that writes raw SQL or a migration runs the one test file that proves it, once.
 - **It hands over when the code is written.** It never waits for another builder, nor ends its turn on a run in the
   background.
 - **A red in the joined check** goes back, all at once, to the builder whose slice it is; the check then repeats only
   what the fix reaches. The round that fixes a review's findings works the same way.
 
-Why: four builders on one card had about 15 to 25 minutes of writing each and took 43 to 72. They ran 18 end-to-end runs and 30 type
-checks against each other, and the joined check then ran the same tests again.
+Why: four builders each checking alone took 43 to 72 minutes for 15 to 25 minutes of writing.
 
 A builder alone, or one in a separate change with its own branch, follows its command's own test step.
 
 ## A lane of its own
 
-When an agent must run something heavy, its brief gives it its own lane — a test database name, a
-port offset, `isolation: worktree` — and the run goes through `test-lane.sh`, a type check too. Several
-test files are one command: ten runners side by side take longer than one with ten files.
+An agent that must run something heavy gets its own lane in its brief (a test database name, a port
+offset, `isolation: worktree`), and the run goes through `test-lane.sh`, a type check too. Several test
+files are one command: ten runners side by side take longer than one with ten files.
 
 ## Recovering a dead agent's work
 
-On resume (or after a wave where an agent never returned), before re-dispatching:
+Before re-dispatching:
 
-1. Read every `<run dir>/agents/*.md` — the dead agent's findings so far are there.
+1. Read every `<run dir>/agents/*.md`.
 2. List the agent worktrees (`git worktree list`) and check each with `git -C <path> status
    --porcelain`. Uncommitted work in one is the dead agent's half-finished change: carry it on,
    or save it as a patch before removing the worktree — never delete it unread.
