@@ -37,10 +37,6 @@ A value that differs between environments is declared once, resolved in one writ
 ## The usual miss, by kind of project
 
 - **`server`**: `process.env` read deep in a service
-- **`browser`**: a secret in the bundle. It is public: move the decision to the server
+- **`browser`**: a secret in the bundle is public: move the decision to the server
 - **`mobile`**: remote config that can break a shipped build, with no off switch
 - **`cli`**: an undocumented variable. Order: flags, environment, file, default
-
-## Fixes
-
-Declare once · write the order · validate at start · move secrets to the server · name the owner · stop when a value is missing.

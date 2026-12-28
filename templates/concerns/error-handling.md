@@ -9,7 +9,7 @@ concern: C4
 
 ## Hard rule
 
-Every failure reaches someone who can act, and leaves a state a retry can recover from. The detector is the code-quality pack's `error-handling-scan` skill; `/quality-fix` closes its findings; outbound timeouts and retries are `@resilience-reviewer`'s when that pack is installed. This file holds the four outcomes and where to look first.
+Every failure reaches someone who can act, and leaves a state a retry can recover from. Detector: `error-handling-scan` (code-quality pack), closed by `/quality-fix`; outbound timeouts and retries: `@resilience-reviewer`, when installed.
 
 ## What to look for, by surface
 
@@ -32,7 +32,7 @@ Exactly one, chosen on purpose:
 | **Compensate** | a partial effect must be undone | the partial effect stays |
 | **Degrade** | less is better than nothing | it is silent, so an outage looks normal |
 
-Failing open or closed are both valid when written down. An undeclared choice is the finding.
+Failing open or closed are both valid when written down; an undeclared choice is the finding.
 
 ## The usual miss, by kind of project
 
@@ -40,7 +40,3 @@ Failing open or closed are both valid when written down. An undeclared choice is
 - **`browser`**: a spinner that never ends
 - **`mobile`**: a screen stuck after a failed refresh
 - **`cli`**: exit 0 after a failed step
-
-## Fixes
-
-Surface to the caller · bound the retry · compensate · declare the degraded mode · fail the exit code · show the error state.

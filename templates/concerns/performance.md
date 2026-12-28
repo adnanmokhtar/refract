@@ -39,7 +39,3 @@ Every surface knows its **cost per call** and **what multiplies it** as the syst
 - **`browser`**: a library imported for one function
 - **`mobile`**: work on the UI thread
 - **`cli`**: a file read again per step
-
-## Fixes
-
-Batch · stream · move out of the loop · cache with a bound · page · keep a running total · move off the hot path · split the pool.

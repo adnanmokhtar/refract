@@ -1,32 +1,11 @@
-# `_review-decisions.md` — human verdicts on the `proposed` queue
+# `_review-decisions.md`: verdicts by a reader, one per cell
 
-**Read before both text signals.** A verdict here is final for its cell: the two proxies in
-[`_review-matrix.md`](_review-matrix.md) §1 exist only to triage cells nobody has read, and a
-cell that has been read is no longer a triage problem.
+A verdict here is final for its cell and outranks both text signals of [`_review-matrix.md`](_review-matrix.md) § 1, which only sort cells nobody has read.
 
-## What this resolved
+- `confirmed` (144): the material makes a **checkable claim** about this concern on this surface. A mention is not one: in `payment`, "authorization" means holding funds.
+- `empty` (101): the concern has a real shape here and nothing addresses it. **A gap.**
 
-All **242 `proposed` cells** — one text signal, no human read — were opened and judged
-one surface at a time, reading each surface's material once and deciding every concern queued
-against it. That ordering is not incidental: it is the same surface-major insight the
-dispatcher uses, applied to the review of the index itself.
-
-| Verdict | Count | Meaning |
-|---|---|---|
-| `confirmed` | 142 | the material makes a **checkable claim** about this concern on this surface |
-| `empty` | 100 | the concern has a real shape here and nothing addresses it — **a gap** |
-
-**The bar for `confirmed` was a checkable claim, not a mention.** A line that names the concern
-while doing something else does not count: `payment × Authorization` reads `empty` because
-"authorization" there means *holding funds*, not access control — a false friend the keyword
-signals cannot see. Agent `description:` frontmatter and "cites `<path:line>`" boilerplate were
-treated as noise wherever they were the only evidence, and they were the only evidence often.
-
-> **This reopens the empty column, and that is the correct outcome.** The automated pass
-> reported 0 empty; reading found **100 real gaps** it could not see. Automation closed the
-> cells where a fingerprint was written; it could not tell a fingerprint from a passing mention.
-
----
+To judge one, read the surface's material once and decide every concern queued against it; an agent's `description:` and its "cites `<path:line>`" line are no evidence.
 
 ## Verdicts
 

@@ -9,7 +9,7 @@ concern: C1
 
 ## Hard rule
 
-Input is validated **on the far side** of each trust boundary, and every secret has a known place, readers and rotation. C8 Authorization asks at which layer the check is. The security pack covers request-shaped surfaces; these five it does not reach.
+Input is validated **on the far side** of each trust boundary, and every secret has a known place, readers and rotation. At which layer the check is: C8. The security pack covers request-shaped surfaces; these five it does not reach.
 
 ## What to look for, by surface
 
@@ -27,7 +27,3 @@ Input is validated **on the far side** of each trust boundary, and every secret 
 - **`browser`**: a token in `localStorage`, readable by any script
 - **`mobile`**: an API key in the binary
 - **`cli`**: a secret as an argument, visible in `ps`
-
-## Fixes
-
-Validate on the server · narrow and rotate the credential · check each message · put a token on public links · keep secrets out of permanent stores.

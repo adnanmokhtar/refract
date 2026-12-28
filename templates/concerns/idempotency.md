@@ -28,10 +28,6 @@ Anything that can be delivered, retried or clicked twice has the effect of once.
 ## The usual miss, by kind of project
 
 - **`server`**: a key made per attempt
-- **`browser`**: the button is disabled instead of the request being safe
+- **`browser`**: the button is disabled instead of the request being safe: not a fix
 - **`mobile`**: the key is made again after a restart
 - **`cli`**: the command appends instead of updating
-
-## Fixes
-
-A stable key · upsert · record the effect · compare by content hash · one flight at a time · return the same result. Disabling the button is not a fix.
