@@ -407,7 +407,7 @@ def new_words(top, start, code):
 def guess(top, base, names):
     """(size, kinds) of a change nobody sized. The bounds fit 16 of 18 sized cards of one project."""
     code = code_of(names)
-    start = subprocess.run(["git", "merge-base", base, "HEAD"], cwd=top, capture_output=True, text=True).stdout.strip() or "HEAD"
+    start = "".join(lines_of(top, "merge-base", base, "HEAD")) or "HEAD"
     counts = [line.split("\t") for line in lines_of(top, "diff", "--numstat", "--no-renames", start)]
     lines = sum(int(a) + int(d) for a, d, n in counts if n in code and a != "-")
     new = any(n in code for n in lines_of(top, "ls-files", "--others", "--exclude-standard"))
@@ -437,8 +437,7 @@ def show_team(top, size, touched, names):
     if not readers:
         return "line: nobody reads it, you try it" if size == "line" else SELF
     names = {n: n if os.path.exists(os.path.join(top, n)) else f"{n} (deleted)" for n in names}
-    alone = size == "small" and not touched
-    said = [SELF] if alone else []
+    said = [SELF] if size == "small" and not touched else []
     said.append(f"Send {'this one' if len(readers) == 1 else f'these {len(readers)}'} in one message, each with the ask, the card's file and its own files:")
     for agent, files in readers.items():
         what = "the product, as its user" if agent == TESTER else f"{len(files)} files: {' '.join(names[n] for n in files)}"
