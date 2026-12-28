@@ -17,7 +17,7 @@ Never touch `~/.qwen/`.
 
 ## File formats
 
-`QWEN.md` loads beside `AGENTS.md`, so keep it to this:
+`QWEN.md` loads beside `AGENTS.md`, so only this:
 
 ```markdown
 <!-- managed-by: qwen-adapter -->
@@ -37,13 +37,14 @@ An old `.toml` command with the same name: ask which to keep.
 
 ## Full artifact translation
 
-- **Commands, agents, skills**: copied by the script. Agents can start agents, five levels deep (`model.maxSubagentDepth`).
+- **Agents** can start agents, five levels deep (`model.maxSubagentDepth`).
 - **Rules**: with `paths:`, in `.qwen/rules/`. The others are in `AGENTS.md`; a copy would load twice.
 - **Side by side**: `qwen -p "<prompt>"`, one per row.
+- **`/task`, `/delegate`, `/recall`, the big sweeps**: [`_orchestration-sync.md`](../_orchestration-sync.md).
 
 ## Hooks
 
-In `.qwen/settings.json`, key `hooks`. Read [`_hooks.md`](../_hooks.md) for what each must keep.
+In `.qwen/settings.json`, key `hooks`. What each must keep: [`_hooks.md`](../_hooks.md).
 
 | Qwen event (matcher) | Hooks |
 |---|---|
@@ -56,7 +57,7 @@ In `.qwen/settings.json`, key `hooks`. Read [`_hooks.md`](../_hooks.md) for what
 | `Stop` | `verify-gate` |
 | `Notification` | `notify` |
 | `SessionEnd` | `update-session-log` |
-| by hand | `readers-gate`: `python3 .claude/scripts/card-file.py team --base=<base>` before the report names who reads the change |
+| by hand | `readers-gate` |
 | not needed | `inject-path-rules`: `.qwen/rules/` does it |
 | not copied | `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard` (no shell to guard) |
 
@@ -74,8 +75,4 @@ In `.qwen/settings.json`, key `hooks`. Read [`_hooks.md`](../_hooks.md) for what
 
 ## Idempotency
 
-A second run changes nothing. In `QWEN.md` only the text between the `generated` markers is ours; in `settings.json`, only entries with the setup's `name`.
-
-## Also
-
-`/task`, `/delegate`, `/recall` and the big sweeps: [`_orchestration-sync.md`](../_orchestration-sync.md).
+In `QWEN.md` only the text between the `generated` markers is ours; in `settings.json`, only entries with the setup's `name`.

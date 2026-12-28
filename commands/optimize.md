@@ -1,5 +1,5 @@
 ---
-description: Use when asked to optimize, clean up or speed up code across a project or several areas - 'optimize the whole project', 'speed up the dashboard', 'clean up the auth flow', 'architectural cleanup of finished code'. Diagnoses the structure first, fixes what causes other findings, then code quality and measured performance; behaviour stays the same. Not one extract, rename or move on one file (/refactor), nor drift from a declared convention (/align), nor a security or scale review (/audit).
+description: "Makes finished code simpler and faster across a project or several areas, behaviour unchanged: structure first, then code quality and measured speed. One named move: /refactor. Drift from a declared rule: /align. Security or scale: /audit."
 compatibility: Any stack. Needs passing checks and a clean tree (or --allow-dirty). A speed claim needs something runnable to measure.
 kind: command
 pack: orchestration
@@ -19,15 +19,13 @@ Makes finished code simpler and faster without changing what it does. `<scope>` 
 
 **1. Scope.** Resolve it to files; leave out tests, fixtures, one-time scripts, generated code and `--exclude=<scope>`. Read `CLAUDE.md`, `.claude/_extracted-idioms.md` or `codebase-profile.md`, `ai/architecture.md`, and [`core-discipline.md`](../templates/governance/core-discipline.md). Checks are red: stop and say what is red. Read `ai/optimize/progress.md` and `ai/optimize/decisions.md` when they exist: a done area is skipped, a decided move is not asked again.
 
-**2. Read freely, first.** Read the files whole and write down everything that makes them hard to change or slow, with `path:line`. A security hole or a wrong result you meet goes in the report for `/fix-bug`; it is never folded into a clean-up.
+**2. Read freely, first.** Read the files whole and write down everything that makes them hard to change or slow, with `path:line`. A security hole or a wrong result goes in the report for `/fix-bug`, never into a clean-up.
 
 **3. Phase 0: the structure. Always, whatever `--focus` says.** Use the `architectural-diagnosis` skill, else ask by hand:
-- Does a layer do another's work (a screen querying the database, a controller holding business rules)?
-- Do modules import each other in a circle?
-- Does everything pass through one module? Does one hold unrelated jobs? Does one hold only data?
-- Is sign-in, logging, error handling or retrying copied in many places?
-- Is one shape repeated in three places or more?
-- Which functions are both complex and often changed (`git log`)? Only those are worth splitting.
+- a layer doing another's work, an import circle;
+- a module everything passes through, one holding unrelated jobs, one holding only data;
+- sign-in, logging, error handling or retrying copied around; one shape in three places or more;
+- functions both complex and often changed (`git log`): only those are worth splitting.
 
 Write `ai/optimize/_architecture-decisions.md`: sheet § *Files*.
 
@@ -35,11 +33,11 @@ Write `ai/optimize/_architecture-decisions.md`: sheet § *Files*.
 
 | Class | Ask | Skill, where installed |
 |---|---|---|
-| clean code | too long, too deep, a bare number, a name that says nothing, a comment instead of a name | `refactoring-sweep` |
+| clean code | length, depth, bare numbers, names that say nothing | `refactoring-sweep` |
 | duplicated logic | the same code twice, identical in meaning | `duplication-scan` |
 | dead code | nobody imports, reaches or reads it (dynamic use checked) | `dead-code-scan` |
 | over-abstraction | one caller, one implementation, an option every caller sets the same | `refactoring-sweep` |
-| performance | a query per row, waits that could run together, outside calls on a hot path, a missing index, columns nobody reads, filtering in code | `n-plus-one-scan` `query-shape-scan` `request-path-scan` `caching-scan` `memory-growth-scan` |
+| performance | queries, waits, outside calls and filtering on hot paths | `n-plus-one-scan` `query-shape-scan` `request-path-scan` `caching-scan` `memory-growth-scan` |
 | render waste (screens) | state too high, work in the render body, unstable list items, a list not virtualized, a store that wakes everyone | `render-correctness-scan`; mobile rule `render-discipline.md` |
 
 A newer `ai/audits/<date>-quality.md` or `-perf.md` replaces its questions. Two copies that already differ, or one rule done two ways, are a business question, not `dedupe`. A slow algorithm goes to `/analyze-complexity`, when the algorithms pack is installed, else is reported.
@@ -66,8 +64,6 @@ A newer `ai/audits/<date>-quality.md` or `-perf.md` replaces its questions. Two 
 
 ## Report
 
-Not found and not looked at read the same, so say both.
-
 ```
 ## /optimize: <scope>
 Looked at: <n> files · N/A <n> (<why>) · not looked at <n> (<why>) · blocked <n>
@@ -85,7 +81,7 @@ Revert: git revert <first>..<last>
 ## Actionable next steps
 ```
 
-Every finding has its own line, never a count. Next steps: one ready command per thing left, in a bash block. Turning them into cards waits for the person's word: `/task add ai/optimize/final-report.md`. Save as `ai/optimize/final-report.md`.
+Every finding has its own line, never a count. Next steps: one ready command per thing left, in a bash block. Saved as `ai/optimize/final-report.md`; `/task add` of it, for cards, waits for the person's word.
 
 ## Flags and rare cases
 

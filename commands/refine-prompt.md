@@ -1,5 +1,5 @@
 ---
-description: Turn a rough idea, one-liner or ticket into a prompt file that is ready to run, and name the command to run it with. Use for 'refine this prompt', 'turn this one-liner into a proper brief before I run it', 'write me a good prompt for X', or a richer input ahead of /scaffold-project or /audit. It writes the prompt and never runs it. Not because a request is vague (/do), not when a spec already exists, not for a tracker ref (/task).
+description: "Turns a rough idea or one-liner into a prompt file ready to run, and names the command to run it with; writes the prompt, never runs it. Not for a request that is only vague (/do), a spec that already exists, or a tracker card (/task)."
 compatibility: Writes one file under ai/, so an idea that must stay off disk is refined in the chat instead. Works in any repo, an empty one included. One stop for the person at the end; `--interview` adds question rounds before the draft.
 kind: command
 pack: orchestration
@@ -13,7 +13,7 @@ Write the prompt a specialist would want to be handed. **Output only:** save it,
 
 ## 1. Understand and classify
 
-Read the meaning, not keywords: the action, the target, the stack, how much of the project it reaches. Say one line and go on, with no stop:
+Say one line and go on, with no stop:
 
 > *You want to `<action>` `<target>` (`<class>`, runs with `/<cmd>`).*
 
@@ -48,7 +48,6 @@ A command not installed here (`.claude/commands/`, `~/.claude/commands/`) falls 
 What the project already answers is neither a question nor a guess: `.claude/_extracted-codebase.md` and `_extracted-idioms.md` (real
 wrappers, names, error shape), `CLAUDE.md`, the files the idea touches and one sibling, `ai/decisions/`, earlier
 `ai/prompts/` and `ai/ideas/`. Skip what is absent. Search for every place the thing appears: a filter, a print, an export, a second portal.
-The place nobody named is what the next run misses.
 
 **`--interview`, before the draft:** run [`interview-loop.md`](../templates/snippets/interview-loop.md). Ask only what a section of this prompt needs
 and no file answers; each question names the section its answer changes. Rounds of up to 4, until nothing is `OPEN`. A question
@@ -97,17 +96,17 @@ Leave out *Pinned contracts* when nothing outside depends on it. State what and 
 
 ## 4. Try to break it
 
-Read it as the command that has to run it. `heavy`: one fresh read-only `Task` agent does this instead, told to refute the prompt with every
-claim it could not act on. Fix what it finds; do not only list it.
+Read it as the command that has to run it. `heavy`: one fresh read-only `Task` agent does this instead, told to refute the prompt. Fix what
+it finds; do not only list it.
 
 - A criterion with no scope item, or a scope item with no criterion. A state with no data source, a field with no validation, a write with no
   answer to "what if it runs twice".
 - Two sections that contradict. An objective nobody could observe ("make it good").
-- **A guess written as a fact.** Every name, path, component and code shape was read in a file. Not confirmed: one placeholder with
-  `// confirm against <file>`, and an open question. Never two shapes for one thing.
+- **A guess written as a fact.** A name, path or shape not read in a file: one placeholder with `// confirm against <file>`, and an open
+  question. Never two shapes for one thing.
 - **A hedge left in the body** ("verify", "likely", "if X"): move it to *Open questions*. None left: say what you checked. With `--interview`,
   only `DEFERRED` rows belong there.
-- One spelling per name everywhere. No `<placeholder>`, broken word, doubled mark or repeated line left.
+- One spelling per name everywhere. No `<placeholder>` or repeated line left.
 
 ## 5. Save, show, stop
 

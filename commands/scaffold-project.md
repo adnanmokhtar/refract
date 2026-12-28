@@ -1,5 +1,5 @@
 ---
-description: "Use for 'new project', 'from scratch', 'greenfield', 'build a product from nothing', or an ai/ideas brief from /refine-prompt. Makes a repo that boots: three ranked stacks to choose from, the official scaffolder, architecture, a look, one real first page, a written decision per choice. Not in a folder that already holds a project, which it refuses (/setup-project --refresh or --enhance), nor to add a feature to an app (/add-feature)."
+description: "Makes a new repo that boots from an idea or an ai/ideas brief: ranked stacks to choose from, the official scaffolder, architecture, a look, one real first page. Refuses a folder that already holds a project (/setup-project). A feature: /add-feature."
 compatibility: Needs an empty or missing destination, git, and one JS package manager (pnpm, npm, bun, yarn). It stops three times for an answer; --no-prompt runs it unattended. A stack it does not know is researched first, never made up.
 kind: command
 pack: orchestration
@@ -8,7 +8,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 # /scaffold-project "<idea, or ai/ideas/<YYYYMMDD>-<slug>.md>"
 
-From an idea to a repo that boots, with one real first page. The official scaffolders make the project; you add the architecture, the look and that page.
+The official scaffolders make the project; you add the architecture, the look and one real first page.
 
 By case: [`scaffold-project-full.md`](../templates/snippets/scaffold-project-full.md) (`.claude/templates/snippets/`, else
 `~/.claude/templates/snippets/`); open only the section named here.

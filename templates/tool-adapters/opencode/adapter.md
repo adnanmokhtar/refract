@@ -2,7 +2,7 @@
 
 Docs read: 2026-12-28 · https://opencode.ai/docs/agents · https://opencode.ai/docs/commands · https://opencode.ai/docs/skills · https://opencode.ai/docs/plugins · https://opencode.ai/docs/config · https://opencode.ai/docs/instructions · https://opencode.ai/docs/permissions · https://opencode.ai/docs/tools · https://opencode.ai/docs/migrate-v1 · https://opencode.ai/docs/build/plugins/migrate-v1 · https://opencode.ai/docs/build/plugins/server
 
-It has no rules by path. It reads `AGENTS.md`, and one in a sub-folder once it reads a file there. This page is for V2: **a V1 plugin does not run in V2**.
+No rules by path. It reads `AGENTS.md`, and one in a sub-folder once it reads a file there. This page is for V2: **a V1 plugin does not run in V2**.
 
 ## Target files
 
@@ -16,7 +16,7 @@ It has no rules by path. It reads `AGENTS.md`, and one in a sub-folder once it r
 
 ## File formats
 
-`opencode.json` needs only `{ "$schema": "https://opencode.ai/config.json" }`: `AGENTS.md` is found without it. `instructions` adds files that load in every session: add a rule file only when `AGENTS.md` does not say it. Every other key is the person's.
+`opencode.json` needs only `{ "$schema": "https://opencode.ai/config.json" }`: `AGENTS.md` is found without it. `instructions` adds files that load in every session: only what `AGENTS.md` does not say. Every other key is the person's.
 
 A command: `description`, `agent: build` or `agent: plan`, then the text. It takes `$ARGUMENTS`, `$1` and `` !`command` ``. `@file` is not opened: write "read the file".
 
@@ -34,13 +34,14 @@ The script writes these from `tools:`, and again as V1's `permission:` map: each
 ## Full artifact translation
 
 - **Commands**: the script adds `agent:`. `build` can edit; `plan` cannot. `plan` on a command that writes: put `agent: build` in its source and run it again.
-- **Agents**: run in the background, in their own session. A judge's shell runs only commands that read.
-- **Skills**: copied whole; `@<name>` loads one by hand. OpenCode also reads `.claude/skills/`; the copy in `.opencode/` wins.
+- **Agents**: in the background, in their own session. A judge's shell runs only commands that read.
+- **Skills**: `@<name>` loads one by hand. OpenCode also reads `.claude/skills/`; the copy in `.opencode/` wins.
 - **Rules**: those in `AGENTS.md`; the rest is in `.claude/rules/`.
+- **`/task`, `/delegate`, `/recall`, the big sweeps**: [`_orchestration-sync.md`](../_orchestration-sync.md). `/delegate` to OpenCode needs `--model=`.
 
 ## Hooks
 
-A plugin is a file in `.opencode/plugins/`. What each must keep: [`_hooks.md`](../_hooks.md).
+What each must keep: [`_hooks.md`](../_hooks.md).
 
 | V2 hook | Hooks |
 |---|---|
@@ -50,7 +51,7 @@ A plugin is a file in `.opencode/plugins/`. What each must keep: [`_hooks.md`](.
 | `ctx.session.hook("context")` | `session-start`: run it once, then push the same text to `event.system` each time |
 | `ctx.session.hook("compaction")` | `precompact-handoff` |
 | `ctx.event.subscribe()`, `session.idle` | `notify`, `update-session-log`, and `verify-gate` as a report: it cannot stop the finish, so `.husky/pre-commit` and CI run it |
-| by hand | `readers-gate`: `python3 .claude/scripts/card-file.py team --base=<base>` before the report. `inject-path-rules`: name the rule in `AGENTS.md` |
+| by hand | `readers-gate`. `inject-path-rules`: name the rule in `AGENTS.md` |
 | not copied | `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard`, `persist-verdict`, `persist-review`: no agent name or agent-stop event is documented |
 
 To block, throw an error with the reason. A tool hook cannot ask: block an irreversible step and the person runs it.
@@ -83,7 +84,3 @@ export default Plugin.define({
 In `opencode.json` only the setup's `instructions` entries change. In the plugin, only the setup's handlers are replaced.
 
 A legacy file: move its `commands` into `.opencode/commands/` and its `_generator` keys into the notes file.
-
-## Also
-
-`/task`, `/delegate`, `/recall` and the big sweeps: [`_orchestration-sync.md`](../_orchestration-sync.md). `/delegate` to OpenCode needs `--model=`.

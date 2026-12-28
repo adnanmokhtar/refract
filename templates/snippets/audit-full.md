@@ -1,10 +1,10 @@
 ---
-purpose: What /audit needs only sometimes, which is the review matrix and its ledger, the plan and assessment files, the fixing order, a run over several days, the per-stack targets and the 13 scale questions by stack. The command's page names the one section to open.
+purpose: What /audit needs only sometimes, the review matrix and its ledger, plan and assessment files, the fixing order, a run over several days, per-stack targets, the 13 scale questions by stack. The command names the section to open.
 ---
 
 # /audit: the rare cases
 
-Read the section the page named, and no other.
+Read only the section the command named.
 
 ## Phase 0: the review matrix
 
@@ -27,10 +27,10 @@ CONCERNS  ←  _review-matrix.md § 2, the checklist of each surface
 
 ## Phase 2b: the cell ledger
 
-The first section of `ai/audit/plan.md` and `ai/audit/assessment.md`, before any finding. It says what was looked at, so that "no findings" means something. Every cell is in one of three groups:
+The first section of `ai/audit/plan.md` and `ai/audit/assessment.md`, before any finding, so that "no findings" means something. Every cell is in one of three groups:
 
 - **Reviewed**: someone read the material with that question.
-- **N/A**: it cannot apply here. Always with a reason; never a bare `N/A`.
+- **N/A**: it cannot apply here, always with the reason.
 - **Live, unreviewed**: it applies and nobody looked. Give the size of the surface. Never fold it into N/A.
 
 ```
@@ -68,7 +68,7 @@ Under `--drain` or `brief=approved` nobody is there to pick: do the rows that ne
 
 1. The cell ledger, in prose or as the table.
 2. Eight sections, in this order. A section with nothing says so.
-   1. **What is already good**: named parts with their line, no general praise. Fewer than three: say it is thin.
+   1. **What is already good**: named parts with their line. Fewer than three: say it is thin.
    2. **What needs improvement**: real gaps short of a redesign.
    3. **What should be unified**: the same thing done several ways; name the best one. → `/unify-surfaces` for screens, `/polish` for API shape.
    4. **What should be extracted or shared**: every copy listed, and where it should live.
@@ -127,11 +127,11 @@ Rows marked `left as is` or `awaiting decision` keep their mark under all of the
 | `--target-startup=<ms>` | CLI, library | 100 |
 | `--target-bundle=<bytes>` | web, mobile (`300KB`, `2MB`) | the project's budget, else `THR-WEB-BUNDLE` for a route, 50MB for an app; with no declared budget a breach is `report-flagged`, never over budget |
 
-A flag for another stack: use the one that fits and say so once. In a repo of several stacks each part takes its own flags and questions, and a fix that needs both sides (an idempotency key in the API and its sender) is one row.
+In a repo of several stacks each part takes its own flags and questions, and a fix that needs both sides (an idempotency key in the API and its sender) is one row.
 
 ## The 13 scale questions by stack
 
-What to look for. A question with no meaning in a stack is N/A with that reason. #8 is for multi-tenant projects only.
+A question with no meaning in a stack is N/A with that reason. #8 is for multi-tenant projects only.
 
 | # | Server | Web app | Mobile | CLI, library | Serverless | Pipeline, job |
 |---|---|---|---|---|---|---|

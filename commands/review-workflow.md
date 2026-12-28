@@ -1,5 +1,5 @@
 ---
-description: Review how the work itself went since the last review, then fix it — where the time goes, what goes red or is refused again and again, rules read late, what readers find after the code, tests and rules of no use, slow tools. Use for 'review the workflow', 'راجع الورك فلو', 'why are our cards slow'. Not for reviewing code (/review-changes) or a project's health (/check-health).
+description: "Measures how the work itself went since the last review and mends the way of working: where time goes, what is refused again and again, rules read late, tests and skills of no use. Not code (/review-changes) nor a project's health (/check-health)."
 compatibility: Reads this machine's Claude Code transcripts, git, and the cards' files. Needs python3 and git; `gh` to open pull requests. Finds nothing on a machine where no session of the project ran.
 kind: command
 pack: orchestration
@@ -9,16 +9,15 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 # /review-workflow [--since=<YYYY-MM-DD | days>] [--replay=<card>[,<card>]] [--list]
 
-The person hands over an idea or a card, and the work comes back right the first time: understood whole, simple, fast, secure,
-tested, in the least time, whoever typed it and on whatever machine. This command measures how far the last days were from
-that, finds why, and **mends the way of working itself**. Typing it is the word to fix: nobody explains it again.
+Work handed over should come back right the first time, in the least time, whoever typed it and on whatever machine. This
+command measures how far the last days were from that, finds why, and **mends the way of working itself**. Typing it is the
+word to fix.
 
 **Five goals, always told together:** right the first time (what readers and testers find after the code), fast (hand-over to
 staging or release), cheap (tokens a card), thought through as a specialist would: how often the person had to say what the
 work should have seen by itself (a sibling, a better way, a question already answered), and in use: what is installed and
-no work opened, and why. Reviews go on for ever: each raises what it can and leaves the rest, by name, to
-the next one. Goals raised while another stands still is a good review; one goal raised by quietly lowering another is
-not, so what a change costs the others is said with it. No stage and no specialist is taken out to win a goal.
+no work opened, and why. Each review raises what it can and leaves the rest, by name, to the next. What a change costs the
+other goals is said with it. No stage and no specialist is taken out to win a goal.
 
 It never touches product code. `--list` stops after § 3 with the list.
 

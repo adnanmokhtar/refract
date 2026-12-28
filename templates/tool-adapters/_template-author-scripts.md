@@ -1,6 +1,6 @@
 # After editing Refract's own templates
 
-Two checks read `commands/`, `templates/packs/*/commands/`, `templates/snippets/` and `templates/governance/`. `scripts/audit-setup.sh` runs them as C2f and C2g. By hand, from the repo root:
+Two checks read `commands/`, `templates/packs/*/commands/`, `templates/snippets/` and `templates/governance/` (C2f and C2g of `scripts/audit-setup.sh`). By hand, from the repo root:
 
 ```bash
 ./scripts/audit-stack-leakage.sh --repo-root="$(pwd)"
@@ -18,4 +18,4 @@ Two checks read `commands/`, `templates/packs/*/commands/`, `templates/snippets/
 | a table that sends a request to the right command | [`intent-gate-skeleton.md`](../snippets/intent-gate-skeleton.md) |
 | the stop on signal names that differ | [`instrumentation-parity.md`](../snippets/instrumentation-parity.md) |
 
-Pack commands link `../../../snippets/`. `scripts/apply-study-decisions.sh` rewrites that to `../templates/snippets/` when it copies them to a project, where `templates/repo-baseline/.claude/templates/` puts the pages.
+Pack commands link `../../../snippets/`; `scripts/apply-study-decisions.sh` rewrites that to `../templates/snippets/` in a project.

@@ -1,14 +1,14 @@
 ---
-purpose: What /align needs only sometimes, which is the files a fixing run writes and their checker, the plan handoff, and a run over several days. The command's page names the one section to open.
+purpose: What /align needs only sometimes, the files a fixing run writes and their checker, the plan handoff, a run over several days. The command names the section to open.
 ---
 
 # /align: the rare cases
 
-Read the section the page named, and no other. The rules of the pack itself are in `align-discipline.md` and its own sheet, `align-discipline-full.md`.
+Read only the section the command named. The pack's own rules: `align-discipline.md`, `align-discipline-full.md`.
 
 ## Files
 
-All under `ai/align/`. **`ledger.md` is the only truth.** `progress.md` is a view written from it and never by hand: a module is `done` there only when all its ledger rows are finished (`verified`, `archived-*`, `parked`). Where they disagree, the ledger is right and the view is written again.
+All under `ai/align/`. **`ledger.md` is the only truth.** `progress.md` is a view written from it, never by hand: a module is `done` there only when all its ledger rows are finished (`verified`, `archived-*`, `parked`).
 
 `~/.claude/scripts/validate-align-artifacts.sh` runs after the audit and after each fix; mend what it reports. `--strict` makes its warnings fail; `--quiet` is for hooks. It wants:
 
@@ -17,7 +17,7 @@ All under `ai/align/`. **`ledger.md` is the only truth.** `progress.md` is a vie
 - commits named `align/<phase>/<id>: …`, touching only the row's files; the rule files unchanged.
 - `final-report.md` ending with `## Actionable next steps` and one ready command in a bash block for each row not closed.
 
-The script does not check the visual or computed-style difference, that coverage did not fall, or that the app starts. Do those yourself. A tool that only reads rules must also run `align-sweep-gate.py` by hand.
+The script does not check the visual or computed-style difference, that coverage did not fall, or that the app starts. Do those yourself. A tool that only reads rules also runs `align-sweep-gate.py` by hand.
 
 Parallel work follows [`agent-fanout.md`](agent-fanout.md).
 
@@ -31,7 +31,7 @@ This is not `ai/align/plan.md`, the phased plan of `/align-plan` that `/align-fa
 
 ## A run over several days
 
-A first run lists the modules in the ledger and does the first. A later one takes the next module with unfinished rows. A named scope skips ahead.
+A first run lists the modules in the ledger and does the first; a later one takes the next with unfinished rows; a named scope skips ahead.
 
 ```
 ### orders [done | in-progress | blocked | pending | archived]

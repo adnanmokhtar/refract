@@ -6,8 +6,7 @@ purpose: The parts of /upgrade-dep one run needs only for its case — the row o
 
 ## Ecosystems
 
-Read your row only. Where a probe is a plugin that is not installed, read the manifest and the registry instead and say so. The codemods are the
-vendor's own; check the guide for the exact name and flags of this release.
+Read your row only. The codemods are the vendor's own; check the guide for the exact name and flags of this release.
 
 | Ecosystem | Manifest + lock | Outdated / advisories | Vendor codemod |
 |---|---|---|---|
@@ -24,7 +23,7 @@ vendor's own; check the guide for the exact name and flags of this release.
 
 ## Runtime
 
-A runtime moved only on this machine is green here and red in CI or in production. Every pin that exists in the repo moves in one run, and the report names each:
+Every pin that exists in the repo moves in one run, and the report names each:
 
 - version files: `.nvmrc`, `.tool-versions`, `.python-version`, `.ruby-version`, `.sdkmanrc`;
 - manifest limits: `engines`, `packageManager`, `"php"`, `requires-python`, the Dart / Flutter SDK limit, `<TargetFramework>`, Gradle's toolchain;

@@ -1,14 +1,12 @@
 ---
-purpose: The rare cases of /setup-project-adapters — a workspace's root files, how --plan and saved plans travel to other tools, and the hooks each tool can run. commands/setup-project-adapters.md holds an ordinary run and the list of files per tool; the detail for one tool is in templates/tool-adapters/<tool>/adapter.md.
+purpose: The rare cases of /setup-project-adapters — a workspace's root files, how --plan and saved plans travel to other tools, the hooks each tool can run. An ordinary run is commands/setup-project-adapters.md; one tool's detail is templates/tool-adapters/<tool>/adapter.md.
 ---
 
 # /setup-project-adapters: the rare cases
 
-Read only the section you need. An ordinary run: [`setup-project-adapters.md`](../../commands/setup-project-adapters.md).
-
 ## Phase numbers used by other files
 
-Phase 4.8 and 4.8.0 are that page's § 2–4 and its table; 4.8.1 is its § 4; 4.8-DEEP is
+Phase 4.8 and 4.8.0 are [`setup-project-adapters.md`](../../commands/setup-project-adapters.md) § 2–4 and its table; 4.8.1 is its § 4; 4.8-DEEP is
 [`phase-4.8-deep.md`](../phases/phase-4.8-deep.md).
 
 ## Workspace root anchor shapes

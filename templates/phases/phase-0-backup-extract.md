@@ -20,7 +20,7 @@ Phase 1 runs before this one: 0.0 needs its mode.
 - Give it no pack list: a guess turns detection off and narrows every report. `--include=<keys>`, `--force` and `--dry-run` pass through.
 - Exit codes: `phase-4.0-preflight.md` § Exit-code contract.
 
-Read what it wrote in `.claude/`. The reports decide, not your memory of the repo:
+What it wrote in `.claude/` decides, not your memory of the repo:
 
 | Report | Answers | You fill |
 |---|---|---|
@@ -32,29 +32,25 @@ Read what it wrote in `.claude/`. The reports decide, not your memory of the rep
 
 **If any report has an actionable item, "no work to do" is forbidden.** Phase 5 compares the reports with what Phase 4 did.
 
-It also prints the import graph's node count. 0 nodes in a repo with source files is a finding: report it.
-
-CREATE and ENHANCE stop here and go to Phase 2.
+It also prints the import graph's node count: 0 in a repo with source files is a finding, report it. CREATE and ENHANCE go to Phase 2 from here.
 
 ## 0.1 Backup
 
 The preflight already copied the whole setup to `.claude/backups/<YYYYMMDD-HHMMSS>/`, with `_backup-manifest.txt` and `restore.sh`.
 
-1. Check that the folder exists and is not empty. Missing or empty: **HALT, write nothing.**
-2. `--backup-dir=<path>`: `cp -R` that folder there. Its `restore.sh` works from any place.
-3. `--no-backup`: warn that there is no way back, and go on only after the person says yes.
-4. Never delete a backup. The person decides.
+- The folder is missing or empty: **HALT, write nothing.**
+- `--backup-dir=<path>`: `cp -R` that folder there. Its `restore.sh` works from any place.
+- `--no-backup`: warn that there is no way back, and go on only after the person says yes.
+- Never delete a backup.
 
 ## 0.2 Extract prior knowledge
 
-Fill the sections the script wrote in `.claude/_refresh-extract.md`. Replace each `<TBD>` in place. Do not renumber, add a section, start a second file or delete this one: the audit reads it by heading name, long after the run.
-
-Read in this order. A file equal to its pack source is not extracted; write only the difference.
+Replace each `<TBD>` in `.claude/_refresh-extract.md` in place. Do not renumber, add a section, start a second file or delete this one: the audit reads it by heading name, long after the run. Write only what differs from the pack source.
 
 | Read | Into § | Keep |
 |---|---|---|
-| `ai/decisions/*.md`, `ai/audits/*.md`, `ai/failures/*.md` | 2 | All, word for word. They only grow, and are never made again |
-| `ai/dynamic/feedback-learned.md`, `ai/dynamic/learnings.md`, an older setup's `ai/dynamic/corrections.md` | 3 | All, word for word: the person said "not like that" |
+| `ai/decisions/*.md`, `ai/audits/*.md`, `ai/failures/*.md` | 2 | All, word for word |
+| `ai/dynamic/feedback-learned.md`, `ai/dynamic/learnings.md`, an older setup's `ai/dynamic/corrections.md` | 3 | All, word for word |
 | `ai/business-domain.md`, `ai/project-goals.md`, `ai/users-and-personas.md`, the project blocks of `CLAUDE.md` and `AGENTS.md` | 4 | Goals, users, limits, anti-goals, terms, core flows |
 | `ai/conventions.md`, `ai/_convention-cheatsheet.md`, `.claude/rules/*.md` | 5 | What is not generic; the difference from the pack rules |
 | `.claude/agents/`, `.claude/skills/`, `.claude/commands/` | 6 | Files in no pack; the team's edits to pack files, and which generic one each replaces |
@@ -65,7 +61,7 @@ Read in this order. A file equal to its pack source is not extracted; write only
 | Every other file in `ai/` and `.claude/` that someone touched | 11 | Word for word. Phase 4 restores it, or lists it in 12 |
 | What you leave out on purpose | 12 | Path and one-line reason |
 
-**In doubt, extract.** One extra row costs nothing; a dropped one is lost for good.
+**In doubt, extract**: a dropped row is lost for good.
 
 - The audit fails on an unfilled section 2 to 8, and 9 when it applies. Nothing checks 10 to 12 but you.
 - More than 200 files: up to 4 parallel readers, one group of sections each; you write the file.

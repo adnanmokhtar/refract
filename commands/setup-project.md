@@ -1,5 +1,5 @@
 ---
-description: "Use to 'set up Claude here', 'analyze this codebase and generate tooling', 'refresh my setup', 'upgrade the Refract setup'. Installs or refreshes the Claude layer of a repo (rules, commands, agents, hooks, ai/ knowledge) in the mode the repo needs: CREATE, ENHANCE, --refresh, --refine, --upgrade. Not to create a codebase from an idea (/scaffold-project), to re-sync other tools only (/setup-project-adapters), to report health without writing (/setup-project-health), or to run --refine again after a PLATEAU-DEEP verdict."
+description: "Installs or refreshes the Claude layer of a repo (rules, commands, agents, hooks, ai/) in the mode it needs: create, enhance, refresh, refine, upgrade. New codebase: /scaffold-project. Other tools: /setup-project-adapters. Report only: --health."
 compatibility: Needs bash, python3 and the framework scripts behind ~/.claude/scripts. Writes across .claude/, ai/, CLAUDE.md and the enabled tools' folders. Not verified outside a POSIX shell.
 version: 3.0.0
 # hot = every run, warm = the phase that needs it, cold = on demand (templates/import-tiers.md)
@@ -69,8 +69,8 @@ The other flags and which wins when two clash: `templates/quick-start.md`.
 ## STEP ZERO: the order of every run
 
 Read `templates/critical-execution-rules.md` first, then each phase file only when its step comes. `$TARGET_REPO` is named in every call,
-never defaulted; for a repo you are not standing in, open sheet § *Another repo*. The working tree is clean before you start:
-git is the way back. No git: offer `git init` and a commit.
+never defaulted; for a repo you are not standing in, open sheet § *Another repo*. The working tree is clean before you start. No
+git: offer `git init` and a commit.
 
 1. **Phase 1, detect the mode and shape** (`templates/phases/phase-1-detect-mode.md`). Reads only. Say the mode.
 2. **Phase 0.0, preflight, in every mode.** Pass the mode, or it defaults to `refresh`, and this run's `--dry-run`; no packs, it detects them.

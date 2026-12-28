@@ -54,18 +54,19 @@ tools: [read_file, grep_search, glob]
 
 Use Gemini's tool names. **Without `tools` it gets every tool.** Leave `model` out. Long work: raise `max_turns` (30) and `timeout_mins` (10).
 
-A skill: `name` and `description`; long material goes in `references/`.
+A skill: `name` and `description`.
 
 ## Full artifact translation
 
 - **Commands**: Gemini cannot limit a command's tools, so a read-only one says in its prompt: do not change files.
 - **Agents**: the person calls one with `@<name>`. A judge has no shell. An agent cannot start another: such a command runs in the main session.
-- **Rules** (none by path): those in `AGENTS.md`; the rest is opened from `.claude/rules/` when needed.
+- **Rules** (none by path): those in `AGENTS.md`; the rest is in `.claude/rules/`.
 - **Side by side**: `gemini -p "<prompt>"`, one per row. `scripts/_parallel-tool-config.sh` has no Gemini entry.
+- **`/task`, `/delegate`, `/recall`, the big sweeps**: [`_orchestration-sync.md`](../_orchestration-sync.md). Through `run_shell_command`, not `!{}`.
 
 ## Hooks
 
-In `.gemini/settings.json`, key `hooks`. Read [`_hooks.md`](../_hooks.md) for what each must keep.
+In `.gemini/settings.json`, key `hooks`. What each must keep: [`_hooks.md`](../_hooks.md).
 
 | Gemini event (matcher) | Hooks |
 |---|---|
@@ -77,7 +78,7 @@ In `.gemini/settings.json`, key `hooks`. Read [`_hooks.md`](../_hooks.md) for wh
 | `SessionEnd` | `update-session-log` |
 | `Notification` | `notify` |
 | `PreCompress` | `precompact-handoff` |
-| by hand | `readers-gate`: `python3 .claude/scripts/card-file.py team --base=<base>` before the report names who reads the change |
+| by hand | `readers-gate` |
 | not copied | `record-edit`, `card-record-gate`, `questions-gate`, `persist-verdict`, `persist-review`, `judge-bash-guard` (keep the shell out of a judge's `tools`) |
 
 - To block: `decision: "deny"` with `reason`, or exit 2 with the reason on stderr. There is no "ask".
@@ -92,8 +93,4 @@ In `.gemini/settings.json`, key `hooks`. Read [`_hooks.md`](../_hooks.md) for wh
 
 ## Idempotency
 
-A second run changes nothing. In `GEMINI.md` the setup's lines are replaced and the person's kept; in `settings.json` only the setup's hook entries.
-
-## Also
-
-`/task`, `/delegate`, `/recall` and the big sweeps: [`_orchestration-sync.md`](../_orchestration-sync.md), through `run_shell_command`, not `!{}`.
+In `GEMINI.md` the setup's lines are replaced and the person's kept; in `settings.json` only the setup's hook entries.

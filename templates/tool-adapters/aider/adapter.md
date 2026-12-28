@@ -2,15 +2,13 @@
 
 Docs read: 2026-12-28 · https://aider.chat/docs/git.html · https://aider.chat/docs/config/aider_conf.html · https://aider.chat/docs/usage/lint-test.html · https://aider.chat/docs/config/options.html
 
-It has one config file and one rules file. It has no commands, agents, skills or hooks: only a lint and a test command that run after an edit, and the project's git hooks.
+No commands, agents, skills or hooks: only a lint and a test command that run after an edit, and the project's git hooks.
 
 ## Target files
 
 | File | Who writes it |
 |---|---|
-| `.aider.conf.yml` | you |
-| `CONVENTIONS.md` | you |
-| `.aiderignore` | you |
+| `.aider.conf.yml`, `CONVENTIONS.md`, `.aiderignore` | you |
 | `AGENTS.md` | the [`codex`](../codex/adapter.md) page |
 
 ## File formats
@@ -34,7 +32,7 @@ lint-cmd: "<the project's lint command>"
 test-cmd: ".claude/hooks/test-lane.sh run '<the project's test command>'"
 ```
 
-- Files under `read:` load in every session and cannot be edited there. Keep the list short.
+- Files under `read:` load in every session and cannot be edited there.
 - `lint-cmd` gets the edited files after every edit. Non-zero means an error to fix, so wrap a formatter to run again when it fails. `test-cmd` runs by itself only with `auto-test`.
 - The model is the person's choice, in LiteLLM names (`anthropic/…`, `openai/…`, `moonshot/…`). A model on the person's own machine: `docs/AIDER-LOCAL-MODEL.md` in Refract.
 
@@ -65,23 +63,24 @@ Before you say done: `python3 .claude/scripts/gate-check.py --local`; fix every 
 <!-- GENERATOR END -->
 ```
 
-The names stay here, and only here, because Aider has no folder it looks in by itself. `audit-adapter-coverage.sh` counts each one.
+The names stay here, and only here: Aider looks in no folder by itself. `audit-adapter-coverage.sh` counts each one.
 
 ## Full artifact translation
 
-- **Commands, agents, skills**: named in `CONVENTIONS.md`, as above. Never copy their text in. Where the repo will lose `.claude/`, first copy the ones the person needs to `ai/procedures/`, and point there.
-- **Rules**: the ones that matter every time are in `AGENTS.md`. Aider has no rules by path.
+- **Commands, agents, skills**: named in `CONVENTIONS.md`, never their text. Where the repo will lose `.claude/`, first copy the ones the person needs to `ai/procedures/`, and point there.
+- **Rules**: the ones that matter every time are in `AGENTS.md`. None by path.
 - **Side by side**: not in a session. `scripts/<command>-parallel.sh` starts one Aider per row.
+- **`/task`, `/delegate`, `/recall`, the big sweeps**: [`_orchestration-sync.md`](../_orchestration-sync.md). Aider cannot start `/delegate` or `/recall` itself: the person runs the script in a terminal.
 
 ## Hooks
 
-Aider has no events, so nothing can stop an edit or a command before it happens. What each does: [`_hooks.md`](../_hooks.md).
+No events, so nothing can stop an edit or a command before it happens. What each does: [`_hooks.md`](../_hooks.md).
 
 | Where it goes | Hooks |
 |---|---|
 | `lint-cmd`, `test-cmd` | `post-edit-check`, `format-on-save`, `auto-test`, `test-lane` |
 | `.husky/pre-commit` | `pre-edit-guard`, `secret-scan`, `module-boundaries` (on the staged diff), `test-lock` (`lock-acceptance.sh --check <run>`), `verify-gate`, and `inject-blast-radius` as `build-graph.py --who-breaks` on the staged files |
-| by hand | `readers-gate`: `python3 .claude/scripts/card-file.py team --base=<base>` before the report names who reads the change |
+| by hand | `readers-gate` |
 | `.husky/pre-push` | `guard-irreversible`, for a release tag: ask the person |
 | a line in § Driver-dependent safety | `guard-destructive` and `guard-irreversible`: print the command, the person runs it. `inject-blast-radius`: rule 6 of the block in `AGENTS.md`, before the edit. `precompact-handoff` |
 | a line in § Session | `session-start`, `update-session-log` |
@@ -91,8 +90,4 @@ Aider has no events, so nothing can stop an edit or a command before it happens.
 
 ## Idempotency
 
-A second run changes nothing. In `CONVENTIONS.md`, above `<!-- GENERATOR END -->` is ours; below it is the person's. In `.aider.conf.yml` and `.aiderignore`, keep every line the person added.
-
-## Also
-
-`/task`, `/delegate`, `/recall` and the big sweeps: [`_orchestration-sync.md`](../_orchestration-sync.md). Aider cannot start `/delegate` or `/recall` itself: the person runs the script in a terminal.
+In `CONVENTIONS.md`, above `<!-- GENERATOR END -->` is ours, below it the person's. In the other two, keep every line the person added.

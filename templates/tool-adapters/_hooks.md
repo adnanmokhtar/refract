@@ -1,26 +1,24 @@
 # The hooks, and what a copy of each must keep
 
-One row per hook wired in `.claude/settings.json`. Each tool's page § Hooks names the event; this page says what the hook does. Open it when you write a tool's hooks.
+One row per hook wired in `.claude/settings.json`. Each tool's page § Hooks names the event.
 
 ## Writing the wrapper
 
-The scripts in `.claude/hooks/` read Claude Code's JSON on stdin and answer in its format. Every other tool sends other field names. So each hook gets a small wrapper:
+The scripts in `.claude/hooks/` read Claude Code's JSON on stdin and answer in its format; every other tool sends other field names. So each hook gets a small wrapper:
 
 1. Read the tool's JSON. Pass on the command, or the file path **and the new text**, in Claude Code's field names (`tool_input.command`, `tool_input.file_path`, `tool_input.content` or `new_string`).
 2. Run the script. Exit 2 means block; the reason is on stderr.
 3. Answer in the tool's own way to block, or to add text.
 4. Check the time unit (seconds or milliseconds).
 
-Copy the scripts into the tool's own folder when the repo may lose `.claude/`. Then fire each hook once with a payload that must be blocked. A hook that fires and changes nothing is worse than a gap that is written down.
-
-Never wire a text-only hook to an event whose output the tool throws away.
+The repo may lose `.claude/`: copy the scripts into the tool's own folder. Then fire each hook once with a payload that must be blocked. Never wire a text-only hook to an event whose output the tool throws away: a gap written down is better than a hook that does nothing.
 
 ## The rows
 
 | Hook | What it does | Keep in a copy | If the tool cannot |
 |---|---|---|---|
 | `guard-destructive` | blocks destructive shell commands | the block | the person approves shell commands |
-| `guard-irreversible` | an irreversible step on shared systems (infrastructure apply or destroy, cluster changes, production deploy, migration on a non-local database, release tag) waits for a person | plan, diff, dry-run and local steps pass | the person runs these steps |
+| `guard-irreversible` | infrastructure apply or destroy, cluster changes, production deploy, migration on a non-local database and release tag wait for a person | plan, diff, dry-run and local steps pass | the person runs these steps |
 | `pre-edit-guard` | blocks writes to `.env`, lock files, generated files | the block | `.husky/pre-commit` |
 | `secret-scan` | blocks a write that adds a secret | the new text, not the path | gitleaks in `.husky/pre-commit` |
 | `module-boundaries` | refuses an import across a boundary in `ai/modules.md` | the new text, not the file on disk | `.husky/pre-commit` |
@@ -32,7 +30,7 @@ Never wire a text-only hook to an event whose output the tool throws away.
 | `record-edit` | notes files edited in another git worktree, by Claude Code session | not needed outside Claude Code | nothing |
 | `inject-path-rules` | shows the scoped rule for the edited path | not needed where the tool scopes rules by path | write the rule as a general one and say so |
 | `inject-blast-radius` | shows who imports the edited file | per edit; useless at session start | rule 6 of the block in `AGENTS.md`: the agent runs the command |
-| `readers-gate` | when the work ends, asks once for the specialist of a money, access or schema change nobody sent (`card-file.py unread`) | the block, with the reader and its files | run `card-file.py team` before the report |
+| `readers-gate` | when the work ends, asks once for the specialist of a money, access or schema change nobody sent (`card-file.py unread`) | the block, with the reader and its files | run `python3 .claude/scripts/card-file.py team --base=<base>` before the report: it names who reads the change |
 | `verify-gate` | runs `.claude/scripts/gate-check.py --local` when the work ends, blocks on a FAIL | the block, with the FAIL lines | `.husky/pre-commit` and CI run it |
 | `judge-bash-guard` | a judge agent may test and read, not write | only where the payload names the agent | say it is not enforced |
 | `artifact-ownership` | one writer per file of a delivery run | rules for the main session always; per role only where the payload names the agent | say it is not enforced |
@@ -44,6 +42,6 @@ Never wire a text-only hook to an event whose output the tool throws away.
 | `update-session-log` | adds a line to `ai/dynamic/session-log.md` | nothing blocks | skip |
 | `notify` | desktop notice when the agent waits | nothing blocks | skip |
 
-`recall-inject` has its own page: [`_memory-recall-coverage.md`](_memory-recall-coverage.md). Text added at prompt time works in fewer tools than blocking does.
+`recall-inject`: [`_memory-recall-coverage.md`](_memory-recall-coverage.md).
 
 Whatever the tool: CI runs `gate-check.py`, and a gap is one line under "Driver-dependent safety" in the tool's main file.

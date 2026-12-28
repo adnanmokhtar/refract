@@ -1,10 +1,10 @@
 ---
-purpose: What /optimize needs only sometimes, which is the files a fixing run writes and their checker, the plan handoff, a run over several days, and the record of a card from /task. The command's page names the one section to open.
+purpose: What /optimize needs only sometimes, the files a fixing run writes and their checker, the plan handoff, a run over several days, the record of a card from /task. The command names the section to open.
 ---
 
 # /optimize: the rare cases
 
-Read the section the page named, and no other.
+Read only the section the command named.
 
 ## Files
 

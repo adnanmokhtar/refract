@@ -11,9 +11,9 @@ hard-rule: HALT + RETRY, not "report and continue"
 
 # Phase 5: verify
 
-A failed check is fixed and run again. After its last retry it is a **HALT** that names the files. It is never a line in a report that says "done".
+A failed check is fixed and run again. After its last retry it is a **HALT** that names the files, never a line in a report that says "done".
 
-Order: 5.0, 5.1, audit, 5.2, 5.3, 5.3.5, 5.3.6, adapters, audit again, checklist, 5.5 (REFINE), 5.6, 5.7 (REFRESH), report.
+Order: 5.0, 5.1, audit, 5.2, 5.3, 5.3.5, 5.3.6, adapters, audit again, 5.4, checklist (`phase-5-checklist.md`), 5.4b, 5.5 (REFINE: `phase-5.5-quality.md`), 5.6, 5.7 (REFRESH), report.
 
 ## 5.0 and 5.1
 
@@ -33,9 +33,8 @@ Add `--lightweight` when the run was, and `--no-adapters` when the adapters are 
 
 ## 5.2 The files agree with each other
 
-- Every file, command, agent and skill a generated file names exists. `check-installed-refs.py` lists the ones that do not.
-- One thing has one name in every file.
-- No rule says the opposite of a pattern or of `ai/conventions.md`. Fix the one the code disproves.
+- Every file, command, agent and skill a generated file names exists (`check-installed-refs.py` lists the others).
+- One thing has one name in every file, and no rule says the opposite of a pattern or of `ai/conventions.md`. Fix the one the code disproves.
 - `members` has 2 or more entries: `_extracted-codebase.md` has one entry and one census bucket for each. One bucket for all is an error: go back to Phase 2.
 - More than 5 agents on the costliest model: warn about the price.
 - Every file this run wrote is in the report.
@@ -86,13 +85,13 @@ In every file this run wrote:
 - each framework it speaks of as ours is in the detected stack;
 - no line matches a pattern in `~/.claude/templates/leak-markers.txt` (one regex per line, `grep -E`).
 
-A hit: write that file again from this repo's extraction. A second hit: **HALT**, name the file and the word. Another client's name in this repo is a leak of data, not a style fault.
+A hit: write that file again from this repo's extraction. A second hit: **HALT**, name the file and the word: another client's name here is a leak of data.
 
 ## 5.3.6 The core `ai/` files are filled, in every mode
 
 `architecture`, `stack`, `modules`, `status`, `conventions`, `business-domain`, `_convention-cheatsheet`. The audit's C2i fails one that is missing, equal to the shipped template, or still holds template tokens. Write it from the code (`phase-4-templates.md` § 4.7). After two tries: **HALT**.
 
-`project-goals`, `users-and-personas`, `roadmap`, `business-model` and `competitive-context` may hold `_UNKNOWN_`: only a person knows those. Never invent them.
+`project-goals`, `users-and-personas`, `roadmap`, `business-model` and `competitive-context` may hold `_UNKNOWN_`: only a person knows those.
 
 ## Adapters, then the audit again
 
@@ -104,18 +103,10 @@ A hit: write that file again from this repo's extraction. A second hit: **HALT**
 
 Every JSON file this run wrote parses: `python3 -m json.tool <file>`. No script checks them against a schema yet. The report says "Schema validation: skipped (not implemented)", never "passed".
 
-## Checklist
-
-`phase-5-checklist.md`: what no script checks.
-
 ## 5.4b Score and telemetry
 
 - Put the score in `ai/_session-digest.md` under `## Setup health`, with the date. Formula: `templates/capabilities/2-health-telemetry.md` § 2.1.
 - Add the run's lines to `ai/_setup-history.md` and `.claude/_telemetry.jsonl` (`templates/observability.md`).
-
-## 5.5 REFINE
-
-`phase-5.5-quality.md`.
 
 ## 5.6 Versions
 
@@ -129,7 +120,7 @@ Compare the profile's stamps with each pack's `_version.json`. List what is behi
 
 ## Report
 
-Short. Leave a line out when it has nothing to say.
+Leave a line out when it has nothing to say.
 
 ```
 Setup: <CREATE | ENHANCE | REFRESH | REFINE | UPGRADE>, <single | workspace of N>, audit exit <n>
