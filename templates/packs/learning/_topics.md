@@ -93,11 +93,6 @@ Schema: `~/.claude/templates/packs/backend/_topics.md`. These files ship the sam
   extracts_from: every Phase-4-generated artifact + _extracted-codebase.md + _refine-extract.md
   fallback: skills/compute-anchor-density/SKILL.md
 
-- name: setup-quality-scoring
-  kind: ai-pattern
-  triggers: { refine_mode: true }
-  fallback: ai-patterns/setup-quality-scoring.md
-
 - name: apply-pack-adaptation
   kind: skill
   triggers: { always: true }

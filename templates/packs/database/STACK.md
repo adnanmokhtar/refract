@@ -5,7 +5,7 @@ PostgreSQL, MySQL or MariaDB, SQLite or MongoDB; migrations kept as code. Anothe
 | Question | File |
 |---|---|
 | Engine facts by version | `references/postgres.md`, `mysql.md`, `mongodb.md` |
-| What my ORM does with loads, limits, indexes, types, transactions, pools and migration wrapping | `skills/n-plus-one-scan/references/<stack>.md`: MikroORM, TypeORM, Prisma, Sequelize, SQL in Node (pg, mysql2, Knex, Drizzle), Mongoose, Django, SQLAlchemy, Rails, Laravel, Spring JPA, Go, EF Core, Ecto, GraphQL |
+| What my ORM does with loads, limits, indexes, types, transactions, pools and migration wrapping | `skills/n-plus-one-scan/references/<stack>.md`: MikroORM, TypeORM, Prisma, Sequelize, SQL in Node (pg, mysql2, Knex, Drizzle), Mongoose, Django, SQLAlchemy, Rails, Laravel, Spring JPA, Go, EF Core, GraphQL with Ecto |
 | Server, pooler and linter facts for the detectors | `skills/n-plus-one-scan/references/engines.md` |
 | What does this `ALTER` lock | `skills/migration-safety/references/postgres-ddl.md`, `mysql-ddl.md` |
 | How is a rehearsal run | `skills/migration-rehearsal/references/postgres.md`, `mysql.md` |

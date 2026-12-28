@@ -22,7 +22,7 @@
     },
     {
       "title": "Security",
-      "description": "OWASP-aligned detectors — injection, XSS, SSRF, file access, logic races, data exposure, SAST, IaC and CI pipelines as attack surface, secrets in history, dependency advisories, the on-device mobile lane, LLM trust boundaries and MCP servers — plus STRIDE threat modelling.",
+      "description": "OWASP-aligned detectors — injection, XSS, SSRF, file access, logic races, data exposure, SAST, IaC and CI pipelines as attack surface, secrets in history, dependency advisories, the on-device mobile lane, LLM trust boundaries and MCP servers.",
       "skills": [
         "ci-security-scan",
         "data-exposure-scan",
@@ -37,7 +37,6 @@
         "sast-scan",
         "secret-scan-method",
         "ssrf-scan",
-        "threat-model-method",
         "xss-scan"
       ]
     },
@@ -138,7 +137,7 @@
         "env-diff",
         "http-contract-scan",
         "job-lifecycle-scan",
-        "log-tail-method",
+        "log-tail",
         "module-scaffold",
         "state-transition-scan",
         "validation-boundary-scan",

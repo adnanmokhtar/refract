@@ -60,7 +60,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   extracts_from: _extracted-codebase.md § Conventions + § "Anti-patterns" + dynamic/feedback-learned.md
   sections: [must, must_not, should]
   mirror_existing: true
-  fallback: _examples/quality-principles.md
+  fallback: rules/quality-principles.md   # source-as-fallback
 
 - name: engineering-principles
   kind: rule
@@ -90,7 +90,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: review-changes
   kind: command
   triggers: { vcs_detected: true }
-  fallback: _examples/review-changes.md
+  fallback: commands/review-changes.md   # source-as-fallback
 
 - name: pre-commit
   kind: command

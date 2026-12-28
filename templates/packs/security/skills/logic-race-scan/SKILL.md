@@ -12,7 +12,7 @@ Every line is correct, and the gap between two of them loses money, stock, a lim
 
 **Small target (about 60 files or fewer): read every file whole and put each class to it.** Larger: `bash <this skill's base directory>/scripts/logic-race-scan.sh <root>`; its groups are numbered apart from the classes: 2 and 3 → §1, §3, §13 · 4 → §2 · 5 → §3 · 6 → §4 · 7 → §5 · 8 → §5, §6 · 10 → §7 · 11 → §8 · 12 → §9 · 13 → §15 · 14 → §11, §10 · 15 → §12 · 16 → §13, §14. Group 1 ranks the files, 9 is what already protects 7, 8 and 10. `NOT-RUN` was not searched. No Bash: search by hand and mark the class `checked (manual)`. Too long to answer line by line: take 1, then 7, 8 and 10 minus 9, and report the rest as `live, unreviewed (n)`.
 
-Read the ORM and its version from the lockfile, then its file: [`node`](references/node.md), [`python`](references/python.md), [`go`](references/go.md), [`jvm`](references/jvm.md), [`ruby`](references/ruby.md), [`php`](references/php.md). The wrong ORM makes every safe site look like a race.
+Read the ORM and its version from the lockfile, then its file: [`node`](references/node.md), [`python`](references/python.md), [`jvm`](references/jvm.md), Go, Laravel and Rails [`other-servers`](references/other-servers.md). The wrong ORM makes every safe site look like a race.
 
 For each candidate **state the invariant in one business sentence**; none to state → not this skill's. Then find where it is enforced:
 - nowhere, or only in the client → finding;

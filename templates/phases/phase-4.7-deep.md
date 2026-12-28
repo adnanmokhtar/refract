@@ -20,7 +20,7 @@ Skip it when every section of `_refine-extract.md` is WEAK. Skip a row below whe
 | `ai/conventions.md` | Conventions (emergent); contested ones below |
 | `ai/business-flows.md` | Flows: steps with `file:line`, side effects, error paths, idempotency, transaction. A flow that is not listed is a new entry |
 | `ai/patterns/parallel-io.md` | Hot paths that await one by one |
-| `ai/failures/_index.md` | Failure history: one `### <YYYY-MM-DD> — <theme>` each, in the index's own `## Format per entry` |
+| `ai/failures/_index.md` | Failure history: one `### <YYYY-MM-DD> — <theme>` each, in the index's own `## Format per entry`. A theme with `fact_page:` is skipped: its line is on that page |
 | `ai/runbooks/<flow>.md` | Flows, only with `--include-runbooks` |
 
 - A failure is an entry in the index, never its own file: nothing reads one. A theme already there stays. No index: create it from the baseline first.

@@ -26,7 +26,7 @@ From the ask, the spec and `CLAUDE.md`: multi-tenant, payment, webhook, AI, real
 
 ### Step 1: Signal reads
 
-Only what applies, in `ai/patterns/`. Tenant: `multi-tenancy.md`, `tenant-isolation.md`. Payment: `idempotency.md` and the payment domain's rule `payment-idempotency.md`. Webhook: `webhook-flow.md`. Cross-service: `outbox.md`, `saga.md`, `circuit-breaker.md`, `api-versioning.md`. Events: `event-sourcing.md`, `cqrs.md`. New tables, heavy reads: `migrations.md`, `indexing-strategy.md`, `caching-strategy.md`, `table-partitioning.md`, `sharding-partitioning.md`. AI: `prompt-builder.md`, `ai-cost-tracking.md`. Login, access: `auth-flow.md`, `zero-trust.md`. Signals to emit: `structured-logging.md`, `metrics.md`, `tracing.md`. Deploy: `zero-downtime-deploys.md`.
+Only what applies, in `ai/patterns/`. Tenant: `multi-tenancy.md`, `tenant-isolation.md`. Payment: `idempotency.md` and the payment domain's rule `payment-idempotency.md`. Webhook: `webhook-flow.md`. Cross-service: `outbox.md`, `saga.md`, `circuit-breaker.md`, `api-versioning.md`. Events: `event-sourcing.md`, `cqrs.md`. New tables, heavy reads: `migrations.md`, `indexing-strategy.md`, `caching-strategy.md`, `table-partitioning.md`, `sharding-partitioning.md`. AI: `prompt-builder.md`, `ai-cost-tracking.md`. Login, access: `auth-flow.md`. Signals to emit: `structured-logging.md`, `metrics.md`, `tracing.md`. Deploy: `zero-downtime-deploys.md`.
 
 ### Step 2: Binding constraints
 

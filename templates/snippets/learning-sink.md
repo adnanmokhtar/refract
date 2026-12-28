@@ -24,6 +24,7 @@ Every observation lands in exactly one sink. `/learn-from-task` **writes** only 
 
 ## Other writers
 
+- **A fact of this project the code does not show** goes on the field's `.claude/skills/<field>-facts/SKILL.md`, by the rules of `extract-field-facts`, at once and in no sink: it needs no second sighting and no promotion.
 - **`/eval`** appends one `RAW` observation to `learnings.md` per FAIL or REGRESS, naming the guard the AI broke. It promotes nothing. Its history is `ai/evals/_scorecard.md`, which is no sink.
 - **Review dismissals** go to `ai/dynamic/review-dismissals.jsonl`, no sink either and never edited by hand: refuted by the verifier (`persist-verdict.sh`), or dismissed by a person as
   `accepted-risk` / `false-positive` (`.claude/scripts/review-dismissals.py dismiss`, which `test-lock.sh` asks you to approve). `review-dismissals.py propose --write` derives

@@ -10,7 +10,7 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 A status graph lives in three places: the list of states, the allowed moves, and the writes. Reading one hides the fault; this puts them side by side.
 
-**Run** from the repo root: `OUT=<folder outside the repo> bash <this skill's folder>/scripts/lifecycle-scan.sh <server root>...`. Group N feeds §N; a hit is a candidate. Exit 3 and `BLOCKED` mean not searched, never "none found". It also runs `scripts/status-graph.py`, which writes `$OUT/graph/` (`states.tsv`, `edges.tsv`, `writes.tsv`, `report.txt`); if that did not build, §1 to §3 are `blocked`. Its `ambiguous` and `implied` writes and `undetermined` traps are to be read, never counted. What it reads in each language: `references/typescript.md`, `references/python.md`, `references/ruby.md`, `references/php.md`, `references/jvm.md`, `references/go.md`, `references/sql.md`; a shape not listed there is read by hand.
+**Run** from the repo root: `OUT=<folder outside the repo> bash <this skill's folder>/scripts/lifecycle-scan.sh <server root>...`. Group N feeds §N; a hit is a candidate. Exit 3 and `BLOCKED` mean not searched, never "none found". It also runs `scripts/status-graph.py`, which writes `$OUT/graph/` (`states.tsv`, `edges.tsv`, `writes.tsv`, `report.txt`); if that did not build, §1 to §3 are `blocked`. Its `ambiguous` and `implied` writes and `undetermined` traps are to be read, never counted. What it reads in each language is listed at the top of that script; a shape not listed there is read by hand.
 
 Up to about 60 files, or no Bash: read them whole and make the table yourself, per machine: state · who writes it · guard on the write · moves out · final or not.
 

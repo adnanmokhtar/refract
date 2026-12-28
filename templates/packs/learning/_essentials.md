@@ -15,8 +15,6 @@ refine_mode_skills:
   - extract-hotpaths
   - extract-failures-from-history
   - compute-anchor-density
-refine_mode_patterns:
-  - setup-quality-scoring
 ---
 
 # Learning: essentials

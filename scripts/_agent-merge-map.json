@@ -2625,6 +2625,41 @@
     "c18919bd3719a4c68e3bf4a395c9728178078ea7",
     "d46c94a0c1742e84a0eef2388fad6a87773f0925"
    ]
+  },
+  {
+   "old_name": "threat-model-method",
+   "old_path": "templates/packs/security/skills/threat-model-method/SKILL.md",
+   "to": "threat-model",
+   "to_kind": "command",
+   "to_home": "security",
+   "at": "the page itself",
+   "status": "merged",
+   "reason": "the method was read only by the command that saves its result",
+   "known_blobs": [
+    "aea0e798833938eb699f3f1a7fef4481378bad96",
+    "5dad2bb9bdf16b6d56cc902e123e33a4480f31c6",
+    "8e46d7403527c537ea59aa05be9121e4d0af29dd",
+    "44aa19ad74717d3379fd04b4368b5c883af4fa8f",
+    "a265b0f7f9a0bd8b40345a112741232d85c4339a"
+   ]
+  },
+  {
+   "old_name": "log-tail-method",
+   "old_path": "templates/packs/backend/skills/log-tail-method/SKILL.md",
+   "to": "log-tail",
+   "to_kind": "skill",
+   "to_home": "backend",
+   "at": "the same skill, under the name people type",
+   "status": "merged",
+   "reason": "the /log-tail command only passed its words to this skill",
+   "known_blobs": [
+    "912fa4dbe146984ead50d755e0984fbfb90c3fcd",
+    "aaa821181c09e60a3ba5394c24392596f432225c",
+    "1f75b600d0cac3fdfd156f411d0753fcc8e22a04",
+    "ceef72b717226f1937916dfc759a21de90776b2e",
+    "4fed289ab61014a2bc6721225dfbd77cba0d85ce",
+    "ee231dcb7ba1a78eec94e4ceb4e0e8893cbad418"
+   ]
   }
  ]
 }

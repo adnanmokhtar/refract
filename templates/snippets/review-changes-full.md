@@ -35,7 +35,7 @@ Then the domains. For each one marked applied in `.claude/_domain-coverage-repor
 
 Each brief names the `ai/patterns/` file of its area when the project has it: `api-contract`, `error-handling`,
 `api-versioning`; `indexing-strategy`, `migrations`, `zero-downtime-deploys`; `rendering-strategy`, `design-systems`; `i18n`, `rtl`;
-`auth-flow`, `zero-trust`; `test-strategy`, `test-doubles`; `prompt-builder`, `ai-cost-tracking`; `webhook-flow`, `saga`, `outbox`,
+`auth-flow`; `test-strategy`, `test-doubles`; `prompt-builder`, `ai-cost-tracking`; `webhook-flow`, `saga`, `outbox`,
 `idempotency`; `structured-logging`, `metrics`, `tracing`. One that is absent is named `not installed`.
 
 Every detector whose signal the page lists runs, whatever the size. An outbound call is also asked for a timeout, a bounded retry, a

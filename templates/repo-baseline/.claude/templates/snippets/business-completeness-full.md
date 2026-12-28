@@ -13,10 +13,8 @@ What `.claude/rules/business-completeness.md` leaves out: who proves each rule, 
 | Money, tax, ledger, report | `pricing-rule-scan`, `tax-invoice-scan`, `ledger-scan`, `report-scan` | each one's coverage block; a bare "clean" is not a result |
 | An action a user takes forward | `check-business-coverage` | the pairs: inverse, resend, status and exit for each, or a written exemption |
 
-By reading: status shown while an async operation runs, a way on from every error, an action in every empty state, an end to every flow across people, funnel events, an audit log, the denied path per role.
-
 - This pack owns the money RULE. The arithmetic, the column type, the wire value and a race on a balance belong to code-quality, database, backend and security when installed (`governance/ownership.json`).
-- An exemption is argued only after reading `ai-patterns/missing-counterparts.md § What half-cycles actually cost`.
+- An exemption is argued only after reading `ai/patterns/missing-counterparts.md § What half-cycles actually cost`.
 - A lift from button copy is measured on this product, never taken from elsewhere.
 
 ## Enforcement

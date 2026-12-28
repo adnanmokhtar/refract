@@ -23,7 +23,7 @@ Up to about 60 files, or no Bash: read them whole and make the table yourself: r
 | 5 | CY-5 high | Can a person not delete the account, or not take the data in a machine-readable form, themselves or by a request with a time limit? Cite GDPR Art. 17 and 20 when the EU is served; country unknown: Unconfirmed. |
 | 6 | CY-6 medium | Does an expired or used link, or a declined card, leave no next step? |
 
-How an undo looks by stack: `references/typescript.md`, `references/python.md`, `references/ruby.md`, `references/php.md`, `references/jvm-go-dotnet.md`; mail and payment services: `references/providers.md`.
+A Django `ModelViewSet` gives create *and* destroy unless `http_method_names` or the mixins drop one; in Rails and Laravel the `only` list of `resources` says which half exists. The Stripe Customer Portal or a store's subscription page is an undo when the app links to it. Some mail services add `List-Unsubscribe` themselves: read their docs or a captured message.
 
 ## Prove, report
 

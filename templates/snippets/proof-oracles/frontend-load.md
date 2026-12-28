@@ -16,10 +16,10 @@ Measure a **production build**, never a dev server, on mobile (Lighthouse defaul
 and `maxNumericValue` from `ai/runtime/perf-budgets.md`; with no budget, declaring one is the first finding. An insight asserts
 `["error", { "minScore": 1 }]`.
 
-**Read the Lighthouse version before choosing an id**, and print the version and id beside the result. `@lhci/cli` 0.15.1 (still the
-latest release) bundles Lighthouse 12.6.1, which has both id families. Lighthouse 13 (13.5.0, 2026-09-18) removed the ids of the
-middle column except `layout-shifts` and the metrics, so a standalone `npx lighthouse` 13 has only the insights. Assert the insight
-id where both exist: it survives the upgrade.
+**Read the Lighthouse version before choosing an id**, and print the version and id beside the result. `@lhci/cli` 0.15.x bundles
+Lighthouse 12.6.1, which has both id families; 0.16 and later (0.18.0 needs Node 22.19) and a standalone `npx lighthouse` hold 13,
+which removed the ids of the middle column except `layout-shifts` and the metrics. Assert the insight id where both exist: it
+survives the upgrade.
 
 | Area | Lighthouse 12 id | Lighthouse 13 id (also present in 12.6.1) |
 |---|---|---|

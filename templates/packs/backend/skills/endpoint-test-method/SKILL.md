@@ -58,4 +58,4 @@ Commands: <each curl>
 Verdict: PASS | FAIL | LEAK
 ```
 
-An edit that does not show in the answer: the server is old; restart it before you judge. A 500 with no body: `log-tail-method` with the request's id. Development settings that skip a guard do not excuse case 4.
+An edit that does not show in the answer: the server is old; restart it before you judge. A 500 with no body: `log-tail` with the request's id. Development settings that skip a guard do not excuse case 4.

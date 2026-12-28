@@ -187,7 +187,7 @@ path or a plain-English description of the area you mean.
 | `/merge-to <target> [<PRs>]` | Merge open PRs into the branch you name, after checking what they break together — migration order, conflicts, the tests the incoming diff reaches, an overlap review. Typed by a person only. |
 | `/review-workflow` | How the work itself went since the last review: where the time goes, what is refused or goes red again and again, rules read late, faults found only after the code. Then it fixes the way of working and keeps the numbers. |
 
-Another 171 commands ship inside the packs and install per-project when their pack is selected.
+Another 170 commands ship inside the packs and install per-project when their pack is selected.
 
 **Six global commands and 29 pack commands support `--plan`**: plan on a strong model, build on a
 cheap one.
@@ -294,7 +294,7 @@ re-verify rather than silently shipping a broken translation.
 | **24 packs** | Role-based knowledge tracks, not framework tracks |
 | **100 agents** | Specialised reviewers and architects |
 | **230 skills** | Reusable procedures, as `<name>/SKILL.md` |
-| **189 commands** | 18 global + 171 pack-level |
+| **188 commands** | 18 global + 170 pack-level |
 | **35 domains** | auth, payment, multi-tenant, real-time, search, ledger, … |
 | **12 adapters** | One per supported tool |
 | **164 scripts** | Validators, linters, sync, search and audit tooling |

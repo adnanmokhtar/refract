@@ -21,14 +21,14 @@ output:
   returns:  '## Output'
   writes:   none
   persisted_by: caller          # /fix-bug carries the cause into its fix and test steps
-skills:     [log-tail-method, debug-tenant, env-diff]
+skills:     [log-tail, debug-tenant, env-diff]
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT   # cause not found → INCOMPLETE with what was ruled out
 next:       /fix-bug applies the plan · /backend-fix for sibling rows · @api-architect when the shape is the cause · @websocket-engineer for a connection
 ```
 
 ## Find the cause
 
-Read the evidence whole before a theory: the log from entry to failure (`log-tail-method correlation:<id>`), the odd span, **the rows as they were then**, not as they are after retries; the `.claude/skills/<field>-facts/SKILL.md` of the field, when it exists. Then the path from entry to storage, and `git log` of those files.
+Read the evidence whole before a theory: the log from entry to failure (`log-tail correlation:<id>`), the odd span, **the rows as they were then**, not as they are after retries; the `.claude/skills/<field>-facts/SKILL.md` of the field, when it exists. Then the path from entry to storage, and `git log` of those files.
 
 **Clear these four before walking the layers.** None needs the application code; no fix plan while one that fits the symptom is not run:
 

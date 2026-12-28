@@ -18,7 +18,8 @@ Lanes, declarations: TS/JS `enum XStatus {}`, `type XStatus = 'a' | 'b'`, `const
   `class XStatus(TextChoices|Enum|StrEnum…)`; Rails `enum status: {…}` / `enum :status, […]`, AASM
   `state :x`; PHP `enum XStatus: string { case A = 'a'; }`, spatie state classes; Java / Kotlin / C#
   `enum XStatus { A, B }`; Go `type XStatus string` + typed consts; SQL `create type x_status as enum`,
-  `check (status in (...))`, column `default 'x'` (also inside migration code strings).
+  `check (status in (...))`, column `default 'x'` (also inside migration code strings). First state: a class
+  property's value, `@Property|@Column|@Enum({ default })`, `models.CharField(default=…)`.
 Lanes, declared edges: transition tables (`*TRANSITIONS*`, `*REVERSALS*`, `ALLOWED_*`, `NEXT_*`
   objects / dicts / hashes of lists; `[]` = declared terminal), XState `states:` blocks (`target`,
   `type: 'final'`), AASM `transitions from:/to:`, django-fsm `@transition(source=, target=)`, Python
@@ -29,7 +30,7 @@ Lanes, writes: member assignment (`x.status = `, `$x->status = `, `self.status =
   array keys in create and update payloads (`{ status: 'paid' }`, `'status' => 'paid'`, `status:
   :paid`), Python kwargs (`.update(status='paid')`), setters (`setStatus(S.PAID)`), Rails
   `update_column(:status, …)`, SQL `update <t> set status = '<s>'` (case-insensitive, multi-line,
-  its WHERE read as the guard). A key inside `where:` / `filter(` / `find…(` / a type union is a
+  its WHERE read as the guard; in `nativeUpdate(E, where, data)` the first object guards the second). A key inside `where:` / `filter(` / `find…(` / a type union is a
   predicate, not a write. Writes under migrations/ or seeds/ are kept and tagged.
 Guard: the write's own SQL WHERE, or a comparison on the status field, an `includes(x.status)`, a
   transition-table name or a `canTransition`/`assertTransition`-style call within --lookback lines

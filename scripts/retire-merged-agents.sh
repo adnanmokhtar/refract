@@ -176,7 +176,7 @@ for s in merge_map.get("skills", []):
     flat = folder + ".md"
     if s.get("status") != "merged" or glob.glob(os.path.join(templates, "packs/*/skills", name, "SKILL.md")):
         continue                                            # not merged, or another pack ships the name
-    page = "`%s`" % s["to"] if s.get("to_kind") == "skill" else "`ai/patterns/%s.md`" % s["to"]
+    page = {"skill": "`%s`", "command": "`/%s`"}.get(s.get("to_kind"), "`ai/patterns/%s.md`") % s["to"]
     go = "%s, %s" % (page, s["at"])
     for f in (folder, flat):
         if not os.path.exists(f):
