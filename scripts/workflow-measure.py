@@ -42,6 +42,8 @@ RED = re.compile(r"(?:FAIL|✗|✖|×|❯|●)[^\n\"]{0,60}?([\w.@-]+[._-](?:e2e
 SHELL_WRITE = re.compile(r">|\btee\b|sed -i|\.write\(|write_text|writeFileSync|git apply|\bpatch\b")
 SHELL_CODE = re.compile(r"(?:src|app|lib|apps|packages)/[\w./@\[\]-]+\.(?:tsx?|jsx?|vue|svelte|py|rb|go|rs|java|kt|php|cs|swift|dart|sql)\b")
 QUIET = re.compile(r"\d?>\s*(?:&\d|/dev/null)")                     # a redirect that writes no file
+PART = re.compile(r"\.claude/(agents|skills|commands)/(?:[\w-]+/)*?([\w-]+)(?:/SKILL\.md|\.md)|((?:ai/patterns|\.claude/templates)/[\w./-]+\.md)")
+TYPED = re.compile(r"<command-name>/?([\w-]+)")
 FOUND = re.compile(r"^-\s*([\w@ ,()-]+?):.*?(\d+)\s+found", re.M)
 
 
@@ -90,6 +92,38 @@ def words_of(content):
     return " ".join(p.get("text", "") for p in content or [] if isinstance(p, dict) and p.get("type") == "text")
 
 
+def parts_of(text):
+    """The installed parts a path or a command names: ("skills", "a-scan"), ("pages", "ai/patterns/b.md")."""
+    return {(kind, name) if kind else ("pages", page) for kind, name, page in PART.findall(text)}
+
+
+def installed(repo):
+    """What the project gives a session to work with: each part's page, by its kind and name. Rules load by themselves."""
+    kinds = {"agents": ".claude/agents/**/*.md", "skills": ".claude/skills/*/SKILL.md", "commands": ".claude/commands/*.md"}
+    found = {}
+    for kind, where in kinds.items():
+        for path in glob.glob(os.path.join(repo, where), recursive=True):
+            found[kind, os.path.basename(os.path.dirname(path) if kind == "skills" else path[:-3])] = path
+    for where in ("ai/patterns/*.md", ".claude/templates/**/*.md"):
+        for path in glob.glob(os.path.join(repo, where), recursive=True):
+            found["pages", os.path.relpath(path, repo)] = path
+    return {part: open(path, errors="replace").read() for part, path in found.items()}
+
+
+def not_used(texts, used):
+    """Each part no work opened, and why: a part that names it ran and passed it over, none of those ran, or nothing names it."""
+    names = {part: {w.rstrip(".") for w in re.findall(r"/?\w[\w.-]*", text)} for part, text in texts.items()}
+    why = {}
+    for part in set(texts) - set(used):
+        kind, name = part[0], os.path.basename(part[1])
+        said = {"/" + name, "/" + name + ".md"} if kind == "commands" else {name, "/" + name}
+        callers = [other for other in texts if other != part and said & names[other]]
+        ran = sorted((c for c in callers if c in used), key=lambda c: (-used[c], c))
+        why[part] = ("passed over", ran[0]) if ran else ("their caller never ran" if callers else
+                     "waiting for a person to type them" if kind == "commands" else "named by nothing", None)
+    return why
+
+
 def inside(path, trees):
     """The path from its own checkout, so a repository that lives under a folder named tmp or docs still has code."""
     return next((path[len(t):] for t in trees if path.startswith(t + "/")), path)
@@ -98,7 +132,7 @@ def inside(path, trees):
 def read_session(path, since, trees):
     """One transcript: its minutes by kind, its slow, refused and red commands, and what it opened before its code."""
     s = {"id": os.path.basename(path)[:8], "agent": "/subagents/" in path, "by": collections.Counter(),
-         "slow": [], "looks": {}, "spent": {}, "cut": set(), "stopped": set(), "refused": [], "red": set(), "before": [], "after": [], "said": [], "cards": set(), "code": None}
+         "slow": [], "looks": {}, "spent": {}, "cut": set(), "stopped": set(), "refused": [], "red": set(), "before": [], "after": [], "said": [], "cards": set(), "code": None, "opened": set(), "tooling": 0}
     calls, last = {}, None
     with open(path, errors="replace") as lines:
         for line in lines:
@@ -129,6 +163,7 @@ def read_session(path, since, trees):
             else:
                 s["by"]["nobody working"] += gap
                 text = words_of(content).strip()
+                s["opened"].update(("commands", n) for n in TYPED.findall(text))
                 if row.get("type") == "user" and text and not row.get("isMeta") and not text.startswith(("<", "Caveat:")):
                     s["said"].append(text)
             for p in results:
@@ -160,6 +195,14 @@ def read_session(path, since, trees):
                 text = target if p.get("name") != "Bash" else str(given.get("command") or "")
                 s["cards"].update(re.findall(r"ai/(?:cards|tasks)/([\w-]+)\.md", text))
                 writes = p.get("name") in ("Edit", "Write", "MultiEdit")
+                if p.get("name") in ("Agent", "Task"):
+                    s["opened"].add(("agents", str(given.get("subagent_type") or "")))
+                elif p.get("name") == "Skill":
+                    s["opened"].update((k, str(given.get("skill") or "")) for k in ("skills", "commands"))
+                elif writes:
+                    s["tooling"] += bool(parts_of(target))
+                else:
+                    s["opened"] |= {part for part in parts_of(text) if part[0] != "agents"}     # reading an agent's page runs nobody
                 wrote = writes and CODE.search(target) and not NOT_CODE.search(inside(target, trees))
                 if p.get("name") == "Bash" and not TEST.search(text):
                     loud = QUIET.sub("", text)
@@ -280,6 +323,31 @@ def main(argv):
         after.update(set(s["after"]) - set(s["before"]))
     table("Pages opened in the %d sessions that wrote code (before the first edit · only after it)" % len(built),
           ["%d · %d  %s" % (before[k], after[k], k) for k, _ in (before + after).most_common(top * 2)])
+
+    # A session that writes these pages opens them all: it is no proof that the work uses them.
+    texts, used = installed(repo), collections.Counter()
+    for s in read:
+        if s["tooling"] < 3:
+            used.update(s["opened"] & set(texts))
+    why = not_used(texts, used)
+    rows = []
+    for kind in ("agents", "skills", "commands", "pages"):
+        there = [part for part in texts if part[0] == kind]
+        idle = [part for part in there if part in why]
+        reasons = collections.Counter(why[part][0] for part in idle)
+        if there:
+            rows.append("%s: %d there, %d used, %d never%s" % (kind, len(there), len(there) - len(idle), len(idle),
+                        " (%s)" % ", ".join("%d %s" % (n, r) for r, n in reasons.most_common()) if idle else ""))
+    told = sum(len((re.search(r"^description:\s*(.+)$", text, re.M) or [""])[0]) for part, text in texts.items() if part[0] in ("skills", "commands"))
+    if told:
+        rows.append("%d characters describe the skills and commands to each session; past the tool's limit the least used show a name alone, and stay unused" % told)
+    table("There and not used", rows)
+    passed = collections.defaultdict(list)
+    for part, (reason, caller) in why.items():
+        if caller:
+            passed[caller].append(part[1])
+    table("Named by what ran, and still never opened (its caller · times it ran)", ["%s · %d: %s" % (caller[1], used[caller], ", ".join(sorted(names)[:8]) + (" and %d more" % (len(names) - 8) if len(names) > 8 else ""))
+          for caller, names in sorted(passed.items(), key=lambda x: -used[x[0]])[:top]])
 
     known = cards(repo, since)
     table("Cards: found by a reader after the code · size · time · came back",
