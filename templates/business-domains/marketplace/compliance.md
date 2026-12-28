@@ -8,8 +8,7 @@ Taking the buyer's money and paying sellers can be a licensed activity (payment 
 
 ## Knowing the seller
 
-- Identity, company registration, real owners, bank account in the same name. The provider may do the check; you still act on the result.
-- Sanctions lists at joining, on every change and on a schedule. A hit stops payouts at once. If you are the licensed party: watch for odd patterns and report within the legal days.
+- Identity, company registration, real owners, bank account in the same name. The provider may do the check; you still act on the result. A sanctions hit stops payouts at once.
 - **EU Digital Services Act**: collect and check a trader's name, address, registration and payment account **before** they sell to consumers, and show the buyer who they are. Buyers can report illegal goods, and decisions give reasons. Small firms are exempt from the trader check.
 - **US INFORM Consumers Act**: verify sellers with 200 sales and $5,000 in 12 months; show contact details from $20,000 a year.
 
@@ -23,13 +22,13 @@ Taking the buyer's money and paying sellers can be a licensed activity (payment 
 
 ## Buyer protection
 
-- Consumer withdrawal, delivery and price rules as in `ecommerce`: the EU withdrawal button also has to work for a seller's goods.
+- Rights as in `business-domains/ecommerce/compliance.md`; the EU withdrawal button also has to work for a seller's goods.
 - Say clearly if the seller is a business or a private person. Rights differ.
-- Unsafe or recalled goods: take down and tell the buyers (EU product safety rules since December 2024). Alcohol, tobacco, weapons, medicines, protected species: banned or licensed by place.
+- Unsafe or recalled goods: take down and tell the buyers (EU product safety rules since December 2024).
 
 ## Fairness to sellers
 
-EU Regulation 2019/1150 still applies; its repeal is proposed. It asks for:
+EU Regulation 2019/1150 still applied when checked; its repeal was proposed in November 2025. It asks for:
 
 - terms in plain words, 15 days' notice of changes;
 - a stated reason for a suspension, 30 days' notice before closing an account;
@@ -43,4 +42,4 @@ EU Regulation 2019/1150 still applies; its repeal is proposed. It asks for:
 
 ## Data
 
-Buyer details go to the seller only for that order. Seller identity papers and bank data are kept apart, read by few, and deleted when the anti-money-laundering period ends (five years in many countries). Orders, payouts and ledger stay for the tax period, often 6 to 10 years. See the `gdpr.md` and `pci-dss.md` overlays.
+Buyer details go to the seller only for that order. Seller identity papers and bank data are kept apart, read by few, and deleted when the anti-money-laundering period ends (five years in many countries). Orders, payouts and ledger: often 6 to 10 years. `gdpr.md` and `pci-dss.md` overlays.

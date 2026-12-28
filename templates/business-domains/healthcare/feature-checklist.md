@@ -3,66 +3,54 @@
 ## Clinician
 
 - [ ] Patient's name, birth date and allergies always in view.
-- [ ] Summary on one screen: problems, medicines, last results.
+- [ ] Problems, medicines, last results on one screen; trend of a value over time.
 - [ ] Notes with own templates; sign; addendum.
 - [ ] Prescribe with checks; cancel at the pharmacy.
-- [ ] Orders and results; "mine to look at".
-- [ ] Trend of a value over time.
-- [ ] Cover for a colleague who is away.
+- [ ] "Mine to look at"; cover for a colleague who is away.
 
-## Nurse and assistant
+## Nurse and front desk
 
-- [ ] Values quickly, with impossible ones refused and odd ones asked about.
-- [ ] Tasks and handover.
+- [ ] Values quickly, impossible ones refused and odd ones asked about.
 - [ ] Medicines given: right person, by scan.
-
-## Front desk
-
 - [ ] Search that warns of doubles.
-- [ ] Insurance check; what the patient owes.
-- [ ] Forms before the visit; consents with version.
+- [ ] Insurance check; forms before the visit; consents with version.
 
 ## Patient
 
-- [ ] Visits, results, messages, documents.
+- [ ] Visits, results, messages, documents; download and send on.
 - [ ] Carers and parents with set limits.
-- [ ] Download and send on.
 - [ ] Own language, large text, no app needed.
 
 ## Billing
 
-- [ ] Checks before sending; list of denials with dates.
-- [ ] Estimates.
+- [ ] Checks before sending; list of denials with dates; estimates.
 
 ## Safety and privacy
 
 - [ ] Record of **every look**, not only changes; the patient may ask.
 - [ ] Emergency access with review.
 - [ ] Marked parts: mental health, addiction, sexual health.
-- [ ] Screen lock that keeps the draft.
-- [ ] Staff looking at family and famous people: a report.
+- [ ] Screen lock that keeps the draft; sign-in in seconds.
+- [ ] A report of staff looking at family and famous people.
+
+## Reports
+
+- [ ] Results nobody opened, by age; orders with no result; referrals not closed.
+- [ ] Warnings overridden, by kind.
+- [ ] Denials by reason, days to payment; emergency openings not reviewed.
 
 ## Things v1s commonly miss
 
-- Results nobody opened.
-- Unit mix: kg and lb, mg and mcg.
-- Ranges for children and pregnancy.
+- Unit mix: kg and lb, mg and mcg. Ranges for children and pregnancy.
 - "Not asked" as a value.
-- A teenager's visit on the parent's bill or portal.
 - The dead: stop reminders.
 - Names changed; no fixed address; no papers; newborns without a name.
-- Corrected results.
-- Down-time.
-- Time of the event against time of typing.
-- Locum staff for one day.
-- Interpreter needed.
+- Locum staff for one day; interpreter needed.
 
 ## Things often over-built
 
-- Own medicine database or interaction rules: buy.
-- Own image viewer.
-- Notes written by AI from sound: join a supplier, keep the check by the clinician.
+- Own medicine database or interaction rules: buy. Own image viewer.
+- Notes written by AI from sound: join a supplier, keep the clinician's check.
 - Diagnosis suggestions: may make you a device maker.
 - Data from watches with nobody to read it.
-- Any form for anyone.
 - Old exchange standards nobody around you uses.

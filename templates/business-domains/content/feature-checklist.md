@@ -1,76 +1,51 @@
 # Content: feature checklist
 
-## Writer
+## Writer and editor
 
-- [ ] Saves by itself; survives a lost connection.
-- [ ] Clean paste from Word and web.
+- [ ] Saves by itself; survives a lost connection; clean paste from Word and web.
 - [ ] Preview as phone, card and mail, with a link that needs a right or ends.
-- [ ] Remarks on a passage; who is editing now.
-- [ ] Compare and restore versions.
-- [ ] Several authors; pen name.
-
-## Editor
-
+- [ ] Remarks on a passage; who is editing now; compare and restore versions.
 - [ ] What waits for me; what comes out when.
-- [ ] Schedule with zone; embargo.
-- [ ] Correction, update and retraction notes.
+- [ ] Schedule with zone; embargo; correction, update and retraction notes.
 - [ ] Order of the front page by hand.
-- [ ] Unpublish in seconds, everywhere.
+- [ ] Unpublish in seconds, everywhere, caches included.
 
 ## Assets
 
 - [ ] Search, credit, licence end, where used.
-- [ ] Description asked for; "decorative" is an answer.
-- [ ] Captions and transcripts.
+- [ ] Description asked for; "decorative" is an answer. Captions and transcripts.
 
-## Reader
+## Reader and reach
 
-- [ ] Quick page; works without scripts.
-- [ ] Search; related; author page.
-- [ ] Feed.
-- [ ] Text size, contrast, keyboard.
-- [ ] Which content is paid for.
-
-## Reach
-
+- [ ] Quick page; works without scripts; which content is paid for.
 - [ ] Title and card for sharing; canonical address; structured data.
-- [ ] Site map from published content only.
-- [ ] Redirects.
-- [ ] Language versions linked to each other.
+- [ ] Site map and feed from published content only; redirects; language versions linked.
 
 ## Mail
 
-- [ ] Confirmed sign-up with stored proof.
-- [ ] One-press unsubscribe; choice per list.
+- [ ] Confirmed sign-up with stored proof; choice per list; one-press unsubscribe.
 - [ ] Suppression list across imports.
-- [ ] Results by clicks.
 
 ## Comments and law
 
 - [ ] Queue, block, report, close.
-- [ ] Notices and objections, with dates.
+- [ ] Notices and objections, with dates; legal hold.
+
+## Reports
+
+- [ ] Returning readers beside reach; clicks, not opens; unsubscribes and complaints per issue.
+- [ ] Licences ending; queue age of comments; corrections.
 
 ## Things v1s commonly miss
 
-- Editing a live article without publishing half of it.
-- Old addresses after a title change.
-- Correction notes.
-- Feeds and APIs that show scheduled text.
-- Preview links found by search engines.
-- Zone on the schedule.
 - Writers who left but whose articles stay.
 - Images past their licence.
-- Clearing caches when something must go now.
-- Sending twice after a crash.
 - An importer for the old archive, with its links.
 
 ## Things often over-built
 
 - Writing together live, before a simple lock.
-- Any content type for anyone.
-- Ten steps of approval nobody follows.
-- An own statistics tool.
+- Any content type for anyone; ten steps of approval nobody follows.
+- An own statistics tool; an own app.
 - A finely tuned paywall before anyone pays.
-- Translation workflow with one language.
-- Recommendations by AI before "most read".
-- An own app.
+- Learned recommendations before "most read".

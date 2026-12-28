@@ -4,10 +4,9 @@ Checked 2026-12. The publisher answers for its own texts. For readers' texts it 
 
 ## Copyright
 
-- Every image and freelance text has a licence, a credit and an end date. "Found on the web" is not a licence. Embedding is not always free either.
+- "Found on the web" is not a licence. Embedding is not always free either. News agency contracts decide where, how long, and archives.
 - **US**: protection for users' uploads needs an agent registered with the Copyright Office (renew every three years), a published address, prompt removal, a counter-notice path (restore after 10 to 14 business days unless they sue) and closing the accounts of repeaters.
 - False claims happen: check that a notice is complete.
-- News agency texts and photos: contract decides where, how long, and archives.
 
 ## Advertising
 
@@ -37,18 +36,12 @@ Libel, private life, victims, minors, running trials. Rules differ by the **read
 
 ## Privacy
 
-- Trackers, ads and embeds wait for consent in Europe. California: a do-not-sell-or-share choice, and obey the browser's signal. US sites for under-13s: a parent's proven consent first. "Pay or consent" is disputed.
-- Journalism has exceptions to data rights; they differ by country. A request to erase an article goes to a person. Hiding it from search is a middle way. Comments and subscriber data have no such exception.
+- Trackers, ads and embeds wait for consent in Europe; "pay or consent" is disputed. California: a do-not-sell-or-share choice, and the browser's signal. US sites for under-13s: a parent's proven consent first.
+- Journalism has exceptions to data rights; they differ by country. A request to erase an article goes to a person; hiding it from search is a middle way. Comments and subscriber data have no such exception.
 - Unmasking a source by logs is a real danger: keep few.
 
-## Access
+## Access and selling
 
-WCAG 2.2 AA as the target. EU law since June 2025 covers e-books, online sales and services around broadcasts; subscriptions sold online fall under it.
+EU accessibility law since June 2025 covers e-books, online sales and services around broadcasts; subscriptions sold online fall under it. Renewals: `business-domains/saas-b2b/compliance.md`. Withdrawal button: `business-domains/ecommerce/compliance.md`.
 
-## Selling subscriptions
-
-Renewal terms, easy cancel, EU withdrawal button: see `saas-b2b/compliance.md` and `ecommerce/compliance.md`.
-
-## Keep
-
-Versions and corrections: for good. Proof of consent: while mailing, and some years after. Suppression list: for good, as a hash if possible.
+**Keep** versions and corrections for good; proof of consent while mailing and some years after; the suppression list for good, as a hash if possible.
