@@ -1,80 +1,82 @@
 # Qwen Code
 
-Docs: https://qwenlm.github.io/qwen-code-docs/en/ · https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/
+Docs read: 2026-12-28 · https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/users/ + `features/{rules,skills,sub-agents,commands,hooks,headless,memory}.md`, `configuration/settings.md` · https://qwenlm.github.io/qwen-code-docs/en/users/features/rules/
 
-The closest to Claude Code: commands, agents, skills and hooks, each in its own folder. It has no rules by path; a hook fills that.
+The closest to Claude Code.
 
 ## Target files
 
 | File | Who writes it |
 |---|---|
 | `.qwen/commands/<name>.md`, `.qwen/agents/<name>.md`, `.qwen/skills/<name>/SKILL.md` | `apply-adapter-sync.sh` |
+| `.qwen/rules/<name>.md`, one per rule with `paths:` | you |
 | `QWEN.md` | you |
 | `.qwen/settings.json` | you, the `hooks` key only |
-| `AGENTS.md` | the [`codex`](../codex/adapter.md) page |
+| `AGENTS.md` | the [`codex`](../codex/adapter.md) page; loads by itself |
 
 Never touch `~/.qwen/`.
 
 ## File formats
 
-`QWEN.md` loads in every session. `AGENTS.md` is always written, so this file only points at it:
+`QWEN.md` loads beside `AGENTS.md`, so keep it to this:
 
 ```markdown
 <!-- managed-by: qwen-adapter -->
 <!-- generated:start -->
 # <Project>
 
-Read `AGENTS.md` before any work: the project, its rules, where everything is.
-Commands: type `/<name>`. They are in `.qwen/commands/`.
+The project and its rules are in `AGENTS.md`. Commands: type `/<name>`.
 <!-- generated:end -->
 ```
 
-- **A command**: `description`, then the text. `{{args}}` is what the person typed. A sub-folder becomes a prefix: `git/commit.md` is `/git:commit`.
-- **An agent**: `name`, `description`, `model` (`inherit` if not given), `tools` from `read_file`, `read_many_files`, `write_file`, `run_shell_command`. Leave out `write_file` for a read-only one. The script copies Claude Code's `tools:` line as it is, so check that a read-only agent really cannot write.
-- **A skill**: `name` and `description`, both filled.
+- **A command**: `description`, then the text; `{{args}}` is what the person typed. `git/commit.md` is `/git:commit`.
+- **An agent**: `name`, `description`, `tools`. The script copies Claude Code's `tools:` line: rewrite its names to `read_file`, `grep_search`, `glob`, `edit`, `write_file`, `run_shell_command`. **Without `tools` it gets every tool**; `disallowedTools` takes some away.
+- **A skill**: `name` and `description`. `allowed-tools` is ignored; the field is `allowedTools`.
+- **A rule**: Claude Code's format, `paths:` included. It loads only in a trusted folder.
 
-`.toml` commands are the old form and still load. If one has the same name as a command you write, stop and ask the person which one to keep.
+An old `.toml` command with the same name: ask which to keep.
 
 ## Full artifact translation
 
-- **Commands, agents, skills**: copied by the script, one for one. A subagent cannot start another one.
-- **Rules**: those that matter every time are in `AGENTS.md`. Rules with `paths:` come in through the `inject-path-rules` hook.
-- **Side by side**: `scripts/<command>-parallel.sh` starts one `qwen -p "<prompt>" --print` per row.
+- **Commands, agents, skills**: copied by the script. Agents can start agents, five levels deep (`model.maxSubagentDepth`).
+- **Rules**: with `paths:`, copy to `.qwen/rules/`. The others are in `AGENTS.md`; a copy would load twice.
+- **Side by side**: `qwen -p "<prompt>"`, one per row. `scripts/_parallel-tool-config.sh` adds `--print`, which is not in the docs.
 
 ## Hooks
 
-In `.qwen/settings.json`, key `hooks`. The event names are Claude Code's. Read [`_hooks.md`](../_hooks.md) for what each must keep.
+In `.qwen/settings.json`, key `hooks`. Read [`_hooks.md`](../_hooks.md) for what each must keep.
 
-| Qwen event | Hooks |
+| Qwen event (matcher) | Hooks |
 |---|---|
-| `PreToolUse` (shell) | `guard-destructive`, `guard-irreversible` (`ask`), `test-lane`, `test-lock`, `judge-bash-guard` |
-| `PreToolUse` (edit, write) | `pre-edit-guard`, `secret-scan`, `module-boundaries`, `test-lock`, `artifact-ownership`, `inject-path-rules`, `inject-blast-radius` |
+| `PreToolUse` (`^run_shell_command$`) | `guard-destructive`, `guard-irreversible` (`ask`), `test-lane`, `test-lock` |
+| `PreToolUse` (`^(edit\|write_file)$`) | `pre-edit-guard`, `secret-scan`, `module-boundaries`, `test-lock`, `artifact-ownership` (main session only: no `agent_id`), `inject-blast-radius` |
+| `PreToolUse` in the judge's own frontmatter, `hooks:` | `judge-bash-guard`; needs a trusted folder |
 | `PostToolUse` | `post-edit-check`, `format-on-save`, `auto-test` |
 | `SessionStart` | `session-start` |
 | `SubagentStop` | `persist-verdict`, `persist-review` |
 | `PreCompact` | `precompact-handoff` |
 | `Stop` | `verify-gate` |
-| by hand | `readers-gate`: `python3 .claude/scripts/card-file.py team --base=<base>` before the report names who reads the change |
 | `Notification` | `notify` |
 | `SessionEnd` | `update-session-log` |
+| by hand | `readers-gate`: `python3 .claude/scripts/card-file.py team --base=<base>` before the report names who reads the change |
+| not needed | `inject-path-rules`: `.qwen/rules/` does it |
 | not copied | `record-edit`, `card-record-gate`, `questions-gate` |
 
-- To block: exit 2 **and** a decision: `hookSpecificOutput.permissionDecision: "deny"` (or `"ask"`) before a tool, `decision: "block"` with `reason` at `Stop`.
+- To block: exit 2 with the reason on stderr, **or** exit 0 with JSON: `hookSpecificOutput.permissionDecision: "deny"` before a tool, `decision: "block"` at `Stop`. `"ask"` needs exit 0.
 - To add text: `hookSpecificOutput.additionalContext`.
-- The payload names the agent (`agent_type`), so `judge-bash-guard` and `artifact-ownership` work per role.
-- Time is in **milliseconds**, 60000 if not given. A hook with `async: true` cannot block.
-- Give each entry a `name`: that is how the setup finds its own.
+- **A hook that fails or runs out of time lets the action through**: give every guard `onFailure: "block"`.
+- Time is in **seconds**, 60 if not given.
+- The person must approve project hooks, again after each change: say so in the report.
+- Give each entry a `name`; the setup finds its own by it.
 
 ```json
 { "hooks": { "PreToolUse": [ { "matcher": "^run_shell_command$",
-  "hooks": [ { "type": "command", "name": "guard-destructive", "command": ".qwen/hooks/guard-destructive.sh", "timeout": 30000 } ] } ] } }
+  "hooks": [ { "type": "command", "name": "guard-destructive", "command": ".qwen/hooks/guard-destructive.sh", "timeout": 30, "onFailure": "block" } ] } ] } }
 ```
-
-Check the tool's name in `matcher` against one real payload.
 
 ## Idempotency
 
-A second run changes nothing. In `QWEN.md` only the text between the `generated` markers is ours. In `settings.json` only the entries with the setup's `name` are replaced; every other key is the person's.
+A second run changes nothing. In `QWEN.md` only the text between the `generated` markers is ours; in `settings.json`, only entries with the setup's `name`.
 
 ## Also
 

@@ -1,8 +1,8 @@
 # GitHub Copilot
 
-Docs: https://docs.github.com/en/copilot/reference/customization-cheat-sheet · https://docs.github.com/en/copilot/reference/hooks-reference · https://code.visualstudio.com/docs/agent-customization/hooks
+Docs read: 2026-12-28 · https://docs.github.com/en/copilot/reference/customization-cheat-sheet · https://docs.github.com/en/copilot/reference/hooks-reference · https://docs.github.com/en/copilot/reference/custom-agents-configuration · https://docs.github.com/en/copilot/concepts/agents/about-agent-skills · https://code.visualstudio.com/docs/agent-customization/prompt-files · https://code.visualstudio.com/docs/agent-customization/hooks
 
-It has rules by path, prompts (its commands), agents, skills and hooks. It reads `AGENTS.md`.
+It has rules by path, agents, skills and hooks. It reads `AGENTS.md`.
 
 ## Target files
 
@@ -16,9 +16,9 @@ It has rules by path, prompts (its commands), agents, skills and hooks. It reads
 
 ## File formats
 
-`copilot-instructions.md` loads in every chat: at most 2,000 tokens. It holds: read before you edit; one paragraph on the architecture; up to 10 rules; "read `AGENTS.md`". Nothing that `AGENTS.md` already says in full.
+`copilot-instructions.md` loads in every chat: at most 2,000 tokens (ours). "Read `AGENTS.md`", and nothing that it already says.
 
-An instructions file: `applyTo` is the rule's `paths:`, word for word, joined with commas.
+An instructions file: `applyTo` is the rule's `paths:`, joined with commas.
 
 ```markdown
 ---
@@ -29,49 +29,49 @@ applyTo: "src/**/*.entity.ts,src/migrations/**"
 <the rule>
 ```
 
-A prompt needs `mode: agent`: `edit` has no shell and `ask` has no tools. The script writes it; without it the person must choose Agent mode before typing the command. `${input:name}` asks for a value.
+A skill: `name` equals its folder (`[a-z0-9-]`, at most 64), or it does not load. Only the person should start it: `disable-model-invocation: true`.
 
-An agent: `description`, `tools` (leave out `edit` for a read-only one), `model` only if the person wants one.
+An agent: `description` is required; `tools` (Claude's names work); the text at most 30,000 characters.
 
 ## Full artifact translation
 
-- **Commands**: `.github/prompts/`, typed as `/<name>`.
-- **Agents**: chosen in the agent list. A read-only agent has no edit tool.
-- **Skills**: copied whole.
+- **Commands**: the script writes `.github/prompts/`. **Prompt files run only in VS Code's old Local agent, which goes by February 2027**: not in the CLI or on GitHub.com. There, say "run `<name>`" and the agent reads the file. Their place is `.github/skills/`; the script does not write that yet.
+- **Agents**: chosen in the agent list. A read-only one has no `edit`.
 - **Rules**: with `paths:`, one instructions file. Without: a line in `copilot-instructions.md`.
-- **Legacy**: an old setup put agents and skills in `.github/prompts/*.prompt.md` too; once the new files exist, remove those on next refresh.
-- **Side by side**: a session works in order, and there is no script entry for Copilot.
+- **Legacy**: agents and skills found in `.github/prompts/*.prompt.md`: remove them on next refresh once the new files exist.
 
 ## Hooks
 
-One or more JSON files in `.github/hooks/`. The CLI and the cloud agent read them; in VS Code hooks are a preview. Read [`_hooks.md`](../_hooks.md) for what each must keep.
+JSON files in `.github/hooks/`. What each must keep: [`_hooks.md`](../_hooks.md).
+
+**The CLI and VS Code also run `.claude/settings.json` hooks**: with both files each runs twice. The cloud agent reads only `.github/hooks/`.
 
 | Copilot event | Hooks |
 |---|---|
-| `preToolUse` (shell) | `guard-destructive`, `guard-irreversible`, `test-lane`, `test-lock`, `judge-bash-guard` (only if the payload names the agent) |
+| `preToolUse` (shell) | `guard-destructive`, `guard-irreversible`, `test-lane`, `test-lock`, `judge-bash-guard` |
 | `preToolUse` (edit) | `pre-edit-guard`, `secret-scan`, `module-boundaries`, `test-lock`, `artifact-ownership` |
-| `postToolUse` | `post-edit-check`, `format-on-save`, `auto-test` |
+| `postToolUse` | `post-edit-check`, `format-on-save`, `auto-test`, `inject-blast-radius` |
 | `sessionStart` | `session-start` |
 | `subagentStop` | `persist-verdict`, `persist-review` |
 | `preCompact` | `precompact-handoff` |
-| `agentStop` | `verify-gate` (it can block the finish), `update-session-log`, `notify` |
-| by hand | `readers-gate`: `python3 .claude/scripts/card-file.py team --base=<base>` before the report names who reads the change |
+| `agentStop` | `verify-gate`, `update-session-log`, `notify` |
+| by hand | `readers-gate`: `python3 .claude/scripts/card-file.py team --base=<base>` before the report |
 | not needed | `inject-path-rules`: `applyTo` does it |
-| by hand | `inject-blast-radius`: no field for added text is recorded for `preToolUse` |
 | not copied | `record-edit`, `card-record-gate`, `questions-gate` |
 
-- `preToolUse` can allow, deny or change the call. `postToolUse` can add text. `userPromptSubmitted` only tells; it adds nothing.
+- To block: `permissionDecision: "deny"` with `permissionDecisionReason`. `"ask"` means deny in the cloud. Exit 2 or a crash blocks; **running out of time lets the call through** (`timeoutSec`, 30 by default).
+- At `agentStop`: `decision: "block"` with `reason`, at most 8 times in a row.
+- To add text: `additionalContext`, on `sessionStart` and `postToolUse`, not on `preToolUse`.
+- The event's spelling picks the payload: `preToolUse` sends `toolName` and `toolArgs`; `PreToolUse` sends Claude Code's `tool_name` and `tool_input`. The docs do not say what `tool_input` holds, so print one first. Inside a subagent it names the agent (`agent_type`).
 
 ```json
-{ "version": 1, "hooks": { "preToolUse": [
-  { "type": "command", "bash": ".github/hooks/guard-destructive.sh" } ] } }
+{ "version": 1, "hooks": { "PreToolUse": [
+  { "type": "command", "matcher": "Bash", "bash": ".github/hooks/guard-destructive.sh" } ] } }
 ```
-
-Where hooks do not run (VS Code without the preview), add one instructions file with `applyTo: "**/.env*,**/*.key,**/*.pem"`: never write or print these files. It asks; it does not block. Say so in § Driver-dependent safety.
 
 ## Idempotency
 
-A second run changes nothing. Above the `GENERATED BY` line is ours; below it is the person's. Files named `user-*.instructions.md` are theirs. In a hooks file only the setup's entries are replaced.
+Above the `GENERATED BY` line is ours; below it is the person's. Files named `user-*.instructions.md` are theirs. In a hooks file only the setup's entries are replaced.
 
 ## Also
 

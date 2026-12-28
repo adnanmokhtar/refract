@@ -1,57 +1,50 @@
 # Claude Code
 
-Docs: https://code.claude.com/docs/en/overview
+Docs read: 2026-12-28 · https://code.claude.com/docs/en/skills · https://code.claude.com/docs/en/sub-agents · https://code.claude.com/docs/en/memory · https://code.claude.com/docs/en/hooks · https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
 
-This is the source. Setup writes these files first; every other tool's files are made from them. Never add a rule, command, agent or skill to another tool without writing it here first.
+This is the source: write here first; every other tool's files come from it.
 
 ## Target files
 
-| File | Holds |
-|---|---|
-| `CLAUDE.md` | the project's rules, loaded in every session |
-| `.claude/settings.json` | permissions, and which hook runs when |
-| `.claude/commands/<name>.md` | a command, typed as `/<name>` |
-| `.claude/agents/<name>.md` | an agent |
-| `.claude/skills/<name>/SKILL.md` | a skill, with any files it needs beside it |
-| `.claude/rules/<name>.md` | a rule |
-| `.claude/hooks/<name>.sh` | a hook |
+`CLAUDE.md`, `.claude/settings.json` (permissions, and which hook runs when), `.claude/commands/<name>.md`, `.claude/agents/<name>.md`, `.claude/skills/<name>/SKILL.md`, `.claude/rules/<name>.md`, `.claude/hooks/<name>.sh`.
 
-`AGENTS.md` is not written here: the [`codex`](../codex/adapter.md) page owns it and runs second.
+`AGENTS.md` is written by the [`codex`](../codex/adapter.md) page. Claude Code reads it only where there is no `CLAUDE.md`.
 
 ## File formats
 
-- **`CLAUDE.md`**: plain markdown, under 200 lines. Point at `ai/` and `.claude/rules/`; do not copy them in.
-- **Command**: `description` in the frontmatter; the text is the prompt. `$ARGUMENTS` is what the person typed.
-- **Agent**: `name`, `description`, `tools`, `model`; the text is its instructions. With no `model` it uses the session's.
-- **Skill**: `name`, `description`; the text is the steps.
-- **Rule**: plain markdown. With `paths:` (a list of globs) it loads only when a matching file is touched. With none it loads every time.
-- **Hook**: a shell script that can be executed (`chmod +x` after a copy).
-- **`settings.json`**: `hooks` by event, and `permissions` with `allow` and `deny`.
+- **`CLAUDE.md`**: under 200 lines. Point at `ai/`; do not copy it in.
+- **Skill**: `description` says what it does and when to use it, in the third person, the key words first. All descriptions share 1% of the context; past that the least used lose theirs. The text: under 500 lines, key rules at the top (compaction keeps the first 5,000 tokens), detail in files linked straight from it.
+- Only the person should start it: `disable-model-invocation: true`. Long output stays out of the chat: `context: fork`. It belongs to some files: `paths:`.
+- **Command**: the older form of a skill. It still works with the same fields, except `name` and `paths`. New work is a skill, and a skill wins over a command of its name.
+- **Agent**: `name` and `description` are required, or the file is skipped. `skills:` puts each skill's whole text in at the start, so list only what it needs every time. No `tools`: it gets all of them. No `model`: the session's.
+- **Rule**: `paths:` is the only field read. Broken YAML makes the rule load every time.
 
-**Which model**: `opus` for hard thinking only (design, security, schema); `sonnet` for reviewers and most agents; `haiku` for small mechanical ones. Setup warns when more than five agents use `opus`.
+**Which model** (ours, not in the docs): `opus` for design, security and schema, at most five agents; `sonnet` for most; `haiku` for small mechanical ones.
+
+**Test a skill** in a fresh session, with it and without it: does it start when it should, and is the result better?
 
 ## Where the files come from
 
 1. The chosen packs: `~/.claude/templates/packs/<pack>/`.
 2. What the project is about: `~/.claude/templates/domains/<signal>/`.
 3. The base: `~/.claude/templates/repo-baseline/.claude/`.
-4. Real paths and names from `.claude/codebase-profile.md` put into the text.
+4. Real paths and names from `.claude/codebase-profile.md`.
 
 ## Full artifact translation
 
-Nothing to translate here. For a rule with `paths:`, each tool gets the globs word for word:
+A rule's `paths:` go to each tool word for word:
 
 | Tool | How |
 |---|---|
-| Cursor `globs:`, Windsurf `activation_mode: glob`, Continue `globs:`, Copilot `applyTo:` | the tool's own field |
-| Codex, Qwen, Kimi, Cline | the `inject-path-rules` hook |
-| OpenCode, Gemini, Aider | no way to scope it: name the rule in the main file and say so under "Driver-dependent safety" |
+| Cursor `globs:`, Copilot `applyTo:` (both one line, joined with commas), Cline and Qwen `paths:`, Windsurf `trigger: glob`, Continue `globs:` | the tool's own field |
+| Codex, Kimi, Gemini | the `inject-path-rules` hook |
+| OpenCode, Aider | name the rule in the main file and say so under "Driver-dependent safety" |
 
-The other pages say what each tool does with commands, agents, skills and hooks. [`_registry.md`](../_registry.md) has them side by side.
+[`_registry.md`](../_registry.md) has the tools side by side.
 
 ## Hooks
 
-[`_hooks.md`](../_hooks.md) says what each does.
+What each does: [`_hooks.md`](../_hooks.md).
 
 | Event | Hooks |
 |---|---|
@@ -68,4 +61,4 @@ Turned on by a file: `.claude/.auto-test`, `.claude/.recall`. Turned off by a fi
 
 ## Idempotency
 
-Above `<!-- GENERATOR END -->` a file is ours and is written again; below it is the person's. In `settings.json`, write the base and put the person's own entries back. Never touch what a person owns once it exists: `ai/decisions/*.md`, `ai/status.md`, `ai/dynamic/*`.
+Above `<!-- GENERATOR END -->` is ours; below is the person's. In `settings.json`, write the base and put the person's entries back. Never touch: `ai/decisions/*.md`, `ai/status.md`, `ai/dynamic/*`.
