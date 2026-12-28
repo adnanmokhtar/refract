@@ -6,6 +6,23 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### The sync writes what each tool reads (2026-12-28)
+
+`apply-adapter-sync.sh` still wrote places and fields the tools had left. `test-adapter-fixtures.sh` now runs it on a small project for every tool, twice, and reads the files it wrote.
+
+- **Guards that did not fire are reported**: Aider's config without `git-commit-verify: true`; a V1 plugin in OpenCode, which V2 does not run; Cline's CLI, which reads only `.cline/hooks/`; a rule for Cline
+  that lost its `paths:`; a Windsurf rule with no `trigger:`.
+- **A judge is read-only in every tool that can hold it to that.** Cursor: `readonly: true`. Gemini, Kimi, Qwen, Devin: no shell, no edit. OpenCode: `permissions`, and V1's `permission`; measured on 1.19.5, the
+  old `tools:` record stopped nothing and a judge could edit. Codex cannot be held to it: the agent is told.
+- **`disable-model-invocation` survives**: in every skill made from a command, as `agents/openai.yaml` for Codex and `triggers: [user]` for Devin. Before, a command only the person may start became a skill the model could start.
+- **One hook file wins.** Cursor, Copilot and Devin also run `.claude/settings.json`, so their own file is asked for only where that one has no hooks; Cursor keeps `guard-irreversible`, whose `ask` works only there. A
+  hook in both is named as running twice.
+- New places: agents in `.cursor/agents/`, `.codex/agents/`, `.gemini/agents/`, `.kimi-code/agents/`, `.devin/agents/`; commands for Copilot in `.github/skills/`; Windsurf, Kimi and Gemini share `.agents/skills/` with Codex;
+  Qwen's rules with `paths:`; `~/.kimi-code/skills/` for the person's own Kimi. A dot in a command's name becomes a hyphen in its skill.
+- No longer written: `.github/prompts/`, `.windsurf/workflows/`, `.kimi/`, `.cursor/commands/agent-*`. What is there stays, and one `LEFTOVER` line names it. The two scripts that served only `.kimi/` are gone.
+- `/review-workflow` reads each tool's official docs again, and mends every file of the kind that differs.
+- A description in quotes is no longer quoted twice; `kimi` and `qwen` are started with `-p`; the backup before a refresh holds the new folders too.
+
 ### Each tool's page says what that tool's own docs say (2026-12-28)
 
 The twelve pages under `templates/tool-adapters/` were compared with the official docs of their tools, all read that day; each differed. Every page now opens with the day its docs were read and the pages read.
@@ -13,7 +30,6 @@ The twelve pages under `templates/tool-adapters/` were compared with the officia
 - Out of date and corrected: Gemini CLI, Windsurf (now Devin Desktop) and Qwen Code have skills, subagents or path rules we said they lacked; Cursor and Codex have project agents; Cline has path rules; OpenCode V2 does not
   run V1 plugins; Copilot prompt files are to be removed by February 2027; the Kimi page described an archived product; Continue is no longer maintained.
 - Wrong and corrected: Aider's own commits skip the pre-commit hook unless `git-commit-verify: true`. Our page said the opposite.
-- `scripts/apply-adapter-sync.sh` still writes some of the older forms; the pages say which. That is the next change.
 
 ### The reader is named before the report, in every tool (2026-12-28)
 

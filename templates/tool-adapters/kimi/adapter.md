@@ -10,17 +10,16 @@ It has skills, agents and hooks. A command becomes a skill: only a plugin can ad
 
 | File | Who writes it |
 |---|---|
-| `.agents/skills/<name>/SKILL.md`, commands and skills | `apply-adapter-sync.sh --adapters=codex`; Kimi reads the same folder |
-| `.kimi-code/agents/<name>.md`, one per agent | you |
+| `.agents/skills/<name>/SKILL.md`, commands and skills; `.kimi-code/agents/<name>.md`, one per agent | `apply-adapter-sync.sh` |
 | `AGENTS.md` | the [`codex`](../codex/adapter.md) page |
 
-`apply-adapter-sync.sh --adapters=kimi` still writes the archived tool's files: `.kimi/skills/`, and it asks for `.kimi/subagents/<name>.yaml`. The Kimi Code docs list neither folder. Do not run it for Kimi Code.
+A `.kimi/` folder is the archived tool's: the script names it and leaves it.
 
 `~/.kimi-code/config.toml` is the person's. Never write it: show them the hooks to paste.
 
 ## File formats
 
-**A skill**: `name` and `description`, both required. `whenToUse` helps the model choose; `disableModelInvocation: true` leaves it to the person. The body can use `$ARGUMENTS`; without it, what the person typed is added at the end.
+**A skill**: `name` and `description`, both required. `whenToUse` helps the model choose; `disable-model-invocation: true` leaves it to the person. The body can use `$ARGUMENTS`; without it, what the person typed is added at the end.
 
 A command's skill opens with the EXECUTE NOW lines the script puts there. Without them Kimi reads the text as help.
 
@@ -36,14 +35,14 @@ tools: [Read, Grep, Glob]
 
 - Tool names are Claude Code's and **case-sensitive**: `Read`, `Grep`, `Glob`, `Bash`, `Edit`, `Write`. A name Kimi lacks (`MultiEdit`) matches nothing. **Without `tools` it gets every tool**; `disallowedTools` takes some away.
 - `model` is ignored.
-- End the body with: the last message is the complete result for the caller.
+- The script ends the body with: your last message is the complete result for the caller.
 
 ## Full artifact translation
 
 - **Commands**: `/skill:<name>`, or `/<name>` when nothing else has that name. A skill with the same name keeps the file.
-- **Agents**: copy each file and check `tools`. Kimi finds it by itself. It can start only `coder`, `explore` and `plan` unless `subagents:` names more, so a command that starts our agents runs in the main session.
+- **Agents**: Kimi finds them by itself. A judge has no `Bash`. It can start only `coder`, `explore` and `plan` unless `subagents:` names more, so a command that starts our agents runs in the main session.
 - **Rules**: those that matter every time are in `AGENTS.md`; the rest is opened from `.claude/rules/` when needed. Where the repo will lose `.claude/`, make each remaining rule a skill.
-- **Side by side**: `kimi -p "<prompt>"`, one per row. `scripts/_parallel-tool-config.sh` still passes `--headless`, which is not in the command reference.
+- **Side by side**: `kimi -p "<prompt>"`, one per row.
 
 ## Hooks
 

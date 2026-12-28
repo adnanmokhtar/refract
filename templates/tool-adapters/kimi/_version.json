@@ -5,22 +5,32 @@
   "released": "2026-07-12",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "Hooks doc rewritten to the tool’s current native hook mechanism (2026-07 audit; see § Hooks + _registry H-column). Initial Kimi Code adapter. Native skills (.kimi/skills/<name>/SKILL.md), native hooks (~/.kimi/config.toml [[hooks]]), subagent support via YAML, AGENTS.md as project-memory fallback.",
+  "summary": "Hooks doc rewritten to the tool’s current native hook mechanism (2026-07 audit; see § Hooks + _registry H-column). Initial Kimi Code adapter. Kimi Code reads .agents/skills/, .kimi-code/agents/ and AGENTS.md; hooks are the person's own (~/.kimi-code/config.toml [[hooks]]).",
   "docs_urls": [
-    "https://www.kimi.com/code/docs/en/",
-    "https://www.kimi.com/code/docs/en/kimi-code-cli/configuration/configuration-files.html",
-    "https://www.kimi.com/code/docs/en/kimi-code-cli/configuration/data-locations.html",
-    "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/skills.html",
-    "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/hooks.html",
-    "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/agents.html"
+    "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/agents.html",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/customization/agents.md",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/customization/skills.md",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/customization/hooks.md",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/customization/plugins.md",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/reference/kimi-command.md",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/reference/slash-commands.md",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/reference/tools.md",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/guides/migration.md",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/configuration/data-locations.md",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-cli/main/README.md"
   ],
   "last_verified": "2026-12-28",
   "last_verified_hashes": {
-    "https://www.kimi.com/code/docs/en/": "d3fecbf72e841dc87d8d211cfe44bbea414f06b3d346120fd6efa6e0bd2a219f",
-    "https://www.kimi.com/code/docs/en/kimi-code-cli/configuration/configuration-files.html": "244991dde4301a8f7c0c9a3635fc0eae801af08d33028d5f37fb96e801745522",
-    "https://www.kimi.com/code/docs/en/kimi-code-cli/configuration/data-locations.html": "6646a333f698a6d9a5fee7ade9d987adcb0cbda7b980d8afe99624ced9c0a80a",
-    "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/skills.html": "7a0cea1410f1860519f480daf434c6cbea2dc1edab6329aacdb18f7a43a31805",
-    "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/hooks.html": "2c03088bb574d81648d0655313ccb05a613f0ab80f04949a03066262abdbab01",
-    "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/agents.html": "61696422b669fee4d944efa6425bf30785fbf4ede5a0a9e8bf98f51935626b0e"
+    "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/agents.html": "6607f724dab3855fb375356ed1782106cca773a167cba9fcbd77f1947917ae8b",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/customization/agents.md": "fa6e9eae1b6d3473c20b06a10424f192ef8e3f63264fcc857b0a667f3958e92f",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/customization/skills.md": "00e69fccc04d3c0fa94a6a662422a7c82ead263b88df89ebfa40faa6837092ec",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/customization/hooks.md": "0b1e59611e0b69a2abe49fec91ea5553375f48a480e1eb383e08cfbe13294225",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/customization/plugins.md": "aec399c05f1056acc2d172b66a3e25eedd721e1fe751e13c10106ff6ea880efa",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/reference/kimi-command.md": "6ff4dc85a4f0a54a9e3ff2d9ec48f4063353a3e4e8cc483e28a1b60e3b4a8afc",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/reference/slash-commands.md": "c5198f5039154a994dac036b851cf7192893d98c78c6cb9d56473888fd0b6516",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/reference/tools.md": "2398d14499f696119d2b7de54d93c6aa5763dc43a83e4f2575a9ad7af20bd4ef",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/guides/migration.md": "0471c9cc509de7d3b3e3f644cf6c4796d0aff0877e3d6135201e11b6712f3b89",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/configuration/data-locations.md": "284dc1b541dbdcf5211cbac4f67d9a83f952019fb1b306a83941032b05e46bee",
+    "https://raw.githubusercontent.com/MoonshotAI/kimi-cli/main/README.md": "f78444c6bc5ed6250cef67e298ccfd30a7e4ee34a7d86656bff977cc88123376"
   }
 }

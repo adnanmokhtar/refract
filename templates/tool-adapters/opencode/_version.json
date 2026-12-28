@@ -5,18 +5,32 @@
   "released": "2026-07-12",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "Hooks doc rewritten to the tool’s current native hook mechanism (2026-07 audit; see § Hooks + _registry H-column). Command translation strips Claude-only frontmatter (kind:/pack:/allowed-tools:) so .opencode/commands/ stay clean (description: + agent:); drift-compare discounts those fields symmetrically to end the hand-cleaned-file churn; the load-bearing agent: mode is now classified + injected DETERMINISTICALLY (explicit-agent → allowed-tools → read-only-name-token → build) so no MISSING-AUTHOR / LLM step is needed.",
+  "summary": "Hooks doc rewritten to the tool’s current native hook mechanism (2026-07 audit; see § Hooks + _registry H-column). Command translation strips Claude-only frontmatter (kind:/pack:/allowed-tools:) so .opencode/commands/ stay clean (description: + agent:); drift-compare discounts those fields symmetrically to end the hand-cleaned-file churn; the load-bearing agent: mode is now classified + injected DETERMINISTICALLY (explicit-agent → allowed-tools → read-only-name-token → build) so no MISSING-AUTHOR / LLM step is needed. Agents carry permissions (V2) and permission (V1), from one list.",
   "docs_urls": [
-    "https://opencode.ai/docs/config/",
-    "https://opencode.ai/docs/agents/",
-    "https://opencode.ai/docs/commands/",
-    "https://opencode.ai/docs/skills/"
+    "https://opencode.ai/docs/agents",
+    "https://opencode.ai/docs/commands",
+    "https://opencode.ai/docs/skills",
+    "https://opencode.ai/docs/plugins",
+    "https://opencode.ai/docs/config",
+    "https://opencode.ai/docs/instructions",
+    "https://opencode.ai/docs/permissions",
+    "https://opencode.ai/docs/tools",
+    "https://opencode.ai/docs/migrate-v1",
+    "https://opencode.ai/docs/build/plugins/migrate-v1",
+    "https://opencode.ai/docs/build/plugins/server"
   ],
   "last_verified": "2026-12-28",
   "last_verified_hashes": {
-    "https://opencode.ai/docs/config/": "ea6d5f349ce1dbf78892662fd1a91742ec7fb2e16d577b4edf2d471f9002fae9",
-    "https://opencode.ai/docs/agents/": "a1c835058278349778cde8e47e2b6c6abe3babf35410703e6ec8da5902ebf1c8",
-    "https://opencode.ai/docs/commands/": "9d42e4893112a48f82176cb4dd25f9deb32aec05ae1b8c4bf51269fa14a892db",
-    "https://opencode.ai/docs/skills/": "bdd5bfec31e5b03c93ca3bd07479f4dd8eb94df3758920f5066d3959cc63956d"
+    "https://opencode.ai/docs/agents": "8f3028b22192fe252107cea9aba03464d4ce96682a73f83d80ef9802e9f6c19b",
+    "https://opencode.ai/docs/commands": "d7d72ae57359c5cccbfdc75a5398398535449c4f442fb954078eea600958734e",
+    "https://opencode.ai/docs/skills": "2f8ca4f2435d3fdd06c5ad055c59341b44a340b0d440b087166e7474b1c3af67",
+    "https://opencode.ai/docs/plugins": "c86bf9f79069116450c87f3a973a994c1c565fd9967a1425eb2f14f88737eef8",
+    "https://opencode.ai/docs/config": "375787af7ba82ee72ec11a67184461abf1b86b4d77bff8f688d03e3a5b50a693",
+    "https://opencode.ai/docs/instructions": "8f6717495723b4d67b360f62da5950aab8ce65f32bc66f891fff6716026f6ff0",
+    "https://opencode.ai/docs/permissions": "b7bbe01724875bafa4341857f8f0b53285543e147c7a75da81603eb6c9a4b8ea",
+    "https://opencode.ai/docs/tools": "54d9129f4eea511c91a701c74bc9333573e91cdb4169c9532c8389cdfdf4ea3f",
+    "https://opencode.ai/docs/migrate-v1": "d6b93c51646493eed50c15b2845fc4628b1e86b5f1e6108d99f3bfbaedf21f0f",
+    "https://opencode.ai/docs/build/plugins/migrate-v1": "39f6a97f75ef53a5a6eaf6f959fab5ae837790d605eab399d1b49be79b325640",
+    "https://opencode.ai/docs/build/plugins/server": "854c77b9b7d6c31a0f6f6e3b218351837b793127c863009a24d45d5520e12ada"
   }
 }

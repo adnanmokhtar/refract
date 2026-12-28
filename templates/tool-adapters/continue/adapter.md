@@ -48,7 +48,7 @@ alwaysApply: false
 ```
 
 - `globs` is the rule's `paths:`, word for word. With `alwaysApply: false` the agent can also pull a rule in by its `description`. No `paths:`: `alwaysApply: true`; keep these few.
-- Always write `name:`; our sync script reports a rule without it.
+- Always write `name:` (ours; the docs ask only in YAML).
 - `00-discipline.md`, `alwaysApply: true`, is the block from [`_discipline-enforcement.md`](../_discipline-enforcement.md), then the project in 300 words: what it is, architecture, commands to run, "read `AGENTS.md` for the rest".
 
 A prompt. Without `invokable: true` it is not in the `/` menu.

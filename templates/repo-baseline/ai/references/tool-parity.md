@@ -7,10 +7,10 @@ This project's instructions are written for Claude Code and copied into every ot
 | | Claude Code | OpenCode | Cursor | Aider | Continue | Cline / Roo | Windsurf | Copilot | Codex | Gemini | Kimi | Qwen |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Rules | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Rules by path | ✓ | no | ✓ | no | ✓ | no | ✓ | ✓ | ✓ | no | no | no |
-| Commands | ✓ | ✓ | ✓ | no | ✓ | ✓ | ✓ | ✓ | ~ as skills | ✓ | ~ as skills | ✓ |
-| Agents | ✓ | ✓ | ~ | no | ~ | no | no | ✓ | no | no | ~ | ✓ |
-| Skills | ✓ | ✓ | ✓ | no | ~ | ✓ | no | ✓ | ✓ | no | ✓ | ✓ |
+| Rules by path | ✓ | no | ✓ | no | ✓ | ✓ | ✓ | ✓ | no | no | no | ✓ |
+| Commands | ✓ | ✓ | ✓ | no | ✓ | ✓ | ~ as skills | ~ as skills | ~ as skills | ✓ | ~ as skills | ✓ |
+| Agents | ✓ | ✓ | ✓ | no | ~ | ~ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Skills | ✓ | ✓ | ✓ | no | ~ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Hooks that can block | ✓ | ~ | ✓ | ~ | no | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `ai/` knowledge | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 

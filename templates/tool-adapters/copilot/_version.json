@@ -8,11 +8,19 @@
   "summary": "Hooks doc rewritten to the tool’s current native hook mechanism (2026-07 audit; see § Hooks + _registry H-column). Initial baseline.",
   "docs_urls": [
     "https://docs.github.com/en/copilot/reference/customization-cheat-sheet",
-    "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills"
+    "https://docs.github.com/en/copilot/reference/hooks-reference",
+    "https://docs.github.com/en/copilot/reference/custom-agents-configuration",
+    "https://docs.github.com/en/copilot/concepts/agents/about-agent-skills",
+    "https://code.visualstudio.com/docs/agent-customization/prompt-files",
+    "https://code.visualstudio.com/docs/agent-customization/hooks"
   ],
   "last_verified": "2026-12-28",
   "last_verified_hashes": {
-    "https://docs.github.com/en/copilot/reference/customization-cheat-sheet": "9af0605a0297e12f8b2e341aac143276f8f19288aa92f017c41279f7c6299810",
-    "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills": "7b2d73d63205a81c704f2ad61eeacd1ec5dc8330e6fe2febcc3d9cfbc499fa6c"
+    "https://docs.github.com/en/copilot/reference/customization-cheat-sheet": "fb822afb4bc1600dd147c1432286d9dc269f453959ec4da3a9dd7178234e7b24",
+    "https://docs.github.com/en/copilot/reference/hooks-reference": "7033540913691f18f4e30067358fcd0b3002d2a162ae328a8b5319bfc6ea1cdf",
+    "https://docs.github.com/en/copilot/reference/custom-agents-configuration": "2e14e71b1da8d0d4744bdf65d76451690f995d1acde2e9793ab11056c8198ade",
+    "https://docs.github.com/en/copilot/concepts/agents/about-agent-skills": "660fbfc0bb84201f497f58d48753c4b0f2264a243d53f7168d18ce6bb81a72ab",
+    "https://code.visualstudio.com/docs/agent-customization/prompt-files": "edbcd75cb22ab950ef88e4ee8fbee7f1e475fac4b016017e2776d4fcbcd5a96f",
+    "https://code.visualstudio.com/docs/agent-customization/hooks": "273a4843f522ec1240f55cf28588bf20a8072e557bbb57bb31bce24ca75f8939"
   }
 }

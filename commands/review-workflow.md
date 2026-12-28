@@ -3,7 +3,7 @@ description: Review how the work itself went since the last review, then fix it 
 compatibility: Reads this machine's Claude Code transcripts, git, and the cards' files. Needs python3 and git; `gh` to open pull requests. Finds nothing on a machine where no session of the project ran.
 kind: command
 pack: orchestration
-version: 1.3.0
+version: 1.4.0
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ---
 
@@ -44,7 +44,7 @@ It never touches product code. `--list` stops after § 3 with the list.
 | **The machine** | memory, disk, processes left running, a queue that is unfair |
 | **Delivery** | how long a release takes and which stage; tries that failed, and for what; a step the test before it already did |
 | **What is not used** | the script's own two tables, read first: a specialist that ran and never opened the page of steps it names, a skill the session sees by name alone, a part nothing names. Each gets one end: made to work and tried in a fresh session with plain words, called by its specialist only, or hidden. "Installed" is never told as "working" |
-| **The instructions** | two pages that disagree, a page no session opens, a rule that is old, a command that cannot run as written, a setting that is only on one machine |
+| **The instructions** | two pages that disagree, a page no session opens, a rule that is old, a command that cannot run as written, a setting that is only on one machine. The official docs of each tool the project uses, read again that day: how it wants skills, agents and rules written changes, and a difference is mended in every file of that kind |
 
 A cause is told when it is proved: the session, the line, the run. The rest says `GUESS:`.
 

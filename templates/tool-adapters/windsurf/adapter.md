@@ -10,14 +10,12 @@ Docs read: 2026-12-28 · https://docs.devin.ai/desktop/cascade.md · https://doc
 
 | File | Who writes it |
 |---|---|
-| `.agents/skills/<name>/SKILL.md`, commands too | `apply-adapter-sync.sh --adapters=codex`; Devin reads the same folder |
-| `.devin/agents/<name>.md`, one per agent | you |
-| `.windsurf/rules/<NN>-<name>.md`, one per rule | you. The docs prefer `.devin/rules/`, our script looks only here; both load, so never write both |
+| `.agents/skills/<name>/SKILL.md`, commands too; `.devin/agents/<name>.md`, one per agent | `apply-adapter-sync.sh` |
+| `.windsurf/rules/<NN>-<name>.md`, one per rule | you. The docs prefer `.devin/rules/`; both load, so never write both |
 | `.devin/hooks.v1.json` | you, only where the repo will lose `.claude/` |
-| `.windsurf/workflows/<name>.md` | `apply-adapter-sync.sh`; only the JetBrains plugin reads them |
 | `AGENTS.md` | the [`codex`](../codex/adapter.md) page; loads by itself |
 
-The script asks for `00-project.md`, `81-agents.md` and `82-skills.md`: do not write them. Leave `.windsurfrules`, `~/.codeium/` and `~/.config/devin/` alone.
+Legacy files in `.windsurf/workflows/`: the script names them and leaves them; only the JetBrains plugin reads them. Leave `.windsurfrules`, `~/.codeium/` and `~/.config/devin/` alone.
 
 ## File formats
 
@@ -52,7 +50,7 @@ allowed-tools: [read, grep, glob]
 ---
 ```
 
-Use Devin's tool names; `exec` runs commands, `edit` changes files. **Without `allowed-tools` it gets every tool.**
+Use Devin's tool names; `exec` runs commands, `edit` changes files. **Without `allowed-tools` it gets every tool.** A judge has no `exec`.
 
 A skill: `name`, `description`. There `allowed-tools` only skips the approval; `permissions: deny:` forbids. `triggers: [user]` leaves it to the person.
 

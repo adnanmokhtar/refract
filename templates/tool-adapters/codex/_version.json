@@ -7,13 +7,16 @@
   "deprecated": false,
   "summary": "Hooks doc rewritten to the tool’s current native hook mechanism (2026-07 audit; see § Hooks + _registry H-column). Initial baseline.",
   "docs_urls": [
-    "https://developers.openai.com/codex/guides/agents-md",
-    "https://agents.md",
-    "https://developers.openai.com/codex/skills"
+    "https://learn.chatgpt.com/docs/agent-configuration/agents-md",
+    "https://learn.chatgpt.com/docs/build-skills",
+    "https://learn.chatgpt.com/docs/agent-configuration/subagents",
+    "https://learn.chatgpt.com/docs/hooks"
   ],
   "last_verified": "2026-12-28",
   "last_verified_hashes": {
-    "https://developers.openai.com/codex/guides/agents-md": "98f56bc55a006a6500cbf900b2fb26307b66b9db4e281442c0ead7d238735a92",
-    "https://agents.md": "9a8c35aa1fa6ee9b667f3ab1fdf71790d9139042f5c0e13f67b883d8ee9c04cb"
+    "https://learn.chatgpt.com/docs/agent-configuration/agents-md": "933964f35e4895028f4a53e86a324dc29d43ed977fe67fb797bd17a1863c6aa4",
+    "https://learn.chatgpt.com/docs/build-skills": "b3901dd787dc3cfb248cd5bb0a2725e2761e938845cebacf81f2eff17f7cae5c",
+    "https://learn.chatgpt.com/docs/agent-configuration/subagents": "52238027364a6612b0c7a0d20c7390a82579a6106ba22ed27e58167efe6010a0",
+    "https://learn.chatgpt.com/docs/hooks": "9d1f51466e6d5b48d6f14c4fbb606192b6d52f69de9cece9731d33f2ec5cdfc3"
   }
 }

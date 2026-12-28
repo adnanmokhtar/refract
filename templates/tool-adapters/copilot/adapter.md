@@ -8,10 +8,10 @@ It has rules by path, agents, skills and hooks. It reads `AGENTS.md`.
 
 | File | Who writes it |
 |---|---|
-| `.github/prompts/<name>.prompt.md`, `.github/agents/<name>.agent.md`, `.github/skills/<name>/SKILL.md` | `apply-adapter-sync.sh` |
+| `.github/skills/<name>/SKILL.md`, one per command and per skill; `.github/agents/<name>.agent.md` | `apply-adapter-sync.sh` |
 | `.github/copilot-instructions.md` | you |
 | `.github/instructions/<name>.instructions.md` | you, one per rule that has `paths:` |
-| `.github/hooks/<name>.json` | you, from § Hooks |
+| `.github/hooks/<name>.json` | you, only for the cloud agent (§ Hooks) |
 | `AGENTS.md` | the [`codex`](../codex/adapter.md) page |
 
 ## File formats
@@ -35,7 +35,7 @@ An agent: `description` is required; `tools` (Claude's names work); the text at 
 
 ## Full artifact translation
 
-- **Commands**: the script writes `.github/prompts/`. **Prompt files run only in VS Code's old Local agent, which goes by February 2027**: not in the CLI or on GitHub.com. There, say "run `<name>`" and the agent reads the file. Their place is `.github/skills/`; the script does not write that yet.
+- **Commands**: skills, typed `/<name>`. **Prompt files (`.github/prompts/`) run only in VS Code's old Local agent, which goes by February 2027**: the script writes none and leaves the old ones.
 - **Agents**: chosen in the agent list. A read-only one has no `edit`.
 - **Rules**: with `paths:`, one instructions file. Without: a line in `copilot-instructions.md`.
 - **Legacy**: agents and skills found in `.github/prompts/*.prompt.md`: remove them on next refresh once the new files exist.
@@ -44,7 +44,7 @@ An agent: `description` is required; `tools` (Claude's names work); the text at 
 
 JSON files in `.github/hooks/`. What each must keep: [`_hooks.md`](../_hooks.md).
 
-**The CLI and VS Code also run `.claude/settings.json` hooks**: with both files each runs twice. The cloud agent reads only `.github/hooks/`.
+**The CLI and VS Code also run `.claude/settings.json` hooks**, so that file wins. The cloud agent reads only `.github/hooks/`: where the repo uses it, write them, and each runs twice elsewhere.
 
 | Copilot event | Hooks |
 |---|---|

@@ -37,6 +37,9 @@ Name tools with `--adapters=cursor,opencode`; a new tool needs it, as its folder
 `git diff`) is named in the report with what it said and its backup path, so the edit can go into `.claude/`. The block between
 `project-specific` markers is kept.
 
+`WARN` names a hook that would run twice. `LEFTOVER` names files of an older version in a place the tool no longer reads: the script never
+deletes them, so tell the person where the new ones are and let them remove the old.
+
 Exit 3: the files landed, but some have frontmatter that does not parse. Fix the ones it names, then run it again.
 
 ## 3. Write what the script could not
@@ -59,17 +62,17 @@ a pointer to `AGENTS.md`, never rewrite it.
 | Adapter | What must exist |
 |---|---|
 | `claude-code` | The source: `.claude/commands/`, `.claude/agents/`, `.claude/skills/`, `.claude/rules/`, `.claude/hooks/`, `.claude/settings.json`, `CLAUDE.md`. Nothing to write |
-| `opencode` | `opencode.json` (provider, `instructions`); each `.opencode/commands/` with `agent: build` (`plan` for read-only ones), or it describes instead of doing; each `.opencode/agents/` (`tools:` as a record, `mode: subagent`, a provider model id); each `.opencode/skills/`; hooks as `.opencode/plugins/*.ts`; `AGENTS.md` |
-| `cursor` | `.cursor/rules/00-project.mdc` and each `.cursor/rules/<NN>-<name>.mdc` (`paths:` becomes `globs:`); each command as `.cursor/skills/<name>/SKILL.md` and its copy in `.cursor/commands/`; each agent as `.cursor/commands/agent-<name>.md`; each skill; `.cursor/hooks.json` |
-| `copilot` | `.github/copilot-instructions.md` (2k tokens at most, with the rules that have no `paths:`); each scoped rule in `.github/instructions/` (`paths:` becomes `applyTo:`); each `.github/prompts/<name>.prompt.md` with `mode: agent`; each `.github/agents/<name>.agent.md`; each `.github/skills/`; `.github/hooks/` |
-| `cline` | `.clinerules/00-project.md`; each rule as `.clinerules/<10-79>-<name>.md`; each command as `.cline/skills/<name>/SKILL.md` and its copy in `.clinerules/workflows/`; each skill; `.clinerules/81-agents.md`; `.clinerules/82-skills.md`; `.clinerules/hooks/` |
-| `windsurf` | `.windsurf/rules/00-project.md` and each rule (`paths:` becomes `activation_mode: glob` with `globs:`); each command in `.windsurf/workflows/`; `.windsurf/rules/81-agents.md`; `.windsurf/rules/82-skills.md`; `.windsurf/hooks.json` |
+| `opencode` | `opencode.json` (provider, `instructions`); each `.opencode/commands/` with `agent: build` (`plan` for read-only ones), or it describes instead of doing; each `.opencode/agents/` (`permissions`, `mode: subagent`, a provider model id); each `.opencode/skills/`; hooks as `.opencode/plugins/*.ts`, with `Plugin.define`; `AGENTS.md` |
+| `cursor` | `.cursor/rules/00-project.mdc` and each `.cursor/rules/<NN>-<name>.mdc` (`paths:` becomes `globs:`); each command as `.cursor/skills/<name>/SKILL.md` and its copy in `.cursor/commands/`; each agent as `.cursor/agents/<name>.md`; each skill; `.cursor/hooks.json` with `guard-irreversible` only, as Cursor runs `.claude/settings.json` too |
+| `copilot` | `.github/copilot-instructions.md` (2k tokens at most, with the rules that have no `paths:`); each scoped rule in `.github/instructions/` (`paths:` becomes `applyTo:`); each command and skill as `.github/skills/<name>/SKILL.md`; each `.github/agents/<name>.agent.md`; `.github/hooks/` only for the cloud agent |
+| `cline` | `.clinerules/00-project.md`; each rule as `.clinerules/<10-79>-<name>.md` with its `paths:`; each command as `.cline/skills/<name>/SKILL.md` and its copy in `.clinerules/workflows/`; each skill; `.clinerules/81-agents.md`; `.clinerules/82-skills.md`; hooks twice, `.clinerules/hooks/<Event>` (VS Code) and `.cline/hooks/<Event>.sh` (CLI) |
+| `windsurf` | Each command and skill as `.agents/skills/<name>/SKILL.md`; each `.devin/agents/<name>.md`; each rule as `.windsurf/rules/<NN>-<name>.md` with `trigger:` (`paths:` becomes `trigger: glob` with `globs:`); no hook file, as it runs `.claude/settings.json` |
 | `continue` | `.continue/config.yaml`; each `.continue/rules/` with `name:` (`paths:` becomes `globs:`); each command, `agent-<name>` and `skill-<name>` in `.continue/prompts/` with `invokable: true`; `.continueignore`; no hooks exist, so git hooks |
-| `aider` | `.aider.conf.yml` (`read:` CONVENTIONS.md, AGENTS.md, ai/README.md, ai/status.md, then ai/business-domain.md if present); `CONVENTIONS.md` with the rules, `## User-invoked procedures` (each opens with EXECUTE NOW), personas, skills and `## Driver-dependent safety`; `.aiderignore` |
-| `codex` | Each command and skill as `.agents/skills/<name>/SKILL.md` with EXECUTE NOW; `.codex/hooks.json`; `AGENTS.md` as `codex/adapter.md` § AGENTS.md lays it out: at most 1,500 words, no list of commands, agents or skills |
-| `gemini` | Each command as `.gemini/commands/<name>.toml` (`# EXECUTE NOW`, `{{args}}`); `GEMINI.md`, a pointer when `AGENTS.md` exists; hooks in `.gemini/settings.json` |
-| `kimi` | Each command twice, as `.kimi/skills/<name>/SKILL.md` and `.kimi/subagents/<name>.yaml`, both with EXECUTE NOW; each skill in `.kimi/skills/`; each agent in `.kimi/subagents/`; `AGENTS.md`; the hooks text for the person's own `~/.kimi/config.toml`, shown and never written there |
-| `qwen` | `QWEN.md`; `.qwen/settings.json` with hooks; each `.qwen/commands/`, `.qwen/agents/`, `.qwen/skills/` |
+| `aider` | `.aider.conf.yml` (`git-commit-verify: true`; `read:` CONVENTIONS.md, AGENTS.md, ai/README.md, ai/status.md, then ai/business-domain.md if present); `CONVENTIONS.md` with the rules, `## User-invoked procedures` (each opens with EXECUTE NOW), personas, skills and `## Driver-dependent safety`; `.aiderignore` |
+| `codex` | Each command and skill as `.agents/skills/<name>/SKILL.md` with EXECUTE NOW; each `.codex/agents/<name>.toml`; `.codex/hooks.json`; `AGENTS.md` as `codex/adapter.md` § AGENTS.md lays it out: at most 1,500 words, no list of commands, agents or skills |
+| `gemini` | Each command as `.gemini/commands/<name>.toml` (`# EXECUTE NOW`, `{{args}}`); each skill in `.agents/skills/`; each `.gemini/agents/<name>.md`; `GEMINI.md`, a pointer when `AGENTS.md` exists; hooks in `.gemini/settings.json` |
+| `kimi` | Each command (with EXECUTE NOW) and skill as `.agents/skills/<name>/SKILL.md`; each `.kimi-code/agents/<name>.md`; `AGENTS.md`; the hooks text for the person's own `~/.kimi-code/config.toml`, shown and never written there |
+| `qwen` | `QWEN.md`; `.qwen/settings.json` with hooks; each `.qwen/commands/`, `.qwen/agents/`, `.qwen/skills/`; each rule with `paths:` in `.qwen/rules/` |
 
 Refused everywhere: a stub that only points back at `.claude/`, and a command left in a folder the tool stopped reading
 (`.cursor/rules/command-<name>.mdc`).

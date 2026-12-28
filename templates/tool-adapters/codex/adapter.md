@@ -10,7 +10,7 @@ This page owns `AGENTS.md`. Write it in every project: most other tools read it.
 |---|---|
 | `AGENTS.md` | you, from § AGENTS.md |
 | `<folder>/AGENTS.md` | you, only for a sub-project with its own stack. Codex loads those from the root down to the folder it was started in, 32 KiB in all |
-| `.agents/skills/<name>/SKILL.md`, one per command and per skill | `apply-adapter-sync.sh` |
+| `.agents/skills/<name>/SKILL.md`, one per command and per skill; `.codex/agents/<name>.toml`, one per agent | `apply-adapter-sync.sh` |
 | `.codex/hooks.json` | you, from § Hooks |
 
 Not yours: `AGENTS.override.md` (read instead of the `AGENTS.md` beside it) and `~/.codex/config.toml`.
@@ -19,7 +19,7 @@ Not yours: `AGENTS.override.md` (read instead of the `AGENTS.md` beside it) and 
 
 The first line of `AGENTS.md` is `<!-- managed-by: codex -->`: setup knows its own file by it.
 
-A skill has `name` and `description`. **From CLI 0.176.0 the model first sees only names and paths**, so the name itself must say the work. The list gets 2% of the context; past that, skills are left out. Only the person should start it: `policy.allow_implicit_invocation: false` in `agents/openai.yaml` in the skill's folder.
+A skill has `name` and `description`. **From CLI 0.176.0 the model first sees only names and paths**, so the name itself must say the work. The list gets 2% of the context; past that, skills are left out. Only the person should start it: the script writes `allow_implicit_invocation: false` in the folder's `agents/openai.yaml`.
 
 ## AGENTS.md
 
@@ -70,8 +70,8 @@ The lines for § Commands, agents and skills:
 | Claude Code | `.claude/`: type `/<name>` |
 | Codex | `.agents/skills/`: type `$<name>`, or pick from `/skills` |
 | OpenCode | `.opencode/`: type `/<name>`; ask for an agent by name |
-| Cursor | `.cursor/skills/` and `.cursor/commands/`: type `/<name>`; an agent is `/agent-<name>` |
-| Copilot | `.github/prompts/`: "run `<name>`" means read `<name>.prompt.md` whole, then do it; agents in `.github/agents/` |
+| Cursor | `.cursor/skills/`: type `/<name>`; agents in `.cursor/agents/`, the same |
+| Copilot | `.github/skills/`: type `/<name>` or "use the `<name>` skill"; agents in `.github/agents/` |
 | Cline | `.cline/skills/`: type `/<name>` |
 | Windsurf (Devin) | `.agents/skills/`: type `/<name>` |
 | Continue | `.continue/prompts/`: type `/<name>` in agent mode |
@@ -85,7 +85,7 @@ Not in this file: a list of commands, agents or skills; a rule copied whole from
 ## Full artifact translation
 
 - **Commands and skills**: `.agents/skills/<name>/SKILL.md`. A command's copy opens with EXECUTE NOW, so Codex does it and does not describe it.
-- **Agents**: Codex has its own, `.codex/agents/<name>.toml` (`name`, `description`, `developer_instructions`; optional `model`). The script does not write them yet: asked to act as one, Codex reads `.claude/agents/<name>.md` in the same chat.
+- **Agents**: `.codex/agents/<name>.toml` (`name`, `description`, `developer_instructions`). The caller's sandbox wins over an agent's own, so a judge is only told to change nothing.
 - **Rules**: the ones that matter every time are in `AGENTS.md`; the rest is in `.claude/rules/`.
 - **Side by side**: subagents run in parallel only when the person, `AGENTS.md` or a skill asks for it.
 

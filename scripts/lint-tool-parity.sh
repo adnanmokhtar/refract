@@ -105,19 +105,21 @@ done
 # 6b. Native-folder mentions in Phase 4.8.0 contract — guards against drift back to legacy shapes.
 # Each entry: <adapter-key>:<native-path-fragment-that-MUST-appear-in-the-contract-row>
 declare -a NATIVE_PATHS=(
-  "cursor:.cursor/commands/"
+  "cursor:.cursor/agents/"
   "cursor:.cursor/skills/"
   "cursor:.cursor/hooks.json"
   "opencode:.opencode/agents/"
   "opencode:.opencode/commands/"
   "opencode:.opencode/skills/"
-  "copilot:.github/prompts/"
+  "copilot:.github/hooks/"
   "copilot:.github/agents/"
   "copilot:.github/skills/"
   "cline:.clinerules/workflows/"
-  "windsurf:.windsurf/workflows/"
+  "windsurf:.devin/agents/"
+  "windsurf:.agents/skills/"
   "continue:.continue/prompts/"
-  "kimi:.kimi/skills/"
+  "kimi:.agents/skills/"
+  "kimi:.kimi-code/agents/"
   "qwen:.qwen/commands/"
   "qwen:.qwen/agents/"
   "qwen:.qwen/skills/"
@@ -133,7 +135,7 @@ done
 
 # 6c. Adapter docs must mention their native folders too.
 declare -a NATIVE_PATHS_IN_ADAPTERS=(
-  "cursor:.cursor/commands/"
+  "cursor:.cursor/agents/"
   "cursor:.cursor/skills/"
   "cursor:.cursor/hooks.json"
   "opencode:.opencode/agents/"
@@ -142,9 +144,11 @@ declare -a NATIVE_PATHS_IN_ADAPTERS=(
   "copilot:.github/agents/"
   "copilot:.github/skills/"
   "cline:.clinerules/workflows/"
-  "windsurf:.windsurf/workflows/"
+  "windsurf:.devin/agents/"
+  "windsurf:.agents/skills/"
   "continue:.continue/prompts/"
-  "kimi:.kimi/skills/"
+  "kimi:.agents/skills/"
+  "kimi:.kimi-code/agents/"
   "qwen:.qwen/commands/"
   "qwen:.qwen/agents/"
   "qwen:.qwen/skills/"

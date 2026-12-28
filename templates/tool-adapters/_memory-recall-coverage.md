@@ -14,7 +14,7 @@ Two halves, and a tool can have one without the other. Open this page when you c
 | Kimi | `.agents/skills/recall/SKILL.md` | `UserPromptSubmit` in the person's own `~/.kimi-code/config.toml`, `hookSpecificOutput.additionalContext` |
 | Cursor | `.cursor/skills/recall/SKILL.md` | not known: `beforeSubmitPrompt` is recorded only as allow or stop. Use `sessionStart` for one short note |
 | OpenCode | `.opencode/commands/recall.md`, `agent: build` | not known: no prompt event is recorded |
-| Copilot | `.github/prompts/recall.prompt.md`, `mode: agent` | no: the prompt event's output is not read |
+| Copilot | `.github/skills/recall/SKILL.md` | no: the prompt event's output is not read |
 | Windsurf (now Devin Desktop) | `.agents/skills/recall/SKILL.md` | `UserPromptSubmit`, `hookSpecificOutput` with `hookEventName` and `additionalContext` |
 | Gemini | `.gemini/commands/recall.toml` | `BeforeAgent`, `hookSpecificOutput.additionalContext`; time in milliseconds |
 | Aider | the person runs the line in a terminal, then adds the files with `/add` | no hooks |

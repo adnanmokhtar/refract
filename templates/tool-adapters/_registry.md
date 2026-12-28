@@ -8,13 +8,13 @@
 |---|---|---|---|---|---|---|---|---|
 | Claude Code | `claude-code` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `.claude/`, `CLAUDE.md` |
 | OpenCode | `opencode` | ✓ | ✓ | ✓ | ✓ | ~ | ~ | `opencode.json`, `.opencode/{agents,commands,skills,plugins}/` |
-| Cursor | `cursor` | ✓ | ~ | ✓ | ✓ | ✓ | ✓ | `.cursor/{rules,skills,commands}/`, `.cursor/hooks.json` |
+| Cursor | `cursor` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `.cursor/{rules,skills,agents,commands}/`, `.cursor/hooks.json` |
 | Aider | `aider` | ✓ | no | no | no | ~ | no | `.aider.conf.yml`, `CONVENTIONS.md`, `.aiderignore` |
 | Continue.dev | `continue` | ✓ | ~ | ~ | ✓ | no | ✓ | `.continue/config.yaml`, `.continue/{rules,prompts}/` |
 | Cline / Roo | `cline` | ✓ | ~ | ✓ | ✓ | ✓ | ✓ | `.cline/{skills,hooks}/`, `.clinerules/`, `.clinerules/{hooks,workflows}/` |
-| Windsurf (now Devin Desktop) | `windsurf` | ✓ | ~ | ✓ | ~ | ✓ | ✓ | `.windsurf/rules/`, `.agents/skills/`, `.devin/agents/`, `.devin/hooks.v1.json` |
-| GitHub Copilot | `copilot` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `.github/copilot-instructions.md`, `.github/{instructions,prompts,agents,skills,hooks}/` |
-| Codex (OpenAI) | `codex` | ✓ | ~ | ✓ | ~ | ✓ | ~ | `AGENTS.md`, `.agents/skills/`, `.codex/hooks.json` |
+| Windsurf (now Devin Desktop) | `windsurf` | ✓ | ✓ | ✓ | ~ | ✓ | ✓ | `.windsurf/rules/`, `.agents/skills/`, `.devin/agents/`, `.devin/hooks.v1.json` |
+| GitHub Copilot | `copilot` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `.github/copilot-instructions.md`, `.github/{instructions,agents,skills,hooks}/` |
+| Codex (OpenAI) | `codex` | ✓ | ✓ | ✓ | ~ | ✓ | ~ | `AGENTS.md`, `.agents/skills/`, `.codex/agents/`, `.codex/hooks.json` |
 | Gemini CLI | `gemini` | ✓ | ✓ | ✓ | ✓ | ✓ | no | `GEMINI.md`, `.gemini/{commands,agents}/`, `.agents/skills/`, `.gemini/settings.json` |
 | Kimi Code (Moonshot) | `kimi` | ✓ | ✓ | ✓ | ~ | ✓ | no | `.agents/skills/`, `.kimi-code/agents/`; hooks go in the person's own `~/.kimi-code/config.toml` |
 | Qwen Code (Alibaba) | `qwen` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `QWEN.md`, `.qwen/settings.json`, `.qwen/{commands,agents,skills}/`, `.qwen/rules/` |
@@ -31,7 +31,7 @@ A command copied into the wrong kind of file is read out and explained, not run.
 | OpenCode | `.opencode/commands/<name>.md` | `agent: build` (`plan` for a read-only command) |
 | Cursor | `.cursor/skills/<name>/SKILL.md` | `name`, `description` |
 | Continue | `.continue/prompts/<name>.md` | `invokable: true`, and the person in Agent mode |
-| Copilot | `.github/prompts/<name>.prompt.md` | VS Code's old Local agent; anywhere else the person asks for it in words |
+| Copilot | `.github/skills/<name>/SKILL.md` | `name` (the folder's), `description` |
 | Cline | `.cline/skills/<name>/SKILL.md` | `name` (the folder's), `description` |
 | Windsurf | `.agents/skills/<name>/SKILL.md` | `name`, `description` |
 | Codex | `.agents/skills/<name>/SKILL.md` | `name`, `description`, and an EXECUTE NOW opening |

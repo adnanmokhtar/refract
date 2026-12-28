@@ -11,13 +11,13 @@ A tool can have two roles, and they are separate:
 |---|---|---|---|
 | Claude Code | yes | `claude` | from Claude Code itself pick another CLI: the point is a second tool |
 | Cursor | yes | `cursor-agent` | a shell hook that fails closed can stop the relay: say so, do not get round it |
-| Copilot | yes | `copilot` | `mode: agent`. With `mode: edit` there is no shell and nothing starts |
+| Copilot | yes | `copilot` | a skill; as an agent, `tools:` must list the shell |
 | Gemini | yes | `gemini` | start the relay with the agent's own shell tool, not with `!{}`, which asks each time |
 | Qwen | yes | `qwen` | an agent form must list the shell tool in `tools:` |
 | OpenCode | yes | `opencode` | `agent: build`. As implementer it needs `--model=` |
 | Codex | yes | `codex` | the person may have to approve steps while it waits |
-| Kimi | yes, in part | `kimi` | EXECUTE NOW in the skill; the subagent needs `shell` in `tools:` and must be registered. As implementer it has no read-only mode |
-| Windsurf | yes, never from CI | none | only the person starts a workflow |
+| Kimi | yes, in part | `kimi` | EXECUTE NOW in the skill; an agent needs `Bash` in `tools:`. As implementer it has no read-only mode |
+| Windsurf | yes, never from CI | none | a skill in `.agents/skills/`; a background subagent is refused a command nobody approved before |
 | Cline | not known: nothing here shows that it can run a shell command | `cline` | until it is known, the person runs the relay |
 | Aider | no | `aider` | the person runs the relay in a terminal. The relay switches Aider's own commits off |
 | Continue | no | none | write "not supported". It can still open the diff for review |

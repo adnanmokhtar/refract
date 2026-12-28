@@ -7,12 +7,30 @@
   "deprecated": false,
   "summary": "Hooks doc rewritten to the tool’s current native hook mechanism (2026-07 audit; see § Hooks + _registry H-column). Initial baseline.",
   "docs_urls": [
+    "https://raw.githubusercontent.com/continuedev/continue/main/README.md",
     "https://docs.continue.dev/customize/deep-dives/rules",
-    "https://docs.continue.dev/customize/deep-dives/prompts"
+    "https://raw.githubusercontent.com/continuedev/continue/main/docs/reference.mdx",
+    "https://raw.githubusercontent.com/continuedev/continue/main/docs/reference/deprecated-docs.mdx",
+    "https://raw.githubusercontent.com/continuedev/continue/main/docs/customize/deep-dives/rules.mdx",
+    "https://raw.githubusercontent.com/continuedev/continue/main/docs/customize/deep-dives/prompts.mdx",
+    "https://raw.githubusercontent.com/continuedev/continue/main/docs/customize/deep-dives/configuration.mdx",
+    "https://raw.githubusercontent.com/continuedev/continue/main/docs/cli/configuration.mdx",
+    "https://raw.githubusercontent.com/continuedev/continue/main/docs/cli/headless-mode.mdx",
+    "https://raw.githubusercontent.com/continuedev/continue/main/docs/cli/tool-permissions.mdx",
+    "https://raw.githubusercontent.com/continuedev/continue/main/docs/cli/tui-mode.mdx"
   ],
   "last_verified": "2026-12-28",
   "last_verified_hashes": {
-    "https://docs.continue.dev/customize/deep-dives/rules": "be0118a5ad92a5103f262ef1f9805ee73b3997aad1f32e1f43d8556b3a3258b1",
-    "https://docs.continue.dev/customize/deep-dives/prompts": "3b2a58edd2978dd4c76b6e51d1178b3289da4394af968ecdf22c3000a5f4dd4f"
+    "https://raw.githubusercontent.com/continuedev/continue/main/README.md": "0dc4fbdea40f5535beb1d611e18fe1c8be0a5ff7c36d5e3a49ee52e5f2ed8f59",
+    "https://docs.continue.dev/customize/deep-dives/rules": "58f4f1d1426ec80c56379cfcbe6c18f787e8ab6a96fd8d03180d0e59eadc38ae",
+    "https://raw.githubusercontent.com/continuedev/continue/main/docs/reference.mdx": "cb2ec0f483f5e36b747d6b216d9fa866ab215fbff3a780326f74331d68759410",
+    "https://raw.githubusercontent.com/continuedev/continue/main/docs/reference/deprecated-docs.mdx": "251809d0969a5212acaeb7b21ba618de855dc98e0e9aa07acbf8fad5b0dfed4d",
+    "https://raw.githubusercontent.com/continuedev/continue/main/docs/customize/deep-dives/rules.mdx": "c0ee9b7921dbadcb5c38e79aab6ecc7bef44e164ba6f3d184e4b589ec3f1c836",
+    "https://raw.githubusercontent.com/continuedev/continue/main/docs/customize/deep-dives/prompts.mdx": "ddc3a9cc20f0e3e874be58fef54995f13bdac18b7798410cdf27380bb31a64bf",
+    "https://raw.githubusercontent.com/continuedev/continue/main/docs/customize/deep-dives/configuration.mdx": "7fe8a5d20d265b6b9e59710254be62dcada2292f6e517d268213c64b6c5d102d",
+    "https://raw.githubusercontent.com/continuedev/continue/main/docs/cli/configuration.mdx": "19763d4ee9959148cc927736d5165c3f2352b7976ece0432ad7099f19ed3011b",
+    "https://raw.githubusercontent.com/continuedev/continue/main/docs/cli/headless-mode.mdx": "2593005ad23604ac4500be7229761619391a23fa84204950a9660aeb09f708fd",
+    "https://raw.githubusercontent.com/continuedev/continue/main/docs/cli/tool-permissions.mdx": "641ef1681ab45efa94b37b7ce2773a86b031c612064f47344d9e01248a5ed3d6",
+    "https://raw.githubusercontent.com/continuedev/continue/main/docs/cli/tui-mode.mdx": "393b4906317031467bdd43d6d79c4963f57ea2ecb73372ddf65c0856f949f167"
   }
 }

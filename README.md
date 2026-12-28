@@ -269,14 +269,14 @@ for that run. The whole contract: [ask-policy.md](templates/snippets/ask-policy.
 | Claude Code | Global — `~/.claude/` | Symlinks (live, no re-sync) |
 | Gemini CLI | Global — `~/.gemini/commands/` | `.toml` custom commands |
 | OpenCode | Global — `~/.config/opencode/commands/` | Markdown + agent mode |
-| Kimi Code | Global — `~/.kimi/skills/` | `SKILL.md` |
+| Kimi Code | Global — `~/.kimi-code/skills/` | `SKILL.md` |
 | Qwen Code | Global — `~/.qwen/commands/` | Markdown |
 | Codex CLI | Global — `~/.agents/skills/` | Open Agent Skills |
-| Cursor | Per project | `.cursor/commands/` |
-| Windsurf | Per project | `.windsurf/workflows/` |
-| Cline | Per project | `.clinerules/workflows/` |
+| Cursor | Per project | `.cursor/skills/`, `.cursor/agents/` |
+| Windsurf (Devin) | Per project | `.agents/skills/`, `.devin/agents/` |
+| Cline | Per project | `.cline/skills/` |
 | Continue | Per project | `.continue/prompts/` |
-| GitHub Copilot | Per project | `.github/prompts/` |
+| GitHub Copilot | Per project | `.github/skills/`, `.github/agents/` |
 | Aider | Per project | `CONVENTIONS.md` |
 
 Adapters are version-tracked. Each records the upstream docs it was derived from plus a content
@@ -297,7 +297,7 @@ re-verify rather than silently shipping a broken translation.
 | **189 commands** | 18 global + 171 pack-level |
 | **35 domains** | auth, payment, multi-tenant, real-time, search, ledger, … |
 | **12 adapters** | One per supported tool |
-| **166 scripts** | Validators, linters, sync, search and audit tooling |
+| **164 scripts** | Validators, linters, sync, search and audit tooling |
 | **4 overlays** | GDPR · HIPAA · PCI-DSS · SOC 2 |
 
 ### The guards that install with it

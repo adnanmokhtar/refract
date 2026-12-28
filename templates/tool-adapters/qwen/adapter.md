@@ -8,8 +8,7 @@ The closest to Claude Code.
 
 | File | Who writes it |
 |---|---|
-| `.qwen/commands/<name>.md`, `.qwen/agents/<name>.md`, `.qwen/skills/<name>/SKILL.md` | `apply-adapter-sync.sh` |
-| `.qwen/rules/<name>.md`, one per rule with `paths:` | you |
+| `.qwen/commands/<name>.md`, `.qwen/agents/<name>.md`, `.qwen/skills/<name>/SKILL.md`, `.qwen/rules/<name>.md` per rule with `paths:` | `apply-adapter-sync.sh` |
 | `QWEN.md` | you |
 | `.qwen/settings.json` | you, the `hooks` key only |
 | `AGENTS.md` | the [`codex`](../codex/adapter.md) page; loads by itself |
@@ -30,7 +29,7 @@ The project and its rules are in `AGENTS.md`. Commands: type `/<name>`.
 ```
 
 - **A command**: `description`, then the text; `{{args}}` is what the person typed. `git/commit.md` is `/git:commit`.
-- **An agent**: `name`, `description`, `tools`. The script copies Claude Code's `tools:` line: rewrite its names to `read_file`, `grep_search`, `glob`, `edit`, `write_file`, `run_shell_command`. **Without `tools` it gets every tool**; `disallowedTools` takes some away.
+- **An agent**: `name`, `description`, `tools`. The names are Qwen's: `read_file`, `grep_search`, `glob`, `edit`, `write_file`, `run_shell_command`. The script gives a judge no shell. **Without `tools` it gets every tool**; `disallowedTools` takes some away.
 - **A skill**: `name` and `description`. `allowed-tools` is ignored; the field is `allowedTools`.
 - **A rule**: Claude Code's format, `paths:` included. It loads only in a trusted folder.
 
@@ -39,8 +38,8 @@ An old `.toml` command with the same name: ask which to keep.
 ## Full artifact translation
 
 - **Commands, agents, skills**: copied by the script. Agents can start agents, five levels deep (`model.maxSubagentDepth`).
-- **Rules**: with `paths:`, copy to `.qwen/rules/`. The others are in `AGENTS.md`; a copy would load twice.
-- **Side by side**: `qwen -p "<prompt>"`, one per row. `scripts/_parallel-tool-config.sh` adds `--print`, which is not in the docs.
+- **Rules**: with `paths:`, in `.qwen/rules/`. The others are in `AGENTS.md`; a copy would load twice.
+- **Side by side**: `qwen -p "<prompt>"`, one per row.
 
 ## Hooks
 
@@ -50,7 +49,6 @@ In `.qwen/settings.json`, key `hooks`. Read [`_hooks.md`](../_hooks.md) for what
 |---|---|
 | `PreToolUse` (`^run_shell_command$`) | `guard-destructive`, `guard-irreversible` (`ask`), `test-lane`, `test-lock` |
 | `PreToolUse` (`^(edit\|write_file)$`) | `pre-edit-guard`, `secret-scan`, `module-boundaries`, `test-lock`, `artifact-ownership` (main session only: no `agent_id`), `inject-blast-radius` |
-| `PreToolUse` in the judge's own frontmatter, `hooks:` | `judge-bash-guard`; needs a trusted folder |
 | `PostToolUse` | `post-edit-check`, `format-on-save`, `auto-test` |
 | `SessionStart` | `session-start` |
 | `SubagentStop` | `persist-verdict`, `persist-review` |
@@ -60,7 +58,7 @@ In `.qwen/settings.json`, key `hooks`. Read [`_hooks.md`](../_hooks.md) for what
 | `SessionEnd` | `update-session-log` |
 | by hand | `readers-gate`: `python3 .claude/scripts/card-file.py team --base=<base>` before the report names who reads the change |
 | not needed | `inject-path-rules`: `.qwen/rules/` does it |
-| not copied | `record-edit`, `card-record-gate`, `questions-gate` |
+| not copied | `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard` (no shell to guard) |
 
 - To block: exit 2 with the reason on stderr, **or** exit 0 with JSON: `hookSpecificOutput.permissionDecision: "deny"` before a tool, `decision: "block"` at `Stop`. `"ask"` needs exit 0.
 - To add text: `hookSpecificOutput.additionalContext`.

@@ -7,12 +7,38 @@
   "deprecated": false,
   "summary": "Hooks doc rewritten to the tool’s current native hook mechanism (2026-07 audit; see § Hooks + _registry H-column). Initial baseline.",
   "docs_urls": [
-    "https://docs.windsurf.com/windsurf/cascade/memories",
-    "https://docs.windsurf.com/windsurf/cascade/workflows"
+    "https://docs.devin.ai/desktop/cascade.md",
+    "https://docs.devin.ai/desktop/devin-local/overview.md",
+    "https://docs.devin.ai/desktop/devin-local/customizations.md",
+    "https://docs.devin.ai/cli/subagents.md",
+    "https://docs.devin.ai/cli/extensibility/rules.md",
+    "https://docs.devin.ai/cli/extensibility/skills/overview.md",
+    "https://docs.devin.ai/cli/extensibility/skills/creating-skills.md",
+    "https://docs.devin.ai/cli/extensibility/hooks/overview.md",
+    "https://docs.devin.ai/cli/extensibility/hooks/lifecycle-hooks.md",
+    "https://docs.devin.ai/cli/reference/commands.md",
+    "https://docs.devin.ai/cli/reference/permissions.md",
+    "https://docs.devin.ai/cli/reference/configuration/read-config-from.md",
+    "https://docs.devin.ai/cli/",
+    "https://docs.devin.ai/windsurf/plugins/cascade/memories.md",
+    "https://docs.devin.ai/windsurf/plugins/cascade/workflows.md"
   ],
   "last_verified": "2026-12-28",
   "last_verified_hashes": {
-    "https://docs.windsurf.com/windsurf/cascade/memories": "09a2a8780d55c73ad71d05c82e9db65232ae5fb7aeb67f3a52138c38df30154d",
-    "https://docs.windsurf.com/windsurf/cascade/workflows": "5ef7fc5fc6d47c1fb7b60eea17161f24efd21286e203b71103a333b56c8df429"
+    "https://docs.devin.ai/desktop/cascade.md": "dd225dc470fc1bf4f689125c0e79e20b3932a3ddc04f86ee43a6e2534b3061a9",
+    "https://docs.devin.ai/desktop/devin-local/overview.md": "f2abf0c700bc2fdf0687910d535bfe8a8c47d66f363a173925cb440cfda45a4b",
+    "https://docs.devin.ai/desktop/devin-local/customizations.md": "5d2111d598584b34b25182787f796f6e45ed80a150983ca1dba8ee6bcdd6e9bc",
+    "https://docs.devin.ai/cli/subagents.md": "e7ea5b56a116bd8daaf3e97b5130afed5e4de1c0df3338272a34a826bd060d07",
+    "https://docs.devin.ai/cli/extensibility/rules.md": "abac8e162b25725342ec791589f06d6bbb32b0c449db8a3dba3868af602d08d1",
+    "https://docs.devin.ai/cli/extensibility/skills/overview.md": "258aa873d0857a5ba1b69b2b3c8af00848201c6dff5f909e7dacb5517a8a0562",
+    "https://docs.devin.ai/cli/extensibility/skills/creating-skills.md": "16452d845927913116a971c5270c3519e2ef45921cb1a802b6ca396620c21a44",
+    "https://docs.devin.ai/cli/extensibility/hooks/overview.md": "3652cf16936e3631c389363df19c3f90380a17618bf1286d825e35e6e16a62d0",
+    "https://docs.devin.ai/cli/extensibility/hooks/lifecycle-hooks.md": "a5cb3150a4baa4d52120293a15b320e60954d0c3572c48a32bbb75cdf9176e30",
+    "https://docs.devin.ai/cli/reference/commands.md": "9de0a7089c84fe3b524399972e792b9155f5624271a7048495a1b54829fd5f36",
+    "https://docs.devin.ai/cli/reference/permissions.md": "02afcccd9ffdb20372214f2617ddc682cf2f4789c107cd5e31fa153691617c74",
+    "https://docs.devin.ai/cli/reference/configuration/read-config-from.md": "ea61195ea79a994167776a6303dda5c86e188f36d2302802adb607cc51879a3d",
+    "https://docs.devin.ai/cli/": "37f85b00944239445deacd8b63167f1ffca4fb9101184f0a41c710da98609ae5",
+    "https://docs.devin.ai/windsurf/plugins/cascade/memories.md": "d3376003af23d4ce71383afd004ec9333346bd69dacba32224e7e73a29d74529",
+    "https://docs.devin.ai/windsurf/plugins/cascade/workflows.md": "317a426765d8e4124b574c79848bd6633297ea2d425fba583d8d2bc2edb049bb"
   }
 }

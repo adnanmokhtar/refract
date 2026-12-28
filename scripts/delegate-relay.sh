@@ -53,8 +53,6 @@
 # IMPLEMENTER FLAGS were read from vendor docs + amElnagdy/delegate-skills (MIT) on
 # 2026-08-20. CLIs move. Anything this file gets wrong for your installed version is a
 # one-line fix in impl_profile()/impl_argv() — same contract as _parallel-tool-config.sh.
-# Divergence worth knowing: _parallel-tool-config.sh drives kimi with
-# `--headless --prompt`; this relay uses `-p`, which is what the current docs show.
 #
 # USAGE
 #   delegate-relay.sh --implementer=<name> [--brief=<file>] [flags]

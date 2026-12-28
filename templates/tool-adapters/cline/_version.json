@@ -7,12 +7,24 @@
   "deprecated": false,
   "summary": "Hooks doc rewritten to the tool’s current native hook mechanism (2026-07 audit; see § Hooks + _registry H-column). Initial baseline.",
   "docs_urls": [
-    "https://docs.cline.bot/features/cline-rules",
-    "https://docs.cline.bot/customization/workflows"
+    "https://docs.cline.bot/customization/cline-rules",
+    "https://docs.cline.bot/customization/skills",
+    "https://docs.cline.bot/customization/clineignore",
+    "https://docs.cline.bot/customization/plugins",
+    "https://docs.cline.bot/features/subagents",
+    "https://docs.cline.bot/getting-started/config",
+    "https://docs.cline.bot/cli/cli-reference",
+    "https://docs.cline.bot/sdk/plugins"
   ],
   "last_verified": "2026-12-28",
   "last_verified_hashes": {
-    "https://docs.cline.bot/features/cline-rules": "794a4218b776291085719581343813ad77b1d115bbd49e1ee652f59fd3f07878",
-    "https://docs.cline.bot/customization/workflows": "ba86d39c55c72a577904a532e6a30bf4a7b271b63304ab1f6a12e1cf880c2962"
+    "https://docs.cline.bot/customization/cline-rules": "6202cdf574a9c7e1049e82d11ea6e3da42191538db152926eede1a5fe91a5158",
+    "https://docs.cline.bot/customization/skills": "d2c8e2c978cf8051dfa6b9c0664c76c7e2deef003c3138b187758121710fd6d6",
+    "https://docs.cline.bot/customization/clineignore": "750632a758aed8c3d00fc1472ad6c09609afc5f59999e1dd83c389b588d9efa8",
+    "https://docs.cline.bot/customization/plugins": "765b169f2e4d13b5640fd7f8eafa306091dfe05c9c438de231318dd6b6e02603",
+    "https://docs.cline.bot/features/subagents": "913f7bd9dfd936cec3b6db40494295125c65ec11dba57e6afa84262d85cd13f5",
+    "https://docs.cline.bot/getting-started/config": "4998627371bb6d807d48c7bcdd9fe83149643103bf872717f6e09742ca217011",
+    "https://docs.cline.bot/cli/cli-reference": "750c830b56c9ffce70a96ee3c9cb05acdb6bb7c37b88e440f9f1fb91a85673ee",
+    "https://docs.cline.bot/sdk/plugins": "5c1eada3a6482bca870aff6eb98f7a22fba3de907cfa20410e226b54d42e14f0"
   }
 }

@@ -5,24 +5,28 @@
   "released": "2026-07-12",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "Hooks doc rewritten to the tool’s current native hook mechanism (2026-07 audit; see § Hooks + _registry H-column). Initial Qwen Code adapter. Native skills (.qwen/skills/<name>/SKILL.md), native subagents (.qwen/agents/<name>.md with YAML frontmatter), native slash commands (.qwen/commands/*.md), native hooks (.qwen/settings.json hooks block, 12 events), QWEN.md as project memory plus AGENTS.md cross-tool consumer.",
+  "summary": "Hooks doc rewritten to the tool’s current native hook mechanism (2026-07 audit; see § Hooks + _registry H-column). Initial Qwen Code adapter. Native skills (.qwen/skills/<name>/SKILL.md), native subagents (.qwen/agents/<name>.md with YAML frontmatter), native slash commands (.qwen/commands/*.md), rules by path (.qwen/rules/*.md), native hooks (.qwen/settings.json hooks block, 12 events), QWEN.md as project memory plus AGENTS.md cross-tool consumer.",
   "docs_urls": [
-    "https://qwenlm.github.io/qwen-code-docs/en/users/overview/",
-    "https://qwenlm.github.io/qwen-code-docs/en/users/configuration/settings/",
-    "https://qwenlm.github.io/qwen-code-docs/en/users/features/commands/",
-    "https://qwenlm.github.io/qwen-code-docs/en/users/features/skills/",
-    "https://qwenlm.github.io/qwen-code-docs/en/users/features/sub-agents/",
-    "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/",
-    "https://qwenlm.github.io/qwen-code-docs/en/users/common-workflow/"
+    "https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/users/features/rules.md",
+    "https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/users/features/skills.md",
+    "https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/users/features/sub-agents.md",
+    "https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/users/features/commands.md",
+    "https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/users/features/hooks.md",
+    "https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/users/features/headless.md",
+    "https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/users/features/memory.md",
+    "https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/users/configuration/settings.md",
+    "https://qwenlm.github.io/qwen-code-docs/en/users/features/rules/"
   ],
   "last_verified": "2026-12-28",
   "last_verified_hashes": {
-    "https://qwenlm.github.io/qwen-code-docs/en/users/overview/": "71cf395aa95c84dbe21e6f5649a739c5f134b3d69d19b56e825e67a8a7b3e9fa",
-    "https://qwenlm.github.io/qwen-code-docs/en/users/configuration/settings/": "e1e9a017f7b49e8035bde902e9506854e78b5c9b242c195195f9949f06887904",
-    "https://qwenlm.github.io/qwen-code-docs/en/users/features/commands/": "c05182ce0c8b221defcea2a2bff58ccc0eb250528e00f7cd7b0dee01c3e22337",
-    "https://qwenlm.github.io/qwen-code-docs/en/users/features/skills/": "132fbf66e43eacc0f0bf5dbd38c2c77af19bc2b8ad70bce1d1e1543cf6fff58b",
-    "https://qwenlm.github.io/qwen-code-docs/en/users/features/sub-agents/": "34fed7d8545306f30c99907dff9c40a7a2e5b02f4ff6b4a1d711c5c9de1d71d8",
-    "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/": "28a5a5120937efd3257402dc5cd4a5342d34208b7b6f7a2c2405548b15983d82",
-    "https://qwenlm.github.io/qwen-code-docs/en/users/common-workflow/": "633d3ccb81b90bb5ce97d6d088cacab63f78540b1bdd32f007e3fe021f61016c"
+    "https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/users/features/rules.md": "c25f7ea63ff9729a5a1be347899138120dfd187f682c5692b32d1a6597f4fb65",
+    "https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/users/features/skills.md": "b09b22263d5c9ca6a016daaa014da401365940bf44677e3296203285f53a4c87",
+    "https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/users/features/sub-agents.md": "dd726e3477501d6d57b0d70cf681146d5ead8cad3911df88a3c26e8c8f5ed6ca",
+    "https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/users/features/commands.md": "032ab9b178007fa3f29f23b1752b43ce406e4d5f22aad482ccd3155b10d96a71",
+    "https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/users/features/hooks.md": "0638d4d4c054fa292b956352ae44a57dec37c42c0fe5946aaf2b2c628f133a65",
+    "https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/users/features/headless.md": "09172b943cb806d21bb074dee1c6eb96f9301156ea71e6601b7fe7c3ceccd22a",
+    "https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/users/features/memory.md": "4bd7cf556b75e791de917e79f18a2071f2bc3a7fe7f876bc54e642b3754341a6",
+    "https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/users/configuration/settings.md": "dd9187b2712070756f170bb82284a5137016d86580d84a62a83971b105b97197",
+    "https://qwenlm.github.io/qwen-code-docs/en/users/features/rules/": "355e1fb0b3aa581b1f4b5af238943c0a522e7f383d480f2cc77c4512ed142e9a"
   }
 }

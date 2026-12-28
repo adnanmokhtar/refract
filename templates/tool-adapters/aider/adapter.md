@@ -75,7 +75,7 @@ The names stay here, and only here, because Aider has no folder it looks in by i
 
 ## Hooks
 
-Aider has no events, so nothing can stop an edit or a command before it happens. Read [`_hooks.md`](../_hooks.md) for what each one does.
+Aider has no events, so nothing can stop an edit or a command before it happens. What each does: [`_hooks.md`](../_hooks.md).
 
 | Where it goes | Hooks |
 |---|---|
@@ -87,7 +87,7 @@ Aider has no events, so nothing can stop an edit or a command before it happens.
 | a line in § Session | `session-start`, `update-session-log` |
 | not copied | `inject-path-rules`, `notify`, `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard`, `artifact-ownership`, `persist-verdict`, `persist-review` |
 
-`.aiderignore` keeps Aider from touching a file; it is not a lock. **Aider's own commits skip `.husky/pre-commit` unless `git-commit-verify: true`.** With it the commit is guarded, the edit never: write that in § Driver-dependent safety.
+`.aiderignore` keeps Aider from touching a file; it is not a lock. **Aider's own commits skip `.husky/pre-commit` unless `git-commit-verify: true`** (the script checks). With it the commit is guarded, the edit never: write that in § Driver-dependent safety.
 
 ## Idempotency
 

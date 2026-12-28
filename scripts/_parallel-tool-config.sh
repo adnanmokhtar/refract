@@ -11,9 +11,9 @@
 #   3. Exit 0 on success, non-zero on failure (caller checks exit code).
 #   4. Print tool stdout/stderr; the caller redirects per-worker.
 #
-# Verified flags as of 2026-05-03:
-#   kimi      — `kimi --headless --prompt "<text>"`  (Moonshot docs)
-#   qwen      — `qwen -p "<text>" --print` (Qwen Code; -p alias --prompt)
+# Verified flags (kimi and qwen: their docs, 2026-12-28; the others 2026-05-03):
+#   kimi      — `kimi -p "<text>"` (Kimi Code command reference)
+#   qwen      — `qwen -p "<text>"` (Qwen Code, headless page)
 #   aider     — `aider --message "<text>" --no-stream --yes`
 #   opencode  — `opencode run "<text>"` (CLI runner; verify against installed version)
 #   codex     — `codex exec "<text>"`   (OpenAI CLI; verify against installed version)
@@ -23,12 +23,12 @@
 
 tool_kimi_invoke() {
   local prompt="$1"
-  kimi --headless --prompt "$prompt"
+  kimi -p "$prompt"
 }
 
 tool_qwen_invoke() {
   local prompt="$1"
-  qwen -p "$prompt" --print
+  qwen -p "$prompt"
 }
 
 tool_aider_invoke() {
