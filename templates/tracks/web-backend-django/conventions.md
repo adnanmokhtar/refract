@@ -4,82 +4,66 @@ purpose: Stack-specific MUST / MUST-NOT rules for Django projects, with project-
 imported-by: templates/tracks/web-backend-django/pack.md (emitted into ai/conventions/web-backend-django.md).
 ---
 
-# Conventions — Django
+# Conventions: Django
 
-These conventions ship into `ai/conventions/web-backend-django.md` under a managed block. Phase 4.6 will anchor the project-specific lines (paths, base classes by line number) to the actual codebase before this content reaches the user's repo.
+The project's own habits win over every line here.
 
-## File layout
+## Files and URLs
 
-- **MUST** keep apps under a top-level `apps/` directory if the project has more than 3 apps. Single-app projects can live at root.
-  - **Rationale:** Django's flat default scales poorly past ~3 apps; `apps/` becomes the import root and disambiguates from third-party.
-- **MUST** colocate `urls.py`, `views.py`, `models.py`, `serializers.py` (DRF) within each app.
-  - **Rationale:** Django convention; deviating breaks discovery for new contributors.
-- **MUST NOT** create top-level `utils/` or `helpers/` modules with no clear ownership.
-  - **Rationale:** Ownerless modules accumulate dead code; map to a feature app.
-
-## URL configuration
-
-- **MUST** include each app's `urls.py` from a single root `urls.py`; do not register apps from `INSTALLED_APPS` alone.
-  - **Rationale:** explicit registration matches Django's contract; implicit auto-loading hides ordering bugs.
-- **MUST** namespace each app's URLs (`app_name = "..."`) for reverse() reliability.
+- **MUST** keep apps under `apps/` once there are three or more.
+- **MUST** give each app its own `urls.py` with `app_name`, included from the root `urls.py`.
+- **MUST** keep business logic in `services.py`; views and serializers stay thin.
 
 ## Models
 
-- **MUST** add a `Meta.ordering` to every model that's listed by default.
-  - **Rationale:** ordering by insertion is non-deterministic across DB backends; tests flake.
-- **MUST** use `auto_now_add=True` / `auto_now=True` for `created_at` / `updated_at`, NOT `default=timezone.now`.
-  - **Rationale:** `auto_now*` fields are read-only — prevents accidental overwrite.
-- **MUST NOT** add database indexes inside `class Meta` if a custom migration already creates them.
-  - **Rationale:** double-create migrations on next `makemigrations`.
+- **MUST** set `created_at` with `auto_now_add=True` and `updated_at` with `auto_now=True`, not `default=timezone.now`.
+  - **Trap:** `QuerySet.update()` and `bulk_update()` do not touch `auto_now`: set `updated_at` by hand there.
+- **MUST** give every listed or paged queryset a total order that ends in a unique column. `Meta.ordering` on a date alone repeats and
+  drops rows between pages.
+- **MUST** declare an index in `Meta` even when its migration is written by hand (`AddIndexConcurrently`, `atomic = False`), under the
+  same name. One created by bare `RunSQL` is unknown to Django: wrap it in `SeparateDatabaseAndState`, or the next `makemigrations`
+  creates it again.
+- **MUST** use `UniqueConstraint`, not `unique_together`.
 
 ## Migrations
 
-- **MUST** review `python manage.py makemigrations --dry-run` output before committing schema changes.
-- **MUST** name data migrations explicitly: `0042_backfill_user_tier.py`, not `0042_auto_*.py`.
-  - **Rationale:** auto-named migrations are silent; reviewers skip them; data changes ship invisibly.
-- **MUST NOT** delete a migration that has been applied to any deployed environment.
-  - **Rationale:** the migration history is a database fact; deleting it desyncs prod.
+- **MUST** read `makemigrations --dry-run` before committing a schema change.
+- **MUST** name a data migration for what it does (`0042_backfill_user_tier.py`); reviewers skip `_auto_`.
+- **MUST** give `RunPython` a reverse, or say in the file that it is one way.
+- **MUST NOT** delete a migration that any deployed environment has applied.
+- **MUST NOT** import a model into a data migration: use `apps.get_model()`. Its custom managers and `save()` are not there.
 
 ## Querysets
 
-- **MUST** use `select_related` for ForeignKey traversals and `prefetch_related` for M2M / reverse FK.
-  - **Rationale:** the N+1 query problem is the #1 LLM-authored Django perf failure.
-- **MUST** scope querysets in the manager / a custom manager method when filtering is repeated.
-  - **Rationale:** prevents the same `.filter(active=True)` from drifting across the codebase.
-- **MUST NOT** call `.all()` then iterate to filter in Python — push the predicate into the query.
+- **MUST** use `select_related` for foreign keys and `prefetch_related` for many-to-many and reverse ones.
+  - **Trap:** `.filter()` or `.order_by()` on a prefetched relation queries again per row: pass a `Prefetch(queryset=…)`.
+- **MUST** put a filter used twice in one queryset method (`.active()`).
+- **MUST NOT** filter in Python what the query can filter.
 
-## Forms / Serializers
+## Serializers and views
 
-- **MUST** validate at the serializer (DRF) or form (HTML) layer, not in the view.
-  - **Rationale:** view-level validation rots; serializer/form validation is reusable.
-- **MUST NOT** override `to_internal_value` / `to_representation` unless the default is provably wrong.
-  - **Rationale:** DRF's defaults are sound; overrides hide bugs.
-
-## Views
-
-- **MUST** prefer ViewSet (DRF) or class-based views over function-based when CRUD shape applies.
-- **MUST NOT** access `request.user` in a serializer's `__init__` — read from `context['request']` instead.
-  - **Rationale:** serializers are sometimes instantiated without a request; `__init__` access raises.
+- **MUST** validate in the serializer or form, and check access in `permission_classes`, not in the view body.
+  - **Trap:** object permissions run only through `get_object()`; a list or a hand-written lookup must scope its queryset.
+- **MUST NOT** read the request in a serializer's `__init__`: take `self.context.get("request")` where it is used.
 
 ## Async (when detected)
 
-- **MUST** mark async views with `async def` AND serve them under ASGI; `path()` is the same for both.
-- **MUST NOT** call sync ORM methods from an async view without `sync_to_async`.
-  - **Rationale:** silent runtime errors at scale.
+- **MUST** serve async views under ASGI. One sync-only middleware puts every request back on a thread.
+- **MUST NOT** call the sync ORM from an async view: it raises `SynchronousOnlyOperation`. Use the `a…` methods (`aget`, `acreate`,
+  `async for`); keep `sync_to_async` for a block that needs `transaction.atomic()`, which has no async form.
 
 ## Settings
 
-- **MUST** split settings into `base.py` + `dev.py` + `prod.py` + `test.py` once any environment-specific override exists.
-- **MUST** load secrets from environment variables, never hardcode.
-- **MUST NOT** read `os.environ` directly in app code — read from `django.conf.settings`.
+- **MUST** take secrets from the environment, read them in settings only, and use `django.conf.settings` everywhere else.
+- **MUST** split settings per environment once one override exists.
 
 ## Testing
 
-- **MUST** use `pytest-django` if the project uses pytest; do not mix with Django's `TestCase` runner.
-- **MUST** scope database setup with `@pytest.mark.django_db` (or `TransactionTestCase` for cross-transaction tests).
-- **MUST NOT** mock the ORM in tests that exercise queries — use a real test DB.
-  - **Rationale:** mocked ORM tests drift from prod migrations.
+- **MUST** use `pytest-django` where the project uses pytest, with `@pytest.mark.django_db`.
+- **MUST** use a transactional test (`TransactionTestCase`, `django_db(transaction=True)`) for locks and concurrency;
+  `captureOnCommitCallbacks` is enough for `on_commit`.
+- **MUST NOT** mock the ORM.
 
 ## Project-specific anchors
 
-(Phase 4.6 will populate this section with the project's actual paths, base-class names, and convention-violating callsites cited by file:line. The block above is the generic ruleset; the project-specific anchors are what make the rules enforceable in THIS codebase.)
+(Phase 4.6 writes the project's real paths, base classes and offending call sites here, by file:line.)

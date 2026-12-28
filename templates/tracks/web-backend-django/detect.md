@@ -20,24 +20,7 @@ exclusive-with:
   - web-backend-express
 ---
 
-# Detection — web-backend-django
+# Detection: web-backend-django
 
-Selects when the codebase is a Django (with or without DRF) project.
-
-## Signal rationale
-
-- `manage.py` (weight 10): definitive — alone meets threshold. Every Django project has it.
-- `settings.py` / `settings/*.py` (weight 5): expected location for Django config. Common across split-settings layouts.
-- `wsgi.py` / `asgi.py` (weight 4 each): present in any deployable Django project.
-- `django` dep (weight 8): from a manifest scan. Sums with file signals to lift confidence.
-- `djangorestframework` (weight 5), `django-ninja` (weight 4): variant-discriminating; not required.
-- `celery` (weight 2): cross-cutting; suggests background-jobs technical signal alongside this track.
-- Negative signals on `Gemfile` (Rails) and `composer.json` (Laravel/PHP): in a polyglot repo, prefer the track whose signals dominate.
-
-## Threshold
-
-`10` — meets on `manage.py` alone, OR on `django` dep + 1 file signal, OR on 2 file signals + 1 dep at 4+.
-
-## Exclusivity
-
-Mutually exclusive with other server-framework tracks. In a monorepo where Django sits alongside (e.g.) a Next.js frontend, both tracks select but on DIFFERENT subdirectories — see Phase 2 monorepo handling.
+`manage.py` alone selects it; so does the `django` dependency with one file signal. DRF, Ninja and Celery only tell variants apart.
+`Gemfile` and `composer.json` count against it, for repos that hold several stacks.
