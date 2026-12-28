@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.1.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 23,519 words before, 20,577 now.
+
+- Rewritten: `_essentials`, `_topics`, `agents/ci-reviewer`, `agents/deployment-engineer`, `agents/devops-architect`, `agents/platform-engineer`, `ai-patterns/cicd-pipeline`, `ai-patterns/deployment`, `commands/add-ci`, `commands/deploy-stage`, `commands/devops-audit`, `commands/devops-fix`, `commands/dockerize`, `commands/release`, `commands/rollback-deploy`, `rules/devops-principles`, `skills/compose-scan`, `skills/container-build-scan`, `skills/deploy-safety-scan`, `skills/deploy-safety-scan/references/runners-and-shutdown`, `skills/gitops-audit`, `skills/monitor-deploy`, `skills/pipeline-cache-scan`, `skills/pipeline-integrity-scan`, `skills/progressive-delivery`, `skills/release-integrity-scan`, `skills/release-security`.
+
 ## 3.0.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

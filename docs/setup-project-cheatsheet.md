@@ -90,5 +90,5 @@ A new project also gets the recommended `askPolicy` (when a run stops to ask you
 ## See also
 
 - [`COMMANDS.md § /setup-project`](COMMANDS.md#setup-project) · [`REFERENCE.md`](REFERENCE.md) when something refuses
-- `templates/packs/`: the pack catalog (24 tracks, 171 commands, 100 agents). `scripts/lint-tool-parity.sh` checks the first number and `scripts/verify-readme-stats.sh` the other two.
+- `templates/packs/`: the pack catalog (24 tracks, 170 commands, 100 agents). `scripts/lint-tool-parity.sh` checks the first number and `scripts/verify-readme-stats.sh` the other two.
 - [`TASK-PROVIDERS.md`](TASK-PROVIDERS.md) to connect `/task` to your board

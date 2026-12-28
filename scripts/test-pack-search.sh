@@ -113,7 +113,7 @@ KIND_FLOOR_OUT=$(python3 - "$WORK/a.csv" <<'PY'
 import csv, sys
 from collections import Counter
 FLOORS = {
-    "rule-directive": 864, "domain-checklist": 346, "command": 201, "ai-pattern": 132,
+    "rule-directive": 697, "domain-checklist": 276, "command": 201, "ai-pattern": 132,
     "catalog-row": 116, "agent": 89, "skill": 211, "topic-command": 153, "topic-pattern": 98,
     "topic-skill": 211, "stack-subst": 108, "closure-verb": 24, "topic-agent": 89,
     "rule": 56, "trigger": 52, "reference": 35, "topic-rule": 28,

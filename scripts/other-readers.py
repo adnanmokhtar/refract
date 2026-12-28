@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""other-readers.py <diff file or -> [--root=.] [--top=12]
+"""other-readers.py <diff file or -> [--root=.] [--top=15]
 The files a change does NOT touch that work with the same names, the likeliest to be left behind first."""
 import math, os, re, sys
 from collections import Counter
@@ -36,9 +36,6 @@ N = len(files) or 1; cap = max(20, N // 60)
 value = {w: words[w] * math.log(N / df[w]) ** 2 for w in words if 1 < df[w] <= cap}
 score = {p: sum(value[w] for w in s & value.keys()) for p, s in has.items() if p not in touched}
 rank = sorted((p for p in score if score[p] > 0), key=lambda p: -score[p])
-if 'find' in opt:
-    for f in opt['find'].split(','): print(f.split('/')[-1], next((i + 1 for i, p in enumerate(rank) if p == f), None), 'of', len(rank))
-    sys.exit()
 for p in rank[:top]:
     shared = sorted(has[p] & value.keys(), key=lambda w: -value[w])[:4]
     lines = files[p].split('\n'); out = []

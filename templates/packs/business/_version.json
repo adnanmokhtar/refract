@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "business",
-  "version": "2.7.2",
-  "released": "2026-12-27",
+  "version": "2.8.0",
+  "released": "2026-12-29",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "An exception to a money or stock rule is walked in numbers on the next act.",
+  "summary": "Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before.",
   "changelog": "CHANGELOG.md"
 }

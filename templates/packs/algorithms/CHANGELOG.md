@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.1.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 11,379 words before, 10,052 now.
+
+- Rewritten: `_essentials`, `_topics`, `agents/algorithm-designer`, `ai-patterns/numerical-methods`, `ai-patterns/sublinear-structures`, `commands/analyze-complexity`, `commands/design-algorithm`, `rules/algorithm-principles`, `skills/algorithm-contract-scan`, `skills/complexity-derivation`, `skills/complexity-scan`, `skills/numeric-stability-scan`.
+
 ## 3.0.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

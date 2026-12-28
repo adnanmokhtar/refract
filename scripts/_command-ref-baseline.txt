@@ -30,10 +30,6 @@ templates/repo-baseline/.claude/templates/snippets/precedents/product.md|logout 
 templates/packs/backend/skills/api-consistency-audit/SKILL.md|review   # a URL route / HTTP path in an example, not a command
 templates/packs/backend/skills/api-consistency-audit/SKILL.md|transfer   # a URL route / HTTP path in an example, not a command
 templates/packs/backend/skills/edge-error-scan/references/jvm-dotnet.md|error   # a URL route / HTTP path in an example, not a command
-templates/packs/business/skills/check-business-coverage/references/typescript.md|account   # a URL route / HTTP path in an example, not a command
-templates/packs/business/skills/check-business-coverage/references/typescript.md|cancel   # a URL route / HTTP path in an example, not a command
-templates/packs/business/skills/check-business-coverage/references/typescript.md|close   # a URL route / HTTP path in an example, not a command
-templates/packs/business/skills/check-business-coverage/references/typescript.md|void   # a URL route / HTTP path in an example, not a command
 templates/packs/learning/skills/knowledge-ref-scan/SKILL.md|command   # a placeholder for any command name, in the detector's own description
 templates/packs/observability/skills/metric-hygiene-scan/references/clients.md|metrics   # a URL route / HTTP path in an example, not a command
 templates/packs/security/skills/data-exposure-scan/references/jvm.md|env   # a URL route / HTTP path in an example, not a command

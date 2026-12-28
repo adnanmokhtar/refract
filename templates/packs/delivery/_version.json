@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "delivery",
-  "version": "1.13.2",
-  "released": "2026-12-28",
+  "version": "1.14.0",
+  "released": "2026-12-29",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "A small feature goes to the specialist of what is sensitive in it, or to nobody.",
+  "summary": "Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before.",
   "changelog": "CHANGELOG.md"
 }

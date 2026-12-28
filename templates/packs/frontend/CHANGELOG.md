@@ -14,6 +14,12 @@ second, independent telling of the release that had grown well past a one-line s
 preserved below verbatim and unabridged; `summary` now carries a single line for the current
 version.
 
+## 4.1.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 40,481 words before, 34,417 now.
+
+- Rewritten: `STACK`, `_authoring-standard`, `_essentials`, `_topics`, `agents/accessibility-auditor`, `agents/api-contract-sentry`, `agents/data-flow-auditor`, `agents/i18n-auditor`, `agents/technical-seo`, `agents/ui-architect`, `agents/ui-reviewer`, `ai-patterns/auth-session-client`, `ai-patterns/code-splitting`, `ai-patterns/data-fetching`, `ai-patterns/error-boundaries`, `ai-patterns/forms`, `ai-patterns/i18n`, `ai-patterns/list-virtualization`, `ai-patterns/realtime-client`, `ai-patterns/rendering-strategy`, `ai-patterns/ssr-safety`, `commands/add-component`, `commands/add-crud-page`, `commands/add-page`, `commands/frontend-audit`, `commands/frontend-fix`, `commands/refactor`, `commands/setup-storybook`, `lenses/a11y`, `lenses/review-frontend`, `references/angular`, `references/nextjs`, `references/nuxt`, `references/react`, `references/svelte`, `references/vue`, `rules/frontend-principles`, `rules/i18n`, `rules/migration-frontend`, `skills/a11y-code-scan`, `skills/a11y-scan`, `skills/bundle-analyze`, `skills/client-data-scan`, `skills/component-playground`, `skills/critical-path-scan`, `skills/dev-server-start`, `skills/font-optimization`, `skills/i18n-scan`, `skills/image-optimization`, `skills/lcp-audit`, `skills/lighthouse-ci`, `skills/render-correctness-scan`, `skills/routing-scan`, `skills/routing-scan/references/between-pages`, `skills/seo-audit`, `skills/ssr-audit`, `skills/streaming-ssr`, `skills/verify-with-playwright`, `skills/visual-check`.
+
 ## 4.0.0 — 2026-12-28
 
 - Removed: `skills/navigation-speed`. Its prefetch table and classes are `routing-scan` N1 to N8, in `references/between-pages.md`; its script is `scripts/between-pages.sh`.

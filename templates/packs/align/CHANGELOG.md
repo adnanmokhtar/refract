@@ -14,6 +14,12 @@ each release inside the `_version.json` `summary` string, and every release appe
 one JSON line. Each telling is preserved below under the version it describes, verbatim and
 unabridged.
 
+## 3.1.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 23,810 words before, 22,737 now.
+
+- Rewritten: `_essentials`, `_topics`, `agents/align-evidence-auditor`, `agents/align-gate-auditor`, `agents/align-idiom-auditor`, `agents/align-ledger-auditor`, `ai-patterns/align-guardrails`, `ai-patterns/align-ledger`, `commands/align-fast`, `commands/align-final`, `commands/align-gate`, `commands/align-park`, `commands/align-phase`, `commands/align-plan`, `commands/align-recheck`, `commands/align-replan`, `commands/align-rollback`, `commands/align-scan`, `commands/align-status`, `commands/align-unpark`, `lenses/align-evidence`, `references/align-discipline-catalogue`, `skills/align-detect`, `skills/convention-oracle`, `skills/convention-oracle/references/lanes`, `skills/convention-ratchet-scan`, `skills/find-and-align`, `skills/naming-layout-scan`, `skills/wrapper-adoption-scan`, `skills/wrapper-adoption-scan/references/lanes`.
+
 ## 3.0.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

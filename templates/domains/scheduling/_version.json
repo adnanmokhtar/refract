@@ -1,12 +1,18 @@
 {
   "kind": "domain",
   "name": "scheduling",
-  "version": "1.2.0",
-  "released": "2026-12-23",
+  "version": "1.3.0",
+  "released": "2026-12-29",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "Phase 6: the domain's reviewer agent became lenses/scheduling-review.md, read by @operability-reviewer (delivery pack). The agent file is retired; /setup-project --refresh retires an unedited installed copy behind a one-release stub (scripts/retire-merged-agents.sh).",
+  "summary": "Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before.",
   "changelog": {
+    "1.3.0": {
+      "released": "2026-12-29",
+      "changes": [
+        "Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 2,194 words before, 1,631 now."
+      ]
+    },
     "1.1.0": {
       "released": "2026-10-19",
       "changes": [

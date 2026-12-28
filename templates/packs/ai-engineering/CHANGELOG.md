@@ -9,6 +9,13 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.1.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 30,795 words before, 14,301 now.
+
+- Rewritten: `STACK`, `_essentials`, `_topics`, `agents/agent-loop-architect`, `agents/ai-feature-reviewer`, `agents/rag-architect`, `ai-patterns/agent-design`, `ai-patterns/evals`, `ai-patterns/fine-tuning`, `ai-patterns/llm-gateway`, `ai-patterns/prompt-engineering`, `ai-patterns/rag-pipeline`, `ai-patterns/vector-store-ops`, `commands/add-ai-feature`, `commands/add-eval-set`, `commands/ai-audit`, `rules/ai-engineering-principles`, `skills/eval-run`, `skills/llm-gateway-audit`, `skills/prompt-audit`, `skills/prompt-audit/references/providers`, `skills/retrieval-eval`, `skills/vector-index-audit`, `skills/vector-index-audit/references/stores`.
+- Removed, their content is on the page that already said it: `_examples/add-ai-feature`, `_examples/add-eval-set`, `_examples/agent-design`, `_examples/agent-loop-architect`, `_examples/ai-audit`, `_examples/ai-feature-reviewer`, `_examples/eval-run`, `_examples/evals`, `_examples/fine-tuning`, `_examples/llm-gateway-audit`, `_examples/llm-gateway`, `_examples/prompt-audit`, `_examples/prompt-engineering`, `_examples/rag-architect`, `_examples/rag-pipeline`, `_examples/retrieval-eval`, `_examples/vector-index-audit`, `_examples/vector-store-ops`.
+
 ## 3.0.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

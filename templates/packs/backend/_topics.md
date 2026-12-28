@@ -429,7 +429,7 @@ Read by `/setup-project` Phase 4.2: where extraction found a signal, the generat
   fallback: commands/backend-fix.md
 
 - name: log-tail
-  kind: skill   # typed as /log-tail; no command of that name, a skill would hide it
+  kind: skill
   triggers:
     logger_lib_detected: true
   extracts_from: _extracted-codebase.md (logger lib + log file paths)

@@ -18,6 +18,14 @@ Headings carry the `released` date recorded for that version. A few early versio
 described in the `summary` narrative and never had a dated `changelog` block — those headings have
 no date, which is the honest state of the record rather than an omission.
 
+## 2.4.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 23,695 words before, 21,816 now.
+
+- Added: `skills/extract-field-facts`.
+- Rewritten: `_essentials`, `_topics`, `agents/convention-drift-detector`, `agents/knowledge-curator`, `agents/pattern-emergence-watcher`, `commands/audit-knowledge`, `commands/detect-drift`, `commands/eval`, `commands/learn-from-task`, `commands/promote-decision`, `commands/promote-pattern`, `commands/recall`, `commands/refresh-knowledge`, `skills/apply-pack-adaptation`, `skills/apply-pack-adaptation/references/anchor-block-shapes`, `skills/apply-pack-adaptation/references/refine-and-adapters`, `skills/compute-anchor-density`, `skills/context-load-scan`, `skills/decision-record-scan`, `skills/extract-architecture-deeply`, `skills/extract-base-class-idiom`, `skills/extract-business-context`, `skills/extract-codebase-overview`, `skills/extract-conventions-emerging`, `skills/extract-domain-entities-deeply`, `skills/extract-failures-from-history`, `skills/extract-flows-deeply`, `skills/extract-hotpaths`, `skills/extract-project-context`, `skills/knowledge-fact-scan`, `skills/knowledge-ref-scan`, `skills/memory-hygiene-scan`.
+- Removed, their content is on the page that already said it: `ai-patterns/setup-quality-scoring`.
+
 ## 2.3.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

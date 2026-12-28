@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "documentation",
-  "version": "3.0.0",
-  "released": "2026-12-28",
+  "version": "3.1.0",
+  "released": "2026-12-29",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "A diagram is checked where every other doc claim is, by the same script.",
+  "summary": "Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before.",
   "changelog": "CHANGELOG.md"
 }

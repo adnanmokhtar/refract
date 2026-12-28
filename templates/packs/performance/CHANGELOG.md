@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.1.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 20,065 words before, 18,709 now.
+
+- Rewritten: `STACK`, `_essentials`, `_topics`, `agents/caching-architect`, `agents/performance-optimizer`, `ai-patterns/inp-responsiveness`, `ai-patterns/lazy-loading`, `commands/bundle-perf`, `commands/perf-audit`, `commands/perf-fix`, `commands/profile-perf`, `lenses/performance`, `rules/performance-principles`, `skills/caching-scan`, `skills/caching-scan/references/stacks`, `skills/load-test`, `skills/memory-growth-scan`, `skills/memory-growth-scan/references/live-hunt`, `skills/memory-growth-scan/references/stacks`, `skills/profile-endpoint`, `skills/profile-endpoint/references/runtimes`, `skills/request-path-scan`, `skills/request-path-scan/references/deep-checks`, `skills/request-path-scan/references/dotnet`, `skills/request-path-scan/references/go`, `skills/request-path-scan/references/node`, `skills/request-path-scan/references/python`, `skills/web-vitals-field`.
+
 ## 3.0.0 — 2026-12-28
 
 - Removed: `skills/memory-leak-hunt`. The three snapshots, the tool per runtime and the soak are `memory-growth-scan`'s `references/live-hunt.md`.

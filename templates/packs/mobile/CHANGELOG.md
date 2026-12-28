@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.1.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 28,361 words before, 25,486 now.
+
+- Rewritten: `STACK`, `_essentials`, `_topics`, `agents/app-store-reviewer`, `agents/device-performance-auditor`, `agents/mobile-architect`, `agents/offline-sync-auditor`, `ai-patterns/app-lifecycle`, `ai-patterns/deep-linking`, `ai-patterns/mobile-api-contract`, `ai-patterns/native-storage`, `ai-patterns/offline-sync`, `ai-patterns/ota-updates`, `ai-patterns/permissions`, `ai-patterns/push-notifications`, `ai-patterns/release-pipeline`, `commands/add-feature`, `commands/add-screen`, `commands/mobile-audit`, `commands/mobile-fix`, `commands/optimize-bundle`, `commands/refactor`, `references/expo`, `references/flutter`, `references/jetpack-compose`, `references/react-native`, `references/swiftui`, `rules/mobile-principles`, `rules/render-discipline`, `skills/app-size-scan`, `skills/device-harness`, `skills/mobile-a11y-scan`, `skills/mobile-a11y-scan/references/checkers`, `skills/mobile-lifecycle-scan`, `skills/mobile-perf-scan`, `skills/native-bridge-audit`, `skills/offline-sync-scan`, `skills/platform-conventions-audit`, `skills/store-compliance-scan`, `skills/store-compliance-scan/references/gate-pages`.
+
 ## 3.0.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

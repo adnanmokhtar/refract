@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 4.1.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 25,981 words before, 20,790 now.
+
+- Rewritten: `STACK`, `_essentials`, `_topics`, `agents/incident-responder`, `agents/observability-reviewer`, `agents/sre-engineer`, `agents/telemetry-architect`, `ai-patterns/audit-logging`, `ai-patterns/dashboards`, `ai-patterns/metrics`, `ai-patterns/profiling`, `ai-patterns/slo`, `ai-patterns/structured-logging`, `ai-patterns/tracing`, `commands/add-metrics`, `commands/add-slo`, `commands/add-telemetry`, `commands/add-tracing`, `commands/alert-design`, `commands/obs-audit`, `commands/obs-fix`, `commands/triage-errors`, `rules/observability-principles`, `skills/alert-rule-lint`, `skills/alert-rule-lint/references/alert-history`, `skills/error-tracking-scan`, `skills/error-tracking-scan/references/sdks`, `skills/log-signal-scan`, `skills/log-signal-scan/references/dotnet`, `skills/log-signal-scan/references/go`, `skills/log-signal-scan/references/jvm`, `skills/log-signal-scan/references/node`, `skills/log-signal-scan/references/python`, `skills/log-signal-scan/references/ruby-php`, `skills/metric-hygiene-scan`, `skills/metric-hygiene-scan/references/clients`, `skills/slo-audit`, `skills/slo-rule-scan`, `skills/synthetic-monitoring`, `skills/synthetic-monitoring/references/tools`, `skills/telemetry-config-scan`, `skills/trace-propagation-scan`, `skills/trace-propagation-scan/references/dotnet`, `skills/trace-propagation-scan/references/go`, `skills/trace-propagation-scan/references/jvm`, `skills/trace-propagation-scan/references/node`, `skills/trace-propagation-scan/references/python`.
+
 ## 4.0.0 — 2026-12-28
 
 - Removed: `skills/alert-audit`. Its five checks are `alert-rule-lint` §10 to §14, in `references/alert-history.md`, opened only when there is a history to read.

@@ -6,6 +6,12 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 1.14.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 15,304 words before, 14,631 now.
+
+- Rewritten: `_essentials`, `_topics`, `agents/app-tester`, `agents/architect`, `agents/architecture-reviewer`, `agents/implementer`, `agents/operability-reviewer`, `agents/performance-reviewer`, `agents/plan-critic`, `agents/product-analyst`, `agents/requirements-reviewer`, `agents/test-engineer`, `commands/add-feature`, `skills/feature-requirements`, `skills/lane-backend`, `skills/lane-frontend`, `skills/lane-mobile`.
+
 ## 1.13.2 — 2026-12-28
 
 - Changed: `commands/add-feature` § 5: the readers are those `card-file.py team` names; one `code-reviewer` on the fixes only on a medium or large feature.
