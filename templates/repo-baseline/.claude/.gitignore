@@ -5,3 +5,6 @@ HANDOFF.md
 # Hook opt-out / opt-in flag files (per-machine preference, not project policy).
 .no-*
 .auto-test
+
+# Python's cache of the scripts here.
+__pycache__/

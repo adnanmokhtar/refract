@@ -16,8 +16,8 @@ Every task, with or without a command:
 4. A claim cites a file, a test or an output, or says `GUESS:`.
 5. Change only what was asked. Log other faults in `ai/dynamic/drift-log.md`.
 6. Before changing a shared file: `python3 ~/.claude/scripts/build-graph.py --corpus=project --repo=. --who-breaks <path>`, or search its imports. An empty answer never means safe.
-7. Effort follows the effect. Line: try it. Small: a short plan. Medium: list every place it reaches. Large: slices, plan reviewed first. From small up, once committed, `python3 .claude/scripts/card-file.py team --base=<base>` names who reads the change: all at once, once. An agent's page is `.claude/agents/<name>.md`, a skill's `.claude/skills/<name>/SKILL.md`: open it when its step comes.
-8. Run the check before saying done. Never skip a test, lower a threshold or swallow an error.
+7. Effort follows the effect. Line: try it. Small: a short plan. Medium: list every place it reaches. Large: slices, plan reviewed first. An agent's page is `.claude/agents/<name>.md`, a skill's `.claude/skills/<name>/SKILL.md`: open it when its step comes.
+8. Run the check before saying done. Never skip a test, lower a threshold or swallow an error. Then, code changed, committed or not: run `python3 .claude/scripts/card-file.py team --base=<the main branch>` and do what it prints, once, before your last message.
 9. Stop for a person before a merge, a release, deleting data, a migration on shared data, or anything that exposes a secret.
 
 Where things go: `.claude/` holds the setup and `.claude/plans/`; what you learn or report goes in `ai/`, in a folder that is already there.
