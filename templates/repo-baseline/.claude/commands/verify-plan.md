@@ -36,7 +36,7 @@ Never pass the executor's summary, the ticked boxes or commit messages. `persist
 ## Verdict
 
 - **PLAN FULFILLED**: every output, constraint and command ✓, no staleness flag, no scope creep, **and** the verifier's fresh, signed verdict says `PASS`.
-- **PLAN DRIFTED**: an output partial or missing, an item ⚠, a staleness flag, or the verifier at CONCERNS.
+- **PLAN DRIFTED**: an output partial or missing, an item ⚠, a staleness flag, or the verifier at CONCERNS or not installed (`UNREVIEWED(goal)`).
 - **PLAN VIOLATED**: a constraint or a verification command failed, or the verifier says FAIL. Halt, with specifics.
 
 ## Output
@@ -56,7 +56,7 @@ Verification:
 Staleness:
   ⚠ <path> — 2 commits after the plan (a1b2c3, d4e5f6)
 Not in the plan: <file> | none
-Goal verdict:    ai/runs/<run_id>/verdict.json — PASS | FAIL | CONCERNS (verifier, fresh)
+Goal verdict:    ai/runs/<run_id>/verdict.json — PASS | FAIL | CONCERNS (verifier, fresh), or UNREVIEWED(goal)
 
 Verdict: PLAN FULFILLED | PLAN DRIFTED | PLAN VIOLATED
 ```

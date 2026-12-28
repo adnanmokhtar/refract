@@ -1,132 +1,57 @@
 ---
-description: Execute a saved plan file produced by `<command> --plan` — implements its Steps + Outputs verbatim, honours its Constraints, runs its Verification, then auto-audits via /verify-plan. The execution half of the plan→file→execute handoff. Model-agnostic input; defaults executor sub-agents to Sonnet so an Opus planning pass (or opusplan plan mode) hands off cleanly to a cheaper executor.
+description: "Builds a saved plan file (written by `<command> --plan`, another tool or a person) exactly as it says: its outputs, steps and constraints, then its verification and `/verify-plan`. Use when there is a plan in `.claude/plans/` to carry out. Not for writing a plan (`<command> --plan`) or only checking one (`/verify-plan`)."
 allowed-tools: [Read, Grep, Glob, Bash, Edit, Write, Task, Skill]
 ---
 
-# /execute-plan
+# /execute-plan <plan-file> | --latest | --plan-id <id> [--dry-run] [--allow-dirty] [--no-verify]
 
-## The Premise (read this first)
+**The plan file is the contract.** Build what it says and nothing else: no new design, no better idea on the way, no file outside `## Outputs`. A plan that is wrong is halted and said, never quietly worked round. `--latest` takes the newest plan in `.claude/plans/` that is not fulfilled yet.
 
-**The plan file is the contract. Execute exactly what it says — do not re-plan.** This command implements a plan another pass (often Opus) already designed: its `## Outputs`, `## Constraints`, `## Steps`, `## Verification`. It does NOT re-derive the design, "improve" the approach mid-flight, or touch files outside `## Outputs`. Re-deriving the plan defeats the entire handoff — if the plan is wrong, halt and say so; don't quietly route around it.
+## Halt before any edit
 
-**Mechanical completion.** A Step isn't done until its Output exists (created / modified / deleted) AND carries a `<file:line>` or test-name citation in the plan's `## Status`. Every `## Verification` command must pass. Every `## Constraint` must hold. No partial credit, no "looks done."
+- A mandatory section is missing (`## Goal`, `## Context`, `## Inputs`, `## Outputs`, `## Constraints`, `## Steps`, `## Verification`, `## Status`), or there is no Plan ID: "plan malformed; regenerate via `<command> --plan`". `## Approach` and `## Known unknowns` are optional, and the place of a section does not matter.
+- The plan's project is not the one in `.claude/codebase-profile.md`: wrong working directory.
+- A Step would break a Constraint: name both. The user plans again or writes the decision that allows it.
+- **Uncommitted changes touch an Output path:** the commits would carry someone's other work. The user commits it or uses a fresh worktree; never `git stash`, since one stash serves every worktree. `--allow-dirty` accepts the mix.
+- **The plan is stale:** `git log` on each Output path shows a commit after the plan's time that does not cite its Plan ID. Show the commits and ask: go on, plan again, or stop. This is the fault that breaks most silently.
 
-**Mechanical halt** — refuse to start (or stop mid-run) if:
-- The plan file is malformed (missing any of the eight canonical headers — `## Goal` / `## Context` / `## Inputs` / `## Outputs` / `## Constraints` / `## Steps` / `## Verification` / `## Status`) or has no Plan ID.
-- The plan is from a different project than the current `.claude/codebase-profile.md`.
-- A `## Step` would violate a `## Constraint` — the plan is internally inconsistent; surface it, do not deviate silently.
-- The plan is **stale** (Output paths changed since the plan timestamp) and the user has not confirmed.
+`--dry-run` prints the order of work, the file operations, any staleness and the verification commands, and changes nothing.
 
-This is the executor side of the contract written in `.claude/plans/README.md` and produced by the universal `--plan` flag (`.claude/templates/snippets/plan-flag.md`). The plan can have been authored by Claude Code, OpenCode, Cursor, Aider, or a human — the file is the only input.
+## Build
 
-## Model contract — Opus plans, Sonnet executes
+- **A second run resumes.** An Output already `[x]` in `## Status` is checked (it exists, its constraints hold) and skipped; its commits are never redone.
+- **Read first:** every file in `## Inputs`, each file you will modify or delete even when the plan does not list it, and the callers of what is deleted.
+- **Order:** the Steps, with what others need first, and callers removed before their target. Independent groups of Outputs go to sub-agents at the same time, on `model: sonnet` unless the environment or the user set another; the session keeps its own model.
+- **A sub-agent's brief** holds the `## Context`, the Inputs it needs, its Outputs and their Steps, and **all** the Constraints. When the plan serves a card, also the numbered lines of `requirements.md` its Outputs serve (`.claude/templates/snippets/study-before-build.md` § 6). It returns `<file:line>` for each edit, and each requirement line as `built` (with its test) or as a question. A line it thinks is covered elsewhere is a question too, never a note.
+- **A `## Known unknowns` row:**
+  - `Decide first:` is a decision card (`.claude/templates/snippets/decide-before-change.md` § 8), settled by the project's `askPolicy` (`.claude/templates/snippets/ask-policy.md` § 3): under `technical: decide` a technical card takes its `Recommend:` line, is written to the card's store as decided by the run, and is listed in the run's decisions (§ 5 there). Under `technical: ask`, and always for a business card or a § 6 one, it is reported as open and nothing in it is built.
+  - Any other row: use the criterion the plan gives and log the choice with its reason. No criterion: a technical one under `technical: decide` follows the project's rules and is listed the same way; otherwise stop and ask. Never bury a choice in the code.
+- One commit per Output, or per group that belongs together, citing the **Plan ID**.
+- In `## Status`, tick an Output with its `<file:line>` or passing test, and add a `## Execute run` entry: time, model, commits, choices made. Where the project keeps `ai/status.md` § Recent Changes or `ai/dynamic/changelog.md`, add a line there.
 
-- Executor sub-agents dispatched by this command run on **`model: sonnet`** (independent `## Output` groups in parallel). The orchestrator stays at the session model.
-- Intended pairing: author the plan under **Opus** (`<command> --plan`, or `opusplan` in plan mode) → run **`/execute-plan`** on Sonnet. The plan file is the boundary between the two models.
-- Resolution order still applies: `CLAUDE_CODE_SUBAGENT_MODEL` env or an explicit session `/model` override wins over this default. Set nothing and the executors take Sonnet.
+## Prove it
 
-## Usage
+1. Run every `## Verification` command. One red → **FAILED**, with its error, and stop. One that needs a person's input → ⚠ and ask them to run it; never count it as green.
+2. **The `## Goal` criterion must be seen to be true.** Green commands show the mechanics ran, not that the aim was met.
+3. A plan that serves a card closes on its requirement list (`.claude/templates/snippets/standards-gate.md`, Step 2): each line `built`, a question said to the person in this run, or `skipped` with their approval by name. A sub-agent's report is not that record.
+4. A last Step of the form `/<command> --resume=<run-id>` is run with the Skill tool after all the others passed. If it cannot run, print it as `Next:`; the plan is not complete until it has run.
+5. Run **`/verify-plan <file>`** (skipped only with `--no-verify`). It writes nothing, so you append its `## Verify run` entry word for word, and un-tick every box it did not report `✓ matched`.
 
-```
-/execute-plan <plan-file-path>
-/execute-plan .claude/plans/add-feature-prescription-filter-20260427-1430.md
-/execute-plan --latest                  # newest unfulfilled plan in .claude/plans/
-/execute-plan --plan-id phc-7f4a        # locate by Plan ID embedded in any plan file
-/execute-plan <file> --dry-run          # print the execution DAG + intended file ops, change nothing
-/execute-plan <file> --no-verify        # skip the trailing /verify-plan (not recommended)
-/execute-plan <file> --allow-dirty      # proceed even if the tree has uncommitted changes on Output paths
-```
+**A halt on the way is reported whole:** what was committed (shas), what is not finished, and the way back (`git revert` over the Plan ID's commits); in the output, what never ran says `not run`. Tick only what is complete, so the next run resumes.
 
-Re-running `/execute-plan` on a plan with already-`[x]` Outputs **resumes** — it skips the completed Outputs and continues from the first incomplete one (Phase 2 resume check).
+After the verdict: fulfilled → offer to move the plan to `.claude/plans/_archive/`. Drifted → keep it, add the printed `## Drift notes` and a line in `ai/dynamic/feedback-learned.md`, and suggest planning again, unless the only gap is that no verifier was there: then say that alone. Violated → an entry in `ai/failures/_index.md` (`ai/dynamic/decisions-pending.md` when not proven yet), and halt for the user.
 
-## Phase 1 — Understand (parse + validate the plan)
-
-- Resolve the plan path (explicit / `--latest` / `--plan-id` lookup in `.claude/plans/`).
-- Validate structure: the file MUST contain `## Goal`, `## Context`, `## Inputs`, `## Outputs`, `## Constraints`, `## Steps`, `## Verification`, `## Status`. Any missing → halt: "plan malformed; regenerate via `<command> --plan`." `## Approach` and `## Known unknowns` are accepted OPTIONAL sections — a plan with them must not fail; a plan without them must not fail.
-- Read `## Goal` first — the **acceptance criterion** is the bar this run is judged against (Phase 6), and **out-of-scope** bounds what you may touch. An Output or Step that serves neither the objective nor an in-scope concern is scope creep — flag it, don't execute it.
-- Extract:
-  - **Plan ID** + generated timestamp (frontmatter `Plan ID:` / `Generated by … on <ts>`).
-  - **Project + stack** — sanity-check against `.claude/codebase-profile.md`; mismatch → halt (wrong working directory).
-  - **Outputs** — each CREATE / MODIFY / DELETE entry with its path + intent.
-  - **Steps** — the ordered execution recipe.
-  - **Constraints** — the DON'T rules (these gate every edit).
-  - **Verification** — the lint / typecheck / test / curl commands.
-
-## Phase 2 — Organize (staleness + safety gate, build the DAG)
-
-- **Clean-tree precondition.** If the working tree has uncommitted changes that touch any `## Output` path, halt — per-Output commits would bundle unrelated work. Ask the user to commit that work first, or run in a fresh worktree — never `git stash`: one stash serves every worktree, and parallel agents pop each other's (or pass `--allow-dirty` to accept the mix, owning the bundling).
-- **Resume check (idempotent re-run).** If the plan's `## Status` already has `[x]` Outputs (a prior partial run), treat this as a **resume**: re-confirm each completed Output still exists + still satisfies its Constraints, skip it, and continue from the first incomplete Output. Never redo a committed Output.
-- **Staleness check** (the top failure mode — executing a plan written against a codebase that has since moved):
-  - `git log` each `## Output` path since the plan timestamp, leaving out commits that cite this Plan ID (a resume's own). If any was touched after the plan was written → ⚠ surface the commits and **ask**: proceed / re-plan (`<command> --plan`) / abort. Under `--dry-run`, just report.
-- **Build the execution DAG** from `## Steps` order + Output dependencies (create-before-modify, helper-before-consumer, remove-callers-before-remove-target). Independent Output groups become parallel Sonnet sub-agents in Phase 4.
-- If `--dry-run`: print the DAG, the intended file operations (CREATE/MODIFY/DELETE per Output), and the Verification commands — then **exit, no edits**.
-
-## Phase 3 — Retrieve (load exactly what the plan names)
-
-- Read every file in `## Inputs` BEFORE any edit — the plan lists them precisely so the executor doesn't guess.
-- **Read each MODIFY / DELETE Output file before editing it**, even when the plan did not list it under `## Inputs` — the `read-before-write` rule applies to the executor too. You cannot apply a surgical MODIFY to a file you haven't read; a DELETE needs its current callers checked first.
-- Read `.claude/templates/governance/core-discipline.md` (SOLID + clean-code) before generating code — the same gate every executor in this system honours.
-- Read any project `ai/conventions.md` / `ai/architecture.md` the plan's `## Context` cites.
-
-## Phase 4 — Generate (execute the Steps — Sonnet)
-
-- Execute `## Steps` in DAG order. For each `## Output`, apply the CREATE / MODIFY / DELETE exactly as specified — no extra files, no extra behaviour.
-- **Parallel executors**: dispatch independent Output groups as concurrent sub-agents (`model: sonnet`, one message). Each sub-agent receives: the plan's `## Context`, only the `## Inputs` it needs, its assigned `## Output(s)` + the `## Steps` slice that produces them, and the **full `## Constraints` list** — and, when the plan serves a card, the numbered lines of its `requirements.md` that its Outputs serve (`.claude/templates/snippets/study-before-build.md` § 6 *The requirement list*). It returns the edits it applied with `<file:line>` citations, and each of its requirement lines `built` (`file:line` + test) or as a question; a line it judged already covered elsewhere comes back as a question too, never as a note.
-- **Constraints are hard.** If a Step, as written, would breach a Constraint → **halt**: the plan is internally inconsistent. Report which Step and which Constraint collide; the user re-plans or writes an ADR override. Never silently resolve it.
-- **`## Known unknowns` resolution.** A row reading `Decide first:` (a decision card, `.claude/templates/snippets/decide-before-change.md` § 8) is resolved as the project's `askPolicy` says (`.claude/templates/snippets/ask-policy.md` § 3): under `technical: decide` a technical card takes its `Recommend:` line — written to the card's store as decided by the run, built, and listed in the run's decisions list (§ 5 there); under `technical: ask`, or when the card is a business one or a § 6 one, it is reported as open and nothing in it is built. For each other deferred decision the plan left open: if the plan states the criterion to decide it, resolve it that way and **log the choice + rationale** in the Phase 5 `## Execute run`. If it's a genuine judgment call with no stated criterion: a technical one under `technical: decide` is settled from the project's rules and best practice and listed the same way; otherwise **stop and ask** (per `think-simplify-surgical` — don't pick silently). Never invent a resolution and bury it in the code.
-- One commit per logical Output (or per coherent Step group); commit message cites the **Plan ID**.
-
-## Phase 5 — Update (the plan's Status + project ledger)
-
-- In the plan's `## Status`: flip each Output/Step checkbox to `[x]` with a `<file:line>` or passing-test citation.
-- Append an `## Execute run` log entry: timestamp, executor model, commit shas, and any judgment call made (e.g. a Step that needed a Constraint-safe interpretation).
-- If the project has `ai/status.md` § Recent Changes → append a bullet; if `ai/dynamic/changelog.md` → append `plan executed: <plan-id>`.
-
-## Phase 6 — Validate (Verification, then auto-/verify-plan)
-
-- Run every command in `## Verification` (Bash). Any failure → surface stderr, mark the run **FAILED**, stop. Do NOT report success on a red verification.
-- **On any mid-run halt (here, a Constraint collision in Phase 4, or a stale-plan abort), report the partial state, never leave it silent:** which Outputs were committed (with shas), which are incomplete, and the exact revert path — `git revert` over the Plan-ID commits. Tick only the truly-complete Outputs in `## Status` so a later `/execute-plan` resumes cleanly (Phase 2 resume check) rather than redoing them.
-- **Confirm the `## Goal` acceptance criterion** — green Verification commands prove the mechanics ran; the acceptance criterion proves the *objective* was met. If the commands pass but the stated acceptance criterion is not observably true, the run is **not** done — say so, don't report success on "tests green" alone.
-- **A plan that serves a card closes against its requirement list, however many executors it had** (the standards gate's Step 2, `.claude/templates/snippets/standards-gate.md`). Every line is `built`, a question said to the person in this run, or `skipped` approved by name; an executor's report or a notes file is never the record of what was built.
-- **A hand-back Step** (`/<command> --resume=<run-id>`, the last Step of an `/add-feature` or `/fix-bug` plan) is run with the Skill tool once every other Step and Verification passed. It produces the plan's record and rules Outputs. When the Skill tool cannot run it, print it as the run's `Next:` line: the plan is not complete until it has run.
-- Then auto-invoke **`/verify-plan <file>`** for the independent drift audit (Outputs / Constraints / Verification / staleness) and surface its verdict. Skip only with `--no-verify`.
-- **This command records the audit; the auditor does not.** `/verify-plan` is read-only — it prints its `## Verify run` entry and never edits the plan. Append that entry to the plan verbatim, and un-tick any `## Status` box it did not report `✓ matched`: a box ticked in Phase 5 that the independent audit could not match was a claim, not a fact.
-- The two are complementary: this command *did* the work and self-checks Verification; `/verify-plan` *independently* confirms the filesystem matches the contract and catches scope creep.
-
-## Phase 7 — Improve (feed the learning loop)
-
-- **verify = PLAN FULFILLED** → offer to archive the plan to `.claude/plans/_archive/`.
-- **verify = PLAN DRIFTED** → leave the plan; surface the gap; append the `## Drift notes` `/verify-plan` printed and queue an entry to `ai/dynamic/feedback-learned.md` so future plans are tighter on the drift category. Suggest `<command> --plan` to re-plan against current reality.
-- **verify = PLAN VIOLATED** → a Constraint or Verification failed; append to `ai/failures/_index.md` (or `ai/dynamic/decisions-pending.md` if not yet a validated failure). Halt for the user.
-
-## Output format
+## Output
 
 ```
-EXECUTE PLAN: <plan-id> — <one-line summary from plan header>
-Executors: sonnet (<N> parallel) | session: <model> | mode: <normal | dry-run>
-─────────────────────────────────────────────────────────────
-Staleness:   ✓ clean  |  ⚠ <path> changed after plan written — confirmed proceed
-Outputs:     ✓ CREATE <path> (<lines>)   ✓ MODIFY <path>   ✓ DELETE <path>
-Commits:     <sha> "<msg> (plan <id>)"  …
-Verification: ✓ <cmd>   ✓ <cmd>   ✗ <cmd> — exit <code>: <stderr>
-verify-plan: PLAN FULFILLED | PLAN DRIFTED | PLAN VIOLATED
+EXECUTE PLAN: <plan-id> — <summary>      mode: normal | dry-run | resumed
+Staleness:    ✓ clean | ⚠ <path> changed after the plan, user said go on
+Outputs:      ✓ CREATE <path>   ✓ MODIFY <path>   ✗ DELETE <path> — <why>
+Commits:      <sha> "<message> (plan <id>)"
+Decided here: <choice, and why> | none
+Verification: ✓ <cmd>   ✗ <cmd> — exit <code>: <stderr>
+Goal:         <criterion> — seen at <where> | not met
+verify-plan:  PLAN FULFILLED | PLAN DRIFTED | PLAN VIOLATED | skipped (--no-verify)
 
-Verdict: EXECUTED + VERIFIED | EXECUTED + DRIFT | HALTED (<reason>)
+Verdict: EXECUTED + VERIFIED | EXECUTED + DRIFT | EXECUTED, NOT AUDITED | FAILED | HALTED (<reason>)
 ```
-
-## Failure modes
-
-- **Executing a stale plan blindly** → the top risk; Phase 2 staleness gate + confirmation exists for exactly this. A plan written last week against since-changed files produces silent breakage.
-- **Re-planning instead of executing** → defeats the handoff and burns the Opus-plan/Sonnet-execute split. This command does not re-derive design; if the plan is wrong, it halts.
-- **Plan malformed / no Plan ID / wrong project** → halt with the specific reason; don't improvise structure.
-- **A Step violates a Constraint** → halt and report the collision; never silently route around a Constraint the plan committed to.
-- **Scope creep (files outside `## Outputs`)** → forbidden; the trailing `/verify-plan` flags it as a violation anyway.
-- **Verification needs interactive input** (DB password, prompt) → flag ⚠, ask the user to run it and report, rather than marking it green.
-- **Halt mid-run leaves the repo partially changed** → committed Outputs stay; report them + the Plan-ID revert range and tick only completed Outputs in `## Status`, so the next `/execute-plan` resumes instead of duplicating work. Don't silently leave a half-applied plan with a clean-looking summary.
-- **Editing a MODIFY Output without reading it first** → violates `read-before-write`; you can't apply a surgical change to an unread file. Read every Output you touch, even ones absent from `## Inputs`.
-
-## Related
-
-- **`<command> --plan`** — produces the file this consumes (`.claude/templates/snippets/plan-flag.md`). The planning half; best run on Opus.
-- **`/verify-plan`** — the independent audit half; auto-invoked at Phase 6.
-- **`.claude/plans/README.md`** — the plan-file contract (Context / Inputs / Outputs / Steps / Constraints / Verification / Status) and the full plan→execute→verify workflow.

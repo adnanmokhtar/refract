@@ -15,7 +15,7 @@ The source: every other tool's files come from it.
 - **`CLAUDE.md`**: under 200 lines. It points at `ai/`.
 - **Skill**: `description` in the third person, what and when, key words first. All descriptions share 1% of the context; past that the least used lose theirs. Under 500 lines, key rules at the top (compaction keeps the first 5,000 tokens), detail in files linked straight from it. Only the person should start it: `disable-model-invocation: true`. Long output stays out of the chat: `context: fork`. It belongs to some files: `paths:`.
 - **Command**: the older form of a skill, with the same fields except `name` and `paths`. A skill wins over a command of its name.
-- **Agent**: without `name` and `description` the file is skipped. `skills:` puts each skill's whole text in at the start. No `tools`: it gets all of them. No `model`: the session's.
+- **Agent**: without `name` and `description` the file is skipped. `skills:` puts each skill's whole text in at the start, for an agent a session starts; not for `claude --agent <name>` (seen on 2.1.311). No `tools`: it gets all of them. No `model`: the session's.
 - **Rule**: `paths:` is the only field read. Broken YAML makes the rule load every time.
 
 **Which model** (ours, not in the docs): `opus` for design, security and schema, at most five agents; `sonnet` for most; `haiku` for small mechanical ones.

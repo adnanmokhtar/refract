@@ -139,7 +139,7 @@ Columns: **Command** (with its arg signature shown in the example) · **Summary*
 |---|---|---|---|
 | `/add-data-model` | Adds a warehouse or dbt model (staging, intermediate, fact, dimension): grain first, in the style… | `--layer`, `--grain` | `/add-data-model <model-name> [--layer staging\|intermediate\|mart] [--grain "<one sentence>"]` |
 | `/audit-data-model` | Counts whether warehouse numbers are right: what one row is, joins that inflate, history, metrics… | `--layer` | `/audit-data-model [<scope>] [--layer mart\|intermediate\|staging]` |
-| `/audit-data-quality` | Audits pipelines, warehouse models, rollups, exports and data tests, read-only, for lost, doubled… | `--whole-repo`, `--classes` | `/audit-data-quality [base-branch] [--whole-repo] [--classes=IN,OR,…]` |
+| `/audit-data-quality` | Audits data pipelines (Airflow or Dagster DAGs, dbt, CDC connectors), warehouse models, rollups… | `--whole-repo`, `--classes` | `/audit-data-quality [base-branch] [--whole-repo] [--classes=IN,OR,…]` |
 | `/backfill-plan` | Plans a backfill, reprocess or restatement of a warehouse table: limits, a side table, cost, checks… | `--from`, `--to`, `--reason` | `/backfill-plan <model> [--from <date>] [--to <date>] [--reason "<why>"]` |
 | `/data-fix` | Fixes the findings of a data audit, or writes the data tests it says are missing, one at a time: a… | `--all`, `--write-tests` | `/data-fix [report-path \| finding-id ... \| --all] [--write-tests]` |
 
@@ -396,14 +396,14 @@ Columns: **Command** (with its arg signature shown in the example) · **Summary*
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/catchup` _(repo)_ | Rebuild working context fast after /clear or a break. | — | `/catchup handoff` |
+| `/catchup` _(repo)_ | Says where this branch stands after a /clear, a break or a dead session: goal, what is done, what… | — | `/catchup [handoff ["<gotcha>"]]` |
 | `/cross-repo-task` _(workspace)_ | Build a feature that spans several sibling repos. | — | `/cross-repo-task "<feature>"` |
-| `/execute-plan` _(repo)_ | Execute a saved plan file produced by <command> --plan — implements its Steps + Outputs verbatim… | `--latest`, `--plan-id`, `--dry-run`, `--no-verify`, `--allow-dirty` | `/execute-plan .claude/plans/add-feature-prescription-filter-20260427-1430.md` |
+| `/execute-plan` _(repo)_ | Builds a saved plan file (written by <command> --plan, another tool or a person) exactly as it… | `--latest`, `--plan-id`, `--dry-run`, `--allow-dirty`, `--no-verify` | `/execute-plan <plan-file> \| --latest \| --plan-id <id> [--dry-run] [--allow-dirty] [--no-verify]` |
 | `/fix-bug` _(repo)_ | Fixes something broken, crashing, regressed or giving a wrong result, in any stack: the root cause… | `--plan`, `--fast`, `--resume=<run-id>` | `/fix-bug <what is wrong> [--plan \| --fast \| --resume=<run-id>] [test word]` |
 | `/migration-doctor` _(workspace)_ | Find what is wrong in the migration ledgers of all sibling repos: failed checks, blocked… | — | `/migration-doctor` |
 | `/migration-workspace-status` _(workspace)_ | Show where a migration that spans several sibling repos stands, from each repo's own ledger, and… | `--repo=<name>`, `--phase=<N>`, `--show-deprecated` | `/migration-workspace-status [--repo=<name>] [--phase=<N>] [--show-deprecated]` |
 | `/project-map` _(workspace)_ | Print the workspace registry, or find where a concept lives across the sibling repos. | — | `/project-map ["<concept>"]` |
-| `/ship` _(repo)_ | Take uncommitted work from working tree → commit → push → PR, with a confirmation gate at every… | `--yes`, `--no-pr`, `--cleanup` | `/ship --yes` |
+| `/ship` _(repo)_ | Takes the uncommitted work in the tree to a commit, a push and a pull request, asking before each… | `--yes`, `--no-pr`, `--cleanup` | `/ship ["<commit subject>"] [--yes] [--no-pr] [--cleanup]` |
 | `/sync-contract` _(workspace)_ | After an API contract change, derive the diff from the producer, find every consumer in the… | — | `/sync-contract [<producer-repo> or <endpoint>]` |
 | `/verify-plan` _(repo)_ | Checks that what was built matches a plan a --plan run wrote: outputs, constraints, verification… | `--latest`, `--plan-id` | `/verify-plan <plan-file> \| --latest \| --plan-id <id>` |
 

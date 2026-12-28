@@ -6,6 +6,16 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### What the trials changed (2026-12-29)
+
+The shorter pages were measured against the old ones, pack by pack, and our reviewers and design page against other popular ones.
+
+- **Reviewers, 16 real past faults of one project, the same cheaper model:** no page found 6.5, the reviewer of superpowers 7, our two specialists 9 (twice). On 8 of them the official code-review plugin, whose text sends out several agents, found 3 where ours found 5, at three times the cost. Ours stay.
+- **Design, two briefs built from nothing, blind judges in two rounds:** of 50, no guide averaged 38 over three scores, `frontend-design` 36.5 over four, our `creative-director` 36 over three: too few pages to call a winner, and no sign that either guide helps here. A line added to ours to put the job first averaged 32 over two and was taken back out. Not measured: either guide with its own look at the rendered page.
+- **`/audit-data-quality`** names Airflow, dbt and CDC in its description again and says when to use it: without them it opened in none of three plain asks, with them in one of four.
+- **`vector-index-audit`** says again why a narrow filter returns too few rows.
+- **`/execute-plan`, `/ship` and `/catchup`** are rewritten like the other pages, 4,658 words to 1,978. Every halt, question to the user and forbidden action they held is still there. `/execute-plan` gains two answers it had no name for: `FAILED`, and `EXECUTED, NOT AUDITED` when its audit was skipped.
+
 ### Plain words reach every way in (2026-12-29)
 
 Claude Code cuts the skill list to a share of the window. A large install asked for 85,648 characters and was given 30,000, and setup kept a description on five commands only: a person who typed no command reached little else.

@@ -6,6 +6,10 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 3.1.1 — 2026-12-29
+
+- `/audit-data-quality` names the tools it audits and when to use it. Without them a plain ask opened it in none of three runs; with them in one of four.
+
 ## 3.1.0 — 2026-12-29
 
 Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 24,122 words before, 19,349 now.

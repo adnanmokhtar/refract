@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.1.1 — 2026-12-29
+
+- `vector-index-audit` §4 says why a narrow filter returns too few rows.
+
 ## 3.1.0 — 2026-12-29
 
 Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 30,795 words before, 14,301 now.
