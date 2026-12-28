@@ -6,6 +6,13 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A wait is one call, and the measure sees the agents (2026-12-28)
+
+`workflow-measure.py` counted waiting in the main sessions only: 7% over a week in which the agents waited with a `sleep` for 135 more hours.
+It now has a table for every session and agent: that waiting with its share of the tokens, results cut for their length, and commands zsh
+stopped on an unquoted pattern (149 hours in 3,553 calls and 6% of the tokens, 3,318 and 4,044 in that week). `agent-fanout.md`,
+§ *A lane of its own*: a run that ends within ten minutes is one foreground command, never a background run looked at every few minutes.
+
 ### One builder, one piece (2026-12-27)
 
 `agent-fanout.md`, § *Builders of one change write*: pieces that need nothing of each other get a builder each, a builder reads by range, and

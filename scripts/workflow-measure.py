@@ -7,7 +7,8 @@ Usage:  workflow-measure.py [--since=<YYYY-MM-DD | days>] [--repo=<dir>] [--sess
         --words     print what the person wrote, to read their corrections; it stays on the screen
 Exit:   0 measured · 1 nothing to read · 2 usage
 
-`/review-workflow` reads it. It counts and never judges: a long step may be worth its time. It reads this machine's
+`/review-workflow` reads it. It counts and never judges: a long step may be worth its time. The shares of
+time are the main sessions'; what the agents waited for and spent is a table of its own. It reads this machine's
 transcripts only (~/.claude/projects) and the cards' files of every branch, and writes nothing. The last line is the row
 to keep in ai/workflow-reviews.md, so the next review compares numbers and not memories.
 
@@ -33,6 +34,9 @@ NOT_RULE = re.compile(r"/(?:cards|tasks|memory|projects)/")
 TEST = re.compile(r"\b(jest|vitest|pytest|playwright|go test|cargo test|phpunit|rspec|e2e|test-lane|card-check|run-tests|"
                   r"(?:npm|pnpm|yarn)(?: run)? test)\b|test-branch|join-cards", re.I)
 WAIT = re.compile(r"\bsleep \d|kill -0|\buntil\b|tail -f")
+SLEEP = re.compile(r"\bsleep \d")
+CUT = re.compile(r"<persisted-output>|Output too large")
+STOPPED = re.compile(r"^\S+:\d+: no matches found: ", re.M)          # zsh refuses a pattern that matches no file: nothing ran
 RED = re.compile(r"(?:FAIL|✗|✖|×|❯|●)[^\n\"]{0,60}?([\w.@-]+[._-](?:e2e-spec|spec|test)\.(?!json)\w+|test_[\w-]+\.py|[\w-]+_test\.\w+)")
 # A shell command that writes a code file: a redirect, an in-place edit, or a script whose text writes.
 SHELL_WRITE = re.compile(r">|\btee\b|sed -i|\.write\(|write_text|writeFileSync|git apply|\bpatch\b")
@@ -74,6 +78,12 @@ def shape(command):
     return " ".join(re.sub(r"[\"'`$({].*", "", text.split("\n")[0]).split()[:3]) or "(shell)"
 
 
+def weight(usage):
+    """One turn in tokens of new input: a cache read at a tenth, a cache write at 1.25, an answer at five."""
+    of = lambda name: usage.get(name) or 0
+    return of("input_tokens") + 1.25 * of("cache_creation_input_tokens") + 0.1 * of("cache_read_input_tokens") + 5 * of("output_tokens")
+
+
 def words_of(content):
     if isinstance(content, str):
         return content
@@ -88,7 +98,7 @@ def inside(path, trees):
 def read_session(path, since, trees):
     """One transcript: its minutes by kind, its slow, refused and red commands, and what it opened before its code."""
     s = {"id": os.path.basename(path)[:8], "agent": "/subagents/" in path, "by": collections.Counter(),
-         "slow": [], "refused": [], "red": set(), "before": [], "after": [], "said": [], "cards": set(), "code": None}
+         "slow": [], "looks": {}, "spent": {}, "cut": set(), "stopped": set(), "refused": [], "red": set(), "before": [], "after": [], "said": [], "cards": set(), "code": None}
     calls, last = {}, None
     with open(path, errors="replace") as lines:
         for line in lines:
@@ -106,6 +116,11 @@ def read_session(path, since, trees):
             content = (row.get("message") or {}).get("content")
             parts = [p for p in content if isinstance(p, dict)] if isinstance(content, list) else []
             results = [p for p in parts if p.get("type") == "tool_result"]
+            spent = (row.get("message") or {}).get("usage") if row.get("type") == "assistant" else None
+            if spent:
+                turn = (row["message"].get("id") or at.isoformat())
+                looks = any(SLEEP.search(str((p.get("input") or {}).get("command") or "")) for p in parts if p.get("type") == "tool_use")
+                s["spent"][turn] = (weight(spent), looks or s["spent"].get(turn, (0, False))[1])
             if results:
                 name, given, _ = calls.get(results[0].get("tool_use_id"), ("?", {}, at))
                 s["by"][kind(name, given)] += gap
@@ -123,6 +138,13 @@ def read_session(path, since, trees):
                 out = out if isinstance(out, str) else words_of(out)
                 if name == "Bash":
                     s["slow"].append((shape(given.get("command") or ""), took))
+                    call = p.get("tool_use_id")
+                    if SLEEP.search(given.get("command") or "") and took >= 20:
+                        s["looks"][call] = took
+                    if CUT.search(out):
+                        s["cut"].add(call)
+                    if STOPPED.search(out):
+                        s["stopped"].add(call)
                     if TEST.search(given.get("command") or ""):
                         s["red"].update(RED.findall(out))
                 if p.get("is_error"):
@@ -222,6 +244,19 @@ def main(argv):
     table("Where the sessions' minutes went (time nobody worked is left out)",
           ["%4.0f%%  %s  %s" % (100 * v / busy, minutes(v), k) for k, v in total.most_common() if k != "nobody working"])
 
+    # Every session and every agent, a call once: a forked session's record repeats its parent's.
+    looks, spent = {}, {}
+    for s in read:
+        looks.update(s["looks"])
+        for turn, (cost, looked) in s["spent"].items():
+            spent[turn] = (cost, looked or spent.get(turn, (0, False))[1])
+    whole = sum(cost for cost, _ in spent.values()) or 1
+    share = 100 * sum(cost for cost, looked in spent.values() if looked) / whole
+    table("Waited for, cut or stopped, the agents' part included", [
+        "%s of waiting with a sleep, in %d calls: %.0f%% of all tokens (each call sends the whole context again)" % (minutes(sum(looks.values())), len(looks), share),
+        "%d results cut for their length" % len(set().union(*(s["cut"] for s in read))),
+        "%d commands the shell stopped: a pattern with no quotes that matched no file" % len(set().union(*(s["stopped"] for s in read)))])
+
     steps = collections.defaultdict(list)
     for s in read:
         for name, took in s["slow"]:
@@ -259,6 +294,7 @@ def main(argv):
         now.date(), len(mine), len(known), "%.0f" % statistics.median(found) if found else "none", 100 * total["tests"] / busy,
         100 * total["waiting"] / busy, sum(len(s["refused"]) for s in read), sum(1 for n in reds.values() if n > 1)))
     print("(date · sessions · cards · found after the code, middle card · share in tests · share waiting · refused or failed · tests red in 2+ sessions)")
+    print("Under it: %.0f M tokens in all, agents included; %s of waiting with a sleep, %.0f%% of them." % (whole / 1e6, minutes(sum(looks.values())), share))
     return 0
 
 
