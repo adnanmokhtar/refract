@@ -1,5 +1,5 @@
 ---
-description: Execute ONE tracker item end to end, close it against its requirement list, and write its status back. Trigger only when the input IS a task reference: a Trello, Jira, Linear or GitHub URL, an issue key such as PROJ-123, or 'next'. 'next --drain' works the pick lists until empty, a session per card; 'add <file>' files new cards. Not when the change is already known — call /add-feature or /fix-bug directly.
+description: Execute ONE tracker item end to end, close it against its requirement list, and write its status back. Trigger only when the input IS a task reference — a Trello, Jira, Linear or GitHub URL, an issue key such as PROJ-123, or 'next'. 'next --drain' works the pick lists until empty, a session per card; 'add <file>' files new cards. Not when the change is already known — call /add-feature or /fix-bug directly.
 compatibility: Requires a task-provider MCP in .mcp.json (used first) or that provider's credentials in .env; halts only when neither works. Write-back only moves a card forward or comments.
 kind: command
 pack: orchestration
