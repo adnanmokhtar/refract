@@ -48,8 +48,8 @@ A named lens (§ Lenses) is opened first; where it differs it replaces § Diagno
 2. The simplest shape, in its siblings' layer and names, reusing what exists? Nothing unasked?
 3. Who uses it? `grep` every changed function, route, field, column, key and event.
 4. Did it reach every place? "X is a kind of Y": `grep` Y (prices, prints, filters, reports, exports, permissions,
-   notifications, API, portals, roles). A missed place is a finding.
-5. What does the spec ask that is not here? "Not done" or "later" is a question.
+   notifications, API, portals, roles). Missed, or changed though not its business: a finding.
+5. What does the spec ask that is not here? "Later" is a question.
 
 ## Ask
 

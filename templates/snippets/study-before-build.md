@@ -55,6 +55,10 @@ A card that asks for an explanation, a review or a list gets that and stops ther
 Places § 2b marks `inherits` are in scope: other portals, roles, lists, exports, prints, the API, the mobile app. A place
 neither the task nor the definition settles becomes one question with the list ("also in A, B, C?").
 
+**Reach is what belongs to the thing being worked on.** A place is in scope when the change is that person's business
+there, not because it shows the same record or shares the code: a warehouse added to the order is not added to the page of
+someone who has nothing to do with warehouses. Shared code changes for its own person only; a test shows the others the same.
+
 **A bug is searched twice:** the buggy expression across the code, and every place that shows or counts the same thing,
 checked for the same wrong behaviour. All are one bug and are fixed together. A place that serves another kind of
 customer or record first passes [`refute-before-report.md`](refute-before-report.md) § 0. A different fix is a question.

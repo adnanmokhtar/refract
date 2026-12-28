@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.6.4 — 2026-12-28
+
+- Changed: `agents/code-reviewer` reports a place changed though the task is not its business, as it reports a missed one.
+
 ## 2.6.3 — 2026-12-28
 
 - Changed: `skills/architectural-diagnosis` sends a drawing of the graph to `@doc-writer`.
