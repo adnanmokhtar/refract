@@ -8,7 +8,7 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 
 ## 3.1.1 — 2026-12-29
 
-- `/audit-data-quality` names the tools it audits and when to use it, so a plain ask reaches it.
+- `/audit-data-quality` names the tools it audits and when to use it. Without them a plain ask opened it in none of three runs; with them in one of four.
 
 ## 3.1.0 — 2026-12-29
 

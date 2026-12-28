@@ -5,6 +5,6 @@
   "released": "2026-12-29",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`/audit-data-quality` names the tools it audits and when to use it, so a plain ask reaches it.",
+  "summary": "`/audit-data-quality` names the tools it audits and when to use it. Without them a plain ask opened it in none of three runs; with them in one of four.",
   "changelog": "CHANGELOG.md"
 }
