@@ -1,6 +1,6 @@
 # templates/phases/
 
-One file per phase of `/setup-project`. `commands/setup-project.md` gives the order and opens each file only when its phase runs.
+One file per phase of `/setup-project`, opened when its phase runs.
 
 - Filename: `phase-{N}-{slug}.md`. Under 600 lines, aim at 1,200 words.
 - Frontmatter: `phase`, `name`, `applies-to-modes`, `inputs`, `outputs`, `exit-criteria`. `scripts/lint-phase-dag.sh` checks that each input file is another phase's output in the modes that need it.

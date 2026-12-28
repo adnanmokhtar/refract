@@ -9,15 +9,13 @@ exit-criteria: profile and extraction files written; tracks scored; open points 
 
 # Phase 2: profile the code
 
-Order: 2.0, profile, 2.x, 2.y, 2.5, 2.6, then 2.7 to 2.12 (REFINE).
-
-Phase 4 writes only what these files say. A shallow extraction gives a generic setup.
+Order: 2.0, profile, 2.x, 2.y, 2.5, 2.6, then 2.7 to 2.12 (REFINE). Phase 4 writes only what these files say.
 
 `--lightweight`: `codebase-profile.md` only, at most 3 base classes, recorded as `[SAMPLED: 3/<all> bases]`. `_extracted-idioms.md` is still written when `ai/declared-idioms.md` has rows, with § Foundations.
 
 ## Provenance discipline
 
-Every fact in an extraction file carries one of three marks. There is no fourth.
+Every fact in an extraction file carries one of three marks:
 
 | Mark | Means |
 |---|---|
@@ -33,7 +31,7 @@ Every fact in an extraction file carries one of three marks. There is no fourth.
 
 ## 2.0 Run the extraction
 
-Run the skill `extract-codebase-overview` (`~/.claude/templates/packs/learning/skills/extract-codebase-overview/SKILL.md`). It writes `.claude/_extracted-codebase.md`, runs 2.5, and runs `extract-business-context` for `.claude/_extracted-business.md`.
+The skill `extract-codebase-overview` (`~/.claude/templates/packs/learning/skills/extract-codebase-overview/SKILL.md`) writes `.claude/_extracted-codebase.md`, runs 2.5, and runs `extract-business-context` for `.claude/_extracted-business.md`.
 
 - **CREATE**: its steps 1 and 2, and the one business question. The rest is `_TBD: populate as code is written_`.
 - **ENHANCE, REFRESH, REFINE**: all steps. The heavy walks go to parallel readers.
@@ -53,7 +51,7 @@ Write `.claude/codebase-profile.md`. Each field names its section in `_extracted
 
 Fields 1 to 10 and 15 are answered once per member, tagged `<value> [member: <name>; <files_cited>/<present> files]`.
 
-- **Never average two members into one value.** It is wrong for both, and every agent will "fix" correct code to match it. Two answers are the finding: write both.
+- **Never average two members into one value**: every agent would "fix" correct code to match it. Write both.
 - Files present and 0 cited: `<TBD: unwalked, <present> source files, 0 cited>`. It never takes its neighbour's answer.
 - "All members agree" needs `files_cited > 0` for every member.
 
@@ -80,7 +78,7 @@ Fields 1 to 10 and 15 are answered once per member, tagged `<value> [member: <na
     - Easy to miss: thumbnails, ffmpeg, image resize = `media-processing`; HLS, DASH, byte ranges, DRM, playback = `streaming-delivery`; queues, workers, cron = `background-jobs`; websocket, SSE, presence = `real-time`; row-level security = `multi-tenant`; CDN or `Cache-Control` = `caching`; presigned or multipart = `file-upload`; a callback URL = `webhook`.
     - No key fits: `[SIGNAL-UNMAPPED: <what>]`.
 12. **Business domain**: § 2.x.
-13. **Anti-patterns**: counts of debug prints, `any`, swallowed errors. Do not fix them.
+13. **Anti-patterns**: counts of debug prints, `any`, swallowed errors.
 14. **Phase and status**: what the docs say against the code.
 15. **Concurrency**: the parallel primitive in use, with citations; the shared bounded helper, if any; the limits seen; the database pool size; the cancellation primitive; count of `await` inside loops on hot paths. Two primitives in use: `[CONCURRENCY-DRIFT: <a> at <n> sites, <b> at <m> sites]`, for the person to choose. Skip it in a stack without concurrency.
 16. **Migration layout**: two versions side by side (`v1/` and `v2/`, `legacy/` and `new/`, `_v2` or `-next` twins, two route trees), a README that says so, or `ai/migration/`. Record `migration_layout_detected: true|false`, `migration_ledger_present`, both roots, the naming, the ledger, the list of V1 features, the switch. `true` selects the `migration` pack. A hint and no proof: `[MIGRATION-WEAK]`, and ask once.
@@ -157,11 +155,10 @@ Nothing matched: `extraction_strategy: minimal`, `idioms: []`, a note why, and s
 
 ### Declared units
 
-`ai/declared-idioms.md` lists units people made on purpose.
+`ai/declared-idioms.md` lists units people made on purpose. Never write it.
 
 - Extract every row with its `kind`, whatever its count. The row carries the real count and ends `[declared: ai/declared-idioms.md]`. The audit reads that mark.
 - Its path is gone: one line in `## Strategy`, exactly `- declared but missing: <path>`.
-- Never write `ai/declared-idioms.md`.
 
 ### Foundations
 
@@ -187,7 +184,7 @@ Leave `approved_by` and `approved_hash` empty, and never stamp them yourself. A 
 
 ### 2.6.b Gaps
 
-Read `_pack-coverage-report.md` per track, never a total for the repo: 25 agents can hide a security track with none. `--minimal` counts only the track's `_essentials.md`. Add missing baseline files (`phase-4.0-preflight.md` § Required baseline files).
+Read `_pack-coverage-report.md` per track, never a total for the repo: it hides an empty track. `--minimal` counts only the track's `_essentials.md`. Add missing baseline files (`phase-4.0-preflight.md` § Required baseline files).
 
 ### 2.6.c Report
 
@@ -201,7 +198,7 @@ In REFRESH, compare with the backup. **Something that was there and will be gone
 
 ## 2.7 to 2.12 Deep extraction (REFINE, not `--lightweight`)
 
-Run each skill; its page has the procedure, the quality gate and the output shape. All write into one `.claude/_refine-extract.md`.
+Each skill's page has the procedure, the quality gate and the output shape. All write into one `.claude/_refine-extract.md`.
 
 | Phase | Skill | Run | Skip when |
 |---|---|---|---|
@@ -212,7 +209,7 @@ Run each skill; its page has the procedure, the quality gate and the output shap
 | 2.11 | `extract-hotpaths` | once | |
 | 2.12 | `extract-failures-from-history` | once | fewer than 30 commits and no incident docs |
 
-- `--max-subagents=<N>`, 8 by default, is the limit at one time for all of REFINE. The rest waits its turn.
+- `--max-subagents=<N>`, 8 by default, is the limit at one time for all of REFINE.
 - 2.12 reads the repo and its git log. Incident documents only with `--include-incidents=<path>`. Never an outside tracker.
 - A weak result is `[REFINE-WEAK: …]`: that topic keeps its first-round text.
 

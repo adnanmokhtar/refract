@@ -9,15 +9,13 @@ exit-criteria: mode and shape decided and announced; members listed
 
 # Phase 1: detect mode and shape
 
-Runs before everything, and writes nothing. This page decides which mode; `commands/setup-project.md` § Mode → ceremony says what the mode then runs.
+Runs before everything, and writes nothing. What each mode then runs: `commands/setup-project.md` § Mode → ceremony.
 
 ## 1. Look
 
-- Is this a git repo; how many source files.
-- What there is of `CLAUDE.md`, `.claude/`, `ai/`.
-- Manifests at the root: `package.json`, `pyproject.toml`, `composer.json`, `go.mod`, `Gemfile`, `Cargo.toml`, `mix.exs`, `build.gradle`, `pom.xml`.
+- Is it a git repo; how many source files; what there is of `CLAUDE.md`, `.claude/`, `ai/`; the manifests at the root.
 - Files that declare members: `pnpm-workspace.yaml`, `package.json` `workspaces`, `lerna.json` `packages`, `nx.json`, `go.work`, `Cargo.toml` `[workspace] members`, `turbo.json`, `PROJECTS.md`.
-- Sub-manifests: each folder directly under the root, `apps/`, `packages/`, `services/`, `libs/`, `modules/` and `src/` that has its own manifest. Note if it has its own `.git`. Skip `node_modules dist build out target vendor .git .venv __pycache__ .next coverage`.
+- Sub-manifests: each folder directly under the root, `apps/`, `packages/`, `services/`, `libs/`, `modules/` and `src/` with its own manifest, and whether it has its own `.git`. Not build output or dependency folders.
 
 ## Decide mode
 
@@ -40,7 +38,7 @@ Which flag wins when two clash: `templates/quick-start.md`.
 
 ## Decide shape
 
-Never go to Phase 2 without it: an undecided shape blends the conventions of two packages into one that is wrong for both. First match wins.
+Never go to Phase 2 without it: an undecided shape blends two packages' conventions into one that is wrong for both. First match wins.
 
 | Signal | Shape and members |
 |---|---|

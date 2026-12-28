@@ -9,7 +9,7 @@ exit-criteria: plan shown; every conflict settled or asked; the person approved
 
 # Phase 3: delta, tools, plan
 
-Take from the prompt, when there is one: name, purpose, users, stack, shape, multi-tenant or not, constraints, anti-goals. Put all questions into ONE, and only for what the code and the prompt cannot settle.
+Put all questions into ONE, and only for what the code and the prompt cannot settle.
 
 ## 3.1 Prompt against state
 
@@ -40,11 +40,9 @@ No delta is not "no work": Rule 1 of `templates/critical-execution-rules.md` als
 | No flag, CREATE | `claude-code` and `AGENTS.md` |
 | `--add-tool=<name>` | That one, on top |
 
-A tool is detected by a file or folder only it uses: `.claude/`, `.opencode/` or `opencode.json`, `.cursor/` or `.cursorrules`, `.github/agents/` or `.github/copilot-instructions.md`, `.clinerules` or `.cline/`, `.windsurf/` or `.devin/`, `.continue/`, `.aider.conf.yml` or `.aiderignore`, `GEMINI.md`, `.kimi-code/` or `.kimi/`, `.qwen/`. Codex: `.codex/`, `.agents/skills/` when no other tool here reads it, `AGENTS.override.md`, or `<!-- managed-by: codex -->` in `AGENTS.md`.
+The signals: `templates/tool-adapters/README.md` § Finding the tools a project uses. **`AGENTS.md` alone selects nothing**: every tool reads it.
 
-**`AGENTS.md` alone selects nothing**: every tool reads it.
-
-A tool whose folder exists but whose files are missing or old: list it in the plan. Never skip it silently.
+A tool whose folder exists but whose files are missing or old: list it in the plan.
 
 ## 3.3 The plan
 
@@ -66,7 +64,7 @@ DELTA:          <from 3.1>
 OPEN:           <[unconfirmed] items and questions>
 ```
 
-- SHAPE is read from `.claude/codebase-profile.md` by key: `repo_shape:`, `members:`, `is_multi_track:`, `track_roots:`. Never by section number. If you would print `single | monorepo | workspace`, it was never decided: go back to Phase 1.
+- SHAPE is read from `.claude/codebase-profile.md` by key: `repo_shape:`, `members:`, `is_multi_track:`, `track_roots:`. Never by section number. No single value there: go back to Phase 1.
 - workspace: one block for the root, which has only orchestration files, then one block per member.
 - monorepo: one block. TRACKS says which member brought each track.
 

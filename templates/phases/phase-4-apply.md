@@ -31,8 +31,7 @@ Do these in order. Open a file when its step starts. The scripts of STEP ZERO in
 Rules for every step:
 
 - Pack files are copied by the shell, never retyped by you: a typed copy skips files.
-- A rule or agent you write yourself names this repo's modules, base classes and conventions, each with a real path (N16).
-- Never invent a path, symbol or method. Cite only what the extraction files or the code show (A12).
+- A rule or agent you write yourself names this repo's modules, base classes and conventions, each with a real path (N16) that the extraction files or the code show (A12).
 - Give a new file its home in `ai/modules.md` before you write it (A16).
 - What may be written over on a second run: `templates/idempotency.md`.
 - Adapters are written in Phase 5, after the first audit, from the finished files.
