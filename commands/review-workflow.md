@@ -3,7 +3,7 @@ description: Review how the work itself went since the last review, then fix it 
 compatibility: Reads this machine's Claude Code transcripts, git, and the cards' files. Needs python3 and git; `gh` to open pull requests. Finds nothing on a machine where no session of the project ran.
 kind: command
 pack: orchestration
-version: 1.1.0
+version: 1.1.1
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ---
 
@@ -23,7 +23,8 @@ It never touches product code. `--list` stops after § 3 with the list.
 ## 1. Measure, before any opinion
 
 1. `python3 ~/.claude/scripts/workflow-measure.py --since=<…> --words` (seconds). No `--since`: it goes on from the last row of
-   `ai/workflow-reviews.md`. The person's words are read for corrections and kept nowhere.
+   `ai/workflow-reviews.md`. The person's words are read for corrections and kept nowhere. Its shares of time are the main
+   sessions' alone: read the agents' waiting and tokens in their own table.
 2. The project's own records beside it: the release's log, the test lane's log, the queue's, whatever `CLAUDE.md` names.
 3. The tokens of the last cards, specialists and main session apart, counted one way before and after (cache reads at their
    price, a tenth). A record that does not hold them says `not recorded`, never a guess.

@@ -48,11 +48,24 @@ session("aaaaaaaa-1", [("Read", {"file_path": sys.argv[2] + "/ai/early.md"}, 0, 
                        red, ("Bash", {"command": "sleep 600"}, 10, "", False)])
 session("bbbbbbbb-1", [red])
 session("cccccccc-1", [("Bash", {"command": "make old"}, 5, "ok", False)], days=5)
+# An agent of the first session, and the same record again in a fork's: a call and a turn are counted once.
+for name in ("aaaaaaaa-1", "dddddddd-1"):
+    folder = os.path.join(sys.argv[1], re.sub(r"[^A-Za-z0-9]", "-", sys.argv[2]), name, "subagents")
+    os.makedirs(folder)
+    at = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=2)
+    with open(os.path.join(folder, "agent-1.jsonl"), "w") as f:
+        for n, (command, minutes, answer) in enumerate((("sleep 170; tail -1 run.log", 6, "running"), ("grep -r x --include=*.zz .", 0, "(eval):1: no matches found: --include=*.zz"),
+                                                        ("cat big.txt", 0, "<persisted-output> Output too large"), ("echo no matches found: in a text", 0, "no matches found: in a text"))):
+            for kind, content, more in (("assistant", [{"type": "tool_use", "id": "g%d" % n, "name": "Bash", "input": {"command": command}}],
+                                         {"id": "m%d" % n, "usage": {"input_tokens": 0, "cache_read_input_tokens": 5000000, "output_tokens": 100000}}),
+                                        ("user", [{"type": "tool_result", "tool_use_id": "g%d" % n, "content": answer}], {})):
+                f.write(json.dumps({"type": kind, "isSidechain": True, "timestamp": at.isoformat().replace("+00:00", "Z"), "message": dict(more, content=content)}) + "\n")
+                at += datetime.timedelta(minutes=minutes if kind == "assistant" else 0)
 P
 
 measure --since=2
 rc_is "$rc" 0 "it measures"
-has "2 sessions, 0 agents" "a session older than the date is left out"
+has "2 sessions, 2 agents" "a session older than the date is left out"
 has "86%  1.0 h  tests" "a test's minutes are counted as tests"
 has "14%  10 min  waiting" "a sleep is counted as waiting"
 has "2  orders-total.spec.ts" "a test red in two sessions is named once"
@@ -62,6 +75,10 @@ has "0 · 1  ai/late.md" "a page opened only after it"
 has "  7 · medium · total 40 min  K1" "a card counts its Review section alone"
 has "\| 2 \| 1 \| 7 \| 86% \| 14% \| 2 \| 1 \|" "the row to keep"
 hasnt "do the card" "the person's words stay out unless asked"
+has "  16 min of waiting with a sleep, in 2 calls: 25% of all tokens" "an agent's wait counts, a forked record once"
+has "  1 results cut" "a result cut for its length"
+has "  1 commands the shell stopped" "a pattern the shell refused, and not a text that says so"
+has "Under it: 4 M tokens" "the agents' tokens stand under the row"
 measure --since=2 --words; has "do the card" "and are printed when asked"
 measure --since=2 --session=bbbb; has "1 sessions" "one session alone"
 printf '| date |\n|---|\n| %s |\n' "$(python3 -c 'import datetime as d; print(d.date.today() - d.timedelta(days=8))')" > "$R/ai/workflow-reviews.md"

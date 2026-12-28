@@ -72,6 +72,11 @@ When an agent must run something heavy, its brief gives it its own lane — a te
 port offset, `isolation: worktree` — and the run goes through `test-lane.sh`, a type check too. Several
 test files are one command: ten runners side by side take longer than one with ten files.
 
+**A run is waited for in one call.** The brief of an agent that runs anything says so: a run that ends within ten minutes is one
+foreground command with `timeout: 600000`, and one that waits for a file or a line is one loop that ends when it is there. Never a run
+in the background with a `sleep` and a look every few minutes: each look sends the agent's whole context again. In a week of this work
+3,000 such looks were 5% of all tokens. A longer run belongs to the orchestrator, who is told when it ends.
+
 ## Recovering a dead agent's work
 
 On resume (or after a wave where an agent never returned), before re-dispatching:
