@@ -1,6 +1,6 @@
 # What is in `.claude/`
 
-One page. Each command, agent, skill and rule says in its own first lines when to use it; list them with `ls`.
+Each command, agent, skill and rule says in its own first lines when to use it; list them with `ls`.
 
 | Folder | What it holds |
 |---|---|
@@ -37,6 +37,7 @@ They run by themselves. A hook that refuses says why and what to do instead: fol
 | `auto-test` | after an edit | runs the matching test. Off until `.auto-test` exists | – |
 | `record-edit` | after an edit | notes files edited in other worktrees, for `verify-gate` | – |
 | `persist-verdict`, `persist-review` | a judge ends | checks its answer and saves it signed | – |
+| `readers-gate` | the turn ends | stops once when money, access or database code changed and its specialist never read it | `.no-readers-gate` |
 | `verify-gate`, `update-session-log` | the turn ends | runs the tests a change needs; adds a line to the session log | `.no-verify-gate` |
 | `precompact-handoff` | before a compaction | saves where the run stands; `session-start` gives it back | `.no-precompact-handoff` |
 | `post-commit-learn`, `post-merge-learn` | after a commit or a merge | queue what is worth writing down, for `/learn-from-task` | – |

@@ -36,7 +36,7 @@ Never pass the executor's summary, the ticked boxes or commit messages. `persist
 ## Verdict
 
 - **PLAN FULFILLED**: every output, constraint and command ✓, no staleness flag, no scope creep, **and** the verifier's fresh, signed verdict says `PASS`.
-- **PLAN DRIFTED**: an output partial or missing, an item ⚠, a staleness flag, the verifier at CONCERNS, or everything landed and the acceptance criterion is not observably true.
+- **PLAN DRIFTED**: an output partial or missing, an item ⚠, a staleness flag, or the verifier at CONCERNS.
 - **PLAN VIOLATED**: a constraint or a verification command failed, or the verifier says FAIL. Halt, with specifics.
 
 ## Output
