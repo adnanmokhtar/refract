@@ -1,6 +1,6 @@
 # The rules block in AGENTS.md
 
-One short block of working rules that every tool reads. `apply-adapter-sync.sh` copies the lines between the two markers below into the project's `AGENTS.md`. Edit the block here, never in a project.
+The working rules every tool reads. `apply-adapter-sync.sh` copies the lines between the two markers into the project's `AGENTS.md`. Edit the block here, never in a project; a rule for one project goes outside the markers.
 
 ## The block
 
@@ -29,22 +29,13 @@ Read more only when needed: `ai/_session-digest.md` first, then `ai/README.md` f
 
 ## Where it goes
 
-In `AGENTS.md`, after the project overview and before the architecture. The `codex` page writes that file for every tool.
-
-| Tool | How it gets the block |
-|---|---|
-| `codex`, `opencode`, `cursor`, `copilot`, `cline`, `windsurf`, `kimi`, `qwen` | From `AGENTS.md`. No second copy in the tool's own files |
-| `aider` | From `AGENTS.md`, listed under `read:` in `.aider.conf.yml` |
-| `gemini` | From `AGENTS.md`, through the `@./AGENTS.md` line in `GEMINI.md` |
-| `continue` | Copied to `.continue/rules/00-discipline.md`, `alwaysApply: true`: it does not read `AGENTS.md` |
+In `AGENTS.md`, after the project overview and before the architecture. Every tool reads it there, with no second copy, except: `aider` needs it under `read:` in `.aider.conf.yml`, `gemini` through the `@./AGENTS.md` line in `GEMINI.md`, and `continue` gets a copy in `.continue/rules/00-discipline.md`, `alwaysApply: true`.
 
 ## How it is updated
 
-`apply-adapter-sync.sh --apply` merges three ways: the version the project was given, the project's edits, this one. A line the project deleted stays deleted; its own lines stay. It prints one of:
+`apply-adapter-sync.sh --apply` merges three ways: the version the project was given, the project's edits, this one. A line the project deleted stays deleted; its own lines stay. It prints `REFRESH` (written), `NO-OP`, or:
 
-- `REFRESH`: written.
-- `NO-OP`: nothing to change.
 - `DEFER`: it cannot tell which version the project started from. Nothing is written; read both and merge by hand.
 - `no <!-- discipline-enforcement:start --> markers`: `AGENTS.md` has no block. Paste it in the place named above.
 
-`test-discipline-block-sync.sh` checks this. A rule for one project goes outside the markers.
+`test-discipline-block-sync.sh` checks this.
