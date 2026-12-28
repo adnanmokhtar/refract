@@ -188,7 +188,7 @@
       "why": "always-on rules and CLAUDE.md are paid on every turn before the user types"
     },
     "THR-DESC-BUDGET": {
-      "value": { "platform_listing_chars": "contextWindowTokens × 4 × skillListingBudgetFraction (0.01) = 8000 at 200K", "per_entry_max_chars": 1536, "front_door_entry_max_chars": 600, "agent_description_max_chars": 300, "install_model_visible_target_chars": 6000 },
+      "value": { "platform_listing_chars": "contextWindowTokens × 3 × skillListingBudgetFraction: 30000 at 1M and 1%, 45000 at the 1.5% setup writes", "per_entry_max_chars": 1536, "front_door_entry_max_chars": 600, "agent_description_max_chars": 300, "install_model_visible_target_chars": 40000 },
       "unit": "chars",
       "floor": false,
       "owner": "scripts/lint-description-budget.sh",
