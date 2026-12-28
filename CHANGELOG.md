@@ -11,7 +11,7 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 The shorter pages were measured against the old ones, pack by pack, and our reviewers and design page against other popular ones.
 
 - **Reviewers, 16 real past faults of one project, the same cheaper model:** no page found 6.5, the reviewer of superpowers 7, our two specialists 9 (twice). On 8 of them the official code-review plugin, whose text sends out several agents, found 3 where ours found 5, at three times the cost. Ours stay.
-- **`creative-director`** puts the job on the first screen before any motif: on one of two briefs an invented hero had pushed the order form down, and the page read worse than one made with no guide.
+- **Design, two briefs built from nothing, blind judges in two rounds:** no guide and `frontend-design` about 36 of 50, our `creative-director`, which is written for directing an existing product, about 34 (8 pages: too few to call a winner). A line added to ours to put the job first did not help and was taken back out. Not measured: either guide with its own look at the rendered page.
 - **`/audit-data-quality`** names Airflow, dbt and CDC in its description again and says when to use it: without them it opened in none of three plain asks.
 - **`vector-index-audit`** says again why a narrow filter returns too few rows.
 
