@@ -15,7 +15,8 @@ Without a card it reads the size and the kind from the branch's files; `--size` 
 
 | It touches | Beside `plan-critic`, before the code | Once the code is committed |
 |---|---|---|
-| anything above `line` | | `code-reviewer`; `app-tester` where there is an app to open |
+| medium and large | | `code-reviewer` |
+| anything above `line` | | `app-tester` where there is an app to open |
 | a screen | a new page or flow: `ux-designer` | `ux-reviewer`; medium and large, `ui-reviewer` too |
 | a figure of money | | `domain-model-auditor` |
 | the database's shape | a new table: `schema-architect` | `schema-reviewer` |
@@ -25,6 +26,11 @@ Without a card it reads the size and the kind from the branch's files; `--size` 
 
 A project says in `.claude/testing.json` where its own files live, `"team": {"performance-reviewer": "\\.queries\\.ts$"}`, how its app
 starts, `"app": "<command>"`, and which module a tester's script starts from, `"walk": "<path>"`.
+
+**A small change has one reader of its code, or none.** Money, access or the schema: its specialist alone, with the whole change, who
+also asks what `code-reviewer` asks. Nothing sensitive: you read your own diff again as the script prints, and its checks run. Measured on
+eleven small changes: a general reader took 40% of the time and the cost and found one fault the checks would not, a figure of money.
+In Claude Code the stop hook `readers-gate` asks once for a specialist nobody sent; in another tool, run the script before you report.
 
 ## Sending them
 
@@ -39,8 +45,8 @@ starts, `"app": "<command>"`, and which module a tester's script starts from, `"
 
 ## After
 
-Every finding is broken or kept, then all are fixed in **one** round. Then, side by side: the checks again, `code-reviewer` on the
-fixes alone, and the tester's same script again, which you run yourself on the app built from the fixed commit. No second round unless one of these is red.
+Every finding is broken or kept, then all are fixed in **one** round. Then, side by side: the checks again, on a medium or large change
+`code-reviewer` on the fixes alone, and the tester's same script again, which you run yourself on the app built from the fixed commit. No second round unless one of these is red.
 
 One line each in `## Review`: `- <agent>: <n> found, <n> fixed`. A line whose files hold nothing of its kind:
 `- <agent>: not needed: <why>`. Not installed: `UNREVIEWED(<agent>)`, naming `/setup-project --include=<pack>`. `card-file.py check`

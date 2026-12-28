@@ -55,6 +55,7 @@ One or more JSON files in `.github/hooks/`. The CLI and the cloud agent read the
 | `subagentStop` | `persist-verdict`, `persist-review` |
 | `preCompact` | `precompact-handoff` |
 | `agentStop` | `verify-gate` (it can block the finish), `update-session-log`, `notify` |
+| by hand | `readers-gate`: `python3 .claude/scripts/card-file.py team --base=<base>` before the report names who reads the change |
 | not needed | `inject-path-rules`: `applyTo` does it |
 | by hand | `inject-blast-radius`: no field for added text is recorded for `preToolUse` |
 | not copied | `record-edit`, `card-record-gate`, `questions-gate` |

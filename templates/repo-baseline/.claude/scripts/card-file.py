@@ -7,6 +7,7 @@ Usage:  card-file.py check <file> [--base=<ref>]     before the PR
         card-file.py tried <file> | tried --branch   before the reviewers: a money card's later cases each name their test
         card-file.py team <file> [--base=<ref>]      who reads this change, each with its own files
         card-file.py team [--size=<size>] [--sensitive=<kinds>] [--base=<ref>]   the same, for a change with no card
+        card-file.py unread --transcript=<file>      a stop hook asks: whose reader did this session's change never get?
         card-file.py touches <file>                  writes under "## What it touches" what the project's map prints
         card-file.py times <file> [--base=<ref>]     the hours of each stage, read from git and the lane's log
 Exit:   0 it holds · 1 one line per problem · 2 usage
@@ -35,6 +36,10 @@ asks for a "## Review" line of each. A project's own `team` in .claude/testing.j
 row of TEAM or adds one; `app` there is the command that starts the product, for the one who tries it in a browser.
 Work asked for in plain words has no card: `team` with no size reads the size and the kind from the branch (`guess`), so
 every road, and every tool that can run a script, ends at the same readers.
+
+A small change has ONE reader, the specialist of what is sensitive in it, or none: whoever built it reads it again and its
+checks run. Measured on eleven small changes, a general reader took 40% of the time and the cost, and found one fault the checks
+would not have: a figure of money.
 
 Two commands of the project in .claude/testing.json, each given names on its command line:
   rulesFor   prints the project's rules on the files the card names, and the room left in them; `ready` shows it
@@ -76,6 +81,13 @@ KIND_FILES = {  # what a change with no card is sensitive to, as far as a file's
     "permission": r"(^|/)(auth|permissions?|security)/|(guards?|permissions?|polic(y|ies)|sessions?)\b[\w.-]*\.\w+$",
     "schema": r"(^|/)migrations?/",
 }
+SAID = {  # and as far as its new words tell: a person's contact shown, a door opened, a figure taken from another place
+    "money": r"^\w+_?(cents|minor|amount|price|discount|commission|refund|balance|payout)s?$",
+    "permission": r"^(customer|buyer|patient|client|guest|member|user)_?\w*(phone|email|address)\w*$|^(require|has|check)_?(permission|role)s?$|^(unguarded|platform_scope|password|api_?key)$",
+}
+SELF = ("Nobody else reads this code: read your own diff again, whole, as the person who will find the fault. Each kind of record and each "
+        "later act (edit, repeat, part, return, an older row); every other user of what you changed; empty, 0 and twice; what your test "
+        "would not catch. Then its checks.")
 TESTER = "app-tester"
 TEAM_SINCE = "2026-12-28"
 KIND = r"\b(?:money|permission|schema)\b"
@@ -363,6 +375,8 @@ def team(top, size, touched, names):
     held = {} if size == "line" else {"ux-reviewer": fits["ux-reviewer"]} if size == "small" else dict(fits)
     for kind in touched:
         held[READER[kind]] = fits.get(READER[kind]) or [n for n in code if not re.search(SCREEN, n) and not MIGRATION.search(n)] or code
+    if size == "small" and touched:  # its one reader has the whole of it, a second kind its own files
+        held[READER[touched[0]]] = names
     if size == "line":
         return {agent: files for agent, files in held.items() if files}
     if size == "large":
@@ -370,23 +384,39 @@ def team(top, size, touched, names):
     rest = [n for n in names if size != "large" or not any(n in files for files in held.values())]
     if code and (tests.get("app") or any(re.search(SCREEN, n) for n in code)):
         held[TESTER] = [n for n in code if re.search(walked, n)]
-    return {"code-reviewer": rest or names, **{agent: files for agent, files in held.items() if files}}
+    general = {} if size == "small" else {"code-reviewer": rest or names}
+    return {**general, **{agent: files for agent, files in held.items() if files}}
 
 
 def code_of(names):
     return [n for n in names if not n.endswith((".md", ".json", ".lock", ".yaml", ".yml")) and not TEST_FILE.search(n)]
 
 
+def new_words(top, start, code):
+    """The names the change brings: in a line it adds, in none it takes away, and in no comment."""
+    came, went = set(), set()
+    for line in lines_of(top, "diff", "-U0", "--no-renames", start, "--", *code):
+        if line[:1] in "+-" and line[:3] not in ("+++", "---") and not re.match(r"[+-]\s*(//|/?\*|#)", line):
+            (came if line[0] == "+" else went).update(re.findall(r"[A-Za-z_]\w+", line))
+    for n in set(lines_of(top, "ls-files", "--others", "--exclude-standard")) & set(code):
+        came.update(w for line in task_file.read(os.path.join(top, n)).splitlines() if not re.match(r"\s*(//|/?\*|#)", line)
+                    for w in re.findall(r"[A-Za-z_]\w+", line))
+    return came - went
+
+
 def guess(top, base, names):
     """(size, kinds) of a change nobody sized. The bounds fit 16 of 18 sized cards of one project."""
     code = code_of(names)
-    counts = [line.split("\t") for line in lines_of(top, "diff", "--numstat", "--no-renames", subprocess.run(
-        ["git", "merge-base", base, "HEAD"], cwd=top, capture_output=True, text=True).stdout.strip() or base)]
+    start = subprocess.run(["git", "merge-base", base, "HEAD"], cwd=top, capture_output=True, text=True).stdout.strip() or "HEAD"
+    counts = [line.split("\t") for line in lines_of(top, "diff", "--numstat", "--no-renames", start)]
     lines = sum(int(a) + int(d) for a, d, n in counts if n in code and a != "-")
     new = any(n in code for n in lines_of(top, "ls-files", "--others", "--exclude-standard"))
-    size = "line" if len(code) < 2 and lines <= 10 and not new else "small" if len(code) < 10 else "medium" if len(code) <= 40 else "large"
+    size = "line" if len(code) < 3 and lines <= 10 and not new else "small" if len(code) < 10 else "medium" if len(code) <= 40 else "large"
     product = [n for n in code if not n.startswith(".")]  # a tool's own folder (.claude, .github) moves nobody's money
-    return size, [kind for kind, pattern in KIND_FILES.items() if any(re.search(pattern, n, re.I) for n in product)]
+    words = new_words(top, start, product) if product and size != "large" else set()
+    named = {k: p for k, p in KIND_FILES.items() if size != "line" or k != "money"}  # one line in a money folder is seldom a figure
+    return size, [kind for kind in READER if any(re.search(SAID.get(kind, "(?!)"), w, re.I) for w in words)
+                  or kind in named and any(re.search(named[kind], n, re.I) for n in product)]
 
 
 def installed(top, agent):
@@ -405,14 +435,55 @@ def changed_names(top, base, uncommitted=False):
 def show_team(top, size, touched, names):
     readers = team(top, size, touched, names)
     if not readers:
-        return "line: nobody reads it, you try it"
+        return "line: nobody reads it, you try it" if size == "line" else SELF
     names = {n: n if os.path.exists(os.path.join(top, n)) else f"{n} (deleted)" for n in names}
-    said = [f"Send these {len(readers)} in one message, each with the ask, the card's file and its own files:"]
+    alone = size == "small" and not touched
+    said = [SELF] if alone else []
+    said.append(f"Send {'this one' if len(readers) == 1 else f'these {len(readers)}'} in one message, each with the ask, the card's file and its own files:")
     for agent, files in readers.items():
         what = "the product, as its user" if agent == TESTER else f"{len(files)} files: {' '.join(names[n] for n in files)}"
+        if size == "small" and touched and agent == READER[touched[0]]:
+            what += "\n  It is the only reader of this code: beside its own questions it asks whether the ask is met in every place, a wrong result, a write lost or done twice."
         said.append(f"- {agent}: {what}" + ("" if installed(top, agent) else f"  NOT INSTALLED: UNREVIEWED({agent})"))
     said.append("A tool that starts no agents: open `.claude/agents/<name>.md` of each and do its page yourself, the code first, what you built last.")
     return "\n".join(said)
+
+
+def unread(top, transcript, base):
+    """What a stop hook says: this session wrote the code, it is sensitive, and its specialist was never sent. Else ""."""
+    names = changed_names(top, base, uncommitted=True)
+    if not code_of(names):
+        return ""
+    wrote, sent = "", set()
+    for line in task_file.read(transcript).splitlines() if os.path.isfile(transcript or "") else []:
+        if '"tool_use"' not in line:
+            continue
+        try:
+            blocks = (json.loads(line).get("message") or {}).get("content") or []
+        except (ValueError, AttributeError):
+            continue
+        for b in blocks if isinstance(blocks, list) else []:
+            given = b.get("input") if isinstance(b, dict) and b.get("type") == "tool_use" else None
+            if not isinstance(given, dict):
+                continue
+            sent.add(str(given.get("subagent_type", "")).split(":")[-1])
+            if b.get("name") in ("Edit", "Write", "MultiEdit") or b.get("name") == "Bash" and re.search(r"write\(|<<|sed -i|tee |> ", str(given)):
+                wrote += str(given.get("file_path", "") or given.get("command", "")) + "\n"
+    mine = [n for n in names if os.path.basename(n) in wrote]
+    if not code_of(mine):
+        return ""  # another session's work in the same folder
+    card = own_card(top) or next((n for n in mine if re.search(r"(^|/)cards/[^/]+\.md$", n)), "")
+    size, touched = guess(top, base, mine)
+    if card and os.path.isfile(os.path.join(top, card)):
+        head, title, _ = task_file.parse(task_file.read(os.path.join(top, card)))
+        said_size, said_kinds, _ = head_problems(head, title)
+        size, touched = said_size or size, sorted({*touched, *said_kinds}, key=list(READER).index)
+    missing = {a: f for a, f in team(top, size, touched, mine).items() if a in {READER[k] for k in touched} - sent and installed(top, a)}
+    return "" if not missing else "\n".join(
+        [f"This change touches {' and '.join(k for k in touched if READER[k] in missing)}, and its specialist has not read it. Send now, in one message, "
+         "each with the ask in the person's words and its files, then fix what holds:"]
+        + [f"- {a}: {' '.join(f)}" for a, f in missing.items()]
+        + ["Not finished building, or nothing of that kind in it: say which in one line and stop."])
 
 
 def untested(top):
@@ -439,7 +510,7 @@ def check(path, base=None):
             wrong.append('the branch adds a migration: "Sensitive: schema — <what changes>"')
             touched.append("schema")
     review = "\n".join(sections.get("Review", []))
-    readers = ([] if size == "line" else ["code-reviewer"]) + [READER[t] for t in READER if t in touched]
+    readers = (["code-reviewer"] if size in ("medium", "large") else []) + [READER[t] for t in READER if t in touched]
     by_team = head.get("Started", "")[:10] >= TEAM_SINCE
     found = r"^\s*[-*]\s+`?{}`?(\s*\([^)]*\))?:\s*{}"
     wrong += [f'"## Review" has no "- {r}: <n> found, <n> fixed" line' for r in readers
@@ -494,6 +565,11 @@ def main(argv):
             return 1
         print(show_team(top, size, touched, names))
         return 0
+    if args[:1] == ["unread"]:
+        path = next((a.split("=", 1)[1] for a in args if a.startswith("--transcript=")), "")
+        said = unread(task_file.top_of(os.getcwd()), path, base or "origin/main")
+        print(said, end="\n" if said else "")
+        return 1 if said else 0
     if args == ["ready", "--staged"]:
         wrong = staged(task_file.top_of(os.getcwd()))
         print("".join(f"OPEN {w}\n" for w in wrong), end="")

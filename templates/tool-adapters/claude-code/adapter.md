@@ -61,7 +61,7 @@ The other pages say what each tool does with commands, agents, skills and hooks.
 | `SessionStart` | `session-start` |
 | `SubagentStop` | `persist-verdict`, `persist-review` |
 | `PreCompact` | `precompact-handoff` |
-| `Stop` | `verify-gate`, `update-session-log` |
+| `Stop` | `verify-gate`, `readers-gate`, `update-session-log` |
 | `Notification` | `notify` |
 
 Turned on by a file: `.claude/.auto-test`, `.claude/.recall`. Turned off by a file: `.claude/.no-test-lane`, `.claude/.no-guard-irreversible`.

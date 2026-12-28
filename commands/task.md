@@ -86,12 +86,12 @@ A line-sized card needs only the header, `Done when`, `What happened`.
 | | What it is | Before the code | Who reads it after |
 |---|---|---|---|
 | line | a text, a colour, a clear condition | nothing | nobody: you try it |
-| small | one known place | `Goal`, `Better`, `Home`, its own `Cases`, a plan of a few lines | `code-reviewer` |
+| small | one known place | `Goal`, `Better`, `Home`, its own `Cases`, a plan of a few lines | you; money, access or schema: its specialist alone |
 | medium | one feature in several places | every section down to the plan; `plan-critic` reads them | `code-reviewer`; `ui-reviewer` when a screen changes |
 | large | a system, or a rule that meets many others | the same, cut in slices that each work alone | as medium, with two `code-reviewer`s: named areas, and every other file |
 
-**Sensitivity is separate:** a change to a figure of money, to who may do what, or to the database's shape is
-`Sensitive: money — <which figure>` (or `permission`, `schema`), with one more reader: `domain-model-auditor`,
+**Sensitivity is separate:** a figure of money, to who may do what, or to the database's shape is
+`Sensitive: money — <which figure>` (or `permission`, `schema`), read by `domain-model-auditor`,
 `security-auditor`, `schema-reviewer`. A label on a money screen is `none`. It grew: the next size.
 
 ## 3. Understand (the refine)
@@ -130,11 +130,11 @@ A line-sized card needs only the header, `Done when`, `What happened`.
 
 **Money: `Tried` first**, each later case on the record read back. `card-file.py tried <file>` passes before a reader is sent.
 
-Send the readers of § 2 together, once, with the file, the diff and the results; they run no suite. `code-reviewer`
-answers: is each line of `Done when` built, in every place and for every role; does its test
-fail without it; what place, case or cost did the file miss; does it trust a user's input; what did nobody ask for?
+Send the readers `card-file.py team` names, once, with the file, the diff and the results; they run no suite. Who holds it all
+(none named: you) answers: is each line of `Done when` built, in every place and for every role; does its test
+fail without it; what place, case or cost is missed; is input trusted; what is unasked?
 
-Fix together, run the checks again; one `code-reviewer` reads the fixes, once. One line per reader in `Review`.
+Fix together, check again; medium and large, one `code-reviewer` reads the fixes. A line per reader in `Review`.
 
 ## 6. Close
 

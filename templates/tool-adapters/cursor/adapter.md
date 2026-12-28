@@ -60,7 +60,7 @@ In `.cursor/hooks.json`. Read [`_hooks.md`](../_hooks.md) for what each must kee
 | `sessionStart` | `session-start` |
 | `subagentStop` | `persist-verdict`, `persist-review` |
 | `preCompact` | `precompact-handoff` |
-| `stop` | `verify-gate` (`followup_message` with the FAIL lines), `notify` |
+| `stop` | `verify-gate`, `readers-gate` (`followup_message` with the FAIL lines), `notify` |
 | `sessionEnd` | `update-session-log` |
 | not needed | `inject-path-rules`: `globs:` does it |
 | not copied | `record-edit`, `card-record-gate`, `questions-gate` |

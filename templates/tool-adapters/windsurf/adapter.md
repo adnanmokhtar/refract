@@ -59,6 +59,7 @@ In `.windsurf/hooks.json`. Read [`_hooks.md`](../_hooks.md) for what each must k
 | `pre_write_code` | `pre-edit-guard`, `secret-scan`, `module-boundaries`, `test-lock`, `artifact-ownership` (main session only) |
 | `post_write_code` | `post-edit-check`, `format-on-save`, `auto-test` |
 | `post_cascade_response` | `update-session-log`, `notify`, and `verify-gate` as a report: it cannot stop the finish, so `.husky/pre-commit` and CI run it |
+| by hand | `readers-gate`: `python3 .claude/scripts/card-file.py team --base=<base>` before the report names who reads the change |
 | not needed | `inject-path-rules`: `activation_mode: glob` does it |
 | by hand | `inject-blast-radius` (rule 6 of the block in `AGENTS.md`), `session-start` (`00-project.md` says it), `precompact-handoff` |
 | not copied | `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard`, `persist-verdict`, `persist-review` |

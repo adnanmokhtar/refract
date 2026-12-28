@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "backend",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "released": "2026-12-28",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "The loop-to-parallel skill is one section of the `parallel-io` pattern.",
+  "summary": "A small fix goes to the specialist of what is sensitive in it, or to nobody.",
   "changelog": "CHANGELOG.md"
 }

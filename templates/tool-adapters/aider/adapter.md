@@ -79,6 +79,7 @@ Aider has no events, so nothing can stop an edit or a command before it happens.
 |---|---|
 | `lint-cmd`, `test-cmd` | `post-edit-check`, `format-on-save`, `auto-test`, `test-lane` |
 | `.husky/pre-commit` | `pre-edit-guard`, `secret-scan`, `module-boundaries` (on the staged diff), `test-lock` (`lock-acceptance.sh --check <run>`), `verify-gate`, and `inject-blast-radius` as `build-graph.py --who-breaks` on the staged files |
+| by hand | `readers-gate`: `python3 .claude/scripts/card-file.py team --base=<base>` before the report names who reads the change |
 | `.husky/pre-push` | `guard-irreversible`, for a release tag: ask the person |
 | a line in § Driver-dependent safety | `guard-destructive` and `guard-irreversible`: print the command, the person runs it. `inject-blast-radius`: rule 6 of the block in `AGENTS.md`, before the edit. `precompact-handoff` |
 | a line in § Session | `session-start`, `update-session-log` |
