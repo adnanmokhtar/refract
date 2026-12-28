@@ -7,30 +7,14 @@ kind: ai-pattern
 
 # Pattern: Django models
 
-## Required fields on every model
-
-- `created_at` via `auto_now_add=True`.
-- `updated_at` via `auto_now=True`.
-- `Meta.ordering` whenever the model is listed by default.
-
-## Manager discipline
-
-- One custom manager method per repeated query predicate. `.active()` belongs once, not in 12 views.
-- Override `get_queryset` in the manager, not the model.
-
-## Indexes + uniqueness
-
-- Compose `class Meta: indexes = [...]` for composite indexes.
-- For uniqueness across multiple fields: `UniqueConstraint(fields=[...], name='...')` over `unique_together`.
-- Never declare an index in `Meta` AND in a custom migration — `makemigrations` will create a duplicate.
-
-## Anti-patterns
-
-- `default=timezone.now` for `created_at` / `updated_at`. Use `auto_now*`.
-- Auto-named data migrations. Always rename `0042_auto_*.py` to its actual purpose.
-- ForeignKey to a string-name model in another app without `app_label`. Future module renames silently break.
+- `created_at` with `auto_now_add=True`, `updated_at` with `auto_now=True`; `update()` and `bulk_update()` skip the second.
+- One queryset method per repeated predicate (`.active()`), exposed with `Manager.from_queryset()` so that it chains.
+- A default manager that hides rows also hides them from admin and `dumpdata`; keep a plain `objects` first and name the filtered one.
+- Composite indexes and `UniqueConstraint(fields=[…], name="…")` in `Meta`. With soft delete the constraint needs a
+  `condition=Q(deleted_at__isnull=True)`.
+- Rename an `_auto_` data migration to what it does.
 
 ## Project-specific anchors
 
-(Phase 4.6 lists the project's actual base model + manager classes by file:line.)
+(Phase 4.6 lists the project's real base model and managers by file:line.)
 <!-- setup-project:managed end -->

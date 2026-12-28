@@ -1,8 +1,8 @@
 ---
-name: log-tail
+name: find-module
 description: fixture — one global anchor block stamped onto every artifact
 ---
-# /log-tail
+# /find-module
 
 <!-- project-specific:start -->
 ## Project-specific (auto-generated)

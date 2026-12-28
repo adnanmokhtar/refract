@@ -1,13 +1,13 @@
 ---
-name: log-tail
+name: find-module
 description: fixture — anchor carries a per-artifact relevance line
 ---
-# /log-tail
+# /find-module
 
 <!-- project-specific:start -->
 ## Project-specific (auto-generated)
 
-> - **Where this applies here** (`log-tail`): `src/app.ts:1`, 1 file(s) in src
+> - **Where this applies here** (`find-module`): `src/app.ts:1`, 1 file(s) in src
 > - **Project facts**: read § Architecture and § Naming in `.claude/codebase-profile.md` before you act; this block does not repeat them.
 
 <!-- project-specific:end -->

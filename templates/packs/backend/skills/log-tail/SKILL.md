@@ -1,7 +1,6 @@
 ---
 name: log-tail
 description: "Shows, follows or filters what the local server logged: errors, one request by its id, one module or tenant, a 500 with no body. Finds the log, checks its format, counts repeats. Development logs only, never production."
-argument-hint: "[error | correlation:<id> | module:<name> | tenant:<id>] [--since=<time>]"
 kind: skill
 pack: backend
 allowed-tools: [Read, Grep, Glob, Bash]
