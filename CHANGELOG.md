@@ -6,6 +6,15 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Plain words reach every way in (2026-12-29)
+
+Claude Code cuts the skill list to a share of the window. A large install asked for 85,648 characters and was given 30,000, and setup kept a description on five commands only: a person who typed no command reached little else.
+
+- `visibility-levels.json` now says which commands and skills are ways in, listed with a description, and which are helpers another page calls by name. `apply-skill-overrides.sh` writes the helpers as `name-only` and sets `skillListingBudgetFraction` to 0.015 when the project sets none; `--small-window` keeps the old five. An entry already in the settings is never changed: a project set up before removes the `name-only` of the ways in it wants.
+- The installed `CLAUDE.md` says that an ask which fits a listed skill opens it first.
+- Measured on one project, 24 plain asks in two languages, one run each: the right page opened 15 times before, 20 after.
+- `lint-description-budget.sh` measures the list as the tool cuts it now, 3 characters a token.
+
 ### Every page holds what a strong model does not know (2026-12-29)
 
 The pages of all packs, domains, business domains, phases, snippets, oracles and the installed baseline were read whole and written again. A page says the goal, the limits and the facts that are missed; steps and general advice any reader knows are gone.

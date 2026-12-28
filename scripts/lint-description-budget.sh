@@ -24,7 +24,7 @@
 # INSTALL SET — what Claude Code itself would list (THR-DESC-BUDGET, proposal §8.6). The three
 # scopes above are sums of OUR text; the platform pays something else. Claude Code 2.1.236 builds
 # one skill listing per session from every non-D command and skill, measured in chars:
-#   budget = 200,000 context tokens × 4 bytes/token × 0.01 = 8,000 chars (40,000 at 1M)
+#   budget = context tokens × 3 × skillListingBudgetFraction (measured on 2.1.311: 30,000 at 1M, 1%)
 #   entry  = len(name) + 4 + min(len(description [+ " - " + when_to_use]), 1536)
 #   name-only entry (skillOverrides "name-only") = len(name) + 2;  D (disable-model-invocation) = 0
 #   entries joined by "\n".  Over budget → name-only entries keep their form and the rest keep
@@ -101,7 +101,7 @@ THR_FILE="$REPO_ROOT/templates/governance/thresholds.json"
 REPO_ROOT="$REPO_ROOT" SELF_ROOT="$SELF_ROOT" QUIET="$QUIET" PRINT="$PRINT" TARGET="$TARGET" GLOBALS_DIR="$GLOBALS_DIR" \
 INSTALL_FILE="$INSTALL_FILE" LEVELS_FILE="$LEVELS_FILE" THR_FILE="$THR_FILE" \
 G="$DESC_BUDGET_GLOBAL" P="$DESC_BUDGET_PACK" S="$DESC_BUDGET_SINGLE" python3 <<'PY'
-import os, re, sys, glob, json, collections, filecmp
+import fnmatch, os, re, sys, glob, json, collections, filecmp
 
 ROOT   = os.environ["REPO_ROOT"]
 QUIET  = os.environ["QUIET"] == "1"
@@ -176,7 +176,14 @@ thr = ((load_json(os.environ["THR_FILE"]) or {}).get("thresholds", {}).get("THR-
 PER_ENTRY  = int(thr.get("per_entry_max_chars", 1536))
 FRONT_CAP  = int(thr.get("front_door_entry_max_chars", 600))
 TARGET_VIS = int(thr.get("install_model_visible_target_chars", 6000))
-BUDGET     = int(200000 * 4 * 0.01)        # THR-DESC-BUDGET.platform_listing_chars at 200K
+WIN        = LEVELS.get("listing_window", {"tokens": 200000, "chars_per_token": 4})
+BUDGET     = round(WIN["tokens"] * WIN["chars_per_token"] * LEVELS.get("listing_fraction", 0.01))
+SKILLS     = set()                         # names that are skills, filled as an install is read
+def way_in(n):                             # the same rule as apply-skill-overrides.sh
+    if n in FRONT: return True
+    if n in SKILLS: return n in LEVELS.get("way_in_skills", []) or n.endswith("-facts")
+    return n in LEVELS.get("helper_commands_but", []) or not any(
+        fnmatch.fnmatch(n, p) for p in LEVELS.get("helper_commands", ["*"]))
 
 # ---------------------------------------------------------------- the platform's listing model
 def simulate(entries, name_only):
@@ -204,7 +211,7 @@ def three_ways(entries_all):
     """entries_all: [(name, desc, D)] → dict of raw / D-only / levels results."""
     raw   = [(n, d) for n, d, _ in entries_all]
     nod   = [(n, d) for n, d, dd in entries_all if not dd]
-    b_set = set(n for n, d, dd in entries_all if not dd and n not in FRONT)
+    b_set = set(n for n, d, dd in entries_all if not dd and not way_in(n))
     return {"raw": simulate(raw, set()), "D-only": simulate(nod, set()),
             "levels": simulate(nod, b_set)}, len(raw), len(nod), len(b_set)
 
@@ -218,6 +225,7 @@ if TARGET:
     def add(n, f):
         if n in seen: return
         seen.add(n); ents.append((n, listing_desc(f), is_d(f)))
+        if f.endswith("/SKILL.md"): SKILLS.add(n)
     proj = sorted(glob.glob(os.path.join(TARGET, ".claude", "commands", "*.md")))
     skl  = sorted(glob.glob(os.path.join(TARGET, ".claude", "skills", "*", "SKILL.md")))
     pnames = set(os.path.basename(f)[:-3] for f in proj)
@@ -233,9 +241,9 @@ if TARGET:
     now_nod = [(n, d) for n, d, dd in ents if not dd and owner.get(n) not in ("off", "user-invocable-only")]
     now = simulate(now_nod, set(n for n, _ in now_nod if owner.get(n) == "name-only"))
     res, nraw, nnod, nb = three_ways(ents)
-    print("description listing — %s  (budget %d chars at 200K context; target ≤%d model-visible)"
+    print("description listing — %s  (budget %d chars; target ≤%d model-visible)"
           % (TARGET, BUDGET, TARGET_VIS))
-    print("  %d entries: %d D (not listed, user-typed only), %d front door (A), %d name-only (B)"
+    print("  %d entries: %d D (not listed, user-typed only), %d ways in, %d name-only (B)"
           % (nraw, nraw - nnod, nnod - nb, nb))
     print("  as configured now : %5d visible of %5d demanded — %d truncated to the name: %s"
           % (now[0], now[1], len(now[2]), fmt_trunc(now[2])))
@@ -386,7 +394,7 @@ def install_set(packs):
         for f in sorted(glob.glob(os.path.join(ROOT, "templates/packs", p, "skills", "*", "SKILL.md"))):
             n = scalar(field(f, "name")) or os.path.basename(os.path.dirname(f))
             if n in skills: continue
-            skills.add(n); skl.append((n, f))
+            skills.add(n); SKILLS.add(n); skl.append((n, f))
     pn = set(n for n, _ in proj)
     order = [(n, f) for n, f in ents if n not in pn] + sorted(proj) + sorted(skl)
     # One listing entry per NAME: the platform de-duplicates by name, so a command and a skill
@@ -447,7 +455,7 @@ if PRINT:
     out("  single   %6d / %6d  (%s)" % (worst[1], S, os.path.relpath(worst[0], ROOT)))
     for pack, n in per.most_common(5):
         out("  pack %-12s %6d / %6d  (~%d tok)" % (pack, n, P, n // 4))
-    out("  platform listing budget %d chars at 200K context (THR-DESC-BUDGET); front door %d/%d"
+    out("  platform listing budget %d chars (visibility-levels.json); front door %d/%d"
         % (BUDGET, len(FRONT), FRONT_MAX))
     for l in sim_lines: out(l)
 

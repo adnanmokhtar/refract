@@ -45,8 +45,8 @@ What each command does, when to use it, how to call it, its flags and what it le
 
 **Who can start a command** ([`visibility-levels.json`](../templates/governance/visibility-levels.json)):
 
-- **A, the front door:** `/do`, `/add-feature`, `/fix-bug`, `/review-changes`, `/security-audit`. Listed with a full description.
-- **B, everything else:** listed by name, so the list stays inside its size limit; `/do` reads the description from disk and routes to it. `/setup-project` writes this into `.claude/settings.json` (`skillOverrides`) and never changes an entry you set. A plugin install stays fully listed.
+- **Ways in:** every command you might ask for in plain words, and the skills that do a job by themselves. Listed with a description, so "this page is slow" opens `/profile-perf` without its name.
+- **Helpers:** what a command or an agent calls for you (most `-scan` skills, the `-fix` commands). Listed by name only. `/setup-project` writes this into `.claude/settings.json` (`skillOverrides`, and `skillListingBudgetFraction` when you set none) and never changes an entry you set. People on a 200K window: `apply-skill-overrides.sh <repo> --apply --small-window` keeps only the five front doors in full.
 - **D, hard to undo:** only you type them; `/do` prints the line and stops. They are `/deploy-stage`, `/release`, `/rollback-deploy`, `/provision-tier`, `/security-live-scan`, `/migrate`, `/migration-fast`, `/migration-phase`, `/migration-sync`, `/migration-rollback`, `/migration-park`, `/migration-unpark`, `/migration-deprecate`, `/migration-promote-tier`, `/port-feature`, `/delegate`, `/merge-to`, `/setup-project`, `/setup-project-adapters`.
 
 ---

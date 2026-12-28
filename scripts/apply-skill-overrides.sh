@@ -1,21 +1,18 @@
 #!/usr/bin/env bash
 # apply-skill-overrides.sh — write the level-B "name-only" listing into a project's settings.
 #
-# WHY. Claude Code lists every installed command and skill, with its description, in one
-# listing capped at 1% of the context window (8,000 chars at 200K). A fresh fullstack install
-# demands ~90,000 — so the platform truncates descriptions to bare names in listing order, and
-# the five front doors lose theirs along with everything else. Measured with
-# scripts/lint-description-budget.sh: with no overrides, 230 of 253 entries of a fullstack
-# install are truncated; with this script's overrides, none are and the listing is ~5,800 chars.
+# WHY. Claude Code lists every installed command and skill, with its description, in one listing
+# capped at a share of the context window, and cuts the descriptions that do not fit. Measured on a
+# project with 238 of ours beside its plugins: 85,648 characters asked for, 30,000 allowed, so two
+# in three were bare names and a person's plain words could not reach them.
 #
-# WHAT IT WRITES. `.claude/settings.json` → "skillOverrides": { "<name>": "name-only", ... } — a
-# per-NAME map, the only shape Claude Code reads (a bare string is not a setting). Levels come
-# from templates/governance/visibility-levels.json:
-#   A  front door (do, add-feature, fix-bug, review-changes, security-audit) — not listed here,
-#      so it keeps its full description.
-#   B  every other installed command and skill — "name-only". /do routes to it by name.
-#   D  a command whose frontmatter carries `disable-model-invocation: true` — not listed here;
-#      the frontmatter already keeps it out of the listing and away from the Skill tool.
+# WHAT IT WRITES, in `.claude/settings.json`:
+#   skillOverrides              { "<name>": "name-only" } for each helper: what a command or an agent
+#                               calls by name. A way in keeps its description. A command whose
+#                               frontmatter says `disable-model-invocation: true` is in neither.
+#   skillListingBudgetFraction  the share the ways in need, when the project sets none.
+# Which is which: templates/governance/visibility-levels.json. --small-window (people work at 200K):
+# only the front door keeps its description, and the share is left alone.
 # Installed = the target's .claude/commands/*.md, .claude/skills/<name>/SKILL.md, and the global
 # commands (this repo's commands/, which sync-to-global.sh links into ~/.claude/commands).
 #
@@ -31,7 +28,7 @@
 # command installed through a plugin is always listed in full. This script governs project and
 # user commands and skills only.
 #
-# Usage:   apply-skill-overrides.sh <target-repo> [--apply] [--globals-dir=<dir>] [--quiet]
+# Usage:   apply-skill-overrides.sh <target-repo> [--apply] [--small-window] [--globals-dir=<dir>] [--quiet]
 # Exit:    0 written, no-op, or dry run · 1 refused (bad JSON / wrong shape / missing target) ·
 #          2 usage error
 
@@ -48,11 +45,12 @@ if [ $# -lt 1 ]; then
   echo "Usage: $0 <target-repo> [--apply] [--globals-dir=<dir>] [--quiet]" >&2; exit 2
 fi
 TARGET="$1"; shift
-APPLY=0; QUIET=0; GLOBALS_DIR="$REPO_ROOT/commands"
+APPLY=0; QUIET=0; SMALL=0; GLOBALS_DIR="$REPO_ROOT/commands"
 while [ $# -gt 0 ]; do
   case "$1" in
     --apply) APPLY=1; shift ;;
     --quiet) QUIET=1; shift ;;
+    --small-window) SMALL=1; shift ;;
     --globals-dir=*) GLOBALS_DIR="${1#*=}"; shift ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
@@ -61,9 +59,9 @@ done
 LEVELS_FILE="$REPO_ROOT/templates/governance/visibility-levels.json"
 [ -f "$LEVELS_FILE" ] || { echo "ERR: levels registry missing: $LEVELS_FILE" >&2; exit 1; }
 
-TARGET="$TARGET" APPLY="$APPLY" QUIET="$QUIET" GLOBALS_DIR="$GLOBALS_DIR" LEVELS_FILE="$LEVELS_FILE" \
+TARGET="$TARGET" SMALL="$SMALL" APPLY="$APPLY" QUIET="$QUIET" GLOBALS_DIR="$GLOBALS_DIR" LEVELS_FILE="$LEVELS_FILE" \
 python3 <<'PY'
-import os, re, sys, glob, json, time, shutil, tempfile
+import os, re, sys, glob, json, time, shutil, tempfile, fnmatch
 
 T, APPLY, QUIET = os.environ["TARGET"], os.environ["APPLY"] == "1", os.environ["QUIET"] == "1"
 def say(m):
@@ -71,6 +69,13 @@ def say(m):
 
 levels = json.load(open(os.environ["LEVELS_FILE"], encoding="utf-8"))
 FRONT, VALUE = set(levels.get("front_door", [])), levels.get("level_b_override", "name-only")
+SMALL = os.environ["SMALL"] == "1"
+FRACTION = levels.get("listing_fraction")
+def way_in(n, files):   # listed with its description: a person's own words must be able to reach it
+    if n in FRONT: return True
+    if SMALL: return False
+    if any(f.endswith("/SKILL.md") for f in files): return n in levels.get("way_in_skills", []) or n.endswith("-facts")
+    return n in levels.get("helper_commands_but", []) or not any(fnmatch.fnmatch(n, p) for p in levels.get("helper_commands", []))
 
 def fm(f):
     try: lines = open(f, encoding="utf-8").read().split("\n")
@@ -93,9 +98,9 @@ for f in sorted(glob.glob(os.path.join(T, ".claude", "commands", "*.md"))): add(
 for f in sorted(glob.glob(os.path.join(T, ".claude", "skills", "*", "SKILL.md"))):
     add(fm(f).get("name") or os.path.basename(os.path.dirname(f)), f)
 
-A = sorted(n for n in src if n in FRONT and not any(is_d(f) for f in src[n]))
 D = sorted(n for n in src if any(is_d(f) for f in src[n]))
-B = sorted(n for n in src if n not in FRONT and n not in D)
+A = sorted(n for n in src if n not in D and way_in(n, src[n]))
+B = sorted(n for n in src if n not in D and n not in A)
 
 sp, lp = os.path.join(T, ".claude", "settings.json"), os.path.join(T, ".claude", "settings.local.json")
 raw, data = None, {}
@@ -121,11 +126,12 @@ if os.path.exists(lp):
 add_names = [n for n in B if n not in owner]
 kept = [n for n in B if n in owner and owner[n] != VALUE]
 say("skill overrides — %s" % T)
-say("  installed names %d: %d front door (A, full description), %d name-only (B), %d D "
+say("  installed names %d: %d ways in (full description), %d helpers (B, name-only), %d D "
     "(disable-model-invocation — never listed)" % (len(src), len(A), len(B), len(D)))
 say("  B already in the settings: %d %s, %d with another value (the owner's, kept%s)"
     % (len(B) - len(add_names) - len(kept), VALUE, len(kept), (": " + ", ".join(kept[:8])) if kept else ""))
-if not add_names:
+set_fraction = FRACTION if not SMALL and "skillListingBudgetFraction" not in data else None
+if not add_names and set_fraction is None:
     say("  NO-OP — every B name already has an entry; settings.json not touched."); sys.exit(0)
 if not APPLY:
     say("  would ADD %d entries (dry run — re-run with --apply): %s%s"
@@ -133,7 +139,8 @@ if not APPLY:
 
 new = dict(cur or {})
 for n in add_names: new[n] = VALUE
-data["skillOverrides"] = new
+if new: data["skillOverrides"] = new
+if set_fraction is not None: data["skillListingBudgetFraction"] = set_fraction
 indent = 2
 if raw:
     m = re.search(r"\n([ \t]+)\"", raw)
