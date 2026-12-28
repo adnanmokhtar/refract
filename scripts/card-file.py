@@ -6,7 +6,7 @@ Usage:  card-file.py check <file> [--base=<ref>]     before the PR
         card-file.py ready --staged                  the same, from a commit hook: the branch's own card
         card-file.py tried <file> | tried --branch   before the reviewers: a money card's later cases each name their test
         card-file.py team <file> [--base=<ref>]      who reads this change, each with its own files
-        card-file.py team --size=<size> [--sensitive=<kinds>] [--base=<ref>]   the same, for a change with no card
+        card-file.py team [--size=<size>] [--sensitive=<kinds>] [--base=<ref>]   the same, for a change with no card
         card-file.py touches <file>                  writes under "## What it touches" what the project's map prints
         card-file.py times <file> [--base=<ref>]     the hours of each stage, read from git and the lane's log
 Exit:   0 it holds · 1 one line per problem · 2 usage
@@ -33,6 +33,8 @@ never what a plan says. `tried` is asked before the review, `check` again before
 Who reads a change is decided by what it touches, never from memory: `team` prints it from the branch's files, and `check`
 asks for a "## Review" line of each. A project's own `team` in .claude/testing.json, {"<agent>": "<path pattern>"}, replaces a
 row of TEAM or adds one; `app` there is the command that starts the product, for the one who tries it in a browser.
+Work asked for in plain words has no card: `team` with no size reads the size and the kind from the branch (`guess`), so
+every road, and every tool that can run a script, ends at the same readers.
 
 Two commands of the project in .claude/testing.json, each given names on its command line:
   rulesFor   prints the project's rules on the files the card names, and the room left in them; `ready` shows it
@@ -68,6 +70,11 @@ TEAM = {  # beside code-reviewer, by the files a medium or large change touches
     "performance-reviewer": r"(quer(y|ies)|repositor(y|ies)|reports?|exports?|search|jobs?|worker|processor|cache)\b[\w.-]*\.\w+$|\.sql$",
     "security-auditor": r"(^|/)(auth|permissions?|security)/|(controller|routes?|guards?|auth|permissions?|polic(y|ies)|middleware|webhooks?|sessions?)\b[\w.-]*\.\w+$",
     "schema-reviewer": r"(^|/)migrations?/|\.(orm-)?entity\.\w+$|schema\.prisma$",
+}
+KIND_FILES = {  # what a change with no card is sensitive to, as far as a file's name tells
+    "money": r"(money|pric(e|ing)|wallet|ledger|payment|invoice|refund|settle(ment)?|commission|fee|tax|accounting|finance|payout|billing|deposit)s?\b",
+    "permission": r"(^|/)(auth|permissions?|security)/|(guards?|permissions?|polic(y|ies)|sessions?)\b[\w.-]*\.\w+$",
+    "schema": r"(^|/)migrations?/",
 }
 TESTER = "app-tester"
 TEAM_SINCE = "2026-12-28"
@@ -348,7 +355,7 @@ def times(path, base):
 def team(top, size, touched, names):
     """{agent: its files} for a change of this size. On a large one each file has one reader, so nobody reads it all."""
     tests = config(top, "testing.json")
-    code = [n for n in names if not n.endswith((".md", ".json", ".lock", ".yaml", ".yml")) and not TEST_FILE.search(n)]
+    code = code_of(names)
     own = {**TEAM, **tests.get("team", {})}
     walked = own.pop(TESTER, "")
     fits = {agent: [n for n in code if re.search(pattern, n)] for agent, pattern in own.items()}
@@ -364,6 +371,21 @@ def team(top, size, touched, names):
     if code and (tests.get("app") or any(re.search(SCREEN, n) for n in code)):
         held[TESTER] = [n for n in code if re.search(walked, n)]
     return {"code-reviewer": rest or names, **{agent: files for agent, files in held.items() if files}}
+
+
+def code_of(names):
+    return [n for n in names if not n.endswith((".md", ".json", ".lock", ".yaml", ".yml")) and not TEST_FILE.search(n)]
+
+
+def guess(top, base, names):
+    """(size, kinds) of a change nobody sized. The bounds fit 16 of 18 sized cards of one project."""
+    code = code_of(names)
+    counts = [line.split("\t") for line in lines_of(top, "diff", "--numstat", "--no-renames", subprocess.run(
+        ["git", "merge-base", base, "HEAD"], cwd=top, capture_output=True, text=True).stdout.strip() or base)]
+    lines = sum(int(a) + int(d) for a, d, n in counts if n in code and a != "-")
+    new = any(n in code for n in lines_of(top, "ls-files", "--others", "--exclude-standard"))
+    size = "line" if len(code) < 2 and lines <= 10 and not new else "small" if len(code) < 10 else "medium" if len(code) <= 40 else "large"
+    return size, [kind for kind, pattern in KIND_FILES.items() if any(re.search(pattern, n, re.I) for n in code)]
 
 
 def installed(top, agent):
@@ -388,6 +410,7 @@ def show_team(top, size, touched, names):
     for agent, files in readers.items():
         what = "the product, as its user" if agent == TESTER else f"{len(files)} files: {' '.join(names[n] for n in files)}"
         said.append(f"- {agent}: {what}" + ("" if installed(top, agent) else f"  NOT INSTALLED: UNREVIEWED({agent})"))
+    said.append("A tool that starts no agents: open `.claude/agents/<name>.md` of each and do its page yourself, the code first, what you built last.")
     return "\n".join(said)
 
 
@@ -447,10 +470,16 @@ def main(argv):
     base = next((a.split("=", 1)[1] for a in argv if a.startswith("--base=")), None)
     given = {a[2:].split("=", 1)[0]: a.split("=", 1)[1] for a in argv if re.match(r"--(size|sensitive)=", a)}
     args = [a for a in argv if not re.match(r"--(base|size|sensitive)=", a)]
-    if args[:1] == ["team"] and (len(args) == 2 and os.path.isfile(args[1]) or len(args) == 1 and given.get("size")):
+    if args[:1] == ["team"] and (len(args) == 2 and os.path.isfile(args[1]) or len(args) == 1):
         if len(args) == 2:
             head, title, _ = task_file.parse(task_file.read(args[1]))
             size, touched, _ = head_problems(head, title)
+        elif not given.get("size"):
+            top = task_file.top_of(os.getcwd())
+            size, touched = guess(top, base or "origin/main", changed_names(top, base or "origin/main", uncommitted=True))
+            touched = sorted({*touched, *(k for k in re.split(r"\W+", given.get("sensitive", "").lower()) if k not in ("", "none"))})
+            print(f"Read as {size}, {', '.join(touched) or 'nothing sensitive'}, from its files. Money, access or data moved in a file "
+                  "whose name does not say so: add --sensitive=<money|permission|schema>.")
         else:
             size, touched = given["size"].lower(), [k for k in re.split(r"\W+", given.get("sensitive", "").lower()) if k not in ("", "none")]
         unknown = [size] * (size not in ("line", "small", "medium", "large")) + [k for k in touched if k not in READER]
