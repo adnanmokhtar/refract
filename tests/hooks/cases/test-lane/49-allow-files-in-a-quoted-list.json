@@ -1,0 +1,1 @@
+{"tool_input": {"command": "F=\"a.spec.ts b.spec.ts\" && npx jest --runTestsByPath ${=F}"}}

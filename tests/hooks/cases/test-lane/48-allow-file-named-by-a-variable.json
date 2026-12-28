@@ -1,0 +1,1 @@
+{"tool_input": {"command": "F=test/unit/a.spec.ts; npx jest $F 2>&1 | tail -3"}}

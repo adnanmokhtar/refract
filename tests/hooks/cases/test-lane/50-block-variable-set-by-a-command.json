@@ -1,0 +1,1 @@
+{"tool_input": {"command": "L=$(git ls-files \"*.spec.ts\"); npx jest $L"}}
