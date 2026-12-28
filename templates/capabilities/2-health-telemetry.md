@@ -22,8 +22,8 @@ health_score = (
 )
 ```
 
-Each part is 0 to 100. 90 and over: excellent. 70: good. 50: drift. Under 50: refresh. A part that could not be measured is `n/a`: leave it out,
-divide by the weights that remain, and name it. It never counts as 100.
+Each part is 0 to 100. 90 and over: excellent. 70: good. 50: drift. Under 50: refresh. A part that could not be measured is
+named as `n/a`; it never counts as 100.
 
 `/setup-project --health` runs `/setup-project-health`, a table of checks; it does not print this score.
 

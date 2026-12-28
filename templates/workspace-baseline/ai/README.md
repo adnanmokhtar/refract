@@ -1,12 +1,6 @@
-# ai/ — Workspace-level knowledge base
+# ai/: what is true across the repos
 
-Workspace-level docs live here. Per-repo docs live in each sibling's own `ai/`.
+Each sibling keeps its own `ai/`. Here only, and only when there is something to write (setup creates neither):
 
-## Files
-
-Write each one when there is something to put in it; setup does not create them.
-
-- `architecture.md` — cross-repo system design (how repos connect, shared DB, event contracts, auth flow)
-- `conventions.md` — cross-repo conventions (i18n key naming, DTO versioning, commit conventions)
-
-Per-repo specifics belong in each sibling's `ai/`, not here.
+- `architecture.md`: how the repos connect: shared database, event contracts, auth flow.
+- `conventions.md`: what they agree on: i18n key names, DTO versions, commits.

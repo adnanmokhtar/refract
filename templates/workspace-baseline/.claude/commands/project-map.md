@@ -1,37 +1,15 @@
 ---
-description: Dump the workspace registry or locate a concept across sibling repos.
+description: Print the workspace registry, or find where a concept lives across the sibling repos. Read-only.
 kind: command
 pack: workspace-baseline
 allowed-tools: [Read, Grep, Glob, Bash]
 ---
 
-# /project-map
+# /project-map ["<concept>"]
 
-## The Premise (read this first)
+**No argument**: print the registry of `PROJECTS.md`.
 
-**Map real files. No invented paths.** When asked to locate a concept across siblings, every result MUST be a path you actually read in this session — confirmed via `Read` or `Grep`, never inferred from naming convention. Recommendations require concrete grep hits.
+**With a concept**: search every registered repo in parallel, then list repo, `file:line` and the line, and say which repos a change to it would touch.
 
-**Mechanical halt** — refuse to emit:
-- A path that wasn't returned by an actual filesystem call.
-- "Likely lives at..." or "should be at..." — those are guesses, not findings.
-- A "no matches" verdict without showing the search command + scope.
-
-Read-only. Never modifies the registry.
-
-## Usage
-
-```
-/project-map                       # dumps PROJECTS.md registry
-/project-map "<concept>"           # locates the concept across all siblings
-```
-
-## Flow (no arg)
-
-Print `PROJECTS.md` content — the registry of siblings, stacks, ports, purposes.
-
-## Flow (with concept)
-
-1. Read `PROJECTS.md` to know every sibling path.
-2. Grep for the concept across all siblings in parallel.
-3. For each hit, show: repo / file / line / short context.
-4. Recommend which repos would need changes if the concept is modified.
+- Only paths a search returned. No "likely lives at".
+- "No matches" comes with the search command and the repos it covered.
