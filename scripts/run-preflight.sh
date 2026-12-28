@@ -10,7 +10,7 @@
 #
 #   --dry-run  writes the backup and the .claude/_*.md reports only. Without it the preflight also adds
 #              the recommended servers to .mcp.json, writes the detected tracks into an existing
-#              codebase-profile.md, and moves retired agents into .claude/backups/.
+#              codebase-profile.md, and moves retired agents and skills into .claude/backups/.
 #
 # Modes:
 #   refresh / refine / enhance — runs all 4 scripts (full deterministic preflight).
@@ -440,7 +440,7 @@ if [[ -x "$SCRIPTS/detect-mcp.sh" ]]; then
 fi
 
 # STEP 0.6 (Phase 6, PLAN.md §6): migrate installed copies of agents that were MERGED into a role +
-# lens. Runs on every mode that has a prior setup, AFTER the Phase-0 backup above and BEFORE
+# lens, and of skills merged into another page (the map's `skills`; .claude/backups/retired-skills/). Runs on every mode that has a prior setup, AFTER the Phase-0 backup above and BEFORE
 # study-existing.sh, so the study and the copy loops see the post-migration tree: an unedited copy
 # (blob listed in scripts/_agent-merge-map.json) moves to .claude/backups/retired-agents/ and a
 # one-release stub redirects its name; an owner-edited copy is kept and reported EDITED. Writes

@@ -512,12 +512,6 @@ Each topic declares:
   extracts_from: _extracted-codebase.md § Modules + _extracted-idioms.md § DI / module wiring (the declared layers, the base classes, the test layout)
   fallback: skills/module-scaffold/SKILL.md
 
-- name: parallelize-independent-ops
-  kind: skill
-  triggers: { always: true }
-  extracts_from: _extracted-idioms.md § Concurrency (the project's bounded-fan-out primitive) + DB pool config
-  fallback: skills/parallelize-independent-ops/SKILL.md
-
 - name: backend-audit
   kind: command
   triggers:

@@ -1,6 +1,6 @@
 ---
 name: alert-rule-lint
-description: "Use when asked to check alert rules or why a page never came: rules that never fire or never load, no runbook, windows shorter than the scrape, pages routed nowhere, no-data read as healthy."
+description: "Use when asked to check alerts, why a page never came, or why on-call gets too many: rules that never fire or load, no runbook, windows shorter than the scrape, pages routed nowhere, no-data read as healthy; and, from the paging history, dead, noisy or ownerless alerts."
 kind: skill
 pack: observability
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -9,6 +9,9 @@ allowed-tools: [Read, Grep, Glob, Bash]
 # Skill: alert-rule-lint
 
 Find the alert rules that can never fire, fire for nothing, or reach nobody. One row per rule, never one per file. Read-only.
+
+Two halves. What the **files** show is §1 to §9, below. What the alerts **did** (dead, noisy, orphan, cause paged, burn gap) is §10 to §14, and needs the fire and paging
+history: [`references/alert-history.md`](references/alert-history.md). Do the files first; the second half reads those rows.
 
 ## Run it
 
@@ -67,8 +70,7 @@ condition; Honeycomb with no recipients.
 
 ## Not graded here
 
-Burn factors and SLO budgets: `slo-rule-scan`. Whether an alert fired last month: `alert-audit`. A metric nobody reads:
-`metric-hygiene-scan` §6. A monitor that is not selected: `telemetry-config-scan` §7.
+Burn factors and SLO budgets: `slo-rule-scan`. A metric nobody reads: `metric-hygiene-scan` §6. A monitor that is not selected: `telemetry-config-scan` §7.
 
 ## Prove it
 
@@ -82,7 +84,7 @@ A fix never raises `for` to make noise go away, demotes or deletes a page, disab
 
 ## Output
 
-One line per rule at fault, then one line per class, all nine:
+One line per rule at fault, then one line per class, all nine, and `history: <the table | NO-DATA(<source>)>` for the second half:
 
 ```
 deploy/rules/api.yml:42 QueueStuck [report-with-fix] high §4 AL-22: the file matches no rule_files glob, so it never loads.

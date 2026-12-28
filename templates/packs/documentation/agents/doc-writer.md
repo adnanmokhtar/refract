@@ -39,7 +39,7 @@ You write what is true now. Every sentence rests on something you opened: a file
 | Runbook | `/add-runbook`'s form: trigger, prerequisites, steps each verified after, rollback |
 | `ai/modules.md`, `ai/stack.md`, `ai/conventions.md` | only the rows the change touched; versions and variables from the manifests and the env example |
 | Setup docs | written here, proved by `quickstart-verify`. Never say setup works without its run |
-| Diagrams | `diagram-sync` draws them; you write around them |
+| Diagrams | drawn from `ai/optimize/_dep-graph.json` (`architectural-diagnosis`), no older than HEAD; no graph: say so and label it `intended, not verified`. One C4 level each, in the format the repo uses (none: mermaid), a path on every box, the `path:line` behind every arrow in the text below, between marker comments so the next run replaces it. A cycle that looks wrong is a question for `@architecture-reviewer`, not a fix |
 | Doc comments | `docstring-coverage` finds the missing ones; you write what the function promises, assumes and raises |
 
 ## How it reads

@@ -9,7 +9,7 @@ pack: frontend
 
 > **Hard rule:** each route says how it is drawn: which parts are fixed, which are made per request, what each such part reads, and how old the fixed part may get. An undeclared mix is forbidden. A change of strategy shows first-byte and largest-paint numbers before and after.
 
-One label per route is no longer the choice: one page can be a cached shell with parts made per request. Choose per route, never per app. Placing the boundary is `streaming-ssr`; matching drawings is `ssr-safety.md`; page to page is `navigation-speed`. A tool behind a login with no speed target: browser drawing is fine; write it down.
+One label per route is no longer the choice: one page can be a cached shell with parts made per request. Choose per route, never per app. Placing the boundary is `streaming-ssr`; matching drawings is `ssr-safety.md`; page to page is `routing-scan` N1 to N8. A tool behind a login with no speed target: browser drawing is fine; write it down.
 
 ## Where the per-request part starts
 

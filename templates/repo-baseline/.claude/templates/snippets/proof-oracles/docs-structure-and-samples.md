@@ -103,7 +103,7 @@ Settled questions: [`../precedents/documentation.md`](../precedents/documentatio
 - every declared locale (Docusaurus `i18n.locales`, mkdocs-static-i18n languages, `docs/<lc>/`, `README.<lc>.md`); fenced commands; inline commands; link targets; the source-commit marker
 - pass: every page exists per declared locale, code and links equal the source's, and the marker is current (a page with an outdated banner under a declared lag policy is the control, § 11)
 
-### V449. Hygiene, nav and diagram (`doc-structure-scan` §13, §14; `diagram-sync`)
+### V449. Hygiene, nav and diagram (`doc-structure-scan` §13, §14; `doc-drift-scan` §15)
 
 - `TBD`, `TODO`, `FIXME`, `lorem ipsum`, `<insert …>` in prose; MkDocs `nav` and `not_in_nav`; Docusaurus `sidebars.*`; mdBook `SUMMARY.md`; Sphinx toctree; a diagram box naming a deleted module
 - pass: no placeholder outside fences, every nav entry resolves, every page is in the nav or linked, every diagram box resolves (a placeholder in a config fence is the control, § 6)

@@ -62,7 +62,6 @@
       "description": "Catch docs that lie — dead-symbol references, stale diagrams, unrunnable quickstarts and samples, broken links and doc structure, undocumented public API.",
       "skills": [
         "changelog-generate",
-        "diagram-sync",
         "doc-drift-scan",
         "doc-sample-scan",
         "doc-structure-scan",
@@ -140,7 +139,6 @@
         "job-lifecycle-scan",
         "log-tail-method",
         "module-scaffold",
-        "parallelize-independent-ops",
         "state-transition-scan",
         "validation-boundary-scan",
         "wire-format-scan"
@@ -261,7 +259,6 @@
         "image-optimization",
         "lcp-audit",
         "lighthouse-ci",
-        "navigation-speed",
         "render-correctness-scan",
         "routing-scan",
         "seo-audit",
@@ -327,7 +324,6 @@
       "title": "Observability",
       "description": "Log, trace, metric and error-tracking detectors, alert-rule and SLO burn-rule lint, telemetry pipeline config, alert hygiene, SLO reality-checks, and synthetic/blackbox coverage of critical user journeys.",
       "skills": [
-        "alert-audit",
         "alert-rule-lint",
         "error-tracking-scan",
         "log-signal-scan",
@@ -346,7 +342,6 @@
         "caching-scan",
         "load-test",
         "memory-growth-scan",
-        "memory-leak-hunt",
         "profile-endpoint",
         "request-path-scan",
         "web-vitals-field"

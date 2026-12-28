@@ -9,6 +9,14 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.0.0 — 2026-12-28
+
+- Removed: `skills/memory-leak-hunt`. The three snapshots, the tool per runtime and the soak are `memory-growth-scan`'s `references/live-hunt.md`.
+- Changed: `/bundle-perf` N1 and `request-path-scan` name the merged pages of the frontend and backend packs.
+
+Installs that hold the removed name: `/setup-project --refresh` moves an unedited copy to `.claude/backups/retired-skills/` and leaves a redirect for one release;
+an edited copy is kept and reported.
+
 ## 2.7.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

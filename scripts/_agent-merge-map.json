@@ -1,5 +1,5 @@
 {
- "$comment": "Phase 6 agent merge map (PLAN §6). One entry per retired-or-planned agent FILE; old_path is the key (two names existed twice). status: planned (the agent still ships) | merged (the file is gone; its knowledge lives in `lens`, read by `to`) | kept (stays, with reason). known_blobs = every git blob id the file had up to HEAD 35f7427c plus the working tree: an installed copy whose `git hash-object` is listed is an unedited Refract copy and may be retired automatically on /setup-project --refresh; any other copy is owner-edited and is reported, never deleted. Consumers: lint-dispatch-graph.sh (D2 retired refs), gen-boundaries.py, the installer's rename note. Agent counts come from files on disk, never from this map.",
+ "$comment": "Phase 6 agent merge map (PLAN §6). One entry per retired-or-planned agent FILE; old_path is the key (two names existed twice). status: planned (the agent still ships) | merged (the file is gone; its knowledge lives in `lens`, read by `to`) | kept (stays, with reason). known_blobs = every git blob id the file had up to HEAD 35f7427c plus the working tree: an installed copy whose `git hash-object` is listed is an unedited Refract copy and may be retired automatically on /setup-project --refresh; any other copy is owner-edited and is reported, never deleted. Consumers: lint-dispatch-graph.sh (D2 retired refs), gen-boundaries.py, the installer's rename note. Agent counts come from files on disk, never from this map. `skills` holds the same record for a skill merged into another page: `at` is where its content is now, `known_blobs` every blob any file of its folder (scripts included), its old flat file or its fallback had; retire-merged-agents.sh and lint-dispatch-graph.sh (D2) read both lists.",
  "version": 1,
  "agents": [
   {
@@ -2505,6 +2505,125 @@
     "5f2787f84859d1d5ed426f25becbff8aa7edb5ad",
     "9e32fc4a128d9322d1ba5473be09a3d500229cb4",
     "d8f4f8e447aa213fd3817ca721dda6bb27875cbe"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "old_name": "alert-audit",
+   "old_path": "templates/packs/observability/skills/alert-audit/SKILL.md",
+   "to": "alert-rule-lint",
+   "to_kind": "skill",
+   "to_home": "observability",
+   "at": "references/alert-history.md (§10 to §14)",
+   "status": "merged",
+   "reason": "one subject, alerts: the files and the history, and the second half read the first one's rows",
+   "known_blobs": [
+    "69504307f4c15fbe235e7bd312bd7cc2f9581018",
+    "2b2644a05d7365f9aa65e3e03a7cc99d17dafdd7",
+    "deacbc4b9a07ae9e3e7d6868f49db9fd3be592ad",
+    "f093bcc77a792cd6b781785677dd5b2e1ee02b30",
+    "a7b00a3282c0f22f0711d5087460369c606bbb45",
+    "240e48177be613a20b8b65ce4b51ba63f007f601",
+    "bd4fd15cafdc45cf1c3b9953ad11758667c9ea4b",
+    "43ccd248e0bff5acbff010ba6469da0a9a32ab14",
+    "ff97b28462fccfad79014be34ad2299d7409f8b7",
+    "7759d8f3639c33b2ba6b8692d4cd85d019252b65",
+    "60ff008d7d5c5e1bf9267791e62a2244e026534c",
+    "a9c284f5f487e3d4f5154e4e2e25444927da48c2"
+   ]
+  },
+  {
+   "old_name": "memory-leak-hunt",
+   "old_path": "templates/packs/performance/skills/memory-leak-hunt/SKILL.md",
+   "to": "memory-growth-scan",
+   "to_kind": "skill",
+   "to_home": "performance",
+   "at": "references/live-hunt.md",
+   "status": "merged",
+   "reason": "one subject, memory that grows: read in the code, or measured in a running process",
+   "known_blobs": [
+    "d5475726e41bfb8ecd53e4829779c5108534f371",
+    "cb69a7922432d134955b21806042cf440c1263ac",
+    "09736ae77ce0fa95cc92ff032af1c9822e523915",
+    "97ae1db38e47b3c3e706e01189aa78f4685fc531",
+    "65f1a758543ed7ec94225c8e08d0c4e94d2cb87f",
+    "36d6f3a687e2108fa5e4247645e6fd088c1e28ac",
+    "1ab2b9396f2b41bef7a372372bfe80435dd8b773",
+    "ef63b747cbb1763f0c94a2b620caa401c338fc1d",
+    "5d630dd3679eebedccedb696f03eab3f7af01167",
+    "494236686eb318fdb5b5945db07d81ab28b7f13c"
+   ]
+  },
+  {
+   "old_name": "navigation-speed",
+   "old_path": "templates/packs/frontend/skills/navigation-speed/SKILL.md",
+   "to": "routing-scan",
+   "to_kind": "skill",
+   "to_home": "frontend",
+   "at": "references/between-pages.md (N1 to N8), scripts/between-pages.sh",
+   "status": "merged",
+   "reason": "the same router, links and navigation, read twice",
+   "known_blobs": [
+    "95aa67dce5726f69c509145c63a83d51ea7e9ca4",
+    "cceb92e4ece178c1dad618d61e3ec7e313d07828",
+    "381f49b0b016dc6bdc09a9ddcad91555376bcd78",
+    "a111c13055a6879d9d2c992063a67fef30e7f849",
+    "d28072da253184ff8f29b1c0eb820a204ce61d2d",
+    "770578405291573f9c28317e39c4b811cfa2e60e",
+    "049d8d21b9bce9e5e52cde037c98108f0edb4e6a",
+    "e6ac03bba37618d20063ff6c69011dceb7a62ba9",
+    "1a9f972faea0835dad5d7ed00b01f044a7a9cdcd",
+    "43d827171a5e6e7945b15a227c4d5e329c21eb68",
+    "c4e12d69ff8738dfa5ff07a8ee4c9c522d8202c5",
+    "69743bad65a95917a1d5a87f9629de94a4297743",
+    "75de1b6556774007d7ec0fc6562d3c60718db136",
+    "37f89de89ca2cb15af425d3c5a65a5bcef9adad3",
+    "8a533ed8a827c7d995bba3ce4e9f3ab8e65ed380"
+   ]
+  },
+  {
+   "old_name": "diagram-sync",
+   "old_path": "templates/packs/documentation/skills/diagram-sync/SKILL.md",
+   "to": "doc-drift-scan",
+   "to_kind": "skill",
+   "to_home": "documentation",
+   "at": "§15 (DF-3) and its script lane; redrawing is doc-writer's",
+   "status": "merged",
+   "reason": "a diagram is a doc claim about the code",
+   "known_blobs": [
+    "17c81b15e1c335aadf667c7708afef4f28191cd2",
+    "e7c298bddeae5e6eac49fd446bcded30cafcbd20",
+    "edb53aee882885a0dd481d1fd1425283e69b8170",
+    "950b2a2808f2f22ab78d7bdf7e53ccac68787197",
+    "ecccda45751f67351a2d99783ef977e417051778",
+    "27af6ebf3504528843e1a42a515b0dd7fda0e3c8",
+    "0a045d7fea36a7bce06bd881e9864475ad3b1bcc",
+    "3480399ebac558c9843739a1b0f4314809cbbd7a"
+   ]
+  },
+  {
+   "old_name": "parallelize-independent-ops",
+   "old_path": "templates/packs/backend/skills/parallelize-independent-ops/SKILL.md",
+   "to": "parallel-io",
+   "to_kind": "ai-pattern",
+   "to_home": "backend",
+   "at": "§ Converting a loop",
+   "status": "merged",
+   "reason": "the pack's own pattern already held the shape and the traps",
+   "known_blobs": [
+    "2283b722ed5aaad5dca43f4da5f5b384ef1722a3",
+    "943f8ef9f3883bb0fee0d71839ffb09db4dc80cc",
+    "16f55565fa2cf3b9291e35a774ca713f1ce54ae7",
+    "944f7a4333d284609330261e345d642e0de84d13",
+    "7a814ffe86f189287490cb408863ca04b6078e10",
+    "f9a956d7177e472514e3d4d00eb01735ac1ff8b0",
+    "81047947a642f471af1db03848a880187491af31",
+    "a24de8017adaf96372effd95b8030a7b4ce844ec",
+    "6809e84601e3650b8b4f76d718cb0be31ccb18be",
+    "306509f0bbe0f97ffd292718b5088850f120f315",
+    "c18919bd3719a4c68e3bf4a395c9728178078ea7",
+    "d46c94a0c1742e84a0eef2388fad6a87773f0925"
    ]
   }
  ]

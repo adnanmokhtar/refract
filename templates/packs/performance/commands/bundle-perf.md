@@ -34,7 +34,7 @@ About 60 client files or fewer: no helpers. Read each whole first and write down
 | F1 | Fonts: hidden text, remote CSS, no preload, no subset, too many? | `font-display: swap` with a matched fallback | `font-optimization` |
 | T1 | Does the server wait for everything before the first byte? | streaming, a loading state | `streaming-ssr` |
 | T2 | A client boundary high in the tree that ships server work? | | `ssr-audit` |
-| N1 | Full reloads inside the app, no prefetch, something that blocks the back cache? | | `navigation-speed` |
+| N1 | Full reloads inside the app, no prefetch, something that blocks the back cache? | | `routing-scan` N1 to N8 |
 | I1 | Long work, layout reads after writes, or wide re-renders in an input handler? | yields, compiler, small state | `inp-responsiveness` (this pack) |
 | I2 | A long list rendered whole? | virtualised, paged | `list-virtualization` |
 | I3 | Third-party script on the critical path? | late, after consent | `critical-path-scan` §2 |

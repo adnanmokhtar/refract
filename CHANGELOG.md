@@ -6,6 +6,22 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### One page per subject (2026-12-28)
+
+A study of one install found pages that held one subject under two names; each one costs a line of every session's listing, and the reader of the first is not told of
+the second. Each pair was read again for any project, not for that one: five were one subject in one pack, and are one page now. 235 skills became 230.
+
+- `alert-audit` → `alert-rule-lint` §10 to §14 (`references/alert-history.md`); `memory-leak-hunt` → `memory-growth-scan` (`references/live-hunt.md`);
+  `navigation-speed` → `routing-scan` N1 to N8 (`references/between-pages.md`, its script beside it); `diagram-sync` → `doc-drift-scan` §15;
+  `parallelize-independent-ops` → the backend pattern `parallel-io`. What only some runs need sits in a file opened for it.
+- **The diagram check runs.** It was a command to copy; it is a lane of `doc-drift-scan.sh` now, and finds both stale boxes of the `doc-drift` fixture.
+- **Installs are led to the new page.** `_agent-merge-map.json` has a `skills` list, and `retire-merged-agents.sh` reads it on `--refresh`: an unedited copy, folder or old flat file, moves
+  to `.claude/backups/retired-skills/` behind a one-release redirect; an edited one is kept and reported with its new page. Earlier skill merges left the old copy in place, unsaid.
+- `lint-dispatch-graph.sh` D2 refuses a retired skill's name, as it did a retired agent's.
+- **Left apart, on purpose:** pairs that sit in two packs, since each pack installs without the other (`a11y-quick-check`, `characterize`, `state-transition-scan`, `api-security-reviewer` and
+  others are the only page of their subject in some installs); pairs where one writes and the other only reads (`slo-audit`, `schema-consistency-audit`); and agents whose merge
+  waits for its measure in the merge map.
+
 ### Who calls whom, in one picture (2026-12-28)
 
 - README § *Who calls whom* and `assets/who-calls-whom.svg`: command, agent, skill, script, what is read before the work, and the hooks around it.

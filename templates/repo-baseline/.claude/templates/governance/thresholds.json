@@ -244,7 +244,7 @@
       },
       "unit": "burn-rate factor",
       "floor": false,
-      "owner": "packs/observability/skills/slo-rule-scan §2 (burn-check.py) · alert-rule-lint · alert-audit · precedents/observability.md § 12",
+      "owner": "packs/observability/skills/slo-rule-scan §2 (burn-check.py) · alert-rule-lint · precedents/observability.md § 12",
       "why": "the literal is the review defect, the arithmetic is the rule: a hard-coded 14.4 marks every Pyrra rule (14/7/2/1 on 28d) and the Workbook's own 4th 3× 24h/2h tier (sloth google-30d) as wrong. A factor is a finding only when it fails the formula for the declared objective and period"
     },
     "THR-OBS-RATE-WINDOW": {
@@ -272,7 +272,7 @@
       "value": { "formula": "pages_per_shift ≤ shift_hours / followup_hours_per_page", "defaults": { "shift_hours": 12, "followup_hours": 6 } },
       "unit": "pages per on-call shift",
       "floor": false,
-      "owner": "packs/observability/commands/alert-design.md Phase 6 · sre-engineer · alert-audit (noise, against fire history)",
+      "owner": "packs/observability/commands/alert-design.md Phase 6 · sre-engineer · alert-rule-lint §11 (noise, against fire history)",
       "why": "moved from alert-design so the number has one home: each page costs follow-up time (postmortem, fix, review), so a 12h shift absorbs about two pages before on-call stops fixing causes. Judged against fire history, else NO-DATA"
     },
     "THR-CI-JOB-TIMEOUT": {

@@ -53,7 +53,7 @@ With a shell, run after step 1, each with the repo root as argument: `doc-drift-
 - DL-3 Are external links alive? Offline: say not run.
 - DL-4 Can the docs check fail? `mkdocs build` with no strict, `fail: false`, `continue-on-error`, `remark` with no `--frail`, Docusaurus anchors left at warn, `oasdiff breaking` with no `--fail-on`, or a check that never runs on a pull request.
 - DK-3 Does each doc link inside code, error messages and alert `runbook_url` reach a file and a heading?
-- DF-1 `TBD`, `TODO` or `<insert …>` in published text. DF-2 A menu entry to no page, or a page nothing links to. DF-3 A diagram box naming a module that is gone [`diagram-sync`].
+- DF-1 `TBD`, `TODO` or `<insert …>` in published text. DF-2 A menu entry to no page, or a page nothing links to. DF-3 A diagram box naming a module that is gone [`doc-drift-scan`].
 
 **Runbooks** [`doc-drift-scan`]. These fail when nobody has time to think.
 - DK-1 Every command, script, flag and path in it, as above.

@@ -967,7 +967,7 @@ recommendations one after another, though each depends only on `order`, not on t
 pays the sum of four latencies (carrier ~150 ms, recommendations up to 800 ms) instead of the
 largest. `invoiceLink` below has two sequential awaits that are correct — the second needs the first
 one's `pdfKey` (SM-DECOY-18). Fix: `Promise.all` over the four after loading the order (backend's
-`parallelize-independent-ops`). Proof: mock each dependency at latency L; wall-clock must drop from
+`parallel-io` pattern). Proof: mock each dependency at latency L; wall-clock must drop from
 ~4L to ~L. Owner: request-path-scan §1.
 
 ## SM-RT-05 — Seller dashboard awaits four independent widgets in sequence

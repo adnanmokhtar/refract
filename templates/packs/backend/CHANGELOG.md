@@ -9,6 +9,15 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.0.0 — 2026-12-28
+
+- Removed: `skills/parallelize-independent-ops`. `ai-patterns/parallel-io` held the same shape and traps; it now has § *Converting a loop*: the four searches,
+  what proves the calls independent, a limit per kind of resource, and the test that counts what is running.
+- Changed: `rules/concurrency-discipline` points there.
+
+Installs that hold the removed name: `/setup-project --refresh` moves an unedited copy to `.claude/backups/retired-skills/` and leaves a redirect for one release;
+an edited copy is kept and reported.
+
 ## 2.9.2 — 2026-12-27
 
 - Changed: `commands/fix-bug` sends the team `card-file.py team` names, and the tester walks the reported steps.

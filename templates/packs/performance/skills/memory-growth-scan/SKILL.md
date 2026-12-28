@@ -1,6 +1,6 @@
 ---
 name: memory-growth-scan
-description: "Use when asked why server memory climbs, why a process restarts or is killed for memory, or to check for leaks before release. Finds maps and memoisers keyed by request data with no cap, listeners and timers never removed, request state on singletons, unclosed streams, buffers behind a slow consumer, sessions never cleared, limits that do not fit."
+description: "Use when asked why server memory climbs, why a process restarts or is killed for memory, or to check for leaks before release. Finds maps and memoisers keyed by request data with no cap, listeners and timers never removed, request state on singletons, unclosed streams, buffers behind a slow consumer, sessions never cleared, limits that do not fit; or hunts a live leak with heap snapshots and a soak."
 kind: skill
 pack: performance
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -57,7 +57,7 @@ Medium; high when kills are seen. Work out: processes per container × (heap cap
 
 ## Prove and refute
 
-Tests are in [`proof-oracles.md`](../../../../snippets/proof-oracles.md): use distinct inputs, force a collection, compare batches. Each must fail before the fix. With no harness, keep the row and say so. One snapshot or a heap that levels off after warm-up proves nothing. Time to run out is `ESTIMATED` (bytes per entry × new keys per hour) and only ranks. A soak on a disposable copy, for what a test cannot isolate: `memory-leak-hunt`.
+Tests are in [`proof-oracles.md`](../../../../snippets/proof-oracles.md): use distinct inputs, force a collection, compare batches. Each must fail before the fix. With no harness, keep the row and say so. One snapshot or a heap that levels off after warm-up proves nothing. Time to run out is `ESTIMATED` (bytes per entry × new keys per hour) and only ranks. What a test cannot isolate, or a process that climbs with no suspect: heap snapshots and a soak, in [live-hunt](references/live-hunt.md).
 Drop it when: the object dies with the request; it is registered once at boot; the process handles one request (PHP-FPM, serverless, except module scope kept warm).
 Never fix it with a bigger limit, a restart or a recycle setting: bound the growth.
 

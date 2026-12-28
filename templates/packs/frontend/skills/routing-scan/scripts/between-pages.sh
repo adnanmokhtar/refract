@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# navigation-speed.sh: the searches of navigation-speed, one group per shape. Group N feeds class N of the page.
-# Usage: navigation-speed.sh [repo-root] [--only=<group prefix>] [--max=<lines per group, default 60>]
+# between-pages.sh: what makes the move between two pages slow, one group per shape. Group N feeds class N of references/between-pages.md.
+# Usage: between-pages.sh [repo-root] [--only=<group prefix>] [--max=<lines per group, default 60>]
 # A group prints its hits, `0 hits`, or NOT-RUN with the reason. A hit is a candidate, never a finding.
 # Exit: 0 ran · 2 usage · 3 ripgrep missing (nothing ran). Works on bash 3.2.
 export LC_ALL=C
@@ -16,7 +16,7 @@ for a in "$@"; do
 done
 cd "$ROOT" || exit 2
 command -v rg >/dev/null 2>&1 || { echo 'NOT-RUN: every group (ripgrep is not installed). Search by hand with the words on the page.'; exit 3; }
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/navigation-speed.XXXXXX")" || exit 2
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/between-pages.XXXXXX")" || exit 2
 trap 'rm -f "$WORK"/*; rmdir "$WORK"' EXIT
 O="$WORK/out"; E="$WORK/err"
 g() { GID="$1"; GT="$2"; case "$1" in "$ONLY"*) return 0 ;; *) return 1 ;; esac; }

@@ -8,7 +8,7 @@ paths:
   - "**/*.{erb,haml,slim,hbs,handlebars,ejs,njk,liquid,twig,cshtml,razor,jinja,jinja2,j2,mustache,pug,mjml,tex}"
 paths-origin: pack-default-407ed4eb
 name: concurrency-discipline
-description: "Backend Rule: Concurrency discipline (parallelize independent I/O)"
+description: "Backend Rule: independent I/O runs together under a limit, so a request or batch never takes the sum of its calls"
 kind: rule
 pack: backend
 severity: must
@@ -27,4 +27,4 @@ applies-to: backend-track, every-code-writing-task-in-backend
 - **Never in parallel**: queries on one transaction; writes to one key; a race between a database write and a cache write.
 - **Leave it alone** when there are three or fewer known calls. Stream a data set too big for memory; a limit does not shrink it.
 
-Examples per language and the usual traps: `ai/patterns/parallel-io.md`. Converting old code: the `parallelize-independent-ops` skill. ESLint `no-await-in-loop` finds candidates in JS and TS only.
+Converting old code, the limit per kind of resource and the usual traps: `ai/patterns/parallel-io.md`. ESLint `no-await-in-loop` finds candidates in JS and TS only.

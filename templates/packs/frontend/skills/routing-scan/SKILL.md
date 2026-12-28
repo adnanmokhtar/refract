@@ -1,6 +1,6 @@
 ---
 name: routing-scan
-description: "Use when asked to audit, review or check the pages, links and navigation of a web app: a bad or unknown address, filters lost on reload, a row that is not a link, redirect loops, a protected page that flashes, a Next.js build or prerender that fails on useSearchParams."
+description: "Use when asked to audit, review or check the pages, links and navigation of a web app: a bad or unknown address, filters lost on reload, a row that is not a link, redirect loops, a protected page that flashes, a Next.js build or prerender that fails on useSearchParams; or slow moves between pages: no prefetch, full reloads, a back button that reloads."
 kind: skill
 pack: frontend
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -18,6 +18,7 @@ The address is the one part of the screen a user can keep, share and reload. The
    the row reads `checked (manual)`.
 3. Read the route table and all guards as one picture. Each can be right alone and wrong together.
 4. A page's params are read in its own file and in the client components it renders: follow both.
+5. **Slow from page to page**, or a new route: N1 to N8 in [`references/between-pages.md`](references/between-pages.md) (prefetch, reloads, back button, loading screen, scroll).
 
 A hit is a fault when a user can open the route, an ordinary move shows it (reload, Back, middle click, an old or typed address, signed out, two fast clicks), and the
 router does not already handle it. Read the router's version before you name a built-in.
@@ -86,5 +87,5 @@ Close with all eight classes: `checked (k hits → m)`, `checked (manual)`, `N/A
 
 Never fix by hiding: `role="link"` on a `div`, a catch that shows the home page, `force-dynamic` only to silence §7.
 
-Neighbours: `navigation-speed` (full reloads, scroll, Back), `a11y-code-scan` §5 (title and focus after a move), `client-data-scan` §3 (typing races); a target
+Neighbours: `a11y-code-scan` §5 (title and focus after a move), `client-data-scan` §3 (typing races); a target
 taken from the address (`?returnTo=`) is `ssrf-scan` §7 and `xss-scan` §3 (security).

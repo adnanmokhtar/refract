@@ -53,11 +53,6 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   triggers: { api_surface_detected: true }
   fallback: skills/profile-endpoint/SKILL.md
 
-- name: memory-leak-hunt
-  kind: skill
-  triggers: { api_surface_detected: true }
-  fallback: skills/memory-leak-hunt/SKILL.md
-
 - name: load-test
   kind: skill
   triggers: { api_surface_detected: true }

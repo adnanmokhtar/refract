@@ -32,7 +32,7 @@ Run this skill first, then only the row that failed.
 | CLS | `critical-path-scan` §3, `font-optimization` §4, `image-optimization` §3 | the moving element's line |
 | TBT, script size | `bundle-analyze`, then the `code-splitting` pattern | file and its import named |
 | `server-response-time` | `streaming-ssr`, then `ssr-audit` | the waiting call and its time |
-| `bf-cache`, or slow between pages | `navigation-speed` | the listener's line |
+| `bf-cache`, or slow between pages | `routing-scan` N3 | the listener's line |
 | Clean here, users complain | `web-vitals-field` (performance); without it say `field source unavailable` | |
 | SEO, accessibility | `seo-audit`, `a11y-scan` | |
 
