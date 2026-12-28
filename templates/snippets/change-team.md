@@ -4,7 +4,7 @@ purpose: Who looks at a change, picked by what it touches; what each one is sent
 
 # The team of a change
 
-Nobody picks the readers from memory. The script reads the branch's files and names them:
+Never pick the readers from memory. The script reads the branch's files and names them:
 
 ```
 python3 .claude/scripts/card-file.py team <file> --base=<base>                        # a change with a card's file
@@ -28,13 +28,13 @@ A project says in `.claude/testing.json` where its own files live, `"team": {"pe
 starts, `"app": "<command>"`, and which module a tester's script starts from, `"walk": "<path>"`.
 
 **A small change has one reader of its code, or none.** Money, access or the schema: its specialist alone, with the whole change, who
-also asks what `code-reviewer` asks. Nothing sensitive: you read your own diff again as the script prints, and its checks run. Measured on
-eleven small changes: a general reader took 40% of the time and the cost and found one fault the checks would not, a figure of money.
+also asks what `code-reviewer` asks. Nothing sensitive: you read your own diff again as the script prints, and its checks run. On eleven
+small changes a general reader took 40% of the time and found one fault the checks would not, a figure of money.
 In Claude Code the stop hook `readers-gate` asks once for a specialist nobody sent; in another tool, run the script before you report.
 
 ## Sending them
 
-- **All in one message, once, beside the checks.** The stage lasts as long as its slowest reader, not their sum. None waits for another.
+- **All in one message, once, beside the checks.** None waits for another.
 - **Each gets only its own:** the ask, the card's file, the files the script printed for it, and who holds the rest. Never the
   builder's story. They run no suite.
 - **On a large change every file has one reader for its logic,** its specialist, who also asks what `code-reviewer` asks of every

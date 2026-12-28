@@ -4,9 +4,7 @@ purpose: Universal intent-routing table shape — extend per command; do not cop
 
 # Intent gate (skeleton)
 
-Parse the user's words **before** heavy work. Extend this table in your command with command-specific rows.
-
-## Universal routing (reference only — duplicate rows in your command only if you need offline readability; prefer linking here)
+Read the user's words **before** heavy work. A command links here and adds only its own rows.
 
 | User intent keywords | Typical route | Action |
 |---|---|---|
@@ -15,6 +13,4 @@ Parse the user's words **before** heavy work. Extend this table in your command 
 | "audit" / "review" / read-only | Audit or review command | Halt; route |
 | "enhance" / "improve" / "polish" / "better look" (existing UI) | `/enhance-ui` or `/polish` | Proceed or route |
 
-If ambiguous: **one consolidated question**, then route.
-
-Your command file should add rows **below** these (e.g. migrate vs align vs optimize). Commands link here instead of duplicating the universal rows — use a path relative to your command file (e.g. `../../../templates/snippets/intent-gate-skeleton.md` from `templates/packs/*/commands/`).
+Ambiguous: **one consolidated question**, then route.
