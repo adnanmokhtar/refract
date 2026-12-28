@@ -10,6 +10,15 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 - README § *Who calls whom* and `assets/who-calls-whom.svg`: command, agent, skill, script, what is read before the work, and the hooks around it.
 
+### What is installed and not used is told by itself (2026-12-28)
+
+The person had to notice that the skills were hardly opened. Every page had been read and mended; whether any work used it had never been
+counted. In one project's fourteen days: 27 of 73 agents ran, 58 of 157 skills and 147 of 284 pages were opened.
+
+- `workflow-measure.py` prints what is there, what was used, and why the rest was not: **passed over** (a part that names it ran and did not open
+  it), its caller never ran, or nothing names it. Work on the instruction pages themselves is left out, or it would count as use.
+- `/review-workflow` 1.3.0 answers for a fifth goal, in use. Each idle part is made to work, called by its specialist only, or hidden.
+
 ### Thought through as a specialist would, and no question that is already answered (2026-12-28)
 
 The person had to point: "what passed must not run again, at every test level", "the marks of the older years too", "did you look for the

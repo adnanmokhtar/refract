@@ -3,7 +3,7 @@ description: Review how the work itself went since the last review, then fix it 
 compatibility: Reads this machine's Claude Code transcripts, git, and the cards' files. Needs python3 and git; `gh` to open pull requests. Finds nothing on a machine where no session of the project ran.
 kind: command
 pack: orchestration
-version: 1.2.0
+version: 1.3.0
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ---
 
@@ -13,9 +13,10 @@ The person hands over an idea or a card, and the work comes back right the first
 tested, in the least time, whoever typed it and on whatever machine. This command measures how far the last days were from
 that, finds why, and **mends the way of working itself**. Typing it is the word to fix: nobody explains it again.
 
-**Four goals, always told together:** right the first time (what readers and testers find after the code), fast (hand-over to
-staging or release), cheap (tokens a card), and thought through as a specialist would: how often the person had to say what the
-work should have seen by itself (a sibling, a better way, a question already answered). Reviews go on for ever: each raises what it can and leaves the rest, by name, to
+**Five goals, always told together:** right the first time (what readers and testers find after the code), fast (hand-over to
+staging or release), cheap (tokens a card), thought through as a specialist would: how often the person had to say what the
+work should have seen by itself (a sibling, a better way, a question already answered), and in use: what is installed and
+no work opened, and why. Reviews go on for ever: each raises what it can and leaves the rest, by name, to
 the next one. Goals raised while another stands still is a good review; one goal raised by quietly lowering another is
 not, so what a change costs the others is said with it. No stage and no specialist is taken out to win a goal.
 
@@ -42,6 +43,7 @@ It never touches product code. `--list` stops after § 3 with the list.
 | **Time** | the dearest step: why this much, what of it is needed; waiting that another order or running side by side removes; a tool with a faster one that catches the same |
 | **The machine** | memory, disk, processes left running, a queue that is unfair |
 | **Delivery** | how long a release takes and which stage; tries that failed, and for what; a step the test before it already did |
+| **What is not used** | the script's own two tables, read first: a specialist that ran and never opened the page of steps it names, a skill the session sees by name alone, a part nothing names. Each gets one end: made to work and tried in a fresh session with plain words, called by its specialist only, or hidden. "Installed" is never told as "working" |
 | **The instructions** | two pages that disagree, a page no session opens, a rule that is old, a command that cannot run as written, a setting that is only on one machine |
 
 A cause is told when it is proved: the session, the line, the run. The rest says `GUESS:`.
@@ -80,7 +82,7 @@ told that was not measured, and a goal that got worse is said first.
 ```
 /review-workflow — since <date>   Status: COMPLETE | NEEDS_INPUT | NOTHING_TO_READ
 Work:    <sessions> sessions · <cards> cards
-Goals:   right <n → n found after the code> · fast <min → min a card> · cheap <tokens → tokens a card> · thought through <n → n times the person had to point> · next time: <goal>
+Goals:   right <n → n found after the code> · fast <min → min a card> · cheap <tokens → tokens a card> · thought through <n → n times the person had to point> · in use <used of there → used of there: agents, skills> · next time: <goal>
 Before → now: share in tests <% → %> · waiting <% → %> · release <min → min>
 Fixed:   <what> (<pull request>)
 Left:    <what, why>
