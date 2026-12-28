@@ -14,6 +14,7 @@ The shorter pages were measured against the old ones, pack by pack, and our revi
 - **Design, two briefs built from nothing, blind judges in two rounds:** of 50, no guide averaged 38 over three scores, `frontend-design` 36.5 over four, our `creative-director` 36 over three: too few pages to call a winner, and no sign that either guide helps here. A line added to ours to put the job first averaged 32 over two and was taken back out. Not measured: either guide with its own look at the rendered page.
 - **`/audit-data-quality`** names Airflow, dbt and CDC in its description again and says when to use it: without them it opened in none of three plain asks, with them in one of four.
 - **`vector-index-audit`** says again why a narrow filter returns too few rows.
+- **`/execute-plan`, `/ship` and `/catchup`** are rewritten like the other pages, 4,658 words to 1,978. Every halt, question to the user and forbidden action they held is still there. `/execute-plan` gains two answers it had no name for: `FAILED`, and `EXECUTED, NOT AUDITED` when its audit was skipped.
 
 ### Plain words reach every way in (2026-12-29)
 
