@@ -149,7 +149,7 @@ A row you decide not to apply goes in `.claude/_refresh-decisions.md` with its r
 
 Each enabled tool works **without `.claude/` present**, in its own native format. Two anti-patterns are refused: a **thin stub** that only
 points back at `.claude/`, and a file left at a path the tool no longer reads (`.cursor/rules/command-<name>.mdc`; Cursor
-reads `.cursor/commands/`).
+reads `.cursor/skills/`).
 
 ## Deep REFINE (`--refine`)
 

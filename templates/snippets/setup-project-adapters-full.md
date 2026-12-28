@@ -64,11 +64,11 @@ different payload.
 
 | Runs hooks | Where |
 |---|---|
-| Fully (eight tools, for blocking an edit or a command) | Codex `.codex/hooks.json` · Gemini `.gemini/settings.json` · Qwen `.qwen/settings.json` · Copilot `.github/hooks/*.json` · Cursor `.cursor/hooks.json` · Cline `.clinerules/hooks/<Event>` · Windsurf `.windsurf/hooks.json` · Kimi `~/.kimi/config.toml` (the person adds it) |
-| In part | OpenCode `.opencode/plugins/*.ts` · Aider `lint-cmd` / `test-cmd`, after an edit only |
+| Fully (eight tools, for blocking an edit or a command) | Codex `.codex/hooks.json` · Gemini `.gemini/settings.json` · Qwen `.qwen/settings.json` · Copilot `.github/hooks/*.json` · Cursor `.cursor/hooks.json` · Cline `.clinerules/hooks/<Event>` and `.cline/hooks/<Event>.sh` · Windsurf `.devin/hooks.v1.json` · Kimi `~/.kimi-code/config.toml` (the person adds it) |
+| In part | OpenCode `.opencode/plugins/*.ts` (`Plugin.define`) · Aider `lint-cmd` / `test-cmd`, after an edit only |
 | Not at all | Continue: git hooks, `.continueignore`, and an always-on rule to read `ai/status.md` first |
 
 Blocking is not the same as adding text to the model's context: which tools can do that is in
 [`_memory-recall-coverage.md`](../tool-adapters/_memory-recall-coverage.md). `inject-path-rules.sh` is not translated where the tool scopes rules by path
-itself (Cursor, Copilot, Windsurf, Continue). Qwen and Kimi need it, if their version reads a hook's added context; else write the scoped
+itself (Cursor, Copilot, Windsurf, Continue, Cline, Qwen). Kimi needs it, if their version reads a hook's added context; else write the scoped
 rule as a general one and say so.

@@ -50,7 +50,7 @@ _ss="${BASH_SOURCE[0]}"
 while [ -L "$_ss" ]; do _sd="$(cd -P "$(dirname "$_ss")" && pwd)"; _ss="$(readlink "$_ss")"; case "$_ss" in /*) ;; *) _ss="$_sd/$_ss" ;; esac; done
 REPO_ROOT="$(cd -P "$(dirname "$_ss")/.." && pwd)"; unset _ss _sd
 CLAUDE_HOME="${CLAUDE_HOME:-$HOME/.claude}"
-KIMI_HOME="${KIMI_HOME:-$HOME/.kimi}"
+KIMI_HOME="${KIMI_HOME:-${KIMI_CODE_HOME:-$HOME/.kimi-code}}"
 QWEN_HOME="${QWEN_HOME:-$HOME/.qwen}"
 GEMINI_HOME="${GEMINI_HOME:-$HOME/.gemini}"
 OPENCODE_HOME="${OPENCODE_HOME:-$HOME/.config/opencode}"
@@ -175,7 +175,7 @@ flag_downstream() {  # $1 = tool label, $2 = artifact path, $3 = derived name
   fi
 }
 
-# Kimi: ~/.kimi/skills/<name>/SKILL.md
+# Kimi: ~/.kimi-code/skills/<name>/SKILL.md
 if [ -d "$KIMI_HOME/skills" ]; then
   downstream_seen=1
   for d in "$KIMI_HOME"/skills/*/; do
@@ -183,7 +183,7 @@ if [ -d "$KIMI_HOME/skills" ]; then
     sf="${d%/}/SKILL.md"
     [ -f "$sf" ] || continue
     has_mark "$sf" || continue
-    flag_downstream "Kimi" "~/.kimi/skills/$(basename "$d")" "$(basename "$d")"
+    flag_downstream "Kimi" "~/.kimi-code/skills/$(basename "$d")" "$(basename "$d")"
   done
 fi
 

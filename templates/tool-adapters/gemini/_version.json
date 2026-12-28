@@ -7,10 +7,32 @@
   "deprecated": false,
   "summary": "Hooks doc rewritten to the tool’s current native hook mechanism (2026-07 audit; see § Hooks + _registry H-column). Initial baseline.",
   "docs_urls": [
-    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/README.md"
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/README.md",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/core/subagents.md",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/skills.md",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/creating-skills.md",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/skills-best-practices.md",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/custom-commands.md",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/gemini-md.md",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/headless.md",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/hooks/index.md",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/hooks/reference.md",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/reference/policy-engine.md",
+    "https://antigravity.google/docs/cli/gcli-migration"
   ],
   "last_verified": "2026-12-28",
   "last_verified_hashes": {
-    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/README.md": "54d823b3611c11e86dfb06f69a16557432cddad32edbb8a14af5821d31c29c13"
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/README.md": "81716fe84498e7a282bcecbb6417bdb7f89e8329c5d8463faa12bdfac3d89b2b",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/core/subagents.md": "1e23eeec302b14a030303175d9f343f1b87c45ec506d84e41844bfb8f8341608",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/skills.md": "fa040f178233222112db638a8a04e914c219adf7c68578193cd620cba5528208",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/creating-skills.md": "c765941cb01dd0fb1da3e43342e23707220b9d0c8f71d210dfbfb93f7b41436e",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/skills-best-practices.md": "eb1f9dc2544e732696aa5395cb4744f345a143f7e685b4f979fbcd6a5d463488",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/custom-commands.md": "c23dfa4ac15044a0ca3dcabd21c5a087639e4024cefff74f739a83104354e848",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/gemini-md.md": "4eeafed096071a3f0d73b4989ac811f53863db35883a2bc2f845400ff5aff0f3",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/headless.md": "5001e91e08f0965d23b62fe4ef1256297d086a5ac3ccae826e80bcf461b1d04e",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/hooks/index.md": "17ef4a49c673598bd67223b33e21ec228e83f120053352df53bd9d25f3dfc582",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/hooks/reference.md": "85cd00465842163f7889b0da27ca3bfffb22c962113197bbe335c874c3bad64e",
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/reference/policy-engine.md": "eee7aca723a6d3cba9c05377ce16775440bc468e102cfa1b145b04f488f98fa4",
+    "https://antigravity.google/docs/cli/gcli-migration": "fd8169ffc3a1063c975355e7c6fef3ef83b0b7a0e45d6eccda87727c3d9efa86"
   }
 }

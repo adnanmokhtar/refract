@@ -7,16 +7,18 @@
   "deprecated": false,
   "summary": "Hooks doc rewritten to the tool’s current native hook mechanism (2026-07 audit; see § Hooks + _registry H-column). Initial baseline.",
   "docs_urls": [
-    "https://cursor.com/docs/context/rules",
-    "https://cursor.com/docs/context/skills",
-    "https://cursor.com/docs/context/commands",
-    "https://cursor.com/docs/agent/hooks"
+    "https://docs.grok.com/build/agents-window/rules",
+    "https://docs.grok.com/build/agents-window/skills",
+    "https://docs.grok.com/build/agents-window/subagents",
+    "https://docs.grok.com/build/agents-window/hooks",
+    "https://docs.grok.com/build/agents-window/reference/third-party-hooks"
   ],
   "last_verified": "2026-12-28",
   "last_verified_hashes": {
-    "https://cursor.com/docs/context/rules": "1b06147f453b937aa1317abf296ff5eb1e549a049dff2901dd26c33a4c86257c",
-    "https://cursor.com/docs/context/skills": "ef303b580001920be88ebd5951a3c9c47379a274283fdbcffd45e887067d52a8",
-    "https://cursor.com/docs/context/commands": "1cf3d084153fd9218e78d8d0bb392ec7abd849cc3e46439a9390446758aa7384",
-    "https://cursor.com/docs/agent/hooks": "5fc1f8bb8dab369636c46503343bf42f7781a7843f8ffdcb0b5ff242feeff6e1"
+    "https://docs.grok.com/build/agents-window/rules": "149f81ed05822936d619cab47475c756167d3425293e8917122b3bda805ec59c",
+    "https://docs.grok.com/build/agents-window/skills": "df515da5a26e83c02a3b8d0b3a6eb38ab6f9b23878536730b40a7e7d7c402593",
+    "https://docs.grok.com/build/agents-window/subagents": "791462f2b72a293f98a4b15a38935b9f6df30cbac75c021da7e6b0b0a098f345",
+    "https://docs.grok.com/build/agents-window/hooks": "9717591ead95504d0f2c046c02bb9a335e9504702da9acc5bad18daeb3f5b940",
+    "https://docs.grok.com/build/agents-window/reference/third-party-hooks": "ffd5144b8de0099b2d072caf593bab7537c816b294a1f37518695b70b42e3627"
   }
 }

@@ -50,10 +50,10 @@ echo "════════════════════════�
 # fully assembled `.cursor/rules/command-` path).
 MIGRATIONS=(
   "cursor|command-<name>.mdc|.cursor/commands/|Cursor 2.3 added native commands folder"
-  "cursor|agent-<name>.mdc|.cursor/commands/agent-|Cursor 2.3 — agents translated as commands"
+  "cursor|agent-<name>.mdc|.cursor/agents/|Cursor has its own agents folder"
   "cursor|skill-<name>.mdc|.cursor/skills/|Cursor 2.3 added native skills folder"
   "cline|80-commands.md|.clinerules/workflows/|Cline added native workflows folder"
-  "windsurf|80-commands.md|.windsurf/workflows/|Windsurf added native workflows folder"
+  "windsurf|.windsurf/workflows/|.agents/skills/|Windsurf is now Devin, which reads skills"
   "continue|prompts:|.continue/prompts/|Continue added native prompts as files"
   "opencode|opencode.json|.opencode/agents/|OpenCode added .opencode/ native agent folder"
   "opencode|opencode.json|.opencode/commands/|OpenCode added .opencode/ native command folder"

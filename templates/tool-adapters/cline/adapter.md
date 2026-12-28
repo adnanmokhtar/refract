@@ -19,7 +19,7 @@ A root file named `.clinerules` blocks the folder: move its text to `.clinerules
 
 ## File formats
 
-A rule that has `paths:` keeps it, as the same list. It then loads only when such a file is open, named or edited; with none it loads in every session:
+A rule that has `paths:` keeps it, as the same list; the script names a copy that lost it. With none it loads in every session:
 
 ```markdown
 ---

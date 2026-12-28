@@ -29,12 +29,12 @@ permissions:
   - { action: shell, resource: "git diff *", effect: allow }
 ```
 
-The script still writes the V1 `tools` record, which V2 translates. Never mix the two: one V2 field turns the V1 ones off.
+The script writes these from `tools:`, and again as V1's `permission:` map: each version ignores the other's, V2 with a log line. The old `tools:` record stops nothing.
 
 ## Full artifact translation
 
 - **Commands**: the script adds `agent:`. `build` can edit; `plan` cannot. `plan` on a command that writes: put `agent: build` in its source and run it again.
-- **Agents**: run in the background, in their own session. With the V1 record, a tester gets the whole shell: say so in § Driver-dependent safety.
+- **Agents**: run in the background, in their own session. A judge's shell runs only commands that read.
 - **Skills**: copied whole; `@<name>` loads one by hand. OpenCode also reads `.claude/skills/`; the copy in `.opencode/` wins.
 - **Rules**: those in `AGENTS.md`; the rest is in `.claude/rules/`.
 

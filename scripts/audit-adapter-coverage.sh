@@ -47,8 +47,8 @@ export LC_ALL=C
 _ss="${BASH_SOURCE[0]}"
 while [ -L "$_ss" ]; do _sd="$(cd -P "$(dirname "$_ss")" && pwd)"; _ss="$(readlink "$_ss")"; case "$_ss" in /*) ;; *) _ss="$_sd/$_ss" ;; esac; done
 SCRIPT_ROOT="$(cd -P "$(dirname "$_ss")/.." && pwd)"; unset _ss _sd
-# frontmatter_parse_error / frontmatter_check_engine — the same validator the producer
-# (apply-adapter-sync.sh) runs, so grader and producer cannot disagree about what parses.
+# frontmatter_parse_error / fm_value / skill_slug / uses_codex: the producer (apply-adapter-sync.sh)
+# runs the same code, so the two cannot disagree about what parses or what a file is called.
 # shellcheck source=scripts/_adapter-emit.sh
 . "$SCRIPT_ROOT/scripts/_adapter-emit.sh"
 
@@ -125,6 +125,23 @@ SRC_AGENTS=$(count_source_kind agents)
 SRC_SKILLS=$(count_source_kind skills)
 SRC_RULES=$(count_source_kind rules)
 
+# How many commands have their skill in this folder. A skill's name takes no dot: skill_slug, as the sync.
+command_skills_in() {  # $1 = the tool's skills folder
+  local b n=0
+  while IFS= read -r b; do
+    [[ -f "$TARGET/$1/$(skill_slug "$b")/SKILL.md" ]] && n=$((n + 1))
+  done < <(list_basenames_kind commands)
+  echo "$n"
+}
+# How many sources of one kind have their file.
+files_in() {  # $1 = kind, $2 = folder, $3 = suffix
+  local b n=0
+  while IFS= read -r b; do
+    [[ -f "$TARGET/$2/$b$3" ]] && n=$((n + 1))
+  done < <(list_basenames_kind "$1")
+  echo "$n"
+}
+
 # Per-adapter coverage check
 declare -a SUMMARY_ROWS  # one line per adapter: "verdict|adapter|details"
 
@@ -132,15 +149,9 @@ declare -a SUMMARY_ROWS  # one line per adapter: "verdict|adapter|details"
 audit_cursor() {
   [[ -d "$TARGET/.cursor" ]] || return 1
   local hits=0 expected=$((SRC_COMMANDS + SRC_AGENTS + SRC_SKILLS + SRC_RULES))
-  while IFS= read -r b; do
-    # Skills-first (Cursor ≥ 2.3): grade the PRIMARY surface only. The legacy .cursor/commands/<name>.md
-    # mirror is ALWAYS written by apply, so OR-counting it would let a missing primary skill grade ok
-    # while the command never surfaces in Cursor's native picker (#6).
-    [[ -f "$TARGET/.cursor/skills/$b/SKILL.md" ]] && hits=$((hits + 1))
-  done < <(list_basenames_kind commands)
-  while IFS= read -r b; do
-    [[ -f "$TARGET/.cursor/commands/agent-$b.md" ]] && hits=$((hits + 1))
-  done < <(list_basenames_kind agents)
+  # The skill is graded, not the second copy in .cursor/commands/, which is always written: counting
+  # either would let a missing skill grade ok while Cursor's picker never shows the command (#6).
+  hits=$(( $(command_skills_in .cursor/skills) + $(files_in agents .cursor/agents .md) ))
   while IFS= read -r b; do
     [[ -f "$TARGET/.cursor/skills/$b/SKILL.md" || -f "$TARGET/.cursor/skills/$b.md" ]] && hits=$((hits + 1))
   done < <(list_basenames_kind skills)
@@ -153,27 +164,17 @@ audit_cursor() {
   echo "$hits|$expected"
 }
 
-# An .opencode/agents/<name>.md counts toward coverage ONLY if its frontmatter satisfies
-# OpenCode's schema + the adapter contract (tool-adapters/opencode/adapter.md § Agents):
-#   - `tools:` in record form, NEVER Claude's comma-string (OpenCode rejects that outright);
-#   - `mode:` declared (so OpenCode routes it as a dispatchable persona);
-#   - `model:`, when present, provider-qualified (`anthropic/claude-...`), not a bare tier
-#     alias that won't resolve.
-# A file that merely EXISTS but is off-contract loaded BROKEN in the field, so it must not
-# score as covered — that silent pass is exactly how a botched sync shipped undetected.
-# This mirrors apply-adapter-sync.sh's opencode_normalize_agent_frontmatter (the producer).
-# set -e safe: pure if/then, no `&&`/`||` that could abort under `set -euo pipefail`.
-opencode_agent_frontmatter_ok() {
-  local f="$1" fmt
+# An .opencode/agents/<name>.md counts toward coverage ONLY if OpenCode reads it as we mean it:
+# `mode:` declared (else it is not a subagent), `model:` with its provider, no V1 `tools:` (it
+# restricts nothing), and `permissions` (V2) with `permission` (V1) when the source names its tools.
+# A file that merely EXISTS but is off-contract loaded BROKEN in the field, so it must not score.
+opencode_agent_frontmatter_ok() {  # $1 = the file, $2 = its source
+  local f="$1"
   [[ -f "$f" ]] || return 1
-  fmt=$(awk 'BEGIN{fm=0} /^---[[:space:]]*$/{fm++; next} fm>=2{exit} fm==1{print}' "$f")
-  # string-form tools -> reject (hard OpenCode schema error)
-  if grep -qE '^tools:[[:space:]]*[A-Za-z]' <<<"$fmt"; then return 1; fi
-  # mode must be declared
-  if ! grep -qE '^mode:[[:space:]]*[A-Za-z]' <<<"$fmt"; then return 1; fi
-  # model, if present, must be provider-qualified (provider/model), not a bare alias
-  if grep -qE '^model:[[:space:]]' <<<"$fmt"; then
-    if ! grep -qE '^model:[[:space:]]*[^[:space:]]+/[^[:space:]]' <<<"$fmt"; then return 1; fi
+  [[ -n "$(fm_value "$f" mode)" && -z "$(fm_value "$f" tools)" ]] || return 1
+  case "$(fm_value "$f" model)" in ''|*/*) ;; *) return 1 ;; esac
+  if [[ -n "$(fm_value "$2" tools)" ]]; then
+    grep -q '^permissions:' "$f" && grep -q '^permission:' "$f" || return 1
   fi
   return 0
 }
@@ -190,8 +191,8 @@ audit_opencode() {
   done < <(list_basenames_kind commands)
   while IFS= read -r b; do
     # Presence is necessary but NOT sufficient — the frontmatter must be contract-valid
-    # (object tools + mode + provider-form model), else the agent loads broken in OpenCode.
-    [[ -f "$TARGET/.opencode/agents/$b.md" ]] && opencode_agent_frontmatter_ok "$TARGET/.opencode/agents/$b.md" && hits=$((hits + 1))
+    # (permissions + mode + provider-form model), else the agent loads broken in OpenCode.
+    opencode_agent_frontmatter_ok "$TARGET/.opencode/agents/$b.md" "$TARGET/.claude/agents/$b.md" && hits=$((hits + 1))
   done < <(list_basenames_kind agents)
   while IFS= read -r b; do
     [[ -f "$TARGET/.opencode/skills/$b/SKILL.md" ]] && hits=$((hits + 1))
@@ -201,17 +202,9 @@ audit_opencode() {
 
 # ---------- copilot ----------
 audit_copilot() {
-  [[ -d "$TARGET/.github/prompts" || -d "$TARGET/.github/agents" || -d "$TARGET/.github/instructions" ]] || return 1
+  [[ -d "$TARGET/.github/prompts" || -d "$TARGET/.github/skills" || -d "$TARGET/.github/agents" || -d "$TARGET/.github/instructions" ]] || return 1
   local hits=0 expected=$((SRC_COMMANDS + SRC_AGENTS + SRC_SKILLS + SRC_RULES))
-  while IFS= read -r b; do
-    [[ -f "$TARGET/.github/prompts/$b.prompt.md" ]] && hits=$((hits + 1))
-  done < <(list_basenames_kind commands)
-  while IFS= read -r b; do
-    [[ -f "$TARGET/.github/agents/$b.agent.md" ]] && hits=$((hits + 1))
-  done < <(list_basenames_kind agents)
-  while IFS= read -r b; do
-    [[ -f "$TARGET/.github/skills/$b/SKILL.md" ]] && hits=$((hits + 1))
-  done < <(list_basenames_kind skills)
+  hits=$(( $(command_skills_in .github/skills) + $(files_in skills .github/skills /SKILL.md) + $(files_in agents .github/agents .agent.md) ))
   while IFS= read -r b; do
     [[ -f "$TARGET/.github/instructions/$b.instructions.md" ]] && hits=$((hits + 1))
   done < <(list_basenames_kind rules)
@@ -222,12 +215,8 @@ audit_copilot() {
 audit_cline() {
   [[ -d "$TARGET/.clinerules" || -d "$TARGET/.cline" ]] || return 1
   local hits=0 expected=$((SRC_COMMANDS + SRC_RULES + SRC_SKILLS))
-  while IFS= read -r b; do
-    # Skills-first (Cline merged workflows into Skills): grade the PRIMARY surface only. The legacy
-    # .clinerules/workflows/<name>.md mirror is ALWAYS written by apply, so OR-counting it would let a
-    # missing primary skill grade ok while the command never surfaces in Cline's native Skills picker.
-    [[ -f "$TARGET/.cline/skills/$b/SKILL.md" ]] && hits=$((hits + 1))
-  done < <(list_basenames_kind commands)
+  # The skill is graded, not the second copy in .clinerules/workflows/, which is always written.
+  hits=$(command_skills_in .cline/skills)
   while IFS= read -r b; do
     [[ -f "$TARGET/.cline/skills/$b/SKILL.md" || -f "$TARGET/.cline/skills/$b.md" ]] && hits=$((hits + 1))
   done < <(list_basenames_kind skills)
@@ -240,15 +229,14 @@ audit_cline() {
   echo "$hits|$expected"
 }
 
-# ---------- windsurf ----------
+# ---------- windsurf (now Devin Desktop) ----------
 audit_windsurf() {
-  [[ -d "$TARGET/.windsurf" ]] || return 1
-  local hits=0 expected=$((SRC_COMMANDS + SRC_RULES))
+  [[ -d "$TARGET/.windsurf" || -d "$TARGET/.devin" ]] || return 1
+  local hits expected=$((SRC_COMMANDS + SRC_SKILLS + SRC_AGENTS + SRC_RULES))
+  hits=$(( $(command_skills_in .agents/skills) + $(files_in skills .agents/skills /SKILL.md) + $(files_in agents .devin/agents .md) ))
   while IFS= read -r b; do
-    [[ -f "$TARGET/.windsurf/workflows/$b.md" ]] && hits=$((hits + 1))
-  done < <(list_basenames_kind commands)
-  while IFS= read -r b; do
-    if find "$TARGET/.windsurf/rules" -maxdepth 1 -name "*-$b.md" 2>/dev/null | grep -q .; then
+    # A rule without `trigger:` is not scoped the way the source is.
+    if grep -qsE '^trigger:' "$TARGET"/.windsurf/rules/*-"$b".md "$TARGET"/.windsurf/rules/"$b".md "$TARGET"/.devin/rules/*"$b".md; then
       hits=$((hits + 1))
     fi
   done < <(list_basenames_kind rules)
@@ -306,30 +294,21 @@ audit_aider() {
   echo "$hits|$expected"
 }
 
-# ---------- codex: native Agent Skills (primary) + AGENTS.md (fallback) ----------
+# ---------- codex: AGENTS.md + skills + agents ----------
 audit_codex() {
   [[ -f "$TARGET/AGENTS.md" ]] || return 1
-  # AGENTS.md is ALWAYS written (the codex adapter is the canonical AGENTS.md writer and runs
-  # even when codex is NOT a selected tool, because 8+ other tools fall back to AGENTS.md).
-  # Only grade the full native Agent-Skills surface when codex was actually selected as a full
-  # adapter — i.e. its native .agents/skills/ dir exists. Otherwise grade only the AGENTS.md
-  # anchor (codex's sole always-on deliverable) so an unselected codex isn't scored ~1%.
-  if [[ ! -d "$TARGET/.agents/skills" ]]; then
+  # AGENTS.md is ALWAYS written (the codex page owns it and 8+ other tools read it), so it is graded
+  # as an anchor unless this repo uses Codex itself. uses_codex is the sync's own test.
+  if ! uses_codex "$TARGET"; then
     echo "1|1|anchor"
     return
   fi
-  local hits=0 expected=$((SRC_COMMANDS + SRC_SKILLS + 1))
-  hits=$((hits + 1))  # AGENTS.md present (checked above)
-  while IFS= read -r b; do
-    [[ -f "$TARGET/.agents/skills/$b/SKILL.md" ]] && hits=$((hits + 1))
-  done < <(list_basenames_kind commands)
-  while IFS= read -r b; do
-    [[ -f "$TARGET/.agents/skills/$b/SKILL.md" ]] && hits=$((hits + 1))
-  done < <(list_basenames_kind skills)
+  local hits expected=$((SRC_COMMANDS + SRC_SKILLS + SRC_AGENTS + 1))
+  hits=$(( 1 + $(command_skills_in .agents/skills) + $(files_in skills .agents/skills /SKILL.md) + $(files_in agents .codex/agents .toml) ))
   echo "$hits|$expected"
 }
 
-# ---------- gemini: native TOML commands (primary) + GEMINI.md (fallback) ----------
+# ---------- gemini: GEMINI.md + TOML commands + shared skills + agents ----------
 audit_gemini() {
   [[ -f "$TARGET/GEMINI.md" ]] || return 1
   # GEMINI.md is always written (cross-tool anchor / thin pointer), even when gemini is NOT a
@@ -340,88 +319,16 @@ audit_gemini() {
     echo "1|1|anchor"
     return
   fi
-  local hits=0 expected=$((SRC_COMMANDS + 1))
-  hits=$((hits + 1))  # GEMINI.md present (checked above)
-  while IFS= read -r b; do
-    [[ -f "$TARGET/.gemini/commands/$b.toml" ]] && hits=$((hits + 1))
-  done < <(list_basenames_kind commands)
+  local hits expected=$((SRC_COMMANDS + SRC_SKILLS + SRC_AGENTS + 1))
+  hits=$(( 1 + $(files_in commands .gemini/commands .toml) + $(files_in skills .agents/skills /SKILL.md) + $(files_in agents .gemini/agents .md) ))
   echo "$hits|$expected"
 }
 
-# Resolve the parent agent file(s) that may declare Kimi subagents. Subagents at
-# .kimi/subagents/<name>.yaml are INERT until declared in a parent agent YAML's
-# `subagents:` section. Accept the documented default (.kimi/agent.yaml) OR a
-# configured one ($KIMI_AGENT_CONFIG env, resolved relative to TARGET if not absolute),
-# OR any project-side .kimi/*.yaml (not under subagents/) that carries a `subagents:` block.
-kimi_parent_agent_files() {
-  local found=""
-  if [[ -n "${KIMI_AGENT_CONFIG:-}" ]]; then
-    if [[ "$KIMI_AGENT_CONFIG" = /* ]]; then
-      [[ -f "$KIMI_AGENT_CONFIG" ]] && found+=" $KIMI_AGENT_CONFIG"
-    else
-      [[ -f "$TARGET/$KIMI_AGENT_CONFIG" ]] && found+=" $TARGET/$KIMI_AGENT_CONFIG"
-    fi
-  fi
-  [[ -f "$TARGET/.kimi/agent.yaml" ]] && found+=" $TARGET/.kimi/agent.yaml"
-  local f
-  for f in "$TARGET"/.kimi/*.yaml; do
-    [[ -f "$f" ]] || continue
-    grep -qE '^[[:space:]]*subagents:[[:space:]]*$' "$f" 2>/dev/null && found+=" $f"
-  done
-  echo "$found" | tr -s ' ' | sed 's/^ //'
-}
-
-# check_kimi_subagent_registration — named guard. FAILS (exit 1) when subagent YAMLs
-# exist under .kimi/subagents/ but at least one is NOT declared in any parent agent
-# file. Orphan subagents cannot be dispatched by Kimi, so a 100%-file-coverage audit
-# that ignores registration would grade green while dispatch is silently broken.
-# Exit 0 = clean (no subagents, or every subagent registered). Emits diagnostics to stderr.
-check_kimi_subagent_registration() {
-  local any=0 b
-  for f in "$TARGET"/.kimi/subagents/*.yaml; do
-    [[ -f "$f" ]] || continue
-    any=1
-  done
-  [[ $any -eq 1 ]] || return 0   # no subagents → nothing to register
-  local parents
-  parents=$(kimi_parent_agent_files)
-  if [[ -z "$parents" ]]; then
-    echo "kimi: subagents present but NO parent agent file (.kimi/agent.yaml or configured) declares any — all orphaned" >&2
-    return 1
-  fi
-  local broken=0
-  for f in "$TARGET"/.kimi/subagents/*.yaml; do
-    [[ -f "$f" ]] || continue
-    b=$(basename "$f" .yaml)
-    # Registered if some parent file references the subagent by name (key) or by its path/basename.
-    if ! grep -hqE "(^[[:space:]]+$b:[[:space:]]*$)|($b\.yaml)|(subagents/$b)" $parents 2>/dev/null; then
-      echo "kimi: subagent '$b' is not declared in any parent agent file — orphan, cannot dispatch" >&2
-      broken=$((broken + 1))
-    fi
-  done
-  [[ $broken -eq 0 ]]
-}
-
-# ---------- kimi: commands dual-surface (skill + subagent); skills→skill; agents→subagent ----------
+# ---------- kimi: shared skills (commands too) + agents ----------
 audit_kimi() {
-  [[ -d "$TARGET/.kimi" ]] || return 1
-  local hits=0 expected=$(((SRC_COMMANDS * 2) + SRC_SKILLS + SRC_AGENTS))
-  while IFS= read -r b; do
-    [[ -f "$TARGET/.kimi/skills/$b/SKILL.md" ]] && hits=$((hits + 1))
-    [[ -f "$TARGET/.kimi/subagents/$b.yaml" ]] && hits=$((hits + 1))
-  done < <(list_basenames_kind commands)
-  while IFS= read -r b; do
-    [[ -f "$TARGET/.kimi/skills/$b/SKILL.md" ]] && hits=$((hits + 1))
-  done < <(list_basenames_kind skills)
-  while IFS= read -r b; do
-    [[ -f "$TARGET/.kimi/subagents/$b.yaml" ]] && hits=$((hits + 1))
-  done < <(list_basenames_kind agents)
-  # Subagent registration guard: orphan subagents (not declared in a parent agent YAML) cannot
-  # dispatch. Force an err verdict when registration is broken — file coverage alone is a lie.
-  if ! check_kimi_subagent_registration; then
-    echo "0|$expected"
-    return
-  fi
+  [[ -d "$TARGET/.kimi-code" || -d "$TARGET/.kimi" ]] || return 1
+  local hits expected=$((SRC_COMMANDS + SRC_SKILLS + SRC_AGENTS))
+  hits=$(( $(command_skills_in .agents/skills) + $(files_in skills .agents/skills /SKILL.md) + $(files_in agents .kimi-code/agents .md) ))
   echo "$hits|$expected"
 }
 
@@ -445,10 +352,15 @@ qwen_command_ok() {
   return 0
 }
 
-# ---------- qwen: native 1:1 commands + agents + skills ----------
+# ---------- qwen: commands + agents + skills + rules with paths ----------
 audit_qwen() {
   [[ -d "$TARGET/.qwen" ]] || return 1
   local hits=0 expected=$((SRC_COMMANDS + SRC_AGENTS + SRC_SKILLS))
+  while IFS= read -r b; do
+    [[ -n "$(fm_value "$TARGET/.claude/rules/$b.md" paths)" ]] || continue
+    expected=$((expected + 1))
+    [[ -f "$TARGET/.qwen/rules/$b.md" ]] && hits=$((hits + 1))
+  done < <(list_basenames_kind rules)
   while IFS= read -r b; do
     qwen_command_ok "$TARGET/.qwen/commands/$b.md" && hits=$((hits + 1))
   done < <(list_basenames_kind commands)

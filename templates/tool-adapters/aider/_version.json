@@ -7,10 +7,16 @@
   "deprecated": false,
   "summary": "Hooks doc rewritten to the tool’s current native hook mechanism (2026-07 audit; see § Hooks + _registry H-column). Initial baseline.",
   "docs_urls": [
-    "https://aider.chat/docs/config/aider_conf.html"
+    "https://aider.chat/docs/git.html",
+    "https://aider.chat/docs/config/aider_conf.html",
+    "https://aider.chat/docs/usage/lint-test.html",
+    "https://aider.chat/docs/config/options.html"
   ],
   "last_verified": "2026-12-28",
   "last_verified_hashes": {
-    "https://aider.chat/docs/config/aider_conf.html": "c57aaa3f76e717d9f03e905e5b894d7ca512834a5433f3430129f35e3ff1435f"
+    "https://aider.chat/docs/git.html": "9f93e2358707ac8e76f2d41017da5bd0b62b19b8af07bbb18d56cc6160449c5e",
+    "https://aider.chat/docs/config/aider_conf.html": "c57aaa3f76e717d9f03e905e5b894d7ca512834a5433f3430129f35e3ff1435f",
+    "https://aider.chat/docs/usage/lint-test.html": "3623e42c2b22993233cbaaeb5b1d83bc7eb47a318dc27ff2c9e8b0675e0277a5",
+    "https://aider.chat/docs/config/options.html": "aace4e1a75a0d56419091bdf01e99b8433632852331020bbaeacc4afc6aacf2d"
   }
 }

@@ -66,7 +66,7 @@ directories:
 | Tool | Path | Form |
 |---|---|---|
 | Claude Code | `~/.claude/{commands,templates,scripts}/` | **Symlinks** back into your clone |
-| Kimi Code | `~/.kimi/skills/<cmd>/SKILL.md` | Generated copy |
+| Kimi Code | `~/.kimi-code/skills/<cmd>/SKILL.md` | Generated copy |
 | Qwen Code | `~/.qwen/commands/*.md` | Generated copy |
 | Gemini CLI | `~/.gemini/commands/<cmd>.toml` | Generated copy |
 | OpenCode | `~/.config/opencode/commands/<cmd>.md` | Generated copy |

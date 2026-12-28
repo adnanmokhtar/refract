@@ -9,9 +9,7 @@ Docs read: 2026-12-28 · https://github.com/google-gemini/gemini-cli (README) ·
 | File | Who writes it |
 |---|---|
 | `GEMINI.md` | you |
-| `.gemini/commands/<name>.toml`, one per command | `apply-adapter-sync.sh` |
-| `.agents/skills/<name>/SKILL.md` | `apply-adapter-sync.sh --adapters=codex`; Gemini reads the same folder |
-| `.gemini/agents/<name>.md`, one per agent | you |
+| `.gemini/commands/<name>.toml`, one per command; `.agents/skills/<name>/SKILL.md`, one per skill; `.gemini/agents/<name>.md`, one per agent | `apply-adapter-sync.sh` |
 | `.gemini/settings.json` | you, the `hooks` key only |
 
 Never touch `~/.gemini/settings.json`.
@@ -61,7 +59,7 @@ A skill: `name` and `description`; long material goes in `references/`.
 ## Full artifact translation
 
 - **Commands**: Gemini cannot limit a command's tools, so a read-only one says in its prompt: do not change files.
-- **Agents**: one file each. The person calls one with `@<name>`. An agent cannot start another: such a command runs in the main session.
+- **Agents**: the person calls one with `@<name>`. A judge has no shell. An agent cannot start another: such a command runs in the main session.
 - **Rules** (none by path): those in `AGENTS.md`; the rest is opened from `.claude/rules/` when needed.
 - **Side by side**: `gemini -p "<prompt>"`, one per row. `scripts/_parallel-tool-config.sh` has no Gemini entry.
 

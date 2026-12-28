@@ -1,6 +1,6 @@
 # Cursor
 
-Docs read: 2026-12-28 (cursor.com sends you here; the docs now say Grok Build) · https://docs.grok.com/build/agents-window/rules · https://docs.grok.com/build/agents-window/skills · https://docs.grok.com/build/agents-window/subagents · https://docs.grok.com/build/agents-window/hooks · https://docs.grok.com/build/reference/third-party-hooks
+Docs read: 2026-12-28 (cursor.com sends you here; the docs now say Grok Build) · https://docs.grok.com/build/agents-window/rules · https://docs.grok.com/build/agents-window/skills · https://docs.grok.com/build/agents-window/subagents · https://docs.grok.com/build/agents-window/hooks · https://docs.grok.com/build/agents-window/reference/third-party-hooks
 
 It has rules by path, skills, subagents and hooks. It reads `AGENTS.md`, in sub-folders too.
 
@@ -9,9 +9,9 @@ It has rules by path, skills, subagents and hooks. It reads `AGENTS.md`, in sub-
 | File | Who writes it |
 |---|---|
 | `.cursor/skills/<name>/SKILL.md`, one per command and per skill | `apply-adapter-sync.sh` |
-| `.cursor/commands/<name>.md`, and `.cursor/commands/agent-<name>.md` per agent | `apply-adapter-sync.sh` |
+| `.cursor/agents/<name>.md`, one per agent; `.cursor/commands/<name>.md`, a second copy of each command | `apply-adapter-sync.sh` |
 | `.cursor/rules/<NN>-<name>.mdc` | you |
-| `.cursor/hooks.json` | you, from § Hooks |
+| `.cursor/hooks.json` | you, `guard-irreversible` only (§ Hooks) |
 | `AGENTS.md` | the [`codex`](../codex/adapter.md) page |
 
 `.cursorrules` in the root is the person's old file: leave it.
@@ -43,14 +43,14 @@ A skill's `name` must equal its folder. Only the person should start it: `disabl
 ## Full artifact translation
 
 - **Commands**: the skill counts; the docs no longer describe `.cursor/commands/`.
-- **Agents**: Cursor has its own, `.cursor/agents/<name>.md` (`name`, `description`, `model`, `readonly: true`), each with a fresh view, called `/<name>`. The script does not write them yet: its `/agent-<name>` runs in the same chat with every tool. Cursor also reads `.claude/agents/`, so call a judge as `/<name>`.
+- **Agents**: called `/<name>`, each with a fresh view. A judge gets `readonly: true`: no edit, no command that changes something. The copy wins over `.claude/agents/`.
 - **Legacy**: `command-<name>.mdc`, `agent-<name>.mdc` and `skill-<name>.mdc` in `.cursor/rules/`: remove them on next refresh once the new files exist.
 
 ## Hooks
 
 In `.cursor/hooks.json`. What each must keep: [`_hooks.md`](../_hooks.md).
 
-**Cursor also runs the hooks in `.claude/settings.json`, and every source runs**, so with both files each hook runs twice, until the person turns off Settings → Agents → Third-Party Imports. The docs do not say whether that also hides `.claude/agents/`.
+**Cursor also runs the hooks in `.claude/settings.json`, and every source runs.** So that file wins and `.cursor/hooks.json` holds one hook, `guard-irreversible` on `beforeShellExecution`; the script names any other that runs twice. The whole table is for a repo with no hooks there.
 
 | Cursor event | Hooks |
 |---|---|

@@ -12,14 +12,14 @@ Claude Code also has a guard, `card-record-gate`, that stops a pull request whos
 |---|---|---|
 | Claude Code | `.claude/commands/task.md` | `.mcp.json`, written by `detect-mcp.sh --apply` |
 | Cursor | `.cursor/skills/task/SKILL.md` | `.cursor/mcp.json`, written by the same script |
-| Copilot | `.github/prompts/task.prompt.md`, `mode: agent` | `.vscode/mcp.json`, written by the same script. Its main key is `servers`; a file with `mcpServers` is ignored without an error |
+| Copilot | `.github/skills/task/SKILL.md` | `.vscode/mcp.json`, written by the same script. Its main key is `servers`; a file with `mcpServers` is ignored without an error |
 | OpenCode | `.opencode/commands/task.md`, `agent: build` | the tool's own config, by hand |
 | Codex | `.agents/skills/task/SKILL.md` | the tool's own config, by hand |
 | Gemini | `.gemini/commands/task.toml` | the tool's own config, by hand |
 | Qwen | `.qwen/commands/task.md` | the tool's own config, by hand |
-| Kimi | `.kimi/skills/task/SKILL.md` | the tool's own config, by hand |
+| Kimi | `.agents/skills/task/SKILL.md` | the tool's own config, by hand |
 | Continue | `.continue/prompts/task.md`, `invokable: true`, Agent mode | the tool's own config, by hand |
-| Windsurf | `.windsurf/workflows/task.md` | `~/.codeium/windsurf/mcp_config.json`, once per computer |
+| Windsurf | `.agents/skills/task/SKILL.md` | `~/.codeium/windsurf/mcp_config.json`, once per computer |
 | Cline | `.cline/skills/task/SKILL.md` | `cline_mcp_settings.json` in VS Code's storage, once per computer |
 | Aider | a section of `CONVENTIONS.md`, EXECUTE NOW | no MCP: `curl` with the keys in `.env` |
 

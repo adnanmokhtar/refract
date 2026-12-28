@@ -156,8 +156,8 @@ if [[ "$MODE" == "refresh" || "$MODE" == "refine" || "$MODE" == "enhance" ]]; th
   for _p in .claude/commands .claude/agents .claude/skills .claude/rules .claude/hooks \
             .claude/settings.json .claude/settings.local.json .claude/codebase-profile.md \
             .claude/GUIDE.md .claude/_refresh-decisions.md ai CLAUDE.md AGENTS.md \
-            .cursor .opencode .clinerules .windsurf .continue .kimi .qwen .agents \
-            .github/agents .github/prompts opencode.json .cursorrules .aider.conf.yml \
+            .cursor .opencode .clinerules .windsurf .devin .continue .kimi .kimi-code .qwen .agents .codex .gemini \
+            .github/agents .github/skills .github/prompts opencode.json .cursorrules .aider.conf.yml \
             .aiderignore GEMINI.md AGENTS.override.md .github/copilot-instructions.md; do
     [[ -e "$TARGET/$_p" ]] && { HAVE_PRIOR=1; break; }
   done
@@ -254,7 +254,7 @@ if [[ "$MODE" == "refresh" || "$MODE" == "refine" || "$MODE" == "enhance" ]]; th
     # Adapter files (#5): REFRESH re-syncs adapters via /setup-project-adapters, so
     # an unbacked refresh can destroy a user's hand-edited Cursor/OpenCode/etc native
     # files. Back up every adapter dir + config so restore.sh can recover them.
-    ADAPTER_DIRS=(.cursor .opencode .clinerules .windsurf .continue .kimi .qwen .github/agents .github/prompts .agents)
+    ADAPTER_DIRS=(.cursor .opencode .clinerules .windsurf .devin .continue .kimi .kimi-code .qwen .codex .gemini .github/agents .github/skills .github/prompts .agents)
     ADAPTER_FILES=(opencode.json .cursorrules .aider.conf.yml .aiderignore GEMINI.md AGENTS.override.md .github/copilot-instructions.md)
     for d in "${ADAPTER_DIRS[@]}"; do
       if [[ -d "$TARGET/$d" ]]; then

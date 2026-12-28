@@ -213,13 +213,13 @@ if [[ "$MODE" == "refresh" || "$MODE" == "refine" ]]; then
     fi
     # Detect adapter presence in the target (same signatures as M34).
     adapter_present=0
-    for ap in .cursor .opencode .clinerules .windsurf .continue .kimi .qwen .agents \
-              .github/agents .github/prompts opencode.json .cursorrules .aider.conf.yml \
+    for ap in .cursor .opencode .clinerules .windsurf .devin .continue .kimi .kimi-code .qwen .agents .codex .gemini \
+              .github/agents .github/skills .github/prompts opencode.json .cursorrules .aider.conf.yml \
               .aiderignore GEMINI.md AGENTS.override.md .github/copilot-instructions.md; do
       [[ -e "$TARGET/$ap" ]] && { adapter_present=1; break; }
     done
     if [[ $adapter_present -eq 1 ]]; then
-      if grep -qE '^- (\.cursor|\.opencode|\.clinerules|\.windsurf|\.continue|\.kimi|\.qwen|\.agents|\.github/|opencode\.json|\.cursorrules|\.aider|GEMINI\.md|AGENTS\.override)' "$recent_bk/_backup-manifest.txt" 2>/dev/null; then
+      if grep -qE '^- (\.cursor|\.opencode|\.clinerules|\.windsurf|\.devin|\.continue|\.kimi|\.qwen|\.agents|\.codex|\.gemini|\.github/|opencode\.json|\.cursorrules|\.aider|GEMINI\.md|AGENTS\.override)' "$recent_bk/_backup-manifest.txt" 2>/dev/null; then
         ok "backup manifest covers adapter files"
       else
         err "target has adapter files but backup manifest omits them — REFRESH could destroy adapter files unbacked. Re-run run-preflight.sh."
@@ -2432,12 +2432,12 @@ if [[ "$MODE" == "refresh" || "$MODE" == "refine" || "$MODE" == "enhance" || "$M
     { [[ -d "$TARGET/.cursor" ]] || [[ -f "$TARGET/.cursorrules" ]]; } && adapters_enabled=1
     { [[ -d "$TARGET/.github/agents" ]] || [[ -d "$TARGET/.github/prompts" ]] || [[ -f "$TARGET/.github/copilot-instructions.md" ]]; } && adapters_enabled=1
     [[ -d "$TARGET/.clinerules" ]] && adapters_enabled=1
-    [[ -d "$TARGET/.windsurf" ]] && adapters_enabled=1
+    { [[ -d "$TARGET/.windsurf" ]] || [[ -d "$TARGET/.devin" ]]; } && adapters_enabled=1
     [[ -d "$TARGET/.continue" ]] && adapters_enabled=1
     { [[ -f "$TARGET/.aider.conf.yml" ]] || [[ -f "$TARGET/.aiderignore" ]]; } && adapters_enabled=1
-    { [[ -d "$TARGET/.agents/skills" ]] || [[ -f "$TARGET/AGENTS.override.md" ]]; } && adapters_enabled=1
+    { [[ -d "$TARGET/.codex" ]] || [[ -d "$TARGET/.agents/skills" ]] || [[ -f "$TARGET/AGENTS.override.md" ]]; } && adapters_enabled=1
     [[ -f "$TARGET/GEMINI.md" ]] && adapters_enabled=1
-    [[ -d "$TARGET/.kimi" ]] && adapters_enabled=1
+    { [[ -d "$TARGET/.kimi-code" ]] || [[ -d "$TARGET/.kimi" ]]; } && adapters_enabled=1
     [[ -d "$TARGET/.qwen" ]] && adapters_enabled=1
     if [[ $adapters_enabled -eq 0 ]]; then
       ok "zero adapters enabled (claude-code only) — nothing to translate"

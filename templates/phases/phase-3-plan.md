@@ -40,7 +40,7 @@ No delta is not "no work": Rule 1 of `templates/critical-execution-rules.md` als
 | No flag, CREATE | `claude-code` and `AGENTS.md` |
 | `--add-tool=<name>` | That one, on top |
 
-A tool is detected by a file or folder only it uses: `.claude/`, `.opencode/` or `opencode.json`, `.cursor/` or `.cursorrules`, `.github/agents/` or `.github/copilot-instructions.md`, `.clinerules` or `.cline/`, `.windsurf/`, `.continue/`, `.aider.conf.yml` or `.aiderignore`, `GEMINI.md`, `.kimi/`, `.qwen/`. Codex: `.agents/skills/`, `AGENTS.override.md`, or `<!-- managed-by: codex -->` in `AGENTS.md`.
+A tool is detected by a file or folder only it uses: `.claude/`, `.opencode/` or `opencode.json`, `.cursor/` or `.cursorrules`, `.github/agents/` or `.github/copilot-instructions.md`, `.clinerules` or `.cline/`, `.windsurf/` or `.devin/`, `.continue/`, `.aider.conf.yml` or `.aiderignore`, `GEMINI.md`, `.kimi-code/` or `.kimi/`, `.qwen/`. Codex: `.codex/`, `.agents/skills/` when no other tool here reads it, `AGENTS.override.md`, or `<!-- managed-by: codex -->` in `AGENTS.md`.
 
 **`AGENTS.md` alone selects nothing**: every tool reads it.
 

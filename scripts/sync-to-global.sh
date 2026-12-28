@@ -8,7 +8,7 @@
 # Tools supported (auto-detected — each writes to the tool's NATIVE global
 # command surface so /<command> works there even when Claude Code is unavailable):
 #   Claude Code  -> ~/.claude/{commands,templates,scripts}/  (symlinks)
-#   Kimi Code    -> ~/.kimi/skills/<cmd>/SKILL.md             (generated skill)
+#   Kimi Code    -> ~/.kimi-code/skills/<cmd>/SKILL.md        (generated skill)
 #   Qwen Code    -> ~/.qwen/commands/<cmd>.md                 (generated command)
 #   Gemini CLI   -> ~/.gemini/commands/<cmd>.toml             (TOML custom command)
 #   OpenCode     -> ~/.config/opencode/commands/<cmd>.md      (native md + agent: field)
@@ -96,7 +96,7 @@ err()  { printf 'ERR:  %s\n' "$*" >&2; }
 # ../templates/snippets/plan-flag.md (x7) and ../scripts/delegate-relay.sh (x2).
 #
 # Under Claude Code they resolve, because ~/.claude/{templates,scripts} mirror the
-# repo layout. Nowhere else. From ~/.kimi/skills/<n>/, ~/.agents/skills/<n>/,
+# repo layout. Nowhere else. From ~/.kimi-code/skills/<n>/, ~/.agents/skills/<n>/,
 # ~/.qwen/commands/, ~/.config/opencode/commands/ or a Gemini TOML body, every one
 # of them resolves to nothing — while the EXECUTE NOW preamble has just instructed
 # the tool to run a workflow whose mandatory reads 404.
@@ -255,11 +255,23 @@ sync_claude() {
 
 # ── Kimi Code ───────────────────────────────────────────────────────────────
 sync_kimi() {
-  local target="${KIMI_HOME:-$HOME/.kimi}"
+  sync_kimi_home "${KIMI_HOME:-${KIMI_CODE_HOME:-$HOME/.kimi-code}}"
+  # The archived Kimi CLI's home, where an older version of this script wrote. Kimi Code does not read it.
+  local old="$HOME/.kimi" n=0 f
+  [ "${KIMI_HOME:-}" != "$old" ] && [ -d "$old/skills" ] || return 0
+  if [ "$UNLINK" -eq 1 ]; then sync_kimi_home "$old"; return 0; fi
+  for f in "$old"/skills/*/SKILL.md; do
+    if [ -f "$f" ] && is_generated "$f"; then n=$((n + 1)); fi
+  done
+  [ "$n" -eq 0 ] || log "left over: $n of our skills in ~/.kimi/skills, which only the archived Kimi CLI reads; --unlink takes them out"
+}
+
+sync_kimi_home() {  # $1 = the home folder
+  local target="$1"
   [ -d "$target" ] || return 0
 
   log ""
-  log "=== Kimi Code (~/.kimi/skills) ==="
+  log "=== Kimi Code ($target/skills) ==="
 
   local skills_dir="$target/skills"
   local companion; companion="$(companion_root "$target")"
@@ -287,7 +299,7 @@ sync_kimi() {
 
     if [ "$APPLY" -eq 1 ]; then
       mkdir -p "$skill_dir"
-      emit_kimi_skill "$cmd_file" "$skill_name" "$companion" > "$skill_file"
+      emit_command_skill "$cmd_file" "$skill_name" "$companion" > "$skill_file"
       log "skill  $skill_name"
     else
       log "would  $skill_name -> $skill_file"
@@ -454,7 +466,13 @@ sync_codex() {
 
     if [ "$APPLY" -eq 1 ]; then
       mkdir -p "$skill_dir"
-      emit_codex_skill "$cmd_file" "$skill_name" "$companion" > "$skill_file"
+      emit_shared_command_skill "$cmd_file" "$skill_name" "$companion" > "$skill_file"
+      # Codex keeps person-only beside the skill. A file of the person's own stays.
+      local policy="$skill_dir/agents/openai.yaml"
+      if [ ! -f "$policy" ] || grep -qF "$CODEX_POLICY_MARK" "$policy"; then
+        if person_only "$cmd_file"; then mkdir -p "$skill_dir/agents"; emit_codex_policy false > "$policy"
+        elif [ -f "$policy" ]; then emit_codex_policy true > "$policy"; fi
+      fi
       log "skill  $skill_name"
     else
       log "would  $skill_name -> $skill_file"
@@ -469,13 +487,13 @@ sync_codex() {
 # These tools have no global command primitive (only global RULES). That is NOT
 # a dead end: their commands are installed PER-PROJECT at setup time by
 # apply-adapter-sync.sh (Phase 4.8 of /setup-project) into each tool's native
-# local command surface — Cursor .cursor/commands/, Windsurf/Cline workflows/,
-# Copilot .github/prompts/, Continue .continue/prompts/, Aider CONVENTIONS.md.
+# local surface — skills for Cursor, Cline, Copilot and Windsurf (now Devin), Continue
+# .continue/prompts/, Aider CONVENTIONS.md.
 # This note points the user there instead of reading as "unsupported".
 note_rules_only_tools() {
   local notes=()
   [ -d "${CURSOR_HOME:-$HOME/.cursor}" ] && notes+=("Cursor — local: .cursor/skills/<name>/SKILL.md (PRIMARY), .cursor/commands/<name>.md (fallback)")
-  [ -d "$HOME/.windsurf" ] && notes+=("Windsurf — local: .windsurf/workflows/<name>.md")
+  [ -d "$HOME/.windsurf" ] && notes+=("Windsurf (now Devin) — local: .agents/skills/<name>/SKILL.md")
   [ -d "$HOME/.codeium" ] && notes+=("Codeium — global RULES only; commands via local adapter if Windsurf")
   [ -d "$HOME/.continue" ] && notes+=("Continue — local: .continue/prompts/<name>.md")
   { [ -d "$HOME/.clinerules" ] || [ -d "$HOME/.cline" ]; } && notes+=("Cline — local: .cline/skills/<name>/SKILL.md (PRIMARY), .clinerules/workflows/<name>.md (fallback)")
@@ -483,7 +501,7 @@ note_rules_only_tools() {
   # branch here, so an Aider-only or Copilot-only user ran the sync and got nothing at
   # all — not even the pointer the other five print. Header and behaviour now agree.
   { [ -f "$HOME/.aider.conf.yml" ] || [ -d "$HOME/.aider" ]; } && notes+=("Aider — local: CONVENTIONS.md § User-invoked procedures (single-doc tool)")
-  { [ -d "$HOME/.config/github-copilot" ] || [ -d "$HOME/.copilot" ]; } && notes+=("Copilot — local: .github/prompts/<name>.prompt.md")
+  { [ -d "$HOME/.config/github-copilot" ] || [ -d "$HOME/.copilot" ]; } && notes+=("Copilot — local: .github/skills/<name>/SKILL.md")
   [ ${#notes[@]} -eq 0 ] && return 0
   log ""
   log "=== No GLOBAL command surface — installed PER-PROJECT at setup instead ==="

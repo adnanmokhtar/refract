@@ -17,16 +17,17 @@
 # Why this exists: the agent often translates 1-2 adapters and silently skips
 # the rest, leaving users with claude-only setup masquerading as multi-tool.
 # This script removes LLM judgment from the deterministic part of adapter
-# translation: 1:1 markdown copies + filename-suffix changes. Format
-# conversions that need LLM authoring (e.g., adding YAML frontmatter to
-# .cursor/rules/*.mdc) are reported as MISSING — `/setup-project-adapters`
-# (LLM-driven) finishes those.
+# translation: skills, commands and agents, each in the tool's own format
+# (scripts/_adapter-emit.sh). What needs a person or a model to write it (a
+# rule file's scope, a hook wrapper) is reported as MISSING-AUTHOR and
+# `/setup-project-adapters` finishes it.
 #
 # Modes:
 #   - .claude/<file> exists, adapter native target missing → ADD (cp + suffix)
 #   - .claude/<file> exists, adapter native target present + identical → NO-OP
 #   - .claude/<file> exists, adapter native present + different → REFRESH (overwrite)
 #   - Format-conversion target missing (e.g., .cursor/rules/NN-X.mdc) → MISSING-AUTHOR (report; not handled here)
+#   - Files an older version wrote where the tool no longer looks → LEFTOVER (one line; never deleted)
 #
 # Adapter detection: an adapter is "enabled" when its native folder OR config
 # file exists in target. Selecting adapters explicitly is /setup-project's job.
@@ -60,7 +61,7 @@ while [ -L "$_ss" ]; do _sd="$(cd -P "$(dirname "$_ss")" && pwd)"; _ss="$(readli
 SCRIPT_ROOT="$(cd -P "$(dirname "$_ss")/.." && pwd)"; unset _ss _sd
 # Shared emitters — the SAME file scripts/sync-to-global.sh sources. Supplies
 # emit_exec_body / yaml_scalar / cmd_description / opencode_classify_command_agent /
-# frontmatter_parse_error / emit_<tool>_*. Two lanes, one definition per artifact
+# frontmatter_parse_error / emit_*. Two lanes, one definition per artifact
 # shape: the global lane and this one used to generate the same shapes separately and
 # drift (opposite OpenCode `agent:` modes for /refine-prompt; working Codex and Gemini
 # generators here that this lane punted to an LLM instead of calling).
@@ -103,12 +104,12 @@ detect_adapters() {
   [[ -d "$TARGET/.cursor"   ]] || [[ -f "$TARGET/.cursorrules" ]]  && detected+=" cursor"
   [[ -d "$TARGET/.github/agents" ]] || [[ -d "$TARGET/.github/prompts" ]] || [[ -f "$TARGET/.github/copilot-instructions.md" ]] && detected+=" copilot"
   { [[ -d "$TARGET/.clinerules" ]] || [[ -d "$TARGET/.cline" ]]; } && detected+=" cline"
-  [[ -d "$TARGET/.windsurf"   ]]                 && detected+=" windsurf"
+  { [[ -d "$TARGET/.windsurf" ]] || [[ -d "$TARGET/.devin" ]]; }   && detected+=" windsurf"
   [[ -d "$TARGET/.continue"   ]]                 && detected+=" continue"
   [[ -f "$TARGET/.aider.conf.yml" ]] || [[ -f "$TARGET/.aiderignore" ]] && detected+=" aider"
-  { [[ -d "$TARGET/.agents/skills" ]] || [[ -f "$TARGET/AGENTS.override.md" ]]; } && detected+=" codex"
+  uses_codex "$TARGET"                           && detected+=" codex"
   [[ -f "$TARGET/GEMINI.md" ]]                   && detected+=" gemini"
-  [[ -d "$TARGET/.kimi" ]]                       && detected+=" kimi"
+  { [[ -d "$TARGET/.kimi-code" ]] || [[ -d "$TARGET/.kimi" ]]; }   && detected+=" kimi"
   [[ -d "$TARGET/.qwen" ]]                       && detected+=" qwen"
   echo "$detected" | tr -s ' ' | sed 's/^ //'
 }
@@ -118,6 +119,8 @@ if [[ -n "$ADAPTERS" ]]; then
   SELECTED_ADAPTERS=$(echo "$ADAPTERS" | tr ',' ' ')
 else
   SELECTED_ADAPTERS=$(detect_adapters)
+  [[ -d "$TARGET/.agents/skills" && "$SELECTED_ADAPTERS" != *codex* ]] && \
+    echo "(info: .agents/skills/ is here for another tool. This repo uses Codex too? Name it once: --adapters=codex)"
 fi
 
 if [[ -z "$SELECTED_ADAPTERS" ]]; then
@@ -152,11 +155,11 @@ extract_project_specific_block() {
 # strip_for_compare <file> [strip_agent] — emit a file's body with the THREE intentional,
 # sync-preserved adapter additions discounted, so the drift comparison reflects only REAL
 # body changes (one awk pass per side keeps the per-file fork count low on 480-file sweeps):
-#   (1) the injected EXECUTE NOW preamble — kimi/codex/aider command-skills carry it, the
+#   (1) the injected EXECUTE NOW preamble — command-skills carry it, the
 #       .claude source does not. TWO forms exist in the ecosystem and BOTH are discounted:
-#       the `<!-- EXECUTE NOW preamble ... -->` HTML-comment block (migrate-kimi / apply-
+#       the `<!-- EXECUTE NOW preamble ... -->` HTML-comment block (apply-
 #       adapter-sync form) AND the bare `> # EXECUTE NOW` blockquote (sync-to-global /
-#       LLM-authored form). Matching only the first is what made Kimi command-skills churn.
+#       LLM-authored form).
 #   (2) the anchored `<!-- project-specific:start --> ... :end -->` block — sync_file
 #       PRESERVES it across overwrites (extract + re-inject below), so a block in the dst
 #       but not the source is an intentional per-tool addition, NOT drift.
@@ -212,9 +215,9 @@ reinject_frontmatter_agent_line() {
 }
 
 # Strip Claude-only command frontmatter fields (`kind:`, `pack:`, `allowed-tools:`,
-# `disable-model-invocation:` — the level-D flag, which only Claude Code reads) from a
-# translated command file (.opencode/commands/ and .qwen/commands/ — both document
-# `description:`-shaped frontmatter and both read these as leaked Claude-isms). OpenCode command frontmatter is `description:` +
+# `disable-model-invocation:`) from a translated command file in .opencode/commands/ or
+# .qwen/commands/. Neither has a field for it, and only the person types a command there;
+# a SKILL keeps the flag, in every tool. OpenCode command frontmatter is `description:` +
 # `agent:` (+ optional model/subtask); the orchestrator's `kind:`/`pack:` metadata and
 # Claude's `allowed-tools:` are meaningless there and read as leaked Claude-isms. Stripping
 # them on --apply keeps native files clean and stops the drift-compare from false-flagging a
@@ -319,12 +322,87 @@ retarget_claude_links() {  # $1 = composed file, $2 = its destination
 # by their `.claude/` path, so they are not copied.
 sync_skill_folder() {  # $1 = .claude/skills/<name>, $2 = <tool>/skills/<name>
   local side rel
-  sync_file "$1/SKILL.md" "$2/SKILL.md"
+  sync_skill_file "$1/SKILL.md" "$2"
   while IFS= read -r side; do
     [[ -n "$side" ]] || continue
     rel="${side#"$1"/}"
     [[ "$rel" == SKILL.md ]] || sync_file "$side" "$2/$rel"
   done < <(cd "$1" && find "$1" -type f -name '*.md' -not -path '*/evals/*' -not -path '*/tests/*' | sort)
+}
+
+sync_skill_file() {  # $1 = the source file, $2 = <tool>/skills/<name>
+  if [[ "$2" == "$TARGET/.agents/"* ]]; then
+    sync_generated emit_shared_skill "$2/SKILL.md" "$1"
+    sync_codex_policy "$1" "$2"
+    has_field "$1" name || report_missing_author "skill-name" "$(rel_to_target "$2")/SKILL.md" "the source has no 'name:', which the Agent Skills format requires; add it to $(rel_to_target "$1")"
+  else
+    sync_file "$1" "$2/SKILL.md"
+  fi
+}
+
+# Every skill, in both forms (skills/<name>/SKILL.md and skills/<name>.md).
+sync_skills() {  # $1 = the tool's skills folder
+  local dir f
+  for dir in "$TARGET"/.claude/skills/*/; do
+    [[ -f "$dir/SKILL.md" ]] || continue
+    sync_skill_folder "${dir%/}" "$1/$(basename "$dir")"
+  done
+  for f in "$TARGET"/.claude/skills/*.md; do
+    [[ -f "$f" ]] || continue
+    sync_skill_file "$f" "$1/$(basename "$f" .md)"
+  done
+}
+
+# Every command as a skill. One whose name is a skill's too is left out: the skill owns the folder.
+sync_command_skills() {  # $1 = the tool's skills folder
+  local f name slug emitter=emit_command_skill dotted=""
+  [[ "$1" == "$TARGET/.agents/"* ]] && emitter=emit_shared_command_skill
+  for f in "$TARGET"/.claude/commands/*.md; do
+    [[ -f "$f" ]] || continue
+    name=$(basename "$f" .md); slug=$(skill_slug "$name")
+    if command_name_collides_with_skill "$slug"; then continue; fi
+    sync_generated "$emitter" "$1/$slug/SKILL.md" "$f" "$slug" ""
+    if [[ "$emitter" == emit_shared_command_skill ]]; then sync_codex_policy "$f" "$1/$slug"; fi
+    if [[ "$slug" != "$name" && -d "$1/$name" ]]; then dotted+="$name "; fi
+  done
+  [[ -z "$dotted" ]] || note_leftover "$(rel_to_target "$1")/<name with a dot>" "$(wc -w <<<"$dotted")" "the same name with a hyphen; a dot is not allowed in a skill's name"
+}
+
+# Codex, Devin (Windsurf), Kimi and Gemini read one folder: write it once, whoever asks first.
+shared_skills_done=0; shared_commands_done=0
+sync_shared_skills() {
+  if [[ $shared_skills_done -eq 0 ]]; then shared_skills_done=1; sync_skills "$TARGET/.agents/skills"; fi
+}
+sync_shared_command_skills() {
+  if [[ $shared_commands_done -eq 0 ]]; then shared_commands_done=1; sync_command_skills "$TARGET/.agents/skills"; fi
+}
+
+# Codex keeps person-only in agents/openai.yaml beside the skill, not in its frontmatter.
+sync_codex_policy() {  # $1 = source, $2 = .agents/skills/<name>
+  local file="$2/agents/openai.yaml"
+  if person_only "$1"; then
+    if [[ ! -f "$file" ]] || grep -qF "$CODEX_POLICY_MARK" "$file"; then
+      sync_generated emit_codex_policy "$file" false
+    elif ! grep -qE 'allow_implicit_invocation:[[:space:]]*false' "$file"; then
+      report_missing_author "codex-policy" "$(rel_to_target "$file")" "the person's file: add 'policy: allow_implicit_invocation: false', or Codex starts a skill that only the person may start"
+    fi
+  elif [[ -f "$file" ]] && grep -qF "$CODEX_POLICY_MARK" "$file"; then
+    sync_generated emit_codex_policy "$file" true
+  fi
+}
+
+# Every agent, through one emitter.
+sync_agents() {  # $1 = tool, $2 = folder, $3 = suffix
+  local f name
+  for f in "$TARGET"/.claude/agents/*.md; do
+    [[ -f "$f" ]] || continue
+    name=$(basename "$f" .md)
+    case "$1" in
+      opencode) sync_generated emit_opencode_agent "$TARGET/$2/$name$3" "$f" "$name" ;;
+      codex)    sync_generated emit_codex_agent "$TARGET/$2/$name$3" "$f" "$name" ;;
+      *)        sync_generated emit_agent_md "$TARGET/$2/$name$3" "$f" "$name" "$1" ;;
+    esac
+  done
 }
 
 # Copy src → dst with backup of overwritten file.
@@ -333,7 +411,7 @@ sync_skill_folder() {  # $1 = .claude/skills/<name>, $2 = <tool>/skills/<name>
 # block (anchored on its own line), the block is extracted before overwrite
 # and re-injected into the freshly-copied src content. Single chokepoint
 # that protects per-tool blocks across ALL adapters (.cursor/, .opencode/,
-# .qwen/, .kimi/, .github/, .clinerules/, .windsurf/, .continue/, etc.).
+# .qwen/, .agents/, .github/, .clinerules/, .continue/, etc.).
 sync_file() {
   local src="$1" dst="$2"
   # OpenCode command targets carry an intentional, contract-required `agent:`
@@ -347,18 +425,6 @@ sync_file() {
   # discount in the drift compare, or every cleaned file false-flags REFRESH forever.
   local strip_claude=$oc_cmd
   [[ "$dst" == *"/.qwen/commands/"* ]] && strip_claude=1
-  # OpenCode AGENTS need contract frontmatter that diverges from `.claude`:
-  # opencode_normalize_agent_frontmatter rewrites string-form `tools:` into a record,
-  # injects `mode: subagent`, and maps `model:` shorthand to provider form on the dst
-  # at --apply (sync_opencode). That transform is ONE-WAY, so comparing a synced dst
-  # against the raw src re-flags every faithfully-synced agent as drift forever. Compare
-  # against a copy of src run through the SAME normalization so a correctly-synced agent
-  # reads as NO-OP.
-  local oc_agent=0 cmp_src="$src" cmp_tmp=""
-  [[ "$dst" == *"/.opencode/agents/"* ]] && oc_agent=1
-  if [[ $oc_agent -eq 1 ]]; then
-    cmp_tmp=$(mktemp "${TMPDIR:-/tmp}/adapter-cmp.XXXXXX"); cp "$src" "$cmp_tmp"; opencode_normalize_agent_frontmatter "$cmp_tmp"; cmp_src="$cmp_tmp"
-  fi
   if [[ ! -f "$dst" ]]; then
     if [[ $APPLY -eq 1 ]]; then
       mkdir -p "$(dirname "$dst")"
@@ -368,7 +434,7 @@ sync_file() {
     fi
     echo "    ADD       $(rel_to_target "$dst")"
     total_added=$((total_added + 1))
-  elif diff -q -B <(strip_for_compare "$dst" "$strip_claude") <(strip_for_compare "$cmp_src" "$strip_claude") >/dev/null 2>&1; then
+  elif diff -q -B <(strip_for_compare "$dst" "$strip_claude") <(strip_for_compare "$src" "$strip_claude") >/dev/null 2>&1; then
     # Bodies match once the injected EXECUTE NOW preamble (and, for OpenCode commands,
     # the load-bearing `agent:` field) plus blank-line noise is discounted — the dst
     # differs ONLY by intentional, contract-required additions. Not real drift.
@@ -397,17 +463,7 @@ sync_file() {
     reinject_project_specific_block "$new_tmp" "$block_tmp"
     reinject_injected_preamble "$new_tmp" "$pre_tmp"
     [[ $oc_cmd -eq 1 ]] && reinject_frontmatter_agent_line "$new_tmp" "$agent_line"
-    local same=0
-    if [[ $oc_agent -eq 1 ]]; then
-      # sync_opencode normalizes the agent after this copy; compare the normalized form.
-      local norm_tmp; norm_tmp=$(mktemp "${TMPDIR:-/tmp}/adapter-norm.XXXXXX")
-      cp "$new_tmp" "$norm_tmp"; opencode_normalize_agent_frontmatter "$norm_tmp"
-      cmp -s "$norm_tmp" "$dst" && same=1
-      rm -f "$norm_tmp"
-    else
-      cmp -s "$new_tmp" "$dst" && same=1
-    fi
-    if [[ $same -eq 1 ]]; then
+    if cmp -s "$new_tmp" "$dst"; then
       total_nooped=$((total_nooped + 1))
     else
       if [[ $APPLY -eq 1 ]]; then
@@ -420,8 +476,6 @@ sync_file() {
     fi
     rm -f "$block_tmp" "$pre_tmp" "$new_tmp"
   fi
-  # Use an `if` (not `&&`) so an empty cmp_tmp can't return non-zero and trip `set -e`.
-  if [[ -n "$cmp_tmp" ]]; then rm -f "$cmp_tmp"; fi
 }
 
 rel_to_target() { echo "${1#$TARGET/}"; }
@@ -463,65 +517,41 @@ report_hooks_missing() {
   report_missing_author "$kind" "$path" "$reason"
 }
 
-# ── Per-adapter sync recipes ───────────────────────────────────────────────
+# Cursor, Copilot and Devin (Windsurf) also run the hooks in .claude/settings.json, and every source
+# runs. So that file wins: the tool's own hook file is asked for only when it has no hooks.
+claude_hooks_win() { grep -q '"hooks"' "$TARGET/.claude/settings.json" 2>/dev/null; }
 
-# OpenCode agent frontmatter must satisfy OpenCode's schema + the adapter contract
-# (templates/tool-adapters/opencode/adapter.md § Agents), which diverges from Claude's
-# `.claude/agents/<name>.md` frontmatter in THREE ways. A faithful 1:1 copy therefore
-# loads broken or off-contract, so this helper rewrites a destination .opencode agent
-# file IN-PLACE to the OpenCode shape:
-#   1. tools:  string form (`tools: Bash, Read, Grep`) -> YAML record (`tools:\n  bash: true`).
-#              Claude accepts the string; OpenCode rejects it ("expected record, received string").
-#   2. mode:   inject `mode: subagent` when the block declares none — OpenCode needs it to
-#              route the file as a dispatchable persona rather than a primary agent.
-#   3. model:  Claude tier shorthand (sonnet|opus|haiku) -> `anthropic/claude-...` provider id;
-#              a bare alias does not resolve in OpenCode's model catalogue.
-# Already-correct fields (record tools / present mode / provider-form model) are left
-# untouched, so the transform is IDEMPOTENT — safe to re-run on an already-synced file.
-# Operates on the frontmatter (before the 2nd `---`) ONLY — never touches the markdown body.
-# The model map tracks the latest Claude tier ids; adjust here if OpenCode's catalogue
-# uses different slugs. Mirrored by audit-adapter-coverage.sh's opencode_agent_frontmatter_ok,
-# which FAILS coverage for any agent that does not satisfy this same contract.
-opencode_normalize_agent_frontmatter() {
-  local f="$1"
-  [[ -f "$f" ]] || return 0
-  local tmp; tmp=$(mktemp "${TMPDIR:-/tmp}/refract.XXXXXX")
-  awk '
-    BEGIN { fm=0; has_mode=0 }
-    # ONLY the first two `---` lines are frontmatter fences, and only when the first is line 1.
-    # Unqualified, this matched every horizontal rule in the body: a file with no frontmatter had
-    # `mode: subagent` injected into the middle of its prose, and body lines beginning `tools:` or
-    # `model:` were rewritten as if they were metadata.
-    /^---[[:space:]]*$/ && (NR==1 || fm==1) {
-      # Closing frontmatter fence: inject mode if the block never declared one.
-      if (fm==1 && !has_mode) print "mode: subagent"
-      fm++; print; next
-    }
-    fm==1 && /^mode:[[:space:]]/ { has_mode=1; print; next }
-    fm==1 && /^tools:[[:space:]]*[A-Za-z]/ {
-      val=$0; sub(/^tools:[[:space:]]*/, "", val)
-      n=split(val, parts, /[[:space:]]*,[[:space:]]*/)
-      print "tools:"
-      for (i=1; i<=n; i++) {
-        t=parts[i]; gsub(/^[[:space:]]+|[[:space:]]+$/, "", t)
-        if (t=="") continue
-        # lowercase
-        lc=""; for (j=1; j<=length(t); j++) { c=substr(t,j,1); lc=lc tolower(c) }
-        print "  " lc ": true"
-      }
-      next
-    }
-    fm==1 && /^model:[[:space:]]/ {
-      val=$0; sub(/^model:[[:space:]]*/, "", val); gsub(/^[[:space:]]+|[[:space:]]+$/, "", val)
-      if      (val=="sonnet") print "model: anthropic/claude-sonnet-5"
-      else if (val=="opus")   print "model: anthropic/claude-opus-5"
-      else if (val=="haiku")  print "model: anthropic/claude-haiku-4-5"
-      else print $0
-      next
-    }
-    { print }
-  ' "$f" > "$tmp" && mv "$tmp" "$f"
+# One WARN line for the hooks that run twice because the tool's own file ($1, or a folder) repeats them.
+warn_hooks_run_twice() {  # $1 = path, $2 = hook to leave out, $3 = what to do
+  local h twice=""
+  claude_hooks_win && [[ -e "$TARGET/$1" ]] || return 0
+  for h in "$TARGET"/.claude/hooks/*.sh; do
+    [[ -f "$h" ]] || continue
+    h=$(basename "$h" .sh)
+    [[ "$h" == "$2" ]] && continue
+    grep -qF "$h" "$TARGET/.claude/settings.json" && grep -rqF "$h" "$TARGET/$1" && twice+=" $h"
+  done
+  [[ -z "$twice" ]] || echo "    WARN      $1  (.claude/settings.json runs here too, so these run twice:$twice. $3)"
 }
+
+# What an older version wrote where this tool no longer looks. Never deleted: the person does that.
+note_leftover() {  # $1 = old place, $2 = how many, $3 = where it is now
+  [[ "$2" -gt 0 ]] && echo "    LEFTOVER  $1  ($(tr -d ' ' <<<"$2") from an older version; now: $3)"
+  return 0
+}
+
+count_old() {  # $1 = old folder, $2 = prefix, $3 = suffix, $4 = kind whose names count
+  local f n=0
+  for f in "$TARGET/.claude/$4"/*.md; do
+    [[ -f "$f" && -f "$TARGET/$1/$2$(basename "$f" .md)$3" ]] && n=$((n + 1))
+  done
+  echo "$n"
+}
+
+# The frontmatter of a file has this field.
+has_field() { [[ -n "$(fm_value "$1" "$2")" ]]; }
+
+# ── Per-adapter sync recipes ───────────────────────────────────────────────
 
 # opencode_classify_command_agent lives in scripts/_adapter-emit.sh — sourced above and
 # shared with the GLOBAL lane. It used to be defined here AND, differently, in
@@ -560,18 +590,22 @@ command_name_collides_with_skill() {
   [[ -f "$TARGET/.claude/skills/$name.md" || -f "$TARGET/.claude/skills/$name/SKILL.md" ]]
 }
 
+# The project's rules. A `_`-prefixed file under rules/ is a generated report (`_unloaded.md`), not a rule.
+rule_names() {
+  local f
+  for f in "$TARGET"/.claude/rules/*.md; do
+    [[ -f "$f" ]] || continue
+    case "$(basename "$f")" in _*) ;; *) basename "$f" .md ;; esac
+  done
+}
+
 sync_opencode() {
   echo "  [opencode]"
-  # 1:1 markdown copies — agents, commands, skills (folder-form).
-  for f in "$TARGET"/.claude/agents/*.md; do
-    [[ -f "$f" ]] || continue
-    local dst="$TARGET/.opencode/agents/$(basename "$f")"
-    sync_file "$f" "$dst"
-    [[ $APPLY -eq 1 ]] && opencode_normalize_agent_frontmatter "$dst"
-  done
+  local f cdst
+  sync_agents opencode .opencode/agents .md
   for f in "$TARGET"/.claude/commands/*.md; do
     [[ -f "$f" ]] || continue
-    local cdst="$TARGET/.opencode/commands/$(basename "$f")"
+    cdst="$TARGET/.opencode/commands/$(basename "$f")"
     sync_file "$f" "$cdst"
     # `agent:` frontmatter is load-bearing — without it OpenCode describes instead of executes.
     # Deterministically classify + inject it from the source (build|plan) so no LLM authoring
@@ -581,207 +615,134 @@ sync_opencode() {
       reinject_frontmatter_agent_line "$cdst" "agent: $(opencode_classify_command_agent "$f")"
     fi
   done
-  for skill_dir in "$TARGET"/.claude/skills/*/; do
-    [[ -d "$skill_dir" ]] || continue
-    skill_name=$(basename "$skill_dir")
-    if [[ -f "$skill_dir/SKILL.md" ]]; then
-      sync_skill_folder "${skill_dir%/}" "$TARGET/.opencode/skills/$skill_name"
-    fi
-  done
-  # Flat-skills variant (some packs ship skills/<name>.md)
-  for f in "$TARGET"/.claude/skills/*.md; do
-    [[ -f "$f" ]] || continue
-    skill_name=$(basename "$f" .md)
-    sync_file "$f" "$TARGET/.opencode/skills/$skill_name/SKILL.md"
-  done
+  sync_skills "$TARGET/.opencode/skills"
   # opencode.json + AGENTS.md require composition (LLM-authored).
   [[ -f "$TARGET/opencode.json" ]] || report_missing_author "config" "opencode.json" "schema-valid JSON config; run /setup-project-adapters"
   [[ -f "$TARGET/AGENTS.md"      ]] || report_missing_author "agents-md" "AGENTS.md" "cross-tool composite; run /setup-project-adapters"
-  # Hooks → partial: OpenCode has no shell-in-config hooks; guardrails live in a TS plugin (`tool.execute.before/.after` that shells out to .claude/hooks/*.sh). LLM-authored.
-  report_hooks_missing "opencode-hooks" ".opencode/plugins/" "translate .claude/hooks/*.sh → an OpenCode TS plugin (.opencode/plugins/guardrails.ts; tool.execute.before to block) — run /setup-project-adapters"
+  # OpenCode runs no shell hooks: a plugin calls them. V2 does not run a V1 plugin, and says nothing.
+  if project_has_hooks && ! grep -rqF 'Plugin.define' "$TARGET/.opencode/plugins" 2>/dev/null; then
+    local why="write guardrails.ts"
+    compgen -G "$TARGET/.opencode/plugins/*" >/dev/null && why="the plugin here has the V1 shape, which OpenCode V2 does not run, so no guard fires: rewrite it"
+    report_missing_author "opencode-hooks" ".opencode/plugins/" "$why with Plugin.define, from opencode/adapter.md § Hooks — run /setup-project-adapters"
+  fi
 }
 
 sync_cursor() {
   echo "  [cursor]"
-  # Commands are skills-first: PRIMARY = .cursor/skills/<name>/SKILL.md (LLM-authored — needs a
-  # `name:` field the source command lacks); fallback = .cursor/commands/<name>.md (1:1 mirror,
-  # still works, on Cursor's slash-command→Skills deprecation path).
-  # The PRIMARY surface is generated, not punted. This lane used to write the DEPRECATED
-  # .cursor/commands/ mirror deterministically and MISSING-AUTHOR the .cursor/skills/
-  # surface that cursor/adapter.md marks PRIMARY — backwards. The `name:` field the source
-  # command lacks is exactly what emit_command_skill supplies.
+  local f name
+  sync_command_skills "$TARGET/.cursor/skills"
+  # A second copy of each command; the skill is the main one.
   for f in "$TARGET"/.claude/commands/*.md; do
     [[ -f "$f" ]] || continue
-    name=$(basename "$f" .md)
-    sync_file "$f" "$TARGET/.cursor/commands/$name.md"
-    if command_name_collides_with_skill "$name"; then continue; fi
-    sync_generated emit_command_skill "$TARGET/.cursor/skills/$name/SKILL.md" "$f" "$name" ""
+    sync_file "$f" "$TARGET/.cursor/commands/$(basename "$f")"
   done
-  # Agents → cursor commands (Cursor has no agent dispatch; agent-<name>.md prefix).
-  for f in "$TARGET"/.claude/agents/*.md; do
-    [[ -f "$f" ]] || continue
-    sync_file "$f" "$TARGET/.cursor/commands/agent-$(basename "$f")"
-  done
-  # Skills (folder-form).
-  for skill_dir in "$TARGET"/.claude/skills/*/; do
-    [[ -d "$skill_dir" ]] || continue
-    skill_name=$(basename "$skill_dir")
-    if [[ -f "$skill_dir/SKILL.md" ]]; then
-      sync_skill_folder "${skill_dir%/}" "$TARGET/.cursor/skills/$skill_name"
+  sync_agents cursor .cursor/agents .md
+  note_leftover ".cursor/commands/agent-<name>.md" "$(count_old .cursor/commands agent- .md agents)" ".cursor/agents/<name>.md, called /<name>, with a fresh view"
+  sync_skills "$TARGET/.cursor/skills"
+  # Rules → .mdc with YAML frontmatter (format conversion — LLM required). Any name Cursor loads counts.
+  while IFS= read -r name; do
+    [[ -n "$name" ]] || continue
+    [[ -f "$TARGET/.cursor/rules/$name.mdc" ]] || compgen -G "$TARGET/.cursor/rules/[0-9][0-9]-$name.mdc" >/dev/null || \
+      report_missing_author "rule.mdc" ".cursor/rules/30-$name.mdc" ".mdc with YAML frontmatter (description, globs, alwaysApply) — needs author"
+  done < <(rule_names)
+  if claude_hooks_win; then
+    # `ask` counts only on beforeShellExecution, and .claude/settings.json reaches Cursor as preToolUse.
+    if grep -qF guard-irreversible "$TARGET/.claude/settings.json" && ! grep -qsF guard-irreversible "$TARGET/.cursor/hooks.json"; then
+      report_missing_author "cursor-hooks" ".cursor/hooks.json" "only guard-irreversible, on beforeShellExecution: .claude/settings.json runs the other hooks here, but Cursor ignores its 'ask' — see cursor/adapter.md § Hooks"
     fi
-  done
-  # Flat skills.
-  for f in "$TARGET"/.claude/skills/*.md; do
-    [[ -f "$f" ]] || continue
-    skill_name=$(basename "$f" .md)
-    sync_file "$f" "$TARGET/.cursor/skills/$skill_name/SKILL.md"
-  done
-  # Rules → .mdc with YAML frontmatter (format conversion — LLM required).
-  for f in "$TARGET"/.claude/rules/*.md; do
-    [[ -f "$f" ]] || continue
-    rule_name=$(basename "$f" .md)
-    # `_`-prefixed files under rules/ are GENERATED REPORTS, not rules: `_unloaded.md` is
-    # wire-rule-imports.sh's record of what the budget refused to import. Projecting it into a
-    # tool's native rule format asks a human to author a translation of a run log, and it comes
-    # back as MISSING-AUTHOR on every sync until someone does. Same `_`-means-generated
-    # convention the ADR census and the packs' `_topics`/`_version` files already use.
-    case "$rule_name" in _*) continue ;; esac
-    expected=".cursor/rules/30-$rule_name.mdc"
-    # Accept the bare `<name>.mdc` form too — Cursor loads any `*.mdc` regardless of an
-    # `NN-` ordering prefix, and the generator emits bare names. (audit-adapter-coverage.sh
-    # already accepts bare; this aligns apply-adapter-sync.sh with it so a correctly-generated
-    # rule isn't false-flagged MISSING-AUTHOR.)
-    [[ -f "$TARGET/.cursor/rules/$rule_name.mdc" ]] || [[ -f "$TARGET/$expected" ]] || \
-      [[ -f "$TARGET/.cursor/rules/00-$rule_name.mdc" ]] || [[ -f "$TARGET/.cursor/rules/10-$rule_name.mdc" ]] || \
-      [[ -f "$TARGET/.cursor/rules/20-$rule_name.mdc" ]] || \
-      report_missing_author "rule.mdc" "$expected" ".mdc with YAML frontmatter (globs/applyTo) — needs author"
-  done
-  # Hooks → native .cursor/hooks.json (events preToolUse/beforeShellExecution/afterFileEdit/…; timeouts in SECONDS). Format conversion.
-  report_hooks_missing "cursor-hooks" ".cursor/hooks.json" "translate .claude/hooks/*.sh → Cursor hooks.json (real events + per-tool payload shim) — run /setup-project-adapters"
+    warn_hooks_run_twice .cursor/hooks.json guard-irreversible "Take them out of .cursor/hooks.json"
+  else
+    report_hooks_missing "cursor-hooks" ".cursor/hooks.json" "translate .claude/hooks/*.sh → Cursor hooks.json (real events + per-tool payload shim) — run /setup-project-adapters"
+  fi
 }
 
 sync_copilot() {
   echo "  [copilot]"
-  # 1:1 with filename-suffix change.
+  local f
+  # Copilot takes Claude Code's agent file as it is, tool names included.
   for f in "$TARGET"/.claude/agents/*.md; do
     [[ -f "$f" ]] || continue
-    name=$(basename "$f" .md)
-    sync_file "$f" "$TARGET/.github/agents/$name.agent.md"
+    sync_file "$f" "$TARGET/.github/agents/$(basename "$f" .md).agent.md"
   done
-  for f in "$TARGET"/.claude/commands/*.md; do
-    [[ -f "$f" ]] || continue
-    name=$(basename "$f" .md)
-    sync_generated emit_copilot_prompt "$TARGET/.github/prompts/$name.prompt.md" "$f"
-  done
-  # Skills folder-form.
-  for skill_dir in "$TARGET"/.claude/skills/*/; do
-    [[ -d "$skill_dir" ]] || continue
-    skill_name=$(basename "$skill_dir")
-    if [[ -f "$skill_dir/SKILL.md" ]]; then
-      sync_skill_folder "${skill_dir%/}" "$TARGET/.github/skills/$skill_name"
-    fi
-  done
-  # Flat skills.
-  for f in "$TARGET"/.claude/skills/*.md; do
-    [[ -f "$f" ]] || continue
-    skill_name=$(basename "$f" .md)
-    sync_file "$f" "$TARGET/.github/skills/$skill_name/SKILL.md"
-  done
+  sync_command_skills "$TARGET/.github/skills"
+  sync_skills "$TARGET/.github/skills"
+  note_leftover ".github/prompts/<name>.prompt.md" "$(count_old .github/prompts "" .prompt.md commands)" ".github/skills/<name>/SKILL.md, typed /<name>"
   # Repo-wide instructions composite.
   [[ -f "$TARGET/.github/copilot-instructions.md" ]] || report_missing_author "instructions" ".github/copilot-instructions.md" "composite from CLAUDE.md + rules; run /setup-project-adapters"
   # Path-scoped instructions.
   [[ -d "$TARGET/.github/instructions" ]] || report_missing_author "instructions-dir" ".github/instructions/" "per-domain instructions w/ applyTo glob; run /setup-project-adapters"
-  # Hooks → native .github/hooks/*.json (events preToolUse/postToolUse/sessionStart/…; read by CLI + Cloud Agent). Format conversion.
-  report_hooks_missing "copilot-hooks" ".github/hooks/" "translate .claude/hooks/*.sh → Copilot .github/hooks/*.json (per-tool payload shim) — run /setup-project-adapters"
+  if claude_hooks_win; then
+    [[ -d "$TARGET/.github/hooks" ]] || echo "    (info: the CLI and VS Code run the hooks in .claude/settings.json; only the cloud agent needs .github/hooks/, see copilot/adapter.md § Hooks)"
+    warn_hooks_run_twice .github/hooks "" "Keep .github/hooks/ only if this repo uses the cloud agent, which reads nothing else"
+  else
+    report_hooks_missing "copilot-hooks" ".github/hooks/" "translate .claude/hooks/*.sh → Copilot .github/hooks/*.json (per-tool payload shim) — run /setup-project-adapters"
+  fi
 }
 
 sync_cline() {
   echo "  [cline]"
-  # Commands are skills-first: PRIMARY = .cline/skills/<name>/SKILL.md (LLM-authored — needs a
-  # `name:` field the source command lacks); fallback = .clinerules/workflows/<name>.md (1:1 mirror,
-  # still works, on Cline's workflows→Skills deprecation path — the workflows docs page now 404s).
-  # PRIMARY surface generated (see the cursor note above — same inversion, same fix).
-  # .clinerules/workflows/ stays as the graded fallback mirror; its docs page now 404s.
+  local f name copy
+  sync_command_skills "$TARGET/.cline/skills"
+  # A second copy of each command; the skill is the main one.
   for f in "$TARGET"/.claude/commands/*.md; do
     [[ -f "$f" ]] || continue
-    name=$(basename "$f" .md)
-    sync_file "$f" "$TARGET/.clinerules/workflows/$name.md"
-    if command_name_collides_with_skill "$name"; then continue; fi
-    sync_generated emit_command_skill "$TARGET/.cline/skills/$name/SKILL.md" "$f" "$name" ""
+    sync_file "$f" "$TARGET/.clinerules/workflows/$(basename "$f")"
   done
-  # Reference skills → .cline/skills/<name>/SKILL.md (NATIVE folder copy).
-  for skill_dir in "$TARGET"/.claude/skills/*/; do
-    [[ -d "$skill_dir" ]] || continue
-    skill_name=$(basename "$skill_dir")
-    if [[ -f "$skill_dir/SKILL.md" ]]; then
-      sync_skill_folder "${skill_dir%/}" "$TARGET/.cline/skills/$skill_name"
+  sync_skills "$TARGET/.cline/skills"
+  # Rules → .clinerules/<NN>-<name>.md; a person or a model picks the load-order number ({10..79}).
+  while IFS= read -r name; do
+    [[ -n "$name" ]] || continue
+    copy=$(find "$TARGET/.clinerules" -maxdepth 1 -name "[1-7][0-9]-$name.md" 2>/dev/null | head -1 || true)
+    if [[ -z "$copy" ]]; then
+      report_missing_author "cline-rule" ".clinerules/<NN>-$name.md" "rule needs a <NN>- load-order prefix ({10..79}); keep its paths:, without them it loads in every session — run /setup-project-adapters"
+    elif has_field "$TARGET/.claude/rules/$name.md" paths && ! has_field "$copy" paths; then
+      report_missing_author "cline-rule-paths" "$(rel_to_target "$copy")" "it lost the paths: of .claude/rules/$name.md, so it loads in every session: copy them back"
     fi
-  done
-  # Flat skills.
-  for f in "$TARGET"/.claude/skills/*.md; do
-    [[ -f "$f" ]] || continue
-    skill_name=$(basename "$f" .md)
-    sync_file "$f" "$TARGET/.cline/skills/$skill_name/SKILL.md"
-  done
-  # Rules → .clinerules/<NN>-<domain>.md — numeric load-order prefix ({10..79}); LLM assigns the
-  # domain number, so flag (don't raw-copy to a non-prefixed name that fails the coverage glob).
-  for f in "$TARGET"/.claude/rules/*.md; do
-    [[ -f "$f" ]] || continue
-    rule_name=$(basename "$f" .md)
-    # `_`-prefixed files under rules/ are GENERATED REPORTS, not rules: `_unloaded.md` is
-    # wire-rule-imports.sh's record of what the budget refused to import. Projecting it into a
-    # tool's native rule format asks a human to author a translation of a run log, and it comes
-    # back as MISSING-AUTHOR on every sync until someone does. Same `_`-means-generated
-    # convention the ADR census and the packs' `_topics`/`_version` files already use.
-    case "$rule_name" in _*) continue ;; esac
-    find "$TARGET/.clinerules" -maxdepth 1 -name "[1-7][0-9]-$rule_name.md" 2>/dev/null | grep -q . || \
-      report_missing_author "cline-rule" ".clinerules/<NN>-$rule_name.md" "rule needs numeric <NN>- load-order prefix ({10..79}) — run /setup-project-adapters"
-  done
+  done < <(rule_names)
   # Composite + index files (LLM-authored).
   [[ -f "$TARGET/.clinerules/00-project.md" ]] || report_missing_author "cline-project" ".clinerules/00-project.md" "always-loaded project rules + driver-gap disclosure — run /setup-project-adapters"
   [[ -f "$TARGET/.clinerules/81-agents.md" ]]  || report_missing_author "cline-agents-index" ".clinerules/81-agents.md" "agent persona index (every agent) — run /setup-project-adapters"
   [[ -f "$TARGET/.clinerules/82-skills.md" ]]  || report_missing_author "cline-skills-index" ".clinerules/82-skills.md" "skill procedure catalog/index (PRIMARY surface is .cline/skills/) — run /setup-project-adapters"
-  # Hooks → native .clinerules/hooks/<EventName> executable scripts (v3.36; PreToolUse/PostToolUse/UserPromptSubmit/TaskStart/…). Format conversion.
-  report_hooks_missing "cline-hooks" ".clinerules/hooks/" "translate .claude/hooks/*.sh → Cline .clinerules/hooks/<EventName> (filename = event, per-tool payload shim) — run /setup-project-adapters"
+  # One executable file per event, and each place is read by a different Cline.
+  report_hooks_missing "cline-hooks" ".clinerules/hooks/PreToolUse" "VS Code: the guards of .claude/hooks/*.sh in one file per event — run /setup-project-adapters"
+  report_hooks_missing "cline-cli-hooks" ".cline/hooks/PreToolUse.sh" "the CLI reads only this one: the same guards, its own payload — run /setup-project-adapters"
 }
 
-sync_windsurf() {
+sync_windsurf() {  # now Devin Desktop
   echo "  [windsurf]"
-  # Windsurf workflows = commands. 1:1 markdown copy.
-  for f in "$TARGET"/.claude/commands/*.md; do
-    [[ -f "$f" ]] || continue
-    sync_file "$f" "$TARGET/.windsurf/workflows/$(basename "$f")"
-  done
-  # Rules → .windsurf/rules/<NN>-<domain>.md WITH activation-mode frontmatter (format conversion —
-  # LLM required; raw copy would lack activation_mode and the <NN>- prefix the coverage glob needs).
-  for f in "$TARGET"/.claude/rules/*.md; do
-    [[ -f "$f" ]] || continue
-    rule_name=$(basename "$f" .md)
-    # `_`-prefixed files under rules/ are GENERATED REPORTS, not rules: `_unloaded.md` is
-    # wire-rule-imports.sh's record of what the budget refused to import. Projecting it into a
-    # tool's native rule format asks a human to author a translation of a run log, and it comes
-    # back as MISSING-AUTHOR on every sync until someone does. Same `_`-means-generated
-    # convention the ADR census and the packs' `_topics`/`_version` files already use.
-    case "$rule_name" in _*) continue ;; esac
-    find "$TARGET/.windsurf/rules" -maxdepth 1 -name "[1-7][0-9]-$rule_name.md" 2>/dev/null | grep -q . || \
-      report_missing_author "windsurf-rule" ".windsurf/rules/<NN>-$rule_name.md" "rule needs <NN>- prefix + activation_mode frontmatter (always/glob/trigger_words) — run /setup-project-adapters"
-  done
-  # Composite + index files (LLM-authored).
-  [[ -f "$TARGET/.windsurf/rules/00-project.md" ]] || report_missing_author "windsurf-project" ".windsurf/rules/00-project.md" "activation_mode: always project rules — run /setup-project-adapters"
-  [[ -f "$TARGET/.windsurf/rules/81-agents.md" ]]  || report_missing_author "windsurf-agents-index" ".windsurf/rules/81-agents.md" "agent index (trigger_words activation) — run /setup-project-adapters"
-  [[ -f "$TARGET/.windsurf/rules/82-skills.md" ]]  || report_missing_author "windsurf-skills-index" ".windsurf/rules/82-skills.md" "skill index — run /setup-project-adapters"
-  # Hooks → native .windsurf/hooks.json (events pre_/post_ write_code/run_command/…; pre-hooks block via exit 2). Format conversion.
-  report_hooks_missing "windsurf-hooks" ".windsurf/hooks.json" "translate .claude/hooks/*.sh → Windsurf hooks.json (per-tool payload shim) — run /setup-project-adapters"
+  local name copy f old=0
+  sync_shared_command_skills
+  sync_shared_skills
+  sync_agents windsurf .devin/agents .md
+  note_leftover ".windsurf/workflows/<name>.md" "$(count_old .windsurf/workflows "" .md commands)" ".agents/skills/<name>/SKILL.md; only the JetBrains plugin still reads workflows"
+  for f in rules/81-agents.md rules/82-skills.md hooks.json; do [[ -f "$TARGET/.windsurf/$f" ]] && old=$((old + 1)); done
+  note_leftover ".windsurf/{rules/81-agents.md,rules/82-skills.md,hooks.json}" "$old" "Devin finds .devin/agents/ and .agents/skills/ by itself, and runs .claude/settings.json"
+  # Rules → <NN>-<name>.md with a trigger: a person or a model picks it. .devin/rules/ loads as well.
+  while IFS= read -r name; do
+    [[ -n "$name" ]] || continue
+    copy=$(find "$TARGET/.windsurf/rules" "$TARGET/.devin/rules" -maxdepth 1 \( -name "[1-7][0-9]-$name.md" -o -name "$name.md" \) 2>/dev/null | head -1 || true)
+    if [[ -z "$copy" ]]; then
+      report_missing_author "windsurf-rule" ".windsurf/rules/<NN>-$name.md" "rule needs trigger: (glob with globs, always_on, model_decision or manual) — run /setup-project-adapters"
+    elif ! has_field "$copy" trigger; then
+      report_missing_author "windsurf-rule-trigger" "$(rel_to_target "$copy")" "it has no trigger: (activation_mode is not read any more): glob with globs, always_on, model_decision or manual"
+    fi
+  done < <(rule_names)
+  if claude_hooks_win; then
+    warn_hooks_run_twice .devin/hooks.v1.json "" "Take them out of .devin/hooks.v1.json"
+  else
+    report_hooks_missing "windsurf-hooks" ".devin/hooks.v1.json" "translate .claude/hooks/*.sh → Devin hooks (per-tool payload shim) — run /setup-project-adapters"
+  fi
 }
 
 sync_continue() {
   echo "  [continue]"
+  local f name ctgt skill_dir
   # Command prompts → .continue/prompts/<name>.md WITH `invokable: true` + name/description
   # frontmatter (format conversion — raw copy lacks the frontmatter Continue needs to invoke it).
   for f in "$TARGET"/.claude/commands/*.md; do
     [[ -f "$f" ]] || continue
     name=$(basename "$f" .md)
-    local ctgt=""
+    ctgt=""
     [[ -f "$TARGET/.continue/prompts/$name.md" ]] && ctgt="$TARGET/.continue/prompts/$name.md"
     [[ -z "$ctgt" && -f "$TARGET/.continue/prompts/$name.prompt.md" ]] && ctgt="$TARGET/.continue/prompts/$name.prompt.md"
     if [[ -n "$ctgt" ]]; then
@@ -803,22 +764,16 @@ sync_continue() {
     [[ -f "$skill_dir/SKILL.md" ]] || continue
     [[ -f "$TARGET/.continue/prompts/skill-$name.md" ]] || report_missing_author "continue-skill-prompt" ".continue/prompts/skill-$name.md" "skill→prompt — run /setup-project-adapters"
   done
-  # Rules → .continue/rules/<name>.md WITH required `name:` frontmatter (silently ignored without it).
-  for f in "$TARGET"/.claude/rules/*.md; do
-    [[ -f "$f" ]] || continue
-    rule_name=$(basename "$f" .md)
-    # `_`-prefixed files under rules/ are GENERATED REPORTS, not rules: `_unloaded.md` is
-    # wire-rule-imports.sh's record of what the budget refused to import. Projecting it into a
-    # tool's native rule format asks a human to author a translation of a run log, and it comes
-    # back as MISSING-AUTHOR on every sync until someone does. Same `_`-means-generated
-    # convention the ADR census and the packs' `_topics`/`_version` files already use.
-    case "$rule_name" in _*) continue ;; esac
-    if [[ -f "$TARGET/.continue/rules/$rule_name.md" ]]; then
-      grep -q "^name:" "$TARGET/.continue/rules/$rule_name.md" || report_missing_author "continue-rule-frontmatter" ".continue/rules/$rule_name.md" "rule needs 'name:' frontmatter (silently ignored without it) — run /setup-project-adapters"
-    else
-      report_missing_author "continue-rule" ".continue/rules/$rule_name.md" "rule→.continue/rules with 'name:' frontmatter — run /setup-project-adapters"
+  # Rules → .continue/rules/<name>.md. Its scope is what counts (globs / alwaysApply); the docs ask for
+  # `name:` only in a YAML rule, and we write it so that the rule has a name in the list.
+  while IFS= read -r name; do
+    [[ -n "$name" ]] || continue
+    if [[ ! -f "$TARGET/.continue/rules/$name.md" ]]; then
+      report_missing_author "continue-rule" ".continue/rules/$name.md" "rule→.continue/rules with name:, and globs: or alwaysApply: — run /setup-project-adapters"
+    elif ! has_field "$TARGET/.continue/rules/$name.md" name; then
+      report_missing_author "continue-rule-frontmatter" ".continue/rules/$name.md" "it loads, but has no 'name:' (our own convention) — run /setup-project-adapters"
     fi
-  done
+  done < <(rule_names)
   # config.yaml + .continueignore composites (LLM-authored).
   [[ -f "$TARGET/.continue/config.yaml" ]] || report_missing_author "config" ".continue/config.yaml" "YAML schema (models/rules/docs); run /setup-project-adapters"
   [[ -f "$TARGET/.continueignore" ]]       || report_missing_author "continueignore" ".continueignore" "sensitive-file fallback (.env*, *.lock, migrations dirs) — run /setup-project-adapters"
@@ -827,7 +782,11 @@ sync_continue() {
 sync_aider() {
   echo "  [aider]"
   # Aider has no native skills/commands/agents — single config + CONVENTIONS.md.
-  [[ -f "$TARGET/.aider.conf.yml" ]] || report_missing_author "config" ".aider.conf.yml" "YAML schema; run /setup-project-adapters"
+  if [[ ! -f "$TARGET/.aider.conf.yml" ]]; then
+    report_missing_author "config" ".aider.conf.yml" "YAML schema, with git-commit-verify: true; run /setup-project-adapters"
+  elif ! grep -qE '^[[:space:]]*git-commit-verify:[[:space:]]*true' "$TARGET/.aider.conf.yml"; then
+    report_missing_author "aider-commit-verify" ".aider.conf.yml" "add 'git-commit-verify: true': without it Aider's own commits skip every pre-commit guard"
+  fi
   [[ -f "$TARGET/CONVENTIONS.md" ]]   || report_missing_author "conventions" "CONVENTIONS.md" "compact rules digest; run /setup-project-adapters"
   # Command sections fold into CONVENTIONS.md under `## User-invoked procedures`, EACH with an
   # EXECUTE NOW imperative preamble — without it "run optimize" gets described, not executed.
@@ -842,127 +801,56 @@ sync_codex() {
   # Codex consumes AGENTS.md + AGENTS.override.md; both are composites.
   [[ -f "$TARGET/AGENTS.md" ]]          || report_missing_author "agents-md" "AGENTS.md" "cross-tool composite; run /setup-project-adapters"
   [[ -f "$TARGET/AGENTS.override.md" ]] || echo "    (info: AGENTS.override.md is optional; only present if codex-specific rules diverge from AGENTS.md)"
-  # Commands + skills translate to NATIVE Agent Skills (primary surface); AGENTS.md prose
-  # is fallback. These were MISSING-AUTHOR rows — an LLM round-trip on every /setup-project
-  # for a shape scripts/sync-to-global.sh already generated correctly one directory over.
-  # Same generator now, so the global surface and every project get identical bytes.
-  # (codex/adapter.md § Agent Skills: `name` required [a-z0-9-]{1,64}, `description`
-  # required 1-1024 chars, body is the workflow prose.)
-  for f in "$TARGET"/.claude/commands/*.md; do
-    [[ -f "$f" ]] || continue
-    name=$(basename "$f" .md)
-    if command_name_collides_with_skill "$name"; then continue; fi
-    sync_generated emit_codex_skill "$TARGET/.agents/skills/$name/SKILL.md" "$f" "$name" ""
-  done
-  # Reference skills are NOT command-derived: they are supposed to load as documentation,
-  # so they get a 1:1 copy with NO preamble. Copy deterministically, then flag only the
-  # real gap — a source SKILL.md with no `name:` is not a valid Agent Skill.
-  for skill_dir in "$TARGET"/.claude/skills/*/; do
-    [[ -d "$skill_dir" ]] || continue
-    name=$(basename "$skill_dir")
-    [[ -f "$skill_dir/SKILL.md" ]] || continue
-    sync_skill_folder "${skill_dir%/}" "$TARGET/.agents/skills/$name"
-    grep -q '^name:' "$skill_dir/SKILL.md" || report_missing_author "codex-skill-name" ".agents/skills/$name/SKILL.md" "source SKILL.md has no 'name:' — required by the Agent Skills schema; add it to .claude/skills/$name/SKILL.md"
-  done
-  for f in "$TARGET"/.claude/skills/*.md; do
-    [[ -f "$f" ]] || continue
-    name=$(basename "$f" .md)
-    sync_file "$f" "$TARGET/.agents/skills/$name/SKILL.md"
-    grep -q '^name:' "$f" || report_missing_author "codex-skill-name" ".agents/skills/$name/SKILL.md" "source skill has no 'name:' — required by the Agent Skills schema; add it to .claude/skills/$name.md"
-  done
+  sync_shared_command_skills
+  sync_shared_skills
+  sync_agents codex .codex/agents .toml
   # Hooks → native .codex/hooks.json (or [hooks] in .codex/config.toml; events PreToolUse/PostToolUse/…; /hooks trust model). Format conversion.
   report_hooks_missing "codex-hooks" ".codex/hooks.json" "translate .claude/hooks/*.sh → Codex .codex/hooks.json (per-tool payload shim; user must trust via /hooks) — run /setup-project-adapters"
 }
 
 sync_gemini() {
   echo "  [gemini]"
+  local f name
   [[ -f "$TARGET/GEMINI.md" ]] || report_missing_author "gemini-md" "GEMINI.md" "single-file composite; run /setup-project-adapters"
-  # Commands translate to NATIVE TOML custom commands (primary surface); GEMINI.md prose
-  # is fallback. Deterministic — the global lane's TOML generator, shared, not re-punted
-  # to an LLM. `description` + `prompt` are the two documented keys (gemini/adapter.md
-  # § Commands); the body carries the EXECUTE NOW preamble and {{args}}.
+  # Commands stay TOML: only the person starts one. As a skill the model could, and Gemini has no switch.
   for f in "$TARGET"/.claude/commands/*.md; do
     [[ -f "$f" ]] || continue
     name=$(basename "$f" .md)
     sync_generated emit_gemini_toml "$TARGET/.gemini/commands/$name.toml" "$f" "$name" ""
   done
+  sync_shared_skills
+  sync_agents gemini .gemini/agents .md
   # Hooks → native .gemini/settings.json "hooks" block (events BeforeTool/AfterTool/…; timeouts in MS). Format conversion.
   report_hooks_missing "gemini-hooks" ".gemini/settings.json" "translate .claude/hooks/*.sh → Gemini .gemini/settings.json hooks block (ms timeouts, per-tool payload shim) — run /setup-project-adapters"
 }
 
 sync_kimi() {
   echo "  [kimi]"
-  # Commands are DUAL-SURFACE: each command → BOTH a skill (so /skill:<name> works) AND a
-  # subagent (so description-dispatch works), EACH carrying the EXECUTE NOW preamble so the
-  # body EXECUTES instead of loading as reference. See templates/tool-adapters/kimi/adapter.md.
-  for f in "$TARGET"/.claude/commands/*.md; do
-    [[ -f "$f" ]] || continue
-    name=$(basename "$f" .md)
-    # Name collision: a skill of the same name owns the .kimi/skills/<name>/ surface (the skill
-    # loops below write it from the skill source). The command is still covered by its subagent.
-    # Writing the skill here too would double-write the same path and perpetually false-flag drift
-    # (the on-disk file can only match ONE of the two sources). Skip the skill write; keep the
-    # subagent obligation.
-    if [[ -f "$TARGET/.claude/skills/$name.md" || -f "$TARGET/.claude/skills/$name/SKILL.md" ]]; then
-      [[ -f "$TARGET/.kimi/subagents/$name.yaml" ]] || report_missing_author "subagent.yaml" ".kimi/subagents/$name.yaml" "command→subagent (dual-surface, name collides with a skill) — run /setup-project-adapters"
-      continue
-    fi
-    sync_file "$f" "$TARGET/.kimi/skills/$name/SKILL.md"
-    # Command-skill must carry the EXECUTE NOW preamble (loaded text must be imperative).
-    if [[ -f "$TARGET/.kimi/skills/$name/SKILL.md" ]] && ! grep -q "EXECUTE NOW" "$TARGET/.kimi/skills/$name/SKILL.md"; then
-      report_missing_author "kimi-skill-preamble" ".kimi/skills/$name/SKILL.md" "inject EXECUTE NOW preamble at top of command-skill — run /setup-project-adapters"
-    fi
-    # Command also gets a subagent (description-dispatch surface) — LLM-authored YAML + preamble + tools whitelist.
-    [[ -f "$TARGET/.kimi/subagents/$name.yaml" ]] || report_missing_author "subagent.yaml" ".kimi/subagents/$name.yaml" "command→subagent (dual-surface) with EXECUTE NOW preamble + tools whitelist by command type — run /setup-project-adapters"
-  done
-  # Skills (folder-form).
-  for skill_dir in "$TARGET"/.claude/skills/*/; do
-    [[ -d "$skill_dir" ]] || continue
-    skill_name=$(basename "$skill_dir")
-    if [[ -f "$skill_dir/SKILL.md" ]]; then
-      sync_skill_folder "${skill_dir%/}" "$TARGET/.kimi/skills/$skill_name"
-    fi
-  done
-  # Flat skills.
-  for f in "$TARGET"/.claude/skills/*.md; do
-    [[ -f "$f" ]] || continue
-    skill_name=$(basename "$f" .md)
-    sync_file "$f" "$TARGET/.kimi/skills/$skill_name/SKILL.md"
-  done
-  # Agents → subagents (format conversion .md → .yaml — LLM-authored).
-  for f in "$TARGET"/.claude/agents/*.md; do
-    [[ -f "$f" ]] || continue
-    name=$(basename "$f" .md)
-    [[ -f "$TARGET/.kimi/subagents/$name.yaml" ]] || report_missing_author "subagent.yaml" ".kimi/subagents/$name.yaml" "YAML frontmatter conversion from .claude/agents/ — run /setup-project-adapters"
-  done
+  sync_shared_command_skills
+  sync_shared_skills
+  sync_agents kimi .kimi-code/agents .md
+  if [[ -d "$TARGET/.kimi" ]]; then
+    note_leftover ".kimi/" "$(find "$TARGET/.kimi" -type f | wc -l)" ".agents/skills/ and .kimi-code/agents/; only the archived Kimi CLI reads .kimi/"
+  fi
   # Rules → AGENTS.md (composite — LLM-authored).
   [[ -f "$TARGET/AGENTS.md" ]] || report_missing_author "agents-md" "AGENTS.md" "cross-tool composite; run /setup-project-adapters"
 }
 
 sync_qwen() {
   echo "  [qwen]"
-  # 1:1 markdown copies — commands, agents, skills (folder-form).
+  local f name
   for f in "$TARGET"/.claude/commands/*.md; do
     [[ -f "$f" ]] || continue
     sync_file "$f" "$TARGET/.qwen/commands/$(basename "$f")"
   done
-  for f in "$TARGET"/.claude/agents/*.md; do
-    [[ -f "$f" ]] || continue
-    sync_file "$f" "$TARGET/.qwen/agents/$(basename "$f")"
-  done
-  for skill_dir in "$TARGET"/.claude/skills/*/; do
-    [[ -d "$skill_dir" ]] || continue
-    skill_name=$(basename "$skill_dir")
-    if [[ -f "$skill_dir/SKILL.md" ]]; then
-      sync_skill_folder "${skill_dir%/}" "$TARGET/.qwen/skills/$skill_name"
+  sync_agents qwen .qwen/agents .md
+  sync_skills "$TARGET/.qwen/skills"
+  # A rule with paths: is Claude Code's format there too. The others are in AGENTS.md: a copy would load twice.
+  while IFS= read -r name; do
+    if [[ -n "$name" ]] && has_field "$TARGET/.claude/rules/$name.md" paths; then
+      sync_file "$TARGET/.claude/rules/$name.md" "$TARGET/.qwen/rules/$name.md"
     fi
-  done
-  # Flat skills.
-  for f in "$TARGET"/.claude/skills/*.md; do
-    [[ -f "$f" ]] || continue
-    skill_name=$(basename "$f" .md)
-    sync_file "$f" "$TARGET/.qwen/skills/$skill_name/SKILL.md"
-  done
+  done < <(rule_names)
   # Rules → QWEN.md (composite — LLM-authored).
   [[ -f "$TARGET/QWEN.md" ]] || report_missing_author "qwen-md" "QWEN.md" "cross-tool composite; run /setup-project-adapters"
   # Hooks → native .qwen/settings.json "hooks" block (16 events incl. hookSpecificOutput.additionalContext; richest schema). Format conversion.

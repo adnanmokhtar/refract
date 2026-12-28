@@ -2,8 +2,8 @@
 # _adapter-emit.sh — shared emitters for the TWO adapter lanes.
 #
 # Sourced by:
-#   scripts/sync-to-global.sh    (GLOBAL lane — ~/.kimi, ~/.qwen, ~/.gemini, ~/.config/opencode, ~/.agents)
-#   scripts/apply-adapter-sync.sh (PER-PROJECT lane — .kimi/, .qwen/, .gemini/, .opencode/, .agents/ in a repo)
+#   scripts/sync-to-global.sh    (GLOBAL lane: ~/.kimi-code, ~/.qwen, ~/.gemini, ~/.config/opencode, ~/.agents)
+#   scripts/apply-adapter-sync.sh (PER-PROJECT lane: .agents/, .cursor/, .github/, .opencode/, .qwen/, … in a repo)
 #
 # WHY THIS FILE EXISTS
 #   The two lanes independently generated the same artifact shapes and drifted:
@@ -17,8 +17,7 @@
 # shipped defect:
 #   1. PREAMBLE. A ported command carries the EXECUTE NOW preamble or it loads as
 #      inert reference: "user typed /skill:optimize, Kimi loaded the SKILL.md,
-#      treated it as documentation, asked 'what now?'"
-#      (templates/tool-adapters/kimi/adapter.md § Failure modes this dual-surface rule prevents).
+#      treated it as documentation, asked 'what now?'".
 #   2. MARKER. Every generated artifact carries GEN_MARK. --unlink recognises the
 #      marker and nothing else; a surface generated without one cannot be
 #      uninstalled and is invisible to scripts/verify-global-scope.sh check [4].
@@ -155,13 +154,54 @@ yaml_scalar() {
 # Escape a string for embedding inside a TOML basic string.
 toml_escape() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 
-# Extract the one-line description from a command's frontmatter (raw, unquoted).
-# Callers that put it in YAML MUST pass it through yaml_scalar first.
-cmd_description() {
-  local f="$1" d
-  d="$(awk '/^description:/{sub(/^description:[[:space:]]*/,""); print; exit}' "$f")"
-  [ -n "$d" ] && printf '%s' "$d" || printf 'Global command from Refract'
+# ── Reading a source file ───────────────────────────────────────────────────
+
+# One top-level frontmatter value on one line, its YAML quotes taken off. A block list comes back
+# comma-separated, a folded text joined with spaces. Empty when the field is not there.
+fm_value() {  # $1 = file, $2 = field
+  awk -v k="$2" '
+    NR == 1 { if ($0 !~ /^---[[:space:]]*$/) exit; next }
+    /^---[[:space:]]*$/ { exit }
+    !on && index($0, k ":") == 1 { v = substr($0, length(k) + 2); trim(); on = 1; next }
+    on && /^[[:space:]]*$/ { next }
+    on && /^([[:space:]]+|-[[:space:]])/ {
+      item = $0; sub(/^[[:space:]]+/, "", item); sub(/[[:space:]]+$/, "", item)
+      sep = " "; if (item ~ /^-[[:space:]]/) { sub(/^-[[:space:]]+/, "", item); sep = ", " }
+      v = (v == "" || v ~ /^[>|][+-]?$/) ? item : v sep item
+      next
+    }
+    on { exit }
+    function trim() { sub(/^[[:space:]]+/, "", v); sub(/[[:space:]]+$/, "", v) }
+    END {
+      if (v ~ /^".*"$/ && v !~ /^"[^"]*", *"/) {
+        v = substr(v, 2, length(v) - 2); gsub(/\\"/, "\"", v); gsub(/\\\\/, "\\", v)
+      } else if (v ~ /^\047.*\047$/ && v !~ /^\047[^\047]*\047, *\047/) {
+        v = substr(v, 2, length(v) - 2); gsub(/\047\047/, "\047", v)
+      } else sub(/[[:space:]]+#.*$/, "", v)
+      printf "%s", v
+    }' "$1"
 }
+
+# The file without its frontmatter and the blank lines under it.
+file_body() {
+  awk 'NR == 1 && /^---[[:space:]]*$/ { fm = 1; next }
+       fm == 1 { if (/^---[[:space:]]*$/) fm = 2; next }
+       !on && /^[[:space:]]*$/ { next }
+       { on = 1; print }' "$1"
+}
+
+# The description, unquoted. Callers that put it in YAML MUST pass it through yaml_scalar.
+cmd_description() {
+  local d; d="$(fm_value "$1" description)"
+  printf '%s' "${d:-Global command from Refract}"
+}
+
+# Only the person may start it: the model must not, in any tool that has the idea.
+person_only() { [ "$(fm_value "$1" disable-model-invocation)" = true ]; }
+
+# The folder and name of the skill a command becomes: lower case letters, digits and hyphens, which
+# is all most tools load (`add-feature.backend` is `add-feature-backend`).
+skill_slug() { printf '%s' "$1" | tr '[:upper:]_.' '[:lower:]--' | sed 's/[^a-z0-9-]//g'; }
 
 # ── Body emitter ────────────────────────────────────────────────────────────
 
@@ -182,16 +222,14 @@ cmd_description() {
 #
 # (b) It rewrites repo-relative links. 41 links across 9 of the 15 commands point at
 #     `../templates/…` and `../scripts/…`. Under Claude Code they resolve because
-#     ~/.claude/{templates,scripts} mirror the repo. From ~/.kimi/skills/<n>/ or
+#     ~/.claude/{templates,scripts} mirror the repo. From ~/.kimi-code/skills/<n>/ or
 #     ~/.qwen/commands/ they resolve to nothing — and the preamble has just told the
 #     tool to execute a workflow whose mandatory reads 404. When a companion root is
 #     given, the links are rewritten to it and the preamble names the absent-branch:
 #     say the file was unreadable, never invent it.
 #
-# The preamble uses the HTML-comment-wrapped blockquote form documented at
-# templates/tool-adapters/kimi/adapter.md § "The EXECUTE NOW preamble", which is also
-# the form apply-adapter-sync.sh's strip_for_compare / extract_injected_preamble
-# recognise — so a global artifact and a per-project one discount identically.
+# The preamble is a blockquote between HTML comments, the form apply-adapter-sync.sh's
+# strip_for_compare / extract_injected_preamble recognise.
 emit_exec_body() {
   local f="$1" name="$2" args_tok="$3" companion="${4:-}"
   printf -- '<!-- EXECUTE NOW preamble — generated by the Refract adapter lane. Do not edit this block. -->\n'
@@ -229,6 +267,15 @@ emit_exec_body() {
       print
     }
   ' "$f"
+}
+
+# Does this repo use Codex? `.codex/` says so. `.agents/skills/` alone does too, unless a tool that
+# reads the same folder is here: Kimi and Devin (Windsurf) have all of it, Gemini only the skills.
+uses_codex() {  # $1 = repo
+  if [ -d "$1/.codex" ] || [ -f "$1/AGENTS.override.md" ]; then return 0; fi
+  [ -d "$1/.agents/skills" ] || return 1
+  if [ -d "$1/.kimi-code" ] || [ -d "$1/.kimi" ] || [ -d "$1/.devin" ] || [ -d "$1/.windsurf" ]; then return 1; fi
+  if [ -d "$1/.gemini/commands" ]; then grep -rqF 'source: .claude/commands/' "$1/.agents/skills"; fi
 }
 
 # ── OpenCode agent-mode classifier (ONE definition, both lanes) ─────────────
@@ -286,24 +333,34 @@ opencode_classify_command_agent() {
 #
 #   $1 = source command file   $2 = command name   $3 = companion root or ""
 
-# Kimi Code — ~/.kimi/skills/<name>/SKILL.md  |  .kimi/skills/<name>/SKILL.md
-# Kimi documents no interpolation token for skills, so the scope is named in prose.
+# A command as a skill (Cursor, Copilot, Cline, Kimi). `disable-model-invocation` stays: a command
+# only the person may start must not become a skill the model starts by itself.
 emit_command_skill() {
   local f="$1" name="$2" companion="${3:-}"
   printf -- '---\n'
   printf 'name: %s\n' "$name"
   printf 'description: %s\n' "$(yaml_scalar "$(cmd_description "$f")")"
+  if person_only "$f"; then printf 'disable-model-invocation: true\n'; fi
   printf 'metadata:\n'
-  printf '  %s\n' "$(gen_marker "$name")"
+  printf '  %s\n' "$(gen_marker "$(basename "$f" .md)")"
   printf -- '---\n\n'
   emit_exec_body "$f" "$name" 'the scope you name' "$companion"
 }
-emit_kimi_skill() { emit_command_skill "$@"; }
 
-# Codex CLI — ~/.agents/skills/<name>/SKILL.md  |  .agents/skills/<name>/SKILL.md
-# Open Agent Skills: `name` (required, [a-z0-9-]{1,64}) + `description` (required,
-# 1-1024 chars); body is the workflow prose (codex/adapter.md § Agent Skills).
-emit_codex_skill() { emit_command_skill "$@"; }
+# `.agents/skills/` is read by Codex, Devin (Windsurf), Kimi and Gemini. Devin's own word for
+# person-only is `triggers: [user]`; Codex reads agents/openai.yaml beside the skill.
+emit_shared_command_skill() { emit_command_skill "$@" | add_user_trigger; }
+emit_shared_skill() { add_user_trigger < "$1"; }
+add_user_trigger() {
+  awk 'NR == 1 && /^---[[:space:]]*$/ { fm = 1; print; next }
+       fm && /^---[[:space:]]*$/ { fm = 0 }
+       { print }
+       fm && /^disable-model-invocation:[[:space:]]*true[[:space:]]*$/ { print "triggers: [user]" }'
+}
+CODEX_POLICY_MARK="# Written by the Refract adapter lane from the skill's disable-model-invocation."
+emit_codex_policy() {  # $1 = may the model start it (true | false)
+  printf '%s\npolicy:\n  allow_implicit_invocation: %s\n' "$CODEX_POLICY_MARK" "$1"
+}
 
 # Qwen Code — ~/.qwen/commands/<name>.md  |  .qwen/commands/<name>.md
 # Frontmatter is `description:` ONLY (qwen/adapter.md § .qwen/commands/<name>.md);
@@ -334,34 +391,176 @@ emit_opencode_command() {
   emit_exec_body "$f" "$name" '$ARGUMENTS' "$companion"
 }
 
-# Gemini CLI — ~/.gemini/commands/<name>.toml  |  .gemini/commands/<name>.toml
-# Literal multiline string ('''…''') — TOML processes NO escapes inside it, so
-# backslashes and quotes in the command body survive verbatim. A body containing
-# ''' would terminate the string early, so the emitter checks rather than asserts
-# (the old code claimed bodies were "pre-verified" with nothing enforcing it) and
-# falls back to the escape-processing basic form """…""" when it must.
-emit_gemini_toml() {
-  local f="$1" name="$2" companion="${3:-}" body
-  body="$(emit_exec_body "$f" "$name" '{{args}}' "$companion")"
-  printf '# %s\n' "$(gen_marker "$name")"
-  printf 'description = "%s"\n\n' "$(toml_escape "$(cmd_description "$f")")"
-  if printf '%s' "$body" | grep -qF "'''"; then
-    # Basic multiline: escapes ARE processed, so backslash and " must be escaped.
-    printf 'prompt = """\n'
-    printf '%s' "$body" | sed 's/\\/\\\\/g; s/"""/\\"\\"\\"/g'
+# A TOML multi-line string from stdin. The literal form keeps backslashes and quotes as they are;
+# a text that holds ''' would end it early, so that one gets the escaped form.
+toml_multiline() {  # $1 = key
+  local text; text="$(cat)"
+  if printf '%s' "$text" | grep -qF "'''"; then
+    printf '%s = """\n' "$1"
+    printf '%s' "$text" | sed 's/\\/\\\\/g; s/"""/\\"\\"\\"/g'
     printf '\n"""\n'
   else
-    printf "prompt = '''\n"
-    printf '%s' "$body"
-    printf "\n'''\n"
+    printf "%s = '''\n%s\n'''\n" "$1" "$text"
   fi
 }
 
-# A Copilot prompt is its command with `mode: agent`: without it the prompt is explained, not run.
-emit_copilot_prompt() {  # $1 = .claude/commands/<name>.md
-  awk 'NR==1 && /^---[[:space:]]*$/ { print; print "mode: agent"; fm=1; next }
-       fm && /^mode:[[:space:]]/ { next }
-       fm && /^---[[:space:]]*$/ { fm=0 }
-       NR==1 { print "---"; print "mode: agent"; print "---" }
-       { print }' "$1"
+# Gemini CLI: ~/.gemini/commands/<name>.toml  |  .gemini/commands/<name>.toml
+emit_gemini_toml() {
+  local f="$1" name="$2" companion="${3:-}"
+  printf '# %s\n' "$(gen_marker "$name")"
+  printf 'description = "%s"\n\n' "$(toml_escape "$(cmd_description "$f")")"
+  emit_exec_body "$f" "$name" '{{args}}' "$companion" | toml_multiline prompt
+}
+
+# ── Agents ──────────────────────────────────────────────────────────────────
+# One source, .claude/agents/<name>.md, one shape per tool. `model` is left out where the tool would
+# not know the name; the tool then uses its own.
+
+agent_tools() { fm_value "$1" tools | tr -d '[]"'"'" | sed 's/([^)]*)//g' | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | sed '/^$/d'; }
+agent_has() { agent_tools "$1" | grep -qxE "$2"; }
+AGENT_WRITES='Write|Edit|MultiEdit|NotebookEdit'
+
+# A judge gives a verdict and changes nothing: `role: judge` in its contract, and no tool that writes.
+is_judge() { file_body "$1" | grep -qE '^role:[[:space:]]*judge([[:space:]]|$)' && ! agent_has "$1" "$AGENT_WRITES"; }
+
+# Claude Code's tool names on stdin, one per line; this tool's names out. One it does not have is dropped.
+map_agent_tools() {  # $1 = tool
+  local t
+  while IFS= read -r t; do
+    case "$1:$t" in
+      gemini:mcp__*) t="${t#mcp__}"; printf 'mcp_%s_%s\n' "${t%%__*}" "${t#*__}" ;;
+      opencode:mcp__*) t="${t#mcp__}"; printf '%s_%s\n' "${t%%__*}" "${t#*__}" ;;
+      *:mcp__*) printf '%s\n' "$t" ;;
+      kimi:MultiEdit) echo Edit ;; kimi:WebFetch) echo FetchURL ;; kimi:Task) echo Agent ;; kimi:TodoWrite) echo TodoList ;;
+      kimi:Read|kimi:Grep|kimi:Glob|kimi:Bash|kimi:Edit|kimi:Write|kimi:WebSearch|kimi:Skill|kimi:Agent|kimi:AskUserQuestion) echo "$t" ;;
+      gemini:Read|qwen:Read) echo read_file ;;
+      gemini:Grep|qwen:Grep) echo grep_search ;;
+      gemini:Bash|qwen:Bash) echo run_shell_command ;;
+      gemini:Write|qwen:Write) echo write_file ;;
+      gemini:Edit|gemini:MultiEdit) echo replace ;;
+      gemini:WebFetch|qwen:WebFetch) echo web_fetch ;;
+      gemini:WebSearch) echo google_web_search ;; qwen:WebSearch) echo web_search ;;
+      gemini:Skill) echo activate_skill ;;
+      qwen:Task|qwen:Agent) echo agent ;;
+      windsurf:Bash) echo exec ;; opencode:Bash) echo shell ;;
+      opencode:Write|opencode:Edit|opencode:MultiEdit|qwen:Edit|qwen:MultiEdit|windsurf:Edit|windsurf:MultiEdit) echo edit ;;
+      windsurf:Write) echo write ;;
+      opencode:Task|opencode:Agent) echo subagent ;;
+      windsurf:WebFetch|opencode:WebFetch) echo webfetch ;; opencode:WebSearch) echo websearch ;;
+      windsurf:Read|opencode:Read) echo read ;; windsurf:Grep|opencode:Grep) echo grep ;;
+      *:Glob) echo glob ;;
+      qwen:Skill|windsurf:Skill|opencode:Skill) echo skill ;;
+    esac
+  done | awk '!seen[$0]++'
+}
+
+# The tools this agent gets, in the tool's names. A judge that names none gets the reading ones.
+# Gemini, Kimi, Qwen and Devin cannot limit a shell to commands that read, so a judge has none there.
+agent_tools_for() {  # $1 = file, $2 = tool
+  local list; list="$(agent_tools "$1")"
+  if is_judge "$1"; then
+    [ -n "$list" ] || list=$'Read\nGrep\nGlob'
+    [ "$2" = opencode ] || list="$(printf '%s\n' "$list" | grep -vx Bash)"
+  fi
+  printf '%s\n' "$list" | map_agent_tools "$2"
+}
+
+# What a judge is told where its shell was taken away, narrowed, or is only asked to stay read-only.
+judge_note() {  # $1 = file, $2 = tool
+  is_judge "$1" || return 0
+  local tail='Name each check you could not run and report it as NOT RUN, never as a pass.'
+  case "$2" in
+    cursor)   return 0 ;;
+    codex)    printf 'You only read. Do not create, edit or delete a file, and run no command that changes something. %s\n\n' "$tail" ;;
+    opencode) printf 'You change no file, and your shell runs only commands that read (`git diff`, `git log`, `git show`, `grep`, `ls`, `cat`). %s\n\n' "$tail" ;;
+    *)        printf 'You change no file, and you have no shell here: when the diff was not given to you, ask for it. %s\n\n' "$tail" ;;
+  esac
+}
+
+agent_head() {  # name and description, the same for every markdown tool
+  local d; d="$(fm_value "$1" description)"
+  printf 'description: %s\n' "$(yaml_scalar "${d:-The $2 agent}")"
+}
+agent_text() {  # $1 = file, $2 = name, $3 = tool
+  judge_note "$1" "$3"
+  file_body "$1"
+  if [ "$3" = kimi ]; then printf '\nYour last message is the complete result for the caller.\n'; fi
+}
+
+# Cursor .cursor/agents/, Gemini .gemini/agents/, Kimi .kimi-code/agents/, Qwen .qwen/agents/,
+# Devin (Windsurf) .devin/agents/.
+emit_agent_md() {  # $1 = file, $2 = name, $3 = tool
+  local tools
+  printf -- '---\nname: %s\n' "$2"
+  agent_head "$1" "$2"
+  if [ "$3" = cursor ]; then
+    # Its one switch: no edits, and no shell command that changes something.
+    if is_judge "$1" || { [ -n "$(agent_tools "$1")" ] && ! agent_has "$1" "$AGENT_WRITES|Bash"; }; then printf 'readonly: true\n'; fi
+  else
+    tools="$(agent_tools_for "$1" "$3")"
+    if [ -n "$tools" ]; then
+      [ "$3" = windsurf ] && printf 'allowed-tools:\n' || printf 'tools:\n'
+      printf '%s\n' "$tools" | sed 's/^/  - /'
+    fi
+  fi
+  printf -- '---\n\n<!-- source: .claude/agents/%s.md -->\n\n' "$2"
+  agent_text "$1" "$2" "$3"
+}
+
+# Codex: .codex/agents/<name>.toml. Codex enforces no read-only per agent (the caller's sandbox
+# wins), so a judge is told.
+emit_codex_agent() {  # $1 = file, $2 = name
+  local d; d="$(fm_value "$1" description)"
+  printf '# source: .claude/agents/%s.md\nname = "%s"\ndescription = "%s"\n\n' "$2" "$2" "$(toml_escape "${d:-The $2 agent}")"
+  agent_text "$1" "$2" codex | toml_multiline developer_instructions
+}
+
+# What an OpenCode judge may run. The last match wins, so writing to a file is refused after.
+OPENCODE_READ_SHELL='git diff|git log|git show|git status|git blame|git ls-files|git grep|git rev-parse|git merge-base|rg|grep|ls|cat|head|tail|wc'
+
+# One `action<TAB>resource<TAB>effect` line per rule, nothing when the agent names no tools.
+opencode_agent_rules() {
+  local a tools; tools="$(agent_tools_for "$1" opencode)"
+  [ -n "$tools" ] || return 0
+  printf '*\t*\tdeny\nexternal_directory\t*\task\n'
+  while IFS= read -r a; do
+    if [ "$a" = shell ] && is_judge "$1"; then
+      printf 'shell\t*\tdeny\n'
+      printf '%s' "$OPENCODE_READ_SHELL" | tr '|' '\n' | awk '{ printf "shell\t%s *\tallow\n", $0 }'
+      printf 'shell\t*>*\tdeny\nshell\t*--output*\tdeny\n'
+    else
+      printf '%s\t*\tallow\n' "$a"
+      if [ "$a" = read ]; then printf 'read\t*.env\task\nread\t*.env.*\task\nread\t*.env.example\tallow\n'; fi
+    fi
+  done <<<"$tools"
+}
+
+# OpenCode: .opencode/agents/<name>.md. V2 reads `permissions` (a list) and ignores `permission`;
+# V1 reads `permission` (a map) and ignores `permissions`. MEASURED on 1.19.5: with `permissions`
+# alone, or the old `tools:` record, a judge could still edit. So both are written from one list.
+emit_opencode_agent() {  # $1 = file, $2 = name
+  local model rules; model="$(fm_value "$1" model)"; rules="$(opencode_agent_rules "$1")"
+  printf -- '---\n'
+  agent_head "$1" "$2"
+  printf 'mode: subagent\n'
+  case "$model" in
+    opus) model=anthropic/claude-opus-5-6 ;; sonnet) model=anthropic/claude-sonnet-5-6 ;; haiku) model=anthropic/claude-haiku-5-5 ;;
+    */*) ;; *) model="" ;;
+  esac
+  if [ -n "$model" ]; then printf 'model: %s\n' "$model"; fi
+  if [ -n "$rules" ]; then
+    printf 'permissions:\n'
+    printf '%s\n' "$rules" | awk -F'\t' '{ printf "  - { action: \"%s\", resource: \"%s\", effect: %s }\n", $1, $2, $3 }'
+    printf 'permission:\n'
+    printf '%s\n' "$rules" | awk -F'\t' '
+      { a = $1; if (a == "shell") a = "bash"; if (a == "subagent") a = "task"
+        if (!(a in n)) order[++m] = a
+        n[a]++; res[a, n[a]] = $2; eff[a, n[a]] = $3 }
+      END { for (i = 1; i <= m; i++) { a = order[i]; q = (a ~ /^[a-z_]+$/) ? a : "\"" a "\""
+              if (n[a] == 1) { printf "  %s: %s\n", q, eff[a, 1]; continue }
+              printf "  %s:\n", q
+              for (j = 1; j <= n[a]; j++) printf "    \"%s\": %s\n", res[a, j], eff[a, j] } }'
+  fi
+  printf -- '---\n\n<!-- source: .claude/agents/%s.md -->\n\n' "$2"
+  agent_text "$1" "$2" opencode
 }

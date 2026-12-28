@@ -12,11 +12,11 @@ One folder per AI coding tool. Each `<tool>/adapter.md` says which files that to
 | Aider | `aider/` | `.aider.conf.yml`, `CONVENTIONS.md` |
 | Continue.dev | `continue/` | `.continue/` |
 | Cline / Roo | `cline/` | `.clinerules/`, `.cline/skills/` |
-| Windsurf | `windsurf/` | `.windsurf/` |
+| Windsurf (now Devin) | `windsurf/` | `.windsurf/rules/`, `.agents/skills/`, `.devin/agents/` |
 | GitHub Copilot | `copilot/` | `.github/copilot-instructions.md`, `.github/` |
-| Codex (OpenAI) | `codex/` | `AGENTS.md`, `.agents/skills/`, `.codex/hooks.json` |
-| Gemini CLI | `gemini/` | `GEMINI.md`, `.gemini/` |
-| Kimi Code (Moonshot) | `kimi/` | `.kimi/` |
+| Codex (OpenAI) | `codex/` | `AGENTS.md`, `.agents/skills/`, `.codex/` |
+| Gemini CLI | `gemini/` | `GEMINI.md`, `.gemini/`, `.agents/skills/` |
+| Kimi Code (Moonshot) | `kimi/` | `.agents/skills/`, `.kimi-code/agents/` |
 | Qwen Code (Alibaba) | `qwen/` | `QWEN.md`, `.qwen/` |
 
 `AGENTS.md` is written in every project, by the `codex` page. All these files can sit in one repo together. Each tool works from its own files, without `.claude/` present: the standalone-tool guarantee.
@@ -29,16 +29,16 @@ When `--tools` is not given:
 |---|---|
 | `.claude/` | Claude Code |
 | `opencode.json` | OpenCode |
-| `.agents/skills/`, `AGENTS.override.md`, or `<!-- managed-by: codex -->` in `AGENTS.md` | Codex |
+| `.codex/`, `AGENTS.override.md`, `<!-- managed-by: codex -->` in `AGENTS.md`, or `.agents/skills/` with no other tool that reads it (Kimi, Windsurf, Gemini) | Codex |
 | `AGENTS.md` alone | nothing: every tool reads it |
 | `.cursor/` or `.cursorrules` | Cursor |
 | `.aider.conf.yml` or `.aiderignore` | Aider |
 | `.continue/` | Continue.dev |
 | `.clinerules` (file or folder) | Cline |
-| `.windsurf/` or `.windsurfrules` | Windsurf |
+| `.windsurf/`, `.devin/` or `.windsurfrules` | Windsurf |
 | `.github/copilot-instructions.md` | Copilot |
 | `GEMINI.md` | Gemini CLI |
-| `.kimi/` | Kimi Code |
+| `.kimi-code/`, or `.kimi/` of the archived one | Kimi Code |
 | `.qwen/` or `QWEN.md` | Qwen Code |
 | nothing | Claude Code and `AGENTS.md` |
 
