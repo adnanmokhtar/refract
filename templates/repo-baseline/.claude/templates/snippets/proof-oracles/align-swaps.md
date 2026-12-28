@@ -4,7 +4,7 @@ Read [`../proof-oracles.md`](../proof-oracles.md) first: the rules every proof f
 
 Every fix row carries a **proof class**. **EQ**: the value is equal in every theme, within one property family, with one candidate; proven by a zero diff (V394, V396). **VC**, a visible change: proven only by an approved visual diff (V407). **FN**, a verb that adds a declared idiom: proven by a behaviour test (V401). An LLM judge may move a PASS to `pending-review`, never a FAIL to PASS.
 
-- Run project-local binaries only, never `npx -y`; no `--cache`; Playwright writes to `--output=$RUN/pw`. A missing binary is `blocked (<tool> not installed)`; `rg` exit 2 is `blocked (rg exit 2)`.
+- No `--cache`; Playwright writes to `--output=$RUN/pw`. A missing binary is `blocked (<tool> not installed)`; `rg` exit 2 is `blocked (rg exit 2)`.
 - Never Omlet or Chromatic: their data leaves the machine.
 - On ESLint 10 or later only flat config counts.
 - Where a rule can say it, write the rule first with BAD and GOOD tests, run it on 5 to 10% of the sites, read every diff, then sweep.

@@ -55,7 +55,7 @@
 #   one hop        setup-project.md → templates/capabilities.md → templates/capabilities/N-*.md
 #
 # The one hop is not a loophole; it is what `imported-by:` means under a tiered loader. The
-# orchestrator imports the index, the index imports the seven capability files, and each of
+# orchestrator imports the index, the index imports the six capability files, and each of
 # those correctly names the orchestrator as its consumer. Rejecting that would demand every
 # leaf name its parent instead of its root, which is the opposite of what the line is for.
 # Indirect resolutions are counted and printed, never silently folded into the direct total.

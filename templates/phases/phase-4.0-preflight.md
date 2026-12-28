@@ -37,7 +37,7 @@ For each selected pack, domain, business domain, overlay and adapter folder unde
 | The folder is missing, or a file in it is empty | error |
 | No `_version.json`, or it has no `version`, `kind`, `name` or `min_setup_command` (overlays and adapters: only if they ship one) | error |
 | `min_setup_command` is newer than this setup | error |
-| `deprecated: true`, no `CHANGELOG.md`, or `--validate-schemas` with no schema | warning |
+| `deprecated: true`, or no `CHANGELOG.md` | warning |
 | A business domain without `factories.md` | warning; error only with `--with-factories` or a factory library in the project |
 
 **Any error: HALT before the first write**, print them all, and fix the source, not this run. Warnings go into the final report. Print the count of sources, warnings and errors.

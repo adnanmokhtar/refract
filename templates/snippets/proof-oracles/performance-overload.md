@@ -2,7 +2,7 @@
 
 Read [`../proof-oracles.md`](../proof-oracles.md) first: the rules every proof follows.
 
-A count that does not move between runs proves the defect **exists**; timing only shows what it **costs** ([`timing.md`](timing.md)). Mock a slow downstream at its network edge, never the code under test. Settled questions: [`../precedents/performance.md`](../precedents/performance.md).
+A count that does not move between runs proves the defect **exists**; timing only shows what it **costs** ([`timing.md`](timing.md)). Settled questions: [`../precedents/performance.md`](../precedents/performance.md).
 
 ## Queue age at a fixed arrival rate
 

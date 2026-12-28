@@ -5,7 +5,6 @@ Read [`../proof-oracles.md`](../proof-oracles.md) first: the rules every proof f
 **Read the rule before the code**: the money policy, tax policy, ledger list, metric definition, lifecycle graph or route pairs. A rule with no source is `UNDECLARED`: `/business-fix` stops for the owner's decision, never a guess. Family **S** is a static fact with both ends, **P** a property test, **G** a golden file, **D** a database probe, **T** a tool exit, **R** a provider replay in test mode, **L** a live walk on a non-production environment.
 
 - Drive the real path on the project's own database engine: a trigger, a `numeric` or a deferred constraint does not exist in a mock.
-- A direct-SQL probe runs on a scratch database or inside `BEGIN; … ROLLBACK;`, never a shared or production one.
 - **Money is compared exactly, in minor units.** `toBeCloseTo` or `abs(a - b) < 0.01` is the defect itself.
 - A golden file is written before the fix and never regenerated in the change that fixes the code.
 - An authority's preprod or a provider without credentials is `NOT-RUN (auth)`; live keys are never used.

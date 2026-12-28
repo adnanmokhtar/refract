@@ -18,21 +18,17 @@ Tier **D** is a booted device or emulator, **I** an instrumented or widget test,
 
 ## Class variants
 
-### V161. Render waste: render count (Reassure)
+### V161, V168. Render waste and lists: render count (Reassure), frame and render cost
 
-- an unrelated parent update; a list scroll; typing in a sibling input; with the React Compiler on and off when the project toggles it
-- pass: render count and duration within the baseline's noise band (release build, repeated runs)
+- **Proof**: render count, mount time and frame timing stay inside `THR-PERF-REGRESSION` against the baseline, release or profile build, ≥ 10 runs a side
+- an unrelated parent update; typing in a sibling input; with the React Compiler on and off when the project toggles it
+- a list of 0, 1, 20 and 200+ rows: scroll, reorder, insert and filter (row state stays with its item)
+- pass: render count and duration within the threshold; the list is virtualized; identity holds across reorder
 
 ### V162. Main-thread and concurrency: release-mode tripwire
 
 - prefs `commit`, Room on main, `runBlocking` (including in an interceptor), sync `execute`, `Data(contentsOf:)`, `DispatchQueue.main.sync`, large JSON decode on main, Flutter `*Sync` IO
 - pass: StrictMode `penaltyDeath` / Main Thread Checker / TSan silent along the path
-
-### V168. Lists and render waste: frame and render cost
-
-- **Proof**: render count, mount time and frame timing stay inside `THR-PERF-REGRESSION` against the baseline, release or profile build, ≥ 10 runs a side
-- 0, 1, 20 and 200+ rows; a reorder, insert and filter (row state stays with its item); the variants of V161
-- pass: the list is virtualized; identity holds across reorder; render count and duration within the threshold
 
 ### V169. Image decode: oversized-decode log
 
