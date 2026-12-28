@@ -51,7 +51,7 @@ Words like "sensible default" or "industry standard" beside a threshold mean the
 1. `alert-rule-lint` on every file you touched: no open row on a rule you wrote; every selector exists; every file is loaded; each label set reaches the meant receiver.
 2. Per page: a promtool test on the server's major where a breach fires and a blip does not; for a ratio, a full outage where the sibling fires. Commit it beside the rule. It fails when you break the threshold.
 3. `burn-check.py` (`slo-rule-scan`) passes; a regenerated file equals the committed one.
-4. `alert-audit`: would this have fired in past incidents? No history: `NO-DATA(<source>)`.
+4. `alert-rule-lint` §10 to §14: would this have fired in past incidents? No history: `NO-DATA(<source>)`.
 5. Pages per shift within `THR-OBS-PAGE-BUDGET` (about two in 12 hours).
 
 ## Answer

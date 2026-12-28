@@ -79,7 +79,7 @@ One line in `ai/status.md`; `ai/modules.md` for a new module; a pattern file onl
 - **In a real browser:** `dev-server-start`, then `verify-with-playwright`: open, act, assert, screenshot, zero console errors, in each language and at phone and desktop width. Skipped only when nothing drawn changed, with the reason.
 - **Accessibility:** `a11y-scan` § 1 on each touched state, no new serious violation. A Lighthouse score is not this check. Labels, focus order, visible focus, focus back after a dialog.
 - **States (G12):** `python3 .claude/skills/state-matrix/scripts/state-matrix-lint.py --run=ai/runs/<run_id> --base=<merge-base>`; without ui-ux, `UNREVIEWED(states)`.
-- **Speed, each new route:** its links prefetch and it paints a stable skeleton at once (`navigation-speed`), a slow query does not hold the shell (`streaming-ssr`), the main image is hinted (`lcp-audit`). Bundle size with `bundle-analyze`, or `bundle: unmeasured`, never "acceptable". Field INP: `web-vitals-field`.
+- **Speed, each new route:** its links prefetch and it paints a stable skeleton at once (`routing-scan` N1, N4), a slow query does not hold the shell (`streaming-ssr`), the main image is hinted (`lcp-audit`). Bundle size with `bundle-analyze`, or `bundle: unmeasured`, never "acceptable". Field INP: `web-vitals-field`.
 - **Each new public route:** its own title, description, canonical, share tags and structured data, `hreflang` when translated, drawn on the server (`seo-audit`); images and fonts (`image-optimization`, `font-optimization`). Behind a login: `seo: n/a`.
 - **Signals:** errors of the new screen reach the error tracker as the siblings' do, and its analytics too. None in the project: `observability: none configured`.
 

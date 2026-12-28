@@ -75,4 +75,4 @@ Every finding names the line, the rule or number it breaks, the harm, the proof,
 
 ## Not this skill
 
-Copies: `duplication-scan`. Swallowed errors: `error-handling-scan`. Unused modules: `dead-code-scan`. One function's shape: `refactoring-sweep`. Packages in a workspace: `@monorepo-architect`. Drawing the graph: `diagram-sync`.
+Copies: `duplication-scan`. Swallowed errors: `error-handling-scan`. Unused modules: `dead-code-scan`. One function's shape: `refactoring-sweep`. Packages in a workspace: `@monorepo-architect`. Drawing the graph: `@doc-writer`.

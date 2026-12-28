@@ -1,6 +1,6 @@
 ---
 name: doc-drift-scan
-description: "Use to check docs against code: dead paths, symbols, scripts, flags, env, endpoints, pins, release notes, runbooks."
+description: "Use to check docs and architecture diagrams against code: dead paths, symbols, scripts, flags, env, endpoints, pins, release notes, runbooks, boxes for modules that are gone."
 kind: skill
 pack: documentation
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -12,7 +12,7 @@ Finds what a doc tells its reader that the code or the config no longer backs. A
 
 | Axis | The doc says | The truth | Classes |
 |---|---|---|---|
-| DEAD | X exists | it was deleted or renamed | DR-1 to DR-4, DE-1, DA-1, DK-1, DK-2 |
+| DEAD | X exists | it was deleted or renamed | DR-1 to DR-4, DE-1, DA-1, DK-1, DK-2, DF-3 |
 | WRONG | X behaves like this | it exists and behaves otherwise | DR-5, DS-2, DS-3, DE-3, DA-1 (method) |
 | UNDOCUMENTED | nothing | readers need it | DE-2, DH-1 |
 
@@ -68,6 +68,10 @@ Classes 1, 3 and 4 inside a runbook (its folder, or Rollback and Mitigation head
 ### 14. Runbook resource (DK-2)
 The manifests declare that kind but not that name, namespace, compose service, alert or queue. High; critical when the old name now belongs to something else. Fine: made by a third-party chart, made out of band, or created earlier in the same runbook. Read by hand, since the engine does not: a size in a create command against the repo's own inventory or IaC, and a table called dropped that a migration or the schema still creates (medium).
 
+### 15. Diagram box for nothing (DF-3)
+Each box of a committed diagram (mermaid, C4, PlantUML, Graphviz) names a module, service or folder that exists; the script checks boxes that carry a path, the rest by hand. A rename is one finding, not a stale box plus a missing one. Fine: an outside system, one box standing for many modules in a context diagram. Medium in the README or the main architecture doc, low elsewhere. The picture is always the wrong side.
+A missing node or arrow, or inner modules in a context diagram (low), needs `ai/optimize/_dep-graph.json` from code-quality's `architectural-diagnosis`, no older than HEAD. Without it: `UNVERIFIED (no _dep-graph.json)`, never a second graph built here. Redrawing is `@doc-writer`'s.
+
 One step lower in internal guides than in a README, setup page, runbook or published reference.
 
 ## Prove it
@@ -79,7 +83,7 @@ One step lower in internal guides than in a README, setup page, runbook or publi
 ```
 Doc drift — DEAD=<n> WRONG=<n> UNDOCUMENTED=<n> STALE=<n>
 docs/setup.md:14  high  DEAD  DR-3  <claim> : <what is true, path:line>. Also: <other places>. Fix: <change>. Recheck <id>
-Classes: <each of the 14: found n | looked, none | N/A why | blocked why>
+Classes: <each of the 15: found n | looked, none | N/A why | blocked why>
 ```
 
 The header is a contract `/doc-refresh` reads. STALE counts docs whose `Updated:` stamp is over 30 days old; it is information, not a fault. Agent-facing files (`ai/**` other than runbooks and decisions, `CLAUDE.md`) go to the learning pack.

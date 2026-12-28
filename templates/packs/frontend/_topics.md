@@ -240,11 +240,6 @@ Schema and meaning: `~/.claude/templates/packs/backend/_topics.md`. No `sections
   triggers: { ssr_enabled: true }
   fallback: skills/streaming-ssr/SKILL.md
 
-- name: navigation-speed
-  kind: skill
-  triggers: { primary_frontend_framework_detected: true }
-  fallback: skills/navigation-speed/SKILL.md
-
 - name: lcp-audit
   kind: skill
   triggers: { primary_frontend_framework_detected: true }

@@ -24,6 +24,12 @@ rg -n --pcre2 '"bin"\s*:|^\[project\.scripts\]|^\[tool\.poetry\.scripts\]|^\[\[b
 # D3. STALE: `Updated:` / `last_reviewed:` stamps in human docs (informational; never counted in BROKEN).
 rg -n --no-heading --pcre2 '^(?:Updated|Last updated|Last reviewed|last_reviewed|updated)\s*:\s*\d{4}-\d{2}-\d{2}' -g '*.{md,mdx}' "${X[@]}" . > "$OUT/stamps.txt"; ck D3 $?
 python3 -I -c 'import re,sys,datetime as d;t=d.date.today();[print("STALE %s (%d days)"%(l.split(":")[0],(t-d.date.fromisoformat(m.group(1))).days)) for l in open(sys.argv[1]) for m in [re.search(r"(\d{4}-\d{2}-\d{2})",l)] if m and (t-d.date.fromisoformat(m.group(1))).days>30]' "$OUT/stamps.txt"
+# D4. Diagram boxes that carry a path (§15): a path that exists neither from the root nor from the doc's folder is a DF-3 candidate, with the commit that removed or renamed it.
+echo "§15 diagrams: $(rg -l --pcre2 '^\s*```(?:mermaid|plantuml|dot)|@startuml' -g '*.{md,mdx,puml,dot}' "${X[@]}" . | wc -l | tr -d ' ') files hold one; a box with a name and no path is read by hand"
+rg -n --no-heading --pcre2 -o '[\[({]"?(?:[\w@.-]+/)+[\w.@-]*"?[\])}]' -g '*.{md,mdx,puml}' "${X[@]}" . > "$OUT/boxes.txt"; ck D4 $?
+sed -E 's/^([^:]+):([0-9]+):[[({]"?([^]")}]+)"?[])}]$/\1 \2 \3/' "$OUT/boxes.txt" | while read -r f n p; do
+  awk -v n="$n" 'NR>=n{exit} /^[ \t]*(```|~~~)/{o=!o; l=$0} /@startuml/{o=1;l="plantuml"} /@enduml/{o=0} END{exit !(o && l ~ /mermaid|plantuml|dot/)}' "$f" || continue   # links in prose are DL-1's
+  [ -e "${p%/}" ] || [ -e "$(dirname "$f")/${p%/}" ] || echo "§15 DF-3 candidate $f:$n box $p : $(git log -1 --format='%h %s' --diff-filter=RD -- "${p%/}" 2>/dev/null | grep . || echo 'no history')"; done
 # Tool lane (§12): spec breaking changes between the last tag and HEAD. oasdiff exits 0 on a breaking diff without --fail-on.
 TAG=$(git describe --tags --abbrev=0 2>/dev/null); SPEC=$(rg --files -g '{openapi,swagger}*.{json,yaml,yml}' "${X[@]}" . | head -1)
 if [ -z "$TAG" ]; then echo "§12 oasdiff N/A (no release tag)"; elif [ -z "$SPEC" ]; then echo "§12 oasdiff N/A (no committed spec)"

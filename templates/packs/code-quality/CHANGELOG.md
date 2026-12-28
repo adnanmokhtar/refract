@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.6.3 — 2026-12-28
+
+- Changed: `skills/architectural-diagnosis` sends a drawing of the graph to `@doc-writer`.
+
 ## 2.6.2 — 2026-12-27
 
 - Changed: `commands/review-changes` takes its readers from `card-file.py team` instead of a table of its own.

@@ -4,7 +4,7 @@ purpose: Logging, metrics, tracing, and incident response wiring.
 essentials:
   agents: [observability-reviewer, telemetry-architect]
   commands: [add-telemetry, obs-audit, obs-fix]
-  skills: [log-signal-scan, trace-propagation-scan, metric-hygiene-scan, error-tracking-scan, alert-rule-lint, slo-rule-scan, telemetry-config-scan, alert-audit, synthetic-monitoring]
+  skills: [log-signal-scan, trace-propagation-scan, metric-hygiene-scan, error-tracking-scan, alert-rule-lint, slo-rule-scan, telemetry-config-scan, synthetic-monitoring]
   rules: [observability-principles]
   ai-patterns: [structured-logging]
 ---

@@ -36,5 +36,5 @@ applies-to: performance-track, every-code-writing-task-in-performance
 - Hold a transaction or a lock across an outside call.
 - Block the event loop: sync I/O, heavy CPU, a regex or log line per item.
 - Leave a call without a timeout, or a fan-out or queue without a limit.
-- Answer a growing heap with memory or restarts (`memory-leak-hunt`).
+- Answer a growing heap with memory or restarts (`memory-growth-scan`).
 - Claim capacity from a laptop (`load-test`).

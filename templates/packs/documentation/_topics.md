@@ -90,16 +90,6 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   triggers: { always: true }   # DS-1: every repo with a README has a setup section to run; the safe container lane, else the static pre-pass
   fallback: skills/quickstart-verify/SKILL.md   # source-as-fallback: the safe-lane invariants must reach every install
 
-- name: diagram-sync
-  kind: skill
-  # Was `always: true`, which installed a skill that HARD-DEPENDS on code-quality's
-  # ai/optimize/_dep-graph.json into projects that have neither a diagram nor that pack —
-  # where its only possible action was to halt. Now gated on the surface it actually serves.
-  triggers:
-    grep_evidence: "```mermaid|C4Context|C4Container|C4Component|@startuml|structurizr|\\.puml\\b|\\.dot\\b|flowchart (LR|TD|TB)|graph (LR|TD|TB)"
-    OR_codebase_section: "the repo commits an architecture diagram (mermaid / C4 / PlantUML / Graphviz) in its docs, OR code-quality's architectural-diagnosis is installed and emits ai/optimize/_dep-graph.json"
-  fallback: skills/diagram-sync/SKILL.md   # source-as-fallback
-
 - name: docstring-coverage
   kind: skill
   triggers: { always: true }   # DD-1/2/3; an app with no public package prints N/A (no public package) and advisory rows only (precedents § 23)

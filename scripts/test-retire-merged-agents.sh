@@ -17,6 +17,9 @@
 #   planned        an agent whose merge is only `planned` (endpoint-tester, a W3 specialist) is untouched
 # The cases use entries whose status is stable while other clusters merge (domain lenses, the
 # test-engineer twin, a W3 specialist); a fixture whose status changed fails an assertion rather than passing silently.
+#   skills         an unedited folder (SKILL.md with the installer's link rewriting, script included) and an
+#                  unedited old flat file are moved to .claude/backups/retired-skills/ behind a stub that
+#                  names the page; an edited one is kept and reported; a live skill is untouched
 #   idempotent     a second run changes no byte and no mtime, appends no duplicate note, and never
 #                  reports its own stub as EDITED
 # Exit: 0 all pass · 1 a case failed.
@@ -57,6 +60,19 @@ stage test-engineer templates/packs/testing/agents/test-engineer.md
 stage endpoint-tester templates/packs/backend/agents/endpoint-tester.md
 mkdir -p "$W/live/.claude/agents"; cp "$REPO/templates/packs/delivery/agents/test-engineer.md" "$W/live/.claude/agents/"
 
+# ---- skills merged into another page: byte-exact copies from the commits that shipped them ----
+S="$P/.claude/skills"; NS=navigation-speed; mkdir -p "$S/$NS/scripts" "$S/alert-audit" "$S/diagram-sync" "$S/routing-scan"
+last() { git -C "$REPO" log -1 --format=%H --diff-filter=AMR -- "$1"; }
+ship() { git -C "$REPO" show "$(last "$1"):$1" > "$2"; }     # $1 = pack path, $2 = installed path
+ship "templates/packs/frontend/skills/$NS/SKILL.md" "$S/$NS/SKILL.md"
+ship "templates/packs/frontend/skills/$NS/scripts/$NS.sh" "$S/$NS/scripts/$NS.sh"
+ship templates/packs/observability/skills/alert-audit/SKILL.md "$W/alert-audit.src"
+sed 's#](../../../../snippets/#](../../templates/snippets/#g' "$W/alert-audit.src" > "$S/alert-audit/SKILL.md"
+ship templates/packs/performance/skills/memory-leak-hunt.md "$S/memory-leak-hunt.md"
+ship templates/packs/documentation/skills/diagram-sync/SKILL.md "$S/diagram-sync/SKILL.md"
+printf '\nOur diagrams live in docs/c4.\n' >> "$S/diagram-sync/SKILL.md"
+cp "$REPO/templates/packs/frontend/skills/routing-scan/SKILL.md" "$S/routing-scan/SKILL.md"
+
 snap() { ( cd "$1" && find . -type f -print0 | sort -z | xargs -0 ls -lT 2>/dev/null || find . -type f -exec ls -l --time-style=full-iso {} + ) | sed 's/^[^ ]* *[^ ]* *//' ; }
 
 # ---- dry run writes nothing ----
@@ -91,6 +107,21 @@ ok "$(git hash-object "$A/endpoint-tester.md")" "$(blob templates/packs/backend/
 V="$P/.claude/_command-variants.md"
 ok "$(grep -c 'payment-reviewer' "$V")" 1 "rename recorded once in _command-variants.md"
 ok "$(grep -c 'webhook-reviewer' "$V")" 1 "edited copy recorded once in _command-variants.md"
+
+# skills
+K="$P/.claude/backups/retired-skills"
+ok "$(cmp -s "$W/alert-audit.src" "$S/alert-audit/SKILL.md" && echo same || echo differs)" differs "alert-audit: the staged copy carried installer-rewritten links"
+for k in navigation-speed alert-audit memory-leak-hunt; do
+  ok "$(grep -c 'refract:retired-stub' "$S/$k/SKILL.md" 2>/dev/null)" 1 "$k: unedited skill replaced by a stub"
+  ok "$(grep -c "$k" "$P/.claude/_command-variants.md")" 1 "$k: rename recorded once"
+done
+ok "$([ -f "$K/$NS/scripts/$NS.sh" ] && echo moved || echo missing)" moved "the skill's script moved with it"
+ok "$([ -e "$S/navigation-speed/scripts" ] && echo present || echo absent)" absent "the stub ships no script"
+ok "$([ -f "$K/memory-leak-hunt.md" ] && [ ! -e "$S/memory-leak-hunt.md" ] && echo moved || echo missing)" moved "an old flat skill file is retired too"
+ok "$(grep -c '`routing-scan`' "$S/navigation-speed/SKILL.md" | awk '{print ($1>0)}')" 1 "the stub names the skill that holds the content"
+ok "$(grep -c 'Our diagrams live' "$S/diagram-sync/SKILL.md")" 1 "an edited skill is kept"
+ok "$(printf '%s' "$out" | grep -c 'EDITED retired skill diagram-sync: its content now lives in `doc-drift-scan`')" 1 "an edited skill is reported with its new page"
+ok "$(cmp -s "$S/routing-scan/SKILL.md" "$REPO/templates/packs/frontend/skills/routing-scan/SKILL.md" && echo same || echo changed)" same "a live skill is untouched"
 
 # ---- live copy of a still-shipped name is not touched ----
 rc=0; out2="$(bash "$RM" "$W/live" --apply 2>&1)" || rc=$?

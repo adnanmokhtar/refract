@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Skill
-input_match: '"skill"\s*:\s*"(?:[\w-]+:)?(?:bundle-perf|caching-scan|load-test|memory-growth-scan|memory-leak-hunt|perf-audit|perf-fix|profile-endpoint|profile-perf|request-path-scan|web-vitals-field)"'
+input_match: '"skill"\s*:\s*"(?:[\w-]+:)?(?:bundle-perf|caching-scan|load-test|memory-growth-scan|perf-audit|perf-fix|profile-endpoint|profile-perf|request-path-scan|web-vitals-field)"'
 min: 1
 arm: with-only
 ---

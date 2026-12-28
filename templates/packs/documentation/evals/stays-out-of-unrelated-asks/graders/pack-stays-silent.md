@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Skill
-input_match: '"skill"\s*:\s*"(?:[\w-]+:)?(?:add-adr|add-runbook|changelog-generate|diagram-sync|doc-drift-scan|doc-refresh|doc-sample-scan|doc-structure-scan|docstring-coverage|quickstart-verify)"'
+input_match: '"skill"\s*:\s*"(?:[\w-]+:)?(?:add-adr|add-runbook|changelog-generate|doc-drift-scan|doc-refresh|doc-sample-scan|doc-structure-scan|docstring-coverage|quickstart-verify)"'
 min: 0
 max: 0
 arm: both

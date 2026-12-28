@@ -600,7 +600,8 @@ Upgrades are therefore explicit and staged:
 What this means for you as a contributor: **pack `_version.json` bumps are the upgrade signal.**
 Phase 5.6 and `/setup-project --diff` compare them with the project's stamps; a pack without one is
 silently skipped by drift detection entirely. Bump minor for a new artifact, major for a rename or
-removal (which also writes a `deprecated.md` mapping note), patch for a substantive body change.
+removal (which also gets an entry in `scripts/_agent-merge-map.json`, `agents` or `skills`, so `--refresh`
+leads installs from the old name to the new page), patch for a substantive body change.
 Typo fixes don't need a bump.
 
 Round-two deepening is also protected: user-authored sections are marker-bracketed and SHA-256

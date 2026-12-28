@@ -17,7 +17,7 @@ Shape: `.claude/templates/snippets/contract-block.md`.
 role: writer
 inputs:
   required: [scope]             # a service, the company, a quarter, or an incident to write up
-  reads:    [ai/runtime/slos.md, ai/patterns/slo.md, slo-audit, alert-audit and slo-rule-scan rows, postmortems, the incident timeline, the paging export]
+  reads:    [ai/runtime/slos.md, ai/patterns/slo.md, slo-audit, alert-rule-lint (§10 to §14) and slo-rule-scan rows, postmortems, the incident timeline, the paging export]
 output:
   returns:  the '## Output' SRE review
   writes:   [ai/reliability/**]   # postmortems/<date>-<slug>.md, error-budget-policy.md, the quarterly review

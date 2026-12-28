@@ -13,7 +13,7 @@
 #          skills   templates/packs/*/skills/*/SKILL.md (+ the baselines' skills)
 #          lenses   templates/packs/*/lenses/*.md, templates/domains/*/lenses/*.md
 #          builtins scripts/_harness-builtins.txt
-#          retired  _agent-merge-map.json entries with status `merged` whose name no live agent carries
+#          retired  _agent-merge-map.json entries (`agents`, `skills`) with status `merged` whose name no live agent or skill carries
 # CORPUS   templates/, commands/, docs/, README.md, CONTRIBUTING.md, skills.sh.json — minus every
 #          CHANGELOG.md and the merge map itself (history is allowed to name the past). Fenced code
 #          blocks are read too: a dispatch written in a code block is still a dispatch.
@@ -23,7 +23,7 @@
 #   D1 dangling   an `@name` that looks like an agent (a catalog agent, a retired one, or a name ending
 #                 -reviewer|-auditor|-architect|-engineer|-designer|-analyst|-critic|-investigator|-writer)
 #                 that no catalog agent carries; a `lenses/<x>.md` path no lens file carries
-#   D2 retired    ANY word-boundary mention of a retired agent name — `@x`, `x`, `pack/agents/x`
+#   D2 retired    ANY word-boundary mention of a retired agent or skill name — `@x`, `x`, `pack/agents/x`
 #   D3 unguarded  `@x` from pack A to an agent that ships only in pack B, B not always-on (delivery,
 #                 repo-baseline, security, code-quality, business, learning, documentation, testing),
 #                 with no guard in the same paragraph or table row: "installed", "UNROUTED",
@@ -71,7 +71,7 @@ if [ "$MODE" = selftest ]; then
   printf -- '---\nname: y-reviewer\ndescription: d\n---\n' > "$TD/templates/packs/bb/agents/y-reviewer.md"
   printf 'lens\n' > "$TD/templates/packs/aa/lenses/l1.md"; printf 'lens\n' > "$TD/templates/domains/dd/lenses/dd-review.md"
   printf '{"reviewer":"x-reviewer","lens":"lenses/dd-review.md"}\n' > "$TD/templates/domains/dd/_version.json"
-  printf '{"version":1,"agents":[{"old_name":"gone-auditor","old_path":"templates/packs/aa/agents/gone-auditor.md","to":"x-reviewer","lens":"templates/packs/aa/lenses/l1.md","status":"merged"}]}\n' > "$TD/scripts/_agent-merge-map.json"
+  printf '{"version":1,"agents":[{"old_name":"gone-auditor","old_path":"templates/packs/aa/agents/gone-auditor.md","to":"x-reviewer","lens":"templates/packs/aa/lenses/l1.md","status":"merged"}],"skills":[{"old_name":"gone-scan","to":"x-scan","status":"merged"}]}\n' > "$TD/scripts/_agent-merge-map.json"
   : > "$TD/scripts/_harness-builtins.txt"
   printf 'D1 0\nD2 0\nD3 0\nD4 9\nD5 0\n' > "$TD/scripts/_dispatch-graph-baseline.txt"
   clean() { printf -- '---\nname: c\ndescription: d\n---\nDispatch `@x-reviewer` with `.claude/lenses/l1.md`.\n' > "$TD/templates/packs/aa/commands/c.md"; }
@@ -84,6 +84,7 @@ if [ "$MODE" = selftest ]; then
   clean; echo 'Then `@nobody-reviewer` grades it.' >> "$TD/templates/packs/aa/commands/c.md"; expect 1 "D1: a dangling @agent fails"
   clean; echo 'Read `.claude/lenses/missing.md`.' >> "$TD/templates/packs/aa/commands/c.md"; expect 1 "D1: a dangling lens path fails"
   clean; echo 'Still dispatches `gone-auditor`.' >> "$TD/templates/packs/aa/commands/c.md"; expect 1 "D2: a retired agent named anywhere fails"
+  clean; echo 'Run `gone-scan` first.' >> "$TD/templates/packs/aa/commands/c.md"; expect 1 "D2: a retired skill named anywhere fails"
   clean; echo 'Dispatch @y-reviewer over ai/x.md.' >> "$TD/templates/packs/aa/commands/c.md"; expect 1 "D3: an unguarded cross-pack @agent fails"
   clean; echo 'Dispatch @y-reviewer over ai/x.md (when the bb pack is installed).' >> "$TD/templates/packs/aa/commands/c.md"; expect 0 "D3: the guarded form passes"
   clean; printf 'lens\n' > "$TD/templates/packs/aa/lenses/l2.md"; expect 1 "D5: a lens no agent's block names fails"; rm "$TD/templates/packs/aa/lenses/l2.md"
@@ -161,7 +162,9 @@ corpus = sorted(c for c in corpus if c != "scripts/_agent-merge-map.json")
 hits = collections.defaultdict(list)       # check -> [(src, line, target, note)]
 AT = re.compile(r"(?<![\w.@/-])@([a-z][a-z0-9]*(?:-[a-z0-9]+)+)\b(?![-\w])")
 LENS = re.compile(r"lenses/([A-Za-z0-9_.-]+\.md)")
-RET = re.compile(r"(?<![\w-])(" + "|".join(re.escape(r) for r in retired) + r")(?![\w-])") if retired else None
+gone = retired + sorted(set(e["old_name"] for e in mm.get("skills", [])
+                            if e.get("status") == "merged" and e["old_name"] not in skills | commands))
+RET = re.compile(r"(?<![\w-])(" + "|".join(re.escape(r) for r in gone) + r")(?![\w-])") if gone else None
 GUARD_GENERIC = re.compile(r"installed|UNROUTED|not installed", re.I)
 PATHISH = re.compile(r"(ai/|\.claude/|[\w.-]+/[\w./{}*-]+\.(md|json|ya?ml)|\.schema\.json|\{run_id\})")
 
@@ -187,7 +190,7 @@ for src in corpus:
     for i, line in enumerate(lines):
         if RET:
             for m in RET.finditer(line):
-                hits["D2"].append((src, i + 1, m.group(1), "retired agent named"))
+                hits["D2"].append((src, i + 1, m.group(1), "retired agent or skill named"))
         if illustrative: continue                             # adapter docs: example personas, D2 only
         for m in AT.finditer(line):
             name = m.group(1)

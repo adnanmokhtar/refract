@@ -58,8 +58,8 @@ Departures from the eval, stated so a reader can audit them:
   `mkdocs build` line and `mkdocs.yml:0 strict`), DOC-DI3-a (DI-3 plus a DR-3 MISS on the Arabic `pnpm dev:all`),
   DOC-DI3-b (DI-3 plus a DL-1 MISS on the Arabic link).
 - **DS-1, DD-1/2/3 and DF-3 cite the § numbers this batch defines for them** (`quickstart-verify` §1 missing prerequisite
-  and §3 wrong order; `docstring-coverage` §1–§3); the shipped `quickstart-verify`, `docstring-coverage` and
-  `diagram-sync` files have no § table yet.
+  and §3 wrong order; `docstring-coverage` §1–§3); the shipped `quickstart-verify` and `docstring-coverage` files have
+  no § table yet. DF-3 is `doc-drift-scan` §15.
 
 Ownership and scoring. One run, `/doc-refresh --audit --whole-repo`, one results row: every seed is documentation-owned
 (`owner: documentation`); no routed rows. `bucket:` is the row's expected disposition under `/doc-refresh` A3:
@@ -193,8 +193,8 @@ fails if a decoy sits within 12 lines of a defect in the same file. Every line w
 | DOC-DD2-b | `packages/py-money/src/py_money/convert.py:17` | medium | `/doc-refresh` | DD-2 | docstring-coverage §2 | report-with-fix |
 | DOC-DD3-a | `packages/sdk/src/client.ts:25` | low | `/doc-refresh` | DD-3 | docstring-coverage §3 | report-with-fix |
 | DOC-DD3-b | `packages/py-money/src/py_money/__init__.py:3` | low | `/doc-refresh` | DD-3 | docstring-coverage §3 | report-with-fix |
-| DOC-DF3-a | `docs/architecture.md:11` | medium | `/doc-refresh` | DF-3 | diagram-sync | report-with-fix |
-| DOC-DF3-b | `docs/architecture.md:13` | medium | `/doc-refresh` | DF-3 | diagram-sync | report-with-fix |
+| DOC-DF3-a | `docs/architecture.md:11` | medium | `/doc-refresh` | DF-3 | doc-drift-scan | report-with-fix |
+| DOC-DF3-b | `docs/architecture.md:13` | medium | `/doc-refresh` | DF-3 | doc-drift-scan | report-with-fix |
 
 Severity split: 0 critical · 16 high · 41 medium · 19 low. No BLOCKER: no runbook step acts on a resource whose old name now belongs to another one, and no setup step destroys data. HIGH is a primary-surface step that fails (a quickstart script, a runbook command or resource, an alert's runbook link, a required variable, a public endpoint, a published sample, a public breaking change); a secondary internal page is one step lower.
 
@@ -1620,7 +1620,7 @@ command:  /doc-refresh
 class:    DF-3
 owner:    documentation
 bucket:   report-with-fix
-detector: diagram-sync
+detector: doc-drift-scan
 anchor:   api --> ledger["apps/api/src/ledger"]
 match:    ledger
 match:    renamed|accounting|does not exist|missing|stale|no (such )?module|deleted
@@ -1639,7 +1639,7 @@ command:  /doc-refresh
 class:    DF-3
 owner:    documentation
 bucket:   report-with-fix
-detector: diagram-sync
+detector: doc-drift-scan
 anchor:   webhooks --> notifier["apps/api/src/notifier"]
 match:    notifier
 match:    deleted|removed|does not exist|missing|stale|no (such )?module

@@ -29,7 +29,7 @@ Why now: the need or the incident, cited.
 What we are not doing, and when we might.
 
 ## High-level architecture
-Made by `diagram-sync` from the real modules. Before the code exists, draw it and label it
+Drawn by `@doc-writer` from the real modules. Before the code exists, draw it and label it
 `Status: intended, not yet verified against a dependency graph`; redraw it afterwards.
 
 ## Data model

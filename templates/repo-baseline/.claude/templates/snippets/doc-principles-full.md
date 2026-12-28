@@ -46,7 +46,7 @@ Each is a doc whose truth is checkable by running something. Reading it is not t
 | Doc surface | Proven by | Run (skill, when installed) |
 |---|---|---|
 | Setup / getting-started | executing every step in a CLEAN env — a warm-machine pass certifies broken docs | `quickstart-verify` (reports time-to-first-green) |
-| Architecture diagram | diffing it against the real module/import graph — a box naming a deleted module misleads with the authority of a picture | `diagram-sync` |
+| Architecture diagram | diffing it against the real module/import graph — a box naming a deleted module misleads with the authority of a picture | `doc-drift-scan` §15 |
 | Public-API docstrings | measuring coverage on the PUBLIC surface against the project's OWN linter convention; a re-spelt signature is a zero-information gap that green-lights the count | `docstring-coverage` |
 | Release notes | deriving them from categorized commit/PR history, breaking-first with before → after, semver bump COMPUTED from the change types | `changelog-generate` (an unclassifiable commit is a reportable gap, not a silent drop) |
 | Every other claim (paths, scripts, flags, env, endpoints, links, ADRs, samples) | resolving it against its oracle | `/doc-refresh --audit` |

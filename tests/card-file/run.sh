@@ -264,6 +264,7 @@ reads() { git -C "$R" switch -qc "fix/plain-$1" main; mkdir -p "$R/$(dirname "$2
 reads line src/label.ts 3 "Read as line, nothing sensitive" "three lines of one file are a line"
 reads small src/order.ts 40 "^- code-reviewer: .*src/order.ts" "a small change in plain words has its reader"
 reads money src/wallet/balance.ts 3 "^- domain-model-auditor" "a wallet's file is money at any size"
+reads tool .claude/skills/pricing-scan/scripts/scan.ts 40 "Read as small, nothing sensitive" "a tool's own folder is nobody's money"
 reads schema db/migrations/2.ts 40 "^- schema-reviewer" "a migration is a change of the schema"
 git -C "$R" switch -qc fix/plain-wide main; for i in 1 2 3 4 5 6 7 8 9 10 11; do echo x > "$R/src/part$i.ts"; done
 if team_of | grep -q "Read as medium"; then ok; else bad "what is not committed counts in the size"; fi

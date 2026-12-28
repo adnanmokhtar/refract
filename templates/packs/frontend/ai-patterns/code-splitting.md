@@ -18,7 +18,7 @@ pack: frontend
 - **Routes.** Next, Nuxt, SvelteKit, Angular route config: already done; confirm it in the analyzer and add no second mechanism. A plain React or Vue SPA: a dynamic import in the route table.
 - **Components.** Dialog bodies, closed tabs, sections far below, admin tools. The heavy package travels in that chunk.
 - **Whole-library imports.** `import { debounce } from 'lodash'` can bring everything: import the subpath, or turn on the framework's package import option.
-- **Likely next page:** prefetch its chunk (`navigation-speed`). For the one chunk the first click needs: `modulepreload`.
+- **Likely next page:** prefetch its chunk (`routing-scan` N1). For the one chunk the first click needs: `modulepreload`.
 
 ## The complete boundary
 

@@ -14,6 +14,14 @@ second, independent telling of the release that had grown well past a one-line s
 preserved below verbatim and unabridged; `summary` now carries a single line for the current
 version.
 
+## 4.0.0 — 2026-12-28
+
+- Removed: `skills/navigation-speed`. Its prefetch table and classes are `routing-scan` N1 to N8, in `references/between-pages.md`; its script is `scripts/between-pages.sh`.
+  "A page change nobody hears" stays with `a11y-code-scan` §5, where it was already.
+
+Installs that hold the removed name: `/setup-project --refresh` moves an unedited copy to `.claude/backups/retired-skills/` and leaves a redirect for one release;
+an edited copy is kept and reported.
+
 ## 3.0.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

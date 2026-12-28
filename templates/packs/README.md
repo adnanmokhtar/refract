@@ -35,7 +35,7 @@ templates/packs/<pack-name>/
 
 Every pack MUST have a `_version.json`. Bump the version when:
 - A new artifact is added → minor bump.
-- An artifact is renamed or removed → major bump (writes a `deprecated.md` mapping note).
+- An artifact is renamed or removed → major bump (and an entry in `scripts/_agent-merge-map.json`, so `--refresh` leads installs to the new page).
 - An artifact's body changes substantively (not just typo fixes) → patch bump.
 
 Phase 5.6 of `/setup-project` and its `--diff` flag compare it with the version stamped in the project. Without a version stamp, drift detection silently skips that pack.

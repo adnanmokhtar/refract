@@ -135,7 +135,7 @@
       "fallback": "routing-scan's own report, verified by the verifier",
       "pack": "frontend",
       "target": "code-reviewer (frontend lens)",
-      "note": "navigation-speed keeps hard reloads and scroll restoration; a11y-code-scan keeps route-change focus"
+      "note": "hard reloads, prefetch, back button and scroll restoration are its N1–N7; a11y-code-scan keeps route-change focus"
     },
     "i18n-completeness": {
       "detector": "frontend/skills/i18n-scan (+ catalog-parity.py)",
@@ -322,10 +322,10 @@
       "detector": "observability/skills/alert-rule-lint §1–§7 (rule-inventory.py)",
       "owner": "observability/agents/observability-reviewer",
       "fixer": "/obs-fix",
-      "fallback": "alert-rule-lint's own report; behaviour (dead, noisy, flapping) → observability/skills/alert-audit, NO-DATA without fire history",
+      "fallback": "alert-rule-lint's own report; behaviour (dead, noisy, flapping) → its §10–§14, NO-DATA without fire history",
       "pack": "observability",
       "target": "observability-reviewer",
-      "note": "alert-audit keeps the behavioural half and consumes alert-rule-lint's rows; PrometheusRule schema → infrastructure; a neutered CI rules gate → devops"
+      "note": "§10–§14 are the behavioural half, read from the paging history; PrometheusRule schema → infrastructure; a neutered CI rules gate → devops"
     },
     "obs-routing": {
       "detector": "observability/skills/alert-rule-lint §8–§9",
@@ -1039,7 +1039,7 @@
       "note": "DI-1 translated page missing for a declared locale, DI-2 translation stale, DI-3 translation diverges (commands, code, links). UI string catalogs are frontend i18n-scan"
     },
     "doc-hygiene": {
-      "detector": "documentation/skills/doc-structure-scan §13–§14 (DF-1, DF-2) · documentation/skills/diagram-sync (DF-3)",
+      "detector": "documentation/skills/doc-structure-scan §13–§14 (DF-1, DF-2) · documentation/skills/doc-drift-scan §15 (DF-3)",
       "owner": "documentation /doc-refresh --audit; @verifier (repo-baseline) mode refute on every BLOCKER and HIGH it keeps",
       "fixer": "/doc-refresh --from-audit (docs only, failing first: the recheck fails, the doc is edited, the recheck and the whole class pass; a doc that IS the contract is never edited to bless the code — STOP and route)",
       "fallback": "the detector's own rows, tagged self-verified and Unconfirmed until refuted, when /doc-refresh --audit does not run",

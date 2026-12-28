@@ -385,7 +385,8 @@ def guess(top, base, names):
     lines = sum(int(a) + int(d) for a, d, n in counts if n in code and a != "-")
     new = any(n in code for n in lines_of(top, "ls-files", "--others", "--exclude-standard"))
     size = "line" if len(code) < 2 and lines <= 10 and not new else "small" if len(code) < 10 else "medium" if len(code) <= 40 else "large"
-    return size, [kind for kind, pattern in KIND_FILES.items() if any(re.search(pattern, n, re.I) for n in code)]
+    product = [n for n in code if not n.startswith(".")]  # a tool's own folder (.claude, .github) moves nobody's money
+    return size, [kind for kind, pattern in KIND_FILES.items() if any(re.search(pattern, n, re.I) for n in product)]
 
 
 def installed(top, agent):

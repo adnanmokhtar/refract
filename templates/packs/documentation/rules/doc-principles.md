@@ -30,4 +30,4 @@ applies-to: documentation-track
 
 ## Four docs that must be PROVEN
 
-Setup steps, architecture diagrams, public docstrings and release notes are run or compared, not read: `quickstart-verify`, `diagram-sync`, `docstring-coverage`, `changelog-generate`; other claims, `/doc-refresh --audit`. How, and the CI gates: `.claude/templates/snippets/doc-principles-full.md`.
+Setup steps, architecture diagrams, public docstrings and release notes are run or compared, not read: `quickstart-verify`, `doc-drift-scan`, `docstring-coverage`, `changelog-generate`; other claims, `/doc-refresh --audit`. How, and the CI gates: `.claude/templates/snippets/doc-principles-full.md`.

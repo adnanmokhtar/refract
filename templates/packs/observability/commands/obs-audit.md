@@ -91,7 +91,7 @@ database, a masked CI step. Report each in one line, named with its owner (secur
 
 HIGH: a payment, sign-in or consumer failure with no usable signal; a page that never fires or reaches nobody; an endless label; a broken trace across services; an SLI that measures
 the wrong thing. MEDIUM: the signal exists and misleads. LOW: cost, naming, a dead metric. How often an alert fires, whether an SLO is met, and live series counts are
-`NO-DATA(<source>)` without `--live`, never a guess. With it, `alert-audit` and `slo-audit --no-write` answer.
+`NO-DATA(<source>)` without `--live`, never guessed. With it, `alert-rule-lint` §10–§14 and `slo-audit --no-write` answer.
 
 ## Answer
 

@@ -71,7 +71,7 @@ Put every line of a group to every file of that kind. List doubts before judging
 - Loading, empty, error, forbidden: each shown, with a way out? An error drawn as empty?
 - A submit pressed twice; a destructive action with no confirm or undo; typed text lost on leaving?
 
-**Build, head, styles, assets** (`bundle-analyze`, `critical-path-scan`, `lcp-audit`, `image-optimization`, `font-optimization`, `streaming-ssr`, `navigation-speed`, `seo-audit`)
+**Build, head, styles, assets** (`bundle-analyze`, `critical-path-scan`, `lcp-audit`, `image-optimization`, `font-optimization`, `streaming-ssr`, `routing-scan` N1 to N8, `seo-audit`)
 - **A mock, fixture, devtools or test package in a shipped file:** a static import ships whatever `if` guards its use. Safe: `import()` inside a literal development check.
 - A whole library for one function; a heavy part loaded before it is needed; one library twice?
 - A blocking script, stylesheet or `@import` in the head? A third-party script with no loading strategy (`async`, `defer`, `next/script`)?

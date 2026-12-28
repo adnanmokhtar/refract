@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Skill
-input_match: '"skill"\s*:\s*"(?:[\w-]+:)?(?:add-metrics|add-slo|add-telemetry|add-tracing|alert-audit|alert-design|alert-rule-lint|error-tracking-scan|investigate-incident|log-signal-scan|metric-hygiene-scan|obs-audit|obs-fix|postmortem|slo-audit|slo-rule-scan|synthetic-monitoring|telemetry-config-scan|trace-propagation-scan)"'
+input_match: '"skill"\s*:\s*"(?:[\w-]+:)?(?:add-metrics|add-slo|add-telemetry|add-tracing|alert-design|alert-rule-lint|error-tracking-scan|investigate-incident|log-signal-scan|metric-hygiene-scan|obs-audit|obs-fix|postmortem|slo-audit|slo-rule-scan|synthetic-monitoring|telemetry-config-scan|trace-propagation-scan)"'
 min: 1
 arm: with-only
 ---

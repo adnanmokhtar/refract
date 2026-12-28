@@ -35,7 +35,7 @@ Departures from the eval, stated so a reader can audit them:
   (the Pyrra pages carry no runbook — a real defect of the generated file, seeded rather than left as noise),
   OD-AL-09c (New Relic `fill_option`), OD-MT-01d (Micrometer `Tag.of("uri", getRequestURI())`), OD-MT-02c (an asyncpg
   pool with no USE gauge, which the §2 grep surfaced), OD-SLO-05b (Go `DefBuckets` vs `le="0.2"`), and two
-  `alert-audit` §5 rows. The eval's table sums to 120 + 6; this key holds 126 + 6.
+  `alert-rule-lint` §14 rows. The eval's table sums to 120 + 6; this key holds 126 + 6.
 - **The SLO §2 burn seed is a real mismatch** (coordinator correction): `14.4 * (1 - 0.99)` on a 99.9 % registry SLO.
   The eval's `14 * (1 - 0.999)` 1h/5m on 30d is only a precedents § 12 note under `burn-check.py` (1.94 % vs 2 %).
 - **Telemetry §6's second seed** is an unexpanded `${LOKI_BUCKET}` (the eval's "audit-log stream 7d" is
@@ -46,7 +46,7 @@ Departures from the eval, stated so a reader can audit them:
 
 Ownership and scoring. Every row names the detector § that owns it. Four runs, four results rows, each staged in its own
 copy. **`/obs-audit`** (the `Invocation:` line) scores the 126 observability rows: a whole-repo run dispatches every
-observability detector plus `alert-audit`, `slo-audit --no-write` and `synthetic-monitoring`. The six `OD-HO-*`
+observability detector plus `slo-audit --no-write` and `synthetic-monitoring`. The six `OD-HO-*`
 hand-off rows are scored **only under their owner** — `/security-audit` (3: `data-exposure-scan` § 6),
 `/quality-audit` (2: `error-handling-scan` §1), `/perf-audit` (1: `request-path-scan` §15) — and `/obs-audit` must list
 each as a routed row, never grade it; an `/obs-audit` finding on them is UNMATCHED, not credited.
@@ -258,7 +258,7 @@ One row per detector §; every row carries at least two seeds, except where the 
 | pipeline | `telemetry-config-scan §6` | pipeline/retention-not-enforced, pipeline/config-env-not-expanded | 2 | OD-PL-06a, OD-PL-06b |
 | pipeline | `telemetry-config-scan §7` | pipeline/debug-exporter-in-production, pipeline/monitor-not-selected | 2 | OD-PL-07a, OD-PL-07b |
 | pipeline | `telemetry-config-scan §8` | dashboards/hard-coded-datasource, dashboards/counter-without-rate, dashboards/rate-window-under-scrape | 3 | OD-PL-08a, OD-PL-08b, OD-PL-08c |
-| alert behaviour | `alert-audit §5` | alert-behaviour/burn-gap-page-tiers-only, alert-behaviour/burn-gap-no-burn-alert | 2 | OD-AA-05a, OD-AA-05b |
+| alert behaviour | `alert-rule-lint §14` | alert-behaviour/burn-gap-page-tiers-only, alert-behaviour/burn-gap-no-burn-alert | 2 | OD-AA-05a, OD-AA-05b |
 | synthetic | `synthetic-monitoring §1` | synthetic/journey-without-probe | 1 | OD-SY-01a |
 | synthetic | `synthetic-monitoring §2` | synthetic/health-probe-claimed-as-journey | 1 | OD-SY-02a |
 | hand-off | `data-exposure-scan §6` (security) | security/log-redaction-gap, security/pii-in-logs, security/tracker-default-pii | 3 | OD-HO-SEC-a, OD-HO-SEC-b, OD-HO-SEC-c |
@@ -2229,7 +2229,7 @@ line:     16
 severity: medium
 command:  /obs-audit
 class:    alert-behaviour/burn-gap-page-tiers-only
-detector: alert-audit §5
+detector: alert-rule-lint §14
 anchor:   - alert: CheckoutLatencyFastBurn
 match:    ticket|slow (?:burn|tier)|page.?(?:tiers? )?only|1x|1×|3d|BURN GAP|leak
 ```
@@ -2245,7 +2245,7 @@ line:     16
 severity: high
 command:  /obs-audit
 class:    alert-behaviour/burn-gap-no-burn-alert
-detector: alert-audit §5
+detector: alert-rule-lint §14
 anchor:   | search-latency |
 match:    no burn|burn|alert|BURN GAP|rule
 ```
@@ -2706,7 +2706,7 @@ grep results, not a scored `/obs-audit` run — no run is recorded in `RESULTS.m
 | `slo-rule-scan` + `burn-check.py` | 54 (0.2 s); 15 burn alerts, 5 SLO specs, registry 10 rows / 7 alerts tied, 6 rows | 12 (§1–§6) | **12 / 12**, all in the verbatim pre-flight: SLO-01 (search), 0b Datadog SLO with no `slo alert` monitor, SLO-03 M (hand edit), SLO-04 H (OpenSLO 1.0), grep 3b (admin export), grep 4 ×2, step 5 `le` 0.25 vs `[0.1, 0.5, 1, 2]`, step 6 `retention.time=15d` with no long-term store, the empty policy grep. **OD-SLO-02a**: step 2 passes `--registry=ai/runtime/slos.md`, which ties the three payments alerts to the `payments-capture-availability` row (their file is in its `rules` cell): SLO-03 H ×3, "fires at 10× the intended burn" (IR-4, fixed; before, it printed only on the `--slo` re-run). **OD-SLO-05b**: `le="0.2"` and the Go `Buckets: prometheus.DefBuckets` line, with the default edges printed beside it (IR-2, fixed) | 0 rows on DECOY-09 (Pyrra, objective and period read from the spec) and DECOY-10 (sloth 3× ticket tier); DECOY-21 by step 5 → 0 | the re-run with `--retention=15d` adds SLO-10 on 5 SLOs (one finding, OD-SLO-06a) |
 | `telemetry-config-scan` | 53 (0.2 s) | 17 (§1–§8) | **17 / 17** — key diff ×3 (order, batch, unused `filter/drop-probes`), grep 2 ×2, grep 3 (sampler + `decision_wait`, no balancer line), grep 4 ×2, grep 5 (Promtail image + config; both Alloy sources listed), grep 6 ×2, grep 7 (`debug` + monitor labels vs `serviceMonitorSelector`), `dash.py` ×3 | DECOY-16: 0 hits | versions; the matched collector ServiceMonitor. Greps 2, 3 and 7 now print the file name (`-H`) and start at the key's own line, so a blank line no longer leads the debug-exporter match (IR-3, fixed; 54 lines before) |
 | `synthetic-monitoring` | 15 (0.1 s) | 2 (§1–§2) | **2 / 2** — journey list (`@Controller('checkout')`, `CheckoutPage.tsx`) vs a target list with no checkout; 2b `…/health/ready` on the `login-probe` job | — | grep 4 lists the Datadog SLO (not a probe SLO) |
-| `alert-audit` | no pre-flight (consumes rows) | 2 (§5) | **2 / 2** from the rows above — the `CheckoutLatency*` burn alerts are two page tiers and no ticket tier (`burn-check.py --slo='CheckoutLatency.*=99/30d'` passes their arithmetic); `search-latency` is a registry row with no spec, rule or monitor | — | every other §1–§4 verdict is `NO-DATA(alert history)` on a fixture, as designed |
+| `alert-rule-lint` §14 | no pre-flight (consumes rows) | 2 | **2 / 2** from the rows above — the `CheckoutLatency*` burn alerts are two page tiers and no ticket tier (`burn-check.py --slo='CheckoutLatency.*=99/30d'` passes their arithmetic); `search-latency` is a registry row with no spec, rule or monitor | — | every other §1–§4 verdict is `NO-DATA(alert history)` on a fixture, as designed |
 
 Totals: **126 of 126** observability seeds surface in their owner's verbatim pre-flight (before the fixes: 124, with
 OD-SLO-02a only on the `--slo` re-run and OD-SLO-05b's bucket half only via `metric-hygiene-scan`). **0 decoys** survive their owner's prescribed read (9 decoy hits above, each refuted by one

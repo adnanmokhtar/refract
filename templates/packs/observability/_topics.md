@@ -105,11 +105,6 @@ so `always` is safe: a repo with no logger, metrics or tracer needs the pack mos
   triggers: { always: true }
   fallback: commands/add-telemetry.md
 
-- name: alert-audit
-  kind: skill
-  triggers: { metrics_lib_detected: true }
-  fallback: skills/alert-audit/SKILL.md
-
 - name: log-signal-scan
   kind: skill
   triggers:

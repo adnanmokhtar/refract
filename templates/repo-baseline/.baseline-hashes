@@ -365,6 +365,7 @@
 .claude/scripts/card-file.py  a6eadc06558ea24d8686ba02dc24778c5494c6704308eb7f95793d0b0c90422b
 .claude/scripts/card-file.py  cc89869e0dea92e6054f5594c2ec8d75a74a9b13a672da3c49b478df4f40fe9b
 .claude/scripts/card-file.py  ee6d981e0d1007bafc55c455455ee50c5a354addb16e3775f64921f7ce2f14bb
+.claude/scripts/card-file.py  f28aba1d838eebac2c37d6f20d9f079f63c5ac85f89a750f0ffff28d78c189fe
 .claude/scripts/card-sessions.py  00674ad821e6ed5fb82b7f30a7c01feffc7bd6865453f1b08a9937aed2f73dc3
 .claude/scripts/card-sessions.py  032dea036571c9e7713f7c9cf9f0f10a2ae5c15824a921463c57859b046d8eeb
 .claude/scripts/card-sessions.py  068acd14c66472953c16d9af7192d56085fc25e846b1b1a72c24b4e0a4cf011a
@@ -577,6 +578,7 @@
 .claude/templates/governance/ownership.json  9bdae13fa9630d000c5313c92750ea4afaede44d0cc8f8337b05e55ab5b52dbe
 .claude/templates/governance/ownership.json  b300ebae78ba7c0f6aea3e93eb901ebc08e3ddcdda047b71c3e29f6ad9b82de6
 .claude/templates/governance/ownership.json  baa13e973741b786b411ac5515e171cacb4c8e9cd2c500cb9166bfda7ad33602
+.claude/templates/governance/ownership.json  c12296a2993cf114f2a0c7623f14913ff7156f1410d4bfcbedcb4742cca66a7c
 .claude/templates/governance/ownership.json  dbb5a626de68dbcd606b2f34190c9f5146faf830b3c1cea37bad75219335c115
 .claude/templates/governance/ownership.json  e46e628cd4f62946ccf9fabd89f711c76c651d3c6ac4aff36fbf5138bb9cea9f
 .claude/templates/governance/precedence.md  184a02692c8b963402d86997f101552d12b8134e24a1c18febec650cee81a9c5
@@ -586,6 +588,7 @@
 .claude/templates/governance/thresholds.json  343f7e02794efcf7a28afe1a324fb8a053a0a576fb9beb7d0d2af06495c619ab
 .claude/templates/governance/thresholds.json  52c499d38b76db6a44f28f886cfbf62a61437aad6550decb327f4b033e099480
 .claude/templates/governance/thresholds.json  68acbd8fa47eb125d7d1f084a116a7df524344322c3d985f202db7a85eaf0316
+.claude/templates/governance/thresholds.json  72b4bd0c5322ec5d889cf733eb3ffa993ed90ede69e7af1b022e97d79b9564a9
 .claude/templates/governance/thresholds.json  75bc615e2293347a37b04414dddfc3df820aefbbde1cd494d2723e94ee0d4bc1
 .claude/templates/governance/thresholds.json  798df9956538e6bbe0028453654bc1f7f394506da8459af47fcf12dea42ecad7
 .claude/templates/governance/thresholds.json  7d67c8afca646aeeaff048089024a6b992570bf4b0671acd1469a4db0f5d37fe
@@ -693,6 +696,7 @@
 .claude/templates/snippets/detector-dispatch.md  d2e646f1713424a875d2f526edfdf6e039fe4d3c7eb1f8992dcd90ed6baec6fb
 .claude/templates/snippets/devops-fix-full.md  dced2e67350efb6ba1265f02fb1324547037eac608851ba240c8222bbf6198d5
 .claude/templates/snippets/doc-principles-full.md  3a3aa4b0dd227ae3c493e2ea0851274d0d44dc7cb5c75239a30056d3dd8f7cb9
+.claude/templates/snippets/doc-principles-full.md  e55b8c115224bb76b5520497c427acb9a48d47a1fb0f5d56194e9bd39e504a04
 .claude/templates/snippets/doc-refresh-full.md  cde93cd04e40a1ee0fe5d71b069bf27a4841e4153dce0597a2d9c9ffd2e4e143
 .claude/templates/snippets/engineering-principles-full.md  ca1aec1b50dfb78419aa69d453291ac7f17c8a4f5eec235aa194946ce117c414
 .claude/templates/snippets/engineering-principles-full.md  cd662a6d0383b47bc740f75c5be1a6c19f1911adab005f37e8d2a23fbec2a5c7
@@ -865,6 +869,7 @@
 .claude/templates/snippets/proof-oracles/design-tokens-motion-charts.md  ea60db8c57323d20979206b7d320ceadfff3b349b09e1d508eeb14499df39397
 .claude/templates/snippets/proof-oracles/dns-tls-network.md  d4c4c09f82836cf3d6207709cb31971d2c3b29a51a298e89c919a76dcca4364f
 .claude/templates/snippets/proof-oracles/docs-claims.md  32e980c93c839986fae5273cf255d07744f8f3bd5eb552002b4fe6ce685ffb9d
+.claude/templates/snippets/proof-oracles/docs-structure-and-samples.md  99b63de854df927e861428cf49fd3235f98a50496e3e8da6970913d257a40d17
 .claude/templates/snippets/proof-oracles/docs-structure-and-samples.md  f68b1b5bcadc41dfdc2f807d9ab58ad2a612f44ccc7cec0814f3d4d41878c204
 .claude/templates/snippets/proof-oracles/dual-write-and-events.md  3646a4bc3380ba493d284a315341d029ac0cf151d8567174a31c8b12fc995eb3
 .claude/templates/snippets/proof-oracles/edge.md  48b8dfb56e24333a8b00e0298673ec033ebbb446aa9b131752beaa224519b734
@@ -907,6 +912,7 @@
 .claude/templates/snippets/proof-oracles/mobile-platform-and-store.md  06db761cb2ceff360a28be0f9bbfbfff492f361b7789311ada11773609c7caef
 .claude/templates/snippets/proof-oracles/performance-async.md  0de2beaec26cd9ee1a9e59d8b345124d1283b152cd4d8977ba2c6cc698056b43
 .claude/templates/snippets/proof-oracles/performance-memory.md  0d4ef5bcd13f24683996381d762e776da8939c644384a8521e0698a151ac3271
+.claude/templates/snippets/proof-oracles/performance-memory.md  4c7c8915e5f5659a07cfe938a3a92ffb41024621478f73fc43d2533704b49fc0
 .claude/templates/snippets/proof-oracles/performance-overload.md  c61cc380636a64688dde00031a427e419825cb60c037274f119aa025d1bb2064
 .claude/templates/snippets/proof-oracles/performance-replicas.md  31a973273fe9b89d23f5dc2b1834715d820d1c0e03d9df2d3a98ab371a2f7b18
 .claude/templates/snippets/proof-oracles/pricing-and-billing.md  561d85a9586ae05f2a2a9ef04ac913073f5d08882291f6a1f93be16201c38348

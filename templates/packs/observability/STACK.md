@@ -49,8 +49,8 @@ may file for that class.
 | Audit logging | **security** (WHAT must be recorded, and for how long) | The pipeline that records it tamper-evidently |
 | Trace coverage as a resilience target | **distributed-systems** | The span mechanics that satisfy it |
 
-Inside the pack, one owner per output: `alert-rule-lint` owns every decidable alert check and
-`alert-audit` only alert behaviour; `slo-rule-scan` owns SLO definitions, `slo-audit` attainment and
+Inside the pack, one owner per output: `alert-rule-lint` owns the alerts, the files (§1 to §9) and
+their behaviour (§10 to §14); `slo-rule-scan` owns SLO definitions, `slo-audit` attainment and
 the single write of `ai/runtime/slos.md` (`/alert-design` proposes rows and dispatches it);
 `@sre-engineer` owns the budget-policy text and postmortems (`ai/reliability/**`);
 `@incident-responder` owns runbook bodies (`ai/runbooks/**`). The class → detector map is

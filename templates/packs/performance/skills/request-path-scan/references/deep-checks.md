@@ -34,4 +34,4 @@ Open one row, for a candidate the page did not settle.
 | §11 | `complexity-scan` (algorithms) grades it; without that pack it is graded here |
 | Migration at start | `deploy-safety-scan` §1 (devops) |
 
-Not installed: grade it here and add `(owner pack not installed)`. Fixes for §1 and §2: `parallelize-independent-ops` (backend), otherwise `/perf-fix`.
+Not installed: grade it here and add `(owner pack not installed)`. Fixes for §1 and §2: `ai/patterns/parallel-io.md` § *Converting a loop* (backend), otherwise `/perf-fix`.

@@ -33,7 +33,7 @@ expect(c - b).toBeLessThan(EPSILON_BYTES);                  // a leak shows c âˆ
 | RSpec | `GC.start; ObjectSpace.each_object(Klass).count` between batches |
 | PHPUnit | per-request PHP-FPM memory resets each request; assert `memory_get_usage()` across N jobs only in long-running workers (queue workers, Octane) |
 
-Anything the test cannot isolate goes to `memory-leak-hunt` (performance pack) for a soak.
+Anything the test cannot isolate goes to `memory-growth-scan` (performance pack), `references/live-hunt.md`, for a soak.
 
 ## Socket and handle count
 

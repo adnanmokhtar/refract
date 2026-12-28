@@ -9,6 +9,14 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 4.0.0 — 2026-12-28
+
+- Removed: `skills/alert-audit`. Its five checks are `alert-rule-lint` §10 to §14, in `references/alert-history.md`, opened only when there is a history to read.
+- Changed: the callers (`/obs-audit`, `/alert-design`, `@sre-engineer`, `STACK.md`) name the sections.
+
+Installs that hold the removed name: `/setup-project --refresh` moves an unedited copy to `.claude/backups/retired-skills/` and leaves a redirect for one release;
+an edited copy is kept and reported.
+
 ## 3.0.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

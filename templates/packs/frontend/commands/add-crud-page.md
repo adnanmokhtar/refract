@@ -58,7 +58,7 @@ Every gap is closed or the run is INCOMPLETE. `technical: decide`: fix once more
 
 ## Phase 4: Validate
 - Lint, typecheck, tests. Sensitive entity: search the new files for its field names; none in an input, column, filter, fixture, log or event.
-- `navigation-speed` on list to detail; `streaming-ssr` when a server list is slow.
+- `routing-scan` N1 to N8 on list to detail; `streaming-ssr` when a server list is slow.
 - Errors reach the project's error tracking as siblings' do; none configured: say so.
 - `ai/modules.md`, one line in `ai/dynamic/changelog.md` and `ai/status.md`. Three entities alike: propose `ai/patterns/crud-page.md`.
 

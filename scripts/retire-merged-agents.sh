@@ -25,6 +25,10 @@
 #       `EDITED retired agent <old>: its knowledge now lives in <lens>; merge your edits there by hand`;
 #     if the name is still shipped → keep it (an owner's edit of the live agent; the merge-matrix
 #     path owns it), say nothing.
+# SKILLS (the map's `skills` list) follow the same rule. The installed copy is .claude/skills/<old>/ or
+# the old flat .claude/skills/<old>.md; it is unedited when EVERY file in it is a known blob, after the
+# installer's own link rewriting is undone. It moves to .claude/backups/retired-skills/ and a stub skill
+# under the old name points to the page that holds its content now; an edited one is kept and reported.
 # Every rename / EDITED line is appended once to .claude/_command-variants.md. A run that has
 # nothing to do writes nothing (no mtime moves).
 #
@@ -44,12 +48,12 @@ T="${1:-}"; APPLY=0
 [ "${2:-}" = "--apply" ] && APPLY=1
 [ -n "$T" ] && [ -d "$T" ] || { echo "usage: retire-merged-agents.sh <target-repo> [--apply]" >&2; exit 2; }
 A="$T/.claude/agents"
-[ -d "$A" ] || exit 0
+[ -d "$A" ] || [ -d "$T/.claude/skills" ] || exit 0
 [ -f "$MAP" ] || { echo "retire-merged-agents: $MAP missing — nothing migrated"; exit 0; }
 command -v python3 >/dev/null 2>&1 || { echo "retire-merged-agents: python3 missing — merged agents NOT migrated (re-run with python3)"; exit 0; }
 
 python3 -I - "$MAP" "$TEMPLATES" "$T" "$APPLY" <<'PY'
-import glob, hashlib, json, os, shutil, sys
+import glob, hashlib, json, os, re, shutil, sys
 
 map_path, templates, target, apply = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1"
 agents_dir = os.path.join(target, ".claude", "agents")
@@ -60,6 +64,12 @@ MARK = "refract:retired-stub"
 
 def blob(path):
     data = open(path, "rb").read()
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def as_shipped(path):
+    """blob id of an installed skill file with the installer's link rewriting undone."""
+    data = re.sub(rb"\]\((?:\.\./)+templates/(snippets|governance)/", rb"](../../../../\1/", open(path, "rb").read())
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
@@ -95,7 +105,16 @@ def stub(old, to, lens):
             % (old, desc, MARK, to, lens or "none", old, to, via, to, " with lens: %s" % lens if lens else "", old))
 
 
-entries = [a for a in json.load(open(map_path, encoding="utf-8"))["agents"] if a.get("status") == "merged"]
+def skill_stub(old, go):
+    desc = "Retired name: use %s instead. Redirect kept for one release." % go
+    return ("---\nname: %s\ndescription: \"%s\"\nkind: skill\nallowed-tools: [Read]\n---\n"
+            "<!-- %s — written by retire-merged-agents.sh; removed next minor -->\n\n"
+            "# %s (retired)\n\nIts content is in %s. Open that page and work from it. The old copy is in\n"
+            "`.claude/backups/retired-skills/`.\n" % (old, desc, MARK, old, go))
+
+
+merge_map = json.load(open(map_path, encoding="utf-8"))
+entries = [a for a in merge_map["agents"] if a.get("status") == "merged"]
 by_name = {}
 for a in entries:
     by_name.setdefault(a["old_name"], []).append(a)
@@ -150,8 +169,47 @@ for name in sorted(by_name):
     print(line)
     note("- " + line)
 
+skills_dir = os.path.join(target, ".claude", "skills")
+skill_backup = os.path.join(target, ".claude", "backups", "retired-skills")
+for s in merge_map.get("skills", []):
+    name, folder = s["old_name"], os.path.join(skills_dir, s["old_name"])
+    flat = folder + ".md"
+    if s.get("status") != "merged" or glob.glob(os.path.join(templates, "packs/*/skills", name, "SKILL.md")):
+        continue                                            # not merged, or another pack ships the name
+    page = "`%s`" % s["to"] if s.get("to_kind") == "skill" else "`ai/patterns/%s.md`" % s["to"]
+    go = "%s, %s" % (page, s["at"])
+    for f in (folder, flat):
+        if not os.path.exists(f):
+            continue
+        files = [f] if f == flat else [os.path.join(d, x) for d, _, fs in os.walk(f) for x in fs]
+        main = f if f == flat else os.path.join(f, "SKILL.md")
+        if os.path.isfile(main) and MARK in open(main, encoding="utf-8", errors="replace").read():
+            continue                                        # our own stub
+        acted += 1
+        if not all({blob(x), as_shipped(x)} & set(s["known_blobs"]) for x in files):
+            line = "EDITED retired skill %s: its content now lives in %s; merge your edits there by hand" % (name, go)
+            print(line)
+            note("- " + line)
+            continue
+        line = "renamed: skill %s → %s" % (name, go)
+        if not apply:
+            print("would retire: " + line)
+            continue
+        os.makedirs(skill_backup, exist_ok=True)
+        dest, n = os.path.join(skill_backup, os.path.basename(f)), 1
+        while os.path.exists(dest):
+            n += 1
+            dest = os.path.join(skill_backup, "%s.%d" % (os.path.basename(f), n))
+        shutil.move(f, dest)
+        if f == folder or not os.path.exists(folder):
+            os.makedirs(folder, exist_ok=True)
+            with open(os.path.join(folder, "SKILL.md"), "w", encoding="utf-8") as fh:
+                fh.write(skill_stub(name, go))
+        print(line)
+        note("- " + line)
+
 if acted == 0:
-    print("retire-merged-agents: no merged agent installed — nothing to migrate")
+    print("retire-merged-agents: no merged agent or skill installed — nothing to migrate")
 elif not apply:
     print("retire-merged-agents: dry run — re-run with --apply to migrate")
 PY

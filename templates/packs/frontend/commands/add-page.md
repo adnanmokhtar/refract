@@ -37,7 +37,7 @@ Every gap is closed or the run is INCOMPLETE. `technical: decide`: fix once more
 ## Phase 4: Validate
 - Lint, typecheck and the new tests pass. Every key exists in every language.
 - `visual-check`: loading, empty, error and full, seen.
-- `navigation-speed`; `lcp-audit` with a main image; `streaming-ssr` with a slow server read; `seo-audit` when public (else `seo: n/a`); `image-optimization` or `font-optimization` when it adds one.
+- `routing-scan` N1 to N8 (moving between pages); `lcp-audit` with a main image; `streaming-ssr` with a slow server read; `seo-audit` when public (else `seo: n/a`); `image-optimization` or `font-optimization` when it adds one.
 - Errors reach the project's error tracking as siblings' do; none configured: say so.
 - `ai/modules.md` for a new area, one line in `ai/dynamic/changelog.md` and `ai/status.md`.
 
