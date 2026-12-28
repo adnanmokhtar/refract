@@ -6,6 +6,11 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Reach is what belongs to the thing being worked on (2026-12-28)
+
+"Every place the record appears" was read as "everyone who sees the record". `study-before-build.md` § 3 now takes a place only when the change is that person's business there, and `code-reviewer`
+reports a change made for a person it does not concern, as it reports a missed place.
+
 ### One page per subject (2026-12-28)
 
 A study of one install found pages that held one subject under two names; each one costs a line of every session's listing, and the reader of the first is not told of
