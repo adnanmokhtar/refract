@@ -37,9 +37,9 @@ allowed-tools: [Read, Grep, Glob, Bash, Edit, Write, Task, Skill]
 4. A last Step of the form `/<command> --resume=<run-id>` is run with the Skill tool after all the others passed. If it cannot run, print it as `Next:`; the plan is not complete until it has run.
 5. Run **`/verify-plan <file>`** (skipped only with `--no-verify`). It writes nothing, so you append its `## Verify run` entry word for word, and un-tick every box it did not report `✓ matched`.
 
-**A halt on the way is reported whole:** what was committed (shas), what is not finished, and the way back (`git revert` over the Plan ID's commits). Tick only what is complete, so the next run resumes.
+**A halt on the way is reported whole:** what was committed (shas), what is not finished, and the way back (`git revert` over the Plan ID's commits); in the output, what never ran says `not run`. Tick only what is complete, so the next run resumes.
 
-After the verdict: fulfilled → offer to move the plan to `.claude/plans/_archive/`. Drifted → keep it, add the printed `## Drift notes` and a line in `ai/dynamic/feedback-learned.md`, suggest planning again. Violated → an entry in `ai/failures/_index.md` (`ai/dynamic/decisions-pending.md` when not proven yet), and halt for the user.
+After the verdict: fulfilled → offer to move the plan to `.claude/plans/_archive/`. Drifted → keep it, add the printed `## Drift notes` and a line in `ai/dynamic/feedback-learned.md`, and suggest planning again, unless the only gap is that no verifier was there: then say that alone. Violated → an entry in `ai/failures/_index.md` (`ai/dynamic/decisions-pending.md` when not proven yet), and halt for the user.
 
 ## Output
 

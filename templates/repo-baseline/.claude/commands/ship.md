@@ -11,16 +11,16 @@ It packages what is already in the tree. It never writes or edits source, not ev
 
 ## The gates
 
-**Ask, and wait for a yes, before each of these: stage, commit, push, open the PR, delete branches.** `--yes` answers them all in advance, for CI or a trusted loop. It never answers a halt:
+**Ask, and wait for a yes, before each of these: stage, commit, push, open the PR, delete branches.** `--yes` answers them all in advance, for CI or a trusted loop. It never answers a halt, and a halt stops the run before anything is staged, with the question for the user:
 
-- **Never staged:** anything `secret-scan.sh` would flag; `.env`, `.env.*`, `*.pem`, `*.key`, `*.crt`, `*.p12`, `*.pfx`, `id_rsa`, `credentials.json`; `node_modules/`, `dist/`, `build/`, `.next/`, `target/`, `__pycache__/`, `.venv/`. One that is really meant (a new `*.crt` fixture) is named by the user, who runs it again.
+- **Never staged:** anything `secret-scan.sh` would flag; `.env`, `.env.*`, `*.pem`, `*.key`, `*.crt`, `*.p12`, `*.pfx`, `id_rsa`, `credentials.json`; `node_modules/`, `dist/`, `build/`, `.next/`, `target/`, `__pycache__/`, `.venv/`; `.claude/HANDOFF.md`. One that is really meant (a new `*.crt` fixture) is named by the user, who runs it again.
 - **A lock file changed and its manifest did not:** usually an accident; ask about it by name.
 - **On a protected branch** (`main`, `master`, `init.defaultBranch`, `CLAUDE_PROTECTED_BRANCHES`): no commit and no push. Offer a new branch, named the project's way, and carry the changes to it.
 - **The remote has diverged:** report it; the user reconciles. Never a force-push, never `--no-verify`.
 
 ## The steps
 
-1. **Look:** the status and the whole diff, staged and not, against the halts above. Two unrelated concerns in one tree → offer two commits.
+1. **Look:** the status and the whole diff, staged and not, against the halts above. Two unrelated concerns in one tree → offer two commits; under `--yes`, make two.
 2. **Stage** the exact paths you showed, never `git add -A`.
 3. **Commit** in the project's own message style (Conventional Commits when it has none), with the why in the body when it is not obvious. Show the whole message first.
 4. **Push**, with `-u` on a new branch.
