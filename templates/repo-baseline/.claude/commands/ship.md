@@ -11,7 +11,7 @@ It packages what is already in the tree. It never writes or edits source, not ev
 
 ## The gates
 
-**Ask, and wait for a yes, before each of these: stage, commit, push, open the PR, delete branches.** `--yes` answers them all in advance, for CI or a trusted loop. It never answers a halt, and a halt stops the run before anything is staged, with the question for the user:
+**Ask, and wait for a yes, before each of these: stage, commit, push, open the PR, delete branches.** `--yes` answers them all in advance, for CI or a trusted loop. It never answers a halt; a halt stops the run where it is, with the question for the user:
 
 - **Never staged:** anything `secret-scan.sh` would flag; `.env`, `.env.*`, `*.pem`, `*.key`, `*.crt`, `*.p12`, `*.pfx`, `id_rsa`, `credentials.json`; `node_modules/`, `dist/`, `build/`, `.next/`, `target/`, `__pycache__/`, `.venv/`; `.claude/HANDOFF.md`. One that is really meant (a new `*.crt` fixture) is named by the user, who runs it again.
 - **A lock file changed and its manifest did not:** usually an accident; ask about it by name.
