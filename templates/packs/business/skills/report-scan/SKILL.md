@@ -26,9 +26,9 @@ Ask each at every place it applies, in every service:
 | 6 | RP-6 medium | Is a money figure never compared, by a test or a job, with the ledger, the invoices or the provider's export? |
 | 7 | RP-7 medium | Does a closed period change, because the query reads today's status with the creation date? |
 | 8 | BT-1 medium | Is a day bucket, cutoff, daily limit or payout day cut in another zone than the declared one? No zone means the session's. |
-| 9 | BT-2 medium | Are business days counted with somebody else's weekend, or with no kept holiday list? |
+| 9 | BT-2 medium | Are business days counted with somebody else's weekend, or with no kept holiday list (a maintained library, the provider's settlement calendar, a table somebody edits)? |
 
-Aggregates and safe shapes by tool: `references/typescript.md`, `references/orm.md`, `references/dbt.md`, `references/calendar.md`.
+Aggregates and safe shapes by tool: `references/typescript.md`, `references/orm.md`, `references/dbt.md`.
 
 ## Prove, report
 

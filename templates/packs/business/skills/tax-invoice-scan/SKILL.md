@@ -30,7 +30,7 @@ Ask each at every place it applies, in every service:
 | 10 | IV-4 high | Is the previous hash, id or counter empty, recomputed on retry, or not read from the last *saved* document with one issuer at a time? |
 | 11 | IV-5 medium | Are the issue date or a party's tax number read at print time? |
 
-`references/authorities.md` holds each e-invoice standard and its validator. Library names to search for: `references/typescript.md`, `references/python.md`, `references/ruby.md`, `references/php.md`, `references/jvm.md`, `references/go-dotnet.md`.
+`references/authorities.md` holds each e-invoice standard and its validator. Library names to search for: `references/libraries.md`.
 
 ## Prove, report
 

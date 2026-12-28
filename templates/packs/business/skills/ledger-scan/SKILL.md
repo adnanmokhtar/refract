@@ -33,7 +33,7 @@ Ask each at every place it applies, in every service:
 
 Periods to compare with (cite the authority's own page and date, else Unconfirmed): Germany 10 years for books, 8 for vouchers; UK VAT 6; US tax 3, 6 or 7 by case.
 
-Which writes slip past a guard in your stack, one sheet each: `references/typescript.md`, `references/python.md`, `references/ruby.md`, `references/php.md`, `references/jvm.md`, `references/go-dotnet.md`. In the lockfile: `references/ledger-engines.md`, `references/providers.md`.
+Which writes slip past a guard in your stack, and what a ledger engine or a payment provider changes: `references/stacks.md`, the parts found.
 
 ## Prove, report
 

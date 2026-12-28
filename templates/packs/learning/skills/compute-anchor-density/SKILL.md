@@ -115,7 +115,7 @@ Both plateaus tag each file `LEAVE-DEEP-IDEMPOTENT`; WEAK adds `weak_phases:<lis
 | `signal` | `plateau_consumed` under 0.85 | the extraction was thin: list every weak phase and its action below, then run again |
 | `score` | average under 80 with enough signal used | the writing step is at fault, not the code: look at Phases 4.6 and 4.7 |
 
-Coverage can only lower a verdict.
+Coverage can only lower a verdict. `NOT-PLATEAU`: another `--refine` may still help. `PLATEAU-DEEP`: stop, the files are tied to the code; rewriting one at 70 or more is churn. Scores of two projects are not compared.
 
 **`coverage-accepted: <name>@<iso> — <seen>/<present> <unit> reviewed`** in `.claude/_setup-quality.md` lifts the block for those figures only. A person writes it after reading `## Coverage`. This skill never does.
 

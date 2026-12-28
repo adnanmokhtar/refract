@@ -15,6 +15,6 @@ essentials:
 
 - `security-audit` works alone: its page holds the question for every class. The detector skills add a search script and stack notes per class.
 - `secret-scan-method` is the one detector here: a leaked key is the commonest accident.
-- The five specialist agents come when their signal is found; `zero-trust` and `tenant-isolation` with multi-tenant, payment or compliance signals.
+- The five specialist agents come when their signal is found; `tenant-isolation` with the multi-tenant signal.
 
 Image scans, SBOM and signing belong to the devops pack.

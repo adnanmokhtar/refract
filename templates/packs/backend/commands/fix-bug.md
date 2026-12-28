@@ -40,7 +40,7 @@ another's data, is `permission`. **What the fix touches picks its team** ([`chan
 
 ## 3. On the backend
 
-- **Evidence before any theory:** by id or time, the whole log flow (`log-tail-method`); for a route, `/trace-flow`;
+- **Evidence before any theory:** by id or time, the whole log flow (`log-tail`); for a route, `/trace-flow`;
   when one environment only fails, `env-diff` (key names, never values), versions and migrations; for a schema,
   `schema-diff`; when slow, `profile-endpoint` and `n-plus-one-scan` (database pack).
 - **The test** goes through the app's real start-up, never a hand-built one, with the class's cases from

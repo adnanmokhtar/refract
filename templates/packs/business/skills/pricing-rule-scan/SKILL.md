@@ -32,7 +32,7 @@ Ask each at every place it applies, in every service:
 | 12 | BL-3 medium | Is an instant in two periods, or none? Start in, end out. |
 | 13 | BL-4 medium | Is usage that arrives after the close lost or billed twice? |
 
-Default rounding and month arithmetic, by stack: `references/typescript.md`, `references/python.md`, `references/ruby.md`, `references/php.md`, `references/jvm.md`, `references/go.md`, `references/dotnet.md`; billing platforms: `references/providers.md`. Python and .NET round ties to even; decimal.js and Postgres `round(numeric)` do not.
+Default rounding and month arithmetic by stack, and billing platforms: `references/stacks.md`. Python and .NET round ties to even; decimal.js and Postgres `round(numeric)` do not.
 
 ## Prove, report
 

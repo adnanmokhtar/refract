@@ -23,7 +23,7 @@ bash <this skill's folder>/scripts/n-plus-one-scan.sh <root>
 
 Its lines are places to read, never findings; a group at 0 was searched, `NOT-RUN` was not. About 40 files or fewer, or no shell: read every file whole instead and mark each class `checked (manual)`.
 
-Facts for the ORM: only the sheet of the stack found: `references/mikro-orm.md`, `references/typeorm.md`, `references/prisma.md`, `references/sequelize.md`, `references/sql-node.md` (Drizzle, Knex, pg, mysql2), `references/mongoose.md`, `references/django.md`, `references/sqlalchemy.md`, `references/rails.md`, `references/laravel.md`, `references/spring-jpa.md`, `references/go.md`, `references/ef-core.md`, `references/ecto.md`, `references/graphql.md`. Server, pooler and linter facts: `references/engines.md`. The other database detectors use the same sheets.
+Facts for the ORM: only the sheet of the stack found: `references/mikro-orm.md`, `references/typeorm.md`, `references/prisma.md`, `references/sequelize.md`, `references/sql-node.md` (Drizzle, Knex, pg, mysql2), `references/mongoose.md`, `references/django.md`, `references/sqlalchemy.md`, `references/rails.md`, `references/laravel.md`, `references/spring-jpa.md`, `references/go.md`, `references/ef-core.md`, `references/graphql-ecto.md` (GraphQL, tRPC, Ecto). Server, pooler and linter facts: `references/engines.md`. The other database detectors use the same sheets.
 
 ## Classes
 

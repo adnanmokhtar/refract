@@ -57,13 +57,6 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   mirror_existing: true
   fallback: ai-patterns/auth-flow.md
 
-- name: zero-trust
-  kind: pattern
-  triggers: { signal_confirmed_any: [multi-tenant, payment, compliance] }
-  extracts_from: _extracted-codebase.md § Auth + § "Cross-cutting concerns"
-  sections: [boundaries, order_of_work]
-  fallback: ai-patterns/zero-trust.md
-
 - name: tenant-isolation
   kind: pattern
   triggers: { signal_confirmed: multi-tenant }
@@ -112,11 +105,6 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: command
   triggers: { always: true }
   fallback: commands/threat-model.md
-
-- name: threat-model-method
-  kind: skill
-  triggers: { always: true }
-  fallback: skills/threat-model-method/SKILL.md   # not named threat-model: a skill hides a command of the same name
 
 - name: dependency-vuln-check
   kind: command

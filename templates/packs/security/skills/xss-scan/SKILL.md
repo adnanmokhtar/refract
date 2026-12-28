@@ -12,7 +12,7 @@ An attacker acts through the victim's browser, or reads what the app left or shi
 
 **Small target (about 60 files or fewer): read every file whole and put each class to it.** Larger: `bash <this skill's base directory>/scripts/xss-scan.sh <root>`; group **N** feeds class **§N**. `NOT-RUN` was not searched. No Bash: search by hand and mark the class `checked (manual)`.
 
-- Open the file of each stack found. Client: [`react`](references/react.md), [`vue`](references/vue.md), [`angular`](references/angular.md), [`svelte`](references/svelte.md). Server: [`node`](references/node.md), [`python`](references/python.md), [`go`](references/go.md), [`jvm`](references/jvm.md), [`ruby`](references/ruby.md), [`php`](references/php.md).
+- Open the file of each stack found. Client: [`react`](references/react.md), [`vue`](references/vue.md), [`angular`](references/angular.md), [`svelte`](references/svelte.md). Server: [`node`](references/node.md), [`python`](references/python.md), [`jvm`](references/jvm.md), [`php`](references/php.md), Go and Rails [`other-servers`](references/other-servers.md).
 - Trace each value to the field **another user writes**; model output, imported data, the URL, `window.name` and web storage count too. A developer's constant does not; a text editable in a CMS does.
 
 ## Classes (the number is the §)

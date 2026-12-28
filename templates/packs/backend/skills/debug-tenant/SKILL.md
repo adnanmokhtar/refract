@@ -22,7 +22,7 @@ Answer first; the right verdict for one is wrong for another. A project can use 
 
 ## 2. The request
 
-Repeat it with its user, tenant and correlation id (`endpoint-test-method`, `log-tail-method`). Which tenant did the code resolve, from what (session, domain, key, header), and was it stored for this request? A client header must never decide it.
+Repeat it with its user, tenant and correlation id (`endpoint-test-method`, `log-tail`). Which tenant did the code resolve, from what (session, domain, key, header), and was it stored for this request? A client header must never decide it.
 
 ## 3A. A filter in code
 
