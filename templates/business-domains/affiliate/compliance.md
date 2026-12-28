@@ -4,19 +4,18 @@ Checked 2026-12. **The shop answers for what its partners say.** "They are indep
 
 ## Telling the reader
 
-- The link is paid: say so **beside it and before it**, in words anyone understands. "Advertisement" or "I earn if you buy". Not only in the profile, not "collab", not behind "more".
+- The link is paid: say so **beside it and before it**. "Advertisement" or "I earn if you buy"; not only in the profile, not "collab", not behind "more".
 - UK: "#ad"; "#aff" alone was judged unclear. Germany: "Anzeige" or "Werbung". France: commercial influencers need a written contract above a set sum, and some goods are banned.
-- US: brands must instruct, watch and act. Fake or bought reviews are fined since October 2024; first cases in 2026.
-- In the product: the duty in the terms, ready wording, samples checked, a step from warning to ending.
+- US: brands must instruct, watch and act. Fake or bought reviews are fined since October 2024.
+- In the product: the duty in the terms, ready wording, samples checked, steps from warning to ending.
 
 ## Cookies and tracking
 
 - In the EU and UK an affiliate cookie is **not strictly necessary**: consent first. The same goes for device traits and local storage. Moving it to the server does not change this.
 - A click id carried in the address to the order may work without storing anything, but is still personal data. Take legal advice and write down the ground.
 - California: passing it on for ads is "sharing". Honour the browser's opt-out signal.
-- Apple devices: permission before tracking across apps. Safari cuts script-set cookies to 7 days and some to 1.
-- No names or mail addresses in addresses or reports.
-- Clicks: keep as long as a dispute can come, then only sums. Erase a person's clicks on request.
+- Apple: permission before tracking across apps. Safari cuts script-set cookies to 7 days and some to 1.
+- Clicks: keep as long as a dispute can come, then only sums.
 
 ## Tax
 
@@ -35,16 +34,12 @@ Checked 2026-12. **The shop answers for what its partners say.** "They are indep
 
 ## Marked goods
 
-Gambling, loans, investments, medicine, supplements, alcohol: the partner may need approval, words may be prescribed, and some countries forbid it. In the UK financial promotions must be approved. Keep a list per offer and country.
+Gambling, loans, investments, medicine, supplements, alcohol: approval, prescribed words or a ban, by country. UK financial promotions must be approved. Keep a list per offer and country.
 
 ## Mail by partners
 
 Their mail about you counts as yours in much of the world: forbid it, or approve list and text, and share those who said no.
 
-## Fraud
+## Fraud and keeping
 
-Cookies placed without a click are a crime in the US; people went to prison. Keep evidence.
-
-## Keep
-
-Money and tax: 7 to 10 years. Terms as accepted: as long. Identity papers: per payment law, often 5 years after the end.
+Cookies placed without a click are a crime in the US; people went to prison. Money, tax and accepted terms: 7 to 10 years. Identity papers: often 5 years after the end.

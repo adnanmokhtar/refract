@@ -2,63 +2,49 @@
 
 ## Partner
 
-- [ ] Apply; see why refused.
-- [ ] Link to any page; own labels; short form.
-- [ ] Coupon in own name.
+- [ ] Link to any page, with own labels; coupon in own name.
 - [ ] Clicks, sales and money, with **pending, payable, paid** apart.
-- [ ] Refused sales with reason.
+- [ ] Refused sales with reason; dispute with the click's record.
 - [ ] Terms in force and their history.
-- [ ] Texts and pictures; the words for the disclosure.
-- [ ] Bank, tax papers, statements.
-- [ ] Report by label; export; feed.
-- [ ] Dispute.
+- [ ] Texts, pictures, and the words for the disclosure.
+- [ ] Bank, tax papers, statements; report by label; export.
 
 ## Merchant
 
-- [ ] Offers by product, partner, country, new or existing customer.
-- [ ] Own rates for some partners, with dates.
-- [ ] Approve and refuse sales, singly and in bulk.
-- [ ] Real cost: discount plus commission plus fee.
+- [ ] Offers by product, partner, country, new or existing customer; own rates for some, with dates.
+- [ ] Approve and refuse sales, singly and in bulk; approval by time when nobody comes.
 - [ ] Test the connection, with a log of reports received.
 - [ ] Rules on brand names in search ads and on coupon sites.
 
 ## Money
 
-- [ ] Hold per offer.
-- [ ] Entries only added; balances from them.
-- [ ] Payout list reviewed before sending.
+- [ ] Hold per offer; payout list reviewed before sending.
 - [ ] Several currencies, with the rate shown.
-- [ ] Yearly tax forms; tax papers encrypted, few readers.
-- [ ] Sanctions check.
+- [ ] Yearly tax forms; tax papers encrypted, few readers; sanctions check.
 
 ## Trust
 
-- [ ] Signals: same address, speed, rate far off, high refunds.
-- [ ] Hold a part, not all.
-- [ ] Record of manual changes.
-- [ ] Watch for a sudden stop of sales reports; compare reports, sales and commissions daily.
+- [ ] Signals: same address, speed, rate far off, high refunds, **sudden change** in a good partner.
+- [ ] Hold a part, not all; record of manual changes.
+
+## Reports
+
+- [ ] Real cost per sale: discount plus commission plus fee; cost per **new** customer.
+- [ ] Clicks, sales, refunds and commission by partner, offer and label.
+- [ ] Reports received against sales and commissions, daily; alarm on a sudden stop.
 
 ## Things v1s commonly miss
 
 - Refund news from the shop.
-- The same sale reported twice.
-- Buying through one's own link.
 - Existing customers looking for a coupon at checkout.
-- Link against coupon.
 - Rates changed in the middle of a window.
-- Negative balances.
-- Tax papers before the first payout.
 - Phone click, computer purchase.
-- Test orders.
-- What happens when a partner leaves with money pending.
-- Links to products no longer sold.
+- A partner who leaves with money pending.
+- Links to products no longer sold, still paid for by the partner's ads.
 
 ## Things often over-built
 
 - Splitting among many clicks; last click serves most.
 - Three levels of recruiting. Close to a pyramid as well.
-- App tracking without an app.
-- Payment in crypto.
+- App tracking without an app; payment in crypto.
 - A network before one programme runs.
-- Gold and platinum levels.
-- AI adverts for partners.

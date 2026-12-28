@@ -2,38 +2,37 @@
 
 ## Open an account
 
-Data → identity → sanctions and public-office lists (former holders, family, associates too) → risk → open with limits, or a person decides. Firms: owners too. Refused: say as much as the law allows. **Checks come again**: lists daily, papers when they run out (limits fall until renewed), all of it when something changes.
+Identity → sanctions and public-office lists (former holders, family and associates too) → risk → open with limits, or a person decides. Firms: owners too. Refused: say as much as the law allows. **Checks come again**: lists daily, papers when they run out (limits fall until renewed), all of it when something changes.
 
 ## Every movement
 
-One database step: write all postings, sum zero, update balances, note the idempotency key. **All or nothing.** Two spends at once: one waits, then sees the new balance.
+One database step: all postings, sum zero, balances, idempotency key. Same key with another amount is refused, not answered with the old result; the key belongs to its customer.
 
 ## Money in
 
-Announced → pending → **confirmed by the bank** → posted. Card and direct debit can come back weeks later: decide how much may be spent before. Money with no known owner goes to a waiting account, not to a guess.
+Pending until **confirmed by the bank**. Card and direct debit can come back weeks later: decide how much may be spent before. Money with no known owner goes to a waiting account, not to a guess.
 
 ## Money out
 
-Enough available, limits, payee, lists, risk → **hold** → send with a key of our own → answer:
+Available, limits, payee, lists, risk → **hold** → send with a key of our own → answer:
 
-- settled: hold becomes posting;
-- failed: hold released;
-- **no answer: unknown. Ask the provider; do not send again, do not release.**
-- returned later: new transaction back.
+- settled: hold becomes posting; failed: hold released;
+- **no answer: unknown. Ask the provider; do not send again, do not release;**
+- returned later: a new transaction back, also when the account has closed.
 
-New payee or new device: extra proof, maybe a pause. Show whether the name fits the account.
+New payee or new device: extra proof, maybe a pause.
 
-## Between two customers
+## Two currencies
 
-Both postings together. Two currencies: four postings, through our exchange accounts, at the rate that was agreed.
+Four postings, through our exchange accounts, at the rate that was agreed, not one asked again at execution.
 
 ## Card
 
-Hold → taken later, perhaps for more or less, in parts, or never → released. A claim may come without a hold.
+The hold is taken later, perhaps for more or less, in parts, or never. A claim may come without a hold, or after it expired.
 
 ## Close the day
 
-Our books against bank, card firm and partner, line by line. Each difference has an owner and an age. **Books and customers' money match every day**, or someone senior knows today.
+Our books against bank, card firm and partner, line by line; each difference has an owner and an age. **Books and customers' money match every day**, or someone senior knows today.
 
 ## Correct
 
@@ -41,24 +40,15 @@ Never edit. Reverse with a link and a reason, then post right. Two people for co
 
 ## Watch
 
-Rules on speed, splitting, places, change of habit → alert → a person → closed with reason or reported to the authority. **The customer is not told of a report.** Freezing obeys the law, not anger.
-
-## Dispute
-
-Taken in → deadlines → in some countries money back for the time being → evidence → end. Entries for each step.
+Alert → a person → closed with a reason, or reported. **The customer is not told of a report.** Freezing obeys the law, and stops interest and standing orders as the rule says.
 
 ## Lend
 
-Can they pay → offer with full cost → contract → instalments → late: help first → written off, still owed.
+Can they pay → offer with full cost → contract → instalments → late: help first → written off, **still owed**.
 
 ## Close
 
-Balance out, holds ended, last statement, records kept. Forgotten accounts go to the state by law in some places.
+Holds ended, last statement, records kept. Forgotten accounts go to the state by law in some places.
 
-## Cannot be undone
-
-A payment settled at once · crypto sent · a report filed · data sent to a bureau.
-
-## Must be safe to repeat
-
-Everything above. Twice as many for: payouts, interest, fees, bank files, messages from providers.
+**Cannot be undone:** an instant payment · crypto sent · a report filed · data sent to a bureau.
+**Safe to repeat:** all of it, above all payouts, interest, fees, bank files (also a corrected file that repeats half) and provider messages.
