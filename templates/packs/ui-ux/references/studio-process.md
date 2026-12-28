@@ -2,7 +2,7 @@
 
 For asks to **impress**: "beautiful", "premium", "award-level", "like a top studio", «أبهرني», «فخم», «بمستوى استوديو عالمي». Six steps; each ends in a written file and a STOP check. The usability floor, the parity gate and the coverage gate of [`/art-direct`](../commands/art-direct.md) still apply.
 
-**Why it exists.** On a real job the normal flow gave three clean directions (no axe violation, 24 to 25 of 26 on `design-score`) and the owner refused all three. One deep concept, judged by a critic who saw only pictures, went from 7 / 7 / 6 / 7 to 8 / 8 / 7 / 7.5 in three rounds and held the same technical floor. "Is it clean?" and "is it impressive?" are two questions.
+**Why it exists.** On a real job three clean directions (no axe violation, 24 to 25 of 26 on `design-score`) were all refused; one deep concept, judged by a critic who saw only pictures, was not. "Is it clean?" and "is it impressive?" are two questions.
 
 ## The run directory
 
@@ -31,9 +31,7 @@ One page. Read `ai/project-goals.md` and `ai/users-and-personas.md` when they ex
 
 **12 or more reachable sites**, captured the same day at 1440×900 in three frames (load, +900 px, +2300 px). One that blocks the browser or shows only its loader is listed, not counted. Draw from five pools: the category's leaders, the sector's premium tier, nearby premium sectors, regional premium brands in the same script, award-level studio work.
 
-One row each: `# · site (date) · what creates the wow · avoid`. A wow names something visible in a frame.
-
-Then write **ten rules** this page must meet, each checkable from a picture. A tested set to adapt:
+One row each: `# · site (date) · what creates the wow · avoid`. A wow names something visible in a frame. Then **ten rules** this page must meet, each checkable from a picture. A tested set to adapt:
 
 1. One image and one idea per screen; no carousel in the hero.
 2. Display type about 9 times body size; everything else small and quiet.
@@ -52,7 +50,7 @@ Then write **ten rules** this page must meet, each checkable from a picture. A t
 
 - **The story in one breath,** first screen to last.
 - **Signature moment,** frame by frame: how it is built, its data source, and what a reduced-motion visitor sees (the last frame, captions as a list).
-- **Type.** A display face with a reason, used only large; a crisp text face; at most one accent face. With Arabic: an Arabic display and an Arabic text face, body 17 px or more, no letter-spacing. Labels 13 px or more in both scripts. One written rule for digits; Western digits in data, isolated with `<bdi>` or `dir="ltr"`; tabular figures for anything that counts.
+- **Type.** A display face with a reason, used only large; a text face; at most one accent face. With Arabic: a display and a text face of its own, body 17 px or more, no letter-spacing. Labels 13 px or more in both scripts. One written rule for digits, isolated with `<bdi>` or `dir="ltr"`; tabular figures for anything that counts.
 - **Colour:** base, depth, one action colour for buttons only, the premium accent, the light sections. A hex and a job each.
 - **Photo grade:** one, applied to every image offline; crops per breakpoint; no ungraded image left.
 - **Motion:** entrance, scroll moments with their ranges, small interactions, durations from [`motion.md`](../ai-patterns/motion.md), a reduced form for each.
@@ -63,7 +61,7 @@ STOP: more than one direction, no reduced-motion form, no Arabic face for an Ara
 
 ## Step 4 — Build inside the guardrails
 
-They are the floor, not the goal. Measure each in a real browser, and again after every critic round:
+The floor, not the goal. Measure each in a real browser, and again after every critic round:
 
 | Guardrail | Budget |
 |---|---|
@@ -125,34 +123,20 @@ STOP: a round with no verdict, a critic who saw the reasoning, or an exit below 
 
 ## Step 6 — Owner notes
 
-Short, in the client's language: the big idea; why it impresses in five seconds; the craft choices; scores per round with both answers, what was fixed and what was not; every guardrail number; the **real assets that would lift it** (a shoot list, 8 to 12 s of video, logos and a testimonial with written permission, real figures and addresses, real data for the signature graphic); and the honest gap to a top studio.
+Short, in the client's language: the big idea; the craft choices; scores per round with both answers, what was fixed and what was not; every guardrail number; the **real assets that would lift it** (a shoot list, 8 to 12 s of video, logos and a testimonial with written permission, real figures and addresses, real data for the signature graphic); and the honest gap to a top studio.
 
 ## Craft pitfalls
 
 Check each before the critic sees the page.
 
-| # | Pitfall | Fix |
-|---|---|---|
-| 1 | Animating `top`, `left`, `height` shifts the layout | `transform` and `opacity` only; reserve the box |
-| 2 | Motion runs the Latin way in Arabic | a sign from `[dir=rtl]` on each `translateX`; capture RTL apart |
-| 3 | A retouched patch smears at 1:1 | swap the photo or crop |
-| 4 | A frosted header turns muddy over photos and light sections | a solid header there |
-| 5 | "+60" shows as "60+" | `<bdi>` or `dir="ltr"` |
-| 6 | Dates or coordinates wrap on mobile | `nowrap`, a shorter form, 13 px or more |
-| 7 | Labels drown in a dot map | a halo, dimmer dots nearby, 14 to 17 px |
-| 8 | The critic misjudges type size | 1:1 crops only |
-| 9 | An empty frame inside the pinned sequence | capture every point; none may be blank |
-| 10 | Mid-motion streaks look like scratches | fewer, tapered, each with a target |
-| 11 | The headline fades in a transition | legible from first frame to last |
-| 12 | An empty screen after a pinned moment | measure the gap; hand over straight into content |
-| 13 | The last third forgets the idea | bring it back at the close |
-| 14 | "Sample" on every line | one tag per block |
-| 15 | One photo keeps its own colour cast | view the whole set together |
-| 16 | A foreign number plate or registration in stock | crop it, or list a local shot |
-| 17 | Invented clients, awards, news or quotes | never; mark unverified facts as sample |
-| 18 | Two clocks with the same time | show what differs |
-| 19 | The second locale paints late | render each locale on the server |
-| 20 | The builder grades its own work | the critic is always a fresh agent |
+- **Motion:** animating `top`, `left` or `height` shifts the layout (`transform` and `opacity` only, box reserved). It runs the Latin way in Arabic (a sign from `[dir=rtl]` on each `translateX`; capture RTL apart). The headline must stay legible from first frame to last. Mid-motion streaks look like scratches: fewer, tapered, each with a target.
+- **Pinned sequence:** an empty frame inside it, or an empty screen after it. Capture every point; hand over straight into content.
+- **Photos:** a retouched patch smears at 1:1 (swap or crop); one keeps its own colour cast (view the whole set together); a foreign number plate in stock.
+- **Header:** frosted glass turns muddy over photos and light sections: solid there.
+- **Text:** "+60" shows as "60+" (`<bdi>`); dates and coordinates wrap on mobile (`nowrap`, a shorter form, 13 px or more); labels drown in a dot map (a halo, dimmer dots nearby, 14 to 17 px).
+- **Story:** the last third forgets the idea: bring it back at the close.
+- **Truth:** no invented client, award, news or quote; mark unverified facts as sample, one tag per block, not on every line. Two clocks with the same time: show what differs.
+- **Second locale paints late:** render each locale on the server.
 
 ## Halt conditions
 

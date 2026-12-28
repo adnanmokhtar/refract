@@ -42,7 +42,7 @@ Run all of them even after one fails.
 
 | # | Check | From | Refuse when |
 |---|---|---|---|
-| 1 | Ledger complete | you | a row of the phase is `detected`, `planned`, `in-progress` or `halted`; `pending-review` too. `routed`, `pending-approval`, `pending-ratification`, `parked` are named, never counted as fixed |
+| 1 | Ledger complete | you | a row of the phase is `detected`, `planned`, `in-progress` or `halted`, or `pending-review` with no `reviewer_approval`. `routed`, `pending-approval`, `pending-ratification`, `parked` are named, never counted as fixed |
 | 2 | Gap parity | validator | `gaps_closed` ≠ the number of evidence lines |
 | 3 | Net lines on structural rows | `check_net_lines_structural` | more added than removed |
 | 4 | No new symbols | `check_no_new_symbols`, idiom verdicts | a public symbol no oracle names |
@@ -60,7 +60,7 @@ Run all of them even after one fails.
 | 16 | Tier artifacts, idioms | `check_added_lines_cite_idioms`; you | standard with no 20 to 200 character reason; heavy with no `impact_analysis_path` or `reviewer_approval: <name>@<iso>`; a functional add whose idiom does not resolve |
 | 17 | Oracle and owners | `check_oracle_cited`, `check_oracle_unmodified`, `check_owner_routed` | a quote gone; an oracle file in the diff; a security, speed, data or quality row closed here (a measured carve-out excepted) |
 
-A check you could not run, or a step that is `NOT RUN` on rows it applies to, is a **FAIL**. `SKIP` is only for a check with nothing to check (no baseline file, no token row), with its reason.
+A check you could not run, or a step that is `NOT RUN` on rows it applies to, is a **FAIL**. `SKIP` is only for a check with nothing to check (no baseline file, no token row, no `progress.md`), with its reason.
 
 ## Verdict
 
@@ -68,7 +68,7 @@ A check you could not run, or a step that is `NOT RUN` on rows it applies to, is
 - **REFUSE:** any red. Return no history line.
 - **REFUSE-HARD:** two or more of 5, 6, 7, 8, 14 are red: advise `/align-rollback <N>`.
 
-No "PASS with notes". Something acceptable is parked by a person, or it is a refusal. Never fix a row, change a status or touch the oracle to clear a check.
+No "PASS with notes". Never fix a row, change a status or touch the oracle to clear a check.
 
 ## Output
 
@@ -84,4 +84,4 @@ Verdict: REFUSE
 Next: A007  /align-phase <N> --start-from=A007: src/a.ts:67 is still open
 ```
 
-Mark 1, 14, the evidence in 13 and the artifacts in 16 `(agent-side)`. `progress.md` absent is a SKIP with that reason. Every FAIL names a row and a command.
+Mark 1, 14, the evidence in 13 and the artifacts in 16 `(agent-side)`. Every FAIL names a row and a command.

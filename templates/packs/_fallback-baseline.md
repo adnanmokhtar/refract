@@ -1,6 +1,7 @@
 # `_examples/` fallback-integrity baseline
 
-A file in `templates/packs/<pack>/_examples/` is what a project receives when its own code gives no signal for a topic: a new project, `--lightweight`, a weak track. It is copied word for word into `.claude/` (`templates/phases/phase-4.2-apply.md` § 4.2-AUTHOR). So an example that says something wrong ships something wrong.
+A file in `templates/packs/<pack>/_examples/` is copied word for word into a project whose own code gives no signal for its topic (`templates/phases/phase-4.2-apply.md` § 4.2-AUTHOR). An
+example that is wrong ships wrong.
 
 Check 8b of `scripts/validate-pack-consistency.sh` compares each example with the source it shortens. Being shorter is allowed. It flags:
 

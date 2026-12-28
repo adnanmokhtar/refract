@@ -1,9 +1,8 @@
-# Checker rules and commands that find type escapes: Ruby
+# type-safety-scan: Ruby
 
-Read the installed version and the enabled rules first; these were checked in October 2026: Sorbet. Run installed tools only. An absent one is `NOT-RUN (<tool> not installed; to enable: <install command>)`, one that errors is `blocked`.
+Checked in October 2026: Sorbet. A class not listed has no rule here: read.
 
-- **§1 unchecked cast:** `T.cast`, `T.unsafe` by reading
-- **§2 non-null assertion:** `T.must` by reading
-- **§3 strictness:** `# typed:` sigil per file
-- **§4 escape type on the surface:** `T.untyped` in `sig`
-- **Ratchet:** no rule: the script's group and reading
+- **§1:** `T.cast`, `T.unsafe` by reading
+- **§2:** `T.must` by reading
+- **§3:** `# typed:` sigil per file
+- **§4:** `T.untyped` in `sig`

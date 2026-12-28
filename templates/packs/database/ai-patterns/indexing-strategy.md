@@ -1,6 +1,6 @@
 ---
 name: indexing-strategy
-description: "Pattern: Indexing Strategy — decide whether an index is worth its write cost before adding it, using the query's measured share of total execution time against the write path it slows."
+description: "Decides whether an index is worth its write cost: the share of database time the query takes, the rows it would recover, the HOT updates it ends. Also foreign keys by engine."
 kind: ai-pattern
 pack: database
 ---
@@ -9,23 +9,11 @@ pack: database
 
 > **Rule:** an index ships with the query it serves (`<path:line>`), the plan that shows the need, and a verdict on its cost. With an input missing it is `UNJUSTIFIED`, never a win.
 
-How to build it: `migrations.md`. Text search: `full-text-search.md`.
-
 ## Is this index worth adding?
 
-### Input 1: the query's share of all database time
-
-The most an index can win back. `pg_stat_statements.total_exec_time`, or `events_statements_summary_by_digest.SUM_TIMER_WAIT`, over the sum. A query that is 0.2% of the total wins at most 0.2%, and the writes pay for ever: **stop**.
-
-### Input 2: how much of it an index recovers
-
-From `EXPLAIN (ANALYZE, BUFFERS)` (MySQL 8: `EXPLAIN ANALYZE`, no format): rows read against rows returned in the step it would replace. Many read and few kept: recoverable. Nearly all kept: the time is in the sort, join or width, and an index changes nothing. Plan counters are per loop on Postgres and MySQL: multiply by `loops` before comparing totals.
-
-### Input 3 — the write cost, on the specific write path
-
-- **How often the table is written:** `pg_stat_user_tables`; `table_io_waits_summary_by_table`.
-- **Do updates touch the column?** On Postgres an update that changes no indexed column adds no index entry at all (HOT). Index that column, and **every** index on the table gets a new entry on every such update.
-- **Does it fit in memory** beside the others?
+1. **Read share.** The query's part of all database time (`pg_stat_statements.total_exec_time`, or `events_statements_summary_by_digest.SUM_TIMER_WAIT`, over the sum) is the most an index can win. At 0.2% of the total, **stop**: the writes pay for ever.
+2. **Recoverable.** Rows read against rows kept in the plan step it would replace. Nearly all kept: the time is in the sort, join or width, and an index changes nothing. Plan counters are per loop: multiply by `loops`.
+3. **Write cost.** How often the table is written, and whether updates touch the column: on Postgres an update that changes no indexed column adds no index entry (HOT), but index that column and **every** index on the table gets a new entry on every such update. And whether the index fits in memory beside the others.
 
 ```
 Index: <name> on <table>(<cols>)
@@ -35,26 +23,11 @@ Index: <name> on <table>(<cols>)
   Verdict:     WORTH IT | NOT WORTH IT, <side that loses> | UNJUSTIFIED, <missing input>
 ```
 
-There is no universal ratio: the answer moves with each table's reads and writes.
+No fixed ratio decides. Nor does a rule of thumb about distinct values: measure `pg_stats.n_distinct`.
 
 ## Which shape
 
-| Shape | When | Cost |
-|---|---|---|
-| One column | one selective filter, or a join key | one index |
-| **Composite** | filters used together, or filter and sort | usable from the left only |
-| Covering (`INCLUDE`, Postgres) | the whole query from the index | larger |
-| Partial (Postgres) | the query always wants a slice (`deleted_at IS NULL`) | the query must imply the predicate |
-| Expression | the filter is `lower(email)` and must stay | computed on each write |
-| GIN, GiST, BRIN | containment, ranges, huge append-only | engine sheet |
-
-**Order:** equality columns first, then the range or the sort. `(tenant_id, status, created_at)` serves tenant, tenant and status, and both with the sort; not status alone (Postgres 18 may skip a few-valued first column: prove it). So a new two-column index is waste when a three-column one starts the same way.
-
-## Do not add one when
-
-- the table sits in memory and is read whole
-- the column has few distinct values and no partial predicate fits. Measure: `pg_stats.n_distinct`, or `COUNT(DISTINCT c) / COUNT(*)`
-- it is insurance: no plan, no share, no index
+Equality columns first, then the range or the sort; usable from the left, so a two-column index is waste when a longer one starts the same way. Postgres 18 may skip a few-valued first column: prove it with a plan. A partial index serves only a query that implies its predicate, and a parameter in a generic plan does not. MySQL has neither partial nor `INCLUDE` indexes.
 
 ## Foreign keys — the engines differ, and the advice inverts
 
@@ -62,6 +35,6 @@ There is no universal ratio: the answer moves with each table's reads and writes
 - **InnoDB** makes one, and may drop it later if another index starts with that column. So "missing FK index" is usually false there: read `SHOW INDEX`. An index that does not start with the column cannot replace it, and dropping the single-column one then breaks the constraint. `sys.schema_redundant_indexes` does not know this.
 - **Frameworks:** Django, Rails `references` and EF Core add one.
 
-## Detect what is already wrong
+## Dropping one
 
-`index-coverage-scan`: missing, duplicate, invalid and unused. "Never used" is only a candidate: watch a full business cycle, on every node, and never drop one that backs a unique rule or a foreign key.
+"Never used" is only a candidate: watch a full business cycle, on every node, and never drop one that backs a unique rule or a foreign key. Check: `index-coverage-scan`.

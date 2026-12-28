@@ -5,9 +5,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 # /check-health
 
-How is the repo, today? Run it on the default branch, weekly or before a milestone, never in the middle of a feature. It writes its report and fixes nothing.
-
-Read `CLAUDE.md`, `ai/stack.md`, `ai/conventions.md`, `ai/status.md` and `.claude/rules/`.
+How is the repo, today? On the default branch, weekly or before a milestone, never in the middle of a feature. It writes its report and fixes nothing.
 
 ## 1. The checks, first
 
@@ -26,19 +24,16 @@ Install from the lockfile, lint, type check, build, and test **with coverage**, 
 | Speed | `performance-optimizer`: hot paths, from logs when linked |
 | Docs | `doc-writer`: `ai/status.md` with no `Updated:`, or older than 30 days, fails |
 | API, screens, schema | `api-reviewer`, `ui-reviewer`, `schema-reviewer`, for the parts the repo has |
-| Quality | newest `ai/audits/<date>-quality.md` from `/quality-audit` |
 | Debt | the header of `ai/debt-ledger.md`, when `debt-ledger` keeps one: quoted, never counted again |
-| Tests | newest `ai/audits/<date>-tests.md` from `/test-audit` (testing pack, when installed) |
-| Business rules | newest `ai/audits/<date>-business.md` from `/audit-business` (business pack, when installed) |
-| Security and speed audits | newest `ai/audits/<date>-security.md` and `-perf.md` from `/security-audit` and `/perf-audit` (when installed) |
+| Audits, newest in `ai/audits/<date>-*.md` | `-quality` (`/quality-audit`), and when their pack is installed `-tests` (`/test-audit`), `-business` (`/audit-business`), `-security` (`/security-audit`), `-perf` (`/perf-audit`) |
 
-**Audits are read, never re-run:** `NO-GO` is RED, `GO-UNVERIFIED` is AMBER with its open rows named, `GO` is GREEN. None, or older than 30 days: AMBER, `not audited: run /<command>`.
+**Audits are read, never re-run:** `NO-GO` RED, `GO-UNVERIFIED` AMBER with its open rows named, `GO` GREEN; none, or older than 30 days, AMBER: `not audited: run /<command>`.
 
 **An agent or pack that is not installed, or did not return, is `UNREVIEWED(<axis>)`**, with the pack that brings it (`/setup-project --include=<pack>`), and the check is INCOMPLETE. Never grade it yourself and never print GREEN for it. Two agents, one fault: one line.
 
 ## 3. The verdict
 
-RED: a blocker. AMBER: warnings. GREEN: looked, nothing. The whole is the worst area. A RED is resolved or decided before the milestone goes on.
+RED: a blocker. AMBER: warnings. GREEN: looked, nothing. The whole is the worst area.
 
 Write `ai/audits/<YYYY-MM-DD>-health-check.md`, a line in `ai/status.md` § Recent Changes and one in `ai/dynamic/changelog.md`; code that breaks a rule also goes to `ai/dynamic/drift-log.md`. The same finding week after week: one line in `ai/dynamic/learned-patterns.md`. RED three times with no progress: propose an ADR.
 
@@ -61,6 +56,4 @@ OPTIONAL
 Then: run /check-health again, and /learn-from-task.
 ```
 
-`## What to do next` is always last: one numbered list, RED first, then AMBER, then nits; every step has its line, its fix and, for MUST FIX, its check ([`review-action-plan.md`](../../../snippets/review-action-plan.md)). All GREEN: one line.
-
-Keep it weekly: `/schedule` ("every Monday 08:00, run `/check-health`"), or `/loop 7d /check-health` in a session that stays open. To put the plan on the board: `/task add ai/audits/<YYYY-MM-DD>-health-check.md`.
+`## What to do next` is always last: one numbered list, RED first, then AMBER, then nits ([`review-action-plan.md`](../../../snippets/review-action-plan.md)). All GREEN: one line. To put it on the board: `/task add ai/audits/<YYYY-MM-DD>-health-check.md`.

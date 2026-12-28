@@ -2,37 +2,35 @@
 
 Read [`../proof-oracles.md`](../proof-oracles.md) first: the rules every proof follows.
 
-Prove it on a **production build** driven by Playwright (Testing Library for one component), at a named **route-state**: the route plus the state that shows the defect (dialog open, theme, viewport, locale, the answer the API gave). A clean run is "automated floor clean", never "accessible": automation finds part of the problem. Settled questions: [`../precedents/ui.md`](../precedents/ui.md).
+Production build driven by Playwright (Testing Library for one component), at a named **route-state**: the route plus what shows the defect (dialog open, theme, viewport, locale, the answer the API gave). A clean run is "automated floor clean", never "accessible". Settled questions: [`../precedents/ui.md`](../precedents/ui.md).
 
 ## Oracles
 
-- **Render measurement** (V145, V146): On the rendered route × theme, `measure.ts` reports no `floating` surface (all three boundary cues absent against the nearest painted ancestor) and no `same-role`, `size` or `centre` control-row disagreement
+- **Render measurement** (V145, V146): on the rendered route × theme, `measure.ts` reports no `floating` surface (all three boundary cues absent against the nearest painted ancestor) and no `same-role`, `size` or `centre` control-row disagreement
 
 ## Render measurement (floating surface, control rows)
 
-`ui-design-sweep`'s `scripts/measure.ts` (ui-ux pack; installed at `.claude/skills/ui-design-sweep/scripts/measure.ts`,
-needs only `@playwright/test`) measures two properties of the rendered box that no source read can answer: a card's fill
-can be inherited and its shadow flattened, and a control's height is padding + line-height + border from three separate
-declarations. The thresholds and every exclusion are in sections A–E of `ui-design-sweep/references/measured-from-the-render.md`.
+`ui-design-sweep`'s `scripts/measure.ts` (ui-ux pack; installed at `.claude/skills/ui-design-sweep/scripts/measure.ts`, needs only
+`@playwright/test`) measures what no source read can answer: a card's fill can be inherited and its shadow flattened, and a control's
+height is padding + line-height + border from three declarations. Thresholds and every exclusion: sections A–E of
+`ui-design-sweep/references/measured-from-the-render.md`.
 
-- **Floating surface** (V145): `floatingSurfaces(page, theme)` skips viewport-filling boxes (≥ 95 % of the width and
-  ≥ 90 % of the height), composites each container's fill over its **nearest painted ancestor** (never the page), skips a
-  container whose fill equals that ancestor's (a layout box, not a surface), and reports `floating` when all three cues are
-  absent: no border at ≥ 3:1 against the adjacent fill, no elevation cue that survives the render, and a surface-pair ratio
-  under 1.2:1. A declared shadow with alpha under 0.05 is a `review` row, read on the screenshot.
-- **Control rows** (V146): `controlRows(page, { steps, controlClass })` builds a row from three conditions together: the
-  same landmark region, vertical centres within 6 px, and a horizontal gap under 64 px. It reports `same-role`, `size`
-  (≥ 2 px apart, unless both heights are declared steps) and `centre` (≥ 2 px offset) rows, each with
-  `scale: declared | none`.
+- **Floating surface** (V145): `floatingSurfaces(page, theme)` compares each container's fill with its **nearest painted ancestor**
+  (never the page), skips viewport-filling boxes (≥ 95 % of the width and ≥ 90 % of the height) and a container whose fill equals that
+  ancestor's (a layout box, not a surface), and reports `floating` when all three cues are absent: no border at ≥ 3:1 against the
+  adjacent fill, no elevation cue that survives the render, a surface-pair ratio under 1.2:1. A declared shadow with alpha under 0.05
+  is a `review` row, read on the screenshot.
+- **Control rows** (V146): `controlRows(page, { steps, controlClass })` calls a row what shares a landmark region, has vertical centres
+  within 6 px and a horizontal gap under 64 px. It reports `same-role`, `size` (≥ 2 px apart, unless both heights are declared steps)
+  and `centre` (≥ 2 px offset) rows, each with `scale: declared | none`.
 - **Navigation**: `sweep(page, routes, opts)` loads the first route and reaches the rest through the app's own history
-  (`navigateInApp`) with a route-specific `ready` marker; a route that lands on the login path is
-  `blocked (redirected-to-login)` and is never measured.
+  (`navigateInApp`) with a route-specific `ready` marker; a route that lands on the login path is `blocked (redirected-to-login)` and is
+  never measured.
 
-**Fails first:** the candidate's container or row is in the module's output before the fix and absent after it, on the same
-route, in light **and** dark, at every breakpoint the row renders in. A run with no render harness reports both classes
-`NOT RUN`, never pass. The module finds candidates and edits nothing. It has been run on a synthetic fixture page only
-(Playwright 1.63.0, Chromium 153, 2026-10-05): treat its first run on a real app as the stage where false positives are
-still being found, and record each new exclusion in the reference with its measurement.
+**Fails first:** the candidate's container or row is in the output before the fix and absent after it, on the same route, in light
+**and** dark, at every breakpoint the row renders in. No render harness: both classes are `NOT RUN`, never pass. The module finds
+candidates and edits nothing. It has run on a synthetic fixture page only (Playwright 1.63.0, Chromium 153, 2026-10-05): expect false
+positives on its first real app, and record each new exclusion in the reference with its measurement.
 
 ## Class variants
 

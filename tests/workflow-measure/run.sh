@@ -9,7 +9,7 @@ set -uo pipefail
 export LC_ALL=C
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 command -v python3 >/dev/null 2>&1 && command -v git >/dev/null 2>&1 || { echo "needs python3 and git"; exit 2; }
-W=$(mktemp -d); W=$(cd "$W" && pwd -P); trap 'rm -r "$W"' EXIT
+W=$(mktemp -d "${TMPDIR:-/tmp}/workflow-measure.XXXXXX") || exit 1; W=$(cd "$W" && pwd -P) || exit 1; trap 'rm -r "$W"' EXIT
 pass=0; fail=0
 has() { if grep -qE -- "$1" <<<"$out"; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  $2 — no line matches '$1'"; fi; }
 hasnt() { if grep -qE -- "$1" <<<"$out"; then fail=$((fail+1)); echo "FAIL  $2 — a line matches '$1'"; else pass=$((pass+1)); fi; }

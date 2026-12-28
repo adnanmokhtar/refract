@@ -1,6 +1,6 @@
 ---
 name: app-tester
-description: "Use once a change is committed, beside its code readers: opens the running product and walks the ask as its users, with pictures. Not for reading a diff (@code-reviewer) or writing the suite (@test-engineer)."
+description: "Opens the running product after a change is committed and walks the ask as its users, with pictures. Runs beside the code readers. Not for reading a diff (@code-reviewer) or writing the suite (@test-engineer)."
 tools: Read, Grep, Glob, Bash, Skill
 model: sonnet
 ---

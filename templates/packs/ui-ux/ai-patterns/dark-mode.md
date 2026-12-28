@@ -1,29 +1,21 @@
 ---
 name: dark-mode
-description: "Pattern: Dark Mode"
+description: "Pattern: what the dark values should be: depth, brand colours, near-black, images"
 kind: ai-pattern
 pack: ui-ux
 ---
 
 # Pattern: Dark Mode
 
-> **Hard rule.** Dark is a second **theme**, not a filter and not a component prop. Four things need their own answer in it: depth, brand colours, pure black and white, and images.
+> **Hard rule.** Dark is a second **theme**, not a filter and not a component prop. Contrast is computed per theme; a pass in light says nothing about dark.
 
-[`theming.md`](theming.md) owns how themes switch (tokens, `[data-theme]`, saving the choice, no flash). This file owns what the dark **values** should be.
-
-**Use it** for chat, video, reading, developer or night use, when semantic tokens exist. **Not** for a page read for a minute, or while components hold hex values: move those to tokens first (`theming.md` § Migration path).
-
-**Before you start, cite `path:line` for:** the token file, one component that uses `var(--token)`, the script that prevents the flash, and visual tests that run **both** themes. Missing one: add it in the same change. Contrast is computed per theme; a pass in light says nothing about dark.
+[`theming.md`](theming.md) owns how themes switch. While components hold hex values, move those to tokens first (its § Migration path). It ships with the script that prevents the flash and visual tests in **both** themes.
 
 ## What changes in dark
 
-**1. Depth turns round.** A shadow is invisible on a dark page. Higher surfaces get **lighter**, with a thin light edge:
+**1. Depth turns round.** A shadow is invisible on a dark page. Higher surfaces get **lighter**, with a thin light edge; a dialog darker than the page looks like a hole.
 
 ```css
-:root {
-  --color-bg-base: #ffffff;  --color-bg-elevated: #ffffff;
-  --shadow-md: 0 1px 3px rgb(0 0 0 / 0.1);
-}
 [data-theme="dark"] {
   --color-bg-base: #0b0f17;  --color-bg-elevated: #1f2937;   /* dialogs: lighter than the page */
   --shadow-md: 0 0 0 1px rgb(255 255 255 / 0.06);            /* a lit edge, not a cast shadow */
@@ -32,30 +24,14 @@ pack: ui-ux
 
 Components name the role (`--color-bg-elevated`), never a step (`gray-200`).
 
-**2. Brand colours need a second value.** A strong hue glares on dark. Lift its lightness, lower saturation a little, and check it on the real dark background. The same for hover, success, danger and the focus ring.
+**2. Brand colours need a second value.** Lift the lightness, lower saturation a little, and check it on the real dark background; the same for hover, success, danger and the focus ring.
 
-**3. Avoid `#000` with `#fff`.** Text can glow and OLED screens can smear. Start near black and near white (`#0b0f17`, `#f5f7fa`) and judge on a real phone in a dark room.
+**3. Avoid `#000` with `#fff`:** text glows and OLED screens smear. Start near `#0b0f17` and `#f5f7fa`.
 
-**4. Images do not follow the theme.**
-- Logo: a dark version, chosen by the same `[data-theme]`, not only by the system preference.
-- SVG: `currentColor`.
-- A picture with a white background: a dark version or a transparent export.
-- Code blocks: a real dark syntax theme.
+**4. Images do not follow the theme.** A dark logo chosen by the same `[data-theme]`, not only by the system preference; SVG in `currentColor`; a transparent export for a picture on white; a real dark syntax theme for code. Never `filter: invert(1)` on `<html>`.
 
-## Cost
+## What gets missed
 
-Every new colour is decided twice, raster images double, and so do the visual tests. Do not ship dark without accepting that.
-
-## Common mistakes
-
-- `filter: invert(1)` on `<html>`: it ruins photos and brand colours.
-- The light shadows kept, so everything is flat; a dialog darker than the page, so it looks like a hole.
-- One brand value for both themes.
-- A token added to light only: it keeps its light value in dark.
+- A token added to light only keeps its light value in dark. Disabled and muted text fail contrast first, and so does a tenant's own colour.
 - The system preference as the whole feature: people need their own saved choice.
-
-## Testing
-
-Each story or route in both themes; contrast per theme (disabled and muted text fail first); per tenant when tenants bring a colour.
-
-Sources: [Material 3 colour roles](https://m3.material.io/styles/color/roles), [Apple HIG dark mode](https://developer.apple.com/design/human-interface-guidelines/dark-mode).
+- Every new colour is decided twice, and raster images and visual tests double. Say so before you start.

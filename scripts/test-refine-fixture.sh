@@ -49,7 +49,6 @@ REQUIRED_FILES=(
   "templates/packs/learning/skills/extract-failures-from-history/SKILL.md"
   "templates/packs/learning/skills/compute-anchor-density/SKILL.md"
   "templates/packs/learning/skills/apply-pack-adaptation/SKILL.md"
-  "templates/packs/learning/ai-patterns/setup-quality-scoring.md"
 )
 
 for f in "${REQUIRED_FILES[@]}"; do
@@ -62,7 +61,7 @@ done
 
 # ───────────────── 3. Marker token byte-stability ─────────────────
 info ""
-info "3. Marker tokens are byte-identical across spec / skill / pattern / fixture"
+info "3. Marker tokens are byte-identical across spec / skill / fixture"
 
 # Every place that mentions the start/end markers must use the EXACT strings.
 # Variants like '<!--project-specific:start-->' (no spaces) or ':START:' would
@@ -80,7 +79,6 @@ for token in \
     "$ROOT/commands/setup-project.md" \
     "$ROOT/templates/packs/learning/skills/apply-pack-adaptation/SKILL.md" \
     "$ROOT/templates/packs/learning/skills/compute-anchor-density/SKILL.md" \
-    "$ROOT/templates/packs/learning/ai-patterns/setup-quality-scoring.md" \
     "$ROOT/README.md" \
     2>/dev/null | awk -F: '{s+=$NF} END {print s+0}')
 
@@ -133,7 +131,6 @@ for v in PLATEAU-DEEP PLATEAU-WEAK NOT-PLATEAU; do
   for f in \
     "$SPEC" \
     "$ROOT/templates/packs/learning/skills/compute-anchor-density/SKILL.md" \
-    "$ROOT/templates/packs/learning/ai-patterns/setup-quality-scoring.md" \
     "$ROOT/README.md"; do
     if ! grep -qF "$v" "$f"; then
       rel="$(echo "$f" | sed "s|$ROOT/||")"
@@ -145,7 +142,7 @@ done
 # could report both the failures and a pass for the same assertion. Only claim it when nothing
 # in the loop failed.
 if [ "$ERRORS" -eq "$_cls_errors_before" ]; then
-  pass "all three classifiers present in spec / skill / pattern / README"
+  pass "all three classifiers present in spec / skill / README"
 fi
 
 # Bare "Plateau reached" without DEEP/WEAK qualifier should not appear in the
@@ -154,7 +151,6 @@ fi
 # but disallow it appearing alone as a heading.
 LEAKY=$(grep -nE '^## Plateau reached *$' \
   "$SPEC" \
-  "$ROOT/templates/packs/learning/ai-patterns/setup-quality-scoring.md" \
   "$ROOT/templates/packs/learning/skills/compute-anchor-density/SKILL.md" \
   2>/dev/null || true)
 if [ -n "$LEAKY" ]; then

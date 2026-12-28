@@ -1,13 +1,11 @@
-# Rules and commands that find logic bugs: Ruby
+# correctness-smell-scan: Ruby
 
-Read the installed version and the enabled rules first; these were checked in October 2026: RuboCop 1.91. Run installed tools only. An absent one is `NOT-RUN (<tool> not installed; to enable: <install command>)`, one that errors is `blocked`.
+Checked in October 2026: RuboCop 1.91. A class not listed has no rule here: read.
 
-- **§1 discarded result:** `Lint/Void`
-- **§2 equality, logic, regex:** `Lint/BinaryOperatorWithIdenticalOperands`, `Lint/AssignmentInCondition`, `Lint/FloatComparison`
-- **§3 shared or captured state:** `Lint/SharedMutableDefault`, `Style/MutableConstant`
-- **§4 numbers, bounds, order:** `Lint/NumberConversion`, `Lint/BigDecimalNew`
-- **§5 switch, fallthrough:** no rule: the script's group and reading
-- **§6 time, locale, text:** `Rails/TimeZone`
-- **§7 breakpoints:** `Lint/Debugger`
-
+- **§1:** `Lint/Void`
+- **§2:** `Lint/BinaryOperatorWithIdenticalOperands`, `Lint/AssignmentInCondition`, `Lint/FloatComparison`
+- **§3:** `Lint/SharedMutableDefault`, `Style/MutableConstant`
+- **§4:** `Lint/NumberConversion`, `Lint/BigDecimalNew`
+- **§6:** `Rails/TimeZone`
+- **§7:** `Lint/Debugger`
 - `bundle exec rubocop --only Lint --format json`

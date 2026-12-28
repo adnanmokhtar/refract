@@ -1,5 +1,5 @@
 ---
-description: "Use when asked to fix or close the findings of a /perf-audit or /bundle-perf report, one id or all. Each is re-checked, reproduced by a test that fails first, fixed at its root and checked again, with its siblings. No speed-up is claimed without a before and after. Asks before it changes what a cache may return, the data model, infrastructure or a public contract."
+description: "Closes the findings of a /perf-audit or /bundle-perf report, one or all: a test that fails first, the fix at the root, then a second check and the siblings. No speed-up is claimed without a before and after. Not to find problems (/perf-audit)."
 kind: command
 pack: performance
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
@@ -10,8 +10,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
 A finding is closed when the test that proved it passes for every variant of its class and nothing else got worse.
 
 ## 1. What to fix
-- Read the findings from the latest `ai/audits/<date>-perf.md`, the `/bundle-perf` report the user names (`ai/runtime/bundle-perf-<date>.md`), or an audit in this chat. A finding the user states with its place, class and evidence also counts.
-- None of these: stop, and point to `/perf-audit`. Never make up a list.
+- The findings of the latest `ai/audits/<date>-perf.md`, of the `/bundle-perf` report the user names (`ai/runtime/bundle-perf-<date>.md`), or of an audit in this chat; or one the user states with its place, class and evidence. None of these: stop, and point to `/perf-audit`. Never make up a list.
 - Order: BLOCKER, HIGH, MEDIUM, LOW. Within one, shared code (a client factory, the cache wrapper) before single call sites.
 - Rows another installed pack closes: database rows to `/db-fix`; a cache key missing its tenant, user or role, or a private response in a shared cache, to `/security-fix`; mobile rows to the mobile pack. Not installed: close the cache row here with a two-tenant test; a schema change is a written proposal.
 
@@ -29,26 +28,25 @@ Asked as `askPolicy` says; the items in [`ask-policy.md`](../../../snippets/ask-
 A stop that is a choice (a cache, capacity, a store, a dependency) is put as a decision card ([`decide-before-change.md`](../../../snippets/decide-before-change.md) §8 to §10): the measured share of the cost, the in-code fix first, the bigger move, leaving it, and one recommendation. Card and pick live in `ai/dynamic/decisions-pending.md` by key; read it first, and build a pick already given.
 
 ## 3. For each finding
-1. **Check it is real.** Read the file whole, its callers, and a sibling that does it right. Look for the guard, config or framework default that already covers it ([`refute-before-report.md`](../../../snippets/refute-before-report.md)). Refuted: say why, change nothing. Unconfirmed: run its probe first.
-2. **Reproduce it.** Open `references/fixes.md` in the skill that raised it (`request-path-scan`, `memory-growth-scan`, `caching-scan`) for the class's test, its fix and what else to measure. Browser rows: the owning skill's fix. Drive the real entry point and mock only the far side. Cover the class's variants in [`proof-oracles.md`](../../../snippets/proof-oracles.md), the normal path as a control, and one size the fix was not written against. It must **fail on its own assertion**. No harness possible: record the probe's output word for word, or leave the finding unconfirmed. No fix before a failure.
+1. **Check it is real.** Look for the guard, config or framework default that already covers it ([`refute-before-report.md`](../../../snippets/refute-before-report.md)). Refuted: say why, change nothing. Unconfirmed: run its probe first.
+2. **Reproduce it.** `references/fixes.md` in the skill that raised it (`request-path-scan`, `memory-growth-scan`, `caching-scan`) has the class's test, its fix and what else to measure. Browser rows: the owning skill's fix. Drive the real entry point and mock only the far side. Cover the class's variants in [`proof-oracles.md`](../../../snippets/proof-oracles.md), the normal path as a control, and one size the fix was not written against. It must **fail on its own assertion**. No harness possible: record the probe's output word for word, or leave the finding unconfirmed. No fix before a failure.
 3. **Fix the cause** in the project's own idiom, at the shared place when there is one.
 4. **Check again.** The test and every variant pass, the control is unchanged, the suite is green, and what the fix could hurt is no worse: memory always, plus the row's list. Compare timings only from one harness, at least 10 runs a side, interleaved; a difference inside the noise is `NO-CHANGE`. Anything worse: rework or revert.
 5. **Run the detector again** on the changed lines. It must be quiet there.
 6. **Find the siblings.** Search the cause, not the symptom. `N_found == N_fixed + N_explained + N_followup`.
 7. **Commit**, one per finding, `perf: <what cost what> (<finding id>)`, only where the repo allows it; otherwise leave it staged and say so. A shared unit that other code will use is declared in `.claude/_extracted-idioms.md` and `ai/declared-idioms.md` in the same commit (`decide-before-change.md` §10).
 
-## 4. Never
+**Never:**
 - Move the cost: a cache over a per-row loop, `Promise.all` over the same N calls, a bigger pool, heap or timeout, a silenced lint rule.
 - Fool the test: special-case its inputs, detect the harness, carry warm state across, patch the clock, shrink N, loosen or skip it.
 - Do less to look fast: drop validation, permission checks, audit lines, fields or a fresh read.
-- Tune what no profile or failing test points at.
-- Write a speed-up nobody measured. It reads `SKIPPED [no-harness: <what is needed>]`.
+- Tune what no profile or failing test points at, or write a speed-up nobody measured. It reads `SKIPPED [no-harness: <what is needed>]`.
 
-## 5. When the claim is a cost
+## 4. When the claim is a cost
 Measure before and after with the same harness, data, build and machine. The target comes from a profile (`/profile-perf`). It must meet the budget in `ai/runtime/perf-budgets.md` or the SLO, not only beat the old number; with no budget, propose one first. Profile again after each fix: the next hot spot is a new finding, not a silent edit.
 Browser rows: bytes from the same build command are exact; Lighthouse is a median of 5; INP comes from field data only, else `SKIPPED [field-data-unavailable]`.
 
-## 6. Report
+## 5. Report
 Update the audit file (or a `-fix.md` beside it) and add one line to `ai/dynamic/changelog.md`. A decision still owed also goes in `ai/status.md`.
 
 ```

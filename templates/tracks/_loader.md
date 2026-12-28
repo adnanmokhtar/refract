@@ -6,15 +6,18 @@ imported-by: Phase 2 (profile / detect) and Phase 4 (apply).
 
 # Track loader
 
-A track is a discipline-shaped pack (web-frontend, web-backend, mobile, data-pipeline, ml, cli, library, infra). Tracks live under `templates/tracks/<name>/`; existing `templates/packs/<name>/` are the body content of those tracks (M2 keeps them in place; M3 may unify).
+A track answers "what stack?". It composes with the three other axes, and none of them is a track:
 
-## Discovery
+| Axis | Question | Where |
+|---|---|---|
+| Track | what stack? | `templates/tracks/<name>/`; its long reference is in `templates/packs/<name>/` |
+| Technical signal | what cross-cutting tech? | `templates/domains/<signal>/` |
+| Business domain | what is the product? | `templates/business-domains/<domain>/` |
+| Regulatory overlay | what regulation? | `templates/regulatory-overlays/<reg>.md` |
 
-The loader scans `templates/tracks/*/meta.yaml` and `templates/tracks/*/detect.md`. Each subdirectory whose name does NOT begin with `_` is a candidate track.
+Every directory here whose name does not begin with `_` is a candidate.
 
-## Detection
-
-Each `detect.md` declares signals:
+## `detect.md`
 
 ```yaml
 ---
@@ -22,33 +25,23 @@ track: web-backend-django
 signals:
   - { kind: file, glob: "**/manage.py",         weight: 10 }
   - { kind: dep,  ecosystem: pip, name: django, weight: 8 }
-  - { kind: file, glob: "**/wsgi.py",           weight: 4 }
-  - { kind: file, glob: "**/asgi.py",           weight: 4 }
-  - { kind: dep,  ecosystem: pip, name: djangorestframework, weight: 5 }
 threshold: 10
 exclusive-with: []
 ---
 ```
 
-Signal kinds:
+| Kind | Matches |
+|---|---|
+| `file` | a glob against the repo's tracked files |
+| `dep` | a dependency declared in that ecosystem's manifest (pip, npm, gomod, gemfile, cargo, composer) |
+| `command` | a shell command that exits 0; expensive, use rarely |
+| `negative` | takes its weight off: a more specific track would handle this repo |
 
-- `file` — glob match against the target repo's tracked files.
-- `dep` — declared dependency in the relevant ecosystem manifest (pip, npm, gomod, gemfile, cargo, composer).
-- `command` — a shell command exits 0 (use sparingly; expensive).
-- `negative` — DEDUCT weight if matched (used to disqualify a track that a more specific one would handle).
+**Selection.** Add up the matched weights and drop what is under `threshold`. Of two tracks that exclude each other keep the higher; a tie
+is an uncertainty for `templates/decision-engine.md`, not a pick. Apply the rest highest first. In a monorepo exclusion holds per
+subdirectory, not per repo.
 
-`threshold` — sum of matched weights ≥ threshold means the track is selected.
-`exclusive-with` — list of other track names that cannot be selected alongside this one (e.g., `web-backend-django` exclusive-with `web-backend-rails`).
-
-## Selection algorithm
-
-1. For each candidate track, compute its score = sum of matched signal weights.
-2. Drop tracks below their threshold.
-3. Apply `exclusive-with` constraints: when two tracks conflict, keep the higher-scored one. Tie → surface as uncertainty per `templates/decision-engine.md`.
-4. Sort the remaining set by score (descending) — this is the selection list.
-5. The orchestrator passes this list to Phase 4 for application.
-
-## Pack contract (`pack.md`)
+## `pack.md`
 
 ```yaml
 ---
@@ -56,9 +49,6 @@ track: web-backend-django
 emits:
   - path: ai/conventions/<track>.md
     from: conventions.md
-    merge: managed-block
-  - path: .claude/rules/<track>.md
-    from: rules-template.md
     merge: managed-block
   - path: CLAUDE.md
     section: "## Stack: <track>"
@@ -73,25 +63,17 @@ emits-conditional:
 ---
 ```
 
-Merge modes are defined in `templates/idempotency.md`.
+- Merge modes: `templates/idempotency.md`. `scripts/apply-pack.sh` writes `managed-block` only and skips `managed-section`.
+- `when:` takes `dep.has(<name>)` or `detected.<flag>`, a flag Phase 2 raised. The script does not evaluate it: it treats every
+  conditional emit as wanted.
+- A `from:` that does not exist is recorded as a gap; the run goes on.
 
-## Conventions contract (`conventions.md`)
+## `conventions.md`
 
-Stack-specific MUST / MUST-NOT rules with RATIONALE. Follows the format in `templates/governance/hard-rules.md`. Merged into the generated `ai/conventions/<track>.md` under a managed section header.
+MUST / MUST NOT rules in the format of `templates/governance/hard-rules.md`, each with its reason only where the reason is not obvious.
 
-## Adding a new track
+## Adding a track
 
-1. Create `templates/tracks/<name>/{detect.md, pack.md, conventions.md, meta.yaml}`.
-2. Validate with `scripts/lint-track.sh <name>` (M3).
-3. Add a fixture under `tests/setup-project/fixtures/<name>/`.
-4. Run the snapshot suite; commit the snapshot if intentional.
-5. Run `./scripts/sync-to-global.sh --apply && ./scripts/verify-sync.sh`.
-
-## Existing artifacts and their relation
-
-- `templates/packs/<name>/` — current pack bodies. M2 leaves them in place; tracks read from here for now. M3 may unify the directory layouts.
-- `templates/domains/<signal>/` — technical signals (webhook, payment, real-time, etc.). NOT tracks. Cross-cutting; can be triggered alongside any track.
-- `templates/business-domains/<domain>/` — business domains (saas-b2b, fintech, healthcare, etc.). NOT tracks. Layered on top of any track.
-- `templates/regulatory-overlays/<reg>.md` — compliance overlays, one flat file per regime (GDPR, HIPAA, PCI-DSS, SOC2). NOT tracks. Layered on top of business domains.
-
-These four axes (track, signal, business-domain, regulatory-overlay) compose. Tracks answer "what stack?", signals answer "what cross-cutting tech?", business-domains answer "what is the product?", overlays answer "what regulation?".
+1. `templates/tracks/<name>/{detect.md,pack.md,conventions.md,meta.yaml}`, then `scripts/lint-track.sh <name>`.
+2. A fixture in `tests/setup-project/fixtures/<name>/`; run the snapshot suite and commit the snapshot when the change was meant.
+3. `./scripts/sync-to-global.sh --apply && ./scripts/verify-sync.sh`.

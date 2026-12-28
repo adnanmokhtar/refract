@@ -1,5 +1,5 @@
 ---
-description: "Install Storybook with the MCP addon and a story for every shared component; on a repo that already has it, write stories only for the components added since."
+description: "Installs Storybook with its MCP addon and a story for every shared component; where Storybook exists, writes stories only for components that have none. Not for one throwaway look (component-playground)."
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ---
 
@@ -9,7 +9,7 @@ Two modes, detected and never asked:
 - **CREATE:** no `.storybook/`. Install Storybook with `@storybook/addon-mcp`, mount the app's providers, write a story for every shared component.
 - **UPDATE:** it exists. Say so, write stories only for components that have none, repair the MCP entry. Never run the installer again.
 
-`app-dir` is the repository root, or the front-end member of a monorepo; ask only when two members draw components. A story is an example an agent will copy, so it keeps the project's own rules. Not for one throwaway look (`component-playground`), a new component (`/add-component` writes its story) or picture baselines (`visual-check`).
+`app-dir` is the repository root, or the front-end member of a monorepo; ask only when two members draw components. A story is an example an agent will copy, so it keeps the project's own rules.
 
 ## Phase 1: Understand
 - Framework and builder from `package.json` give the Storybook package (`@storybook/react-vite`, `vue3-vite`, `sveltekit`, `nextjs-vite`, `angular`).
@@ -23,10 +23,10 @@ rg --files -g '*.stories.{ts,tsx,js,jsx,mjs,svelte,mdx}' -g '*.story.{vue,svelte
 Look too for a gallery page in the app, or a test that wants a page per component. Another explorer or a gallery: **stop and ask** move it, keep both, or stop ([`ask-policy.md`](../../../snippets/ask-policy.md)).
 
 ## Phase 2: Inventory
-A component counts when it is a `.tsx`, `.jsx`, `.vue`, `.svelte` or `*.component.ts` file in the shared folder that exports drawn markup. Not pages, hooks, providers, layouts, tests. Most imported first. It is covered when a story sits beside it or names it as `component:`. A story whose component is gone is listed, never deleted.
+A component counts when it is a file in the shared folder that exports drawn markup. Not pages, hooks, providers, layouts, tests. Most imported first. It is covered when a story sits beside it or names it as `component:`. A story whose component is gone is listed, never deleted.
 **Print the list and let the user strike or add** before writing (CREATE, or a gap over about 12).
 
-Read [`phase-3-always-reads.md`](../../../snippets/phase-3-always-reads.md), the app's entry and providers, text and direction setup, theme, fonts, the lint and test configs, and the tests that walk the source: they will scan the stories. Props come from the component's source only; a gallery and real call sites give the examples.
+Read the app's entry and providers, text and direction setup, theme, fonts, the lint and test configs, and the tests that walk the source: they will scan the stories. Props come from the component's source only.
 
 ## Phase 3: Install (CREATE)
 ```bash
@@ -52,11 +52,11 @@ More than about 12: batches of about 11, one helper each, separate files; each r
 
 Beside the component, `button.stories.tsx`:
 - `component`, `title: '<Category>/<Name>'`, `tags: ['autodocs']`, one sentence of purpose; `args` and `argTypes` from the real props; callbacks through `fn()`.
-- `Playground`, then one named story per state that looks different (variants, sizes, disabled, pending, empty, error, long text), each with one line saying when to use it. An overlay is open in one story. Data comes through props, no network.
+- `Playground`, then one named story per state that looks different, each with one line saying when to use it. An overlay is open in one story. Data comes through props, no network.
 - Text in the product's main language, from its own files.
 - **The import tag (mandatory).** Without it the MCP prints an import that does not resolve. In a JSDoc block on the component: `@import import { Button } from '@/shared/ui/button';`, with the path the app uses most (count it). Never change code.
 
-A project's own source tests scan stories. Fix the story, not the test: a helper name used once, no copied function body, `aria-label` written on the tag, a required prop passed by hand, the app's text and digit rules. One exception: a test that wants a doc per module skips `.stories.` as it skips `.test.`.
+A project's own source tests scan stories. Fix the story, not the test. One exception: a test that wants a doc per module skips `.stories.` as it skips `.test.`.
 
 ## Phase 4: Wire
 - Scripts `storybook`, `build-storybook`, `test:stories`; `.gitignore`: `storybook-static`, `*storybook.log`.

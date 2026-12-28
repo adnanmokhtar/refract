@@ -1,6 +1,6 @@
 # Vector stores: where each setting lives
 
-Name a setting in its store's own word, or the fix cannot be found. Defaults change by version: read the installed one.
+Name a setting in its store's own word. Defaults change by version: read the installed one.
 
 | Store | Index is defined in | Recall against speed | Filter | Delete and rebuild |
 |---|---|---|---|---|

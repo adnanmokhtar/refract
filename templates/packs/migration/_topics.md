@@ -1,6 +1,6 @@
 # Migration pack: topic specs (AUTHOR mode)
 
-Schema: see `~/.claude/templates/packs/backend/_topics.md`. The V1 and V2 facts come from `.claude/_extracted-codebase.md § Migration`. Without that section each topic is copied from the file its `fallback:` names.
+Schema: see `~/.claude/templates/packs/backend/_topics.md`. V1 and V2 facts come from `.claude/_extracted-codebase.md § Migration`; without it each topic is copied from its `fallback:` file.
 
 ```yaml
 # PATTERNS (ai/patterns/<name>.md)
@@ -8,7 +8,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. The V1 and V2 facts 
 - name: feature-port
   kind: pattern
   triggers: { always: true }
-  extracts_from: _extracted-codebase.md § Migration (V1 root + V2 root + feature inventory) + _extracted-idioms.md (V1 service / repo / controller idioms: useful for "what shape does V1 use" anchor)
+  extracts_from: _extracted-codebase.md § Migration (V1 root + V2 root + feature inventory) + _extracted-idioms.md (V1 service / repo / controller idioms)
   sections: [project_specific_first, before_writing, axis_lookup, fix_rules, rows_that_move_stores, traffic]
   mirror_existing: true
   fallback: ai-patterns/feature-port.md   # source-as-fallback

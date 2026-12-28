@@ -6,6 +6,12 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 3.1.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 17,416 words before, 14,934 now.
+
+- Rewritten: `_essentials`, `_topics`, `agents/product-strategist`, `agents/scope-arbiter`, `agents/user-research-synthesizer`, `ai-patterns/acceptance-criteria`, `ai-patterns/opportunity-sizing`, `ai-patterns/problem-framing`, `ai-patterns/research-synthesis`, `commands/audit-requirements`, `commands/define-success`, `commands/frame-problem`, `commands/product-fix`, `commands/synthesize-research`, `commands/to-questionnaire`, `commands/triage-support`, `rules/product-principles`, `skills/acceptance-criteria-check`, `skills/assumption-ledger`, `skills/entitlement-consistency-scan`, `skills/evidence-trace`, `skills/feature-surface-scan`, `skills/launch-readiness`, `skills/tracking-plan-scan`.
+
 ## 3.0.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

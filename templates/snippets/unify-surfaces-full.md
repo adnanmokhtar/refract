@@ -1,10 +1,10 @@
 ---
-purpose: What /unify-surfaces needs only sometimes, which is the progress and report files with their checker, and a run over several days. The command's page names the one section to open.
+purpose: What /unify-surfaces needs only sometimes, the progress and report files with their checker, and a run over several days. The command names the section to open.
 ---
 
 # /unify-surfaces: the rare cases
 
-Read the section the page named, and no other.
+Read only the section the command named.
 
 ## Files
 

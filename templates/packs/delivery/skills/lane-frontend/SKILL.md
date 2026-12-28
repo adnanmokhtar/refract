@@ -8,9 +8,9 @@ allowed-tools: Read, Grep, Glob, Edit, Write, Bash
 
 # lane-frontend: how a page or component is built
 
-`/add-feature` owns the size, the plan, the contract and the verdict. This page owns how a frontend builds. Read only your part: the first gates, § Phase 1; design, § Phase 2; code, § Phase 3 to 4; checks, § Phase 6. Names below (`BaseModal`, `useCrud`) are examples: use the project's own.
+`/add-feature` owns the size, the plan, the contract and the verdict. Read only your part: the first gates, § Phase 1; design, § Phase 2; code, § Phase 3 to 4; checks, § Phase 6. `.claude/skills/screens-facts/SKILL.md`, when it exists, is read first.
 
-**The sibling page settles the shape:** wrappers, data hook, service layer, permission gate, lifecycle hook, language keys. Copy it and add only what is new. It never settles a guarantee: a sibling with no empty state, a raw `fetch` or a hard-coded colour is a defect to report and fix, not to copy.
+**The sibling page settles the shape:** wrappers, data hook, service layer, permission gate, lifecycle hook, language keys. It never settles a guarantee: a sibling with no empty state, a raw `fetch` or a hard-coded colour is a defect to report and fix, not to copy.
 
 Ask a person ([`ask-policy.md`](../../../../snippets/ask-policy.md)) only when no sibling page exists, a new shared wrapper is needed, or the framework itself would change (state library, router, server rendering). A new moving part is a decision card ([`decide-before-change.md`](../../../../snippets/decide-before-change.md) § 1, § 8). Anything else: decide, write one line.
 
@@ -22,7 +22,7 @@ Is it new? "Enhance, polish, redesign" → `/enhance-ui`, else `/polish`. "Align
 
 ### Prior-art gate
 
-Does the page, flow or component exist under another name? Search routes, pages, hooks and services by what they do. Found: extend it and name it in the plan. Replacing it, or a second one, needs a written reason.
+Does it exist under another name? Search by what it does. Found: extend it and name it in the plan. Replacing it, or a second one, needs a written reason.
 
 ### Data-sensitivity gate
 
@@ -34,32 +34,27 @@ Does it touch a credential, payment card, government or tax number, health or bi
 
 Write `data-sensitivity: none`, or the class and how it is taken.
 
-### Inputs
-
-What the user sees and does, which roles, where they enter, where each state lives, which endpoints, languages, themes, devices. Read them from the design, the spec and the siblings; ask only what is left, once.
+What the design, the spec and the siblings leave open (roles, where each state lives, languages, themes, devices) is asked once.
 
 ## Phase 2: Design slice
 
-`@architect` writes it into `design.md` (with `ui-architect` when installed): routes, components, state, server calls, language keys, accessibility, tests, open questions. The shape: [`references/design-slice.md`](references/design-slice.md). With the ui-ux pack, `@ux-designer` already wrote the flows and `## State matrix` in `ux.md`: leave the matrix out.
+`@architect` writes it into `design.md` (with `ui-architect` when installed), in the shape of [`references/design-slice.md`](references/design-slice.md). With the ui-ux pack, `@ux-designer` already wrote the flows and `## State matrix` in `ux.md`: leave the matrix out.
 
 ## Phase 3: Retrieve
 
-`CLAUDE.md`, `ai/conventions.md`, the business and persona pages for the feature, the patterns it touches (`forms.md`, `i18n.md`, `rendering-strategy.md`, `ssr-safety.md`), `.claude/rules/`, `references/<framework>.md` of the frontend pack, the sibling folder, and the endpoint's real request and response types.
+`CLAUDE.md`, `ai/conventions.md`, the business and persona pages for the feature, the patterns it touches (`forms.md`, `i18n.md`, `rendering-strategy.md`, `ssr-safety.md`), `references/<framework>.md` of the frontend pack, the sibling folder, and the endpoint's real request and response types.
 
 ## Phase 4: Generate
 
-1. The project's components, never hand-rolled ones. One styling system.
-2. Every string is a language key, in every language, at the same path.
-3. Each state has one home: component for open and closed, store for shared, URL for what can be linked, server for the truth.
-4. Server data through the project's own pattern, typed at the boundary.
-5. A form is checked by a schema, and again on the server. A server action is a public endpoint: check its input and its caller.
-6. Loading, empty, error and success on every screen that waits. Reuse the project's shared component for each.
-7. A submit cannot run twice, keeps what was typed when it fails, and says why.
-8. A server-side fetch states its cache. Client files never import server-only code.
+- The project's components, never hand-rolled ones; one styling system. Every string is a key, in every language, at the same path.
+- Each state has one home: component for open and closed, store for shared, URL for what can be linked, server for the truth.
+- Loading, empty, error and success on every screen that waits, through the project's shared component for each.
+- A submit cannot run twice, keeps what was typed when it fails, and says why. A form is checked by a schema, and again on the server. A server action is a public endpoint: check its input and its caller.
+- A server-side fetch states its cache. Client files never import server-only code.
 
 ### New-dependency gate
 
-A package no sibling uses never lands silently: every user pays for it on every load. Check the lockfile first. Then `security-auditor` reviews it: last release, open CVEs, license, size after gzip and tree shaking, and whether the platform or a package you have does it. Not installed: record those facts with their commands, report `UNREVIEWED(dependency)`, INCOMPLETE. Record the choice in the PR, or an ADR for login, payment or crypto.
+A package no sibling uses never lands silently. Lockfile first; then `security-auditor` (last release, open CVEs, license, size after gzip and tree shaking, whether something you have does it). Not installed: record those facts with their commands, `UNREVIEWED(dependency)`, INCOMPLETE. Record the choice in the PR, or an ADR for login, payment or crypto.
 
 ### Sibling-shape halt
 
@@ -87,13 +82,10 @@ Readers, sent together (which sizes: `/add-feature`): `@ui-reviewer`; `@ux-revie
 
 Built from a spec, or it needs a release note: [`lane-spec-full.md`](../../../../snippets/lane-spec-full.md).
 
-## Phase 7: Improve
-
-`/learn-from-task`; a stale convention or drift goes to `ai/dynamic/drift-log.md`.
+Then `/learn-from-task`.
 
 ## Hard rules
 
-- No placeholder and no hard-coded text in what ships.
-- Every control works from the keyboard and shows its focus.
+- No placeholder and no hard-coded text in what ships. Every control works from the keyboard and shows its focus.
 - No drawn change ships unseen: a browser run, or a checklist with screenshots.
 - What a task hands to `/add-page`, `/add-component` or `/add-crud-page` follows `lane-backend` § Dispatch contract. Old drift is `/unify-surfaces`, not this lane.

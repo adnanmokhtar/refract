@@ -1,6 +1,6 @@
 ---
 name: offline-sync-scan
-description: "Use when asked whether a mobile app loses, repeats or reorders writes made offline, or shows one person's data to the next, or to check an outbox, queue, retry, optimistic write, saved cache or logout before release. React Native, Expo, Flutter, Android, iOS."
+description: "Finds writes a mobile app loses, repeats or reorders when offline, and data the next person sees after logout: outbox, queue, retry, optimistic write, saved cache. React Native, Flutter, Android, iOS. Not for timeouts or push (mobile-lifecycle-scan)."
 kind: skill
 pack: mobile
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -8,29 +8,23 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # Skill: offline-sync-scan
 
-The screen says "Saved" long before the server has the write. In between, the system kills the process, the answer is lost after the server saved it, the first row in the queue fails for ever, a refetch covers the change, or another person signs in.
+The screen says "Saved" long before the server has the write. A candidate is a finding when the app **makes a promise** (a toast, a closed sheet, a row marked sent), it ships, the library's behaviour at the locked version is as claimed, nothing already covers it (a write-through wrapper, a server that removes duplicates **as read in its code**), and the event happens.
 
-A candidate is a finding when the app **makes a promise** (a toast, a closed sheet, a row marked sent), it ships, the library's behaviour at the locked version is as claimed, nothing already covers it (a write-through wrapper, a server that removes duplicates **as read in its code**), and the event happens.
-
-## Run it
-
-`bash scripts/offline-sync-scan.sh <root>` from this skill's folder. Group `0` versions and stores, `1` to `6` the classes. A comment can satisfy a check: read the evidence line. A queue class with no store in its own file may hand over to a repository: follow one call each way.
-
-Without Bash: read every queue, sync, mutation, store, API client and logout file, and put each class's questions to it. List every entity a person can write; ask all six about each.
+`bash scripts/offline-sync-scan.sh <root>` from this skill's folder. Group `0` versions and stores, `1` to `6` the classes. A comment can satisfy a check: read the evidence line. A queue class with no store in its own file may hand over to a repository: follow one call each way. Without Bash: read every queue, sync, mutation, store, API client and logout file. List every entity a person can write; ask all six about each.
 
 ## Classes
 
 ### 1. The queue does not survive
-An array, `List` or `ArrayDeque` is the only copy; "Saved" is shown before the database write is awaited (`_box.put` with no `await`); nothing drains the queue once its screen is closed; TanStack Query persistence with no `resumePausedMutations()` or no `setMutationDefaults` (only state is saved, not the function); Realm Device Sync (its server closed on 2025-09-30). Safe: written to disk first, then acknowledged; a drain on start, on reconnect or by the platform scheduler. High.
+An array in memory is the only copy; "Saved" is shown before the database write is awaited (`_box.put` with no `await`); nothing drains the queue once its screen is closed; TanStack Query persistence with no `resumePausedMutations()` or no `setMutationDefaults` (only state is saved, not the function); Realm Device Sync (its server closed on 2025-09-30). Safe: written to disk first, then acknowledged; a drain on start, on reconnect or by the platform scheduler. High.
 
 ### 2. The same write twice
-A POST or PATCH that is retried or replayed with no idempotency key; a key made on the send line, so each try has a new one; a `retryCondition` that lets POST through; retries with no growing delay. Safe: a key made when queued and stored with the row; an id in the body the server really checks; GET, full PUT, DELETE; axios-retry's default condition. High; critical for payments and orders.
+A POST or PATCH retried or replayed with no idempotency key; a key made on the send line, so each try has a new one; a `retryCondition` that lets POST through. Safe: a key made when queued and stored with the row; an id in the body the server really checks; axios-retry's default condition. High; critical for payments and orders.
 
 ### 3. Order and poison
-A loop that skips the failed row and goes on (create fails, its update is sent); `Promise.all` or `Future.wait` over the queue; no limit on tries, so the first row blocks all; a row dropped with no word to the user; a child that points at a temporary id; a saved store whose `version` rises with no `migrate` (zustand throws the old state away). Safe: strict order per entity, independent rows declared so, a final "failed" state the user sees. High.
+A loop that skips the failed row and goes on (create fails, its update is sent); `Promise.all` or `Future.wait` over the queue; no limit on tries, so the first row blocks all; a row dropped with no word to the user; a child that points at a temporary id; a saved store whose `version` rises with no `migrate` (zustand throws the old state away). Safe: strict order per entity, a final "failed" state the user sees. High.
 
 ### 4. Conflicts
-An optimistic write with no way back on error; no `cancelQueries` before it, so a refetch covers it; a full-object PUT with no version or `If-Match`; the device's clock deciding which copy wins. Ask whether two devices can write this record: if not, no conflict machinery is needed. High; low when the server merges.
+An optimistic write with no way back on error; no `cancelQueries` before it, so a refetch covers it; a full-object PUT with no version or `If-Match`; the device's clock deciding which copy wins. Can two devices write this record? If not, no conflict machinery is needed. High; low when the server merges.
 
 ### 5. The last person's data
 Take every store the app uses (query cache, saved store, database, files, preferences, Keychain, scheduled work, outbox). Does logout clear **each**? What happens to rows still queued: sent under the old session, dropped with notice, or replayed as the next person? Keychain items outlive an uninstall: is it wiped at first launch? Critical when another person's data shows; else high.
@@ -48,7 +42,7 @@ Shapes: [`mobile-offline.md`](../../../../snippets/proof-oracles/mobile-offline.
 - No run: `unproven`, never "durable". Server duplicates not read: say `server dedupe: unconfirmed`. Never invent a retry count or a TTL.
 - A high finding is read again by `@offline-sync-auditor` ([`refute-before-report.md`](../../../../snippets/refute-before-report.md)).
 
-Neighbours: timeouts, push tokens and background scheduling `mobile-lifecycle-scan`; where a token is stored `mobile-security-scan` (security); the drawn offline state `ui-state-scan` (ui-ux).
+Where a token is stored: `mobile-security-scan` (security). The drawn offline state: `ui-state-scan` (ui-ux).
 
 ## Output
 

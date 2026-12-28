@@ -1,22 +1,9 @@
 # mutation-probe: Python
 
-## Python
+- **mutmut 3.8.0.** `[tool.mutmut] source_paths = ["src/pkg"]`, then the command below; `mutmut show <name>` prints one. **`--paths-to-mutate` is gone.** It mutates only inside functions, on POSIX only; `mutate_only_covered_lines` also skips `# pragma: no cover` lines.
+- **cosmic-ray 8.7.0.** `cosmic-ray init cr.toml s.sqlite && cr-filter-git --config cr.toml s.sqlite && cosmic-ray exec cr.toml s.sqlite && cr-report s.sqlite`. The git filter's branch defaults to `master`: set it in `cr.toml`.
 
-- **Tool:** mutmut 3.8.0
-- **Diff-scoped run:** `[tool.mutmut] source_paths = ["src/pkg"]`, then `mutmut run "<mutant-name globs>"` (the command below)
-- **Survivor in the report:** `mutmut results` → `survived`; `mutmut show <name>`
-- **Trap:** **`--paths-to-mutate` is gone** (`Error: No such option`); mutates only inside functions; POSIX only; `mutate_only_covered_lines` also skips `# pragma: no cover` lines
-
-## Python
-
-- **Tool:** cosmic-ray 8.7.0
-- **Diff-scoped run:** `cosmic-ray init cr.toml s.sqlite && cr-filter-git --config cr.toml s.sqlite && cosmic-ray exec cr.toml s.sqlite && cr-report s.sqlite`
-- **Survivor in the report:** `cr-report`
-- **Trap:** the git filter's branch defaults to `master`; set it in `cr.toml`
-
-## Run it on the scope
-
-`$W` is the folder the scope script printed, `$BASE` the merge base. Mutmut 3; changed lines → mutant-name globs: functions `mod.x_fn__mutmut_*`, methods `mod.xǁClassǁfn__mutmut_*`
+Mutmut on the scope; changed lines become mutant names, functions `mod.x_fn__mutmut_*`, methods `mod.xǁClassǁfn__mutmut_*`:
 
 ```bash
 mutmut run $(python3 -c '

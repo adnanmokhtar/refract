@@ -7,7 +7,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 # /align-plan
 
-Reads `ai/align/ledger.md` and `ai/align/scan-report.md`; writes `ai/align/plan.md` and each phased row's `phase:`. Halt when either is missing or no row is `detected` (`/align-scan` first). A finding you remember but do not see in the ledger is a new scan, never a row added by hand.
+Reads `ai/align/ledger.md` and `ai/align/scan-report.md`; writes `ai/align/plan.md` and each phased row's `phase:`. Halt when either is missing or no row is `detected` (`/align-scan` first). A finding the ledger does not hold is a new scan, never a row added by hand.
 
 | Flag | Effect |
 |---|---|
@@ -24,7 +24,7 @@ Only `detected` rows that align itself closes (the Closer column of `align-detec
 - AL-02 (no declared winner, no row) and AL-04 (an old doc: a person updates it);
 - rows in a package an ADR froze to a date not yet reached.
 
-For each row left, open one or two files of its `scope` to learn its domain (`ai/architecture.md`, `ai/modules.md`), and find its `oracle:` quote again. A quote that is gone is AL-01: halt and scan again. No plannable row at all is a valid plan: the `## Not phased` table and its next steps.
+Find each remaining row's `oracle:` quote again; one that is gone is AL-01: halt and scan again. Its domain comes from its files, `ai/architecture.md` and `ai/modules.md`. No plannable row at all is a valid plan.
 
 ## 2. In what order
 
@@ -76,8 +76,8 @@ Notes: <why a heavy row is here, or none>
 ## Total: <N> rows across <K> phases
 ```
 
-Set `phase: <N>` and `status: planned` on each phased row; an excluded row stays `detected` with `phase: <unassigned>`. Add the plan to `ai/index.md` once. Read both files back: every plannable row is in exactly one phase, no other row has a phase, and every id is in the ledger. No `etc.`, no `...`.
+Set `phase: <N>` and `status: planned` on each phased row; an excluded row stays `detected` with `phase: <unassigned>`. Add the plan to `ai/index.md` once. Read both files back: every plannable row is in exactly one phase, no other row has one, every id is in the ledger. No `etc.`, no `...`.
 
 ## 4. Print
 
-Phases, rows by tier and by proof class, the largest phase, rows excluded by flags, rows not phased by reason, then `Next: /align-phase 1` or `/align-fast 1`. Say also: a phase of one row that could join its neighbour; a class over 50 rows with no AL-03 row (it will drift back); a `shared_equivalent` no inventory names (`decide-before-change.md` § 10).
+Phases, rows by tier and by proof class, the largest phase, rows excluded and not phased by reason, then `Next: /align-phase 1` or `/align-fast 1`. Say also: a class over 50 rows with no AL-03 row (it will drift back); a `shared_equivalent` no inventory names (`decide-before-change.md` § 10).

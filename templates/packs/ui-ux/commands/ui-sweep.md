@@ -1,5 +1,5 @@
 ---
-description: "Use when asked to measure UI and UX quality across a whole frontend and fix it in stages, or before a launch or after a design-system change: token, component and UI-state coverage, visual hierarchy, consistency between pages, three widths, drift from saved pictures, then fixes by user flow with a visual HTML report. Not for one area (/enhance-ui), a fast browser check (/ui-crawl) or a run with no stops (/ui-audit)."
+description: "Measures UI quality across a whole frontend and fixes it in stages: token, component and state coverage, hierarchy, drift from saved pictures. Not for one area (/enhance-ui), a browser check (/ui-crawl) or a run with no stops (/ui-audit)."
 kind: command
 pack: ui-ux
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
@@ -29,10 +29,7 @@ The other commands link here. Start from what you can already say.
 | "Give me that site, with its real files" | `/grab-site` | new folder |
 | "Give me that site's design system, without its brand" | `/clone-design` | new folder |
 
-Someone else must approve? The `design-canvas` skill draws the proposal and writes no product code. `/polish` is the global door to the same verbs; `/align` only enforces existing tokens.
-
-- **`/redesign` or `/art-direct`?** Never ask; run [`redesign.md § Phase 1`](redesign.md) and print its verdict.
-- **`/grab-site` or `/clone-design`?** A site that looks like the original: grab. A system to restyle: clone.
+Someone else must approve? The `design-canvas` skill draws the proposal and writes no product code. `/polish` is the global door to the same verbs; `/align` only enforces existing tokens. **`/redesign` or `/art-direct`?** Never ask; run [`redesign.md § Phase 1`](redesign.md) and print its verdict.
 
 ## Before you start
 
@@ -44,7 +41,7 @@ Frontend only. Halt when: no browser tool (Playwright; the `visual-check` skill 
 
 | # | Detector | Question | Target | Verbs |
 |---|---|---|---|---|
-| 1 | Visual hierarchy | Is the main action the strongest thing, in the first screen, and alone? Do headings step down? | ≥ 80 of 100 | `normalize-hierarchy` |
+| 1 | Visual hierarchy | Is the main action the strongest thing, in the first screen, and alone? | ≥ 80 of 100 | `normalize-hierarchy` |
 | 2 | Component utilization | Of the places a shared component fits, how many use it? | ≥ 90 % | `unify-component`, `extract-pattern` |
 | 3 | Token coverage | Per kind (colour, space, type, radius, shadow): places with a token ÷ places with a value (`design-token-audit`) | ≥ 95 % | `consolidate-tokens`, `extract-token` |
 | 4 | Cross-surface consistency | Does each list, detail, form and dialog follow the project's own example? No example: skip, and say so | none odd | `normalize-surface` |
@@ -53,13 +50,11 @@ Frontend only. Halt when: no browser tool (Playwright; the `visual-check` skill 
 | 7 | Design-language coherence | One icon set, sizes on the scale, one voice, steady rhythm, motion (`motion-audit`)? | none odd | `apply-type-scale`, `tighten-rhythm`, `simplify-density`, `unify-iconography`, `normalize-motion` |
 | 8 | Visual baseline and drift | A picture per route against the last run | under 10 % | none: decided per finding |
 
-Across all: contrast, focus and affordance (`lift-contrast`, `align-focus-ring`, `clarify-affordance`). `ux-reviewer` gives the WCAG verdict.
-
-**Targets:** 24×24 px is AA (2.5.8); 44×44 is the house target (AAA). Report both, never as one number. axe checks 24 px only with the `wcag22aa` tag, and never proves 44.
+Across all: contrast, focus and affordance (`lift-contrast`, `align-focus-ring`, `clarify-affordance`). `ux-reviewer` gives the WCAG verdict. Targets: report 24×24 px (AA) and 44×44 (house target, AAA) apart, never as one number.
 
 ## UI/UX-specific verb taxonomy
 
-The 19 verbs of `ui-design-sweep`, and no other: `validate-polish-artifacts.sh` rejects any other `closure_verb:`. The skill holds each verb's procedure.
+The 19 verbs of `ui-design-sweep`, and no other: `validate-polish-artifacts.sh` rejects any other `closure_verb:`.
 
 ## Flow
 
@@ -80,7 +75,7 @@ The 19 verbs of `ui-design-sweep`, and no other: `validate-polish-artifacts.sh` 
 3. **Plan by user flow,** because a person meets a flow, not a class: foundation (tokens and components) → sign-in → onboarding → the paths that earn money → dashboard and navigation → the rest. `--plan` stops here.
 4. **Fix** one phase, one commit per verb.
 5. **Verify:** run the detector again; its number must improve. Take the pictures again; every difference is the fix, or a fault. `--with-iterate` then runs `design-iterate` per page.
-6. **Report:** `ai/ui-sweep/report-<date>.html`: three widths per page, scores, coverage against target, pages × surface types, the ten worst, next steps. A line in `ai/_history.md`. Then stop.
+6. **Report:** `ai/ui-sweep/report-<date>.html`: three widths per page, coverage against target, the ten worst, next steps. A line in `ai/_history.md`. Then stop.
 
 A page that stays under 80 because of its structure goes to `/redesign` or `/art-direct`. Drift over 30 % that nobody explained: halt and ask if it was meant.
 

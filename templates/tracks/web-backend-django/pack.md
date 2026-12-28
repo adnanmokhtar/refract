@@ -42,37 +42,7 @@ emits-conditional:
 references-existing-pack: templates/packs/backend/references/django.md
 ---
 
-# Pack contract — web-backend-django
+# Pack contract: web-backend-django
 
-This file declares WHAT this track emits when selected. The actual content of each emitted artifact lives in:
-
-- `conventions.md` (this directory) — the unconditional convention set
-- `templates/packs/backend/references/django.md` — existing pack reference (Phase 4.2 deterministic copy source)
-
-## Emit modes
-
-All emits use `managed-*` merge modes per `templates/idempotency.md`:
-
-- `managed-block` — full file is bracketed by markers; second run replaces the block.
-- `managed-section` — within an existing file (e.g., `CLAUDE.md`), only the named section is replaced.
-
-User-authored content outside markers is preserved.
-
-## Conditional emits
-
-`emits-conditional` only run when the `when:` clause is satisfied. Clauses use:
-
-- `dep.has(<name>)` — dependency manifest contains the named package.
-- `detected.<flag>` — Phase 2 deep extraction flagged a feature (e.g., async views, Channels websockets).
-
-The detection contract for each flag is in `detect.md` of the relevant cross-cutting signal under `templates/domains/`.
-
-## Why this track exists separately from the existing `templates/packs/backend/`
-
-`templates/packs/backend/` is the legacy single-track-fits-all backend pack. M2 introduces tracks as the preferred unit. This track:
-
-- Pins detection to Django specifically (the legacy pack matched any backend).
-- Declares emits as a structured contract (legacy pack relied on prose).
-- Composes cleanly with conflicts-with (the legacy pack didn't constrain).
-
-During the migration window (M2 → M5+), Phase 2 may select this track AND fall back to the legacy pack body for content the new track doesn't yet replicate. The body content stays at `templates/packs/backend/references/django.md`; the track's job is detection + emit-contract.
+The front matter is the contract; its modes and clauses are explained in `templates/tracks/_loader.md`. The long reference stays in
+`templates/packs/backend/references/django.md`. A conditional source that does not exist yet is a recorded gap, not a failure.

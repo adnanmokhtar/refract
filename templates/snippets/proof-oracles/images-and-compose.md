@@ -7,7 +7,6 @@ Drive the event (a failing command, a second push, a SIGTERM, N replicas startin
 - Sandbox repos, scratch builds and `${TMPDIR}` only, never the user's branches, registries or clusters. Every `kubectl` or `helm` call passes `--kubeconfig=<scratch file>`.
 - A settings read is read-only. A fix that needs a settings change prints the exact call for the user.
 - Name the row of [`../ci-platform-semantics.md`](../ci-platform-semantics.md) the verdict rests on; prove a `[K?]` row in a sandbox first.
-- Cross-job facts come from `ci-graph.py`; its exit 2 is NOT-RUN. A fix stays in its job: `ci-graph.py --diff-guard="$FIX_BASE" --allow-job=<file>:<job>`, and `--allow-workflow=<file>:<key>` for a workflow-level key (the `=` form only).
 
 Settled questions: [`../precedents/devops.md`](../precedents/devops.md).
 
@@ -22,7 +21,7 @@ Settled questions: [`../precedents/devops.md`](../precedents/devops.md).
 
 ### V236. Layer order and lockfile: layer and lock probes (§3, §4)
 
-- `COPY . .` before the dependency install; `npm install`; `pnpm install` without `--frozen-lockfile`; yarn without `--frozen-lockfile` / `--immutable`; `pip install` without hashes or constraints; `uv sync` without `--locked` / `--frozen`; cargo without `--locked`; `bundle install` without frozen: CI auto-freeze does not reach inside `docker build`
+- `COPY . .` before the dependency install; an install that may move the lockfile: CI auto-freeze does not reach inside `docker build`, so npm, pnpm, yarn, pip, uv, cargo and bundler each need their own frozen flag there
 - pass: touching one source file leaves the install layer `CACHED`; a lockfile mutated by one version makes the build fail
 
 ### V237. RUN correctness and the build-check lane: build-check lane (§5, §9)
@@ -32,7 +31,7 @@ Settled questions: [`../precedents/devops.md`](../precedents/devops.md).
 
 ### V238. HEALTHCHECK broken: health status (§6; `compose-scan` §2)
 
-- `curl` or `wget` absent from the final base; a wrong port or path against `$PORT` / the app's `listen(`; no `--start-period`; compose `healthcheck.test` with a missing binary or `CMD` vs `CMD-SHELL` confusion
+- `curl` or `wget` absent from the final base; a wrong port or path against `$PORT` / the app's `listen(`; no `--start-period`; compose `healthcheck.test` with a missing binary or `CMD` for a `CMD-SHELL` line
 - pass: `docker inspect -f '{{.State.Health.Status}}'` is `healthy` within start-period + interval × retries (a k8s-only image is precedents § 29)
 
 ### V239. Base, platform and libc: per-platform smoke (§7)
@@ -47,10 +46,10 @@ Settled questions: [`../precedents/devops.md`](../precedents/devops.md).
 
 ### V241. Compose reliability: compose config / wait (`compose-scan` §1, §3–§7)
 
-- `depends_on` short form or `condition: service_started` on a service with no healthcheck; `${VAR}` without `:-` / `:?` in `image:`, `ports:` or credentials; an override file auto-merged on a prod host; `image:` untagged or `:latest`; top-level `version:`, `links:`, `container_name:` on a scaled service; `restart: always` on a one-shot migrator
-- pass: `docker compose config` on the prod invocation prints no warning and `docker compose up -d --wait` exits 0 on the **long-running** services of the host set. `--wait` exits 1 when any selected service exits, even a one-shot (a migrator) exiting 0, so select the long-running services by name, or make the one-shot a `service_completed_successfully` dependency of them, which `--wait` then passes (measured 2026-10-10, Compose v5.1.4)
+- `depends_on` short form, or `condition: service_started`, toward a service with no healthcheck; `${VAR}` without `:-` / `:?` in `image:`, `ports:` or credentials; an override file auto-merged on a prod host; `image:` untagged or `:latest`; top-level `version:`, `links:`, `container_name:` on a scaled service; `restart: always` on a one-shot migrator
+- pass: `docker compose config` on the prod invocation prints no warning and `docker compose up -d --wait` exits 0 on the **long-running** services of the host set. `--wait` exits 1 when any selected service exits, even a one-shot exiting 0: select the long-running ones by name, or make the one-shot their `service_completed_successfully` dependency, which `--wait` then passes (measured 2026-10-10, Compose v5.1.4)
 
 ### V243. Image bloat regression: size vs baseline (§10)
 
-- growth with no dependency change; builder residue (V240) as the usual cause
+- growth with no dependency change; builder residue (V240) is the usual cause
 - pass: `dive` / the image size stays within `THR-IMAGE-GROWTH` of the baseline `/dockerize` Phase 5 recorded

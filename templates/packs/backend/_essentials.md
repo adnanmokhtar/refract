@@ -11,10 +11,9 @@ essentials:
 
 # Backend — essentials manifest
 
-Files listed above are the minimal subset copied when `/setup-project --minimal` is used. Standard mode copies the whole pack.
+`/setup-project --minimal` copies the files above; standard mode copies the whole pack.
 
-- **agents**: design, review, root cause.
-- **commands**: the two ways to create, the bug fix, and `backend-audit` with `backend-fix`: the audit's report is the fix command's input, so they ship as a pair.
-- **skills**: the three detectors whose faults every API can have (`http-contract-scan` reads `validation-boundary-scan`'s `scripts/dto-types.py`, so they travel together), the endpoint test and the naming audit. In a minimal install `/backend-audit` marks the other three detectors `not run (detector absent)` and its verdict stays unverified.
-- **rules**: both are short and always useful; `concurrency-discipline` does nothing on a language with no concurrent I/O.
-- **ai-patterns**: the five every endpoint needs; `parallel-io` also says how to convert a loop. The rest are copied by signal or in standard mode. Migration safety belongs to the database pack; without it the floor is `rules/migration-backend.md`.
+- `backend-audit` and `backend-fix` ship as a pair: one's report is the other's input.
+- `http-contract-scan` reads `validation-boundary-scan`'s `scripts/dto-types.py`, so they travel together. The three detectors left out are `not run (detector absent)` in a minimal install, and the audit's verdict stays unverified.
+- `parallel-io` also says how to convert a loop. The other patterns come by signal.
+- Migration safety belongs to the database pack; without it the floor is `rules/migration-backend.md`.

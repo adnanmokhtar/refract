@@ -8,15 +8,15 @@ allowed-tools: Read, Grep, Glob, Edit, Write, Bash
 
 # lane-backend: how a backend change is built
 
-`/add-feature` owns the size, the plan, the contract and the verdict. This page owns how a backend builds. Read only your part: design, § Phase 2; code, § Prior-art gate and § Phase 3 to 4; checks, § Phase 6.
+`/add-feature` owns the size, the plan, the contract and the verdict. Read only your part: design, § Phase 2; code, § Prior-art gate and § Phase 3 to 4; checks, § Phase 6. The facts skills of the fields it touches (`.claude/skills/{money,data,access,outside-services}-facts/SKILL.md`), when they exist, are read first.
 
-**Two siblings settle the shape:** path, names, layers, error envelope, validation, DI, logging, tests. Copy them without asking. A sibling never settles a guarantee: one with no unique constraint, timeout or refusal test is a defect to fix here, not a shape to copy.
+**Two siblings settle the shape;** copy it without asking. A sibling never settles a guarantee: one with no unique constraint, timeout or refusal test is a defect to fix here, not a shape to copy.
 
 Ask a person ([`ask-policy.md`](../../../../snippets/ask-policy.md)) only when there is no sibling at all, the feature cannot be said in today's building blocks (the first job in an app without jobs), or two modules would meet for the first time. A new package, service, store or layer is a decision card ([`decide-before-change.md`](../../../../snippets/decide-before-change.md) § 1, § 8). Anything else: decide, write one line.
 
 ## Prior-art gate
 
-Does it exist under another name? Search by what it does: routes, service methods, verbs, table and column names. Found: extend it and name it in the plan. Replacing it, or a second one beside it, needs a written reason; ask only when others rely on what it does today.
+Does it exist under another name? Search by what it does. Found: extend it and name it in the plan. Replacing it, or a second one beside it, needs a written reason; ask only when others rely on what it does today.
 
 ## Phase 1: Signals
 
@@ -26,19 +26,7 @@ From the ask, the spec and `CLAUDE.md`: multi-tenant, payment, webhook, AI, real
 
 ### Step 1: Signal reads
 
-Read only the rows that apply, in `ai/patterns/`:
-
-| Signal | Read |
-|---|---|
-| Multi-tenant | `multi-tenancy.md`, `tenant-isolation.md` |
-| Payment | `idempotency.md`, the payment domain's rule `payment-idempotency.md` |
-| Webhook | `webhook-flow.md` |
-| Cross-service call | `outbox.md`, `saga.md`, `circuit-breaker.md`, `idempotency.md`, `api-versioning.md` |
-| Event-sourced | `event-sourcing.md`, `cqrs.md` |
-| New tables, heavy reads | `migrations.md`, `indexing-strategy.md`, `caching-strategy.md`, `table-partitioning.md`, `sharding-partitioning.md` |
-| AI | `prompt-builder.md`, `ai-cost-tracking.md` |
-| Security surface | `auth-flow.md`, `zero-trust.md` |
-| Signals to emit, deploy change | `structured-logging.md`, `metrics.md`, `tracing.md`; `zero-downtime-deploys.md` |
+Only what applies, in `ai/patterns/`. Tenant: `multi-tenancy.md`, `tenant-isolation.md`. Payment: `idempotency.md` and the payment domain's rule `payment-idempotency.md`. Webhook: `webhook-flow.md`. Cross-service: `outbox.md`, `saga.md`, `circuit-breaker.md`, `api-versioning.md`. Events: `event-sourcing.md`, `cqrs.md`. New tables, heavy reads: `migrations.md`, `indexing-strategy.md`, `caching-strategy.md`, `table-partitioning.md`, `sharding-partitioning.md`. AI: `prompt-builder.md`, `ai-cost-tracking.md`. Login, access: `auth-flow.md`. Signals to emit: `structured-logging.md`, `metrics.md`, `tracing.md`. Deploy: `zero-downtime-deploys.md`.
 
 ### Step 2: Binding constraints
 
@@ -66,7 +54,7 @@ These shape the tables and the API. The design states each as met, or waived wit
 
 `@architect` owns `design.md`. When a slice needs a specialist that is installed, send it read-only: `api-architect`, `schema-architect`, `telemetry-architect`, `system-architect`, `ui-architect`. Not installed: do that slice from its pack's checklist; never drop it.
 
-**Dispatch contract.** Anyone sent, an architect or a leaf command (`/add-module`, `/add-endpoint`), gets what is already settled and does not work it out again: the `run_id` or spec, the criteria in its part, the signals, the pattern files, the constraints word for word, the sibling's path, and for a leaf its slice of `design.md`. A design silent on a live constraint goes back. One that contradicts it is a HALT.
+**Dispatch contract.** Anyone sent, an architect or a leaf command (`/add-module`, `/add-endpoint`), gets what is already settled: the `run_id` or spec, the criteria in its part, the signals, the pattern files, the constraints word for word, the sibling's path, and for a leaf its slice of `design.md`. A design silent on a live constraint goes back. One that contradicts it is a HALT.
 
 ## Phase 3: Retrieve
 
@@ -82,11 +70,11 @@ Each task: [`phase-3-always-reads.md`](../../../../snippets/phase-3-always-reads
 
 ### New-dependency gate
 
-A package no sibling uses never lands silently. Check the lockfile first. Then `security-auditor` reviews it: last release, open CVEs, license, size, and whether the standard library or a package you have does the job. Not installed: record those facts with the commands that gave them, report `UNREVIEWED(dependency)`, and the run is INCOMPLETE. Record the choice: a PR line, or an ADR when it touches login, crypto, payment or data.
+A package no sibling uses never lands silently. Lockfile first; then `security-auditor` (last release, open CVEs, license, size, whether something you have does the job). Not installed: record those facts with their commands, `UNREVIEWED(dependency)`, INCOMPLETE. Record the choice: a PR line, or an ADR when it touches login, crypto, payment or data.
 
 ### Sibling-shape halt
 
-Compare each new file with two siblings. It halts when it imports what they do not, uses another error type, DI or validation library, sits on another path, or names things differently. Verdict words: [`sibling-shape-halt.md`](../../../../snippets/sibling-shape-halt.md). `drifted`: reshape it, or write an ADR when the difference is meant and needed.
+Each new file against two siblings: other imports, error type, DI or validation library, path or names halt it. Verdict words: [`sibling-shape-halt.md`](../../../../snippets/sibling-shape-halt.md). `drifted`: reshape it, or write an ADR when the difference is meant and needed.
 
 ### Standards gate and floors
 
@@ -101,18 +89,7 @@ Compare each new file with two siblings. It halts when it imports what they do n
 
 ## Phase 6: Validate
 
-Readers, sent once and together (which sizes: `/add-feature`):
-
-| Touched | Reader |
-|---|---|
-| Always | `code-reviewer`, `test-reviewer`, `doc-drift-scan` |
-| Backend code | `api-reviewer` |
-| Entities, migrations | `schema-reviewer` |
-| Queries, indexes, routes to the database | `performance-optimizer`, `query-optimizer` |
-| Events, queues, other services | `resilience-reviewer` |
-| Logs, metrics | `observability-reviewer` |
-| Payment | `code-reviewer` with the lens `payment-review` |
-| Login, crypto, secrets, tenant, AI | inside the one `/security-audit --working-tree`, never beside it |
+Readers, sent once and together (which sizes: `/add-feature`). Always `code-reviewer`, `test-reviewer`, `doc-drift-scan`; backend code `api-reviewer`; entities and migrations `schema-reviewer`; queries, indexes, routes to the database `performance-optimizer`, `query-optimizer`; events, queues, other services `resilience-reviewer`; logs, metrics `observability-reviewer`; payment `code-reviewer` with the lens `payment-review`; login, crypto, secrets, tenant, AI inside the one `/security-audit --working-tree`, never beside it.
 
 A reader that is not installed: `UNREVIEWED(<axis>): <name> not installed (<pack> pack)`, INCOMPLETE, name `/setup-project --include=<pack>`. Never grade it yourself. Read findings from the run's `reviews/*.json`, not from prose; a confirmed IMPORTANT one stops the run; after a fix, run that reader again.
 
@@ -120,11 +97,7 @@ New errors have an alert or a written "none needed", the correlation id passes t
 
 By signal, when installed, else run the check by hand and say `SKIPPED`: AI `/prompt-eval` and `/token-audit`; webhook `/simulate-webhook`; tenant `/tenant-leak-audit`; public API `api-snapshot`; cross-service a `chaos-test` ticket for staging.
 
-Built from a spec, or it needs a release note: [`lane-spec-full.md`](../../../../snippets/lane-spec-full.md).
-
-## Phase 7: Improve
-
-`/learn-from-task`. A shape seen three times goes to `ai/dynamic/learned-patterns.md`.
+Built from a spec, or it needs a release note: [`lane-spec-full.md`](../../../../snippets/lane-spec-full.md). Then `/learn-from-task`.
 
 ## Hard rules
 

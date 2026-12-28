@@ -1,11 +1,7 @@
 # Eval scorecard (append-only run history)
 <!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
-Every `/eval` run appends ONE dated block below. This is the **regression record** — the reason
-a case that passed last week and fails today is visible instead of silent. Never edit or delete
-prior run blocks; `/eval` compares the newest run against the previous one to detect REGRESS.
-
-`/eval` is the ONLY writer of this file.
+Each `/eval` run appends ONE dated block; it is the ONLY writer. Never edit or delete an earlier block: the newest run is compared with the one before to detect REGRESS.
 
 ## Format per run
 

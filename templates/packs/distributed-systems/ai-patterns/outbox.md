@@ -1,6 +1,6 @@
 ---
 name: outbox
-description: "Pattern: Transactional Outbox"
+description: "Saving a change and its event in one transaction, and the relay that sends it afterwards: claim, publish, mark, order, cursors that skip rows, clean-up."
 kind: ai-pattern
 pack: distributed-systems
 ---
@@ -13,14 +13,7 @@ pack: distributed-systems
 
 ## Shape
 
-```ts
-await db.transaction(async (tx) => {
-  await tx.orders.insert(order);
-  await tx.outbox.insert({ aggregateId: order.id, topic: 'order.placed.v1', payload: { orderId: order.id } });
-});                                                         // the same tx, passed in; never a second connection
-```
-
-The relay, in three separate steps:
+The outbox row is inserted through the **same `tx`** as the change, passed in, never a second connection. The relay works in three separate steps:
 
 ```sql
 -- 1. claim, and commit. The lease lets another relay take over from a dead one.
@@ -36,11 +29,9 @@ A crash between 2 and 3 sends it again: that is right, and why consumers dedupe 
 
 - **Table:** `id`, `aggregate_id`, `topic`, `payload`, `created_at`, `published_at`, `claimed_at`, `claimed_by`, `attempts`, `last_error`; an index on the unsent rows.
 - **Order.** Several relays, or one that publishes in parallel, mix up the events of one thing. If order matters: one relay per key, the aggregate id as message key, or a version the consumer checks.
-- **A cursor skips rows.** `WHERE id > :last` misses a row with a lower id that commits later. Use a sent mark, or stay behind by more than the longest transaction, or read the log (change data capture).
+- **A cursor skips rows.** `WHERE id > :last` misses a row with a lower id that commits later. Use a sent mark, or stay behind by more than the longest transaction, or read the log (change data capture, Debezium: no polling, more to run).
 - **A row that always fails** has a limit on tries, then is set aside with an alert, and does not hold up the rest.
-- **Clean up** sent rows after some days; keep failed ones. Wait a little when there is nothing to send. Alert on the age of the oldest unsent row.
-
-Change data capture (Debezium) sends from the database log with no polling, and costs more to run.
+- **Clean up** sent rows after some days; keep failed ones. Alert on the age of the oldest unsent row.
 
 ## Detectors
 
@@ -50,7 +41,5 @@ Change data capture (Debezium) sends from the database log with no polling, and 
 
 - Marking a row sent before the broker confirmed it.
 - Holding the claim's locks or transaction while publishing.
-- An outbox write on another connection than the change.
-- A table that is never cleaned.
 
 Where two stores are still written side by side: `reconciliation.md`.

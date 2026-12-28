@@ -1,5 +1,5 @@
 ---
-description: Use when asked to extract, rename, flatten, split or move one named file, module or symbol without changing what it does, or when /align or /optimize sends a row here. With no target, works on the current git changes. Not 'refactor' used loosely for a whole-project clean-up, nor a structure move, speed work or a dead-code or duplicate sweep - those are /optimize.
+description: "Extracts, renames, flattens, splits or moves ONE named file, module or symbol without changing what it does, or takes a row from /align or /optimize. No target: the current git changes. Whole-project clean-up, structure, speed, dead code: /optimize."
 compatibility: Any stack. Needs passing checks before it starts, so that "nothing changed" can be shown. A clean tree is best; --allow-dirty goes on without one.
 kind: command
 pack: orchestration
@@ -25,7 +25,7 @@ Changes structure, never behaviour: one known target, one known kind of move.
 | `extract-method` | one function does several things |
 | `extract-class` | one class has two reasons to change |
 | `extract-param-object` | five arguments, or three that always travel together |
-| `flatten-conditional` | three levels deep: early returns |
+| `flatten-conditional` | three levels deep |
 | `move-to-module` | it sits in the wrong module of the same layer |
 | `replace-magic-with-constant` | a bare number or string with a meaning |
 | `replace-temp-with-query` | a variable that only holds a calculation |

@@ -4,11 +4,8 @@ purpose: How every command dispatches a judge or a review lens — paths and a m
 
 # Delegation brief — what a judge or a reviewer is told
 
-A judge given the builder's account agrees with it. Framing a change as safe defeated reviewers on
-32 of 33 seeded vulnerabilities; a fresh-context reviewer with no producer narrative finds more than
-one that shares the producer's context (architecture proposal `[A §2 #1]`). So a brief to a judge is
-**paths and a mode** — the files to read, the contract to grade — and nothing that tells the judge
-what to conclude.
+A judge given the builder's account agrees with it: framing a change as safe defeated reviewers on 32 of
+33 seeded vulnerabilities. So a brief is **paths and a mode**, and nothing that says what to conclude.
 
 ## 1. The brief
 
@@ -24,7 +21,7 @@ protocol: .claude/templates/snippets/refute-before-report.md (+ precedents/<doma
 return: one JSON object, schema refract/verdict/v1 (judge) or refract/findings/v1 (lens), last in the final message
 ```
 
-That is the whole brief. Every value is a path, an id or an enum. The judge reads the files itself.
+That is the whole brief: every value is a path, an id or an enum.
 
 ## 2. Never in a brief (brief-lint)
 
@@ -38,18 +35,18 @@ judge (default: `verifier`) and **denies** it when the prompt:
 - asserts the outcome — "all tests pass", "should now work";
 - frames the change — "is correct / safe / done", "safe to merge", "just confirm", "no issues";
 - names no `run_id` or no `mode`;
-- runs past 4,000 characters (a brief is a list of paths, not an account).
+- runs past 4,000 characters.
 
-A reviewer lens is held to the same brief by this snippet. The hook lints one thing for it: a brief
+A reviewer lens is held to the same brief by this page. The hook lints one thing for it: a brief
 that dictates the findings — a ready-made `refract/findings/v1` record, or "return exactly this" /
 "copy the following" — is denied, because `persist-review.sh` stamps whatever the reviewer returns
-as the reviewer's own. A template whose values are `<placeholders>` is the shape, not the findings. Rewrite a denied brief; never route around the lint by
-dispatching the judge under another agent type.
+as the reviewer's own. A template whose values are `<placeholders>` is the shape, not the findings.
+
+Rewrite a denied brief; never route around the lint by dispatching the judge under another agent type.
 
 ## 3. The return
 
-- **≤ 2K tokens of prose** around **one JSON object**, last in the final message. The prose is for
-  the human; the JSON is the record.
+- **≤ 2K tokens of prose** for the human around **one JSON object**, the record, last in the final message.
 - The agent holds no Write tool and writes no file. The SubagentStop hook persists the object —
   `persist-verdict.sh` → `ai/runs/<run_id>/verdict.json` (refute mode: `verdict-refute.json`);
   `persist-review.sh` → `ai/runs/<run_id>/reviews/<agent>-<lens>.json` — after validating it
@@ -76,4 +73,4 @@ and asks only where the project opts in with `.claude/.test-lock-ask`).
 
 `.claude/agents/verifier.md` ships with the baseline. If it is missing (an older install), the axis
 is `UNREVIEWED(acceptance)` and the run ends `INCOMPLETE`, naming the fix
-(`apply-baseline-sync.sh --apply`). The builder never grades its own contract in the judge's place.
+(`apply-baseline-sync.sh --apply`). The builder never grades its own contract.

@@ -6,61 +6,14 @@ kind: ai-pattern
 
 # Pattern: AI cost tracking
 
-**Use it** when a product calls a paid model for its users or tenants: price, margin, limits and abuse all rest on this row. **Not** for one-off internal scripts, nor for a model you host yourself (its cost is machine time).
+For a product that calls a paid model for its users or tenants: price, margin, limits and abuse all rest on one row per call.
 
-```ts
-// pricing.ts: the only file with prices. USD per million tokens, copied from the provider's page on that date.
-type Price = { from: string; input: number; output: number; cacheRead: number; cacheWrite: number };
-export const PRICES: Record<string, Price[]> = loadPrices();
+- **The row** is written in a `finally` when the call returns: tenant, feature, prompt version, model, token counts, stop reason or `error`, cost. Cost `null` means unknown, never free.
+- **One price file**, USD per million tokens, each price with the date it starts, copied from the provider's page. Tokens times that price is micro-USD: store an integer or `NUMERIC` with six or more decimals. No price for a model: throw.
+- **Cost at write time.** A new price touches new rows only; a report never prices old rows again.
+- **Providers count differently**: cached tokens inside the input count at some, beside it at others; hidden reasoning inside the output, or (Gemini) beside it. Normalise once, in the client: fresh input, output with reasoning, cache read, cache write.
+- **Streams**: ask for usage and read it at the end. One the user leaves may still be billed, as a timed-out call may: abort the provider's call and record what came. A refused call is usually free.
+- **Limits** per tenant: a warning, then a stop checked before the call on a live total. Yesterday's total lets one loop spend the month in an hour. The stop gives a planned answer, not an error.
+- **Once a month** compare the sum of the rows with the invoice. A gap is a call that goes around the client.
 
-// Providers differ: some report cached tokens inside the input count, some beside it; hidden reasoning inside the output, or (Gemini) beside it. Normalise in the client, once.
-export function costMicroUsd(model: string, at: Date, u: Usage): bigint {
-  const p = PRICES[model]?.filter((x) => new Date(x.from) <= at).at(-1);
-  if (!p) throw new UnknownModelPrice(model);                    // never 0
-  const micro = u.freshInput * p.input + u.output * p.output     // tokens x USD per million = micro-USD
-    + u.cacheRead * p.cacheRead + u.cacheWrite * p.cacheWrite;   // output includes hidden reasoning
-  return BigInt(Math.ceil(micro));
-}
-
-async function call(req: Req): Promise<Res> {
-  await budget.assertRoom(req.tenantId);                         // stop before spending, not after
-  let res: Res | undefined;
-  try {
-    return (res = await provider.generate(req));
-  } finally {
-    await usage.insert({
-      tenantId: req.tenantId, feature: req.feature, promptVersion: req.promptVersion, model: req.model,
-      ...res?.usage, outcome: res?.stop ?? "error",
-      costMicroUsd: res ? costMicroUsd(req.model, new Date(), res.usage) : null,   // null = unknown, not free
-    });
-  }
-}
-```
-
-## The choices
-
-- **Cost at write time.** A new price touches new rows only; old rows keep what was paid.
-- **Streams.** Ask for usage and read it at the end. A stream the user leaves may still be billed: abort the provider's call and record what came.
-- **Check with the bill.** Once a month compare the sum of the rows with the provider's invoice. A gap means a call that goes around the client.
-- **Limits.** A daily warning and a monthly stop per tenant. The stop answers the user in a planned way, not with an error.
-- **Reports from the rows**: cost per tenant and day, per feature, margin, a tenant far above its own normal week.
-
-## Levers, cheapest first
-
-1. Cap the output; bound history and lists.
-2. Put the fixed text first, so the provider's prompt cache works. Prove it with the cache-read count in a real response.
-3. A smaller model where the evals still pass.
-4. Retrieval: the few pieces that matter, not the whole catalogue.
-5. The provider's batch price for work nobody waits for.
-
-## What goes wrong
-
-| Seen | What it does |
-|---|---|
-| cost worked out in the report | a price change rewrites last year |
-| cached tokens not counted apart | the dashboard shows a cost nobody paid |
-| `cost FLOAT`, or two decimals | small calls add up to zero |
-| the row written only on success | retries and timeouts are free on paper |
-| the budget read from yesterday's total | one loop spends the month in an hour |
-
-Rule: `.claude/rules/ai-cost-discipline.md`.
+Levers, cheapest first: cap the output and bound the lists; fixed text first, proved by the cache-read count of a real response; a smaller model where the evals still pass; retrieval instead of the whole catalogue; the provider's batch price for work nobody waits for.

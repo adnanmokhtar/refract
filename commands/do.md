@@ -1,5 +1,5 @@
 ---
-description: Route one natural-language request to the right specialized command, then run it. A small change is built here, on a light path. Trigger when work is described without naming a command — 'enhance the sidebar', 'add a refund button', 'fix the order list crash' — or one sentence spans several. Not when the command is already named, not for a prompt artifact (/refine-prompt), nor a tracker URL, key or 'next' (/task).
+description: "Routes one plain-language request to the right command and runs it; a small change is built here, on a light path. For work described without a command, or an ask spanning several. Not a prompt to tighten (/refine-prompt), nor a tracker card (/task)."
 compatibility: Requires commands installed by /setup-project.
 kind: command
 pack: orchestration

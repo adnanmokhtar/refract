@@ -35,8 +35,8 @@ TMPDIR="$RUN" python3 -I "$G" ladder --all --repo=. --base="$FIRST_BASE" --ledge
 | 2 | Gap parity | a verified row's `gaps_closed` differs from its evidence lines |
 | 3 | Whole diff | structural lines grew; a functional add cites no idiom; a symbol no oracle names |
 | 4 | Re-detect zero | a verified row's search hits again; a search that matched no file is NOT RUN, not clean |
-| 5 | One way per pattern | one before-value got two after-values anywhere in the sweep, not split by role |
-| 6 | Tests, names, ratchet | an align commit holds a test, snapshot, fixture, lint config, baseline or oracle file; fewer tests or assertions than at the start; a name that does not exist; a baseline that grew |
+| 5 | One way per pattern | two after-values for one before-value anywhere in the sweep, not split by role |
+| 6 | Tests, names, ratchet | an align commit holds a locked file; fewer tests or assertions than at the start; a name that does not exist; a baseline that grew |
 | 7 | Proof at HEAD | EQ with neither a zero difference nor `(static EQ)` and its probe; VC with no person's `approval:` from outside the fix commit; an FN test, or a carve-out's measured test, not green |
 | 8 | Mechanical | lint, `tsc --noEmit --incremental false`, build, **full** tests, coverage tolerance or boot |
 | 9 | Oracle and owners | an oracle file in the range; an owner's row closed here; a `routed` row with a commit |
@@ -59,7 +59,7 @@ PARTIAL: 4 open rows, worst: AL-15 gate (HIGH), parked 34 days
     A091  AL-16  40d  past its unpark date; UNREVIVABLE (no prior_status)
 ```
 
-Every open row is listed: HIGH first, then medium and low, the pending groups apart, oldest first. A HIGH row past its time makes the title `PARTIAL (escalated)`. A parked row with no `prior_status` or `prior_phase` is `UNREVIVABLE` (`/align-unpark --list-unrevivable`). Routed rows are counted by command; they are the owner's.
+Every open row is listed: HIGH first, then medium and low, the pending groups apart, oldest first. A HIGH row past its time makes the title `PARTIAL (escalated)`. A parked row with no `prior_status` or `prior_phase` is `UNREVIVABLE` (`/align-unpark --list-unrevivable`). Routed rows are counted by command.
 
 ## Write and print
 
@@ -76,4 +76,4 @@ Range <first-base>..<HEAD>, <K> phases, <N> rows: closed <A>, routed <R>, refute
 ## Next        up to three actions, each a command
 ```
 
-Suggest: `/align-scan --changed origin/main` on each PR and a full scan in some weeks; a lint rule with a baseline for a class over 50 rows that has none (AL-03); the undeclared idioms, each by its route (`decide-before-change.md` § 10); `/align-unpark <id>` where a blocker cleared.
+Suggest: `/align-scan --changed origin/main` on each PR; a lint rule with a baseline for a class over 50 rows that has none (AL-03); the undeclared idioms, each by its route (`decide-before-change.md` § 10); `/align-unpark <id>` where a blocker cleared.

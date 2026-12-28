@@ -78,6 +78,8 @@ DIRECTIVE_SECTION_RE = re.compile(
 #   `### 7. idempotency-key-missing`   -> a row (self-contained fingerprint→procedure→verify)
 #   `### 7. Generate current spec`     -> an ORDERED procedure step; order is the content, NOT a row
 CLOSURE_VERB_RE = re.compile(r"^#{2,4}\s+\d+\.\s+([a-z][a-z0-9]*(?:-[a-z0-9]+)+)\s*$")
+# The short pages number their classes in a list: `3. **bottleneck-module:** what decides it`.
+CLOSURE_ITEM_RE = re.compile(r"^\d+\.\s+\*\*([a-z][a-z0-9]*(?:-[a-z0-9]+)+)[:.]?\*\*")
 
 HEADING_RE = re.compile(r"^(#{2,4})\s+(.*?)\s*$")
 TABLE_SEP_RE = re.compile(r"^\|[\s:\-|]+\|\s*$")
@@ -465,12 +467,13 @@ def extract_closure_verbs(root):
             owner = r.split("/")[2]
             lines = read_lines(f)
             hits = [(i, m.group(1)) for i, m in
-                    ((i, CLOSURE_VERB_RE.match(ln)) for i, ln in enumerate(lines, 1)) if m]
+                    ((i, CLOSURE_VERB_RE.match(ln) or CLOSURE_ITEM_RE.match(ln)) for i, ln in enumerate(lines, 1)) if m]
             if len(hits) < 3:
                 continue          # <3 kebab-numbered headings is not a vocabulary
             for idx, (lineno, verb) in enumerate(hits):
                 end = hits[idx + 1][0] - 1 if idx + 1 < len(hits) else min(lineno + 24, len(lines))
-                body = " ".join(clean(x) for x in lines[lineno:end])
+                first = lineno - 1 if CLOSURE_ITEM_RE.match(lines[lineno - 1]) else lineno
+                body = " ".join(clean(x) for x in lines[first:end])
                 rows.append(row(
                     id="closure-verb:%s:%s:%s" % (owner, doc, verb),
                     kind="closure-verb", scope="pack", owner=owner, name=verb,

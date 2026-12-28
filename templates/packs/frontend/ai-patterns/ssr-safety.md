@@ -9,9 +9,9 @@ pack: frontend
 
 > **Hard rule:** the first browser drawing equals the server's: same elements, order and text. No browser API, clock or random value while drawing. A value that differs is made on one side and passed across. No secret and no other user's data crosses.
 
-Compare the tree, not the bytes. No server drawing (SPA, or a part behind a client-only boundary): this page does not apply. A static export has no request: cookies and headers do not exist.
+No server drawing (SPA, or a part behind a client-only boundary): this page does not apply. A static export has no request: cookies and headers do not exist.
 
-**`typeof window !== 'undefined'` that changes the markup is the fault, not the fix.** The same check in an effect or a handler is right. Say which place you found.
+**`typeof window !== 'undefined'` that changes the markup is the fault, not the fix.** The same check in an effect or a handler is right.
 
 ```tsx
 // BAD: two trees, and the server's clock
@@ -29,22 +29,12 @@ function Greeting({ now, locale, timeZone, theme }: Props) {
 
 1. **Pass it across:** props, Nuxt `useState`, SvelteKit `load`, Angular `TransferState`.
 2. **Ids:** the framework's `useId`, not a counter.
-3. **Browser only:** read after mount, or a client-only boundary with a fallback of the same size.
+3. **Browser only:** read after mount, or a client-only boundary with a fallback of the same size (`dynamic(..., { ssr: false })` in a Client Component, `<ClientOnly>`, `afterNextRender`). An external store: `useSyncExternalStore` with a server snapshot.
 4. **Silence one leaf** (`suppressHydrationWarning` on the one time element), with the reason. Never on a container.
-
-## Adapt to the codebase
-
-| Stack | In the browser? | Client-only part | Store on the server |
-|---|---|---|---|
-| Next, React | effect, mounted flag | `dynamic(..., { ssr: false })` in a Client Component | `useSyncExternalStore` with a server snapshot |
-| Nuxt | `import.meta.client` | `<ClientOnly>` | `useState` |
-| SvelteKit | `browser` | `{#if browser}` after mount | from `load`; no module-level store |
-| Angular | `isPlatformBrowser`, `afterNextRender` | `@defer` | `TransferState` |
-| React Router | effect, mounted flag | `<ClientOnly>` | loader data |
 
 ## Data and the line between server and browser
 
-- Fetch with the framework's server-aware call: `useFetch` or `useAsyncData` with a key, `load`, a Server Component's `await`. A bare fetch in a component that also runs in the browser runs twice.
+- Fetch with the framework's server-aware call. A bare fetch in a component that also runs in the browser runs twice.
 - The key holds every input, tenant and user included: a shared key shows one customer another's data.
 - The tenant and the user come across as data. The browser never works them out again from a cookie or an address.
 - Module-level state on the server is shared by all requests: keep user data out of it.

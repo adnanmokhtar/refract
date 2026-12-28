@@ -1,6 +1,6 @@
 ---
 name: feature-requirements
-description: Use when asked, before any code, for a feature's requirements, acceptance criteria, risk or edge cases to test. Reads the code it lands on and writes criteria a test can decide. Not for building it (/add-feature).
+description: Writes a feature's requirements before any code (risk, acceptance criteria a test can decide, edge cases to test) from the code it lands on. Not for building it (/add-feature).
 kind: skill
 pack: delivery
 allowed-tools: Read, Grep, Glob, Bash
@@ -12,9 +12,7 @@ Give the risk, the criteria and the edge cases for one feature, from the code it
 
 ## 1. Read
 
-The ask or the spec, whole. Then the code: the route, service and screen the feature joins, the record it changes with **every state it can be in**, how the app today resolves the tenant, checks a role, holds money, stops a repeat, writes an audit line and refuses with an error, and the shared components the screens use. A small project: read every source file. Search for the feature by what it does; one that exists is extended.
-
-Read the project's rules for the area. What a rule or the code already settles is a criterion, not a question.
+The ask or the spec, whole. Then the code: the route, service and screen the feature joins, the record it changes with **every state it can be in**, how the app today resolves the tenant, checks a role, holds money, stops a repeat, writes an audit line and refuses with an error, and the shared components the screens use. A small project: read every source file. Search for the feature by what it does; one that exists is extended. What a rule or the code already settles is a criterion, not a question.
 
 ## 2. The risk, said first
 
@@ -27,7 +25,7 @@ Take the highest row that fits, and say what made it so:
 | T2 standard | a write, an endpoint, an outside call, a screen, a package, several modules | a plan, one code review, and a screen review when one changes |
 | T3 high | **money moves; login, roles or who may see what; tenant separation; personal data; a change to a table with rows; pipelines; cryptography; a public API that breaks** | requirements and design approved by a person, tests locked before code, a second reader for the sensitive part, a way to switch it off and go back |
 
-A small diff does not lower it. `python3 .claude/scripts/risk-tier.py --request="<the ask>" --json` gives the same reading when it can run; take the higher of the two.
+A small diff does not lower it. `python3 .claude/scripts/risk-tier.py --request="<the ask>" --json`, when it can run; take the higher of the two.
 
 ## 3. The criteria
 
@@ -36,7 +34,7 @@ One sentence each, with an id, that a test can fail:
 - `AC-001: WHEN <trigger> THE <system> SHALL <what can be seen>`
 - `AC-002: IF <bad case> THEN THE <system> SHALL <refuse, with which answer, and what stays unchanged>`
 
-Words like fast, properly, gracefully, all: put a number or a list in their place. Name the real states, fields, error codes and components from the code. Put **each question** to the feature. Every one that applies gives a criterion; one that does not is a line under *Out of scope* or *does not apply*:
+A number or a list, never fast, properly, gracefully or all. Name the real states, fields, error codes and components from the code. Put **each question** to the feature. Every one that applies gives a criterion; one that does not is a line under *Out of scope* or *does not apply*:
 
 | Ask | The criterion says |
 |---|---|
@@ -58,7 +56,7 @@ A thing the ask, the rules and the code do not settle is a **question**, with to
 
 ## 4. The tests
 
-Per criterion, the case that would fail without it, at the lowest level that can prove it. Every refusal is its own test and also checks that **nothing changed**. The repeat is tested one after the other and at the same moment. Money is compared as exact minor units.
+Per criterion, the case that would fail without it, at the lowest level that can prove it. Every refusal is its own test and also checks that **nothing changed**. The repeat is tested one after the other and at the same moment.
 
 ## Output
 

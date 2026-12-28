@@ -1,6 +1,6 @@
 ---
 name: offline-sync
-description: "Pattern: reading and writing with no network. The local copy, the queue of waiting writes, one key per write, order, conflicts, and what the user is told. app-lifecycle owns when the queue may run."
+description: "Pattern: reading and writing with no network; the local copy, the queue of waiting writes, one key per write, order, conflicts, and what the user is told. When the queue may run is in app-lifecycle."
 kind: ai-pattern
 pack: mobile
 ---
@@ -9,9 +9,7 @@ pack: mobile
 
 > **Hard rule.** A write that must work offline is on disk before the user sees "saved", carries one idempotency key for its whole life, and ends in a state the user can see. Each entity has a written conflict rule. Reads show the local copy first, then refresh.
 
-**Use it** when the product promises offline use, or when the network is slow enough to notice. **Not** for an app that needs the network by design, or a read-only list where a cache is enough. "Blocked offline, with a clear message" is a good answer for many screens.
-
-**Cite per entity:** the line that stores the row, the key, the conflict rule.
+**Not** for a read-only list where a cache is enough. "Blocked offline, with a clear message" is a good answer for many screens. **Cite per entity:** the line that stores the row, the key, the conflict rule.
 
 > **Project-specific block** (Phase 4.6 fills it from `.claude/_extracted-codebase.md § Mobile`)
 >
@@ -54,18 +52,14 @@ This page gives no number for retries, delay or cache life: nobody publishes one
 
 ## Conflicts
 
-Decide per entity: the server wins (preferences), the client wins (personal data), refuse an old version and merge (orders), or ask the user. Compare a version, sequence or ETag **from the server**, never two device clocks. None issued: that is a request to the backend. Data only one device can write needs no conflict machinery.
+Decide per entity: the server wins, the client wins, refuse an old version and merge, or ask the user. Compare a version, sequence or ETag **from the server**, never two device clocks. None issued: that is a request to the backend. Data only one device can write needs no conflict machinery.
 
 ## Online?
 
-The network flag draws a banner and starts a try. The request decides. Hotel Wi-Fi reports "online". On reconnect, ask only for what changed since the server's cursor.
-
-## The user sees
-
-The cached list, not a blank screen. "Working offline; changes will be sent." A mark on rows still waiting. "One change could not be sent: retry or discard."
+The network flag draws a banner and starts a try; the request decides. Hotel Wi-Fi reports "online". On reconnect, ask only for what changed since the server's cursor. The user sees the cached list, a mark on rows still waiting, and "One change could not be sent: retry or discard."
 
 ## Test
 
 Airplane mode in the middle; **kill the app with rows waiting**, reopen; lose the answer after the server saved, send again, count the records; two devices, one record; sign out with rows waiting, sign in as someone else.
 
-`offline-sync-scan` finds these faults in the repository, `@offline-sync-auditor` decides durable, lossy or unproven; its labels name them. **Next to it:** `app-lifecycle`, `mobile-api-contract` (old rows reach a newer server), `push-notifications` (a push is a hint).
+`offline-sync-scan` finds these faults, `@offline-sync-auditor` decides durable, lossy or unproven.

@@ -9,6 +9,14 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.8.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 34,791 words before, 24,114 now.
+
+- Added: `skills/n-plus-one-scan/references/graphql-ecto`.
+- Rewritten: `STACK`, `_essentials`, `_topics`, `agents/database-optimizer`, `agents/query-optimizer`, `agents/schema-architect`, `agents/schema-reviewer`, `ai-patterns/connection-pooling`, `ai-patterns/data-retention-pii`, `ai-patterns/full-text-search`, `ai-patterns/indexing-strategy`, `ai-patterns/migrations`, `ai-patterns/read-replicas`, `ai-patterns/table-partitioning`, `ai-patterns/transaction-isolation`, `commands/add-migration`, `commands/db-audit`, `commands/db-fix`, `commands/migration-review`, `commands/optimize-query`, `lenses/query`, `references/mongodb`, `references/mysql`, `references/postgres`, `rules/database-principles`, `skills/connection-config-scan`, `skills/connection-config-scan/references/live-lane`, `skills/index-coverage-scan`, `skills/index-coverage-scan/references/live-lane`, `skills/migration-rehearsal`, `skills/migration-rehearsal/references/mysql`, `skills/migration-rehearsal/references/postgres`, `skills/migration-safety`, `skills/migration-safety/references/mysql-ddl`, `skills/migration-safety/references/postgres-ddl`, `skills/n-plus-one-scan`, `skills/n-plus-one-scan/references/django`, `skills/n-plus-one-scan/references/ef-core`, `skills/n-plus-one-scan/references/engines`, `skills/n-plus-one-scan/references/go`, `skills/n-plus-one-scan/references/laravel`, `skills/n-plus-one-scan/references/mikro-orm`, `skills/n-plus-one-scan/references/mongoose`, `skills/n-plus-one-scan/references/prisma`, `skills/n-plus-one-scan/references/rails`, `skills/n-plus-one-scan/references/sequelize`, `skills/n-plus-one-scan/references/spring-jpa`, `skills/n-plus-one-scan/references/sql-node`, `skills/n-plus-one-scan/references/sqlalchemy`, `skills/n-plus-one-scan/references/typeorm`, `skills/query-shape-scan`, `skills/schema-consistency-audit`, `skills/schema-diff`, `skills/schema-integrity-scan`, `skills/schema-integrity-scan/references/live-lane`, `skills/transaction-scan`, `skills/transaction-scan/references/live-lane`.
+- Removed, their content is on the page that already said it: `skills/n-plus-one-scan/references/ecto`, `skills/n-plus-one-scan/references/graphql`.
+
 ## 2.7.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

@@ -1,6 +1,6 @@
 ---
 name: commitment-coverage
-description: "Use before buying or renewing reserved instances, savings plans or committed use, or when one is about to expire. From a billing export: how much use is covered, how much is wasted, what expires, how long it must run to pay off."
+description: "Reads a billing export before reserved instances, savings plans or committed use are bought or renewed, or when one is about to end: how much use is covered, how much is wasted, and how long it must run to pay off."
 kind: skill
 pack: finops
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -8,23 +8,18 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # commitment-coverage
 
-A commitment is a bet on the lowest level of use. Coverage (how much use gets the discount) and utilisation (how much of what was bought is used) pull against each other: always give both. Method: `ai/patterns/commitment-strategy.md`.
+A commitment is a bet on the lowest level of use. How to judge one: `ai/patterns/commitment-strategy.md`.
 
-## Stop when
-
-Print the ledger line and stop: less than one full season of hourly use · a move or rewrite is planned inside the term and nobody said how it changes use (ask) · the terms on offer are not known · nobody can list what is already owned · the capacity has a fixed price.
+**Stop**, with the ledger line: less than one full season of hourly use · a move or rewrite planned inside the term and nobody said how it changes use (ask) · the terms on offer are not known · nobody can list what is already owned · the capacity has a fixed price.
 
 ## Steps
 
-1. **What is owned, by expiry.** `python3 -I .claude/skills/unit-cost-probe/scripts/bill-lane.py` `columns <export>`, then `commitments <export> --period YYYY-MM --expiry <inventory> --as-of <date> --within-days 90`. It prints coverage per currency and, per commitment, used and unused cost and what ends soon.
-2. **Coverage** per service and scope, never only in total: one fully covered service hides a bare one. List what no commitment can cover.
-3. **Utilisation** per commitment, with the waste in money.
-4. **The floor.** A low percentile of **hourly** use over a full season, never the average; the script reads cost rows, so this needs the usage data. Take away workloads with an end date.
-5. **The bet.** What share of the term must the use last to beat on demand? "Saves X if use stays above Y for Z months; loses W if `<workload>` stops before month N."
-6. **Which kind.** Money per hour moves across sizes, families and often regions; a resource amount moves within a family; one exact shape moves nowhere and discounts most. **Take the coarsest kind whose floor you trust.** Use the provider's own product name.
-7. **Say one:** buy (kind, scope, term, payment, amount) · hold · part (the floor only) · let it lapse (with the rise in the bill).
+1. **What is owned, by expiry.** `python3 -I .claude/skills/unit-cost-probe/scripts/bill-lane.py` `columns <export>`, then `commitments <export> --period YYYY-MM --expiry <inventory> --as-of <date> --within-days 90`: coverage per currency and, per commitment, used and unused cost and what ends soon.
+2. **Coverage** per service and scope, never only in total; list what no commitment can cover. **Utilisation** per commitment, with the waste in money.
+3. **The floor**, a low percentile of **hourly** use over a full season, less the workloads with an end date. The script reads cost rows, so this needs the usage data.
+4. **Say one:** buy (kind, scope, term, payment, amount) · hold · part (the floor only) · let it lapse (with the rise in the bill). With the bet: "Saves X if use stays above Y for Z months; loses W if `<workload>` stops before month N." Use the provider's own product name.
 
-Watch for: a commitment bought last week judged by today's use; a discount the provider already gives across the organisation; a long term on a short-lived workload; a saving against list price; renewal without a new floor.
+Watch for: a commitment bought last week judged by today's use; a discount the provider already gives across the organisation.
 
 ## Report
 

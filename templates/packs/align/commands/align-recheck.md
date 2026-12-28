@@ -20,20 +20,20 @@ One area, one run: find it, scan it now, fix it, report. It needs no scan, plan,
 | `--max-parallel=<N>` | 5 trivial, 3 standard, 1 heavy; isolation as in `/align-fast` |
 | `--allow-dirty` | go on over uncommitted changes; never stage them |
 
-**Halt when** no declared convention covers the area (no T1 or T2 row in the oracle map), lint, types, build or tests are red at HEAD, or the tree is dirty without `--allow-dirty`. One finding you already know is quicker by hand; the whole repo is `/align-scan`.
+**Halt when** no declared convention covers the area (no T1 or T2 row in the oracle map), lint, types, build or tests are red at HEAD, or the tree is dirty without `--allow-dirty`. The whole repo is `/align-scan`.
 
 ## 1. Find the area
 
-A path (it has `/` or a file extension, globs allowed) is used as written. Words are understood, not searched for as text: read `.claude/codebase-profile.md`, `_extracted-idioms.md`, `ai/architecture.md` and `ai/modules.md`, open files until you know what "the sidebar" is here. Several arguments are added together. Sure: say it in one line. Two readings: ask which. Nothing: say so, and offer a path.
+A path (it has `/` or a file extension, globs allowed) is used as written. Words are understood, not searched for as text: read `.claude/codebase-profile.md`, `_extracted-idioms.md`, `ai/architecture.md`, `ai/modules.md` and files until you know what "the sidebar" is here. Two readings: ask which. Nothing: say so, and offer a path.
 
 ## 2. Scan it
 
-`align-detect --scope=<paths>` on the source as it is now: the four align detectors and every installed owner's. No old row is taken as an answer. Then as in `/align-scan` §§ 2 and 3: every question of every file, the quote found again, every candidate refuted (`refute-before-report.md` § 10). `@align-evidence-auditor` reads what is left; a row it rejects is not fixed.
+`align-detect --scope=<paths>` on the source as it is now: the four align detectors and every installed owner's. No old row is taken as an answer. Then as in `/align-scan` §§ 2 and 3. `@align-evidence-auditor` reads what is left; a row it rejects is not fixed.
 
 ## 3. Fix or name the owner
 
-- **Align closes it:** `find-and-align`, one commit per finding, `recheck/<finding-id>: <description>`; `@align-idiom-auditor` before the edit and after. It is the same ladder and the same limits as in a phase. Heavy rows wait for a reviewer; a VC row waits for a person's `approval:`.
-- **Another pack closes it:** one owner line and no edit. The routing is `find-and-align` Step 1. Owner pack absent: `(not installed)`.
+- **Align closes it:** `find-and-align`, one commit per finding, `recheck/<finding-id>: <description>`; `@align-idiom-auditor` before the edit and after. Same ladder and limits as in a phase. Heavy rows wait for a reviewer; a VC row waits for a person's `approval:`.
+- **Another pack closes it:** one owner line and no edit (`find-and-align` Step 1). Owner pack absent: `(not installed)`.
 - **The line is generated (T2g):** one line to ratify, no edit.
 - **A halt** stops only its finding. The same cause on several is one line ("4 halted: the dialog wrapper has no such prop").
 
@@ -59,4 +59,4 @@ Sweep: consistency <r> · scope <r> · lock-paths <r> · names <r> · ratchet <r
 Next: <one command per open line>
 ```
 
-Every line opens with its full `path:line`. A second run on the same area drains what was waiting. A class that keeps coming back here needs a rule at error (AL-03).
+Every line opens with its full `path:line`. A class that keeps coming back here needs a rule at error (AL-03).

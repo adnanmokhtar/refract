@@ -2,7 +2,7 @@
 
 Read [`../proof-oracles.md`](../proof-oracles.md) first: the rules every proof follows.
 
-Drive the failure (a duplicate, a kill between two writes, a paused holder, a stepped clock) against the **real broker or store in a container**, at the versions the repo pins. A faked queue or a stubbed client proves nothing. Tier **C** is a container, **T** a tool exit, **S** a static fact with both ends, **L** a live read-only read under `--live`.
+Drive the failure (a duplicate, a kill between two writes, a paused holder, a stepped clock) against the **real broker or store in a container**, at the versions the repo pins. Tier **C** is a container, **T** a tool exit, **S** a static fact with both ends, **L** a live read-only read under `--live`.
 
 - Name the [`../broker-semantics.md`](../broker-semantics.md) row a default rests on. A managed broker's setting that is not in the repo is `UNREAD`.
 - Fake timers are fine for client backoff and clock skew, never for Redis TTL, BullMQ locks, SQS visibility or `AckWait`: set those to 1 to 2 s and wait.
@@ -13,23 +13,8 @@ Settled questions: [`../precedents/distributed.md`](../precedents/distributed.md
 
 ## Container harness
 
-One harness shape covers most slots: start the broker and the store, put Toxiproxy between the
-service and each when a fault needs injecting, drive the failure, count the effects in the store.
-The container images and client versions are the ones the repo pins (gate 3).
-
-```ts
-// vitest + testcontainers (Node); the same shape exists for Java, Go, .NET and Python
-import { GenericContainer, Network } from "testcontainers";
-const net = await new Network().start();
-const redis = await new GenericContainer("redis:7-alpine").withNetwork(net).withExposedPorts(6379).start();
-const pg = await new GenericContainer("postgres:16").withNetwork(net)
-  .withEnvironment({ POSTGRES_PASSWORD: "x" }).withExposedPorts(5432).start();
-// V292: deliver the same logical message twice, then twice behind a barrier
-await handler(msg); await handler(msg);
-await Promise.all([handler(msg2), handler(msg2)]);
-expect(await countEffects(pg, msg.businessId)).toBe(1);
-expect(await countEffects(pg, msg2.businessId)).toBe(1);
-```
+Broker and store in containers, Toxiproxy between the service and each when a fault needs injecting; drive the failure, count the
+effects **in the store**. A duplicate is delivered twice in turn, then twice behind a barrier (V292).
 
 - **Kill points** (V291, V300, V303, V308): a spy that throws, or `process.kill(process.pid, "SIGKILL")` in a child process, placed exactly between the two writes; the restart runs the real relay or consumer.
 
@@ -37,13 +22,13 @@ expect(await countEffects(pg, msg2.businessId)).toBe(1);
 
 ### V304. Retry IF and cap: fault-injected retry (`retry-deadline-scan` §1–§2; money → security)
 
-- a permanent error (validation, 4xx, deserialisation) retried: tenacity `@retry` without `retry=` (RY1), Polly default `ShouldHandle` (RY6), Resilience4j default predicate (RY8), Spring 7 `@Retryable` without `includes` (RY9), BullMQ with no `UnrecoverableError` and no classification before the throw, Temporal activities with no non-retryable types (WK6)
-- no cap: bare tenacity; p-retry `forever` / `retries: Infinity`; Celery `max_retries=None` (CY3); redlock `retryCount: -1` (LO2); the Temporal default activity policy; `while (true) { try … catch { continue } }` with retry vocabulary; a negative configured cap read as infinite
+- a permanent error (validation, 4xx, deserialisation) retried by default: tenacity `@retry` without `retry=` (RY1), Polly default `ShouldHandle` (RY6), Resilience4j default predicate (RY8), Spring 7 `@Retryable` without `includes` (RY9), BullMQ with no `UnrecoverableError` and no classification before the throw, Temporal activities with no non-retryable types (WK6)
+- no cap: bare tenacity; p-retry `forever` / `retries: Infinity`; Celery `max_retries=None` (CY3); redlock `retryCount: -1` (LO2); the Temporal default activity policy; a `while (true)` that catches and continues; a negative configured cap read as infinite
 - pass: permanent → 1 attempt; persistent transient → attempts ≤ the stated cap, then surfaced or dead-lettered
 
 ### V305. Backoff and jitter: fake clock (`retry-deadline-scan` §3; `THR-RES-RETRY`)
 
-- zero delay: axios-retry default (RY3), Spring Kafka `DefaultErrorHandler()` (KA7), MassTransit `r.Immediate(n)`; constant: Polly (RY6), Resilience4j (RY8); unjittered exponential: p-retry (RY2), go-retryablehttp (RY5); BullMQ `attempts` with no `backoff` (BQ2); Polly `UseJitter = false`
+- library defaults. Zero delay: axios-retry (RY3), Spring Kafka `DefaultErrorHandler()` (KA7), MassTransit `r.Immediate(n)`. Constant: Polly (RY6), Resilience4j (RY8). Exponential without jitter: p-retry (RY2), go-retryablehttp (RY5). BullMQ `attempts` with no `backoff` (BQ2); Polly `UseJitter = false`
 - pass: under a fake clock the gaps grow, are capped, and two clients' schedules differ
 
 ### V306. Retries multiplied across layers: downstream call count (`retry-deadline-scan` §4)

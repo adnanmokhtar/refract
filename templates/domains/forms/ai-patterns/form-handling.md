@@ -6,65 +6,20 @@ kind: ai-pattern
 
 # Pattern: form handling
 
-**Use it** for anything a person sends that changes data. **Not** for a search form (check and limit its values, no more), or a webhook, where a signature takes the place of the session.
+For anything a person sends that changes data: server action, JSON call or classic form alike.
 
-```ts
-// profile.schema.ts: read by the page and by the server.
-export const ProfileForm = z.strictObject({                         // unknown field: refused, not dropped in silence
-  displayName: z.string().trim().min(1).max(80),
-  email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
-  bio: z.string().max(2_000).optional(),                            // missing = leave; "" = clear
-  tags: z.array(z.string().trim().max(40)).max(20).optional(),
-  version: z.number().int(),                                        // the record as it was opened
-});
+**Server, in order**: body limit and forged-post check for every route → a strict schema shared with the page (unknown field: refused, not dropped in silence) → errors per field, messages and never values → one transaction: claim the key, update with id, tenant and **version** in the `WHERE`, finish the key with the answer.
 
-// Server. Body limit and forged-post check have run already, for every route.
-async function updateProfile(session: Session, raw: unknown, key: string) {
-  const parsed = ProfileForm.safeParse(raw);
-  if (!parsed.success) return { status: 422, fieldErrors: byField(parsed.error) };   // messages, never values
-  const { version, ...input } = parsed.data;
+- **Claim** inserts with `UNIQUE (user_id, form, key)` and a hash of the body. A second click waits for the first to commit, then gets its answer; the same key with another body is a 409. Without `user_id`, one user reads another's answer. Looking the key up, working, then saving it lets two clicks pass together.
+- **Zero rows changed** (a stale version) must throw: a return would commit the claim and burn the key. If the work fails, the claim goes with it and the user can try again.
+- **Work outside the database** (a card charge) cannot sit in that transaction: save the order as "paying", commit, charge with the same key, save the result.
+- **`undefined` is not written**, `""` clears. A small form that saves a missing `phone` as empty wipes a field it did not show.
+- **Forged posts**: the framework's own protection, a check of `Sec-Fetch-Site` or `Origin`, or a token bound to the session. An API with only a bearer token needs none.
+- **Money, dates and digits** in the user's way (`1.234,50`, Arabic digits, time zone) become one exact form.
+- **On the page**: a new key after a success, not after an error. The button is busy and stays in reach. Values survive an error and an expired session. Messages join their field (`aria-describedby`, `aria-invalid`), are said aloud, focus moves to the first; check when the user leaves a field, not at the first letter.
+- **Database refusals** (email taken) come back as field errors, except where that tells a stranger who has an account.
+- **Users' HTML** is cleaned where it is shown: that also holds for old rows and other writers.
+- **Robots**: limits and a hidden field people never see; answer a caught robot as if it had worked. A challenge when that is not enough.
+- **Long forms**: a draft per step on the server, and the whole checked again at the end, since steps can be skipped.
 
-  return db.transaction(async (tx) => {
-    const before = await submissions.claim(tx, { userId: session.userId, form: "profile", key, hash: hashOf(raw) });
-    if (before) return before.hash === hashOf(raw) ? before.result : { status: 409, error: "key_used" };
-
-    const changed = await users.update(tx,
-      { id: session.userId, tenantId: session.tenantId, version },  // from the session, never from the form
-      { displayName: input.displayName, email: input.email, bio: input.bio, tags: input.tags });   // undefined is not written
-    if (changed === 0) throw new ChangedMeanwhile();                // answered as 409; a return would keep the claim and burn the key
-
-    const result = { status: 200, version: version + 1 };
-    await submissions.finish(tx, { userId: session.userId, form: "profile", key }, result);   // same transaction: both or neither
-    return result;
-  });
-}
-```
-
-`claim` inserts with `UNIQUE (user_id, form, key)`. A second click waits for the first to commit, then gets its answer. If the work fails, the claim goes with it and the user can try again. Without `user_id` in the key, one user could read another's answer.
-
-Work outside the database (a card charge) cannot sit in that transaction: save the order as "paying", commit, charge with the same key, then save the result.
-
-## On the page
-
-- Make the key when the form opens; make a new one after a success, not after an error.
-- Show the button as busy and keep it in reach. Keep all values after an error or an expired session.
-- Join each message to its field (`aria-describedby`, `aria-invalid`), say it aloud, move to the first. Check a field when the user leaves it, not at the first letter.
-- Database refusals (email taken) come back as field errors too, except where that tells a stranger who has an account.
-
-## The choices
-
-- **Clean HTML when shown** or when stored? When shown always holds, also for old rows and other writers. Cleaning at saving is an extra.
-- **Robot check.** Start with limits and a hidden field that people never see. Answer a caught robot as if it had worked. Add a challenge when that is not enough.
-- **Long forms.** Save a draft per step on the server, and check the whole again at the end: steps can be skipped.
-
-## What goes wrong
-
-| Seen | What it does |
-|---|---|
-| key looked up, then the work, then the key saved | two clicks pass together |
-| second click while the first runs gets `200, null` | the page shows a success that is not one |
-| `body.price` | the user names the price |
-| missing `phone` saved as empty | a small form wipes a field it did not show |
-| unique index error as a 500 | "something went wrong" for a used email |
-
-Rule: `.claude/rules/forms-discipline.md`.
+A file goes the way of `ai/patterns/presigned-upload.md`.

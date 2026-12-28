@@ -2,7 +2,7 @@
 
 Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 
-This pack is stack-agnostic — algorithms + complexity are language-independent, so every topic triggers `always`. Extraction supplies the *project's* concrete details (its language's standard containers and their costs, its test framework for property/adversarial tests, its hot paths); the reasoning discipline is fixed. Every fallback is the live source.
+The same in every language, so most topics trigger `always`; the numeric and sketch ones wait for their library. Extraction supplies only the project's own details: its containers, its property-test harness, its hot paths.
 
 ```yaml
 - name: algorithm-designer
@@ -33,7 +33,7 @@ This pack is stack-agnostic — algorithms + complexity are language-independent
   kind: skill
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Stack (the language's container/op complexity guarantees)
-  sections: [steps, output]
+  sections: [output]
   fallback: skills/complexity-derivation/SKILL.md
   cite_evidence: strict
 
@@ -61,7 +61,7 @@ This pack is stack-agnostic — algorithms + complexity are language-independent
   kind: pattern
   triggers: { grep_evidence: "\\bBF\\.(?:RESERVE|ADD|EXISTS)\\b|\\bBloomFilter\\b|\\bbloom-filters\\b|\\bpybloom|\\bpyprobables\\b|\\bHyperLogLog\\b|\\bPF(?:ADD|COUNT)\\b|\\bpf(?:add|count)\\(|\\bCountMinSketch\\b|\\bCMS\\.\\w+|\\bTDigest\\b|\\bCuckooFilter\\b" }   # library- and command-anchored; the old word list (`count.?min`, `sketch`, `streaming`) matched UI and counters
   extracts_from: _extracted-codebase.md § Stack (streaming / large-scale / cardinality signals) + the library's probabilistic-structure options
-  sections: [when_to_use, structures, sizing, detectors, routed, closure_verbs]
+  sections: [structures, sizing]
   mirror_existing: true
   fallback: ai-patterns/sublinear-structures.md
 
@@ -69,7 +69,7 @@ This pack is stack-agnostic — algorithms + complexity are language-independent
   kind: pattern
   triggers: { grep_evidence: "^\\s*(?:import|from)\\s+(?:numpy|scipy|pandas|polars|statsmodels|sklearn|torch|jax|numba|mpmath|statistics)\\b|[\"'](?:mathjs|simple-statistics|ml-matrix|@tensorflow/tfjs[\\w-]*)[\"']|gonum\\.org/v1/gonum|org\\.apache\\.commons\\.math3?|MathNet\\.Numerics|\\buse\\s+(?:ndarray|nalgebra|statrs)\\b|\\bnp\\.linalg\\b|\\b(?:pvariance|pstdev|logsumexp|log_softmax|lstsq)\\s*\\(" }   # numeric libraries and anchored calls (numeric-stability-scan group G); the old word gate matched 30 % of a CRUD repo
   extracts_from: _extracted-codebase.md § Stack (numeric / scientific libs + float precision) + § Modules (hot numeric paths)
-  sections: [gate, regimes, detectors, routed, closure_verbs]
+  sections: [regimes]
   mirror_existing: true
   fallback: ai-patterns/numerical-methods.md   # source-as-fallback
 

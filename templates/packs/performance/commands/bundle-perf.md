@@ -1,14 +1,12 @@
 ---
-description: "Use when asked why a web page loads slowly, why the bundle is big, or to check page-load speed or Core Web Vitals before release. Checks JavaScript per route, largest image, fonts, images, server rendering, third parties, input delay and asset caching, and ranks them by bytes and lab or field data. Read-only. Mobile apps: /optimize-bundle."
+description: "Finds why a web page is slow: JavaScript per route, largest image, fonts, server rendering, third parties, input delay, asset caching, ranked by bytes and lab or field data. For a big bundle or Core Web Vitals. Mobile apps: /optimize-bundle."
 project_kind: browser   # requires a rendered UI layer; see templates/packs/_project-kind.md
 allowed-tools: [Read, Write, Grep, Glob, Bash, Task, Skill]
 ---
 
 # /bundle-perf [routes | --changed] [--plan]
 
-Finds what makes a web page load or respond slowly. Edits nothing; `/perf-fix` does.
-
-A defect exists when code, build output, bytes or a failed audit shows it. Its cost is a separate claim: lab median or field data, else "cost not measured". A defect is never dropped because nobody measured it.
+Edits nothing; `/perf-fix` does. A defect exists when code, build output, bytes or a failed audit shows it, and is never dropped because nobody measured it. Its cost is a separate claim: lab median or field data, else "cost not measured".
 
 ## 1. Scope
 - `--changed`: client files in the diff. Else the routes given, or all routes, ranked by traffic when known (else landing, product, search, checkout first).
@@ -20,19 +18,19 @@ About 60 client files or fewer: no helpers. Read each whole first and write down
 
 | Row | Ask | Safe when | Owner |
 |---|---|---|---|
-| B1 | Does the entry or shared layout pull a heavy or whole library, or a route that could load later? | named import that tree-shakes, a route chunk | `bundle-analyze`, `code-splitting` |
+| B1 | A heavy or whole library, or a route that could load later, in the entry or shared layout? | named import that tree-shakes, a route chunk | `bundle-analyze`, `code-splitting` |
 | B2 | Two versions of one package; unused files or exports? | server-only duplicate | `bundle-analyze` §4, §5 |
 | B3 | Chunks too small, or a lazy import with no fallback or error boundary? | | `code-splitting` |
 | B4 | Polyfills or an old target for browsers nobody supports? | a `nomodule` bundle | `bundle-analyze` §6 |
 | B5 | Dev-only code in the build output? | source guarded by a build flag | `bundle-analyze` §7 |
-| L1 | Is the largest image lazy, found late, or without `fetchpriority="high"`? | a text element | `lcp-audit` |
+| L1 | Largest image lazy, found late, or without `fetchpriority="high"`? | a text element | `lcp-audit` |
 | L2 | Scripts or styles in `<head>` that block the first paint? | `defer`, `async`, inlined critical CSS | `critical-path-scan` §1 |
 | L3 | Images bigger than shown, old format, no `srcset`? | the framework's image part | `image-optimization` |
 | L4 | Images below the fold not lazy? | | `image-optimization` §4 |
 | L5 | The main content behind `lazy()`? | | `code-splitting` |
 | C1 | Images, embeds or late content with no reserved size? | width and height, `aspect-ratio` | `image-optimization` §3 |
 | F1 | Fonts: hidden text, remote CSS, no preload, no subset, too many? | `font-display: swap` with a matched fallback | `font-optimization` |
-| T1 | Does the server wait for everything before the first byte? | streaming, a loading state | `streaming-ssr` |
+| T1 | The server waits for everything before the first byte? | streaming, a loading state | `streaming-ssr` |
 | T2 | A client boundary high in the tree that ships server work? | | `ssr-audit` |
 | N1 | Full reloads inside the app, no prefetch, something that blocks the back cache? | | `routing-scan` N1 to N8 |
 | I1 | Long work, layout reads after writes, or wide re-renders in an input handler? | yields, compiler, small state | `inp-responsiveness` (this pack) |
@@ -50,7 +48,7 @@ For each candidate read the importer, the bundler config, the framework default 
 ## 4. Measure (with a shell)
 - **Bytes per route**: production build, brotli, same command. Two builds of one commit must match; then a difference is exact ([`proof-oracles.md`](../../../snippets/proof-oracles.md) § "Bytes per route").
 - **Lab**: `lighthouse-ci` on the production build, 5 runs, the median, mobile and desktop. Measure the noise with three re-runs; inside it is `NO-CHANGE`. Never a dev server, never one run.
-- **Field**: `web-vitals-field`, p75 per route over 28 days. Input delay (INP) is field-only: a lab figure is a stand-in and is labelled so. Vitals for in-app navigation come only from Chromium 151 and later.
+- **Field**: `web-vitals-field`, p75 per route over 28 days. Input delay (INP) is field-only: a lab figure is a stand-in and is labelled so.
 - No shell or no harness: `SKIPPED [no-harness: <what is needed>]`.
 
 **Severity.** BLOCKER: the main entry grows by over 50 KB brotli in one change. HIGH: dev code in the build, a route over twice its budget, the measured largest image lazy or late on a top route, a poor field value (LCP over 4 s, INP over 500 ms, CLS over 0.25) with its cause. MEDIUM: over budget, or a middling field value with its cause. LOW: the rest. An owner's own rule wins for its row.

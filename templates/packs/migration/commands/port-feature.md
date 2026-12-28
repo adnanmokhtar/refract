@@ -8,11 +8,11 @@ disable-model-invocation: true
 
 # /port-feature <feature> [--heavy] [--advance] [--resume]
 
-Without `--heavy` or `--advance` this runs `/find-and-fix <feature>` and stops. `--heavy` runs the steps below. Use it when the audit found a P0, another repo must change, a contract breaks, V2 must break V1 for security, privacy or law, the row writes data, or many customers see it.
+Without `--heavy` or `--advance` this runs `/find-and-fix <feature>` and stops. `--heavy` runs the steps below, for a row `ai/patterns/migration-guardrails.md` § Tiers calls heavy.
 
-One feature, one ledger row, one PR. V1 is read, never edited. Ask or park as [`ask-policy.md`](../../../snippets/ask-policy.md) says. Read first: `.claude/rules/migration-discipline.md`, `ai/patterns/feature-port.md` (before writing, fix rules), `ai/patterns/migration-guardrails.md` (tiers, halts, stages), `ai/patterns/migration-ledger.md` (the row).
+One feature, one ledger row, one PR. V1 is read, never edited. Ask or park as [`ask-policy.md`](../../../snippets/ask-policy.md) says. Read first: `.claude/rules/migration-discipline.md`, `ai/patterns/feature-port.md`, `migration-guardrails.md`, `migration-ledger.md`.
 
-Not for: a feature V1 never had (`/add-feature`), a clean-up (`/refactor`), a schema change alone (`/add-migration`).
+Not for: a feature V1 never had (`/add-feature`), a clean-up (`/refactor`), a schema change alone (`/add-migration`). Several features, or a port plus something new, are split: one row per run, the new thing after the port.
 
 ## Flags
 
@@ -41,11 +41,11 @@ Not for: a feature V1 never had (`/add-feature`), a clean-up (`/refactor`), a sc
 
 ## 2. Plan
 
-[`migration-architect`](../agents/migration-architect.md) writes `ai/migration/plans/<feature>.md`: V2 files, parity strategy, performance candidates, cutover, rollback, what is left out. A split into several rows needs the user's yes. A plan that closes a parity gap with an ADR halts until the user accepts that ADR.
+[`migration-architect`](../agents/migration-architect.md) writes `ai/migration/plans/<feature>.md`. A split into several rows needs the user's yes. A plan that closes a parity gap with an ADR halts until the user accepts that ADR.
 
 ## 3. Read V2, then list
 
-Do `ai/patterns/feature-port.md` § Before writing: the gold standard and one or two ported features, the mapping doc, the API samples, the data-invariants list, the fired rows of [`standards-gate.md`](../../../snippets/standards-gate.md). Add to the plan 3 to 5 lines, "V2 patterns I will follow", with the files read. A V1 guarantee with no planned V2 site is a P0 before a line is written.
+Do `ai/patterns/feature-port.md` § Before writing, and add to the plan 3 to 5 lines, "V2 patterns I will follow", with the files read. A V1 guarantee with no planned V2 site is a P0 before a line is written.
 
 ## 4. Write
 
@@ -57,15 +57,14 @@ Do `ai/patterns/feature-port.md` § Before writing: the gold standard and one or
    PATHS
    ```
 2. **Port in place** (V1 and V2 in one checkout): before the first edit run the testing pack's `characterize` on the feature's paths, and take V1 answers from the pinned commit, never from the edited tree.
-3. **Code first, alone.** Close each gap by making V2 answer as V1, in V2's own layers. Type check and lint pass before anything else is written. A red test here halts.
+3. **Code first, alone,** routes and providers registered. Close each gap by making V2 answer as V1, in V2's own layers. Type check and lint pass before anything else is written; a red test here halts.
 4. **Then what the tier asks** (`migration-guardrails.md` § Required artifacts per feature): parity tests with [`parity-test-generate`](../skills/parity-test-generate/SKILL.md), its golden master registered once green; candidates in `ai/migration/perf-decisions/<feature>.md`; `ai/runbooks/migration-rollback-<feature>.md`. Helpers for these get one block of at most 8,000 tokens (contract inputs, outputs, known bugs; plan; gaps; pin), not the files.
 5. **Rows that move stores:** § Rows that move stores in `feature-port.md`.
-6. Register routes and providers, then V2's own unit tests.
 
 ## 5. Prove and record
 
 1. Run the parity tests against the pinned commit and keep the report. Red means V2 is wrong, or the contract missed something: fix V2, or correct the contract. Never widen a tolerance to pass.
-2. Apply the planned performance changes one at a time: measure before and after, parity still green, number written down. Deferred and rejected ones keep their reason.
+2. Apply the planned performance changes one at a time: measured before and after, parity still green.
 3. Fill the row: `gaps_in`, `gaps_closed`, `parity_runs[]` (`result: pass`, `v1_commit` equal to the pin), paths of contract, plan, audit and perf decisions.
 
 V1 behaviour that V2 cannot give without a break: halt for an ADR.
@@ -80,19 +79,17 @@ V1 behaviour that V2 cannot give without a break: halt for an ADR.
 
 `/port-feature <feature> --advance` runs the auditor for the next stage and moves only on PASS: shadow, canary 1, 10, 50, 100 %, `V2-only`, then a separate PR that deletes V1. Thresholds: `migration-guardrails.md` § Stage gates. A failed stage sets the row to `halted` and writes `ai/migration/halts/<feature>-<iso>.md`; `--resume` after the fix.
 
-After V1 is gone: schedule the deferred performance work and the ADRs that waited, and take the feature off the inventory.
+After V1 is gone: schedule the deferred performance work and the ADRs that waited.
 
 ## Output
 
-One line per step: what was written, with counts and paths (`gaps_in=8 gaps_closed=8`, `parity 47/47 at <sha>`), the audit verdict, the next command. Then always, before the next command (`migration-guardrails.md` § What every run ends with):
+One line per step: what was written, with counts and paths (`gaps_in=8 gaps_closed=8`, `parity 47/47 at <sha>`), the audit verdict; then always, before the next command:
 
 ```
 Not validated: <suites or checks that did not run | none, full suite ran>
 Risks:         <what a person should look at | none identified>
 Revert:        git revert <sha>
 ```
-
-A request to port several features, or to port and add something new, is split: one row per run, the new thing after the port.
 
 ## `--unattended` (used by `/migration-phase <N> --chain --heavy`)
 

@@ -1,12 +1,18 @@
 {
   "kind": "domain",
   "name": "import",
-  "version": "1.2.1",
-  "released": "2026-12-24",
+  "version": "1.3.0",
+  "released": "2026-12-29",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "Rule, pattern, command and lens rewritten short: one fact in one file, the lens holds the questions, the command reads the files first and then asks them.",
+  "summary": "Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before.",
   "changelog": {
+    "1.3.0": {
+      "released": "2026-12-29",
+      "changes": [
+        "Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 1,983 words before, 1,247 now."
+      ]
+    },
     "1.2.1": {
       "released": "2026-12-24",
       "changes": [

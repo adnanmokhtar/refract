@@ -1,5 +1,5 @@
 ---
-description: "Group the scanned V1 features into phases by dependency and domain and write ai/migration/plan.md. Run after /migration-scan. Flags risky rows as heavy, names the checks every row gets, and gives each phase measurable exit criteria."
+description: "Group the scanned V1 features into phases by dependency and domain and write ai/migration/plan.md, with risky rows flagged heavy and exit criteria per phase. Run after /migration-scan; to rewrite a plan that no longer fits, /migration-replan."
 kind: command
 pack: migration
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
@@ -7,7 +7,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 # /migration-plan [--phases=<N>] [--max-features-per-phase=<N>] [--max-parallel=<N>]
 
-Turns the ledger into `ai/migration/plan.md`. It adds no feature: every row traces to a ledger `id` with the same `v1_path`; a `v2_path` is a real file or a module `ai/architecture.md` declares. A V1 feature missing from the ledger halts this command: run `/migration-scan`.
+It adds no feature: every row traces to a ledger `id` with the same `v1_path`; a `v2_path` is a real file or a module `ai/architecture.md` declares. A V1 feature missing from the ledger halts this command: run `/migration-scan`.
 
 Needs `ai/migration/scan-report.md` and a ledger with `unverified` rows. Reads also `ai/architecture.md`, `_extracted-idioms.md`, ADRs, `ai/patterns/v1-patterns-crossref.md` when present.
 
@@ -16,7 +16,7 @@ Needs `ai/migration/scan-report.md` and a ledger with `unverified` rows. Reads a
 1. **Read each feature** once in V1 (what it does, what it calls) and its V2 file if any. Above about 60 files split them among at most `--max-parallel` readers (default 4).
 2. **Group.** Phase 1 is the foundation: sign-in, tenant, and the shared parts every later audit relies on (error envelope, tenant context, cache, audit and soft-delete base, concurrency, locale); its goal line names them, because the validator looks for them. Then by domain, a feature after what it depends on, API with its page and its job together. At most 12 features a phase (`--max-features-per-phase`). A feature is whole in one phase.
 3. **Leave out** rows with `status: deprecated`; list them under "Dead, not ported".
-4. **Flag heavy** every row that touches sign-in or permission, payments or cards, orders, carts, subscriptions, wallets, scheduled writes, server-to-server credentials, security parts, or data of many tenants (`migration-guardrails.md` § Tiers). A flagged row may not close as trivial.
+4. **Flag heavy** every row that `migration-guardrails.md` § Tiers calls heavy, and also orders, carts, subscriptions, wallets, scheduled writes, server-to-server credentials. A flagged row may not close as trivial.
 5. **Write the plan**, set `phase: <N>` on each ledger row, add one line to `ai/index.md`.
 6. **Check:** `~/.claude/scripts/validate-migration-artifacts.sh --all --quiet` (`check_plan_completeness`), and by eye: no row without a phase, no phase that needs a later one, every heavy trigger in the rollup, every cited ADR exists. A failure halts.
 
@@ -24,7 +24,7 @@ A dependency circle in V1, or a V2 architecture that must change first, goes to 
 
 ## The plan file
 
-Headings in quotes are read by the validator; keep them exactly.
+The validator reads `## Cross-cutting audit dimensions`, `## Heavy-tier promoter rollup` and `## Actionable next steps`: keep them exactly.
 
 ```markdown
 # Migration plan: V1 → V2
@@ -69,8 +69,6 @@ Flip routes, V1 read-only, V1 traffic 0 % for 14 days, archive V1; exit: `/migra
 <one ready command per gap and per heavy row: /migration-phase <N> --audit-only, /migration-promote-tier, /migration-park>
 ```
 
-`/migration-fast` refuses `--audit-only`; use `/migration-phase` for it. Contract of the last section: [`actionable-next-steps.md`](../../../snippets/actionable-next-steps.md).
+Contract of the last section: [`actionable-next-steps.md`](../../../snippets/actionable-next-steps.md).
 
-## Output
-
-`ai/migration/plan.md`: phases, features, foundation size, largest phase. Next: `/migration-phase 1`.
+Output: phases, features, foundation size, largest phase. Next: `/migration-phase 1`.

@@ -1,5 +1,5 @@
 ---
-description: "Use when asked who owns the cloud spend, or how much of the bill has no tag or team: keys missing in code, and coverage by money from a billing export. Proposes, never retags. Not for cost per customer (/cost-model)."
+description: "Says who owns the cloud spend and how much of the bill has no tag or team: keys missing in code, and coverage by money from a billing export. Proposes, never retags. Not for cost per customer (/cost-model)."
 kind: command
 pack: finops
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
@@ -7,7 +7,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 # /audit-cost-attribution [--period <billing-period>] [--export=<FOCUS or CUR path>]
 
-How much of the bill has an owner, **by money, not by number of resources**: the untagged 3 % is usually the cluster. Run it before `/cost-model`. Method: `ai/patterns/spend-allocation.md`.
+How much of the bill has an owner, **by money, not by number of resources**. Run it before `/cost-model`. The four groups and their cures: `ai/patterns/spend-allocation.md`.
 
 ## 1. Settle first
 
@@ -18,16 +18,7 @@ From `ai/finops/attribution.md` or a policy file; ask what is missing, as `askPo
 - **Code, always.** Run `allocation-scan` §1 to §4 with the policy: plans after defaults and modules, pod templates and namespaces in every environment, create lines in runbooks. A resource made from code with no key is a gap in the module, not in the resource.
 - **Money, with `--export`.** `python3 -I .claude/skills/unit-cost-probe/scripts/bill-lane.py columns <export>`, then `attribution <export> --required-keys <keys> --allowed '<key>=<v1|v2>' --untaggable <file, one service or type a line>` (the quotes keep the shell from reading `|` as a pipe). Never pull the bill yourself. No export: `NOT-RUN (no billing export)`; do not put a resource count in its place.
 
-Four categories, each with its own fix:
-
-| Category | Fix |
-|---|---|
-| tagged, valid value, a team that exists | none |
-| **mis-tagged**: a wrong or dead value (never counted as tagged) | the value list, enforced |
-| **untagged**, could be tagged | required at creation, in the shared module |
-| **untaggable**: tax, support, some network lines | a written rule to divide it |
-
-Shared pool: its basis is computed from a named metric, or marked `ASSERTED`, or it is unallocated. Showback: does each owner get a number, and did anyone act on the last one?
+Every line is tagged and valid, **mis-tagged** (a wrong or dead value; never counted as tagged), **untagged** or **untaggable**. Shared pool: its basis is computed from a named metric, or marked `ASSERTED`, or it is unallocated. Showback: does each owner get a number, and did anyone act on the last one?
 
 ## 3. Check
 

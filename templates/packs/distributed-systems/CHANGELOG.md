@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.1.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 24,728 words before, 23,056 now.
+
+- Rewritten: `_essentials`, `_topics`, `agents/capacity-planner`, `agents/event-sourcing-architect`, `agents/resilience-reviewer`, `agents/system-architect`, `agents/workflow-orchestrator`, `ai-patterns/backpressure`, `ai-patterns/circuit-breaker`, `ai-patterns/consistency-models`, `ai-patterns/cqrs`, `ai-patterns/distributed-lock`, `ai-patterns/event-sourcing`, `ai-patterns/idempotency`, `ai-patterns/outbox`, `ai-patterns/reconciliation`, `ai-patterns/saga`, `ai-patterns/sharding-partitioning`, `commands/add-event-handler`, `commands/add-saga`, `commands/audit-distributed-tx`, `commands/design-system`, `commands/ds-audit`, `commands/ds-fix`, `rules/distributed-principles`, `skills/chaos-test`, `skills/coordination-scan`, `skills/dlq-replay`, `skills/dual-write-scan`, `skills/event-contract-scan`, `skills/messaging-scan`, `skills/retry-deadline-scan`, `skills/workflow-scan`.
+
 ## 3.0.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

@@ -14,16 +14,12 @@ Settled questions: [`../precedents/learning.md`](../precedents/learning.md).
 
 ## Harnesses
 
-- **Re-run one site** (every S and T variant):
-  `python3 -I .claude/skills/<skill>/scripts/<engine>.py . --only=<file>:<line>`. It exits 1 with
-  the row while the site fails, 0 once it is quiet, 2 when a lane is blocked. The engines are
-  `knowledge-refs.py`, `knowledge-facts.py`, `sink-audit.py` and `adr-index.py`. `load-budget.py`
-  re-measures the whole repo with `--classes=<n>`. Every engine's `--self-test` covers each class's
-  seed and decoy. `--expand` lists every site of a grouped row, and that list is the whole-class
-  check after a fix.
-- **Lockfile truth** (V494, V495, V506): the ledger's `truth` lines from `knowledge-facts.py`, read
-  from the lockfile on disk (pnpm 9, npm 7+, yarn, poetry, uv, go.mod, Gemfile.lock,
-  composer.lock). No lockfile → `UNREAD`, never consistent.
+- **Re-run one site** (every S and T variant): `python3 -I .claude/skills/<skill>/scripts/<engine>.py . --only=<file>:<line>` with
+  `knowledge-refs.py`, `knowledge-facts.py`, `sink-audit.py` or `adr-index.py`: exit 1 with the row while the site fails, 0 once
+  quiet, 2 when a lane is blocked. `load-budget.py` re-measures the whole repo with `--classes=<n>`. `--expand` lists every site of a
+  grouped row: that list is the whole-class check after a fix.
+- **Lockfile truth** (V494, V495, V506): the `truth` lines of `knowledge-facts.py`, read from the lockfile on disk. No lockfile →
+  `UNREAD`, never consistent.
 - **Reconcile on write** (V500, V501): `sink-audit.py . --entry=<sink>:<line>` checks a new entry
   against every other entry (duplicate, contradiction) and its own provenance before
   `/learn-from-task` appends it.

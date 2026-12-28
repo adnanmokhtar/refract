@@ -26,18 +26,15 @@ applies-to: infrastructure-track, every-code-writing-task-in-infrastructure
 ## Must
 
 - Simplest thing that fits: a VM with a supervisor and a proxy is valid.
-- Readiness and liveness on every service.
 - Memory limit equal to the request unless measured. A missing CPU limit is not a defect.
-- TLS everywhere, renewed automatically.
 - Secrets mounted as files, not env vars.
-- State on managed or object storage, never on container disk.
-- Stateful stores: automated backup, point-in-time recovery, declared RPO/RTO, restore drilled on schedule. No fresh drill: BLOCK.
+- Stateful stores: managed or object storage, automated backup, point-in-time recovery, declared RPO/RTO, restore drilled on schedule. No fresh drill: BLOCK.
 - Datastores private; no `0.0.0.0/0` or `::/0` on non-public ports; default-deny network policy.
 - Versions looked up at the vendor, never recalled.
 - Infrastructure is code, reviewed, provider lock file committed, scheduled plan for drift.
 - Disruption budget only at two or more replicas (`THR-K8S-PROD-FLOOR`).
 - Autoscalers have `min` and `max`; environments have a budget alert.
-- Images scanned in CI; signatures verified at admission.
+- TLS renews itself; image signatures are verified at admission.
 
 ## Must not
 

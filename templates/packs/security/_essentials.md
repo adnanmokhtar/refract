@@ -11,12 +11,10 @@ essentials:
 
 # Security — essentials manifest
 
-The files above are what `/setup-project --minimal` copies. Standard mode copies the whole pack.
+`/setup-project --minimal` copies the files above; standard mode copies the whole pack.
 
-- **agents:** `security-auditor` reviews broadly (OWASP Top 10:2025). The five specialists (`auth-reviewer`, `api-security-reviewer`, `tenant-isolation-reviewer`, `llm-security-reviewer`, `data-privacy-reviewer`) come when their signal is found.
-- **commands:** `security-audit` is the entry point: its page holds the question for every class, so it works with no detector installed. `security-fix`, `security-live-scan`, `secret-scan`, `dependency-vuln-check` and `threat-model` come with the full pack.
-- **skills:** `secret-scan-method` finds the most common accident. The other detectors each own one class, with a search script and stack notes, and open for proof or when asked for by name. `secret-scan-method` and `threat-model-method` do the work inside `/secret-scan` and `/threat-model`.
-- **rules:** `security-principles` is the only rule.
-- **ai-patterns:** `auth-flow` is what most apps need. `zero-trust` and `tenant-isolation` come with multi-tenant, payment or compliance signals.
+- `security-audit` works alone: its page holds the question for every class. The detector skills add a search script and stack notes per class.
+- `secret-scan-method` is the one detector here: a leaked key is the commonest accident.
+- The five specialist agents come when their signal is found; `tenant-isolation` with the multi-tenant signal.
 
 Image scans, SBOM and signing belong to the devops pack.

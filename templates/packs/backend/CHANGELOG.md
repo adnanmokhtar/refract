@@ -9,6 +9,14 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.1.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 54,513 words before, 40,175 now.
+
+- Added: `skills/log-tail`.
+- Rewritten: `STACK`, `_essentials`, `_topics`, `agents/api-architect`, `agents/api-reviewer`, `agents/bug-investigator`, `agents/endpoint-tester`, `agents/websocket-engineer`, `ai-patterns/agent-callable-api`, `ai-patterns/api-contract`, `ai-patterns/api-versioning`, `ai-patterns/async-job-offload`, `ai-patterns/caching-strategy`, `ai-patterns/conditional-requests`, `ai-patterns/error-handling`, `ai-patterns/file-upload`, `ai-patterns/multi-tenancy`, `ai-patterns/pagination`, `ai-patterns/parallel-io`, `ai-patterns/rate-limiting`, `ai-patterns/request-validation`, `ai-patterns/response-streaming`, `ai-patterns/transaction-boundary`, `ai-patterns/webhook-flow`, `commands/add-endpoint`, `commands/add-feature`, `commands/add-module`, `commands/analyze-module`, `commands/backend-audit`, `commands/backend-fix`, `commands/endpoint-test`, `commands/fix-bug`, `commands/refactor`, `commands/trace-flow`, `evals/audit-backend-defects-slice/graders/pack-fired`, `evals/stays-out-of-unrelated-asks/graders/pack-stays-silent`, `lenses/review-backend`, `references/axum-actix`, `references/django`, `references/dotnet`, `references/express`, `references/fastapi`, `references/fastify`, `references/flask`, `references/go`, `references/graphql`, `references/hexagonal-nestjs`, `references/koa`, `references/laravel`, `references/nestjs`, `references/phoenix-elixir`, `references/rails`, `references/spring-boot`, `references/trpc`, `rules/backend-principles`, `rules/concurrency-discipline`, `rules/migration-backend`, `skills/api-consistency-audit`, `skills/api-snapshot`, `skills/debug-tenant`, `skills/edge-error-scan`, `skills/endpoint-test-method`, `skills/env-diff`, `skills/http-contract-scan`, `skills/job-lifecycle-scan`, `skills/module-scaffold`, `skills/state-transition-scan`, `skills/validation-boundary-scan`, `skills/wire-format-scan`.
+- Removed, their content is on the page that already said it: `commands/log-tail`, `skills/log-tail-method`.
+
 ## 3.0.1 — 2026-12-28
 
 - Changed: `commands/fix-bug` § 7: the readers are those `card-file.py team` names; a small fix has one, or none; one `code-reviewer` on the fixes only on a medium or large one.

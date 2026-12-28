@@ -21,4 +21,4 @@ Put these in the final report under "Open questions", word for word:
 - each `[INFERRED]`, `[UNKNOWN]`, `[CONFLICT]`, `[unconfirmed]` from Phases 2 and 3;
 - each `_UNKNOWN_` left in `ai/`.
 
-They are not faults: only the person can settle them.
+Only the person can settle them.

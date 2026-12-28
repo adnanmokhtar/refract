@@ -1,6 +1,6 @@
 ---
 name: doc-sample-scan
-description: "Use to check code samples in docs: do they compile, print what they say, match their source, run in CI; spec examples."
+description: "Checks the code samples in docs: do they compile and import, print what the doc says, still match the source they were copied from, and run in CI; also examples in an OpenAPI spec. Not for setup steps (quickstart-verify)."
 kind: skill
 pack: documentation
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -21,10 +21,10 @@ A sample is what readers copy without reading. A finding names the sample's line
 ## Classes
 
 ### 1. Does not compile or import (DC-1)
-A name the package does not export, a wrong number or shape of arguments, a method or field that is gone, a missing `await` that changes the result. Say whether the fault is the sample's or the machine's: "cannot find module" with nothing installed is `NOT-RUN`. One renamed export in five samples is one finding with five places. High in a published package's README or SDK docs, else medium.
+Also a missing `await` that changes the result. "Cannot find module" with nothing installed is the machine's fault: `NOT-RUN`. One renamed export in five samples is one finding with five places. High in a published package's README or SDK docs, else medium.
 
 ### 2. Stated output wrong (DC-2)
-A `>>>` block, an `// Output:` line or a "returns" comment that differs from what the code gives. Follow the rounding, the order and the units by hand. Output that changes by itself (time, random, addresses) is fine when the check patches it. When the doc is the contract, the code may be the wrong side. Medium.
+A `>>>` block, an `// Output:` line or a "returns" comment. Follow the rounding, the order and the units by hand. Output that changes by itself is fine when the check patches it. When the doc is the contract, the code may be the wrong side. Medium.
 
 ### 3. Embedded snippet diverged (DC-3)
 A sample committed as a copy of a source region (`// src/x.ts#L10-L18`, embedme) that no longer equals it, or an include whose file or range is gone. A line range that shifted now shows the wrong lines. Medium.
@@ -33,7 +33,7 @@ A sample committed as a copy of a source region (`// src/x.ts#L10-L18`, embedme)
 A doctest flag, a snippet verifier or an embed check is configured, and no CI step on the pull request reaches it. Follow package scripts (`turbo run`, `pnpm -r test`) before deciding: a test command given one folder does not collect the docs. Also `doctest = false`. Prove it by planting a broken sample in a scratch copy and seeing CI's command pass. Medium.
 
 ### 5. Spec example wrong or empty (DA-2)
-An example that breaks its own schema (type, enum, required field, format), or `"string"`, `0`, `"example"` on a published API. Read every `example` and `examples` in the spec, in components and in responses. The schema itself against the code is backend `http-contract-scan` § 10. Medium.
+An example that breaks its own schema (type, enum, required field, format), or `"string"`, `0`, `"example"` on a published API. Read every `example` and `examples`, in components and in responses. The schema itself against the code is backend `http-contract-scan` § 10. Medium.
 
 ## Prove it
 

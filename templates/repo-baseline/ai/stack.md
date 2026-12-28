@@ -1,12 +1,8 @@
 # Stack
 
-The technology inventory for this project. Auto-populated at `/setup-project` from manifest detection (`package.json`, `pyproject.toml`, `Cargo.toml`, `composer.json`, `go.mod`, `Gemfile`, …) — every value below traces to a real manifest file.
-
-> **No guessing.** If a row says "<e.g., …>" with no actual value, the manifest didn't have the signal. Don't fill it in from memory of similar projects.
+Filled at `/setup-project` from the manifests. **No guessing**: a row still reading `<e.g., …>` had no signal in a manifest; never fill it from memory of similar projects.
 
 Last updated: <YYYY-MM-DD>
-
----
 
 ## Runtime / Language
 
@@ -16,7 +12,7 @@ Last updated: <YYYY-MM-DD>
 
 ## Framework(s)
 
-**One Primary per package.** Read `.claude/codebase-profile.md § 17` first. When `repo_shape` is `monorepo` or `workspace`, fill the table — a repo with a server package and a client package has two primaries, and forcing it to name one demotes the other to "auxiliary", which is how a whole stack becomes invisible to every agent that reads this file. When `repo_shape: single`, delete the table and fill the two bullets.
+**One Primary per package**, from `.claude/codebase-profile.md § 17`. `monorepo` / `workspace`: fill the table, never demote one package's framework to "auxiliary". `single`: delete the table and fill the two bullets.
 
 | Package | Root | Language + runtime | Primary framework | Auxiliary |
 |---|---|---|---|---|
@@ -47,15 +43,13 @@ Last updated: <YYYY-MM-DD>
 
 ## Key libraries (load-bearing only)
 
-Libraries the codebase RELIES ON for cross-cutting behavior — not every dep, just the ones a new contributor needs to know about.
-
 | Library | Version | Purpose | Cross-cuts |
 |---|---|---|---|
 | <name> | <semver> | <one line> | <auth / logging / multi-tenant / i18n / …> |
 
 ## Scripts (the canonical command set)
 
-The scripts every developer runs. Auto-detected from `package.json` `scripts:` / `Makefile` / `pyproject.toml` `[tool.poetry.scripts]` / etc.
+From `package.json` `scripts:` / `Makefile` / `pyproject.toml`. `<pm>` is the detected package manager.
 
 | Script | What it does | When run |
 |---|---|---|
@@ -66,8 +60,6 @@ The scripts every developer runs. Auto-detected from `package.json` `scripts:` /
 | `<pm> run typecheck` | Type check (TS / mypy / etc.) | pre-commit + CI |
 | `<pm> run build` | Build for production | CI / pre-deploy |
 
-`<pm>` substitutes for the detected package manager (`bun` / `pnpm` / `npm` / `make` / etc.). The actual scripts are written into `.claude/settings.json § permissions.allow` so the agent doesn't see permission prompts on day-one usage.
-
 ## Env files
 
 - `.env` — local development (gitignored)
@@ -75,7 +67,7 @@ The scripts every developer runs. Auto-detected from `package.json` `scripts:` /
 - `.env.test` — test runner overrides (gitignored)
 - `.env.production` — NEVER committed; lives in deploy secret store
 
-Each `.env*` file's variables are documented in `ai/runtime/dependencies-with-traps.md` (which env vars are required vs optional, default values, what breaks when missing).
+Variables, defaults and what breaks when one is missing: `ai/runtime/dependencies-with-traps.md`.
 
 ## Build / deploy artifacts
 
@@ -86,7 +78,7 @@ Each `.env*` file's variables are documented in `ai/runtime/dependencies-with-tr
 
 ## Detection signals (what `/setup-project` saw)
 
-This section is auto-written by Phase 2 detection. The agent uses it to decide which packs/tracks apply.
+Written by Phase 2 detection; it decides which packs and tracks apply.
 
 - **Frontend signal**: <yes — Vue/React/Angular/… | no>
 - **Backend signal**: <yes — NestJS/Django/Rails/… | no>
@@ -95,28 +87,8 @@ This section is auto-written by Phase 2 detection. The agent uses it to decide w
 - **Payment signal**: <yes — `stripe` / `square` / `adyen` in deps | no>
 - **AI signal**: <yes — `openai` / `anthropic` / `langchain` in deps | no>
 - **Multi-region signal**: <yes — region-aware DB / CDN / queues | no>
-- **Workspace shape**: <single | monorepo | workspace> — decided in Phase 1, recorded with its members in `.claude/codebase-profile.md § 17`. Not a menu: if this row still reads as three choices, shape detection never ran and every per-package section above is holding one averaged value.
+- **Workspace shape**: <single | monorepo | workspace> — still three choices here means shape detection never ran
 - **Members**: <N> — <member-a> (<stack>), <member-b> (<stack>)
 - **Multi-track**: <yes — ≥2 distinct load-bearing stack tracks; track rules are path-scoped per member | no>
 
-## Update cadence
-
-| Trigger | Update which sections |
-|---|---|
-| Major version bump (e.g., Node 20 → 22) | Runtime / Language |
-| New framework adopted | Framework(s) |
-| New DB / cache / queue / search added | Database(s) / Cache-queue-search |
-| Adding a load-bearing library | Key libraries |
-| Adding a new script | Scripts |
-| Adding a new env var | Env files + `ai/runtime/dependencies-with-traps.md` |
-| Pipeline migration | Build / deploy |
-
-`/setup-project --refresh` re-runs detection and overwrites the auto-detected sections. Hand-edited rows in **Key libraries** are preserved across refresh (managed-section markers).
-
-## See also
-
-- `ai/architecture.md` — how these pieces fit together at runtime
-- `ai/runtime/dependencies-with-traps.md` — env vars, version traps, undocumented requirements
-- `ai/runtime/environment-quirks.md` — quirks of dev/staging/prod environments
-- `.claude/codebase-profile.md` — the deeper extraction this file projects from
-- `package.json` / `pyproject.toml` / etc. — the source manifests every value above derives from
+`/setup-project --refresh` overwrites the detected sections and keeps hand-edited **Key libraries** rows.

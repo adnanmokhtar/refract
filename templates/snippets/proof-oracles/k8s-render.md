@@ -6,7 +6,7 @@ Tier **T** is a tool on files, **P** the offline plan JSON, **K** a scratch kind
 
 - Copies under `$SCAN`, offline plans and scratch clusters only. No `apply`, `destroy`, `import`, `state mv/rm`, install or patch anywhere else, ever.
 - Every `kubectl`, `helm` and `kind` call carries `KUBECONFIG="$SCAN/kind.kubeconfig"`; an unset one is refused, and `~/.kube/config` is never read.
-- Terraform: `init -backend=false` on a copy, fake credentials, `plan -refresh=false`, `mock_provider`. Never run `gixy --fix`, `helm dependency update` or `checkov --download-external-modules` in the project tree.
+- Never run `helm dependency update` in the project tree.
 - Read the versions first (Terraform, Kubernetes minor, Helm major, controller tag). Version not read: Unconfirmed, with the probe written out.
 - Count objects, not exit codes: a tool that read fewer objects than were rendered is NOT-RUN for the rest. A live target the user did not confirm is `NO-DATA(<target>)`.
 
@@ -14,8 +14,8 @@ Settled questions: [`../precedents/infrastructure.md`](../precedents/infrastruct
 
 ## Scratch cluster (`kind-harness.sh`)
 
-`kind-harness.sh` does not ship. Run these commands by hand, in one shell, with the kubeconfig on every
-line. A tier K proof whose run did not print their output stays Unconfirmed.
+`kind-harness.sh` does not ship: run these by hand, in one shell, the kubeconfig on every line. A tier K proof whose run did not
+print their output stays Unconfirmed.
 
 ```bash
 export SCAN="${TMPDIR:-/tmp}/infra-scan"; mkdir -p "$SCAN"; : > "$SCAN/kind.kubeconfig"
@@ -25,10 +25,8 @@ KUBECONFIG="$SCAN/kind.kubeconfig" kubectl apply --dry-run=server -f "$SCAN/rend
 kind delete cluster --name infra-oracle --kubeconfig "$SCAN/kind.kubeconfig"
 ```
 
-Use a multi-node config (`nodes: [control-plane, worker, worker]`) for spread, RWO and drain
-variants; add metrics-server (`--kubelet-insecure-tls`) for HPA variants. kindnet enforces
-NetworkPolicy, so the DNS oracle runs as is. Starting docker or a VM for kind is a side effect the
-run reports, and stops when it started it.
+Spread, RWO and drain need a multi-node config; HPA needs metrics-server (`--kubelet-insecure-tls`); kindnet enforces NetworkPolicy,
+so the DNS oracle runs as is. Starting docker or a VM for kind is a side effect the run reports, and stops when it started it.
 
 ## Render ledger
 
@@ -43,9 +41,8 @@ bash k8s-wiring-scan/scripts/wiring.sh "$SCAN" --repo=.                  # § 1�
 bash k8s-api-version-scan/scripts/apiversion.sh "$SCAN" --target="$TARGET_MINOR"
 ```
 
-**Fails first** means the class row prints for the cited object before the fix and is gone after it,
-in every environment's render. Never `-ignore-missing-schemas` for core groups: it turns a removed
-API into `skipped`, exit 0.
+**Fails first:** the class row prints for the cited object before the fix and is gone after it, in every environment's render.
+Never `-ignore-missing-schemas` for core groups: it turns a removed API into `skipped`, exit 0.
 
 ## Class variants
 
@@ -74,12 +71,12 @@ API into `skipped`, exit 0.
 ### V266. GitOps spec: diff on scratch (`k8s-render-scan` §4)
 
 - K-GITOPS-REPLICAS (`selfHeal` × an HPA or KEDA target with `replicas`; precedents § 14); -PRUNE (prune off with deleted objects, or on with shared objects); -WAVES (a dependency synced before its CRD or namespace); -IGNORE-WIDE (`ignoreDifferences` over a whole kind or `/spec`)
-- live reconciliation drift is devops `gitops-audit`
+- live reconciliation drift is devops `gitops-audit` (V290)
 - pass: `argocd app diff` / `flux diff` on a scratch cluster show no reset of autoscaler-owned fields and the intended prune and order; with no scratch controller, the static two-ended trace (the Application spec and the controller's default at its pinned version)
 
 ### V267. Pod-template classes (+ StatefulSet): class rows + dry-run (`k8s-availability-scan` §1, §2, §8)
 
-- every template: Deployment, StatefulSet, DaemonSet, Job, CronJob `jobTemplate.spec.template`, Argo Rollout (`template` or `workloadRef`), bare Pod; every container, not `[0]`; initContainers and native sidecars (`restartPolicy: Always`); ephemeral containers excluded
+- every template, the CronJob's `jobTemplate.spec.template`, the Argo Rollout's `workloadRef` and a bare Pod included; every container, not `[0]`; initContainers and native sidecars (`restartPolicy: Always`); ephemeral containers excluded
 - K-RES-MISSING (CPU request, memory request, memory limit: no CPU-limit row, precedents § 1), K-MEM-OVERCOMMIT, K-QUOTA-SHAPE, K-PRIORITY; K-PROBE-SAME, -READINESS-MISSING, -STARTUP, -EXEC-TIMEOUT (default timeout 1 s), -GRPC, -JOB (precedents § 3); a liveness path on a dependency prints `route → performance request-path-scan §15`
 - StatefulSet: K-STS-SVC (`serviceName` without a headless Service), -VCT [K?: mutability on 1.35+], -PVC-RETENTION
 - a fleet-wide shape (memory limit = 2–4 × request on every workload) is one finding with N sites, fixed at the base or chart helper

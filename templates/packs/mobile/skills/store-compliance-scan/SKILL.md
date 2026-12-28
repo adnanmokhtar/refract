@@ -1,6 +1,6 @@
 ---
 name: store-compliance-scan
-description: "Use when asked whether the App Store or Google Play will accept an app, why a build was rejected, or to check readiness to submit: privacy manifest, purpose strings, tracking consent, account deletion, sign-in options, target SDK, 16 KB pages, data forms, in-app purchase. Dated gates; release blockers, not security."
+description: "Checks whether the App Store and Google Play will accept an app, or why it was refused: privacy manifest, purpose strings, tracking consent, account deletion, target SDK, 16 KB pages, data forms, purchases. Not for security (mobile-security-scan)."
 kind: skill
 pack: mobile
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -14,11 +14,11 @@ Each row has one axis, never a security severity: **HARD-BLOCK** (the upload is 
 
 ## The dated store gates
 
-The pack's only copy, read on **2026-10-05**: quote a row "per the page as of 2026-10-05". After 90 days read the page again first. Pages: [`references/gate-pages.md`](references/gate-pages.md).
+The pack's only copy. G1 to G4, G6, G7, G15 and G16 were read on **2026-12-28**, the rest on **2026-10-05**: quote a row "per the page as of <its date>". After 90 days read the page again first: [`references/gate-pages.md`](references/gate-pages.md).
 
 | # | Store | Gate | In force | Axis | § |
 |---|---|---|---|---|---|
-| G1 | Play | New apps and updates target API 36 (Wear OS, Automotive 35; TV, XR 34) | 2026-08-31, extension to 2026-11-01 | HARD-BLOCK | 6 |
+| G1 | Play | New apps and updates target API 36 (Wear OS, Automotive 35; TV, XR 34); an app left under 35 is hidden from new users on newer Android | 2026-08-31, extension to 2026-11-01 | HARD-BLOCK | 6 |
 | G2 | Apple | Built with Xcode 26 and an iOS 26 SDK or later | 2026-04-28 | HARD-BLOCK | 6 |
 | G3 | Apple | Deployment target iOS 13 or later | 2026-09-09 | HARD-BLOCK | 6 |
 | G4 | Apple | A declared reason for each required-reason API | 2024-05-01 | HARD-BLOCK | 1 |
@@ -32,20 +32,18 @@ The pack's only copy, read on **2026-10-05**: quote a row "per the page as of 20
 | G12 | Play | `AD_ID` declared when the advertising id is used (target 33 and later) | 2022-04-01 | VERIFY | 3 |
 | G13 | Play | `QUERY_ALL_PACKAGES` only for core use, declared | in force | REJECTION | 2 |
 | G14 | Play | Each foreground-service type declared in Play Console (target 34 and later) | in force | REJECTION | 2 |
-| G15 | Play | Billing Library 8 or later | 2026-08-31, extension to 2026-11-01 | HARD-BLOCK | 9 |
+| G15 | Play | Billing Library 8 or later (9 from 2027-08-31, extension to 2027-11-01) | 2026-08-31, extension to 2026-11-01 | HARD-BLOCK | 9 |
 | G16 | Play | 16 KB pages for 64-bit apps at target 35 and later | 2027-02-01 | SCHEDULE | 7 |
 | G17 | Play | Limits on memory, bitmap memory, and code optimised by R8 | February 2027 | SCHEDULE, then PENALTY | other skills |
 | G18 | Play | Sign-in restored on a new device (Restore Credentials) | April 2027 | SCHEDULE, then PENALTY | 4 |
 
 Past an extension's date a row is HARD-BLOCK. Before it: HARD-BLOCK "unless the extension was granted".
 
-## Run it
-
 `bash scripts/store-compliance-scan.sh <root>` from this skill's folder. Group `0` versions, `1` to `9` the classes. No merged manifest: what a library adds is unknown. Without Bash: read each app config, manifest, plist, entitlements and privacy file, the dependencies, the CI release lane, and the sign-up, login, account and purchase screens, **once per app and store**.
 
 ## Classes
 
-1. **Privacy manifest.** Swift or ObjC code that reads user defaults, file times, boot time, disk space or active keyboards with that category missing from the manifest the app ships, or no manifest at all. The reason codes are there. Expo: `ios.privacyManifests`. Each listed SDK needs its own. Safe: a model field that only shares the name.
+1. **Privacy manifest.** Swift or ObjC code that reads user defaults, file times, boot time, disk space or active keyboards with that category missing from the manifest the app ships, or no manifest at all. The reason codes are there. Expo: `ios.privacyManifests`. Each listed SDK needs its own.
 2. **Declarations against use.** A purpose string that is empty, "TODO" or says nothing of the feature; a declared key nothing uses; a restricted permission with no core use; service types to declare. Safe: supplied by a build setting or plugin; removed with `tools:node="remove"`.
 3. **Tracking.** The advertising id or an ad or attribution SDK with no consent request, or started before the answer; a request with no usage string; a manifest that says `NSPrivacyTracking` false beside a tracking SDK; a feature given only to those who allow. Android: `AD_ID` removed while code reads it.
 4. **Accounts.** Accounts can be created and not deleted in the app; deletion that only deactivates or sends an email; Apple tokens never revoked (read the server, else `unconfirmed`).
@@ -66,7 +64,7 @@ plutil -p Payload/App.app/PrivacyInfo.xcprivacy      # and each framework's
 
 On the artifact that will be uploaded (a bundle: `bundletool build-apks --mode=universal`). Flows: delete the account, deny tracking on a fresh install, restore a purchase on a second device. Shapes: [`mobile-platform-and-store.md`](../../../../snippets/proof-oracles/mobile-platform-and-store.md). Settled cases: [`precedents/mobile.md`](../../../../snippets/precedents/mobile.md) § 3, § 6, § 18, § 24, § 25, § 49, § 52, § 80 to § 83. No artifact or no tool: `unconfirmed`, never "store ready". `@app-store-reviewer` reads the live page and decides ([`refute-before-report.md`](../../../../snippets/refute-before-report.md)).
 
-Neighbours: a missing purpose string is also a crash (`mobile-lifecycle-scan` §3, print once with both); stored tokens and open components `mobile-security-scan` (security); size `app-size-scan`.
+A missing purpose string is also a crash (`mobile-lifecycle-scan` §3): print it once with both.
 
 ## Output
 

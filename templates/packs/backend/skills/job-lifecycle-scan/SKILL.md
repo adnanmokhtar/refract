@@ -1,6 +1,6 @@
 ---
 name: job-lifecycle-scan
-description: "Use when asked to audit, review or check background jobs, tasks, queues, workers, cron or schedulers, or when a job ran twice, did not run, or failed unseen. Finds work that is lost, doubled or done on stale data. Read-only."
+description: "Checks background jobs, queues, workers, cron and schedulers, or why a job ran twice, did not run or failed unseen: work lost, doubled or done on stale data. Read-only. Not for duplicate delivery or retry rules (messaging-scan)."
 kind: skill
 pack: backend
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -8,36 +8,38 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # Skill: job-lifecycle-scan
 
-Finds background work that breaks on what a request never meets: time passing, a deploy, a process that was down, and its own failure.
+Background work breaks on what a request never meets: time passing, a deploy, a process that was down, and its own failure.
 
 ## Run
 
-1. **List every schedule entry, processor and producer.** With a shell: `bash <this skill's folder>/scripts/job-lifecycle-scan.sh <server and worker roots>` from the repository root (`BASE=<branch>` in front compares payloads across a diff). `JLsched`, `JLproc` and `JLprod` are the list, `JL<class>` lines are hits; a lane that failed was not looked at (its §3 comparison is `scripts/payload-drift.py`). Without a shell, or for about 40 files or fewer: read every file whole instead.
-2. **Open the list of each stack found** for the libraries found: [node](references/node.md), [python](references/python.md), [go](references/go.md), [jvm-dotnet](references/jvm-dotnet.md), [ruby-php](references/ruby-php.md). Most rows rest on what a library does when an option is absent.
-3. **Take the list one entry at a time.** Ask each schedule §4, §5, §6 and §7; each processor or task §1, §2, §3 and §7. A quiet search clears nothing: these faults are mostly something missing.
+1. **List every schedule entry, processor and producer.** About 40 files or fewer, or no shell: read every file whole. Larger: `bash <this skill's folder>/scripts/job-lifecycle-scan.sh <server and worker roots>` from the repository root (`BASE=<branch>` in front compares payloads across a diff, with `scripts/payload-drift.py`). `JLsched`, `JLproc` and `JLprod` are the list, `JL<class>` lines are hits; a failed lane was not looked at.
+2. **Open the list of each stack found**: [node](references/node.md), [python](references/python.md), [go](references/go.md), [jvm-dotnet](references/jvm-dotnet.md), [ruby-php](references/ruby-php.md). Most rows rest on what a library does when an option is absent.
+3. **Take the list one entry at a time.** Each schedule: §4, §5, §6, §7. Each processor or task: §1, §2, §3, §7. These faults are mostly something missing, so a quiet search clears nothing.
 4. **Read one call down** before you clear or report: the guard, the missing-row branch and the failure record can sit in a base class, a wrapper or the use case.
 
-Report when the job runs in a deployed process, nothing handles it, and you can say what is lost, doubled or stale, and when. A default is evidence: cite the entry, the library with its declared version, and the absent option. If one link is unread, print the row as unconfirmed with the run that settles it.
+Report when the job runs in a deployed process, nothing handles it, and you can say what is lost, doubled or stale, and when. A default is evidence: cite the entry, the library with its declared version, and the absent option. One link unread: unconfirmed, with the run that settles it.
 
 ## Classes
 
-**§1 The payload carries a model.** An entity or class instance goes on the queue (pickle, a Quartz data map, an object that loses its types in JSON). The job acts on, or saves back, an old copy. Safe: an id and a fresh load; a snapshot that is meant and never written back. Prove (V351): enqueue, change the row, run. High when it writes back or charges; else medium.
+The V-number is the proof ([`proof-oracles.md`](../../../../snippets/proof-oracles.md)).
 
-**§2 The record is gone.** Can the row be deleted between enqueue and run? Then what does the job's first load do? If it throws, the job fails, is retried where retries are on, and ends as a failure or dead letter for work nobody needs. The right end is one quiet finish. Every throwing load is a finding until you see its missing branch. Safe: a not-found branch that logs and returns; a discard rule on the base job; a permanent error settled once. Prove (V351): enqueue, delete, run: one finish, no retry. Medium.
+**§1 The payload carries a model.** An entity or class instance goes on the queue (pickle, a Quartz data map, an object that loses its types in JSON). The job acts on, or saves back, an old copy. Safe: a snapshot that is meant and never written back. V351. High when it writes back or charges; else medium.
 
-**§3 The payload changed.** A field or argument was added, renamed or removed while old jobs can still be queued (delay, retry, schedule, dead letter), or a producer sends less than the consumer needs. In a rolling deploy the old code also reads new payloads. Safe: a default for the new argument, a version field, an enforced drain. Prove (V351): old payload into new code, and the reverse. High.
+**§2 The record is gone.** Can the row be deleted between enqueue and run? If the job's first load throws, it is retried and ends as a dead letter for work nobody needs; the right end is one quiet finish. Every throwing load is a finding until you see its missing branch. Safe: a not-found branch that logs and returns; a discard rule on the base job. V351. Medium.
 
-**§4 A schedule overlaps itself.** One process starts the next run while the last still goes: the library allows it and the run can outlast its period (growing data, calls with no deadline). Safe: the no-overlap option; a lock or claim taken first; a running flag set before any `await`; a cheap read-only job; a run far shorter than its period. Prove (V352): every second with a 2.5 s body. High; blocker on money.
+**§3 The payload changed.** A field or argument was added, renamed or removed while old jobs can still be queued (delay, retry, schedule, dead letter), or a producer sends less than the consumer needs. In a rolling deploy the old code also reads new payloads. Safe: a default for the new argument, a version field, an enforced drain. V351. High.
 
-**§5 A missed run is never made up.** For every schedule: what happens to this fire time if no process is up, or the scheduler wakes late? In-process schedulers forget it; some drop a run that is one second late. It is a finding when the work must happen: billing, settlement, renewals, a period close, a report people reconcile. Safe: the run selects everything due and not yet done; a grace time or misfire policy, chosen on purpose, longer than a restart; work the next run repeats anyway. Merging late runs ("coalesce") is not a grace time. Prove (V352): stop across one fire time, restart, count. Medium; high for money and period ends.
+**§4 A schedule overlaps itself.** The library starts the next run while the last still goes, and the run can outlast its period (growing data, calls with no deadline). Safe: the no-overlap option; a lock or claim taken first; a running flag set before any `await`; a cheap read-only job. V352. High; blocker on money.
 
-**§6 The zone is implied or unsafe.** Find the process zone (`JLF2`: image, manifest, settings; none means UTC), then what the job means: an instant, or a local time (a cut-off, end of day, the 1st). Wrong: a local meaning with no zone; a fire time from 00:00 to 03:59 in a zone with daylight saving, which runs twice or never on the change day. Safe: UTC with a UTC meaning; an explicit zone without daylight saving, or an hour outside the change. Prove (V352): walk a year of fire times. Medium; high for a financial cut-off.
+**§5 A missed run is never made up.** What happens to this fire time if no process is up, or the scheduler wakes late? In-process schedulers forget it; some drop a run that is one second late. A finding when the work must happen: billing, settlement, renewals, a period close, a report people reconcile. Safe: the run selects everything due and not yet done; a grace time or misfire policy longer than a restart. Merging late runs ("coalesce") is not a grace time. V352. Medium; high for money and period ends.
 
-**§7 The failure is lost.** When the job throws, who can see it? Wrong: a background task that raises after the 200; a result ignored but later read; a status row left "running"; a worker with no failure listener; a schedule whose only trace is a log line; a `catch` that ends as success. Safe: a failed-job row, a dead letter, a failed status, a counter an alert reads. Prove (V353): make it throw, look for the record. Medium; high on money.
+**§6 The zone is implied or unsafe.** Find the process zone (`JLF2`: image, manifest, settings; none means UTC), then what the job means: an instant, or a local time (a cut-off, end of day, the 1st). Wrong: a local meaning with no zone; a fire time from 00:00 to 03:59 in a zone with daylight saving, which runs twice or never on the change day. V352. Medium; high for a financial cut-off.
+
+**§7 The failure is lost.** When the job throws, who can see it? Wrong: a background task that raises after the 200; a result ignored but later read; a status row left "running"; a worker with no failure listener; a schedule whose only trace is a log line; a `catch` that ends as success. Safe: a failed-job row, a dead letter, a failed status, a counter an alert reads. V353. Medium; high on money.
 
 ## Another skill's class
 
-Duplicate delivery, poison messages, retry rules and lock mechanics are distributed-systems'; enqueue inside an open transaction is database's; a schedule every replica runs is performance's (a separate row beside §4); cluster cron manifests are infrastructure's. One line naming the owner; if its pack is not installed, report it here as an ordinary finding.
+Duplicate delivery, poison messages, retry rules and lock mechanics are distributed-systems'; enqueue inside an open transaction is database's; a schedule every replica runs is performance's (a separate row beside §4); cluster cron manifests are infrastructure's. One line naming the owner; pack not installed: report it here.
 
 ## Output
 

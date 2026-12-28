@@ -15,14 +15,14 @@ Schema: `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` names 
   kind: agent
   triggers: { always: true }
   extracts_from: ai/business-domain.md + ai/users-and-personas.md (vocabulary the requirements must use)
-  sections: [contract, how_to_work, p1_requirements_md_at_most_150_lines, p2_impact, output, boundaries, boundary]
+  sections: [contract, how_to_work, p1_requirements_md_at_most_150_lines, p2_impact, output, boundary]
   fallback: agents/product-analyst.md
 
 - name: requirements-reviewer
   kind: agent
   triggers: { always: true }
   extracts_from: ai/business-domain.md (vocabulary) + _extracted-codebase.md § Modules (surfaces requirements land on)
-  sections: [contract, read_first, judge, output, boundary]
+  sections: [contract, judge, output, boundary]
   fallback: agents/requirements-reviewer.md
 
 - name: architect
@@ -43,21 +43,21 @@ Schema: `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` names 
   kind: agent
   triggers: { always: true }
   extracts_from: ai/stack.md + the lens files its brief names (.claude/lenses/<x>.md)
-  sections: [premise, contract, ask_of_every_file, judge, output, boundary, lenses]
+  sections: [contract, ask_of_every_file, judge, output, boundary, lenses]
   fallback: agents/performance-reviewer.md
 
 - name: app-tester
   kind: agent
   triggers: { always: true }
   extracts_from: how the project starts its app (`app` in .claude/testing.json, ai/stack.md), its roles and languages
-  sections: [premise, contract, 1_write_the_walk_before_opening_anything, 2_walk_it, 3_before_you_tell_it, output, boundary]
+  sections: [contract, 1_write_the_walk_before_opening_anything, 2_walk_it, 3_before_you_tell_it, output, boundary]
   fallback: agents/app-tester.md
 
 - name: operability-reviewer
   kind: agent
   triggers: { always: true }
   extracts_from: the lens files its brief names (.claude/lenses/<x>.md)
-  sections: [premise, contract, output, lenses]
+  sections: [contract, judge, output, boundary, lenses]
   fallback: agents/operability-reviewer.md   # Phase 6 roster shell; reads lenses, dispatches no detector yet
 
 - name: test-engineer
@@ -92,20 +92,20 @@ Schema: `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` names 
   kind: skill
   triggers: { primary_framework_detected: true }
   extracts_from: _extracted-idioms.md § backend (controller / service / repository shapes)
-  sections: [prior_art_gate, phase_1_signals, phase_2_signal_reads_and_binding_constraints, phase_3_retrieve, phase_4_generate, phase_5_update, phase_6_validate, phase_7_improve, hard_rules]
+  sections: [prior_art_gate, phase_1_signals, phase_2_signal_reads_and_binding_constraints, phase_3_retrieve, phase_4_generate, phase_5_update, phase_6_validate, hard_rules]
   fallback: skills/lane-backend/SKILL.md
 
 - name: lane-frontend
   kind: skill
   triggers: { primary_frontend_framework_detected: true }
   extracts_from: _extracted-idioms.md § frontend (page / component / wrapper shapes)
-  sections: [premise, invariants, understand, design_slice, retrieve, generate, update, validate, improve]
+  sections: [phase_1_understand, phase_2_design_slice, phase_3_retrieve, phase_4_generate, phase_5_update, phase_6_validate, hard_rules]
   fallback: skills/lane-frontend/SKILL.md
 
 - name: lane-mobile
   kind: skill
   triggers: { mobile_framework_detected: true }
   extracts_from: _extracted-idioms.md § mobile (screen / navigation / offline shapes)
-  sections: [premise, invariants, understand, design_slice, retrieve, generate, update, validate, improve]
+  sections: [phase_1_understand, phase_2_design_slice, phase_3_retrieve, phase_4_generate, phase_5_update, phase_6_validate, hard_rules]
   fallback: skills/lane-mobile/SKILL.md
 ```

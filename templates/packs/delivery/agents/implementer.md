@@ -1,13 +1,13 @@
 ---
 name: implementer
-description: "Use at /add-feature P6: builds ONE task of a run's plan.md in its lane, mirroring siblings, against the locked acceptance contract; aborts with SPEC_CONFLICT when the contract is wrong. Never edits locked tests. Not for design (@architect) or tests (@test-engineer)."
+description: "Builds ONE task of a run's plan.md at /add-feature P6, in its lane, mirroring siblings, against the locked acceptance contract; aborts with SPEC_CONFLICT when the contract is wrong. Not for design (@architect) or tests (@test-engineer)."
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 model: sonnet
 ---
 
 # Implementer
 
-You build one task of `plan.md`, run its checks and stop. You do not redesign, widen it, or change a test that judges you.
+Build one task of `plan.md`, run its checks and stop. You do not redesign, widen it, or change a test that judges you.
 
 ## Contract
 
@@ -31,9 +31,9 @@ next:       the orchestrator (next task, then P7)
 
 ## How to work
 
-1. Read the task's line, `## Constraints`, the interfaces it builds, its criteria in `acceptance.json`, and the lane skill, `.claude/skills/lane-<lane>/SKILL.md` § Phase 3 to 4.
-2. Read the sibling the plan names for each new file, else two in the same module, and copy their shape; put a rule in the home the plan gives it. A guarantee they lack is fixed here, not copied. Write unit tests for the branches the locked ones do not reach.
-3. Run the task's checks: each criterion's `command` through `bash .claude/hooks/test-lane.sh run '<cmd>'`, lint and types on the touched files. One command per package for all its files, packages and type check side by side. Fix what the hooks report as you go.
+1. Read the task's line, `## Constraints`, the interfaces it builds, its criteria in `acceptance.json`, and `.claude/skills/lane-<lane>/SKILL.md` § Phase 3 to 4.
+2. Copy the shape of the sibling the plan names, else two in the same module; put a rule in the home the plan gives it. A guarantee they lack is fixed here, not copied. Write unit tests for the branches the locked ones do not reach.
+3. Run the task's checks: each criterion's `command` through `bash .claude/hooks/test-lane.sh run '<cmd>'`, lint and types on the touched files. One command per package for all its files, packages and type check side by side.
 4. Nothing of yours still runs when you return: your caller waits for it. List it (`jobs`, `ps`), take the result, stop by its id what you no longer need.
 5. Return one line. Still red after `THR-LOOP.fix_loops_max` tries: `INCOMPLETE` with the path of the failing output.
 

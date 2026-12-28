@@ -25,7 +25,7 @@ One fenced YAML list. Scripts read each row from its `- id:` line and the indent
     status: in-progress
     tier: standard
     phase: 4
-    owner: <a person>
+    owner: <a person, not a team>
     v1_path: Reports/views.py:report_orders
     v2_path: src/reports/orders/handler.ts      # a real file, or <unmapped>
     v1_commit_pinned: 7a3b9c1
@@ -61,15 +61,15 @@ Two sets of words for one journey. The phased commands write the left column; `/
 | | `V1-deleted` | finished | 14 idle days shown, the deletion PR |
 | `failed` | | a check failed | the reason in `notes`; blocks the phase gate |
 | `halted` | `Halted` | cannot go on | `halt_reason`, a file in `ai/migration/halts/` with cause and way out |
-| `parked` | | set aside, can come back | `parked_reason`, `parked_blocker` (`decision-pending`, `third-party`, `arch-debt`, `adr-needed`, `other`), `parked_at`, `prior_status`, `prior_phase` |
-| `deprecated` | | will never be ported; cannot be undone | an accepted `deprecation_adr`, `deprecation_reason`, `deprecated_at`, `tenant_impact`, `v1_sunset_date`; for dead code only `deprecation_reason: dead-v1-no-callers` and its evidence |
+| `parked` | | set aside, can come back | the fields `/migration-park` writes |
+| `deprecated` | | will never be ported; cannot be undone | the fields `/migration-deprecate` writes, with `v1_sunset_date`; for dead code only `deprecation_reason: dead-v1-no-callers` and its evidence |
 | `rolled-back` | | its phase was reverted | returns to the earlier status |
 
 A new status is a change to this page and the validator, never a free edit.
 
 ## Other fields
 
-`parity_test` (`missing`, then `passing` with its recorded run) · `phase_passed_at`, `ported_in_phase`, `ported_at` · `tier_history` · `reachability:` (the six axes) · `changes_baseline` (what an accepted difference changes; with its ADR in `intentional_break: ADR-NNN`) · `audit_provenance` · `perf_decisions` · `cross_repo_task` · `depends_on` · `composes` (V1 rows this one joins) and `composite_of` (rows it was split into) · `cutover_mechanism` (`feature-flag`, `strangler`, `dns-swap`, `blue-green`, `parallel-write`, `shadow-read`, `sticky-session`, `direct`) · `cutover_stage_targets` (`shadow_min_days: 7`, `canary_stages: [1, 10, 50, 100]`, `v1_idle_min_days: 14`) · `soft_parity_tolerance` (cosmetic axes only; never money or permission) · `unparked_at`, `unparked_reason`.
+`parity_test` (`missing`, then `passing` with its recorded run) · `phase_passed_at`, `ported_in_phase`, `ported_at` · `tier_history` · `reachability:` (the six axes) · `changes_baseline` (what an accepted difference changes; with its ADR in `intentional_break: ADR-NNN`) · `audit_provenance` · `perf_decisions` · `cross_repo_task` · `depends_on` (a feature waits until these are `done`) · `composes` (V1 rows this one joins) and `composite_of` (rows it was split into) · `cutover_mechanism` (`feature-flag`, `strangler`, `dns-swap`, `blue-green`, `parallel-write`, `shadow-read`, `sticky-session`, `direct`) · `cutover_stage_targets` (`shadow_min_days: 7`, `canary_stages: [1, 10, 50, 100]`, `v1_idle_min_days: 14`) · `soft_parity_tolerance` (cosmetic axes only; never money or permission) · `unparked_at`, `unparked_reason`.
 
 ## Who writes
 
@@ -77,6 +77,4 @@ The scan creates rows and resets them to `unverified`, keeping notes by id. The 
 
 ## When the ledger and the repo disagree
 
-`/migration-status` reports: a row `V2-only` with V1 code still called; a shadow with no report for 7 days; a test, contract or audit path that is not there; two rows with one `v1_path`; a canary step older than 7 days; a mismatch rate that rises; a row past its time. The repo is right; the row is corrected, and a `done` it cannot prove goes back to `unverified`.
-
-An owner is a person, not a team. A feature waits until what it depends on is `done`.
+The repo is right; the row is corrected, and a `done` it cannot prove goes back to `unverified`. `/migration-status` reports the disagreements: a `V2-only` row with V1 code still called, a shadow with no report for 7 days, a path that is not there, two rows with one `v1_path`.

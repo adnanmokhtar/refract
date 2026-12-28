@@ -13,16 +13,12 @@ The fix for each class, the four checks on the fix's own diff and the closure ta
 
 ## 1. What to fix
 
-- A report path, or the newest `ai/audits/<date>-devops*.md`: read its `## What to do next` list. Several reports: confirm which.
-- Finding ids, looked up in that report. Or one finding the user states with its place, condition and evidence.
-- None of these: stop and name `/devops-audit`. Never invent a list from a quick scan.
+- A report path, or the newest `ai/audits/<date>-devops*.md`: read its `## What to do next` list. Several reports: confirm which. Or finding ids from it, or one finding the user states with its place, condition and evidence. None of these: stop and name `/devops-audit`; never invent a list from a quick scan.
 - `git status --porcelain` must be empty, or the user says which changes are theirs. Then `FIX_BASE=$(git rev-parse HEAD)`.
-
-An ask to *find* problems goes to `/devops-audit`; to create a pipeline or image, `/add-ci` or `/dockerize`; to revert, `/rollback-deploy`.
 
 **Another pack's finding goes to its own fix command** when that pack is installed: attacker paths and secrets `/security-fix`, a masked or retried test job `/test-fix`, a masked lint job `/quality-fix`, probes, resources and GitOps settings `/infra-fix`, a migration statement `/db-fix`. Without the pack, close it here with the same steps, tagged `(owner pack not installed)`.
 
-**Order:** MUST FIX, then SHOULD FIX, then OPTIONAL. Inside each, first what a script proves offline (deploy concurrency, deploy gating, timeouts, cache keys, shell exit), then images and compose, then what needs a sandbox. A shared workflow, template or base stage comes before a single job.
+**Order:** MUST FIX, then SHOULD FIX, then OPTIONAL. Inside each, first what a script proves offline, then images and compose, then what needs a sandbox. A shared workflow, template or base stage comes before a single job.
 
 ## 2. Ask before these
 
@@ -38,11 +34,11 @@ List the item and go on with the others.
 
 ## 3. Each finding, one at a time
 
-1. **Check it again.** Read the place and what surrounds it, with [`refute-before-report.md`](../../../snippets/refute-before-report.md) and [`precedents/devops.md`](../../../snippets/precedents/devops.md). Refuted: leave it and say why. Unconfirmed: settle it first.
-2. **See it fail.** Run the class's check ([`proof-oracles.md`](../../../snippets/proof-oracles.md) § DevOps): a `ci-graph.py --check=<code>` row, a shell probe, a stop time, a build with a changed lockfile. It must fail on the fault, not on its setup. Keep the failing line. No daemon or no sandbox: write the probe, mark it `written, not run`, and the finding stays open.
-3. **Fix the cause where it is shared**: the reusable workflow, composite action, base stage or kustomize base, in the project's own style, copying the sibling that does it right.
+1. **Check it again**, with [`refute-before-report.md`](../../../snippets/refute-before-report.md) and [`precedents/devops.md`](../../../snippets/precedents/devops.md). Refuted: leave it and say why. Unconfirmed: settle it first.
+2. **See it fail.** Run the class's check ([`proof-oracles.md`](../../../snippets/proof-oracles.md) § DevOps). It must fail on the fault, not on its setup. Keep the failing line. No daemon or no sandbox: write the probe, mark it `written, not run`, and the finding stays open.
+3. **Fix the cause where it is shared**: the reusable workflow, composite action, base stage or kustomize base, copying the sibling that does it right.
 4. **See it pass**, in every file of that kind, not only the cited one. What was right before still is: PR runs still cancel, cleanup steps keep their `|| true`, the notify job still runs on failure.
-5. **Run the detector again** on the changed files. It must be quiet and raise nothing new.
+5. **Run the detector again** on the changed files: quiet, and nothing new.
 6. **Guard the diff.** For each workflow changed:
    ```bash
    python3 .claude/scripts/ci-graph.py . --diff-guard="$FIX_BASE" --allow-job=<.github/workflows/file.yml>:<job>

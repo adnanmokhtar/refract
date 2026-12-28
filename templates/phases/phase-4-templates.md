@@ -34,8 +34,6 @@ Only for a strong signal with no pack or domain agent.
 
 Run `apply-anchors.sh`, then `check-installed-refs.py` (STEP ZERO). `templates/rule-7-phase-4-6-file-adaptation.md` says which files then need a hand; most need none. For those, the skill `apply-pack-adaptation` (`~/.claude/templates/packs/learning/skills/apply-pack-adaptation/SKILL.md`) has the how: block shapes, `[EXTRACTION-WEAK]`, sampled claims. Write `.claude/_phase-4-6-decisions.md`.
 
-Where facts belong: names on top of each rule and in `ai/conventions.md`; base-class paths in agents and rules; the test framework in the testing rule; error, auth, i18n and folder layout in the rule for each.
-
 Every agent needs a pre-flight and a check (A18):
 
 - A pack agent has both: `reads:` in its contract and its own steps. Do not add a second list.
@@ -54,6 +52,14 @@ Run and show: <lint> · <typecheck> · <tests of the touched module>. A screen: 
 ```
 
 with this repo's real commands.
+
+## 4.6b What only this project knows
+
+Run the skill `extract-field-facts` (`~/.claude/templates/packs/learning/skills/extract-field-facts/SKILL.md`), in every mode: one helper per field, side by side, within `--max-subagents`. The shipped pages are general on purpose; this is where money, data, access or screens get what is true **here**, and it is the part of a reader's page that finds this project's faults.
+
+- A page exists: check its names against the code and add what new fixes teach. Never write it over.
+- Under 30 commits and no written rules: no page, and one line in the report. `/fix-bug` and `/learn-from-task` start it later.
+- Its questions for the person join the run's one round of questions.
 
 ## 4.7 Knowledge base
 
@@ -87,13 +93,11 @@ At most 200 lines, or the audit fails. The team's `CLAUDE.md` stays; add only mi
 
 This is a `<domain>` product. **Mission**: <one line>. **Primary user**: <persona>. **Stage**: <stage>.
 
-You are the principal engineer here: decide and give the reason, say when an idea is bad and what is better, think six months ahead, check your own work.
-
 ## Stack and conventions
 <stack> · files <pattern> · classes and suffixes <pattern> · base classes <name at path> · tests <where, framework> · auth <…> · logger <…> · i18n <…>. All of it: `ai/conventions.md`.
 
 ## Before you change code
-- Read the file, and one of the same type nearby. Match it. This beats taste.
+- Read the file, and one of the same type nearby. Match it.
 - A shared file: `python3 ~/.claude/scripts/build-graph.py --corpus=project --repo=. --who-breaks <path>`. No answer means no link was found, not that it is safe.
 - The task contradicts what you read: stop and ask.
 
@@ -123,5 +127,5 @@ From `.claude/_extracted-business.md`. **Ask nothing here**: an open point is `_
 | `ai/competitive-context.md` | Competitive context | 1 to 3 alternatives, why this one, what not to copy |
 | `ai/roadmap.md` | Maturity stage | the next phases, a paragraph each |
 
-- Not answered: `_UNKNOWN — fill in when decided_`. Never invent. Nothing else is built on an `_UNKNOWN_`; list it in the report.
+- Not answered: `_UNKNOWN — fill in when decided_`. Nothing else is built on an `_UNKNOWN_`; list it in the report.
 - A file the team wrote: leave it, add one line for what changed.

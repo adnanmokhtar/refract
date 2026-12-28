@@ -25,7 +25,7 @@ extends: migration/rules/migration-discipline.md
 
 # Migration rules for the front end
 
-**The path a user takes to a feature is part of what V1 shipped.** A component that exists in V2 and cannot be reached is lost, and file diffs and counts still say PARITY. The rest is in `migration-discipline.md`, `frontend-principles.md`, `i18n.md`.
+**The path a user takes to a feature is part of what V1 shipped.** A component that exists in V2 and cannot be reached is lost, and file diffs and counts still say PARITY. The rest is in `migration-discipline.md`.
 
 ## Stack-aware primitive set (frontend)
 
@@ -47,7 +47,7 @@ Then, each with a table once the V1 file passes the count:
 | Event handlers | 3 | the function called on each side |
 | Per-button permission gates | 1 | the condition word for word; a difference is P0 or P1 |
 
-Also: every query parameter V1 sends, read line by line; keyboard, names and focus against an axe baseline; same meaning in the markup; fetch again on return, on language change and on tenant change.
+Also: every query parameter V1 sends; keyboard, names and focus against an axe baseline; fetch again on return, on language change and on tenant change.
 
 ## Frontend anti-patterns
 
@@ -63,4 +63,4 @@ Right in V1, wrong here: a raw element where the project has a wrapper; a label 
 
 ## Phase 3 (Retrieve): frontend specifics
 
-Read the model page of the kind you port (`_extracted-codebase.md § Gold standards`): list, detail, form, hook, service. A dialog: two of them. A service: its own and the base. Write `mapping/<feature>.md`.
+Read the model page of the kind you port (`_extracted-codebase.md § Gold standards`): list, detail, form, hook, service; two dialogs for a dialog. Write `mapping/<feature>.md`.

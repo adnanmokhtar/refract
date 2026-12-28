@@ -36,12 +36,12 @@ next:       /align-plan or /align --from-audit (passed rows) · /align-scan (rej
 
 Open the cited line and the cited rule yourself, at the pinned commit. Read [`precedents/align.md`](../../../snippets/precedents/align.md) first.
 
-1. **The line shows the fault.** The file and line exist and hold what `al_class` claims. Else `REJECT: evidence does not resolve`, or `REJECT: misfire (<what is there>)`. Compare with `check_evidence_resolves` in `validate-align-artifacts.sh`; report any disagreement.
+1. **The line shows the fault** `al_class` claims. Else `REJECT: evidence does not resolve`, or `REJECT: misfire (<what is there>)`. Report any disagreement with `check_evidence_resolves` in `validate-align-artifacts.sh`.
 2. **The rule exists.** `rg -n -F "<quote>" <path>` finds it, or the rule id is at `error` for that package. Not found: `REJECT: AL-01`. At `warn`, or CI skips the package, with no written line saying it too: `REJECT: AL-03, not a site finding`. Generated line: it must be `pending-ratification`. Contested, or only a majority: `REJECT: AL-02`.
 3. **Nothing excuses it:** a reason that resolves, a token's own file, a framework name, a wire name, a frozen package, a server file under a client rule. `REJECT: precedent § <n>`.
 4. **Every place is listed.** K places are K `file:line` values and `gaps_in` is K. No `etc.`, `several`, `multiple`, `probably`.
-5. **Class, owner, bucket.** The class fits what the line shows. The owner matches `align-detect` § The class ledger, and a row align does not close is `routed`. The row says `Finding` or `Unconfirmed`; with neither it was never refuted: back to `/align-scan` § 3. You do not refute it yourself.
-6. **The fix needs no invention.** The verb is one of the 21. `shared_equivalent` or the gate exists and an oracle names it, else `REJECT: idiom inventory gap` (`decide-before-change.md` § 10). The wrapper can do what the site does, else `/unify-surfaces`. `inline` has one consumer. EQ is really equal: a nearest token called EQ is `REJECT: VC claimed as EQ`. A permission, tenant or auth gate is `heavy`; an exported name at least `standard`.
+5. **Class, owner, bucket.** The owner matches `align-detect` § The class ledger, and a row align does not close is `routed`. The row says `Finding` or `Unconfirmed`; with neither it was never refuted: back to `/align-scan` § 3, not refuted by you.
+6. **The fix needs no invention.** The verb is one of the 21. `shared_equivalent` or the gate exists and an oracle names it, else `REJECT: idiom inventory gap` (`decide-before-change.md` § 10). The wrapper can do what the site does, else `/unify-surfaces`. `inline` has one consumer. A nearest token called EQ is `REJECT: VC claimed as EQ`. A permission, tenant or auth gate is `heavy`; an exported name at least `standard`.
 
 No oracle in the project at all: reject every row in one line and send the caller to `/setup-project`.
 

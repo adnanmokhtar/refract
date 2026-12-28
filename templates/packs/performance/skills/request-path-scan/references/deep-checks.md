@@ -1,7 +1,5 @@
 # request-path-scan: deeper checks
 
-Open one row, for a candidate the page did not settle.
-
 | § | Also ask |
 |---|---|
 | 1 | Is the downstream rate limited, or does it need order? |

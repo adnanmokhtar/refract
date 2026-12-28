@@ -14,10 +14,9 @@ Settled questions: [`../precedents/documentation.md`](../precedents/documentatio
 
 ## Harnesses
 
-- **Recheck** (every S variant): `python3 -I .claude/skills/doc-drift-scan/scripts/doc-claims.py
-  <repo> --recheck=<row-id>` exits 1 while the candidate exists and 0 once it is gone (2 when a lane
-  is blocked); `--claim=<value>` lists every doc still naming the value; `--class=<id>` re-runs one
-  class. The engine's `--self-test` covers each lane's seed and decoy.
+- **Recheck** (every S variant): `python3 -I .claude/skills/doc-drift-scan/scripts/doc-claims.py <repo> --recheck=<row-id>` exits 1
+  while the candidate exists, 0 once it is gone, 2 when a lane is blocked; `--claim=<value>` lists every doc still naming the value;
+  `--class=<id>` re-runs one class.
 - **Container** (V437): `quickstart-verify`'s lane: the image from the repo's pins (`.nvmrc`,
   `engines`, `.python-version`, `go.mod`, `devcontainer.json`), package registries only for install
   steps, `--network none` after, `.env` from `.env.example` only, a time budget per step;
@@ -33,13 +32,13 @@ Settled questions: [`../precedents/documentation.md`](../precedents/documentatio
 
 ### V434. Task and flag resolution (`doc-drift-scan` §3, §4, §13)
 
-- `pnpm x`; `pnpm run x`; `pnpm -F pkg x`; `npm run x`; `yarn x`; `bun run x`; `turbo run x`; `make x`; `make -C dir x`; `just x`; `task x`; `poe x`; `tox -e x`; a script run after `cd pkg`; `--flag` and `--flag=value`; `--no-flag`; the env-var equivalent; a CI file that calls the same script
+- every runner's form (`pnpm x` and `pnpm -F pkg x`, `turbo run x`, `make -C dir x`, `just`, `task`, `poe`, `tox -e x`); a script run after `cd pkg`; `--flag` and `--flag=value`; `--no-flag`; the env-var equivalent; a CI file that calls the same script
 - pass: each form resolves in the manifest or parser the doc runs it against (a third-party CLI flag and a package-local script run from its directory are the control, § 19, § 31)
 
 ### V435. Deprecation marker (`doc-drift-scan` §5)
 
 - **Proof**: the symbol or operation the doc presents as current carries no deprecation marker, or the doc says it is deprecated
-- JSDoc `@deprecated`; `#[deprecated]`; Go `// Deprecated:`; Java `@Deprecated`; Python `warnings.deprecated` / `DeprecationWarning`; OpenAPI `deprecated: true`
+- the language's marker (Go is the comment `// Deprecated:`; Python `warnings.deprecated` or a raised `DeprecationWarning`), and OpenAPI `deprecated: true`
 - pass: no doc presents the marked symbol as current (a migration guide naming the old API on purpose is the control)
 
 ### V436. Version and tool pins (`doc-drift-scan` §6, §7)

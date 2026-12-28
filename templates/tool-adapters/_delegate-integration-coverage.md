@@ -1,11 +1,8 @@
 # `/delegate` in each tool
 
-`/delegate` hands one task to another AI coding CLI and brings back a diff. Open this page when you copy it to another tool. How a run goes is in `commands/delegate.md`; how each CLI is launched is in `templates/snippets/delegate-full.md` § Implementers.
+How a run goes: `commands/delegate.md`. How each CLI is launched: `templates/snippets/delegate-full.md` § Implementers.
 
-A tool can have two roles, and they are separate:
-
-- **Host**: it runs `/delegate`. It needs a shell, and it must wait up to 30 minutes for the relay and then read `result.json`.
-- **Implementer**: its CLI gets the task. The program must be on the PATH and logged in. A tool set up in the repo is not an installed CLI.
+Two separate roles. **Host** runs `/delegate`: it needs a shell, and must wait up to 30 minutes for the relay, then read `result.json`. **Implementer**: its CLI gets the task; the program must be on the PATH and logged in. A tool set up in the repo is not an installed CLI.
 
 | Tool | Host | Implementer CLI | What a copy must get right |
 |---|---|---|---|
@@ -25,9 +22,9 @@ A tool can have two roles, and they are separate:
 ## What every copy keeps
 
 1. The person chooses the CLI. One installed: use it. Several: one question. None: stop, and do not do the work in its place.
-2. The brief has the task, what is in and out of scope, the rules that matter, and how to tell it is done. No secret goes in it.
-3. **Nobody commits**: not the relay, not the implementer, not the host. HEAD moved means the run failed, however good the diff.
-4. The implementer's report is a claim. The host runs the gates again and reads the diff.
+2. The brief has the task, its scope in and out, the rules that matter, and how to tell it is done. No secret goes in it.
+3. **Nobody commits**: not the relay, the implementer or the host. HEAD moved means the run failed, however good the diff.
+4. The implementer's report is a claim: the host runs the gates again and reads the diff.
 5. Read-only has two answers, `readOnly.enforcement` and `readOnly.violation`. `unverified`, `unenforceable` and `null` are said as they are, never as "read-only". A CLI with no read-only mode is refused (exit 5) unless the person accepts it.
 6. A dirty tree stops the run unless the person passes `--allow-dirty`.
 7. The report always has the `Not validated:` line.
@@ -35,8 +32,8 @@ A tool can have two roles, and they are separate:
 
 ## Install
 
-`scripts/delegate-relay.sh` in `~/.claude/scripts/`. Each run leaves its files in `.claude/delegate/<time>-<cli>/`, which ignores itself in git, also in a repo that has no other `.claude/` files.
+`scripts/delegate-relay.sh` in `~/.claude/scripts/`. A run's files are in `.claude/delegate/<time>-<cli>/`, which ignores itself in git.
 
-A host with no shell: say which part is missing, print the exact relay line, and let the person run it. Never report a run that did not happen.
+A host with no shell: say which part is missing, print the exact relay line for the person, and never report a run that did not happen.
 
-A new tool: add a row, with what shows that it can run a shell. A new implementer is added in the relay (`KNOWN_IMPLEMENTERS`, `impl_profile`, `impl_argv`), not here.
+A new tool: a row, with what shows that it can run a shell. A new implementer is added in the relay (`KNOWN_IMPLEMENTERS`, `impl_profile`, `impl_argv`), not here.

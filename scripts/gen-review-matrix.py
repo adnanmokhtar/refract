@@ -228,6 +228,7 @@ def main():
     cs = list(CONCERNS)
     tally = collections.Counter(grid.values())
     total = len(grid)
+    held = collections.Counter(decisions().values())
 
     o = []
     w = o.append
@@ -320,9 +321,8 @@ def main():
             prop[c].append(d)
     if not prop:
         w("**Empty — every cell has been read.** `proposed` meant *one text signal fired and nobody")
-        w("looked*. All 242 were opened and judged in")
-        w("[`_review-decisions.md`](_review-decisions.md): 142 held up, 100 did not and moved to the")
-        w("empty column above.\n")
+        w("looked*. Each was opened and judged. [`_review-decisions.md`](_review-decisions.md) holds")
+        w(f"{sum(held.values())} verdicts: {held['confirmed']} `confirmed`, {held['empty']} `empty`, the column above.\n")
         w("> A cell can only return to this state if a **new** surface or concern is added. The")
         w("> triage proxies do not get a second vote on a cell a human has read.\n")
     else:

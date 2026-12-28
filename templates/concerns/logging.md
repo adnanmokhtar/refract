@@ -9,7 +9,7 @@ concern: C5
 
 ## Hard rule
 
-For every log line: **what is in it, who can read it, what it costs, how it joins the rest of the request**. No personal data, secret, token or user text goes in whole; the log store is no more open than the database; busy paths are sampled; every boundary carries a correlation id. C3 Observability asks whether you can tell it broke.
+For every log line: **what is in it, who can read it, what it costs, how it joins the rest of the request**. No personal data, secret, token or user text whole; the log store is no more open than the database; busy paths are sampled; every boundary carries a correlation id. Whether you can tell it broke is C3.
 
 ## What to look for, by surface
 
@@ -29,7 +29,3 @@ For every log line: **what is in it, who can read it, what it costs, how it join
 - **`browser`**: an auth response in `console.log`
 - **`mobile`**: a token in the device log, personal data in a crash report
 - **`cli`**: secrets printed by a verbose flag and kept by CI
-
-## Fixes
-
-Redact · sample · add the correlation id · escape user text · narrow access · stop logging bodies.

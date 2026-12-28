@@ -15,29 +15,13 @@ kind: rule
 
 # Caching
 
-> **Hard rule.** The key is the wall between customers: whatever changes the value is in the key, taken from the session. A cached value has an end, a write clears it, and the system still answers when the cache is empty or down.
+The key is the wall between customers.
 
-## Must
+- **Everything that changes the value is in the key**, from the session: tenant, the reader's role or permissions, language, currency, flags, a version of the value's shape. Guarding the endpoint does not help.
+- **Clear after the commit**, never inside it, and clear the lists, counts and totals the record feeds, on every node and the CDN.
+- Every entry ends, with jitter (`THR-CACHE-TTL`); one caller loads a hot key.
+- Cache down: a short timeout, then the source **with a cap**, or the database falls too.
+- An error is never stored as "not found".
+- Never cache "allowed", and never decide money, stock or a limit from a cached value.
 
-- **Put everything that changes the value in the key**: tenant, the reader's role or permissions, language, currency, flags, and a version of the value's shape. A key with only an id gives the first reader's view to all the others. Guarding the endpoint does not help.
-- **Take tenant and permissions from the session**, never from the request: a caller could name another tenant's entry.
-- **Build keys in one place**, used by read, write and clear. Two spellings make a copy nobody clears.
-- **Give every entry an end** with some randomness (`THR-CACHE-TTL`), so entries written together do not expire together.
-- **Clear after the commit**, never before or inside it: a reader in between puts the old value back. Clear the lists, counts and totals the record feeds, on every node and at the CDN.
-- **Guard costly keys**: when one expires, one caller loads and the others wait briefly or get the old value.
-- **Survive an outage**: a short timeout on each cache call, then read the source, with a cap on how many do so at once. Without the cap a cache failure becomes a database failure.
-- **Keep "not found" for seconds only**, and never keep an error as an empty answer.
-- **Show the age** of a cached total or report where people decide by it.
-- **Measure** hits, misses, load time and errors per kind of key.
-
-## Must not
-
-- Cache "allowed" or "denied" where another person, or the same person after losing the right, can meet it. Cache the roles, clear them on change, decide on each request.
-- Put secrets in a shared cache, or personal data under a key without its owner.
-- Tell a user "saved" when only the cache has it.
-- Decide money, stock or a limit from a cached value: read the source inside the transaction.
-- Let a CDN or browser keep a signed-in answer: `Cache-Control: private` or `no-store`. `Vary` alone is easy to miss.
-- Clear with `KEYS pattern*` in Redis: it stops the server while it looks.
-- Keep sessions, locks, queues or rate limits in an instance that may evict them. They are not a cache, and each needs its own answer to "what if it is down".
-
-Shape: `ai/patterns/cache-aside.md`. Check: `/probe-cache`.
+How: `ai/patterns/cache-aside.md`. Check: `/probe-cache`.

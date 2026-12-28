@@ -1,7 +1,5 @@
 # Accessibility checkers, by stack
 
-Read the block for the stack found. Each test fails before the fix.
-
 | Stack | Checker | Needs |
 |---|---|---|
 | React Native, Expo | `@testing-library/react-native` 14: `await render(<Screen/>); screen.getByRole('button', { name: 'Add to cart' })`. Action: `fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } })` | no device |

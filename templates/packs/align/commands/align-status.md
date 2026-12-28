@@ -7,19 +7,21 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 # /align-status
 
-Needs `ai/align/ledger.md` (`/align-scan` makes it). Reads it with `plan.md`, `halts/`, `gate-history.md` and git; opens no source file and changes nothing except one line in `ai/align/status-history.md` (`--no-history` leaves it out). It reports; `/align-gate` decides. In the middle of a phase the numbers move.
+Needs `ai/align/ledger.md` (`/align-scan` makes it). Reads it with `plan.md`, `halts/`, `gate-history.md` and git; opens no source file and changes nothing except one line in `ai/align/status-history.md` (`--no-history` leaves it out).
+
+## Flags
 
 | Flag | Shows |
 |---|---|
 | `--phase=<N>`, `--class=<list>` | only that phase, those AL classes |
 | `--stalled` | only rows past their time |
-| `--blockers` | only halted and parked rows, with age and blocker |
+| `--blockers` | only halted, parked and `pending-review` rows, with age and blocker |
 | `--summary` | one line per phase |
 | `--json` | the same facts for a script |
 
-Dispatch `@align-ledger-auditor`: it compares ledger and git both ways, finds illegal moves and applies the time limits. This page only formats its answer, so `/align-final` and `/align-replan` get the same one.
+`@align-ledger-auditor` compares ledger and git both ways, finds illegal moves and applies the time limits; this page only formats its answer.
 
-**Past its time:** `in-progress` over 7 days; a HIGH row (a permission, tenant or auth gate) halted over 24 hours; a parked row past `parked_unpark_after`, or over 90 days; a parked HIGH row over 24 hours **from `parked_sla_from`**, never from `parked_at`; a parked row with no `prior_status` or `prior_phase` (nothing can bring it back). Parked rows are printed with their age, never as a bare number.
+**Past its time** is that agent's sixth check, Time. A parked HIGH row counts **from `parked_sla_from`**, never from `parked_at`. Parked rows are printed with their age, never as a bare number.
 
 ## Print
 

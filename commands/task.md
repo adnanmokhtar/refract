@@ -1,5 +1,5 @@
 ---
-description: Execute ONE tracker item end to end, close it against its requirement list, and write its status back. Trigger only when the input IS a task reference — a Trello, Jira, Linear or GitHub URL, an issue key such as PROJ-123, or 'next'. 'next --drain' works the pick lists until empty, a session per card; 'add <file>' files new cards. Not when the change is already known — call /add-feature or /fix-bug directly.
+description: "Runs ONE tracker card end to end (understand, plan, build, review) and writes its status back. Only when the input IS a card: a Trello, Jira, Linear or GitHub URL, a key, 'next'; also add, refine, status. A known change: /add-feature or /fix-bug."
 compatibility: Requires a task-provider MCP in .mcp.json (used first) or that provider's credentials in .env; halts only when neither works. Write-back only moves a card forward or comments.
 kind: command
 pack: orchestration
@@ -96,7 +96,7 @@ A line-sized card needs only the header, `Done when`, `What happened`.
 
 ## 3. Understand (the refine)
 
-1. Read the card, each comment (the newest wins) and attachment, its area's rules. The provider's calls: [`task-providers.md`](../templates/integrations/task-providers.md).
+1. Read the card, each comment (the newest wins) and attachment, its area's rules. Provider calls: [`task-providers.md`](../templates/integrations/task-providers.md).
 2. Name the thing: "X is a kind of Y, differing only in Z". Search the code for every place Y appears: screens, portals,
    reports, statistics, prints, exports, messages, the API. Fill `Done when` and `Where it reaches`. **This is where cards
    fail:** of 36 sent back, 31 had missed a place, a role, the design file or a second action.

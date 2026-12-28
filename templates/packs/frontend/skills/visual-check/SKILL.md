@@ -1,6 +1,6 @@
 ---
 name: visual-check
-description: "Use to check that a UI change did not alter other screens, or before a release: compares every route with its saved picture in each language, theme and width; owns the saved sign-in and the rule that a login page is never a pass."
+description: "Checks that a UI change did not alter other screens, or all screens before a release: compares each route with its saved picture in every language, theme and width; owns the saved sign-in and the rule that a login page is never a pass."
 kind: skill
 pack: frontend
 allowed-tools: [Read, Grep, Glob, Bash, Write]
@@ -8,7 +8,7 @@ allowed-tools: [Read, Grep, Glob, Bash, Write]
 
 # Skill: visual-check
 
-Did anything change on screen? Playwright compares each route with its committed picture in every language, theme and width. "Looks the same" without a compared file is not a check.
+Did anything change on screen? "Looks the same" without a compared file is not a check.
 
 ## Run
 
@@ -58,7 +58,7 @@ One row per combination: `PASS|FAIL  <route>  <language>  <theme>  <width>  no d
 
 ## Baseline registration
 
-Register the committed screenshot baselines in the behavioural-baseline registry (`.claude/baselines/main/manifest.json`) as kind `visual`, one entry per route group:
+Register the committed screenshots in the behavioural-baseline registry (`.claude/baselines/main/manifest.json`) as kind `visual`, one entry per route group:
 
 ```bash
 bash .claude/scripts/baseline-capture.sh register --id=visual-dashboard --kind=visual \
@@ -67,8 +67,6 @@ bash .claude/scripts/baseline-capture.sh register --id=visual-dashboard --kind=v
   --artifact=test/visual/baseline --compare=exit --cadence=nightly --no-capture
 ```
 
-- `--compare=exit` hands the comparison to Playwright: exit 0 means `toHaveScreenshot` matched the committed baselines. `--artifact` is the directory this suite already commits (`test/visual/baseline/` here, `<spec>-snapshots/` under Playwright's default path template), never a copy. `--no-capture` leaves it alone.
+- `--compare=exit` hands the comparison to Playwright. `--artifact` is the directory this suite already commits (`test/visual/baseline/` here, `<spec>-snapshots/` under Playwright's default path template), never a copy.
 - **Cadence.** Captured nightly and at P5 for the routes a run touches. Compared in CI by `behavior-diff.py --gate=G14 --ci`; visual is not a quick kind, so it does not run at Stop.
 - A route that changes on purpose is declared by an acceptance criterion, `changes_baseline: ["visual-dashboard"]`, or a pattern over its baseline files. `--update-snapshots` is never the fix: a re-recorded baseline with no criterion naming it fails `test-integrity.py` (`undeclared-baseline-rewrite`), and the halt above still applies.
-
-Neighbours: `verify-with-playwright` (does it work?), `a11y-scan` (the same pages, by rule), `component-playground` (one component alone).

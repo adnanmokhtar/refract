@@ -1,6 +1,6 @@
 ---
 name: circuit-breaker
-description: "Pattern: Circuit Breaker"
+description: "When a circuit breaker earns its place, where each of its numbers comes from, and what the caller gets while it is open."
 kind: ai-pattern
 pack: distributed-systems
 ---
@@ -11,23 +11,7 @@ pack: distributed-systems
 
 **Use it** on busy calls to a service that can be slow. **Not** for calls inside a process, for a handful of calls a minute (there is nothing to measure), or for a queue consumer that already waits and retries: record `n-a` and why. A timeout comes first; a breaker without one never sees a failure.
 
-## Shape
-
-Closed: calls pass. Too many failures: **open**, answer at once without calling. After a while: **half-open**, one trial call; it closes or opens again.
-
-```ts
-const rates = circuitBreaker(handleAll, {          // the project's library, never your own
-  halfOpenAfter: 30_000,
-  breaker: new SamplingBreaker({ threshold: 0.2, duration: 60_000, minimumRps: 5 }),
-});
-rates.onStateChange((s) => metrics.breaker.set({ dep: 'rates-api', state: s }));
-
-const getRates = () => rates
-  .execute(() => ratesApi.fetch({ signal: AbortSignal.timeout(800) }))
-  .catch((e) => { if (e instanceof BrokenCircuitError) return lastKnownRates(); throw e; });
-```
-
-**The open answer is the design:** an old value marked old, a queue, a smaller page, or a clear error.
+**The open answer is the design:** an old value marked old, a queue, a smaller page, or a clear error. Only the breaker's own "open" error takes that path; any other error travels on.
 
 ## Config per dependency
 
@@ -36,8 +20,8 @@ Each number comes from that dependency. If they are not known, stop and measure.
 | Number | Comes from | Wrong when |
 |---|---|---|
 | failure share | its normal error rate: above the noise, below what breaks your own target | "50%" on one that normally fails 0.01% |
-| window | how many calls it gets, not how long | two unlucky calls trip it |
+| window | how many calls it gets, not how long; with a minimum number of calls | two unlucky calls trip it |
 | open time | how long its incidents last | shorter: it becomes a slow retry |
 | timeout | the **caller's** budget less the rest of the request | its p99, so you inherit its slow tail |
 
-Alert when it stays open. Sits inside the one retrying layer. Libraries: cockatiel or opossum, Resilience4j, Polly, gobreaker or failsafe-go, pybreaker, Stoplight.
+Alert when it stays open. It sits inside the one retrying layer. Use the project's library, never your own: cockatiel or opossum, Resilience4j, Polly, gobreaker or failsafe-go, pybreaker, Stoplight.

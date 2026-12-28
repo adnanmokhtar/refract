@@ -14,18 +14,13 @@ Settled questions: [`../precedents/migration.md`](../precedents/migration.md).
 
 ## Harnesses
 
-- **Property with V1 as the model** (V360, V363–V365, V368):
-  - fast-check 4.10.2: `fc.assert(fc.property(gen, async x => expect(norm(await v2(x))).toEqual(norm(await v1(x)))))`, with V1 called over HTTP or as a subprocess (`php -r`) of the snapshot.
-  - Hypothesis 6.170.1: `@given(...)`; for stateful flows, `RuleBasedStateMachine` with V1 as the model.
-  - Generators must hit the class boundaries in the variant list. Default strategies rarely reach `-2.5`, `0.285` or `İ`.
-  - A property that never fails on the pre-fix V2 proves nothing.
+- **Property with V1 as the model** (V360, V363–V365, V368): fast-check 4.10.2 or Hypothesis 6.170.1 (`RuleBasedStateMachine` for stateful flows), V1 called over HTTP or as a subprocess (`php -r`) of the snapshot. Default generators rarely reach a class's boundaries (`-2.5`, `0.285`, `İ`): feed them. A property that never fails on the pre-fix V2 proves nothing.
 - **Side-effect journal** (V371):
-  - Point both sides' SMTP at Mailpit (v1.31.6; REST under `/api/v1/`) and their outbound HTTP at WireMock (3.13.2; `GET /__admin/requests`, `/__admin/requests/unmatched`).
-  - Tap the queue: a recording consumer on a Testcontainers broker, or a snapshot of the outbox table.
+  - Both sides' SMTP to Mailpit (v1.31.6; REST under `/api/v1/`), their outbound HTTP to WireMock (3.13.2; `GET /__admin/requests`, `/__admin/requests/unmatched`), the queue to a recording consumer or a snapshot of the outbox table.
   - Diff the audit and activity tables on business keys, `EXCEPT` both directions.
   - Normalise ids and times with identity-preserving tokens: the same input gives the same token.
   - A Laravel V1 inside its own test suite can capture with `Mail::fake()` / `Http::fake()` [K?: unmeasured here].
-- **Fault and flip drill** (V370, V374, V381, V382): run the backfill against a scratch copy, kill it at 50%, and resume. Run the flip under a write generator, then roll back after N V2 writes that include a new enum value and a new required field. Assert the counts on both stores.
+- **Fault and flip drill** (V370, V374, V381, V382): in [`migration-cutover.md`](migration-cutover.md) § Harnesses; V370 needs only its kill, mid-write.
 
 ## Class variants
 
@@ -47,13 +42,13 @@ Settled questions: [`../precedents/migration.md`](../precedents/migration.md).
 ### V368. Time parity: clock property (`semantics-parity-scan` §8; time binding in one codebase → V347)
 
 - **Proof**: instants and dates agree across DST, month end, Feb 29 and server `TZ` ≠ UTC
-- DST forward and back; end of month (`addMonth` on the 31st); Feb 29; server `TZ` ≠ UTC on either side; a non-UTC user zone; ISO week 53; `Carbon::parse` / `strtotime` leniency vs `new Date` / Day.js strict parsing; JS months 0-indexed
+- DST forward and back; `addMonth` on the 31st; server `TZ` ≠ UTC on either side; a non-UTC user zone; ISO week 53; `Carbon::parse` / `strtotime` leniency vs `new Date` / Day.js strict parsing; JS months 0-indexed
 - pass: the same instant and the same calendar date on both sides at every point (UTC end to end on both is the control)
 
 ### V370. Transaction parity: crash and race probe (`semantics-parity-scan` §10 → database `transaction-scan`)
 
 - **Proof**: a crash mid-write and two concurrent writers leave the same state on both sides
-- a crash mid-write on a path V1 wrapped in a base-service `DB::transaction`; two concurrent writers on one row; a `lockForUpdate` dropped in the port; MySQL REPEATABLE READ → Postgres READ COMMITTED on a read-modify-write
+- a path V1 wrapped in a base-service `DB::transaction`; a `lockForUpdate` dropped in the port; MySQL REPEATABLE READ → Postgres READ COMMITTED on a read-modify-write
 - pass: no partial write and no lost update on V2 where V1 had none
 
 ### V371. Effect parity: effect journal (`side-effect-parity-scan` §1, §2, §5; `cutover-routing-scan` §3)

@@ -1,5 +1,5 @@
 ---
-description: "Use when a decision waits on someone who is not here (legal, finance, a client, the owner): writes up to ten questions to send, each with what it changes, a date, and what happens if nobody answers. Not for the person in this session, for user research (/synthesize-research) or for a decision already made (/add-adr)."
+description: "Writes up to ten questions to send to one person who is not here and on whom a decision waits (legal, finance, a client), each with what it changes, a date, and what happens if nobody answers. Not for user research (/synthesize-research)."
 kind: command
 pack: product
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
@@ -7,7 +7,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 
 # /to-questionnaire [<decision, or path to a brief / interview ledger>]
 
-Writes a file you send, so that a person can answer without a meeting. It never answers for them: only their words count, or the default written beside the question. Silence is not a yes.
+It never answers for them: only their words count, or the default written beside the question. Silence is not a yes.
 
 ## 1. Settle first
 
@@ -19,7 +19,7 @@ Writes a file you send, so that a person can answer without a meeting. It never 
 
 Take the open questions from what was given: the `DEFERRED` rows of an interview ([`interview-loop.md`](../../../snippets/interview-loop.md)), the brief's questions, the `fatal × high` rows of `ai/product/assumptions.md`. Then:
 
-1. **Drop what the project already answers**: search the code, `ai/decisions/`, `ai/product/briefs/`. An ADR that settles it is cited, not asked again. Count these.
+1. **Drop what the project already answers**: search the code, the ADRs, `ai/product/briefs/`. An ADR that settles it is cited, not asked again. Count these.
 2. Drop a question whose answer changes nothing you can name.
 3. Merge questions about one decision. Put first the one that settles most: its answer often removes others.
 
@@ -27,12 +27,7 @@ Take the open questions from what was given: the `DEFERRED` rows of an interview
 
 ## 3. Write the questions
 
-Each has a reason, a form of answer and a default; one that lacks any of these is deleted.
-
-- **One decision each.** "And" usually means two.
-- **Neutral.** "We should refund to the card, right?" asks for agreement. Give the options and what each leads to; add "something else: what?" when the list may not be complete.
-- **In their words**, from `ai/core/glossary.md`, not ours.
-- **The default is what will really happen**, not a threat.
+Each has a reason, a form of answer and a default; one that lacks any of these is deleted. One decision each, in their words (`ai/core/glossary.md`), and neutral: "We should refund to the card, right?" asks for agreement, so give the options and what each leads to, with "something else: what?" when the list may not be complete. **The default is what will really happen**, not a threat.
 
 Save as `ai/product/questions/<YYYYMMDD>-<slug>.md`:
 

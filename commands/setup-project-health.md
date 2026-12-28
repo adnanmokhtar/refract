@@ -1,5 +1,5 @@
 ---
-description: "Use for 'is my setup stale', 'check setup health', 'are the conventions still in sync with the code', 'why does /setup-project say there is no work to do'. Read-only report on a repo's /setup-project files: age, budgets, dead files, missing decisions, unconfirmed claims, other tools' copies. Not to fix drift (/setup-project --refresh), and not for product code (/audit)."
+description: "Read-only report on a repo's /setup-project files: age, budgets, drift from the code, dead files, unconfirmed claims, other tools' copies. Fixes nothing (/setup-project --refresh); not for product code (/audit)."
 compatibility: Read-only by contract. It never writes, not even logs, and makes no network calls. Needs a repo /setup-project has processed. Exit codes are contractual — 0 for ok or warn, 1 for any fail, 2 for usage error.
 kind: command
 pack: orchestration
@@ -13,7 +13,7 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # /setup-project-health
 
-Is this repo's setup alive or rotting? Run the twelve checks, print one table, say what to do. `/setup-project --health` is an alias for this.
+Run the twelve checks, print one table, say what to do. `/setup-project --health` is an alias for this.
 
 - **It never writes, not even logs.** A fix is a line under *Recommended actions* for the person to run.
   Refract scripts are run in their read-only mode only (`audit-setup.sh --read-only`; the others `--stdout`): plain, they write reports into the repo.

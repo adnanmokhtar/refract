@@ -15,37 +15,13 @@ kind: rule
 
 # Reports and exports
 
-> **Hard rule.** Every report query is limited to the caller's tenant and permissions, taken from the session. A large export runs as a job, reads row by row, and writes to a private file. The numbers match the books, and say when they were taken.
+- **Tenant and row permission stand in the query itself**, from the session, summary tables and views included.
+- **A repeated request's key holds the user's columns and row scope**, or a clerk gets the manager's file.
+- **What can grow runs as a job**: by cursor or key, never deep `OFFSET`, on a small separate pool with a timeout.
+- **One export is one moment**, printed on the file. A part is never sent as whole.
+- Days are the business's zone, `>= start` and `< next start`. Currencies are never added together.
+- One figure has one definition, for every screen.
+- Text starting `=`, `+`, `-` or `@` runs as a formula: escape it.
+- Private file, permission checked on click.
 
-## Must
-
-- **Put tenant and permission in the query itself**, summary tables and views included. Endpoint access alone still lets one forgotten filter export another customer's data.
-- **Run anything that can grow in a job** and answer with its id. A slow request times out, the user presses again, and three workers build one file.
-- **Make a repeated request find the same job**, by a unique key of tenant, **user's visible columns and scope**, filters and time. A key without permissions hands a manager's file to a clerk.
-- **Read in pages by key or a database cursor**, constant in memory. A deep `OFFSET` rereads all it skips and repeats rows when data moves.
-- **Keep it off the main database's working connections**: a replica or warehouse where there is one; always a separate small pool and a statement timeout.
-- **Read a long export at one moment**, and print it on the file. A page read later otherwise shows a different world.
-- **Bound the dates**, with a default and a maximum. Days start and end in the business's time zone, as `>= start` and `< next start`.
-- **List the columns.** `SELECT *` publishes the next one added. Mask or leave out personal and cost columns by permission.
-- **Stop spreadsheet formulas**: text that begins with `=`, `+`, `-` or `@` runs when a colleague opens the file.
-- **Add money as integers per currency** (`THR-MONEY`); never add two currencies.
-- **Record who exported what**: columns, filters, row count, moment.
-- **Give out the file from private storage**: check permission on click, then sign a short link (`THR-TOKEN-TTL`). Delete files on a schedule.
-- **Limit exports running at once per tenant** (rate-limiting domain).
-
-## Must not
-
-- Take the tenant from the request.
-- Send a partial file as if it were complete.
-- Show a cached or replica number as live.
-- Define one figure twice: two screens will disagree.
-
-## Should
-
-- Prepare heavy dashboard figures ahead, show "as of", and have a way to rebuild them.
-- Say what each figure counts: refunds, cancellations, tax, tests.
-- Compare totals with the source regularly.
-- Write CSV as UTF-8 with a byte-order mark if people open it in Excel; keep long ids and phone numbers as text.
-- Check permission again when a scheduled report is sent: people leave.
-
-Example: `ai/patterns/report-generation.md`. Check one: `/profile-report-query`.
+How: `ai/patterns/report-generation.md`. Check: `/profile-report-query`.

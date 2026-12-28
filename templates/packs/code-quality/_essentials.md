@@ -11,11 +11,8 @@ essentials:
 
 # Code-quality: essentials manifest
 
-Files listed above are the minimal subset copied when `/setup-project --minimal` is used. Standard mode copies the entire pack; minimal mode copies only essentials.
+`/setup-project --minimal` copies the files above; standard mode copies the whole pack.
 
-Rationale per category (one line each):
-- agents: code-reviewer is the daily reviewer; refactorer covers the most common follow-up action.
-- commands: pre-commit is the per-change check; check-health is the periodic one; quality-audit is the read-only audit whose verdict check-health shows. `/quality-fix` is **not** minimal: it edits source and needs every detector page behind its findings.
-- skills: `/quality-audit` asks its class questions from its own page, so a minimal install can run it; the five detector pages it opens for proof (`error-handling-scan`, `type-safety-scan`, `correctness-smell-scan`, `suppression-scan`, `duplication-scan`) come with **standard**. dead-code-scan and architectural-diagnosis are minimal because `/optimize` Phase 0 needs them. test-shield and smoke-verify are the pair the sweeps run before and after a change that must keep behaviour. change-brief is the check that the author can explain the change.
-- rules: quality-principles is the per-change discipline; engineering-principles is the project governance layer (both ship together: minimal install is incomplete without governance).
-- ai-patterns: none. `module-boundaries` and `ai-assisted-change` are read on demand and come with standard.
+- `quality-audit` works alone: its page holds the question for every class. The five detector skills it opens for proof come with standard. `quality-fix` is **not** minimal: it edits source and needs every detector page behind its findings.
+- `dead-code-scan` and `architectural-diagnosis` are here because `/optimize` Phase 0 needs them; `test-shield` and `smoke-verify` are the pair the sweeps run before and after a change that must keep behaviour.
+- Both rules ship together: a minimal install without `engineering-principles` has no governance layer.

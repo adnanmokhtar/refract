@@ -20,10 +20,10 @@ Skip it when every section of `_refine-extract.md` is WEAK. Skip a row below whe
 | `ai/conventions.md` | Conventions (emergent); contested ones below |
 | `ai/business-flows.md` | Flows: steps with `file:line`, side effects, error paths, idempotency, transaction. A flow that is not listed is a new entry |
 | `ai/patterns/parallel-io.md` | Hot paths that await one by one |
-| `ai/failures/_index.md` | Failure history: one `### <YYYY-MM-DD> — <theme>` each, in the index's own `## Format per entry` |
+| `ai/failures/_index.md` | Failure history: one `### <YYYY-MM-DD> — <theme>` each, in the index's own `## Format per entry`. A theme with `fact_page:` is skipped: its line is on that page |
 | `ai/runbooks/<flow>.md` | Flows, only with `--include-runbooks` |
 
-- A failure is always an entry in the index, never its own file: nothing reads one. A theme that is there already stays as it is. No index: create it from the baseline first.
+- A failure is an entry in the index, never its own file: nothing reads one. A theme already there stays. No index: create it from the baseline first.
 - Never touch `ai/status.md`, `ai/decisions/`, `ai/dynamic/`.
 
 **How**: `apply-pack-adaptation` in REFINE mode, one file each. It writes only between `<!-- refine-enriched:start -->` and `<!-- refine-enriched:end -->`. No markers yet: it adds them at the end of the right section (`MARKERS-INJECTED`), never by replacing text. Bytes outside change: it restores the file (`ROLLBACK-MARKER-DRIFT`). Same input as last time: `LEAVE-DEEP-IDEMPOTENT`. The log is `.claude/_phase-4-6-decisions.md`, same section as 4.6-DEEP.

@@ -28,7 +28,7 @@ you cannot fill says who can, never an invented answer.
 | 16 | Success metrics | The number that says it works, and by when |
 | 17 | Decisions deferred to /scaffold-project | Stack, hosting, architecture; **hard limits here** ("must use Postgres", "no Vercel") |
 
-**Where to go deeper**
+**Go deeper, by kind**
 - For consumers: the first minute, coming back, sharing, the look (3, 9, 13).
 - For businesses: roles, approval, audit trail, import of today's data, invoices (8, 10, 11).
 - Marketplace: both sides, who pays whom and when, refunds, disputes, trust (8, 9, 10).

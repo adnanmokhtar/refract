@@ -11,11 +11,11 @@ imported-by: templates/phases/phase-4-apply.md
 
 # 4.8-DEEP: bring the other tools up to date (REFINE)
 
-Other tools hold translated copies of `.claude/` and `ai/`. Write again only what 4.6-DEEP and 4.7-DEEP changed. In the other modes this is the adapter sync of Phase 5.
+Write again only what 4.6-DEEP and 4.7-DEEP changed. In the other modes this is the adapter sync of Phase 5.
 
 1. **Changed files**: the `ANCHOR-DEEP`, `NEW-FILE` and `MARKERS-INJECTED` rows, and each rewrite between markers, in the REFINE section of `.claude/_phase-4-6-decisions.md`. None: log `SKIPPED-NO-CHANGES` and go to Phase 5.
 2. **Tools**: the adapters in `.claude/codebase-profile.md`. `claude-code` reads `.claude/` itself: `NO-OP`.
-3. **Which file each one becomes**: that tool's `templates/tool-adapters/<tool>/adapter.md`, found through `templates/tool-adapters/_registry.md`. Never from memory.
+3. **Which file each one becomes**: `templates/tool-adapters/<tool>/adapter.md`, never memory.
 4. **Sync**: `~/.claude/scripts/apply-adapter-sync.sh "$TARGET_REPO"`, read its `REFRESH` rows, then with `--apply`. Then write its `MISSING-AUTHOR` rows, `AGENTS.md` first: `commands/setup-project-adapters.md` § 3.
 5. A `NEW-FILE` also changes each list of commands, agents or skills a tool keeps: `INDEX-REFRESHED`.
 6. A file people may edit is written only between its generated markers. Bytes outside change: restore it, `ROLLBACK-MARKER-DRIFT`, and name it in the report.

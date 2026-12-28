@@ -14,6 +14,12 @@ each release inside the `_version.json` `summary` string, and every release appe
 v1.24.0 it had reached 22,498 characters nested nine `[prior <version>: …]` levels deep, all on one
 JSON line. Each telling is preserved below under the version it describes, verbatim and unabridged.
 
+## 1.41.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 45,088 words before, 39,062 now.
+
+- Rewritten: `STACK`, `_essentials`, `_topics`, `agents/creative-director`, `agents/design-system-architect`, `agents/design-system-guardian`, `agents/theme-specialist`, `agents/ui-designer`, `agents/ux-designer`, `ai-patterns/axis-catalog`, `ai-patterns/dark-mode`, `ai-patterns/data-visualization`, `ai-patterns/design-systems`, `ai-patterns/direction-vocabulary`, `ai-patterns/motion`, `ai-patterns/rtl`, `ai-patterns/theming`, `commands/add-theme-variant`, `commands/art-direct`, `commands/clone-design`, `commands/design-first`, `commands/design-review`, `commands/enhance-ui`, `commands/grab-site`, `commands/redesign`, `commands/ui-audit`, `commands/ui-crawl-fix`, `commands/ui-crawl`, `commands/ui-sweep`, `references/design-system-catalog`, `references/studio-process`, `rules/ui-principles`, `skills/a11y-quick-check`, `skills/a11y-quick-check/references/success-criteria`, `skills/chart-encoding-audit`, `skills/chart-encoding-audit/references/lanes`, `skills/design-canvas`, `skills/design-iterate`, `skills/design-score`, `skills/design-score/references/views-and-context`, `skills/design-token-audit`, `skills/design-token-audit/references/lanes`, `skills/design-token-audit/references/proof`, `skills/motion-audit`, `skills/motion-audit/references/lanes`, `skills/state-matrix`, `skills/ui-design-sweep`, `skills/ui-design-sweep/references/measured-from-the-render`, `skills/ui-state-scan`, `skills/ui-state-scan/references/audit-questions`, `skills/ui-state-scan/references/lanes`.
+
 ## 1.40.2 — 2026-12-27
 
 - Changed: `agents/ux-reviewer` lists only the criteria a diff touches and counts the rest.

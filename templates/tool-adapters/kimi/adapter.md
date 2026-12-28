@@ -4,7 +4,7 @@
 
 Docs read: 2026-12-28 · https://www.kimi.com/code/docs/en/kimi-code-cli/customization/agents.html · https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/ + `customization/{agents,skills,hooks,plugins}.md`, `reference/{kimi-command,slash-commands,tools}.md`, `guides/migration.md`, `configuration/data-locations.md` · https://github.com/MoonshotAI/kimi-cli (README)
 
-It has skills, agents and hooks. A command becomes a skill: only a plugin can add a real slash command. No rules by path. It reads `AGENTS.md`.
+A command becomes a skill: only a plugin can add a real slash command. No rules by path. It reads `AGENTS.md`.
 
 ## Target files
 
@@ -21,7 +21,7 @@ A `.kimi/` folder is the archived tool's: the script names it and leaves it.
 
 **A skill**: `name` and `description`, both required. `whenToUse` helps the model choose; `disable-model-invocation: true` leaves it to the person. The body can use `$ARGUMENTS`; without it, what the person typed is added at the end.
 
-A command's skill opens with the EXECUTE NOW lines the script puts there. Without them Kimi reads the text as help.
+Without the EXECUTE NOW lines the script puts at the top of a command's skill, Kimi reads the text as help.
 
 **An agent**: Claude Code's format loads; the body is its system prompt.
 
@@ -41,12 +41,13 @@ tools: [Read, Grep, Glob]
 
 - **Commands**: `/skill:<name>`, or `/<name>` when nothing else has that name. A skill with the same name keeps the file.
 - **Agents**: Kimi finds them by itself. A judge has no `Bash`. It can start only `coder`, `explore` and `plan` unless `subagents:` names more, so a command that starts our agents runs in the main session.
-- **Rules**: those that matter every time are in `AGENTS.md`; the rest is opened from `.claude/rules/` when needed. Where the repo will lose `.claude/`, make each remaining rule a skill.
+- **Rules**: those in `AGENTS.md`; the rest is in `.claude/rules/`. Where the repo will lose `.claude/`, make each remaining rule a skill.
 - **Side by side**: `kimi -p "<prompt>"`, one per row.
+- **`/task`, `/delegate`, `/recall`, the big sweeps**: [`_orchestration-sync.md`](../_orchestration-sync.md).
 
 ## Hooks
 
-`[[hooks]]` in the person's `~/.kimi-code/config.toml`; there is no project file. Read [`_hooks.md`](../_hooks.md) for what each must keep.
+`[[hooks]]` in the person's `~/.kimi-code/config.toml`; there is no project file. What each must keep: [`_hooks.md`](../_hooks.md).
 
 | Kimi event (matcher) | Hooks |
 |---|---|
@@ -57,7 +58,7 @@ tools: [Read, Grep, Glob]
 | `SubagentStop` | `persist-verdict`, `persist-review`, if a real payload holds the final message |
 | `PreCompact` | `precompact-handoff` |
 | `Stop` | `verify-gate`; it blocks once, the next stop goes through |
-| by hand | `readers-gate`: `python3 .claude/scripts/card-file.py team --base=<base>` before the report names who reads the change |
+| by hand | `readers-gate` |
 | `Notification` | `notify` |
 | `SessionEnd` | `update-session-log` |
 | not copied | `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard`: the payload has the agent's id, not its name. Keep `Bash` out of a judge's `tools` |
@@ -80,8 +81,4 @@ Until the person pastes them, nothing is guarded: say so in the report and in §
 
 ## Idempotency
 
-A second run changes nothing. A skill's own project text stays between its `project-specific` markers. The setup owns the agent files it wrote; others stay.
-
-## Also
-
-`/task`, `/delegate`, `/recall` and the big sweeps: [`_orchestration-sync.md`](../_orchestration-sync.md).
+A skill's own project text stays between its `project-specific` markers. The setup owns the agent files it wrote; others stay.

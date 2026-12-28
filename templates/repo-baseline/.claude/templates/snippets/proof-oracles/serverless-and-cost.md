@@ -5,8 +5,7 @@ Read [`../proof-oracles.md`](../proof-oracles.md) first: the rules every proof f
 Tier **T** is a tool on files, **P** the offline plan JSON, **K** a scratch kind cluster, **H** the edge harness, **L** live and read-only, **S** a static trace with both ends, defaults included.
 
 - Copies under `$SCAN`, offline plans and scratch clusters only. No `apply`, `destroy`, `import`, `state mv/rm`, install or patch anywhere else, ever.
-- Every `kubectl`, `helm` and `kind` call carries `KUBECONFIG="$SCAN/kind.kubeconfig"`; an unset one is refused, and `~/.kube/config` is never read.
-- Terraform: `init -backend=false` on a copy, fake credentials, `plan -refresh=false`, `mock_provider`. Never run `gixy --fix`, `helm dependency update` or `checkov --download-external-modules` in the project tree.
+- Terraform: `init -backend=false` on a copy, fake credentials, `plan -refresh=false`, `mock_provider`. Never run `checkov --download-external-modules` in the project tree.
 - Read the versions first (Terraform, Kubernetes minor, Helm major, controller tag). Version not read: Unconfirmed, with the probe written out.
 - Count objects, not exit codes: a tool that read fewer objects than were rendered is NOT-RUN for the rest. A live target the user did not confirm is `NO-DATA(<target>)`.
 
@@ -14,11 +13,10 @@ Settled questions: [`../precedents/infrastructure.md`](../precedents/infrastruct
 
 ## Cost candidates (no V of their own)
 
-COST-01…07, 09–13 and N4 are candidates, not findings. Their proof is the plan value (P) plus the
-quantity expression `quantity × unit (price key) = per-hour or per-month expression`, written out
-under the `/cost-audit` arithmetic halts. A `$` appears only with a cited bill line or a dated
-pricing page; finops prices the candidates when installed. Log retention (V260) and scale ceilings
-(V261) have class oracles because their failure is a behaviour, not a price.
+COST-01…07, 09–13 and N4 are candidates, not findings. Their proof is the plan value (P) plus the written-out expression
+`quantity × unit (price key) = per-hour or per-month expression`, under the `/cost-audit` arithmetic halts. A `$` appears only with
+a cited bill line or a dated pricing page; finops prices the candidates when installed. V260 and V261 are classes because their
+failure is a behaviour, not a price.
 
 ## Class variants
 
@@ -35,11 +33,11 @@ pricing page; finops prices the candidates when installed. Log retention (V260) 
 ### V257. Partial batch: one-bad-record unit test (`serverless-reliability-scan` §4)
 
 - `function_response_types` missing `ReportBatchItemFailures`; set while the handler never returns `batchItemFailures` on some catch path; CDK `SqsEventSource({ reportBatchItemFailures })`; SAM `FunctionResponseTypes`; Serverless Framework `functionResponseType`
-- pass: a unit test with one failing record in a batch of N returns exactly that record's id, and the other N-1 are not redelivered
+- pass: one failing record in a batch of N returns exactly that record's id, and the other N-1 are not redelivered
 
 ### V258. Concurrency ceiling and cold-start cost: plan + arithmetic (`serverless-reliability-scan` §5, §7–§9)
 
-- **Proof**: The plan value of reserved / maximum concurrency × per-instance connections ≤ the downstream's limit; `reserved = 0` flagged separately
+- **Proof**: the plan value of reserved / maximum concurrency × per-instance connections ≤ the downstream's limit; `reserved = 0` flagged separately
 - SLS-05 reserved or ESM maximum concurrency unbounded toward a finite downstream (DB `max_connections`, a rate-limited API); `reserved_concurrent_executions = 0` disables the function (a separate finding); SLS-08 provisioned concurrency or min instances on a non-latency path; SLS-09 memory at the extremes (low); SLS-10 Cloud Run / Functions / Azure Functions max instances, concurrency and timeout shape
 - pass: `max concurrency × connections per instance ≤ downstream limit`, written out with both values cited; a cold-start control names its latency requirement
 
@@ -50,8 +48,8 @@ pricing page; finops prices the candidates when installed. Log retention (V260) 
 
 ### V260. Log retention (IV-8): plan vs HCL (`iac-cost-scan` §3)
 
-- **Proof**: Plan JSON `retention_in_days`, read against the HCL (they disagree on unset, precedents § 52)
-- explicit log groups with `retention_in_days` unset (0 = never expire, so a plan-based check passes, precedents § 52); Lambda auto-created `/aws/lambda/*`; API Gateway execution and access logs; VPC flow logs; RDS `enabled_cloudwatch_logs_exports`; ECS `awslogs-create-group`; GCP log bucket `retention_days`; Azure Log Analytics `retention_in_days`; proxy access logs with health and static paths not excluded (E6)
+- **Proof**: plan JSON `retention_in_days`, read against the HCL
+- explicit log groups with `retention_in_days` unset: the plan says 0, never expire, so a plan-based check passes (precedents § 52); Lambda auto-created `/aws/lambda/*`; API Gateway execution and access logs; VPC flow logs; RDS `enabled_cloudwatch_logs_exports`; ECS `awslogs-create-group`; GCP log bucket `retention_days`; Azure Log Analytics `retention_in_days`; proxy access logs with health and static paths not excluded (E6)
 - self-hosted Loki / Prometheus retention is observability's; audit-log retention too short for compliance is security's
 - pass: every log sink in the plan has a finite retention, and each auto-created group is declared in IaC with one
 

@@ -1,6 +1,6 @@
 # React Native reference (read the installed version)
 
-> **Framework**: React Native, React, TypeScript. Read `react-native` in `package.json`. Newest on 2026-08-11: 0.87.0. Expo project: read `references/expo.md` too.
+> **Framework**: React Native, React, TypeScript. Read `react-native` in `package.json`. Newest on 2026-12-28: 0.89.1. Expo project: read `references/expo.md` too.
 > **Official docs**: https://reactnative.dev/docs/getting-started
 > **Check a component before you use it**: `https://reactnative.dev/docs/<version>/<component>` shows that version's page, with its deprecation notice.
 
@@ -8,47 +8,35 @@
 
 - **0.82 and later: only the New Architecture**; `newArchEnabled=false` is ignored. New native modules are Turbo Modules with a spec.
 - `SafeAreaView` from `react-native` is deprecated: `react-native-safe-area-context`.
-- `InteractionManager` defers nothing from 0.80 and is gone in 0.87.
+- `InteractionManager` defers nothing from 0.80 and is gone in 0.87: `requestIdleCallback`.
+- **0.87** also needs the Android Gradle plugin 9 and Node 22.13, removes `StatusBar` colours and `translucent`, moves the Jest preset to its own package, and makes the Strict TypeScript API the default (deep imports stop type-checking).
+- **0.89** removes `TextInput`'s `blurOnSubmit` (use `submitBehavior`) and `react-native/assets-registry`; libraries that ship generated JNI code must generate it again ([changelog](https://github.com/react/react-native/blob/main/CHANGELOG.md)).
 - Hermes is the engine; check that the release build uses it. Flipper is gone: React DevTools and the Hermes profiler.
 - React Compiler on: hand-written `useMemo` and `memo` need a reason.
 - `react-native-fast-image` has had no release since 2022: `expo-image`.
 
-## Structure and choices
+## Choices and rules
 
-`src/features/<name>/{screens,components,hooks,services,store}`, `src/shared/`, `src/navigation/`. Follow the project's own if it differs.
+The project's own structure and libraries win. With none: `src/features/<name>/{screens,components,hooks,services,store}`, React Navigation 7 typed, TanStack Query behind one client, `react-native-keychain` or `expo-secure-store` for tokens, MMKV for choices, SQLite for records. Never AsyncStorage for a secret.
 
-- **Routes:** React Navigation 7 or later, typed. **State:** Zustand or Redux Toolkit. **Server data:** TanStack Query behind one client. **Forms:** React Hook Form with Zod.
-- **Storage:** MMKV for choices, `react-native-keychain` or `expo-secure-store` for tokens, SQLite for records. Never AsyncStorage for a secret.
-- **Lists:** `FlatList` or FlashList for data that grows. No published number says when: measure.
-- **Animation:** Reanimated and Gesture Handler, off the JS thread.
-
-## Rules
-
-- No `fetch` in a component. **The client has a timeout**: `fetch` and axios never end by themselves on Android.
-- Work in an effect is undone in its cleanup: listeners, timers, `AppState`, subscriptions.
+- **The client has a timeout**: `fetch` and axios never end by themselves on Android.
 - `useState` and stores die with the process: typed text is stored as a draft.
 - A number, date or JSON from a link, a push or storage is checked before use.
-- Pictures have a size. Both platforms are tested for every feature.
+- **Biometrics:** `expo-local-authentication` only answers yes or no. `react-native-keychain` with an access-control constant protects the token itself; which constant decides what a new finger does (`ai/patterns/native-storage.md`).
 
 ```ts
 export async function request<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}) {
-  const res = await fetch(API_URL + path, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const res = await fetch(API_URL + path, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });   // older versions: an AbortController and a timer
   if (!res.ok) throw new ApiError(res.status, path);
   return schema.parse(await res.json());
 }
 ```
 
-(`AbortSignal.timeout` needs a recent version; otherwise an `AbortController` and a timer.)
-
 ## Accessibility
 
-- A touchable with only an icon: `accessibilityRole="button"` and `accessibilityLabel`. With a `Text` child it has a name. Selected, checked, disabled, expanded: `accessibilityState`.
+- A touchable with only an icon: `accessibilityRole="button"` and `accessibilityLabel`. Selected, checked, disabled, expanded: `accessibilityState`.
 - 44 pt on iOS, 48 dp on Android with `minWidth` and `minHeight`; `hitSlop` does not change the size a checker reads.
-- Never `allowFontScaling={false}` on text people read.
 - `accessible` on a container joins its children: never over something pressed. A swipe also has `accessibilityActions`. A message: `AccessibilityInfo.announceForAccessibility` or `accessibilityLiveRegion`.
-- Check: `screen.getByRole('button', { name: 'Add to cart' })` in React Native Testing Library.
-
-**Biometrics:** `expo-local-authentication` only answers yes or no. `react-native-keychain` with an access-control constant protects the token itself; which constant decides what a new finger does (`ai/patterns/native-storage.md`).
 
 ## Render-discipline fingerprints
 

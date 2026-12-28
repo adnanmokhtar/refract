@@ -1881,7 +1881,7 @@ run_session_log
 run_readers_gate() {
   command -v python3 >/dev/null 2>&1 || { echo "SKIP  readers-gate (needs python3)"; return 0; }
   local B="$REPO_ROOT/templates/repo-baseline/.claude" w t rc
-  w=$(mktemp -d); w=$(cd "$w" && pwd -P); t="$w-said.jsonl"
+  w=$(mktemp -d "${TMPDIR:-/tmp}/hooks-said.XXXXXX") || exit 1; w=$(cd "$w" && pwd -P) || exit 1; t="$w-said.jsonl"
   rg_ok() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  readers-gate/$3 — expected $2, got $1"; fi; }
   rg_stop() { ( cd "$w" && printf '{"session_id":"%s","transcript_path":"%s","stop_hook_active":%s}' "$1" "$t" "${2:-false}" \
       | TMPDIR="$w-marks" bash .claude/hooks/readers-gate.sh >/dev/null 2>"$w-err" ); rc=$?; }

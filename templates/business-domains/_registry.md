@@ -1,6 +1,6 @@
 # Business-domain registry
 
-The list of business kinds `/setup-project` knows. Phase 2 matches a project against the words below, Phase 4.4b takes the overlay hints. A domain says **what** the product is, not how it is built.
+The business kinds `/setup-project` knows. Phase 2 matches a project against the words below, Phase 4.4b takes the overlay hints.
 
 ## Registry
 
@@ -50,6 +50,6 @@ A signal is an entity, route, folder or package from the row. Words many product
 
 - **Add**: a folder with the six files (see `README.md`) and `_version.json`, then a row in both tables.
 - **Remove**: `deprecated: true` in `_version.json` and `Status: deprecated` in the row. Keep the folder: older installs still read it.
-- **Rename**: never in place. New key; the old one is deprecated with `replaced_by: <new-key>`.
+- **Rename**: a new key; the old one is deprecated with `replaced_by: <new-key>`.
 
-No script compares these tables with the folders: check by eye.
+No script compares these tables with the folders.

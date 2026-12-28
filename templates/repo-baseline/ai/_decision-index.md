@@ -1,6 +1,6 @@
 # Decision index
 
-Flat one-line summary of every ADR in `ai/decisions/`. Auto-maintained by `knowledge-curator`. Used by agents for fast lookup ("did we decide X?") without loading every ADR file.
+One line per ADR in `ai/decisions/`. Derived: `/refresh-knowledge` and `/promote-decision` regenerate it; edit the ADRs, not this. A proposal that contradicts an Accepted ADR aligns with it, or writes the ADR that supersedes it.
 
 Last updated: <YYYY-MM-DD by knowledge-curator>
 
@@ -24,24 +24,3 @@ Last updated: <YYYY-MM-DD by knowledge-curator>
 | Topic | Lifespan | Implementations |
 |---|---|---|
 | <e.g., "BullMQ over Redis Streams"> | 3 weeks | 3 modules |
-
----
-
-## How to use
-
-- **Before proposing an architectural change**: scan this index. If the area has an ADR, READ that ADR before contradicting it.
-- **Quick "did we decide X?" lookup**: grep this file by keyword.
-- **Conflict detection**: if your proposal contradicts an Accepted ADR, you must either (a) align with it OR (b) write a superseding ADR.
-
-## How this is maintained
-
-- **Auto-regenerated** by `knowledge-curator` (mode `regenerate`) under `/refresh-knowledge`, after every `/promote-decision`, and on `post-commit-learn` if the ADR home changed. `/audit-knowledge` is read-only: it reports a stale index (KN-13), it never rewrites it.
-- **Source of truth**: the full ADR files in `ai/decisions/`. This is a derived index.
-- **Don't hand-edit.** Edit the source ADRs.
-
-## See also
-
-- `ai/decisions/` — full ADR files (load on demand for context).
-- `ai/dynamic/decisions-pending.md` — informal decisions awaiting graduation.
-- `/promote-decision` — graduates pending → formal ADR.
-- `/refresh-knowledge` — regenerates this index; `/audit-knowledge` reports whether it is stale (read-only).

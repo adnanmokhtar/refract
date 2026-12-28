@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "ui-ux",
-  "version": "1.40.2",
-  "released": "2026-12-27",
+  "version": "1.41.0",
+  "released": "2026-12-29",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "On a diff, the usability reader lists only the criteria the change touches.",
+  "summary": "Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before.",
   "changelog": "CHANGELOG.md"
 }

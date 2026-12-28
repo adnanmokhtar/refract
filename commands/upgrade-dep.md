@@ -1,5 +1,5 @@
 ---
-description: Upgrade one dependency, framework or runtime to a named version, any stack, and prove nothing broke. Use for 'upgrade X to N', 'bump the major', 'move to Tailwind 4', 'get us off Node 18', 'take the security updates'. Not a V1→V2 port (/migrate), not a list of what is vulnerable (/dependency-vuln-check).
+description: "Moves one dependency, framework or runtime to a named version in any stack, closes the vendor's list of breaking changes and proves nothing broke; also all outdated, or security updates. Not a V1 to V2 port (/migrate) nor a list of advisories."
 compatibility: Any stack. Needs the package manifest under version control and a clean tree. A runtime upgrade also needs the CI, container and deployment pins to be in this repo, or it stops.
 kind: command
 pack: orchestration
@@ -34,8 +34,8 @@ The rare parts are in [`upgrade-dep-full.md`](../templates/snippets/upgrade-dep-
 ## 1. Classify, and print it
 
 Find the manifest that declares it: `package.json`, `composer.json`, `pyproject.toml`, `requirements.txt`, `pubspec.yaml`, `Gemfile`, `go.mod`, `Cargo.toml`,
-`build.gradle` / `pom.xml`, `*.csproj`, `Package.swift` / `Podfile`. A missing probe is no stop: read the manifest and the registry and say so.
-Name the version now, the target, direct or transitive.
+`build.gradle` / `pom.xml`, `*.csproj`, `Package.swift` / `Podfile`. A missing probe is no stop: read the manifest and the registry and say so. Name the version now, the
+target, direct or transitive.
 
 | Class | What | Shape |
 |---|---|---|
@@ -45,7 +45,7 @@ Name the version now, the target, direct or transitive.
 | major-framework | what the app is built inside: router, ORM, UI framework, CSS engine | alone, with its config and its own packages |
 | runtime | interpreter, SDK, toolchain | alone; **every pin moves together** |
 
-`0.x` treats a minor as a major. **Never two majors in one run**: neither could be reverted. Several majors apart: one at a time, each with its own guide, commits and check.
+`0.x` treats a minor as a major. **Never two majors in one run**: one at a time, each with its own guide, commits and check.
 
 ## 2. Before you change anything
 
@@ -95,9 +95,8 @@ One kind of change per commit, in this order:
 
 ## 4. Prove it
 
-Run the same oracle and set the results side by side: tests, routes, contract, screens, size, **deprecation warnings**. Green but noisier is a finding. Say what the
-oracle did not reach: 34 routes that open are not 34 that work. For a major or a runtime, use the feature that leans on the package hardest as a
-person would, and send the diff without the codemod commit to one `code-reviewer`, with the checklist. None installed: say `UNREVIEWED`.
+Run the same oracle and set the results side by side, **deprecation warnings** too: green but noisier is a finding. Say what the oracle did not
+reach. For a major or a runtime, use the feature that leans on the package hardest as a person would, and send the diff without the codemod commit to one `code-reviewer`, with the checklist. None installed: say `UNREVIEWED`.
 
 A library whose own public surface changes: stop and ask, keep the old name for one release or break it.
 

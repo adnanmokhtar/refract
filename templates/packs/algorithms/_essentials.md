@@ -11,9 +11,8 @@ essentials:
 
 # Algorithms: essentials manifest
 
-`/setup-project --minimal` copies only the files listed above; standard mode copies the whole pack.
+What `/setup-project --minimal` copies; standard mode copies the whole pack.
 
-- `algorithm-designer`, both commands, `complexity-derivation` and the rule are the working core.
-- `complexity-scan` is essential because every project loops over data. It carries `algo-sites.py` and the fix table for all classes.
-- `algorithm-contract-scan` and `numeric-stability-scan` are standard only: what they look for depends on the product. Without them, on a large tree, `/analyze-complexity` still asks their classes by reading.
-- The two patterns wait for a signal: a numeric or a sketch library.
+- `complexity-scan` is here because every project loops over data; it also carries `algo-sites.py` and the fix table for all classes.
+- `algorithm-contract-scan` and `numeric-stability-scan` are standard only. Without them, `/analyze-complexity` still asks their classes by reading.
+- The two patterns wait for a numeric or a sketch library.

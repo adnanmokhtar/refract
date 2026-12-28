@@ -1,15 +1,7 @@
 # mutation-probe: Java and Kotlin
 
-## JVM
-
-- **Tool:** PIT `pitest-maven` 1.30.0 + `pitest-junit5-plugin` 1.2.3
-- **Diff-scoped run:** `mvn test-compile org.pitest:pitest-maven:mutationCoverage -DtargetClasses='<changed FQCN>*' -Dmutators=STRONGER -DoutputFormats=XML,HTML -DtimestampedReports=false`
-- **Survivor in the report:** `target/pit-reports/mutations.xml` → `status='SURVIVED'` (filter to changed lines: the command below)
-- **Trap:** **`scmMutationCoverage` was removed in 1.18.0** (`Could not find goal 'scmMutationCoverage'`); line-level git scoping is Arcmutate `+GIT` (commercial)
-
-## Run it on the scope
-
-`$W` is the folder the scope script printed, `$BASE` the merge base. PIT; changed classes (inner classes via the trailing *), then survivors on changed lines only
+- PIT `pitest-maven` 1.30.0 with `pitest-junit5-plugin` 1.2.3. A survivor is `status='SURVIVED'` in `target/pit-reports/mutations.xml`.
+- **`scmMutationCoverage` was removed in 1.18.0**; line scoping by git is Arcmutate `+GIT` (commercial). So: mutate the changed classes (inner ones by the trailing `*`), then keep the survivors on changed lines.
 
 ```bash
 mvn test-compile org.pitest:pitest-maven:mutationCoverage -DtargetClasses="$(awk -F: '$1 ~ /src\/main\/(java|kotlin)\/.*\.(java|kt)$/ { c = $1; sub(/.*src\/main\/(java|kotlin)\//, "", c); sub(/\.(java|kt)$/, "", c); gsub("/", ".", c); print c "*" }' "$W/lines" | sort -u | paste -sd, -)" -Dmutators=STRONGER -DoutputFormats=XML,HTML -DtimestampedReports=false

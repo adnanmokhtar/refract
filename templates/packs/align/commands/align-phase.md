@@ -9,7 +9,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 For every row of phase N, in plan order, run `.claude/skills/find-and-align/SKILL.md` Steps 1 to 6. The skill is the whole contract of a row; this page is what surrounds it.
 
-The written convention is already the decision. Do not ask whether it is right, offer options, or draft an ADR that makes a deviation legal. Three things are questions (`askPolicy`, [`ask-policy.md`](../../../snippets/ask-policy.md), says when): a fix that changes behaviour beyond its proof class, a wrapper that does not exist or cannot do what the site needs, and a heavy row whose impact reaches a consumer the plan missed.
+The written convention is already the decision: do not ask whether it is right, offer options, or draft an ADR that makes a deviation legal. Three things are questions (`askPolicy`, [`ask-policy.md`](../../../snippets/ask-policy.md), says when): a fix that changes behaviour beyond its proof class, a wrapper that does not exist or cannot do what the site needs, and a heavy row whose impact reaches a consumer the plan missed.
 
 | Flag | Effect |
 |---|---|
@@ -23,7 +23,7 @@ The written convention is already the decision. Do not ask whether it is right, 
 
 ## 1. Before the first row
 
-Halt unless all hold: phase N is in `ai/align/plan.md` with rows at `planned` (or `detected`); `git status --porcelain` is empty; lint, types, build and tests are green at HEAD (`/check-health` first: a red start hides what a row broke); the branch is not `main`; the oracle map has a T1 or T2 row; `align-sweep-gate.py` is there. A missing `token-map.py` or browser is no halt: its step prints `NOT RUN`.
+Halt unless all hold: phase N is in `ai/align/plan.md` with rows at `planned` (or `detected`); `git status --porcelain` is empty; lint, types, build and tests are green at HEAD (a red start hides what a row broke); the branch is not `main`; the oracle map has a T1 or T2 row; `align-sweep-gate.py` is there. A missing `token-map.py` or browser is no halt: its step prints `NOT RUN`.
 
 ```bash
 RUN=$(mktemp -d "${TMPDIR:-/tmp}/align-phase.XXXXXX"); export GIT_OPTIONAL_LOCKS=0
@@ -44,7 +44,7 @@ PHASE_BASE=$(git rev-parse HEAD); echo "phase base $PHASE_BASE"
 
 ## 3. After the last row
 
-One value replaced in two ways by two rows shows only here:
+One value replaced in two ways by two rows shows only here. A FAIL halts the rows it names.
 
 ```bash
 G=$(find .claude/skills -path '*/find-and-align/scripts/align-sweep-gate.py' 2>/dev/null | head -1)
@@ -52,8 +52,6 @@ for c in consistency scope lock-paths names ratchet; do
   TMPDIR="$RUN" python3 -I "$G" "$c" --repo=. --base="$PHASE_BASE" --ledger=ai/align/ledger.md --json > "$RUN/phase-$c.json"
   echo "phase $c exit $? (0 PASS · 1 FAIL · 4 NOT RUN)"; done
 ```
-
-A FAIL halts the rows it names.
 
 ## 4. Print
 

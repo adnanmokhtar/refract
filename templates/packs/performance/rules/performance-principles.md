@@ -24,17 +24,16 @@ applies-to: performance-track, every-code-writing-task-in-performance
 - Profile first. "It got slow": compare with the last good state (deploy, migration, data, plan, hit ratio).
 - Lists have a maximum page size; deep ones use a cursor.
 - Related rows are read in one batch, never per row; a test pins the statement count at two data sizes.
-- A row is read once per request, again only inside the transaction that changes it. Select what you return.
+- A row is read once per request, again only inside the transaction that changes it.
 - Independent reads run together outside a transaction, capped below the pool.
-- Filter, join and sort columns have an index the plan uses. An empty poll is cheap.
 - A cache has an expiry or clearing path, a size limit, one load per key, and tenant and user in the key.
-- A screen's requests are counted. Hidden tabs do not poll; typing debounces and cancels.
+- A screen's requests are counted. Hidden tabs do not poll, an empty poll is cheap; typing debounces and cancels.
 - Input stays within INP 200 ms at the field p75 (`inp-responsiveness`).
 - A faster path returns the same answers, no staler.
 
 ## Must not
 - Hold a transaction or a lock across an outside call.
-- Block the event loop: sync I/O, heavy CPU, a regex or log line per item.
+- Block the event loop: sync I/O, heavy CPU, a log line per item.
 - Leave a call without a timeout, or a fan-out or queue without a limit.
 - Answer a growing heap with memory or restarts (`memory-growth-scan`).
 - Claim capacity from a laptop (`load-test`).

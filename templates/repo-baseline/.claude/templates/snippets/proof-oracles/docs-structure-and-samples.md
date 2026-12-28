@@ -14,19 +14,17 @@ Settled questions: [`../precedents/documentation.md`](../precedents/documentatio
 
 ## Harnesses
 
-- **Recheck** (every S variant): `python3 -I .claude/skills/doc-drift-scan/scripts/doc-claims.py
-  <repo> --recheck=<row-id>` exits 1 while the candidate exists and 0 once it is gone (2 when a lane
-  is blocked); `--claim=<value>` lists every doc still naming the value; `--class=<id>` re-runs one
-  class. The engine's `--self-test` covers each lane's seed and decoy.
+- **Recheck** (every S variant): `python3 -I .claude/skills/doc-drift-scan/scripts/doc-claims.py <repo> --recheck=<row-id>` exits 1
+  while the candidate exists, 0 once it is gone, 2 when a lane is blocked; `--claim=<value>` lists every doc still naming the value;
+  `--class=<id>` re-runs one class.
 - **Link checker** (V430, V431): `lychee --offline --include-fragments --no-progress --format json
   './**/*.md'` (exit 2 = broken links, 1 = lychee failed); with a site renderer, its strict build in
   a scratch copy (`mkdocs build --strict` with `validation.links.anchors: warn`, `sphinx-build -W
   --keep-going -b dummy`, `docusaurus build` with `onBrokenAnchors: 'throw'`). V431 runs online with
   `GITHUB_TOKEN`, `--accept 200..=299,403,429` and a second run; `--cache` only from a scratch copy,
   because lychee writes `.lycheecache` into the working directory.
-- **Mutation** (V432): copy the docs and the gate config to `$TMPDIR`, plant one link to a missing
-  file and one link to a missing anchor (for DC-4: one example that does not compile), run the gate
-  command CI runs, assert a non-zero exit with the gate's own exit map, delete the copy.
+- **Mutation** (V432): in a copy under `$TMPDIR`, plant one link to a missing file and one to a missing anchor (for DC-4: one
+  example that does not compile), run the gate command CI runs, assert a non-zero exit by the gate's own exit map.
 - **Fence lanes** (V441, V442): `doc-claims.py <repo> --fences=$TMPDIR/fences` writes each fence and
   `fences.tsv` (kind `candidate`, `doctest`, `fragment`, `excerpt`, `shell`, …). TS: a scratch
   `tsconfig` that `extends` the package's own, `tsc --noEmit --incremental false`. Python: `python3
@@ -53,7 +51,7 @@ Settled questions: [`../precedents/documentation.md`](../precedents/documentatio
 ### V431. External link (`doc-structure-scan` §3)
 
 - **Proof**: the URL answers 2xx twice, with a token for GitHub; 403, 429 and 999 are not dead
-- 404; 410; DNS failure; a redirect chain to a 404; a GitHub URL behind rate limits
+- a redirect chain that ends in a 404; DNS failure; a GitHub URL behind rate limits
 - pass: two runs with a token answer 2xx or an accepted code (403 behind an auth wall, 429 and 999 are the control, § 15)
 
 ### V432. Gate mutation (`doc-structure-scan` §4; `doc-sample-scan` §4)
@@ -64,7 +62,7 @@ Settled questions: [`../precedents/documentation.md`](../precedents/documentatio
 ### V440. Spec example validation (`doc-sample-scan` §5)
 
 - **Proof**: every `example` and `examples` value validates against its schema, and none is a placeholder
-- request and response examples; `components.examples`; `examples` maps; nested objects; enum values; required keys
+- request and response; `components.examples`; `examples` maps; nested objects, enum values and required keys
 - pass: the example rules exit 0 and no example is a placeholder (`"string"`, `0`, `"example"`) (an `externalValue` example is the control)
 
 ### V441. Fence compile (`doc-sample-scan` §1)
@@ -75,7 +73,7 @@ Settled questions: [`../precedents/documentation.md`](../precedents/documentatio
 ### V442. Doctest output (`doc-sample-scan` §2)
 
 - **Proof**: every `>>>`, `// Output:` or doctest block prints what the doc states
-- `>>>` blocks in Markdown and docstrings; Go `// Output:`; rustdoc; Elixir `iex>`
+- in Markdown and in docstrings; rustdoc; Elixir `iex>`
 - pass: the stated output equals the printed one under the project's runner (non-deterministic output patched or marked is the control)
 
 ### V443. Embedded snippet sync (`doc-sample-scan` §3)

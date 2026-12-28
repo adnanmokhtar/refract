@@ -1,5 +1,5 @@
 ---
-description: Merge open PRs into the branch a person names, after checking what they break together — migration order, conflicts, the tests the incoming diff reaches, an overlap review. Typed by a person only.
+description: "Merges open PRs into the branch a person names, after checking what they break together: migration order, conflicts, the tests the joined diff reaches, an overlap review. Typed by a person only. Never deploys."
 compatibility: Requires git and an authenticated `gh`, and PRs open against the target. Reads .claude/task-flow.json (git.branchFrom, git.prTo, git.conflictBranch) and .claude/testing.json (stage1, stage2) when present; runs the testing pack's coverage-gap skill and /walk-scenarios when they are installed.
 kind: command
 pack: orchestration
@@ -10,8 +10,7 @@ disable-model-invocation: true
 
 # /merge-to <target> [<PRs, in numbers or words>] [--dry-run]
 
-Each PR passed its own tests. What breaks only when they meet has no test, and nobody looks across PRs until they share a branch. This command looks,
-then merges.
+Each PR passed its own tests; this looks for what breaks only when they meet, then merges.
 
 Typing it is the word to merge the PRs it names, and nothing else: not to deploy, not to run the full test, not to close another PR.
 
@@ -42,15 +41,14 @@ Open [`merge-to-full.md`](../templates/snippets/merge-to-full.md) (`.claude/temp
 3. **Never rename or edit a migration the target already holds.** An incoming one that would sort before it is renamed on its own PR's branch.
 4. **Build the combined tree**: `git worktree add --detach <dir> origin/<target>`, then merge each PR's head in that order. Never pushed. Tests and review read it.
 
-**Never cherry-pick.** The copy leaves the real commits outside the target, and the gap grows with every card.
+**Never cherry-pick**: the real commits stay outside the target.
 
 ### Conflicts
 
 Resolved on a branch of their own, never on the PR's branch, whose other PRs would then carry the target's history.
 
 1. Cut `merge/<branch>-into-<target>` (or `git.conflictBranch`) from the target, or from step 1's branch while that is not merged. `git merge origin/<branch>` into it.
-2. **File by file, both sides of each hunk read**, with what each change was for. Never one rule for all files (ours, theirs, one search and replace): that
-   once dropped a key from a language file.
+2. **File by file, both sides of each hunk read**, with what each change was for. Never one rule for all files (ours, theirs, one search and replace).
 3. Generated files (API schema, client types, lockfile) are generated again, never merged by hand.
 4. A number both sides raised (a version, a baseline count, a numbered list) merges in silence to one of them. Count it again.
 5. Run the tests of each resolved file, the language-file key check, the migration order, and `testing.json` `stage1` (else lint, types, build). A guard that fails only because
@@ -78,7 +76,7 @@ Resolved on a branch of their own, never on the PR's branch, whose other PRs wou
 
 ### Where a fix goes
 
-A fix must reach every `prTo` target. One made on the integration branch never reaches the release, and the card ships without it.
+A fix must reach every `prTo` target; one made on the integration branch never reaches the release.
 
 - **One PR is wrong, even alone** → its own branch. A target it already merged into gets a new PR from the same branch.
 - **Only the combination is wrong** → the branch that lands second in the release: it merges the other in, gets a test that fails without the fix, and its release PR says "merge after #<other>".

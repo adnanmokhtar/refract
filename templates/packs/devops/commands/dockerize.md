@@ -9,32 +9,25 @@ An image that builds the same twice, runs as a non-root user, answers a health c
 
 ## Phase 1: Read
 
-- `CLAUDE.md`, `.env.example`, `ai/stack.md`, the lockfile (it names the package manager), any Dockerfile already there.
-- `$PORT` and `$HEALTH_PATH` from the app's own code. Ask once if they, or the needed environment variables, cannot be found.
+`$PORT`, `$HEALTH_PATH` and the needed environment variables come from the app's own code; ask once if they cannot be found.
 
 ## Phase 2: Decide
 
-Ask `@devops-architect` for the base image and user when the answer is not plain.
+`@devops-architect` for the base image and user when the answer is not plain.
 
-**Base image.** The runtime's current long-term version, or the one the project pins (`.nvmrc`, `go.mod`). Look at the vendor's schedule; do not copy a version from a document. No `:latest`. An end-of-life base is a blocker even when pinned.
+**Base image.** The runtime's current long-term version, or the one the project pins. Look at the vendor's schedule; do not copy a version from a document. An end-of-life base is a blocker even when pinned.
 
-**Three questions behind most images that build and then die:**
+**Three questions behind most images that build and then die** (none applies: say so in one line):
 
 1. Is anything generated at install time from a project file (a Prisma client, protobuf or GraphQL code)? Copy that file **before** the install, and run the generator as its own step.
-2. Same C library in both stages? Alpine is musl, Debian and slim are glibc. Native addons, wheels, CGO and ORM engines built on one do not load on the other.
+2. Same C library in both stages? Native addons, wheels, CGO and ORM engines built on musl do not load on glibc, or the reverse.
 3. Does removing dev dependencies also remove generated output? Copy that output across by name and check it is in the final image.
-
-None of these: say so in one line.
 
 ## Phase 3: Write
 
 `@platform-engineer` writes the files, once, with a [brief](../../../snippets/delegation-brief.md). Later findings go back to it. Not installed: print `HANDOFF UNROUTED (devops not installed) — @platform-engineer; written by the main session` and write them yourself.
 
-- **Build stage**: manifests, lockfile and generator inputs first, a frozen install with a cache mount, generate, build.
-- **Final stage**: small base, only what runs, a numeric `USER 10001`, `EXPOSE`, a `HEALTHCHECK` whose program is in the image, exec-form `CMD` (or an entrypoint ending in `exec "$@"`).
-- **`.dockerignore`**: `.git`, dependency folders, `.env*`, build output, logs, tests.
-- Secrets at build time through `--mount=type=secret`, never `ARG`.
-- A database or Redis and no compose file: a `docker-compose.yml` for local use only.
+Two stages: manifests, lockfile and generator inputs first, a frozen install with a cache mount; a small final stage with a numeric `USER 10001`, a `HEALTHCHECK` whose program is in the image, exec-form `CMD` (or an entrypoint ending in `exec "$@"`). `.dockerignore` leaves out `.git`, `.env*`, dependency folders and build output. Secrets at build time through `--mount=type=secret`, never `ARG`. A database or Redis and no compose file: a `docker-compose.yml` for local use only.
 
 ## Phase 4: Prove
 

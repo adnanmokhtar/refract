@@ -1,6 +1,6 @@
 # The ui-ux pack in each tool
 
-Open this page when a project has the ui-ux pack and another tool than Claude Code. How that tool names a command or skill is on its own page; what a tool without agents or skills does is in [`_orchestration-sync.md`](_orchestration-sync.md).
+How a tool names a command or skill is on its own page; one without agents or skills: [`_orchestration-sync.md`](_orchestration-sync.md).
 
 ## Copy all of it
 
@@ -12,7 +12,7 @@ Open this page when a project has the ui-ux pack and another tool than Claude Co
 | Agents | `creative-director`, `design-system-architect`, `design-system-guardian`, `theme-specialist`, `ui-designer`, `ux-designer`, `ux-reviewer` |
 | `/grab-site`'s script | `.claude/scripts/grab-site.py`, copied byte for byte. It needs only `python3` |
 
-The fixes use the 19 names in the `ui-design-sweep` skill. Do not add one or rename one.
+The fixes use the 19 names in the `ui-design-sweep` skill: add or rename none.
 
 ## What the tool needs
 
@@ -22,7 +22,7 @@ The fixes use the 19 names in the `ui-design-sweep` skill. Do not add one or ren
 
 ## Where each command stops
 
-Copy these exactly. They are the easiest thing to get wrong, because the commands look alike.
+Copy these exactly: the commands look alike, and this is where copies go wrong.
 
 | Command | Stop |
 |---|---|
@@ -40,6 +40,6 @@ Copy these exactly. They are the easiest thing to get wrong, because the command
 - A page that did not open is `BLOCKED` or `SKIPPED`, never clean. A sign-in page is not the page.
 - `/redesign` keeps every feature of the old page and must score better than it.
 - `/ui-crawl`, then `/ui-crawl-fix`, then crawl again. Faults are fixed once, in the shared component. The findings file is `ai/audits/ui-crawl-findings.json`, the setup `tests/crawl/`.
-- `/ui-sweep` is not `/align` with a filter: it has its own measures, saved pictures and HTML report. A tool that cannot write HTML writes the same report in markdown. Its state is in `ai/ui-sweep/`.
+- `/ui-sweep` is not `/align` with a filter: it has its own measures, saved pictures and HTML report (markdown where the tool cannot write HTML). Its state is in `ai/ui-sweep/`.
 - `design-canvas` writes only in `ai/design/canvas/`, never in product code.
 - `ux-designer` writes; `ux-reviewer` judges. The one that wrote does not judge.

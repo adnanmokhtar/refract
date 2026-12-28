@@ -5,20 +5,12 @@ imported-by: templates/packs/delivery/skills/lane-{backend,frontend,mobile}/SKIL
 
 # Sibling-shape halt — canonical verdict vocabulary
 
-Before declaring success / before merge, compare the new file(s) against **≥2 sibling files** in the same module. The per-stack *criteria* (which imports / primitives / paths / naming count as drift) live in each command; the **verdict enum below is shared and fixed** so the gate reads identically across backend, frontend, and mobile.
-
-## Per-file verdict (use these three words, nothing else)
+Before success is declared or a merge, compare each new file with **≥2 sibling files** of its module, on the axes the command lists. These three words, nothing else:
 
 | Verdict | Meaning | Action |
 |---|---|---|
-| `aligned` | Matches ≥2 siblings on every axis the command checks. | Pass. Ship. |
-| `drifted` | One or more axes diverge from siblings. | **HALT before merge.** Re-shape to match siblings (default), OR — if the deviation is intentional and load-bearing — write an ADR and promote the row to heavy tier. Drift without an ADR is forbidden. |
-| `no-siblings` | First feature of its kind in the module; no sibling to mirror. | **Escalate to the user** to get the new shape blessed before it becomes the template others mirror — a technical call, so under the project's `askPolicy` `technical: decide` the run takes the shape the project's rules and best practice give and lists it in the end report for approval ([`ask-policy.md`](ask-policy.md) § 3). |
+| `aligned` | Matches ≥2 siblings on every axis the command checks. | Pass. |
+| `drifted` | One or more axes diverge. | **HALT before merge.** Re-shape to match siblings (default), or, for an intentional and load-bearing deviation, write an ADR and promote the row to heavy tier. Drift without an ADR is forbidden. |
+| `no-siblings` | First feature of its kind in the module. | **Escalate to the user** to bless the shape others will copy. It is a technical call: under the project's `askPolicy` `technical: decide` the run takes the shape the project's rules and best practice give and lists it in the end report for approval ([`ask-policy.md`](ask-policy.md) § 3). |
 
-## Per-gap parity rule
-
-Each axis the command lists (imports, error/DI primitive, path shape, naming, tests, i18n, a11y, platform parity, …) is evaluated independently. A single diverging axis is enough for `drifted` — there is no "mostly aligned" pass. Map any stack-specific blocker output (e.g. mobile's `BLOCKER:<axis>`, a frontend `regressed` check) onto `drifted` so the merge gate is one decision, not three vocabularies.
-
-## Why this is shared
-
-The mechanical gate is identical across stacks — only the drift axes differ. Three different verdict words (`closed/still-open/regressed`, `BLOCKER-with-axis`, `aligned/drifted/no-siblings`) for the same gate made the suite read as three unrelated commands. One enum, stack-specific criteria.
+One diverging axis is enough for `drifted`; there is no "mostly aligned". A stack's own blocker output (mobile's `BLOCKER:<axis>`, a frontend `regressed`) maps onto `drifted`.

@@ -15,30 +15,12 @@ kind: rule
 
 # Importing files of data
 
-> **Hard rule.** An import writes thousands of records at once, so it obeys the same rules as one record typed by hand, stays inside the person's tenant, does no harm when run again, and tells the person what happened to every row.
+- **The tenant is from the session, in the row and in the unique key** (`ON CONFLICT (tenant_id, sku)`), and ids in the file are looked up inside it. Else one customer's file changes another's product.
+- **Each row passes the same service as the form**: checks, field permissions, calculated values, history, events.
+- Every refused row is reported by number, column and reason.
+- "All or nothing" checks every row before writing the first.
+- **Say what a repeat, an empty cell and a missing column do.** A missing row deletes nothing. "+5 stock" twice is +10.
+- A streamed job, limits before reading, XLSX's unpacked size too.
+- Cells given back are guarded against formulas.
 
-## Must
-
-- **Run it in a job**, reading the file as a stream. The request saves the file and returns a status to follow.
-- **Limit before reading**: bytes, rows, columns, cell length, and for XLSX the unpacked size, because it is a zip.
-- **Take the tenant from the session** and put it in the row and in the unique key: `ON CONFLICT (tenant_id, sku)`. Without it one customer's file changes another's product. Look up every id in the file (category, customer) inside the tenant too.
-- **Use the same rules as the form**: checks, permissions per field, calculated values, history, events. An import that writes straight to the table is a door past all of them.
-- **Check each row and report it** by row number, column and reason. Nothing is dropped in silence.
-- **Choose all or part, and mean it.** "All or nothing" needs every row checked before the first is written; stopping at row 9,000 does not take back 8,000.
-- **Say what a repeat does**: update by a business key, field by field. Name what an empty cell means (leave or clear), what a missing column means, and that a row missing from the file deletes nothing.
-- **Set amounts, do not add them**, unless each row has its own id that is remembered. "+5 stock" twice is +10.
-- **Continue after a stop**: position, counts and rejected rows are saved with the batch.
-- **Match columns by name**; an unknown or missing one is shown before the start. Find out the encoding and separator: Arabic files from Excel are often Windows-1256.
-- **Guard cells you give back**: text that starts with `=`, `+`, `-`, `@`, tab or return runs as a formula when the file is opened.
-- **Mark each record with the import** and record who, which file and the counts. That is how it is undone.
-
-## Must not
-
-- Read the whole file into memory, or work through it in the request.
-- Trust the file for a tenant, owner, role or status.
-- Send ten thousand emails or webhooks because rows changed. Decide it, and tell the person first.
-- Overwrite a newer change made by hand without saying so.
-- Let one import hold every worker or lock the table others use.
-- Keep the file for ever: it is personal data (`.claude/rules/data-retention.md`).
-
-Shape: `ai/patterns/bulk-import.md`. Try a file: `/dry-run-import`. The file itself: `.claude/rules/upload-safety.md`.
+How: `ai/patterns/bulk-import.md`. Try a file: `/dry-run-import`.

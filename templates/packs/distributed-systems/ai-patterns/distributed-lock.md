@@ -1,6 +1,6 @@
 ---
 name: distributed-lock
-description: 'Pattern: Distributed Lock (fencing tokens, leases, Redlock caveat)'
+description: "A lock over several processes: whether it is needed, why one without a fencing number protects nothing, and how leases, advisory locks and Redlock fail."
 kind: ai-pattern
 pack: distributed-systems
 ---
@@ -9,12 +9,9 @@ pack: distributed-systems
 
 > **Hard rule:** a lock that protects **correctness** gives a number that only grows, and the protected write refuses an older one. A lock with no such fence only saves work. Expiry is longer than the work or renewed, and only the owner releases it.
 
-**First ask whether you need one.** A unique constraint, `UPDATE … WHERE version = :v`, `INSERT … ON CONFLICT` or `FOR UPDATE` is simpler and right. A lock service is for work with no such place to stand: one leader, one migration, an outside resource.
-**Say which kind it is:** for correctness, or only to avoid doing work twice. For the second, a simple lock is enough.
+**First ask whether you need one.** A unique constraint, `UPDATE … WHERE version = :v`, `INSERT … ON CONFLICT` or `FOR UPDATE` is simpler and right. A lock service is for work with no such place to stand: one leader, one migration, an outside resource. **Say which kind it is:** for correctness, or only to avoid doing work twice; for the second a simple lock is enough.
 
-## Why a lock alone fails
-
-A takes the lock and stalls. The lock expires, B takes it, A wakes and writes too. No lock service can see that. The write must.
+**Why a lock alone fails:** A takes the lock and stalls. It expires, B takes it, A wakes and writes too. No lock service can see that. The write must.
 
 ## Shape
 
@@ -36,6 +33,4 @@ try {
 - **Redlock** over several Redis nodes has no fence and trusts clocks: use it only to save work. For correctness use the database, or etcd and ZooKeeper with their revision as the fence.
 - **No lock at all:** send everything about one thing to one consumer by its key.
 
-## Wrong
-
-A result not checked. A lock kept for less time than the longest run. A failed renewal ignored. A read, a decision and a write with nothing guarding them. Found by `coordination-scan`.
+Wrong uses are found by `coordination-scan`.

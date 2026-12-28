@@ -1,5 +1,5 @@
 ---
-description: Build a feature in any stack from one page — understand, plan, test first, code, one review, sized line, small, medium or large. The tiered run (locked contract, human gates, verifier) opens on --path=full or --resume. Not for bugs (/fix-bug) or refactors (/refactor).
+description: "Builds a feature in any stack from one page: understand, plan, test first, code, one review, by size. The tiered run (locked contract, human gates, verifier) opens on --path=full or --resume. Not for bugs (/fix-bug) or refactors (/refactor)."
 kind: command
 pack: delivery
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
@@ -93,14 +93,14 @@ again at `Sensitive`. It grew: the next size.
 2. **A spec** (`specs/<file>` or a Spec-ID) is the contract. Each criterion, access rule, sensitive field,
    budget, signal, rollout step and success metric is a line of `Done when`, with its id. Its open questions come
    first. `Spec: <Spec-ID>` goes in the file, commit and PR.
-3. **Name the thing:** "X is a kind of Y, differing only in Z". Search by what it does, not its name. It exists already →
-   extend it. Find every place Y appears (portals, reports, statistics, prints, exports, messages, the API) and fill `Where it reaches`; with `touches` in
+3. **Name the thing:** "X is a kind of Y, differing only in Z". Search by what it does; it exists already → extend it. Find every place Y appears (portals, reports, statistics, prints, exports, messages, the API) and fill `Where it reaches`; with `touches` in
    `.claude/testing.json`: `## What it touches`, `Asked:` with what changes in backticks, `card-file.py touches <file>`, each line answered.
-4. **Read two siblings and the project's rules for the area**, and copy their shape: path, names, errors, client, tests. No
-   sibling → the lane skill (`--lane`, else the ask's): `.claude/skills/lane-<backend|frontend|mobile>/SKILL.md`. A payment,
-   webhook, outside call, event or new table → `lane-backend` § *Step 2* alone.
-5. **Think as its specialist, not its typist** (`Goal`, `Better`). A better technical way: take it. A better business way: a
-   question with your opinion. What the goal does not need is named, never built. Rows added or copied: compare them with older ones.
+4. **Read two siblings and the project's rules for the area**, and copy their shape. The facts of each field it touches first
+   (`.claude/skills/<field>-facts/SKILL.md`: money, data, access, screens, outside-services), when they exist. No sibling → the
+   lane skill (`--lane`, else the ask's): `.claude/skills/lane-<backend|frontend|mobile>/SKILL.md`. A payment, webhook, outside
+   call, event or new table → `lane-backend` § *Step 2* alone.
+5. **Think as its specialist** (`Goal`, `Better`). A better technical way: take it. A better business way: a question with your
+   opinion. What the goal does not need is named, never built. Rows added or copied: compare them with older ones.
    **`Before the code`**: one home for each rule, found by what it does, never a second copy; each case that applies is a
    line of `Done when`.
    **A sibling settles shape, never a guarantee.** Lines of `Done when` too: money in
@@ -119,14 +119,13 @@ again at `Sensitive`. It grew: the next size.
    `card-file.py ready <file>` says what is open, the project's rules on its files and the room left. On medium and
    large `plan-critic` reads it next, beside `ux-designer` for a new page and `schema-architect` for a new table. Commit it alone. Wait for an OK only when `askPolicy.plan` is `approve`. `--yes` skips that OK, never a question.
    **`--plan`** stops here and shows the size, tier and file, as [`plan-flag.md`](../../../snippets/plan-flag.md) says.
-2. The test first, one per `Done when` line, each refusal included. Then the least code that passes. Tick and commit as you go.
-   Pieces side by side: [`agent-fanout.md`](../../../snippets/agent-fanout.md) § *Builders of one change write*.
+2. The test first, one per `Done when` line, each refusal included. Tick and commit as you go. Pieces side by side: [`agent-fanout.md`](../../../snippets/agent-fanout.md) § *Builders of one change write*.
 3. While coding run only the test in hand. The whole-tree rules run alone when the first slice's
    files exist. When the code is whole, once; what passed is not run again until its code changes:
    `.claude/testing.json` `card`, else the touched packages' type check, the touched files' lint and tests and the
    whole-tree rules; with `python3 .claude/scripts/standards-check.py . --changed=<base>`, its `OPEN` lines fixed.
    `--test=<level>`: [`test-level.md`](../../../snippets/test-level.md). The wider suite is the release's.
-4. Try the first door, once. The whole walk is the tester's.
+4. Try the first door, once; the whole walk is the tester's.
 5. In the same commits: a changed business rule, in `ai/business-rules.md` and `ai/business-rules-history.md`; a new module,
    in `ai/modules.md`; a shared unit another command halted for, declared (`decide-before-change.md` § 10).
 

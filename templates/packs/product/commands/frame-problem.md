@@ -1,5 +1,5 @@
 ---
-description: "Use when asked whether something is worth building, or when a request names a solution and nobody can say the problem: who has it, the evidence, what they do today, how it is judged, when to stop. Writes a brief, not a spec (/analyze-task). Not for what is unbuilt (/roadmap) or reviewing a spec (/audit-requirements)."
+description: "Turns a request or complaint into a problem that can be argued with before anyone builds: who has it, the evidence, what they do today, how it is judged, when to stop. Writes a brief, not a spec (/analyze-task). Not for what is unbuilt (/roadmap)."
 kind: command
 pack: product
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
@@ -7,37 +7,23 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 # /frame-problem [<problem or feature request>]
 
-Turns a request or complaint into a problem that can be argued with, before people are committed to it. Use it before anything larger than a sprint.
-
-**Every claim is evidence with its source, or an assumption. There is no third kind.** Never invent a quote, a persona or a number: with no research, the brief says "no direct evidence" and what to go and find out.
+For anything larger than a sprint. **Every claim is evidence with its source, or an assumption. There is no third kind.** Never invent a quote, a persona or a number: with no research, the brief says "no direct evidence" and what to go and find out.
 
 ## 1. Ask once
 
-One question that covers whatever is missing: **who** (a named group, not "users"); **when** it happens to them; **what they are trying to do**, in their words; **what stops them**, and what that costs them; **what evidence exists** and where.
-
-Then read the answer: does any noun in it name a feature? Rewrite it as the problem.
+One question that covers whatever is missing: **who** (a named group, not "users"); **when** it happens to them; **what they are trying to do**, in their words; **what stops them**, and what that costs them; **what evidence exists** and where. A noun in the answer that names a feature: rewrite it as the problem.
 
 **Stop and say so** (or park, as `askPolicy` says; [`ask-policy.md`](../../../snippets/ask-policy.md) § 6 is always asked) when: after two questions it is still a solution; the group is "everyone"; nothing the system sends could show success; the decision is already made and the brief is wanted to justify it.
 
-## 2. Read
+Raw notes nobody has worked through: `/synthesize-research` first. Get ticket counts and product numbers, where they can be reached.
 
-`ai/patterns/problem-framing.md`, `opportunity-sizing.md`, `research-synthesis.md` in the same folder; `.claude/rules/product-principles.md`; where present `ai/users-and-personas.md`, `ai/project-goals.md`, `ai/business-model.md`, `ai/competitive-context.md` (a brief that contradicts the strategy is a finding about one of them); `ai/product/research/`. Raw notes nobody has worked through: `/synthesize-research` first. Ticket counts and product numbers, where they can be reached.
+## 2. Write the brief
 
-## 3. Write the brief
-
-Dispatch `@product-strategist`, then assemble, in this order:
-
-1. **Problem**: one paragraph, no feature in it, in the user's words.
-2. **Evidence**: source, kind, count, how recent, what it supports and what it does not. Strongest first: what people did; support and sales records; interviews (for *why*); what people say they want; our own opinion.
-3. **What they do today** (a competitor, a spreadsheet, nothing) and what would make them leave it.
-4. **Options**, each sized, with **do nothing as a scored row**. Every input has a source or is a guess with a range.
-5. **Success metric**: now, target, window, and whether it is measured today. **Counter-metric**: the number that would show harm, and where we roll back. A missing event is work that lands before launch.
-6. **Kill criteria**: a condition and a date. **Decision owner**: a named person.
-7. **Assumptions**: run `assumption-ledger`.
+Dispatch `@product-strategist` (it reads `ai/patterns/problem-framing.md` and the strategy pages), then check its brief against § 3 and run `assumption-ledger` on it. A metric whose event is missing is work that lands before launch.
 
 Save it as `ai/product/briefs/<slug>.md`, dated, and add the top assumptions to `ai/product/assumptions.md`. The brief is reviewed again on the kill-criteria date.
 
-## 4. Output
+## 3. Output
 
 ```
 ## /frame-problem — <slug>

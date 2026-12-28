@@ -401,7 +401,7 @@ FIX
     || bad "§27 ai/ docs scope" "got: [$docs]"
   PY3="$TMP/probe3"; mkdir -p "$PY3/.claude/agents" "$PY3/.claude/commands" "$PY3/.claude/rules" "$PY3/ai" "$PY3/apps/web"
   : > "$PY3/apps/web/main.ts"
-  for sk in backend/skills/log-tail-method testing/skills/assertion-strength-scan performance/skills/memory-growth-scan; do
+  for sk in backend/skills/log-tail testing/skills/assertion-strength-scan performance/skills/memory-growth-scan; do
     mkdir -p "$PY3/.claude/skills/${sk##*/}"; cp "$REPO_ROOT/templates/packs/$sk/SKILL.md" "$PY3/.claude/skills/${sk##*/}/SKILL.md"
   done
   shipped="$(CL="$PY3/.claude" TARGET="$PY3" c2y_unresolved)"
@@ -424,7 +424,7 @@ FIX
   [ "$r5" = "doc ai/runbooks/r.md:4|installed .claude/skills/s/SKILL.md:4|installed ai/patterns/our-own-pattern.md:3|installed ai/patterns/permissions.md:3|" ] \
     && ok "§28c an ownership glob keeps the project's runbook a doc; an install-record row makes a pattern installed" \
     || bad "§28c C2y install scope" "got: $r5"
-  [ -z "$shipped" ] && ok "§28 log-tail-method finds its log file, and the two report examples are labelled output" \
+  [ -z "$shipped" ] && ok "§28 log-tail finds its log file, and the two report examples are labelled output" \
     || bad "§28 a shipped skill still probes a root it did not resolve" "$shipped"
 fi
 

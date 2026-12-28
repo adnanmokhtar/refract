@@ -6,29 +6,13 @@ Tier **T** is a tool on files, **P** the offline plan JSON, **K** a scratch kind
 
 - Copies under `$SCAN`, offline plans and scratch clusters only. No `apply`, `destroy`, `import`, `state mv/rm`, install or patch anywhere else, ever.
 - Every `kubectl`, `helm` and `kind` call carries `KUBECONFIG="$SCAN/kind.kubeconfig"`; an unset one is refused, and `~/.kube/config` is never read.
-- Terraform: `init -backend=false` on a copy, fake credentials, `plan -refresh=false`, `mock_provider`. Never run `gixy --fix`, `helm dependency update` or `checkov --download-external-modules` in the project tree.
+- Never run `helm dependency update` in the project tree.
 - Read the versions first (Terraform, Kubernetes minor, Helm major, controller tag). Version not read: Unconfirmed, with the probe written out.
 - Count objects, not exit codes: a tool that read fewer objects than were rendered is NOT-RUN for the rest. A live target the user did not confirm is `NO-DATA(<target>)`.
 
 Settled questions: [`../precedents/infrastructure.md`](../precedents/infrastructure.md).
 
-## Scratch cluster (`kind-harness.sh`)
-
-`kind-harness.sh` does not ship. Run these commands by hand, in one shell, with the kubeconfig on every
-line. A tier K proof whose run did not print their output stays Unconfirmed.
-
-```bash
-export SCAN="${TMPDIR:-/tmp}/infra-scan"; mkdir -p "$SCAN"; : > "$SCAN/kind.kubeconfig"
-kind create cluster --name infra-oracle --image "kindest/node:v${TARGET_MINOR}" --kubeconfig "$SCAN/kind.kubeconfig"
-KUBECONFIG="$SCAN/kind.kubeconfig" kubectl -n default get sa default        # wait for it before creating pods
-KUBECONFIG="$SCAN/kind.kubeconfig" kubectl apply --dry-run=server -f "$SCAN/render-prod.yaml"
-kind delete cluster --name infra-oracle --kubeconfig "$SCAN/kind.kubeconfig"
-```
-
-Use a multi-node config (`nodes: [control-plane, worker, worker]`) for spread, RWO and drain
-variants; add metrics-server (`--kubelet-insecure-tls`) for HPA variants. kindnet enforces
-NetworkPolicy, so the DNS oracle runs as is. Starting docker or a VM for kind is a side effect the
-run reports, and stops when it started it.
+Tier K runs on the scratch cluster of [`k8s-render.md`](k8s-render.md) § Scratch cluster; the class rows come from its § Render ledger.
 
 ## Class variants
 
@@ -55,7 +39,7 @@ run reports, and stops when it started it.
 ### V272. Shutdown timing: rollout under load (`k8s-availability-scan` §7)
 
 - K-SHUTDOWN-PRESTOP (no `preStop` delay on a served workload behind an endpoint-propagating LB); K-SHUTDOWN-GRACE (`preStop + app drain + 5 s > terminationGracePeriodSeconds`, `THR-SHUTDOWN-GRACE`; the drain from devops `deploy-safety-scan` §5 or a code constant, precedents § 46); `exec: [sleep, N]` (unvalidated) vs native `sleep` (GA 1.34, validated, precedents § 61); K-SIDECAR-ORDER (a sidecar that exits before the app drains); workers judged on checkpointing, not `preStop`
-- pass: load through the Service during `rollout restart` gives 0 errors (3 runs, within the noise band); a pod deleted mid-request ends with exit 0 or 143, never 137, and the request completes
+- pass: load through the Service during `rollout restart` gives 0 errors (3 runs); a pod deleted mid-request ends with exit 0 or 143, never 137, and the request completes
 
 ### V273. Platform SPOF: controller kill on kind (`k8s-availability-scan` §9)
 

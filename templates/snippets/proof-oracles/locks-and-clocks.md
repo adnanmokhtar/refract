@@ -2,7 +2,7 @@
 
 Read [`../proof-oracles.md`](../proof-oracles.md) first: the rules every proof follows.
 
-Drive the failure (a duplicate, a kill between two writes, a paused holder, a stepped clock) against the **real broker or store in a container**, at the versions the repo pins. A faked queue or a stubbed client proves nothing. Tier **C** is a container, **T** a tool exit, **S** a static fact with both ends, **L** a live read-only read under `--live`.
+Drive the failure (a duplicate, a kill between two writes, a paused holder, a stepped clock) against the **real broker or store in a container**, at the versions the repo pins. Tier **C** is a container, **T** a tool exit, **S** a static fact with both ends, **L** a live read-only read under `--live`.
 
 - Name the [`../broker-semantics.md`](../broker-semantics.md) row a default rests on. A managed broker's setting that is not in the repo is `UNREAD`.
 - Fake timers are fine for client backoff and clock skew, never for Redis TTL, BullMQ locks, SQS visibility or `AckWait`: set those to 1 to 2 s and wait.
@@ -13,31 +13,15 @@ Settled questions: [`../precedents/distributed.md`](../precedents/distributed.md
 
 ## Container harness
 
-One harness shape covers most slots: start the broker and the store, put Toxiproxy between the
-service and each when a fault needs injecting, drive the failure, count the effects in the store.
-The container images and client versions are the ones the repo pins (gate 3).
+Broker and store in containers, Toxiproxy between the service and each when a fault needs injecting; drive the failure, count the
+effects **in the store**. A duplicate is delivered twice in turn, then twice behind a barrier (V292).
 
-```ts
-// vitest + testcontainers (Node); the same shape exists for Java, Go, .NET and Python
-import { GenericContainer, Network } from "testcontainers";
-const net = await new Network().start();
-const redis = await new GenericContainer("redis:7-alpine").withNetwork(net).withExposedPorts(6379).start();
-const pg = await new GenericContainer("postgres:16").withNetwork(net)
-  .withEnvironment({ POSTGRES_PASSWORD: "x" }).withExposedPorts(5432).start();
-// V292: deliver the same logical message twice, then twice behind a barrier
-await handler(msg); await handler(msg);
-await Promise.all([handler(msg2), handler(msg2)]);
-expect(await countEffects(pg, msg.businessId)).toBe(1);
-expect(await countEffects(pg, msg2.businessId)).toBe(1);
-```
-
-- **Clocks** (V316–V319): `@sinonjs/fake-timers` / vitest fake timers, `time-machine`, an injected `Clock` or `TimeProvider`, Go `testing/synctest`; the database clock is moved with a session `SET` of a shifted timestamp source or by writing the app clock ahead, never by changing the host clock.
+- **Clocks** (V316–V319): fake timers, `time-machine`, an injected `Clock` or `TimeProvider`, Go `testing/synctest`. The database clock is moved with a session `SET` of a shifted timestamp source or by writing the app clock ahead, never by changing the host clock.
 
 ## Class variants
 
 ### V310. Release without an owner check: TTL expiry, then release (`coordination-scan` §1)
 
-- **Proof**: The old holder's release after expiry leaves the new holder's lock in place
 - `DEL` / `unlink` of a lock key with no check; `GET` → compare in the app → `DEL`, with a pause injected between the read and the delete (`precedents/distributed.md` § 21); a hand-written `DEL` beside a library-managed release
 - pass: A's lock expires, B acquires, A releases → B's key survives
 
@@ -53,7 +37,7 @@ expect(await countEffects(pg, msg2.businessId)).toBe(1);
 
 ### V313. Lease shorter than the work; renewal missing or unchecked: paused holder (`coordination-scan` §4; fencing → V38)
 
-- redlock `using(…, async (signal) => …)` never reading `signal.aborted` (LO2); `await lock.extend();` with the result dropped and no later check; Redisson `lock(leaseTime)` (watchdog off, LO4); ShedLock `lockAtMostFor` below the job's bound (LO5); redsync `ErrLockAlreadyExpired` dropped (LO6); a fixed-TTL lock around an unbounded loop with no renewal
+- redlock `using(…, async (signal) => …)` never reading `signal.aborted` (LO2); `await lock.extend();` with the result dropped; Redisson `lock(leaseTime)` (watchdog off, LO4); ShedLock `lockAtMostFor` below the job's bound (LO5); redsync `ErrLockAlreadyExpired` dropped (LO6); a fixed-TTL lock around an unbounded loop with no renewal
 - pass: the holder paused past the TTL (`SIGSTOP`, a latch, a busy loop: small real TTLs) stops before its next write, or the resource rejects the stale write; for a correctness lock, the fencing token is checked at the write (V38)
 
 ### V314. Session advisory lock through a pool or a transaction pooler: pool max 2 (`coordination-scan` §5; pooler config → database `connection-config-scan` §3)
@@ -68,7 +52,7 @@ expect(await countEffects(pg, msg2.businessId)).toBe(1);
 
 ### V316. Wall-clock duration guarding a timeout or lease: wall clock stepped (`coordination-scan` §7)
 
-- `Date.now() - start > limit`; `time.time() - start`; `System.currentTimeMillis() - start`; `DateTime.UtcNow - started`; a Go start time stripped of its monotonic reading (`Round(0)`, `Truncate`, `.UTC()`, a marshalled time: TM1)
+- `Date.now() - start > limit` and its like in any language; a Go start time stripped of its monotonic reading (`Round(0)`, `Truncate`, `.UTC()`, a marshalled time: TM1)
 - pass: the wall clock stepped back 10 s → the timeout or lease fires on monotonic time (TM2)
 
 ### V317. Expiry written on one clock, compared on another: two clocks (`coordination-scan` §8)
@@ -83,5 +67,5 @@ expect(await countEffects(pg, msg2.businessId)).toBe(1);
 
 ### V319. DST and local-time schedules: DST-day fire count (`coordination-scan` §11; CronJob `concurrencyPolicy` → V40)
 
-- a process `TZ` set to a DST zone (`ENV TZ`, a manifest `env: TZ`, a JVM `-Duser.timezone`) with `@Cron` / `cron.schedule` at a time inside the transition hour; an explicit DST `timeZone`; Laravel `->timezone(`; a CronJob without `timeZone` on a cluster whose controller runs in a DST zone (SD6); Laravel timezone schedules (SD3)
+- a process `TZ` set to a DST zone (`ENV TZ`, a manifest `env: TZ`, a JVM `-Duser.timezone`) with a schedule inside the transition hour; an explicit DST `timeZone`; a CronJob without `timeZone` on a cluster whose controller runs in a DST zone (SD6); Laravel `->timezone(` schedules (SD3)
 - pass: on the DST transition day the job fires the documented number of times (once), under a fake clock in the job's zone

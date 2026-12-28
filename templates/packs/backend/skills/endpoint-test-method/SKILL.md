@@ -1,6 +1,6 @@
 ---
 name: endpoint-test-method
-description: "Use when asked to call, try or prove a route on the running local server, after a change to its handler, DTO, guard or filter, or when a screen gets an unexpected answer: sends the requests and compares status, headers and every field with the code."
+description: "Calls a route on the running local server and compares status, headers and every field with the code: after a change to its handler, DTO, guard or filter, or when a screen gets an unexpected answer. Never a remote host."
 kind: skill
 pack: backend
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -8,7 +8,7 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # endpoint-test-method
 
-Sends real requests to a local server and compares what comes back with what the code declares. "200, looks fine" is not a result.
+Compares what comes back with what the code declares. "200, looks fine" is not a result.
 
 ## Safety
 
@@ -20,12 +20,7 @@ Sends real requests to a local server and compares what comes back with what the
 ## Steps
 
 1. Read the handler, its guards, the request DTO, the response DTO and the error handler. Write down the least valid body, every field that should come back, and the status of each failure with the line that sets it.
-2. Send:
-   ```bash
-   curl -sS -D "$TMPDIR/h" -o "$TMPDIR/b" -w 'status=%{http_code} time=%{time_total}\n' -X POST "$BASE/orders" \
-     -H 'Content-Type: application/json' -H "Authorization: Bearer $DEV_JWT" -d '<body>'
-   cat "$TMPDIR/h"; jq . "$TMPDIR/b"
-   ```
+2. Send with `curl -sS`, keeping headers (`-D`), body (`-o`) and status (`-w`) apart, and read all three.
 3. Run the five cases always:
 
 | # | Case | Pass |
@@ -63,4 +58,4 @@ Commands: <each curl>
 Verdict: PASS | FAIL | LEAK
 ```
 
-An edit that does not show in the answer: the server is old; restart it before you judge. A 500 with no body: `log-tail-method` with the request's id. Development settings that skip a guard do not excuse case 4.
+An edit that does not show in the answer: the server is old; restart it before you judge. A 500 with no body: `log-tail` with the request's id. Development settings that skip a guard do not excuse case 4.

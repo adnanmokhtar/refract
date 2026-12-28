@@ -1,10 +1,10 @@
 ---
-purpose: What /polish needs only sometimes, which is the files a fixing run writes and their checker, introducing a base the project lacks (step 4.5), the plan handoff, and a run over several days. The command's page names the one section to open.
+purpose: What /polish needs only sometimes, the files a fixing run writes and their checker, introducing a base the project lacks (step 4.5), the plan handoff, a run over several days. The command names the section to open.
 ---
 
 # /polish: the rare cases
 
-Read the section the page named, and no other.
+Read only the section the command named.
 
 ## Files
 

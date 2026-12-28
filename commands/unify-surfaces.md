@@ -1,5 +1,5 @@
 ---
-description: "Use when asked to put every table, form, header, tab bar, filter panel, button or validation in an app behind ONE shared implementation: 'unify all tables', 'every page header should look the same', 'standardise form validation everywhere', 'some pages use the shared PageHeader and some roll their own'. Picks the best existing shape, makes or extends the one wrapper (for validation, one three-part pipeline), and moves every user onto it. Not when a token, accessibility or naming rule the project has is just applied in place and the wrapper stays as it is, nor a general 'make it consistent' with no surface named (/align). Not to add what does not exist yet, such as tokens, motion or missing states (/polish), nor one mechanical accessibility class (/ui-crawl-fix)."
+description: "Puts every table, form, header, tab bar, filter panel, button or validation of an app behind ONE shared implementation and removes the others. Not a declared rule applied in place (/align), nor a finish that does not exist yet (/polish)."
 compatibility: Frontend stacks only - PROJECT_KIND frontend-*, mobile-web or mobile-rn; anything else stops with the command to use. Needs _extracted-idioms.md or codebase-profile.md. A browser tool makes the visual check strong; without one it is text only.
 kind: command
 pack: orchestration
@@ -17,6 +17,8 @@ Makes every surface of one kind go through one shared implementation, and remove
 /unify-surfaces --canonical=tables=src/shared/ui/BaseDataTable.vue --keep-ad-hoc=src/marketing/**
 ```
 
+One mechanical accessibility class goes to `/ui-crawl-fix` when installed, else `/align`; a general "make it consistent" with no surface named is `/align`.
+
 **Stop first** when `PROJECT_KIND` (in a monorepo, of the member in scope) is not `frontend-*`, `mobile-web` or `mobile-rn`: an API, a schema or a `mobile-native` app goes to `/polish`, drift from a declared rule to `/align`. Neither `.claude/_extracted-idioms.md` nor `codebase-profile.md`: `/setup-project --refine`; below, read whichever is there. Checks are red: say what is red.
 
 ## The seven kinds
@@ -33,7 +35,7 @@ Makes every surface of one kind go through one shared implementation, and remove
 | `filters` | near the top of a list: a search box with two or more selects or dates, filters kept in the URL | search, dropdowns, dates, active chips, clear all, place |
 | `validation` | validate calls, schemas, error components, code reading server field errors, rule props on inputs | § Validation pipeline |
 
-Real names come from `_extracted-idioms.md` and from what you find: follow the imports, not only the tags.
+Follow the imports, not only the tags.
 
 ## How to run
 
@@ -63,8 +65,6 @@ Add all three and wire the mapper first, so that forms not moved yet still show 
 - Rules that only the server knows stay there and show through the mapper. **Never invent a client rule.**
 
 ## Report
-
-Not found and not looked at read the same, so say both.
 
 ```
 ## /unify-surfaces: <scope>

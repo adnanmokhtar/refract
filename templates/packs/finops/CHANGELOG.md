@@ -6,6 +6,12 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 3.1.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 19,306 words before, 16,239 now.
+
+- Rewritten: `STACK`, `_essentials`, `_examples/cost-architect`, `_examples/cost-reviewer`, `_examples/finops-analyst`, `_examples/finops-principles`, `_examples/unit-economics`, `_topics`, `agents/cost-architect`, `agents/cost-reviewer`, `agents/finops-analyst`, `ai-patterns/commitment-strategy`, `ai-patterns/cost-anomaly-detection`, `ai-patterns/spend-allocation`, `ai-patterns/unit-economics`, `commands/audit-cost-attribution`, `commands/cost-guardrails`, `commands/cost-model`, `commands/cost-review`, `rules/finops-principles`, `skills/allocation-scan`, `skills/candidate-pricing`, `skills/commitment-coverage`, `skills/egress-trace`, `skills/guardrail-scan`, `skills/spend-anomaly-triage`, `skills/spend-path-scan`, `skills/storage-growth-scan`, `skills/unit-cost-probe`.
+
 ## 3.0.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

@@ -1,6 +1,6 @@
 ---
 name: parity-testing
-description: "Pattern: proving V2 answers as V1 does. The five tolerance keys, which recipe fits which feature, what to compare and what not, and how a parity suite lies."
+description: "Pattern: proving V2 answers as V1 does. The five tolerance keys, which recipe fits which feature, what to compare, and how a parity suite lies."
 kind: ai-pattern
 pack: migration
 ---
@@ -9,7 +9,7 @@ pack: migration
 
 > **Hard rule.** Parity is shown by running V1's behaviour at the pinned commit against V2, with a stated tolerance per field. Reading both files is not a parity test, "about equal" is not a tolerance, and a suite that was skipped proves nothing.
 
-**Not** for a feature only V2 has. When V1's output cannot be captured, add the capture first. Writing the suite: `parity-test-generate`. Judging one: `parity-proof-scan`.
+When V1's output cannot be captured, add the capture first. Writing the suite: `parity-test-generate`. Judging one: `parity-proof-scan`.
 
 > **Project-specific block** (Phase 4.6 fills it from `.claude/_extracted-codebase.md § Tests` and `§ Migration`)
 >
@@ -31,17 +31,11 @@ Each output field has one key in `<parity-test-root>/<feature>/tolerance.yaml`. 
 | `ignore` | not compared; the contract says nobody reads it |
 
 ```yaml
-exact:
-  - $.id
-  - $.error.code
-structural:
-  - $.created_at
-numeric_tolerance:
-  $.score: 0.001
-order_insensitive:
-  - $.tags
-ignore:
-  - $.x_request_id
+exact: [$.id, $.status, $.error.code]
+structural: [$.created_at]
+numeric_tolerance: { $.score: 0.001 }
+order_insensitive: [$.tags]
+ignore: [$.x_request_id]
 ```
 
 - A field is `structural` or `ignore` only when two V1 runs differ on it. Run V1 against V1 first.
@@ -52,25 +46,19 @@ ignore:
 
 | Recipe | For | Watch |
 |---|---|---|
-| **Golden master**: V1's recorded answers for a list of inputs | the same input always gives the same answer | cover each happy path, error, edge and rule; negative, zero, empty, last status |
+| **Golden master**: V1's recorded answers for a list of inputs | the same input always gives the same answer | negative, zero, empty, last status |
 | **Replay** of recorded traffic | almost everything; production has shapes nobody wrote down | remove personal data where it is recorded; refresh when V1 is deployed |
 | **Property**: V1 and V2 agree on generated input | money, sorting, parsing, totals | inputs like production's, not only small ones |
 | **Shadow**: V2 gets a copy of live requests | read paths before a canary | V2 must not write, mail or charge; plan the load |
 | **Two-store comparison**, on a schedule | writes to both stores | map names first; skip rows younger than the copy delay; no schema change meanwhile |
 
-```pseudo
-for each file in <parity-test-root>/<feature>/inputs:
-  golden = read(__golden__/file)          // recorded from V1 at the pin
-  assert tolerant_equal(v2(read(file)), golden, tolerance.yaml)
-```
-
 The case count shows effort, not reach: list V1's branches and which case takes each side.
 
 ## What to compare
 
-**Yes:** every output field on every path; status, code and shape of errors; rows written, messages sent, outside calls and their content; cache entries cleared; log fields and metrics another system reads; p95 and queries per call no worse than V1.
+**Beyond the body:** rows written, messages sent, outside calls and their content; cache entries cleared; log fields and metrics another system reads; p95 and queries per call no worse than V1.
 
-**No:** internal helpers, wording of human log lines, stack traces, pool sizes, the SQL text when results are equal.
+**Not:** internal helpers, wording of human log lines, stack traces, pool sizes, the SQL text when results are equal.
 
 ## How a parity suite lies
 
@@ -79,7 +67,6 @@ The case count shows effort, not reach: list V1's branches and which case takes 
 - It needs `V1_REPO_PATH` and no CI job sets it: every test is skipped and the build is green.
 - The comparison checks the status only, or ignores the field that differs.
 - The tolerance grows a little with every red run.
-- The recorded traffic is months old.
 - A test that comes and goes: usually time, chance or an outside call the contract never named. Name it, then fix or tolerate it.
 - "Shadow will catch it": shadow runs after the deploy. Run the suite in CI before the merge as well.
 

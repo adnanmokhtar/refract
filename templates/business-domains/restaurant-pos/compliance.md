@@ -6,8 +6,8 @@ Checked 2026-12. **Fiscal rules decide which countries you can enter.** Check th
 
 | Place | What it asks |
 |---|---|
-| **Germany** | every sale signed by a certified security module. A law making tills compulsory for larger businesses from 2028 is a draft |
-| **France** | certified till software; a certificate, or again the maker's own statement (law of February 2026) |
+| **Germany** | every sale signed by a certified security module. A law of December 2026 makes such tills compulsory from 2028-01-01 above about 100,000 euros a year (passed; publication not seen yet) |
+| **France** | certified till software: a certificate, or again the maker's own statement (law of February 2026) |
 | **Italy** | a telematic till that sends daily totals; since 2026-01-01 linked to the card terminal |
 | **Spain** | software that cannot hide or change a sale (Verifactu): by law companies from 2027-01-01, others 2027-07-01; in October 2026 the ministry announced October 2028 for all. Check the official gazette |
 | **Saudi Arabia** | e-receipts in Arabic with a code, reported to ZATCA; smaller sellers are now included |
@@ -25,28 +25,22 @@ The rate may depend on eat-in or takeaway, hot or cold, alcohol, and the town. S
 
 - **UK**: since October 2024 all tips and service charges go to staff, less only tax, by a written fair policy, with records.
 - **US**: tips are the staff's. Managers may not share in them. Kitchen staff may join the pool only if the employer pays the full minimum wage. A charge the guest cannot refuse is **not** a tip. Some states forbid counting tips towards the minimum wage.
-- Never print "tip" on a fixed charge.
 
 ## Payment
 
-- Certified terminals only. The card number never reaches the POS: `pci-dss.md` overlay.
-- Cash rounding follows the country; where small coins are gone, only cash is rounded.
+- Certified terminals only; the card number never reaches the POS: `pci-dss.md` overlay.
+- Where small coins are gone, only **cash** is rounded.
 
 ## Food and alcohol
 
-- **EU and UK**: 14 allergens, told before ordering, on the web too. Food packed on site in the UK carries full ingredients.
+- **EU and UK**: 14 allergens, told before ordering, on the web too. Food packed on site in the UK carries full ingredients. A recipe change changes the list the same day.
 - **US**: chains of 20 or more places show calories.
-- A recipe change changes the allergen list the same day.
 - Alcohol: age, hours and offers are local. Refusal is recorded.
 
-## Staff
+## People
 
-Break, rest and young-worker rules are local. Clock records are evidence: a correction keeps the old value and who changed it.
+- Clock records are evidence: a correction keeps the old value and who changed it.
+- Booking notes ("nut allergy", "wheelchair") are health data. A receipt address is not consent to marketing.
+- Order screens and kiosks fall under accessibility law in the EU (new ones since June 2025) and the US.
 
-## Guests' data
-
-Booking notes ("nut allergy", "wheelchair") are health data. A receipt address is not consent to marketing. Order screens and kiosks fall under accessibility law in the EU (new ones since June 2025) and the US.
-
-## Keep
-
-Fiscal records for the country's period, often 6 to 10 years, readable even after a change of system.
+**Keep** fiscal records for the country's period, often 6 to 10 years, readable even after a change of system.

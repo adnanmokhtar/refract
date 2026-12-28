@@ -1,5 +1,5 @@
 ---
-description: "Hand ONE bounded coding task to a different AI coding CLI, then review its diff. Use ONLY when the person names another tool to do it: \"have Codex do this\", \"delegate to Cursor\", \"run it through Aider\", \"get a second opinion from another CLI\", \"use the cheap CLI's quota\". Not for a plain \"implement X\" (/do), not because the repo has an adapter for that tool, not to set a tool up (/setup-project-adapters)."
+description: "Hands ONE bounded coding task to a different AI coding CLI, then reviews its diff. Only when the person names another tool to do the work or give a second opinion. Not a plain \"implement X\" (/do), nor setting a tool up (/setup-project-adapters)."
 kind: command
 pack: orchestration
 version: 2.0.0
@@ -9,12 +9,11 @@ disable-model-invocation: true
 
 # /delegate <task> [--to=<cli>] [--read-only] [--gate=<cmd>] [--model=<id>] [--session=<id>] [--max-rounds=<N>] [--files=<globs>] [--allow-dirty] [--timeout=<dur>] [--dry-run] [--plan]
 
-Another CLI, in its own process, edits this working tree. You write the brief, re-run the gates, read the diff.
-The person commits. The mechanical half is [`delegate-relay.sh`](../scripts/delegate-relay.sh)
-(`~/.claude/scripts/`; `--help` is the authority on its flags).
-
-This page is all one ordinary run needs. The rest is [`delegate-full.md`](../templates/snippets/delegate-full.md)
-(`.claude/templates/snippets/`, else `~/.claude/templates/snippets/`); open only the section the case names:
+Another CLI, in its own process, edits this working tree. You write the brief, re-run the gates, read the diff;
+the person commits. The mechanical half is [`delegate-relay.sh`](../scripts/delegate-relay.sh)
+(`~/.claude/scripts/`; `--help` is the authority on its flags). Rare cases:
+[`delegate-full.md`](../templates/snippets/delegate-full.md) (`.claude/templates/snippets/`, else
+`~/.claude/templates/snippets/`), only the section named:
 
 | Case | Section |
 |---|---|
@@ -22,11 +21,11 @@ This page is all one ordinary run needs. The rest is [`delegate-full.md`](../tem
 | `--read-only` | § *Read-only* |
 | `--max-rounds` above 1 | § *Rework rounds* |
 | non-zero exit, moved HEAD, empty diff, a field you do not know | § *When a run goes wrong* |
-| testing the relay | § *Exercising the relay itself* |
+| testing the relay: only in a throwaway repo, never this one | § *Exercising the relay itself* |
 
 ## Four rules a run never breaks
 
-1. **The diff is the deliverable.** A real process edits a real tree. A sub-agent of this session is not a delegation.
+1. **A real process edits a real tree.** A sub-agent of this session is not a delegation.
 2. **Never commit, stage, push or move HEAD.** Not the relay, not the implementer, not you. The `git` shim on the implementer's
    PATH is a speed bump: the no-commit clause and your review are the control.
 3. **The implementer's report is a claim.** Repeat none of its numbers until you re-ran the gate.
@@ -53,8 +52,8 @@ the machine needs a container.
 
 ## 1. Bound it
 
-1. **One task, one reviewable diff.** Two deliverables, or an "and then": stop and split. No done condition you could check: narrow
-   it, or `/refine-prompt` first. A diff nobody would honestly read is too big. A plan file from any `--plan` run is a valid task.
+1. **One task, one diff someone will honestly read.** Two deliverables, or an "and then": stop and split. No done condition you
+   could check: narrow it, or `/refine-prompt` first. A plan file from any `--plan` run is a valid task.
 2. **Pick the CLI.** `--to=` wins. Else `delegate-relay.sh --list`: one installed → use it; several → one question naming
    them; none → stop and say what was looked for. Never do the work yourself instead. An adapter in the repo is not an
    installed CLI.
@@ -63,7 +62,7 @@ the machine needs a container.
 
 ## 2. Write the brief
 
-The other process has none of this conversation. A stranger must be able to do the task from the brief alone. You write:
+The other process has none of this conversation. You write:
 
 1. **Task**: one deliverable, in the person's words.
 2. **In scope, out of scope**: paths. "Do not touch X" beats "focus on Y".
@@ -130,8 +129,4 @@ Not validated: no lint gate was passed; typecheck not run.
 Nothing is staged; nothing is committed. Read the diff before you commit it.
 ```
 
-`Not validated:` is on every report and never empty because the gates were green.
-
-## Exercising the relay itself
-
-Only in a throwaway repo, never this one: the recipe is [`delegate-full.md`](../templates/snippets/delegate-full.md) § *Exercising the relay itself*.
+`Not validated:` is on every report, green gates or not.

@@ -1,5 +1,5 @@
 ---
-purpose: The rare cases of /setup-project — running it on another repo, how each study row is settled, the ledger of refused and kept files, a retired migration pack, what loads when in the finished setup, and what a drop-in tool setup means. commands/setup-project.md holds an ordinary run and names the section to open here.
+purpose: The rare cases of /setup-project — another repo, how each study row is settled, the ledger of refused and kept files, a retired migration pack, what loads when in the finished setup, what a drop-in tool setup means. commands/setup-project.md names the section to open.
 ---
 
 # /setup-project: the rare cases

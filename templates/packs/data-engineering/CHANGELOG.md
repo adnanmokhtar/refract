@@ -6,6 +6,12 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 3.1.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 24,122 words before, 19,349 now.
+
+- Rewritten: `STACK`, `_essentials`, `_examples/analytics-engineer`, `_examples/dag-reviewer`, `_examples/data-engineering-principles`, `_examples/data-quality-auditor`, `_examples/dimensional-model`, `_examples/warehouse-modeler`, `_topics`, `agents/analytics-engineer`, `agents/dag-reviewer`, `agents/data-quality-auditor`, `agents/warehouse-modeler`, `ai-patterns/data-contract`, `ai-patterns/data-quality-tests`, `ai-patterns/dimensional-model`, `ai-patterns/semantic-layer`, `ai-patterns/transformation-layers`, `commands/add-data-model`, `commands/audit-data-model`, `commands/audit-data-quality`, `commands/backfill-plan`, `commands/data-fix`, `rules/data-engineering-principles`, `skills/contract-diff`, `skills/data-test-scan`, `skills/derived-data-scan`, `skills/extract-scan`, `skills/grain-probe`, `skills/incremental-load-scan`, `skills/incremental-load-scan/references/defaults`, `skills/lineage-trace`, `skills/orchestration-scan`, `skills/pii-copy-scan`, `skills/warehouse-scan-audit`.
+
 ## 3.0.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

@@ -2,7 +2,7 @@
 
 ## Record V1 for later (solo mode)
 
-`python3 -I scripts/pair-inventory.py --record-v1 --v1=<root> --pin=<sha> --out=<v2>/ai/migration/v1-inventory`, run only through `/migration-scan --record-v1-inventory`. One file per lane, two header lines, then rows:
+Written only through `/migration-scan --record-v1-inventory` (`--record-v1 --v1=<root> --pin=<sha> --out=<v2>/ai/migration/v1-inventory`). One file per lane, header lines, then rows:
 
 ```
 # pair-inventory 1 · lane=I-ROUTES · side=v1 · sha=<pin> · root=<v1 root as given> · stack=laravel
@@ -14,7 +14,7 @@ A solo run checks each file: another `sha` than the pin tags its rows `stale-v1-
 
 ## The pair map
 
-`<v2>/ai/migration/pair-map.tsv` (or `--pair-map=<file>`), written by V2's authors, read by the engine. Columns, tab-separated: `lane · v1-key · v2-key · reason [· attr=value]`. The first row is a header. `*` in a key matches any characters. A row with no reason is ignored and printed. Every row it closes is listed in the ledger under `pair-map:`.
+`<v2>/ai/migration/pair-map.tsv` (or `--pair-map=<file>`), written by V2's authors. Columns, tab-separated: `lane · v1-key · v2-key · reason [· attr=value]`; the first row is a header. `*` in a key matches any characters. A row with no reason is ignored and printed. Every row it closes is listed in the ledger under `pair-map:`.
 
 | Row | Meaning |
 |---|---|
@@ -26,6 +26,6 @@ A solo run checks each file: another `sha` than the pin tags its rows `stale-v1-
 | `-  <v2>  reason` | V2 has it and V1 never did |
 | `<key>  <key>  ADR-NNN …  attr=value` | one accepted change to exactly that V2 value; without an `ADR-NNN` it is ignored and printed |
 
-Two V1 keys mapped onto one V2 key are merged and tagged `collided(…)`, and listed under `pair-map collision`. The ledger may print `suggested pair-map row`: a person decides, the engine never applies it.
+Two V1 keys mapped onto one V2 key are merged, tagged `collided(…)` and listed under `pair-map collision`. The ledger may print `suggested pair-map row`: a person decides, the engine never applies it.
 
 **Paths that do not join.** When over half of V1's routes and over half of V2's are alone, the routes, guards and rules lanes stop and print the ten nearest pairs with a suggested `prefix:` row. Routes named by a rename row are still compared (`route-join`); the rest is reported `Live, unreviewed` with its count.

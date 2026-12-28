@@ -1,28 +1,18 @@
 ---
 artifact: task-providers
-purpose: Canonical task-source abstraction. Defines the provider-neutral TaskSpec + one thin adapter per provider (field map + status verbs + ref detection). Consumed by the /task command.
-imported-by: commands/task.md (Phase 1 resolve + Phase 5 write-back). Adding a provider = add an adapter block here + a detect-mcp.sh registry entry. The command never changes.
+purpose: "The provider-neutral TaskSpec and one adapter per task provider: field map, status verbs, reference detection. Consumed by /task."
+imported-by: commands/task.md (Phase 1 resolve + Phase 5 write-back).
 ---
 
 # Task providers — one command, swappable backends
 
-`/task` is provider-agnostic. It resolves a task reference, fetches the underlying
-card/issue via **whichever provider MCP is configured in this repo**, normalizes it
-to the canonical **TaskSpec** below, executes the work (small and medium work itself, the rest through the matching command), then writes status
-back. Every provider plugs in through a thin adapter — the command itself is identical
-across Trello / Jira / Linear / GitHub.
-
-> **Per-repo.** Each repo declares its provider + creds in its own `.env` (see
-> `scripts/detect-mcp.sh`). A repo can use a different provider than the next. The
-> provider is inferred from the reference's URL host, an explicit `provider:` prefix,
-> or — for bare refs / `next` — the single task-provider MCP present in `.mcp.json`.
-
----
+`/task` knows only the **TaskSpec** below; an adapter turns a provider's card into it and writes the status back. Each repo names its provider and keys in its own `.env`
+(`scripts/detect-mcp.sh`). The provider comes from the reference's URL host, an explicit `provider:` prefix, or, for a bare reference or `next`, the one task provider in
+`.mcp.json`.
 
 ## Canonical TaskSpec (provider-neutral)
 
-Every adapter MUST map its source object onto exactly this shape. Downstream phases
-read ONLY this — never raw provider fields.
+Every adapter MUST map onto exactly this shape; later phases read ONLY this, never raw provider fields.
 
 ```yaml
 TaskSpec:
@@ -44,35 +34,30 @@ TaskSpec:
   statusFlow: { start, review, done }            # provider status names to transition to
 ```
 
-### AC parsing (uniform across providers)
-Acceptance criteria are extracted, in priority order, from:
+### AC parsing (every provider)
+The first of these that exists:
 1. A dedicated AC field (Jira custom field / explicit "Acceptance Criteria" heading).
 2. A markdown section headed `## Acceptance Criteria` / `AC:` / `Definition of Done`.
 3. The checklist / task-list items, if no AC section exists (each item = one criterion).
 If none found → `acceptanceCriteria: []` and Phase 6 falls back to "title intent satisfied".
 
----
-
 ## Adapters
 
-Each adapter declares five things: **ref detection**, **fetch**, **field map**,
-**status verbs**, and **create** (used by `/task add`, and by `/analyze-task` and `/expand-task` with `--to-board`).
+Each declares **ref**, **fetch**, **me**, **field map**, **status verbs** and **create** (used by `/task add`, and by `/analyze-task` and `/expand-task` with `--to-board`).
 
 **Every comment verb returns the new comment's id** (Trello: the action's `id`; Jira, Linear,
-GitHub, ClickUp: the comment's `id`). `/task` writes it to the card's `brief.md` `posted:` line,
-which is how it tells its own comments from a human's: they post under the same account, and they
-carry no signature line (`/task` § *Board comments*). The fetch maps each comment's id to `id`.
+GitHub, ClickUp: the comment's `id`). `/task` writes it to the `posted:` line of the card's `brief.md`: its own
+comments go out under a person's account with no signature, so the id is the only way to tell them (`/task` § *Board comments*).
 
 **Lists on every provider.** `task-flow.json`'s `pickFrom`, `fixLists`, `waitIn`, `addTo`,
 `start`, `review` and `done` name a Trello list, a Jira status, a Linear state, a ClickUp status,
 or a GitHub label. `next`, `refine` and the moves read and write that same field on each provider
 (Jira: transition to the status; Linear: `stateId`; ClickUp: `status`; GitHub: add the label and
 remove the previous flow label). With no `task-flow.json`, each adapter's own `next` below applies,
-and `refine` reads the same cards `next` would. Tool names are the provider MCP's tools — discover the exact names
-at runtime via ToolSearch; the names below are the expected shape.
+and `refine` reads the same cards `next` would. Find the MCP's real tool names at runtime with ToolSearch; those below are the expected shape.
 
-**Whose card it is (`onlyMembers`).** Each adapter names a **me** call — the account the provider
-token belongs to — and the field that holds a card's members. `/task` calls **me** once per run
+**Whose card it is (`onlyMembers`).** Each adapter names a **me** call (whose token this is) and the field that
+holds a card's members. `/task` calls **me** once per run
 when `task-flow.json` sets `"onlyMembers": "me"`, and compares ids, never display names: a card is
 taken by `next`, `--drain` and `refine` only when its members are exactly that one account. Any
 other card is skipped and listed as skipped (`/task` § *Board flow*).
@@ -121,10 +106,8 @@ other card is skipped and listed as skipped (`/task` § *Board flow*).
 - **env**: `CLICKUP_API_TOKEN` (required) · `CLICKUP_LIST_ID` (for `next`) · `CLICKUP_TEAM_ID` (custom ids only).
 - Written from ClickUp's API reference (2026-11); not yet run against a real workspace — the first real run checks each field name above and corrects this block.
 
----
-
 ## Adding a new provider (Asana, Notion, Azure Boards, …)
-1. Add a `### <id> — <package>` adapter block above with the five sections.
-2. Add a detection + config block to `scripts/detect-mcp.sh` (gate on the repo's own `.env` creds; mirror the trello/jira/linear blocks).
-3. Document the env-var names and verify them against the server's README.
-That's it — `commands/task.md` requires no edit; it reads adapters generically.
+1. A `### <id> — <package>` block above with the same parts.
+2. A detection and config block in `scripts/detect-mcp.sh`, gated on the repo's own `.env` keys like the others; check the key names against the server's README.
+
+`commands/task.md` needs no edit.

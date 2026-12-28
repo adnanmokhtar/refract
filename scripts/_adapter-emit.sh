@@ -516,7 +516,7 @@ emit_codex_agent() {  # $1 = file, $2 = name
 }
 
 # What an OpenCode judge may run. The last match wins, so writing to a file is refused after.
-OPENCODE_READ_SHELL='git diff|git log|git show|git status|git blame|git ls-files|git grep|git rev-parse|git merge-base|rg|grep|ls|cat|head|tail|wc'
+OPENCODE_READ_SHELL='git diff|git log|git show|git status|git blame|git ls-files|git grep|git rev-parse|git merge-base|python3 .claude/scripts/other-readers.py|rg|grep|ls|cat|head|tail|wc'
 
 # One `action<TAB>resource<TAB>effect` line per rule, nothing when the agent names no tools.
 opencode_agent_rules() {

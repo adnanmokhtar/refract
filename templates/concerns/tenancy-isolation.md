@@ -9,9 +9,9 @@ concern: C12
 
 ## Hard rule
 
-Only when the project is multi-tenant; then on every surface. Every read and write carries the tenant, taken from the signed-in context and never from client input. If a query can be written without it, one will be: "developers remember" is the finding.
+Only when the project is multi-tenant; then every read and write on every surface carries the tenant, from the signed-in context and never from client input. If a query can be written without it, one will be: "developers remember" is the finding.
 
-**Report a ratio, not a yes.** `ai/` records isolation as, for example, `partial 117/242`. A review says how many entity files are covered and lists the rest; without the ratio nothing was reviewed.
+**Report a ratio, not a yes**: how many entity files are covered (`partial 117/242`), and the rest by name. Without it nothing was reviewed.
 
 ## What to look for, by surface
 
@@ -38,7 +38,3 @@ Only when the project is multi-tenant; then on every surface. Every read and wri
 - **`browser`**: a tenant id in the URL. Report "the server accepts it", never "scope it on the client"
 - **`mobile`**: cached data survives an account switch
 - **`cli`**: the profile defaults to the last tenant used
-
-## Fixes
-
-Scope in the repository · take the tenant from context · one signing key per tenant · filter projections · report the ratio.

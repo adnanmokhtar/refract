@@ -23,20 +23,15 @@ applies-to: database-track, every-code-writing-task-in-database
 
 # Database Principles
 
-> **Hard rule.** The schema changes only through reviewed migrations, never `synchronize`, `db push` or `create_all` in production. Every list has a `LIMIT`. Every rule the data must keep lives in the database. No network call inside a transaction.
+> **Hard rule.** The schema changes only through reviewed migrations, never `synchronize`, `db push` or `create_all` in production. Every list has a `LIMIT`. Every rule the data must keep lives in the database: a check in code loses the race. No network call inside a transaction.
 
 ## Must
 
-- **Keys:** UUID v7 or 64-bit, never 32-bit. References are real foreign keys, `ON DELETE` stated, with an index that starts with them (Postgres makes none; InnoDB does).
-- **Unique** for every value the code treats as unique, in its scope (tenant, letter case, soft delete). A check in code loses the race.
-- **Types:** instants with a zone (MySQL: `DATETIME(6)`, always UTC); money per `THR-MONEY` (DATA-9); `NOT NULL` by default; CHECK for states and ranges.
-- **Queries:** bound parameters only. Tenant and soft-delete filters on every custom one. Only the columns used. One read for a list, never one per row.
-- **Contended values:** an atomic update, row lock or version check; locks in one order; retry the whole transaction. Every statement uses the transaction's own handle.
+- **Schema:** 64-bit or UUID v7 keys; real foreign keys with `ON DELETE` stated and an index that starts with them (Postgres makes none); unique in its true scope (tenant, letter case, soft delete); `NOT NULL` by default; CHECK for states and ranges; instants with a zone; money per `THR-MONEY` (DATA-9).
+- **Queries:** bound parameters; tenant and soft-delete filters on every custom one; one read for a list, never one per row.
+- **Contended values:** an atomic update, row lock or version check, locks in one order, the whole transaction retried. Every statement uses the transaction's own handle.
 - **Connections:** one bounded pool per process, `pool × instances` under the server's limit; statement, lock and idle-in-transaction timeouts all set. A read that must see a fresh write goes to the primary.
-- **Migrations:** name the lock the engine takes, set a lock timeout, build indexes online, split breaking changes across releases, ship a `down`.
-- **Indexes:** equality columns, then range or sort; each earns its write cost. Never drop one behind a unique rule or foreign key.
-- **Personal data:** a declared retention period and a working erasure path.
-- **Backups:** a restore is tested on a schedule; an untested backup does not exist.
-- **Text search** on a large table: the engine's own index, ranked. Never a leading wildcard.
+- **Migrations:** the engine's lock named, a lock timeout set, indexes built online, breaking changes split across releases, a real `down`.
+- **Personal data** has a declared retention period and an erasure path that works. **A backup counts once a restore was tested.**
 
-Method: the matching `ai/patterns/` file. Syntax: `.claude/references/<engine>.md`. Checked by `/db-audit`, closed by `/db-fix`, graded by `@schema-reviewer`.
+Method: the matching `ai/patterns/` file.

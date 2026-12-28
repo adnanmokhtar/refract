@@ -1,8 +1,7 @@
 # Contract block — what an agent takes, returns and may touch
 
 Every agent (and every orchestrated command) carries one `## Contract` section, near the top, as a
-fenced `yaml` block. It replaces eight verdict vocabularies with one, says where the output goes,
-and makes the tool list checkable: `scripts/lint-agent-contract.sh` reads it.
+fenced `yaml` block, read by `scripts/lint-agent-contract.sh`.
 
 ```yaml
 role: judge                     # judge | proposer | writer
@@ -32,16 +31,14 @@ next:       <who owns the follow-up>
 | `status` | `DONE` · `INCOMPLETE` · `BLOCKED` · `NEEDS_INPUT` · `SPEC_CONFLICT` · `UNREVIEWED(<axis>)` | — |
 | `severity` | `IMPORTANT` · `NIT` · `PRE-EXISTING` | BLOCKER/HIGH→IMPORTANT · LOW/STYLE→NIT |
 
-- **`NEEDS_INPUT`** replaces "ask the user" inside a subagent: a subagent cannot ask, so it returns
-  `NEEDS_INPUT` with the exact question and the options, and the main session asks — or, under
-  the project's `askPolicy`, decides a technical one itself or parks the piece the question holds
-  ([`ask-policy.md`](ask-policy.md) § 3). The agent returns the question either way; what happens
-  to it is the policy's, never the agent's.
+- **`NEEDS_INPUT`**: a subagent cannot ask the user, so it always returns the exact question and the
+  options. The main session asks or, under the project's `askPolicy`, decides a technical one itself or
+  parks the piece it holds ([`ask-policy.md`](ask-policy.md) § 3).
 - **`SPEC_CONFLICT`** is the implementer's abort when a locked acceptance test and the requirement
   disagree — the alternative to bending the test (`acceptance-contract.md`).
-- **`UNREVIEWED(<axis>)`** is what a missing reviewer produces. It is never replaced by the builder
-  reviewing its own work; the caller reports INCOMPLETE.
-- A proposer's verdict is usually omitted — it proposes; the judge grades.
+- **`UNREVIEWED(<axis>)`** is what a missing reviewer produces, never replaced by the builder reviewing
+  its own work; the caller reports INCOMPLETE.
+- A proposer usually omits the verdict.
 
 ## What the lint checks (`scripts/lint-agent-contract.sh`)
 

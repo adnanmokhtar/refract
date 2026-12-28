@@ -1,6 +1,6 @@
 ---
 name: idempotency
-description: "Pattern: Idempotency"
+description: "How a payment, webhook, consumer or saga step stays right when it runs twice: a stable id saved in the effect's own transaction, and client idempotency keys."
 kind: ai-pattern
 pack: distributed-systems
 ---
@@ -9,7 +9,7 @@ pack: distributed-systems
 
 > **Hard rule:** anything a retry can run twice saves a key **in the same transaction as its effect**, and gives the first answer again. A key made by the server on each request, a key saved with no answer, or a list in memory is not this.
 
-**Use it** for payments, orders, webhooks, message consumers, saga steps and their undos. **Not needed** for reads. A `PUT` or `DELETE` leaves the same state when repeated; a second `DELETE` may answer 404.
+**Use it** for payments, orders, webhooks, message consumers, saga steps and their undos. Reads do not need it.
 
 ## Dedup by event id, within the business write
 
@@ -42,11 +42,7 @@ async function onPaymentCaptured(e) {
 
 ## Better: an operation that can be repeated
 
-- Set a value; do not add to it.
-- Insert or update, on a natural unique key.
-- `UPDATE orders SET status = 'paid' WHERE id = $1 AND status = 'pending'`: 0 rows means it was done.
-
-Count replays, and log the key.
+Set a value instead of adding to it; upsert on a natural unique key; `UPDATE orders SET status = 'paid' WHERE id = $1 AND status = 'pending'`, where 0 rows means it was done.
 
 ## Detectors
 
@@ -54,7 +50,7 @@ No reserve, or an unstable id: `messaging-scan` § 2 (`V292`). A reserve not sav
 
 ## Forbidden
 
-- Check if it exists, then create: two copies both pass (the classic race).
+- Check if it exists, then create: two copies both pass.
 - A retry of a write with no key.
 - One key accepted with a different body.
 - Rows kept forever, or removed before a replay can no longer come.

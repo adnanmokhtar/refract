@@ -15,8 +15,7 @@ Break one only for correctness, or where `ai/conventions.md` or an ADR says so, 
 
 **Applies when**: the project has modules or packages.
 
-- Each feature has a module, chosen before you write, listed in `ai/modules.md`. A new `shared/`, `utils/` or `common/` needs an ADR.
-- Reach another module only through its public surface.
+- Each feature has a module, chosen before you write, listed in `ai/modules.md`, reached only through its public surface. A new `shared/`, `utils/` or `common/` needs an ADR.
 
 ## Layered architecture
 

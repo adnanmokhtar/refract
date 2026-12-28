@@ -1,5 +1,5 @@
 ---
-description: "Use when asked to test, check or debug WebSockets, live updates, chat, presence or server-sent events: messages missing, seen by the wrong person, or lost on reconnect or with a second instance. Reads the gateway, then runs real clients against a local or staging server."
+description: "Tests or debugs WebSockets, live updates, chat, presence or server-sent events: messages missing, seen by the wrong person, or lost on reconnect or with a second instance. Runs real clients against a local or staging server."
 allowed-tools: [Read, Write, Grep, Glob, Bash]
 ---
 
@@ -7,17 +7,15 @@ allowed-tools: [Read, Write, Grep, Glob, Bash]
 
 Without a flag, all of it. `--target` is local or staging; a burst or a leak test on production is refused.
 
-## 1. Read first
+## Read first
 
-Read whole: gateway or stream handler, access check, publish service and every caller of it, adapter setup, client connection code, proxy settings, number of instances. Put `.claude/lenses/real-time-review.md` to them and report every fault you see: the tests below do not cover every channel.
+Put `.claude/lenses/real-time-review.md` to the gateway, access check, publish service and every caller of it, adapter setup, client connection code, proxy settings and number of instances. Report every fault you see: the tests below do not cover every channel. Search for a send with no room (`io.emit`, `server.emit`, `broadcast.emit`) and for joins with no access check.
 
-Search for a send with no room (`io.emit`, `server.emit`, `broadcast.emit`), and for joins with no access check.
+## Prepare
 
-## 2. Prepare
+Two users in one tenant with different roles, and one user in another tenant, all test accounts, tokens from the environment and never printed. Cause events through the real action (save an order); a special emit endpoint in the product is itself a finding. Use the client library the product uses: a plain WebSocket client cannot talk to Socket.IO. Write a script only if the repo has none, beside its other test scripts.
 
-Two users in one tenant with different roles, and one user in another tenant, all test accounts, tokens from the environment and never printed. Cause events through the real action (save an order), not a special emit endpoint; such an endpoint in the product is itself a finding. Use the client library the product uses: a plain WebSocket client cannot talk to Socket.IO. Write a script only if the repo has none, beside its other test scripts.
-
-## 3. Run
+## Run
 
 Security first. **If a foreign join succeeds, or a foreign message arrives, stop and report it.**
 
@@ -39,7 +37,7 @@ Security first. **If a foreign join succeeds, or a foreign message arrives, stop
 
 One instance only: start a second on another port. If that is impossible, `--fanout` is INCOMPLETE; through a load balancer you do not know which instance answered.
 
-A message that should **not** come needs a wait: use several times the normal delay, and prove the listener works by sending one that should.
+A message that should **not** come needs a wait: several times the normal delay, and proof that the listener works by sending one that should.
 
 ## Report
 
@@ -51,4 +49,4 @@ Not run: <step> · <why>
 ## What to do next
 ```
 
-Only what you saw. Every fault has its own line, those found by reading too, worst first. A timeout is not a pass.
+Only what you saw. A line per fault, those found by reading too, worst first. A timeout is not a pass.

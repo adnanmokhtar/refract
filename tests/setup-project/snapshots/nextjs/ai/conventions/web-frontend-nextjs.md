@@ -5,68 +5,59 @@ purpose: Stack-specific MUST / MUST-NOT rules for Next.js projects, with project
 imported-by: templates/tracks/web-frontend-nextjs/pack.md (emitted into ai/conventions/web-frontend-nextjs.md).
 ---
 
-# Conventions — Next.js
+# Conventions: Next.js
 
-## App Router (default for Next 13+)
+Read the installed version first: caching, `middleware.ts` and the image props changed between 14, 15 and 16. The project's own habits win.
 
-- **MUST** colocate route-specific code under `app/<route>/{page,layout,loading,error}.tsx` rather than spreading across separate trees.
-  - **Rationale:** Next's routing contract; deviating breaks framework discovery + nested layouts.
-- **MUST** mark client-only files with `"use client"` at the top. Server is the default.
-  - **Rationale:** silent server-rendering of client-only hooks raises confusing errors.
-- **MUST NOT** import server-only utilities (DB clients, secrets) into a `"use client"` file.
-  - **Rationale:** bundles secrets to the browser. The bundler does NOT always catch this.
+## App Router
+
+- **MUST** keep a route's files under `app/<route>/{page,layout,loading,error}.tsx`. `error.tsx` is a client component and does not catch
+  its own `layout.tsx`.
+- **MUST** put `"use client"` as low in the tree as it goes: everything a client file imports becomes client too.
+- **MUST NOT** import a database client, a secret or a server helper into a client file. Put `import "server-only"` in the helper so that
+  the build fails; without it the bundler often says nothing.
+- **MUST** pass only serialisable props across the boundary, and only the fields the client needs: the whole object reaches the browser.
 
 ## Pages Router (when present)
 
-- **MUST** keep `_app.tsx` and `_document.tsx` minimal — they run on every page.
-- **MUST** use `getServerSideProps` only when data MUST be per-request; prefer `getStaticProps` + `revalidate` otherwise.
+- **MUST** keep `_app.tsx` and `_document.tsx` minimal.
+- **MUST** prefer `getStaticProps` with `revalidate`; `getServerSideProps` only for what is per request.
 
-## Server Actions (App Router)
+## Server Actions
 
-- **MUST** mark Server Actions with `"use server"` at the top of the function body or file.
-- **MUST** validate input at the action boundary (Zod or equivalent) — actions are a public RPC surface.
-- **MUST NOT** trust `formData` directly without parsing.
+- **MUST** check the session, the permission and the input inside every action: it is a public POST endpoint, whoever renders the form.
+- **MUST** revalidate what the action changed (`revalidatePath`, or the tag).
+- **MUST NOT** log raw `FormData`.
 
-## Data fetching
+## Data and cache
 
-- **MUST** use Next's `fetch()` with explicit `cache:` and `next.revalidate` settings — defaults change between Next versions.
-  - **Rationale:** Next 14 default was force-cache; Next 15 default is no-store. Implicit reliance on defaults breaks on upgrade.
-- **MUST** prefer parallel fetches via `Promise.all` over sequential `await` of independent calls.
-  - **Rationale:** the most common LLM-authored Next perf failure.
+- **MUST** state the cache of every `fetch()` (`cache:` or `next.revalidate`). Next 14 cached by default, 15 and later do not.
+- **MUST** start independent reads together (`Promise.all`); stream the slow ones behind `Suspense`.
+- **MUST NOT** put per-user data in a shared cache. `cache()` from React lasts one render; Next's own cache crosses requests:
+  `unstable_cache` up to 15, `'use cache'` with `cacheTag` in 16, where `revalidateTag` takes a second argument.
 
-## Styling
+## Access
 
-- **MUST** use one styling system per project — pick CSS Modules, Tailwind, styled-components, or vanilla-extract; do not mix.
-- **MUST NOT** import global styles outside `app/layout.tsx` (App Router) or `_app.tsx` (Pages Router).
+- **MUST** check access beside the data, in the page, action or route handler that reads it.
+  - **Trap:** `middleware.ts` (`proxy.ts` from 16) is for redirects, not the only gate: a matcher misses paths. A layout does not run
+    again on client navigation.
 
-## Components
+## Images, styles, components
 
-- **MUST** colocate a component's stylesheet, test, and types in the same directory.
-- **MUST** prefix client components with descriptive names (e.g., `UserMenuClient.tsx` when there's a server counterpart).
-- **MUST NOT** export React Server Components from the same file as client components — separate files.
+- **MUST** use `next/image`, with `width` and `height` or `fill` in a positioned parent plus `sizes`. A static import gives the size.
+- **MUST** mark the largest image above the fold, and only it: `priority`, renamed `preload` in 16.
+- **MUST** keep one styling system; global styles load from `app/layout.tsx` or `_app.tsx`.
 
-## Images + assets
+## Environment
 
-- **MUST** use `next/image` for any image larger than ~100KB.
-  - **Rationale:** unoptimized `<img>` shifts layout (CLS) and ships full-resolution to small viewports.
-- **MUST NOT** import images from `public/` via JS — reference by path string in `<Image src="/foo.png">`.
-
-## Routing
-
-- **MUST** define dynamic segments with `[param]` for required, `[[...param]]` for optional catch-all.
-- **MUST** put auth gates in middleware (`middleware.ts`), not in every page.
+- **MUST** validate variables at boot. `NEXT_PUBLIC_` values are public and fixed at build time: one image promoted from staging to
+  production keeps staging's.
 
 ## Testing
 
-- **MUST** use Playwright or Cypress for end-to-end; Jest or Vitest for unit; React Testing Library for components.
-- **MUST NOT** test Server Components by mounting them in jsdom — they render server-only. Use Playwright instead.
-
-## Environment variables
-
-- **MUST** prefix browser-exposed envs with `NEXT_PUBLIC_`. Anything else stays server-only.
-- **MUST** validate envs at boot (e.g., `t3-env`); silent missing-env failures cost hours.
+- **MUST** test an async Server Component in a browser runner (Playwright, Cypress): jsdom cannot render it.
 
 ## Project-specific anchors
 
-(Phase 4.6 will populate this with the project's actual styling system, env validator, route conventions, and ESLint config.)
+(Phase 4.6 writes the project's styling system, env validator, route habits and ESLint config here.)
 <!-- setup-project:managed end -->

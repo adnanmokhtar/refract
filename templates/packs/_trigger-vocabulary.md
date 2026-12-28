@@ -1,25 +1,9 @@
 # Trigger vocabulary (authoritative)
 
-Every `_topics.md` declares `triggers:` — a boolean expression over signals the Phase 2 orchestrator (`extract-codebase-overview`) records in `.claude/_extracted-codebase.md`. This file is the **single canonical list** of valid trigger names. Topic specs MUST use names from here; pack maintainers add new ones by editing this file + the orchestrator's Step 1-12.
+Every `_topics.md` declares `triggers:`, a boolean expression over names from this list, and only from it. Operators: `AND`, `OR`, `NOT`; several keys join with AND.
 
-Boolean ops in topic specs: `AND`, `OR`, `NOT`. Default join across multiple keys = AND. List operands: `signal_confirmed_any`, `signal_confirmed_all`.
-
-**Where the `*_detected` answers come from.** `scripts/detect-signals.sh` computes every
-`*_detected` name in this file from the repository on disk and writes them to
-`<target>/.claude/_detected-signals.md` (a markdown table plus a `name=yes|no` machine block).
-`run-preflight.sh` runs it at STEP 0.4, so the answers exist before any pack decision is made.
-
-> **Why this is written down.** Measured 2026-08-23: **29 of the 32 `*_detected` triggers below
-> had no producer anywhere in the repo**, so every topic gated on one of them could never fire,
-> on any project — and `scripts/lint-setup-contracts.sh` Rule 4, the ratchet for exactly that,
-> had all 29 recorded in its baseline, so nothing turned red. The two that *had* been fixed
-> lived only in `templates/appendices.md`, a Tier-3 COLD doc no script executes: correct, and
-> unreachable. **Adding a name here without an extractor in `scripts/detect-signals.sh` puts it
-> straight back into that state** — Rule 4 fails the build if you do, and
-> `scripts/test-detect-signals.sh § 1` checks the two lists against each other in both
-> directions.
-
----
+`scripts/detect-signals.sh` computes every `*_detected` name from the files on disk into `<target>/.claude/_detected-signals.md`, before any pack is chosen; `extract-codebase-overview` records the rest in
+`.claude/_extracted-codebase.md`. **A name with no extractor can never fire**: `lint-setup-contracts.sh` Rule 4 and `test-detect-signals.sh` § 1 fail one.
 
 ## Always-applies
 
@@ -69,12 +53,7 @@ Boolean ops in topic specs: `AND`, `OR`, `NOT`. Default join across multiple key
 Valid signal names (a folder `~/.claude/templates/domains/<name>/`, or a reserved key of `domains/_registry.md`):
 `ai`, `webhook`, `multi-tenant`, `payment`, `real-time`, `event-sourced`, `file-upload`, `search`, `feature-flags`, `notifications`, `background-jobs`, `compliance`, `workflow-orchestration`, `data-pipeline`, `analytics`, `reporting`.
 
-> This list names the signals a topic spec may currently gate on — it is a subset of
-> `templates/domains/_registry.md`, not a mirror of it. A domain folder exists for every key here,
-> but the reverse does not hold: a domain is only usable as a trigger once Appendix A
-> (`templates/appendices.md` § Appendix A) emits a detection result for it and the Phase 2
-> orchestrator's Step 9 records it. Adding a key here without that detection step produces a
-> trigger no extractor emits — dead code, per the hard rules below.
+A subset of `templates/domains/_registry.md`: a domain works as a trigger only once detection emits it.
 
 ## Observability
 
@@ -113,7 +92,7 @@ Valid signal names (a folder `~/.claude/templates/domains/<name>/`, or a reserve
 
 ## AI / LLM
 
-- `llm_usage_detected` — the product calls a large language model. Any of three lanes, the same ones `llm-sites.py` (ai-engineering) inventories, every one word-bounded so `cohere` inside "coherence" never fires it: (1) a provider SDK, an LLM framework or the MCP SDK declared in a manifest (`openai`, `@anthropic-ai/sdk` / `anthropic`, `ai` / `@ai-sdk/*`, `langchain` / `@langchain/*` / `langgraph`, `llamaindex` / `llama-index`, `@google/genai`, `mistralai`, `cohere-ai`, `ollama`, `litellm`, `@modelcontextprotocol/sdk` / `mcp`, `@openai/agents`, the Bedrock runtime client); (2) a provider import in source; (3) a source file with an LLM wire shape and no SDK at all — an endpoint path (`/chat/completions`, `/v1/responses`, `:generateContent`; `/v1/messages` only beside `max_tokens` or `anthropic-version`, so an SMS client is not a match) or an LLM-only body key (`max_tokens`, `max_completion_tokens`, `tool_choice`, `response_format`, `stream_options`) beside a `role: 'system' | 'developer' | 'tool' | 'assistant'` literal. Tests, fixtures and mocks are excluded. Loads the `ai-engineering` pack (`detect-tracks.sh` applies the same lanes) and gates `llm-trust-scan` and `@llm-security-reviewer`.
+- `llm_usage_detected` — the product calls a large language model. Any of three lanes, the same ones `llm-sites.py` (ai-engineering) inventories: (1) a provider SDK, an LLM framework or the MCP SDK declared in a manifest (`openai`, `@anthropic-ai/sdk` / `anthropic`, `ai` / `@ai-sdk/*`, `langchain` / `@langchain/*` / `langgraph`, `llamaindex` / `llama-index`, `@google/genai`, `mistralai`, `cohere-ai`, `ollama`, `litellm`, `@modelcontextprotocol/sdk` / `mcp`, `@openai/agents`, the Bedrock runtime client); (2) a provider import in source; (3) a source file with an LLM wire shape and no SDK at all — an endpoint path (`/chat/completions`, `/v1/responses`, `:generateContent`; `/v1/messages` only beside `max_tokens` or `anthropic-version`, so an SMS client is not a match) or an LLM-only body key (`max_tokens`, `max_completion_tokens`, `tool_choice`, `response_format`, `stream_options`) beside a `role: 'system' | 'developer' | 'tool' | 'assistant'` literal. Tests, fixtures and mocks are excluded. Loads the `ai-engineering` pack (`detect-tracks.sh` applies the same lanes) and gates `llm-trust-scan` and `@llm-security-reviewer`.
 
 ## Spend
 
@@ -146,18 +125,14 @@ Valid signal names (a folder `~/.claude/templates/domains/<name>/`, or a reserve
 
 - `codebase_age_above_2y` — first commit older than 2 years (proxy for legacy concerns).
 
----
-
 ## How to add a new trigger
 
-1. Add the name + one-line description here, in the right section.
-2. Implement detection in `extract-codebase-overview` — usually a new line in the relevant Step (1-12). Persist the result as a key in `.claude/_extracted-codebase.md`.
-3. Reference the trigger from at least one topic spec — otherwise it has no consumer.
-4. Avoid synonyms — search this file before inventing a name.
+1. Search this file for the same idea under another name.
+2. The name and one line here; its extractor in `scripts/detect-signals.sh` (`*_detected`) or in a step of `extract-codebase-overview`.
+3. At least one topic that uses it.
 
 ## Hard rules
 
 - **Triggers are case-sensitive snake_case.**
-- **Triggers MUST evaluate deterministically** from `_extracted-codebase.md` — no LLM judgment in the gate.
-- **An unrecognized trigger name = error**, not a silent skip. The pack-loader Phase 4.0 fails fast with "unknown trigger: X (not in _trigger-vocabulary.md)."
-- **A new trigger needs a Step in the orchestrator that emits it.** A trigger no extractor produces is dead code.
+- **Triggers MUST evaluate deterministically** from the two files above: no LLM judgment in the gate.
+- **An unrecognized trigger name = error**, not a silent skip: Phase 4.0 stops with "unknown trigger: X (not in _trigger-vocabulary.md)."

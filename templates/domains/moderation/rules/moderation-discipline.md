@@ -13,37 +13,12 @@ description: Content moderation & trust-safety discipline
 kind: rule
 ---
 
-# Content moderation and trust and safety
+# Content moderation
 
-> **Hard rule.** Nothing a user posts reaches other users before it is scanned, and an edit is scanned again. Known illegal content is kept as evidence, blocked and reported, never just deleted. Every action has a named actor, a reason and a way to appeal. The reported person never learns who reported them.
+- **Only the author sees content until a verdict**: feed, search, notifications, previews and the direct media URL included. A scanner error holds it.
+- **Every edit is scanned again**, and a verdict applies only to the version it judged.
+- **Media is matched against known-illegal hashes**, which no "safe" score overrides. A match is blocked, kept as evidence and reported, never just deleted. What must be reported, and how long kept, is counsel's answer in writing.
+- Every action, automatic too, has actor or rule version, reason, record, and an appeal someone else decides.
+- Reports open a review, never remove by count. The target never learns who reported.
 
-Which content must be reported, to whom and how long it is kept is law, and differs by country: get it in writing from counsel. In the US, apparent child sexual abuse material goes to NCMEC and is preserved for a year. Scanning private messages has its own limits, in the EU above all.
-
-## Must
-
-- **Let the verdict decide who sees it.** Until then only the author does: feed, search, notifications, previews and the direct media URL included.
-- **Run both a classifier and a match against known-illegal hashes on media.** A "safe" score never overrides a match.
-- **Give a match, or a high-confidence child-abuse score without one, its own path**: block, lock the account, store evidence write-once with narrow access, report, audit. It never enters the normal review queue, and the user is told nothing that reveals the report.
-- **Send the uncertain band to people**, with a deadline. No permanent ban by score alone.
-- **When the scanner fails, hold the content.** An outage must not become an open door.
-- **Scan again on every edit, and apply a verdict only to the version it judged.** A verdict that arrives after an edit belongs to the old text.
-- **Record actor or rule version, reason and evidence in the same transaction as the action.** An unexplained ban cannot be defended.
-- **Offer an appeal for every action, automatic ones too, decided by someone else.** A reversal restores the content and is recorded.
-- **Limit reports per reporter, count one per reporter and target, and let a high count ask for review, never remove.** Otherwise a group can take anyone down.
-- **Build the target's view from a list of allowed fields**, without reporter id, name, free text or exact time: the wording alone can give the reporter away.
-- **Limit moderators to their area, under personal accounts.** Log what they look at, not only what they do.
-
-## Must not
-
-- Copy illegal material into logs, tickets, chat, test data or an AI tool.
-- Reveal a shadow ban through counts, errors, response shape or a second account's view.
-- Let the media of removed content live on at the CDN.
-- Let the original moderator decide the appeal.
-
-## Should
-
-- Store policy, model and hash-list versions with each verdict; match old media again when the list grows.
-- Blur and mute by default in review tools, and limit time on the worst queues.
-- Alert on matches, scanner errors, queue age and report bursts on one target.
-
-Example: `ai/patterns/moderation-pipeline.md`. Check: `/audit-moderation`.
+How: `ai/patterns/moderation-pipeline.md`. Check: `/audit-moderation`.

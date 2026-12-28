@@ -1,66 +1,34 @@
 ---
 name: unit-economics
+description: 'What one customer, order or request costs, as a tree from the business unit down to what is billed, with each branch labelled and the error stated. For pricing, plan limits or a budget.'
 kind: example
 pack: finops
 ---
+<!-- generated-from: templates/packs/finops/ai-patterns/unit-economics.md
+     Do not hand-edit: edit the source, then validate-pack-consistency.sh --recopy-apply. -->
 
 # Pattern: Unit Economics
 
-> **Hard rule:** Cost is a driver tree from a business unit down to billed dimensions, never a single total. Every branch is labelled `measured`, `ALLOCATED (basis: <proxy>)`, or `NOT DERIVABLE — <instrumentation>`. The tree reconciles to the bill. Unallocated spend is the error bar.
+> **Hard rule:** Cost is a tree from one business unit down to what is billed, never one total. Every branch is `measured`, `ALLOCATED (basis: <named proxy>)` or `NOT DERIVABLE: <what would provide it>`. The tree adds up to the bill, and the share with no owner is shown as its error bar.
 
-**Halt conditions / mandatory cites**
-- Target scale or the unit's denominator undeclared — every figure is scale × price.
-- Shared-cost allocation basis undeclared — it changes every per-unit number materially and is a business decision.
-- Cost/usage export unavailable at row level — console summaries cannot be filtered to a branch.
-- Any figure presented without one of the three labels is a hand-wave — reject it.
+Not when the bill is smaller than the work of modelling it. Fixed-price capacity has no cost per extra unit: model shares of the pool and say so.
 
 ## The tree
 
 ```
-cost per <unit>
-├── <branch> = <usage per unit> × <unit price>   [measured]
-├── shared   = <pool> × <declared basis>          [ALLOCATED (basis: request share)]
-└── <branch> = —                                  [NOT DERIVABLE — needs per-tenant token metric]
+cost per <order>
+├── api compute  = vCPU-s per order × price           measured
+├── messages     = 1.4 per order × price per message  measured
+├── shared       = cluster × share of requests        ALLOCATED (basis: request share)
+└── search       = ?                                  NOT DERIVABLE: needs queries per customer
 ```
 
-The branch shares say which branch is 40% of the cost and which is 0.5% — that is how review and optimisation effort get aimed. A single total tells nobody what to do.
+A branch measured on another axis than what is billed ranks the options backwards. The largest branch says where to work; one of half a percent says where not to.
 
-Each branch names its billed dimension: requests, vCPU-seconds, GB-months, GB transferred, per-object operations, capacity-hours, tokens.
+- **The count is half the model.** "Per user" is three numbers: registered, active, paying. Write a sentence and a query, and compare with a second source. A new rule for "active" moves the cost while nothing real changed.
+- **The error bar.** With 30 % of the bill unowned, `$0.043` is a range. Measure ownership first (`spend-allocation.md`).
+- **It adds up.** Branches + unallocated = the bill, per currency, every time.
+- **Margin.** Revenue per unit − cost per unit. $12 a customer is an emergency on a $9 plan and noise on a $400 one. An average hides the few customers who lose money.
+- **When it moves:** rate (new price, a purchase question), usage (more of it, engineering), mix (a dearer resource for the same need, usually an accident). A cost that moved while use did not: check tags before believing it.
 
-## The denominator is half the model
-
-"Per user" is at least three denominators — registered, monthly active, paying. Pin it as a sentence *and* a query: what is counted, from where, over which period, with which filters. Cross-check against a second source; a material disagreement is itself the finding.
-
-Denominator drift is the quiet killer: the count definition changes, the unit cost moves, nothing real happened.
-
-## The three labels and the error bar
-
-There is no fourth label. An unlabelled number is an estimate wearing a measurement's clothes.
-
-The unallocated share of spend bounds the model: `$0.043` from a bill that is 30% unallocated should be read as a range. Run the attribution audit first.
-
-## Reconciliation and margin
-
-Attributed branches + unallocated = total spend, every time. A tree that does not reconcile is absorbing an error silently.
-
-Pair cost per unit with revenue per unit. `$12` per tenant is a pricing emergency on a `$9` plan and noise on a `$400` one. Segment it — an average hides the tenants a fair-use policy exists for.
-
-## Change decomposition
-
-Split every move three ways before explaining it: **rate** (same usage, different price), **usage** (more of the same), **mix** (same usage, differently-priced resource). Different owners.
-
-## Detectors
-
-Read from the user's export by `unit-cost-probe` (UE-2) and `/cost-model` through `bill-lane.py`; `NOT-RUN (no billing export)` without one.
-
-- A cost-per-unit figure quoted with no denominator definition.
-- Branches that sum to less than the bill, unmentioned — V589's reconciliation (`bill-lane.py`).
-- A branch carrying an unlabelled number.
-- A unit cost that moved with no usage change — check tagging first.
-- A model with no revenue side.
-- An average per-tenant cost with no segmentation on a long-tailed system.
-
-## Related
-
-- `ai/patterns/spend-allocation.md`, `ai/patterns/commitment-strategy.md`, `ai/patterns/cost-anomaly-detection.md`
-- `@cost-architect`, `@finops-analyst`, `unit-cost-probe`, `/cost-model`
+Read from the export by `unit-cost-probe` (UE-2) and `/cost-model`.

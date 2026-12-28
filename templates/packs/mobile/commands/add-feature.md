@@ -1,11 +1,11 @@
 ---
-description: Mobile lane preset of the delivery /add-feature — hands it the ask with --lane=mobile. Installed as /add-feature.mobile beside it.
+description: "Mobile lane preset of the delivery /add-feature: hands it the ask with --lane=mobile, for a screen, navigation or an offline flow. Installed as /add-feature.mobile beside it."
 allowed-tools: [Read, Grep, Glob, Skill]
 ---
 
 # /add-feature.mobile <description | specs/<file> | Spec-ID> [flags]
 
-Use it when the ask is a screen, navigation or an offline flow and you want the lane chosen. Call this through the Skill tool and do nothing else:
+For a screen, navigation or an offline flow when you want the lane chosen. Call this through the Skill tool and do nothing else:
 
 ```text
 /add-feature --lane=mobile <the ask, verbatim, with every flag the user passed>

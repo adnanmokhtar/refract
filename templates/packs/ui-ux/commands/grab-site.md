@@ -1,5 +1,5 @@
 ---
-description: "Use when asked to copy or mirror a live website so it looks like the original: downloads the real HTML, CSS, images and fonts, one page per template, into a folder that opens offline. Not for a design system without the brand (/clone-design), a look invented from goals (/art-direct), or a working shop: scripts do not run in the copy."
+description: "Mirrors a live website so it looks like the original: its real HTML, CSS, images and fonts, one page per template, in a folder that opens offline. Not for its design system without the brand (/clone-design), or a working shop: scripts do not run."
 kind: command
 pack: ui-ux
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
@@ -11,7 +11,7 @@ Mirrors the real site into plain files. Needs only `python3`; no project. Full m
 
 **Say this before the first run:**
 - One page per **template** (home, collection, product, cart, page, article), not every address.
-- Nothing that needs JavaScript works: sliders, cart, search. A site drawn wholly in the browser gives only its empty shell.
+- Nothing that needs JavaScript works. A site drawn wholly in the browser gives only its empty shell.
 - It carries the owner's content. Put in your own logo, products and text before any public use. Passing it off as theirs is out of scope.
 
 **Arguments:** `--pages=/a,/b` (the first is `index`) · `--max-assets=<N>` (800; styles and fonts come before images) · `--delay=<seconds>` (1.0 per host; a longer `Crawl-delay` wins; lower it only on your own site) · `--plan` (page and file list only; [`plan-flag.md`](../../../snippets/plan-flag.md)). The output folder defaults to the host's name.
@@ -23,8 +23,6 @@ Write the script below once to `.claude/scripts/grab-site.py`, unchanged, then:
 ```bash
 python3 .claude/scripts/grab-site.py <url> [out-dir] [--pages=...] [--max-assets=N] [--delay=SECONDS]
 ```
-
-It obeys `robots.txt`, waits between requests, names itself honestly, and stops on a wall.
 
 <details><summary>Bundled script — write verbatim to <code>.claude/scripts/grab-site.py</code></summary>
 
@@ -243,14 +241,10 @@ print("  limits: JS interactions not live (visual copy) · carries source conten
 
 ## Read what it prints
 
-| Line | Meaning |
-|---|---|
-| `CAPTURE FAILED` | refused, missing, a bot wall or an empty shell. The owner said no to automated clients: stop. Use a page you saved in your own browser, ask the owner, or `/clone-design` on a screenshot |
-| `localized: css=N img-refs=N img-assets=N` | `css=0` or no images: the copy is not done, and you say so |
-| `residual-remote-refs=N` | still loaded from the site. High: do not say "opens offline" |
-| `page fail <name>` | that template is missing |
-| `robots: N skipped` | those files stay remote |
-| `WARN: --max-assets` | partial: raise it or narrow `--pages` |
+- `CAPTURE FAILED`: refused, missing, a bot wall or an empty shell. The owner said no to automated clients: stop. Use a page you saved in your own browser, ask the owner, or `/clone-design` on a screenshot.
+- `localized:` with `css=0` or no images: the copy is not done, and you say so.
+- A high `residual-remote-refs`: do not say "opens offline". `robots: N skipped`: those files stay remote.
+- `page fail <name>`: that template is missing. `WARN: --max-assets`: partial; raise it or narrow `--pages`.
 
 **Never** use a browser's name as the client, solve a challenge, retry against a wall, or fetch what `robots.txt` forbids.
 

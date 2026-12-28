@@ -1,6 +1,6 @@
 # Align pack: topic specs (AUTHOR mode)
 
-Schema: see `~/.claude/templates/packs/backend/_topics.md`. Names and paths are roles; the values come from `.claude/_extracted-codebase.md` and `.claude/_extracted-idioms.md`. The inventory falls back `_extracted-idioms.md` → `codebase-profile.md` → `ai/conventions.md`; a missing file is never a halt.
+Schema: `~/.claude/templates/packs/backend/_topics.md`. Names and paths are roles; the values come from `.claude/_extracted-codebase.md` and `.claude/_extracted-idioms.md`. The inventory falls back `_extracted-idioms.md` → `codebase-profile.md` → `ai/conventions.md`; a missing file is never a halt.
 
 ```yaml
 # PATTERNS (ai/patterns/<name>.md)

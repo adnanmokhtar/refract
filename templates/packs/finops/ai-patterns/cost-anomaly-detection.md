@@ -1,6 +1,6 @@
 ---
 name: cost-anomaly-detection
-description: 'Pattern: Cost Anomaly Detection (declared baseline, per-dimension seasonal detectors, rate-of-change, suppression with expiry)'
+description: 'How to set a cost alert that fires early and is read: per service, on level and slope, with a derived limit and a live reader. For after a surprise nobody caught, or a new account.'
 kind: ai-pattern
 pack: finops
 ---
@@ -9,14 +9,9 @@ pack: finops
 
 > **Hard rule:** An alert needs a stated expectation. Watch each service, not only the total; the slope as well as the level; like weekdays with like. Every alert has a derived limit, a named reader, an action, and proof that it can fire.
 
-**Use it** once a unit cost or a baseline is declared, after a surprise nobody caught, with each new account or environment. **Not** where spend is too small to tell a change from noise: say so.
+Not where spend is too small to tell a change from noise: say so. Monthly figures cannot detect anything; use daily.
 
-**Settle first:** the expectation (`/cost-model`) · who reads the alert · daily figures; monthly ones cannot detect anything.
-
-## What to watch
-
-- **Per service and usage type**, account, team, region. One service triples while another falls, and the total looks calm. Pick the groups that carry real money.
-- **Level:** today against the same weekday over the last weeks. Catches a jump.
+- **Per service and usage type**, account, team, region: one service triples while another falls, and the total looks calm.
 - **Slope:** 4 % a week, no day stands out, double in a quarter. Most cost trouble looks like this, and almost nobody alerts on it.
 - **Season:** with no weekday shape it fires every Monday until someone mutes it.
 
@@ -48,15 +43,6 @@ resource "aws_ce_anomaly_subscription" "owner" {
 
 **Known events** (a backfill, a load test, a launch) are marked with an end date. Never widen the limit for them. A silence with no end is a deleted alert.
 
-**Prove it.** Replay a month with a known jump: would it have fired, and how much earlier than the person who noticed? That lead time is its worth. Every real triage ends by keeping or improving the alert.
+**Prove it.** Replay a month with a known jump: would it have fired, and how much earlier than the person who noticed? Every real triage ends by keeping or improving the alert.
 
-## What to look for
-
-Setup: `guardrail-scan` §1 to §4 and §7. Cause of a jump: `spend-anomaly-triage` (UE-4).
-
-- a budget with no expected cost behind it, or a limit with no derivation
-- only the total is watched (§4); no slope anywhere; no weekday shape
-- the reader is a shared inbox or a topic with no subscription (§3)
-- a silence with no end, or older than its event (§7)
-- never shown to fire
-- a triage that changed no alert
+Setup checked by `guardrail-scan` §1 to §4 and §7; the cause of a jump by `spend-anomaly-triage` (UE-4).

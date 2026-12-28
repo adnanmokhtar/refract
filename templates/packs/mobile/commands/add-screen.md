@@ -1,5 +1,5 @@
 ---
-description: "Use to add ONE mobile screen to an existing flow, tab or modal stack: route, screen, state, links, texts, accessibility and tests, copied from the closest sibling screen. Not for two or more screens (/add-feature) or changing an existing screen."
+description: "Adds ONE mobile screen to an existing flow, tab or modal stack, copied from the closest sibling: route, state, links, texts, accessibility and tests. Not for two or more screens (/add-feature) or changing a screen that exists."
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ---
 
@@ -9,17 +9,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 The procedure is the delivery pack's `lane-mobile` skill (`.claude/skills/lane-mobile/SKILL.md`), run unchanged: prior-art gate, sibling-shape halt, new-dependency gate, standards gate, reviewers, `UNREVIEWED(<axis>)` means INCOMPLETE. This page holds only what a single screen adds. No such skill installed: stop and say `Missing: the delivery pack — run /setup-project --refresh`.
 
-**The closest sibling screen is the truth.** Name its path. None in this stack: ask for the model screen when the project's `askPolicy` says `technical: ask`; otherwise follow the platform's documented conventions and list the shape in the report ([`ask-policy.md`](../../../snippets/ask-policy.md) § 3).
-
-### Copy from the sibling
-
-Any difference is `drifted` ([`sibling-shape-halt.md`](../../../snippets/sibling-shape-halt.md)):
-
-- folder and file names; the screen's outer container; how the route is declared and typed
-- where state lives; the query keys; how errors are shown
-- loading, error, empty and content, all four
-- text keys `<module>.<screen>.<key>`
-- native parts: purpose texts, manifest entries, link registration, push route
+**The closest sibling screen is the truth.** Name its path; any difference is `drifted` ([`sibling-shape-halt.md`](../../../snippets/sibling-shape-halt.md)). What gets forgotten: the screen's outer container, the query keys, all four of loading, error, empty and content, the text keys `<module>.<screen>.<key>`, and the native parts (purpose texts, manifest entries, link registration, push route). None in this stack: ask for the model screen when the project's `askPolicy` says `technical: ask`; otherwise follow the platform's documented conventions and list the shape in the report ([`ask-policy.md`](../../../snippets/ask-policy.md) § 3).
 
 ### How careful
 
@@ -45,11 +35,7 @@ Tests        | layer | file |
 Open         <question, what settles it>
 ```
 
-Targets: 44 × 44 pt on Apple, 48 × 48 dp on Android.
-
-### Also read
-
-The navigator file. `native-storage.md` when it stores, `offline-sync.md` when it writes, `permissions.md` when it asks, `deep-linking.md` when a link or push can open it (all in `ai/patterns/`).
+Read in `ai/patterns/`: `native-storage.md` when it stores, `offline-sync.md` when it writes, `permissions.md` when it asks, `deep-linking.md` when a link or push can open it.
 
 ### Link registration
 
@@ -60,7 +46,7 @@ Register the route in the link configuration **and** the native project, even wh
 - Open it from its parent, go back: the state is kept.
 - Open it by link with the app closed and open: `xcrun simctl openurl booted "<scheme>://<path>"`, `adb shell am start -W -a android.intent.action.VIEW -d "<url>"`.
 - It holds typed text: kill the app and reopen (`device-harness` § 7).
-- The largest font, dark theme, right to left.
+- The largest font, dark theme, right to left. Targets: 44 × 44 pt on Apple, 48 × 48 dp on Android.
 
 ### Output format
 

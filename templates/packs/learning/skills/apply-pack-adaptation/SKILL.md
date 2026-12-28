@@ -1,6 +1,6 @@
 ---
 name: apply-pack-adaptation
-description: Use in /setup-project Phase 4.6, 4.6-DEEP, 4.7-DEEP and 4.8-DEEP to fit pack-added files to this project. Reads each file and the extraction, records one decision per file that needs work (anchor, redirect, delete, deepen, re-translate), writes only between markers with a hash check and rollback, and logs every row for Phase 5.3.
+description: "Fits files a pack installed to this project: reads each, takes one logged decision (add a project block, point to the project's page, delete, deepen), writes only between markers with a hash check. For /setup-project Phases 4.6 to 4.8."
 kind: skill
 pack: learning
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
@@ -8,15 +8,10 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 
 # apply-pack-adaptation
 
-Project facts live once, in `ai/conventions.md`, the cheatsheet and `.claude/codebase-profile.md`; `apply-anchors.sh` gives a block to each file whose subject is in this code. By hand, take only the files Rule 7 names (`templates/rule-7-phase-4-6-file-adaptation.md`, step 2): a `<TBD: …>` left, advice this project contradicts or that failed here, a fuller file of the project's own, no use here. For each: STUDY it, DECIDE one row, ACT, log it. The rest stay as shipped.
-
-## Mechanical halt
+Project facts live once, in `ai/conventions.md`, the cheatsheet, `.claude/codebase-profile.md` and the `.claude/skills/<field>-facts/SKILL.md` pages (`extract-field-facts`); a block points there and never copies them. `apply-anchors.sh` gives a block to each file whose subject is in this code. By hand, take only the files Rule 7 names (`templates/rule-7-phase-4-6-file-adaptation.md`, step 2): a `<TBD: …>` left, advice this project contradicts or that failed here, a fuller file of the project's own, no use here. For each: STUDY it, DECIDE one row, ACT, log it. The rest stay as shipped.
 
 - Every name and path written into a block is found in the extraction: `_extracted-codebase.md` or `_extracted-idioms.md` in round one, `_refine-extract.md` in round two. One that is not came from another project or was made up: study the file again, and if it is still there, stop the run and list it (Phase 5.3.5 checks the same).
-- No `etc.`, `...`, "appears to", "roughly", `the project's <X>`, "your service layer". Rewrite with citations.
-- No signal for a topic: `<NOT-DETECTED: <reason>>`, never an invented one.
-
-## Modes
+- No `etc.`, "roughly", `the project's <X>`, "your service layer". No signal for a topic: `<NOT-DETECTED: <reason>>`, never an invented one.
 
 | Mode | Phase | Works on | Read next |
 |---|---|---|---|
@@ -31,10 +26,7 @@ Project facts live once, in `ai/conventions.md`, the cheatsheet and `.claude/cod
 
 ## 1. STUDY
 
-Read the whole file. What is it about? Then look for that topic in:
-- the extraction: base classes, paths, signals;
-- `ai/failures/_index.md`: was the pack's advice tried here, and did it fail?
-- `ai/patterns/*.md` and `.claude/rules/*.md`: does the project already have a fuller file of its own?
+Look for the file's topic in the extraction; in `ai/failures/_index.md` (was the pack's advice tried here, and did it fail?); in `ai/patterns/*.md` and `.claude/rules/*.md` (does the project already have a fuller file of its own?).
 
 ## 2. DECIDE (round one): exactly one
 
@@ -50,8 +42,6 @@ Read the whole file. What is it about? Then look for that topic in:
 > The generic content below is background only.
 ```
 
-How long the block is depends on the mode:
-
 | Mode | Lines | Built from |
 |---|---|---|
 | CREATE | 5 to 10 | the prompt and the planned structure; unknowns are `_TBD: fill in when code exists_` |
@@ -63,18 +53,11 @@ How long the block is depends on the mode:
 
 Block shapes: **`references/anchor-block-shapes.md`**. The markers sit at column 0, outside a code fence. The body under the block does not change.
 
-**Weak or partial extraction are two different things:**
-- `[EXTRACTION-WEAK]`: there is no signal. Write 5 to 10 lines from what is known (stack, paths, file naming) and put `[EXTRACTION-WEAK]` in the block. Two known facts beat a `<TODO>`.
+- `[EXTRACTION-WEAK]`: there is no signal. Write 5 to 10 lines from what is known (stack, paths, file naming) and put `[EXTRACTION-WEAK]` in the block.
 - `[SAMPLED: <seen>/<present> <unit>]`: there is signal, from part of the code. Write the block at full length. A line that speaks for more than the files read is written `[inferred: <basis>; sampled <seen>/<present> <unit>]`, never as found. A line about the cited file itself stays found.
-
-### `<TBD: …>` placeholders
-Replace each from the extraction: routes and file naming from `_extracted-codebase.md`; tab, form, store and hook names from `_extracted-idioms.md`; backend wording from `codebase-profile.md`. No signal: leave the placeholder and log `<NOT-DETECTED: …>`. The list of names: `templates/rule-7-phase-4-6-file-adaptation.md`.
-
-### Special case — engineering-principles.md
-Its sections each have an **Applies when** line. Check it against § Architecture and § Base classes. It holds: keep the section and anchor it. It does not: keep the heading and replace the body with `_Not applicable to this project: <reason from the profile>._`
-
-### Special case: workflow files
-Git workflow, documentation, review flow: these name no classes. Cite the team's own ways instead: PR template, commit format, review time, branches (`_extracted-codebase.md` § Recent activity, `_extracted-business.md` § Constraints). At least three lines that are true only here.
+- **`<TBD: …>` placeholders**: replace each from the extraction (names: Rule 7's table). No signal: leave the placeholder and log `<NOT-DETECTED: …>`.
+- **engineering-principles.md**: each section has an **Applies when** line. It does not hold against § Architecture and § Base classes: keep the heading and replace the body with `_Not applicable to this project: <reason from the profile>._`
+- **Workflow files** (git workflow, documentation, review flow) name no classes. Cite the team's own ways: PR template, commit format, review time, branches (`_extracted-codebase.md` § Recent activity, `_extracted-business.md` § Constraints). At least three lines that are true only here.
 
 ## Marker safety contract
 
@@ -89,7 +72,7 @@ Git workflow, documentation, review flow: these name no classes. Cite the team's
 
 ## Decision log: `.claude/_phase-4-6-decisions.md`
 
-One row per pack-added file, deletions and "left alone" included. A missing row stops the run at Phase 5.3 and starts a retry.
+One row per file taken by hand, deletions included, and one line with the counts of what `apply-anchors.sh` did. Files left as shipped get no row. No log at all halts the run at Phase 5.3.
 
 ```markdown
 # Phase 4.6 Decision Log
@@ -114,12 +97,4 @@ Matrices, log tables and error cases: `references/refine-and-adapters.md`.
 - **REFINE** decides `ANCHOR-DEEP`, `LEAVE-DEEP`, `LEAVE-DEEP-IDEMPOTENT`, `NEW-FILE`, or `CHANGE-anchor-with-warn`. It logs under `## REFINE — round two (<YYYY-MM-DD HH:MM>)`.
 - **ADAPTER-SYNC** (Phase 4.8-DEEP) decides `RE-TRANSLATED`, `INDEX-REFRESHED`, `SKIPPED-NO-CHANGES`, `NO-OP-ADAPTER`, `MARKERS-INJECTED-ADAPTER`, `ROLLBACK-MARKER-DRIFT`, or `NEEDS-FULL-PHASE-4.8`. It logs in `.claude/_phase-4-8-decisions.md`, one row per affected file and adapter.
 
-### § ANCHOR-DEEP
-The block is rewritten between its markers: the round-one summary first, then what `_refine-extract.md` adds (entities and invariants, flows, hot paths, conventions, failures). 25 to 50 lines. Shape: `references/anchor-block-shapes.md`.
-
-## Check before returning
-
-- [ ] Rows in the log equal files in `pack_added_files`.
-- [ ] Every file marked changed has one marker pair, and its outside hash matched.
-- [ ] Every name and path in every block was looked up in the extraction.
-- [ ] Not done, and why, is in the log.
+Before returning: every file marked changed has one marker pair and a matching outside hash; what was not done, and why, is in the log.

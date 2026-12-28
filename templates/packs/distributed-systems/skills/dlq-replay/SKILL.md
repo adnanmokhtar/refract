@@ -1,6 +1,6 @@
 ---
 name: dlq-replay
-description: "Replay a dead-letter queue or failed set after its cause is fixed: dry-run list, sample one, native redrive, rate-limited, verified."
+description: "Replays a dead-letter queue or failed set once its cause is fixed: lists it, replays one message, checks the effect, then the rest slowly, then counts. SQS, BullMQ, Kafka, RabbitMQ, Sidekiq, Pub/Sub. Not for reading depth (/audit-distributed-tx)."
 kind: skill
 pack: distributed-systems
 allowed-tools: [Read, Write, Grep, Glob, Bash]
@@ -20,8 +20,6 @@ A replay is a **write to a live broker**: every effect in those messages runs ag
 - **An order key would be lost** (Kafka key, FIFO `MessageGroupId`, Pub/Sub ordering key).
 - It is peak traffic, or the messages are older than the retention rules allow.
 - The one-message sample has not passed.
-
-To read depth only, use `/audit-distributed-tx`.
 
 ## 1. List, moving nothing
 
@@ -50,7 +48,7 @@ By the same path as the rest. The effect ran **once**. Send that same message a 
 
 Use the native way. Otherwise the loop, per message: receive; send with body, headers, business id, order key (and a FIFO deduplication id made from the original id, never random); **delete only after the target accepted it**; wait. Start near 10 a second. Within one key keep the original order, and leave a key alone while its live traffic still fails.
 
-Watch handler errors, p95, both depths, and the count of effects. If errors rise, stop (cancel the move task).
+If handler errors or p95 rise, stop (cancel the move task).
 
 ## 4. Verify
 

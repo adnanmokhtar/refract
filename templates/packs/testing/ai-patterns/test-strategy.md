@@ -20,16 +20,12 @@ For code that will be kept. A throwaway script needs one normal-case test at mos
 | End to end | under 30 s | that the parts are wired: sign in, the main path, payment |
 
 - A level over its time is holding the wrong test, not a slow one.
-- There is no right ratio. Rich rules give many unit tests; code that moves data between services gives more integration tests. The shape to
-  refuse is mostly end to end: slow and brittle whatever the code is. For each level ask what it catches that the one below cannot. Nothing: trim it.
+- There is no right ratio: rich rules give many unit tests, code that moves data between services more integration tests. The shape to refuse is mostly end to end. A level that catches nothing the one below cannot: trim it.
 - "Covered by the end-to-end suite" needs the test's `path:line`.
 
 ## What to test
 
-Every branch of a business rule, each typed error, each limit (empty, null, zero, the maximum, midnight and a clock change, another locale); every
-fixed bug, with the test written first; every endpoint with a good user, no user and another tenant's user; every webhook twice.
-
-Not: the framework, plain getters, private methods, the same behaviour at a second level.
+Every branch of a business rule, each typed error, each limit (the maximum, midnight, a clock change, another locale); every fixed bug, test first; every endpoint with a good user, no user and another tenant's user; every webhook twice. Not: the framework, getters, private methods, the same behaviour at a second level.
 
 **Any code that reads or writes tenant data ships this test:**
 
@@ -46,10 +42,8 @@ it("does not return tenant B's orders to tenant A", async () => {
 
 ## Keep it honest
 
-- **Coverage** shows what never ran. Set the gate at today's number and let it only rise. Whether a test is strong: break the code and
-  see (`mutation-probe`), on the change and the critical modules, not the whole repo on every change.
-- **CI:** unit and integration on every change, end to end on the main branch and nightly; a red run blocks. No focus. A skip has an owner, a
-  reason and a date (`THR-TODO`).
+- **Coverage** shows what never ran: the gate is today's number and only rises. Whether a test is strong: `mutation-probe`, on the change and the critical modules, not the whole repo on every change.
+- **CI:** unit and integration on every change, end to end on the main branch and nightly; a red run blocks. A skip has an owner, a reason and a date (`THR-TODO`).
 - **A flake** goes to `/flaky-test-hunt` the day it is seen. Set aside, it is listed with its owner and date, and comes back only with its cause fixed.
 - **Snapshots** only where the shape is the promise, and small.
 - **A test file far longer than its source** usually means the source does too much.
@@ -57,11 +51,9 @@ it("does not return tenant B's orders to tenant A", async () => {
 
 ## Starting from nothing
 
-1. Get the build green: fix or remove red tests.
-2. Report coverage, with no gate yet.
-3. Unit tests on the module that changed most this quarter; then the ratchet.
-4. One end-to-end test of the main path, nightly.
-5. One integration test on the module with the most queries, on the real engine.
-6. Fix flakes as they come. Widen from there.
+1. Get the build green: fix or remove red tests. Report coverage, with no gate yet.
+2. Unit tests on the module that changed most this quarter; then the ratchet.
+3. One end-to-end test of the main path, nightly; one integration test on the module with the most queries, on the real engine.
+4. Fix flakes as they come. Widen from there.
 
-How a test is written: `.claude/lenses/test-craft.md`. Fakes and mocks: `test-doubles.md`. Your stack's names: the pack's `STACK.md`.
+How a test is written: `.claude/lenses/test-craft.md`. Fakes and mocks: `test-doubles.md`.

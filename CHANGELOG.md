@@ -6,6 +6,17 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Every page holds what a strong model does not know (2026-12-29)
+
+The pages of all packs, domains, business domains, phases, snippets, oracles and the installed baseline were read whole and written again. A page says the goal, the limits and the facts that are missed; steps and general advice any reader knows are gone.
+
+- **A project's own facts beat a longer page.** Setup writes a facts page for a field the project has (money, data, access, screens, outside services) with the new skill `extract-field-facts`, from the project's own past faults, and names it in the `skills:` of the agents that read that field. Refract holds the recipe; the facts stay in the project.
+- **`other-readers.py`** names the files a change did not touch that work with the same names, the likeliest left behind first. The reviewing agents open them.
+- `schema-reviewer` and `security-auditor` run on `sonnet`: on the same past faults it found as many, at about a third of the price.
+- Pages that said the same thing are one page. `log-tail-method` is now the skill `log-tail`, still typed `/log-tail`; `threat-model-method` is part of `/threat-model`. `retire-merged-agents.sh` names a command as the new home.
+- The search index reads classes numbered in a list, `3. **name:**`. Its floors for rule lines and domain checklists follow the shorter pages, 10% under what is there.
+- Two tests cleaned the checkout itself when the system refused a temp folder. They now stop.
+
 ### The sync writes what each tool reads (2026-12-28)
 
 `apply-adapter-sync.sh` still wrote places and fields the tools had left. `test-adapter-fixtures.sh` now runs it on a small project for every tool, twice, and reads the files it wrote.

@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.1.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 13,343 words before, 12,280 now.
+
+- Rewritten: `_essentials`, `_examples/doc-principles`, `_topics`, `agents/api-documenter`, `agents/doc-writer`, `ai-patterns/adr-template`, `ai-patterns/slo-doc-template`, `ai-patterns/system-design`, `commands/add-adr`, `commands/add-runbook`, `commands/doc-refresh`, `rules/doc-principles`, `skills/changelog-generate`, `skills/doc-drift-scan`, `skills/doc-drift-scan/references/oracles`, `skills/doc-sample-scan`, `skills/doc-structure-scan`, `skills/docstring-coverage`, `skills/quickstart-verify`, `skills/quickstart-verify/references/images`.
+
 ## 3.0.0 — 2026-12-28
 
 - Removed: `skills/diagram-sync`. Its check is `doc-drift-scan` §15 (DF-3) and a lane of `doc-drift-scan.sh`, which finds both seeded rows of the `doc-drift` fixture;

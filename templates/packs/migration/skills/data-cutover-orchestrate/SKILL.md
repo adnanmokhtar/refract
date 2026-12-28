@@ -22,61 +22,33 @@ For data that moves from V1's store to a different V2 store. One store that chan
 
 ## Run it
 
-`bash <this folder>/scripts/data-cutover-orchestrate.sh <v2-root> <v1-root> <migration-dir>` (leave out `<v1-root>` for solo mode; `LIVE=1` reads an uncommitted V1; `RB=<dir>` for runbooks elsewhere). Group **N** and lines `DC<N>…` feed class **§N**. `BLOCKED`, `NOT-RUN` and `N/A` mean nobody looked; a blocked schema lane blocks §5 to §8.
+`bash <this folder>/scripts/data-cutover-orchestrate.sh <v2-root> <v1-root> <migration-dir>` (no `<v1-root>`: solo mode; `LIVE=1` reads an uncommitted V1; `RB=<dir>` for runbooks elsewhere). Group **N** and lines `DC<N>…` feed **§N**. `BLOCKED`, `NOT-RUN` and `N/A` mean nobody looked; a blocked schema lane blocks §5 to §8.
 
-No shell: read every script, sync, loader, flag, release plan and runbook on the data path, table by table. Read the shared runner and target library first: a fault there is one finding with N tables. Then compare each table's call with its siblings': the odd one out is the candidate.
+Read the shared runner and target library first: a fault there is one finding with N tables. Then compare each table's call with its siblings': the odd one out is the candidate.
 
 ## When it is a finding
 
 1. The file runs in the cutover: a runner, runbook, CI job or flag names it (else hardening).
 2. V1 has the column, constraint, id, zone or live writer the step breaks: cite it.
-3. Nothing else covers it: the runner, the library, loader defaults, the CDC config, the runbook.
+3. Nothing else covers it: runner, library, loader defaults, CDC config, runbook.
 4. No ADR with `changes_baseline`, and no declared lag with a matching threshold.
 
 ## The classes
 
-Ask all twelve of **each table**.
+Ask all twelve of **each table**. HIGH unless said.
 
-### 1. Not resumable, repeatable or throttled (DM-1)
-No checkpoint key, an insert with fresh ids where siblings upsert, no pause, a whole-table read? What if it dies between the batch and the checkpoint? HIGH. Proof V374: kill at half, resume, run twice.
-
-### 2. Overwrites newer rows (DM-2)
-Who else writes this V2 table during the backfill? With a live writer, does the upsert compare `updated_at` or a version? No other writer: refuted. HIGH; BLOCKER on money. V374.
-
-```
-BAD:   ON CONFLICT (legacy_id) DO UPDATE SET amount = EXCLUDED.amount
-GOOD:  … DO UPDATE SET … WHERE t.updated_at < EXCLUDED.updated_at
-```
-
-### 3. No reconcile, or one that hides the drift (DM-3)
-Which check names this table? Does it add up money, or only count? Do its options hide case, trailing spaces or time (`references/loaders-and-reconcilers.md`)? Is a sample's rate stated? HIGH. V375: plant one bad row per kind in a scratch copy and see that it is reported.
-
-### 4. Two transforms (DM-4)
-Do the backfill and the sync call the same mapper, or does one spread it and override a field? What does the override lose? HIGH. V376: one row through both paths.
-
-### 5. Ids lost (DM-5)
-Where did V1's ids and document numbers leave the system: links, mails, PDFs, payment providers, partners? Does V2 resolve the old one, and is a printed number copied, not rebuilt? HIGH. V377.
-
-### 6. Cast or zone drift in the load (DM-6)
-For each cast rule, which V1 columns does it touch and which values do they hold (a `tinyint` that goes to 3)? Is the loader's session zone the zone V1 wrote in? Zero dates? HIGH. V375.
-
-### 7. Soft delete lost (DM-7)
-Are deleted V1 rows loaded? Does every V2 list, count, export and raw query leave them out? Did V1 check uniqueness on live rows only, and is V2's unique index partial? HIGH; MEDIUM for the unique check alone. V378.
-
-### 8. Orphans and duplicates (DM-8)
-Which foreign keys and unique keys does V2 add that V1 never enforced? Is each counted before the load with a decision, or do rows vanish (`uniqBy`, `DO NOTHING` on a natural key, `INSERT … SELECT`)? `DO NOTHING` on the row's own V1 id is fine. HIGH. V379.
-
-### 9. Sequence not reset (DM-9)
-Explicit ids loaded into a counter key, and nothing moves it past the highest id after the last replay? UUID keys: refuted. HIGH. V380: the first insert.
-
-### 10. Flip not gated or not fenced (DM-11)
-Does the read flag require the checkpoint **and** the reconcile, and does something produce those signals? Before the write flip, are V1's writers paused and their rights revoked, in the script that really runs? HIGH; BLOCKER when the flag already reads V2. V381.
-
-### 11. No way back (DM-12)
-After the write flip, how do V2's writes reach V1? Is the point of no return named and signed? Does the same release drop or rename V1's tables? HIGH; BLOCKER on money. V382.
-
-### 12. Mapping changed half way (DM-13)
-Is the checkpoint's mapping version older than the code's while its cursor is past 0? Which field changed, and what re-maps the rows already done? MEDIUM; HIGH on money or ids. V376.
+1. **Not resumable, repeatable or throttled** (DM-1). An insert with fresh ids where siblings upsert; death between the batch and its checkpoint. Proof V374: kill at half, resume, run twice.
+2. **Overwrites newer rows** (DM-2). A live writer (sync, CDC, V2 itself) and an upsert with no `WHERE t.updated_at < EXCLUDED.updated_at` or version. No other writer: refuted. BLOCKER on money. V374.
+3. **No reconcile, or one that hides the drift** (DM-3). Money added up, not only counted; options that hide case, trailing spaces or time (`references/loaders-and-reconcilers.md`); a sample with no stated rate. V375: plant one bad row per kind in a scratch copy and see it reported.
+4. **Two transforms** (DM-4). The sync spreads the backfill's mapper and overrides a field. V376: one row through both paths.
+5. **Ids lost** (DM-5). Ids and document numbers that left the system in links, mails, PDFs, payment providers: V2 resolves the old one, and a printed number is copied, never rebuilt. V377.
+6. **Cast or zone drift in the load** (DM-6). The values a cast really meets (a `tinyint` that goes to 3), the loader's session zone against the zone V1 wrote in, zero dates. V375.
+7. **Soft delete lost** (DM-7). Deleted V1 rows that show in a V2 list, count, export or raw query. V1 checked uniqueness on live rows only: is V2's unique index partial? MEDIUM for that alone. V378.
+8. **Orphans and duplicates** (DM-8). Keys V2 adds that V1 never enforced, counted before the load with a decision; or rows vanish (`uniqBy`, `DO NOTHING` on a natural key, `INSERT … SELECT`). `DO NOTHING` on the row's own V1 id is fine. V379.
+9. **Sequence not reset** (DM-9) past the highest id after the last replay. UUID keys: refuted. V380: the first insert.
+10. **Flip not gated or not fenced** (DM-11). The read flag requires the checkpoint **and** the reconcile, and something produces both signals. Before the write flip V1's writers are paused and their rights revoked, in the script that really runs. BLOCKER when the flag already reads V2. V381.
+11. **No way back** (DM-12). V2's writes reach V1 after the flip; the point of no return is named and signed; the same release does not drop or rename V1's tables. BLOCKER on money. V382.
+12. **Mapping changed half way** (DM-13). The checkpoint's mapping version is older than the code's with its cursor past 0, and nothing re-maps the rows done. MEDIUM; HIGH on money or ids. V376.
 
 One step higher when V2 already serves the reads; one lower for a table nothing reads yet.
 
@@ -97,5 +69,5 @@ Lost events and ordering inside a dual write or CDC: distributed-systems `dual-w
 ## Stops
 
 - Never connect to either store, run a backfill or change a flag. Oracles run on scratch copies and are asked for.
-- Refute every candidate with `../../../../snippets/refute-before-report.md` and `../../../../snippets/precedents/migration.md`; oracles in `../../../../snippets/proof-oracles.md`. High and blocker rows need a second reader: alone, run a second pass and tag them `self-verified`.
+- Refute each candidate with `../../../../snippets/refute-before-report.md` and `../../../../snippets/precedents/migration.md`; oracles in `../../../../snippets/proof-oracles.md`. High and blocker rows need a second reader; alone, a second pass, tagged `self-verified`.
 - Solo mode never says CLEAR. §5, §6 and §8 need a fresh recorded row, else `Unconfirmed-solo`.

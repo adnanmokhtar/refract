@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.1.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 29,365 words before, 25,914 now.
+
+- Rewritten: `STACK`, `_essentials`, `_topics`, `agents/infra-architect`, `agents/infra-reviewer`, `agents/k8s-reviewer`, `agents/kubernetes-architect`, `ai-patterns/multi-region`, `ai-patterns/zero-downtime-deploys`, `commands/audit-iam`, `commands/cost-audit`, `commands/infra-audit`, `commands/infra-fix`, `commands/k8s-generate`, `commands/provision-tier`, `references/docker-swarm`, `references/docker`, `references/kubernetes`, `references/terraform`, `rules/infra-principles`, `skills/admission-policy`, `skills/dns-tls-lifecycle-scan`, `skills/dr-audit`, `skills/edge-reliability-scan`, `skills/iac-cost-scan`, `skills/iac-lifecycle-scan`, `skills/iac-state-scan`, `skills/k8s-api-version-scan`, `skills/k8s-audit`, `skills/k8s-availability-scan`, `skills/k8s-render-scan`, `skills/k8s-wiring-scan`, `skills/network-exposure-audit`, `skills/serverless-reliability-scan`, `skills/tf-plan-review`.
+
 ## 3.0.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

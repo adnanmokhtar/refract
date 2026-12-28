@@ -1,19 +1,20 @@
 # Backend review lens
 
-> **Who reads this.** `@code-reviewer`, when its brief names `lens: .claude/lenses/review-backend.md`: backend diffs from `/review-changes`, `/fix-bug`, `/add-feature`, `/add-endpoint`, `/backend-fix`. It replaces that agent's own questions and output. `@api-reviewer` asks the same questions with the detectors' proof.
+> **Who reads this.** `@code-reviewer`, when its brief names `lens: .claude/lenses/review-backend.md`. It replaces that agent's own questions and output. `@api-reviewer` asks the same with the detectors' proof.
 
 ## Read first
 
-The start-up file and what it calls: which validation step, error handler, response mapper, adapter and serializer settings really ship, and their versions from the lockfile. Then the contract (API spec, `ai/api-conventions.md`, `ai/patterns/api-contract.md`). Then every changed file whole and its callers.
+The start-up file and what it calls: which validation step, error handler, response mapper, adapter and serializer settings really ship, at which version (lockfile). The contract (API spec, `ai/api-conventions.md`, `ai/patterns/api-contract.md`). The `.claude/skills/<field>-facts/SKILL.md` of each field the change touches, when it exists: a line that contradicts one is a finding. Then every changed file whole.
 
 ## Ask
 
-First write down everything wrong you see in the changed files, of any kind. Then open `.claude/commands/backend-audit.md` § The questions and, for what you did not see, put each group to the changed files of that kind. Note each class `found` or `looked, none`. Most of these faults are something missing, so ask every create, list, optional field, error path, job and schedule. Then ask:
+First write down everything wrong you see in the changed files, of any kind. Then look where the diff shows nothing:
 
+- **Left behind:** `git diff <base> | python3 .claude/scripts/other-readers.py -` names the untouched files that work with the same names; open those lines. After this change, is each still true?
+- **Missing:** `.claude/commands/backend-audit.md` § The questions, for what you did not see, asked of every create, list, optional field, error path, job and schedule. Note each class `found` or `looked, none`.
 - May this caller touch this record, not only this route? Is the tenant taken from the session?
 - Related writes in one transaction, no outside call inside it, nothing queued before the commit?
-- A query per row, or a list with no maximum?
-- An outside call with no timeout, or retried when it is not safe to repeat?
+- A query per row, a list with no maximum, an outside call with no timeout or retried when it is not safe to repeat?
 - The same request, message or webhook twice: one effect?
 - A log line with the request id, and a metric, where siblings have them?
 

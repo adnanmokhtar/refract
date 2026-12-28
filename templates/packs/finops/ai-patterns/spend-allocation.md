@@ -1,6 +1,6 @@
 ---
 name: spend-allocation
-description: 'Pattern: Spend Allocation (tagging taxonomy, shared-cost basis, untaggable spend, showback that someone acts on)'
+description: 'How every part of a cloud bill gets an owner: tags required at creation, a written rule for what cannot be tagged, a basis for shared cost, and reports somebody acts on.'
 kind: ai-pattern
 pack: finops
 ---
@@ -9,9 +9,7 @@ pack: finops
 
 > **Hard rule:** Ownership is measured by money, not by number of resources. A wrong tag counts as no tag. What cannot be tagged has its own written rule. Shared cost is divided by a declared, computed basis or it is unallocated. Tags are required when a resource is created, not hunted for afterwards.
 
-**Use it** before a unit cost model, when a team says "that is not ours", after a migration or a reorganisation. **Not** for one team in one account: the account is the answer.
-
-**Settle first:** the required keys · the allowed values and who owns each · the basis for shared cost.
+Not for one team in one account: the account is the answer. "97 % of resources are tagged" says little: the other 3 % is usually the cluster.
 
 ## Four groups that add up to the bill
 
@@ -19,10 +17,8 @@ pack: finops
 |---|---|---|
 | tagged, valid | the value is in the list and names a team that exists | none |
 | mis-tagged | a dead team, a typo, `production` for `prod` | enforce the value list |
-| untagged | could be tagged, nobody did | require it at creation |
+| untagged | could be tagged, nobody did | require it at creation, in the shared module |
 | untaggable | tax, support, some network and marketplace lines | a written rule to divide it |
-
-"97 % of resources are tagged" says little: the other 3 % is usually the cluster.
 
 ## Require it at creation
 
@@ -33,20 +29,13 @@ provider "aws" {
 }
 ```
 
-Kubernetes: the policy's keys on the **pod template** and the namespace, through one `labels` transformer (`includeTemplates: true`, `includeSelectors: false`). By hand: the flag on every create line in the runbook. A programme that only looks for untagged resources finds the same ones every month.
+Kubernetes: the policy's keys on the **pod template** and the namespace, through one `labels` transformer (`includeTemplates: true`, `includeSelectors: false`). By hand: the flag on every create line in the runbook.
 
 **Few keys, strict values:** owner, product, environment, and cost centre when finance needs it.
 
 ## Shared cost
 
-| Basis | Fits | Unfair to or for |
-|---|---|---|
-| share of requests | request-driven platforms | batch users pay too little |
-| share of CPU, memory, storage | shared clusters | bursty users pay too little |
-| seats or customers | per-customer platforms | use per seat differs widely |
-| even split | small teams | everyone, once it grows |
-
-Each is fine when written down, with the metric and the date it was chosen. Not computed from a metric: mark it `ASSERTED`.
+By requests, by CPU and memory, by seats or customers, or an even split: each is fine when written down, with the metric and the date it was chosen. Requests let batch users off lightly, CPU lets bursty users off, seats hide uneven use. Not computed from a metric: mark it `ASSERTED`.
 
 ## Showback, then chargeback
 
@@ -54,13 +43,4 @@ Each is fine when written down, with the metric and the date it was chosen. Not 
 
 **Chargeback** moves money between budgets, so 15 % unallocated now needs a rule, and an `ASSERTED` basis will be disputed. Before switching: work both out again, name who settles a dispute, and say what happens to last quarter when a tag was wrong.
 
-## What to look for
-
 In code: `allocation-scan` §1 to §4. In money: `/audit-cost-attribution`.
-
-- ownership given in resources with no money figure
-- resources made from code with no tag: the gap is in the module
-- values outside the list or naming a team that is gone; two spellings of one key
-- a shared pool with no basis, or `ASSERTED` under a chargeback
-- untaggable spend shrugged off at a tenth of the bill
-- showback with no action for two rounds

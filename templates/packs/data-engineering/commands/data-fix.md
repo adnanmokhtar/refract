@@ -1,5 +1,5 @@
 ---
-description: "Use when asked to fix the findings of a data audit, or to write the data tests it says are missing. One at a time: a failing proof on a scratch copy, the cause, the whole class. Not for finding faults (/audit-data-quality)."
+description: "Fixes the findings of a data audit, or writes the data tests it says are missing, one at a time: a failing proof on a scratch copy, the cause, the whole class. Not for finding faults (/audit-data-quality)."
 kind: command
 pack: data-engineering
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
@@ -13,7 +13,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 Take the `## What to do next` list of an `/audit-data-quality` report (pasted or a path), the ids given, or one fault whose place, class and evidence the person states (repeat it back). `--write-tests`: each `missing`, `cannot fail` or `never runs` cell of the four-floor table is one finding. **None of these: halt and send them to `/audit-data-quality`.** Never make up a list.
 
-Wrong ask? Restate history → `/backfill-plan`. A new model → `/add-data-model`. A row another pack owns → its fix command (`/business-fix`, `/ds-fix`, `/backend-fix`, `/db-fix`, `/security-fix`); not installed: fix it here only when the person says so, tagged `owner pack not installed`.
+A row another pack owns → its fix command (`/business-fix`, `/ds-fix`, `/backend-fix`, `/db-fix`, `/security-fix`); not installed: fix it here only when the person says so, tagged `owner pack not installed`. A new model → `/add-data-model`.
 
 Order: MUST FIX, SHOULD FIX, OPTIONAL. Inside a tier, the widest cause first: a folder default in `dbt_project.yml`, a macro, an export base class, a CI step, before one model.
 
@@ -42,29 +42,23 @@ Order: MUST FIX, SHOULD FIX, OPTIONAL. Inside a tier, the widest cause first: a 
 
 ## 4. Class and cure
 
-A bare § belongs to the skill named last above it.
+Each class of the detectors has its proof in [`proof-oracles.md`](../../../snippets/proof-oracles.md), listed by skill and §. The cures that are easy to get wrong:
 
-| Class | Detector | Proof | Cure |
-|---|---|---|---|
-| Watermark, load clock, microbatch | `incremental-load-scan` §1, §3, §9 | V541, V542 | `>=` on the source's time, a lookback and a merge; save the watermark after the commit |
-| Doubled rows, connector landing | §2, §10 | V540, V543 | the grain as key with `not_null`; upsert; sink keyed by key and position |
-| Deletes, dedup, new columns | §4, §5, §6 | V543, V544, V545 | delete branch or `hard_deletes`; full order; `append_new_columns` or `fail` by folder |
-| Overwrite, backfill shape | §7, §8 | V546, V550 | dynamic overwrite, `replaceWhere`, delete and insert in one transaction |
-| Window, parse, version | `orchestration-scan` §1, §2, §7, §8 | V549 | the injected interval; fixed `start_date`; I/O in the task; a named timetable |
-| Overlap, retries, Dagster | §3, §5, §9 | V550, V540 | make the write repeatable first; then limits (ask) |
-| Publish after failure, sensors | §4, §6 | V551 | `all_success`; `timeout` and `reschedule` |
-| Tests that miss or cannot fail | `data-test-scan` §1, §2, §5, §8 | V553 | key tests at `error`; values equal to the `CASE`; `not_null` beside links |
-| Tests not run; fresh; empty | §3, §4, §7 | V554, V555, V556 | `dbt build` with its exit code; `error_after`; minimum rows |
-| No agreement check | §6; `derived-data-scan` §3 | V564 | a check that fails or rebuilds |
-| Rollups and triggers | `derived-data-scan` §1, §2, §4, §6 | V547, V548, V564 | replace a whole period; dirty markers from every column and path; smaller buckets |
-| Materialized view | §5 | V563 | `CONCURRENTLY` with a plain unique index; a schedule; no `now()` |
-| Time buckets | §7 to §10 | V552 | two conversions on naive UTC; half-open ranges; zone names |
-| Exports | `extract-scan` §1 to §4 | V560, V561, V562 | keyset compared in SQL; one snapshot; refuse at the cap; rename when done; text values |
-| Personal data | `pii-copy-scan` §1 to §6 | V565, V566, V567 | the copy in the erasure job; keyed hash; mask on restore; expiry (policy: ask) |
-| Contracts and readers | `contract-diff` §1 to §6 | V557, V558, V552 | enforced contract; version with a date; move readers first |
-| Lineage | `lineage-trace` §1 to §4 | V559 | `ref()` or `source()`; exposures |
-| Scan cost | `warehouse-scan-audit` §1 to §4 | V568 | a plain range; required filter; bounded merge; incremental |
-| Grain and joins | `grain-probe` §1 to §4 | V569, V544 | the agreed grain; join on the key; dated history join; a separator |
+| Class | Cure |
+|---|---|
+| Watermark, load clock (`incremental-load-scan` §1, §3) | `>=` on the source's time, a lookback **and** a merge; save the watermark after the commit |
+| Connector landing (§10) | a sink keyed by key and source position |
+| New columns, folder defaults (§6) | `append_new_columns` or `fail`, set by folder |
+| Overwrite (§7) | dynamic overwrite, `replaceWhere`, or delete and insert in one transaction |
+| Window on Airflow 3 (`orchestration-scan` §8) | a named timetable, or read by the injected interval of the schedule you state |
+| Overlap, retries (§3, §5) | make the write repeatable first; then limits (ask) |
+| Sensors (§6) | `timeout` and `reschedule` |
+| Rollups and triggers (`derived-data-scan` §1, §2, §4, §6) | replace a whole period; dirty markers from every column and path; smaller buckets |
+| Materialized view (§5) | `CONCURRENTLY` with a plain unique index; a schedule; no `now()` |
+| Time buckets (§7 to §10) | two conversions on naive UTC; half-open ranges; zone names |
+| Exports (`extract-scan` §1 to §4) | keyset compared in SQL; one snapshot; refuse at the cap; rename when done; text values |
+| Personal data (`pii-copy-scan` §1 to §6) | the copy in the erasure job; keyed hash; mask on restore; expiry (policy: ask) |
+| Contracts (`contract-diff` §1 to §6) | a version with a date; move readers first |
 
 ## 5. Output
 

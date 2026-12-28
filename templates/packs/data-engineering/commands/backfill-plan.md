@@ -1,5 +1,5 @@
 ---
-description: "Use when asked to backfill, reprocess or restate a warehouse table: limits, a side table, cost, checks against the live numbers, switch and way back. Writes a plan, never the live table. Not for a load that is itself broken (/data-fix)."
+description: "Plans a backfill, reprocess or restatement of a warehouse table: limits, a side table, cost, checks against the live numbers, switch and way back. Never writes the live table. Not for a load that is itself broken (/data-fix)."
 kind: command
 pack: data-engineering
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
@@ -10,8 +10,6 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 A backfill rewrites history and fails quietly: the numbers change and nobody knows why. This command writes the plan and its record. A person runs the switch.
 
 **Three rules.** The new data goes to a side table (another table, a versioned dataset, separate partitions), never over the live one. The range, rows, bytes and cost are known before anything runs. The live totals are saved before the first chunk, or nobody can explain what moved.
-
-Not this command: the normal run catching up a day; a query that writes nothing.
 
 ## 1. Refuse until these are settled
 
@@ -25,7 +23,7 @@ Not this command: the normal run catching up a day; a query that writes nothing.
 
 ## 2. Write the plan, six parts
 
-1. **Range:** exact partitions, cut into chunks that can be retried alone. For each: rows, bytes, cost, time. Take them from `warehouse-scan-audit` and the platform's history for a normal day, times the chunk. Not readable: `UNKNOWN` and what access settles it, never a guess. Fixed capacity: `N/A (flat rate)`, and say what else will wait.
+1. **Range:** exact partitions, cut into chunks that can be retried alone. For each: rows, bytes, cost, time, from `warehouse-scan-audit` and the platform's history for a normal day, times the chunk. Not readable: `UNKNOWN` and what access settles it, never a guess. Fixed capacity: `N/A (flat rate)`, and say what else will wait.
 2. **Side table:** its name and how long it stays after the switch.
 3. **Freeze:** which schedules stop, for how long, who starts them again. The normal run never writes the same partitions meanwhile.
 4. **Before picture:** the query for the live totals per period, and where its result is kept.

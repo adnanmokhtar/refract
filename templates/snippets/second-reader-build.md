@@ -4,24 +4,13 @@ purpose: The fixed prompt /task gives the reader who did not build a card — be
 
 # The second reader — the fixed prompt
 
-MEASURED on a project that ran `/task` daily: the one second reader dispatched on a money card was
-asked for "the card's requirements and money correctness". It found eight behaviour defects, and
-seven were fixed. It was not asked about the build, so it did not look: a rule enforced only in
-the screen, a marker computed in one reader while the guard read the stored field, a third writer
-of one status, a comment the diff made false, a money field the edit log did not record. Each
-passed to QA. Its findings were written under the user's home folder, which the sandbox refused,
-so the eighth lived only in the chat and was dropped. The agent's own definition asked for all of
-it; the dispatching prompt narrowed it.
+Send the block below **word for word**, filling only `<card-key>`, `<record>`, `<worktree>`, `<base>` (the card's merge-base with `branchFrom`) and `<run_id>` (run.json's).
+Add nothing: no "focus on", no summary, no task file, no builder's notes, no list of what is already known to be fine. A run that wants more looked at sends another reader with
+its own prompt. Why: asked only about "requirements and money correctness", the one reader of a money card found eight faults of behaviour and none of the build's (a rule held only
+in the screen, a third writer of one status, a money field the edit log missed), and each reached QA.
 
-So the prompt is fixed. `/task` (Phase 6) sends the block below **verbatim**, filling only
-`<card-key>`, `<record>`, `<worktree>`, `<base>` (the card's merge-base with `branchFrom`) and
-`<run_id>` (run.json's). It adds nothing: no "focus on", no summary of what was built, no
-task file, no builder's notes, no list of what is already known to be fine. A run that wants a
-reader to look harder at something adds a separate reader with its own prompt; it never edits
-this one. The reader is a fresh agent that did not build the card (`code-reviewer` where the
-code-quality pack is installed, else a general agent), dispatched by its `subagent_type`
-(`code-reviewer` or `general-purpose` — a launch with no type is refused, since the dispatch must name
-what ran), with read access to the worktree.
+The reader is a fresh agent that did not build the card, with read access to the worktree, dispatched by its `subagent_type`: `code-reviewer`, or `general-purpose` where that is not
+installed. A launch with no type is refused.
 
 ## The prompt
 
@@ -93,13 +82,6 @@ With no finding, "findings": [].
 
 ## After it returns
 
-`/task` reads `<record>/second-reader.md`, never the reader's reply alone; `persist-review.sh` has
-stamped the reader's closing JSON under `ai/runs/<run_id>/reviews/`. Each `F<n>` line is copied into
-`review.md` under `## second-reader` as `F<round>.<n>` (the round its stamp carries) and given its
-outcome there — `fixed <sha>`, `decided — <reason>`, `asked — <where>`
-([`card-run-record.md`](card-run-record.md) § 4). A fix is made by the routed command, resumed with
-the Skill tool, which runs its `code-reviewer` (and the lens of the area the fix is in) on the fix and
-appends a later `review` stage (§ 7 there); never by `/task`. The reader is not asked again: the
-later review judged the fix. The `second-reader` stage and agent are added to `run.json`. A file
-missing a check's line, or without the `checked:` line, is a reader that did not finish: dispatch it
-again with the same prompt.
+Read `<record>/second-reader.md`, never the reply alone. Each `F<n>` is copied into `review.md` under `## second-reader` as `F<round>.<n>` with its outcome
+([`card-run-record.md`](card-run-record.md) § 4). The routed command makes the fix and has it read (§ 5 there), never `/task`; this reader is not asked again. The `second-reader` stage and agent go into
+`run.json`. A file without a line for every check, or without the `checked:` line, is a reader that did not finish: dispatch it again with the same prompt.

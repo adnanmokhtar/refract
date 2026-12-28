@@ -7,7 +7,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Performance (harness, budgets, APM) + § Tests (perf tests if any) + _extracted-idioms.md (the project's concurrency, cache and pool primitives)
-  sections: [contract, what_you_were_given, as_a_build_command_s_lens_the, rank, design_the_fix, stop_when, output_per_finding]
+  sections: [contract, what_you_were_given, a_diff, rank, design_the_fix, stop_when, output_per_finding]
   fallback: agents/performance-optimizer.md
   cite_evidence: strict
 
@@ -23,7 +23,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-codebase.md (full)
-  sections: [scope, questions, refute, report]
+  sections: [scope_and_readers, read_freely_first, the_questions, refute, report]
   fallback: commands/perf-audit.md
 
 - name: perf-fix
@@ -56,7 +56,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
 - name: load-test
   kind: skill
   triggers: { api_surface_detected: true }
-  sections: [pick_the_campaign, run_it, output, do_not]
+  sections: [pick_the_campaign, run_it, output]
   mirror_existing: true
   fallback: skills/load-test/SKILL.md
 

@@ -6,72 +6,28 @@ kind: ai-pattern
 
 # Pattern: Media pipeline (validated, sandboxed async transcode, bounded, signed delivery)
 
-**Use it** when you decode images, audio or video that users supplied: thumbnails, posters, conversions.
+For decoding images, audio or video that users supplied. A file you store and never decode is the file-upload domain. With a managed transcoding service, keep the job key, private storage and signed delivery.
 
-**Not** for storing and returning a file you never decode (file-upload domain), or your own assets at build time. With a managed transcoding service, keep the job key, private storage and signed delivery; the service owns the sandbox.
+1. **Request**: the source is the session's tenant's; queue limit per tenant; create or find the job by unique `(tenant_id, source_sha256, variant_list_version)`; return its id.
+2. **Worker**: sniff, probe, decide, encode each size, upload, mark ready. Output names come from the same key, so a second run overwrites equal files. A job killed for a limit is failed with its reason, not retried.
+3. **Delivery**: ownership check, then a signed URL (`THR-TOKEN-TTL`).
 
-## Shape
+**Images** (sharp): set `limitInputPixels` yourself; `animated: true` multiplies pixels by frames; `.rotate()` applies the orientation before it is dropped; no metadata is written unless asked. sharp runs inside your process, so it needs the worker's own container limits. SVG is drawn to pixels in the worker, or sanitised and served from another origin.
 
-1. **Request**: check the source belongs to the session's tenant, apply the tenant's queue limit, create or find the job by `(tenant_id, source_sha256, variant_list_version)` with a unique key, return its id.
-2. **Worker**: sniff, probe, decide, encode each size, upload, mark ready. Output names come from the same key, so a second run overwrites equal files.
-3. **Delivery**: ownership check, then a signed URL.
-
-## Example: probe, then encode with limits
-
-Adapt to the project's own sandbox and queue.
+**Video**, by argument list, never a shell string:
 
 ```ts
-const INPUT = { jpg: 'image', png: 'image', webp: 'image', mp4: 'mov', webm: 'matroska' } as const;
-
-async function makePoster(file: string, out: string, size: Size) {
-  const kind = await sniff(file);                       // magic bytes, not name or Content-Type
-  if (!(kind in INPUT)) throw new UnsupportedMedia(kind); // SVG, HTML and playlists end here
-
-  if (INPUT[kind] === 'image') {
-    const opts = { limitInputPixels: LIMITS.pixels, animated: false }; // one frame only
-    await sharp(file, opts)
-      .rotate()                                         // apply orientation, then it is dropped
-      .resize(size.w, size.h, { fit: 'inside', withoutEnlargement: true })
-      .webp().toFile(out);                              // sharp writes no metadata unless asked
-    return;
-  }
-
-  // The tool sees one folder, no network, no secrets; the sandbox kills it at its limits.
-  const input = ['-protocol_whitelist', 'file', '-format_whitelist', 'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm'];
-  const p = await sandbox.run('ffprobe', [...input, '-v', 'error', '-select_streams', 'v:0',
-    '-show_entries', 'stream=width,height:format=duration', '-of', 'json', file]);
-  assertWithinLimits(p);                                // strings, and may be missing: missing is refused
-  await sandbox.run('ffmpeg', [...input, '-i', file,
-    '-map_metadata', '-1', '-frames:v', '1', '-vf', `scale=${size.w}:-2`, '-y', out]);
-}
+const input = ['-protocol_whitelist', 'file', '-format_whitelist', 'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm'];
+await sandbox.run('ffprobe', [...input, '-v', 'error', '-select_streams', 'v:0',
+  '-show_entries', 'stream=width,height:format=duration', '-of', 'json', file]);  // strings; missing is refused
+await sandbox.run('ffmpeg', [...input, '-i', file, '-map_metadata', '-1', '-frames:v', '1', '-vf', `scale=${w}:-2`, '-y', out]);
 ```
 
 - `file` must stay in the protocol list or ffmpeg cannot open its input. It also lets a crafted playlist read local files, which is why the demuxers are limited and the process sees only its scratch folder.
-- For a full transcode add `-t` and `-fs` (length and size of the output) and `-map_chapters -1`. ffmpeg copies location tags unless `-map_metadata -1` is given.
-- sharp has a default pixel limit; set your own. Reading an animation (`animated: true`) multiplies pixels by frames.
-- sharp runs inside your process: it needs the worker's own container limits.
+- A full transcode adds `-t`, `-fs` (length and size of the output) and `-map_chapters -1`. ffmpeg copies location tags unless `-map_metadata -1` is given.
 
-## ImageMagick, only if you must
+**ImageMagick, only if you must**: `policy.xml` with `delegate` and `coder` `rights="none" pattern="*"`, then `read | write` for `{JPEG,PNG,WEBP,GIF}`, `path` none for `@*`, and resource limits on memory, time, **width and height** (`area` only spills to disk). Check it inside the shipped image with `magick identify -list policy`: a file in the wrong folder is ignored silently.
 
-```xml
-<policymap>
-  <policy domain="delegate" rights="none" pattern="*"/>
-  <policy domain="coder" rights="none" pattern="*"/>
-  <policy domain="coder" rights="read | write" pattern="{JPEG,PNG,WEBP,GIF}"/>
-  <policy domain="path" rights="none" pattern="@*"/>
-  <policy domain="resource" name="memory" value="512MiB"/>
-  <policy domain="resource" name="width" value="10KP"/>  <!-- refuses; "area" only spills to disk -->
-  <policy domain="resource" name="height" value="10KP"/>
-  <policy domain="resource" name="time" value="60"/>
-</policymap>
-```
+Pin tool and image versions and update them quickly: decoder faults are frequent.
 
-Check it inside the shipped image with `magick identify -list policy`: a file in the wrong folder is ignored silently.
-
-## Prove it
-
-- A small PNG declaring enormous sides: refused, memory flat.
-- A playlist renamed `clip.mp4` that points at a local file and at an address: refused, no request leaves.
-- HTML or SVG renamed `cat.jpg`: refused.
-- A phone picture and a phone clip with GPS: none in any output (`exiftool`).
-- The same job twice: one set of files. The same file from two tenants: two jobs, no shared id or URL.
+Prove: a small PNG declaring enormous sides; a playlist renamed `clip.mp4` that points at a local file and an address; HTML renamed `cat.jpg`; a phone picture **and clip** with GPS, checked with `exiftool`; the same file from two tenants makes two jobs with no shared id or URL.

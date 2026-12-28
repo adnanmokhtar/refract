@@ -7,7 +7,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: agent
   triggers: { dockerfile_or_k8s_or_terraform_detected: true }
   extracts_from: _extracted-codebase.md § Stack (infra files) + deployment artifacts
-  sections: [persona, contract, read_first, compute_platform_decision, decide_each_layer, stop, output]
+  sections: [contract, before_choosing, compute_platform_decision, decide_each_layer, stop, output]
   fallback: agents/infra-architect.md
   cite_evidence: strict
 
@@ -15,14 +15,14 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: agent
   triggers: { k8s_detected: true }
   extracts_from: _extracted-codebase.md (k8s manifests + cluster version + ingressclass/gateway CRDs)
-  sections: [persona, contract, read_first, is_it_worth_a_cluster, how_many_clusters, how_are_tenants_kept_apart, ingress_or_gateway_api, when_is_it_upgraded, is_a_mesh_earned, stop, output]
+  sections: [contract, is_it_worth_a_cluster, how_many_clusters, how_are_tenants_kept_apart, ingress_or_gateway_api, when_is_it_upgraded, is_a_mesh_earned, stop, output]
   fallback: agents/kubernetes-architect.md
 
 - name: k8s-reviewer
   kind: agent
   triggers: { k8s_detected: true }
   extracts_from: _extracted-codebase.md § Infra (Kustomize roots, charts and values files, CD targets, runbook install lines, target minor, Helm major) + the sibling manifest per kind
-  sections: [persona, contract, read_first, judge_each_row, only_you_check, production_grade_verdict, not_graded_here, stop, output]
+  sections: [contract, where_the_miss_is, judge_each_row, production_grade_verdict, not_graded_here, stop, output]
   fallback: agents/k8s-reviewer.md
 
 - name: infra-reviewer
@@ -31,14 +31,14 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
     dockerfile_or_k8s_or_terraform_detected: true
     OR_grep_evidence: "^\\s*(proxy_pass|reverse_proxy)\\b|AWSTemplateFormatVersion|aws-cdk-lib|@pulumi/|\\b(pg_dump|mysqldump|velero)\\b|\\b(doctl|gcloud|az|hcloud)\\s+\\S+(\\s+\\S+)?\\s+create\\b"
   extracts_from: _extracted-codebase.md § Infra (IaC roots and the env each deploys, CI apply jobs and runbook deploy lines, stateful stores, functions and queues, proxy/LB/CDN configs, DNS and certificates) + the sibling module per resource kind
-  sections: [persona, contract, read_first, judge_each_row, only_you_check, not_graded_here, stop, output]
+  sections: [contract, where_the_miss_is, judge_each_row, only_you_check, not_graded_here, stop, output]
   fallback: agents/infra-reviewer.md
 
 - name: zero-downtime-deploys
   kind: pattern
   triggers: { dockerfile_or_k8s_detected: true }
   extracts_from: _extracted-codebase.md (deploy artifacts) + _extracted-codebase.md § "Data model" (migrations may need pre-deploy)
-  sections: [hard_rule, project_specific_block, pick_the_rollout, migrations, graceful_shutdown, see_it, forbidden]
+  sections: [hard_rule, pick_the_rollout, migrations, graceful_shutdown, forbidden]
   mirror_existing: true
   fallback: ai-patterns/zero-downtime-deploys.md
 
@@ -158,13 +158,13 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
 - name: multi-region
   kind: pattern
   triggers: { dockerfile_or_k8s_or_terraform_detected: true }
-  sections: [hard_rule, project_specific_block, does_it_pay, three_shapes, each_kind_of_store, example, dr_drill_cadence]
+  sections: [hard_rule, project_specific_block, does_it_pay, three_shapes, each_kind_of_store, dr_drill_cadence]
   fallback: ai-patterns/multi-region.md
 
 - name: cost-audit
   kind: command
   triggers: { dockerfile_or_k8s_or_terraform_detected: true }
-  sections: [scope, three_claims, look, halts_before_writing, report]
+  sections: [three_claims, halts_before_writing, report]
   fallback: commands/cost-audit.md
 
 - name: provision-tier
@@ -176,7 +176,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
 - name: audit-iam
   kind: command
   triggers: { dockerfile_or_k8s_or_terraform_detected: true }
-  sections: [scope, look, before_writing, report]
+  sections: [look, each_row, report]
   fallback: commands/audit-iam.md
 
 - name: tf-plan-review

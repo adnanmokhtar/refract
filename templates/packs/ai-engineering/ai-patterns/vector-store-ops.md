@@ -1,6 +1,6 @@
 ---
 name: vector-store-ops
-description: 'Pattern: Vector Store Ops, the ANN index tuned to a stated recall/latency/scale target'
+description: 'Pattern: choosing, tuning and keeping a vector index (HNSW, IVF, pgvector and others) to a written recall and speed target'
 kind: ai-pattern
 pack: ai-engineering
 ---
@@ -32,27 +32,17 @@ ORDER BY embedding <=> $1 LIMIT 10;
 COMMIT;
 ```
 
-- Raise the search breadth first; it needs no rebuild. Build settings after that.
+- Raise the search breadth first; it needs no rebuild.
 - **A filter that keeps few rows** is the usual silent loss: the index returns its nearest, the filter drops most. Ways out: a partition, partial index or namespace per large tenant; a filter-aware mode; exact search for small tenants.
-- **Keyword search beside it** when people look for names, codes or numbers. Merge by rank, not by raw score.
+- **Keyword and vector results** merge by rank, not by raw score.
 
 ## Keep it right
 
-- Store the embedding model id and version on every row. A query with another id is refused.
+- The embedding model id and version stand on every row; a query with another id is refused.
 - Changing model, dimension or metric: build the new index beside the old, fill it, compare recall, switch, keep the old for a day.
 - Delete, edit, unshare, tenant removal: the vectors go in the same transaction, or through an outbox when the store is elsewhere. A nightly count compares source and index.
 - Deleted rows stay in the graph until vacuum, compaction or a rebuild: schedule it.
 - Watch: rows returned under the asked k, p95, index size against memory, age of the oldest row not yet embedded.
-
-## What goes wrong
-
-| Seen | Fix |
-|---|---|
-| millions of rows, no index | `add-ann-index` |
-| settings nobody chose, no target | `tune-ann-params` |
-| `<->` on a cosine index; raw vectors with inner product | `fix-distance-metric` |
-| 3 rows back where 10 were asked | `fix-filtered-recall` |
-| a removed document is still quoted | `add-index-refresh` |
 
 **Closure verbs:** `add-ann-index`, `tune-ann-params`, `fix-distance-metric`, `fix-filtered-recall`, `add-index-refresh`.
 

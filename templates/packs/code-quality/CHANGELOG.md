@@ -9,6 +9,13 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.7.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 35,649 words before, 26,627 now.
+
+- Rewritten: every page of the pack that carries guidance: agents, commands, skills with their references, rules and `ai-patterns`.
+- Removed, their content is on the page that already said it: `_examples/quality-principles`, `_examples/review-changes`.
+
 ## 2.6.4 — 2026-12-28
 
 - Changed: `agents/code-reviewer` reports a place changed though the task is not its business, as it reports a missed one.

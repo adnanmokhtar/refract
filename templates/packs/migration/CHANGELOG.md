@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.1.0 — 2026-12-29
+
+Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 35,483 words before, 32,738 now.
+
+- Rewritten: `_essentials`, `_topics`, `_v2-anchors-schema`, `agents/migration-architect`, `agents/parity-auditor`, `ai-patterns/feature-port`, `ai-patterns/migration-guardrails`, `ai-patterns/migration-ledger`, `ai-patterns/parity-testing`, `commands/compare-v1`, `commands/cross-repo-task`, `commands/draft-phase-adrs`, `commands/find-and-fix`, `commands/migrate`, `commands/migration-deprecate`, `commands/migration-fast`, `commands/migration-final`, `commands/migration-gate`, `commands/migration-park`, `commands/migration-phase`, `commands/migration-plan`, `commands/migration-promote-tier`, `commands/migration-recheck`, `commands/migration-replan`, `commands/migration-rollback`, `commands/migration-scan`, `commands/migration-status`, `commands/migration-sync`, `commands/port-feature`, `references/migration-discipline-catalogue`, `rules/migration-discipline`, `skills/cutover-routing-scan`, `skills/data-cutover-orchestrate`, `skills/data-cutover-orchestrate/references/loaders-and-reconcilers`, `skills/extract-v1-contract`, `skills/paired-inventory`, `skills/paired-inventory/references/lanes`, `skills/paired-inventory/references/record-and-pair-map`, `skills/parity-proof-scan`, `skills/parity-test-generate`, `skills/parity-test-generate/references/baseline-and-replay`, `skills/parity-test-generate/references/frontend`, `skills/perf-uplift-survey`, `skills/semantics-parity-scan`, `skills/semantics-parity-scan/references/look-alikes`, `skills/side-effect-parity-scan`, `skills/surface-parity-scan`.
+
 ## 3.0.1 — 2026-12-24
 
 Every page read whole against the scripts, the other pages and a real project; wrong commands, dead links and examples that could not work are fixed.

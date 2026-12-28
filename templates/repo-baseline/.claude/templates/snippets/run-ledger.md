@@ -4,23 +4,13 @@ purpose: The run directory contract — ai/runs/<run-id>/ holds one delivery run
 
 # Run ledger — one run, one directory, one writer per file
 
-A feature run is a directory of files, not a conversation. Every phase writes a typed artifact a
-script or a different agent can check, every artifact has exactly one writer, and the
-orchestrator's own reasoning lives in one file no judge ever reads.
-
 ## 1. The run id and the directory
 
-- **Run id:** `<YYYYMMDD>-<slug>-<4hex>` — the Spec-ID convention of `/analyze-task`
-  (`<slug>-<4char-hash>`, a short hash of slug + timestamp) with the UTC date in front:
-  `date -u +%Y%m%d`, a kebab slug of the ask (≤ 40 chars), and the first 4 hex chars of
-  `sha1(slug + timestamp)`. When the run is built from a spec, `run.json.spec_id` carries its Spec-ID.
-- **Where:** `ai/runs/<run-id>/`. **Committed** with the change (decision O1(c)): requirements and
-  design are reviewable product knowledge, and CI re-checks the records bound to the tree.
-  `ai/runs/<run-id>/evidence/raw/` is **git-ignored** — the orchestrator writes `ai/runs/.gitignore`
-  containing `*/evidence/raw/` when it opens the first run. Session-local records stay in the
-  already-ignored `.claude/evidence/`.
-- **T0 opens no run.** A docs, copy or typo change records one `ai/status.md` line; the tier matrix
-  lives in `.claude/templates/governance/tiers.json`.
+- **Run id:** `<YYYYMMDD>-<slug>-<4hex>`: `date -u +%Y%m%d`, a kebab slug of the ask (≤ 40 chars), the first 4 hex chars of `sha1(slug + timestamp)`. Built from a spec: `run.json.spec_id` carries its
+  Spec-ID.
+- **Where:** `ai/runs/<run-id>/`, **committed** with the change, so CI re-checks the records bound to the tree. `ai/runs/<run-id>/evidence/raw/` is **git-ignored**: the orchestrator writes
+  `ai/runs/.gitignore` containing `*/evidence/raw/` when it opens the first run. Session-local records stay in the ignored `.claude/evidence/`.
+- **T0 opens no run.** A docs, copy or typo change records one `ai/status.md` line. The tiers: `.claude/templates/governance/tiers.json`.
 
 ## 2. The files — writer, phase, budget
 
@@ -42,16 +32,11 @@ orchestrator's own reasoning lives in one file no judge ever reads.
 | `ledger.md` | orchestrator | every phase | ≤200 (roll older diary into `ledger-archive.md`) | nobody — **never** given to a judge |
 | `handoff.json` | `precompact-handoff.sh` (hook) | before a compaction | — | `session-start.sh` re-prints it |
 
-`artifact-ownership.sh` enforces the writer column for tool edits while a run is `open`; `test-lock.sh`
-keeps the locked contract and every hook-written record out of reach. A file whose writer is not
-installed is written by nobody: the phase is skipped with `covered_by: UNREVIEWED(<role>) — <agent>
-not installed (<pack> pack)` and the run cannot close COMPLETE.
+`artifact-ownership.sh` enforces the writer column for tool edits while a run is `open`; `test-lock.sh` keeps the locked contract and every hook-written record out of reach. A file whose writer is not
+installed is written by nobody: the phase is skipped with `covered_by: UNREVIEWED(<role>) — <agent> not installed (<pack> pack)` and the run cannot close COMPLETE.
 
-**Source has one writer, infrastructure has one writer.** In P6, source is written by `@implementer`;
-CI files, Dockerfiles / compose, IaC roots and manifests (`ownership-guard.py roles` → platform-engineer,
-minus `ai/`) are written only by `@platform-engineer` *(devops pack)* while the run is open — the
-orchestrator dispatches an infra task to it, never to the implementer. Without the devops pack the
-ledger records `HANDOFF UNROUTED (devops not installed)` and the implementer writes those paths.
+**In P6** `@implementer` writes source. CI files, Dockerfiles, compose, IaC roots and manifests (`ownership-guard.py roles` → platform-engineer, minus `ai/`) are written only by `@platform-engineer`
+*(devops pack)* while the run is open; without that pack the ledger records `HANDOFF UNROUTED (devops not installed)` and the implementer writes them.
 
 ### Formats the scripts parse
 
@@ -64,26 +49,19 @@ As a support agent, I want to refund a paid order, so that the customer gets the
 - AC-002: IF the order belongs to another tenant THEN THE refunds API SHALL return 403 and record no refund.
 ```
 
-EARS shapes (`ears-lint.py`): `THE <system> SHALL …` · `WHEN <trigger> THE <system> SHALL …` ·
-`WHILE <state> …` · `WHERE <feature> …` · `IF <condition> THEN THE <system> SHALL …`. **Every story
-carries at least one `IF … THEN` clause.** Fixed sections: `## Problem`, `## Stories`,
-`## Unchanged behaviour`, `## Non-functional` (`NFR-###` → `QA-###`), `## Out of scope`,
-`## Open questions` (A/B options, never verdicts), `## Impact` (P2), `## Success metric`
-(metric + counter-metric).
+EARS shapes (`ears-lint.py`): `THE <system> SHALL …` · `WHEN <trigger> THE <system> SHALL …` · `WHILE <state> …` · `WHERE <feature> …` · `IF <condition> THEN THE <system> SHALL …`. **Every story has at
+least one `IF … THEN`.** Fixed sections: `## Problem`, `## Stories`, `## Unchanged behaviour`, `## Non-functional` (`NFR-###` → `QA-###`), `## Out of scope`, `## Open questions` (A/B options, never
+verdicts), `## Impact` (P2), `## Success metric` (metric + counter-metric).
 
-`plan.md` — the 8-header plan schema (`.claude/plans/README.md`); each task under `## Steps` is one
-line that cites the criteria it serves: `- T-003 (AC-001, AC-002) [lane: backend] <step>`.
-`trace-matrix.py` maps REQ → AC → T → test and fails on any orphan.
+`plan.md` — the 8-header plan schema (`.claude/plans/README.md`); each task under `## Steps` is one line that cites its criteria: `- T-003 (AC-001, AC-002) [lane: backend] <step>`. `trace-matrix.py`
+maps REQ → AC → T → test and fails on any orphan.
 
 ## 3. `run.json` — the state machine
 
-Shape: `.claude/schemas/run.schema.json`. The orchestrator updates it at every phase boundary:
-`phase` moves forward, `phases.<P>` records `state`, `by`, `artifacts`, `verified_by`; a phase the
-tier skips goes into `skips[]` with `covered_by`. Human gates land in `approvals[]` with the SHA-256
-of each artifact shown, so an approval is bound to the bytes the human saw. **Tier only goes up:**
-`risk-tier.py --run=<id> --write` re-tiers from the predicted file set after P4 and from the diff
-after P6; a promotion re-opens the phases the new tier requires (`tier_history[].backfill`). A lower
-tier is forced at P0 only, with a reason (`forced_lower`), and CI re-tiers from the diff.
+The orchestrator updates it at every phase boundary: `phase` moves forward, `phases.<P>` records `state`, `by`, `artifacts`, `verified_by`; a phase the tier skips goes into `skips[]` with `covered_by`.
+Human gates land in `approvals[]` with the SHA-256 of each artifact shown, so an approval is bound to the bytes the human saw. **The tier only goes up:** `risk-tier.py --run=<id> --write` re-tiers from
+the predicted files after P4 and from the diff after P6; a promotion re-opens the phases the new tier requires (`tier_history[].backfill`). A lower tier is forced at P0 only, with a reason
+(`forced_lower`), and CI re-tiers from the diff.
 
 ## 4. `ledger.md` — the orchestrator's working memory
 
@@ -101,25 +79,16 @@ tier is forced at P0 only, with a reason (`forced_lower`), and CI re-tiers from 
 ### Open            (what a human still has to decide)
 ```
 
-- **Stall ledger.** A phase that ends with no new artifact and no new fact is a stall. Two stalls in
-  a row → replan (`loops.replans += 1`, a new `## Plan`); a third → stop and hand the human the
-  ledger. Fix loops cap at `THR-LOOP.fix_loops_max`, review rounds at `review_rounds_max` (round 2
-  posts IMPORTANT findings only — `posting-bar.md`), replans at `replans_max`.
-- **The ledger is the builder's narrative.** It is never named in a brief to a judge, and
-  `judge-bash-guard.sh` denies a judge that tries to read it (`delegation-brief.md` § 2).
+- **Stall:** a phase that ends with no new artifact and no new fact. Two in a row: replan (`loops.replans += 1`, a new `## Plan`). A third: stop and hand the human the ledger. Caps, under `THR-LOOP`:
+  `fix_loops_max`, `review_rounds_max` (rounds: [`posting-bar.md`](posting-bar.md) § 3), `replans_max`.
+- **It is the builder's narrative,** never named in a brief to a judge; `judge-bash-guard.sh` denies a judge that tries to read it.
 
 ## 5. Handoff across a compaction
 
-`precompact-handoff.sh` (PreCompact) writes `ai/runs/<run-id>/handoff.json` for the open run — intent,
-tier, phase, phase states, loop counters, files changed since the base, the ledger's Open and Plan
-lines, and the next step — and prints a short "preserve" brief: Claude Code passes a PreCompact
-hook's stdout to the summariser as custom instructions (measured, Claude Code 2.1.236). After the
-compaction, `session-start.sh` (source `compact`) prints the handoff back into context.
+`precompact-handoff.sh` writes `ai/runs/<run-id>/handoff.json` for the open run (intent, tier, phases, loop counters, files changed since the base, the ledger's Open and Plan lines, the next step) and
+prints a short "preserve" brief: Claude Code hands a PreCompact hook's stdout to the summariser as instructions (measured, 2.1.236). `session-start.sh` (source `compact`) prints the handoff back.
 
 ## 6. Delegation
 
-Every dispatch inside a run is a [delegation brief](delegation-brief.md): `run_id`, the role's paths,
-and the return shape — paths only, return ≤ 2K tokens of prose around one JSON object or one
-written artifact. A writer agent returns `DONE <path>` / `NEEDS_INPUT <question + options>` /
-`SPEC_CONFLICT <AC-id — requirement — evidence>` / `BLOCKED <why>`; the orchestrator reads the
-artifact, never the agent's account of it.
+Every dispatch inside a run is a [delegation brief](delegation-brief.md). A writer agent returns `DONE <path>` / `NEEDS_INPUT <question + options>` / `SPEC_CONFLICT <AC-id — requirement — evidence>` /
+`BLOCKED <why>`; the orchestrator reads the artifact, never the agent's account of it.

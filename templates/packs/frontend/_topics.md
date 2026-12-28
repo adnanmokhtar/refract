@@ -44,7 +44,7 @@ Schema and meaning: `~/.claude/templates/packs/backend/_topics.md`. No `sections
 - name: technical-seo
   kind: agent
   triggers: { primary_frontend_framework_detected: true }
-  extracts_from: _extracted-codebase.md (metadata primitive in use, generateMetadata / useSeoMeta / svelte:head / Meta service / react-helmet / next-seo / shared <Seo>; router; i18n locales) + _extracted-idioms.md (shared SEO component/composable if any)
+  extracts_from: _extracted-codebase.md (metadata primitive, router, i18n locales) + _extracted-idioms.md (shared SEO component/composable if any)
   fallback: agents/technical-seo.md
   cite_evidence: strict
 
@@ -79,7 +79,7 @@ Schema and meaning: `~/.claude/templates/packs/backend/_topics.md`. No `sections
 - name: data-fetching
   kind: pattern
   triggers: { query_lib_detected_OR_client_data_fetching_present: true }
-  extracts_from: _extracted-codebase.md (query lib, TanStack Query / SWR / RTK Query / Apollo, or the hand-rolled fetch layer + cache convention)
+  extracts_from: _extracted-codebase.md (query lib or hand-rolled fetch layer + cache convention)
   mirror_existing: true
   fallback: ai-patterns/data-fetching.md
 
@@ -128,7 +128,7 @@ Schema and meaning: `~/.claude/templates/packs/backend/_topics.md`. No `sections
 - name: i18n-rules
   kind: rule
   triggers: { i18n_lib_detected: true }
-  extracts_from: _extracted-codebase.md § i18n (lib + locale set + translation field type + available-languages source + default/fallback locale) + _extracted-idioms.md (t()/$t() call convention, empty-translations factory, per-module locale layout)
+  extracts_from: _extracted-codebase.md § i18n (lib + locale set + translation field type + default/fallback locale) + _extracted-idioms.md (t()/$t() call convention, empty-translations factory, per-module locale layout)
   mirror_existing: true
   fallback: rules/i18n.md
 
@@ -167,7 +167,7 @@ Schema and meaning: `~/.claude/templates/packs/backend/_topics.md`. No `sections
 - name: frontend-audit
   kind: command
   triggers: { primary_frontend_framework_detected: true }
-  extracts_from: _extracted-codebase.md § Stack (framework, router, data library AND VERSIONS from the lockfile, nine precedents/ui.md verdicts change with the version) + the route table + rendering mode per route + design-system wrappers + locales and themes + the Playwright harness
+  extracts_from: _extracted-codebase.md § Stack (framework, router, data library, with VERSIONS from the lockfile) + the route table + rendering mode per route + design-system wrappers + locales and themes + the Playwright harness
   fallback: commands/frontend-audit.md
 
 - name: frontend-fix
@@ -248,19 +248,19 @@ Schema and meaning: `~/.claude/templates/packs/backend/_topics.md`. No `sections
 - name: seo-audit
   kind: skill
   triggers: { primary_frontend_framework_detected: true }
-  extracts_from: _extracted-codebase.md (framework metadata primitive + router + i18n locales + sitemap/robots setup) + _extracted-idioms.md (the project's own SEO wrapper, useSEO() / <Seo>, for the META pattern)
+  extracts_from: _extracted-codebase.md (framework metadata primitive + router + i18n locales + sitemap/robots setup) + _extracted-idioms.md (the project's own SEO wrapper)
   fallback: skills/seo-audit/SKILL.md
 
 - name: image-optimization
   kind: skill
   triggers: { primary_frontend_framework_detected: true }
-  extracts_from: _extracted-codebase.md (image primitive in use, next/image / NuxtImg / NgOptimizedImage / astro:assets / <picture> / image CDN)
+  extracts_from: _extracted-codebase.md (image primitive or CDN)
   fallback: skills/image-optimization/SKILL.md
 
 - name: font-optimization
   kind: skill
   triggers: { primary_frontend_framework_detected: true }
-  extracts_from: _extracted-codebase.md (font mechanism, next/font / @nuxt/fonts / Fontsource / @font-face / remote Google Fonts; i18n locales for subset safety)
+  extracts_from: _extracted-codebase.md (font mechanism + i18n locales, for subset safety)
   fallback: skills/font-optimization/SKILL.md
 
 - name: lighthouse-ci

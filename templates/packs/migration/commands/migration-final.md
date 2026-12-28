@@ -7,7 +7,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 
 # /migration-final [--re-audit] [--no-retirement]
 
-Run when every phase has passed `/migration-gate`. **COMPLETE** needs all of these; one missing makes it **INCOMPLETE**, no retirement plan is written, and there is no pass with remarks:
+**COMPLETE** needs all of these; one missing makes it **INCOMPLETE**, no retirement plan is written, and there is no pass with remarks:
 
 1. Every phase of `ai/migration/plan.md` has a `passed` line in `_history.md`.
 2. Every ledger row is `done` (an `intentional_break:` on it names an ADR that exists and is Accepted), or `deprecated` with an Accepted ADR (or `dead-v1-no-callers` with its evidence). Parked rows are listed and block.
@@ -44,6 +44,4 @@ Error rate, latency against `perf-decisions/`, no V1 reference left in V2 logs
 
 One line in `_history.md`: `<YYYY-MM-DD> | final | passed | total: <N>`. Past lines are never edited.
 
-## Output
-
-The verdict, the counts, both paths. INCOMPLETE: each blocker with its command, then `/migration-final` again.
+Output: the verdict, the counts, both paths. INCOMPLETE: each blocker with its command, then `/migration-final` again.

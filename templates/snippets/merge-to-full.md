@@ -1,5 +1,5 @@
 ---
-purpose: The parts of /merge-to that one merge needs only sometimes — ordering migrations by the tool that runs them, merging into the release branch, building the tester list, and what to do when GitHub or a branch refuses. commands/merge-to.md names the section to open.
+purpose: What /merge-to needs only sometimes — ordering migrations by the tool that runs them, merging into the release branch, the tester list, what to do when GitHub or a branch refuses. commands/merge-to.md names the section to open.
 ---
 
 # /merge-to: by case

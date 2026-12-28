@@ -1,71 +1,44 @@
-# Packs — role-based artifact tracks
+# Packs: one folder per role or concern
 
-Each pack ships a curated bundle of agents / commands / skills / rules / patterns / runbooks for one role or concern (e.g. `backend`, `frontend`, `security`, `database`). `/setup-project` selects packs based on detected stack, business domain, and user `--include` flags.
-
-## Pack folder shape
+`/setup-project` selects packs from the detected stack, the business domain and `--include`.
 
 ```
 templates/packs/<pack-name>/
-├── _version.json          # REQUIRED — version stamp (kind: "pack", version, released, summary)
-├── _essentials.md         # REQUIRED — load-bearing files in this pack (the minimum-viable subset)
-├── _topics.md             # REQUIRED — what topics this pack covers (one section per topic)
-├── _examples/             # OPTIONAL — fully-realized example artifacts (cookbook style)
-├── agents/*.md            # specialized personas
-├── commands/*.md          # slash commands
-├── skills/<name>/SKILL.md # scripted procedures
-├── rules/*.md             # prose rules / guardrails
-├── ai-patterns/*.md       # worked-example patterns (loaded into ai/patterns/ at apply)
-├── references/*.md        # reference material (copied into .claude/references/ when the profile shows its name)
-└── runbooks/*.md          # step-by-step ops/dev runbooks; no pack has one today
+├── _version.json          # REQUIRED: kind "pack", version, released, summary
+├── _essentials.md         # REQUIRED: the smallest useful subset (`--minimal`)
+├── _topics.md             # REQUIRED: one section per topic, with its triggers and fallback
+├── _examples/             # OPTIONAL: short finished examples
+├── agents/*.md  commands/*.md  rules/*.md
+├── skills/<name>/SKILL.md # a flat skills/<name>.md is never loaded
+├── ai-patterns/*.md       # installed as ai/patterns/
+├── references/*.md        # copied to .claude/references/ when the profile names that framework
+└── runbooks/*.md          # allowed; no pack has one
 ```
 
-### `_essentials.md` vs `_examples/`
-
-`_essentials.md` lists the **always-loaded** subset of the pack (kept tight to control context burn). Everything else in the pack is opt-in via `--include` or auto-included when relevant.
-
-`_examples/` is **optional**. When `/setup-project` Phase 4.2-AUTHOR needs a concrete-shape example to seed an artifact for the project, it falls back in this order:
+## What a topic delivers when the project's code says nothing about it
 
 1. The pack's own file, already copied, stays.
-2. Else the file the topic's `fallback:` field in `_topics.md` names, copied word for word; `stub-from-sections` means a stub made from the topic's `sections:`.
-3. No `fallback:` field → `_examples/<artifact-name>.md`, then the nearest file of this pack, then a stub.
+2. Else the file its `fallback:` in `_topics.md` names, word for word; `stub-from-sections` means a stub made from its `sections:`.
+3. No `fallback:` → `_examples/<artifact-name>.md`, then the nearest file of the pack, then a stub.
 
-**Pack authors don't need to fill `_examples/` for every artifact.** If you skip it, the other steps still produce a viable artifact. Half-filling `_examples/` (some artifacts have examples, others don't) is acceptable — the fallback chain handles it cleanly.
+So `_examples/` need not cover every artifact.
 
-### `_version.json`
+## `_version.json`
 
-Every pack MUST have a `_version.json`. Bump the version when:
-- A new artifact is added → minor bump.
-- An artifact is renamed or removed → major bump (and an entry in `scripts/_agent-merge-map.json`, so `--refresh` leads installs to the new page).
-- An artifact's body changes substantively (not just typo fixes) → patch bump.
+A new artifact is a minor bump. A changed body, beyond typos, is a patch. A rename or a removal is a major bump **and** an entry in `scripts/_agent-merge-map.json`, so that `--refresh` leads
+installs to the new page. Phase 5.6 and `--diff` compare it with the project's stamp; a pack without one is refused in Phase 4.0.
 
-Phase 5.6 of `/setup-project` and its `--diff` flag compare it with the version stamped in the project. Without a version stamp, drift detection silently skips that pack.
+## Adding a pack
 
-## When pack content changes
-
-Phase 4.6 (STUDY → DECIDE → ACT) is what reconciles new pack content against project-authored files in existing repos. As a pack author, your job is to ship clean templates; Phase 4.6 handles the merge into existing projects.
-
-## Adding a new pack
-
-1. Create `templates/packs/<new-pack>/` with the required files (`_version.json`, `_essentials.md`, `_topics.md`).
-2. Add at least one of: `agents/`, `commands/`, `skills/`, `rules/`, `ai-patterns/`.
-3. Add its row to `templates/packs/_registry.md`, and any new trigger name to `templates/packs/_trigger-vocabulary.md`.
-4. Do the rest of the list in `CONTRIBUTING.md` § "Add a pack": detection, leakage scan, docs, counts.
-5. Run `scripts/seed-versions.sh` to confirm the version file is well-formed.
+1. The folder with its three required files, and at least one of `agents/`, `commands/`, `skills/`, `rules/`, `ai-patterns/`.
+2. Its row in `_registry.md`; new trigger names in `_trigger-vocabulary.md`.
+3. The rest of the list in `CONTRIBUTING.md` § "Add a pack": detection, leakage scan, docs, counts.
+4. `scripts/seed-versions.sh` confirms the version file.
 
 ## A rule's `paths:` at source
 
-Claude Code loads a rule without `paths:` in every session, so every pack and domain rule ships a
-`paths:` block list at source unless its truth is universal for the projects that install it (the
-always-on allowlist, with reasons: `scripts/test-rule-loading.sh` § 5). The default is broad on
-purpose — the source and config file shapes of every stack — because a glob that matches no file
-in a real project makes the rule load never. It is followed by `paths-origin: pack-default-<sha8>`
-(sha1 over the globs, one per line, first 8 hex), which lets `/setup-project` replace it with this
-project's tree. Change the globs → recompute the hash (§ 5 prints the command), or the setup will
-treat the list as hand-written and never narrow it.
+Claude Code loads a rule without `paths:` in every session. So every pack and domain rule ships a `paths:` block list, unless it is on the always-on allowlist, with its reason
+(`scripts/test-rule-loading.sh` § 5). Keep the default broad, the source and config shapes of every stack: a glob that matches no file makes the rule load never.
 
-## See also
-
-- `_trigger-vocabulary.md` — auto-detection signals → pack mapping.
-- `templates/repo-baseline/` — what every project gets regardless of pack selection.
-- `templates/tool-adapters/_registry.md` — capability matrix for tool adapters (orthogonal to packs).
-- `commands/setup-project.md` — the orchestrator that consumes everything here.
+Next to it stands `paths-origin: pack-default-<sha8>` (sha1 over the globs, one per line, first 8 hex), which lets `/setup-project` narrow the list to this project's tree. Changed globs → recompute the
+hash (§ 5 prints the command), or the setup takes the list for hand-written and never narrows it.
