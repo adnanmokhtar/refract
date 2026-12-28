@@ -14,6 +14,13 @@ A session given a card's command sent the right specialists; one given plain wor
   size it gave 16 the same one. It tells a tool that starts no agents to open each page itself.
 - The rules block every tool reads (`AGENTS.md`) names that command, and where an agent's or a skill's page is.
 
+### The gates run in four parts, and the hook fixtures once (2026-12-28)
+
+- `quality-gates.yml` runs its 91 gates on four machines side by side; it was 24 minutes in one line. A gate that names no part runs in all
+  four, one that names a part nobody starts is refused, and the job `gates` is green only when every part is.
+- `verify-fixture-counts.sh` reads the log of the same commit's hook run (`HOOKS_RUN_LOG`) instead of running the three minutes of fixtures
+  again to count them. Without a log it runs them, as before.
+
 ### Who calls whom, in one picture (2026-12-28)
 
 - README § *Who calls whom* and `assets/who-calls-whom.svg`: command, agent, skill, script, what is read before the work, and the hooks around it.
