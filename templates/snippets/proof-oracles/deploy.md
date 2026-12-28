@@ -13,52 +13,28 @@ Settled questions: [`../precedents/devops.md`](../precedents/devops.md).
 
 ## Oracles
 
-- **Graph assertion** (V213, V214, V228): `ci-graph.py --check=<code>` exits 0 on the tree after the fix, 1 before
-- **Settings read** (V215, V216, V220, V229): The `gh api` line shows the protection
+- **Graph assertion** (V213, V214, V228): `ci-graph.py --check=<code>` exits 1 before the fix, 0 after
+- **Settings read** (V215, V216, V220, V229): the `gh api` line shows the protection
 
 ## Graph assertion (`ci-graph.py`)
 
-`ci-graph.py` ships in the repo baseline (`.claude/scripts/ci-graph.py`; fallback
-`$HOME/.claude/templates/repo-baseline/.claude/scripts/ci-graph.py`). It parses
-`.github/workflows/*.y{a,}ml` with PyYAML, else Ruby psych, else `uv run --with pyyaml`, and exits 2
-(`NOT-RUN (no YAML loader)`) when none is present. Rows print as `file:line: CODE key=value…`;
-exit 0 is clean, 1 is at least one finding row, 2 is NOT-RUN (no loader, a parse error, no
-workflow found, an unreadable settings API).
-
 ```bash
-python3 .claude/scripts/ci-graph.py --self-test
-python3 .claude/scripts/ci-graph.py . --all                                   # every structural check
-python3 .claude/scripts/ci-graph.py . --check=deploy-concurrency,deploy-gate,timeout
-python3 .claude/scripts/ci-graph.py . --required --online --deploy-ancestors  # needs gh + a token; without --online: NOT-RUN
-python3 .claude/scripts/ci-graph.py . --job-of=.github/workflows/ci.yml:42 --shell-of=.github/workflows/ci.yml:42
+python3 .claude/scripts/ci-graph.py . --check=deploy-concurrency,deploy-gate
+python3 .claude/scripts/ci-graph.py . --deploy-ancestors
 python3 .claude/scripts/ci-graph.py . --diff-guard="$FIX_BASE" --allow-job=.github/workflows/deploy.yml:deploy-prod
-python3 .claude/scripts/ci-graph.py . --diff-guard="$FIX_BASE" --allow-workflow=.github/workflows/ci.yml:concurrency   # a workflow-level finding
 ```
 
-The rows, by check: `pin-priv` → `PIN×PRIV` (security's class; devops supplies the join) ·
-`deploy-concurrency` → `DEPLOY-CANCEL`, `DEPLOY-NOGROUP`, `GROUP-NOT-ENV`, `ENV-SPLIT-GROUPS` ·
-`deploy-gate` → `DEPLOY-UNGATED`, `DEPLOY-ALWAYS`, `WORKFLOW_RUN-NO-CONCLUSION` · `timeout` →
-`NO-TIMEOUT`, `WAIT-NO-TIMEOUT` · `matrix` → `MATRIX-EXCLUDES-RUNTIME`, `MATRIX-DYNAMIC-UNGUARDED` ·
-`cache-keys` → `CACHE-KEY-NO-HASH`, `CACHE-NODE-MODULES`, `CACHE-PREFIX-SKIP-INSTALL` ·
-`--required` → `REQUIRED-UNMATCHED`, `REQUIRED-PATH-FILTERED`, `REQUIRED-IF-SKIP`,
-`REQUIRED-NEEDS-SKIP`, `NO-MERGE-GROUP`, `DUP-NAME`, `AGGREGATOR-WEAK`, `UNREADABLE` ·
-`--deploy-ancestors` → one `JOB job= deploys= publishes= env= deploy-via= ancestor-of= required=` row
-per job. A job deploys when it has an `environment:` (`deploy-via=environment`), runs a deploy or
-publish verb (`verb`), uses a deploy action: any action whose name says deploy, a local
-`./…/deploy` composite, or a hosting action such as `appleboy/ssh-action`, `pulumi/actions` with
-`command: up`, `cloudflare/wrangler-action` with its default command (`action:<name>`): or passes a
-deploy verb in an action's `script:` / `command:` / `args:` input (`action-input:<name>`). A
-`docker/build-push-action` publishes on a non-false `push:` or, with no `push:` input, on
-`outputs: …push=true` / `type=registry`.
-**Fails first:** the row prints for the cited job before the fix and is gone after it, with
-`--diff-guard` clean outside the finding's job. GitLab, CircleCI and Azure are not modelled yet:
-their rows are grep + read, and say so.
+`deploy-concurrency` prints `DEPLOY-CANCEL`, `DEPLOY-NOGROUP`, `GROUP-NOT-ENV`, `ENV-SPLIT-GROUPS`; `deploy-gate` prints
+`DEPLOY-UNGATED`, `DEPLOY-ALWAYS`, `WORKFLOW_RUN-NO-CONCLUSION`. The other checks, the exit codes and what counts as a deploy are in
+[`ci-gates.md`](ci-gates.md). GitHub workflows only: GitLab, CircleCI and Azure rows are grep + read, and say so.
+**Fails first:** the row prints for the cited job before the fix and is gone after it, with `--diff-guard` clean outside that job.
 
 ## Class variants
 
 ### V227. Migration topology: scale cold start (`deploy-safety-scan` §1)
 
-- migrate in the entrypoint, CMD or `main.ts` boot (`getMigrator().up()`, `migrationsRun: true`); an initContainer; Spring Flyway/Liquibase auto-run; a Helm hook with no `hook-delete-policy`; migrate after the deploy verb; the lock disabled (`PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK`); a lockless runner (Django, Alembic, TypeORM; MikroORM measured lockless: 6.6.16 on 2026-10-10, three concurrent `getMigrator().up()` applied a data migration 3 times, applied a DDL migration once with 2 boots exiting 1, and on a first-ever run 2 of 3 failed creating the migrations table itself); `--rollback-on-failure` / `--atomic` over a contract migration
+- migrate in the entrypoint, CMD or app boot (`getMigrator().up()`, `migrationsRun: true`); an initContainer; Spring Flyway/Liquibase auto-run; a Helm hook with no `hook-delete-policy`; migrate after the deploy verb; `--rollback-on-failure` / `--atomic` over a contract migration
+- the lock disabled (`PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK`), or a lockless runner: Django, Alembic, TypeORM, MikroORM. Measured on MikroORM 6.6.16 (2026-10-10), three concurrent `getMigrator().up()`: a data migration was applied 3 times; a DDL one once, with 2 boots exiting 1; on a first-ever run 2 of 3 failed creating the migrations table itself
 - pass: `docker compose up --scale app=3` from an empty database writes exactly one row per migration with 0 crash-loops, and a kill mid-run is recovered by the next start
 
 ### V228. Deploy concurrency: graph assertion + two-push race (§2)
@@ -68,18 +44,19 @@ their rows are grep + read, and say so.
 
 ### V229. Environment unprotected: settings read + dispatch refusal (§3)
 
-- a deploy job with no `environment:`; an environment with no required reviewers, no branch policy, or `can_admins_bypass` on prod
+- a deploy job with no `environment:`; a prod environment with no required reviewers, no branch policy, or `can_admins_bypass`
 - pass: `gh api repos/{o}/{r}/environments` shows reviewers and a branch policy on prod, and a dispatch from a feature branch is refused
 
 ### V230. Rollout not gated: rollout red (§4)
 
-- a deploy verb with no `rollout status`, `--wait`, `services-stable`, `argocd app wait` or `argo rollouts status` in the same job; a smoke test with no version assertion (`curl …/version | grep "$SHA"`)
+- a deploy verb with no `rollout status`, `--wait`, `services-stable`, `argocd app wait` or `argo rollouts status` in the same job; a smoke test with no version assertion (`curl …/version | grep "$SHA"`), which the old release passes too
 - pass: deploying a crash-looping image to a throwaway cluster turns the pipeline red inside the timeout (isolated kubeconfig)
 
 ### V232. Canary without a real gate: canary checks (`progressive-delivery` §5)
 
-- a `successCondition` / `failureCondition` that can never fail (`result[0] >= 0`); `failureLimit` ≥ the measurement count; no `inconclusiveLimit`; `dryRun:` metrics; a query without the canary selector; Flagger `metrics: []`; `autoPromotionEnabled: true` with no `prePromotionAnalysis`
-- a query with a zero fallback (`or vector(0)`, `scalar(`: an empty series reads as 0 and passes, `ZERO-FALLBACK`); a metric with neither `successCondition` nor `failureCondition` outside a `job` provider (`NO-CONDITION`); Flagger `skipAnalysis: true` (`SKIP-ANALYSIS`); a blue-green Rollout whose `autoPromotionEnabled` is left at its default `true` with no `prePromotionAnalysis` (`BG-AUTO-PROMOTE`); a **render-only** weakening, an overlay or values patch that raises `failureLimit` or drops the analysis on the prod render while the base stays sound (read the render row, not the source)
+- a `successCondition` / `failureCondition` that can never fail (`result[0] >= 0`); `failureLimit` ≥ the measurement count; no `inconclusiveLimit`; `dryRun:` metrics; a query without the canary selector; Flagger `metrics: []`
+- a zero fallback (`or vector(0)`, `scalar(`): an empty series reads as 0 and passes (`ZERO-FALLBACK`); a metric with neither condition outside a `job` provider (`NO-CONDITION`); Flagger `skipAnalysis: true` (`SKIP-ANALYSIS`); a blue-green Rollout with no `prePromotionAnalysis` whose `autoPromotionEnabled` is true, also by default (`BG-AUTO-PROMOTE`)
+- a **render-only** weakening: an overlay or values patch raises `failureLimit` or drops the analysis on prod while the base stays sound. Read the render row, not the source
 - pass: the template can fail on a static read, every selector grounds (observability `rule-inventory.py --check=selectors` when installed), and a 20 %-error canary aborts (L, else `NO-DATA(rollout)`)
 
 ### V290. Out-of-band apply into a controller-owned namespace: controller diff (`gitops-audit` §1)

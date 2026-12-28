@@ -15,43 +15,41 @@ Settled questions: [`../precedents/algorithms.md`](../precedents/algorithms.md).
 - **The candidate table** (CX and RC rows): `python3 -I -B .claude/skills/complexity-scan/scripts/algo-sites.py
   --repo=. --roots=<roots> --tsv` (exit 0 scanned, 1 usage, 2 blocked) prints each site with its
   caps and `n_max × m_max`; `--recursion` adds the self-call and loop-progress rows; `--self-test`
-  covers the scanner. The fix's re-check is the same command on the patched tree: the row disappears,
-  or its hint becomes `set`, `const-small` or `below-budget` with the new cap cited.
-- **Operation counters** (V590–V593, V597): wrap the inner primitive for the test only: a `Proxy`
-  or a subclass whose `includes`/`indexOf`/`find`/`has` increments a counter (JS), a list subclass
-  with `__contains__`/`index` counting (Python), a comparator that counts, a spy on `sort` or on the
-  constructor (`vi.spyOn`, `jest.spyOn`, `unittest.mock.patch(wraps=…)`), a memo-wrapped self-call
-  counter. Assert the ratio at N and 4N (`≤ 5×` linear, `≥ 12×` quadratic), never an absolute count.
+  covers the scanner. Re-check a fix with the same command: the row is gone, or its hint became `set`,
+  `const-small` or `below-budget` with the new cap cited.
+- **Operation counters** (V590–V593, V597): wrap the inner primitive for the test only (a `Proxy` or
+  subclass counting `includes`/`has`, `__contains__`, a counting comparator, a spy on `sort` or the
+  constructor, a memo-wrapped self-call). Assert the ratio at N and 4N (`≤ 5×` linear, `≥ 12×` quadratic),
+  never an absolute count.
 - **Depth and cycle builders** (V595, V596): a string builder for JSON (`'['.repeat(d) + ']'.repeat(d)`),
-  Hypothesis `st.recursive`, fast-check `fc.letrec`; a cycle built by assigning a parent pointer
-  after construction; for SQL, a scratch database with the migration applied and a cycle inserted.
-  Run the bomb in a child process (`node --stack-size` at the default, `subprocess` with
-  `sys.getrecursionlimit()` unchanged) so a fatal overflow fails the test instead of the runner.
+  Hypothesis `st.recursive`, fast-check `fc.letrec`; a parent pointer assigned after construction; for
+  SQL, a scratch database with the migration applied and a cycle inserted. Run the bomb in a child process
+  at the default stack size and recursion limit, so a fatal overflow fails the test and not the runner.
 
 ## Class variants
 
 ### V590. Lookup count (`complexity-scan` §1, §5)
 
-- **Proof**: a counter on the inner lookup or compare at N and 4N: N×M before, N+M after (16× vs 4× from N to 4N on both sides)
-- `.includes` / `.indexOf(x) !== -1` / `.find` / `.findIndex` / `.some` / `.filter(…).length` / `.filter(…)[0]` inside a loop or a per-element callback; `[...set].includes`, `Array.from(set).includes`, `Object.values(o).includes`; lodash `_.includes` / `_.find` / `_.differenceWith` / `_.intersectionWith` / `_.uniqWith`; Python `x in list`, `.index`, `.count`, `any(y == x for y in L)`, `x in d.values()`; Java/Kotlin `contains` / `indexOf` / `anyMatch`; C# `Contains` / `Any` / `FirstOrDefault` on `List<>`; Go `slices.Contains` / `Index`; Ruby `include?` / `find`; PHP `in_array` / `array_search`; Rust `.contains` / `.iter().any`; a `filter` inside a `map` over a second collection (a group-by by scan); two nested loops joining on keys
-- pass: the lookup count grows ~4× from N to 4N with both sides scaled; a side capped at ≤ 50 is the control (`precedents/algorithms.md` § 29)
+- **Proof**: a counter on the inner lookup or compare at N and 4N, both sides scaled: N×M before (16×), N+M after (4×)
+- a linear lookup inside a loop or per-element callback, in any language's form; the ones missed: `[...set].includes`, `Array.from(set).includes`, `Object.values(o).includes`, `x in d.values()`; lodash `_.differenceWith` / `_.intersectionWith` / `_.uniqWith`; `.filter(…)[0]` and `.filter(…).length`; a `filter` inside a `map` over a second collection (a group-by by scan)
+- pass: the lookup count grows ~4×; a side capped at ≤ 50 is the control (`precedents/algorithms.md` § 29)
 
 ### V591. Copy count (`complexity-scan` §2)
 
 - **Proof**: elements copied (a counter, or bytes allocated) at N and 4N: ~16× before, ~4× after; V35 as fallback
-- `{...acc}` / `[...acc, x]` in `reduce`; `acc = [...acc, x]` in a loop; **`acc.concat(x)`** (the non-fix neither lint rule flags); `Object.assign({}, acc, …)`; Python `acc + [x]`, `{**acc}`, `sum(lists, [])`, tuple `+=`; Ruby `acc + [x]`, non-bang `merge` in `inject`; Kotlin `fold` with `+`; C# `Concat().ToList()`; string `+=` / prepend in Java, C#, Go and on a Python attribute
-- pass: copies grow ~4× from N to 4N; an append-only JS string (V8 ropes) and a local CPython `str +=` are the controls (§ 4, § 5)
+- `{...acc}` / `[...acc, x]` in `reduce` or a loop; **`acc.concat(x)`** (the non-fix neither lint rule flags); `Object.assign({}, acc, …)`; Python `acc + [x]`, `{**acc}`, `sum(lists, [])`, tuple `+=`; Ruby non-bang `merge` in `inject`; Kotlin `fold` with `+`; C# `Concat().ToList()`; string `+=` or prepend in Java, C#, Go and on a Python attribute
+- pass: copies grow ~4×; an append-only JS string (V8 ropes) and a local CPython `str +=` are the controls (§ 4, § 5)
 
 ### V592. Per-operation cost (`complexity-scan` §3)
 
 - **Proof**: operations per element flat across container sizes 1e3 → 1e5 (≤ 2×) after; ≥ 50× before
-- `shift` / `unshift` / `splice(0, …)` / `splice(i, 1)` in a loop; Python `pop(0)`, `insert(0, …)`, `del L[0]`, `list.remove(x)`; Java `remove(0)` / `add(0, …)` on `ArrayList`; C# `RemoveAt(0)` / `Insert(0, …)`; Go `append([]T{x}, s...)`
-- pass: cost per element flat from 1e3 to 1e5 elements (a deque, a ring buffer, a head index); a FIFO capped by `maxWaiting` is the control (§ 8)
+- an insert or remove at the front or middle of an array-backed list in a loop: `shift` / `unshift` / `splice(i, 1)`; Python `pop(0)`, `insert(0, …)`, `list.remove(x)`; `ArrayList.remove(0)`; C# `RemoveAt(0)`; Go `append([]T{x}, s...)`
+- pass: as the proof (a deque, a ring buffer, a head index); a FIFO capped by `maxWaiting` is the control (§ 8)
 
 ### V593. Invariant spy (`complexity-scan` §4)
 
 - **Proof**: the invariant work (sort, clone, parse, `Set` build, `RegExp`) runs once per call, not once per iteration
-- `sort` / `sorted` / `toSorted` / `Collections.sort` / `OrderBy` of an outer collection inside the loop; `sort()[0]` for a min; `JSON.parse(JSON.stringify(x))` / `structuredClone` / `deepcopy` of an outer value; `new Set(arr)` / `Object.keys(o)` / `Array.from(set)` rebuilt per iteration or in a loop condition; `new RegExp(str)` / `Pattern.compile` / `regexp.MustCompile` / `Regex::new` / `DateTimeFormatter.ofPattern` / `new SimpleDateFormat` / `Intl.*Format` per iteration
+- `sort()[0]` for a min; a deep clone of an outer value; `new Set(arr)` or `Object.keys(o)` rebuilt per iteration or in a loop condition; a compiled regex, `DateTimeFormatter.ofPattern`, `new SimpleDateFormat` or `Intl.*Format` built per iteration
 - pass: the spy counts one call per invocation; a CPython `re.compile` and a JS regex literal are the controls (§ 9)
 
 ### V594. Cap + 1 (`complexity-scan` §6)
@@ -61,7 +59,7 @@ Settled questions: [`../precedents/algorithms.md`](../precedents/algorithms.md).
 
 ### V595. Depth bomb (`complexity-scan` §7)
 
-- **Proof**: nesting 10^4, 10^5 and the parser's maximum: a typed refusal (400 / validation error) or an iterative success; no `RangeError`, `RecursionError`, `StackOverflowError` or fatal stack overflow; the process is alive
+- **Proof**: nesting 10^4, 10^5 and the parser's maximum: a typed refusal (400 / validation error) or an iterative success; no stack overflow error of any kind; the process is alive
 - direct and mutual recursion; recursion through callbacks (`children.map(render)`); recursive generators (`yield*`); revivers and `toJSON`; `deepcopy` / `structuredClone` of a user-depth object; a recursive validator, serializer, sanitizer or comment-thread renderer
 - pass: a typed refusal at the boundary that accepts the input, or an explicit stack that survives 10^5 levels; parsed JSON under a body limit with a global error filter is the control (§ 12)
 
@@ -77,5 +75,5 @@ Settled questions: [`../precedents/algorithms.md`](../precedents/algorithms.md).
 
 ### V598. Stalled progress (`complexity-scan` §10)
 
-- `for (;;)`, `while (true)`, `do … while (changed)` and cursor loops; a cursor on a non-unique column (`created_at`) or compared with `>=`; an exit that waits for an empty page; a float step compared with `!=`; a worklist that re-enqueues without a visited set; a fixpoint with no monotone measure
+- a cursor loop on a non-unique column (`created_at`) or compared with `>=`; an exit that waits for an empty page; a float step compared with `!=`; a worklist that re-enqueues without a visited set; a fixpoint (`do … while (changed)`) with no monotone measure
 - pass: ≤ K iterations with every row read exactly once under tied keys and a concurrent insert; a unique cursor with strict `>` and a short-page exit is the control (§ 15); a process-lifetime loop is out of scope (§ 32)

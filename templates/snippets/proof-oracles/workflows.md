@@ -2,7 +2,7 @@
 
 Read [`../proof-oracles.md`](../proof-oracles.md) first: the rules every proof follows.
 
-Drive the failure (a duplicate, a kill between two writes, a paused holder, a stepped clock) against the **real broker or store in a container**, at the versions the repo pins. A faked queue or a stubbed client proves nothing. Tier **C** is a container, **T** a tool exit, **S** a static fact with both ends, **L** a live read-only read under `--live`.
+Drive the failure (a duplicate, a kill between two writes, a paused holder, a stepped clock) against the **real broker or store in a container**, at the versions the repo pins. Tier **C** is a container, **T** a tool exit, **S** a static fact with both ends, **L** a live read-only read under `--live`.
 
 - Name the [`../broker-semantics.md`](../broker-semantics.md) row a default rests on. A managed broker's setting that is not in the repo is `UNREAD`.
 - Fake timers are fine for client backoff and clock skew, never for Redis TTL, BullMQ locks, SQS visibility or `AckWait`: set those to 1 to 2 s and wait.
@@ -13,23 +13,8 @@ Settled questions: [`../precedents/distributed.md`](../precedents/distributed.md
 
 ## Container harness
 
-One harness shape covers most slots: start the broker and the store, put Toxiproxy between the
-service and each when a fault needs injecting, drive the failure, count the effects in the store.
-The container images and client versions are the ones the repo pins (gate 3).
-
-```ts
-// vitest + testcontainers (Node); the same shape exists for Java, Go, .NET and Python
-import { GenericContainer, Network } from "testcontainers";
-const net = await new Network().start();
-const redis = await new GenericContainer("redis:7-alpine").withNetwork(net).withExposedPorts(6379).start();
-const pg = await new GenericContainer("postgres:16").withNetwork(net)
-  .withEnvironment({ POSTGRES_PASSWORD: "x" }).withExposedPorts(5432).start();
-// V292: deliver the same logical message twice, then twice behind a barrier
-await handler(msg); await handler(msg);
-await Promise.all([handler(msg2), handler(msg2)]);
-expect(await countEffects(pg, msg.businessId)).toBe(1);
-expect(await countEffects(pg, msg2.businessId)).toBe(1);
-```
+Broker and store in containers, Toxiproxy between the service and each when a fault needs injecting; drive the failure, count the
+effects **in the store**. A duplicate is delivered twice in turn, then twice behind a barrier (V292).
 
 - **Temporal** (V320, V321): `Worker.runReplayHistories`, `WorkflowReplayer`, `Replayer`; `TestWorkflowEnvironment.createTimeSkipping()` (TS) or the SDK's equivalent; histories fetched from a dev server (`temporal server start-dev`) or committed under `test/histories/`.
 
@@ -37,7 +22,7 @@ expect(await countEffects(pg, msg2.businessId)).toBe(1);
 
 ### V320. Workflow non-determinism and unversioned change: replay recorded histories (`workflow-scan` §1–§2)
 
-- the per-SDK token lists: TS Node or I/O imports in the bundle, `process.env`, `crypto.randomUUID`, activity value-imports, branching on `unsafe.isReplaying`: never `Date.now()` / `Math.random()` in TS (WK1, `precedents/distributed.md` § 25); Go via `workflowcheck` (WK2); Java (WK3); Python with the sandbox off (WK4); .NET (WK5); Durable JS / Python orchestrators that are not generators, DURABLE0001–0011 (WK8); Inngest or Restate time, random or reads outside `step.run` / `ctx.run` (WK10)
+- the per-SDK token lists: TS Node or I/O imports in the bundle, `process.env`, `crypto.randomUUID`, activity value-imports, branching on `unsafe.isReplaying`: never `Date.now()` / `Math.random()` in TS, which are safe there (WK1, `precedents/distributed.md` § 25); Go via `workflowcheck` (WK2); Java (WK3); Python with the sandbox off (WK4); .NET (WK5); Durable JS / Python orchestrators that are not generators, DURABLE0001–0011 (WK8); Inngest or Restate time, random or reads outside `step.run` / `ctx.run` (WK10)
 - a workflow file changed with no `patched()` / `deprecatePatch` / `GetVersion` / `getVersion` / `workflow.patched` and no worker-versioning change; workflows with no replay test in CI; a DURABLE0011 loop without ContinueAsNew
 - pass: `workflowcheck -show-pos ./...` and the DURABLE analyzers exit 0; replaying the previous release's committed histories raises no non-determinism error
 

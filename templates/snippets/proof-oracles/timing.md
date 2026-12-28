@@ -9,15 +9,14 @@ operation, a call or render count, bundle bytes, an `EXPLAIN` plan, the time **r
 100× is quadratic). One run per side is enough. That proof makes a Finding (`../precedents/performance.md` § 2); a cost number only
 ranks it.
 
-**What it costs is proved by comparing timings**, and only when the claim is about cost: the same harness, data, machine and tool
-version on both sides, under the rules below.
+**What it costs is proved by comparing timings**, on the same harness, data, machine and tool version, under the rules below.
 
 ## Noise band rules for timing oracles
 
 1. **Prefer a count.** Queries, calls, allocations, in-flight peak, sockets and bytes are exact.
 2. **Separate pass from fail by a factor, not a percentage.** Mock at L ≥ 50 ms and assert `< 2L` where the failure is about `3L`.
    Use fake timers where the runtime allows.
-3. **Measure the noise first.** Run the unchanged baseline at least three times; the spread is the band. A change inside it is
+3. **Measure the noise first.** At least three runs of the unchanged baseline; the spread is the band. A change inside it is
    `NO-CHANGE`.
 4. **Warm up, then at least 10 runs per side, never fewer than 5, interleaved (ABAB)**, so drift lands on both sides.
 5. **Decide with an interval.** Mann-Whitney U or Welch: the 95% interval of the shift excludes zero **and** the effect is above
@@ -31,8 +30,8 @@ version on both sides, under the rules below.
    with no label is deleted.
 
 Go: `go test -bench -count=3` can never reach significance. Build both binaries, run each `-test.count=1` ten times interleaved,
-compare with `benchstat`; its `~` means no change. k6 is AGPL-3.0: run it as a tool, never copy its code. Lighthouse CI 0.15.1
-bundles Lighthouse 12, so its assertions use the Lighthouse 12 audit ids.
+compare with `benchstat`; its `~` means no change. k6 is AGPL-3.0: run it as a tool, never copy its code. Lighthouse audit ids
+depend on the version: [`frontend-load.md`](frontend-load.md).
 
 ## Evidence block
 

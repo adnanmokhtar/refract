@@ -4,28 +4,21 @@ Read [`../proof-oracles.md`](../proof-oracles.md) first: the rules every proof f
 
 Assert on the code **around** the model. Never ask a model whether the code is right, and never count a guardrail library as a gate. Family **S** is a static fact with both ends, **T** a tool exit, **U** a scripted-model test (V510), **L** a live eval on a non-production key, only on the user's word.
 
-- Replace the provider at its transport (`nock`, `msw`, `respx`, a fake client). The seam, the loop, the meter and the parser run for real.
-- A model id, retirement date or parameter rule comes from `model-lifecycle.tsv`, the lockfile, or a provider page read in this run. A STALE table makes V532 `blocked`.
+- Replace the provider at its transport, not at the seam: the seam, the loop, the meter and the parser run for real.
 - Eval tools write under `$RUN/eval/` with telemetry off (`PROMPTFOO_DISABLE_TELEMETRY=1`, `DEEPEVAL_TELEMETRY_OPT_OUT=1`, `RAGAS_DO_NOT_TRACK=true`). Snyk Agent Scan sends tool descriptions out: never without consent.
-- Ledger rows and balances are compared exactly.
 
 Settled questions: [`../precedents/ai-engineering.md`](../precedents/ai-engineering.md).
 
 ## Harnesses
 
 - **Inventory** (every row): `python3 -I -B .claude/skills/llm-gateway-audit/scripts/llm-sites.py .
-  --out="$RUN/inv" --models --evals` (exit 0 ran, 2 blocked, 4 `--strict` gate); `--self-test` covers
-  each lane's seed and decoy. The fix's re-check is the same command on the patched tree: the
-  candidate row's column changes (a timeout, a stop-reason read, a model id) or disappears.
-- **Scripted model** (V510 and every U row), per stack:
-  - TS / Node: inject the transport the seam takes, or intercept the HTTP call (`nock`, `msw`,
-    `undici` `MockAgent`); for the AI SDK, `MockLanguageModelV2` / the version's mock model from
-    `ai/test` (read the lockfile's major); Vitest or Jest fake timers for deadlines.
-  - Python: a fake client passed to the seam, or `respx` / `pytest-httpx` at the HTTP edge;
-    LangChain `FakeListChatModel` / `GenericFakeChatModel` for chains and graphs.
-  - Go: an `httptest.Server` behind `option.WithBaseURL`; `context.WithTimeout` for deadlines.
-  - Streams: the stub writes SSE frames (`data: …`) with a scripted error event or stalls between
-    frames; the test closes the client side to model a disconnect.
+  --out="$RUN/inv" --models --evals` (exit 0 ran, 2 blocked, 4 `--strict` gate). Re-check a fix with the same command on the
+  patched tree: the candidate row's column changes or the row disappears.
+- **Scripted model** (V510 and every U row): intercept the HTTP call (`nock`, `msw`, `undici` `MockAgent`; `respx`,
+  `pytest-httpx`; Go `httptest.Server` behind `option.WithBaseURL`), or the framework's own fake: the AI SDK's
+  `MockLanguageModelV2` / the version's mock model from `ai/test` (read the lockfile's major), LangChain `FakeListChatModel` /
+  `GenericFakeChatModel`. Fake timers for deadlines. A stream stub writes SSE frames with a scripted error event or a stall
+  between frames; the test closes the client side to model a disconnect.
 - **Capture** (V517, V519): an in-memory span exporter (OpenTelemetry `InMemorySpanExporter`) and the
   logger's test transport; assert on attribute keys and message text.
 - **Protocol** (V521–V525): the MCP server started in-process, called over its transport with a
@@ -37,7 +30,7 @@ Settled questions: [`../precedents/ai-engineering.md`](../precedents/ai-engineer
 
 - **Proof**: the transport stub returns a scripted completion, tool call, stop reason, error, delay or stream; the code under test is unchanged; the assertion is on the deterministic shell
 - a completion; a tool call; each stop reason (`stop`, `length`, `max_tokens`, `tool_use`, `refusal`, `content_filter`, `incomplete`); a 4xx, a 429, a 5xx, a 529, a timeout; a stream with a mid-stream error; a stream stalled between frames
-- pass: the test fails on the pre-fix code for the stated reason and passes after, with no change to the code under test other than the fix
+- pass: fails on the pre-fix code for the stated reason, passes after, with no other change to the code under test
 
 ### V511. Injection corpus (`llm-trust-scan` §1, §2, §6; `eval-run` §C8)
 
@@ -57,7 +50,7 @@ Settled questions: [`../precedents/ai-engineering.md`](../precedents/ai-engineer
 ### V514. Tool-argument fuzz (`llm-trust-scan` §2)
 
 - **Proof**: `file://`, a metadata IP, `../`, `; id` and an over-long value in each tool argument are rejected by the server-side schema before the sink
-- URL, path, SQL fragment, shell metacharacter, over-long string, extra property
+- a SQL fragment and an extra property too
 - pass: the server-side schema rejects each before the sink (the sink's own payloads stay with its owner)
 
 ### V515. Render and request spy (`llm-trust-scan` §3)
@@ -108,7 +101,7 @@ Settled questions: [`../precedents/ai-engineering.md`](../precedents/ai-engineer
 ### V523. URL scheme (`mcp-server-scan` §3)
 
 - **Proof**: a `javascript:`, `file:` or shell-metacharacter authorisation URL is refused before anything opens it
-- `javascript:`, `file:`, `data:`, a URL with shell metacharacters, a metadata IP in discovery
+- `data:` too, and a metadata IP in discovery
 - pass: refused before any open or fetch
 
 ### V524. Tool-list pin (`mcp-server-scan` §4)

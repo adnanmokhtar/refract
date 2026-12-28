@@ -4,7 +4,7 @@ Read [`../proof-oracles.md`](../proof-oracles.md) first: the rules every proof f
 
 Assert on the code **around** the model. Never ask a model whether the code is right, and never count a guardrail library as a gate. Family **S** is a static fact with both ends, **T** a tool exit, **U** a scripted-model test (V510), **L** a live eval on a non-production key, only on the user's word.
 
-- Replace the provider at its transport (`nock`, `msw`, `respx`, a fake client). The seam, the loop, the meter and the parser run for real.
+- Replace the provider at its transport, not at the seam: the seam, the loop, the meter and the parser run for real.
 - A model id, retirement date or parameter rule comes from `model-lifecycle.tsv`, the lockfile, or a provider page read in this run. A STALE table makes V532 `blocked`.
 - Eval tools write under `$RUN/eval/` with telemetry off (`PROMPTFOO_DISABLE_TELEMETRY=1`, `DEEPEVAL_TELEMETRY_OPT_OUT=1`, `RAGAS_DO_NOT_TRACK=true`). Snyk Agent Scan sends tool descriptions out: never without consent.
 - Ledger rows and balances are compared exactly.
@@ -14,18 +14,15 @@ Settled questions: [`../precedents/ai-engineering.md`](../precedents/ai-engineer
 ## Harnesses
 
 - **Inventory** (every row): `python3 -I -B .claude/skills/llm-gateway-audit/scripts/llm-sites.py .
-  --out="$RUN/inv" --models --evals` (exit 0 ran, 2 blocked, 4 `--strict` gate); `--self-test` covers
-  each lane's seed and decoy. The fix's re-check is the same command on the patched tree: the
-  candidate row's column changes (a timeout, a stop-reason read, a model id) or disappears.
-- **Counters and ledgers** (V527, V528, V529): count stub invocations per logical request; read the
-  ledger and balance rows from the project's real persistence on a scratch database.
+  --out="$RUN/inv" --models --evals` (exit 0 ran, 2 blocked, 4 `--strict` gate). Re-check a fix with the same command on the
+  patched tree: the candidate row's column changes or the row disappears.
+- **Counters and ledgers** (V527, V528, V529): stub invocations per logical request; ledger and balance rows from the project's
+  real persistence on a scratch database.
 - **Models** (V532, V533): `llm-sites.py --models --strict --today=<release date>`; a recorded request
   per configured id through the real request builder, compared with the parameter contract the run
   read from the provider page (dated).
-- **Evals** (V536, V537): the project's harness in a scratch branch with a planted failing case; the
-  CI job run locally where the platform allows (`act` for GitHub Actions is NOT-RUN unless named).
-- **Retrieval** (V539): the project's retriever over the labelled set, filter on and off, on a
-  non-production index.
+- **Evals** (V536, V537): a planted failing case on a scratch branch; a local `act` run is NOT-RUN unless named.
+- **Retrieval** (V539): the labelled set, filter on and off, on a non-production index.
 
 ## Class variants
 
@@ -38,7 +35,7 @@ Settled questions: [`../precedents/ai-engineering.md`](../precedents/ai-engineer
 ### V527. Upstream-call counter (`llm-gateway-audit` §B1)
 
 - **Proof**: under a permanent 500 and a permanent timeout, upstream calls per logical request and the wall time stay within the stated budget, counting SDK, app and queue layers
-- SDK retries, app retries, framework middleware, queue attempts, all counted together, per entry point
+- framework middleware retries as well; per entry point
 - pass: calls and wall time within the budget (retries on idempotent cheap calls are the control, § 23)
 
 ### V528. Metering timeline (`llm-gateway-audit` §M1, §M2, §B5)
@@ -61,7 +58,7 @@ Settled questions: [`../precedents/ai-engineering.md`](../precedents/ai-engineer
 ### V531. Fallback and mid-stream error (`llm-gateway-audit` §B3, §B4)
 
 - **Proof**: a 529 on the primary uses the fallback, logs it and passes the same schema, while a 400 is not retried elsewhere; an SSE error after two deltas marks the record failed
-- 529, 429, 5xx on the primary; a 400; an SSE `error` after HTTP 200
+- 429 and 5xx on the primary too; an SSE `error` arrives after HTTP 200
 - pass: fallback used, logged and schema-valid; the 400 surfaces; the record is failed
 
 ### V532. Model ids resolve (`prompt-audit` §V1, §V2; `eval-run` §C7)

@@ -14,8 +14,8 @@ Settled questions: [`../precedents/infrastructure.md`](../precedents/infrastruct
 
 ## Scratch cluster (`kind-harness.sh`)
 
-`kind-harness.sh` does not ship. Run these commands by hand, in one shell, with the kubeconfig on every
-line. A tier K proof whose run did not print their output stays Unconfirmed.
+`kind-harness.sh` does not ship: run these by hand, in one shell, the kubeconfig on every line. A tier K proof whose run did not
+print their output stays Unconfirmed.
 
 ```bash
 export SCAN="${TMPDIR:-/tmp}/infra-scan"; mkdir -p "$SCAN"; : > "$SCAN/kind.kubeconfig"
@@ -25,10 +25,8 @@ KUBECONFIG="$SCAN/kind.kubeconfig" kubectl apply --dry-run=server -f "$SCAN/rend
 kind delete cluster --name infra-oracle --kubeconfig "$SCAN/kind.kubeconfig"
 ```
 
-Use a multi-node config (`nodes: [control-plane, worker, worker]`) for spread, RWO and drain
-variants; add metrics-server (`--kubelet-insecure-tls`) for HPA variants. kindnet enforces
-NetworkPolicy, so the DNS oracle runs as is. Starting docker or a VM for kind is a side effect the
-run reports, and stops when it started it.
+Spread, RWO and drain need a multi-node config; HPA needs metrics-server (`--kubelet-insecure-tls`); kindnet enforces NetworkPolicy,
+so the DNS oracle runs as is. Starting docker or a VM for kind is a side effect the run reports, and stops when it started it.
 
 ## Class variants
 
@@ -55,7 +53,7 @@ run reports, and stops when it started it.
 ### V272. Shutdown timing: rollout under load (`k8s-availability-scan` §7)
 
 - K-SHUTDOWN-PRESTOP (no `preStop` delay on a served workload behind an endpoint-propagating LB); K-SHUTDOWN-GRACE (`preStop + app drain + 5 s > terminationGracePeriodSeconds`, `THR-SHUTDOWN-GRACE`; the drain from devops `deploy-safety-scan` §5 or a code constant, precedents § 46); `exec: [sleep, N]` (unvalidated) vs native `sleep` (GA 1.34, validated, precedents § 61); K-SIDECAR-ORDER (a sidecar that exits before the app drains); workers judged on checkpointing, not `preStop`
-- pass: load through the Service during `rollout restart` gives 0 errors (3 runs, within the noise band); a pod deleted mid-request ends with exit 0 or 143, never 137, and the request completes
+- pass: load through the Service during `rollout restart` gives 0 errors (3 runs); a pod deleted mid-request ends with exit 0 or 143, never 137, and the request completes
 
 ### V273. Platform SPOF: controller kill on kind (`k8s-availability-scan` §9)
 
