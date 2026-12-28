@@ -221,7 +221,7 @@ Reviews the way of working, not the code: run it after a week of cards.
 /review-workflow [--since=<date | days>] [--replay=<card>] [--list]
 ```
 
-`workflow-measure.py` reads this machine's session records and the cards' files: where the minutes went, what was refused or went red again and again, which rules were opened only after the code, what readers found after it. The command finds the cause of the dearest ones, fixes them (in Refract when another project would meet them), tries the fix on past cards, and keeps one row in `ai/workflow-reviews.md` so the next run compares numbers. `--list` stops at the list. Removing a test, spending, a server or a release waits for your word.
+`workflow-measure.py` reads this machine's session records and the cards' files: where the minutes went, what was refused or went red again and again, which rules were opened only after the code, what readers found after it, and which agents, skills, commands and pages no work opened, with why. The command finds the cause of the dearest ones, fixes them (in Refract when another project would meet them), tries the fix on past cards, and keeps one row in `ai/workflow-reviews.md` so the next run compares numbers. `--list` stops at the list. Removing a test, spending, a server or a release waits for your word.
 
 ### `/learn-from-task`, `/eval`, `/recall`
 

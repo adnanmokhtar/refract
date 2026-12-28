@@ -19,6 +19,12 @@ rc_is() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo
 R="$W/tmp/repo"; mkdir -p "$R/ai/cards"; git -C "$R" init -q
 printf '# K1\nSize: medium\nTime: total 40 min\n\n## Review\n- reader: 7 found, 7 fixed\n\n## After\n- x: 9 found\n' > "$R/ai/cards/K1.md"
 git -C "$R" add -A; git -C "$R" -c user.name=t -c user.email=t@t.invalid commit -qm one
+mkdir -p "$R/.claude/agents" "$R/.claude/commands" "$R/ai/patterns"
+for s in ran-scan left-scan alone-scan far-scan; do mkdir -p "$R/.claude/skills/$s"; printf -- '---\nname: %s\ndescription: finds faults\n---\n' "$s" > "$R/.claude/skills/$s/SKILL.md"; done
+printf 'Run `ran-scan`, then `left-scan`.\n' > "$R/.claude/agents/reader.md"
+printf 'Uses far-scan.\n' > "$R/.claude/agents/idle.md"
+printf -- '---\ndescription: typed\n---\n' | tee "$R/.claude/commands/typed.md" > "$R/.claude/commands/never.md"
+printf 'x\n' > "$R/ai/patterns/cache.md"
 export CLAUDE_CONFIG_DIR="$W/conf"
 measure() { out="$(python3 "$ROOT/scripts/workflow-measure.py" --repo="$R" "$@" 2>&1)"; rc=$?; }
 
@@ -35,6 +41,8 @@ def session(name, steps, days=0):
         def row(kind, content, **more):
             f.write(json.dumps(dict(type=kind, timestamp=at.isoformat().replace("+00:00", "Z"), message={"content": content}, **more)) + "\n")
         row("user", "do the card")
+        if name.startswith("bbbb"):
+            row("user", "<command-name>/typed</command-name>")
         for n, (tool, given, minutes, answer, error) in enumerate(steps):
             row("assistant", [{"type": "tool_use", "id": "t%d" % n, "name": tool, "input": given}])
             at += datetime.timedelta(minutes=minutes)
@@ -46,7 +54,8 @@ session("aaaaaaaa-1", [("Read", {"file_path": sys.argv[2] + "/ai/early.md"}, 0, 
                        ("Edit", {"file_path": sys.argv[2] + "/src/a.ts"}, 0, "ok", False),
                        ("Read", {"file_path": sys.argv[2] + "/ai/late.md"}, 0, "ok", False),
                        red, ("Bash", {"command": "sleep 600"}, 10, "", False)])
-session("bbbbbbbb-1", [red])
+session("bbbbbbbb-1", [red, ("Agent", {"subagent_type": "reader"}, 0, "ok", False),
+                       ("Bash", {"command": "cat .claude/skills/ran-scan/SKILL.md .claude/agents/idle.md"}, 0, "ok", False)])
 session("cccccccc-1", [("Bash", {"command": "make old"}, 5, "ok", False)], days=5)
 # An agent of the first session, and the same record again in a fork's: a call and a turn are counted once.
 for name in ("aaaaaaaa-1", "dddddddd-1"):
@@ -79,6 +88,13 @@ has "  16 min of waiting with a sleep, in 2 calls: 25% of all tokens" "an agent'
 has "  1 results cut" "a result cut for its length"
 has "  1 commands the shell stopped" "a pattern the shell refused, and not a text that says so"
 has "Under it: 4 M tokens" "the agents' tokens stand under the row"
+has "agents: 2 there, 1 used, 1 never" "an agent whose page was read did not run"
+has "skills: 4 there, 1 used, 3 never .*1 passed over" "a skill nobody opened is told with why"
+has "1 their caller never ran" "its caller never ran"
+has "1 named by nothing" "no page names it"
+has "commands: 2 there, 1 used, 1 never .1 waiting for a person" "a command the person typed is used"
+has "reader · 1: left-scan" "what ran and what it passed over"
+has "[0-9]+ characters describe the skills" "the size of the list each session gets"
 measure --since=2 --words; has "do the card" "and are printed when asked"
 measure --since=2 --session=bbbb; has "1 sessions" "one session alone"
 printf '| date |\n|---|\n| %s |\n' "$(python3 -c 'import datetime as d; print(d.date.today() - d.timedelta(days=8))')" > "$R/ai/workflow-reviews.md"
