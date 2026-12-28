@@ -23,6 +23,12 @@ if [[ "$soft" -ne 0 ]]; then
   exit 1
 fi
 
+# A gate given to a part the matrix does not start would never run, and nothing would say so.
+parts="$(sed -nE 's/^ *part: \[(.*)\]$/\1/p' "$WF" | tr -d ' ' | tr ',' '\n')"
+while IFS= read -r p; do
+  grep -qx "$p" <<<"$parts" || { echo "FAIL — a gate runs in part $p, which the matrix does not start." >&2; exit 1; }
+done < <(sed -nE 's/^ *if: matrix\.part == ([0-9]+)$/\1/p' "$WF" | sort -u)
+
 fail=0
 while IFS= read -r line; do
   n="${line%%:*}"; txt="${line#*:}"
