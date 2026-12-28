@@ -1,8 +1,7 @@
 # Feature records — index
 <!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
-One folder per card or feature built, next to the code it changed: why it was built, how it was
-designed, and what it had to do. Read a feature's folder before changing that feature again.
+One folder per card or feature built. Read a feature's folder before changing that feature again.
 
 Each folder, `ai/features/<YYYY-MM-DD>-<slug>/`, holds:
 - `brief.md` — the approved brief: the problem, what was done, where, what did not change, how to

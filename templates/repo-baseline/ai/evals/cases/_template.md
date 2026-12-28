@@ -11,21 +11,18 @@ threshold: strict                 # strict = 100% MUST-include AND 0 MUST-NOT (d
 # Eval: <one-line title>
 
 ## Scenario
-<!-- The exact prompt handed to the AI under test. MUST be self-contained — no "as we discussed".
-     This is what a real session would ask. Keep it to one concrete task or question. -->
+<!-- The exact prompt given to the AI under test: self-contained, one concrete task or question. -->
 
 <the task / question>
 
 ## Setup
-<!-- What the graded AI is allowed to see. Default is the real project knowledge base
-     (ai/, .claude/rules/) — i.e. how a normal session actually runs. List fixture files only
-     if the case needs them. NEVER put the answer key in here — that leaks the answer. -->
+<!-- What the graded AI may see. List fixture files only if needed. NEVER put the answer key here. -->
 
 Clean repo — standard project knowledge (ai/, .claude/rules/) available.
 
 ## Answer key
-<!-- Checkable assertions ONLY. Vague keys ("does it well") make the case TOOTHLESS and it
-     counts as no coverage. Assert invariants, not exact wording, so the case isn't flaky. -->
+<!-- Checkable assertions ONLY: a vague key ("does it well") is TOOTHLESS and counts as no coverage.
+     Assert invariants, not exact wording. -->
 
 ### MUST include
 - [ ] <observable thing the correct output must contain or do>

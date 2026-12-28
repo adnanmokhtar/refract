@@ -1,80 +1,18 @@
-# ai/evals — the measurement half of the learning loop
+# ai/evals
 
-`ai/dynamic/` **captures** what the AI learns. `ai/evals/` **grades** whether that learning
-actually works. Together they close the loop the rest of the `ai/` folder only opens:
+`ai/dynamic/` captures what the AI learns; `ai/evals/` grades whether it works, and catches the day a promoted rule stops working. `/eval` comes with the learning pack.
 
-```
-/learn-from-task  →  notices "AI keeps getting refund-auth wrong"  →  curator promotes a rule
-/eval             →  re-runs the refund-auth case  →  PASS ⇒ the rule works
-                                                    →  FAIL ⇒ back to ai/dynamic/learnings.md, try again
-```
+- `cases/<slug>.md`: one frozen scenario, an answer key of checkable assertions, and `guards:`, the rule, convention or pattern it protects. A promoted rule no case guards is *unguarded*: nothing proves it works. Format: `cases/_template.md`.
+- `_scorecard.md`: append-only log of every run.
 
-Without evals you can promote a rule and *assume* it helped. With evals you have proof —
-and you catch the day a promoted rule silently stops working (a **regression**).
+## Loop
 
-## What lives here
+A rule is promoted → `/eval --seed` writes a case stub → you fill the scenario and the answer key → `/eval` scores every case into `_scorecard.md` → a FAIL or REGRESS is appended to `ai/dynamic/learnings.md` → fix the rule or the code and run again.
 
-| File | What it is |
-|------|-----------|
-| `cases/<slug>.md` | one frozen scenario + an answer key + a `guards:` link to the promoted knowledge it protects |
-| `cases/_template.md` | the case format — copy it to author a new case |
-| `_scorecard.md` | append-only, dated log of every `/eval` run — the regression history |
+- `/eval`: all cases. `--case <slug>`: one.
+- `/eval --coverage`: read-only; the share of promoted knowledge that is guarded, with stale and toothless cases.
+- `/eval --seed`: stubs for unguarded rules, conventions and failures.
 
-## The unit: an eval case
+**Manual by default**: no hook and no cron in the baseline. Once you trust the scores, a `Stop` hook may ask for `/eval` (a hook cannot run a slash command itself), or CI may fail the build when coverage or pass rate drops.
 
-A case is a **question with a known-good answer**. It has three parts:
-
-1. **Scenario** — a concrete, self-contained task or question you hand the AI.
-2. **Answer key** — checkable assertions: what the correct output MUST include, and MUST NOT do.
-3. **`guards:`** — which rule / convention / pattern this case protects. This is the coverage link:
-   a promoted rule with no case guarding it is *unguarded* — nothing proves it works.
-
-See `cases/_template.md` for the exact shape.
-
-## Lifecycle
-
-```
-promote a rule (/learn-from-task → curator)
-      │
-      ▼
-/eval --seed          → generates a case stub for the new, unguarded rule
-      │
-   (you fill in the scenario + answer key)
-      │
-      ▼
-/eval                 → runs every case, scores it, writes a run block to _scorecard.md
-      │
-   FAIL / REGRESS ────→ appended to ai/dynamic/learnings.md  (loop close)
-      │
-      ▼
-fix the rule or the code → re-run /eval → PASS
-```
-
-## How to run it
-
-- `/eval` — run all cases, score, write a scorecard run.
-- `/eval --case <slug>` — run one case (fast iterate).
-- `/eval --coverage` — read-only: what % of promoted knowledge is guarded, plus stale / toothless cases.
-- `/eval --seed` — turn unguarded rules/conventions/failures into case stubs to fill in.
-
-## Auto vs manual — read this before wiring it up
-
-`/eval` is **manual by default**, and that is deliberate. There is **no auto-hook and no cron**
-in the baseline (same honesty contract as `/learn-from-task`). You choose when it runs:
-
-1. **Manual** (`/eval`) — start here. Run it by hand after you change a rule or finish a task.
-   You stay in control and you learn what the scores mean.
-2. **Reminded after a task** — once you trust the scores, add a `Stop` hook in `settings.json`
-   that asks for `/eval` when a task finishes (a hook cannot run a slash command itself).
-3. **Auto on push (CI)** — run `/eval` in CI and fail the build if coverage or pass-rate drops.
-   The team safety net.
-
-Do **not** wire auto on day one — an eval that blocks your work before you trust it is just
-friction. Run manual → trust → automate.
-
-## What `/eval` will NOT do
-
-- It never invents a passing scorecard when there are no cases (that would be theater — it halts instead).
-- It never edits a case's answer key during a scoring run (you can't grade against a moving target).
-- It never promotes anything — promotion is `knowledge-curator`'s job. `/eval` only measures and,
-  on failure, writes a raw note to `ai/dynamic/learnings.md` for the curator to pick up.
+`/eval` halts with no cases rather than invent a scorecard, never edits an answer key during a scoring run, and never promotes anything.

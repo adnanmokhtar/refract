@@ -1,25 +1,19 @@
 # Vocabulary (raw term sink)
 <!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
-Append-only sink for **terms this project uses in a sense the plain English reading would get wrong**, and for pairs of terms that look like synonyms and are not. Gathered during AI-assisted work; promoted by `knowledge-curator` into `ai/core/glossary.md § Vocabulary distinctions (don't conflate)` once a term has been seen **twice independently** and carries at least one `<file:line>` citation.
-
-## Why this exists
-
-`ai/core/glossary.md` is populated once, at `/setup-project`, from the detected business-domain pack. Nothing updated it afterwards — so the shared language froze on day one while the codebase kept inventing terms. Every agent that reads the glossary inherits that stale reading, and the cost compounds: a term nobody wrote down gets re-explained in twenty words every session, and two agents pick two different names for the same concept.
-
-This sink is the missing first rung: `session-context → ai/dynamic/vocabulary.md → ai/core/glossary.md`.
+Append-only sink for **terms this project uses in a sense the plain English reading would get wrong**, and for pairs that look like synonyms and are not: `session-context → ai/dynamic/vocabulary.md → ai/core/glossary.md § Vocabulary distinctions (don't conflate)`.
 
 ## What belongs here — and what does not
 
-**Log it** when:
-- A term means something narrower, wider, or simply different from its ordinary reading (`materialize` here means "given a filesystem slot", not "computed").
-- Two terms look interchangeable and are not (`cancel` vs `void`, `member` vs `user`, `draft` vs `unpublished`).
-- The team says a word constantly and it appears in no document.
+**Log**:
+- a term narrower, wider or other than its ordinary reading (`materialize` here means "given a filesystem slot", not "computed");
+- two terms that look interchangeable and are not (`cancel` vs `void`, `member` vs `user`);
+- a word the team says constantly that no document holds.
 
 **Do NOT log**:
-- Every domain noun. `ai/core/glossary.md § Core entities` already holds the entity inventory; a term that is just an entity name goes there, not here.
-- Framework or language vocabulary that means what it means everywhere (`middleware`, `migration`, `hook`).
-- A name you propose. This sink records language the project **already speaks**, not language you would like it to.
+- an entity's name: it belongs in `ai/core/glossary.md § Core entities`;
+- framework or language vocabulary that means what it means everywhere;
+- a name you propose: this records language the project **already speaks**.
 
 ## Format per entry
 
@@ -37,22 +31,9 @@ Status: RAW (1 sighting) | PROMOTE_CANDIDATE (2+) | PROMOTED → ai/core/glossar
 
 ## Promotion threshold
 
-- **2** independent sightings + ≥1 resolving `<file:line>` → `PROMOTE_CANDIDATE`.
-- Two is deliberately lower than the 3 used for `learned-patterns.md`: a code shape needs a third occurrence to prove it is not coincidence, whereas a term either carries a project-specific meaning or it does not.
-- `knowledge-curator` graduates candidates into `ai/core/glossary.md` and marks the entry `PROMOTED`.
-- A term whose citation no longer resolves — the code renamed it — is `DISCARDED` with that reason, never promoted.
-
-## Written by
-
-- `commands/learn-from-task.md` — step 7b of the persistence pyramid.
-- `.claude/agents/knowledge-curator.md` — reads this sink and promotes at threshold (§ 3b).
-
-## See also
-
-- `ai/core/glossary.md` — the promotion destination; entities in `## Core entities`, distinctions in `## Vocabulary distinctions`.
-- `ai/dynamic/learnings.md` — raw observations about *how to work here* (→ `ai/conventions.md`). A term is not a convention; that is why this file exists separately.
-- `ai/business-domain.md` — the domain classification + canonical flows the vocabulary describes.
+- **2** independent sightings + ≥1 resolving `<file:line>` → `PROMOTE_CANDIDATE` → written into `ai/core/glossary.md`, the entry marked `PROMOTED`. (A code shape needs 3, to rule out coincidence; a term does not.)
+- A term whose citation no longer resolves is `DISCARDED` with that reason, never promoted.
 
 ## Log
 
-_Empty until `/learn-from-task` appends or a human does. The presence of this file is the invitation._
+_Empty until the first entry._

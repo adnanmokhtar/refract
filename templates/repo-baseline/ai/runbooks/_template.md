@@ -4,14 +4,11 @@
 
 ## Pre-conditions
 
-What must be true before running this:
 - <state requirement>
 - <permission required>
 - <tool installed>
 
 ## Procedure
-
-Numbered steps with concrete commands or actions. Include expected output where useful.
 
 1. <step — exact command if shell>
    ```bash
@@ -25,19 +22,16 @@ Numbered steps with concrete commands or actions. Include expected output where 
 
 ## Verification
 
-How to confirm it worked:
 - <check 1 — exact command + expected output>
 - <check 2>
 
 ## Rollback
 
-How to undo if it didn't work:
 1. <step>
 2. <step>
 
 ## Common failures
 
-Things that go wrong + how to recover:
 - **<failure mode>** — <recovery steps>
 - **<failure mode>** — <recovery steps>
 
@@ -55,8 +49,4 @@ Things that go wrong + how to recover:
 
 ---
 
-**How to use this template:**
-1. Copy to `<name>.md` in `ai/runbooks/` (e.g., `incident-response.md`, `dependency-upgrade.md`).
-2. Runbooks are step-by-step for KNOWN procedures. Patterns are reusable code structures.
-3. Test the runbook end-to-end at least once before relying on it during an incident.
-4. Update after every run if steps changed (most runbooks evolve with use).
+**Using this template:** copy it to `ai/runbooks/<name>.md`. Run it end to end once before an incident depends on it, and correct it after every run whose steps changed.

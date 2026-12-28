@@ -1,17 +1,12 @@
 # The record of a change with no card — template
 
-A card's record is copied from its requirement list into its task file (`task-file.py record`). A
-change that has no card — a fix found in passing, a change asked in a sentence — keeps a small task
-file all the same, on its own branch, with the branch's slug as its key, and writes the three
-sections, and what the person settles before production, into it by hand:
+A fix found in passing, or a change asked in a sentence, keeps a small task file on its own branch, with the branch's slug as its key. Its three sections, and what the person settles before production, are written by hand (a card's are copied from its requirement list by `task-file.py record`):
 
     python3 .claude/scripts/task-file.py new <slug> --title="<what changes>" --size=small
     python3 .claude/scripts/task-file.py check <file>
     python3 .claude/scripts/requirements-check.py <file> --change-record
 
-The second check needs all three sections, each a table or `none — <why>`; what a cell, a gap's
-state and a count may say is in [`requirements.md`](requirements.md). With `actions` /
-`recordKinds` in `.claude/task-flow.json`, the Actions table answers for every one of them.
+The last check needs all three sections, each a table or `none — <why>`; what a cell, a gap's state and a count may say is in [`requirements.md`](requirements.md). With `actions` / `recordKinds` in `.claude/task-flow.json`, the Actions table answers for every one of them.
 
 ```markdown
 # <slug> — <what changes, in one line>
