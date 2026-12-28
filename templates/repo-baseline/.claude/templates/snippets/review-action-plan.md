@@ -4,7 +4,7 @@ purpose: Canonical closing section for read-only REVIEW / feedback commands (rev
 
 # What to do next — review action-plan contract
 
-A read-only review's whole value is the list of things to fix. The reader must never have to scroll back through severity groups and assemble their own to-do. So **every review/feedback command MUST end with a section titled `## What to do next`** — the findings re-expressed as one ordered, numbered sequence of actions.
+Every read-only review **ends with a section titled `## What to do next`**: its findings as one numbered list, in the order to do them, so nobody assembles their own.
 
 ## Required shape
 
@@ -33,19 +33,21 @@ Then:
 
 ## The rules
 
-1. **Order by priority, not by severity-group.** MUST FIX (every blocker) → SHOULD FIX (every request) → OPTIONAL (every nit). Number continuously (1, 2, 3 …) so it reads as one sequence, not three lists.
-2. **Each step is self-contained:** the `<path>:<line>`, the **Fix** (concrete — never "consider X"), and the **Verify** (required on every MUST-FIX step; a check or test that proves it's done).
-3. **End with the closing steps:** re-run this command to confirm it comes back clean, `/learn-from-task`, then the ship step.
-4. **Clean run → one line, not an empty section:** e.g. `What to do next: No blockers — clear to proceed. Optional: <nit> at <path>:<line>.`
-5. **No new advice.** The action plan is a re-ordering of findings that already passed the command's `cite-or-drop` / cite-or-halt discipline — never a place to add un-cited suggestions.
-6. **When a finding is better handed to another command** (e.g. a deferred refactor batch), the step IS a paste-ready slash command per [`actionable-next-steps.md`](actionable-next-steps.md) — the two contracts compose (fix-list for the by-hand work, follow-up commands for the rest).
-7. **A remedy that is a decision is not written as a settled fix.** It is a decision when it adds a moving part, changes data at scale, moves responsibilities across modules, raises capacity, takes a major upgrade, or has more than one reasonable shape ([`decide-before-change.md`](decide-before-change.md) § 1). The definitions and the exemptions are that section's, not wider: two code layouts inside one closure verb, or an index with a measured `WORTH IT` verdict, are not decisions. The step then reads `Decide first:` in place of `Fix:`, with the options, each with its effort, its gain and its label (quick win, major project, fill-in, money pit). Leaving it is among them unless `decide-before-change.md` § 4 drops it (a security, data-loss or correctness defect). The fixer turns it into the card and waits for the person's pick. A finding whose key is already decided in any store (`decide-before-change.md` § 9) is listed as decided (`left as is — <date>`, or `picked: <option>`), not raised as new.
-8. **Nothing it did not fix stays in the report alone.** A report file is not a plan: nobody reads a "Phase N", "later" or "deferred" list back, and a finding left there comes back months later as a customer's card. After the list, the run prepares the board cards for every finding it did not fix — `/task add <this report>`, one card per finding or one card holding the list (`/task` § *Add mode*) — and asks the person once whether to file them. It never files on its own: a card on a shared board is the person's call. The report records the answer (`Filed: <card links>` or `Not filed — <who>, <date>`).
+1. **One sequence**, numbered straight through: every blocker, every request, every nit.
+2. **Each step stands alone.** `Fix:` is concrete, never "consider X". `Verify:` is required on every MUST FIX.
+3. **Clean run, one line:** `What to do next: No blockers — clear to proceed. Optional: <nit> at <path>:<line>.`
+4. **No new advice:** only findings that already passed the command's own proof.
+5. **Better done by another command:** the step is a paste-ready slash command ([`actionable-next-steps.md`](actionable-next-steps.md)).
+6. **A remedy that is a decision** ([`decide-before-change.md`](decide-before-change.md) § 1, its exemptions included) reads `Decide first:` in place of `Fix:`, with the options, each
+   with effort, gain and label, leaving it among them unless § 4 there drops it. A key already decided in any store (§ 9 there) is listed as decided
+   (`left as is — <date>`, or `picked: <option>`), not raised again.
+7. **Nothing it did not fix stays in the report alone**: a finding left there comes back months later as a customer's card. Prepare the board cards
+   (`/task add <this report>`, one per finding or one for the list; `/task` § *Add mode*) and ask the person once whether to file them. Never file on your own. The report records
+   `Filed: <card links>` or `Not filed — <who>, <date>`.
 
 ## Chat findings shape
 
-When the findings are printed in chat (no report file could be written, or the user asked for them
-in chat), each finding is **one line** that opens with its own `path:line`:
+For findings printed in chat; a report file keeps its command's own format.
 
 ```markdown
 1. src/billing/invoice.service.ts:42 — <class> · <mechanism: the symbol or value at fault, what goes wrong, and when>.
@@ -53,31 +55,10 @@ in chat), each finding is **one line** that opens with its own `path:line`:
    Verify: <the test or command that proves it>.
 ```
 
-1. **The line opens with the finding's own site.** A list marker, bold or a severity word may come
-   first; nothing else does — a bucket word such as *unconfirmed* goes after the site. The site is the
-   line that is wrong (the handler, the faulty branch, the rule line), not the file that loads, calls
-   or configures it, and not the function's first line.
-2. **Class and mechanism go on that same line.** Say what goes wrong and when. Never print a headline
-   on one line and the mechanism on a *What goes wrong* bullet under it.
-3. **Evidence from other files never opens a line.** Put it on the finding's line or after it,
-   mid-sentence: "the schema declares it at `config/schema.ts:7`", not "`config/schema.ts:7` declares
-   it". A line that opens with a path is a new finding to its reader. The same goes for a bare member
-   expression such as `order.total`: start the line with words.
-4. **One finding per root cause per site.** Merge sibling sites into one finding with N locations
-   (`refute-before-report.md` § 6) only when the root cause **and** the fix are the same. Two health
-   checks that fail for different reasons (a missing binary, a wrong port) are two findings, each
-   opening with its own `path:line`.
-5. **`Fix:` and `Verify:` are indented continuation lines,** as in the required shape above.
-6. **A finding about something missing opens on the line that declares it.** A required env key no
-   doc names, a planned event nothing fires, a credential name no redaction list masks: the site is
-   the declaration (the schema key, the plan entry, the parameter), and the line says where it is
-   missing. The place it is missing from is evidence, cited mid-line.
-
-The report file keeps the shape its command's Output format defines; this section governs chat.
-
-## Why this is separate from `actionable-next-steps.md`
-
-- `actionable-next-steps.md` → for commands that **fix most things and defer the rest**; its section lists **follow-up slash commands** for the leftovers (`/refactor src/... --focus=...`).
-- **this snippet** → for **read-only reviews that fix nothing**; its section orders the **findings themselves** into a by-hand fix-list with file:line + fix + verify.
-
-A command may use both: the `## What to do next` fix-list for the work the human does now, with individual steps that are slash commands where a sibling command does it better.
+1. **The line opens with the finding's own site**, after at most a list marker, bold or a severity word. The site is the line that is wrong (the handler, the faulty branch), not the file
+   that loads or calls it, nor the function's first line.
+2. **Class and mechanism are on that same line**, never a headline with the mechanism under it.
+3. **Evidence from other files never opens a line:** a line that opens with a path, or with a bare member such as `order.total`, reads as a new finding. "The schema declares it at
+   `config/schema.ts:7`", not the reverse.
+4. **One finding per root cause per site.** Sites are merged only when the cause **and** the fix are the same: two health checks that fail for different reasons are two findings.
+5. **Something missing** (a key no doc names, an event nothing fires) opens on the line that declares it; the place it is missing from is evidence.
