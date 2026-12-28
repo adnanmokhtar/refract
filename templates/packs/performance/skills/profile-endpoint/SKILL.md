@@ -1,6 +1,6 @@
 ---
 name: profile-endpoint
-description: "Use when one endpoint, job or consumer is slow and you need to see where its time goes before changing it. Loads it at a fixed rate, runs the runtime's profiler, reads the slow queries, and reports measured shares with the commands that made them. Whole-system capacity: load-test."
+description: "Measures where one slow endpoint, job or consumer spends its time before anyone changes it: fixed-rate load, the runtime's profiler and the slow queries, with the commands that made each number. Whole-system capacity: load-test."
 kind: skill
 pack: performance
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -13,7 +13,7 @@ Measures where the time goes. It ranks; it does not prove that a fault exists. A
 ## Before
 - Start the service as production does: release build, `NODE_ENV=production`, no watch mode, no debugger, the same worker count.
 - Data shaped like production's. If the query plan differs from production's, the profile describes another database.
-- The load generator runs elsewhere, or on cores the server does not use; keep its CPU under 80%.
+- The load generator runs off the server's cores; keep its CPU under 80%.
 - `mkdir -p prof`, kept out of version control. A database you may reset: never a production primary without the user's word.
 
 ## Steps
@@ -22,9 +22,9 @@ Measures where the time goes. It ranks; it does not prove that a fault exists. A
 3. **Baseline**: 60 s at a fixed arrival rate, three times, nothing changed. The spread of the three p95s is the noise: a later difference inside it is `NO-CHANGE`. Take the rate from production traffic or the target.
 4. **Profile** a fourth run at the same rate.
 5. Read the queries. `calls ÷ completed requests` is queries per request; one that grows with page size is an N+1 candidate (test it at two sizes).
-6. Turn extra logging off.
+6. Turn extra logging off again.
 
-The commands for load, each runtime's profiler and each database are in [runtimes](references/runtimes.md): open it and take your rows. A tool that is absent is `NOT-RUN (<tool> not installed; to enable: <command>)`.
+Commands for load, profilers and databases: your rows of [runtimes](references/runtimes.md). A tool that is absent is `NOT-RUN (<tool> not installed; to enable: <command>)`.
 
 ## Output
 
@@ -39,10 +39,9 @@ Lanes:    load RAN · profiler RAN · database SKIPPED (<why>)
 Next:     <candidate> → <skill>, with the test that would prove it
 ```
 
-Every number is copied from a file or output in the run. A lane that did not run leaves its claims unmeasured: say which.
+Every number is copied from a file or output in the run, with its command; a share names its profile file and sample count. A lane that did not run leaves its claims unmeasured: say which.
 
 ## Do not
-- Report p50, p95 or p99 without the command and its output, or a share without the profile file and its sample count.
 - Claim latency from a fixed-user run: `-c` connections is not a rate.
 - Average p99 across runs or pods, or compare a laptop with a production dashboard.
 - Call lower latency a win when errors rose or answers shrank.

@@ -1,6 +1,6 @@
 ---
 name: mutation-probe
-description: "Use to measure whether tests would catch a break in given lines, after a fix or before a risky refactor. Runs the repo's mutation tool on changed or named lines (or seeds one mutant by hand), reports the mutants that survive, and writes the evidence row a fix needs."
+description: "Measures whether tests would catch a break in named or changed lines: runs the repo's mutation tool, or seeds one mutant by hand, reports the survivors and writes the evidence row a fix needs. After a fix or before a risky refactor."
 kind: skill
 pack: testing
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -8,26 +8,11 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # Skill: mutation-probe
 
-Break one line on purpose (`>` to `>=`, `return total` to `return 0`) and run the tests that reach it. If they stay green, that break would ship. This is a tool you
-run on lines someone names, never on a whole repo in CI. Lines no test runs belong to `coverage-gap`.
+Break one line on purpose and run the tests that reach it: if they stay green, that break would ship. Run it on lines someone names, never on a whole repo in CI. Lines no test runs → `coverage-gap`. Docs-only and rename-only diffs need no run.
 
-## Pre-flight
+`bash <this skill's base directory>/scripts/mutation-probe.sh <root>` prints the mutation tools the repo has (group 0), the changed lines and hunks (1), and what is left without blank lines, imports and logging (2). `SCOPE="<paths>"` takes whole files; otherwise it is the diff against `BASE_REF` (default `origin/main`). Its last line names three files; their folder is `$W` below and on the tool pages, and `$BASE` the merge base. `blocked (no merge-base)`: set one of the two, never widen to the whole repo. No Bash: print `blocked (no shell)` and read the assertion instead (`assertion-strength-scan`).
 
-`bash <this skill's base directory>/scripts/mutation-probe.sh <root>` (installed as `.claude/skills/mutation-probe/scripts/`) prints the mutation tools the repo has (group 0), the
-changed lines and hunks (1) and what is left without blank lines, imports and logging (2). `SCOPE="<paths>"` takes whole files; otherwise it is the diff
-against `BASE_REF` (default `origin/main`). Its last line names three files; their folder is `$W` in the commands below.
-`blocked (no merge-base)`: set one of the two. Never widen it to the whole repo.
-
-**No Bash:** nothing here can be measured. Read the assertion instead (`assertion-strength-scan`) and print `blocked (no shell)`.
-
-## Adapt to the codebase
-
-Use the tool the repo has; never add one unasked. Open its page for the exact command, how a survivor reads in its report, and its trap:
-[`node`](references/node.md), [`python`](references/python.md), [`jvm`](references/jvm.md), [`go`](references/go.md), [`rust`](references/rust.md), [`php`](references/php.md),
-[`ruby`](references/ruby.md), [`dotnet`](references/dotnet.md), [`c-cpp`](references/c-cpp.md).
-
-These flags do not exist or were removed: StrykerJS `--since`, mutmut `--paths-to-mutate`, PIT `scmMutationCoverage`, gremlins `--diff-ref`. In go-mutesting `FAIL` means survived.
-Read the report, not the exit code: gremlins can exit 0 below its threshold. `mutant` (Ruby) needs a paid licence for private code: `blocked (licence)`.
+Use the tool the repo has; never add one unasked. Its page has the exact command, how a survivor reads, and its trap: [`node`](references/node.md), [`python`](references/python.md), [`jvm`](references/jvm.md), [`go`](references/go.md), [`rust`](references/rust.md), [`php`](references/php.md), [`ruby`](references/ruby.md), [`dotnet`](references/dotnet.md), [`c-cpp`](references/c-cpp.md). These flags do not exist or were removed: StrykerJS `--since`, mutmut `--paths-to-mutate`, PIT `scmMutationCoverage`, gremlins `--diff-ref`. Read the report, not the exit code.
 
 ## By hand: no tool, or one line
 
@@ -42,13 +27,11 @@ eval "$T"; echo "exit=$? (0 = SURVIVED; 127 = the tests never ran)"
 cp "$W/seed.orig" "$f"; git diff --exit-code -- "$f" && echo restored
 ```
 
-Operators: `>` and `>=`; a condition negated, or forced true or false; `&&` and `||`; one more, one less; **a wrong value of the right type** (never a `throw`, which fails any test);
-a statement removed. Label it `manual-seed`.
+Operators: `>` and `>=`; a condition negated or forced; `&&` and `||`; one more, one less; **a wrong value of the right type** (never a `throw`, which fails any test); a statement removed. Label it `manual-seed`.
 
 ## What counts
 
-A survivor is a finding when a test ran the line, the line is not logging, metrics or wiring (an audit log does count), and it is not equivalent. Compile errors and
-type errors are not survivors. A timeout counts as killed; check one by hand on a slow suite.
+A survivor is a finding when a test ran the line, the line is not logging, metrics or wiring (an audit log does count), and it is not equivalent. Compile and type errors are not survivors. A timeout counts as killed; check one by hand on a slow suite.
 
 | § | Class | Default |
 |---|---|---|
@@ -58,17 +41,9 @@ type errors are not survivors. A timeout counts as killed; check one by hand on 
 | 4 | A whole body emptied or fixed to a constant, nothing fails | high when it writes, sends or charges |
 | 5 | Several tests run the line and every mutant on it survives | medium |
 
-For each: which test ran it, what does that test assert, and is the boundary value in any input? Surface at most one survivor per line, in this order: boundary, logic,
-return value, statement. Money, auth and tenant lines first. The rest is `Live, unreviewed (n)` with the command that goes on.
+At most one survivor per line, in this order: boundary, logic, return value, statement; money, auth and tenant lines first. The rest is `Live, unreviewed (n)` with the command that goes on.
 
-## Equivalent mutants: five checks
-
-Dismiss a survivor only when all five find no difference, and write the reason. One not run: **Unconfirmed**.
-1. **Type:** can this type give another value at all?
-2. **Reach:** can an input arrive where the two differ, past the guards above?
-3. **Use:** is the value returned, stored or sent, or only logged?
-4. **Meaning:** do both compute the same over the inputs that can arrive?
-5. **Input:** try to write the input that tells them apart. If you can, it is the missing test.
+**Equivalent?** Dismiss a survivor only when all five find no difference, with the reason; one not run is **Unconfirmed**. Type: can it give another value at all? Reach: can an input arrive past the guards where the two differ? Use: is the value returned, stored or sent, or only logged? Meaning: the same result over the inputs that can arrive? Input: try to write the one that tells them apart; if you can, it is the missing test.
 
 ## Evidence row
 
@@ -84,7 +59,7 @@ mutant-kill  src/pricing.ts:42  EqualityOperator `total > threshold` → `total 
   verdict:   proven (oracle)
 ```
 
-The new test must also kill the other non-equivalent mutants on that line (V66).
+The new test must also kill the other non-equivalent mutants on that line (V66). No row without the restore check.
 
 ## Output
 
@@ -99,8 +74,4 @@ HAND TO coverage-gap: src/legacy-fee.ts:120 (NoCoverage)
 Class coverage: § 1 checked (5 → 2) · § 2 checked · § 3 checked · § 4 checked · § 5 N/A (no per-test data)
 ```
 
-A survivor always carries its `path:line`, the change made, the tests that ran it and the assertion that would kill it. A score always carries its formula and what it leaves out.
-StrykerJS: `(Killed + Timeout) / (Killed + Timeout + Survived + NoCoverage)`; PIT: `killed / all`, and test strength `killed / (killed + survived)`; gremlins: `killed / (killed + lived)`.
-Per file, the lane is `harness-measured`, `manual-seed` or `blocked (<reason>)`. No row without the restore check. A comment that switches mutation off is a claim: run without it in a
-scratch copy. A high row is confirmed by a second reader ([`refute-before-report.md`](../../../../snippets/refute-before-report.md), [`precedents/testing.md`](../../../../snippets/precedents/testing.md) § 41); alone, do that
-pass yourself and tag it `self-verified`. `@test-engineer` or `/add-test` writes the killing test. Docs-only and rename-only diffs need no run.
+A score carries its formula and what it leaves out. StrykerJS: `(Killed + Timeout) / (Killed + Timeout + Survived + NoCoverage)`; PIT: `killed / all`, test strength `killed / (killed + survived)`; gremlins: `killed / (killed + lived)`. Per file, the lane is `harness-measured`, `manual-seed` or `blocked (<reason>)`. A comment that switches mutation off is a claim: run without it in a scratch copy. A high row needs a second reader ([`refute-before-report.md`](../../../../snippets/refute-before-report.md), [`precedents/testing.md`](../../../../snippets/precedents/testing.md) § 41); alone, do that pass last and tag it `self-verified`. `@test-engineer` or `/add-test` writes the killing test.

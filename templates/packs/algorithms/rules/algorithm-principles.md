@@ -20,10 +20,8 @@ applies-to: algorithms-track, every-algorithm-design-or-analysis-task
 ## Must
 
 - **Budget first:** `n ≤ 20` exponential is fine; `n ≤ 5e3` → `O(n²)`; `n ≤ 1e6` → `O(n log n)`; `n ≤ 1e9` or a stream → `O(n)` or less, constant memory. Per request about 1e6 steps. The simplest that fits wins.
-- **Right container:** lookup inside a loop → set or map; front removal → deque; k-th or range → heap or tree; work that never changes in the loop → above it.
 - **Library first:** its sort, heap, map, search, shuffle. Hand-written needs a stated reason.
 - **Know what the algorithm assumes** and where it is guaranteed: sorted by that key, unique key, stable ties, no cycle, a depth limit, a cursor that always moves.
-- Report the worst case; count recursion depth and copies in space.
 - Float maths: `ai/patterns/numerical-methods.md`. Approximate structures: `ai/patterns/sublinear-structures.md`.
 
 ## Must not

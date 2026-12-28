@@ -9,9 +9,9 @@ pack: devops
 
 > **Hard rule.** Lint, typecheck, test, build, scan, then deploy: each step stops the next. One artifact goes all the way, by digest. Production needs approval. Cloud login is OIDC or a secret manager; no long-lived keys in workflow files.
 
-**Use it** when code ships to an environment people reach and several people merge. **Not** for a library published on a tag (a release pipeline), a local tool, or a prototype that recorded "no CI".
+**Not** for a library published on a tag, a local tool, or a prototype that recorded "no CI".
 
-**Before claiming it is there, cite it:** the workflow line of each gate, the cloud trust policy before a deploy job, the scan step with a non-zero exit, the reviewers on the production environment. "We have CI" with no path is not an answer.
+**Before claiming it is there, cite it:** the workflow line of each gate, the scan step with a non-zero exit, the reviewers on the production environment, the cloud trust policy before a deploy job. "We have CI" with no path is not an answer.
 
 ## Versions are looked up, never copied
 
@@ -32,7 +32,7 @@ on:
   pull_request:
 
 permissions:
-  contents: read          # narrowest default; each job widens only what it needs
+  contents: read
 
 # Cancel a superseded PR run, never a run on main: on main the run deploys, and a cancel there
 # kills a deploy mid-apply. Each deploy job also takes its own environment-keyed group below.
@@ -42,12 +42,12 @@ concurrency:
 
 jobs:
   quality:
-    runs-on: ubuntu-latest        # this label moves: § Versions are looked up
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
-          persist-credentials: false  # nothing below pushes with git; keep the token out of .git/config
+          persist-credentials: false  # keeps the token out of .git/config
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -69,10 +69,8 @@ jobs:
       id-token: write     # OIDC: keyless cosign signing + cloud auth, no long-lived keys
     outputs:
       digest: ${{ steps.push.outputs.digest }}
-    # Every `uses:` in this job is pinned to a full commit SHA: it holds a write token and an OIDC
-    # identity, and a moved tag runs someone else's code with both (trivy-action's tags were
-    # force-moved in 2026-03). Resolve each SHA with `gh api repos/<o>/<r>/commits/<tag> --jq .sha`;
-    # Dependabot's `github-actions` ecosystem keeps the SHA and the comment current.
+    # This job holds a write token and an OIDC identity, so every `uses:` is pinned to a full commit
+    # (trivy-action's tags were force-moved in 2026-03): `gh api repos/<o>/<r>/commits/<tag> --jq .sha`.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -89,8 +87,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # 1b. Push to main: build ONCE and push by digest only. No tag points at it and nothing
-      #     deploys it until the gate below passes; the deploy jobs receive this exact digest.
+      # 1b. Push to main: build ONCE and push by digest only; no tag points at it before the gate.
       - if: github.event_name == 'push'
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f  # v4.6.0
         with:
@@ -155,19 +152,15 @@ jobs:
 
 ## Principles
 
-- **Fast:** cache downloads, run independent jobs side by side, build only what changed. Aim: PR under 5 minutes, commit to deploy under 15.
-- **Clear:** a failure links to its step; a red main tells someone.
-- **Safe:** `permissions:` at the top of every workflow, widened per job: the default is a repository setting you cannot see here. `${{ github.event.* }}` (titles, branches, bodies) goes through `env:`, never into `run:`. No `pull_request_target` on untrusted code.
-- **Steady:** a time limit on every job. Fix flaky tests; do not retry them all.
-- **Deploys:** by digest, never a rebuild. Rollback is the earlier digest, one command.
-
-**GitOps instead:** CI builds the image and changes the digest in git; Argo CD or Flux applies it; rollback is a git revert.
+- `permissions:` at the top of every workflow, widened per job: the default is a repository setting you cannot see here. `${{ github.event.* }}` (titles, branches, bodies) goes through `env:`, never into `run:`. No `pull_request_target` on untrusted code.
+- Aim: PR under 5 minutes, commit to deploy under 15. A time limit on every job. Fix flaky tests; do not retry them all.
+- Rollback is the earlier digest, one command.
+- **GitOps instead:** CI builds the image and changes the digest in git; Argo CD or Flux applies it; rollback is a git revert.
 
 ## Enforcement
 
 - Workflows: `actionlint`, `zizmor`, `.claude/scripts/ci-graph.py`, the `pipeline-integrity-scan` skill. `act` is a quick look, not proof of a gate.
-- Secrets: `gitleaks` or `trufflehog`, as a commit hook **and** a CI job.
-- Images: `hadolint` on the file, `trivy` or `grype` on the image (`container-build-scan`, `release-security`).
+- Secrets: `gitleaks` or `trufflehog`, as a commit hook **and** a CI job. Images: `hadolint` on the file, `trivy` or `grype` on the image (`container-build-scan`, `release-security`).
 - Updates: Renovate or Dependabot. Merging patches on green is fine; never a major.
 - Branch protection: required checks spelled as the jobs are, no force-push to the default branch.
 

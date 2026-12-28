@@ -7,7 +7,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Modules + § "API surface" + ai/README.md if exists
-  sections: [before_writing, stop_and_say_why, what_you_may_write, the_kinds, how_it_reads, report, boundary]
+  sections: [before_writing, stop_and_say_why, what_you_may_write, the_kinds, report, boundary]
   fallback: agents/doc-writer.md
   cite_evidence: lenient
 
@@ -36,7 +36,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   # Named `slo-doc-template`, not `slo`: observability ships `ai-patterns/slo.md`, and two packs with one file name overwrite each other. This one is the document, that one the alert arithmetic.
   triggers: { logger_lib_detected: true, OR: { metrics_lib_detected: true } }
   extracts_from: _extracted-codebase.md § Observability + ai/project-goals.md (KPIs)
-  sections: [choosing, the_document_ai_runbooks_slo_name_md, mistakes]
+  sections: [choosing, the_document_ai_runbooks_slo_name_md]
   mirror_existing: true
   fallback: ai-patterns/slo-doc-template.md
 

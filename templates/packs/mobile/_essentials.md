@@ -11,10 +11,7 @@ essentials:
 
 # Mobile: essentials
 
-What `/setup-project --minimal` copies; standard mode copies the whole pack.
-
-- `/mobile-audit` opens any of the eight detectors for proof; `device-harness` runs what needs a phone; the three judging agents grade its high rows and those of `/mobile-fix`. `@mobile-architect` designs for `/add-screen` and the delivery `lane-mobile` skill.
-- The two rules are the only pages loaded every session. What belongs to one framework is in `references/<framework>.md`, copied for the framework found.
+`/setup-project --minimal` copies the files above; standard mode copies the whole pack. What belongs to one framework is in `references/<framework>.md`, copied for the framework found.
 
 ## Left out of minimal on purpose
 
@@ -24,6 +21,6 @@ What `/setup-project --minimal` copies; standard mode copies the whole pack.
 
 ## Other packs
 
-APIs: `backend`. Web and mobile web: `frontend`. Storage, transport and WebView security on the device: `security` (`mobile-security-scan`); without it `/mobile-audit` is at best GO-UNVERIFIED. The server side of a slow screen: `performance`. States and the accessibility judge: `ui-ux`.
+Storage, transport and WebView security on the device: `security` (`mobile-security-scan`); without it `/mobile-audit` is at best GO-UNVERIFIED. The server side of a slow screen: `performance`. States and the accessibility judge: `ui-ux`.
 
 **When you edit this list:** a command that waits for an agent or skill needs that agent or skill here too.

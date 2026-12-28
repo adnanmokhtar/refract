@@ -1,6 +1,6 @@
 # What the load and reconcile tools hide by default
 
-Open this for §3 (reconcile) and §6 (load) when one of these tools is in the data path. Versions as read on 2026-10-18: check the installed one.
+For §3 (reconcile) and §6 (load). Versions as read on 2026-10-18: check the installed one.
 
 | Tool | What it does unless told otherwise |
 |---|---|

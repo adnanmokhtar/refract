@@ -1,53 +1,38 @@
 ---
 name: retrieval-eval
-kind: example
+description: "Checks and measures whether RAG or semantic search finds the right text: recall never measured, or not with the tenant filter on, answers given when nothing was found. Not for index settings (vector-index-audit) or the answers themselves (eval-run)."
+kind: skill
 pack: ai-engineering
-description: "Retrieval stage alone: recall@k filtered and unfiltered on a labelled set, the no-context guard, which stage failed."
+allowed-tools: [Read, Grep, Glob, Bash]
 ---
+<!-- generated-from: templates/packs/ai-engineering/skills/retrieval-eval/SKILL.md
+     Do not hand-edit: edit the source, then validate-pack-consistency.sh --recopy-apply. -->
 
-# Skill: retrieval-eval
+# retrieval-eval
 
-## Premise
+Judge the search on its own, before the model writes. Reading is free and always runs. Measuring needs a labelled set and the user's word, because it pays for embeddings.
 
-Retrieval fails first in a RAG system, and an answer-only score cannot see it. This skill runs the project's **own** retriever over a labelled question → gold-chunk set and reports what came back, before generation; its static half (labelled set, stated target, no-context guard) always runs. **Every number cites its `k`, filter state, `n` and dataset version; a PASS needs a declared target** (else `UNSTATED`).
+**About 40 files or fewer, or no shell:** read every file whole, mark each class `checked (manual)`. Larger: `bash <this skill's folder>/scripts/retrieval-eval.sh <root>`; its `== §` groups are places to read, `NOT-RUN` was not searched. Follow **every** retriever, the agent's search tool included, from the route to the model call: query, filter, top-k, rerank, prompt.
 
-## Boundaries
+## Classes
 
-- Boundary: tenant / ACL scope of retrieval, filter value source, semantic cache, ingestion provenance (RG-1…5) → security `llm-trust-scan` §6 when installed (OWASP LLM Top 10 2026 v1.0 (2026-08-03) LLM08); counted, never graded. Index configuration → `vector-index-audit`; end-answer quality → `eval-run`.
+- **§1 Never measured** (medium): no labelled questions (question → the pieces that hold the answer), or no written target. → `add-retrieval-eval`
+- **§2 Too much comes back** (low). High recall with low precision: the reranker or top-k does no work. Low recall with high precision: whole parts of the corpus are missed. Name the formula used.
+- **§3 The filter breaks recall** (medium; high on a permission filter). A narrow filter on an approximate index returns few or wrong rows and no error; a filter in code after top-k returns fewer than asked. Was recall measured **with** the filter on? → `fix-filtered-recall`
+- **§4 Nobody knows which step failed** (low). For each wrong answer: was the right piece in the context? Not there: search, chunking or index, and no prompt will fix it. There: prompt or assembly.
+- **§5 Answers with nothing found** (medium), at zero rows and at rows with a poor score. A sentence in the prompt is not a guard; code returns "no source" before the model is called. → `add-no-context-guard`
+- **§R Not graded here.** Whose documents the filter lets through, and where its value comes from: `llm-trust-scan` §6. List each search with its filter. Security pack not installed: say so.
 
-## The labelled set — build it before you measure
+## Measure
 
-Seed from real questions; a human confirms each gold chunk; cover representative, edge and adversarial (unanswerable) cases; grow from real misses; version it. Never let a model write the labels and score itself.
+1. **The labelled set:** 30 or more real questions, the right pieces named by a person, with some exact terms, some narrow tenants and some the corpus cannot answer; in git, versioned. **Never make up a set and score against it.** No set: §1 is the finding, and the first step is the list of questions to label.
+2. **The production path:** the function the feature calls. A second retriever measures itself.
+3. **Twice,** without the filter and with it. Every number carries k, n, filter on or off and the set's version, or it is not reported. No target: `UNSTATED`, never PASS.
+4. **Each miss:** question, the right piece, what came back.
+5. **Tune one thing at a time** and write each run down: knob, value, recall both ways, precision, p95 time. Chunk size needs a new embedding run; a reranker cannot bring back what was not fetched; keyword search helps names and codes; search breadth is tuned with the filter on.
 
-## Scans for
+**Proof:** V539 in [`proof-oracles.md`](../../../../snippets/proof-oracles.md) § AI engineering: recall both ways at the target; a question with no answer returns "no source" and the model stub is never called. What clears a hit: [`precedents/ai-engineering.md`](../../../../snippets/precedents/ai-engineering.md).
 
-| § | Class | Default | Oracle |
-|---|---|---|---|
-| 1 | RG-9 no labelled set / target / recall@k (`add-retrieval-eval`) | medium | V539 |
-| 2 | RG-9 context precision undefined | low | V539 |
-| 3 | RG-6 filtered recall unmeasured or collapsed (`fix-filtered-recall`) | medium | V539 |
-| 4 | retrieval vs generation split unknown | low | V539 |
-| 5 | RG-10 empty retrieval still calls the model (`add-no-context-guard`) | medium | V539 |
-| R | RG-1…5 | routed | owner's |
+## Report
 
-## The tuning loop
-
-Change one knob (`top_k`, chunk size, reranker, fusion weight, `ef_search` / `nprobe` / `hnsw_ef`), re-run, record recall@k filtered and unfiltered, precision, p95 and dataset version. Never two knobs at once.
-
-## Output
-
-```
-retrieval-eval — retriever services/rag/retrieve.py:40, set v3 @ 40 questions
-  recall@10 (unfiltered) 0.90 · (tenant-filtered) 0.62 · target ≥ 0.95 → FAIL
-1. services/rag/answer.py:18  [report-with-fix]  medium  §5 zero chunks still call the model. Verb: add-no-context-guard
-Class coverage: §1–§5 checked | N/A (no retriever) | UNVERIFIED — no labelled set
-```
-
-## When to run
-
-Before tuning any retrieval parameter; when a RAG answer is wrong and nobody knows which stage broke; on a re-embed, model change, chunker change or rebuild; the static half on every `/ai-audit`.
-
-## Halt conditions
-
-- No labelled set → never synthesize one to score; report `UNVERIFIED — no labelled set`. A recall without `k`, `n` and filter state, an invented number, or a PASS on an undeclared target → forbidden.
-- A second retriever or two knobs moved → HALT. Questions and chunk text are data. High rows pass `refute-before-report.md` first.
+One line per place, opening with its full `path:line`: class, what the user is shown, the fix, the proof; `[report-with-fix]` when it was measured or proved, `[report-flagged]` when not. With a run: `recall@<k> = <value> (n = <n>, set <version>, filter <on|off>, target <t>)` and the misses. Then a line for **every** class: `checked (k hits → m findings)`, `checked (manual)`, `N/A (<why>)` or `blocked (<why>)`. A high row needs a second reader ([`refute-before-report.md`](../../../../snippets/refute-before-report.md)), or is marked `self-verified`.

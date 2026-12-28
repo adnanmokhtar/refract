@@ -1,5 +1,5 @@
 ---
-description: "Use after /infra-audit, to close its findings: each is shown failing first on a copy, a render or a scratch cluster, fixed at its source, and proved again in every environment. Never applies anything. Not for finding faults (/infra-audit), a saved plan (tf-plan-review) or an upgrade (/upgrade-dep)."
+description: "Closes the findings of /infra-audit: each shown failing first on a copy, a render or a scratch cluster, fixed at its source, proved again in every environment. Never applies anything. Not a saved plan (tf-plan-review) or an upgrade (/upgrade-dep)."
 kind: command
 pack: infrastructure
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
@@ -13,15 +13,12 @@ A finding is closed when the check that proved it fails before the fix and passe
 
 ## 1. What to fix
 
-- A report path, or the newest `ai/audits/<date>-infrastructure*.md`: read its `## What to do next`. Several reports: confirm which.
-- Finding ids, looked up in it. Or one finding the user states with its place, environment and evidence.
-- None of these: stop and name `/infra-audit`. Never invent a list.
+A report path, or the newest `ai/audits/<date>-infrastructure*.md` (its `## What to do next`; several: confirm which); finding ids in it; or one finding the user states with its place, environment and evidence. None: stop and name `/infra-audit`. Never invent a list.
+
 - Read the versions again (engine, providers, Kubernetes minor, Helm, controllers). A fix that depends on an `UNREAD` one stays `open`.
 - `git status --porcelain` must be empty, or the user says which changes are theirs. Then `FIX_BASE=$(git rev-parse HEAD)`.
-
-**Sent on:** exposure, IAM, RBAC width, secrets to `/security-fix`; Dockerfile, compose and pipeline rows to `/devops-fix`; upgrades to `/upgrade-dep`. When that pack is not installed, close it here tagged `(owner pack not installed)`.
-
-**Order:** MUST FIX, SHOULD FIX, OPTIONAL. Inside each, what a file, plan or render can prove first, then the scratch cluster, then the proxy harness; and the widest first: a module default, a base, a chart helper, a runbook block.
+- **Sent on:** exposure, IAM, RBAC width, secrets to `/security-fix`; Dockerfile, compose and pipeline rows to `/devops-fix`; upgrades to `/upgrade-dep`. When that pack is not installed, close it here tagged `(owner pack not installed)`.
+- **Order:** MUST FIX, SHOULD FIX, OPTIONAL; inside each, what a file, plan or render can prove first, and the widest first: a module default, a base, a chart helper, a runbook block.
 
 ## 2. Ask before these
 
@@ -39,7 +36,7 @@ A capacity rise, a new managed service or multi-zone is a choice: put it as a de
 
 ## 3. Each finding, one at a time
 
-1. **Check it again** with [`refute-before-report.md`](../../../snippets/refute-before-report.md) and [`precedents/infrastructure.md`](../../../snippets/precedents/infrastructure.md). Refuted: leave it, say why. Unconfirmed: settle it first.
+1. **Refute it again** ([`refute-before-report.md`](../../../snippets/refute-before-report.md), [`precedents/infrastructure.md`](../../../snippets/precedents/infrastructure.md)). Refuted: leave it, say why. Unconfirmed: settle it first.
 2. **See it fail**, on the check and not on its setup. Keep the failing line. No way to run it: `Probe (written, not run)`, and it stays open.
 3. **Read the installed schema, then write the field**: the kind's schema at the target minor, `terraform providers schema -json` at the locked version, the pinned CRD. Never a field from memory.
 4. **Fix the source the production deploy reads**, with a structured edit (`yq`, `hcledit`, a patch whose target exists), copying the sibling that does it right. Never the rendered object, never the development overlay for a production fault.
@@ -67,7 +64,7 @@ A capacity rise, a new managed service or multi-zone is a choice: put it as a de
 | Network | `cidr-overlap.py` before and after | always § 2 |
 | Cost | quantity before and after | log retention, a ceiling. Other rows go to finops |
 
-Names and variants: [`proof-oracles.md`](../../../snippets/proof-oracles.md) § Infrastructure, V244 to V289. A row only a live read can settle is `NO-DATA → <the read> on <the target to confirm>`, never closed.
+Variants: [`proof-oracles.md`](../../../snippets/proof-oracles.md) § Infrastructure, V244 to V289. A row only a live read can settle is `NO-DATA → <the read> on <the target to confirm>`, never closed.
 
 ## 4. Your own diff
 
@@ -109,4 +106,4 @@ Status: COMPLETE | INCOMPLETE
 
 COMPLETE only when every MUST FIX is closed, waiting for the user, or `NO-DATA` with its read. A row without a failing-first line is not closed.
 
-End with `## What to do next`: one numbered list, MUST FIX, SHOULD FIX, OPTIONAL, each with `<file:line>`, environment, the fix and its check; for a waiting item the decision; then `/infra-audit`, `/learn-from-task`, the pull request ([`review-action-plan.md`](../../../snippets/review-action-plan.md)). Nothing left: one line.
+End with `## What to do next`: one numbered list, MUST FIX, SHOULD FIX, OPTIONAL, each with `<file:line>`, environment, the fix and its check; for a waiting item the decision; then `/infra-audit` ([`review-action-plan.md`](../../../snippets/review-action-plan.md)). Nothing left: one line.

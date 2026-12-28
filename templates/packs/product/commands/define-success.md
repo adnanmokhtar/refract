@@ -1,5 +1,5 @@
 ---
-description: "Use when asked how a change will be judged, before it ships: one success metric with its baseline, one number that would show harm, a rollback threshold, an owner and a date. --readout applies that rule on the review date. Not for a domain's dashboard (/suggest-metrics) or whether to build it (/frame-problem)."
+description: "Fixes how a change will be judged before it ships: one success metric with its baseline, one number that would show harm, a rollback threshold, an owner, a date. --readout applies it on that date. Not for a domain's dashboard (/suggest-metrics)."
 kind: command
 pack: product
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
@@ -7,19 +7,17 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 # /define-success [<change or feature>] | --readout <slug>
 
-Two numbers, a threshold, a date and an owner, written while there is still time to measure them. A metric chosen after the launch is chosen to fit the result.
+A metric chosen after the launch is chosen to fit the result. Write it while there is still time to measure it.
 
-## 1. Ask and read
+## 1. Settle
 
-Settle: the change and the behaviour it should move; **who** it is for (new users only, one segment); **how long** until the number can be read at today's traffic; **the named person** who decides.
-
-Read the brief (`ai/product/briefs/<slug>.md`; refine its metric pair, never invent a second), `ai/patterns/problem-framing.md`, `ai/patterns/opportunity-sizing.md`, `.claude/rules/product-principles.md`, and the metrics that already have a definition: reuse one rather than define it twice.
+The change and the behaviour it should move; **who** it is for (new users only, one segment); **how long** until the number can be read at today's traffic; **the named person** who decides. The brief (`ai/product/briefs/<slug>.md`) has a metric pair: refine it, never invent a second. A metric that already has a definition is reused.
 
 **Stop and ask** (or park, as `askPolicy` says; [`ask-policy.md`](../../../snippets/ask-policy.md) § 6 is always asked) when: no baseline exists and none can be computed; nothing the system sends can measure it; another team owns the number it moves; the "metric" is a launch date.
 
 ## 2. Write five things
 
-1. **One success metric.** Three means none. An outcome, not activity: clicks and views rise when a button gets bigger. Where it stands in for something else, say so.
+1. **One success metric**, an outcome; three means none. Where it stands in for something else, say so.
 2. **One counter-metric**, with the threshold at which the change is rolled back, fixed now. It must be able to move on its own: check it against a past period.
 3. **Guardrails**, fewer than five, each with its range (errors, speed, support volume).
 4. **What is missing to measure them**: per metric, works today, needs an event, or needs a calculation; its owner, its date, and whether it blocks the launch.
@@ -51,21 +49,20 @@ query: <the saved query or SQL that returns the metric>   # optional: the runtim
 
 A field nobody supplied keeps its placeholder: the gate then fails on it by name. Never write a value nobody measured or decided.
 
-Hand on: `metric_event` and `counter_event` to `tracking-plan-scan` (an event never fired fails PRR-AN-2); a missing event to `/add-telemetry` (observability) or `/suggest-metrics` (business).
+A missing event goes to `/add-telemetry` (observability) or `/suggest-metrics` (business). An event never fired fails PRR-AN-2.
 
 **Schedule `launch-readiness --feature=<slug>`** in the same file, before real users get the change by deploy, flag or a larger rollout. It checks that the events arrive, which this command cannot know yet.
 
 ## 4. `--readout <slug>`
 
-1. Read the file. Before the review date: say how many days are left and stop, unless an early look is asked for; label it, it decides nothing.
+1. Before the review date: say how many days are left and stop, unless an early look is asked for; label it, it decides nothing.
 2. Measure both metrics since the change was enabled, over the baseline's window, with the saved `query`. Cannot be queried: `not measured — <why>`, never an estimate.
-3. Compare the metric with baseline and target, the counter-metric with its threshold, the sample with what the file called enough.
-4. Apply the rule as written:
+3. Apply the rule as written:
    - `roll back`: the counter-metric crossed its threshold, whatever the metric did.
    - `wait`: the sample is too small, or the date has not come. Say when it will be enough.
    - `keep`: the target is met and the counter-metric stayed inside.
    - A result the rule did not foresee is reported as that, for the owner. Never re-word the rule.
-5. Add `## Readout <YYYY-MM-DD>` at the end of the file: numbers, queries, verdict. The owner decides.
+4. Add `## Readout <YYYY-MM-DD>` at the end of the file: numbers, queries, verdict. The owner decides.
 
 ## 5. Output
 

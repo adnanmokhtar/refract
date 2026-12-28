@@ -1,59 +1,10 @@
-# TypeORM: the facts that change a database verdict
+# TypeORM
 
-Versions are the ones each fact was checked on; read the installed version first.
+Checked on 2026-10-02 against the versions named; read the installed one first. Server, pooler and linter facts: `engines.md`.
 
-## Per-element queries
-- Per-element shape (the finding): lazy relation typed `Promise<T>` awaited per element; `findOne*` / `findBy` per element; `eager: true` loads on every `find*` and is ignored by the QueryBuilder
-- Fix primitive: `relations`, `leftJoinAndSelect`, `relationLoadStrategy: 'query'` for wide joins
-- Lazy-load-raise / bulk runtime oracle: `logging: ['query']`
-- Query counter for the proof test: custom `Logger.logQuery` counter
-
-## Query shape
-- Read with no cap (§1): `find()` / `findBy()` / `getMany()` with no `take`
-- Cap + keyset primitive (§1, §2, §8): `take`, keyset `where: { id: MoreThan(cursor) }` ordered by id
-- Projection (§3): `select`
-- Index-servable search (§4): `ILike('%q%')` needs trigram
-- Existence (§6): `findOne({ select: { id: true }, where })`
-
-## Indexes
-- Indexes declared in: `@Index()`, `queryRunner.query()`
-- FK index created for you?: Postgres: no (`@ManyToOne` / `@JoinColumn`)
-- Dump the DDL the ORM really emits: `typeorm schema:log -d <data-source>` against an empty scratch DB (it prints the diff against the live database, so only an empty one yields the full DDL)
-
-## Constraints and types
-- DB FK switched off by: `createForeignKeyConstraints: false`
-- Default type of a timestamp (Postgres): `@CreateDateColumn()` → `timestamp` without tz (research catalog DB-07)
-- Soft-delete scope · its escapes: `@DeleteDateColumn` · `withDeleted`, raw `query()`
-- Auto-sync switch (§8): `synchronize: true`, `dropSchema: true`
-
-## Transactions
-- Open · the handle every statement must use (§2): `dataSource.transaction(async (manager) => …)`; `queryRunner.startTransaction()` (must `release()`). Escape: injected repositories or `dataSource.manager` inside the callback
-- After-commit hook (§1 fix): none: run after the awaited call
-- Isolation · retry signal (§4): `dataSource.transaction('SERIALIZABLE', cb)`. `@VersionColumn` is **not** checked by `save()`: compare-and-set by hand
-- Row lock · skip locked (§3, §5): `.setLock('pessimistic_write')` + `.setOnLocked('skip_locked')`
-- Savepoint source (§10): confirm in the query log
-
-## Connections
-**node-postgres (`pg.Pool`; Prisma 7 / TypeORM / MikroORM ride on it)**
-- Pool max knob · default when unset: `max` · 10
-- Acquire timeout · default: `connectionTimeoutMillis` · **0 = waits forever**
-- Statement / lock timeout knob: client config `statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout` (startup parameters)
-- Lifetime, validation: `idleTimeoutMillis`; no max lifetime: recycle at the proxy
-**TypeORM**
-- Pool max knob · default when unset: `poolSize` / `extra.max` · `pg` default 10
-- Acquire timeout · default: `extra.connectionTimeoutMillis`
-- Statement / lock timeout knob: `extra.statement_timeout`; role level
-- Replica routing: `replication: { master, slaves }`: read which queries the installed version sends to a slave
-
-## Migration runner
-- Wraps by default: the whole run (`migrationsTransactionMode: "all"`)
-- Opt-out for a non-transactional statement: mode `"each"` or `"none"` plus `transaction = false` on the class
-- Read from (2026-10-02): source 1.1.1 `MigrationInterface.ts`
-
-## Migration linter
-- Files: `migrations/*.ts`
-- Linter + command: `migration-safety` lifts the SQL and runs squawk
-- Blind to: SQL assembled at runtime → `syntax-error`; those files go to the read lane
-
-## Drift tool
-- Generate: `pnpm migration:generate -- src/migrations/<Name>`
+- **Per element:** a lazy relation is typed `Promise<T>`. `eager: true` loads on every `find*` and is ignored by the QueryBuilder. Counter: a custom `Logger.logQuery`.
+- **Indexes:** none for `@ManyToOne` on Postgres. Real DDL: `typeorm schema:log -d <data-source>` against an **empty** database (it prints a diff).
+- **Constraints, types:** `createForeignKeyConstraints: false` drops them. `@CreateDateColumn()` is `timestamp` without a zone. Soft delete is passed by `withDeleted` and raw `query()`. Dangerous: `synchronize: true`, `dropSchema: true`.
+- **Transactions:** an injected repository or `dataSource.manager` inside the callback runs outside it. A `queryRunner` must be released. `@VersionColumn` is **not** checked by `save()`: compare and set by hand. Skip locked: `.setLock('pessimistic_write').setOnLocked('skip_locked')`.
+- **Connections:** `pg.Pool` underneath: `max` 10; `connectionTimeoutMillis` 0 = **waits for ever**; `maxLifetimeSeconds` 0 = never recycled; `statement_timeout`, `lock_timeout` and `idle_in_transaction_session_timeout` are client config. TypeORM passes them in `extra`; the size is `poolSize` or `extra.max`. With `replication`, read which queries this version sends to a slave.
+- **Migrations:** the **whole run** is one transaction (`migrationsTransactionMode: "all"`). Concurrent index: mode `"each"` or `"none"` with `transaction = false` on the class (1.1.1). `migration-safety` lifts the SQL out of the TypeScript; SQL built at run time comes back `syntax-error` and must be read by hand.

@@ -1,5 +1,5 @@
 ---
-description: "Use when asked to fix the findings of a cost review, or to set up budgets, spend alerts, quotas and expiry rules. One at a time, each proved offline to fire. Not for finding faults (/cost-review) or idle resources (/cost-audit)."
+description: "Fixes the findings of a cost review, or sets up budgets, spend alerts, quotas and expiry rules, one at a time, each proved offline to fire. Not for finding faults (/cost-review) or idle resources (/cost-audit)."
 kind: command
 pack: finops
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
@@ -44,31 +44,21 @@ Another pack's row goes to its fix command (`/infra-fix`, `/obs-fix`, `/perf-fix
 
 ## 4. Class and cure
 
-| Class | Detector | Proof | Cure |
-|---|---|---|---|
-| BG-1 no budget | `guardrail-scan` §1 | V570 | one per billing scope in the shared module; DigitalOcean: the runbook names the alert, its limit and how to read it back |
-| BG-2 actual only | §2 | V570 | a forecast rule below 100 % beside the actual one |
-| BG-3 nobody told | §3 | V570 | a subscription on the team's alert route |
-| BG-4 anomaly | §4 | V571 | a monitor per service, a relative threshold |
-| BG-5 no estimate | §5 | V572 | an estimate step on the same paths and triggers (ask); unsupported provider: `N/A`, written down |
-| BG-6 non-production | §6 | V573 | quota and limit range per namespace; an end date and a destroy job; off-hours schedule |
-| BG-7 silence | §7 | V574 | an end within the incident; the alert restored |
-| TG-1, TG-2 | `allocation-scan` §1, §2 | V575 | default tags or the module's merge, values from the policy |
-| TG-3 pod labels | §3 | V576 | a `labels` transformer with `includeTemplates: true`, `includeSelectors: false`; never `commonLabels`, it rewrites selectors |
-| TG-4 runbook | §4 | V577 | the flag on every create line |
-| PS-1 no cap | `spend-path-scan` §1 | V578 | the month's total read before the call in the one wrapper; an alert at the cap |
-| PS-2 no counter | §2 | V579 | units by provider, tenant and feature at the wrapper, billed failures too |
-| PS-3 provider limit | §3 | V580 | written in the runbook; its error is final |
-| FQ-1 schedule | §4 | V581 | webhook with a slow check; a cheap "anything new?" first; once per fleet |
-| FQ-2 short polling | §5 | V582 | wait up to 20 s in every receive and on the queue |
-| FQ-3 busy loop | §6 | V581 | a pause that grows, or a blocking receive |
-| ST-1 prefix | `storage-growth-scan` §1 | V583 | an expiry on that prefix, or a delete that runs (window: ask) |
-| ST-2 multipart | §2 | V584 | abort rule on every such bucket |
-| ST-3 table | §3 | V585 | small indexed deletes in a registered job, or partition drops |
-| ST-4 disk | §4 | V586 | rotation, `finally`, `sizeLimit` |
-| EG-1, EG-2 | `egress-trace` §1, §2 | V587 | the CDN host from the deployed env; authorise, then redirect to a short signed URL |
-| EG-3, EG-4 | §3, §4 | V588 | region from the deploy's env; internal service names |
-| PX-1 undated | `candidate-pricing` §4 | V589 | a source or date beside the figure |
+Proofs V570 to V589, by class, are in [`proof-oracles.md`](../../../snippets/proof-oracles.md). The cures that are easy to get wrong:
+
+| Class | Cure |
+|---|---|
+| BG-1, BG-3 | in the shared module, on the team's existing route; DigitalOcean: the runbook names the alert, its limit and how to read it back |
+| BG-2 | the forecast rule **beside** the actual one |
+| BG-5 | an estimate step on the same paths and triggers (ask); unsupported provider: `N/A`, written down |
+| BG-6 | quota **and** limit range; an end date and a destroy job; off-hours schedule |
+| TG-3 | a `labels` transformer with `includeTemplates: true`, `includeSelectors: false`; never `commonLabels`, it rewrites selectors |
+| PS-1, PS-2 | the month's total read before the call in the one wrapper, an alert at the cap; units by provider, tenant and feature, billed failures too |
+| PS-3 | written in the runbook; its error is final |
+| FQ-1 | webhook with a slow check; a cheap "anything new?" first; once per fleet |
+| FQ-2 | wait up to 20 s in every receive and on the queue |
+| ST-1, ST-3 | an expiry on that prefix or a delete that runs (window: ask); small indexed deletes in a registered job, or partition drops |
+| EG-1, EG-2 | the CDN host from the deployed env; authorise, then redirect to a short signed URL |
 
 ## 5. Output
 

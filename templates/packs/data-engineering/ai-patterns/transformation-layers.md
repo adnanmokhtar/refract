@@ -1,6 +1,6 @@
 ---
 name: transformation-layers
-description: 'Pattern: Transformation Layers (staging / intermediate / mart, materialization choice, incremental correctness)'
+description: 'Where a warehouse model belongs (staging, intermediate, mart), how to store it, and what makes an incremental right. For a new model, a rebuild that got slow, or the same join in two marts.'
 kind: ai-pattern
 pack: data-engineering
 ---
@@ -9,31 +9,11 @@ pack: data-engineering
 
 > **Hard rule:** Only staging reads raw sources. Shared joins live in the middle. People read marts. Every model names its upstream through the framework, and every incremental states its key, its filter, its lookback and when it is rebuilt.
 
-**Use it** when you add or tidy a model, a rebuild got too slow, or the same join stands in two marts. **Not** for one query with one reader.
+- **Staging:** one source table each; rename, cast, turn "-1" and "" into NULL, dedupe to the source's grain. No joins, no business rules: when a source renames a column, one file changes.
+- **Intermediate:** joins and rules more than one mart needs; never shown to people.
+- **Mart:** facts and dimensions in the business's words; never reads a raw source.
 
-**Settle first:** how fresh and for whom · how late rows come · may closed periods change · the cost limit, when you store more.
-
-## The layers
-
-| Layer | Reads | Does | Never |
-|---|---|---|---|
-| Staging | one source table each | rename, cast, turn "-1" and "" into NULL, dedupe to the source's grain | join sources, apply business rules |
-| Intermediate | staging, intermediate | joins and rules that more than one mart needs | get shown to people |
-| Mart | intermediate, staging | facts and dimensions in the business's words | read a raw source |
-
-Staging is dull on purpose: when a source renames a column, one file changes.
-
-## How to store it
-
-| Case | Choose |
-|---|---|
-| rename and cast, cheap | view |
-| read by several, costly | table |
-| large, mostly added to, dated | incremental |
-| the source keeps no history and you need it | snapshot |
-| one reader a month | view |
-
-Write the reason beside the model.
+**Stored as:** view when cheap or read once a month; table when costly and read by several; incremental when large, mostly added to and dated; snapshot when the source keeps no history and you need it. The reason stands beside the model.
 
 ## An incremental that is right
 
@@ -52,23 +32,10 @@ qualify row_number() over (partition by event_id order by occurred_at desc, sour
 ```
 
 - The filter is on the source's time, not the load time, and `>=`.
-- The lookback is measured. The merge makes reading rows again harmless.
+- The lookback is measured; the merge makes reading rows again harmless.
 - The dedup order is full, so each run picks the same winner.
 - A rebuild gives the same rows. If it cannot, that is written down.
 
-A change of name is three steps: ship the new model, move the readers that `lineage-trace` names, then remove the old one.
+A change of name: ship the new model, move the readers `lineage-trace` names, then remove the old one.
 
-## What to look for
-
-- `select *` past staging → `narrow-select-star`
-- a physical table name in a model → `use-reference-function`
-- an incremental filter on a load time → `fix-incremental-predicate`
-- no lookback → `add-lookback-window`
-- a scheduled model nobody reads → `retire-unconsumed-model`
-- the same `CASE` in two marts → `consolidate-duplicate-case`
-- more than three views under a dashboard → `flatten-view-chain`
-- a typed date as "start of data" → `parameterise-start-date`
-
-**Closure verbs:** `narrow-select-star`, `use-reference-function`, `fix-incremental-predicate`, `add-lookback-window`, `retire-unconsumed-model`, `consolidate-duplicate-case`, `flatten-view-chain`, `parameterise-start-date`.
-
-See also: [`dimensional-model`](dimensional-model.md), [`semantic-layer`](semantic-layer.md), [`data-contract`](data-contract.md). Written by `@analytics-engineer`.
+**Closure verbs:** `narrow-select-star` (past staging) · `use-reference-function` · `fix-incremental-predicate` (filters on a load time) · `add-lookback-window` · `retire-unconsumed-model` · `consolidate-duplicate-case` · `flatten-view-chain` (more than three views under a dashboard) · `parameterise-start-date`.

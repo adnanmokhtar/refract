@@ -1,5 +1,5 @@
 ---
-description: "Use when asked to take the design system out of a site or screenshot, without its brand, as tokens and reusable HTML/CSS sections to restyle and own. Builds a folder, draws each page and compares it with the original; needs no project. The result looks like a clean wireframe on purpose; for a copy that looks like the original use /grab-site, for a look invented from your goals /art-direct."
+description: "Takes the design system out of a site or screenshot, without its brand, as tokens and reusable HTML/CSS sections, compared with the original by picture. Not a copy that looks like the original (/grab-site) or a look of your own (/art-direct)."
 kind: command
 pack: ui-ux
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
@@ -7,7 +7,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 
 # /clone-design <url-or-image> [<out-dir>]
 
-Turns an outside design into tokens, sections and pages in plain HTML and CSS, checked against the original **from the picture**.
+Turns an outside design into tokens, sections and pages in plain HTML and CSS, checked against the original **from the picture**. Needs no project.
 
 **It copies the design language, never the brand.** Logo becomes `[LOGO]`, names become `Acme`, text is generic, photos are plain boxes. Someone who wants the site to look like the original wants [`/grab-site`](grab-site.md): say so and stop. A copy made to pass as a real brand is out of scope. Full map: [`ui-sweep.md § The ui-ux command map`](ui-sweep.md).
 
@@ -15,9 +15,9 @@ Turns an outside design into tokens, sections and pages in plain HTML and CSS, c
 
 ## Flow
 
-1. **Capture.** From a URL: load it, wait for the content, close consent boxes, read computed styles (`:root`, `body`, headings, text, links, buttons, main components), the structure, and full-page pictures at 1440, 768 and 375. By default: home and one page per template. From pictures: read the same things by eye.
+1. **Capture** computed styles, structure and full-page pictures at 1440, 768 and 375, with consent boxes closed. By default: home and one page per template.
    A bot wall, a sign-in or a blank page: halt, `CAPTURE BLOCKED`, ask for screenshots. A URL with no browser tool and no picture: halt. Never guess a design you did not see.
-2. **Distil** into `tokens.json` and `tokens.css`: colour roles, type scale and weights, spacing on the base unit, radii, elevation, breakpoints, container width. Name and count the repeated sections.
+2. **Distil** into `tokens.json` and `tokens.css`: colour roles, type scale, spacing base, radii, elevation, breakpoints, container width. Name and count the repeated sections.
 3. **Build:** `sections/<name>.html` once each; `<page>.html` files made of them; `design-system.html` with every token and section; `index.html`.
 4. **Check,** then fix the worst region, draw and compare again, up to `--max-refine`.
 5. **Adopt,** only with `--adopt`, by handing over: `tokens` to `/add-theme-variant`, `pages` to `/redesign`, `project` to `/scaffold-project`. Check their needs before you build. They keep their own gates.

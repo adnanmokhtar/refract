@@ -1,5 +1,5 @@
 ---
-description: "Reviews a PENDING DIFF and ends in a merge verdict (APPROVE / REQUEST_CHANGES / BLOCK) backed by a real test run. One code-reviewer by default, one more for money, permission or schema, detectors by signal; `--full` sends the whole panel. Read-only: it never edits. Not for ranking what is wrong with existing code (`/audit`), making code better (`/optimize`), staged files at commit time (`/pre-commit`) or a repo pulse with no diff (`/check-health`)."
+description: "Says whether a PENDING DIFF may merge (APPROVE / REQUEST_CHANGES / BLOCK): runs its tests, sends code-reviewer and the specialists of what it touches, refutes what comes back. Read-only. Not for existing code (`/audit`), staged files at commit time (`/pre-commit`) or a repo pulse (`/check-health`)."
 allowed-tools: [Read, Grep, Glob, Bash, Skill, Task]
 ---
 <!-- generated-from: templates/packs/code-quality/commands/review-changes.md
@@ -8,28 +8,19 @@ allowed-tools: [Read, Grep, Glob, Bash, Skill, Task]
 
 # /review-changes [<base>] [--full]
 
-May this change merge? Read the diff, run its tests, send its readers, try to break what comes back, give the
-verdict. Never edit. Every finding names a `<file>:<line>` and a fix, or it is dropped.
+May this change merge? Run its tests, send its readers, try to break what comes back, give the verdict. Never edit.
+Every finding names a `<file>:<line>` and a fix, or it is dropped.
 
-**This page is all an ordinary diff needs.** The rest is in [`review-changes-full.md`](../../../snippets/review-changes-full.md);
-open only the section named here, only for the case that needs it:
-
-| The case | Read there |
-|---|---|
-| `--full`, or a person asked for the whole panel | § *The panel* |
-| the diff holds a workflow, an image, Kubernetes, Terraform or an AI prompt | § *Files that are not product code* |
-| the brief gives `card=`, `record=` or `run_id` | § *Under a run record*; who reads is [`card-run-record.md`](../../../snippets/card-run-record.md) § 5 |
+**This page is all an ordinary diff needs.** Open a section of [`review-changes-full.md`](../../../snippets/review-changes-full.md)
+only for its case: `--full` → § *The panel*; a workflow, an image, Kubernetes, Terraform or an AI prompt in the diff →
+§ *Files that are not product code*; a brief with `card=`, `record=` or `run_id` → § *Under a run record*, and who reads is
+[`card-run-record.md`](../../../snippets/card-run-record.md) § 5.
 
 ## 1. The diff
 
-```bash
-git status --short
-git diff <base>...HEAD --stat; git diff HEAD --stat     # commits, then staged and unstaged
-git diff <base>...HEAD; git diff HEAD
-```
-
-`<base>` is the PR's target, else the default branch. Read untracked files too. Nothing changed: stop.
-Then read what it serves: the card's file, else `requirements.md`, else the card and its spec. None: write `spec: not read — <why>`.
+`git diff <base>...HEAD`, `git diff HEAD` and the untracked files; `<base>` is the PR's target, else the default branch.
+Nothing changed: stop. Then what it serves: the card's file, else `requirements.md`, else the card and its spec. None: write
+`spec: not read — <why>`.
 
 Size it by what it reaches, never by its line count, with the words of `/task`: **line** (a text, a colour, a clear
 condition), **small** (one known place), **medium** (one feature in several places), **large** (a system, or a rule that meets
@@ -38,23 +29,19 @@ database's shape? Say both in one line and go on.
 
 ## 2. Run the tests
 
-Test files in the diff prove nothing. Run the project's own command (`.claude/testing.json` `stage2`, else `ai/stack.md`,
-`CLAUDE.md` or the manifest) on the suites that cover the diff, and its type check. No way to select them: run the test
-files of the changed folders. The whole suite needs the person's word.
+The project's own command (`.claude/testing.json` `stage2`, else `ai/stack.md`, `CLAUDE.md` or the manifest) on the suites that
+cover the diff, else on the test files of the changed folders, and its type check. The whole suite needs the person's word.
 
-| What happened | Write | Verdict |
-|---|---|---|
-| exit 0 | `Suite: GREEN (<n>/<n>, <command>)` | `APPROVE` is possible |
-| exit not 0 | `Suite: RED (<failing tests>)` | `BLOCK`: report it and stop |
-| it cannot run here | `Suite: UNVERIFIED — <why>` | at best `APPROVE (SUITE UNVERIFIED)` |
+- exit 0: `Suite: GREEN (<n>/<n>, <command>)`
+- exit not 0: `Suite: RED (<failing tests>)`, verdict `BLOCK`: report it and stop
+- it cannot run here: `Suite: UNVERIFIED — <why>`
 
 ## 3. Check on every diff, whatever its size
 
-- **Secrets**, in every changed file, tests and config included: `secret-scan-method`; not installed, search the added lines for
-  key prefixes (`AKIA`, `sk-`, `ghp_`, `-----BEGIN`), passwords, connection strings, and an `.env` or key file. A real one is
-  `BLOCK`; print its place, never its value.
-- **A new package** (not a version bump): `deps-audit`, else the same questions: does the project already have one, is it maintained,
-  licence, known holes, weight. On a security or data path with no reason given it is a blocker.
+- **Secrets**, in every changed file, tests and config included: `secret-scan-method`; not installed, search the added lines by
+  hand. A real one is `BLOCK`; print its place, never its value.
+- **A new package** (not a version bump): `deps-audit`, else judge it yourself, and whether the project already has one. On a
+  security or data path with no reason given it is a blocker.
 - **New behaviour with no test**, even when no test file changed: `coverage-gap`, else search the tests for each added function, branch
   and write. A request; a blocker on a write, a permission or saved data.
 - **What the spec asks and the diff lacks.** A line not built, or built with no test, is a blocker. "Left out" or "out of
@@ -106,17 +93,13 @@ file out goes back to it once, for those files. For each domain in `.claude/_dom
 **Missing-agent rule.** A reader that is not installed, or that did not return, is `UNREVIEWED(<axis>)`: name the pack that brings it and
 end `INCOMPLETE`. Never grade it yourself, never leave it out.
 
-### Category-based
-
-The table of file kind to reader is in [`review-changes-full.md`](../../../snippets/review-changes-full.md) § *The panel*; `/pre-commit` reads its rows there.
-
 ## 6. Refute, then decide
 
-1. Findings are candidates. You did not find them, so try to break each blocker and request yourself: open the line, its callers and its guards
+1. You did not find them, so try to break each blocker and request yourself: open the line, its callers and its guards
    ([`refute-before-report.md`](../../../snippets/refute-before-report.md) § 10; security: [`finding-verification.md`](../../../snippets/finding-verification.md)).
    On a large or sensitive change, or `--full`, send them to `@verifier` in mode `refute`, with the paths and never the reader's reasons.
-2. Stands: post it. One fact unsettled: a question with its check, never a blocker. On lines the diff did not touch:
-   Pre-existing, never blocks. Broken, or no input that makes it fail: count it only.
+2. One fact unsettled: a question with its check, never a blocker. On lines the diff did not touch: Pre-existing, never
+   blocks. Broken, or no input that makes it fail: count it only.
 3. One fault, one line, understood alone (never "same"), with its own `<path>:<line>` and fix: four faults in one dialog are four findings, or
    only one gets fixed. One cause in many places is one finding. Five nits at most, no style a formatter owns, no praise ([`posting-bar.md`](../../../snippets/posting-bar.md)). Second
    round: important findings only.

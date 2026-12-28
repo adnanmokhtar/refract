@@ -7,7 +7,6 @@
 ## What moved
 
 - **Kotlin 2.0:** the Compose compiler is the Gradle plugin `org.jetbrains.kotlin.plugin.compose`. **2.0.20:** strong skipping is on, so wrapping every lambda in `remember` and adding `@Stable` everywhere is out of date.
-- **BOM:** `platform("androidx.compose:compose-bom:<version>")` once; no version on the other Compose lines.
 - **Two navigation libraries**, both stable: Navigation 2 (`NavHost`) and Navigation 3 (you hold the back stack). Read which one the project has; code for one does not compile in the other.
 - `EncryptedSharedPreferences` is deprecated: Keystore. `SharedPreferences`: DataStore.
 - AGP 9.3: shrinking is `optimization { enable = true }`; before, `isMinifyEnabled` and `isShrinkResources`.
@@ -22,14 +21,13 @@
 
 Native code, also inside an SDK, must support 16 KB pages. Store dates: `store-compliance-scan` § The dated store gates.
 
-## Structure and choices
+## Rules
 
-`feature/<name>/{<Name>Screen,<Name>ViewModel,<Name>Repository}.kt`, `core/{data,designsystem,navigation}`. Follow the project's own if it differs.
+The project's own structure wins. One immutable `UiState` read with `collectAsStateWithLifecycle()`; no new framework for one screen.
 
-- One immutable `UiState` as a `StateFlow`, read with `collectAsStateWithLifecycle()`. Screens take `(state, onEvent)`.
 - `rememberSaveable` or `SavedStateHandle` for what the user typed: `remember` and a plain ViewModel do not survive a kill.
-- Room for records, DataStore for choices, Keystore for secrets. WorkManager for work that may wait.
-- Hilt where the project has it; do not add a framework for one screen.
+- `derivedStateOf` when the source changes more often than the result. Read fast-changing state late, in a lambda for layout or draw.
+- A baseline profile is the largest gain at start. Measure with Macrobenchmark.
 
 ```kotlin
 class DraftViewModel(private val saved: SavedStateHandle) : ViewModel() {
@@ -44,14 +42,9 @@ class DraftViewModel(private val saved: SavedStateHandle) : ViewModel() {
 
 ## Accessibility
 
-48 dp for each target. `contentDescription` says the purpose ("Submit", not "Submit button"), `Role` says what it is. `Modifier.clickable(role = …)`, never `pointerInput` alone. Contrast 4.5:1, large text 3:1. Tests query the semantics tree, so what TalkBack cannot find a test cannot either: `enableAccessibilityChecks()`.
+`contentDescription` says the purpose ("Submit", not "Submit button"), `Role` says what it is. `Modifier.clickable(role = …)`, never `pointerInput` alone. Tests query the semantics tree, so what TalkBack cannot find a test cannot either: `enableAccessibilityChecks()`.
 
-## Speed
-
-- `key` in `items(…)`. `derivedStateOf` when the source changes more often than the result. Read fast-changing state late, in a lambda for layout or draw.
-- A baseline profile: the largest gain at start. Measure with Macrobenchmark.
-- Upload `mapping.txt` with each release.
-- Play lowers visibility above crash 1.09% or ANR 0.47% of daily users, 8% on one model ([crash](https://developer.android.com/topic/performance/vitals/crash), [ANR](https://developer.android.com/topic/performance/vitals/anr)). It is not a rejection. The main thread must answer input within 5 s.
+**Play vitals:** visibility drops above crash 1.09% or ANR 0.47% of daily users, 8% on one model ([crash](https://developer.android.com/topic/performance/vitals/crash), [ANR](https://developer.android.com/topic/performance/vitals/anr)). It is not a rejection.
 
 ## Render-discipline fingerprints
 

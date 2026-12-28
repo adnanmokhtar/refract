@@ -1,6 +1,6 @@
 ---
 name: response-streaming
-description: 'Pattern: Response Streaming (large results, NDJSON / SSE / chunked, mid-stream errors & backpressure)'
+description: "Sending a result that grows with the data: NDJSON or SSE, marking the end, timeouts, cancel and backpressure. Not for a page of rows or a connection that outlives the request."
 kind: ai-pattern
 pack: backend
 ---
@@ -11,24 +11,10 @@ pack: backend
 
 **Not for** a page of rows (`pagination.md`), a result useless in part (a cap, or a job), or a connection that outlives the request (`@websocket-engineer`).
 
-Records: NDJSON (`application/x-ndjson`). Events or model tokens: SSE (`text/event-stream`). Opaque bytes: a plain body; `Transfer-Encoding: chunked` exists only in HTTP/1.1, so do not set it yourself.
-
-```ts
-try {
-  for await (const row of repo.iterate({ after: cursor, signal })) {          // keyset, not OFFSET
-    if (!res.write(JSON.stringify(row) + '\n')) await once(res, 'drain');     // at the client's speed
-  }
-  res.write('{"end":true}\n');
-} catch (e) {
-  if (!signal.aborted) res.write(JSON.stringify({ error: { code: codeOf(e) } }) + '\n');
-} finally { res.end(); }
-```
+Records: NDJSON (`application/x-ndjson`). Events or model tokens: SSE (`text/event-stream`). Opaque bytes: a plain body; never set `Transfer-Encoding: chunked` yourself.
 
 - **The end is always marked**: a last record, an SSE `event: error`, or a trailer. The client treats a missing end as failure.
 - **Two timeouts**, idle and total. The client leaving cancels the query and any upstream call, through every proxy on the way.
-- **Speed**: Node waits for `drain`; async generators (ASGI, .NET) wait by themselves; Go flushes and watches `r.Context()`; Rails closes in `ensure`.
+- **The source is read by keyset**, not `OFFSET`, and never loaded whole first.
+- **Speed**: Node waits for `drain` when `write` returns false; async generators (ASGI, .NET) wait by themselves; Go flushes and watches `r.Context()`; Rails closes in `ensure`.
 - **Model output**: cap the tokens; record tokens and cost on the cancelled path too; decide whether a half answer is thrown away or stored and marked partial.
-
-## Detectors
-
-1 everything loaded, then sent (name the row source) · 2 no timeout, or no cancel on leaving · 3 no end marker · 4 a model stream with no cap or no cost record on every path · 5 `OFFSET` as the source.

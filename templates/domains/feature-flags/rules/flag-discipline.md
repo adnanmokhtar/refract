@@ -15,29 +15,11 @@ kind: rule
 
 # Feature flags
 
-> **Hard rule.** A flag is a fork in the code with an owner and an end date. When the flag service is down, the flag gives the safe answer. A flag never decides who may see or do something.
+- **A flag never decides permission, tenant, legal duty, security or a paid plan.** Those hold when the flag service does not.
+- **The default at each call is the old, safe behaviour**: a client that has not loaded, or lost the service, returns it with no error.
+- Ask once per request and hand the answer on, into the job's payload too: two answers in one order mix old and new prices.
+- Groups come from a stable id, the whole tenant where people share data.
+- What the new path writes, the old path can read; else there is no way back.
+- Owner, end date and kind in one list; at 100 percent the losing branch goes.
 
-## Must
-
-- **Give each flag an owner, an end date and a kind** (release, experiment, off switch) when it is made, in one list. Code and list must agree.
-- **Write the default at each call**, and make it the known, old behaviour. When the service fails, many clients return the default without an error, also before they have loaded: wait for the load at start-up, and count defaults.
-- **Think about the off switch twice.** Switched off in an incident, then the process restarts while the service is down: a default of "on" turns it on again. Keep the last known values on disk or in your own database.
-- **Ask once and pass the answer on**: per request, before a loop, into the job's payload. Two answers in one order mix old and new prices.
-- **Pick the group by a stable id**: the tenant where people share work, else the user. Never session, IP or a random number.
-- **Check the flag on the server too.** Hiding the button leaves the address open.
-- **Make the way back real**: data written by the new path must be readable by the old one, or switching off breaks it.
-- **Grow in steps** (1, 5, 25, 50, 100 percent) and look at errors and the business number before each. A step too small to show an error proves nothing.
-- **Remove it within 14 days of 100 percent**: the losing branch, the `if`, the tests, then the entry in the list. An off switch stays, and is tried from time to time.
-- **Test on, off, and service down.**
-
-## Must not
-
-- Use a flag for sign-in, permission, tenant separation, privacy law or a security setting. Those hold when the flag service does not.
-- Use a flag for what a customer bought: that is plan data in your database.
-- Ask for a flag inside a transaction or per row when the client goes over the network.
-- Use an old key again: old clients and old numbers still know it.
-- Ship the server key to the browser, or a flag name or rule that tells what is not public yet.
-- Send an email address or a name to the flag service when an id does.
-- Let anyone change production flags without a record: it is a deploy.
-
-Shape: `ai/patterns/feature-flag.md`. Check: `/flag-audit`. Experiments: `.claude/rules/ab-testing-discipline.md`.
+How: `ai/patterns/feature-flag.md`. Check: `/flag-audit`.

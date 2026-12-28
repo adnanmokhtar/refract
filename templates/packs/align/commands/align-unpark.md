@@ -9,12 +9,18 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 `--list-unrevivable`: restore nothing; list every parked row with no `prior_status` or `prior_phase`. A person writes those once per row; no command guesses them.
 
-**Halt and write nothing unless** the row is `parked`; `prior_status` is `detected`, `planned`, `in-progress` or `halted`; and `prior_phase` is a phase in `ai/align/plan.md` (gone: `/align-replan`). Never fall back to `detected`: that throws away the phase, the verb and any approval.
+## Halts
 
-Check that the blocker has really cleared; else the row halts again on the same thing. Show `parked → <prior_status>, phase <prior_phase>` and confirm. Then write together, or undo all:
+**Write nothing unless** the row is `parked`; `prior_status` is `detected`, `planned`, `in-progress` or `halted`; and `prior_phase` is a phase in `ai/align/plan.md` (gone: `/align-replan`). Never fall back to `detected`: that throws away the phase, the verb and any approval.
 
-1. The row: `status: <prior_status>`, `phase: <prior_phase>`, `unparked_at`, `unparked_reason` (required); remove the `parked_*` and `prior_*` fields.
+## Writes
+
+Check that the blocker has really cleared. Show `parked → <prior_status>, phase <prior_phase>` and confirm. Then write together, or undo all:
+
+1. The row: `status: <prior_status>`, `phase: <prior_phase>`, `unparked_at`, `unparked_reason` (required); remove the `parked_*` and `prior_*` fields, except a HIGH row's `parked_sla_from`: the clock does not restart.
 2. The park record, kept: the `halts/parked/` file stays, with the removed fields added to it.
 3. `ai/align/_history.md` (create it if missing): `<iso> unpark <id> → <prior_status> | reason: <text>`. Without this line a later `fixed` is an illegal move.
 
-Print the id, the change, the phase, the days parked and the archive path. For a HIGH row give its age from `parked_sla_from`, and keep that field: the clock does not restart. `/align-gate <N>` blocks on the row again. A row parked twice for one reason needs its idiom declared (`/setup-project --refine`), not a third try.
+## Print
+
+The id, the change, the phase, the days parked, a HIGH row's age from `parked_sla_from`, and the archive path. `/align-gate <N>` blocks on the row again. A row parked twice for one reason needs its idiom declared (`/setup-project --refine`), not a third try.

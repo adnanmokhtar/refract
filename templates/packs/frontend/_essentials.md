@@ -11,11 +11,6 @@ essentials:
 
 # Frontend: essentials manifest
 
-What `/setup-project --minimal` copies. Standard mode copies the whole pack.
+What `/setup-project --minimal` copies: what every app meets. Standard mode copies the whole pack, with `i18n` and `migration-frontend` by their triggers.
 
-- **agents:** `ui-architect` designs, `ui-reviewer` checks.
-- **commands:** `add-component` and `add-page`, the two ways UI is made.
-- **skills:** `visual-check` looks at the real page; `dev-server-start` is what it needs. The scanners come with standard mode.
-- **rules:** `frontend-principles` always applies. `i18n` needs an i18n library, `migration-frontend` a migration: standard mode, by their triggers.
-- **ai-patterns:** `rendering-strategy`, `forms`, `data-fetching`: every app meets them. The others depend on the app (login, live data, long lists).
-- **Accessibility:** `scripts/detect-tracks.sh` selects ui-ux whenever frontend is selected, so `@ux-reviewer` is there. Without ui-ux the judge is `@accessibility-auditor` (standard mode); `lenses/a11y.md` serves `@code-reviewer`.
+**Accessibility:** `scripts/detect-tracks.sh` selects ui-ux whenever frontend is selected, so `@ux-reviewer` is there. Without ui-ux the judge is `@accessibility-auditor` (standard mode); `lenses/a11y.md` serves `@code-reviewer`.

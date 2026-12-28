@@ -7,7 +7,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 # /align-fast <N>
 
-[`/align-phase`](align-phase.md) and [`/align-gate`](align-gate.md) in one run. Same rows, proofs, halts and limits; only the waiting goes. `/align-phase` § 1 and § 2 hold here: a dirty tree or a red start halts before any row, because parallel edits on top of either cannot be told apart.
+[`/align-phase`](align-phase.md) and [`/align-gate`](align-gate.md) in one run. Same rows, proofs, halts and limits; only the waiting goes. `/align-phase` § 1 and § 2 hold here.
 
 | Flag | Effect |
 |---|---|
@@ -22,7 +22,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ## Steps
 
 1. **Start** as `/align-phase` § 1. Skip `verified` rows.
-2. **Waves.** A wave is rows with disjoint `scope`: no shared file, none inside another row's folder. The rest wait. A row with an empty `scope` runs alone. Heavy rows run one at a time and stop at `pending-review`.
+2. **Waves.** A wave is rows with disjoint `scope`: no shared file, none inside another row's folder. A row with an empty `scope` runs alone. Heavy rows run one at a time and stop at `pending-review`.
 3. **In a wave** each row is one helper running `find-and-align`. **Helpers edit and verify; they never commit and never write the ledger.** Each returns its file list and its record fields. This command is the only one that commits, in ledger order: check the changed files are inside the row's `scope` (a file outside halts the row), stage exactly those and the row's ledger update, commit `align/<N>/<id>: …`.
    With no helpers, `~/.claude/scripts/align-parallel.sh` gives the same guarantee (`--isolation=worktree`, the default, or `--isolation=serial`).
 4. **Sweep gate after each wave,** over the run so far, `W` being the wave:
@@ -37,10 +37,10 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
    A FAIL reverts the rows it names, newest first, halts them with that line, and the next wave starts.
 5. **Gate:** `/align-gate <N>`. A refusal leaves the phase open and is repeated in full. Clear the halts, then `/align-gate <N>`, or this command again for a full pass.
 
-A halt stops only its row. No row is left `in-progress`. The log is `ai/align/runs/<YYYY-MM-DD-HHMMSS>-phase-<N>.log`, listed in `ai/index.md`.
+No row is left `in-progress`. The log is `ai/align/runs/<YYYY-MM-DD-HHMMSS>-phase-<N>.log`, listed in `ai/index.md`.
 
 ## Print
 
-The summary of `/align-phase` § 4, opened by `Align fast, phase <N>: PASS | PARTIAL | FAIL`, plus one line per wave (`Wave 2: 4 rows, consistency FAIL '18px' → 2 values: A031 reverted, halted`), the gate's verdict and the time it took. `Next:` is `/align-fast <N+1>` after a PASS, `/align-final` after the last phase, `/align-status` after a refusal.
+The summary of `/align-phase` § 4, opened by `Align fast, phase <N>: PASS | PARTIAL | FAIL`, plus one line per wave (`Wave 2: 4 rows, consistency FAIL '18px' → 2 values: A031 reverted, halted`) and the gate's verdict. `Next:` is `/align-fast <N+1>` after a PASS, `/align-final` after the last phase, `/align-status` after a refusal.
 
 Say so when one row has halted in several runs (`/refactor` may own it), when every row waited for the same files (the scan's scopes are too wide), or when `consistency` failed twice on one value (a person chooses it).

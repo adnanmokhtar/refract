@@ -1,4 +1,3 @@
-# Providers: Stripe and regional PSPs
+# Payment providers
 
-- **Immutability / balance controls (safe):** the provider's balance transactions and payouts are the external system of record (§6)
-- **Idempotent posting (§3):** the provider key derived from the business id (Stripe prunes keys after ≥ 24 h)
+Their balance transactions and payouts are the outside record §6 compares with. A provider's idempotency key is no source key: Stripe may drop it after 24 h, and it must come from the business id, not be made at retry time.

@@ -2,11 +2,11 @@
 
 The two blocks `apply-pack-adaptation` writes. Every name and path in them comes from the extraction.
 
-> **Leave the markers below fenced.** A `<!-- project-specific:start -->` line counts as a live anchor only at column 0 outside a code fence. `scripts/apply-anchors.sh` and `scripts/audit-anchoring.sh` both test for exactly that. An unfenced example here makes one of them call this file anchored and the other call it empty.
+> **Leave the markers below fenced.** `scripts/apply-anchors.sh` and `scripts/audit-anchoring.sh` count a marker line at column 0 outside a code fence as a live block.
 
 ## Round one: CHANGE-anchor, CHANGE-anchor-with-warn
 
-The script's own block is two lines. Never copy profile facts into it.
+The script's own block is two lines. Never copy profile facts, or a line of a facts page, into it.
 
 ```markdown
 <!-- project-specific:start -->

@@ -1,27 +1,8 @@
-# Mongoose, MongoDB: the facts that change a database verdict
+# Mongoose, MongoDB
 
-Versions are the ones each fact was checked on; read the installed version first.
+Checked on 2026-10-02 against the versions named; read the installed one first. Server, pooler and linter facts: `engines.md`.
 
-## Per-element queries
-- Per-element shape (the finding): `findById`, per-document `populate` per element
-- Fix primitive: `populate` on the list query; `$in`
-- Lazy-load-raise / bulk runtime oracle: `mongoose.set('debug', fn)`
-- Query counter for the proof test: debug-function counter
-
-## Query shape
-- Read with no cap (§1): `find({})` with no `.limit()`
-- Cap + keyset primitive (§1, §2, §8): `.limit()`, `_id` range
-- Projection (§3): `.select()`, `.lean()`
-- Index-servable search (§4): an unanchored or `i`-flag `$regex` cannot use an index range efficiently
-- Existence (§6): `exists()`
-
-## Indexes
-- Indexes declared in: `createIndex`, schema `index: true`
-- FK index created for you?: No FKs. §1 is `N/A`
-- Dump the DDL the ORM really emits: `db.c.getIndexes()`
-
-## Transactions
-- Open · the handle every statement must use (§2): `session.withTransaction(fn)`; 60 s lifetime by default
-- After-commit hook (§1 fix): after the callback
-- Isolation · retry signal (§4): retry on the `TransientTransactionError` label
-- Row lock · skip locked (§3, §5): the atomic update with a predicate
+- **Per element:** `populate` on the list query is one more query; per document it is N+1. Counter: `mongoose.set('debug', fn)`.
+- **Search:** an unanchored or `i`-flag `$regex` cannot use an index range.
+- **Indexes:** no foreign keys, so the missing-foreign-key-index class is `N/A`. What exists: `db.c.getIndexes()`.
+- **Transactions:** `session.withTransaction` lives 60 s by default and may run its callback again; every call needs `{ session }`. Retry on the `TransientTransactionError` label. Lock: one atomic update with a predicate.

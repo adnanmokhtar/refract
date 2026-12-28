@@ -12,7 +12,7 @@ paths:
   - "**/{.github,.gitlab,.circleci,.buildkite,k8s,kubernetes,helm,charts,deploy,deployment,infra,infrastructure,terraform,pulumi,ansible,nginx,docker}/**"
 paths-origin: pack-default-7bed019f
 name: distributed-principles
-description: Distributed Systems Principles
+description: "What any call, message, job or data copy between services must hold: one writer, bounded retries, effects safe twice, an outbox, a saga with undos."
 kind: rule
 pack: distributed-systems
 severity: must
@@ -27,11 +27,10 @@ applies-to: distributed-systems-track, every-code-writing-task-in-distributed-sy
 
 - **Every message can come twice.** Save its stable id in the effect's own transaction.
 - **Write and tell together:** an outbox row in the same transaction (`ai/patterns/outbox.md`).
-- Retries have an end, growing waits and jitter, and only for errors that can pass (`THR-RES-RETRY`, `THR-RES-TIMEOUT`).
-- A saga step has an undo, registered before the call and safe twice.
+- Retries end, wait longer each time with jitter, and only for errors that can pass (`THR-RES-RETRY`, `THR-RES-TIMEOUT`).
+- A saga step's undo is registered before the call and is safe twice.
 - Queues, pools and fan-out have a limit; when full they refuse.
 - The trace id goes through every call, message and job.
-- Liveness and readiness are different checks.
 - A copy of data has a check that finds and repairs drift.
 
 ## Must not

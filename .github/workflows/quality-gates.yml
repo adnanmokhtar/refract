@@ -885,6 +885,12 @@ jobs:
         if: matrix.part == 4
         run: bash tests/findings-check/run.sh
 
+      # Most faults that got past a good reader sat in a file the change never opened. The script names
+      # the untouched files that share the change's rare names; its two copies stay the same file.
+      - name: Readers open what a change left behind (other-readers.py)
+        if: matrix.part == 4
+        run: bash tests/other-readers/run.sh
+
       # An installed artifact never cites a path only Refract has. A pack writes its kinds as
       # siblings; a project splits them across .claude/<kind>/ and ai/patterns/, and drops the pack
       # name. Prose paths in backticks were never retargeted, so one project's installed agents and

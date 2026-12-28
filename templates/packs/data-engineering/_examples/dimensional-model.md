@@ -1,73 +1,57 @@
 ---
 name: dimensional-model
+description: 'How facts and dimensions are shaped: what one row is, how each measure adds up, how history is kept, and which joins are safe. For a total that is too big or two dashboards that disagree.'
 kind: example
 pack: data-engineering
 ---
+<!-- generated-from: templates/packs/data-engineering/ai-patterns/dimensional-model.md
+     Do not hand-edit: edit the source, then validate-pack-consistency.sh --recopy-apply. -->
 
 # Pattern: Dimensional Model
 
-> **Hard rule:** Every fact and dimension declares one grain in words and proves it with a duplicate-key probe. Every measure is classified additive / semi-additive / non-additive. Every fact-to-dimension join has a proven many-to-one cardinality. A shared dimension has one definition and one owner.
+> **Hard rule:** Every fact and dimension says in one sentence what one row is, and a count proves it. Every measure says how it adds up. Every join from a fact finds one row. A shared dimension has one table and one owner.
 
-**Halt conditions / mandatory cites**
-- Grain undeclared for any model in scope — halt. Every downstream verdict derives from it.
-- History requirement undeclared (does a fact need the dimension's value *as of* the event?) — the SCD verdict is unanswerable; cite `ai/decisions/dimension-history.md`.
-- Tenancy model undeclared — determines whether tenant is part of every grain and every key.
-- Late-arrival policy undeclared — determines partitioning and restatement shape.
-- Any uniqueness claim without a `grain-probe` result from the current change is a hand-wave — reject it.
+Not for the app's own tables, nor a flat extract with one reader. Which columns need their old value kept is a decision in `ai/decisions/dimension-history.md`.
 
 ## Grain
 
-A business statement written before the SQL: *"one row per order line per shipment"*. Not the primary key — the key implements the grain, and if they disagree the key is wrong. A key that happens to be unique today is a coincidence you have not been punished for yet.
+"One row per order line per shipment", written before the SQL. When the sentence and the key differ, the key is wrong; a key unique today by luck is not a grain. Two grains in one table, told apart by a NULL column, are two tables.
 
-The grain fixes what `count(*)` means, which dimensions can join many-to-one, which measures are additive, and the uniqueness assertion that guards the model forever.
+## Measures
 
-## Fact types
-
-| Type | One row is | Measures | Updated after insert |
-|---|---|---|---|
-| transaction | an event | additive | no |
-| periodic snapshot | state at period end | usually semi-additive | no |
-| accumulating snapshot | one process instance | durations, milestone dates | yes |
-
-## Additivity
-
-| Class | Sums across | Wrong aggregation |
+| Measure | Adds up over | Wrong |
 |---|---|---|
-| additive | everything including time | — |
-| semi-additive | everything except time | `sum()` over a date range |
-| non-additive | nothing | averaging an average; summing a rate or a pre-aggregated distinct count |
+| Additive: revenue, pieces | everything | |
+| Semi-additive: balance, stock | all but time | a sum over days; take the last one |
+| Non-additive: rate, distinct count | nothing | an average of averages; keep both parts |
 
-Store ratios as numerator and denominator. A stored ratio cannot be re-aggregated at another grain.
+A transaction fact is never changed later: a correction is a new row. Only a process fact (one case moving through dated steps) is updated.
 
-## Keys and SCD
+## Keys and history
 
-Surrogate key for joins; natural key retained for lookup. SCD type is per attribute, not per table. Type 2 integrity is three assertions: one current row per natural key, no overlapping ranges, no coverage gaps. Every dimension carries an unknown member so facts never vanish on an inner join.
+```sql
+-- One row per customer per period in which the tracked columns held.
+create table dim_customer (
+  customer_sk  bigint primary key,       -- made here; facts join on it
+  customer_id  bigint not null,          -- the business key: NOT unique in this table
+  tier         text   not null,          -- history kept: orders count under the tier of their day
+  display_name text,                     -- overwritten: nobody reports by the old name
+  valid_from   timestamptz not null,
+  valid_to     timestamptz not null default 'infinity',
+  is_current   boolean not null
+);
+-- A fact finds the row of its own day:
+--   on c.customer_id = o.customer_id and o.ordered_at >= c.valid_from and o.ordered_at < c.valid_to
+```
 
-## Conformance and cardinality
+- History is decided per column, not per table.
+- Three tests: one current row per business key, no overlap (facts double), no gap (facts vanish).
+- One "unknown" row, so a fact with a missing or late key still joins.
 
-A dimension used by two facts has one physical model and one owner; mart-specific variation is a flag or a view, never a fork.
+## Joins and layout
 
-Prove every join by counting fact rows before and after: an increase is fan-out (the aggregate is inflated), a decrease is silent row loss (usually a missing unknown member). Genuine many-to-many goes through a bridge with allocation weights summing to one.
+Say what you expect, then count rows before and after. Real many-to-many goes through a bridge whose shares sum to one. A second `dim_customer` with another filter makes two dashboards disagree for ever: a mart's own view of it is a flag or a view, never a copy. Partition by the date readers filter on, mostly the event's, not the load's.
 
-## Physical layout
+**Closure verbs:** `declare-grain` · `annotate-additivity` (summed but not marked, or semi-additive) · `split-ratio-columns` (`_rate`, `_pct` with no parts) · `add-scd2-current-assertion` · `conform-dimension` (built twice) · `add-unknown-member` · `repartition-on-event-time`.
 
-Partition on the column queries filter — usually the event date. Partitioning on load date while filtering on event date makes every "last 7 days" query read the whole table, correctly and expensively, forever.
-
-## Detectors
-
-- A model with no grain sentence.
-- `sum()` over a semi-additive or unannotated measure.
-- A `_rate` / `_pct` column with no sibling numerator and denominator.
-- A Type 2 dimension with no `is_current` uniqueness assertion.
-- Two models producing the same business term with different filters.
-- A nullable fact foreign key with no unknown member.
-- A partition key named for load time while downstream filters use event time.
-
-**Closure verbs:** `declare-grain`, `annotate-additivity`, `split-ratio-columns`, `add-scd2-current-assertion`, `conform-dimension`, `add-unknown-member`, `repartition-on-event-time`.
-
-Each detector closes with exactly one of these; never invent a verb. A finding closed in prose cannot be diffed by the next audit run, so a repeat defect never surfaces as SYSTEMIC.
-
-## Related
-
-- `ai/patterns/transformation-layers.md`, `ai/patterns/semantic-layer.md`, `ai/patterns/data-quality-tests.md`
-- `@warehouse-modeler`, `grain-probe`
+Counted by `grain-probe`, judged by `@warehouse-modeler`.

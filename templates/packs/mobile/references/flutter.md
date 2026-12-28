@@ -1,29 +1,24 @@
 # Flutter reference (read the installed SDK)
 
-> **Framework**: Flutter and Dart. Run `flutter --version` first. Stable on 2026-08-20: 3.47.1 with Dart 3.13.1; it moves each quarter.
+> **Framework**: Flutter and Dart. Run `flutter --version` first. Stable on 2026-12-28: 3.50.4 with Dart 3.14.4; it moves each quarter.
 > **Official docs**: https://docs.flutter.dev/, https://api.flutter.dev/
 > **Check a symbol before you use it**: `https://api.flutter.dev/flutter/<library>/<symbol>.html` says what it does and whether it is deprecated.
 
 ## What moved
 
-- Impeller draws on iOS and on Android 10 and later by default ([Impeller](https://docs.flutter.dev/perf/impeller)). Material 3 is the default. `window` is replaced by `PlatformDispatcher`.
+- Impeller draws on iOS and on Android 10 and later by default ([Impeller](https://docs.flutter.dev/perf/impeller)). `window` is replaced by `PlatformDispatcher`.
 - `debugPrint` is **not** removed from a release: it only slows the output down. What removes a log is `if (kDebugMode)`, an `assert`, or a logger with a release level.
 
-## Structure and choices
+## Choices and rules
 
-`lib/features/<name>/{data,domain,presentation}`, `lib/shared/`, `lib/core/`. Follow the project's own if it differs.
+The project's own structure and libraries win. With none: `lib/features/<name>/{data,domain,presentation}`, Riverpod (its API changes by major: read `pubspec.lock`) or Bloc, `go_router`, `drift` for records, `flutter_secure_storage` for tokens.
 
-- **State:** Riverpod (read its major in `pubspec.lock`: the API changes) or Bloc. **Routes:** `go_router`, typed.
-- **Network:** one `dio`, with `connectTimeout`, `sendTimeout` and `receiveTimeout`: dio has none by default. Models: `freezed`, `json_serializable`.
-- **Storage:** `shared_preferences` for choices, `drift` for records, `flutter_secure_storage` for tokens.
-- **Text:** ARB files with `gen_l10n`; `EdgeInsetsDirectional` and `AlignmentDirectional`, so right-to-left works.
-
-## Rules
-
-- No `!` or `late` on a value from outside. After an `await`, check `context.mounted` before using `context`.
-- Each controller, subscription, timer and focus node is released in `dispose()`.
-- `const` where possible. A widget with a long `build` is split into widgets, not into methods.
+- **dio has no timeout by default:** one client, with `connectTimeout`, `sendTimeout` and `receiveTimeout`.
+- After an `await`, check `context.mounted` before using `context`. No `!` or `late` on a value from outside.
+- A long `build` is split into widgets, not into methods.
 - Typed text survives a kill: `restorationScopeId` and `RestorationMixin`, or a stored draft.
+- `EdgeInsetsDirectional` and `AlignmentDirectional`, so right-to-left works.
+- **Biometrics:** `local_auth` only answers yes or no. To protect the token, use the platform options of the secure store (`ai/patterns/native-storage.md`).
 
 ```dart
 Future<void> _save() async {
@@ -39,16 +34,12 @@ Prefer Pigeon: a plain `MethodChannel` returns `dynamic`. A handler runs on the 
 
 ## Accessibility
 
-- `IconButton(tooltip:)` has a name. A `GestureDetector` or `InkWell` around an icon needs `Semantics(button: true, label: …)`. Pictures: `semanticLabel`, or excluded.
+- `IconButton(tooltip:)` has a name. A `GestureDetector` or `InkWell` around an icon needs `Semantics(button: true, label: …)`.
 - 48 dp: Material pads by itself, unless `shrinkWrap` is set.
-- Never pin the text scale for the whole app. `MergeSemantics` for a row read as one; `ExcludeSemantics` never over something pressed. A message you draw yourself: `Semantics(liveRegion: true)`.
-- Check: `tester.ensureSemantics()`, then `meetsGuideline(androidTapTargetGuideline)`, `iOSTapTargetGuideline`, `labeledTapTargetGuideline`, `textContrastGuideline`, and a render at `TextScaler.linear(2.0)`. `flutter analyze` sees none of it.
+- `ExcludeSemantics` never over something pressed. A message you draw yourself: `Semantics(liveRegion: true)`.
+- `flutter analyze` sees none of it. Checks: `mobile-a11y-scan` § `references/checkers.md`.
 
-**Biometrics:** `local_auth` only answers yes or no. To protect the token, use the platform options of the secure store (`ai/patterns/native-storage.md`).
-
-## Tests
-
-`testWidgets` for screens, `test` for logic, `integration_test` on a device, golden files for looks. Measure in profile mode on a real phone.
+**Tests:** golden files for looks, `integration_test` on a device, timing in profile mode on a real phone.
 
 ## Render-discipline fingerprints
 

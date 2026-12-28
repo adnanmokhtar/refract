@@ -49,7 +49,7 @@ The table every align command reads. It searches nothing itself.
 | 33 | One pattern fixed two ways | `align-sweep-gate.py consistency` | align | blocks the fix run |
 | 34 | Edit outside the row's scope | `align-sweep-gate.py scope`, `lock-paths` | align | blocks the row |
 
-An owner pack that is installed grades its own class: its rows arrive as `routed (<closer>)`, and align closes only those the table gives it, when the owner marked them EQ with a T1 or T2 oracle. Not installed: `N/A (owner pack <x> not installed)`, or `routed (<x>: k seen)` when a reader saw sites. Code-quality and security are always installed.
+An installed owner pack grades its own class: its rows arrive as `routed (<closer>)`, and align closes only those the table gives it, when the owner marked them EQ with a T1 or T2 oracle. Not installed: `N/A (owner pack <x> not installed)`, or `routed (<x>: k seen)` when a reader saw sites. Code-quality and security always are.
 
 ## The legacy class map
 
@@ -71,7 +71,7 @@ A new row carries `al_class:` and, for older readers, the old `class:` too.
 
 ## Dispatch
 
-**Inputs.** `../convention-oracle/scripts/align-scan-context.sh <root>` builds the oracle map and prints the detectors present. Wrappers and helpers are named in the first of `.claude/_extracted-idioms.md`, `.claude/codebase-profile.md` (T2g), `ai/conventions.md`.
+`../convention-oracle/scripts/align-scan-context.sh <root>` builds the oracle map and prints the detectors present. Wrappers and helpers are named in the first of `.claude/_extracted-idioms.md`, `.claude/codebase-profile.md` (T2g), `ai/conventions.md`.
 
 **Whole repo:** all four align detectors, then each installed owner detector in the table, up to `--max-subagents` (5) at once, sharing one `$RUN`.
 

@@ -15,7 +15,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: agent
   triggers: { primary_frontend_framework_detected: true }
   extracts_from: _extracted-codebase.md (component dir + design tokens)
-  sections: [read_first, the_decision_ledger_before_the_audit, what_to_look_for, output, boundary]
+  sections: [the_decision_ledger_before_the_audit, what_gets_missed, output, boundary]
   fallback: agents/design-system-guardian.md
 
 - name: theme-specialist
@@ -95,7 +95,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: pattern
   triggers: { rtl_locale_detected: true }
   extracts_from: _extracted-business.md (constraints — RTL required?) + sample components
-  sections: [logical_properties_and_the_four_families_they, mixed_text_the_bug_that_survives_a, what_turns_and_what_does_not, javascript, type_and_formats, testing, forbidden]
+  sections: [the_four_families_logical_properties_do_not_turn, mixed_text_the_bug_that_survives_a_perfect_mirror, what_turns_and_what_does_not, javascript, type, testing]
   mirror_existing: true
   fallback: ai-patterns/rtl.md
 
@@ -103,7 +103,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: rule
   triggers: { primary_frontend_framework_detected: true }
   extracts_from: _extracted-codebase.md § Conventions (frontend) + _extracted-business.md (personas — affects micro-copy tone)
-  sections: [project_specific_first, must, must_not, should, axis_catalog]
+  sections: [must, must_not, should, axis_catalog]
   mirror_existing: true
   fallback: rules/ui-principles.md
 
@@ -131,7 +131,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: add-theme-variant
   kind: command
   triggers: { primary_frontend_framework_detected: true }
-  extracts_from: _extracted-idioms.md § Tokens / Wrappers / Surfaces (the default theme's token system + full component set) + _extracted-codebase.md § Stack (theme-resolution mechanism + SSR discipline + i18n/RTL setup + the perf rule the new theme must satisfy)
+  extracts_from: _extracted-idioms.md § Tokens / Wrappers / Surfaces + _extracted-codebase.md § Stack (theme resolution, SSR, i18n/RTL, the perf rule)
   sections: [arguments, before_the_first_file, flow, gates, output]
   fallback: commands/add-theme-variant.md
   cite_evidence: strict
@@ -139,7 +139,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: clone-design
   kind: command
   triggers: { primary_frontend_framework_detected: true }
-  extracts_from: none — Stage 1 is project-optional (clones an EXTERNAL reference into a folder; needs no in-repo idioms). Only --adopt reads the project (delegates to /add-theme-variant + /redesign, which carry their own extracts_from).
+  extracts_from: none — clones an EXTERNAL reference; only --adopt reads the project, through /add-theme-variant + /redesign
   sections: [flow, gates, output]
   fallback: commands/clone-design.md
   cite_evidence: strict
@@ -147,7 +147,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: grab-site
   kind: command
   triggers: { primary_frontend_framework_detected: true }
-  extracts_from: none — project-optional + stack-agnostic (mirrors an EXTERNAL live site into a folder; needs only python3, no in-repo idioms).
+  extracts_from: none — mirrors an EXTERNAL live site; needs only python3
   sections: [run, read_what_it_prints, output]
   fallback: commands/grab-site.md
   cite_evidence: strict
@@ -187,20 +187,20 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: design-token-audit
   kind: skill
   triggers: { primary_frontend_framework_detected: true }
-  sections: [the_rule, run, classes, safe_drop_it, the_swap_trap, proof, route_the_fix, output]
+  sections: [run, classes, safe_drop_it, the_swap_trap, proof, route_the_fix, output]
   fallback: skills/design-token-audit/SKILL.md
 
 - name: chart-encoding-audit
   kind: skill
   triggers: { chart_lib_detected_OR_dashboard_surface_present: true }
-  extracts_from: the project's chart configs + the resolved token layer (whether a data ramp exists separately from the UI accent ramp) + ai-patterns/data-visualization.md (every threshold it cites)
-  sections: [the_rule, run, classes, safe_drop_it, proof, owned_elsewhere, output]
+  extracts_from: the project's chart configs + the resolved token layer + ai-patterns/data-visualization.md
+  sections: [run, classes, safe_drop_it, proof, output]
   fallback: skills/chart-encoding-audit/SKILL.md
 
 - name: motion-audit
   kind: skill
   triggers: { primary_frontend_framework_detected: true }
-  sections: [the_rule, run, classes, the_right_level, safe_drop_it, proof, owned_elsewhere_when_installed, output]
+  sections: [run, classes, safe_drop_it, proof, output]
   fallback: skills/motion-audit/SKILL.md
 
 - name: a11y-quick-check
@@ -212,7 +212,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: ui-state-scan
   kind: skill
   triggers: { OR: { primary_frontend_framework_detected: true, mobile_framework_detected: true } }
-  sections: [the_rule, run, classes, safe_drop_it, proof, owned_elsewhere_when_installed, output]
+  sections: [run, classes, safe_drop_it, proof, output]
   fallback: skills/ui-state-scan/SKILL.md
 
 - name: state-matrix
@@ -230,7 +230,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: design-score
   kind: skill
   triggers: { primary_frontend_framework_detected: true }
-  extracts_from: _extracted-idioms.md § Tokens / Wrappers + commands/redesign.md § Design principles (the rubric — single source, never restated)
+  extracts_from: _extracted-idioms.md § Tokens / Wrappers + commands/redesign.md § Design principles (the rubric)
   sections: [inputs, procedure, output]
   fallback: skills/design-score/SKILL.md
   cite_evidence: strict
@@ -246,7 +246,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: ui-design-sweep
   kind: skill
   triggers: { primary_frontend_framework_detected: true }
-  extracts_from: _extracted-idioms.md § Tokens / Wrappers / Surfaces / Voice / Breakpoints + ai-patterns/axis-catalog.md (the per-axis heuristics; ui-principles.md § Axis catalog holds the closed names)
+  extracts_from: _extracted-idioms.md § Tokens / Wrappers / Surfaces / Voice / Breakpoints + ai-patterns/axis-catalog.md
   sections: [needs, the_19_closure_verbs, procedure, output]
   fallback: skills/ui-design-sweep/SKILL.md
   cite_evidence: strict
@@ -254,7 +254,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: design-canvas
   kind: skill
   triggers: { primary_frontend_framework_detected: true }
-  extracts_from: _extracted-idioms.md § Tokens / Surfaces / Voice / Breakpoints (resolved to LITERAL values, chains followed to the end) + the real source of the components each drawn surface uses (anatomy, control heights, icon sizes, state styling) + the app's resolved text direction
+  extracts_from: _extracted-idioms.md § Tokens / Surfaces / Voice / Breakpoints (resolved to LITERAL values) + the source of the components each drawn surface uses + the app's text direction
   sections: [ask_one_question_first_source, halt_on, procedure, the_usability_floor, the_quality_bar, encodability, output]
   fallback: skills/design-canvas/SKILL.md
   cite_evidence: strict
@@ -262,7 +262,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: design-first
   kind: command
   triggers: { primary_frontend_framework_detected: true }
-  extracts_from: _extracted-idioms.md § Tokens / Surfaces (to run the language-or-composition test, never to answer $SOURCE) + the pack's own command map in commands/ui-sweep.md (canonical; this command fronts it and never restates it as a second source of truth)
+  extracts_from: _extracted-idioms.md § Tokens / Surfaces (for the language-or-composition test, never to answer $SOURCE) + the command map in commands/ui-sweep.md
   sections: [ask_this_always, run_this_never_ask_it, route, output]
   fallback: commands/design-first.md
   cite_evidence: strict

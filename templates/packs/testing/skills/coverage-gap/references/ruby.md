@@ -1,7 +1,3 @@
 # coverage-gap: Ruby
 
-## Ruby
-
-- **Producer: every source file, branches on:** SimpleCov `enable_coverage :branch` + a Cobertura or LCOV formatter; `undercover --compare origin/main`
-- **Report:** Cobertura / LCOV
-- **Trap:** no branch data unless enabled
+- SimpleCov with a Cobertura or LCOV formatter; no branch data without `enable_coverage :branch`. On a diff: `undercover --compare origin/main`.

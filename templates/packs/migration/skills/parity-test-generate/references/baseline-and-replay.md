@@ -1,7 +1,5 @@
 # Registering the baseline, replay and shadow
 
-Open this at step 10, or when real traffic is replayed.
-
 ## Register
 
 Once green, so gate G14 keeps guarding V2 against V1's answers:
@@ -22,8 +20,8 @@ bash .claude/scripts/baseline-capture.sh register --id=parity-orders --kind=char
 
 ## Replay
 
-Save `<parity-test-root>/<feature>/replay/<date>/<NNN>.json` as input plus V1's output: 1,000 or more for a busy feature, 100 or more for a quiet one, anonymised where they are taken; refresh weekly or when V1 ships a change to it. The test runs V2 on each and compares with the tolerance file.
+`<parity-test-root>/<feature>/replay/<date>/<NNN>.json` holds input plus V1's output: 1,000 or more for a busy feature, 100 or more for a quiet one, anonymised where they are taken; refreshed weekly or when V1 ships a change to it.
 
 ## Shadow and dual write
 
-Hand the infrastructure one comparator: same tolerance file, a match and a mismatch counter per feature, the anonymised pair logged on a mismatch, and an alert at 0.1% held for an hour. The shadow must cause no outside effect.
+One comparator for the infrastructure: same tolerance file, a match and a mismatch counter per feature, the anonymised pair logged on a mismatch, an alert at 0.1% held for an hour. The shadow must cause no outside effect.

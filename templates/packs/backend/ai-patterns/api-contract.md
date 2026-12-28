@@ -1,6 +1,6 @@
 ---
 name: api-contract
-description: "Pattern: API Contract Evolution"
+description: "The one answer shape, URL naming, what counts as a breaking change, bulk and field selection, and publishing the first contract. Open it before adding or changing a route."
 kind: ai-pattern
 pack: backend
 ---
@@ -13,37 +13,23 @@ pack: backend
 
 ## Response envelope
 
-One decision, written once in `ai/api-conventions.md`. Two answers exist, and an error body follows one of them, never both:
+One decision, written once in `ai/api-conventions.md`. An error body follows one of these, never both:
 
 - **project-envelope**: `{ data, meta, error }` or `{ status, code, message, data, meta }`, the same for success, list and error.
 - **problem-details**: success bare or wrapped, errors as `application/problem+json` (RFC 9457), field errors in an `errors` member.
 
-`code` is stable and read by machines. `message` may be translated; no client compares it. A stack trace, SQL or path never leaves.
+`code` is stable and read by machines; `message` may be translated, and no client compares it.
 
-```ts
-@Get(':id')
-async one(@Param('id') id: string): Promise<OrderDto> {
-  const order = await this.orders.getOrThrow(id);   // a missing id is a typed not-found error
-  return toOrderDto(order);                         // named fields only; total: "10.10", id: string
-}
-```
-
-**Input**: every field has a rule, a maximum for each text and list, and a stated answer to "absent, `null` or empty?" (`request-validation.md`). **Money and ids**: money is a decimal string or minor units with a currency, a 64-bit id is a string; never a JSON float (`wire-format-scan`). **A list row** is its own small type, not the full record.
+**Money** is a decimal string or minor units with a currency, a **64-bit id** is a string, never a JSON number (`wire-format-scan`). **A list row** is its own small type. **Input**: `request-validation.md`.
 
 ## Resource naming and URL structure
 
-- Plural nouns, no verbs: `/orders/42`, filters in the query. At most three levels; a child you can address alone gets its own path. One collection name appears once in a path.
-- Case: follow what the project declares. Nothing declared: kebab-case paths (Zalando #129; Google's AIP-122 says camelCase, so pick one). Query and body names are their own decision.
-- An action that is not a field change: `POST /orders/42:cancel` (AIP-136), or a sub-resource `POST /orders/42/cancellations` when you want a record of it. A last resort, not a style.
+- Plural nouns, at most three levels; a child you can address alone gets its own path. `media`, `series`, `info`, `analytics`, `staff` are right as they are: a check for a final "s" cannot see this.
+- Case: what the project declares. Nothing declared: kebab-case paths (Zalando #129; Google's AIP-122 says camelCase, so pick one). Query and body names are their own decision.
+- An action that is not a field change: `POST /orders/42:cancel` (AIP-136), or `POST /orders/42/cancellations` when you want a record of it.
 - No personal data or guessable number in a path.
 
-### The plural rule has a real exception
-
-`media`, `series`, `info`, `analytics`, `staff` are right as they are. A check that looks for a final "s" cannot see this.
-
-### Retrofitting: consistency beats correctness
-
-In an API that exists, the convention is what it already does: write it down, make new routes match it, and change it only as a whole, behind a new version, with an end date. Renaming one path is a breaking change. Fix at once only what is wrong, not unfashionable: a GET that changes data, personal data in a path.
+**Consistency beats correctness.** In an API that exists, the convention is what it already does: write it down and make new routes match. Renaming one path is a breaking change. Fix at once only what is wrong, not unfashionable: a GET that changes data, personal data in a path.
 
 ## Evolution rules
 
@@ -67,7 +53,7 @@ Optional. One spelling everywhere (`fields`, `expand`) or none. Choose from the 
 
 ## Size and compression (PERF-2, PERF-4)
 
-A body limit per route. Compress text above about 1 KB with `Vary: Accept-Encoding`. Never compress a body that holds a secret next to text the caller controls (BREACH). An unbounded result is streamed (`response-streaming.md`).
+A body limit per route. Compress text above about 1 KB with `Vary: Accept-Encoding`; never a body that holds a secret next to text the caller controls (BREACH).
 
 ## Publishing the contract — the first delivery
 
@@ -80,10 +66,6 @@ A new resource has no earlier version to compare, so every tool is silent. Commi
 | Pagination mode + spelling | cursor or offset, meta keys, parameter names | `pagination.md` § Rules |
 | Undiffed routes | streams and events, with their record shape | `api-snapshot` |
 
-An error row's `field` is a path (`items[0].quantity`), not a key; `meta` carries the numbers a translated message needs. No such folder: say `contract: unpublished — consumers derive from source`.
+No such folder: say `contract: unpublished — consumers derive from source`.
 
 Who breaks: `@api-contract-sentry` in the client's repo, `/sync-contract` across a workspace. A contract test against the shipped shape is the proof; a client that compiles is not.
-
-## Detectors (cite-or-halt)
-
-Cite a line for each: 1 an answer outside the shape · 2 an entity returned · 3 a NO change with no version · 4 an input field with no rule · 5 a changed `code` · 6 a path against the project's convention · 7 money or a 64-bit number as a JSON number. Proof: `/backend-audit`.

@@ -1,6 +1,6 @@
 ---
 name: quickstart-verify
-description: "Use to check a setup section: follows its steps in order, in a throwaway offline container, never on the host; by reading otherwise."
+description: "Checks that a README's setup or getting-started steps work on an empty machine: follows them in order in a throwaway offline container, or by reading. Never runs them on this machine. Not for one dead command (doc-drift-scan)."
 kind: skill
 pack: documentation
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -8,13 +8,13 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # Skill: quickstart-verify
 
-The author's machine already has the tool the doc forgot, the database it assumes and the `.env` nobody said to create. This skill follows the documented steps, in order, as written, where none of that exists. All four classes are DS-1, and high (one step lower in an internal how-to).
+The author's machine already has the tool the doc forgot, the database it assumes and the `.env` nobody said to create. Follow the documented steps, in order, as written, where none of that exists. All four classes are DS-1, and high (one step lower in an internal how-to).
 
 ## Run it
 
 `NO_EXEC=1 scripts/quickstart-verify.sh <root>` lists every setup step with its kind and the faults that show by reading. Without `NO_EXEC=1` it also runs the steps in the container below; `NETWORK=1` lets install steps download. `DOCS=<a,b>` names the setup docs. Images per stack: `references/images.md`.
 
-**Without Bash or a container:** write the steps down in order, and for each ask what it needs that no earlier step made. That is still a finding when both ends are in the files (the script is not in the manifest; the env file is created after the step that reads it).
+**Without Bash or a container:** write the steps down in order, and for each ask what it needs that no earlier step made. That is still a finding when both ends are in the files.
 
 ## Classes
 
@@ -22,10 +22,10 @@ The author's machine already has the tool the doc forgot, the database it assume
 A step uses a tool or a runtime the doc never says to install: a package manager, a task runner, a database client. A devcontainer that installs it is fine.
 
 ### 2. Renamed or missing command
-The script, target or flag does not exist where the step runs it. One finding with the same line's `doc-drift-scan` row.
+One finding with the same line's `doc-drift-scan` row.
 
 ### 3. Wrong order, or something assumed to be there
-Migrate before the database starts, a command that reads `.env` before it is copied, a start before the build or the install. On "on macOS …" branches follow one branch.
+Migrate before the database starts, a command that reads `.env` before it is copied, a start before the build. On "on macOS …" branches follow one branch.
 
 ### 4. A variable no step sets
 The app stops at boot on a required variable that no step and no env example provides. A secret the doc names as a prerequisite is fine.

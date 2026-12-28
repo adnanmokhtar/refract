@@ -2,9 +2,7 @@
 
 Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 
-Every `fallback:` is the source file itself, copied whole when the repo gives no signal. A detector with no surface to read prints N/A,
-so `always` is safe: a repo with no logger, metrics or tracer needs the pack most. `slo-rule-scan` needs `alert-rule-lint` beside it
-(`burn-check.py` imports `rule-inventory.py`).
+Every `fallback:` is the source file itself, copied whole when the repo gives no signal. A detector with no surface to read prints N/A, so `always` is safe.
 
 ```yaml
 - name: telemetry-architect
@@ -19,7 +17,7 @@ so `always` is safe: a repo with no logger, metrics or tracer needs the pack mos
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Observability + sample handlers + the sibling service per signal
-  sections: [contract, how_to_work, questions_only_you_ask, blocker, never, output]
+  sections: [contract, output]
   fallback: agents/observability-reviewer.md
 
 - name: sre-engineer
@@ -40,7 +38,7 @@ so `always` is safe: a repo with no logger, metrics or tracer needs the pack mos
   kind: pattern
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Observability (logger lib) + sample log calls
-  sections: [one_line, levels, error_arguments, correlation_id, redaction, transport, migration]
+  sections: [logging_an_error, the_correlation_id_on_every_line, redaction, moving_a_repo_off_stdout]
   mirror_existing: true
   fallback: ai-patterns/structured-logging.md
 
@@ -48,7 +46,7 @@ so `always` is safe: a repo with no logger, metrics or tracer needs the pack mos
   kind: pattern
   triggers: { metrics_lib_detected: true }
   extracts_from: _extracted-codebase.md § Observability (metrics) + sample counters
-  sections: [what_to_register, cardinality, buckets, alerts, testing, starting_from_nothing]
+  sections: [what_to_register, cardinality, histogram_buckets, alerts_and_testing]
   mirror_existing: true
   fallback: ai-patterns/metrics.md
 
@@ -56,7 +54,7 @@ so `always` is safe: a repo with no logger, metrics or tracer needs the pack mos
   kind: pattern
   triggers: { tracer_lib_detected: true }
   extracts_from: _extracted-codebase.md § Observability (tracer)
-  sections: [set_up, manual_span, attribute_names, sampling]
+  sections: [attribute_names, sampling]
   mirror_existing: true
   fallback: ai-patterns/tracing.md
 
@@ -64,7 +62,7 @@ so `always` is safe: a repo with no logger, metrics or tracer needs the pack mos
   kind: pattern
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Observability (SLOs + error budgets) + ai/runtime/slos.md if present
-  sections: [sli_menu, error_budget, multi_window_burn_rate, slo_as_code]
+  sections: [choose_the_sli, the_alerts]
   mirror_existing: true
   fallback: ai-patterns/slo.md
 
@@ -72,7 +70,6 @@ so `always` is safe: a repo with no logger, metrics or tracer needs the pack mos
   kind: pattern
   triggers: { signal_confirmed_any: [compliance, payment, multi-tenant] }
   extracts_from: _extracted-codebase.md § "Cross-cutting concerns" (audit trail + retention regime)
-  sections: [one_record, nobody_can_rewrite_it, real_values_guarded_reads, how_long]
   mirror_existing: true
   fallback: ai-patterns/audit-logging.md
 
@@ -80,7 +77,6 @@ so `always` is safe: a repo with no logger, metrics or tracer needs the pack mos
   kind: pattern
   triggers: { signal_confirmed: performance_critical }
   extracts_from: _extracted-codebase.md § Observability (profiler) + runtime
-  sections: [what_each_profile_shows, choosing_one]
   mirror_existing: true
   fallback: ai-patterns/profiling.md
 
@@ -88,7 +84,6 @@ so `always` is safe: a repo with no logger, metrics or tracer needs the pack mos
   kind: pattern
   triggers: { metrics_lib_detected: true }
   extracts_from: _extracted-codebase.md § Observability (dashboards / provisioning tool) + existing boards + alert rules
-  sections: [three_levels, as_code, links_and_questions]
   mirror_existing: true
   fallback: ai-patterns/dashboards.md
 
@@ -96,7 +91,6 @@ so `always` is safe: a repo with no logger, metrics or tracer needs the pack mos
   kind: rule
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Observability + § Anti-patterns
-  sections: [project_specific_first, must, must_not]
   mirror_existing: true
   fallback: rules/observability-principles.md
 
@@ -195,28 +189,24 @@ so `always` is safe: a repo with no logger, metrics or tracer needs the pack mos
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Observability (metrics client, rule surfaces, SLO specs and generator) + ai/runtime/slos.md
-  sections: [premise, when_to_use, inputs, understand, lane, retrieve, generate, update, validate, output, halts, related]
   fallback: commands/add-slo.md
 
 - name: triage-errors
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Observability (the error tracker or log backend and its env names) + the deploy ledger or release tags
-  sections: [understand, organize, retrieve, generate, update, validate, improve]
   fallback: commands/triage-errors.md
 
 - name: investigate-incident
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Observability (log, metric and trace sources) + ai/runtime/deploys.md + ai/runbooks/
-  sections: [premise, when_to_use, inputs, understand, hypotheses, fan_out, adjudicate, update, validate, output, halts, hard_rules, related]
   fallback: commands/investigate-incident.md
 
 - name: postmortem
   kind: command
   triggers: { always: true }
   extracts_from: ai/runs/<run>/incident.md + reviews/hypotheses.json + ai/runtime/deploys.md + ai/runtime/slos.md
-  sections: [premise, when_to_use, inputs, facts, document, proofs, action_items, seeded_defect, update, validate, output, hard_rules, related]
   fallback: commands/postmortem.md
 
 - name: telemetry-config-scan

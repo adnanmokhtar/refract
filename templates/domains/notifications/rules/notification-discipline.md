@@ -13,45 +13,13 @@ description: Notification discipline
 kind: rule
 ---
 
-# Notification discipline
+# Notifications
 
-> **Hard rule.** Every message goes through one send service. It knows the message's category, checks consent and the suppression list, limits the rate, and queues. No feature code calls a provider. Marketing sent as "transactional" to get past an opt-out breaks the law.
+- **One send service** knows the category, checks consent and suppression, limits, queues. No feature code calls a provider.
+- **Category by content, not label**: a receipt with offers in it is marketing, and calling it "transactional" to pass an opt-out breaks the law.
+- **Consent and suppression are checked again just before the send**: people opt out in between.
+- **Record the send under a unique key (event, person, channel) before the call.** After a timeout it may have gone out: repeat a code, never a promotion.
+- Marketing has its own sender, one-click unsubscribe headers, and no fallback to another channel.
+- No amount, address or order number on a lock screen.
 
-## Categories
-
-| Category | Examples | Opt out |
-|---|---|---|
-| `transactional` | receipt, password reset, code, security alert | no |
-| `account` | renewal, failed payment, plan change | limited, with a warning |
-| `marketing` | offers, win-back, recommendations | always; needs consent where the law says so |
-| `operational` | digests, reports to staff | yes |
-
-Judge by content, not label: a receipt with offers in it is marketing.
-
-## Must
-
-- **Check consent and suppression again just before sending**, not only when queueing: people opt out in between.
-- **Record the send before calling the provider, under a unique key for the event, person and channel.** Most providers have no idempotency key, so a retry after a timeout can send twice. Decide per category: repeat a code, never a promotion.
-- **Queue it.** Checkout must not wait for, or fail with, a mail provider. Write the job in the same transaction as its cause.
-- **Limit per person and channel, and per tenant per day**: one broken loop can mail someone thousands of times.
-- **Marketing mail carries a visible unsubscribe link and the headers `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`** (RFC 8058). It works without signing in, at once.
-- **Marketing texts need prior consent** (US and EU), and STOP words work.
-- **Separate marketing from the rest**: other sending domain, other stream or provider. Complaints about an offer must not stop password resets. SPF, DKIM and DMARC on both.
-- **Hard bounces and complaints go on the suppression list by address**, from verified provider webhooks.
-- **Put nothing private on a lock screen**: no amount, address or order number in a push or text. Details open after sign-in.
-- **Escape user text in HTML mail**, and build links from your own configured host, never the request's.
-
-## Must not
-
-- Fall back to another channel for marketing.
-- Send a code or a reset by a channel the person never verified.
-- Mark a message delivered because the provider accepted it.
-- Skip a security message because a translation is missing: send the default language and alert. Marketing may wait.
-
-## Should
-
-- Respect quiet hours in the person's own time zone.
-- Watch delivery, bounce, complaint and unsubscribe rates per template, against the provider's own limits.
-- Remove push tokens the provider reports as gone.
-
-Example: `ai/patterns/multi-channel-notify.md`. Try it: `/test-notification`.
+How: `ai/patterns/multi-channel-notify.md`. Try it: `/test-notification`.

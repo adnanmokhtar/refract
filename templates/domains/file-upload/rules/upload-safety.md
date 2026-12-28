@@ -15,30 +15,11 @@ kind: rule
 
 # File uploads
 
-> **Hard rule.** A file from a user is hostile until checked. It lands in a private place, with a limit the storage enforces, under a name we made. Nobody else gets it before its content is checked, and then only by a short link after a permission check.
+- **Storage enforces the size**, not the form: a signed form with `content-length-range`, or a `PUT` signed with its exact length.
+- **"Arrived" is not "ready".** Type is read from the bytes, malware scanned where others open the file; "too big to scan" and "error" are not "clean".
+- **Move the file after the check** to a place the signed request cannot write, or the user swaps it.
+- Our own key, never the user's file name; an upload id from the client is checked to be theirs.
+- Private bucket; a short link (`THR-TOKEN-TTL`) after checking tenant and right each time.
+- Served from another domain, `nosniff`, as a download: HTML and SVG run script.
 
-## Must
-
-- **Send large files straight to storage** with a signed request that fixes the key, the type and the size. On S3 and Google Cloud Storage use a signed form with `content-length-range`; R2 has no signed form, so sign the exact `Content-Length` of a `PUT`. Check size again after.
-- **Limit small files that pass through the server** while they stream, not after they are in memory.
-- **Keep "arrived" and "ready" apart**: waiting, then checked, then ready. Only ready files can be read by others.
-- **Check what it is by its bytes**, against a list per purpose. The name and the type the browser sends are the user's words.
-- **Move it after the check** to a place the signed request cannot write. Until that request ends, the user can replace the checked file with another.
-- **Scan for malware** when other people will open the file. "Too big to scan", "error" and "timed out" are not "clean": some scanners say OK above their size limit.
-- **Hand out by a short link** (`THR-TOKEN-TTL`) after checking tenant and right on each request.
-- **Serve from another domain than the app**, with `X-Content-Type-Options: nosniff`, and as a download unless it is an image you made yourself. HTML and SVG can hold script.
-- **Limit how many**: signed requests per user, stored bytes per tenant.
-- **Clean up**: unfinished uploads after a day, files with no record, the file and its copies when the record goes.
-- **Limit the origins** that may upload to the bucket.
-
-## Must not
-
-- Make a bucket with user files public, or keep a permanent link.
-- Use the user's file name in a key or a path. Keep it as text, and clean it for the download header.
-- Take a key or upload id from the client without checking it is theirs.
-- Fetch a file from an address the user gives with no guard: that is a request from inside (`ssrf-scan`).
-- Unpack an archive with no limit on size, count and paths.
-- Open images, PDF, Office or video in the web process. Do it in a job with limits on pixels, pages, time and memory (`.claude/rules/media-processing-discipline.md` where installed).
-- Pass photos on with their place and device data. In `sharp` that data is dropped by default, and `.withMetadata(false)` keeps it.
-
-Shape: `ai/patterns/presigned-upload.md`. Try it: `/upload-test`.
+How: `ai/patterns/presigned-upload.md`. Try it: `/upload-test`.

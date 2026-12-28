@@ -34,17 +34,17 @@ next:       RECORD (aligned) · the command a HALT names
 
 ## The four checks
 
-An idiom is declared only when a `<path:line>` names it in `_extracted-idioms.md`, else `codebase-profile.md`, else `ai/conventions.md`. "Something like it" is not. No oracle file at all: halt, and send the caller to `/setup-project --refine`. An empty one halts only the rows that need an idiom.
+An idiom is declared only when a `<path:line>` names it in `_extracted-idioms.md`, else `codebase-profile.md`, else `ai/conventions.md`. No oracle file at all: halt, and send the caller to `/setup-project --refine`. An empty one halts only the rows that need an idiom.
 
-1. **No new public symbol** (halt 9). For every function, class, type, constant, hook, module or file the diff adds: is it named in the oracle (cite the line), a local inside one function, or a test? Anything else: `HALT: new abstraction`. Private today, or only three lines, is no defence. Compare with `check_no_new_symbols`.
-2. **Each added block calls its idiom** (halt 6). When a functional verb adds lines: does `idiom_cited` resolve, and does the block import or call that symbol? A citation only in the notes is a halt. Compare with `check_added_lines_cite_idioms`.
+1. **No new public symbol** (halt 9, `check_no_new_symbols`). Every function, class, type, constant, hook, module or file the diff adds is named in the oracle (cite the line), a local inside one function, or a test. Else `HALT: new abstraction`; private today, or only three lines, is no defence.
+2. **Each added block calls its idiom** (halt 6, `check_added_lines_cite_idioms`). `idiom_cited` resolves and the block imports or calls that symbol. A citation only in the notes is a halt.
 3. **The verb did not bring a substitute** (halt 10):
    - `replace-with-shared`, `dedupe`, `extract-to-shared`: the target is the one the oracle names, not a new helper;
    - `split-extract`: only into parts the oracle names;
    - `add-gate`, `add-validator`, `escape`, `cache-with-explicit-ttl`, `inline-magic-to-named-const`: the project's own, not one written in place;
    - `add-index`: a reversible migration and an `EXPLAIN ANALYZE`; `parallelize`, `batch`: a speed assertion, and a limit on outside calls; `move-to-secrets`: the rotation named; `bump-dep`: the full tests run.
 
-   A gate needs a committed test that the wrong role is refused. A speed row allowed here needs its measured failing test. Read the assertion: a test that only renders the gate proves nothing.
+   A gate needs a committed test that the wrong role is refused; one that only renders the gate proves nothing. A speed row allowed here needs its measured failing test.
 4. **The oracle did not change** (`check_oracle_unmodified`): `git diff <base>..HEAD` is empty for the idioms file, `ai/conventions.md`, `ai/architecture.md`, ADRs and lint config. Any hunk: `HALT: oracle drift`, however right it looks.
 
 ## Where a HALT sends it
@@ -57,7 +57,7 @@ An idiom is declared only when a `<path:line>` names it in `_extracted-idioms.md
 | needs an idiom the code has but nobody declared | `/setup-project --refine` |
 | needs one the code lacks | its owner builds it first (`decide-before-change.md` § 10) |
 
-Then the row runs again on a new base: the oracle never changes inside a phase run. A HALT means another command owns the work, not that it was bad.
+Then the row runs again on a new base: the oracle never changes inside a phase run.
 
 ## Output
 

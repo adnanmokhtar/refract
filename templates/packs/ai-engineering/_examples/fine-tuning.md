@@ -1,52 +1,44 @@
 ---
 name: fine-tuning
-description: 'Pattern: Fine-tuning — the last resort, eval-gated against the prompted baseline'
+description: 'Pattern: training or fine-tuning a model, when it is worth it, the data, and the score it must beat'
 kind: ai-pattern
 pack: ai-engineering
 ---
+<!-- generated-from: templates/packs/ai-engineering/ai-patterns/fine-tuning.md
+     Do not hand-edit: edit the source, then validate-pack-consistency.sh --recopy-apply. -->
 
-# Pattern: Fine-tuning — the last resort, eval-gated against the prompted baseline
+# Pattern: Fine-Tuning
 
-> **Hard rule:** Fine-tuning is the **LAST resort**, reached only after prompt-engineering and RAG are exhausted, and justified by a **specific failure prompting can't fix** (format/style adherence, or latency/cost at volume) — never a vague "make it better." It buys **behavior, not knowledge**: injecting facts is RAG's job, and fine-tuning to add knowledge is forbidden. Every fine-tune MUST **beat the prompted baseline on a held-out eval** before shipping, and the model + dataset + eval are **versioned together**.
+> **Hard rule:** the last step, not the first. Train only when a measured gap stays open after the prompt, examples, retrieval and a better model were tried, and ship only when the trained model beats the best prompted one on cases it never saw. Never train facts in: they change, they leak, and nobody can delete them.
 
-**When to apply** — a well-specified task where a strong prompt (+ few-shot, + RAG where relevant) still misses a *measurable* bar (inconsistent format, tone that won't hold), or volume is high enough that a shorter-prompt fine-tune pays for itself in latency/cost. You can produce a curated dataset + a held-out eval.
+**It buys** a steady style or format, a narrow skill, a shorter prompt, or a small cheap model doing one job as well as a large one. **It does not buy** fresh facts, permissions, or fewer inventions. Write down the number each earlier step reached.
 
-**When NOT to apply** — you haven't seriously tried prompt-engineering (do that first; faster, cheaper, reversible); the gap is missing knowledge/freshness (that's RAG — a fine-tune bakes a stale, uncitable snapshot); no eval set; a still-churning task/dataset.
+## Where it can be done
 
-## The decision ladder — earn your way down
+Check today, on the provider's own page: hosted training comes and goes. OpenAI closed its self-serve fine-tuning API on 2026-12-15 (its deprecations page, read 2026-12-28); models already trained there answer until their base model is shut down. Other routes: an open-weights model with LoRA, or a cloud that still offers it.
 
-1. **Prompt** (role, constraints, structured output, plus whatever determinism control the provider exposes) — cheapest, instant, reversible.
-2. **Few-shot** — worked examples when format/edge-cases need demonstration.
-3. **RAG** — when the gap is *knowledge* the model lacks (live, updatable, citable).
-4. **Fine-tune** — only when the gap is *behavior* (format/style/latency/cost) that 1–3 can't close on the eval.
+## Data
 
-An ever-growing few-shot block is the **signal** to fine-tune (bake it into weights), not to keep growing the prompt.
+- Hundreds of right examples, each checked by a person, beat thousands of rough ones. Same form as in production, right refusals included.
+- Personal data and secrets removed first: a trained model can repeat them, and an erasure request then means training again. Check that you may use the data this way.
+- **Split by source** (customer, document, conversation), not by row. Then prove no training row is near an eval case.
 
-## Dataset + method
+```yaml
+# runs/invoice-lora-03/manifest.yaml: enough to do it again, or to say why it is worse
+base_model: <id and revision>
+method: { type: lora, rank: 16, epochs: 3, lr: 1.0e-4, seed: 7 }
+data: { train: data/invoice@4f1c2ab, rows: 1240, split_by: customer_id, overlap_with_eval: 0 }
+eval: evals/invoice@91be03d
+scores:
+  best_prompt: { field_exact: 0.91, cost_per_1k: 4.10 }
+  this_run: { field_exact: 0.95, cost_per_1k: 0.60 }
+rollback: gateway route invoice-extract -> best_prompt
+```
 
-- The dataset **is** the fine-tune: representative of prod inputs, consistent labels, deduplicated, **no eval-set leakage** (hold out the eval + near-dupes BEFORE training). Hundreds of clean examples beat tens of thousands of scraped ones.
-- **LoRA / PEFT (adapter)** is the default for open models — cheap, swappable, tiny artifacts. Full fine-tune only when an adapter provably can't reach the bar. Hosted-provider fine-tunes abstract the choice.
-
-## The eval gate — beat the prompted baseline or don't ship
-
-Score the fine-tune AND the strongest prompted baseline on the **same held-out set**; ship only if the fine-tune wins (see `evals`). Watch for regression on adjacent tasks (over-specialization). Version the triple: model/adapter id + dataset hash + eval scores — an unversioned fine-tune is unreproducible. Set a re-tune trigger on drift, not a blind schedule.
-
-> **Ask about the deployment surface, not the vendor.** Whether you can fine-tune is a property of the specific API, region, and hosting path this project uses — not of the model family's name. A hosted-partner platform may offer fine-tuning for a model whose first-party API does not, and the answer changes without announcement. Read the current documentation for the exact surface in the project's config and record the date. Where there genuinely is none, reach the same outcome with prompt + few-shot + RAG (and prompt caching for the stable example block). A design that assumes a fine-tuning surface without naming the specific one — and when that was confirmed — is the finding either way.
-
-## Detectors (cite-or-halt)
-
-- **Fine-tune proposed with no prompt/RAG baseline** → `try-prompt-baseline-first`
-- **Fine-tune to inject knowledge** (stale, unattributable) → `move-knowledge-to-rag` (cross-link `rag-pipeline`)
-- **No held-out eval proving it beats baseline** → `add-baseline-eval-gate` (cross-link `evals`)
-- **Train/eval leakage** (inflated score) → `fix-train-eval-leakage`
-- **Unversioned model / dataset / eval** → `version-model-dataset-eval`
+- **LoRA** first; full training only when LoRA was measured and fell short. Loss falling on training rows proves nothing.
+- Release behind the gateway, a small share first, with a way back. Check again later on fresh inputs, since they drift.
+- Count the whole price: labelling, hosting that is paid while idle, and doing it all again at the next base model.
 
 **Closure verbs:** `try-prompt-baseline-first`, `move-knowledge-to-rag`, `add-baseline-eval-gate`, `fix-train-eval-leakage`, `version-model-dataset-eval`.
 
-## Related
-
-- `prompt-engineering` — the first resort and the baseline every fine-tune must beat.
-- `rag-pipeline` — the resort for knowledge/freshness gaps; fine-tuning must never take over RAG's job.
-- `evals` — owns the held-out eval, the baseline diff, and the ship/no-ship gate.
-- `llm-gateway` — the fine-tuned model id + version is what the gateway routes and cost-tracks.
-- Review `@ai-feature-reviewer` — reviews the last-resort justification, baseline diff, and versioning.
+Gate: `ai/patterns/evals.md`. Judged by `@ai-feature-reviewer`.

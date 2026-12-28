@@ -15,34 +15,12 @@ kind: rule
 
 # Multi-tenancy rules
 
-> **Hard rule.** Tenants share tables, so every read and write names the tenant, and the tenant comes from the server's own context, never from the request. No context means an error, never "all rows". One leak is a security incident.
+- **One place adds the tenant filter; no context is an error, never "all rows".** A `tenant_id` filter typed by hand is missing on the one query that leaks.
+- **Raw SQL, bulk updates, upserts and joins name the tenant themselves**: many ORM scopes miss them.
+- The tenant comes from the session. A header only *selects*, after a membership check.
+- Unique and foreign keys carry the tenant, or another's parent is accepted.
+- One helper puts it in cache, search, file and lock keys; jobs, events and sockets enter the context again.
+- `ON DELETE CASCADE` for ordinary data, `RESTRICT` for append-only ledger, audit and event tables.
+- A two-tenant test per repository, reads **and** writes.
 
-## Must
-
-1. **Every tenant table has `tenant_id NOT NULL REFERENCES tenants(id)` with an explicit `ON DELETE`: `CASCADE` for ordinary tenant data, `RESTRICT` for append-only ledger, audit and event tables**, which offboarding erases by destroying their key (precedence A13).
-2. **The filter is added in one place** (base repository, ORM scope), for select, update, delete, count and join. A filter typed by hand in each method is missed once, and that is the leak.
-3. **Raw SQL, bulk updates, upserts and inserts name the tenant themselves**: many ORM scopes do not reach them.
-4. **Foreign keys between tenant tables carry the tenant**: `(tenant_id, parent_id)` to `(tenant_id, id)`. A plain key accepts another tenant's parent.
-5. **Uniqueness is `(tenant_id, natural_key)`**: a global one stops tenant B using a name, and tells B that A has it.
-6. **List indexes start with `tenant_id`.**
-7. **Queues, schedules, webhooks and sockets enter the context again** from a trusted envelope or a verified signature. It never crosses a process by itself.
-8. **Cache, search, file, lock and rate-limit keys are built by one helper that adds the tenant.**
-9. **Work across tenants lives in separately named admin repositories** that feature modules cannot inject.
-10. **Every new tenant repository has a two-tenant test**: seed A and B, act as A, see and change nothing of B.
-
-## Must not
-
-- Take the tenant from a body, query, path or header. A header or subdomain may *select* one only after membership is checked for the signed-in user.
-- Answer 403 for another tenant's record: answer as if it did not exist.
-- Add an "internal" method that skips the filter to a normal repository.
-- Rely on database row policies instead of the app's filter. Use them as a second layer, where the engine has them.
-- Hold tenant data in a module-level variable or singleton: the next request reads it.
-- Fall back to a default tenant.
-
-## Should
-
-- Set the context with the platform's own request-local storage and freeze it.
-- Keep global tables (countries, currencies) out of the scoped base, on a written list.
-- Put the tenant id in every log line.
-
-Examples: `ai/patterns/tenant-context.md` (context), `ai/patterns/tenant-data-access.md` (data access). Check: `/tenant-leak-audit`.
+How: `ai/patterns/tenant-context.md`, `ai/patterns/tenant-data-access.md`. Check: `/tenant-leak-audit`.

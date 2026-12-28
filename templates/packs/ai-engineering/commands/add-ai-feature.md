@@ -1,5 +1,5 @@
 ---
-description: "Use when asked to build an LLM feature (prompt, extraction, chat, RAG, agent) or, with --from-audit, to fix what /ai-audit found, each failing first. Not for adding evals to an old feature (/add-eval-set)."
+description: "Builds an LLM feature (prompt, extraction, chat, RAG, agent) with its eval set, limits and guards, or with --from-audit closes what /ai-audit found, each failing first. Not for adding evals to an old feature (/add-eval-set)."
 kind: command
 pack: ai-engineering
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
@@ -11,23 +11,22 @@ A feature is done when its quality is measured, not when it answers once.
 
 ## Build
 
-**1. Settle the ask.** One round of questions at most, only for what the code and the request leave open ([`ask-policy.md`](../../../snippets/ask-policy.md)): what goes in and comes out, who may use it, what a wrong answer costs, what the user sees
-when it fails, what it may cost and how long it may take. Fixed steps or a plain query do the job: say so, and do not add a model.
+**1. Settle the ask,** one round of questions at most ([`ask-policy.md`](../../../snippets/ask-policy.md)): what a wrong answer costs, what the user sees when it fails, what it may cost, how long it may take. If fixed steps or a plain query do the job, say so and add no model.
 
-**2. Read** one sibling LLM feature, the gateway, the prompt folder, the eval harness, the usage and billing code. Copy their shape. No gateway yet: build the small one in `ai/patterns/llm-gateway.md` first. Retrieval goes to `@rag-architect`, a loop with tools to `@agent-loop-architect`, before code.
+**2. Copy the sibling's shape:** an LLM feature, the gateway, the prompt folder, the eval harness, the usage and billing code. No gateway yet: build the small one in `ai/patterns/llm-gateway.md` first. Retrieval goes to `@rag-architect`, a loop with tools to `@agent-loop-architect`, before code.
 
-**3. Write the eval set first** (`/add-eval-set` holds the method): normal, hard and attack cases, and the threshold, written before the first run. A new feature needs an absolute bar; a change must not fall below the baseline.
+**3. Write the eval set first** (`/add-eval-set` holds the method), threshold included, before the first run. A new feature needs an absolute bar; a change must not fall below the baseline.
 
-**4. Build:**
-- The prompt in its own versioned module; fixed text in the system message, outside text marked in the user message.
-- The call through the gateway: output cap, bounded input, a deadline shorter than the caller's, retries in one layer, abort passed on, cost logged with the prompt version.
-- A strict schema, checked again in code. The stop reason read before the answer is saved, shown as whole or charged.
-- What the user sees on refusal, cut, timeout and provider failure. What each of these costs them.
-- Retrieval: tenant and permission filter in the store, a "no source" way out, deletes that reach the index, recall measured with the filter on.
-- A loop: limits on steps and on tokens, money or time; checked arguments; effects that cannot happen twice; a person's yes before money, deletion or an outside message.
-- Personal data and secrets removed before the provider and the log.
+**4. Build.** What gets left out:
+- fixed text in the system message, outside text marked in the user message, the prompt versioned;
+- input bounded as well as output; a deadline shorter than the caller's; retries in one layer; abort passed on; cost logged with the prompt version;
+- a strict schema **and** a check in code; the stop reason read before the answer is saved, shown as whole or charged;
+- what the user sees, and pays, on refusal, cut, timeout and provider failure;
+- retrieval: tenant and permission filter in the store, a "no source" way out, deletes that reach the index;
+- a loop: limits on steps and on tokens, money or time; effects that cannot happen twice; a person's yes before money, deletion or an outside message;
+- personal data and secrets removed before the provider and the log.
 
-**5. Prove.** Tests with a stub provider: cut, refused, malformed, timeout, 429, user left, second delivery. Then run the evals through `eval-run`, once the user agreed to the cost. The CI job exists, is required and turns red on a planted failure.
+**5. Prove.** Tests with a stub provider: cut, refused, malformed, timeout, 429, user left, second delivery. Then the evals through `eval-run`, once the user agreed to the cost. The CI job exists, is required and turns red on a planted failure.
 
 **6. Review.** `@ai-feature-reviewer` on the diff. `@llm-security-reviewer` for injection, output use, tool rights and retrieval scope. Not installed: write `HANDOFF UNROUTED (security pack not installed)`, and the state cannot be PRODUCTION-READY.
 
@@ -55,7 +54,7 @@ Send away: trust and MCP rows to `/security-fix`; a missing, masked or attack-fr
 Must fix first; inside each level the shared cause first: the gateway, the client, the meter, the parser. For each finding:
 
 1. **Still true?** Try to refute it ([`refute-before-report.md`](../../../snippets/refute-before-report.md)). Refuted: do not touch it, write why.
-2. **Make a test fail**, on the behaviour, not on setup. Replace the provider at its edge with a scripted model (V510) that returns the cut, refusal, error, delay, stream or tool call in question. Assert what the code around it does: calls counted, limit reached, ledger row, abort, record marked failed. Add the case that must stay as it is.
+2. **Make a test fail**, on the behaviour, not on setup. A scripted model at the provider's edge (V510) returns the cut, refusal, error, delay, stream or tool call in question; assert what the code around it does: calls counted, limit reached, ledger row, abort, record marked failed. Add the case that must stay as it is.
 3. **Fix the cause:**
 
    | Class | Proof | The right fix |
@@ -80,7 +79,7 @@ Must fix first; inside each level the shared cause first: the gateway, the clien
    | retrieval, index | V539 | the fix verb of `retrieval-eval` or `vector-index-audit` |
 
 4. **Green for the whole class:** the test, each variant, and the case that must not change. No new retry layer, doubled call or moved charge.
-5. **Run the detector again** on the touched lines: quiet, nothing new.
+5. **The detector again** on the touched lines: quiet, nothing new.
 6. **Siblings:** put the same cause to every call in the inventory. `N_found == N_fixed + N_explained + N_followup` ([`fix-bug-core.md`](../../../snippets/fix-bug-core.md)).
 
 **Never close one by** a longer timeout or more retries, a lower threshold, a removed case, a silent switch of model or parameter, a sentence added to the prompt, or a mock of the code under test.

@@ -1,5 +1,5 @@
 ---
-description: "Code vs documented conventions: dispatches align's oracle when installed; logs divergences to drift-log.md."
+description: "Finds where the code and this project's written conventions no longer agree, says which side to change, and logs it to ai/dynamic/drift-log.md. Not for stale docs or memory (/audit-knowledge) or for making the change (/align)."
 kind: command
 pack: learning
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
@@ -7,20 +7,16 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
 
 # /detect-drift [path]
 
-Finds where the code and the written conventions no longer agree, and says which side to change. Conventions only: everything else wrong with the knowledge is `/audit-knowledge`. It changes no code.
+It changes no code and no convention. Not in the middle of a feature, on a dirty tree, or right after `/setup-project`. No `ai/conventions.md` or `.claude/rules/`: stop and send to `/refresh-knowledge`.
 
-Not in the middle of a feature, on a dirty tree, or right after `/setup-project`. No `ai/conventions.md` or `.claude/rules/`: stop and send to `/refresh-knowledge`.
+## 1. Compare
 
-## 1. Read
-
-`ai/conventions.md`, `.claude/rules/*.md`, `.claude/codebase-profile.md`, `ai/business-domain.md`, `.claude/drift-ignore.txt`. Then the **contested set**, from both places: `ai/conventions.md` § Unsettled conventions, and `grep '\[CONTESTED:' .claude/_extracted-codebase.md`. Neither readable: print `contested set: unavailable`, never "none".
-
-## 2. Compare
+First the **contested set**, from both places: `ai/conventions.md` § Unsettled conventions, and `grep '\[CONTESTED:' .claude/_extracted-codebase.md`. Neither readable: print `contested set: unavailable`, never "none".
 
 - **align installed** (`.claude/skills/convention-oracle/SKILL.md`): run `convention-oracle` and map its result. A site breaking a rule a linter or a person set (T1, T2): `code-vs-rule`. Most sites and the newest files follow the other shape (AL-04): `rule-vs-reality`. A written rule no tool enforces (AL-03): `rule-vs-reality`, fix "enforce it". A split (AL-02), a contested category, or a generated rule nobody ratified (T2g): `ambiguous`.
 - **Without align**: `@convention-drift-detector`.
 
-Each finding: `file:line`, the rule's `file:line`, severity, and one outcome.
+Each finding: `file:line`, the rule's `file:line`, severity, and one outcome. A rule that does not really say that: drop it.
 
 | Category | Outcome |
 |---|---|
@@ -31,21 +27,20 @@ Each finding: `file:line`, the rule's `file:line`, severity, and one outcome.
 | `ambiguous` | a person decides |
 | `false-positive` (generated, vendored, fixture) | REJECT, add the path to `.claude/drift-ignore.txt` |
 
-**A contested category is one `ambiguous` row** with both counts and one citation a side. Files on the smaller side follow a convention this code really has: never FIX CODE for them. A finding whose rule does not really say that is dropped.
+**A contested category is one `ambiguous` row** with both counts and one citation a side. Files on the smaller side follow a convention this code really has: never FIX CODE for them.
 
 High: security, tenant isolation, money, data. Medium: a divergence several people meet. Low: cosmetic.
 
-## 3. Record
+## 2. Record
 
-- `ai/dynamic/drift-log.md`: each finding, in the shape that file's `## Format per entry` declares, open.
+- `ai/dynamic/drift-log.md`: each finding, in the shape that file's `## Format per entry` declares, open. Check that it was really written.
 - Contested categories: `ai/dynamic/decisions-pending.md`, not the drift log.
 - Two rules that contradict: `decisions-pending.md` and `ai/status.md` § Blockers as `BLOCKED`.
 - A high one: a line in `ai/status.md` § Recent Changes. Always a line in `ai/dynamic/changelog.md`.
-- Never edit a convention here.
 
-Check that the log was really written. The same class came back from an earlier run: propose a lint rule in `ai/dynamic/feedback-learned.md`. More than 30% `rule-vs-reality`: the conventions are old, run `/refresh-knowledge`.
+The same class came back from an earlier run: propose a lint rule in `ai/dynamic/feedback-learned.md`. More than 30% `rule-vs-reality`: the conventions are old, run `/refresh-knowledge`.
 
-## 4. Report
+## 3. Report
 
 ```
 ## /detect-drift: <commit> · <date>

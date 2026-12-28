@@ -1,6 +1,6 @@
 ---
 name: saga
-description: "Pattern: Saga"
+description: "A change over several services that ends done or undone: undos registered before each call, saved progress, half-done data others can see, one coordinator or events."
 kind: ai-pattern
 pack: distributed-systems
 ---
@@ -49,9 +49,5 @@ Steps commit one by one, so others can read or change half-done data. Choose for
 - **Read again before writing,** with a version, and stop if it changed.
 - **Order the steps** so that the risky one is late.
 - **By value:** stricter for large amounts.
-
-## Wrong
-
-A saga with no undo. An undo registered after the call. An undo that repeats a refund. Services that share one database.
 
 Build: `/add-saga`. Checks: `workflow-scan` § 4 to § 6 (`V322`). Engine design: `@workflow-orchestrator`.

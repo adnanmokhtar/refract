@@ -84,4 +84,4 @@ A011  AL-15 HIGH halted 3 days: escalated
 No writes performed.
 ```
 
-Never "several rows". Never change a status, delete a file or fill in a field. Report `stalled`; whether to drop the row is a person's choice.
+Never change a status, delete a file or fill in a field. Report `stalled`; whether to drop the row is a person's choice.

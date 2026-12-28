@@ -25,9 +25,9 @@ applies-to: observability-track, every-code-writing-task-in-observability
 
 ## Must
 
-- The request or trace id comes from the caller or is made at the edge, and follows into every log line, call, queue message and job. `trace_id` and `span_id` keep those names.
-- The project's logger with fields, in the sibling's case style. Levels by `THR-LOG-LEVEL`: a recovered failure is `warn`. A failure logs the error itself, with its stack.
-- Durations are histograms in seconds. A label is allowed once its series are counted: distinct values multiplied, times replicas.
+- The request or trace id comes from the caller or is made at the edge, and follows into every log line, call, queue message and job, as `trace_id` and `span_id`.
+- Levels by `THR-LOG-LEVEL`: a recovered failure is `warn`. A failure logs the error itself, with its stack.
+- A label is allowed once its series are counted: distinct values multiplied, times replicas.
 - Attribute names are the current OpenTelemetry ones: `ai/patterns/tracing.md`.
 - An alert names a symptom, an owner, a severity and a runbook. No runbook: a ticket, not a page.
 - A critical service has an SLO with multi-window burn alerts: `ai/patterns/slo.md`.
@@ -40,4 +40,4 @@ applies-to: observability-track, every-code-writing-task-in-observability
 - Trust a head sampler to keep errors.
 - Add a metric nobody reads.
 
-Enforcement: `STACK.md § Enforcement`. Audit: `/obs-audit`.
+Audit: `/obs-audit`.

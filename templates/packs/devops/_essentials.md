@@ -13,7 +13,7 @@ essentials:
 
 What `/setup-project --minimal` copies; standard mode copies the whole pack.
 
-- The two reviewers grade the detectors' rows for `/devops-audit` and `/devops-fix`, and `@deployment-engineer` decides `/deploy-stage`'s result.
+- `@deployment-engineer` decides `/deploy-stage`'s result.
 - `/deploy-stage` and `/rollback-deploy` ship together: the first one's S1 comes from the second one's dry run.
 - All eight detectors, because `/devops-audit` opens any of them for proof, and `/add-ci` and `/dockerize` check their own output with two. `release-security` runs what `release-integrity-scan` §5 asks for; without `monitor-deploy` no deploy can be GREEN.
 - `ci-graph.py` comes with the repo baseline.

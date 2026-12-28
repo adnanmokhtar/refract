@@ -1,6 +1,6 @@
 ---
 name: doc-structure-scan
-description: "Use to check docs against each other: links, anchors, the docs gate, ADRs, changelog, translations, nav, placeholders."
+description: "Checks docs against each other: dead links and anchors, a docs CI check that cannot fail, ADR numbers and supersession, changelog order, missing or stale translations, menus, placeholders. Not for docs against code (doc-drift-scan)."
 kind: skill
 pack: documentation
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -21,10 +21,10 @@ A site build with strict on is the strongest proof for classes 1, 2 and 14. Only
 ## Classes
 
 ### 1. Relative link to a missing file (DL-1)
-Try the renderer's forms: no extension, `index.md`, `README.md`, `.html` for `.md`. A link that differs only in letter case works on a Mac and breaks on Linux. Look for a rename in git. Medium.
+Try the renderer's forms: no extension, `index.md`, `README.md`, `.html` for `.md`. A link that differs only in letter case works on a Mac and breaks on Linux. Medium.
 
 ### 2. Anchor missing (DL-2)
-Turn the target's headings into slugs the way its renderer does: GitHub keeps letters of any language and numbers duplicates `-1`; MkDocs drops non-ASCII unless told otherwise and uses `_1`. Custom ids (`{#id}`, `id=`, `<a name>`) count; `#L42` and `#top` are fine. One renamed heading with twelve links to it is one finding with twelve places. Medium.
+Turn the target's headings into slugs the way its renderer does: GitHub keeps letters of any language and numbers duplicates `-1`; MkDocs drops non-ASCII unless told otherwise and uses `_1`. Custom ids (`{#id}`, `id=`, `<a name>`) count. One renamed heading with twelve links to it is one finding with twelve places. Medium.
 
 ### 3. External link dead (DL-3)
 Only with `NETWORK=1`. 404, 410 or no DNS, twice. 403, 429 and 999 are not dead. Low; medium in a setup page. Offline: `N/A (offline)`.
@@ -33,10 +33,10 @@ Only with `NETWORK=1`. 404, 410 or no DNS, twice. 403, 429 and 999 are not dead.
 Would a planted broken link and a planted broken anchor pass, as configured? Docusaurus `onBrokenAnchors` and `onBrokenMarkdownLinks` default to warn; MkDocs needs `strict` and `validation.links.anchors: warn`; lychee-action `fail: false`; `remark` without `--frail`; `oasdiff breaking` without `--fail-on ERR`; Spectral with no ruleset; `continue-on-error`; a job that runs on the main branch only. Prove by planting both in a scratch copy and seeing exit 0. Each silenced gate is its own finding. No gate at all is advice, not a finding. Medium.
 
 ### 5. A link into the docs from code, alerts or config (DK-3)
-`runbook_url`, doc paths in strings and error messages, links to this repo's own files. File and heading must both exist. Templated URLs are fine. Medium; high for an alert's runbook.
+`runbook_url`, doc paths in strings and error messages, links to this repo's own files. File and heading must both exist. Medium; high for an alert's runbook.
 
 ### 6. Supersession (DX-1)
-The other ADR does not exist, or only one of the two says it: readers follow a dead decision. "Amends" or "supersedes the X part of" is partial and fine. Medium.
+The other ADR does not exist, or only one of the two says it. "Amends" or "supersedes the X part of" is partial and fine. Medium.
 
 ### 7. Status and index (DX-2)
 A status missing or outside the project's own template list; an index that disagrees with a file or leaves one out. Words after the first ("Accepted, amended by …") are fine. Low.
@@ -45,10 +45,10 @@ A status missing or outside the project's own template list; an index that disag
 Two files with one number, or a title whose number is not the file's. Low.
 
 ### 9. Changelog form (DH-2)
-Versions out of order or twice, dates not ISO, compare links to the wrong tag, `[Unreleased]` not first or comparing from an old version. A generated changelog follows its generator's form and is fixed there. Low.
+Versions out of order or twice, dates not ISO, compare links to the wrong tag, `[Unreleased]` not first or comparing from an old version. A generated changelog is fixed at its generator. Low.
 
 ### 10. Translation missing (DI-1)
-A language the config declares lacks a page and no written policy allows it. `fallback_to_default: true` hides the gap from readers of the build, not from readers of the page. Low.
+A language the config declares lacks a page and no written policy allows it. `fallback_to_default: true` hides the gap from the build, not from readers. Low.
 
 ### 11. Translation stale (DI-2)
 Commits touched the source after the translation's marker and no banner says so. Without a marker, compare commit times: `unconfirmed`. Needs full history. Low; medium on a setup page.
@@ -57,7 +57,7 @@ Commits touched the source after the translation's marker and no banner says so.
 A command, statement or link target the source page does not have. Translated comments and sample values are fine. Medium: that reader runs the old command.
 
 ### 13. Placeholder (DF-1)
-`TBD`, `TODO`, `FIXME`, `lorem ipsum`, `<insert …>` in published prose. Fine inside a config sample, a roadmap or a proposed ADR. Low.
+In published prose. Fine inside a config sample, a roadmap or a proposed ADR. Low.
 
 ### 14. Orphan or empty menu entry (DF-2)
 A menu entry with no page, or a page in no menu, not listed in `not_in_nav`, and linked from nowhere. Generated sidebars have no orphans. Low.

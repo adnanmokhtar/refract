@@ -2,15 +2,14 @@
 
 Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 
-Every `fallback:` is the source file itself, copied whole when the repo gives no signal; a skill's folder is copied with its `scripts/`, `stacks.md` and `tests/`. `retry-deadline-scan` and `dual-write-scan` read
-`messaging-scan/scripts/ds-inventory.py`, so `messaging-scan` comes with them. `ds-audit` is always installed: a family with no surface prints N/A. `audit-distributed-tx` works without `dlq-replay`.
+Every `fallback:` is the source file itself, copied whole when the repo gives no signal; a skill comes with its whole folder. `retry-deadline-scan` and `dual-write-scan` read `messaging-scan/scripts/ds-inventory.py`, so `messaging-scan` comes with them. `ds-audit` is always installed: a family with no surface prints N/A. `audit-distributed-tx` works without `dlq-replay`.
 
 ```yaml
 - name: system-architect
   kind: agent
   triggers: { repo_shape: monorepo, OR: { signal_confirmed_any: [event-sourced, real-time, background-jobs] } }
   extracts_from: _extracted-codebase.md § Architecture + § "Repository shape" + § "Cross-cutting concerns"
-  sections: [contract, read_first, decide, stop_when, leader_rows, output]
+  sections: [contract, decide, stop_when, leader_rows, output]
   fallback: agents/system-architect.md
   cite_evidence: strict
 
@@ -25,7 +24,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § "Scale targets" + SLO + datastore + § Modules (write-path)
-  sections: [contract, read_first, the_sums, scale_in_this_order, stop_when, output]
+  sections: [contract, sums_that_get_missed, scale_in_this_order, stop_when, output]
   fallback: agents/capacity-planner.md
   cite_evidence: strict
 
@@ -47,7 +46,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: pattern
   triggers: { signal_confirmed_any: [event-sourced, payment, background-jobs] }
   extracts_from: _extracted-codebase.md § "Cross-cutting concerns" + sample saga code if any
-  sections: [shape, others_see_the_middle, wrong]
+  sections: [shape, others_see_the_middle]
   mirror_existing: true
   fallback: ai-patterns/saga.md
 

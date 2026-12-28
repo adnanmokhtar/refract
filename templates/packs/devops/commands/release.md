@@ -18,7 +18,7 @@ disable-model-invocation: true
 
 ## The Premise
 
-A deploy puts an artifact on servers; a release puts users on it, in steps small enough that a bad one hurts a few percent for a few minutes. It refuses what was not proved, it only plans unless told `--execute`, and a person approves each step that changes production (H3).
+A release puts users on a deployed artifact, in steps small enough that a bad one hurts a few percent for a few minutes. It refuses what was not proved, it only plans unless told `--execute`, and a person approves each step that changes production (H3).
 
 Staging is `/deploy-stage`; a bad production deploy is `/rollback-deploy`; during an incident, mitigate first. A change with no run directory has no verdict: use the project's pipeline.
 
@@ -49,21 +49,13 @@ Read `ai/runs/<run-id>/run.json`, `verdict.json`, `release.md` and `.claude/base
 
 ## Phase 2: The plan
 
-Find the deploy roots as `/deploy-stage` does. Choose the strategy the platform supports; the step and abort commands per platform are in [`release-full.md`](../../../snippets/release-full.md). Check each command against the installed CLI's `--help`, or mark it `[cli-unverified]`.
+Choose the strategy the platform supports; the step and abort commands per platform are in [`release-full.md`](../../../snippets/release-full.md). Check each command against the installed CLI's `--help`, or mark it `[cli-unverified]`.
 
 - A flag that already guards the risky path: ramp the flag. Its kill switch moves no artifact.
 - A canary whose analysis cannot fail (`progressive-delivery` §5) is refused; do the analysis below by hand at each pause.
 - Migrations go first and only add. A migration that removes ships in a later release.
 
-**A plan never reaches a cluster or a cloud:**
-
-```bash
-SCRATCH=$(mktemp -d); export KUBECONFIG="$SCRATCH/empty-kubeconfig"; : > "$KUBECONFIG"    # always first
-RS=.claude/skills/k8s-render-scan/scripts/render.sh                # the infrastructure pack's renderer
-if [ -f "$RS" ]; then bash "$RS" . --out="$SCRATCH"
-else echo "render.sh absent: the infrastructure pack ships it (/setup-project --include=infrastructure); rendering by hand"; fi
-# without it: kubectl --kubeconfig="$KUBECONFIG" kustomize <prod overlay>  |  helm template --kubeconfig "$KUBECONFIG" <chart> -f <prod values>
-```
+**A plan never reaches a cluster or a cloud.** Render the production overlay or values as [`safe-delivery-full.md`](../../../snippets/safe-delivery-full.md) § Render first says; its first line, the empty `KUBECONFIG`, always runs first.
 
 Write it to `release.md` § Rollout plan and print the gate lines, then each step with its command, `H3`, hold and abort, then the rollback target. End `Result: PLAN`.
 

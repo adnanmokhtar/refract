@@ -55,6 +55,14 @@ Run and show: <lint> · <typecheck> · <tests of the touched module>. A screen: 
 
 with this repo's real commands.
 
+## 4.6b What only this project knows
+
+Run the skill `extract-field-facts` (`~/.claude/templates/packs/learning/skills/extract-field-facts/SKILL.md`), in every mode: one helper per field, side by side, within `--max-subagents`. The shipped pages are general on purpose; this is where money, data, access or screens get what is true **here**, and it is the part of a reader's page that finds this project's faults.
+
+- A page exists: check its names against the code and add what new fixes teach. Never write it over.
+- Under 30 commits and no written rules: no page, and one line in the report. `/fix-bug` and `/learn-from-task` start it later.
+- Its questions for the person join the run's one round of questions.
+
 ## 4.7 Knowledge base
 
 A file is a **stub** when it is missing, equal to its copy in `templates/repo-baseline/ai/`, or still has one of `<src/path`, `<e.g.,`, `<YYYY-MM-DD>`, `<detected`, `<EntityA>`, `<DetectedBase>` (a bare `<name>` is fine).

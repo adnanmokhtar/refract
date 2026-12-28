@@ -1,5 +1,5 @@
 ---
-description: "Use when asked to audit, review or check how a project is built, shipped or run: CI pipelines, Dockerfiles, compose files, deploy scripts, releases, rollouts, before a launch, more traffic or a handover. Finds gates that cannot fail, deploys that race, containers that never turn healthy. Read-only."
+description: "Checks how a project is built, shipped and run (CI, Dockerfiles, compose, deploy scripts, releases, rollouts) before a launch, more traffic or a handover: findings by line and a GO or NO-GO. Read-only. Not to fix them (/devops-fix)."
 kind: command
 pack: devops
 allowed-tools: [Read, Write, Grep, Glob, Bash, Task, Skill]
@@ -7,66 +7,57 @@ allowed-tools: [Read, Write, Grep, Glob, Bash, Task, Skill]
 
 # /devops-audit [base-branch] [--whole-repo] [--classes=<family,…>] [--contexts=<a,b>] [--settings | --settings-dir=<dir>] [--sandbox=<owner/repo>]
 
-Find where a red build reaches users, or where a routine event (a second push, a restart, a cold start, a rollback) hurts them. **Read freely first, then ask.** The questions below add to what you see; they never limit it. A detector skill (in brackets) opens only when a class needs proof this page does not give.
+Find where a red build reaches users, or where a routine event (a second push, a restart, a cold start, a rollback) hurts them. **Read freely first, then ask:** the questions add to what you see and never limit it.
 
 ## 1. Scope
 
-A diff against the base branch (default `main`), or everything with `--whole-repo` or no diff. Delivery files: CI on any platform, Dockerfile and Containerfile, entrypoints, compose, deploy and release scripts, manifests and charts, release config, flags, plus each service's start file, config schema and `.env.example`. `--classes=` keeps only those families: `pipeline`, `cache`, `release`, `deploy`, `parity`, `container`, `compose`, `delivery`, `gitops`.
+A diff against the base branch (default `main`), or everything with `--whole-repo` or no diff: CI on any platform, images and entrypoints, compose, deploy and release scripts, manifests, release config, flags, plus each service's start file, config schema and `.env.example`. `--classes=` keeps only those families: `pipeline`, `cache`, `release`, `deploy`, `parity`, `container`, `compose`, `delivery`, `gitops`.
 
-1. **Read every file whole and write down everything wrong**, of any kind, with its `path:line`, before you look at § 2. No early stop: a file with one fault often holds three.
+1. **Read every file whole and write down everything wrong**, with its `path:line`, before you look at § 2. A file with one fault often holds three.
 2. **Join the files:** who runs this, with which file set, variables and replicas?
-3. **Put § 2 to each file** for what you have not seen yet. Name every class: found, or looked and none, or no such file.
+3. **Put § 2 to each file.** Name every class: found, or looked and none, or no such file.
 4. **Refute** (§ 3), then report all that is left.
 
-About 60 files or fewer: one reader, no helpers. More: also run each detector's `scripts/<skill>.sh <root>`, split the files (not the classes) among at most 4 helpers, each doing steps 1 to 3 with this page, and merge and refute yourself.
+About 60 files or fewer: one reader, no helpers. More: also run each detector's `scripts/<skill>.sh <root>`, split the files (not the classes) among at most 4 helpers, each doing steps 1 to 3 with this page, and merge and refute yourself. A detector skill (in brackets below) opens only when its class needs proof this page does not give.
 
 ## 2. The questions
 
 **CI files** [`pipeline-integrity-scan`, `pipeline-cache-scan`]
-- Can the gate fail? `continue-on-error`, `allow_failure`, `|| true`, `exit-code: 0`, `catchError`. Fine on cleanup and declared experimental legs.
-- Is an exit code lost? A pipe with no `pipefail` (GitHub's default shell), a multi-line script where only the last command counts.
+- Can the gate fail? A mask, `exit-code: 0`, `catchError`. Is an exit code lost: a pipe with no `pipefail` (GitHub's default shell), a script where only the last command counts?
 - Can a required check pass by being skipped, or never report? Path filters, a job `if:`, no `merge_group`, an aggregator that lets `cancelled` through.
-- Does a deploy or publish run after a failed test? `if: always()`, missing or empty `needs`, `workflow_run` with no conclusion check.
-- Can anyone ship any branch? A free-text `ref`, a deploy on every branch.
-- Does a job or a deploy wait have no timeout? Does the matrix drop a runtime the project declares, or can it be empty? Is a scheduled job disabled?
-- Does a cache restore an installed tree on a key without the lockfile hash, architecture or runtime version, or skip the install on a partial hit? A download cache behind a locked install is fine.
-- Do image builds share one layer-cache scope, export only the last stage, or key on the commit? Does an "affected" run lack the base commit? Do old PR runs pile up?
+- Does a deploy or publish run after a failed test? `always()`, `needs` that misses the tests, `workflow_run` with no conclusion check. Can anyone ship any branch?
+- A job or deploy wait with no timeout; a matrix that drops a runtime the project declares, or can be empty; a schedule that is disabled.
+- A cache that restores an installed tree on a key without the lockfile hash, architecture or runtime version, or skips the install on a partial hit? Image builds that share one cache scope, export only the last stage, or key on the commit? An "affected" run without the base commit? Old PR runs piling up?
 
 **Dockerfile and entrypoint** [`container-build-scan`]. Judge the stage that ships, through its `FROM` chain.
-- Does SIGTERM reach the app? Shell-form `CMD`, `npm start`, an entrypoint whose last line does not `exec`. Fine: `tini` or `exec "$@"`.
-- Is the final user root by inheritance or an empty `ARG`? Is it a name, where the pod sets `runAsNonRoot` and no `runAsUser`?
-- Can the healthcheck succeed? Its binary is in the final base (slim has no curl or wget), its port is the one the app listens on, its path exists.
-- Is the lockfile enforced inside the build? `npm install`, `pnpm install` without `--frozen-lockfile`, `uv sync` without `--locked`. `CI=true` outside does not reach `RUN`.
-- Does the install come after `COPY . .`? Which ignore file applies to this build context?
-- Can a `RUN` fail and still pass? A heredoc without `set -e`, a pipe without `pipefail`, `apt-get update` alone, an `ARG` used in a stage that never declares it.
-- Are dependencies built on one libc or architecture and copied to another? Is the base past end of life, or not the runtime CI tests?
-- Do dev dependencies, compilers or a recursive `chown` ship? Does a second `CMD` cancel the first? Does a document claim reproducible builds the file cannot give?
+- Does SIGTERM reach the app, on **every** exit path of the entrypoint?
+- Is the final user root by inheritance or an empty `ARG`? A name, where the pod sets `runAsNonRoot` and no `runAsUser`?
+- Can the healthcheck succeed? Its program is in the final base, its port is the one **this** app listens on, its path exists.
+- Is the lockfile enforced inside the build? `CI=true` outside does not reach `RUN`. Which ignore file applies to this build context, and does the install come after `COPY . .`?
+- Can a `RUN` fail and still pass? A heredoc without `set -e`, a pipe, an `ARG` a stage never declares.
+- Built on one libc or architecture and copied to another? A base past end of life, or not the runtime CI, `.nvmrc` and the other images use?
+- Dev dependencies, compilers or a recursive `chown` in what ships? A second `CMD`? A claim of reproducible builds the file cannot give?
 
 **Compose and host scripts** [`compose-scan`]. For each server command, write down the exact file set it loads.
 - `up` with no `-f` also loads the override file: do debug ports, source mounts or dev commands reach the server?
-- Does a service start before what it needs is ready? A list-form `depends_on` or `service_started` waits for nothing. Does it wait on a healthcheck that is missing or can never pass? Fine: the app retries its connection.
-- Can each healthcheck pass: is its command in that image, does it speak that service's protocol, is it split into words correctly?
-- Which `${VAR}` renders empty with only a warning (a tag, a port, a password)? Fine: `${VAR:?}` or a default.
-- Does a database lose its data on `down` and `up`? No named volume, or an overlay that resets it.
-- Can the declared replicas start? `container_name` or a fixed host port with more than one replica.
-- Does a one-shot job restart for ever, or a long-running service never restart? Is `stop_grace_period` shorter than the app's own drain?
-- Untagged or `:latest` images. Is a profiled service never started?
+- Does a service start before what it needs is ready (list-form `depends_on`, `service_started`), or wait on a healthcheck that is missing or can never pass? Fine: the app retries its connection.
+- Is each healthcheck's command in that image, in that service's protocol, split into words correctly?
+- Which `${VAR}` renders empty with only a warning? Does a database lose its data on `down` and `up`, or through an overlay that resets its volume?
+- Can the declared replicas start (`container_name`, a fixed host port)? A one-shot that restarts for ever, a server that never does, a `stop_grace_period` shorter than the app's own drain? Images with no version, a profiled service never started?
 
 **Deploys and manifests** [`deploy-safety-scan`, `gitops-audit`]
-- Can several processes run one migration at once? Boot, entrypoint or init container, times replicas, times a runner without a lock (MikroORM, TypeORM, Drizzle, Sequelize, Alembic, Django have none; Prisma, Knex, Flyway wait). One replica, a release phase or one job waited on is fine.
+- Can several processes run one migration at once? Boot, entrypoint or init container, times replicas, in **every** place that starts the image, with a runner without a lock (MikroORM, TypeORM, Drizzle, Sequelize, Alembic, Django; Prisma, Knex, Flyway wait). One replica, a release phase or one job waited on is fine.
 - Does the migration run after the new code, or can an automatic rollback put old code on a contracted schema?
-- Can a push cancel a running deploy, or two deploys of one environment overlap? The group must name the environment, with cancel off.
-- Does production lack an environment with reviewers and a branch rule?
+- Can a push cancel a running deploy, or two deploys of one environment overlap? Does production lack an environment with reviewers and a branch rule?
 - Does the deploy report success without waiting for the rollout? Would the smoke test pass on the old version?
-- Does each server or worker handle SIGTERM and finish its work? NestJS hooks need `enableShutdownHooks()` or a handler that calls `close()`.
+- Does each server **and worker** handle SIGTERM and finish its work? NestJS hooks need `enableShutdownHooks()` or a handler that calls `close()`.
 - Which keys does the code read that production never declares, and when does it notice: at boot, or on a customer's request?
 - Does a script change what a GitOps controller owns, suspend it with no resume, or can drift stay unseen?
 
 **Releases** [`release-integrity-scan`, `release-security`]
 - Is the image deployed the one tested and scanned? A second build after the scan, a build inside the deploy, a scan or deploy by tag.
-- Can a tag publish from an unreviewed commit? Does a re-run overwrite a version? Do two producers write one tag?
-- Do the version sources disagree? Does the release PR run no checks because `GITHUB_TOKEN` opened it?
-- Would the signature check accept any workflow, any repository, or a failure (`.*`, `--owner` alone, `|| true`)?
+- Can a tag publish from an unreviewed commit? Does a re-run overwrite a version? Do two producers write one tag? Do the version sources disagree?
+- Does the release PR run no checks because `GITHUB_TOKEN` opened it? Would the signature check accept any workflow, any repository, or a failure?
 - Does cleanup delete the version you would roll back to, or is the rollback a tag that moves?
 
 **Canary and flags** [`progressive-delivery`]
@@ -78,7 +69,7 @@ About 60 files or fewer: one reader, no helpers. More: also run each detector's 
 
 ## 3. Refute every candidate
 
-Try to prove each one wrong, on the file: does this path ship; does the event happen (replicas, a second push, a restart); is it already handled elsewhere (an app retry, a wrapper, an overlay, a comment that states a design, which you check); what is the platform's or tool's default in this version? A dev-only file is not a finding unless a server loads it. Both ends seen: a finding. One link you cannot read: `unconfirmed`, with the command that settles it. A tool that failed or parsed nothing is `NOT-RUN`, never clean. Settled cases: [`precedents/devops.md`](../../../snippets/precedents/devops.md).
+On the file: does this path ship; does the event happen (replicas, a second push, a restart); is it already handled elsewhere (an app retry, a wrapper, an overlay, a comment that states a design, which you check); what is the default in this version? A dev-only file is not a finding unless a server loads it. Both ends seen: a finding. One link you cannot read: `unconfirmed`, with the command that settles it. A tool that failed or parsed nothing is `NOT-RUN`, never clean. Settled cases: [`precedents/devops.md`](../../../snippets/precedents/devops.md).
 
 A critical or high finding on more than 60 files gets one second reader (`@verifier`, mode `refute`) before it is reported.
 

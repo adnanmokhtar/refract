@@ -1,5 +1,5 @@
 ---
-description: "Write a new ADR where the project keeps them (docs/adr, docs/decisions, ai/decisions…): sibling shape, numbering, both supersession ends, index."
+description: "Writes a new architecture decision record (ADR) where the project keeps them, in its own form and numbering, updates the index and the ADR it replaces. Not for naming or lint choices, or for code already merged with no choice behind it."
 kind: command
 pack: documentation
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
@@ -7,9 +7,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 
 # /add-adr [title]
 
-Record one real choice, in the form this project's ADRs already have.
-
-**Use it for** choosing one library, pattern or boundary over another that would have worked, reversing an earlier decision, or a constraint people will question later. **Not for** naming, formatting or lint choices (`ai/conventions.md`), or code already merged with no choice behind it (`ai/dynamic/changelog.md`).
+Record one real choice, in the form this project's ADRs already have. A naming, formatting or lint choice goes to `ai/conventions.md`; code merged with no choice behind it, to `ai/dynamic/changelog.md`.
 
 ## 1. Find where ADRs live
 
@@ -23,7 +21,7 @@ ADR_INDEX=""; for f in "$ADR_DIR/README.md" "$ADR_DIR/index.md" ai/_decision-ind
 ```
 
 - Two folders: ask which one is kept; never split them.
-- None, or no ADR in it: under `askPolicy` `technical: ask`, stop and confirm the folder and the form. Under `technical: decide`, use `docs/adr/` (`ai/decisions/` when there is no `docs/`), named `NNNN-kebab-title.md`, with the sections below, and list the choice in the report ([`ask-policy.md`](../../../snippets/ask-policy.md) § 3).
+- None, or no ADR in it: under `askPolicy` `technical: ask`, stop and confirm the folder and the form. Under `technical: decide`, use `docs/adr/` (`ai/decisions/` when there is no `docs/`), named `NNNN-kebab-title.md`, with the form in `ai/patterns/adr-template.md`, and list the choice in the report ([`ask-policy.md`](../../../snippets/ask-policy.md) § 3).
 
 ## 2. Read before writing
 
@@ -37,8 +35,6 @@ Ask for what is missing in one round: what forced the choice now, the options, t
 
 Next number, in the width and prefix the siblings use. On a branch beside others, name it `NNNN-YYYYMMDD-slug.md` and settle the number at merge. Status `Proposed`; the user moves it to `Accepted`.
 
-Default sections, when no sibling decides: `Status`, `Context` (the event, number or incident that forced it), `Decision` (what we do, present tense), `Consequences` (at least one is negative), `Alternatives considered` (at least two, each with a reason tied to the context). Example: `ai/patterns/adr-template.md`.
-
 **An accepted ADR is never edited or rewritten.** A reversal is a new ADR that says `Supersedes MMMM`; the old one gets only its status line changed to `Superseded by NNNN`, with the link.
 
 ## 4. Update what points at it
@@ -49,16 +45,12 @@ Default sections, when no sibling decides: `Status`, `Context` (the event, numbe
 
 ## 5. Check
 
-| # | Check | When it fails |
-|---|---|---|
-| 1 | The number appears once in the folder | collision with another branch |
-| 2 | Two or more options, each refused for a stated reason | not a decision record |
-| 3 | At least one negative consequence | the analysis is not finished |
-| 4 | A replaced ADR names the new one, and the new one names it | two ADRs both claim to be in force |
-| 5 | The index row exists with the file's status | readers of the index miss it |
-| 6 | `Accepted`: the commit or file that implements it is cited | a promise, not a decision |
-
-With `doc-structure-scan` installed, `python3 -I .claude/skills/doc-drift-scan/scripts/doc-claims.py . --lanes=adr --class=DX-1` proves check 4.
+1. The number appears once in the folder.
+2. Two or more options, each refused for a stated reason.
+3. At least one negative consequence.
+4. A replaced ADR names the new one, and the new one names it. With `doc-structure-scan` installed: `python3 -I .claude/skills/doc-drift-scan/scripts/doc-claims.py . --lanes=adr --class=DX-1`.
+5. The index row exists with the file's status.
+6. `Accepted`: the commit or file that implements it is cited.
 
 ## Report
 

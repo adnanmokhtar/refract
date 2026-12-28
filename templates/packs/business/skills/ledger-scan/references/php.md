@@ -1,5 +1,5 @@
-# PHP: Laravel
+# Laravel: writes that slip past a guard in the code
 
-- **Immutability / balance controls (safe):** a trigger in a migration's `DB::statement`
-- **Mutation shapes (§2 candidates):** `->update()`, `->delete()`, `SoftDeletes` on the entry model
-- **Idempotent posting (§3):** `->unique()`, `firstOrCreate` in a transaction
+- `Model::where(...)->update()` and `->delete()` fire no model event. `SoftDeletes` on an entry lets it vanish.
+- `firstOrCreate` without a unique index loses to two requests at once.
+- A trigger sits in a migration's `DB::statement`.

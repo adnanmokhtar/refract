@@ -1,15 +1,13 @@
 # Learning pack: topic specs
 
-This pack is the machinery the other packs are built with, so almost every topic is always on. Schema: `~/.claude/templates/packs/backend/_topics.md`.
-
-**`fallback:` names the source file itself.** These files ship the same to every project; there is nothing to author, so there is no `_examples/` folder. A new topic here does the same. `extract-base-class-idiom` covers all five unit kinds through its `unit_kind` input; there is no separate composable, wrapper or service extractor. `knowledge-ref-scan/scripts/kn_common.py` is the reader the other four detectors import, so ship them together.
+Schema: `~/.claude/templates/packs/backend/_topics.md`. These files ship the same to every project, so `fallback:` names the source file itself and there is no `_examples/` folder. `knowledge-ref-scan/scripts/kn_common.py` is the reader the other four detectors import: ship them together.
 
 ```yaml
 - name: knowledge-curator
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md (full) — to know which patterns/decisions exist + dynamic/ files
-  sections: [contract, modes, stop_when, read_first, mode_judge, duties, return]
+  sections: [contract, modes, stop_when, what_decides, mode_judge, duties, return]
   fallback: agents/knowledge-curator.md
   cite_evidence: lenient
 
@@ -17,14 +15,14 @@ This pack is the machinery the other packs are built with, so almost every topic
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Conventions + § "Anti-patterns" + ai/conventions.md if exists
-  sections: [read_first, look_for, sort_every_finding, drop_a_finding_when, return]
+  sections: [look_for, sort_every_finding, return]
   fallback: agents/convention-drift-detector.md
 
 - name: pattern-emergence-watcher
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § "Recent activity" + § Modules + dynamic/learned-patterns.md if exists
-  sections: [read_first, look_for, not_a_pattern, write, return]
+  sections: [what_counts, write, return]
   fallback: agents/pattern-emergence-watcher.md
 
 - name: extract-project-context
@@ -46,7 +44,6 @@ This pack is the machinery the other packs are built with, so almost every topic
   kind: skill
   triggers: { codebase_has_load_bearing_units: true }
   fallback: skills/extract-base-class-idiom/SKILL.md
-
 
 - name: extract-domain-entities-deeply
   kind: skill
@@ -83,6 +80,12 @@ This pack is the machinery the other packs are built with, so almost every topic
   triggers: { refine_mode: true, git_log_accessible: true, min_commits: 30 }
   extracts_from: git log + (opt-in) docs/postmortems/ if --include-incidents=<path>
   fallback: skills/extract-failures-from-history/SKILL.md
+
+- name: extract-field-facts
+  kind: skill
+  triggers: { always: true }
+  extracts_from: git log of fixes + written rules + the code
+  fallback: skills/extract-field-facts/SKILL.md
 
 - name: compute-anchor-density
   kind: skill

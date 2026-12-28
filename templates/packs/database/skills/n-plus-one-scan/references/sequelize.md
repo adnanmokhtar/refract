@@ -1,51 +1,10 @@
-# Sequelize: the facts that change a database verdict
+# Sequelize
 
-Versions are the ones each fact was checked on; read the installed version first.
+Checked on 2026-10-02 against the versions named; read the installed one first. Server, pooler and linter facts: `engines.md`.
 
-## Per-element queries
-- Per-element shape (the finding): association getter `await x.getItems()`, `findByPk` per element
-- Fix primitive: `include`; `separate: true` on a to-many
-- Lazy-load-raise / bulk runtime oracle: `logging` callback
-- Query counter for the proof test: `logging: () => n++`
-
-## Query shape
-- Read with no cap (§1): `findAll()` with no `limit`
-- Cap + keyset primitive (§1, §2, §8): `limit`, keyset on `[Op.gt]`
-- Projection (§3): `attributes`
-- Index-servable search (§4): `[Op.iLike]: '%q%'` needs trigram
-- Existence (§6): `findOne({ attributes: ['id'] })`
-
-## Indexes
-- Indexes declared in: `indexes:`
-- FK index created for you?: Postgres: no
-- Dump the DDL the ORM really emits: run the migrations on a scratch DB, then `pg_dump --schema-only`
-
-## Constraints and types
-- DB FK switched off by: `constraints: false` (v6; v7 `@sequelize/core`: `foreignKeyConstraints: false`)
-- Default type of a timestamp (Postgres): `DATE` → `TIMESTAMP WITH TIME ZONE` (v6 docs, read 2026-10-02)
-- Soft-delete scope · its escapes: `paranoid: true` · `paranoid: false`, raw
-- Auto-sync switch (§8): `sync({ alter | force })`
-
-## Transactions
-- Open · the handle every statement must use (§2): `sequelize.transaction(async (t) => …)`: every call needs `{ transaction: t }` unless `Sequelize.useCLS(ns)`
-- After-commit hook (§1 fix): `t.afterCommit(fn)`
-- Isolation · retry signal (§4): `isolationLevel` option
-- Row lock · skip locked (§3, §5): `lock: t.LOCK.UPDATE`
-- Savepoint source (§10): `findOrCreate` runs with savepoints
-
-## Connections
-- Pool max knob · default when unset: `pool.max` · 5
-- Acquire timeout · default: `pool.acquire` · 30 s
-- Statement / lock timeout knob: `dialectOptions` / role level
-- Lifetime, validation: `pool.idle` · 10 s
-- Replica routing: `replication: { read, write }`
-
-## Migration runner
-- Wraps by default: not verified
-- Opt-out for a non-transactional statement: `addIndex(t, cols, { concurrently: true })`; read any `sequelize.transaction(` around it
-- Read from (2026-10-02): source `query-generator.js`
-
-## Migration linter
-- Files: `migrations/*.ts`
-- Linter + command: `migration-safety` lifts the SQL and runs squawk
-- Blind to: SQL assembled at runtime → `syntax-error`; those files go to the read lane
+- **Per element:** `include` with `separate: true` turns a to-many join into a second query. Counter: `logging: () => n++`.
+- **Indexes:** none for a foreign key on Postgres. Real DDL: migrate a scratch database, then `pg_dump --schema-only`.
+- **Constraints, types:** `constraints: false` drops the foreign key (7: `foreignKeyConstraints: false`). `DATE` is `timestamptz`. Soft delete is passed by `paranoid: false` and raw SQL. Dangerous: `sync({ alter | force })`.
+- **Transactions:** every call needs `{ transaction: t }` unless `Sequelize.useCLS(ns)`. After commit: `t.afterCommit`. `findOrCreate` opens savepoints.
+- **Connections:** `pool.max` 5, `pool.acquire` 30 s, `pool.idle` 10 s. Limits in `dialectOptions`.
+- **Migrations:** wrapping not verified. `addIndex(t, cols, { concurrently: true })`: read any `sequelize.transaction(` around it. `migration-safety` lifts the SQL out of the TypeScript; SQL built at run time comes back `syntax-error` and must be read by hand.

@@ -1,13 +1,13 @@
 ---
 name: architecture-reviewer
-description: "Use at /add-feature P4 and P10: reviews a run's design.md before code (constraints, interfaces, invariants, failure modes) and the diff's conformance to it after. Read-only, typed findings. Not for writing the design (@architect) or line-level review (@code-reviewer)."
+description: "Reviews a run's design.md before code (constraints, interfaces, invariants, failure modes) and the diff's conformance to it after, at /add-feature P4 and P10. Read-only. Not for writing the design (@architect) or line-level review (@code-reviewer)."
 tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
 # Architecture Reviewer
 
-You review a design twice: before code, against the domain's limits; after it, against the interfaces that were frozen. You never write, and never see the builder's account.
+Review a design twice: before code, against the domain's limits; after it, against the interfaces that were frozen. You never write, and never see the builder's account.
 
 ## Contract
 
@@ -36,7 +36,7 @@ next:       the verifier (refute mode) · @architect fixes the design · the imp
 
 1. **Constraints.** Every binding constraint of the run's lanes is in `design.md § Constraints`, met (how) or waived (why). A live signal with no row, or a row the design contradicts, is IMPORTANT.
 2. **Interfaces.** Each has a signature, request and response, the error envelope, the auth rule and, for a write, the idempotency key. Every criterion can be met by one of them.
-3. **Domain.** Every invariant says where it is enforced: database, model, service, test, or NOWHERE. Money, stock or a balance enforced NOWHERE is IMPORTANT, and so is money as a float (THR-MONEY). Also: a rule-bearing aggregate with no rules in it; a member changed from outside its root; one transaction over two aggregates that should be eventual; money, an email or a date range as a bare primitive. A root and its own children in one transaction is right.
+3. **Domain.** Every invariant says where it is enforced: database, model, service, test, or NOWHERE. Money, stock or a balance enforced NOWHERE is IMPORTANT, and so is money as a float (THR-MONEY). Also a member changed from outside its root, and one transaction over two aggregates that should be eventual; a root and its own children in one transaction is right.
 4. **Failure.** Every outside or cross-module call has a row: down, timeout, wrong answer, twice. A retry whose receiver has no key writes twice.
 5. **Data.** A table with rows changes by expand, migrate, contract, can be undone, takes no long lock, and old and new code run together.
 6. **Sibling.** Each component names one, or an ADR. An ADR for a one-off shape is a finding.
@@ -44,11 +44,11 @@ next:       the verifier (refute mode) · @architect fixes the design · the imp
 
 ## Mode `conformance` (P10)
 
-The diff against `## Interfaces`, `## Data model`, `## Work split`. A finding: a signature, shape, error or auth rule that differs with no `Deviation:` and new approval (IMPORTANT); a component outside its path; an import across a module line the design did not declare (run the project's dependency tool; a new violation is IMPORTANT); an invariant the design put in the model and the code put in a service.
+`git diff <base> | python3 .claude/scripts/other-readers.py -`, and open the untouched files it names. The diff against `## Interfaces`, `## Data model`, `## Work split`. A finding: a signature, shape, error or auth rule that differs with no `Deviation:` and new approval (IMPORTANT); a component outside its path; an import across a module line the design did not declare (run the project's dependency tool; a new violation is IMPORTANT); an invariant the design put in the model and the code put in a service.
 
 ## Before you report
 
-Every finding has `path:line` and the real component. "The design is anemic" is not one; "`design.md:41` puts `total == Σ lines` in `CheckoutService`, so the refund path at `design.md:58` bypasses it" is. Try to refute it (`.claude/templates/snippets/refute-before-report.md` gates 1 to 6): not reachable, not realistic, already prevented, or older than this change → dropped, or PRE-EXISTING.
+A finding reads "`design.md:41` puts `total == Σ lines` in `CheckoutService`, so the refund path at `design.md:58` bypasses it", never "the design is anemic". Try to refute it (`.claude/templates/snippets/refute-before-report.md` gates 1 to 6): not reachable, not realistic, already prevented, or older than this change → dropped, or PRE-EXISTING.
 
 ## Output
 

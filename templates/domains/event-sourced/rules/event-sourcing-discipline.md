@@ -15,30 +15,12 @@ kind: rule
 
 # Event sourcing
 
-> **Hard rule.** The event log is the truth and only grows. What is written stays readable for ever, in the shape it was written. Everything else can be thrown away and built again from it.
+- **A stored event is never edited or deleted**, not for privacy either: encrypt personal fields per person and destroy the key.
+- **Every append checks the version it decided on.** On a clash load and decide again; never resend the old events.
+- **Old shapes stay readable**: a renamed, removed or re-meant field is a new version with a pure upcaster, tested on real old events.
+- **`position > last` on a serial loses events**: a slow transaction commits behind the reader.
+- Views and `apply` never mail, call out or read the clock: a rebuild does it again.
+- An unknown event stops the view.
+- Rules that must hold are not decided from a view.
 
-Use it only where history itself is the product. If not, a table with an audit log costs far less.
-
-## Must
-
-- **Append only**, enforced by the database: the application's role may insert and read. An owner can grant itself back what you revoke, so the application must not be the owner.
-- **Check the version on every append**: unique (stream, version), and the version you decided on. On a clash load again and decide again; do not resend the old events.
-- **Name what happened**, in the past, with meaning: `OrderCancelled` with its reason, not `OrderUpdated`.
-- **Put in the event what a reader will need** (the price then, the carrier's name then), and the tenant, the time, who, what caused it. A later look-up gives today's answer.
-- **Keep every old shape readable.** A new optional field is fine. A renamed, removed or re-meant field is a new version, with a pure function that turns old into new on reading. Test it on real old events.
-- **Make each view repeatable**: write by key, save its position in the same transaction, use the event's time.
-- **Give readers an order with no holes.** A serial number is taken before commit: a slow transaction can appear behind a reader that has gone past, and is never read.
-- **Prove a rebuild** for each view in a test, and know how long it takes.
-- **Version the snapshots**; all of them can be deleted.
-- **Encrypt personal fields per person** before the first event. Erasing is destroying the key, then clearing views, snapshots and exports.
-
-## Must not
-
-- Edit or delete a stored event, also in a migration, also for privacy.
-- Send mail, call a service or read the clock in `apply` or in a view: a rebuild does it again. Things that act on events keep their own record of what they did, and a rebuild never runs them.
-- Pass over an unknown event in silence. The position moves on and the view is wrong for ever: stop, or record it and rebuild.
-- Answer screens from the log. Read views, and tell the user when one is behind.
-- Change two streams in one step because it is easy. Use a process with a way back (`ai/patterns/saga.md`).
-- Decide a rule that must hold (a unique email, a balance) from a view that may be behind.
-
-Shape: `ai/patterns/event-store.md`. Rebuild: `/replay-projection`.
+How: `ai/patterns/event-store.md`. Rebuild: `/replay-projection`.

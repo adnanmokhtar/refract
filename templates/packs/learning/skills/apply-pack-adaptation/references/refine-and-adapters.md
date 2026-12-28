@@ -1,10 +1,10 @@
 # Round two: REFINE and ADAPTER-SYNC
 
-The safety rules (markers, hash, rollback, one writer) are in `../SKILL.md` § Marker safety contract and hold here too.
+`../SKILL.md` § Marker safety contract holds here too.
 
 ## REFINE (Phase 4.6-DEEP; Phase 4.7-DEEP for `ai/*.md`)
 
-The file already has a round-one block. Deepen it; do not redo the round-one decision, so no redirect and no delete here.
+Deepen the round-one block; do not redo that decision, so no redirect and no delete here.
 
 **Also read:** the parts of `_refine-extract.md` about this topic (a database rule: Domain entities and Hot paths; an architect agent: Architecture and Flows), the present block (what it already cites), `.claude/_setup-quality.md` for the last score, and the REFINE rows of the last decision log.
 
@@ -16,7 +16,7 @@ The file already has a round-one block. Deepen it; do not redo the round-one dec
 | `NEW-FILE` | the deep extraction shows a file is missing (hot paths found, no query skill) | below |
 | `CHANGE-anchor-with-warn` | Failure history now contradicts the body (rare) | as in round one |
 
-**`NEW-FILE`:** take the nearest template in `~/.claude/templates/packs/<track>/<kind>/`, else a sibling's shape; fill the project block; put `gen-by: refine-deep` and `created-on: <YYYY-MM-DD>` in the frontmatter; log the signal that called for it. A recurring failure is never a new file: it is one `### ` entry in `ai/failures/_index.md`.
+**`NEW-FILE`:** take the nearest template in `~/.claude/templates/packs/<track>/<kind>/`, else a sibling's shape; fill the project block; put `gen-by: refine-deep` and `created-on: <YYYY-MM-DD>` in the frontmatter; log the signal that called for it. A recurring failure is never a new file: it is one `### ` entry in `ai/failures/_index.md`, and no entry at all when the theme carries `fact_page:` (its cause is already on that page).
 
 A source phase that came back WEAK: write what there is and put `[REFINE-WEAK: <axis>]` in the block.
 

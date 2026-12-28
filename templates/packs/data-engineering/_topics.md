@@ -2,14 +2,14 @@
 
 Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 
-Every `fallback:` is the source file itself, copied whole when the repo gives no signal. All nine other skills need `incremental-load-scan` beside them: it holds the dbt reader (`model-graph.py`) and the shared script `data-lib.sh`.
+Every `fallback:` is the source file itself, copied whole. The nine other skills need `incremental-load-scan` beside them: it holds the dbt reader (`model-graph.py`) and the shared script `data-lib.sh`.
 
 ```yaml
 - name: warehouse-modeler
   kind: agent
   triggers: { signal_confirmed_any: [data-pipeline, analytics, reporting] }
   extracts_from: _extracted-codebase.md § Modules (warehouse/model directories) + § Data layer (analytical tables, partition + cluster keys)
-  sections: [persona, contract, how_to_work, questions, blocker, never, output_format]
+  sections: [contract, how_to_judge, output]
   mirror_existing: true
   fallback: agents/warehouse-modeler.md
   cite_evidence: strict
@@ -18,7 +18,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: agent
   triggers: { signal_confirmed_any: [data-pipeline, analytics, reporting] }
   extracts_from: _extracted-idioms.md § <role:transformation-model> + _extracted-codebase.md § Modules (layer directories, reference function, materialization defaults)
-  sections: [persona, contract, questions, blocker, never, output_format]
+  sections: [contract, what_goes_wrong_here, output]
   mirror_existing: true
   fallback: agents/analytics-engineer.md
   cite_evidence: strict
@@ -27,7 +27,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: agent
   triggers: { signal_confirmed_any: [data-pipeline, analytics, reporting] }
   extracts_from: _extracted-codebase.md § Tests (assertion framework + placement) + § Data layer (models, owners, freshness expectations)
-  sections: [persona, contract, how_to_work, questions, blocker, never, output_format]
+  sections: [contract, how_to_judge, the_four_floor_table, output]
   mirror_existing: true
   fallback: agents/data-quality-auditor.md
 
@@ -35,7 +35,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: agent
   triggers: { signal_confirmed_any: [data-pipeline, background-jobs] }
   extracts_from: _extracted-codebase.md § Modules (orchestration definitions) + § Cross-cutting concerns (schedules, retries, pools)
-  sections: [persona, contract, how_to_work, per_task_table, blocker, never, output_format]
+  sections: [contract, how_to_judge, the_per_task_table, output]
   mirror_existing: true
   fallback: agents/dag-reviewer.md
 
@@ -43,7 +43,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: pattern
   triggers: { signal_confirmed_any: [data-pipeline, reporting] }
   extracts_from: _extracted-codebase.md § Data layer (analytical tables + their keys) + _extracted-idioms.md § <role:fact-model>
-  sections: [when, grain, facts_and_measures, keys_and_history, joins, shared_dimensions_and_layout, what_to_look_for]
+  sections: [grain, measures, keys_and_history, joins_and_layout]
   mirror_existing: true
   fallback: ai-patterns/dimensional-model.md
   cite_evidence: strict
@@ -52,7 +52,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: pattern
   triggers: { signal_confirmed_any: [data-pipeline, analytics, reporting] }
   extracts_from: _extracted-idioms.md § <role:transformation-model> + _extracted-codebase.md § Modules (layer directory shape)
-  sections: [when, layers, how_to_store, incremental, what_to_look_for]
+  sections: [layers, an_incremental_that_is_right]
   mirror_existing: true
   fallback: ai-patterns/transformation-layers.md
 
@@ -60,7 +60,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: pattern
   triggers: { signal_confirmed_any: [data-pipeline, analytics, reporting] }
   extracts_from: _extracted-codebase.md § Cross-cutting concerns (external sources + their owners) + § API surface (published datasets)
-  sections: [when, what_it_says, three_kinds_of_change, giving_notice, where_checked, what_to_look_for]
+  sections: [contract_example, three_kinds_of_change, giving_notice]
   mirror_existing: true
   fallback: ai-patterns/data-contract.md
 
@@ -68,7 +68,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: pattern
   triggers: { signal_confirmed_any: [data-pipeline, reporting] }
   extracts_from: _extracted-codebase.md § Tests (assertion framework) + § Data layer (models + owners)
-  sections: [when, four_floors, when_one_fails, what_to_look_for]
+  sections: [the_four_floors, when_one_fails]
   mirror_existing: true
   fallback: ai-patterns/data-quality-tests.md
 
@@ -76,7 +76,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: pattern
   triggers: { signal_confirmed_any: [analytics, reporting] }
   extracts_from: _extracted-codebase.md § Modules (metric definitions / BI model files) + ai/business-domain.md (metric vocabulary)
-  sections: [when, what_a_definition_holds, where_it_lives, adding_up, changing_one, what_to_look_for]
+  sections: [definition_example, where_it_lives, changing_one]
   mirror_existing: true
   fallback: ai-patterns/semantic-layer.md
 

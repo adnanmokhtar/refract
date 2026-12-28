@@ -1,5 +1,5 @@
 ---
-description: "Frontend-targeted refactor: preserves render output, props contracts, and hydration safety. Behaviour-preserving only; uses refactoring-sweep verbs."
+description: "Restructures frontend code without changing what is drawn, the props contract or which side (server or browser) code runs on. Not for a new look (/enhance-ui, /polish) or bundle size (/bundle-perf)."
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
 ---
 
@@ -17,7 +17,7 @@ The procedure is [`commands/refactor.md`](../../../../commands/refactor.md). Thi
 A re-recorded snapshot proves nothing, unless its diff is only spaces or attribute order. `unverified` is an honest result; saying behaviour was kept with no evidence is not.
 
 ### 2. Moved code can change sides
-Where a component is drawn, server or browser, is part of its behaviour. For each moved symbol: does it still run on the same side?
+For each moved symbol: does it still run on the same side, server or browser?
 - Out of a `"use client"` file into a new one: the new file has no directive, so its hooks and handlers break.
 - A helper moved away from its `onMounted`, `browser` or `isPlatformBrowser` guard: it now runs on the server.
 - A value lifted out of an effect into the drawing (`Date.now()`, `localStorage`): the two drawings differ.
@@ -26,9 +26,6 @@ Not sure: run `ssr-audit` on the touched files. No server drawing: print `hydrat
 
 ### Dispatch
 The verbs come from `refactoring-sweep` (code-quality); without that pack, from the canonical command: print `verb source: canonical command (code-quality pack absent)`.
-
-### When NOT
-A new look: `/enhance-ui` (ui-ux) or `/polish`. Bundle size: `/bundle-perf` (performance) or `/optimize`. Name one that is installed.
 
 ### Under `/task`
 Dispatched with `card=` and `record=`, the run's record goes into `record=` as [`card-run-record.md`](../../../snippets/card-run-record.md) and the canonical command say. This page adds a gate and never a way around the record.

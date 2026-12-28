@@ -1,12 +1,12 @@
 # Migration locks and shutdown handlers, by tool
 
-Open the row of the tool you found, not the page. Read its version from the lockfile: a lock fact holds only for the version it names. `[K]` and `[K?]` are not measured here: settle them with V227 before a finding rests on them.
+Only the row of the tool you found, for the version in the lockfile: a lock fact holds for the version it names. `[K]` and `[K?]` are not measured: settle them with V227 before a finding rests on them.
 
 ## Migration runners
 
 | Runner | Boot or CLI signal | Cross-process lock (versions, dates and sources: `broker-semantics.md` MG1–MG14 and [`precedents/performance.md`](../../../../../snippets/precedents/performance.md) § 77) |
 |---|---|---|
-| **MikroORM** | `getMigrator().up(`, `mikro-orm migration:up` | **none** — [V] 6.6.16 (umzug 3.8.2), source read and measured 2026-10-10; still none in migrations 7.2.5 (MG9, source 2026-10-14). No advisory lock, no lock table; umzug's opt-in `FileLocker` is not attached (and is per-filesystem anyway); `mikro_orm_migrations` has no unique key on `name`. Three concurrent `up()` on postgres:16 with the defaults (`transactional`, `allOrNothing`): **DML-only migration → applied 3 times, 3 rows**; DDL migration → 1 applied, 2 boots exit 1 (`relation … already exists`, or a duplicate key on the catalog), the restart is a no-op; first-ever run → 2 of 3 fail creating the table itself. Re-read on another major |
+| **MikroORM** | `getMigrator().up(`, `mikro-orm migration:up` | **none** [V] in 6.6.16 (measured 2026-10-10) and 7.2.5 (MG9, source). No unique key on `mikro_orm_migrations.name`. Three `up()` at once on postgres:16 with the defaults: **a data-only migration is applied 3 times, 3 rows**; a DDL one applies once and 2 boots exit 1 (the restart is a no-op); on the first run ever, 2 of 3 fail creating the table itself |
 | Prisma | `prisma migrate deploy` | **waits 10 s** [V] (MG1): `pg_advisory_lock`; after the timeout the loser fails (P1002) and crash-loops on a long migration; `PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK` removes it |
 | TypeORM · Drizzle · Sequelize/umzug | `migrationsRun: true`, `.runMigrations()` · `migrate(db, …)`, `drizzle-kit migrate` · `db:migrate` | **none** [V] (MG10–MG12): TypeORM runs in a transaction with no lock; Drizzle reads the last applied row outside the transaction (a migration merged with an older timestamp is silently skipped); umzug's `FileLocker` is per host |
 | Django · Alembic · Doctrine | `manage.py migrate` · `alembic upgrade` · `doctrine:migrations:migrate` | **none** [V] (MG13, MG14; Django #30490 wontfix; Doctrine: `precedents/performance.md` § 77). Alembic is cleared only by a `pg_advisory_lock` the project added in `env.py` (read it) |

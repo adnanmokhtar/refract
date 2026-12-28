@@ -1,7 +1,5 @@
 # memory-growth-scan by stack
 
-Read your framework's row and your ORM's row.
-
 | Stack | Lives as long as the process | Bounded primitive | Count for the proof |
 |---|---|---|---|
 | Node, Express, Fastify | module scope, `app.locals`, decorators, clients made at boot. `req`, `res` and their listeners end | `lru-cache` with `max` (a `ttl` alone still grows without `ttlAutopurge`), `once`, `AbortSignal`, `stream.pipeline`, `await res.body?.cancel()` | `map.size`, `listenerCount`, `--detectOpenHandles`, heap after `global.gc()` |
@@ -24,6 +22,6 @@ Read your framework's row and your ORM's row.
 | Eloquent | `DB::enableQueryLog()` in a worker keeps every query |
 | EF Core | `ChangeTracker.Clear()`, `AsNoTracking()`, a context per batch |
 
-§9 facts: the JVM's default maximum heap is a quarter of the memory it sees. Go: set `GOMEMLIMIT` 5 to 10% under the limit. Node's default depends on version and memory, so read it inside the image under the limit: `node -e "console.log(require('v8').getHeapStatistics().heap_size_limit / 2 ** 20)"`. Gunicorn `max_requests` is off by default. Octane restarts a worker after 500 requests. Go 1.23 and later collect an unstopped `time.Ticker`; a blocked goroutine is never collected.
+§9: the JVM's default maximum heap is a quarter of the memory it sees. Go: set `GOMEMLIMIT` 5 to 10% under the limit. Node's default depends on version and memory, so read it inside the image under the limit: `node -e "console.log(require('v8').getHeapStatistics().heap_size_limit / 2 ** 20)"`. Gunicorn `max_requests` is off by default. Octane restarts a worker after 500 requests. Go 1.23 and later collect an unstopped `time.Ticker`; a blocked goroutine is never collected.
 
 Linters worth a run: golangci-lint `bodyclose`, `sqlclosecheck`, `rowserrcheck`; Ruff `B019`; Error Prone `ThreadLocalUsage`, `StreamResourceLeak`; staticcheck `SA6002`.

@@ -7,7 +7,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-business.md § Mission + § "Target users" + ai/business-domain.md if exists
-  sections: [persona, before_writing, spec_rules, output_format]
+  sections: [persona, spec_rules, output_format]
   fallback: agents/business-analyst.md   # source-as-fallback
   cite_evidence: lenient
 
@@ -15,7 +15,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-business.md § Mission + § Anti-goals + ai/business-flows.md if exists + ai/users-and-personas.md if exists + _extracted-codebase.md § "API surface"
-  sections: [persona, contract, how_to_work, cycle_register, not_yours, stop, grades, output]
+  sections: [persona, how_to_judge, contract, limits, output]
   fallback: agents/business-auditor.md   # source-as-fallback
 
 - name: workflow-integrity
@@ -24,7 +24,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
     grep_evidence: "status\\s*(:|=|==).*'|enum .*(pending|paid|shipped|active|cancelled|closed)|xstate|aasm|state_machine|CHECK\\s*\\(.*status|status_changes|\\b(state|phase)\\b\\s*column"
     OR_codebase_section: "an entity carries a status / state / phase column, a state-machine library config, or scattered `if status ==` checks (a lifecycle exists whether drawn or not)"
   extracts_from: _extracted-business.md § "Business cycles" + ai/business-flows.md if exists (declared lifecycle) + lifecycle-scan's graph (status-graph.py) when run
-  sections: [contract, how_to_work, not_yours, stop, grades, output]
+  sections: [persona, where_to_look, contract, the_two_lists, limits, output]
   mirror_existing: true
   fallback: agents/workflow-integrity.md   # source-as-fallback
   cite_evidence: strict
@@ -35,7 +35,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
     grep_evidence: "class .*(Model|Entity|Aggregate)|schema\\.(prisma|rb)|@Entity|models\\.Model|ActiveRecord::Base|CheckConstraint|BigDecimal|@Embeddable|value.?object"
     OR_codebase_section: "a domain layer exists — ORM model classes, a schema (schema.prisma / schema.rb), migrations with CHECK / UNIQUE constraints, or entities carrying money / inventory / balance invariants"
   extracts_from: _extracted-business.md § Mission + .claude/_refine-extract.md § "Domain entities" if exists + _extracted-codebase.md § Modules (ORM models / migrations) + the money, tax, ledger and report detectors' registers when run
-  sections: [persona, contract, how_to_work, edge_battery, not_yours, stop, grades, output]
+  sections: [persona, where_to_look, contract, limits, output]
   fallback: agents/domain-model-auditor.md   # source-as-fallback
   cite_evidence: strict
 
@@ -56,8 +56,8 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: business-fix
   kind: command
   triggers: { always: true }
-  sections: [take_the_list, decisions, per_finding, close]
-  fallback: commands/business-fix.md   # source-as-fallback: the failing-first loop and its STOP list are the command
+  sections: [take_the_list, decisions, per_finding, the_cure, close]
+  fallback: commands/business-fix.md   # source-as-fallback
 
 - name: expand-task
   kind: command
@@ -71,14 +71,14 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   triggers: { always: true }
   extracts_from: _extracted-business.md + ai/business-domain.md + ai/users-and-personas.md + the analytics surface
   sections: [the_dashboard, funnel_flow_one_flow_one_fix]
-  fallback: commands/suggest-metrics.md   # source-as-fallback (phase-4.2-apply.md step 2). A `stub-from-sections` stub here materialised as three empty headings on greenfield, losing all three recommendation gates and the closure verbs that ARE the command.
+  fallback: commands/suggest-metrics.md   # source-as-fallback
 
 - name: suggest-features
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-business.md + ai/business-domain.md + business-domains/<domain>/feature-checklist.md + the codebase capability inventory
-  sections: [gates, read, compare_rank_write, check]
-  fallback: commands/suggest-features.md   # source-as-fallback (phase-4.2-apply.md step 2). Same defect as suggest-metrics: the stub dropped the Domain-warranted / Missing / Analyze-task-ready gates, the reverse `defer-capability` gate and the → Spec it pipeline.
+  sections: [gates, read, compare_rank_write]
+  fallback: commands/suggest-features.md   # source-as-fallback
 
 - name: business-completeness
   kind: rule
@@ -98,7 +98,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
     grep_evidence: "\\b(price|pricing|discount|coupon|promo\\w*|refund|currency|exchange_?rate|fx_?rate|prorat\\w*|subscription|billing|renewal|minor_?units?|amount_?cents)"
     OR_codebase_section: "the project prices, discounts, refunds, converts currencies or bills by period (signal-gated: no money surface → skip)"
   extracts_from: _extracted-codebase.md § Modules (money module, pricing, promotions, refunds, billing) + ai/business-domain.md if exists (the money policy)
-  fallback: skills/pricing-rule-scan/SKILL.md   # source-as-fallback; renamed from pricing-tax-audit (tax moved to tax-invoice-scan)
+  fallback: skills/pricing-rule-scan/SKILL.md   # source-as-fallback
 
 - name: tax-invoice-scan
   kind: skill
@@ -135,6 +135,6 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: missing-counterparts
   kind: ai-pattern
   triggers: { always: true }
-  sections: [what_half_cycles_actually_cost, the_pairs, project_specific_anchors, anti_patterns, see_also]
+  sections: [what_half_cycles_actually_cost, the_pairs_people_forget, project_specific_anchors]
   fallback: ai-patterns/missing-counterparts.md
 ```

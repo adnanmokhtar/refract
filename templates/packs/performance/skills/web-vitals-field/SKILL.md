@@ -1,6 +1,6 @@
 ---
 name: web-vitals-field
-description: "Use when asked for real-user page speed, Core Web Vitals, or why input feels slow in production. Sets up field measurement with attribution, so a poor INP, LCP or CLS names the element and the part that is slow. Lab tools cannot measure INP."
+description: "Sets up real-user Core Web Vitals with attribution, so a poor INP, LCP or CLS names the element and the slow part. For page speed or slow input in production; lab tools cannot measure INP. A late LCP seen in a lab run: lcp-audit."
 project_kind: browser   # requires a rendered UI layer; see templates/packs/_project-kind.md
 kind: skill
 pack: performance
@@ -13,7 +13,7 @@ A field number without the element and the slow part is not a finding.
 
 ## Steps
 
-1. Install the library: `pnpm add web-vitals` (a new dependency: ask first).
+1. `web-vitals` is a new dependency: ask first.
 2. Send each metric from the **attribution** build. The plain import has no `attribution`.
    ```ts
    import { onINP, onLCP, onCLS, onTTFB, onFCP } from 'web-vitals/attribution';
@@ -21,7 +21,7 @@ A field number without the element and the slow part is not a finding.
    onINP(send); onLCP(send); onCLS(send); onTTFB(send); onFCP(send);
    ```
    Flush on `visibilitychange` or `pagehide`, never `unload`: that disables the back cache. Send no personal data.
-3. Group by route and by attributed element, and judge the **p75** over 28 days, mobile and desktop apart. One user is noise.
+3. Group by route and by attributed element, and judge the **p75** over 28 days, mobile and desktop apart.
 4. Compare with CrUX (History API or PageSpeed Insights). That p75 is what "passing" means.
 
 ## Read the attribution
@@ -57,6 +57,4 @@ Field vitals: p75, 28 days, <mobile | desktop>   source: <RUM, CrUX>
   → fix: <where it goes>
 ```
 
-## Do not
-- Cite a lab INP as the measurement, or claim pass or fail with no field p75.
-- Present per-route vitals as covering every browser.
+Never cite a lab INP as the measurement, or claim pass or fail with no field p75.

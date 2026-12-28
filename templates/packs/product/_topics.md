@@ -7,7 +7,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: agent
   triggers: { always: true }
   extracts_from: ai/project-goals.md + ai/users-and-personas.md + ai/business-model.md + _extracted-codebase.md § Modules (what exists today)
-  sections: [persona, stop_when, read_first, work, output]
+  sections: [stop_when, what_makes_the_brief_worth_reading, output]
   mirror_existing: true
   fallback: agents/product-strategist.md
   cite_evidence: strict
@@ -16,7 +16,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: agent
   triggers: { business_domain_detected: true }
   extracts_from: ai/users-and-personas.md (prior claims to test against) + ai/product/research/ if present
-  sections: [persona, stop_when, read_first, work, output]
+  sections: [stop_when, output]
   mirror_existing: true
   fallback: agents/user-research-synthesizer.md
 
@@ -24,7 +24,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: agent
   triggers: { always: true }
   extracts_from: ai/roadmap.md + ai/status.md (the candidate scope) + ai/project-goals.md (the rubric)
-  sections: [persona, stop_when, read_first, the_test, work, output]
+  sections: [stop_when, the_test, output]
   mirror_existing: true
   fallback: agents/scope-arbiter.md
 
@@ -32,7 +32,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: pattern
   triggers: { always: true }
   extracts_from: ai/project-goals.md + ai/users-and-personas.md + ai/competitive-context.md
-  sections: [hard_rule, does_it_name_a_feature, evidence, doing_nothing, two_numbers, mistakes]
+  sections: [hard_rule, does_it_name_a_feature, evidence, doing_nothing, two_numbers]
   mirror_existing: true
   fallback: ai-patterns/problem-framing.md
   cite_evidence: strict
@@ -41,7 +41,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: pattern
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Modules (existing surfaces + their states) + ai/conventions.md (how criteria are written here)
-  sections: [hard_rule, four_tests, what_to_write_instead, eight_cells, example, mistakes]
+  sections: [hard_rule, example]
   mirror_existing: true
   fallback: ai-patterns/acceptance-criteria.md
   cite_evidence: strict
@@ -50,7 +50,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: pattern
   triggers: { business_domain_detected: true }
   extracts_from: ai/users-and-personas.md + ai/product/research/ if present
-  sections: [hard_rule, list_it_before_you_look_for_themes, three_levels, a_whole_finding, mistakes]
+  sections: [hard_rule, method, example]
   mirror_existing: true
   fallback: ai-patterns/research-synthesis.md
 
@@ -58,7 +58,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: pattern
   triggers: { business_domain_detected: true }
   extracts_from: ai/business-model.md + ai/project-goals.md (the metric a sizing is denominated in)
-  sections: [hard_rule, the_sum, example, mistakes]
+  sections: [hard_rule, the_sum, example]
   mirror_existing: true
   fallback: ai-patterns/opportunity-sizing.md
 
@@ -66,7 +66,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: rule
   triggers: { always: true }
   extracts_from: ai/conventions.md + ai/business-domain.md + dynamic/feedback-learned.md
-  sections: [project_specific_first, must, must_not]
+  sections: [must, must_not]
   mirror_existing: true
   fallback: rules/product-principles.md
 
@@ -74,7 +74,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: command
   triggers: { always: true }
   extracts_from: ai/project-goals.md + ai/users-and-personas.md + ai/competitive-context.md
-  sections: [ask_once, read, write_the_brief, output]
+  sections: [ask_once, write_the_brief, output]
   dispatches: product-strategist
   fallback: commands/frame-problem.md
 
@@ -103,14 +103,14 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` is
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Observability (what can be measured today) + ai/project-goals.md
-  sections: [ask_and_read, write_five_things, save, readout_slug, output]
+  sections: [settle, write_five_things, save, readout_slug, output]
   fallback: commands/define-success.md
 
 - name: triage-support
   kind: command
   triggers: { always: true }
   extracts_from: ai/business-flows.md + ai/core/glossary.md (the product's own words for screens and settings) + _extracted-codebase.md § Modules (routes and screens)
-  sections: [read_the_message, find_the_feature, name_the_kind, draft_and_file, output]
+  sections: [find_the_feature, name_the_kind, draft_and_file, output]
   fallback: commands/triage-support.md
 
 - name: to-questionnaire

@@ -1,6 +1,6 @@
 ---
 name: chaos-test
-description: Inject failures (network, latency, crashes) against a running service to verify resilience. Run after adding an external dependency (cache, queue, third-party API), before promoting a service to a higher SLO tier, or before a high-traffic event. Requires a running service; this is not a static resilience review.
+description: "Breaks one dependency of a running service on purpose (network cut, latency, killed worker, cache or broker down) and measures before, during and after. For a new outside dependency or before a busy event. Not a code review (@resilience-reviewer)."
 kind: skill
 pack: distributed-systems
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -8,7 +8,7 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # chaos-test
 
-Break one dependency on purpose and measure what the service does. "Held" or "failed" comes from three sets of numbers taken in this run: before, during and after. Nothing else is a verdict.
+"Held" or "failed" comes from three sets of numbers taken in this run: before, during and after. Nothing else is a verdict.
 
 ## Where it may run (read first)
 
@@ -34,7 +34,7 @@ The default target is this machine: the service, its dependencies in containers,
 ## Steps, one experiment at a time
 
 1. **One hypothesis with numbers.** "Redis gone for 60 s: errors under 1%, p99 under twice the baseline, no error page."
-2. **Set up**, and point the service at the proxy port:
+2. **Set up**, and point the service at the proxy port (the project's own Testcontainers setup is as good; it has a Toxiproxy module):
    ```bash
    docker context show   # stop unless local
    docker network create chaos-net
@@ -42,27 +42,14 @@ The default target is this machine: the service, its dependencies in containers,
    docker run -d --name chaos-toxiproxy --network chaos-net -p 8474:8474 -p 26379:26379 ghcr.io/shopify/toxiproxy:2.12.0
    toxiproxy-cli create -l 0.0.0.0:26379 -u chaos-redis:6379 redis
    ```
-   The project's own Testcontainers setup is as good; it has a Toxiproxy module.
-3. **Baseline:** `k6 run --duration 5m --vus 50 load.js | tee baseline.txt`, or the project's load tool.
-4. **Break it, under the same load:**
-   ```bash
-   toxiproxy-cli toxic add -t timeout -a timeout=0 --downstream redis
-   sleep 60
-   toxiproxy-cli toxic remove -n timeout_downstream redis
-   ```
-   A process instead of a network: `pumba kill --signal SIGKILL <container>` on the local engine. On a cluster the user named: the line above, then `kubectl apply -f experiments/<name>.yaml`.
+3. **Baseline:** `k6 run --duration 5m --vus 50 load.js | tee baseline.txt`, or the project's load tool. Load that is not shaped like real traffic misleads.
+4. **Break it, under the same load:** `toxiproxy-cli toxic add -t timeout -a timeout=0 --downstream redis`, 60 s, `toxiproxy-cli toxic remove -n timeout_downstream redis`. A process instead of a network: `pumba kill --signal SIGKILL <container>` on the local engine. On a cluster the user named: the line above, then `kubectl apply -f experiments/<name>.yaml`.
 5. **Compare** error rate, p50, p95, p99, retries, queue depth, pool use and the effects themselves (orders made once, mails sent once). Then five minutes after recovery.
 6. **Find the line** that failed, as `path:line`.
 7. **Clean up, always:** `toxiproxy-cli list` shows no toxic; stop and remove the two containers and the network of step 2; on a named cluster `kubectl get networkchaos`, behind the line above, shows none. A tool stopped halfway leaves its rule behind.
 8. After the fix, run the same experiment again.
 
-## What to break
-
-- **Network:** 500 ms added to the database; 5% loss to an outside API; a full cut for 60 s.
-- **Dependency:** the cache, one replica, the broker; the connection pool used up.
-- **Process:** a worker killed between its effect and its ack (the redelivery must find the effect once: `V303`); a kill for memory; a deploy under load.
-
-A load that is not shaped like real traffic misleads. One pass is not proof for next month.
+Worth breaking beyond a cut: 500 ms added to the database; 5% loss to an outside API; the connection pool used up; a worker killed between its effect and its ack (the redelivery must find the effect once: `V303`); a deploy under load.
 
 ## Output
 

@@ -9,7 +9,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: lens
   triggers: { test_framework_detected: true }
   extracts_from: _extracted-codebase.md § Tests + § Modules + _extracted-idioms.md (base classes, to know what is mockable)
-  sections: [stop_when, before_writing, cases, shape, the_same_result_every_time, data, before_you_say_done, output]
+  sections: [stop_when, cases, the_same_result_every_time, before_you_say_done, output]
   fallback: lenses/test-craft.md
   cite_evidence: strict
 
@@ -17,14 +17,14 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: agent
   triggers: { test_framework_detected: true }
   extracts_from: _extracted-codebase.md § Tests + sample tests
-  sections: [contract, read, ask, strength, what_kills_a_finding, verdict, output, boundary]
+  sections: [contract, what_gets_missed, strength, verdict, output, boundary]
   fallback: agents/test-reviewer.md
 
 - name: tdd-orchestrator
   kind: agent
   triggers: { test_framework_detected: true }
   extracts_from: _extracted-codebase.md § Tests
-  sections: [contract, before_the_first_cycle, one_cycle, broken_order, helpers, output]
+  sections: [contract, one_cycle, output]
   fallback: agents/tdd-orchestrator.md
 
 - name: test-strategy
@@ -39,7 +39,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: pattern
   triggers: { test_framework_detected: true }
   extracts_from: _extracted-codebase.md § Tests (mock lib detected) + sample tests
-  sections: [overview, mock_vs_stub_vs_fake, project_mock_lib, when_to_use_each, examples, pitfalls]
+  sections: [which_double, project_mock_lib, rules]
   mirror_existing: true
   fallback: ai-patterns/test-doubles.md
 
@@ -47,7 +47,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: rule
   triggers: { test_framework_detected: true }
   extracts_from: _extracted-codebase.md § Tests + dynamic/feedback-learned.md
-  sections: [project_specific_first, must, must_not]
+  sections: [must, must_not]
   mirror_existing: true
   fallback: rules/testing-principles.md
 
@@ -55,7 +55,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: command
   triggers: { test_framework_detected: true }
   extracts_from: _extracted-codebase.md § Tests
-  sections: [read_before_writing, write, prove_each_file, report]
+  sections: [before_writing, write, prove_each_file, report]
   fallback: commands/add-test.md
 
 - name: flaky-test-hunt
@@ -77,7 +77,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: command
   triggers: { test_framework_detected: true }
   extracts_from: _extracted-codebase.md § Tests (runner + per-scope test commands)
-  sections: [scope, run, report, record]
+  sections: [scope, report, record]
   fallback: commands/run-tests.md
 
 - name: coverage-gap

@@ -15,36 +15,13 @@ kind: rule
 
 # Ledger and money movement
 
-> **Hard rule.** Money moves only as a posting whose debits and credits are equal per currency, written in one transaction, in integer minor units (`THR-MONEY`), under a unique idempotency key. A posted entry is never changed or deleted: it is reversed by a new posting.
+A ledger fault raises no error; the books just stop matching the bank.
 
-A ledger fault raises no error. The books just stop matching the bank.
+- **One posting service writes the ledger**: legs equal per currency, all legs and the cached balance in one transaction, integer minor units (`THR-MONEY`).
+- **The database refuses** unbalanced legs, a second posting for one cause, an edit of a posted row, with an error.
+- **The unique key comes from the cause** (event, order, leg). The same key, other amounts: an error.
+- **Lock, read, check, post in one transaction**, accounts in one fixed order. A balance read without the lock lets two debits pass.
+- Every account posted to is the session tenant's.
+- A reversal mirrors the original legs, never today's fees.
 
-## Must
-
-- **Post through one service.** Feature code never writes ledger tables: each extra writer skips a check.
-- **Commit all legs and the cached balance together.** A crash between two transactions invents or destroys money.
-- **Let the database refuse** what must not happen: unbalanced legs, a second posting for one cause, an edit of a posted row. Code checks miss imports, scripts and the next service.
-- **Unique `(tenant_id, idempotency_key)`, the key taken from the cause** (event id, order and leg), not generated at the call. "Look, then insert" loses to two retries at once. The same key with different amounts is an error, not a replay.
-- **Lock, read, check, post, in one transaction** for any account that may not go below its limit. A correct balance read without the lock still lets two debits pass.
-- **Lock accounts in one fixed order** when a posting touches several, or two transfers deadlock. Under `SERIALIZABLE`, retry the whole transaction on a serialization failure.
-- **Take the tenant from the session and check that every account in the posting belongs to it.** Account ids in a request are only claims.
-- **Exchange through a clearing account per currency**: each currency balances by itself. Record rate, source and time on the posting.
-- **State each account's normal side and its limit**: what may go negative, and how far.
-- **Compare on a schedule**: cached balance with its entries, and entries with the bank or provider. A difference is alerted and explained, then corrected by a documented posting.
-
-## Must not
-
-- Use float, or `toFixed` and `parseFloat`, in money arithmetic: the fractions never match the statement.
-- Decide a debit from a cache, a replica or an unlocked `SUM`.
-- Recompute a reversal from today's fees or rates: mirror the original legs.
-- Write the difference into the books to make a comparison pass: that hides its cause.
-- Delete entries when a user or tenant is deleted: keep the record, mask the person.
-- Swallow a forbidden edit silently in the database: raise an error, so the caller knows.
-
-## Should
-
-- Keep `effective_at` (business date) apart from `created_at`, and close past periods.
-- Store the outside reference and `reverses_posting_id` on each posting.
-- Alert on a balance under its limit and on any difference.
-
-Example: `ai/patterns/double-entry-ledger.md`. Check: `/audit-ledger`.
+How: `ai/patterns/double-entry-ledger.md`. Check: `/audit-ledger`.

@@ -1,5 +1,5 @@
 ---
-description: "Use when asked to audit, review or check what a repository will cost, or why a cloud, SMS or AI bill could run away: budgets, tags, paid calls, polling, storage, traffic. Read-only, with a verdict. Not for fixing (/cost-guardrails)."
+description: "Audits what a repository will cost, read-only, and why a cloud, SMS or AI bill could run away: budgets, tags, paid calls, polling, storage, traffic. Ends in a verdict. Not for fixing (/cost-guardrails) or idle servers (/cost-audit)."
 kind: command
 pack: finops
 allowed-tools: [Read, Write, Grep, Glob, Bash, Task, WebFetch, Skill]
@@ -11,11 +11,11 @@ Find spend that nobody bounded, nobody hears, nobody owns, or that runs whether 
 
 ## Read it all, once
 
-1. **Map.** List every file by group below, **each root, environment, service and language apart**: infrastructure code and its `plan.json`, workflows, manifests per overlay, alert rules, runbooks, scripts, decisions and docs (`ai/` included: where a platform is made by hand, the runbook is the infrastructure code), paid clients, schedules, consumers, stores, tables, env files. Note which environments are billed and always on, the production replica count of each workload, and what has a fixed price.
-2. **Read freely first.** About 60 files, or 30,000 words of source (`wc -w`), or fewer: read them all yourself, whole, no helpers, and write down everything that looks wrong, whether or not a question names it. More: run the scripts first (`RUN=<new folder outside the repository> bash <skills folder>/<name>/scripts/<name>.sh`), then split the **files**, never the questions, among at most 4 helpers that work the same way; you refute and merge.
-3. **Then put the questions** of the matching group to **each file in turn**: every root, every job, every overlay, every queue, every table, every client. Misses sit in the second service, the other language and the second environment. A file with one fault can hold a second.
+1. **Map** every file by group below, **each root, environment, service and language apart**; `ai/`, runbooks and decisions included: where a platform is made by hand, the runbook is the infrastructure code. Note which environments are billed and always on, the production replica count of each workload, and what has a fixed price.
+2. **Read freely first.** About 60 files, or 30,000 words (`wc -w`), or fewer: all of them yourself, whole, no helpers, noting everything that looks wrong, named by a question or not. More: the scripts first (`RUN=<new folder outside the repository> bash <skills folder>/<name>/scripts/<name>.sh`), then split the **files**, never the questions, among at most 4 helpers; you refute and merge.
+3. **Then the questions** of its group to **each file in turn**: every root, job, overlay, queue, table, client. Misses sit in the second service, the other language and the second environment. A file with one fault can hold a second.
 4. **Cross-check** (group J), then **try to refute each candidate**: is it deployed; who calls it and how often; what a default, a module, an overlay or an ADR already sets, and whether that reason is still true ([`precedents/finops.md`](../../../snippets/precedents/finops.md)). It survives with two places that prove it, a plan value or a test.
-5. Open a detector skill only when its class needs proof this page does not give, or a person asks for that one thing.
+5. A detector skill is opened only for proof this page does not give.
 
 ## The questions
 
@@ -41,14 +41,12 @@ Find spend that nobody bounded, nobody hears, nobody owns, or that runs whether 
 - PS-3: is each provider's spend limit written down with how to read it? A provider whose budgets live only in its console: does a runbook name the alert?
 
 **E. Every client of something billed per use** (`spend-path-scan`: models, SMS, mail, maps, carriers, rates, payments, queues)
-- Find them by SDK, by host **and** by configured URL.
-- **Give each client its own PS-1 and PS-2 answer, at the client's line**, models and lookups too.
+- Find them by SDK, by host **and** by configured URL. **Give each client its own PS-1 and PS-2 answer, at the client's line**, models and lookups too.
 - PS-1: list every route, job, consumer and retry that reaches it. Does **each** pass a total cap **before** the call? A limit per user, per tenant or per call is not a total. A cap read by one service and not by the other is a finding. Does the guard fail open?
-- PS-2: a counter of billed units, by provider and caller, counting billed failures too?
-- PS-3: is the provider's "limit reached" answer final, or retried?
+- PS-2: a counter of billed units, by provider and caller, counting billed failures too? PS-3: is the provider's "limit reached" answer final, or retried?
 
 **F. Every schedule, poller, consumer and loop** (`spend-path-scan`)
-- FQ-1: follow it to the call. Write `runs a day × replicas × calls a run`. Does it call when nothing changed? Once per fleet or once per replica? Is there a webhook?
+- FQ-1: follow it to the call. Write `runs a day × replicas × calls a run`. Does it call when nothing changed? Once per fleet or once per replica?
 - FQ-2: does each receive wait? The code's value beats the queue's. FQ-3: a loop, or its error branch, with no pause?
 
 **G. Everything that is written and stays** (`storage-growth-scan`)
@@ -66,24 +64,22 @@ Find spend that nobody bounded, nobody hears, nobody owns, or that runs whether 
 
 **J. Between files**
 - What an ADR, runbook, comment or README promises (capped, behind the CDN, deleted after 30 days, scaled down at night, budget in the main account) against the code.
-- A guard found once, looked for in every client, prefix, table, queue and overlay: the good one here, the missing one there.
-- Follow one month of traffic, one new customer and one idle night through the system: what grows, and what still bills?
+- A guard found once, looked for in every client, prefix, table, queue and overlay.
+- One month of traffic, one new customer and one idle night followed through the system: what grows, and what still bills?
 
 ## What it costs
 
-After refuting, `candidate-pricing` puts a size on each row: **measured** (a bill line or metric read now), **derived** (an exact multiplier in the files: `2,880 × 3 × 1`), or `UNKNOWN: needs <metric>`. If the multiplier is in the files, UNKNOWN is a mistake. A fixed-price store or node pool gives `contention (<what>, <size>)`, not money. A `$` comes only from a bill line or a provider page opened in this run (address, region, date, "list price"); never from memory, a runbook or an estimator. A saving is never larger than its line and never against list price.
+After refuting, `candidate-pricing` puts a size on each row: **measured** (a bill line or metric read now), **derived** (an exact multiplier in the files: `2,880 × 3 × 1`; then UNKNOWN is a mistake), `contention (<what>, <size>)` for a fixed-price store or node pool, or `UNKNOWN: needs <metric>`. A `$` comes only from a bill line or a provider page opened in this run (address, region, date, "list price"); never from memory, a runbook or an estimator. A saving is never larger than its line and never against list price.
 
 ## Severity
 
 BLOCKER: a public route to a paid service with no total cap, no provider cap and no user limit; a non-production environment that CI can grow without end; a change that breaks the declared unit cost. HIGH: no budget on a scope with an uncapped autoscaler or a public paid call; a paid call on every tick on every replica; short polling on a busy fleet. MEDIUM: other budgets, caps, anomaly rules, prefixes and tables with no end, media from the origin, a hot path across regions. LOW: tags, labels, counters, undated figures, small downloads. A console-only control is never more than Unconfirmed from files; its row opens on the provider or create line.
 
-## Owned by other packs
-
-NAT, zones, disk and instance class, log retention, autoscaler maximum (infrastructure `iac-cost-scan`); label cardinality, telemetry retention, debug logs (observability); cache headers, a paid call per row (performance); retries on a billed call (distributed-systems); one model call's cap, loops, usage (ai-engineering `llm-gateway-audit`); user limits (security `logic-race-scan`); warehouse SQL (data-engineering); connections that force a bigger tier (database). Report what you saw in one line, tagged with the owner, or `owner pack not installed`; price it, never re-grade it, never drop it.
+**Owned by other packs:** NAT, zones, instance class, log retention, autoscaler maximum (infrastructure); cardinality, telemetry retention (observability); cache headers, a paid call per row (performance); retries on a billed call (distributed-systems); one model call's cap and loops (ai-engineering); user limits (security); warehouse SQL (data-engineering); connections that force a bigger tier (database). One line each, tagged with the owner or `owner pack not installed`; price it, never re-grade it, never drop it.
 
 ## Answer
 
-**Every confirmed finding**, never the top ones or a count. One line each, opening with its own full `path:line`: the wrong line, or for something missing the line that should have it. Each stands alone: name the resource or call, the environment, how much and how often, and what is missing; never "same as above" or a shortened path. Two sites with different fixes are two lines. Then severity, class id, fix, proof (V570 to V589 in [`proof-oracles.md`](../../../snippets/proof-oracles.md) § FinOps).
+**Every confirmed finding**, never the top ones or a count. One line each, opening with its own full `path:line`: the wrong line, or the line that should have the missing thing. Each stands alone: severity, class id, the resource or call, the environment, how much and how often, what is missing, fix, proof; never "same as above". Two sites with different fixes are two lines. Proofs: V570 to V589 in [`proof-oracles.md`](../../../snippets/proof-oracles.md) § FinOps.
 
 ```
 jobs/translate_titles.rb:22 HIGH FQ-1: asks the paid translation API every minute on 3 replicas, 4,320 calls a day (derived), though titles change twice a week.
@@ -96,6 +92,6 @@ jobs/translate_titles.rb:22 HIGH FQ-1: asks the paid translation API every minut
 - **Classes:** one line each, `found N`, `looked, none`, `N/A (<why>)`, `NOT-RUN (<input>)` or `not run (<why>)`: BG-1 to BG-7 · TG-1 to TG-4 (`blocked` with no policy) · PS-1 to PS-3 · FQ-1 to FQ-3 · ST-1 to ST-4 · EG-1 to EG-4, EG flow · PX-1 · UE-1 to UE-4 · other packs' rows.
 - **Controls relied on:** each budget, cap, rule and quota: proved by plan, render, test or a recorded read-back; else `UNVERIFIED`.
 - **Verdict:** `BLOCK` with any BLOCKER; `REQUEST_CHANGES` with a HIGH or MEDIUM, an unconfirmed HIGH, or a class not run; `UNPRICED` when none of these but something fired and no row has a size; else `APPROVE`. End it with `priced <p> of <f> fired`.
-- **`## What to do next`** ([`review-action-plan.md`](../../../snippets/review-action-plan.md)): one numbered list, must, should, optional, each with its check, and the decision owed where a limit, a deletion or a retag is involved. Close with `/cost-guardrails --from-audit <report>`.
+- **`## What to do next`** ([`review-action-plan.md`](../../../snippets/review-action-plan.md)), with the decision owed where a limit, a deletion or a retag is involved. Close with `/cost-guardrails --from-audit <report>`.
 
 Write it to `ai/audits/<YYYY-MM-DD>-cost.md` (a diff: `-cost-<branch>.md`) and one line in `ai/dynamic/changelog.md`, and nothing else.

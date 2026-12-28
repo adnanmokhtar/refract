@@ -1,5 +1,4 @@
 # ORM aggregates
 
-- **Aggregates:** Prisma `groupBy` / `aggregate`, TypeORM `getRawMany` with `SUM`, Sequelize `fn('SUM')`, Django `annotate(Sum())` / `aggregate`, SQLAlchemy `func.sum`, Rails `.sum` / `.group`, Eloquent `->sum()`, EF `GroupBy().Sum()`
-- **Zone-aware bucket (safe):** Django `TruncDate('created_at', tzinfo=tz)`; Rails `group_by_day(…, time_zone:)`
-- **Fan-out guard (safe):** `Subquery`/`OuterRef` per parent; `distinct=True` on `Count`
+- Safe zones: Django `TruncDate('created_at', tzinfo=tz)`; Rails `group_by_day(…, time_zone:)`.
+- Django: two `annotate(Sum())` over two relations multiply each other. `distinct=True` mends `Count` only; use a `Subquery` per parent.

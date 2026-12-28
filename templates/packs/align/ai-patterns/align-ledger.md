@@ -9,7 +9,7 @@ pack: align
 
 > **Hard rule:** every finding has exactly one row in `ai/align/ledger.md`, and its update is in the same commit as the fix. **The row must open with `- id: A<digits>`**; a blank line ends it. `~/.claude/scripts/validate-align-artifacts.sh` skips any other shape, and a clean run over rows it cannot read is worthless: zero readable rows is a halt.
 
-Use it for a sweep of more than about ten findings, more than a day, or more than one person. `/align-recheck` keeps its state in commit messages instead.
+For a sweep of more than about ten findings, a day, or one person. `/align-recheck` keeps its state in commit messages instead.
 
 > **Project-specific block** (filled by setup)
 >
@@ -91,7 +91,7 @@ A phase resumed after its oracle changed (`/align-phase <N> --start-from`) also 
 | `pending-review` | `impact_analysis_path` |
 | `verified` | `reviewer_approval` on heavy rows; search clean and CI green at `commit` |
 | `halted` | where it goes, in `notes`; `ai/align/halts/<id>.md` |
-| `parked` | `parked_at`, `parked_reason`, `parked_blocker`, `parked_unpark_after`, `prior_status`, `prior_phase` |
+| `parked` | `parked_at`, `parked_reason`, `parked_blocker`, `parked_unpark_after`, `prior_status`, `prior_phase` (without the last two it can never come back) |
 | `routed` | `routed: <command> <audit id>`, `owner` |
 | `pending-approval` | `proof_class: VC`, the images' path in `notes` |
 | `pending-ratification` | `oracle_tier: T2g`, the question in `notes` |
@@ -99,11 +99,9 @@ A phase resumed after its oracle changed (`/align-phase <N> --start-from`) also 
 | `archived-pre-existing` | the search line (`matched N files · 0 hits`) |
 | `archived-deprecated` | `adr: ADR-NNN` |
 
-A parked row without `prior_status` and `prior_phase` can never come back.
-
 ## Legacy class names
 
-Older rows carry only `class:`; `align-detect` § The legacy class map translates them. An open row with an owner class (`silent-catch`, `unhandled-io`, `dead-code`, `duplicated-logic`, `over-abstraction`, `solid-violation`, `clean-code`, `performance`, `security`) becomes `routed`; it is never closed here.
+Rows with only `class:` are translated by `align-detect` § The legacy class map. An open row with an owner class there becomes `routed`; it is never closed here.
 
 ## Who writes
 
@@ -111,4 +109,4 @@ Older rows carry only `class:`; `align-detect` § The legacy class map translate
 
 ## Drift detection
 
-The ledger can be wrong. Halt on: `fixed` with no commit carrying its id; a commit whose id has no row; several commits on one id; `routed` set while `status` is open; an `approval:` filled in the fix commit.
+Halt on: `fixed` with no commit carrying its id; a commit whose id has no row; several commits on one id; `routed` set while `status` is open; an `approval:` filled in the fix commit.

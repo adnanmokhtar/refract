@@ -4,7 +4,6 @@ One goroutine per request, so blocking I/O holds only its own goroutine: §4 is 
 
 | § | Search for | Good shape |
 |---|---|---|
-| 1 | calls in series that share nothing | `errgroup` |
 | 2 | `for … { go ` | `errgroup.SetLimit(n)`, a semaphore channel |
 | 6 | `io.ReadAll(r.Body)` | `http.MaxBytesReader`, `io.LimitReader`, streaming |
 | 7 | `&http.Client{` or a new `Transport` in a function | one package client |

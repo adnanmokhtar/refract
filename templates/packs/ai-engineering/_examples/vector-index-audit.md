@@ -1,49 +1,34 @@
 ---
 name: vector-index-audit
-kind: example
+description: "Checks a vector index or embeddings (pgvector, Pinecone, Qdrant and others): no index at size, metric or embedding model that does not match, a narrow filter, deleted documents still found. Not for measuring recall (retrieval-eval)."
+kind: skill
 pack: ai-engineering
-description: "ANN index vs a stated target: exact scan at scale, default params, metric/dim mismatch, filtered recall, stale vectors."
+allowed-tools: [Read, Grep, Glob, Bash]
 ---
+<!-- generated-from: templates/packs/ai-engineering/skills/vector-index-audit/SKILL.md
+     Do not hand-edit: edit the source, then validate-pack-consistency.sh --recopy-apply. -->
 
-# Skill: vector-index-audit
+# vector-index-audit
 
-## Premise
+Find a vector index that is slow, returns the wrong neighbours, or still returns what was deleted. Read-only.
 
-Every ANN index trades recall for latency and memory, and a wrong neighbour never errors. This skill reads the index as configured (word-bounded store lanes: pgvector `vector(N)` / `USING hnsw` / `vector_*_ops` / `<=>`, Pinecone, Qdrant, Weaviate, Chroma, Milvus, OpenSearch kNN, FAISS, LangChain / LlamaIndex stores) and reports the gap between what was declared and what was built. "Tuned to a recall target" needs both a written target and a measurement; otherwise `UNSTATED` / `UNMEASURED`. It never invents a recall: `retrieval-eval` measures.
+**About 40 files or fewer, or no shell:** read every file whole, migrations and setup scripts included, and mark each class `checked (manual)`. Larger: `bash <this skill's folder>/scripts/vector-index-audit.sh <root>`; its `== §` groups are places to read, `NOT-RUN` was not searched. Where each store keeps its settings: [`references/stores.md`](references/stores.md).
 
-## Boundaries
+First one line per index, **for every table that holds a vector**: store, where it is defined, vectors (counted, or `NOT READ`), dimension, metric, index settings, search breadth, filter, embedding model at write and at query, target. The faults show as empty or unequal cells.
 
-- Boundary: tenant / ACL scope, filter value source, provenance, semantic cache (RG-1…5) → security `llm-trust-scan` §6 and `@tenant-isolation-reviewer` when installed; counted, never graded. Measuring recall → `retrieval-eval`; pgvector build locks and migrations → the database pack.
+## Classes
 
-## Inventory first — the index as configured
+- **§1 No index at size** (medium). Exact search is right on a small corpus: state the count. → `add-ann-index`
+- **§2 Nobody chose the settings** (low; medium when a user waits on it): default settings **and** no written target **and** no measurement. A default alone is not a fault; never write "too low" without a measured number. → `tune-ann-params`
+- **§3 The two sides do not match** (medium). Put the index definition, the write and the query side by side: metric (a cosine index does not even serve `<->`), normalising, dimension, query prefix, and **the embedding model id in code, env and deploy files**. A changed model with old vectors left in place mixes two spaces with no error. Safe: the model id stored beside each vector and read by both sides. → `fix-distance-metric`: build the new index beside the old, then switch.
+- **§4 Narrow filter, wide index** (medium; high on a tenant or permission filter): breadth set for the whole corpus, recall never measured with the filter. Safe: a partition or namespace per tenant; filter-aware or iterative search. → `fix-filtered-recall`
+- **§5 Deleted but still found** (high on a revoked right or an erasure; else medium). List every way a source changes: delete, soft delete, edit, unshare, plan end, tenant removal, bulk job, cascade. Does each remove or replace its vectors? An edit that adds new pieces and leaves the old is the same fault. Safe: a cascading foreign key in the same database; a filter at query time on the live row. → `add-index-refresh`
+- **§R Not graded here.** Who may see what, and where the filter's value comes from: `llm-trust-scan` §6. List each vector query with its filter.
 
-Store · family · params · dimension · metric · normalisation · embedding model · corpus size · filter mode · refresh path · declared target (or UNSTATED) · last measured recall (or UNMEASURED). Every unknown is a value, `NOT READ` with how, or `N/A`.
+## Proof
 
-## Scans for
+V539 in [`proof-oracles.md`](../../../../snippets/proof-oracles.md) § AI engineering. §1: plan and time at the real count. §2, §4: `retrieval-eval`'s recall, filter on and off. §3: neighbours on the labelled set before and after. §5: delete a seeded document, search for its exact text: absent. What clears a hit: [`precedents/ai-engineering.md`](../../../../snippets/precedents/ai-engineering.md).
 
-| § | Class | Default | Oracle |
-|---|---|---|---|
-| 1 | IX-1 exact scan above the measured crossover (`add-ann-index`) | medium | V539 |
-| 2 | IX-2 defaulted params, no target, no measurement (`tune-ann-params`) | low | V539 |
-| 3 | RG-8 metric / normalisation / dimension / model mismatch (`fix-distance-metric`) | medium | V539 |
-| 4 | RG-6 selective filter with unfiltered breadth (`fix-filtered-recall`) | medium | V539 |
-| 5 | RG-7 source delete with no vector delete (`add-index-refresh`) | high on revocation | V539 |
-| R | RG-1…5 | routed | owner's |
+## Report
 
-## Output
-
-```
-vector-index-audit — lanes: pgvector (migrations)
-Index: pgvector · HNSW · defaults · 1536 · vector_l2_ops · target UNSTATED · recall UNMEASURED
-1. services/docs/delete.py:41  [report-with-fix]  high  §5 source delete leaves the vectors; served after revocation. Verb: add-index-refresh
-Class coverage: §1–§5 checked | N/A (no vector store) | blocked (<reason>)
-```
-
-## When to run
-
-On any diff touching an index definition, a vector migration, provisioning, the embedding model, the ingest path, or a delete / revoke path of indexed documents; on every whole-repo `/ai-audit`; as the corpus crosses an order of magnitude.
-
-## Halt conditions
-
-- A recall number not read from a real `retrieval-eval` run, a PASS on an undeclared target, or a blank inventory row → forbidden.
-- Console-only config → `not run`, never inferred from library defaults. Tenancy is routed. High rows pass `refute-before-report.md` first. Never "no findings" without the coverage block.
+The index lines first. Then one line per finding, opening with its full `path:line`: class, what comes back wrong or slow, the fix, the proof; `[report-with-fix]` when the proof ran, `[report-flagged]` when one link is open, such as an unread vector count. Then a line for **every** class: `checked (k hits → m findings)`, `checked (manual)`, `N/A (<why>)` or `blocked (<why>)`. A high row needs a second reader ([`refute-before-report.md`](../../../../snippets/refute-before-report.md)), or is marked `self-verified`.

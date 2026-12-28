@@ -1,5 +1,5 @@
-# TypeScript: NestJS with MikroORM / Prisma / TypeORM / Drizzle / Sequelize / Knex; raw SQL in template strings
+# TypeScript
 
-- **Money type and default rounding:** integer minor units in `number`/`bigint`; decimal.js / big.js half-up; dinero.js 2 (integer + scale, `allocate`); `numeric` read as a string by node-postgres, MikroORM `decimal`, TypeORM and Sequelize (correct: the conversion site is code-quality's)
-- **Proration / anchor primitive (safe):** date-fns `addMonths`, Luxon `plus({ months })`, Day.js `add(1,'month')` clamp the day
-- **Snapshot shape (safe):** `unit_price`, `currency`, `tax_rate`, `discount_alloc` columns on the order line entity
+- decimal.js and big.js round half up; dinero.js 2 keeps integer + scale and splits with `allocate`. One `Decimal.set({ rounding })` changes the whole process.
+- `numeric` arrives as a string from node-postgres, MikroORM, TypeORM and Sequelize: right, not a fault.
+- date-fns `addMonths`, Luxon `plus({ months })` and Day.js `add(1, 'month')` clamp the day; `Date.setMonth` overflows (31 Jan → 3 Mar).

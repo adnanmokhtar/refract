@@ -24,18 +24,14 @@ applies-to: mobile-track, every-code-writing-task-in-mobile
 
 - What the user typed survives the process being killed: saved state or a stored draft, not a store or a ViewModel.
 - "Saved" is shown after the write is on disk. A write that may be sent twice carries one key.
-- Ask for a permission on the action that needs it, say why, check at every use, and work without it.
+- Ask for a permission on the action that needs it, check at every use, and work without it.
 - Background work goes to the platform's scheduler; nobody promises how long it runs. A foreground service declares its type.
 - Values from links, push and storage are checked before use.
-- The push token is removed at logout, with every cache and queue of that person.
+- Logout removes the push token and every cache and queue of that person.
 - Every control has a name and a role; targets are 44 pt on iOS, 48 dp on Android; text can grow.
 - Crash symbols are uploaded with each release. Privacy declarations match the code.
 - Budgets (start, frames, memory, size) are written before measuring, on a named low-end device.
 
-## Must not
-
-- Put a server address, a key or a secret in the code.
-- Block the main thread with file, database or parsing work.
-- Call it proved on a simulator with the app open, or on the best phone.
+**Must not:** a server address, a key or a secret in the code; file, database or parsing work on the main thread; "proved" on a simulator with the app open.
 
 More: `ai/patterns/`, `.claude/references/<framework>.md`, `render-discipline.md`. Store dates: `store-compliance-scan`.

@@ -1,5 +1,5 @@
 ---
-description: "Use when someone wants a design to look at before any code and does not know which command that is: asks one question (inside our design system, or free of it), runs the test that tells a page fault from a look fault, and starts the right command so that a drawing is approved before anything is built. Writes nothing itself. Not when you already know the command, nor for a general request (/do)."
+description: "Starts the right design command when someone wants to see and approve a design before any code and does not know which one: one question, one test, one route. Writes nothing itself. Not when you already know the command."
 kind: command
 pack: ui-ux
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -27,12 +27,12 @@ This is a permission, and only the product's owner holds it. Never infer it: a "
 
 | Source | Situation | Go to |
 |---|---|---|
-| either | the ask is to **impress**: premium, award-level, "wow", in any language | `/art-direct <scope> --studio` (with `--reimagine` when `independent`). This wins over the test: the other routes give a clean page, which is not what was asked |
+| either | the ask is to **impress**: premium, award-level, "wow", in any language | `/art-direct <scope> --studio` (with `--reimagine` when `independent`). This wins over the test |
 | `system` | exists; the test says composition | `/redesign <scope> --canvas` |
 | `system` | exists; the test says language | `/art-direct <scope> --canvas` |
 | `system` | does not exist yet | `design-canvas` with `$SOURCE=system`, then `/add-feature`, naming the canvas as its reference |
 | `independent` | a URL or picture was given | `/clone-design <ref>` (`/art-direct` ignores a URL) |
-| `independent` | "show me what is out there" | [`design-system-catalog.md`](../references/design-system-catalog.md): shortlist three or four, `design-canvas` draws **the same screen** in each, the chosen one through `/clone-design`. Nobody can choose from adjectives |
+| `independent` | "show me what is out there" | [`design-system-catalog.md`](../references/design-system-catalog.md): shortlist three or four, `design-canvas` draws **the same screen** in each, the chosen one through `/clone-design` |
 | `independent` | nothing to start from | `/art-direct <scope> --reimagine --canvas` |
 
 Several surfaces: route once per feature, one canvas each. Then step aside: the command you start owns its own gates and questions.

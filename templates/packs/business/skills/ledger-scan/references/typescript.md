@@ -1,5 +1,4 @@
-# TypeScript: MikroORM / Prisma / TypeORM / Drizzle / Sequelize / Knex, raw SQL in template strings
+# TypeScript: writes that slip past a guard in the code
 
-- **Immutability / balance controls (safe):** a deferred constraint trigger, a `BEFORE UPDATE OR DELETE` trigger, a role grant in a migration; an aggregate that asserts balance before persist
-- **Mutation shapes (§2 candidates):** MikroORM `nativeUpdate`/`nativeDelete`/`em.remove`; Prisma `ledgerEntry.update/delete(Many)`; TypeORM `repo.update/remove`; Drizzle `db.update(entries)`; `@UpdateDateColumn`, `paranoid: true`
-- **Idempotent posting (§3):** a unique index in a migration; `ON CONFLICT DO NOTHING`; Prisma `upsert` on the source key
+- MikroORM `nativeUpdate` / `nativeDelete`, TypeORM `repo.update` / `repo.delete`, Prisma, Drizzle and Knex statements run no entity hook, so a guard in the entity never sees them. `@UpdateDateColumn` or `paranoid: true` on an entry says it was meant to change.
+- `schema.prisma` cannot express a CHECK or a trigger: look in the migration SQL before saying there is none.

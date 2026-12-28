@@ -1,5 +1,5 @@
 ---
-description: "After /migration-phase <N> --audit-only: put every place V2 departs from V1 to the user once, and draft an ADR only for those they choose to keep, so the ports can then run unattended."
+description: "After /migration-phase <N> --audit-only: put every place V2 departs from V1 to the user once, and draft an ADR only for those they choose to keep, so the ports can run unattended."
 kind: command
 pack: migration
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
@@ -7,7 +7,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 
 # /draft-phase-adrs <N> [--exclude-features=<ids>] [--include-cross-cutting]
 
-The normal answer to "V2 differs from V1" is to change V2, with no ADR. An ADR records a break the user chose, in their own words (`user_decision_quote:`). Batching changes when they decide, not whether.
+The normal answer to "V2 differs from V1" is to change V2, with no ADR. An ADR records a break the user chose, in their own words (`user_decision_quote:`).
 
 Needs `ai/migration/audits/phase-<N>.md` and the audits of phase N. Writes only in `ai/decisions/`; rows, contracts and code change later, in the ports.
 
@@ -51,6 +51,6 @@ Contract § Known V1 bugs · parity tests (what changes) · V2 files · translat
 <features with no ADR, and why>
 ```
 
-Check: every P0 of the phase has an answer, an ADR or a line for another repo; every ADR is in the index and says `proposed`.
+Every P0 of the phase ends with an answer, an ADR or a line for another repo.
 
-Output: each ADR with its link and one line on what it decides. Next: the user reads them and sets `Status: accepted`, then `/migration-phase <N> --chain`. The same decision in two phases in a row is worth a project rule.
+Output: each ADR with its link and one line on what it decides. Next: the user reads them and sets `Status: accepted`, then `/migration-phase <N> --chain`.

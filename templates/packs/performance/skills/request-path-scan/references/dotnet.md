@@ -4,7 +4,6 @@ Thread pool with async. A sync wait holds a pool thread, and the pool grows slow
 
 | § | Search for | Good shape |
 |---|---|---|
-| 1 | awaits in series that share nothing | `Task.WhenAll` |
 | 2 | `Task.WhenAll(x.Select(` | `Parallel.ForEachAsync` with `MaxDegreeOfParallelism`, `SemaphoreSlim` |
 | 4 | `.Result`, `.Wait()`, `GetAwaiter().GetResult()`, `Thread.Sleep(`, sync `.ToList()` in an async handler | `await` all the way |
 | 7 | `new HttpClient(` per call: critical, it runs out of sockets | `IHttpClientFactory` |

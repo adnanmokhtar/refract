@@ -2,7 +2,7 @@
 name: design-score
 kind: skill
 pack: ui-ux
-description: "Use when asked to score or grade how one screen looks. Grades the screenshot, lens by lens and component by component, and answers at-bar or below-bar; refuses a score made from metrics alone. It measures craft and hygiene; \"is it impressive?\" is /art-direct --studio."
+description: "Grades how one screen looks from its screenshot, lens by lens and component by component: at-bar or below-bar. Refuses a score made from metrics alone. It measures craft; whether it impresses is /art-direct --studio."
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 ---
 
@@ -10,7 +10,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 
 One picture in, one scorecard out. The easy way to cheat is to build the score from contrast, token and axe numbers and never open the image: a page can pass all of them and still look poor.
 
-**At-bar is not beautiful.** It means done right: hierarchy, spacing, states, contrast. Report a total as `hygiene NN/26`, never as quality, and never use it to rank directions. Every scorecard carries `impression: not-measured`; that question goes to the critic loop in [`studio-process.md § Step 5`](../../references/studio-process.md).
+**At-bar is not beautiful.** It means done right. Report a total as `hygiene NN/26`, never as quality, and never use it to rank directions. Every scorecard carries `impression: not-measured`; that question goes to the critic loop in [`studio-process.md § Step 5`](../../references/studio-process.md).
 
 ## Inputs
 
@@ -29,13 +29,12 @@ One picture in, one scorecard out. The easy way to cheat is to build the score f
 
 1. **Open the picture.** A login page, blank shell or unfinished skeleton is `BLOCKED`.
 2. **Read the words first:** raw translation keys, untranslated text, `undefined`, `NaN`, a date in the wrong locale, a placeholder. Grade the **empty** state on purpose: a screen that is right with data and broken without it is broken for every new account.
-3. Write the screen's **job**, its **primary action**, and where the eye goes first, second, third. A path that does not fit the job is the headline finding.
+3. The screen's **job**, its **primary action**, and where the eye goes first, second, third. A path that does not fit the job is the headline finding.
 4. **Grade every lens** `✓`, `Δ` or `✗`, each citing something visible. Motion, focus order, keyboard and speed are `NOT RUN` on a still picture.
 5. **Grade every component** `at-bar` or `below-bar`: the filter bar first and hardest, then charts.
-6. With `$REFERENCE`, say which approved surface it resembles; without, `NOT RUN`.
-7. Check the result against `$DIRECTION`. Do not mark a screen down for doing what the direction asked.
-8. **At-bar:** no targeted `✗`, at most two `Δ`, no component `below-bar`.
-9. Write `ai/ui-audit/scores/<route>/<view>.md` (`index.md` for the default view) beside the picture. No file, no verdict.
+6. Say which approved surface in `$REFERENCE` it resembles. Do not mark a screen down for doing what `$DIRECTION` asked.
+7. **At-bar:** no targeted `✗`, at most two `Δ`, no component `below-bar`.
+8. Write `ai/ui-audit/scores/<route>/<view>.md` (`index.md` for the default view) beside the picture. No file, no verdict.
 
 **Before returning, ask of each verdict: could I have written this from `$METRICS` without the picture?** If yes for all, return `RESCORE-REQUIRED`. A valid card has at least one verdict only the picture could give.
 
@@ -56,4 +55,4 @@ impression: not-measured   # hygiene score only
 render: <path to the screenshot>
 ```
 
-Used by `/ui-audit` (Phase 1.5) and by `/redesign` before and after. What to change is `ui-designer`'s; usability and WCAG are `ux-reviewer`'s.
+What to change is `ui-designer`'s; usability and WCAG are `ux-reviewer`'s.

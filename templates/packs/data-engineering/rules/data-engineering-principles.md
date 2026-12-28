@@ -23,11 +23,9 @@ applies-to: data-engineering-track, every-code-writing-task-in-data-engineering
 
 - **Run twice, same result.** A load merges on its grain or replaces its own partition, reads by the source's time with a lookback, and carries deletes.
 - **The run's own window**, never the clock.
-- **Tests that can fail** at `error`: key unique and not NULL, links, values each `CASE` handles, minimum rows, freshness. CI runs them.
-- **Agreement:** money and counts are compared with the source, and a mismatch fails or rebuilds.
-- **References** through the framework; only staging reads raw sources.
-- **Measures** say how they add up; ratios keep both parts; money is exact with its currency.
-- **Times** know their zone; ranges are `>= start and < end`; days are cut in the zone the reader uses.
+- **Tests that can fail**, at `error`, run by CI; minimum rows and freshness among them.
+- **Agreement:** money and counts are compared with the source; a mismatch fails or rebuilds.
+- Ratios keep both parts; money is exact with its currency; ranges are `>= start and < end`; days are cut in the reader's zone.
 - **Exports** read one moment and are published whole.
 - **Copies of personal data** are named in the erasure job.
 - **Readers move first**, then a column goes.
@@ -39,5 +37,3 @@ applies-to: data-engineering-track, every-code-writing-task-in-data-engineering
 - Quiet a bad table with `distinct`, a `warn`, a `where:` or a fix in the dashboard.
 - Run a backfill, or an unbounded query, on production without a person's word.
 - Print values from a table whose personal data is not classified, or copy production to a lower environment unmasked.
-
-Checked by `/audit-data-quality`; closed by `/data-fix`; history through `/backfill-plan`.

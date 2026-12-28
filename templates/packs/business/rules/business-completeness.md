@@ -11,20 +11,12 @@ severity: must
 
 ## Must
 
-- Every Create has Read, Update and Delete, or a written exemption; after a create, its read shows it. Subscribe has an unsubscribe within 2 taps.
-- Every Send has a Resend, with nothing typed twice.
-- Every async operation shows its status: processing, sent, failed, cancelled.
-- Every error offers a way on, in plain words; every empty state offers an action.
+- What a person starts, they can finish, undo and leave: every create, subscribe, connect or share has its way back on their own screen (unsubscribe within 2 taps), or a written exemption; every send has a resend; every async operation shows its status.
+- Every error and empty state offers the next step; success and failure never read the same. The unhappy paths are tested: declined, no network, no permission, rate limited, partly done.
 - A flow across people ends: each step tells the next person.
-- A status is a guarded graph: every state reachable, an end exists, each transition checks the current state first.
-- Every invariant names the layer that enforces it (database constraint, model, service), never the caller. No layer on money, stock or balance: a BLOCKER.
+- Every status move checks the current state first; every state can be reached and left, or is final.
+- Every limit names the layer that enforces it (database, model, service), never the caller. No layer on money, stock or a balance: a BLOCKER.
 - Money is an integer minor unit or a decimal, never a float, and carries its currency.
-- Funnel events at every step. Audit log on role change, export and account deletion. A denied path per role.
+- Funnel events at every step; an audit log on role change, export and account deletion.
 
-## Must not
-
-- Ship with the unhappy path untested: declined, network down, no permission, rate limited, partly done.
-- Ship an irreversible action with no cancel or undo, or a frightening exit.
-- Show success and failure with the same message.
-
-Status, money or an invariant changed: cite its detector's result, never a bare "clean". Which one: `.claude/templates/snippets/business-completeness-full.md`.
+Status, money or a limit changed: cite its detector's result, never a bare "clean". Which one: `.claude/templates/snippets/business-completeness-full.md`.

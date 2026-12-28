@@ -1,5 +1,4 @@
-# PHP: Laravel Eloquent + brick/money or moneyphp
+# PHP
 
-- **Money type and default rounding:** `decimal:2` cast reads a string; brick/money needs an explicit `RoundingMode`
-- **Proration / anchor primitive (safe):** Carbon `addMonthNoOverflow` clamps; `addMonth` overflows (Jan 31 → Mar 3)
-- **Snapshot shape (safe):** casts on `order_items`
+- A `decimal:2` cast is read as a string. brick/money demands an explicit `RoundingMode`.
+- Carbon `addMonth` overflows (31 Jan → 3 Mar); `addMonthNoOverflow` clamps.

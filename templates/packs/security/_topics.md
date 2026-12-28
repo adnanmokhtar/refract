@@ -9,21 +9,21 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § "Cross-cutting concerns" + § Auth + § "Anti-patterns" + ai/failures/_index.md if exists
-  sections: [method, contract, halt_conditions, what_to_judge, the_production_bar, output, lenses]
+  sections: [contract, what_counts, output, lenses]
   fallback: agents/security-auditor.md
 
 - name: api-security-reviewer
   kind: agent
   triggers: { api_surface_detected: true }
   extracts_from: _extracted-codebase.md § "API surface" (endpoints + OpenAPI/GraphQL + object-ownership + role gates)
-  sections: [contract, halt_conditions, before_you_start, checklist_owasp_api_security_top_10_2023, what_refutes_a_finding, output]
+  sections: [contract, where_to_look, output]
   fallback: agents/api-security-reviewer.md
 
 - name: llm-security-reviewer
   kind: agent
   triggers: { llm_usage_detected: true }
   extracts_from: _extracted-codebase.md § "AI/LLM integration" (prompt assembly + tool/function calling + RAG + output sinks + agent loops)
-  sections: [contract, judge_mode_over_llm_trust_scan_and, halt_conditions, before_you_start, checklist_owasp_top_10_for_llm_applications, what_refutes_a_finding, output]
+  sections: [contract, judge_mode_over_llm_trust_scan_and_mcp_server_scan_rows, limits, output]
   fallback: agents/llm-security-reviewer.md
   cite_evidence: strict
 
@@ -31,21 +31,21 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: agent
   triggers: { auth_scheme_detected: true }
   extracts_from: _extracted-codebase.md § Auth + sample guards/middleware
-  sections: [contract, halt_conditions, before_you_start, authn_checklist, authz_checklist, attack_surface, what_refutes_a_finding, output]
+  sections: [contract, what_gets_missed, output]
   fallback: agents/auth-reviewer.md
 
 - name: tenant-isolation-reviewer
   kind: agent
   triggers: { signal_confirmed: multi-tenant }
   extracts_from: _extracted-codebase.md § "Cross-cutting concerns" § multi-tenant + _extracted-idioms.md (repo base — auto-tenant-filter)
-  sections: [contract, halt_conditions, before_you_start, probe_kit, what_is_easy_to_miss, grading_the_below_app_layer, output]
+  sections: [contract, where_it_leaks, grading_the_below_app_layer, output]
   fallback: agents/tenant-isolation-reviewer.md
 
 - name: data-privacy-reviewer
   kind: agent
   triggers: { signal_confirmed_any: [compliance, pii, payment] }
   extracts_from: _extracted-codebase.md § "Data model" (PII/PHI fields + classification tags) + § "Cross-cutting concerns" § compliance + collection/log/analytics/third-party-SDK sinks + configured jurisdiction(s)
-  sections: [contract, halt_conditions, before_you_start, checklist, the_duty_to_cite, what_refutes_a_finding, output]
+  sections: [contract, what_gets_missed, limits, output]
   fallback: agents/data-privacy-reviewer.md
   cite_evidence: strict
 
@@ -53,7 +53,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: pattern
   triggers: { auth_scheme_detected: true }
   extracts_from: _extracted-codebase.md § Auth + sample login/refresh handlers
-  sections: [login_and_refresh, password_reset, password_hashing, mfa_and_passkeys, csrf, forbidden]
+  sections: [login_and_refresh, password_hashing, csrf]
   mirror_existing: true
   fallback: ai-patterns/auth-flow.md
 
@@ -61,14 +61,14 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: pattern
   triggers: { signal_confirmed_any: [multi-tenant, payment, compliance] }
   extracts_from: _extracted-codebase.md § Auth + § "Cross-cutting concerns"
-  sections: [boundaries, example, order_of_work, forbidden]
+  sections: [boundaries, order_of_work]
   fallback: ai-patterns/zero-trust.md
 
 - name: tenant-isolation
   kind: pattern
   triggers: { signal_confirmed: multi-tenant }
   extracts_from: _extracted-codebase.md § "Cross-cutting concerns" § multi-tenant + tenant resolution + query scoping
-  sections: [invariant, isolation_layers, review_methodology, detectors]
+  sections: [layers_each_checked_on_its_own, the_below_app_layer, proof]
   mirror_existing: true
   fallback: ai-patterns/tenant-isolation.md
 
@@ -84,18 +84,18 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   kind: command
   triggers: { always: true }
   extracts_from: _extracted-codebase.md (full)
-  sections: [understand, organize, retrieve, generate, update, validate]
+  sections: [scope, reading, the_questions, findings_and_verdict, output_format, what_to_do_next]
   fallback: commands/security-audit.md
 
 - name: secret-scan
   kind: command
   triggers: { always: true }
-  fallback: commands/secret-scan.md   # the remediation session; its detection primitive is the secret-scan-method skill below
+  fallback: commands/secret-scan.md
 
 - name: secret-scan-method
   kind: skill
   triggers: { always: true }
-  fallback: skills/secret-scan-method/SKILL.md   # renamed from secret-scan 2026-10-18: a skill and a command sharing a name resolve to the skill (Claude Code skills docs), which hid the /secret-scan session
+  fallback: skills/secret-scan-method/SKILL.md   # not named secret-scan: a skill hides a command of the same name
 
 - name: ssrf-scan
   kind: skill
@@ -111,18 +111,18 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: threat-model
   kind: command
   triggers: { always: true }
-  fallback: commands/threat-model.md   # the session; its primitive is the threat-model-method skill below
+  fallback: commands/threat-model.md
 
 - name: threat-model-method
   kind: skill
   triggers: { always: true }
-  fallback: skills/threat-model-method/SKILL.md   # renamed from threat-model 2026-10-18: a skill and a command sharing a name resolve to the skill (Claude Code skills docs), which hid the /threat-model session
+  fallback: skills/threat-model-method/SKILL.md   # not named threat-model: a skill hides a command of the same name
 
 - name: dependency-vuln-check
   kind: command
   triggers: { always: true }
-  sections: [phase_1_understand, phase_2_organize, phase_3_retrieve, phase_4_generate, phase_6_validate, output_format, what_to_do_next]
-  fallback: commands/dependency-vuln-check.md   # the source IS the fallback (per phase-4.2-apply.md step 2): the prior `stub-from-sections` had no `sections:` list, so a no-signal project received an empty skeleton instead of a command
+  sections: [output_format, what_to_do_next]
+  fallback: commands/dependency-vuln-check.md
 
 - name: injection-scan
   kind: skill
@@ -182,7 +182,7 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 - name: security-fix
   kind: command
   triggers: { always: true }
-  fallback: commands/security-fix.md   # the source IS the fallback, as for dependency-vuln-check
+  fallback: commands/security-fix.md
 
 - name: security-live-scan
   kind: command

@@ -1,6 +1,6 @@
 ---
 name: native-storage
-description: "Pattern: where each kind of data lives on a phone. Secrets in Keychain or Keystore, biometrics that protect the key, small preferences, structured data, files, and what happens at logout and reinstall."
+description: "Pattern: where each kind of data lives on a phone; secrets in Keychain or Keystore, biometrics that protect the key, preferences, records, files, and what logout and reinstall leave behind."
 kind: ai-pattern
 pack: mobile
 ---
@@ -8,8 +8,6 @@ pack: mobile
 # Pattern: Native storage
 
 > **Hard rule.** Each kind of data has one home, chosen by how secret, how large and how searched it is. Tokens and keys live in Keychain (iOS) or behind Android Keystore. Never in UserDefaults, SharedPreferences or AsyncStorage, never in a plain database.
-
-**Use it** for any token or personal data at rest, a cache you query, or a new kind of data. **Not** for memory that may vanish.
 
 **Cite:** the call, and what protects it.
 
@@ -30,12 +28,12 @@ pack: mobile
 | Queues, drafts, records | SwiftData, Core Data | Room | `expo-sqlite`, `op-sqlite`, WatermelonDB | `drift`, `sqflite` |
 | Pictures, documents | files | internal files | file system module | `path_provider` |
 
-One structured store per project. Realm's sync service closed on 2025-09-30. Pictures are files, not database rows.
+One structured store per project. Realm's sync service closed on 2025-09-30.
 
 ## Secrets
 
 - Android: `EncryptedSharedPreferences` is deprecated in favour of Keystore ([release notes](https://developer.android.com/jetpack/androidx/releases/security)). Old uses are not urgent; add no new one.
-- Not in logs, crash reports or backups. Logout deletes them.
+- Not in logs, crash reports or backups.
 - **iOS keeps keychain items after the app is deleted** (Android does not: [Expo](https://docs.expo.dev/versions/latest/sdk/securestore/)). On the first launch, clear them, or a reinstall opens the last person's session:
 
 ```swift
@@ -59,19 +57,9 @@ Each is a decision to write down. When the item becomes unreadable: catch it, cl
 
 ## The rest
 
-- **Preferences:** measure before claiming one store is faster.
-- **Records:** write the migration with the change; index what you search.
-- **Files:** Caches when they can be fetched again (the system may delete them), Documents when they are the user's. Keep private files out of backup. Give every cache a size limit and a rule for what goes first.
+- **Records:** the migration ships with the change; a schema change with none is a crash at launch for everyone.
+- **Files:** Caches when they can be fetched again (the system may delete them), Documents when they are the user's. Private files stay out of backup and iCloud. Every cache has a size limit.
 - **Encrypt** health, money and children's data always; personal data when the law asks; ordinary cached answers are protected by the sandbox.
+- **Logout** clears the token **and** the cache, the queue and the files.
 
-## Mistakes
-
-- One store for everything. A schema change with no migration: a crash at launch for everyone.
-- Sign-out that clears the token and leaves the cache, the queue or the files.
-- Private files copied to iCloud without asking.
-
-## Test
-
-Reinstall; upgrade from an old version with data; a full disk; sign out and in as someone else; look inside a backup.
-
-**Next to it:** `offline-sync`, `app-lifecycle`, and `mobile-security-scan` (security pack) for the threat side.
+**Test:** reinstall; upgrade from an old version with data; a full disk; sign out and in as someone else; look inside a backup. The threat side: `mobile-security-scan` (security pack).

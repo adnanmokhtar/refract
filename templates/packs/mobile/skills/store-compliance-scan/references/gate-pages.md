@@ -1,4 +1,4 @@
-# Pages behind the store gates (read 2026-10-05)
+# Pages behind the store gates (G1 to G4, G6, G7, G15, G16 read 2026-12-28; the rest 2026-10-05)
 
 | Gate | Page |
 |---|---|

@@ -1,6 +1,6 @@
 # Align discipline: worked examples
 
-> Beside `.claude/rules/align-discipline.md`; for pack authors and for tools that read documents only. Never installed in a project. Nothing here is enforced: the contract is `templates/snippets/align-discipline-full.md`, the steps are the six align `SKILL.md` files, the guards and named mistakes are `ai/patterns/align-guardrails.md`.
+> For pack authors and tools that read documents only; never installed in a project. The contract is `templates/snippets/align-discipline-full.md`; the guards and named mistakes are `ai/patterns/align-guardrails.md`.
 
 ```text
 # Majority is not a rule
@@ -14,7 +14,6 @@
 # Equal or visible
 ❌ 7px → --pad-2 (8px) as an equal swap, snapshot recorded again to make it pass.
 ✅ AL-06, VC: images made, status pending-approval, a person signs.
-✅ 8px → --pad-2 (8px in every theme, one candidate): EQ, zero computed-style difference.
 
 # One value, one replacement
 ❌ #0a7d4f → --tone-ok in one row, --tone-lead in another. Each is right alone; together AL-33.
@@ -26,15 +25,11 @@
 
 # The gate that is declared
 ✅ A void action outside the declared permission wrapper: add-gate, heavy, a render as the role
-   that must not see it, failing first (V401). It is never demoted, never parked without a signature.
+   that must not see it, failing first (V401). Never demoted, never parked without a signature.
 
 # Someone else's row
 ❌ A query built from strings closed here with `parameterize`.
 ✅ status routed, owner security, routed: /security-fix <audit id>, no commit.
 ✅ The one exception: the owner pack is absent and the oracle names the batch loader. The failing
    query-count test is committed first. "200ms → 35ms" in notes is not a baseline.
-
-# One phase, one kind
-❌ "Phase 1: imports, renames, tokens and some reordering."
-✅ Regressions. Then imports. Then one page's screens. Then names. Then the new rule.
 ```

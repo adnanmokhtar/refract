@@ -22,13 +22,12 @@ applies-to: testing-track, every-code-writing-task-in-testing
 ## Must
 
 - Every fixed bug ships with a test that fails on the old code.
-- Prove each behaviour at the lowest level that can prove it, once. No fixed ratio of levels.
+- Prove each behaviour once, at the lowest level that can prove it.
 - Assert the outcome: a value, a saved row, a refusal. Expected values come from the spec, never from the code's output.
 - Wrong user and wrong tenant have their own tests, beside the normal case.
 - Freeze time, seed random values, reset state between tests.
 - Fake only at the edges the project owns (HTTP, database, queue, clock).
-- Look for the subject's existing tests first and add the case there; add no near-copy.
-- Names say the behaviour: `returns 404 for another tenant's order`.
+- Add the case where the subject is already tested; no near-copy.
 
 ## Must not
 
@@ -36,7 +35,4 @@ applies-to: testing-track, every-code-writing-task-in-testing
 - A fixed sleep, a real network call, a retry that hides a flake, `--forceExit`.
 - The code under test mocked. A test branch in shipped code. A snapshot as the only check of logic.
 - Delete or loosen a test for auth, permission, tenant, money or a migration to tidy the suite.
-- Chase a coverage number: coverage shows what never ran (`THR-COVERAGE`), a killed mutant shows a test is strong (`THR-MUTATION`). Both
-  only ratchet up from the project's own baseline.
-
-`/test-audit` finds breaches, `/test-fix` closes them.
+- Chase a coverage number. Coverage (`THR-COVERAGE`) and killed mutants (`THR-MUTATION`) only ratchet up from the project's own baseline.

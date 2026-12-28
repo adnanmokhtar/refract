@@ -13,8 +13,6 @@ essentials:
 
 Copied by `/setup-project --minimal`; standard mode copies the whole pack.
 
-- **Agents:** `observability-reviewer` judges the detectors' rows; `/add-telemetry` dispatches `telemetry-architect`.
-- **Commands:** `add-telemetry` adds signals, `obs-audit` finds what is wrong, `obs-fix` closes it.
 - **Skills:** everything `/obs-audit` can open. `slo-rule-scan` needs `alert-rule-lint` beside it (`burn-check.py` imports `rule-inventory.py`). `slo-audit` is standard only: its row then prints `not run (detector absent)`.
 - **Pattern:** `structured-logging` holds the table of which argument each logger keeps, which `log-signal-scan` §2 fixes against. The others install on their signals.
 

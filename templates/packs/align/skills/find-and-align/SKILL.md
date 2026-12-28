@@ -34,7 +34,7 @@ Not align's to close: set `routed (<command>)` with the audit id, no commit.
 
 ## Step 2: DETECT
 
-Re-run `detector_cmd` on the evidence files. Still there: go on. Moved in the file: update the evidence. Gone, and the search did match files: `archived-pre-existing`, no commit. Matched 0 files: halt `re-detect-vacuous`. Then check the quote still stands in its file; if not, halt `oracle-gone`.
+Re-run `detector_cmd` on the evidence files. Moved in the file: update the evidence. Gone, and the search did match files: `archived-pre-existing`, no commit. Matched 0 files: halt `re-detect-vacuous`. The quote no longer stands in its file: halt `oracle-gone`.
 
 ## Step 3: DECIDE
 
@@ -46,9 +46,7 @@ Re-run `detector_cmd` on the evidence files. Still there: go on. Moved in the fi
 | rename | not exported, or every user is in the repo; no serialised name | `/refactor` + ADR |
 | add a declared gate or idiom | | **FN**, proved by a behaviour test (V401) |
 
-Without `token-map.py` the row stays VC and L8 is NOT RUN.
-
-Then `@align-idiom-auditor` reads the plan. HALT: no edit.
+Without `token-map.py` the row stays VC and L8 is NOT RUN. Then `@align-idiom-auditor` reads the plan. HALT: no edit.
 
 ## Step 4: FIX
 

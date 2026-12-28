@@ -1,6 +1,6 @@
 ---
 name: extract-flows-deeply
-description: Use in /setup-project --refine Phase 2.9 to follow five or more business and admin flows (signup, checkout, refund, nightly job) from trigger to last side effect, with file:line steps, error paths, idempotency and transaction, into `.claude/_refine-extract.md` and then ai/business-flows.md.
+description: "Follows five or more business and admin flows (checkout, refund, nightly job) from trigger to last side effect, with file:line steps, error paths, idempotency and transaction, for ai/business-flows.md. For /setup-project --refine Phase 2.9."
 kind: skill
 pack: learning
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
@@ -8,46 +8,18 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 
 # Skill: extract-flows-deeply
 
-A flow is something a person would name: checkout, refund, nightly rebuild.
+A flow is something a person would name: checkout, refund, nightly rebuild. It goes to `_refine-extract.md` § Flows; Phase 4.7-DEEP then puts it into **`ai/business-flows.md`** (a flow already there gains the steps, error paths and transaction), and into `ai/runbooks/<flow>.md` only with `--include-runbooks`.
 
-## Mechanical halt
-
-- Every step is `<file:function:line>`, from code you read to the end. Every error path has `raised_at` and `caught_at`.
-- Side effects come from the method body, never from a class name.
-- No "the usual middleware", "appears to be transactional".
+- Every step is `<file:function:line>`, from code you read to the end; side effects come from the method body, never from a class name. Every error path has `raised_at` and `caught_at`, and is followed as far as the good path.
 - Two flows that share a middle are two flows. HTTP, queue and scheduled handlers are traced apart.
+- Idempotency `none` is a fact to report, not always a fault. Which outside calls sit inside the transaction, or before it, is what a new developer gets wrong.
 - Fewer than 5 can be traced: `<NOT-DETECTED: flows: <N> below threshold 5: <reason>>`.
 
-## Where the output lands
+**Inputs:** `flow_count` (default 5); `flow_hints` (optional: these first); `output_section` (default `## Flows`).
 
-`_refine-extract.md` § Flows. Phase 4.7-DEEP then puts it into **`ai/business-flows.md`**: a flow already there gains the steps, error paths and transaction; a new one is added. `ai/runbooks/<flow>.md` only with `--include-runbooks`.
+**Choose** 3 or more that users feel and 2 or more internal ones, from five places, recording which gave something and which were empty (one source alone gives a one-sided list): `lifecycle-events` from Phase 2.7; `docs` ("How X works", "Lifecycle"); `tests` (e2e file names); `apm` (named transactions in monitoring config); `coverage` (most tested or most changed endpoints).
 
-## Inputs
-
-`flow_count` (default 5); `flow_hints` (optional: these first); `output_section` (default `## Flows`).
-
-## Procedure
-
-### Step 1: Choose
-Look in all five places and record which gave something:
-1. `lifecycle-events` from Phase 2.7.
-2. `docs`: "How X works", "End-to-end", "Lifecycle".
-3. `tests`: e2e and integration file names.
-4. `apm`: named transactions in monitoring config.
-5. `coverage`: most tested or most changed endpoints.
-
-Take 3 or more that users feel and 2 or more internal ones. One source alone gives a one-sided list (tests show what is tested), so the header names the sources used and the empty ones.
-
-### Step 2: Follow each
-1. Trigger and entry.
-2. Steps in order, one line each: what it does.
-3. Side effects per step: database writes, outside calls, queue, cache, files, messages.
-4. Error paths: what is raised, where it is caught, what the user gets. Follow them as far as the good path.
-5. Idempotency: a key, a unique constraint, an outbox, or `none`. `none` is a fact to report, not always a fault.
-6. Transaction: where it opens and closes, and which outside calls sit inside or before it.
-7. One at a time, in batches, or in parallel.
-
-### Step 3: Append to `.claude/_refine-extract.md`
+Append to `.claude/_refine-extract.md`:
 
 ```yaml
 extraction_date: <YYYY-MM-DD>

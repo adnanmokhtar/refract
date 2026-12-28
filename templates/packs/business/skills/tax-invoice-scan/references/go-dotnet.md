@@ -1,4 +1,3 @@
 # Go / .NET
 
-- **Tax computation (safe):** shopspring `Round`/`RoundBank`; `decimal` + `MidpointRounding`
-- **Issued-document shape:** hand-built XML
+E-invoice XML is usually built by hand here: search for the namespace, not a library.

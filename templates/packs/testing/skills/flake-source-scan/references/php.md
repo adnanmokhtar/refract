@@ -1,8 +1,3 @@
-# flake-source-scan: PHP
+# flake-source-scan: PHP (PHPUnit 13.4)
 
-## PHP (PHPUnit 13.4)
-
-- **Freeze clock / zone:** `Carbon::setTestNow`
-- **Seed and order:** `--order-by=random --random-order-seed=N`
-- **Network guard:** `Http::fake`
-- **Repeat:** `--repeat N`
+- Clock: `Carbon::setTestNow`. Order: `--order-by=random --random-order-seed=N`. Network: `Http::fake`. Repeat: `--repeat N`.

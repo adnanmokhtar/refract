@@ -1,17 +1,10 @@
 # Backend pack — stack assumption
 
-This pack's commands, agents, skills, rules, ai-patterns, and examples assume:
-
-- **Hexagonal / clean-architecture layering** (domain framework-free; application uses ports; infrastructure is the adapter)
-- **Dependency injection** (NestJS `@Injectable`, Spring `@Component`, .NET DI container, Python FastAPI Depends, etc.)
-- **Repository pattern** mediating data access
-- **DTO + validation** at boundaries (class-validator / Zod / Pydantic / Bean Validation)
-- **A canonical HTTP client** for outbound calls
-- **Structured logger** (not `console.log` / `print`)
+The pages assume layers (a framework-free domain, use cases on ports, adapters outside), dependency injection, a repository in front of the data, a validated DTO at each boundary, one shared HTTP client and a structured logger.
 
 ## Inline examples in this pack
 
-Wherever this pack's files show concrete syntax (decorators, base classes, framework calls), the syntax is **NestJS + TypeScript** for illustration. Substitute your stack's equivalents:
+Examples are NestJS with TypeScript. Substitute per stack:
 
 | NestJS + TS (illustrated) | Spring Boot (Java/Kotlin) | FastAPI (Python) | Laravel (PHP) | Substitution source |
 |---|---|---|---|---|
@@ -24,8 +17,4 @@ Wherever this pack's files show concrete syntax (decorators, base classes, frame
 | `HttpModule` / Axios | `RestTemplate` / `WebClient` | `httpx.AsyncClient` | Guzzle | outbound HTTP |
 | `Logger` (NestJS) | `Logger` (slf4j) | `logging.getLogger` | `Log::` | structured logger |
 
-## Where stack-specific names live
-
-- The project's `_extracted-idioms.md` — single source of truth for actual base classes / decorators / utilities.
-- The project's `ai/migration/_v2-anchors.md` — layering rules, repository pattern, error envelope, transaction boundaries.
-- The validator script `check_v2_structure` — stack-conditional fingerprint set keyed by `PROJECT_KIND` (`backend-nest`, `backend-laravel`, `backend-python`, `api-other`).
+The project's own names win: `_extracted-idioms.md` (base classes, decorators, helpers) and, in a port, `ai/migration/_v2-anchors.md` (layers, error envelope, transactions).
