@@ -15,20 +15,12 @@ Settled questions: [`../precedents/migration.md`](../precedents/migration.md).
 ## Harnesses
 
 - **Differential replay** (V358, V361, V362, V366, V367):
-  - Generate the corpus from the lanes: every live V1 route key from `paired-inventory`, each V1 FormRequest rule's boundaries, each error path in the contract.
-  - Send it to both bases with the same seeded data, recording status, headers and body.
-  - Compare with `behavior-diff.py` and a tolerance file whose every `ignore` path came from the V1-vs-V1 run.
-  - Record replay (GoReplay's middleware, Keploy record and replay with downstream mocks) is optional; it is never the only proof of a write route. GoReplay OSS has been frozen since 1.3.3 (2021-10-06); Keploy 3.6.141 (2026-10-18) mocks downstreams, which also isolates effects.
-  - oasdiff compares declared specs only; a lenient server passes it.
-- **Permission matrix** (V359):
-  - Take the cells from the I-AUTHZ lane: each role (anonymous, owner, non-owner, other tenant, suspended, API token, session), × each route of the feature, × HEAD and OPTIONS.
-  - Generate one test per cell and run it on both sides.
-  - The V1 ability table can come from spatie's `permission:show` (8.3.0), which reads the database, so run it on the restored copy. Without one, the matrix stays static.
-- **Property with V1 as the model** (V360, V363–V365, V368):
-  - fast-check 4.10.2: `fc.assert(fc.property(gen, async x => expect(norm(await v2(x))).toEqual(norm(await v1(x)))))`, with V1 called over HTTP or as a subprocess (`php -r`) of the snapshot.
-  - Hypothesis 6.170.1: `@given(...)`; for stateful flows, `RuleBasedStateMachine` with V1 as the model.
-  - Generators must hit the class boundaries in the variant list. Default strategies rarely reach `-2.5`, `0.285` or `İ`.
-  - A property that never fails on the pre-fix V2 proves nothing.
+  - The corpus comes from the lanes: every live V1 route key from `paired-inventory`, each V1 FormRequest rule's boundaries, each error path in the contract. Send it to both, recording status, headers and body.
+  - Every `ignore` path of the tolerance file came from the V1-vs-V1 run.
+  - Recorded traffic is optional and never the only proof of a write route. GoReplay OSS has been frozen since 1.3.3 (2021-10-06); Keploy 3.6.141 (2026-10-18) mocks downstreams, which also isolates effects.
+  - oasdiff compares declared specs only: a lenient server passes it.
+- **Permission matrix** (V359): one test per cell of the I-AUTHZ lane, on both sides: each role (anonymous, owner, non-owner, other tenant, suspended, API token, session) × each route × HEAD and OPTIONS. spatie's `permission:show` (8.3.0) gives V1's ability table but reads the database: run it on the restored copy, else the matrix stays static.
+- **Property with V1 as the model** (V360, V363–V365, V368): fast-check 4.10.2 or Hypothesis 6.170.1 (`RuleBasedStateMachine` for stateful flows), V1 called over HTTP or as a subprocess (`php -r`) of the snapshot. Default generators rarely reach a class's boundaries (`-2.5`, `0.285`, `İ`): feed them. A property that never fails on the pre-fix V2 proves nothing.
 
 ## Class variants
 
@@ -40,7 +32,7 @@ Settled questions: [`../precedents/migration.md`](../precedents/migration.md).
 
 ### V359. Guard parity: permission matrix (`surface-parity-scan` §3–§5; widening and tenant scope → security)
 
-- each role including anonymous; owner vs non-owner; another tenant; a suspended user; API token vs session; HEAD and OPTIONS; class-level and global guards (`APP_GUARD` with `@Public()`); FormRequest `authorize()`; policies; global scopes and soft-delete scopes on read paths
+- class-level and global guards (`APP_GUARD` with `@Public()`); FormRequest `authorize()`; policies; global scopes and soft-delete scopes on read paths
 - pass: V2 ⊆ V1 on every cell (no widening), V1 ⊆ V2 or an ADR (no undeclared narrowing), and the cross-tenant cell is refused on both sides (a guard moved to the gateway, read and cited, is the control)
 
 ### V360. Vocabulary parity: enum round trip (`surface-parity-scan` §6)
@@ -50,7 +42,7 @@ Settled questions: [`../precedents/migration.md`](../precedents/migration.md).
 
 ### V361. Rule parity: boundary corpus (`surface-parity-scan` §7; coercion in one codebase → V341)
 
-- empty, whitespace-only, leading and trailing spaces (V1's global `TrimStrings`), `""` vs `null` (V1's `ConvertEmptyStringsToNull`), max ±1 in bytes **and** characters, multibyte, `null`, wrong type, an unknown key (`whitelist` / `forbidNonWhitelisted` vs `$request->validated()`), a duplicate under a unique rule including a soft-deleted row, `sometimes` vs `required`, date formats
+- empty, whitespace-only, leading and trailing spaces (V1's global `TrimStrings`), `""` vs `null` (V1's `ConvertEmptyStringsToNull`), max ±1 in bytes **and** characters, multibyte, wrong type, an unknown key (`whitelist` / `forbidNonWhitelisted` vs `$request->validated()`), a duplicate under a unique rule including a soft-deleted row, `sometimes` vs `required`, date formats
 - pass: accept/reject agrees **and** the stored value agrees per field; a global V1 pipe missing in V2 is one finding with N fields (`precedents/migration.md` § 27, § 29)
 
 ### V362. Error parity: error corpus (`surface-parity-scan` §8; `parity-proof-scan` §3; envelope correctness → backend V345)

@@ -2,18 +2,15 @@
 
 Read [`../proof-oracles.md`](../proof-oracles.md) first: the rules every proof follows.
 
-A count that does not move between runs proves the defect **exists**; timing only shows what it **costs**. For a cost claim read [`timing.md`](timing.md). Mock a slow downstream at its network edge, never the code under test. Settled questions: [`../precedents/performance.md`](../precedents/performance.md).
+A count that does not move between runs proves the defect **exists**; timing only shows what it **costs** ([`timing.md`](timing.md)). Mock a slow downstream at its network edge, never the code under test. Settled questions: [`../precedents/performance.md`](../precedents/performance.md).
 
 ## Oracles
 
-- **Two replicas behind round-robin** (V36–V42): A second replica sees the same session, state, limit, file and broadcast, and once-per-fleet work runs once
+- **Two replicas behind round-robin** (V36–V42): a second replica sees the same session, state, limit, file and broadcast, and once-per-fleet work runs once
 
 ## Two replicas behind round-robin
 
-**Fails first when:** what holds on one replica breaks on two: a login served by A is unknown to
-B, a value written through A is stale through B, the effective limit doubles, an upload 404s on B,
-a tick runs twice, an event emitted on B never reaches a client on A, queued work dies with its
-process. Run it only in a disposable environment.
+**Fails first when** what holds on one replica breaks on two. Only in a disposable environment.
 
 ```bash
 docker compose up -d --scale api=2      # the service under test, reachable only through the proxy below
@@ -22,10 +19,10 @@ docker compose up -d --scale api=2      # the service under test, reachable only
 docker kill -s KILL "$(docker compose ps -q api | head -1)"     # the kill -9 variant
 ```
 
-- **Prove the alternation first:** ten requests to a route that returns the host name show both replicas. A test that passes because every request hit one replica proves nothing.
+- **Prove the alternation first:** ten requests to a route that returns the host name show both replicas. A test where every request hit one replica proves nothing.
 - **Override schedules through the path production uses** (`CRON_EXPR`, a feature flag, an env var), never by editing the code under test.
-- **Count effects where they land**, rows, outbox entries, a provider mock's call log, not in logs.
-- Each class's pass condition is in its variant (V36–V42). A test that passes before the fix proves nothing (§ Failing first, then green).
+- **Count effects where they land** (rows, outbox entries, a provider mock's call log), not in logs.
+- Each class's pass condition is in its variant (V36–V42); the test fails before the fix (§ Failing first, then green).
 
 ## Class variants
 

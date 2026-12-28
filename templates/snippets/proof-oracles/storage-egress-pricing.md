@@ -12,26 +12,19 @@ Settled questions: [`../precedents/finops.md`](../precedents/finops.md).
 
 ## Harnesses
 
-- **The plan** (V570, V571, V575, V583, V584, V582's IaC half): reuse the offline `plan.json` that
-  infrastructure `iac-cost-scan` left under `$SCAN` when that pack ran; otherwise `terraform init
-  -backend=false`, fake credentials, `terraform plan -refresh=false -out="$OUT/p"`, `terraform show -json`.
-  `guardrail-scan`'s `guard.jq` and `allocation-scan`'s `tags.jq` are the assertions: the fix's re-check is
-  the same `jq` on the patched plan, and the row disappears. A repo with Terraform 1.6+ keeps the proof as
-  a `.tftest.hcl` with `command = plan` and `assert` blocks over the same values.
-- **The render** (V573, V576, V586, V588): `k8s-render-scan` § 0's `render-<env>.json` when the
-  infrastructure pack ran; else `kustomize build` / `helm template` per env with `KUBECONFIG` empty,
-  converted to JSON and walked with `labels.jq` or a Conftest/Kyverno policy kept in the repo.
-- **Stubs and fake timers** (V578–V582, V587): the project's own HTTP client or SDK wrapper pointed at a
-  local stub (`nock`, `msw`, `respx`, `responses`, an `httptest.Server`, WireMock) that counts calls and can
-  answer the provider's cap error; Jest/Vitest `useFakeTimers`, `freezegun`/`time-machine`, Go's injected
-  clock; the replica count read from the prod render, never typed in.
-- **Emulators** (V582–V585): MinIO (`mc ilm rule ls`) or LocalStack (`awslocal s3api
-  get-bucket-lifecycle-configuration`, `awslocal sqs receive-message`) for the object store and queue; a
-  scratch database of the project's engine with its migrations applied for the retention job. DigitalOcean
-  Spaces' lifecycle supports Expiration and AbortIncompleteMultipartUpload and nothing else: a transition rule is not a fix there.
-- **Lints** (V572, V574, V577, V589): the owning detector's own grep, narrowed to the class, is the
-  failing-first test; it is committed as a CI step (`rg` over the workflow, runbook or Markdown paths,
-  exit non-zero on a hit) so the guardrail cannot silently return.
+- **The plan** (V570, V571, V575, V583, V584, V582's IaC half): the offline `plan.json` that infrastructure `iac-cost-scan` left
+  under `$SCAN`; otherwise init with `-backend=false`, fake credentials, a plan with `-refresh=false`, then `show -json`.
+  `guardrail-scan`'s `guard.jq` and `allocation-scan`'s `tags.jq` are the assertions: the same `jq` on the patched plan, and the row
+  is gone. Terraform 1.6 or later keeps the proof as a `.tftest.hcl` with `command = plan`.
+- **The render** (V573, V576, V586, V588): `k8s-render-scan` § 0's `render-<env>.json`; else `kustomize build` / `helm template` per
+  env with `KUBECONFIG` empty, as JSON, walked with `labels.jq` or a Conftest/Kyverno policy kept in the repo.
+- **Stubs and fake timers** (V578–V582, V587): the project's own HTTP client or SDK wrapper pointed at a local stub that counts calls
+  and can answer the provider's cap error; the stack's fake clock; the replica count read from the prod render, never typed in.
+- **Emulators** (V582–V585): MinIO (`mc ilm rule ls`) or LocalStack (`awslocal s3api get-bucket-lifecycle-configuration`, `awslocal
+  sqs receive-message`); a scratch database of the project's engine, migrated, for the retention job. DigitalOcean Spaces' lifecycle
+  supports Expiration and AbortIncompleteMultipartUpload and nothing else: a transition rule is not a fix there.
+- **Lints** (V572, V574, V577, V589): the owning detector's own grep, narrowed to the class, is the failing-first test, committed as
+  a CI step that exits non-zero on a hit.
 - **Bill lanes** (V589, UE-1…4): `python3 -I -B .claude/skills/unit-cost-probe/scripts/bill-lane.py
   <subcommand> <export.csv>`: `columns` first (the cost column read: `EffectiveCost` by default, never a
   silent fall-back), then `attribution`, `split` (rate / usage / mix between two periods) or `commitments`;
@@ -41,21 +34,21 @@ Settled questions: [`../precedents/finops.md`](../precedents/finops.md).
 
 ### V583. Lifecycle read-back (`storage-growth-scan` §1)
 
-- **Proof**: the bucket's lifecycle configuration read back from MinIO or LocalStack (`get-bucket-lifecycle-configuration`), or the plan's `lifecycle_rule`, has an Expiration rule whose prefix covers the app's area; or the app's delete path removes an object older than the window and keeps a younger one
+- **Proof**: the bucket's lifecycle configuration read back from MinIO or LocalStack, or the plan's `lifecycle_rule`, has an Expiration rule whose prefix covers the app's area; or the app's delete path removes an object older than the window and keeps a younger one
 - every area or prefix the store wrapper exposes (exports, temp uploads, generated reports, thumbnails); a rule scoped to another prefix; a rule set by an operator and written down with its read-back (Hardening, § 19); a delete path that runs only on success
 - pass: the app's prefix expires or is deleted with the boundary kept; a prefix that is the product's record is a business rule: asked, never expired by the fix (§ 20); personal data routes the retention half to security
 
 ### V584. Abort-rule assertion (`storage-growth-scan` §2)
 
 - **Proof**: every bucket a multipart path writes to carries `AbortIncompleteMultipartUpload` (`abort_incomplete_multipart_upload_days`) for that prefix, in the plan or read back
-- `@aws-sdk/lib-storage` `Upload`; `CreateMultipartUploadCommand`; boto3 `upload_file` above its multipart threshold; a bucket in another root; a prefix-scoped abort rule that misses the multipart prefix
+- the multipart nobody wrote as one: `@aws-sdk/lib-storage` `Upload`, boto3 `upload_file` above its threshold; a bucket in another root; an abort rule whose prefix misses the multipart one
 - pass: every multipart target aborts incomplete uploads; R2 and MinIO differences read from the provider's dated page before reporting
 
 ### V585. Retention boundary (`storage-growth-scan` §3)
 
 - **Proof**: a scratch database of the project's engine with rows on both sides of the cutoff: the job deletes the older ones, keeps the younger ones, in bounded batches; the schedule is registered in the module that boots
-- every append-only table with an insert path (events, delivery logs, outbox, idempotency keys, webhook deliveries); a job defined but never registered; a job that deletes without a bound; partitions created and never dropped; a TTL index on the wrong field
-- pass: older rows removed, younger kept, the schedule registered; ledgers, invoices and audit trails kept by law are the control (§ 21); the job's locks and batching are § Data's
+- every append-only table with an insert path (events, delivery logs, outbox, idempotency keys, webhook deliveries); a job defined but never registered, or deleting without a bound; partitions created and never dropped; a TTL index on the wrong field
+- pass: as the proof; ledgers, invoices and audit trails kept by law are the control (§ 21); the job's locks and batching are § Data's
 
 ### V586. Disk cap (`storage-growth-scan` §4)
 
@@ -66,13 +59,13 @@ Settled questions: [`../precedents/finops.md`](../precedents/finops.md).
 ### V587. CDN host and redirect (`egress-trace` §1, §2)
 
 - **Proof**: the project's URL builder returns the CDN host for every public area; the download route answers a redirect (302/303/307) to a signed URL with a short expiry and streams no body; authorisation still runs before the redirect
-- every public URL builder (media, avatars, attachments rendered in pages and e-mails); a presigned GET handed to browsers for public media; a download route piping `GetObjectCommand` to the reply, `StreamableFile`, `res.pipe`, `sendFile`; a range request
-- pass: public areas on the CDN host; downloads redirect to a short-lived signed URL after authorisation; private, low-volume presigned downloads are the control (§ 22)
+- every public URL builder (media, avatars, attachments rendered in pages and e-mails); a presigned GET handed to browsers for public media; a download route that streams the object through the app; a range request
+- pass: as the proof; private, low-volume presigned downloads are the control (§ 22)
 
 ### V588. Region and host parity (`egress-trace` §3, §4)
 
-- every deployed env file and render; SDK client `region` literals; bucket, database and cache endpoints; a service calling its sibling through the public hostname; a public origin used to build links (control, § 23); a commented `.env.example` or DR replica region (control, § 24)
-- pass: one region per hot path and internal names service to service
+- every deployed env file and render; SDK client `region` literals; bucket, database and cache endpoints; a service calling its sibling through the public hostname
+- pass: one region per hot path and internal names service to service; a public origin used to build links (§ 23) and a commented `.env.example` or DR replica region (§ 24) are the controls
 
 ### V589. Provenance and reconciliation (`candidate-pricing` §4; bill lanes)
 

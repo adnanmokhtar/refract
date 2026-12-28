@@ -2,88 +2,64 @@
 
 Read [`../proof-oracles.md`](../proof-oracles.md) first: the rules every proof follows.
 
-Prove it on a **production build** driven by Playwright (Testing Library for one component), at a named **route-state**: the route plus the state that shows the defect (dialog open, theme, viewport, locale, the answer the API gave). A clean run is "automated floor clean", never "accessible": automation finds part of the problem. Settled questions: [`../precedents/ui.md`](../precedents/ui.md).
+Production build driven by Playwright (Testing Library for one component), at a named **route-state**: the route plus what shows the defect (dialog open, theme, viewport, locale, the answer the API gave). A clean run is "automated floor clean", never "accessible". Settled questions: [`../precedents/ui.md`](../precedents/ui.md).
 
 ## Oracles
 
-- **Build gate** (V115, V116 (Next 16 request APIs), V131): The framework's production build fails on the boundary violation before the fix and passes after it; on the Next App Router, `next build` exits 0 with no `missing-suspense-with-csr-bailout` in its log
+- **Build gate** (V115, V116 (Next 16 request APIs), V131): the framework's production build fails on the boundary violation before the fix and passes after it; on the Next App Router, `next build` exits 0 with no `missing-suspense-with-csr-bailout` in its log
 
 ## Console hydration
 
-Production build and SSR start (`next build && next start`, `nuxi build`, `vite build --ssr`, the
-SvelteKit adapter, `ng build` with SSR). Collect `page.on('console')` and `page.on('pageerror')` for one
-load of the route and fail on the framework's hydration family: React 19 `Hydration failed because`,
-`A tree hydrated but some attributes`, `cannot be a child of` / `cannot be a descendant of`; Vue 3.5
-`Hydration … mismatch`; Svelte 5 `hydration_mismatch`; Angular `NG050\d` (React production builds report minified codes through
-`hydrateRoot`'s `onRecoverableError`). Run once more under `timezoneId: 'Pacific/Kiritimati'` and
-`locale: 'ar-SA'`. A message that disappears in a clean browser profile is an extension
-(`precedents/ui.md` § 45).
+Production build and SSR start. Collect console messages and `pageerror` for one load of the route and fail on the framework's
+hydration family: React 19 `Hydration failed because`, `A tree hydrated but some attributes`, `cannot be a child of` / `cannot be a descendant of`; Vue 3.5 `Hydration … mismatch`; Svelte 5 `hydration_mismatch`; Angular `NG050\d` (React production builds report
+minified codes through `hydrateRoot`'s `onRecoverableError`). Run once more under `timezoneId: 'Pacific/Kiritimati'` and
+`locale: 'ar-SA'`. A message that disappears in a clean browser profile is an extension (`precedents/ui.md` § 45).
 
 ## Server render
 
-Production build and start (`next build && next start`, `nuxi build && node .output/server/index.mjs`,
-`vite build --ssr` + the project's server, the SvelteKit adapter's server, `ng build` + the SSR server).
-Request the route with no browser: `curl -s -o /dev/null -w '%{http_code}' <url>` is `200`, and the
-server log for that request holds no `ReferenceError: (window|document|localStorage|sessionStorage|navigator) is not defined`.
-Failing first: the route 500s (or renders the error page) before the guard moves into an effect or a
-client-only lifecycle, and answers 200 after.
+Production build and its own server. Request the route with no browser: the status is 200 and the server log for that request holds no
+`ReferenceError: (window|document|localStorage|sessionStorage|navigator) is not defined`.
 
 ## Build gate
 
 The framework's own build is the oracle; the message is the evidence (strings read from Next 16.3.8):
 
-- a server module imported by a client module: add `import 'server-only'` to the server module;
-  `next build` fails with `This module cannot be imported from a Client Component module.`: failing
-  first proves the client reaches it;
-- a function or class instance passed from a Server to a Client Component: `next build && next start`
-  and a request log `Functions cannot be passed directly to Client Components unless you explicitly
-  expose it by marking it with "use server"` or `Only plain objects, and a few built-ins, can be passed
-  to Client Components from Server Components.`;
-- `dynamic(…, { ssr: false })` in a Server Component: the build error `` `ssr: false` is not allowed with
-  `next/dynamic` in Server Components. Please move it into a Client Component. ``;
-- synchronous `params` / `searchParams` / `cookies()` / `headers()` on Next 16: `next build` type errors
-  (with `next typegen` route types): Next 16 removed the synchronous form;
-- `useSearchParams()` with no `<Suspense>` boundary (V131): `next build` (or `next build --debug-prerender`,
-  which names the component) on the unfixed tree exits non-zero, or prerenders the route as client-only,
-  with `missing-suspense-with-csr-bailout` in the log; after the fix it exits 0 with no such line. Next
-  App Router only.
+- a server module imported by a client module: add `import 'server-only'` to it; `next build` fails with `This module cannot be imported from a Client Component module.`, which proves the client reaches it;
+- a function or class instance passed from a Server to a Client Component: seen only by `next build && next start` **and a request**,
+  which logs `Functions cannot be passed directly to Client Components unless you explicitly expose it by marking it with "use server"`
+  or `Only plain objects, and a few built-ins, can be passed to Client Components from Server Components.`;
+- `dynamic(…, { ssr: false })` in a Server Component: `` `ssr: false` is not allowed with `next/dynamic` in Server Components ``;
+- synchronous `params` / `searchParams` / `cookies()` / `headers()`: removed in Next 16, so `next build` type errors (with
+  `next typegen` route types);
+- `useSearchParams()` with no `<Suspense>` boundary (V131, App Router only): `next build` (or `next build --debug-prerender`, which names
+  the component) exits non-zero, or prerenders the route as client-only with `missing-suspense-with-csr-bailout` in the log.
 
 ## Server + client request count
 
-One navigation, counted on both sides: the API's own access log (or a mock API that counts requests
-per URL and tags them by `user-agent` / an `x-ssr` header the server fetch adds) for the server render,
-plus `page.on('request')` for the browser after hydration. The same URL fetched by both is a double
-fetch (Nuxt `await $fetch` in setup, a SvelteKit universal `load` using the global `fetch` or axios,
-Angular without the HTTP transfer cache). After the fix each URL appears once.
+One navigation, counted on both sides: the API's access log (or a mock API that tells server fetches apart by `user-agent` or an
+`x-ssr` header) and the browser's requests after hydration. The same URL fetched by both is a double fetch. After the fix each URL
+appears once.
 
 ## Cross-request leak probe
 
-Node 22 global `fetch` against the production server; two signed-in sessions whose rendered page
-carries a unique marker (a display name `ZZ_U1_MARK` / `ZZ_U2_MARK`) plus anonymous requests,
-interleaved and concurrent:
+Against the production server, 60 interleaved concurrent requests: two signed-in sessions whose page carries a unique marker
+(`ZZ_U1_MARK`, `ZZ_U2_MARK`) and every sixth one anonymous. A marker in anyone else's HTML confirms the class (blocker when the state
+holds user or tenant data). Also request as U1, then anonymously.
 
-```ts
-const jobs = Array.from({ length: 60 }, (_, i) => (i % 6 === 5 ? ['anon', ''] : i % 2 ? ['U1', c1] : ['U2', c2]));
-const res = await Promise.all(jobs.map(async ([who, cookie]) => [who, await (await fetch(url, { headers: { cookie } })).text()]));
-const leaks = res.filter(([who, body]) => (who !== 'U1' && body.includes('ZZ_U1_MARK')) || (who !== 'U2' && body.includes('ZZ_U2_MARK')));
-```
-
-Any leak confirms the class (blocker when the state holds user or tenant data). 0 of 60 is evidence,
-not proof: interleaving depends on the server's concurrency, so cite the module-scope variable as the
-mechanism and keep the row `report-flagged` until a deterministic test (two requests with an awaited
-gap that writes and then reads the shared value) fails. Also request as U1, then anonymously: the
-anonymous HTML holds no U1 marker.
+0 of 60 is evidence, not proof: interleaving depends on the server's concurrency, so cite the module-scope variable as the mechanism
+and keep the row `report-flagged` until a deterministic test (two requests with an awaited gap that writes and then reads the shared
+value) fails.
 
 ## Class variants
 
 ### V107. Hydration mismatch: console hydration
 
-- **Proof**: A production SSR load logs no framework hydration message and throws no `pageerror`
-- `Date` / `Math.random()` / `crypto.randomUUID()` in render; locale and time-zone formatting; a `typeof window` branch; storage or `matchMedia` in initial state; invalid nesting (`div` in `p`, `a` in `a`); under the far time zone and an RTL locale
+- **Proof**: a production SSR load logs no framework hydration message and throws no `pageerror`
+- `Date`, `Math.random()` or `crypto.randomUUID()` in render; locale and time-zone formatting; a `typeof window` branch; storage or `matchMedia` in initial state; invalid nesting (`div` in `p`, `a` in `a`); under the far time zone and an RTL locale
 
 ### V114. Browser global during SSR: server render
 
-- **Proof**: A production SSR server answers the route 200 and logs no `ReferenceError` for a browser global
+- **Proof**: a production SSR server answers the route 200 and logs no `ReferenceError` for a browser global
 - module scope; the render body; a plugin or composable at module top; a SvelteKit universal `load`; a React Router route-module body; Angular DOM access outside `afterNextRender`
 
 ### V115. Server → client boundary: build gate
@@ -92,8 +68,8 @@ anonymous HTML holds no U1 marker.
 
 ### V116. SSR data semantics: server + client request count, build gate
 
-- **Proof**: One navigation fetches each URL once across the server render and the hydrated client
-- Nuxt `$fetch` in setup; an unkeyed `useAsyncData` in a reused composable; a SvelteKit universal `load` with the global `fetch`; Angular without `withHttpTransferCache`
+- **Proof**: one navigation fetches each URL once across the server render and the hydrated client
+- Nuxt `await $fetch` in setup; an unkeyed `useAsyncData` in a reused composable; a SvelteKit universal `load` with the global `fetch` or axios; Angular without `withHttpTransferCache`
 - Next 16 synchronous request APIs; `cookies()` in a layout making the subtree dynamic
 
 ### V117. Cross-request state on the server: cross-request leak probe

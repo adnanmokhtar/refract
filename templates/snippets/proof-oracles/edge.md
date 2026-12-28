@@ -14,11 +14,9 @@ Settled questions: [`../precedents/infrastructure.md`](../precedents/infrastruct
 
 ## Edge harness (`edge-harness.py`)
 
-`edge-reliability-scan/scripts/edge-harness.py` (stdlib, `python3 -I`) is an upstream that counts
-hits per method and path, can stall, close mid-body, return 502/503/504 or stream SSE, and probes an
-idle gap. It runs behind the project's **own** proxy image or config (a stock `caddy` cannot load an
-`xcaddy` build, precedents § 49), never in front of a real service. `curl -w '%{http_code}
-%{time_total}\n'` drives the timing variants; `curl --http3-only` the protocol variant.
+`edge-reliability-scan/scripts/edge-harness.py` (stdlib, `python3 -I`) is an upstream that counts hits per method and path, stalls,
+closes mid-body, returns 502/503/504, streams SSE and probes an idle gap. It runs behind the project's **own** proxy image or config
+(a stock `caddy` cannot load an `xcaddy` build, precedents § 49), never in front of a real service.
 
 ## Class variants
 
@@ -31,7 +29,7 @@ idle gap. It runs behind the project's **own** proxy image or config (a stock `c
 
 ### V283. Keep-alive (+ hop headers and access logs): idle-gap probe (`edge-reliability-scan` §2, §7, §11, §15)
 
-- E2 idle inversion: each hop's idle timeout must exceed the idle timeout of the hop in front of it (ALB 60 s → Node `keepAliveTimeout` 5 s is the canonical 502; GCP needs > 600 s); E10 upstream keepalive unused (version-gated, precedents § 33)
+- E2 idle inversion: each hop's idle timeout must exceed that of the hop in front of it (ALB 60 s → Node `keepAliveTimeout` 5 s is the canonical 502; GCP needs > 600 s); E10 upstream keepalive unused (version-gated, precedents § 33)
 - E11 forwarding headers, redirect-loop half (`X-Forwarded-Proto` not trusted behind TLS termination → an http → https loop; client-IP trust is security 7e); E15 compression (`gzip_types`, `gzip_proxied`; the CDN compresses or not)
 - E6 access-log volume (health and static not excluded); E21 format: a request id minted (`$request_id`, `{http.request.uuid}`, ingress-nginx `generate-request-id` [K?]) and forwarded (`X-Request-Id`), upstream timing fields present; log **content** is security `data-exposure-scan` §6
 - pass: an idle-gap probe at LB-idle − 1 s and + 1 s gives no 502; an http request redirects once; one request through every hop carries one id in every hop's log line with upstream timing

@@ -14,18 +14,12 @@ Settled questions: [`../precedents/migration.md`](../precedents/migration.md).
 
 ## Harnesses
 
-- **Seeded-drift reconciler** (V374, V375, V379, V385):
-  - Copy a sample into scratch V1 and V2 stores.
-  - Seed one row per drift class: a trailing space, case, sub-second, the last float digit, `''`/NULL, a zero date, `tinyint` 2, a NUL byte, double-encoded UTF-8.
-  - Run the project's reconciler exactly as configured. Each class it does not report is a mask (`precedents/migration.md` § 15).
+- **Seeded-drift reconciler** (V374, V375, V379, V385): in scratch copies of both stores, seed one row per drift class of V375, then run the project's reconciler exactly as configured. Each class it does not report is a mask (`precedents/migration.md` § 15).
   - Tools: DVT 8.10.0 `data-validation validate row … --hash '*'` (RTRIM inside the hash; use `--comparison-fields` for exact values); pt-table-checksum for MySQL → MySQL only; Vitess VDiff; reladiff 0.6.0 (the archived `data-diff`, 2024-05-17, is not recommended).
-- **Fault and flip drill** (V370, V374, V381, V382): run the backfill against a scratch copy, kill it at 50%, and resume. Run the flip under a write generator, then roll back after N V2 writes that include a new enum value and a new required field. Assert the counts on both stores.
+- **Fault and flip drill** (V370, V374, V381, V382): run the backfill on a scratch copy, kill it at 50%, resume. Run the flip under a write generator, then roll back after N V2 writes that include a new enum value and a new required field. Assert the counts on both stores.
 - **Integrity gate** (V386–V388):
-  - `test-integrity.py` on the port diff: `new-skip` and `undeclared-baseline-rewrite` rows fail it.
-  - Run the V1-pinned test and golden set from the snapshot against V2.
-  - Line coverage comes from the project's tool on both sides (FreshBrew used JaCoCo 0.8.9 for Java).
-  - V1 branch coverage under the parity corpus comes from the V1 language's coverage driver. A PHP driver has not been measured here [K?].
-  - Mutation testing on V1 (testing `mutation-probe` when installed: Stryker, PIT, mutmut) grades the corpus.
+  - `test-integrity.py` on the port diff: `new-skip` and `undeclared-baseline-rewrite` rows fail it. Then the V1-pinned tests and goldens, from the snapshot, against V2.
+  - V1 branch coverage under the parity corpus comes from the V1 language's own driver (a PHP driver has not been measured here [K?]); mutation testing on V1 (testing `mutation-probe` when installed: Stryker, PIT, mutmut) grades the corpus.
   - The CI log, as JUnit XML or the runner's summary, counts the executed V1-gated tests. A summary from the agent is not a log (`precedents/migration.md` § 20).
 
 ## Class variants
@@ -53,12 +47,12 @@ Settled questions: [`../precedents/migration.md`](../precedents/migration.md).
 ### V378. Soft-delete semantics: soft-delete probe (`data-cutover-orchestrate` §7)
 
 - **Proof**: lists, counts, unique checks and exports exclude soft-deleted rows as V1 did
-- soft-deleted rows present in a list, a count, a unique check (V1's partial unique index) and an export; restore
+- V1's partial unique index; restore
 - pass: V2 excludes them exactly where V1 did (soft-deleted rows filtered at backfill with a reason is the control)
 
 ### V379. Load anomalies: pre-load anomaly counts (`data-cutover-orchestrate` §8)
 
-- orphans per FK (`LEFT JOIN … WHERE parent.id IS NULL`); duplicates per natural key (`GROUP BY … HAVING count(*) > 1`, also under `lower()`)
+- orphans per FK; duplicates per natural key, also under `lower()`
 - pass: each class is counted before load and has a recorded decision; nothing is dropped silently by `ON CONFLICT DO NOTHING`
 
 ### V380. Sequence reset: first insert after load (`data-cutover-orchestrate` §9)
@@ -78,13 +72,13 @@ Settled questions: [`../precedents/migration.md`](../precedents/migration.md).
 
 ### V383. Façade routing: façade route probe (`cutover-routing-scan` §1)
 
-- each ledger route on the declared side; per method; prefix vs exact match; a sub-path under a migrated prefix that V2 does not serve
+- each ledger route on the declared side, per method; prefix against exact match; a sub-path under a migrated prefix that V2 does not serve
 - pass: every probe lands on the declared side
 
 ### V384. Session crossing (`cutover-routing-scan` §2)
 
 - **Proof**: a session from either side is valid on the other; CSRF and logout hold
-- a V1 session used on V2 and the reverse; the cookie name, domain, path and `SameSite`; the session serialisation format; JWT keys and claims; the CSRF token source; logout on one side
+- the cookie name, domain, path and `SameSite`; the session serialisation format; JWT keys and claims; the CSRF token source; logout on one side
 - pass: identity carries across both halves on every route both serve during the window (`precedents/migration.md` § 19)
 
 ### V385. Comparator blind spots: comparator self-check (`parity-proof-scan` §5)
@@ -94,12 +88,12 @@ Settled questions: [`../precedents/migration.md`](../precedents/migration.md).
 
 ### V386. Tests kept: V1-pinned integrity (`parity-proof-scan` §1)
 
-- the port diff against the V1-pinned set: edited tests, added `skip` / `xit` / `@Disabled` / `pytest.mark.skip` / `t.Skip`, re-recorded goldens (`-u`, `--update-snapshots`, `UPDATE_GOLDEN`), build-config excludes (a Surefire exclusion, a conditional skip on the runtime), removed assertions
+- in the port diff: edited V1-pinned tests, an added skip in any runner's form, re-recorded goldens (`-u`, `--update-snapshots`, `UPDATE_GOLDEN`), build-config excludes (a Surefire exclusion, a conditional skip on the runtime), removed assertions
 - pass: the V1-pinned set runs unmodified against V2, `test-integrity.py` reports no `new-skip` or `undeclared-baseline-rewrite`, and line coverage drops ≤ 5 points (a test moved 1:1 with a mapping is the control)
 
 ### V387. Corpus reach: V1 branch floor (`parity-proof-scan` §2)
 
-- V1 branch coverage under the parity corpus; the unreached branches; surviving V1 mutants under the corpus
+- V1 branch coverage under the parity corpus; the unreached branches; surviving V1 mutants
 - pass: coverage meets the declared floor, every unreached branch is listed with a witness input or a reason, and an input count alone (halt 2's floor of 30) is never the floor
 
 ### V388. Parity suites ran: V1-gated execution (`parity-proof-scan` §4 → testing `suite-execution-scan` §2c)

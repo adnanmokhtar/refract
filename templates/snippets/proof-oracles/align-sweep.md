@@ -16,37 +16,37 @@ Settled questions: [`../precedents/align.md`](../precedents/align.md).
 ## Harnesses
 
 - **Sweep gate** (V391–V393, V398, V399, V408): `align-sweep-gate.py <oracle|approval|diffkind|lock-paths|scope|redetect|consistency|names|roundtrip|ratchet|lock-count|vacuous> --repo=. --base=<ref> --ledger=<md>` reads the ledger (the indented `- id:` form), `git diff -U0 <base>` and the run folder. It prints a TSV verdict per row and per run, exits 1 on any FAIL and 4 on NOT RUN or pending-review, and never writes into the repo.
-  - `diffkind` rejects whitespace-only files (`git diff -w --ignore-blank-lines` empty) and AST-unchanged files (`difft --exit-code` when installed; its exit codes on 0.71 are [K?]; else a token-stream compare).
+  - `diffkind` rejects whitespace-only files and AST-unchanged files (`difft --exit-code` when installed; its exit codes on 0.71 are [K?]; else a token-stream compare).
   - `names` uses `token-map.py --names`, package `exports` and the wrapper's prop types. For CSS, `stylelint-value-no-unknown-custom-properties` with `importFrom` the token file is the deterministic check when installed.
-  - `vacuous` reads `matched N files` lines, or plants a canary in `mktemp -d` under `$TMPDIR`. dependency-cruiser and eslint-plugin-boundaries pass silently on patterns that match nothing.
+  - `vacuous` reads `matched N files` lines, or plants a canary in `mktemp -d` under `$TMPDIR`: dependency-cruiser and eslint-plugin-boundaries pass silently on patterns that match nothing.
 - **Value equivalence** (V394, V396, V397):
-  - V397 is static: `token-map.py --lookup <value> --family <f>` per theme, when the ui-ux pack is installed. Colour normalisation covers hex 3/4/6/8, `rgb()`, `hsl()`, named colours and `oklch()`. The oklch → sRGB precision is [K?]. raystack's migration (PR #757, 2026-04-30) accepted a value only at CIEDE2000 ΔE < 0.5 **and** a byte-identical 8-bit sRGB round trip. Without ui-ux, token rows are `N/A (owner pack ui-ux not installed)`.
-  - V394: Playwright `page.evaluate` dumps the changed properties per route × theme, base vs head, on one host, after `document.fonts.ready`, with transitions off and colours canvas-normalised. `design-token-audit`'s `offToken` helper already normalises.
+  - V397 is static: `token-map.py --lookup <value> --family <f>` per theme, when the ui-ux pack is installed; without it token rows are `N/A (owner pack ui-ux not installed)`. The oklch → sRGB precision is [K?]: raystack's migration (PR #757, 2026-04-30) accepted a value only at CIEDE2000 ΔE < 0.5 **and** a byte-identical 8-bit sRGB round trip.
+  - V394: Playwright `page.evaluate` dumps the changed properties per route × theme, base and head, colours canvas-normalised (`design-token-audit`'s `offToken` helper does it).
   - V396 is the no-browser path. With neither harness, V397 passing gives `[report-with-fix] (static EQ)`, and the runtime check stays Unconfirmed with its probe.
-- **Visible change** (V407): Playwright `toHaveScreenshot` with `maxDiffPixels: 0`; the default `threshold` of 0.2 hides a 1-px snap. Take the baseline on the pre-rewrite commit and keep the diff images in `$RUN`. Never auto-approved, never under `--safe-only`.
+- **Visible change** (V407): Playwright `toHaveScreenshot` with `maxDiffPixels: 0`; the default `threshold` of 0.2 hides a 1-px snap. Baseline on the pre-rewrite commit, diff images in `$RUN`. Never auto-approved, never under `--safe-only`.
 
 ## Class variants
 
 ### V391. Partial sweep: re-detect zero (V-00, every detector)
 
-- every carrier the class takes: AL-05 values in a ternary, `??` or `||` branch, in `cn()` / `clsx()` / `cva()` arguments and in template literals (the `web-dashboard` hex sat in a ternary and a `prop: '#hex'` match missed it); AL-11 named, default, namespace, aliased, re-export, dynamic `import()` and `require()`; AL-29 line, next-line, block and file-level disables
+- every carrier the class takes: AL-05 values in a ternary, a `??` or `||` branch, `cn()` / `clsx()` / `cva()` arguments and template literals (a `prop: '#hex'` match misses a hex in a ternary); AL-11 named, default, namespace, aliased, re-export, dynamic `import()` and `require()`; AL-29 line, next-line, block and file-level disables
 - pass: the exact `detector_cmd` returns 0 at ledger sites and 0 new sites in the touched files
 
 ### V392. Out-of-scope edit: hunk scope (AL-34)
 
-- churn in an untouched function; reordered imports; a formatting pass; a comment rewritten; a second hunk next to the hit line; an unchanged ledger hit line
+- churn in an untouched function; reordered imports; a formatting pass; a rewritten comment; a second hunk next to the hit line; an unchanged ledger hit line
 - pass: every `-` line is a ledger hit ± the verb footprint (`replace-with-shared`: one import line; `rename`: the declaration plus the references the language server reported), every hit line changed, and no file is whitespace-only or AST-unchanged
 
 ### V393. Inconsistent resolution: one way per pattern (AL-33)
 
 - **Proof**: each normalised before-value maps to one after-value across the run
 - one literal to two tokens across files (`#d92d20` → `--color-danger` and `--color-error`); one value to two tokens of one family (`8px` → `--space-2` and `--gap-sm`); one raw prop to two wrapper props
-- pass: each before-key has one after-value across the run, unless `token-map.py` declares the map context-keyed, and then only by role (text, background, border, graphic, shadow, padding, margin, gap)
+- pass: as the proof, unless `token-map.py` declares the map context-keyed, and then only by role (text, background, border, graphic, shadow, padding, margin, gap)
 
 ### V394. Exact swap: computed-style zero diff (EQ token and wrapper rows)
 
 - every shipped theme (light, dark, high-contrast); hover, focus and disabled states of the changed element; a shorthand holding the value (`border`, `box-shadow`, gradient stops); logical properties
-- pass: each changed property's computed value is equal, base vs head, per route × theme
+- pass: each changed property's computed value is equal, base and head, per route × theme
 
 ### V396. Exact swap without a browser: compiled-CSS zero diff
 
@@ -56,7 +56,7 @@ Settled questions: [`../precedents/align.md`](../precedents/align.md).
 ### V397. Token value: round-trip (EQ token rows)
 
 - **Value round-trip**: the new token resolves to the old literal byte-for-byte after normalisation, per theme and family
-- hex 3/4/6/8, `rgb()` / `rgba()`, `hsl()`, `oklch()`, named colours; px vs rem; a token aliased through `{alias}` in DTCG; a value defined only under `[data-theme=dark]`
+- hex 3/4/6/8, `rgb()` / `rgba()`, `hsl()`, `oklch()`, named colours; px and rem; a token aliased through `{alias}` in DTCG; a value defined only under `[data-theme=dark]`
 - pass: every pair round-trips in every theme and family; a cross-family or nearest-only pair is reclassified AL-06 (`precedents/align.md` § 27)
 
 ### V407. Visible change: recorded approval (VC rows)

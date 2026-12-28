@@ -14,8 +14,8 @@ Settled questions: [`../precedents/infrastructure.md`](../precedents/infrastruct
 
 ## Scratch cluster (`kind-harness.sh`)
 
-`kind-harness.sh` does not ship. Run these commands by hand, in one shell, with the kubeconfig on every
-line. A tier K proof whose run did not print their output stays Unconfirmed.
+`kind-harness.sh` does not ship: run these by hand, in one shell, the kubeconfig on every line. A tier K proof whose run did not
+print their output stays Unconfirmed.
 
 ```bash
 export SCAN="${TMPDIR:-/tmp}/infra-scan"; mkdir -p "$SCAN"; : > "$SCAN/kind.kubeconfig"
@@ -25,10 +25,8 @@ KUBECONFIG="$SCAN/kind.kubeconfig" kubectl apply --dry-run=server -f "$SCAN/rend
 kind delete cluster --name infra-oracle --kubeconfig "$SCAN/kind.kubeconfig"
 ```
 
-Use a multi-node config (`nodes: [control-plane, worker, worker]`) for spread, RWO and drain
-variants; add metrics-server (`--kubelet-insecure-tls`) for HPA variants. kindnet enforces
-NetworkPolicy, so the DNS oracle runs as is. Starting docker or a VM for kind is a side effect the
-run reports, and stops when it started it.
+Spread, RWO and drain need a multi-node config; HPA needs metrics-server (`--kubelet-insecure-tls`); kindnet enforces NetworkPolicy,
+so the DNS oracle runs as is. Starting docker or a VM for kind is a side effect the run reports, and stops when it started it.
 
 ## Render ledger
 
@@ -43,15 +41,14 @@ bash k8s-wiring-scan/scripts/wiring.sh "$SCAN" --repo=.                  # § 1�
 bash k8s-api-version-scan/scripts/apiversion.sh "$SCAN" --target="$TARGET_MINOR"
 ```
 
-**Fails first** means the class row prints for the cited object before the fix and is gone after it,
-in every environment's render. Never `-ignore-missing-schemas` for core groups: it turns a removed
-API into `skipped`, exit 0.
+**Fails first:** the class row prints for the cited object before the fix and is gone after it, in every environment's render.
+Never `-ignore-missing-schemas` for core groups: it turns a removed API into `skipped`, exit 0.
 
 ## Class variants
 
 ### V274. Config propagation: edit on kind (`k8s-wiring-scan` §1)
 
-- **Proof**: A ConfigMap edit leaves `generation` and pod UIDs unchanged before the fix; subPath stale
+- **Proof**: before the fix a ConfigMap edit leaves `generation` and pod UIDs unchanged; a subPath mount stays stale
 - K-CONFIG-ROLL: a ConfigMap or Secret consumed with no checksum annotation, Reloader, hash suffix or `immutable` + versioned name (precedents § 13); a hand-bumped `*-revision` annotation is partial (precedents § 43); K-SUBPATH (a `subPath` mount never updates); K-ENV-SECRET-ROTATE (env from a rotated Secret); an embedded proxy config without `--watch` or a reload hook
 - pass: on kind, editing the source and re-applying the render rolls the pods (template hash changes); a directory mount shows the new value; no subPath mount holds config that changes
 
@@ -75,14 +72,14 @@ API into `skipped`, exit 0.
 
 ### V278. RBAC wiring: can-i on kind (`k8s-wiring-scan` §6)
 
-- `serviceAccountName` with no rendered ServiceAccount and no platform owner; a RoleBinding or ClusterRoleBinding whose `roleRef` or subject is absent; a binding to a Role in another namespace; `automountServiceAccountToken: false` on a workload whose code or image calls the API (client-go, `@kubernetes/client-node`, the `kubernetes` Python client, a controller image); a controller or collector Role missing a verb its docs require at its pinned version
+- `serviceAccountName` with no rendered ServiceAccount and no platform owner; a RoleBinding or ClusterRoleBinding whose `roleRef` or subject is absent; a binding to a Role in another namespace; `automountServiceAccountToken: false` on a workload whose code or image calls the API; a controller or collector Role missing a verb its docs require at its pinned version
 - privilege breadth (wildcards, `cluster-admin`, `escalate` / `bind` / `impersonate`, cluster-wide `secrets`, `pods/exec`, `nodes/proxy`, token automount on a non-API workload, default-SA use) is security's
 - pass: `kubectl auth can-i <verb> <resource> --as=system:serviceaccount:<ns>:<sa>` on kind with the rendered RBAC answers `yes` for every verb the workload needs
 
 ### V279. Target minor: render + dry-run at both ends (`k8s-api-version-scan` §1, §4)
 
 - K-API-REMOVED at the oldest and newest target minor (`policy/v1beta1` PDB and `batch/v1beta1` CronJob 1.25, `autoscaling/v2beta2` HPA 1.26, `networking.k8s.io/v1beta1` Ingress 1.22); a `Capabilities` guard (precedents § 12); Helm `--api-versions` in CI
-- support status: the target minor outside the supported window (1.34 EOL 2026-10-27, precedents § 62); K-INGRESS-RETIRED (an ingress-nginx image or chart in the platform inventory); cert-manager, KEDA, Argo CD and Flux minors past their support
+- support status: the target minor outside the supported window (1.34 ended 2026-10-27, precedents § 62); K-INGRESS-RETIRED (an ingress-nginx image or chart in the platform inventory); cert-manager, KEDA, Argo CD and Flux minors past their support
 - pass: render + kubeconform + `apply --dry-run=server` on kind node images of the oldest and newest minor are clean, and pluto `--target-versions` reports 0 with the canary flagged
 
 ### V280. Schema + CRDs: strict validation (`k8s-api-version-scan` §2)

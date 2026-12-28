@@ -15,11 +15,10 @@ Settled questions: [`../precedents/align.md`](../precedents/align.md).
 
 ## Harnesses
 
-- **Whole-repo tools** (V395, V400, V402, V404):
-  - V395 ratchets: ESLint bulk suppressions (core since 9.24.0, 2025-04-04; `error` rules only; per file per rule; unpruned entries fail the run unless `--pass-on-unpruned-suppressions`), `eslint.seatbelt.tsv`, the dependency-cruiser known-violations file (`--baseline-mode shrink-only` on 18.6.0 is [K?]), the ArchUnit store, `package_todo.yml`, `.importlinter` `ignore_imports`, and the PHPStan, Psalm and detekt baselines. Where no history exists, the comparison base is a `--base-dir` copy.
+- **Whole-repo tools** (V400, V402, V404; V395's ratchets are in [`align-oracle.md`](align-oracle.md)):
   - V400 and V404 use `rank-source-files.py`'s per-app alias and workspace-`exports` resolution. They are not re-derived.
   - V402: `tsc --noEmit`, plus `oasdiff breaking base.yaml head.yaml` or a schema snapshot when an API sits near the rename.
-- **Behaviour** (V401, V403, V405): a render test of the site, with the role that must not see a gated action. A differential test of copy vs helper on the copy's call-site inputs, then knip (or `dead-code-scan`) for orphans. A pseudo-locale render (`xx-XA`) of the route, with the key checked in every catalog by `catalog-parity.py`.
+- **Behaviour** (V401, V403, V405): a render test of the site, with the role that must not see a gated action. A differential test of copy and helper on the copy's call-site inputs, then knip (or `dead-code-scan`) for orphans. A pseudo-locale render (`xx-XA`) of the route, with the key checked in every catalog by `catalog-parity.py`.
 
 ## Class variants
 
@@ -30,7 +29,7 @@ Settled questions: [`../precedents/align.md`](../precedents/align.md).
 
 ### V401. Required or forbidden prop: render and gate test (`wrapper-adoption-scan` §4; AL-15)
 
-- the prop omitted; the prop passed through `{...props}` (read the spread source); the Vue kebab form; a destructive action outside the declared `<Can>` gate
+- the prop omitted; passed through `{...props}` (read the spread source); the Vue kebab form; a destructive action outside the declared `<Can>` gate
 - pass: the render test shows the wrapper with the required prop, and the role without the ability does not see the action (High when a gate dropped)
 
 ### V402. Naming: rename with serialised names unchanged (`naming-layout-scan` §1–§3; AL-16–18)
