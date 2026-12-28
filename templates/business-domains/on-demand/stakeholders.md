@@ -1,29 +1,14 @@
 # On-demand: who uses it and what they need
 
-| Who | Wants | Leaves when | Decides by |
-|---|---|---|---|
-| **Customer** | a true arrival time, a fixed price, to feel safe | the time slips again and again, a surprise charge | minutes, price |
-| **Worker** | good trips, clear pay, no unfair block | empty waiting, unexplained deductions, no one to talk to | income per hour after costs |
-| **Merchant** (food, shop) | couriers on time, refunds that are fair | food cold on the counter, blamed for the courier | orders, commission, refund cost |
-
-## At the platform
-
-| Who | Work | Decides by |
-|---|---|---|
-| **City operations** | keeps workers and requests in balance | unmatched share, wait, idle time |
-| **Dispatcher** | stuck and late trips | trips past their time |
-| **Safety** | crashes, assault, threats: day and night | time to first contact |
-| **Support** | charges, missing goods, lost items | refunds, repeat claims |
-| **Worker support** | papers, pay, appeals | days to answer, reversed decisions |
-| **Finance** | charges against earnings and payouts | margin per trip, failed charges, cash owed by workers |
-| **Legal and policy** | permits, worker status, city data | expiring permits, new local rules |
-| **Fraud** | false trips, shared accounts, claims | loss per 1,000 trips |
+- **Customer**: leaves when the arrival time slips again and again.
+- **Worker**: income per hour **after costs**; leaves over empty waiting, unexplained deductions, no one to talk to.
+- **Merchant**: blamed for the courier, and the courier for the kitchen.
+- **City operations**: workers and requests in balance.
 
 ## Outside
 
 - **City regulator**: permits, trip records, sometimes live data.
 - **Insurer**: wants state times and papers after a crash.
-- **Payment provider**: many small charges, high disputes.
 - **People on the street**: are in it without an account.
 
 ## Permissions that matter

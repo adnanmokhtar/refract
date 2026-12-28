@@ -2,23 +2,18 @@
 
 ## Quizzes
 
-- Right answers sent along, "hidden". The clock runs in the browser.
-- Attempts counted when handed in, so closing the page gives another.
-- Questions edited, old attempts now show other questions; shuffled anew on each load.
+- Questions shuffled anew on each load.
 - 3.14 wrong because 3.1416 is stored; "Newton " wrong for the space; comma or point.
 - Explanations shown while others still sit the exam.
 
 ## Progress
 
-- Browser says "watched 7,200 seconds", certificate comes.
-- A new lesson turns finished people into unfinished.
 - Heartbeats of 10,000 people, each a write to the same row.
 - Percent counts optional parts, so nobody reaches 100.
 
 ## Handing in and grades
 
 - "Handed in" shown before the file arrived.
-- 23:59 of the server.
 - Average with missing work as zero, or left out: undecided and not shown.
 - The mark in the mail, the API or the export before release.
 - Learner's name visible in anonymous marking: in the file name.

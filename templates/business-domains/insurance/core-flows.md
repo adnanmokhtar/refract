@@ -43,4 +43,3 @@ The customer's own share comes back in part; in some states the customer is made
 Fifty times the usual reports in a day: short form, first help, group handling by place. Stop selling in the area that morning.
 
 **Cannot be undone:** cover given · a payment · a denial sent · a missed notice (cover continues) · a changed beneficiary after death.
-**Safe to repeat:** bind · collect · notice · payment · renewal run · commission · report of a loss.

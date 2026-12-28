@@ -3,7 +3,6 @@
 ## Learner
 
 - [ ] Continue where I stopped, on any device; what is due, in my time.
-- [ ] Captions, transcript, speed.
 - [ ] Draft saved by itself; receipt for handing in.
 - [ ] Marks with reasons; appeal.
 - [ ] Certificate with a check page.

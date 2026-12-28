@@ -1,28 +1,19 @@
 # Social: core flows
 
-## Join and find something
+## Join
 
-Sign up → verify mail or phone → handle → interests or people → a feed that is not empty. Age is asked before anything is collected. Names that look like staff or brands are reserved.
+Age is asked before anything is collected. Names that look like staff or brands are reserved. The first feed is not empty.
 
 ## Post
 
-Write, audience, media → checks → live → followers.
-
-- Double tap makes one post.
 - Audience is remembered per post, shown before sending, and changeable later. Making it narrower acts at once, in every copy.
 - Media is checked before the first stranger sees it.
-- Tell followers only after it is saved.
 
 ## Feed
 
 - Small accounts: put the post into followers' lists. Very large ones: fetch when read. Most products need both.
 - Whatever is stored, check visibility again when reading.
-- Page with a cursor, not a page number.
 - Offer a plain time order as well.
-
-## React and comment
-
-One reaction per person, changed or taken back. Counters may lag, and are recounted. The author may close, limit or hide comments.
 
 ## Notify
 
@@ -55,10 +46,4 @@ Export → close → days to return → erase: posts, media, search, copies in f
 
 New device or address: tell the old address. Undo for some days. Recovery never goes by the thing just changed.
 
-## Cannot be undone
-
-A screenshot · a push already shown · a name revealed · a post copied to other servers · erased evidence.
-
-## Must be safe to repeat
-
-Post · react · follow · block · notify · report · erase · recount.
+**Cannot be undone:** a push already shown · a name revealed · a post copied to other servers · erased evidence.

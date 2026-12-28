@@ -44,4 +44,3 @@ Stop new sales. Finish or refund open orders. Hold the balance until the return 
 Buyer payments = sellers' balances + payouts + commission after provider fees + provider fees + tax held or paid on + refunds. A daily job checks it and stops payouts when it fails.
 
 **Cannot be undone:** money that reached the seller's bank · a captured payment (only refunded) · a decision the buyer acted on.
-**Safe to repeat:** place order · split · release · payout run · refund · every provider webhook.

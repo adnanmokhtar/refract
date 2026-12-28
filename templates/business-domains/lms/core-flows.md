@@ -46,4 +46,3 @@ By time and share seen. Ends access and, if issued, the certificate. A cancelled
 Grades locked → to the school's system → class archived, readable for years.
 
 **Cannot be undone:** a result seen early · a leaked exam · a failed grade sent to an authority · handed-in work deleted.
-**Safe to repeat:** enrol · list sync · progress · hand-in · marking again · certificate · grade return.

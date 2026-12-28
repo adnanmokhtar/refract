@@ -2,7 +2,6 @@
 
 ## Publishing
 
-- One row for draft and live: a half-finished edit goes public.
 - Restoring an old version changes the draft; the live page stays wrong, and nobody notices.
 - Scheduled, then edited to "not ready", and it still comes out.
 - Status "published" with a future date: some lists check one, some the other.
@@ -32,7 +31,6 @@
 
 ## Mail
 
-- The job restarts and begins from the top.
 - A list imported over those who left. Test sent to everybody.
 - "Unsubscribe" asks for a password, or happens when a security scanner opens the link.
 - Links in the mail go to an article not yet public.

@@ -50,4 +50,3 @@ Link, keep both sources, tell connected systems. Must be reversible.
 Read-only copy, paper forms, entering later with **both** times: done and typed.
 
 **Cannot be undone:** a medicine given · a result told · data disclosed · a wrong merge acted on.
-**Safe to repeat:** every message in (result, admission, prescription answer) · prescriptions sent · signing · claims · reminders.

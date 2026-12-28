@@ -42,4 +42,3 @@ The full text must not be in the page source. Breaking safety news is free. A fa
 Record → check it is complete → take down or refuse → tell the author → objection → restore. Keep the evidence even if the author deletes.
 
 **Cannot be undone:** a sent mail or push · what a search engine or archive copied · a broken embargo · a published name.
-**Safe to repeat:** publish · send · import · subscribe · take down.

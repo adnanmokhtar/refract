@@ -46,4 +46,3 @@ A person looks → hold **the doubtful part** → ask → decide → tell. An ho
 Tell ahead; old clicks run out under the old terms. On leaving, valid commissions are still paid.
 
 **Cannot be undone:** a transfer · a tax report filed · a click not recorded · a published coupon.
-**Safe to repeat:** click · sale and refund reports · period close · transfer · statement.

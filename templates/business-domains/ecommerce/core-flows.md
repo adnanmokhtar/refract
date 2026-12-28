@@ -35,4 +35,3 @@ The bank takes the money first; answer by its deadline or lose. A disputed order
 A guest tracks by a signed link. Orders join an account only after the email is verified. At sign-in the guest cart merges into the saved one, up to stock.
 
 **Cannot be undone:** goods handed to the carrier · a captured payment (refund, at a cost) · an issued invoice (credit note only).
-**Safe to repeat:** place order · capture · cancel · refund · every payment and carrier webhook, also late or out of order.

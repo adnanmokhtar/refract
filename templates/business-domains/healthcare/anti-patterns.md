@@ -33,7 +33,6 @@ The first two groups can kill.
 - A teenager's visit on the parent's bill or portal.
 - Notices showing the clinic's kind on a lock screen.
 - Shared login on the ward computer, because signing in takes a minute.
-- AI tools fed with notes without a contract.
 
 ## Messages between systems
 
@@ -47,4 +46,3 @@ The first two groups can kill.
 - Appeal deadline in nobody's list.
 - Codes suggested to earn more: fraud.
 - Update during clinic hours; no plan for a day without the system.
-- Access of former staff open.

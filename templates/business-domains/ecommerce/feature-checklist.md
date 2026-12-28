@@ -10,7 +10,6 @@
 - [ ] The local ways to pay: wallets, instalments, cash on delivery, bank transfer.
 - [ ] Tracking link in the first mail that needs no login.
 - [ ] Self-service cancel before picking; return request after.
-- [ ] Reorder, invoice download, data export, account deletion.
 
 ## Staff
 

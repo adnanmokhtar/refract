@@ -36,4 +36,3 @@ Tell the receiver the same day; offer a new day, place or neighbour. After the l
 Match each carrier bill line to a parcel; query before the deadline. Claims with photos and value, often within 60 days or fewer.
 
 **Cannot be undone:** a label after the void window · a filed declaration · a wrong delivery · a missed claim date.
-**Safe to repeat:** buy · void · pickup · every event · proof upload · cash hand-in · messages.

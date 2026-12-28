@@ -4,24 +4,19 @@
 
 - Report address without signature: anyone writes themselves a sale.
 - "Last click" by time received, not by time clicked. Window in days in one part, in seconds in another.
-- The click record deleted before the dispute ends.
 - One coupon used by several partners; an ended coupon that still earns by the cookie.
 - Commission on tax and shipping, or on the price before discount.
 
 ## Fairness
 
-- Terms changed for clicks already made.
 - Pending sum shown large, payable small.
 - Figures an hour old called live; "today" in whose zone?
 - Account closed for "fraud" just before the payout.
 
 ## Money
 
-- Paid before the return time ended.
 - Clawed back and paid in the same period: only one of them counted.
-- Transfer timed out, sent again.
 - Currency changed at the sale and again at the payout, difference unexplained.
-- Bank details changed on Friday, paid on Saturday.
 - Sums under the minimum kept for ever with no word.
 
 ## Fraud

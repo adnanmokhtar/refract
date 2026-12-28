@@ -51,4 +51,3 @@ List of the day → move, replace or cancel in one go → messages → refunds. 
 Their events block time here (every date of a repeating one); ours appear there and do not come back as theirs. If an event lands on a booking, **the booking stands** and someone is asked. A broken link raises an alarm.
 
 **Cannot be undone:** time that passed · a message sent · a fee for a card since removed.
-**Safe to repeat:** hold · book · pay · cancel · move · remind · offer · calendar sync.
