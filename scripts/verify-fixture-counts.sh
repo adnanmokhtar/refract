@@ -83,8 +83,9 @@ fi
 checks_doc=$(printf '%s' "$txt" | sed -nE 's/.*[^0-9]([0-9]+) checks total.*/\1/p' | head -1)
 if [ -n "$checks_doc" ]; then
   checked=$((checked+1))
-  # The runner is the authority on checks: fixtures plus the programmatic assertions it adds.
-  run_out=$(bash tests/hooks/run.sh 2>/dev/null | grep -oE '[0-9]+ passed' | tail -1)
+  # The runner is the authority on checks: fixtures plus the programmatic assertions it adds. A log of
+  # this commit's own run, HOOKS_RUN_LOG, is read instead of running the three minutes again.
+  run_out=$(if [ -s "${HOOKS_RUN_LOG:-}" ]; then cat "$HOOKS_RUN_LOG"; else bash tests/hooks/run.sh 2>/dev/null; fi | grep -oE '[0-9]+ passed' | tail -1)
   checks_run=$(printf '%s' "$run_out" | grep -oE '^[0-9]+' || true)
   if [ -z "$checks_run" ]; then
     echo "FAIL  could not read a 'N passed' line from tests/hooks/run.sh — its output format moved."

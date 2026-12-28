@@ -91,7 +91,8 @@ jobs:
       # proving gate on benchmarks/fixtures/regression-baseline: a silent behaviour change FAILs G14, a
       # 20% slowdown FAILs G4, ten identical interleaved runs block nothing.
       - name: Baseline hook fixtures (guard-destructive / pre-edit-guard / secret-scan / inject-path-rules / gate-check)
-        run: bash tests/hooks/run.sh
+        shell: bash
+        run: bash tests/hooks/run.sh | tee "$RUNNER_TEMP/hooks-run.log"
       # The test level: which stages each word runs, the full run never reached unless named, and
       # gate-check G1 running the level's stages instead of the whole suite.
       - name: Test level (test-level.py + gate-check G1)
@@ -207,6 +208,8 @@ jobs:
       # is the good outcome; renumbering a sentence is not something a contributor should have to
       # remember, so this reads the sentence and the disk instead.
       - name: Fixture counts honest (CONTRIBUTING matches tests/hooks)
+        env:
+          HOOKS_RUN_LOG: ${{ runner.temp }}/hooks-run.log
         run: bash scripts/verify-fixture-counts.sh
 
       # A .tpl in the baseline that no phase, command or script renders. It is hashed and

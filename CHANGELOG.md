@@ -6,6 +6,11 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### The hook fixtures run once in CI (2026-12-28)
+
+- `verify-fixture-counts.sh` reads the log of the same commit's hook run (`HOOKS_RUN_LOG`) instead of running the three minutes of fixtures
+  again to count them. Without a log it runs them, as before.
+
 ### Who calls whom, in one picture (2026-12-28)
 
 - README § *Who calls whom* and `assets/who-calls-whom.svg`: command, agent, skill, script, what is read before the work, and the hooks around it.
