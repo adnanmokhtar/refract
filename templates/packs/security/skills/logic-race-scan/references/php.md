@@ -1,6 +1,5 @@
 # logic-race-scan: Laravel
 
-- **Conditional update.** `Account::whereKey($id)->where('bal', '>=', $n)->decrement('bal', $n)` → affected rows.
-- **Row lock.** `lockForUpdate()` in `DB::transaction`.
-- **Unique insert.** Unique index with `createOrFirst`, `insertOrIgnore` or `upsert`. `firstOrCreate` is a find then an insert.
-- `intval("abc")` is 0. Role tests: `actingAs($user)->postJson(…)->assertForbidden()`; `withoutMiddleware` proves nothing.
+- **Conditional update.** `Account::whereKey($id)->where('bal', '>=', $n)->decrement('bal', $n)` → affected rows. **Lock.** `lockForUpdate()` in `DB::transaction`.
+- `firstOrCreate` is a find then an insert; use a unique index with `createOrFirst`, `insertOrIgnore` or `upsert`.
+- `intval("abc")` is 0. A test with `withoutMiddleware` proves nothing.

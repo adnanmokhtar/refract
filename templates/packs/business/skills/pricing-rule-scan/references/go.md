@@ -1,5 +1,4 @@
-# Go: GORM + shopspring/decimal or govalues/decimal
+# Go
 
-- **Money type and default rounding:** shopspring `Round` half away from zero, `RoundBank` half-even; govalues half-even
-- **Proration / anchor primitive (safe):** `time.AddDate(0,1,0)` normalises Jan 31 → Mar 3 (candidate)
-- **Snapshot shape (safe):** struct fields on the line
+- shopspring `Round` is half away from zero, `RoundBank` half-even; govalues is half-even.
+- `time.AddDate(0, 1, 0)` turns 31 Jan into 3 Mar.

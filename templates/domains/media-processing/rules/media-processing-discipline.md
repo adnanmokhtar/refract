@@ -15,34 +15,13 @@ kind: rule
 
 # Media processing: decode, transcode, thumbnails
 
-> **Hard rule.** Bytes a user supplied are decoded only in a worker with no network, no root and hard limits on memory, CPU and time. The bytes decide the format, never the client's type or file name. What you serve is a fresh encode with metadata removed, private, behind a short-lived signed URL.
+A decoder is a large C program reading an attacker's file.
 
-A decoder is a large C program reading an attacker's file. Scan, size limit and storage of the upload come before this rule (file-upload domain).
+- **Decode only in a worker** with no network, root or wide credentials, and hard limits on memory, CPU and time set outside the tool.
+- **Leading bytes decide the format**, against an allowlist, and the decoder is told it.
+- Check pixels times frames and duration from the header. Headers lie: limit the run too.
+- **ffmpeg needs protocol and demuxer whitelists, ImageMagick a deny-first `policy.xml`**: a playlist inside an "mp4" opens local files.
+- **Every output is a fresh encode without metadata, video too**; never raw SVG or the original.
+- Job key and storage hold the tenant; sizes come from a fixed list.
 
-## Must
-
-- **Queue the work**; the request returns a job id. One large picture on the request thread stalls everyone.
-- **Sniff the leading bytes against an allowlist** and pass that format to the decoder by name, so it cannot guess another.
-- **Check size from the header before decoding**: width, height, pixels times frames, duration. A tiny file can unpack to gigabytes. Headers lie, so limit the run too: output size, output length, wall time.
-- **Restrict the tool.** ImageMagick: a `policy.xml` that denies every coder and delegate, then allows the few you use. ffmpeg: protocols limited to what reads the input, demuxers to the accepted containers (`-protocol_whitelist`, `-format_whitelist`): a playlist inside an "mp4" can open other local files or addresses.
-- **Run the tool with an argument list, never a shell string.**
-- **Remove all metadata, video included**: GPS in a phone picture or clip is someone's home. Apply the orientation first, or pictures turn sideways.
-- **Draw SVG to pixels in the worker**, or sanitise it and serve it from another origin: served raw it is script on your site.
-- **Take sizes from a fixed list**, not from the request: one upload must not start fifty encodes.
-- **Key the job by tenant, source hash and variant list**: retries reuse the result, and one tenant never receives another's job.
-- **Store under a tenant prefix in a private bucket; check ownership before signing** (`THR-TOKEN-TTL`).
-
-## Must not
-
-- Serve the original as a "variant".
-- Give the worker cloud credentials wider than its own prefix, or a route to the metadata address.
-- Retry a job killed for a limit: it will be killed again. Mark it failed and say why.
-- Leave the worker's scratch files behind after a crash.
-
-## Should
-
-- Limit queued jobs per tenant.
-- Pin tool and image versions and update them quickly: decoder faults are frequent and reachable.
-- Log source hash, variant, sizes, duration and kill reason; alert on a rise in kills.
-
-Example: `ai/patterns/media-pipeline.md`. Check: `/audit-media-pipeline`.
+How: `ai/patterns/media-pipeline.md`. Check: `/audit-media-pipeline`.

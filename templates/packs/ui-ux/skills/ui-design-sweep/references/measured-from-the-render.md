@@ -1,10 +1,10 @@
 # Measured from the render
 
-Two checks for `ui-design-sweep` that source code cannot answer: a background is inherited, a shadow disappears, a control's height comes from padding, line height and border. They deepen verbs 12 and 7; there is no 20th verb. With no browser they are `NOT RUN`, never `pass`. `scripts/measure.ts` runs them (§ E). Every exclusion below was added after a false finding on a real 65-route app.
+Two checks that source code cannot answer. They deepen verbs 12 and 7; there is no 20th verb. With no browser they are `NOT RUN`, never `pass`. `scripts/measure.ts` runs them (§ E). Every exclusion below was added after a false finding on a real 65-route app.
 
 ## A. Floating surface (verb 12, `lift-contrast`)
 
-A white card on a `#f8fafc` page is 1.04:1. It passes every text check, and nobody can see where it begins. The same happens to panels, dialogs, popovers and sticky headers.
+A white card on a `#f8fafc` page is 1.04:1: it passes every text check, and nobody can see where it begins. Panels, dialogs, popovers and sticky headers too.
 
 **A finding when all three cues fail together:**
 
@@ -22,7 +22,7 @@ One cue graded alone gives false findings: a repaired card read 1.22:1 with a 1.
 3. Fix with what the project has, in this order: border token, shadow token, surface-step token. Never a new grey; no token is verb 2, `extract-token`.
 4. Fix the **role**, so every container of that kind changes together.
 
-Fix the edge, never darken the page behind it: that turns the palette muddy and costs the brand colour its own contrast.
+Fix the edge, never darken the page behind it.
 
 **Verify:** sample again at 100 % zoom **and in dark**, where a light-theme shadow vanishes; no text contrast got worse. WCAG 1.4.11.
 
@@ -30,7 +30,7 @@ Fix the edge, never darken the page behind it: that turns the palette muddy and 
 
 A 38 px input beside a 42 px button passes the spacing grid and the target floor, and the row still looks broken.
 
-**Compare inside a class only.** Equal height for everything is the wrong goal; it stretches a switch.
+**Compare inside a class only.** Equal height for everything stretches a switch.
 
 | Class | Height comes from |
 |---|---|
@@ -43,7 +43,7 @@ A 38 px input beside a 42 px button passes the spacing grid and the target floor
 
 - same class, heights differ by **2 px or more** and are not both declared steps; or
 - same class and same role (two buttons), heights differ at all; or
-- any two controls, vertical centres differ by 2 px or more. That is alignment, with another fix.
+- any two controls, vertical centres differ by 2 px or more (alignment, another fix).
 
 **A row needs all three:** the same landmark (`nav`, `aside`, `header`, `main`, `footer`, dialog), centres within 6 px, and a gap under 64 px. Height on the screen alone pairs a sidebar item with a button across the page.
 
@@ -59,11 +59,11 @@ A 38 px input beside a 42 px button passes the spacing grid and the target floor
 
 ## C. Moving through a single-page app
 
-Do not `goto` each route. A full load wipes an in-memory session and signs in again each time, so a limit on the refresh call turns the sweep into a login wall: 56 of 65 routes blocked, against 0 with in-app navigation. Load the first route, then push the rest through the app's own history. When most routes are blocked, suspect the harness before the app.
+Do not `goto` each route: a full load wipes an in-memory session, and a limit on the refresh call turns the sweep into a login wall (56 of 65 routes blocked, against 0 with in-app navigation). Load the first route, then push the rest through the app's own history. When most routes are blocked, suspect the harness before the app.
 
 ## D. What to expect
 
-On that 65-route app the final answer was **zero** real control-size findings; the first version reported 28, all false. Expect false findings on a new app, and add each new exclusion here with its measurement.
+On that app the first version reported 28 control-size findings, all false. Expect false findings on a new app, and add each new exclusion here with its measurement.
 
 ## E. The module: `../scripts/measure.ts`
 

@@ -1,5 +1,4 @@
-# Ruby: Rails ActiveRecord + money-rails
+# Ruby
 
-- **Money type and default rounding:** `BigDecimal`; `money` 7 half-up, 6 half-even; `monetize :price_cents`
-- **Proration / anchor primitive (safe):** `+ 1.month` / `advance(months:)` clamp
-- **Snapshot shape (safe):** `price_cents` + `price_currency` on the line
+- `money` 7 rounds half up, 6 half-even: an upgrade moves the ties.
+- `+ 1.month` and `advance(months:)` clamp the day.

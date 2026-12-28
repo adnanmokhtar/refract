@@ -1,7 +1,10 @@
 ---
 name: finops-principles
+description: Every design states its cost
 kind: example
 pack: finops
+severity: must
+applies-to: finops-track
 ---
 <!-- generated-from: templates/packs/finops/rules/finops-principles.md
      Do not hand-edit: edit the source, then validate-pack-consistency.sh --recopy-apply. -->
@@ -16,7 +19,6 @@ pack: finops
 - A persistent store ships with its retention, a resource with its allocation tags.
 - Every retry and fan-out against a billed service is bounded.
 - A guardrail has a threshold from history or a stated expectation, a recipient and an action. A change projected outside it blocks.
-- Reports amortise commitments and apply discounts.
 
 ## Must not
 

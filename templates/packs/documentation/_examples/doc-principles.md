@@ -1,7 +1,10 @@
 ---
 name: doc-principles
+description: Docs say what is true now
 kind: example
 pack: documentation
+severity: must
+applies-to: documentation-track
 ---
 <!-- generated-from: templates/packs/documentation/rules/doc-principles.md
      Do not hand-edit: edit the source, then validate-pack-consistency.sh --recopy-apply. -->
@@ -10,7 +13,7 @@ pack: documentation
 
 ## Must
 
-- Docs describe what the code is now and change in the same PR. Two disagree: the code is right. A doc nobody will check again is deleted.
+- Docs describe what the code is now and change in the same PR. Two disagree: the code is right, unless the doc is the contract (`/doc-refresh`). A doc nobody will check again is deleted.
 - A plan or decision is an ADR (`/add-adr`), written when decided, never prose as if it exists.
 - A README opens with what this is, how to run it, how to test it.
 - A claim that is not obvious cites a path, migration or commit; a performance number links its benchmark.
@@ -18,14 +21,12 @@ pack: documentation
 - A new module adds its row to `ai/modules.md`: `| Module | Path | Purpose |`.
 - Endpoints are documented in a machine-readable form.
 - The exported surface only (precedence A4): one sentence of contract, what it guarantees, assumes and raises.
-- Procedures are numbered, one action a step. Comparisons are tables.
 
 ## Must not
 
 - A comment that repeats the code, or names a PR or ticket.
 - `TBD` without owner and date.
 - An outside link to "latest": pin a revision.
-- Padding: "simply", "obviously", "it is important to note".
 
 ## Four docs that must be PROVEN
 

@@ -1,6 +1,6 @@
 ---
 name: a11y-quick-check
-description: "Use when asked to check a screen, form, component or change for accessibility (WCAG 2.2 AA) before merge or release. Finds fields and buttons with no name, errors a screen reader never announces, mouse-only controls, lost focus, dialogs that do not hold focus, broken tabs and menus, low contrast and small targets, then lists what a person must still test."
+description: "Checks one web screen, form or change for accessibility (WCAG 2.2 AA): controls with no name, errors nobody hears, mouse-only use, lost focus, low contrast, small targets, then lists what a person must test. A native screen: mobile-a11y-scan."
 kind: skill
 pack: ui-ux
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -8,39 +8,31 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # Skill: a11y-quick-check
 
-Two lanes, reported apart. **Lane A** a machine can close. **Lane B** needs a person: print it as `NOT RUN (human lane)`, never as passed and never left out.
+Two lanes, reported apart. **Lane A** a machine can close. **Lane B** needs a person: print it as `NOT RUN (human lane)`, never as passed and never left out. A native screen (React Native, Flutter, Compose, SwiftUI): `Lane A: N/A (native UI)`.
 
-Web pages only. A native screen (React Native, Flutter, Compose, SwiftUI) goes to `mobile-a11y-scan`; without it print `Lane A: N/A (native UI)`.
-
-With the frontend pack installed, `a11y-code-scan` and `a11y-scan` own the full class list for a whole repo; this is the fast path for one surface. Without it, this skill is the static check for every class below.
+With the frontend pack installed, `a11y-code-scan` and `a11y-scan` own the full class list for a whole repo; this is the fast path for one surface. Without it, this is the static check for every class below.
 
 ## Lane A2: the code
 
-`bash scripts/a11y-quick-check.sh <folder or files>` (no argument: the changed files). It prints one `== §N` group per class (§4a lists every field; §8e to §10 are drag, target size, zoom, sticky bars, route changes, pointer and key criteria). **Read every file in scope whole first and write down everything wrong**, then use the hits and the questions below for what you missed: the script cannot see a label in a parent, and an empty group is not a pass.
+`bash scripts/a11y-quick-check.sh <folder or files>` (no argument: the changed files). It prints one `== §N` group per class (§4a lists every field; §8e to §10 are drag, target size, zoom, sticky bars, route changes, pointer and key criteria). **Read every file in scope whole first**, then use the hits: the script cannot see a label in a parent, and an empty group is not a pass.
 
-**Write three lists first** and answer for every item, not for a sample: every field, every message shown after an action, every dialog or composite widget. Without Bash, build the same lists by searching the words in brackets.
+**Write three lists** and answer for every item, not for a sample: every field, every message shown after an action, every dialog or composite widget. Without Bash, build them by searching.
 
-| § | Question | WCAG | Search |
-|---|---|---|---|
-| 1 | A plain element with a click: is there a native control or a role, `tabindex` and key handler? | 2.1.1 A | `<div`, `<li`, `<tr` with `onClick`, `@click` |
-| 2 | Icon-only or symbol-only button or link: a name? Image: `alt`? Does the name contain the visible text? | 4.1.2, 1.1.1, 2.5.3 A | `<button`, `<svg`, `<img` |
-| 3 | Focus outline removed: a visible replacement? | 2.4.7 AA | `outline: none`, `outline-none` |
-| 4 | **Each field:** a `<label for>` equal to its `id`, a wrapping label, `aria-label` or `aria-labelledby`? A placeholder, a nearby heading or an unlinked `<label>` is not a name. | 1.3.1, 3.3.2, 4.1.2 A | `<input`, `<select`, `<textarea`, `<label` |
-| 5 | **Each message** (error, saved, count, toast): spoken? `role="alert"`, or a `role="status"` region already in the page before the text. **Each field error:** `aria-invalid`, and `aria-describedby` pointing at the text? | 4.1.3 AA, 3.3.1, 1.3.1 A | `error`, `message`, `toast`, `aria-live` |
-| 6 | Dialog or drawer: focus moves in, Tab stays in, Escape closes, focus returns? Which is missing? | 2.4.3, 2.1.2 A | `role="dialog"`, `aria-modal`, `fixed inset-0` |
-| 7 | Tabs, menus, lists, combo boxes: arrow keys and a changing `aria-selected`, `aria-expanded` or `aria-checked`? Positive `tabindex`, `aria-hidden` on a control? | 2.1.1, 4.1.2 A | `role="tab`, `role="menu`, `tabindex` |
-| 8 | Sign-in: paste blocked, `autocomplete` off or absent on the person's own data? A field change that navigates? Hover content also on focus, closed by Escape? Video with captions? Is drag the only pointer way? | 3.3.8, 1.3.5, 2.5.7 AA; 3.2.1, 3.2.2 A; 1.4.13 AA | `onPaste`, `autocomplete`, `onChange`, `onMouseEnter`, `<video` |
-| 9 | Client-side navigation: title changes and focus moves, or a framework announcer? `lang` on `<html>`, zoom allowed, skip link, one `main`? A sticky bar over the focused control? Meaning by colour alone? | 2.4.2, 3.1.1, 2.4.1, 1.4.1 A; 1.4.4, 2.4.11 AA | router file, `<html`, `viewport` |
+| § | What gets missed | WCAG |
+|---|---|---|
+| 1 | A plain element with a click: a row, a card, a list item. Is there a keyboard path to the same action? | 2.1.1 A |
+| 2 | Icon-only or symbol-only control with no name; a name that lacks the visible text; no `alt` | 4.1.2, 1.1.1, 2.5.3 A |
+| 3 | Outline removed with no visible replacement | 2.4.7 AA |
+| 4 | **Each field.** A placeholder, a nearby heading or an unlinked `<label>` is not a name; search and filter boxes count | 1.3.1, 3.3.2, 4.1.2 A |
+| 5 | **Each message** (error, saved, count, toast): `role="alert"`, or a `role="status"` region already in the page before the text. **Each field error:** `aria-invalid`, and `aria-describedby` pointing at the text | 4.1.3 AA, 3.3.1, 1.3.1 A |
+| 6 | Dialog or drawer: focus moves in, Tab stays in, Escape closes, focus returns. Which is missing? | 2.4.3, 2.1.2 A |
+| 7 | Tabs, menus, lists, combo boxes: arrow keys and a state attribute that changes. Positive `tabindex`, `aria-hidden` on a control | 2.1.1, 4.1.2 A |
+| 8 | Paste blocked at sign-in; `autocomplete` off or absent on the person's own data; a field change that navigates; hover content not on focus; video with no captions; drag as the only pointer way | 3.3.8, 1.3.5, 2.5.7 AA; 3.2.1, 3.2.2 A; 1.4.13 AA |
+| 9 | Client-side navigation: title and focus, or a framework announcer. `lang`, zoom blocked, skip link, one `main`; a sticky bar over the focused control; meaning by colour alone | 2.4.2, 3.1.1, 2.4.1, 1.4.1 A; 1.4.4, 2.4.11 AA |
 
-```
-BAD:  <input placeholder="Search" />      · {error && <p className="text-red">{error}</p>}
-GOOD: <label htmlFor="q">Search</label><input id="q" />
-      <input aria-invalid={!!error} aria-describedby="q-err" /> <p id="q-err" role="alert">{error}</p>
-```
+**Contrast:** `python3 -I ../design-token-audit/scripts/contrast.py <root>` prints the failing token pairs in **every** theme. Without tokens **compute** each pair, at default, hover and focus. `#999 on #fff → 2.85:1 ✗ AA`. A pair you cannot resolve prints `contrast: SKIPPED (pair unresolved)`. Placeholder text counts; disabled controls do not.
 
-**Contrast:** with tokens, `python3 -I ../design-token-audit/scripts/contrast.py <root>` prints the failing pairs in **every** theme. Else **compute** each pair, at default, hover and focus. `#999 on #fff → 2.85:1 ✗ AA`. A pair you cannot resolve prints `contrast: SKIPPED (pair unresolved)`. Placeholder text counts; disabled controls do not.
-
-**Drop a candidate** when a headless library (Radix, React Aria, Headless UI, CDK) or native element owns the behaviour, a shared field wrapper sets the label and links, a visible ring replaces the outline, or the toast library has its own live region. Cite that line. More: [`precedents/ui.md`](../../../../snippets/precedents/ui.md) § 11–34. Every WCAG 2.2 A and AA criterion with its lane: [`references/success-criteria.md`](references/success-criteria.md).
+**Drop a candidate** when a headless library, native element, shared field wrapper, visible ring or the toast library's own live region already does the job: cite that line ([`precedents/ui.md`](../../../../snippets/precedents/ui.md) § 11–34). Every A and AA criterion with its lane: [`references/success-criteria.md`](references/success-criteria.md).
 
 ## Lane A1: axe on one route (needs a browser)
 
@@ -54,17 +46,11 @@ Prove the surface drew first; a sign-in page is `RENDER BLOCKED`. No browser: `S
 
 ## Lane A3: target size
 
-- **24 × 24 px** is SC 2.5.8, **AA**: the floor, with exceptions for spacing, inline links, an equal control elsewhere, browser defaults and essential size.
-- **44 × 44 px** is SC 2.5.5, **AAA**: a house target. Never call it AA.
-
-axe checks 24 px only with the `wcag22aa` tag; without it print `target-size: NOT RUN`. A 44 px claim needs a measured box.
+24 × 24 px is SC 2.5.8, **AA**, the floor (exceptions: spacing, inline links, an equal control elsewhere, browser defaults, essential size). 44 × 44 is SC 2.5.5, **AAA**, a house target: never call it AA. axe checks 24 px only with the `wcag22aa` tag; without it print `target-size: NOT RUN`. A 44 px claim needs a measured box.
 
 ## Lane B: for a person
 
-1. **Screen reader, 5 minutes** (VoiceOver, NVDA, TalkBack): names, roles and states spoken, errors spoken as they appear.
-2. **Keyboard only:** every action, visible focus, no trap, Escape returns focus.
-3. **Reduced motion** switched on in the system.
-4. **200 % zoom and 320 px:** nothing lost, no sideways scroll outside a table (1.4.10).
+Screen reader, 5 minutes (names, roles, errors spoken as they appear) · keyboard only · reduced motion switched on in the system · 200 % zoom and 320 px, nothing lost and no sideways scroll outside a table (1.4.10).
 
 ## Output
 
@@ -78,6 +64,4 @@ Verification: 5 candidates → 2 findings · 0 unconfirmed · 1 hardening · 0 p
 Lane B: NOT RUN (human lane): screen reader, keyboard, reduced motion, zoom
 ```
 
-- **Every** confirmed finding is listed, with its own `path:line` (the field, the message, the control), the criterion and its level, and a fix. AAA and house targets are Hardening.
-- Rows are `self-verified`; `@ux-reviewer` judges them ([`refute-before-report.md`](../../../../snippets/refute-before-report.md) § 10). Never drop one silently.
-- Never print a coverage percentage, "accessible" or "compliant".
+**Every** confirmed finding is listed, at its own `path:line` (the field, the message, the control). AAA and house targets are Hardening. Rows are `self-verified`; `@ux-reviewer` judges them ([`refute-before-report.md`](../../../../snippets/refute-before-report.md) § 10). Never print a coverage percentage, "accessible" or "compliant".

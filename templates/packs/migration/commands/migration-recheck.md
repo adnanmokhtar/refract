@@ -1,5 +1,5 @@
 ---
-description: "Check one area of V2 against V1 now and fix what differs, named in plain words (\"the sidebar\", \"the orders module\"), by path, or a whole phase. Needs no plan or ledger. Use to port or re-check one feature or screen; --re-detect-only reports without editing."
+description: "Check one area of V2 against V1 now and fix what differs, named in plain words (\"the sidebar\", \"the orders module\"), by path, or a whole phase. Needs no plan or ledger. --re-detect-only reports without editing."
 kind: command
 pack: migration
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
@@ -7,7 +7,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
 
 # /migration-recheck <description or path …> | --phase=<N>
 
-Finds the area in both codebases, reads both sources line by line, fixes V2, proves it, commits. No scan, plan, phase or ledger row is needed; a matching row is updated when there is one. No saved audit or summary is reused.
+Finds the area in both codebases, compares the sources, fixes V2, proves it, commits. A matching ledger row is updated when there is one. No saved audit or summary is reused.
 
 **Only while the port runs.** Under `v1_status: reference` the spec and today's V2 decide: revert nothing toward V1 unless the owner names the piece.
 
@@ -28,14 +28,14 @@ Needs both roots in `_v2-anchors.md`, `_extracted-idioms.md` or `codebase-profil
 
 ## Steps
 
-1. **Find the area.** Something with a `/` or a code extension is a path (globs and several paths work). Anything else is a description: read `codebase-profile.md`, the ledger, `ai/architecture.md`, `_extracted-idioms.md`, then the source, and work out which files it means here, as a colleague would, not by word search. Sure: print one line with the match and go on. Two real readings: ask. Nothing: say so, with `/migration-status`, `/migration-scan --since=<commit>` or a path as the next step.
-2. **Compare the menus first.** For a module or a screen with tabs, list every place a user can go in V1 and in V2, in two layers: the routes, then tabs and panels inside each component (`parity-auditor` Section 0). The routes alone are not enough. A V1 leaf with no V2 leaf, or one buried as a section of another tab, is drift and is settled before anything else.
-3. **Compare the source**, one [`parity-auditor`](../agents/parity-auditor.md) per area, on V1 at the pin and V2 now, axis by axis. Above eight areas run them in batches.
+1. **Find the area.** Something with a `/` or a code extension is a path (globs and several paths work). Anything else is a description: from `codebase-profile.md`, the ledger, `ai/architecture.md`, `_extracted-idioms.md` and the source work out which files it means here, as a colleague would, not by word search. Sure: print one line with the match and go on. Two real readings: ask. Nothing: say so, with `/migration-status`, `/migration-scan --since=<commit>` or a path as the next step.
+2. **Compare the menus first.** For a module or a screen with tabs, `parity-auditor` Section 0: the routes, then tabs and panels inside each component. A V1 leaf with no V2 leaf, or one buried as a section of another tab, is drift and is settled before anything else.
+3. **Compare the source**, one [`parity-auditor`](../agents/parity-auditor.md) per area, on V1 at the pin and V2 now, axis by axis.
    Each difference is one row, `PARITY` or `DIVERGENT`. An ADR does not turn a row into a match: write `DIVERGENT (note: ADR-NNN keeps V2, confirm or revert?)`. When the user then says "do it like V1" with no exceptions, every `DIVERGENT` row goes back to V1, those with an ADR too.
-4. **Fix and prove** as [`/find-and-fix`](find-and-fix.md) steps 2 to 4: V1 behaviour in V2's structure, `gaps_in` equal to `gaps_closed`, one commit per feature (`recheck/<id>: <what>`). A risky row goes to `/port-feature <id> --heavy`.
+4. **Fix and prove** as [`/find-and-fix`](find-and-fix.md) steps 2 to 4, one commit per feature (`recheck/<id>: <what>`). A risky row goes to `/port-feature <id> --heavy`.
 5. **Record.** Update the row if it exists. A `done` row that is still clean stays `done`; one with a new gap becomes `halted` until fixed. Nothing is rolled back. Halts go to `ai/migration/halts/<id>.md`, the audit to `ai/migration/audits/<feature>.md`, the run log to `ai/migration/runs/<timestamp>-recheck.log`, one line to `ai/migration/_history.md`: `<iso> recheck | paths=<…> | matched=<N> drifted=<D> fixed=<F> halted=<H>`.
 
-One area's halt does not stop the others. Several with one cause are shown as one. Every matched area ends clean, fixed or halted.
+One area's halt does not stop the others. Every matched area ends clean, fixed or halted.
 
 ## Output
 

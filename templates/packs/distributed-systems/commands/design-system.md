@@ -1,17 +1,17 @@
 ---
-description: "Produce a system design: service boundaries, data ownership, consistency, failure modes, ADRs."
+description: "Designs a feature that crosses services, adds a data store or moves who owns data: the sums, a choice to pick, boundaries, failure table, ADRs, rollout. No code. Not inside one service (/add-feature)."
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ---
 
 # /design-system <feature>
 
-A design, no code, for a feature that crosses services, adds a data store, moves who owns data, or changes how fresh data must be. Inside one service: `/add-feature`. No boundary moves: `/refactor`.
+No boundary moves: `/refactor`.
 
 ## 1. The numbers
 
 Goal; requests per second, data per day and growth; latency and availability targets; law and cost limits. Ask for what is missing, once. A design with no numbers is a guess.
 
-Read `CLAUDE.md`, `ai/architecture.md`, the ADRs of the services involved, `ai/business-domain.md`, and the patterns the feature needs: `ai/patterns/` `outbox`, `cqrs`, `saga`, `idempotency`, `consistency-models`, `sharding-partitioning`, `backpressure`. An earlier card for this feature in `specs/` comes first.
+Read the ADRs of the services involved, `ai/architecture.md`, `ai/business-domain.md`, and the patterns the feature needs: `ai/patterns/` `outbox`, `cqrs`, `saga`, `idempotency`, `consistency-models`, `sharding-partitioning`, `backpressure`. An earlier card for this feature in `specs/` comes first.
 
 ## 2. Size it, then decide
 
@@ -22,8 +22,8 @@ Read `CLAUDE.md`, `ai/architecture.md`, the ADRs of the services involved, `ai/b
 
 ## 3. Draw what was picked
 
-1. **`@system-architect`:** context diagram; who owns each entity; every call between services (sync or not, transport, timeout, retry, key); what happens when each is down, slow, wrong or repeated; how fresh each read is; the combined SLO.
-2. **`@resilience-reviewer`** on that table of failures. Skip it for two services with no cross-region, event-sourcing, saga or exactly-once need.
+1. **`@system-architect`:** its System design block.
+2. **`@resilience-reviewer`** on its table of failures. Skip it for two services with no cross-region, event-sourcing, saga or exactly-once need.
 3. **`@event-sourcing-architect`**, only if an entity is event-sourced, before the ADRs: envelope, version key and erasure cannot be changed after the first event.
 4. One to three ADRs, one decision each. A rollout in steps: what ships first, behind which flag, how old and new run side by side, how each step is undone.
 

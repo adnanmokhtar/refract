@@ -1,5 +1,4 @@
 # Providers
 
-- **Forward / inverse shapes:** Stripe Checkout / subscriptions; app-store subscriptions
-- **Inverse that is not a DELETE (safe):** Stripe Customer Portal (cancel, update card), store subscription management: inverses when linked (precedent § 39)
-- **Mail and erasure:** an ESP that adds `List-Unsubscribe` itself (precedent § 38)
+- An undo when the app links to it: the Stripe Customer Portal (cancel, change card), a store's subscription page.
+- Some mail services add `List-Unsubscribe` themselves: read their docs or a captured message.

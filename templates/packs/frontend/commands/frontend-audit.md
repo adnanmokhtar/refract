@@ -1,5 +1,5 @@
 ---
-description: "Use when asked to audit, review or check a web front end, a storefront, a page or its components, for example before release: finds what real users would hit, with file and line. Read-only. Not one known bug (/fix-bug) or a design opinion (/ui-audit)."
+description: "Audits a web front end, a storefront, a page or its components read-only, for example before release: finds what real users would hit, with file and line; ends GO, GO-UNVERIFIED or NO-GO. Not one known bug (/fix-bug) or a design opinion (/ui-audit)."
 kind: command
 pack: frontend
 allowed-tools: [Read, Write, Grep, Glob, Bash, Task, Skill]
@@ -13,7 +13,7 @@ Fix: `/frontend-fix`. One family: `/a11y-audit`, `/i18n-audit`.
 
 ## 1. Scope
 - Default: the files changed since the base branch, plus who imports them. No diff, or `--whole-repo`: every source file. `--classes=` keeps those families: `a11y, states, render, ssr, data, routing, i18n, perf, seo, tokens, charts, security`.
-- Read `package.json`, the lockfile and the framework config. Count the files.
+- Read `.claude/skills/screens-facts/SKILL.md` when it exists, `package.json`, the lockfile and the framework config. Count the files.
 - **About 60 files or fewer: one reader, no helpers.** Read each file whole.
 - **More:** run the detectors' scripts (`.claude/skills/<name>/scripts/`), then split the **files** among at most 4 helpers (`Task`), by feature. Each gets § 2, reads its files whole, returns every doubt. Questions marked **↔** need files from both sides: answer them yourself over the whole list. Then refute, merge.
 
@@ -21,23 +21,17 @@ Fix: `/frontend-fix`. One family: `/a11y-audit`, `/i18n-audit`.
 Put every line of a group to every file of that kind. List doubts before judging any. The same fault written in five places is five. **Short shared files hide the most:** go through the root layout, document head, app entry, build config and global styles line by line.
 
 **Every component** (`render-correctness-scan`)
-- State set from other state or props in an effect, or an object changed in place? Safe: computed while rendering; a copy.
-- `useState(props.x)` when the prop changes later? Safe: a `key` from the record.
-- A component declared inside a component?
+- State set from other state or props in an effect, an object changed in place, `useState(props.x)` when the prop changes later (safe: a `key` from the record); a component declared inside a component?
 - A listener, timer, observer or socket with no cleanup, or one that misses it? Safe: once at the app root.
-- An index or random key on rows that move or hold an input? Safe: a fixed list that is only shown.
+- An index or random key on rows that move or hold an input; a form keyed by what is typed; an input that starts `undefined`?
 - Store, props or `reactive()` values taken apart so they stop updating; a prop changed by the child?
-- An input that starts `undefined`, or whose `value` its `onChange` never sets; a form keyed by what is typed?
 
 **Pages, layouts, loaders, guards** (`routing-scan`, `ssr-audit`)
 - **↔ A hook that needs a boundary** (`useSearchParams`, `use`, `useSuspenseQuery`, `lazy`): open every file that renders the component. `<Suspense>` or a `loading` file above the tag, not inside it? Cite the hook.
-- Time, random, storage, `window`, the machine's locale or zone read while drawing; a block inside `<p>`?
-- Browser objects at module level or in server code?
+- Time, random, storage, `window`, the machine's locale or zone read while drawing; a block inside `<p>`? Browser objects at module level or in server code?
 - `params`, `searchParams`, `cookies()`, `headers()` read without `await` (Next 15 and later)?
-- A click handler for a link? A filter, tab or page number lost on reload?
-- A route param used unchecked? A catch-all or missing record that never answers not-found?
-- A guard that redirects to itself? A protected page drawn before the session is known?
-- A param that changes while the page stays: loaded again, late answer dropped?
+- A click handler for a link; a filter, tab or page number lost on reload; a route param used unchecked; a catch-all or missing record that never answers not-found?
+- A guard that redirects to itself; a protected page drawn before the session is known; a param that changes while the page stays: loaded again, late answer dropped?
 
 **Server helpers and shared modules** (`ssr-audit` §3-4)
 - **↔ List every module that reads a private env var, a token, a database or a Node built-in.** Does each start with `import 'server-only'`, or sit where the framework blocks it (`.server`, `$lib/server`, `server/`)? In Next a folder name protects nothing. A fault even with no client import today; cite the secret's line.
@@ -48,8 +42,7 @@ Put every line of a group to every file of that kind. List doubts before judging
 - A request per row; independent reads one after another, a child waiting for its parent's too?
 - A raw `fetch` that skips the project's client: what is lost?
 - Typing faster than the answers: is the old one dropped? A debounce does not.
-- **↔ List every write.** Is each key a screen reads for it refreshed? Compare both keys word by word.
-- An optimistic change with no way back on failure?
+- **↔ List every write.** Is each key a screen reads for it refreshed? Compare both keys word by word. An optimistic change with no way back on failure?
 - A key without the user, tenant, locale or filter it depends on? Does every sign-out clear the cache?
 - Polling in a hidden tab or after the end; a write retried with no idempotency key; a 4xx retried?
 
@@ -61,8 +54,7 @@ Put every line of a group to every file of that kind. List doubts before judging
 - `<html lang>` and `dir` fixed, or not changed with the language? The server's own message shown? Names sorted with no locale, or not isolated (`<bdi>`)?
 
 **Controls, forms, dialogs** (`a11y-code-scan`, `a11y-scan` §6)
-- A clickable `div`? A button, image or input with no name? A placeholder as the label?
-- Outline removed, nothing instead? Colour the only sign? A target under 24 px?
+- A clickable `div`; a button, image or input with no name; a placeholder as the label; outline removed; colour the only sign; a target under 24 px?
 - A dialog: focus in, kept, Escape, back?
 - An error not tied to its input; a status or toast nobody hears; a route change with no title?
 - A role without its keys and state; `aria-hidden` on something focusable; drag or hover only; blocked paste; `user-scalable=no`?
@@ -74,17 +66,15 @@ Put every line of a group to every file of that kind. List doubts before judging
 **Build, head, styles, assets** (`bundle-analyze`, `critical-path-scan`, `lcp-audit`, `image-optimization`, `font-optimization`, `streaming-ssr`, `routing-scan` N1 to N8, `seo-audit`)
 - **A mock, fixture, devtools or test package in a shipped file:** a static import ships whatever `if` guards its use. Safe: `import()` inside a literal development check.
 - A whole library for one function; a heavy part loaded before it is needed; one library twice?
-- A blocking script, stylesheet or `@import` in the head? A third-party script with no loading strategy (`async`, `defer`, `next/script`)?
-- A banner, ad or late data inserted above content with no space held?
-- The main image lazy, unsized or found only by script? Images with no size? A font that hides text?
-- One slow read holding the page; links with no prefetch?
+- A blocking script, stylesheet or `@import` in the head; a third-party script with no loading strategy; one slow read holding the page; links with no prefetch?
+- A banner, ad or late data inserted above content with no space held; the main image lazy, unsized or found only by script; a font that hides text?
 - Public pages: own title, canonical, `hreflang`, not `noindex`, content without script?
 
 **Security** (`xss-scan`): raw HTML or a URL from data; a token in `localStorage`; a secret in a public env var; a permission checked only here?
 **Accessibility, states, tokens, charts,** asked for or no `--classes`: read `.claude/skills/ui-state-scan/references/audit-questions.md` once and add its questions to these. No such file: the groups above serve; tokens and charts are `N/A (owner pack ui-ux not installed)`.
 
 ## 3. Refute
-Try to prove each doubt wrong: caller, config, wrapper, guard, this version's default. No proof against it: it stays. Then place it:
+Try to prove each doubt wrong. No proof against it: it stays. Then place it:
 - **Finding:** the lines show it. What the framework documents (a boundary, an `await`) needs no run. **Unconfirmed:** only a run can tell; name it. **Pre-existing:** not from this diff. **Hardening:** no fault. **Refuted:** say why.
 - One cause in a shared component is one finding with its call sites. Two faults on one line are two.
 - Money, permission or another user's data: one more reader, without your reasoning (`@verifier`). Accessibility: `@ux-reviewer`, else `@accessibility-auditor`.

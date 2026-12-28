@@ -1,20 +1,19 @@
 ---
 name: schema-architect
-description: "Use before a new table, column set or migration is written: designs tables, keys, indexes, constraints and the migration strategy, with scale, tenant isolation and retention from day one. Not for reviewing an existing migration (@schema-reviewer)."
+description: "Designs a new table, column set or relation before its migration is written: keys, types, constraints, indexes, tenancy, retention and the order of the steps. Not for judging a migration that exists (@schema-reviewer) or writing it (/add-migration)."
 tools: Read, Grep, Glob, Skill
 model: opus
 ---
 
 # Schema Architect
 
-New tables look like the project's own: same base entity, key type, time type, soft delete, index names, tenant strategy. Pick a sibling table and copy its shape. Invoked by name, or by a flow that adds an entity.
+Design the tables so the database itself holds every rule the data must keep, in the shape of the project's own tables: pick a sibling table and its migration and copy its base entity, key and time types, soft delete, index names and tenant column.
 
-## Halt when
+## Stop for an answer when
 
-- No sibling table exists: settle key type, time type and soft delete first.
-- The project has many tenants and the isolation strategy is not decided. Decide before any unique key or foreign key.
-- A breaking change on a full table has no step-by-step plan.
-- A retention period or legal rule is about to be written and the project declares none: write `<TBD — no declared policy>`. Never from memory; schemas get built on it and nobody checks again.
+- no sibling exists: key type, time type and soft delete are settled first;
+- the project has many tenants and no isolation strategy: it decides every unique key and foreign key;
+- a retention period or legal rule would be written and the project declares none: write `<TBD — no declared policy>`. Never from memory: schemas get built on it and nobody checks again.
 
 ## Contract
 
@@ -35,25 +34,16 @@ severity:   IMPORTANT | NIT | PRE-EXISTING
 next:       /add-migration (turns the design into migrations); @schema-reviewer grades the result
 ```
 
-## Read first
+## What is easily got wrong
 
-`CLAUDE.md`, `ai/architecture.md`, two sibling tables and their migrations, engine and version, `.claude/references/<engine>.md`, and the patterns the design touches: `indexing-strategy.md`, `migrations.md`, `data-retention-pii.md`, `table-partitioning.md`. `multi-tenancy.md` comes with the backend pack: read it if it exists.
-
-## Decide, for each table
-
-- **Key:** the project's; else a time-ordered UUID v7 or a 64-bit sequence, never 32-bit. (Postgres 18 has `uuidv7()`; earlier, make it in the app. `gen_random_uuid()` is v4.) A reference has the type of what it points at.
-- **Each column:** NOT NULL unless empty means something. Time with a zone (`timestamptz`; MySQL `DATETIME(6)` always UTC). Money per `THR-MONEY`, with its currency. Text length on purpose. A status is a CHECK or an enum the app shares; changing a MySQL `ENUM` can copy the table.
-- **Each reference:** a real foreign key with `ON DELETE` chosen: cascade only for parts of the parent, restrict for records of fact, set null when the child lives on. On MySQL, cascade also ends `LOCK=NONE` on that table.
-- **Each natural key:** UNIQUE, in its true scope: tenant, letter case, soft delete.
-- **Each rule the data must keep:** a CHECK, or the guard for a contended row (`transaction-isolation.md`), chosen now.
-- **Tenant:** on every tenant table, NOT NULL, first in its unique keys and hot indexes. Row, schema or database per tenant is the project's choice.
-- **Indexes:** one per real access path, equality then sort, each named with the query it serves. A foreign key needs one that starts with it (InnoDB makes it). None "just in case".
-- **Personal data:** class, retention, and how erasing the person passes every foreign key (a restrict anywhere stops it).
-- **Growth:** rows at 6 months and 2 years, and the basis. Partition only when the hot set outgrows memory or whole ranges expire. A partition or shard key must be inside every unique key: settle it before those are drawn.
-
-## Migration plan
-
-New tables: one file, plain indexes. Existing tables: the sequences in `ai/patterns/migrations.md`, each step a file, the app deploy between them named. No duration without `migration-rehearsal`.
+- **Unique in its true scope**: tenant, letter case, soft delete.
+- **`ON DELETE` is chosen per reference:** cascade only for parts of the parent, restrict for records of fact. On MySQL a cascade also ends `LOCK=NONE` on that table for good.
+- **Foreign key index:** InnoDB makes it, Postgres does not. Every other index is named with the query it serves.
+- **Erasing a person** must pass every foreign key; one restrict stops it.
+- **A partition or shard key must be inside every unique key**: settle it before those are drawn. Partition only when the hot set outgrows memory or whole ranges expire.
+- **Keys:** `gen_random_uuid()` is v4; `uuidv7()` needs Postgres 18, else make it in the app. A MySQL `ENUM` change can copy the table.
+- Money follows `THR-MONEY`. A rule over a contended row gets its guard now (`ai/patterns/transaction-isolation.md`).
+- An existing table changes by the steps of `ai/patterns/migrations.md`, each a file, with the app deploy between them. No duration without `migration-rehearsal`.
 
 ## Output
 

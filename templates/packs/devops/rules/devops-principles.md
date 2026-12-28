@@ -29,21 +29,18 @@ applies-to: devops-track, every-code-writing-task-in-devops
 - Build once. The digest tested and scanned is the one every environment runs. The base image is pinned and still supported.
 - Lint, typecheck, test and build are required checks.
 - Secrets come from a manager at run time, scoped to the job that needs them.
-- JSON logs with a trace id. Every alert names its symptom, runbook and owner.
 - Alive and ready are separate signals; alive never depends on another service.
 
 ## Must not
 
 - Print secrets in CI logs, or put untrusted text (PR title, branch name) inside a script: pass it through an env var.
-- Skip CI on main.
 - Cancel a running deploy, migration, infrastructure apply or publish. They queue, one group per environment.
-- Migrate a large table at peak.
+- Skip CI on main, or migrate a large table at peak.
 - Ship build tools, or run as root in the final stage. `USER` is a number (`10001`).
 
 ## Should
 
-- Infrastructure is reviewed code, checked for drift.
 - Risky changes sit behind a flag with a kill switch and an end date.
-- Releases are scanned, listed (SBOM) and signed.
+- Releases are scanned, listed (SBOM) and signed; infrastructure is checked for drift.
 
 Checklist: `ai/patterns/deployment.md`. Tools: `ai/patterns/cicd-pipeline.md`.

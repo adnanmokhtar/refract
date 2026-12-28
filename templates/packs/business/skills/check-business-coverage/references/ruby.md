@@ -1,5 +1,3 @@
-# Ruby: Rails
+# Rails
 
-- **Forward / inverse shapes:** `resources :invites, only: [:create]` (the `only:` list is the read)
-- **Inverse that is not a DELETE (safe):** `member { post :cancel }`
-- **Mail and erasure:** ActionMailer `headers['List-Unsubscribe']`
+The `only:` list of `resources` says which half exists. Other undo: `member { post :cancel }`. Mail headers: `headers['List-Unsubscribe']`.

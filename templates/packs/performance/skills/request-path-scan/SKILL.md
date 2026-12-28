@@ -1,6 +1,6 @@
 ---
 name: request-path-scan
-description: "Use when asked why requests are slow, whether a service survives load, or what breaks when a second replica is added. Finds awaits in series, uncapped fan-out, a remote call per item, blocking or CPU work on the event loop, clients built per call, missing timeouts and load shedding, and sessions, limits, files, schedules, broadcasts or jobs held in one process."
+description: "Finds why requests are slow, fail under load or break on a second replica: awaits in series, uncapped fan-out, blocked event loops, missing timeouts, sessions, limits, files, schedules or jobs held in one process. Memory: memory-growth-scan."
 kind: skill
 pack: performance
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -14,101 +14,52 @@ A fault here makes a request wait, holds the server while it works, or works on 
 3. Nothing on the path stops it. Open the caller, client factory, config, proxy and shared store; never assume one.
 4. The code and config show it end to end. No harness is no reason to drop it: say "cost not measured".
 
-## Search
-
-With Bash, from the repo root: `bash <skill dir>/scripts/request-path-scan.sh [server root ...]`. Groups carry the section numbers below. A hit is a place to read. `NOT-RUN` means nobody looked. Many hits: read public, list, search, export and webhook paths first, and say what is left.
-Without Bash, or with about 40 files or fewer: read every file and put each section's question to it. Search words per section are in the stack page.
+About 40 files or fewer, or no Bash: read every file and put each section to it. Larger, from the repo root: `bash <skill dir>/scripts/request-path-scan.sh [server root ...]`; its groups carry the section numbers, `NOT-RUN` means nobody looked. Many hits: public, list, search, export and webhook paths first, and say what is left.
 Wrappers hide callees: follow each to the wire. §12 to §16 and §20 to §24 are faults of absence: a quiet search proves nothing.
 
-Open `references/<stack>.md` for the stack found: [node](references/node.md), [python](references/python.md), [go](references/go.md), [jvm](references/jvm.md), [dotnet](references/dotnet.md), [ruby](references/ruby.md), [php](references/php.md). Open [deep-checks](references/deep-checks.md) for a candidate that stays undecided, or for who owns a class.
+Open the page of the stack found, for its search words, good shape and defaults: [node](references/node.md), [python](references/python.md), [go](references/go.md), [jvm](references/jvm.md), [dotnet](references/dotnet.md), [ruby](references/ruby.md), [php](references/php.md). A candidate that stays undecided, or whose owner is unclear: [deep-checks](references/deep-checks.md).
 
 ## Request path
 
-### 1. Sequential awaits of independent I/O
-Medium. The second `await` uses neither the result nor the effect of the first. Safe: one transaction or connection, required order. Proof V25.
-
-### 2. Unbounded fan-out
-High. `Promise.all(list.map`, `gather(*`, a goroutine per item, over data-sized input. Safe: a limiter, fixed chunks, a validated maximum, about 10 constants. V26.
-
-### 3. Network N+1
-High on lists. An outbound, cache or SDK call per element where a batch, `MGET` or pipeline exists. Database calls: `n-plus-one-scan`. V27.
-
-### 4. Blocking I/O on the event loop or async runtime
-High; critical for a network call. `*Sync(`, `requests` in `async def`, `.block()`, `.Result`. Safe: boot, thread per request. V28.
-
-### 5. CPU-heavy work on the request thread
-High. Hashing, compression, big JSON, image or sort work that grows with input. Safe: a worker pool or queue. V28.
-
-### 6. Full buffering; payload and serialization cost
-High for uploads. The whole body is held before any byte cap; no compression in app or proxy. V29.
-
-### 7. Client, agent or pool built per call
-Medium. A constructor inside a called function, so each call opens a connection. Safe: module scope, a singleton's constructor. V30.
-
-### 8. Built per call: regex, validator, template, serializer
-Low; medium on a hot path. V31.
-
-### 9. Eager or synchronous logging in the hot path
-Low. Arguments formatted while the level is off; `console.log`. V31.
-
-### 10. Lock held across I/O, or one hot global lock
-High. Requests queue behind one lock during a remote call. V26.
-
-### 11. Super-linear work on request-sized input
-High. `includes`, `find`, a copy or a sort inside a loop, both sides growing. Safe: Set, Map, small constant. V35.
+1. **Sequential awaits of independent I/O** (medium): the second uses neither the result nor the effect of the first. Safe: one transaction or connection, required order.
+2. **Unbounded fan-out** (high) over data-sized input. Safe: a limiter, fixed chunks, a validated maximum, about 10 constants.
+3. **Network N+1** (high on lists): an outbound, cache or SDK call per element where a batch, `MGET` or pipeline exists. Database calls: `n-plus-one-scan`.
+4. **Blocking I/O on the event loop or async runtime** (high; critical for a network call). Safe: boot, a thread per request.
+5. **CPU-heavy work on the request thread** (high) that grows with input. An `async` keyword does not move it off the thread.
+6. **Full buffering; payload and serialization cost** (high for uploads): the whole body is held before any byte cap; no compression in app or proxy.
+7. **Client, agent or pool built per call** (medium): each call opens a connection. Safe: module scope, a singleton's constructor.
+8. **Built per call: regex, validator, template, serializer** (low; medium on a hot path).
+9. **Eager or synchronous logging in the hot path** (low): arguments formatted while the level is off.
+10. **Lock held across I/O, or one hot global lock** (high).
+11. **Super-linear work on request-sized input** (high): a scan, copy or sort inside a loop, both sides growing.
 
 ## Overload
 
-### 12. Outbound call with no timeout, no total deadline or no propagated deadline
-Critical on a request path. Follow the client to its factory and any outer signal. Many libraries default to none; per-phase timeouts are no total. V34.
-
-### 13. Inbound server timeouts and limits
-Critical when public. Keep-alive must outlast the proxy's idle time at every hop, the header timeout must exceed it, bodies need a limit. V45.
-
-### 14. No admission control, load shedding or bulkhead
-High when a queue on the path has no bound. Shedding absent everywhere: hardening, unless anyone can trigger §5 or §6. V46.
-
-### 15. Health probe that checks a shared dependency
-High. Liveness reaches the database or cache, so one blip restarts every pod. Safe: readiness only. V47.
+12. **Outbound call with no timeout, no total deadline or no propagated deadline** (critical on a request path). Follow the client to its factory and any outer signal. Many libraries default to none; per-phase timeouts are no total.
+13. **Inbound server timeouts and limits** (critical when public): keep-alive must outlast the proxy's idle time at every hop, the header timeout must exceed it, bodies need a limit.
+14. **No admission control, load shedding or bulkhead** (high when a queue on the path has no bound). Absent everywhere: hardening, unless anyone can trigger §5 or §6.
+15. **Health probe that checks a shared dependency** (high): liveness reaches the database or cache, so one blip restarts every pod. Safe: readiness only.
 
 ## Second replica
 
-### 16. Session or auth state in one process
-High. Memory or file sessions, a signing key made at boot, reliance on stickiness. Safe: a shared store, signed tokens with a shared key. V36.
-
-### 17. Process-local state used as truth
-High. A Map, embedded SQLite, id counter or "instance 0" that others must agree with. Safe: fixed reference data. V37.
-
-### 18. Limiter, quota, dedupe set or lock held per replica
-High. The real limit is limit × replicas, hand-rolled classes included. A lease guarding correctness needs a fencing token checked at the write. V38.
-
-### 19. Local filesystem for uploads or generated files
-High. Written here, read by a later request. Safe: object storage, scratch used within the request. V39.
-
-### 20. Once-per-fleet work run per replica
-Critical with side effects. A schedule or migration in every process. Safe: a lock taken before the FIRST effect, one runner. An effect ahead of the lock is a finding. V40.
-
-### 21. Broadcast that reaches one replica
-High. Sockets, SSE or subscriptions with no shared adapter. V41.
-
-### 22. Durable work held in process memory
-Critical for money and messages. Not awaited, `setTimeout` retries, in-process tasks. Safe: a queue, an outbox, or loss accepted in writing. V42.
+16. **Session or auth state in one process** (high): memory or file sessions, a signing key made at boot, reliance on stickiness.
+17. **Process-local state used as truth** (high): a Map, embedded SQLite, id counter or "instance 0" that others must agree with. Safe: fixed reference data.
+18. **Limiter, quota, dedupe set or lock held per replica** (high): the real limit is limit × replicas, hand-rolled classes included. A lease guarding correctness needs a fencing token checked at the write.
+19. **Local filesystem for uploads or generated files** (high): written here, read by a later request. Safe: scratch used within the request.
+20. **Once-per-fleet work run per replica** (critical with side effects): a schedule or migration in every process. Safe: a lock taken before the FIRST effect; an effect ahead of the lock is a finding.
+21. **Broadcast that reaches one replica** (high): sockets, SSE or subscriptions with no shared adapter.
+22. **Durable work held in process memory** (critical for money and messages): not awaited, `setTimeout` retries, in-process tasks. Safe: a queue, an outbox, or loss accepted in writing.
 
 ## Queues
 
-### 23. Worker concurrency, prefetch, partitions and the autoscaling signal
-Medium. Workers < arrival rate × service time, prefetch unlimited, consumers above partitions, CPU scaling on waiting work. Rate unknown: Unconfirmed. V43.
-
-### 24. Redelivered jobs
-Critical with side effects. No atomic reserve, a lock or visibility shorter than the work, no backoff, no dead-letter queue. V44. `messaging-scan` (distributed-systems) grades it when installed.
+23. **Worker concurrency, prefetch, partitions and the autoscaling signal** (medium): workers < arrival rate × service time, unlimited prefetch, consumers above partitions, CPU scaling on waiting work. Rate unknown: Unconfirmed.
+24. **Redelivered jobs** (critical with side effects): no atomic reserve, a lock or visibility shorter than the work, no backoff, no dead-letter queue. `messaging-scan` (distributed-systems) grades it when installed.
 
 ## Prove and refute
 
-V numbers are tests in [`proof-oracles.md`](../../../../snippets/proof-oracles.md): each must fail before the fix. Time only ranks a finding; it never decides that one exists. Never run a kill, fault or two-replica test against production. Read [`precedents/performance.md`](../../../../snippets/precedents/performance.md) by number only when one decides the row.
+The test per section, its fix and what else to measure: [fixes](references/fixes.md); each test must fail before the fix. Time only ranks a finding; it never decides that one exists. Never run a kill, fault or two-replica test against production. Read [`precedents/performance.md`](../../../../snippets/precedents/performance.md) by number only when one decides the row.
 Up one severity: public entry, or N the user controls. Down one: a proven cache in front, a validated cap.
 Do not propose sticky sessions, more replicas, a bigger pool, or a cache over a per-item call: remove the cause.
-
-Fixing one: [fixes](references/fixes.md).
 
 ## Output
 

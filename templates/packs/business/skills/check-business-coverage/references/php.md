@@ -1,5 +1,3 @@
-# PHP: Laravel
+# Laravel
 
-- **Forward / inverse shapes:** `Route::post`, `Route::apiResource(...)->only([...])`
-- **Inverse that is not a DELETE (safe):** `Route::post('{x}/cancel')`
-- **Mail and erasure:** `Mailable::headers()`
+`Route::apiResource(...)->only([...])` says which half exists. Other undo: `Route::post('{x}/cancel')`. Mail headers: `Mailable::headers()`.

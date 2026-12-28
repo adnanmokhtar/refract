@@ -1,11 +1,11 @@
 ---
-description: "Use when asked to test, check or debug subscription billing: renewals, trials, failed payments, grace time, upgrades, downgrades or cancelling, or when a paying customer lost access or was charged twice. Reads the billing path, then plays a cycle against the local server and shows access after each step."
+description: "Tests subscription billing by playing a cycle on the local server: renewals, trials, failed payments, grace, upgrades, cancelling, or a paying customer who lost access or was charged twice. Shows access after each step."
 allowed-tools: [Read, Write, Grep, Glob, Bash]
 ---
 
 # /simulate-renewal [<fixture>] [--fail] [--exhaust] [-u <local url>]
 
-Plays a billing cycle and checks two things after each step: what the books say, and what the customer can open. Sibling of `/replay-charge`, which tests one payment.
+Plays a billing cycle and checks two things after each step: what the books say, and what the customer can open. `/replay-charge` tests one payment.
 
 ## Stop if any of these fails
 
@@ -13,13 +13,11 @@ Plays a billing cycle and checks two things after each step: what the books say,
 - Test keys and the development webhook secret; never print them.
 - Fixtures hold no real customer. The subscription in them exists in the local seed; if not, say how to seed it.
 
-## 1. Read the billing path first
+## Read, then play
 
-Read whole: plan data, provider adapter, event job, access function and **every place that asks for access**, plan change, cancelling, reminders and grace, usage, revenue rows, daily comparison. Put `.claude/lenses/subscriptions-review.md` to them. Report every fault you see, even when the play passes. Say who bills: the provider, this code, or by mistake both.
+Put `.claude/lenses/subscriptions-review.md` to plan data, provider adapter, event job, access function and **every place that asks for access**, plan change, cancelling, reminders and grace, usage, revenue rows, daily comparison. Report every fault you see, even when the play passes. Say who bills: the provider, this code, or by mistake both.
 
-## 2. Play
-
-With Stripe use a **test clock**: it moves a test customer through months and sends real events. Else post recorded events from `test/fixtures/subscriptions/`, signed over the exact bytes with the current time. If this code asks the provider for the current state, its answer must be played too.
+With Stripe use a **test clock**: it moves a test customer through months and sends real events. Else post recorded events from `test/fixtures/subscriptions/`, signed over the exact bytes with the current time. If this code asks the provider for the current state, its answer must be played too. Time in our code: use its own clock setting, or change dates on the test rows and say so.
 
 After each step read: subscription row, payments and invoices for the period, revenue rows, mails queued, and access as the API really gives it.
 
@@ -41,8 +39,6 @@ After each step read: subscription row, payments and invoices for the period, re
 | | usage sent twice, and late | counted once, in the right period |
 | | refund, dispute | as the product says; credit note |
 
-Time in our code: use its own clock setting, or change dates on the test rows and say so.
-
 ## Report
 
 ```
@@ -53,4 +49,4 @@ Not run: <step> · <why>
 ## What to do next
 ```
 
-Only what you read back. Every fault has its own line, those found by reading too, worst first. INCOMPLETE when a step that applies was not run. Remove the rows you made, or say where they are.
+Only what you read back. A line per fault, those found by reading too, worst first. INCOMPLETE when a step that applies was not run. Remove the rows you made, or say where they are.

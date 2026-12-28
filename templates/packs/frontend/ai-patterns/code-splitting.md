@@ -13,12 +13,7 @@ pack: frontend
 
 **Do not cut:** under about 5 KB gzipped; code every page loads (shell, router, base components); anything inside the largest first-screen element (`lcp-audit`).
 
-## Where to cut
-
-- **Routes.** Next, Nuxt, SvelteKit, Angular route config: already done; confirm it in the analyzer and add no second mechanism. A plain React or Vue SPA: a dynamic import in the route table.
-- **Components.** Dialog bodies, closed tabs, sections far below, admin tools. The heavy package travels in that chunk.
-- **Whole-library imports.** `import { debounce } from 'lodash'` can bring everything: import the subpath, or turn on the framework's package import option.
-- **Likely next page:** prefetch its chunk (`routing-scan` N1). For the one chunk the first click needs: `modulepreload`.
+Next, Nuxt, SvelteKit and Angular route config already cut by route: add no second mechanism. A plain React or Vue SPA needs the dynamic import in its route table. A whole-library import (`from 'lodash'`): the subpath, or Next's `optimizePackageImports`. The next likely page: prefetch its chunk (`routing-scan` N1).
 
 ## The complete boundary
 
@@ -32,32 +27,15 @@ const Editor = lazy(() => import('./Editor'));
 </ChunkErrorBoundary>
 ```
 
+`next/dynamic` with `ssr: false` works only inside a Client Component.
+
 ## Grouping
 
-Many tiny chunks make a request chain; group what is used together. One `vendor` chunk for everything is a trade: one update to one package makes every user download all of them again, and each page pays for every package. Use it only when packages change rarely and most pages use most of them. Show chunk sizes before and after.
-
-## Adapt to the codebase
-
-| Stack | Lazy call | Manual groups |
-|---|---|---|
-| React SPA | `lazy` + `Suspense` | bundler |
-| Next | `next/dynamic`; `ssr: false` only in a Client Component | `optimizePackageImports` |
-| Vue, Nuxt | `defineAsyncComponent`; Nuxt `Lazy` prefix | Vite `manualChunks` |
-| SvelteKit | `import()` in the component | Vite `manualChunks` |
-| Angular | `loadComponent`, `loadChildren`, `@defer` | builder budgets |
-| webpack | `import(/* webpackChunkName */)` | `splitChunks` |
-
-Name chunks with a content hash, so an unchanged chunk stays in the cache.
+Many tiny chunks make a request chain; group what is used together. One `vendor` chunk for everything is a trade: one package update makes every user download all of them again, and each page pays for every package. Show chunk sizes before and after. Chunk names carry a content hash.
 
 ## Detectors (cite-or-halt)
 
-1. **Heavy package imported at the top, used later:** `rg -n "^import .* from ['\"](chart\.js|echarts|monaco-editor|codemirror|quill|tinymce|mapbox-gl|leaflet|pdfjs-dist|three|moment)" src`, then see when it is used.
-2. **Routes not cut:** static component imports in the router file, or one large entry in the analyzer.
-3. **Lazy with no fallback:** `rg -n "lazy\(|defineAsyncComponent\(|next/dynamic" src`, then find the boundary.
-4. **Lazy with no error boundary:** the same list; what shows when the chunk fails?
-5. **Whole-library import:** `rg -n "from ['\"](lodash|@mui/material|@mui/icons-material|date-fns|rxjs)['\"]" src`. Refuted when the analyzer shows only the used part.
-6. **Too many small chunks:** 40 or more under 5 KB gzipped on one page.
-7. **First-screen component behind `lazy`:** hand to `lcp-audit`.
+1. Heavy package imported at the top, used later. 2. Routes not cut. 3. Lazy with no fallback. 4. Lazy with no error boundary. 5. Whole-library import; refuted when the analyzer shows only the used part. 6. Forty or more chunks under 5 KB gzipped on one page. 7. First-screen component behind `lazy`: hand to `lcp-audit`.
 
 ## Closure verbs
 

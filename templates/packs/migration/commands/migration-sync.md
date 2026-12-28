@@ -1,5 +1,5 @@
 ---
-description: "Bring V2 up to date with what V1 merged since last time: pull V1, list its new commits, say what each changes, port those that change behaviour, prove every hunk is accounted for, move the watermark. After /migrate, while V1 still ships."
+description: "Bring V2 up to date with what V1 merged since last time: pull V1, say what each new commit changes, port those that change behaviour, account for every hunk, move the watermark. After /migrate, while V1 still ships."
 kind: command
 pack: migration
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 # /migration-sync [<scope>]
 
-The unit of work is a V1 commit. V1 says what the system must do; V2 says how it is built. A V1 change is written again in V2's structure, never copied.
+The unit of work is a V1 commit. A V1 change is written again in V2's structure, never copied.
 
 **Only while the port runs.** Under `v1_status: reference` revert nothing toward V1 unless the owner names the piece. V1 `frozen` has no new commits: use `/migrate --re-audit`. V2 never at parity: `/migrate` first.
 

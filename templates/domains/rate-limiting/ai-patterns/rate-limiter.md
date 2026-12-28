@@ -6,11 +6,7 @@ kind: ai-pattern
 
 # Pattern: Rate limiting / quotas / throttling (shared-store, atomic, per-identity)
 
-**Use it** on public APIs, sign-in and code endpoints, plans with different limits, and anything costly.
-
-**Not** for metered billing (exact records), for protecting one slow dependency (a concurrency limit, a circuit breaker), or for a process with no outside callers.
-
-## Pick one
+For public APIs, sign-in and code endpoints, plans with different limits, and anything costly. Not for metered billing (exact records), nor for protecting one slow dependency (a circuit breaker).
 
 | Method | Behaviour | Use |
 |---|---|---|
@@ -19,9 +15,7 @@ kind: ai-pattern
 | Fixed window | up to twice the limit at the edge | rough caps, daily quotas |
 | Concurrency cap | how many run at once | exports, model calls |
 
-Prefer your framework's or gateway's maintained limiter when it has a shared store. Check its default store: many count in memory.
-
-## Example: token bucket in Redis
+Prefer your framework's or gateway's maintained limiter with a shared store. Check its default store: many count in memory. Writing your own, on Redis:
 
 ```lua
 -- KEYS[1] bucket. ARGV: capacity, refill per second, cost
@@ -38,54 +32,13 @@ redis.call('EXPIRE', KEYS[1], math.ceil(cap / rate) + 1)  -- gone once it would 
 return { ok and 1 or 0, math.floor(n), ok and 0 or math.ceil((cost - n) / rate) }
 ```
 
-```ts
-async function limit(req: Request, res: Response, next: Next) {
-  const p = policyFor(req.route.template);               // no policy: the default, never "none"
-  const who = req.auth ? `t:${req.auth.tenantId}` : `ip:${clientAddress(req)}`;
-  let r: Verdict;
-  try {
-    r = await limiter.take(`rl:${p.name}:${who}`, p.capacityFor(req.auth?.plan), p.rate, p.cost);
-  } catch (e) {
-    metrics.inc('ratelimit_store_error', { policy: p.name });
-    if (p.onOutage === 'allow') return next();
-    r = localStrict.take(`${p.name}:${who}`);            // small, per process, only while the store is down
-  }
-  res.setHeader('RateLimit-Limit', p.capacityFor(req.auth?.plan));
-  res.setHeader('RateLimit-Remaining', r.remaining);
-  if (r.allowed) return next();
-  res.setHeader('Retry-After', Math.max(1, r.retryAfter));
-  return sendError(res, 429, 'rate_limited');
-}
-```
-
+- **Key**: policy name (the route's *template*, so `/orders/1` and `/orders/2` share one) and tenant, else address. A route with no policy gets the default one, never none.
 - `cost` above `capacity` can never pass: refuse it when the app starts.
-- Give the store call a short timeout; a slow limiter must not become the outage.
-- `RateLimit-*` names come from an IETF draft that has since moved to `RateLimit` and `RateLimit-Policy`. Pick one form and document it. `Retry-After` is the standard one.
+- Give the store call a short timeout; a slow limiter must not become the outage. On error, count it, alert, then the route's written choice: pass, or a small per-process limit.
+- **Address**: start at the socket's peer; while it is one of your proxies, take the next `X-Forwarded-For` entry **from the right**. Your framework's trusted-proxy setting does the same; "trust everything" is the fault. Count IPv6 by /64, since one user owns the whole range.
+- `Retry-After` is the standard header. `RateLimit-*` names come from an IETF draft that has since moved to `RateLimit` and `RateLimit-Policy`: pick one form and document it. Send them on successes too.
+- **Sign-in** takes three limits: per address; per account and address (tight); per account from everywhere (looser, leads to a challenge or delay, not a lock). The same answer whether the account exists or not.
+- **Concurrency**: a slot in a sorted set scored by expiry, released in `finally`; expired slots drop, so a killed worker does not keep one for ever.
+- Limits per plan live in the plan's data. Be generous per address: offices and mobile networks share one. Try a new limit in log-only mode first. A rough limit at the CDN takes the floods.
 
-## Client address
-
-```ts
-function clientAddress(req: Request): string {
-  let ip = req.socket.remoteAddress!;
-  const hops = String(req.headers['x-forwarded-for'] ?? '').split(',').map((s) => s.trim()).filter(isIp);
-  while (trustedProxies.contains(ip) && hops.length) ip = hops.pop()!;  // from the right
-  return isIPv6(ip) ? prefix64(ip) : ip;
-}
-```
-
-Your framework's trusted-proxy setting does the same. "Trust everything" is the fault.
-
-## Sign-in
-
-Three limits together: per address; per account and address (tight); per account from everywhere (looser, leads to a challenge or delay, not a lock). Count before the password hash runs. Answer the same whether the account exists or not.
-
-## Concurrency
-
-Take a slot in a sorted set scored by expiry, release in `finally`, and let expired slots drop, so a killed worker does not keep one for ever.
-
-## Prove it
-
-- `/probe-limits` in parallel, on two instances: exactly the limit passes.
-- A new `X-Forwarded-For` on each call changes nothing.
-- Stop the store: sign-in is still limited, reads still work, an alert fires.
-- Tenant A used up: tenant B unaffected.
+Prove: `/probe-limits` in parallel on two instances, exactly the limit passes; store stopped, sign-in is still limited, reads work, an alert fires; tenant A used up, tenant B unaffected.

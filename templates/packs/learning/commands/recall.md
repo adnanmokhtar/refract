@@ -1,5 +1,5 @@
 ---
-description: "Search this project's ai/ memory (sinks, failures, ADRs, patterns, archives) with BM25; returns path:line pointers. Read-only."
+description: "Searches what this project wrote down in ai/ (lessons, failures, ADRs, patterns, archives) for words and answers with path:line. For \"have we tried this before?\", before planning in an area already worked on. Read-only."
 kind: command
 pack: learning
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -7,13 +7,11 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # /recall <query> [--kind=] [--owner=] [--since=] [--limit=] [--format=]
 
-"Have we tried this before?" Searches what this project wrote down and answers with addresses. It writes nothing. Use it before planning work in an area the project has touched, or when a correction feels familiar. It does not search the framework's own packs (`pack-search.py` without `--catalog=memory`).
-
 ```bash
 python3 ~/.claude/scripts/pack-search.py "$QUERY" --catalog=memory --repo-root="$PWD" --limit="${LIMIT:-8}"
 ```
 
-One package of a monorepo: `--repo-root=<package-dir>`. No `ai/` folder: say so and stop. No Bash or no script: search `ai/` for the query's words and their variants, `ai/failures/_index.md` first, and say it was done that way.
+Without `--catalog=memory` it searches the framework's packs instead. One package of a monorepo: `--repo-root=<package-dir>`. No `ai/` folder: say so and stop. No Bash or no script: search `ai/` for the query's words and their variants, `ai/failures/_index.md` first, and say it was done that way.
 
 | Flag | Effect |
 |---|---|
@@ -23,14 +21,10 @@ One package of a monorepo: `--repo-root=<package-dir>`. No `ai/` folder: say so 
 | `--limit=N`, `--top=N` | default 8, at most 25 |
 | `--format=text\|json\|paths` | `paths` prints bare `path:line` |
 
-## Answer
+Print the rows (score, kind, owner, `path:line`, first words), then **open each one before you use it**: a row is a pointer. It matches words, not meaning: no hit → other words before you say nothing is there. `ai/conventions.md` gives only its must, never and always lines, and `.claude/skills/<field>-facts/SKILL.md` pages are not in the index: open the field's own.
 
-Print the rows (score, kind, owner, `path:line`, first words), then **open each one before you use it**: a row is a pointer. The search matches words, not meaning: with no hit, try other words before saying nothing is there. `ai/conventions.md` gives only its must, never and always lines.
+Empty memory: `no memory captured yet`; `/learn-from-task` fills it. Never invent a row.
 
-Empty memory: `no memory captured yet`, and `/learn-from-task` at the end of a session fills it. Never invent a row.
+End with `## What to do next`: DO NOW (read every failure and correction hit before writing code there), REVIEW (drift, decisions, archives), OPTIONAL. Stale hits: `/audit-knowledge`. No match: one line, "nothing in project memory matches".
 
-End with `## What to do next`: DO NOW (read every failure and correction hit before writing code there), REVIEW (drift, decisions, archives), OPTIONAL (nothing on a point you expected: `/learn-from-task` later). A pattern that has earned it: `/promote-pattern <name>`; a validated decision: `/promote-decision <id>`; stale hits: `/audit-knowledge`. No match: one line, "nothing in project memory matches".
-
-## By itself
-
-`touch .claude/.recall` turns on `.claude/hooks/recall-inject.sh`: it runs the same search on each prompt and adds the three best pointers. It never blocks, and does nothing without `jq` and `python3`.
+`touch .claude/.recall` turns on `.claude/hooks/recall-inject.sh`: the same search on each prompt, the three best pointers added. It never blocks, and does nothing without `jq` and `python3`.

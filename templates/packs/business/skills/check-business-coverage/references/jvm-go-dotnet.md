@@ -1,5 +1,3 @@
 # JVM / Go / .NET
 
-- **Forward / inverse shapes:** `@PostMapping` / `@DeleteMapping`; chi / gin / echo verbs; `[HttpPost]` / `[HttpDelete]`
-- **Inverse that is not a DELETE (safe):** an action endpoint
-- **Mail and erasure:** the mail client's header API
+The undo is often an action endpoint, not `@DeleteMapping` or `[HttpDelete]`. Mail headers go through the client's own header API.

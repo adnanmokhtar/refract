@@ -1,5 +1,5 @@
 ---
-description: Deploy the current branch to staging. Finds how the project deploys, checks the tree and CI, deploys, watches health, rehearses the rollback, and says whether the result is safe for production or only working. Stops on red. Pairs with /rollback-deploy.
+description: "Deploys the current branch to staging: checks the tree and CI, deploys, watches health, rehearses the rollback, and says whether the result is safe for production or only working. Stops on red. Not production (/release)."
 kind: command
 pack: devops
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
@@ -23,14 +23,12 @@ Stop, saying which, when one of these fails:
 - The target answers and you have access.
 - No other staging deploy is running.
 
-**Find how it deploys**, never from a guessed folder: `_extracted-codebase.md § Deploy`, else `rg --files -g 'Chart.yaml' -g 'kustomization.y*ml' -g '*compose*.y*ml' -g 'Dockerfile*' -g 'vercel.json' -g 'netlify.toml' -g 'serverless.yml' -g 'fly.toml' -g '!**/{node_modules,vendor,fixtures,testdata}/**' .` and the CI job whose environment is staging. Nothing found: stop and point to `/setup-project --refine`. On Kubernetes the render comes from the infrastructure pack; without it, the hand render in the side file is used.
+**Find how it deploys**, never from a guessed folder: `_extracted-codebase.md § Deploy`, else a search for charts, kustomizations, compose files, Dockerfiles and platform configs, and the CI job whose environment is staging. Nothing found: stop and point to `/setup-project --refine`. On Kubernetes the render comes from the infrastructure pack; without it, the hand render in the side file is used.
 
 ## Phase 2: Deploy and watch
 
-1. Build the artifact once, or take the one CI built. Record its **digest** and deploy by digest.
-2. Deploy with the project's own command.
-3. Run the `monitor-deploy` skill for the window: readiness, health, error rate, latency, logs.
-4. A breach that lasts: `Result: RED`, with the log lines, and `/rollback-deploy --to=<previous>` for the user.
+1. Build the artifact once, or take the one CI built. Record its **digest** and deploy by digest, with the project's own command.
+2. Run the `monitor-deploy` skill for the window. A breach that lasts: `Result: RED`, with the log lines, and `/rollback-deploy --to=<previous>` for the user.
 
 **Stopped after the deploy command ran? Say three facts:** what is deployed, what is serving traffic, and the one command that undoes it here. Helm without `--atomic` leaves the new manifest applied and the release `failed`: `helm rollback <release> <previous>`. `kubectl` leaves old pods serving only until the rollout finishes: `kubectl rollout undo deploy/<name>`. A platform deploy may or may not hold the alias: say which.
 
@@ -59,7 +57,7 @@ Then dispatch `@deployment-engineer` with the evidence. It decides: its INCOMPLE
 
   The revision is what the platform accepts back (`helm history` number, rollout revision, deployment id). The verdict is what `monitor-deploy` saw, never the deploy tool's exit code.
 - `ai/_history.md`: `<iso> deploy-stage <branch>@<commit> → <result>`.
-- The same error in three deploys, or staging red after green checks again and again: say that configuration differs between environments.
+- The same error in three deploys, or staging red after green checks again and again: configuration differs between environments. Say so.
 
 ## Output
 

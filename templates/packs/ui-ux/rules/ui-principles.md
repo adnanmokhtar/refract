@@ -20,10 +20,9 @@ applies-to: ui-ux-track
 
 ## Must
 
-- Every control works by keyboard, in visual order, with a visible `:focus-visible` ring.
-- Every input has a `<label>`; a placeholder is not one. Every `<img>` has `alt`, empty when decorative.
+- Every control works by keyboard, in visual order, with a visible `:focus-visible` ring; every input has a `<label>` (a placeholder is not one).
 - Contrast ≥ 4.5:1 for text, ≥ 3:1 for large text and controls. Targets at least 24×24 px (AA), designed to 44×44.
-- Loading, success, error and empty states on every async surface. Empty states explain what goes here AND offer one primary action.
+- Loading, success, error and empty states on every async surface. An empty state says what goes here AND offers one primary action.
 - Buttons name the act, not "OK". Errors name field, rule and fix.
 - A destructive action takes a typed confirmation or a 5-second undo.
 
@@ -31,7 +30,7 @@ applies-to: ui-ux-track
 
 - Critical info on hover only, status by color alone, text cut with no way to read it.
 - Icon-only buttons without `aria-label`. Disabled buttons without the reason.
-- Stacked modals. Auto-focus below the fold.
+- Stacked modals.
 
 ## Should
 

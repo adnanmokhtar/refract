@@ -13,8 +13,6 @@ essentials:
 
 `/setup-project --minimal` copies only the files above; standard mode copies the whole pack.
 
-- **agents:** the author is the delivery pack's `test-engineer`, which reads this pack's `lenses/test-craft.md` (copied in every mode).
-- **commands:** write, run, judge. `test-fix`, `flaky-test-hunt`, `tdd` and `walk-scenarios` come with standard mode. `/test-audit` carries every class on
-  its own page, so a minimal install still looks for all of them.
-- **skills:** what no test runs, what cannot fail, what never runs. `characterize` because `/refactor`, `/optimize`, `/upgrade-dep`, `/migrate` and
-  `/add-feature` call it first.
+- The author is the delivery pack's `test-engineer`, which reads this pack's `lenses/test-craft.md` (copied in every mode).
+- `/test-audit` works alone: its page holds the question for every class.
+- `characterize` is here because `/refactor`, `/optimize`, `/upgrade-dep`, `/migrate` and `/add-feature` call it first.

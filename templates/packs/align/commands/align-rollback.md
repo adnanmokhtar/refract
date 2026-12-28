@@ -9,7 +9,9 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 One bad row: revert its commit and update that row. One blocked row: `/align-park`. A phase still running: stop the run.
 
-- `--dry-run`: show it, do nothing. `--cascade`: also roll back later phases that need this one. `--no-confirm`: for scripts only.
+## Flags
+
+`--dry-run`: show it, do nothing. `--cascade`: also roll back later phases that need this one. `--no-confirm`: for scripts only.
 
 **Halt unless** the ledger has rows with `phase: <N>`, the phase has commits, its gate has run, it was not rolled back already, and the tree is clean.
 
@@ -23,13 +25,13 @@ One bad row: revert its commit and update that row. One blocked row: `/align-par
 
    | Was | Becomes |
    |---|---|
-   | `in-progress`, `fixed`, `verified`, `pending-review` | `planned`, with `rollback_at` and `rollback_reason` |
+   | `in-progress`, `fixed`, `verified`, `pending-review` | `planned` (never `detected`), with `rollback_at` and `rollback_reason` |
    | `halted` | stays: the blocker was not the commit |
    | `parked` | untouched, `prior_status` and `prior_phase` as they are |
    | `archived-*`, `refuted`, `routed`, the pending ones | untouched |
-
-   Never `detected`: the row is still in the plan.
 6. **Files.** This phase's halt files of the rows that moved go to `ai/align/halts/archive/<YYYY-MM-DD>/`; leave `halts/parked/` alone. Remove the phase's line from `gate-history.md`. Add to `ai/align/rollback-history.md`: `<iso> phase <N> rolled back | <commit-range> | reason: <text>`.
 7. **Check.** `git diff <base>..HEAD -- <files of the phase>` is empty except for later work you name; every parked row still has its `prior_*` fields; lint, types and tests are green. Anything else: halt and say it.
 
-Print reverts, rows moved and left, where the halts went, the check results, then `Next:` `/align-phase <N>` to run it again, `/align-replan` when the cut was wrong (twice rolled back means it is), `/align-scan` when the code has moved on.
+## Print
+
+Reverts, rows moved and left, where the halts went, the check results, then `Next:` `/align-phase <N>` to run it again, `/align-replan` when the cut was wrong (twice rolled back means it is), `/align-scan` when the code has moved on.

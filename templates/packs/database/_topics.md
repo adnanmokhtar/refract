@@ -9,7 +9,7 @@ No `_examples/` ships: every `fallback:` is the live source file, so a copy can 
   kind: agent
   triggers: { orm_detected: true }
   extracts_from: _extracted-codebase.md § "Data model" + § "Cross-cutting concerns" + db engine AND VERSION (FK auto-indexing, timestamp semantics and the cascade/LOCK=NONE trade differ per engine) + any declared retention/compliance policy (absent one, retention ships as <TBD>, never invented)
-  sections: [halts, contract, read_first, per_table_decisions, migration_plan, output_format]
+  sections: [stop_for_an_answer_when, contract, what_is_easily_got_wrong, output]
   fallback: agents/schema-architect.md
   cite_evidence: strict
 
@@ -17,28 +17,28 @@ No `_examples/` ships: every `fallback:` is the live source file, so a copy can 
   kind: agent
   triggers: { orm_detected: true }
   extracts_from: _extracted-codebase.md § "Data model" + § Anti-patterns + db engine AND VERSION (the concurrent-write-safety table is per-engine and keyed on operation class, not row count)
-  sections: [halts, contract, method, detector_owners, migration_bar, sibling_boundary, output_format]
+  sections: [contract, method, limits, migration_bar, output, lenses]
   fallback: agents/schema-reviewer.md
 
 - name: query-optimizer
   kind: agent
   triggers: { orm_detected: true }
   extracts_from: _extracted-idioms.md § (repo base class) + _extracted-codebase.md (slow query log if present) + db engine AND VERSION (plan vocabulary and the online index-build path are engine-specific) + whether pg_stat_statements / performance_schema digest stats are available (the worth-it verdict needs them)
-  sections: [halt_when, contract, not_yours]   # its method is lenses/query.md
+  sections: [contract, not_yours]   # its method is lenses/query.md
   fallback: agents/query-optimizer.md
 
 - name: database-optimizer
   kind: agent
   triggers: { orm_detected: true }
   extracts_from: _extracted-codebase.md § "Data model" (biggest tables by bytes) + db engine AND VERSION + host RAM/storage class + where the LIVE config is read from (parameter group / postgresql.conf / my.cnf) — every finding cites the current value and its source
-  sections: [halts, contract, read_first, ordered_questions_per_engine, sibling_boundary, hard_stops, output_format]
+  sections: [contract, rule_out_first_in_this_order, then_the_engine, hard_stops, output]
   fallback: agents/database-optimizer.md
 
 - name: indexing-strategy
   kind: pattern
   triggers: { orm_detected: true }
   extracts_from: _extracted-codebase.md § "Data model" + sample migrations + § "Data model" (engine + version — the worth-it inputs and the FK-index behaviour are engine-specific)
-  sections: [worth_it_verdict, index_shape_choice, what_NOT_to_index, foreign_key_index_behaviour, detect_existing_problems]
+  sections: [is_this_index_worth_adding, which_shape, foreign_keys_by_engine, dropping_one]
   mirror_existing: true
   fallback: ai-patterns/indexing-strategy.md
 
@@ -46,7 +46,7 @@ No `_examples/` ships: every `fallback:` is the live source file, so a copy can 
   kind: pattern
   triggers: { migration_dir_detected: true }
   extracts_from: _extracted-codebase.md (migration tool + dir + recent migrations + db engine AND VERSION — the operation class of every statement below is version-specific) + _extracted-idioms.md (repo base if migrations affect tenant filter)
-  sections: [before_writing, expand_contract_for_breaking_changes, filling_data, index_creation_on_populated_tables, the_lock_that_is_not_in_any, adding_a_column_with_a_default, never, owners]
+  sections: [every_file, expand_contract_for_breaking_changes, filling_data, the_lock_that_is_not_in_any_class]
   mirror_existing: true
   fallback: ai-patterns/migrations.md
 
@@ -54,14 +54,14 @@ No `_examples/` ships: every `fallback:` is the live source file, so a copy can 
   kind: pattern
   triggers: { signal_confirmed: multi-tenant, OR: { entity_count_above: 30 } }
   extracts_from: _extracted-codebase.md § "Data model" (largest tables + their primary/unique keys — the unique-key check below cannot be answered without them) + ai/decisions/ (existing partitioning or sharding ADR if any)
-  sections: [unique_key_constraint_check, what_partitioning_buys, operational_cost, sharding_threshold_signals]
+  sections: [can_you_partition_at_all, what_it_buys, what_it_costs, is_it_sharding_you_need]
   fallback: ai-patterns/table-partitioning.md
 
 - name: transaction-isolation
   kind: pattern
   triggers: { orm_detected: true }
   extracts_from: _extracted-codebase.md (db engine + version) + _extracted-idioms.md § (repo base / unit-of-work) + hot read-modify-write paths (balance/inventory/counter/job-queue)
-  sections: [choose_the_guard, isolation_levels, retry_on_serialization_failure, deadlock_avoidance, keep_it_short, one_handle, row_locks_by_layer]
+  sections: [choose_the_guard, isolation_levels, deadlocks, keep_it_short, one_handle]
   mirror_existing: true
   fallback: ai-patterns/transaction-isolation.md
 
@@ -69,7 +69,7 @@ No `_examples/` ships: every `fallback:` is the live source file, so a copy can 
   kind: pattern
   triggers: { orm_detected: true }
   extracts_from: _extracted-codebase.md § "Data model" (PII-bearing tables + FK graph) + migration history (retention/partition schemes) + db engine
-  sections: [label, expire, erase_or_scrub_and_fk_walk, forgotten_copies, encryption]
+  sections: [label, expire, erase_or_scrub, what_is_easily_forgotten, encrypt]
   mirror_existing: true
   fallback: ai-patterns/data-retention-pii.md
 
@@ -77,7 +77,7 @@ No `_examples/` ships: every `fallback:` is the live source file, so a copy can 
   kind: pattern
   triggers: { orm_detected: true }
   extracts_from: _extracted-codebase.md (db engine + version) + text columns + search endpoints (LIKE '%..%' usages)
-  sections: [postgres, mysql, when_to_leave_the_database, check_in_review]
+  sections: [postgres, mysql, when_to_leave_the_database]
   mirror_existing: true
   fallback: ai-patterns/full-text-search.md
 
@@ -93,7 +93,7 @@ No `_examples/` ships: every `fallback:` is the live source file, so a copy can 
   kind: pattern
   triggers: { orm_detected: true }
   extracts_from: _extracted-codebase.md (db engine + version + replication mode) + read/write routing config + read-heavy query paths
-  sections: [sort_the_reads, read_your_writes, lag, failover, by_layer]
+  sections: [sort_the_reads, reading_ones_own_write, lag, failover]
   mirror_existing: true
   fallback: ai-patterns/read-replicas.md
 
@@ -101,7 +101,7 @@ No `_examples/` ships: every `fallback:` is the live source file, so a copy can 
 - name: database-principles
   kind: rule
   triggers: { orm_detected: true }
-  extracts_from: _extracted-idioms.md § (repo base) + _extracted-codebase.md § Conventions + § "Data model" (engine + version — every Must-not below is engine-conditional)
+  extracts_from: _extracted-idioms.md § (repo base) + _extracted-codebase.md § Conventions + § "Data model" (engine + version — every line below is engine-conditional)
   sections: [must]
   mirror_existing: true
   fallback: rules/database-principles.md
@@ -129,7 +129,7 @@ No `_examples/` ships: every `fallback:` is the live source file, so a copy can 
   kind: command
   triggers: { orm_detected: true }
   extracts_from: _extracted-codebase.md (db engine + query analysis tool)
-  sections: [real_query, baseline, cause, index_verdict, change_and_prove, output]
+  sections: [measure, name_the_cause, an_index_must_earn_its_place, change_and_prove, output]
   fallback: commands/optimize-query.md
 
 - name: migration-review

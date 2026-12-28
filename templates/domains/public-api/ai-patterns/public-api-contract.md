@@ -6,63 +6,25 @@ kind: ai-pattern
 
 # Pattern: Public API contract (versioned, keyed, paginated, deprecation-safe)
 
-**Use it** for any endpoint called by code you do not release yourself.
+For any endpoint called by code you do not release yourself. In GraphQL and gRPC the promise is the same; field deprecation and protobuf's numbering rules replace versions.
 
-**Not** for calls between your own services, or a backend serving one client you ship together with it. In GraphQL and gRPC the promise is the same; field deprecation and protobuf's numbering rules replace versions.
+Order: key check → scope → rate limit → validation → idempotency → use-case → **mapper**. One place owns each step, so a new endpoint only declares its scope, schema and mapper. The mapper translates status through a table (`STATUS_V1[o.status]`), so a new internal status needs a decision there.
 
-## Shape
-
-Key check → scope → rate limit → validation → idempotency → use-case → **mapper** → response. One place owns each step, so a new endpoint only declares its scope, schema and mapper.
-
-## Example: one resource
-
-```ts
-@Controller({ path: 'orders', version: '1' })
-@UseGuards(ApiKeyGuard, RateLimitGuard)
-export class OrdersV1Controller {
-  @Get() @RequireScope('orders:read')
-  async list(@Query(new Zod(ListQuery)) q: ListQuery, @Caller() c: Caller) {
-    const limit = Math.min(q.limit ?? DEFAULT_PAGE, MAX_PAGE);
-    const after = q.cursor ? parseCursor(q.cursor) : null;       // malformed: 400, not 500
-    const rows = await this.orders.page(c.accountId, after, limit + 1);
-    // WHERE account_id = $1 AND (created_at, id) < ($2, $3) ORDER BY created_at DESC, id DESC
-    const page = rows.slice(0, limit);
-    return {
-      data: page.map((o) => toOrderV1(o, c.scopes)),
-      page: { nextCursor: rows.length > limit ? cursorOf(page.at(-1)!) : null },
-    };
-  }
-
-  @Post() @RequireScope('orders:write') @UseInterceptors(Idempotent)
-  async create(@Body(new Zod(CreateOrderV1)) body: CreateOrderV1, @Caller() c: Caller) {
-    return toOrderV1(await this.orders.create(c.accountId, body), c.scopes);
-  }
-}
-
-export function toOrderV1(o: Order, scopes: Set<Scope>): OrderV1 {
-  return {
-    id: o.publicId,
-    status: STATUS_V1[o.status],             // a new internal status needs a decision here
-    total: { amountMinor: o.totalMinor, currency: o.currency },
-    createdAt: o.createdAt.toISOString(),
-    ...(scopes.has('orders:pii') && { customerEmail: o.customerEmail }),
-  };
-}
-```
-
-The cursor keeps the time at the database's full precision. A JavaScript date cuts microseconds, and rows are then skipped or repeated.
+- **Paging**: `WHERE account_id = $1 AND (created_at, id) < ($2, $3) ORDER BY created_at DESC, id DESC`, one row more than the page to know if there is a next. The cursor keeps the time at the database's full precision: a JavaScript date cuts microseconds, and rows are skipped or repeated. A malformed cursor is a 400. Server maximum: `THR-PAGINATION`.
+- **Errors**: one shape (`THR-ERR-ENVELOPE`) with stable codes and a request id.
+- **Ids** are opaque: counting ids show volume.
+- **Record key, version and route per call**, to know who still uses the old version.
 
 ## Idempotency
 
-Insert `(account_id, key, body_hash, status = 'running')` under a unique key **before** the work. On conflict: another body is 422; `running` is 409 with `Retry-After`; `done` returns the stored status and body. Reading first and storing afterwards lets two retries both run. Release the key when nothing was done (a validation error), and let a stuck `running` row be settled.
+Insert `(account_id, key, body_hash, status = 'running')` under a unique key **before** the work. On conflict: another body is 422; `running` is 409 with `Retry-After`; `done` returns the stored status and body. Reading first and storing afterwards lets two retries both run. The key belongs to the account, not the API key, or rotation breaks a retry. Release it when nothing was done (a validation error), and let a stuck `running` row be settled.
 
 ## Keys
 
 - 32 random bytes with a readable prefix that says whose key it is and live or test, so secret scanners find it.
-- A plain SHA-256 is right for a random secret. Slow password hashes on every request only add load.
-- Look up by the clear prefix, compare hashes in constant time, refuse expired and revoked.
-- **Rotation**: the old key keeps working until `revoke_at`. The check must accept a key that is being replaced, or the grace period does not exist.
-- Revoking clears any cached check.
+- A plain SHA-256 is right for a random secret; a slow password hash on every request only adds load. Look up by the clear prefix, compare in constant time.
+- Scopes, an expiry, the secret shown once.
+- **Rotation**: the check must accept the old key until `revoke_at`, or the grace period does not exist. Revoking clears any cached check.
 
 ## Ending a version
 
@@ -72,16 +34,8 @@ Sunset: Wed, 01 Jul 2026 00:00:00 GMT
 Link: <https://docs.example.com/v2-guide>; rel="deprecation"
 ```
 
-`Deprecation` (RFC 9745) is a Unix time after `@`; the older `true` came from a draft. `Sunset` is RFC 8594. Before the date, list the keys still calling and write to them. A short planned outage finds those who do not read mail.
+`Deprecation` (RFC 9745) is a Unix time after `@`; the older `true` came from a draft. `Sunset` is RFC 8594. Before the date, write to the keys still calling. A short planned outage finds those who do not read mail.
 
-## Contract check in CI
+**CI**: produce the spec from the running app, compare it with the committed one, and run a breaking-change tool (`oasdiff breaking old.yaml new.yaml`).
 
-Produce the spec from the running app, compare it with the committed one, and run a breaking-change tool (`oasdiff breaking old.yaml new.yaml`).
-
-## Prove it
-
-- Add a column to the table: the response does not change.
-- Another account's order id: 404 on read, update and delete.
-- The same create twice at once with one key: one order.
-- Page through 1,000 rows made in the same second: each once.
-- A replaced key works before `revoke_at`, not after.
+Prove: add a column to the table, the response does not change; the same create twice at once, one order; page through 1,000 rows made in the same second, each once; a replaced key works before `revoke_at`, not after.

@@ -1,5 +1,5 @@
 ---
-description: "Author an operational runbook (incident, deploy, rollback, on-call) beside the project's runbooks: verify-after each step, rollback, drill status."
+description: "Writes an operational runbook (incident, deploy, rollback, migration, on-call) beside the project's others: each step with how to verify it, a rollback, every command checked against the repo. Not for a one-off task or a design choice (/add-adr)."
 kind: command
 pack: documentation
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
@@ -7,7 +7,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 # /add-runbook <name> [<description>] [--type=<incident|deploy|rollback|migration|cutover|on-call>] [--related-adr=<NNN>] [--related-feature=<id>]
 
-A runbook lets the next person on call fix it at two in the morning without calling its author. Not for a one-off task, an architecture choice (`/add-adr`), or how a feature works (`/doc-refresh`): say so and stop.
+A runbook lets the next person on call fix it at two in the morning without calling its author. A one-off task, an architecture choice (`/add-adr`) or how a feature works (`/doc-refresh`): say so and stop.
 
 ## 1. Find where runbooks live
 
@@ -60,15 +60,11 @@ In one round: what makes someone open it, what they need first (role, tool, wind
 - ADRs, other runbooks, dashboard, pager rotation
 ```
 
-Rules with no exception:
 - **Every step has a "Verify after".**
 - **A rollback always exists.** When going back is impossible, write how to fix forward.
-- **Prerequisites are exact:** the role's name, not "access".
 - **`Last drill` is the truth:** a date only when the steps were run, else `not-yet-run`.
 
 ## 4. Check
-
-A step whose command does not exist fails when nobody can think. For each one:
 
 - **Scripts, targets and flags** exist in the manifest, the Makefile or the script's own parser; **paths** exist; **resources** (workload, namespace, service, queue, alert) have exactly the name the manifests declare. One that does not is `BROKEN`: name the line and fix it, or remove the step.
 - With the engine installed: `python3 -I .claude/skills/doc-drift-scan/scripts/doc-claims.py . --docs=<file> --lanes=paths,scripts,flags,resources`. Exit 0 clean, 1 lists DK-1 and DK-2 rows, 2 is blocked, never clean.

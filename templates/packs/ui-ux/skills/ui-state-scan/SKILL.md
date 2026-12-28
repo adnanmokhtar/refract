@@ -1,6 +1,6 @@
 ---
 name: ui-state-scan
-description: "Use when asked to check, audit or test a screen, list, form or data view for missing states before release: loading, empty, error, partial, permission-denied, offline, stale, not-found. Also finds double submits, lost edits, deletes with no confirmation, endless spinners and errors shown as an empty list, each proved by a state-matrix test."
+description: "Finds the states a screen can be in and cannot draw: loading, empty, error, partial, no permission, offline, not found; also double submits, lost edits, endless spinners and errors shown as an empty list. The list to design against: state-matrix."
 kind: skill
 pack: ui-ux
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -8,9 +8,7 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # Skill: ui-state-scan
 
-The happy path draws one state of a screen. This skill finds the states it can be in and cannot draw. It backs gate G12.
-
-## The rule
+The happy path draws one state of a screen. This finds the states it can be in and cannot draw. It backs gate G12.
 
 A missing state is a finding when all four hold:
 
@@ -23,37 +21,33 @@ A missing state is a finding when all four hold:
 
 `bash scripts/ui-state-scan.sh <root>` (in this skill's folder). One `== §N` group per class: an empty group was searched, `NOT-RUN` and `BLOCKED` were not. §16 is a table of every view that reads data with the states it never mentions: **answer each dash**. Then open [`references/lanes.md`](references/lanes.md) at your stack. Whole project: [`references/audit-questions.md`](references/audit-questions.md).
 
-- **60 files or fewer: read every file whole first**, write down everything wrong, then use the table and the hits for what you missed.
+- **60 files or fewer: read every file whole first**, then use the table and the hits for what you missed.
 - Most greps see one file. Follow a container into its view, and a view back to the hook or store that drops the error (§3d).
 - Many hits: group by hook and wrapper. The rest is `Live, unreviewed (k groups / n hits)`, never `checked`.
-- No Bash: search the last column's words.
 
 ## Classes
 
-| § | Ask of each read, list, form and delete | Default | Search words |
-|---|---|---|---|
-| 1 | While waiting: a loader sized like the result, not the empty or zero view? | medium | `isPending`, `isLoading`, `Skeleton` absent |
-| 2 | With no rows: copy and an action? "Nothing yet" told apart from "nothing matches"? | medium | `.map(`, `v-for` with no `.length` |
-| 3 | On failure: told, or empty, zero, an endless loader? Does the hook return the error and the view read it? | high on a main list or detail | `.catch(() => set…([]))`, `data ?? []`, unread state fields |
-| 4 | A retry (5xx, network) or a way back (403, 404, 422)? An error boundary per route? | high at the root | `errorElement`, `error.tsx`, `refetch` |
-| 5 | Does one failing part blank independent parts? | medium | `Promise.all`, `useQueries` |
-| 6 | 403: its own words, no retry? 401: sign-in with the return path? When one view behind a gate tells a 403 apart, its siblings that do not are candidates. | medium | `403`, `isError` with "Try again" |
-| 7 | Offline said, a write refused or queued in plain sight, never lost? | low, high if promised (§17) | `onLine`, `isPaused`, `NetInfo` |
-| 8 | In a form or a lone action button (8b): **disabled** for the whole chain, not only relabelled? Does Enter resubmit? On failure, are inputs kept and an optimistic change rolled back? | high on create, pay, irreversible | `onClick`, `mutate`, `onMutate` |
-| 9 | Long names, emails, amounts at 320 px: wrap, or truncate with the full text reachable? | low | `whitespace-nowrap` |
-| 10 | A long form: a leave guard, autosave or saved draft? | medium | `isDirty` with no guard |
-| 11 | Waiting ends: a client timeout, a paused request not shown as loading? | medium | `axios.create`, `fetch(` with no `signal` |
-| 12 | A refetch keeps the rows, and says so when it fails? | low to medium | `isFetching ?` |
-| 13 | A delete asks first or offers undo? Follow the handler: many confirm inside it (§13f does one hop). | high for a server delete | `delete`, `remove`, `archive` |
-| 14 | Validation waits for blur? Server field errors reach the field? | medium | `mode: 'onChange'`, `422`, `setError` |
-| 15 | Is a missing record "not found", not a generic error? | medium, high on SSR with a wrong status | `useParams`, `404` |
+Ask of each read, list, form and delete:
+
+| § | What gets missed | Default |
+|---|---|---|
+| 1 | While waiting it shows the empty or zero view, or a loader of another size | medium |
+| 2 | With no rows: no words or action; "nothing yet" and "nothing matches" said alike | medium |
+| 3 | A failure drawn as empty, zero or an endless loader (`.catch(() => set…([]))`, `data ?? []`, state fields never read). Does the hook return the error **and** the view read it? | high on a main list or detail |
+| 4 | No retry (5xx, network) or way back (403, 404, 422); no error boundary per route | high at the root |
+| 5 | One failing part blanks independent parts (`Promise.all`, `useQueries`) | medium |
+| 6 | 403: its own words, no retry. 401: sign-in with the return path. When one view behind a gate tells a 403 apart, its siblings that do not are candidates | medium |
+| 7 | Offline unsaid; a write lost instead of refused or queued in plain sight | low, high if promised (§17) |
+| 8 | A submit not **disabled** for the whole chain, only relabelled, in a form or a lone action button (8b); Enter resubmits; on failure inputs lost or an optimistic change kept | high on create, pay, irreversible |
+| 9 | Long names, emails, amounts at 320 px cut with no way to read them | low |
+| 10 | A long form with no leave guard, autosave or saved draft | medium |
+| 11 | Waiting that never ends: no client timeout, a paused request shown as loading | medium |
+| 12 | A refetch that wipes the rows (`isFetching ?`), or fails in silence | low to medium |
+| 13 | A delete with no confirmation or undo. Follow the handler: many confirm inside it (§13f does one hop) | high for a server delete |
+| 14 | Validation on the first keystroke; server field errors that never reach the field | medium |
+| 15 | A missing record shown as a generic error | medium, high on SSR with a wrong status |
 
 One step up on money or irreversible flows; one down on an internal screen.
-
-```
-BAD:  const { data } = useQuery(q); return <Table rows={data ?? []} />   // waiting, failed and empty look the same
-GOOD: if (isPending) return <TableSkeleton/>; if (isError) return <ErrorState onRetry={refetch}/>; if (!data.length) return <Empty/>
-```
 
 ## Safe, drop it
 
@@ -61,8 +55,7 @@ GOOD: if (isPending) return <TableSkeleton/>; if (isError) return <ErrorState on
 - A permission hook that defaults safely. `catch → null` with a branch that tells the user.
 - An inline spinner beside data during a refetch. Router loaders.
 - A system button whose `pending` prop disables it. An `empty…=` prop on a shared table.
-- Removing an unsaved row. An undo toast instead of a confirmation.
-- Live password strength and counters. A saved draft instead of a leave guard.
+- Removing an unsaved row. An undo toast instead of a confirmation. A saved draft instead of a leave guard. Live password strength.
 
 More: [`precedents/ui.md`](../../../../snippets/precedents/ui.md) § 35–41, 59–63, 104–105.
 
@@ -70,9 +63,7 @@ More: [`precedents/ui.md`](../../../../snippets/precedents/ui.md) § 35–41, 59
 
 Force the state, assert what the person sees: request held, `[]`, 500, network error, 403, 404, one part failing, offline, two clicks. Recipe: [`proof-oracles.md`](../../../../snippets/proof-oracles.md) § Accessibility and UI states (V105). It must fail before the fix. At scale, run every route once per state.
 
-## Owned elsewhere, when installed
-
-Errors swallowed in services: `error-handling-scan`. Server-side double charge: `logic-race-scan` § 4. Optimistic rollback: `client-data-scan` §5. Offline queues: `offline-sync-scan`. Unknown URLs: `routing-scan` §4. How a state looks: `ui-design-sweep` verbs 9 to 11.
+Elsewhere, when installed: errors swallowed in services, `error-handling-scan`; server-side double charge, `logic-race-scan` § 4; optimistic rollback, `client-data-scan` §5; offline queues, `offline-sync-scan`; unknown URLs, `routing-scan` §4. How a state looks: `ui-design-sweep` verbs 9 to 11.
 
 ## Output
 

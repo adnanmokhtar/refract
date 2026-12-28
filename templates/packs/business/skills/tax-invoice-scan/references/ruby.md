@@ -1,4 +1,3 @@
-# Ruby: Rails
+# Ruby
 
-- **Tax computation (safe):** `BigDecimal`; avatax / taxjar-ruby gems
-- **Issued-document shape:** AASM or a status column on `Invoice`
+Look for: the avatax and taxjar-ruby gems; a status column or AASM on `Invoice`.

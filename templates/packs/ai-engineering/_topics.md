@@ -10,7 +10,7 @@ need `llm-gateway-audit` beside them: it holds the call inventory (`llm-sites.py
   kind: agent
   triggers: { llm_usage_detected: true }
   extracts_from: _extracted-codebase.md § "AI/LLM integration" (prompt sites + provider client + retrieval + eval harness + agent loops)
-  sections: [persona, contract, how_to_work, dimensions, blocker, never, output_format]
+  sections: [persona, contract, how_to_work, output_format]
   fallback: agents/ai-feature-reviewer.md
   cite_evidence: strict
 
@@ -18,7 +18,7 @@ need `llm-gateway-audit` beside them: it holds the call inventory (`llm-sites.py
   kind: agent
   triggers: { grep_evidence: "\\b(?:pgvector|pinecone|weaviate|qdrant|chromadb|milvus|lancedb|faiss|PGVector|VectorStoreIndex|as_retriever|similarity_search|embeddings\\.create|embedMany|embed_documents|rerank\\w*)\\b|vector_(?:l2|ip|cosine)_ops|USING (?:hnsw|ivfflat)" }
   extracts_from: _extracted-codebase.md § "AI/LLM integration" (corpus + chunker + embedding model + vector store + retriever)
-  sections: [persona, contract, questions_in_order, not_done_when, output_format]
+  sections: [persona, contract, what_the_design_settles, output_format]
   fallback: agents/rag-architect.md
   cite_evidence: strict
 
@@ -26,7 +26,7 @@ need `llm-gateway-audit` beside them: it holds the call inventory (`llm-sites.py
   kind: agent
   triggers: { grep_evidence: "\\b(?:tool_calls|tool_choice|toolChoice|tool_use|function_call|bind_tools|create_react_agent|create_agent|AgentExecutor|ToolLoopAgent|StateGraph|stopWhen)\\b|@tool\\b|Runner\\.run" }
   extracts_from: _extracted-codebase.md § "AI/LLM integration" (tools + agent loop)
-  sections: [persona, contract, questions_in_order, audit_mode, not_done_when, output_format]
+  sections: [persona, contract, what_gets_missed, output_format]
   fallback: agents/agent-loop-architect.md
   cite_evidence: strict
 
@@ -80,7 +80,7 @@ need `llm-gateway-audit` beside them: it holds the call inventory (`llm-sites.py
   kind: pattern
   triggers: { llm_usage_detected: true }
   extracts_from: _extracted-codebase.md § "AI/LLM integration" (existing eval harness if any)
-  sections: [the_set, scorers, the_gate, what_goes_wrong]
+  sections: [the_set, scorers, the_gate]
   mirror_existing: true
   fallback: ai-patterns/evals.md
 
@@ -88,7 +88,7 @@ need `llm-gateway-audit` beside them: it holds the call inventory (`llm-sites.py
   kind: pattern
   triggers: { grep_evidence: "\\b(?:pgvector|pinecone|weaviate|qdrant|chromadb|milvus|lancedb|faiss|PGVector|VectorStoreIndex|as_retriever|similarity_search|embeddings\\.create|embedMany|embed_documents|rerank\\w*)\\b|vector_(?:l2|ip|cosine)_ops|USING (?:hnsw|ivfflat)" }
   extracts_from: _extracted-codebase.md § "AI/LLM integration" (embedding model + vector store + retrieval)
-  sections: [steps, measure_each_step, what_goes_wrong]
+  sections: [steps, measure_each_step]
   mirror_existing: true
   fallback: ai-patterns/rag-pipeline.md
 
@@ -96,7 +96,7 @@ need `llm-gateway-audit` beside them: it holds the call inventory (`llm-sites.py
   kind: pattern
   triggers: { grep_evidence: "\\b(?:hnsw|ivfflat|ef_search|ef_construction|hnsw_ef|nprobe|faiss|pgvector|pinecone|weaviate|qdrant|milvus|knn_vector|dense_vector)\\b|vector_(?:l2|ip|cosine)_ops" }
   extracts_from: _extracted-codebase.md § "AI/LLM integration" (vector store + index type + ANN params + refresh path)
-  sections: [which_index, keep_it_right, what_goes_wrong]
+  sections: [which_index, keep_it_right]
   mirror_existing: true
   fallback: ai-patterns/vector-store-ops.md
 
@@ -104,7 +104,7 @@ need `llm-gateway-audit` beside them: it holds the call inventory (`llm-sites.py
   kind: pattern
   triggers: { grep_evidence: "fine.?tun(e|ed|ing)|\\b(q?lora|peft|axolotl|unsloth)\\b|training.?data|\\.jsonl" }
   extracts_from: _extracted-codebase.md § "AI/LLM integration" (any fine-tune / training pipeline + dataset + eval)
-  sections: [ladder, where, data, what_goes_wrong]
+  sections: [where, data]
   mirror_existing: true
   fallback: ai-patterns/fine-tuning.md
 
@@ -112,7 +112,7 @@ need `llm-gateway-audit` beside them: it holds the call inventory (`llm-sites.py
   kind: pattern
   triggers: { llm_usage_detected: true }
   extracts_from: _extracted-codebase.md § "AI/LLM integration" (prompt assembly + output parsing)
-  sections: [shape, parameters_and_models, version, what_goes_wrong]
+  sections: [shape, parameters_and_models]
   mirror_existing: true
   fallback: ai-patterns/prompt-engineering.md
 
@@ -120,7 +120,7 @@ need `llm-gateway-audit` beside them: it holds the call inventory (`llm-sites.py
   kind: pattern
   triggers: { grep_evidence: "\\b(?:tool_calls|tool_choice|toolChoice|tool_use|function_call|bind_tools|create_react_agent|create_agent|AgentExecutor|ToolLoopAgent|StateGraph|stopWhen)\\b|@tool\\b|Runner\\.run" }
   extracts_from: _extracted-codebase.md § "AI/LLM integration" (tools + agent loop)
-  sections: [lowest_rung, loop, tools, when_a_person_decides, what_goes_wrong]
+  sections: [lowest_rung, loop, when_a_person_decides]
   mirror_existing: true
   fallback: ai-patterns/agent-design.md
 
@@ -128,7 +128,7 @@ need `llm-gateway-audit` beside them: it holds the call inventory (`llm-sites.py
   kind: pattern
   triggers: { llm_usage_detected: true }
   extracts_from: _extracted-codebase.md § "AI/LLM integration" (provider client + routing + caching)
-  sections: [what_it_owns, caches, what_goes_wrong]
+  sections: [what_it_owns, caches]
   mirror_existing: true
   fallback: ai-patterns/llm-gateway.md
 

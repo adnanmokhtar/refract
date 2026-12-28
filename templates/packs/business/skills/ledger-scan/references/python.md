@@ -1,5 +1,5 @@
-# Python: Django ORM, SQLAlchemy
+# Python: writes that slip past a guard in the code
 
-- **Immutability / balance controls (safe):** `CheckConstraint`; a DB trigger in a `RunSQL` migration
-- **Mutation shapes (§2 candidates):** `Entry.objects.filter(...).update()/.delete()`, `session.delete(entry)`, `update(Entry)`
-- **Idempotent posting (§3):** `UniqueConstraint(fields=[...])`, `get_or_create` inside `atomic()`
+- Django `QuerySet.update()`, `bulk_update` and `bulk_create` call neither `save()` nor signals; `QuerySet.delete()` skips the model's own `delete()`.
+- SQLAlchemy `session.execute(update(Entry))` runs no mapper event.
+- A trigger sits in a `RunSQL` migration, not in the model.

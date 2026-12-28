@@ -1,6 +1,6 @@
 ---
 name: sharding-partitioning
-description: 'Pattern: Sharding & Partitioning (partition keys, consistent hashing, hot partitions)'
+description: "Splitting data over machines: when the numbers justify it, how to choose the key, slots instead of modulo, hot keys, and moving a slot while live."
 kind: ai-pattern
 pack: distributed-systems
 ---
@@ -24,20 +24,10 @@ Things changed together get the **same key**. Where spread and queries disagree,
 
 ## Shape
 
-```ts
-const SLOTS = 4096;                                          // fixed for ever; far more than machines
-const slotOf = (tenantId) => murmur3(tenantId) % SLOTS;
-const shardOf = (tenantId) => slotMap[slotOf(tenantId)];     // a small table: slot → machine
-```
-
-Adding a machine moves some slots and changes the map. `hash % machines` moves nearly every row each time. Consistent hashing with many points per machine does the same as slots. Ranges are good for scans and bad for keys that grow.
+Hash the key into a **fixed** number of slots, far more than machines (4096), and keep a small table from slot to machine. Adding a machine moves some slots and changes the map; `hash % machines` moves nearly every row each time. Consistent hashing with many points per machine does the same. Ranges are good for scans and bad for keys that grow.
 
 - **One hot key:** split it (`key#0` to `key#7`, joined on read), cache it, or give that tenant its own machine.
 - **Moving a slot while live:** write both, copy, compare, switch, remove. Leave room so that it is rare.
 - **Queues and streams follow the same rules:** the key gives the order, the largest key gives the lag, and more partitions later change which one a key goes to.
-
-## Wrong
-
-A split with no measured limit. A key that is `created_at` or a status. Transactions over shards on a busy path. `% N` with N expected to change.
 
 The sums: `@capacity-planner`.

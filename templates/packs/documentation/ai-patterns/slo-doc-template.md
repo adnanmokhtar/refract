@@ -1,15 +1,13 @@
 ---
 name: slo-doc-template
-description: "Pattern: the SLO DOCUMENT template: how an SLO is written down (statement, why-this-target, exclusions, owner, breach runbook). Complements observability/slo.md, which owns the error-budget arithmetic and burn-rate alerting."
+description: "The page that records one SLO for stakeholders: statement, why this target, exclusions, owner, what stops when the budget is gone. Not the budget arithmetic or burn-rate alerts (observability's slo pattern, /add-slo)."
 kind: ai-pattern
 pack: documentation
 ---
 
 # Pattern: SLO document template
 
-How a reliability target is written down: the page a stakeholder reads. The arithmetic, the alert tiers and SLO as code are in `ai/patterns/slo.md` (observability pack). Without that pack, write the document and mark the alert rules `UNSPECIFIED`: never invent them.
-
-**Write one when** the service has real users and someone on call, and the measure is a query you can run today. **Not for** a prototype, a staging environment, or a service you cannot measure yet: measure first.
+The arithmetic, the alert tiers and SLO as code are in `ai/patterns/slo.md` (observability pack). Without that pack, write the document and mark the alert rules `UNSPECIFIED`: never invent them. Not for a service you cannot measure yet: measure first.
 
 **It is not active without:**
 - The statement: `<measure> <comparator> <target> over <rolling window>`.
@@ -21,19 +19,11 @@ How a reliability target is written down: the page a stakeholder reads. The arit
 
 ## Choosing
 
-- **What to measure:** availability (good requests over all valid ones), latency (share of requests under a limit), freshness, correctness. Something the user feels, from real telemetry.
-- **The target:** the lowest that is commercially acceptable, one step below what you see today. A target equal to today's best is broken every normal week. It cannot be higher than what the service depends on.
-
-  | Target | Down per 30 days | Usual for |
-  |---|---|---|
-  | 99% | about 7 h 12 min | internal tools |
-  | 99.5% | about 3 h 36 min | early products |
-  | 99.9% | about 43 min | most SaaS APIs |
-  | 99.95% | about 22 min | payment, login |
-  | 99.99% | about 4 min | needs several regions |
-
+- **The target:** the lowest that is commercially acceptable, one step below what you see today: one equal to today's best is broken every normal week. It cannot be higher than what the service depends on. Down per 30 days: 99% about 7 h 12 min, 99.5% 3 h 36 min, 99.9% 43 min, 99.95% 22 min, 99.99% 4 min (needs several regions).
 - **The window:** rolling 30 days; 7 for a young product. A calendar month resets and invites a rush at its end.
-- **What the budget is for:** what is left is there to spend on risky deploys, experiments and drills. Write down what stops when it is gone (new features wait until it recovers).
+- **What the budget is for:** write down what stops when it is gone.
+- **Split by what matters:** an average hides one tenant or region at 95%.
+- Start with one service, one measure, one alert, for a month.
 
 ## The document: `ai/runbooks/slo-<name>.md`
 
@@ -63,10 +53,4 @@ Feature releases stop until 25% is back. The owner decides exceptions.
 `ai/runbooks/api-availability-breach.md`
 ```
 
-## Mistakes
-
-- A number nobody tracks, so nothing changes when it is missed.
-- An average that hides one tenant or region at 95%: split by what matters.
-- "The team" as owner.
-- An alert on the SLO itself: it comes a month late. Alert on how fast the budget burns.
-- Starting everywhere. Take the one service users feel most, one measure, one alert, live with it a month, then add.
+Never alert on the SLO itself: it comes a month late. Alert on how fast the budget burns.

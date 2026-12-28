@@ -1,6 +1,6 @@
 ---
 name: evidence-trace
-description: "Use when asked where a requirement or a backlog item comes from, who asked for it, or what can be cut: traces every requirement to its research, tickets, metric, contract or law, and names those with no source and those whose source does not say it."
+description: "Traces every requirement or backlog item to its research, ticket, metric, contract or law, and names those with no source or one that does not say it. For 'who asked for this', 'what can be cut'. Not for wording (acceptance-criteria-check)."
 kind: skill
 pack: product
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -12,20 +12,8 @@ In a tracker, a proven need, a bet and a forgotten meeting all look the same. A 
 
 **Stop and say so when** no source can be reached at all (say the trace could not be done, not that everything is baseless); research exists only as raw notes (`/synthesize-research` first); or the set is a sample (list every requirement or do not run). A source you may not open: `UNVERIFIED — access required`.
 
-## Method
-
-1. **List every requirement** with its place, including those only said aloud.
-2. **Find the source** and class it. "Research says" is not a link; a finding number, a query or a clause is.
-
-| Class | Supports |
-|---|---|
-| observed behaviour (metric, session) | that it happens, how often |
-| support or sales record | how often, how bad, who |
-| research finding ("5 of 8") | why |
-| commitment, law, security finding | an obligation, whatever the evidence |
-| survey, vote | interest only |
-| internal opinion | an idea to test |
-
+1. **Every requirement** with its place, including those only said aloud.
+2. **Its source, classed** as in `ai/patterns/problem-framing.md` § Evidence, strongest first; a commitment, law or security finding is an obligation, whatever the evidence. "Research says" is not a link; a finding number, a query or a clause is.
 3. **Open the source. Do not trust the citation.** Does it say what the requirement claims? Is it strong enough (a survey does not prove people will pay)? Is it older than a big product change? Is it about the same people? One loud account proves how bad, not how common. A source that does not support it is **MISLINKED**: worse than none, because nobody looks again.
 4. **Split those with no source**, by name: `candidate assumption` (to `assumption-ledger`), `candidate cut` (nobody can say why it is there), `infrastructural` (needs a technical, security or legal reason, named).
 
@@ -42,4 +30,4 @@ Mislinked, by name: | # | Requirement | Claimed source | What the source actuall
 Superseded (their finding was changed by a later synthesis): <names>
 ```
 
-Names, never only counts. The table feeds `/audit-requirements --spec`, `@requirements-reviewer` and `@scope-arbiter`. Whether a requirement can be checked is `acceptance-criteria-check`.
+Names, never only counts. `/audit-requirements --spec`, `@requirements-reviewer` and `@scope-arbiter` read the table.

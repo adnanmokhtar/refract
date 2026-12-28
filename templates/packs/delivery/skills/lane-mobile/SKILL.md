@@ -8,7 +8,7 @@ allowed-tools: Read, Grep, Glob, Edit, Write, Bash
 
 # lane-mobile: how a mobile change is built
 
-`/add-feature` owns the size, the plan, the contract and the verdict. This page owns how an app builds. Read only your part: the first gates, § Phase 1; design, § Phase 2; code, § Phase 3 to 4; checks, § Phase 6. Names below are examples: use the project's own.
+`/add-feature` owns the size, the plan, the contract and the verdict. Read only your part: the first gates, § Phase 1; design, § Phase 2; code, § Phase 3 to 4; checks, § Phase 6. `.claude/skills/screens-facts/SKILL.md`, when it exists, is read first.
 
 **The sibling screen settles the shape:** how it is registered in navigation, deep links and push; where its state lives; its cache and offline queue; when it asks for a permission; which native files it touches; its languages. Copy it. It never settles a guarantee: a sibling with no timeout or error state is a defect to report, not to copy.
 
@@ -18,59 +18,40 @@ Ask a person ([`ask-policy.md`](../../../../snippets/ask-policy.md)) only when n
 
 ### Prior-art gate
 
-Does it exist under another name? Search screens, navigation entries, services and bridges by what they do. A second one means a second queue and a second permission prompt that drift apart. Found: extend it and name it in the plan. Replacing it needs a written reason.
+Does it exist under another name? Search by what it does. A second one means a second queue and a second permission prompt that drift apart. Found: extend it and name it in the plan. Replacing it needs a written reason.
 
 ### Inputs
 
-What the user can do, which roles; online only, tolerant of offline, or offline first; one platform or both; native abilities; tablet and foldable; reached by deep link, push or tag; kept per device, user or tenant, and encrypted or not. Read them from the design, spec and siblings; ask only what is left, once.
+Online only, tolerant of offline, or offline first; one platform or both; tablet and foldable; reached by deep link, push or tag; kept per device, user or tenant, and encrypted or not. What the design, spec and siblings leave open is asked once.
 
 ## Phase 2: Design slice
 
-`@architect` writes it into `design.md` (with `mobile-architect` when installed): navigation, screens, state and where it persists, server calls online and offline, native abilities and when each prompt shows, deep links, push, language keys, accessibility, tests, budget, open questions. The shape: [`references/design-slice.md`](references/design-slice.md). With the ui-ux pack, `@ux-designer` already wrote the flows and `## State matrix` in `ux.md`: leave the matrix out.
+`@architect` writes it into `design.md` (with `mobile-architect` when installed), in the shape of [`references/design-slice.md`](references/design-slice.md). With the ui-ux pack, `@ux-designer` already wrote the flows and `## State matrix` in `ux.md`: leave the matrix out.
 
 ## Phase 3: Retrieve
 
-In this order:
-
-1. `CLAUDE.md`: the stack.
-2. `ai/architecture.md`: module boundaries.
-3. `ai/business-domain.md`: what the feature does.
-4. `ai/patterns/`: the ones it touches: `offline-sync.md`, `native-storage.md`, `deep-linking.md`, `permissions.md`, `app-lifecycle.md`, `push-notifications.md`.
-5. `.claude/rules/mobile-principles.md`.
-6. The sibling feature.
-7. Native files: `Info.plist`, `AndroidManifest.xml`, `Podfile`, `build.gradle`.
-8. The linking config.
-9. The push setup.
+`CLAUDE.md`, `ai/architecture.md`, `ai/business-domain.md`, the patterns it touches (`offline-sync.md`, `native-storage.md`, `deep-linking.md`, `permissions.md`, `app-lifecycle.md`, `push-notifications.md`), `.claude/rules/mobile-principles.md`, the sibling feature, the native files (`Info.plist`, `AndroidManifest.xml`, `Podfile`, `build.gradle`), the linking config, the push setup.
 
 ## Phase 4: Generate
 
-1. The project's own UI, navigation, state and storage libraries.
-2. One pattern per kind of state: server data in the query cache, app state in the store, secrets in Keychain or Keystore. Never mixed.
-3. Loading, empty, error, offline and content on every screen with data. Reuse the shared component for each.
-4. Reads are cached and shown when offline. Writes go in the queue the siblings use (else the platform's own scheduler), each with a key so a replay does not write twice, and the user is told "saved here, will sync". Check a package is still maintained before you add it.
-5. A permission is asked just before the action that needs it, with its reason text, never at launch. A refusal still leaves a way on.
-6. A native bridge has an ADR, types at the boundary, and a path for a native failure.
-7. Deep links are registered in the linking config **and** the native project. Push opens the right screen from a killed app too.
-8. Every string is a key in every language.
-9. Input survives the system killing the app.
+1. The project's own UI, navigation, state and storage libraries. Server data in the query cache, app state in the store, secrets in Keychain or Keystore. Never mixed.
+2. Loading, empty, error, offline and content on every screen with data, through the shared component for each. Every string is a key in every language.
+3. Reads are cached and shown when offline. Writes go in the queue the siblings use (else the platform's own scheduler), each with a key so a replay does not write twice, and the user is told "saved here, will sync". Check a package is still maintained before you add it.
+4. A permission is asked just before the action that needs it, with its reason text, never at launch. A refusal still leaves a way on.
+5. A native bridge has an ADR, types at the boundary, and a path for a native failure.
+6. Deep links are registered in the linking config **and** the native project. Push opens the right screen from a killed app too. Input survives the system killing the app.
 
 Readers, sent together (which sizes: `/add-feature`):
 
-| Reader | When |
-|---|---|
-| `@mobile-architect` | always |
-| `@ux-reviewer` over `mobile-a11y-scan` § 1 to § 8, and states | always. Without ui-ux: `UNREVIEWED(a11y)`; the web auditor does not replace it |
-| `@i18n-auditor` | the app has languages |
-| `@offline-sync-auditor` | a queue, cache or optimistic update changes |
-| `@device-performance-auditor` | medium and up, or a launch-path import, long-running listener or background job |
-| `/security-audit --working-tree`, once | biometrics, keychain, secrets, login |
-| `@app-store-reviewer` | this change ships a store update |
+- always `@mobile-architect`, and `@ux-reviewer` over `mobile-a11y-scan` § 1 to § 8 and states (without ui-ux: `UNREVIEWED(a11y)`; the web auditor does not replace it);
+- languages `@i18n-auditor`; a queue, cache or optimistic update `@offline-sync-auditor`; medium and up, or a launch-path import, long-running listener or background job `@device-performance-auditor`; a store update `@app-store-reviewer`;
+- biometrics, keychain, secrets, login: `/security-audit --working-tree`, once.
 
-A row that does not apply is `n-a <why>`. Not installed: `UNREVIEWED(<axis>): <name> not installed (<pack> pack)`, INCOMPLETE. Never grade it yourself. A confirmed IMPORTANT finding stops the run; after a fix, run that reader again.
+One that does not apply is `n-a <why>`. Not installed: `UNREVIEWED(<axis>): <name> not installed (<pack> pack)`, INCOMPLETE. Never grade it yourself. A confirmed IMPORTANT finding stops the run; after a fix, run that reader again.
 
 ### New-dependency gate
 
-A package, pod or Gradle dependency no sibling uses never lands silently. Check the lockfiles first. Then `security-auditor` reviews it: last release, CVEs, license, bundle and binary size, both platforms, and **the permissions it forces** (each brings a store review). Not installed: record those facts with their commands, report `UNREVIEWED(dependency)`, INCOMPLETE. One that adds a permission the feature did not declare is a HALT. Record the choice in the PR, or an ADR for a bridge, login, biometrics or keychain.
+A package, pod or Gradle dependency no sibling uses never lands silently. Lockfiles first; then `security-auditor` (last release, CVEs, license, bundle and binary size, both platforms, and **the permissions it forces**, each a store review). Not installed: record those facts with their commands, `UNREVIEWED(dependency)`, INCOMPLETE. One that adds a permission the feature did not declare is a HALT. Record the choice in the PR, or an ADR for a bridge, login, biometrics or keychain.
 
 ### Sibling-shape mechanical halt
 
@@ -95,9 +76,7 @@ Compare with two sibling screens. It halts on: another state pattern for the sam
 
 Built from a spec, or it needs a release note: [`lane-spec-full.md`](../../../../snippets/lane-spec-full.md).
 
-## Phase 7: Improve
-
-`/learn-from-task`; a new offline strategy or bridge is proposed as a pattern or ADR.
+Then `/learn-from-task`.
 
 ## Hard rules (lane)
 

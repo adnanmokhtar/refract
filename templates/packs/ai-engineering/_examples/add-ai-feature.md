@@ -1,106 +1,98 @@
 ---
-description: Build an LLM feature end-to-end — prompt/gateway wiring + structured output + retrieval (if RAG) + agent budgets (if agentic) + a MANDATORY regression-gating eval set + a security handoff. 8 phases with Evaluate load-bearing. The AI analog of /add-endpoint.
+name: add-ai-feature
+description: "Builds an LLM feature (prompt, extraction, chat, RAG, agent) with its eval set, limits and guards, or with --from-audit closes what /ai-audit found, each failing first. Not for adding evals to an old feature (/add-eval-set)."
+kind: command
+pack: ai-engineering
+allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
 ---
+<!-- generated-from: templates/packs/ai-engineering/commands/add-ai-feature.md
+     Do not hand-edit: edit the source, then validate-pack-consistency.sh --recopy-apply. -->
 
-> **STACK ASSUMPTION**: see this pack's `STACK.md`. Provider-agnostic — substitute the project's provider, gateway seam, structured-output mode, and vector store.
+# /add-ai-feature [<feature>] | --from-audit=<report: ai/audits/DATE-ai.md> [finding-id ... | --all]
 
-# /add-ai-feature
+A feature is done when its quality is measured, not when it answers once.
 
-Build an LLM-backed feature the right way: eval set built FIRST or alongside and gating the change; structured output; calls through the gateway seam with cost + token + timeout budget; retrieval (if RAG) tenant-filtered + no-context guard; agent loops (if agentic) budgeted with human-in-loop on destructive tools; trust boundary handed to `@llm-security-reviewer`.
+## Build
 
-## Phases applied
+**1. Settle the ask,** one round of questions at most ([`ask-policy.md`](../../../snippets/ask-policy.md)): what a wrong answer costs, what the user sees when it fails, what it may cost, how long it may take. If fixed steps or a plain query do the job, say so and add no model.
 
-All 8: **Understand → Organize → Retrieve → Generate → Evaluate → Update → Validate → Improve.** Phase 5 (Evaluate) is load-bearing — the eval set is built FIRST/alongside, never bolted on.
+**2. Copy the sibling's shape:** an LLM feature, the gateway, the prompt folder, the eval harness, the usage and billing code. No gateway yet: build the small one in `ai/patterns/llm-gateway.md` first. Retrieval goes to `@rag-architect`, a loop with tools to `@agent-loop-architect`, before code.
 
-## Phase 1 — Understand
+**3. Write the eval set first** (`/add-eval-set` holds the method), threshold included, before the first run. A new feature needs an absolute bar; a change must not fall below the baseline.
 
-**Intent gate**: "broken output" → `/fix-bug`; "slow/expensive" → `/optimize`; "review this diff" → `@ai-feature-reviewer`; **"audit an existing AI surface / no diff" → `/ai-audit`**; **"the feature exists but has no eval set" → `/add-eval-set <feature>`**; "prompt injection / unsafe render" → `@llm-security-reviewer`; not an LLM feature → `/add-endpoint` / `/add-feature`. Proceed only when the feature calls a model.
+**4. Build.** What gets left out:
+- fixed text in the system message, outside text marked in the user message, the prompt versioned;
+- input bounded as well as output; a deadline shorter than the caller's; retries in one layer; abort passed on; cost logged with the prompt version;
+- a strict schema **and** a check in code; the stop reason read before the answer is saved, shown as whole or charged;
+- what the user sees, and pays, on refusal, cut, timeout and provider failure;
+- retrieval: tenant and permission filter in the store, a "no source" way out, deletes that reach the index;
+- a loop: limits on steps and on tokens, money or time; effects that cannot happen twice; a person's yes before money, deletion or an outside message;
+- personal data and secrets removed before the provider and the log.
 
-Ask: feature (task + input + output); what defines a **good** output (the eval spec — not optional); shape (RAG / agentic / single call); provider + gateway seam?; multi-tenant?; any destructive side effect?
+**5. Prove.** Tests with a stub provider: cut, refused, malformed, timeout, 429, user left, second delivery. Then the evals through `eval-run`, once the user agreed to the cost. The CI job exists, is required and turns red on a planted failure.
 
-## Phase 2 — Organize
+**6. Review.** `@ai-feature-reviewer` on the diff. `@llm-security-reviewer` for injection, output use, tool rights and retrieval scope. Not installed: write `HANDOFF UNROUTED (security pack not installed)`, and the state cannot be PRODUCTION-READY.
 
-Design shape, prompt (roles + output schema), gateway seam, and the **eval plan** (dataset source, scorers, baseline+threshold) — against `evals` / `prompt-engineering` / `llm-gateway`.
-
-- **RAG → dispatch `@rag-architect`**: corpus, chunking table, metadata schema, embedding model, the ANN index + its **stated** recall/latency/scale target, hybrid, reranker, the store-side tenant filter, assembly + token budget, the no-context guard, and the labelled question→gold-chunk set (`rag-pipeline` + `vector-store-ops`).
-- **Agentic → dispatch `@agent-loop-architect`**: the lowest autonomy rung that works (often a workflow DAG instead of a loop), tool contracts, the four budgets, HITL tiers, context plan (`agent-design`).
-
-## Phase 3 — Retrieve
-
-Universals + `evals.md` + `prompt-engineering.md` (+ `rag-pipeline` + `vector-store-ops` if RAG / `agent-design` if agentic / `llm-gateway` always / `fine-tuning` only if a fine-tune is genuinely on the table) + the rule + the existing gateway seam + eval harness. Mirror a sibling LLM feature EXACTLY.
-
-## Phase 4 — Generate
-
-- **Prompt + structured output**: owned prompt module; tool/JSON-schema mode with the provider's *strict* variant where one exists (no regex-parse); instruction/data separated. For single-answer tasks set `temperature: 0` **only where the provider still exposes sampling params** — where it removed them (current Anthropic models return 400 on a non-default `temperature`/`top_p`/`top_k`) the schema mode plus the system prompt are the controls, and setting temperature is the defect.
-- **Gateway + budget**: route through the one gateway module; `max_tokens` + timeout + traced cost on every call.
-- **RAG**: tenant filter at query time; no-context guard; deliberate chunking + top-k.
-- **Agentic**: loop budget (steps + tokens + timeout); human-in-loop on destructive tools; typed tool inputs.
-
-Signal table (extract): RAG → retrieval metric in the eval; multi-tenant → tenant-scoped query+logs+cost + cross-tenant test; destructive tool → confirmation/dry-run; output→sink → hand SINK to `@llm-security-reviewer`; user content in prompt → injection surface → `@llm-security-reviewer`.
-
-## Phase 5 — Evaluate (MANDATORY — the gate)
-
-1. Build the versioned eval set (seeded from the Phase-2 spec; held out from few-shot).
-2. Wire scorers (assertion + LLM-as-judge + retrieval metric if RAG); pin the judge.
-3. Set baseline + threshold; **gate in CI**.
-4. **Dispatch `eval-run`** — PASS at/above baseline (a NEW feature must clear the declared ABSOLUTE bar) or HALT. **No harness in the repo ⇒ `eval-run` HALTs → run `/add-eval-set <feature>`**, which builds the dataset + scorers + threshold + baseline + CI gate and calls `eval-run` back. Until that run exists the eval axis is **UNVERIFIED**, never a faked pass.
-5. **Dispatch `@llm-security-reviewer`** — required handoff for injection / output handling / excessive agency. `@ai-feature-reviewer` does NOT clear security.
-
-HALT: no eval set; doesn't gate; below baseline; security handoff skipped.
-
-## Phase 6 — Update
-
-`ai/status.md`, changelog, record eval dataset version + baseline, ADR if a new pattern emerged.
-
-## Phase 7 — Validate
-
-Lint + tests; **`eval-run` green** (the gate); cross-tenant retrieval test (if RAG multi-tenant); agent budget + destructive-tool-confirmation test (if agentic). RAG → **`retrieval-eval`** (recall@k filtered AND unfiltered vs the declared target, plus the retrieval-vs-generation split); ANN index → **`vector-index-audit`**. Pre-review mechanical sweep: **`prompt-audit`** + **`llm-gateway-audit`**. Review: `@ai-feature-reviewer` (engineering) + `@llm-security-reviewer` (security, required) + `@tenant-isolation-reviewer` (if multi-tenant).
-
-## Phase 8 — Improve
-
-`/learn-from-task`; wire the prod-failure→eval-case path (the loop that strengthens the gate); ADR for a new domain signal.
-
-## Ship gate — production-grade or INCOMPLETE (the closing verdict)
-
-"It responds" is the floor, not the ship bar. Declare **PRODUCTION-READY** only when all three axes hold *with evidence*:
-
-| Axis | What earns it |
-|---|---|
-| **Eval gate** | The gated metrics were MEASURED by `eval-run` and each cleared its declared threshold — **cite the number** (`<metric> = <score>` vs `≥ <threshold>`), never "the eval exists". NEW feature → the ABSOLUTE bar. CHANGE → `baseline − ε` *and* the bar. The CI eval step is grep-confirmed present in the pipeline file. No harness ⇒ this axis is **UNVERIFIED**, so the feature is UNVERIFIED, never READY. |
-| **Guardrails** | Input validation, output validation, injection defense, PII redaction — each named at its site, not "the output looked safe". `@llm-security-reviewer` CLEARED. |
-| **Budget** | `max_tokens` + timeout + traced cost set and holding on every call. |
-
-Three verdicts, no fourth:
-
-- **PRODUCTION-READY** — all three axes satisfied with the cited evidence above.
-- **UNVERIFIED** — built and functional, but the eval axis could not be measured (no harness). Name it (`eval UNVERIFIED — no harness; set + scorers built, gate not yet run`). The ship decision is the human's, made eyes-open; this command does NOT upgrade it to READY.
-- **INCOMPLETE** — a named axis is unmet (a below-threshold metric, a missing guardrail, an unset budget, security BLOCKERS). List every unmet item.
-
-## Output
+**7. Record:** one line in `ai/dynamic/changelog.md`; `ai/status.md`; an ADR for a new provider, model or index.
 
 ```
-✅ AI feature added: <feature>
-Eval: <N> cases, scorers=<assertion + judge (+ recall@k)>, gate=CI.
-Cost/latency: max_tokens=<n>, timeout=<ms>, cost traced.
-Review (engineering): APPROVE/REQUEST_CHANGES/BLOCK   Security handoff: CLEARED/BLOCKERS
-
-Ship verdict: PRODUCTION-READY | UNVERIFIED | INCOMPLETE
-  Eval axis:      <metric>=<measured> vs ≥<threshold> — PASS | FAIL | UNVERIFIED(no harness)
-  Guardrails:     <named: input / output / injection / redaction>
-  Budget:         max_tokens=<n>, timeout=<ms>, cost traced — HELD | UNSET
-  Unmet (if UNVERIFIED/INCOMPLETE): <named list — the exact items blocking PRODUCTION-READY>
+AI feature: <feature>   Files: <paths>
+Eval:     <n> cases, <metric> = <measured> against <threshold>, CI job <file:line>
+Limits:   cap <n> · deadline <ms> · retries <n> in <layer> · cost per call <x> · loop <steps, tokens> | N/A
+Guards:   schema checked · stop reason read · data redacted · tenant filter | N/A · security: CLEARED | UNROUTED
+Decided without asking: <list> · Unmet: <list>
+Verdict: PRODUCTION-READY | UNVERIFIED | INCOMPLETE
 ```
 
-## Hard rules
+PRODUCTION-READY: every line is backed by a run or a `path:line`. UNVERIFIED: all is built and the eval could not run here; name why. INCOMPLETE: anything else is missing. "It answers" is none of these.
 
-- The eval set is mandatory and gates in CI — no eval → not done.
-- **Declare PRODUCTION-READY only on evidence, else UNVERIFIED / INCOMPLETE.** READY requires a MEASURED eval score at/above the declared threshold (cited from `eval-run`), named guardrails, and a held budget. No harness ⇒ **UNVERIFIED**, never a faked pass. **Never print `COMPLETE` on a functional-but-unmeasured feature.**
-- Structured output (no regex-parse); every generation has `max_tokens` + timeout + traced cost through the gateway seam.
-- RAG: tenant-filtered at query time + no-context guard + retrieval metric. Agentic: loop budgeted + human-in-loop on destructive tools. Single-answer tasks are constrained by whatever the provider still exposes — schema/strict mode always; `temperature: 0` only where the provider accepts sampling params at all (on current Anthropic models setting one is a 400).
-- Security is a required handoff — `@llm-security-reviewer` clears injection / output handling / excessive agency.
+## `--from-audit`: close findings, failing first
 
-## Related
+**It starts only from** an `/ai-audit` report, finding ids in it, or one finding the user states with its site and evidence. None: stop and send to `/ai-audit`.
 
-- `/add-endpoint` (non-AI analog), `/fix-bug`, `/optimize`; in-pack siblings `/ai-audit` (read-only six-axis sweep of an existing surface) and `/add-eval-set` (retrofit the regression gate).
-- `@rag-architect` + `@agent-loop-architect` (Phase 2 design), `@ai-feature-reviewer` (engineering review), `@llm-security-reviewer` (security, required handoff).
-- Skills `eval-run`, `prompt-audit`, `llm-gateway-audit`, `retrieval-eval`, `vector-index-audit`. Patterns `evals` / `prompt-engineering` / `rag-pipeline` / `vector-store-ops` / `agent-design` / `llm-gateway` / `fine-tuning`. Rule `.claude/rules/ai-engineering-principles.md`.
+Send away: trust and MCP rows to `/security-fix`; a missing, masked or attack-free eval set to `/add-eval-set`; a routed row to its owner. An owner pack that is not installed: name it, leave the row open.
+
+**Stop and ask before:** what a failed, refused or cut answer costs the user; the choice of a fallback model or provider; a new model in production (its eval runs first); an eval threshold; a re-index or any rewrite of stored data; an API field clients read. List the decision and go on with the rest.
+
+Must fix first; inside each level the shared cause first: the gateway, the client, the meter, the parser. For each finding:
+
+1. **Still true?** Try to refute it ([`refute-before-report.md`](../../../snippets/refute-before-report.md)). Refuted: do not touch it, write why.
+2. **Make a test fail**, on the behaviour, not on setup. A scripted model at the provider's edge (V510) returns the cut, refusal, error, delay, stream or tool call in question; assert what the code around it does: calls counted, limit reached, ledger row, abort, record marked failed. Add the case that must stay as it is.
+3. **Fix the cause:**
+
+   | Class | Proof | The right fix |
+   |---|---|---|
+   | outside the gateway | V538 | go through it; not a second client with copied settings |
+   | time and retries | V527, V530 | one layer retries, deadline under the caller's; not a longer route timeout |
+   | cap, growing context | V526 | a cap, and a trim to a token budget |
+   | fallback | V531 | on overload, 5xx and timeout only, same schema |
+   | streams | V530, V531 | pass the abort on; save as complete only on a clean end |
+   | prompt cache | V528 | fixed text first, what changes after the marker |
+   | endless loop | V526 | a step limit and a token, money or time limit, with a stated end |
+   | tool acts twice | V529 | a unique key per decision, held by the database |
+   | charge | V528 | hold, call, settle on the outcome, release on every other end |
+   | usage and price | V528 | the provider's own count; an unknown model raises |
+   | parsing, repair | V534 | schema in the request, check at the use, two tries |
+   | stop reason, refusal | V534 | branch before parse, save, show, run or charge |
+   | loose schema | V535 | strict, closed objects |
+   | model id | V532 | a live id everywhere it is named; checked at start |
+   | parameters | V533 | a table per model from the provider's page; never catch the 400 and try again without it |
+   | prompt version | V538 | the version on log, usage row, eval run and cache key |
+   | eval quality | V536, V537 | scored cases, another pinned judge, no shared examples |
+   | retrieval, index | V539 | the fix verb of `retrieval-eval` or `vector-index-audit` |
+
+4. **Green for the whole class:** the test, each variant, and the case that must not change. No new retry layer, doubled call or moved charge.
+5. **The detector again** on the touched lines: quiet, nothing new.
+6. **Siblings:** put the same cause to every call in the inventory. `N_found == N_fixed + N_explained + N_followup` ([`fix-bug-core.md`](../../../snippets/fix-bug-core.md)).
+
+**Never close one by** a longer timeout or more retries, a lower threshold, a removed case, a silent switch of model or parameter, a sentence added to the prompt, or a mock of the code under test.
+
+After the last: tests, types, lint; one commit per finding where the repository allows it. Then print and add to the audit file:
+
+```
+| Finding | Class | Test: before → after | Siblings | Detector | State |
+| A-03 | stop reason | cut answer saved → marked cut, not charged | 4/4 | quiet | <sha> |
+| A-05 | charge | fails (proof) | - | - | waiting: what a refused answer costs |
+```
+
+`Status: COMPLETE` only when every must-fix is closed or waits on a written decision and the role that takes it; else `INCOMPLETE` with the list. End with **`## What to do next`**, then `/ai-audit` again on the touched files.

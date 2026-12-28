@@ -4,7 +4,6 @@
 
 | § | Search for | Good shape |
 |---|---|---|
-| 1 | two `await` lines in a row | `asyncio.gather`, `TaskGroup` |
 | 2 | `gather(*`, `create_task(` in a loop | `asyncio.Semaphore`, `ThreadPoolExecutor(max_workers=` |
 | 3 | `requests.post(`, `redis.get(` in a loop | `mget`, a pipeline, the batch endpoint |
 | 4 | in `async def`: `requests.`, `time.sleep(`, `psycopg2`, `boto3`, `open(`, `.objects.get(` | `httpx.AsyncClient`, `AsyncSession`, Django `aget`, `sync_to_async` |
@@ -13,7 +12,7 @@
 | 7 | `boto3.client(`, `httpx.Client(`, `requests.Session(` in a view | module scope, app lifespan |
 | 8 | `TypeAdapter(` in a function. `re` caches its own patterns | module scope |
 | 9 | `logger.debug(f"` | `logger.debug("x %s", x)` |
-| 11 | `if x in some_list` in a loop, `.pop(0)`, `sum(lists, [])` | `set`, `deque` |
+| 11 | `.pop(0)`, `sum(lists, [])` | `deque`, `chain` |
 | 12 | `requests.` or `httpx.` with no `timeout`, `timeout=None` | `timeout=(3, 10)` |
 | 13 | `uvicorn.run(`, `--timeout-keep-alive` | above the proxy's idle time |
 | 14 | `asyncio.Queue()`, `queue.Queue()` with no `maxsize` | a bound with refusal |

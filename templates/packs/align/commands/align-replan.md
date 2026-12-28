@@ -19,8 +19,8 @@ Halt when `ai/align/ledger.md` or `plan.md` is missing, or a row is `in-progress
 
 ## Steps
 
-1. `@align-ledger-auditor` first. Fix the drift it finds, or write in `notes` why it stands: a plan on a wrong ledger plans fiction. With `--include-drifted`, `@align-evidence-auditor` reads the rows whose citation changed; a REJECT goes back to `detected`.
-2. Sort the rows. `verified` and `fixed` keep their phase. `parked`, `archived-*`, `refuted`, `routed` and the pending ones stay out. `detected`, `planned` and `halted` are phased again.
+1. `@align-ledger-auditor` first. Fix the drift it finds, or write in `notes` why it stands. With `--include-drifted`, `@align-evidence-auditor` reads the rows whose citation changed; a REJECT goes back to `detected`.
+2. `verified` and `fixed` keep their phase. `parked`, `archived-*`, `refuted`, `routed` and the pending ones stay out. `detected`, `planned` and `halted` are phased again.
 3. Search again for each of those. Gone while the search matched files: `archived-pre-existing`.
 4. Read `gate-history.md` and `rollback-history.md`: a phase that failed for its shape (a shared module in three rows) is cut another way.
 5. Phase them by `/align-plan` §§ 1 and 2 and write the plan in its format, with sections `Deferred` (parked) and `Archived`. Each re-phased row gets `phase`, `replan_at: <iso>` and `replan_count` plus 1, and becomes `planned`; a halted row stays `halted` until its cause is cleared.
@@ -28,4 +28,6 @@ Halt when `ai/align/ledger.md` or `plan.md` is missing, or a row is `in-progress
 
 Check: no verified row moved, no parked row is in a phase, no phase is over the cap.
 
-Print rows preserved, re-phased, aged out, parked and deprecated; phases before and after with theme and size; `Next: /align-phase <N>` or `/align-fast <N>`. Nothing left to phase: `/align-final`. Say when a row has `replan_count` over 3 (park it or give it another class), or over 10 rows are parked (close their blockers first).
+## Print
+
+Rows preserved, re-phased, aged out, parked and deprecated; phases before and after with theme and size; `Next: /align-phase <N>` or `/align-fast <N>`. Nothing left to phase: `/align-final`. Say when a row has `replan_count` over 3 (park it or give it another class), or over 10 rows are parked (close their blockers first).

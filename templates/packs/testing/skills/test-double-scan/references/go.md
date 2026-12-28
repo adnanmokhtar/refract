@@ -1,8 +1,4 @@
 # test-double-scan: Go
 
-## Go
-
-- **Checked double:** mockery v3.8.0 or uber-go/mock v0.6.0 mocks generated from the interface
-- **Unchecked shape:** testify `mock.Anything`, `.Maybe()`; gomock `.AnyTimes()`
-- **Real engine / real dependency:** testcontainers-go v0.44.0
-- **Schema-checked HTTP mock:** `httptest` handlers built from the schema types
+- Checked: mocks generated from the interface (mockery v3.8.0, uber-go/mock v0.6.0). Unchecked: testify `mock.Anything`, `.Maybe()`; gomock `.AnyTimes()`.
+- Real engine: testcontainers-go v0.44.0. HTTP: `httptest` handlers built from the schema types.

@@ -1,5 +1,4 @@
-# SQL in TypeScript: MikroORM `em.execute` / Knex / Kysely / Prisma `$queryRaw` / TypeORM `query()`, lowercase multi-line template strings
+# SQL in TypeScript
 
-- **Aggregates:** `sum(`, `count(`, `avg(` in `select … join …`
-- **Zone-aware bucket (safe):** `date_trunc('day', x at time zone $1)`; `(x at time zone tz)::date`
-- **Fan-out guard (safe):** a child CTE grouped by parent before the join; `distinct on`; a join on a primary key
+- Aggregates sit in lowercase multi-line template strings: `em.execute`, Knex, Kysely, `$queryRaw`, TypeORM `query()`.
+- Safe: `(x at time zone tz)::date`, `date_trunc('day', x at time zone $1)`; children grouped in a CTE before the join.

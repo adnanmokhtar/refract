@@ -24,6 +24,7 @@ Do these in order. Open a file when its step starts. The scripts of STEP ZERO in
 | 4.4b | Business domain, regulatory overlay | same | a domain or regime is known |
 | 4.5 | Write an agent for a strong signal that has none | `phase-4-templates.md` | a signal has no agent |
 | 4.6 | `apply-anchors.sh`, `check-installed-refs.py`, then the few files that need a hand | same | not `--lightweight` |
+| 4.6b | One page of this project's own facts per field, given to its readers | same | past fixes or written rules exist; not `--lightweight` |
 | 4.7 | Fill `ai/` | same | not `--lightweight` |
 | 4.7b | Project-context files | same | always |
 | 4.6-DEEP, 4.7-DEEP, 4.8-DEEP | Second round | `phase-4.6-deep.md`, `phase-4.7-deep.md`, `phase-4.8-deep.md` | REFINE |

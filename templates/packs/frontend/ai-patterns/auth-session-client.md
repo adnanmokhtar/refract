@@ -9,7 +9,7 @@ pack: frontend
 
 > **Hard rule:** one module owns the session: where the credential lives, how it refreshes, how it is destroyed. No component reads the token from storage. Refresh is single-flight. Logout clears every cache and request, not only the token. No protected content renders before the guard has answered.
 
-Every session claim cites three places: storage, refresh, logout. The server half (issue, rotate, revoke) belongs to the backend. A hosted SDK that owns storage, refresh and tab sync: use its calls, write no second session. The test harness's saved login (`tests/.auth/`) is another thing: `visual-check`.
+The server half (issue, rotate, revoke) belongs to the backend. A hosted SDK that owns storage, refresh and tab sync: use its calls, write no second session.
 
 ## Where the token lives (the trade, not a verdict)
 
@@ -19,18 +19,9 @@ Every session claim cites three places: storage, refresh, logout. The server hal
 | In memory | nothing on disk | gone on reload: needs a refresh cookie, and a moment of "signing in" |
 | `localStorage`, `sessionStorage` | survives reload, works with any host | any XSS reads it, a dependency's included; the server cannot see it |
 
-Write the choice and its threat in a decision record. A recommendation that names no trade is not a decision.
+Write the choice and its threat in a decision record.
 
-## Where it goes per stack
-
-| Stack | Transport | Guard | Refresh |
-|---|---|---|---|
-| Next (App Router) | httpOnly cookie, read on the server | `proxy.ts` (before 16 `middleware.ts`), and a check beside the data | server |
-| Nuxt | httpOnly cookie + server route | route middleware | Nitro route |
-| SvelteKit | cookie read in `hooks.server.ts` | `+layout.server.ts`, and each protected load | server hook |
-| Angular | interceptor + session service | `CanActivate` | the interceptor |
-| SPA with a BFF | cookie to the BFF | router guard | the BFF; the SPA retries once |
-| SPA with a bearer token | token in memory + refresh cookie | router guard | response interceptor |
+Guards: Next `proxy.ts` (before 16 `middleware.ts`) **and** a check beside the data; SvelteKit each protected `load`, not only the layout's; elsewhere the router's own. With a BFF or a server framework the refresh happens on the server, and the browser retries once.
 
 **Moving from one transport to another:** still one module, with one branch inside for the source. Only the side holding the refresh credential refreshes. Logout clears both transports until the old one is deleted.
 
@@ -50,7 +41,7 @@ onResponseError(async (error, request) => {
 });
 ```
 
-`finally` clears a failed refresh too. A failed refresh runs the full logout.
+A failed refresh runs the full logout.
 
 ## Logout, in this order
 
@@ -64,17 +55,11 @@ onResponseError(async (error, request) => {
 
 ## Guard
 
-The session has three states: `unknown`, `authenticated`, `anonymous`. While `unknown`, draw a waiting state: the login page flashes if you treat it as anonymous, protected content flashes if you treat it as authenticated. Decide in the router, before the view mounts; on a server-rendered page, on the server. The API still checks every call.
+The session has three states: `unknown`, `authenticated`, `anonymous`. While `unknown`, draw a waiting state: the login page flashes if you treat it as anonymous, protected content flashes if you treat it as authenticated.
 
 ## Detectors (cite-or-halt)
 
-1. **Storage read outside the session module:** `rg -n "(localStorage|sessionStorage)\.(get|set|remove)Item\(\s*['\"\`][^'\"\`]*(token|jwt|auth|session)" src`
-2. **Refresh with no single flight:** `rg -n "refresh(Token|Session)?\(|/auth/refresh" src`, then look for a shared promise in that module.
-3. **Logout that misses a step:** read each logout body against the seven steps.
-4. **No tab sync:** `rg -n "BroadcastChannel|addEventListener\(['\"]storage" src` finds nothing while the browser holds session state.
-5. **Protected route with no guard:** list the routes, list the guards, compare (`routing-scan` § 6).
-6. **Paste blocked or `autocomplete="off"` on a credential field** (SC 3.3.8): `a11y-code-scan` § 11.
-7. **Credential in an address, a log or an error report:** `rg -n '[?&](token|access_token|id_token|jwt)=' src` and `rg -n 'console\.(log|info|debug)\(.*(token|session)' src`. Check what the error tracker scrubs.
+1. Storage read outside the session module. 2. Refresh with no shared promise. 3. Logout that misses one of the seven steps. 4. No `BroadcastChannel` or `storage` listener while the browser holds session state. 5. Protected route with no guard (`routing-scan` § 6). 6. Paste blocked or `autocomplete="off"` on a credential field (`a11y-code-scan` § 11). 7. Credential in an address, a log or an error report: check what the error tracker scrubs.
 
 ## Closure verbs
 

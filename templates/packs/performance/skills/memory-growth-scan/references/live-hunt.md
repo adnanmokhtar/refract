@@ -1,14 +1,11 @@
 # Hunting a leak in a running process
 
-Open it when memory keeps climbing under steady load and the code reading named no suspect, or to prove a fix. Work on a local or disposable copy unless the user names another: a heap dump
-pauses the process and holds personal data and secrets, so keep it out of version control and delete it after.
+When memory keeps climbing under steady load and the code reading named no suspect, or to prove a fix. On a local or disposable copy unless the user names another: a heap dump pauses the process and holds personal data and secrets, so keep it out of version control and delete it after.
 
-1. **Hold the load flat**: one fixed rate of requests or jobs. Growth under rising traffic is not a leak.
-2. **Wait for the plateau.** Caches and pools fill first.
-3. **Snapshots A, B and C**, minutes apart under the same load. The leak grows from A to B **and again** to C, by retained size. Process memory high while the live heap is flat is
-   fragmentation, not a leak.
-4. **Follow what holds it**, from a root down to the object, to the line that adds and the reference that never lets go.
-5. **Fix the source** (`/perf-fix`), then **soak again**, same load, longer than the time it used to take to grow. Closed only when the heap is flat.
+1. **Hold the load flat.** Growth under rising traffic is not a leak. **Wait for the plateau:** caches and pools fill first.
+2. **Snapshots A, B and C**, minutes apart. The leak grows from A to B **and again** to C, by retained size. Process memory high while the live heap is flat is fragmentation, not a leak.
+3. **Follow what holds it**, from a root down to the object, to the line that adds and the reference that never lets go.
+4. **Fix the source** (`/perf-fix`), then **soak again**, same load, longer than the time it used to take to grow. Closed only when the heap is flat.
 
 | Runtime | Snapshot and compare |
 |---|---|

@@ -34,9 +34,4 @@ applies-to: mobile-track, every-code-writing-task-in-mobile
 
 How each looks in this stack, its lint and its profiler: `.claude/references/<framework>.md` § Render-discipline fingerprints. Name the detector by number and name.
 
-## Must not
-
-- Memoize everything: waste the profiler did not show is a finding of its own.
-- Hide a wrong state model behind a memo.
-- Change what the user sees. A missing error state is another fix.
-- Call it smooth because the best phone is.
+**Must not:** memoize what the profiler did not show; hide a wrong state model behind a memo; change what the user sees; call it smooth because the best phone is.

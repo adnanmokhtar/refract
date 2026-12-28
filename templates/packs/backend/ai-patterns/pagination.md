@@ -1,5 +1,6 @@
 ---
 name: pagination
+description: "Limits, a total order, cursor against page number, and counts for every list endpoint. Not for a list that is small by nature."
 kind: pattern
 pack: backend
 ---
@@ -7,8 +8,6 @@ pack: backend
 # Pattern: Pagination
 
 > **Hard rule:** every list has a default size, a maximum, and an order that ends in a unique column.
-
-**Not for** a list that is small by nature (statuses, countries).
 
 **Cursor or page number.** Cursor by default: same cost on every page, and nothing is skipped when rows are added. Page numbers only for a small, quiet table where people jump to page 7.
 
@@ -21,13 +20,4 @@ pack: backend
 5. No `COUNT(*)` on every page of a large table: fetch one more row and return `hasMore`. A total, when shown, uses the same filter.
 6. The same meta keys and parameter names on every list, published (`api-contract.md` § Publishing the contract).
 
-```sql
-SELECT id, created_at, total FROM orders
-WHERE tenant_id = :t AND (created_at, id) < (:c, :i)
-ORDER BY created_at DESC, id DESC
-LIMIT :size + 1;          -- one extra row answers hasMore
-```
-
-## Detectors
-
-1 a list with no limit · 2 size read from the client with no maximum · 3 `OFFSET` on a growing table · 4 no order, or one that can tie · 5 a count per page on a large table · 6 meta keys unlike the siblings'. Proof: `http-contract-scan` §7.
+Proof: `http-contract-scan` §7.

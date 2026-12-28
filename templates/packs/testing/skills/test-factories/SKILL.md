@@ -1,6 +1,6 @@
 ---
 name: test-factories
-description: Use when the same test object is written out in three or more tests, when tests pass only in one order because they share a fixture, or when one new required field breaks many test files. Moves test data into factories with defaults and per-test overrides. Changes setup only, never an assertion.
+description: "Moves test data into factories with defaults and per-test overrides. For the same object written in three tests, tests that pass only in one order because they share a fixture, or one new field that breaks many tests. Never changes an assertion."
 kind: skill
 pack: testing
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
@@ -8,32 +8,26 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 
 # test-factories
 
-A test asks for a `User` and names only the field it is about. This skill builds the data; what a collaborator answers is a test double (`ai/patterns/test-doubles.md`).
+A test asks for a `User` and names only the field it is about. What a collaborator answers is a test double (`ai/patterns/test-doubles.md`), not this.
 
 ## Find
 
-Read the tests and their support files. Four faults, each with its `path:line`:
+Four faults, each with its `path:line`:
 
-- **Copied literal:** the same object written in 3 or more tests, with one or two fields that differ. Give the count and the fields that vary.
-- **Shared fixture that tests change:** a module-level or `beforeAll` object one test writes and another reads. **Prove it:** the test passes in the suite and fails alone or in another order. A shared
-  object nobody changes is fine.
-- **No way to override:** a factory that always gives the same object.
-- **Fixed unique value:** a constant email, slug or external id. Two of them collide.
+- **Copied literal** in 3 or more tests: give the count and the fields that vary.
+- **Shared fixture that tests change:** one test writes it, another reads it. **Prove it:** the test passes in the suite and fails alone or in another order. A shared object nobody changes is fine.
+- **A factory with no override.**
+- **Fixed unique value:** a constant email, slug or external id; two of them collide.
 
 ## Fix
 
-1. **Use the library the repo has**, else the stack's usual one, and say so: FactoryBot (Ruby), Fishery (JS, TS), factory_boy (Python), Instancio (Java, Kotlin), Laravel factories (PHP), Bogus or AutoFixture (.NET). In Go
-   write a builder by hand; that is the custom. Never add a dependency silently.
-2. Default every field to a valid, dull value. A test sets only what it is about: `orderFactory.build({ status: 'paid' })`.
-3. Number the unique fields: `user-${n}@example.test`.
-4. Build what the object needs (an order builds its customer), unless the test passes one in. Do not build a deep tree nobody reads.
-5. In memory (`build`) unless the test needs the row (`create`).
-6. Seed random values, and fix every field a test asserts.
-7. Rows nobody changes (currencies, roles) are seeded once. Anything a test changes is built new.
-8. A new required column gets its default in the factory in the same change; else unit tests pass on an object the database refuses.
-9. A named variant only when several tests use it; otherwise an override.
+- **The library the repo has**, else propose the stack's usual one and never add it silently: FactoryBot, Fishery (JS, TS), factory_boy, Instancio (Java, Kotlin), Laravel factories, Bogus or AutoFixture. In Go a builder by hand is the custom.
+- Every field defaults to a valid, dull value; unique ones are numbered (`user-${n}@example.test`); random ones are seeded, and any field a test asserts is fixed.
+- Build what the object needs, unless the test passes one in; no deep tree nobody reads. In memory (`build`) unless the test needs the row (`create`).
+- Rows nobody changes (currencies, roles) are seeded once. Anything a test changes is built new.
+- A new required column gets its default here in the same change; else unit tests pass on an object the database refuses.
 
-Move the tests over, delete the shared fixture, then run the files **alone and in another order**. The assertions must be the same as before.
+Move the tests over, delete the shared fixture, then run the files **alone and in another order**. The assertions are the same as before.
 
 ## Output
 

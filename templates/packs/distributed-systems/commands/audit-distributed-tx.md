@@ -1,5 +1,5 @@
 ---
-description: "Runtime lane of /ds-audit: stuck sagas, DLQ depth, compensation gaps, unknown event versions on named live sources."
+description: "Counts what a running system shows on the live sources the user names: stuck sagas, dead-letter depth, missing undos, doubled effects, unknown event versions. Read-only. The runtime lane of /ds-audit, which reads the code."
 kind: command
 pack: distributed-systems
 allowed-tools: [Read, Write, Grep, Glob, Bash, Task]
@@ -7,7 +7,7 @@ allowed-tools: [Read, Write, Grep, Glob, Bash, Task]
 
 # /audit-distributed-tx --live=<source=target,…>
 
-Counts what the running system shows. It reads no code: `/ds-audit` does, and `/ds-audit --runtime` runs this page. A count is evidence, not the cause.
+It reads no code: `/ds-audit` does, and `/ds-audit --runtime` runs this page. A count is evidence, not the cause.
 
 ## Safety
 

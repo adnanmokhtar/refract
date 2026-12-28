@@ -1,7 +1,4 @@
 # assertion-strength-scan: PHP
 
-## PHP
-
-- **Case declaration · assertion shape:** `test*` / `#[Test]` · `$this->assert*`
-- **Lint lane:** phpstan-phpunit 2.0: `AssertSame*`, `alreadyNarrowedType`
-- **Runtime switch:** `--fail-on-risky` (13.4 exits 0 on a risky test by default)
+- **Lint:** phpstan-phpunit 2.0: `AssertSame*`, `alreadyNarrowedType`
+- **Strict switch:** `--fail-on-risky`; without it PHPUnit 13.4 exits 0 on a risky test

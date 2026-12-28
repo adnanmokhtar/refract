@@ -1,10 +1,10 @@
 # Performance pack: stack assumptions
 
-The pack needs, for the project's runtime: a CPU and heap profiler, a load-test tool, a query-plan tool, and, when there is a screen, a bundle analyzer and field vitals. A tool that is missing is named in the report, never guessed around. Commands per runtime: `skills/profile-endpoint/references/runtimes.md`.
+The pages need, for the project's runtime, a CPU and heap profiler, a load-test tool, a query-plan tool and, when there is a screen, a bundle analyzer and field vitals. A missing tool is named in the report, never guessed around. Commands per runtime: `skills/profile-endpoint/references/runtimes.md`.
 
 ## Inline examples in this pack
 
-Examples lean on Node.js, Postgres and k6. Use the equivalent:
+Examples are Node.js, Postgres and k6. Substitute:
 
 | Node + NestJS (illustrated) | Java + Spring | Python + FastAPI | Go (chi/gin) | .NET (ASP.NET Core) | Substitution source |
 |---|---|---|---|---|---|
@@ -17,4 +17,4 @@ Examples lean on Node.js, Postgres and k6. Use the equivalent:
 | k6 / Artillery script | same | same / Locust | same / vegeta | NBomber + same | load test |
 | `size-limit` (frontend) | bundle analysis tool | n/a (server) | n/a | n/a | frontend bundle gate |
 
-The project's own names (profiler, load runner, APM, cache wrapper, p95 target, slow-query log) are in `_extracted-idioms.md` and `_extracted-codebase.md § Performance`; recorded baselines are in `.claude/baselines/main/manifest.json` (`profile-endpoint`).
+The project's own names: `_extracted-idioms.md` and `_extracted-codebase.md § Performance`; recorded baselines: `.claude/baselines/main/manifest.json` (`profile-endpoint`).

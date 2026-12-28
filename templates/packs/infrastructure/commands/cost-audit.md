@@ -1,5 +1,5 @@
 ---
-description: "Use when asked to cut the cloud bill or find idle, oversized or forgotten resources in a live account: every row names its resource, shows its arithmetic and stays under its bill line. Monthly, or after a cost jump. Not for a change under review (/cost-review) or a design (@cost-architect)."
+description: "Finds what to cut from a live cloud bill: idle, oversized or forgotten resources, each by id, with its arithmetic, under its bill line. Monthly, or after a cost jump. Not a change under review (/cost-review) or a design (@cost-architect)."
 kind: command
 pack: infrastructure
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
@@ -7,13 +7,9 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 # /cost-audit
 
-Read-only. A finding is a resource id (or IaC `file:line`), its use, and `$N/mo` with the sum shown. "Looks too big" is not one.
+Read-only. A finding is a resource id (or IaC `file:line`), its use, and `$N/mo` with the sum shown. "Looks too big" is not one. A live read uses only the profile the user confirms in this session.
 
-## 1. Scope
-
-Providers, accounts, last month's bill by service, the budget. A live read uses only the profile the user confirms in this session.
-
-## 2. Three claims, three sources
+## Three claims, three sources
 
 | The row says | Only this settles it |
 |---|---|
@@ -25,24 +21,18 @@ Where a recommender and the export disagree, the export wins: it holds what was 
 
 **From the files**, take `iac-cost-scan`'s rows (quantity × unit, no price); do not search again. **With finops installed**, `candidate-pricing` prices them, `@finops-analyst` reads the bill and `@cost-reviewer` checks. Without it, price them here under the halts below.
 
-## 3. Look
+Classes: compute, storage (snapshots with no parent), database, network (NAT that a free endpoint replaces, cache hit rate), forgotten (addresses, balancers with no traffic, stopped machines, projects), commitments (used, over-bought), tags, jumps in the last 30 days.
 
-Ask each class: compute (size, on demand, spot), storage (tier, lifecycle, snapshots with no parent), database (size, replicas, commitments), network (egress, NAT that a free endpoint replaces, cache hit rate), forgotten (addresses, balancers with no traffic, disks, images, projects, stopped machines), commitments (used, over-bought), tags (what cannot be attributed), jumps in the last 30 days.
+## Halts before writing
 
-## 4. Halts before writing
+1. Every row has a `$` figure and lists its resources by id; more than three go to an appendix. No "several", "roughly", "etc."
+2. **The arithmetic is shown:** `<quantity> × <unit price>`, with the bill line, or the provider's price page for that region and its date. A price from memory is invented. Each total is the sum of its rows.
+3. **A saving is never more than the resource costs today.** A cheaper tier saves the difference, not the line.
+4. **The direction is stated.** Longer retention costs **more**. A commitment saves only on the steady part it covers.
+5. Refuted first ([`refute-before-report.md`](../../../snippets/refute-before-report.md)): a standby that looks idle, a manual backup with no tag, a retention duty, the time a cold restore takes.
+6. No owner found: `unowned: <id>` for a person, not a deletion. Under 20% memory margin in production: "needs canary".
 
-1. No "several", "significant", "roughly", "etc.": a count and a citation.
-2. Every row has a `$` figure.
-3. Every delete, resize or move lists its resources by id; more than three go to an appendix.
-4. Each total is the sum of its rows.
-5. **The arithmetic is shown:** `<quantity> × <unit price>`, with the bill line, or the provider's price page for that region and its date. A price from memory is invented.
-6. **A saving is never more than the resource costs today.** A cheaper tier saves the difference, not the line.
-7. **The direction is stated.** Longer retention costs **more**. A commitment saves only on the steady part it covers.
-8. Nothing left: "0 findings: spend baseline tight".
-
-Try to prove each row wrong ([`refute-before-report.md`](../../../snippets/refute-before-report.md)): a standby that looks idle, a manual backup with no tag, a retention duty, the time a cold restore takes. No owner found: `unowned: <id>` for a person, not a deletion. Under 20% memory margin in production: "needs canary".
-
-## 5. Report
+## Report
 
 Write `ai/audits/cost-<date>.md`:
 
@@ -56,8 +46,4 @@ Forgotten: <list> · Commitments: <used, over-bought> · Untagged: <n> · Jumps:
 Totals: quick $<n>/mo · medium $<n>/mo · structural $<n>/yr
 ```
 
-End with `## What to do next`, by **savings**: BIGGEST SAVINGS, SMALLER, MARGINAL, each with the resource, the change, and the check that nothing breaks ([`review-action-plan.md`](../../../snippets/review-action-plan.md)). Then `/cost-audit` again on the next bill, which shows whether the saving came. Nothing found: "No material waste: clear".
-
-Before anyone acts: ask the owner before a delete, a canary before a smaller production machine, no commitment on growth you hope for.
-
-See also `/audit-iam`, `/provision-tier`, `@infra-architect` for a redesign, `tf-plan-review` for the change itself.
+End with `## What to do next`, by **savings**: BIGGEST SAVINGS, SMALLER, MARGINAL, each with the resource, the change, and the check that nothing breaks ([`review-action-plan.md`](../../../snippets/review-action-plan.md)): ask the owner before a delete, a canary before a smaller production machine. Then `/cost-audit` again on the next bill, which shows whether the saving came. Nothing left: "0 findings: spend baseline tight".

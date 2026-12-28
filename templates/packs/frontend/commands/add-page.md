@@ -1,5 +1,5 @@
 ---
-description: "Scaffold a page/route with view, store slice, service, types, i18n keys, and tests."
+description: "Adds one page or route in the shape its siblings have: view, data, states, permission, text in every language, tests. An entity that is also created, edited or deleted: /add-crud-page. A shared piece: /add-component."
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ---
 
@@ -14,14 +14,13 @@ Adds one page, in the shape its siblings already have. The siblings decide every
 - **New-dependency gate.** A package no sibling imports needs a reason and its gzipped size first. No silent install.
 - Ask only for: no sibling in the area, a permission no sibling uses, state whose place no sibling answers ([`ask-policy.md`](../../../snippets/ask-policy.md)).
 
-## Phase 2: Read
-[`core-discipline.md`](../../../governance/core-discipline.md), [`phase-3-always-reads.md`](../../../snippets/phase-3-always-reads.md), two pages in the same area whole, `references/<framework>.md`, and from `ai/patterns/`: `data-fetching.md`, `i18n.md`, `rendering-strategy.md`.
+Read [`core-discipline.md`](../../../governance/core-discipline.md), [`phase-3-always-reads.md`](../../../snippets/phase-3-always-reads.md), two pages of the area whole, `references/<framework>.md`, and from `ai/patterns/`: `data-fetching.md`, `i18n.md`, `rendering-strategy.md`.
 A new route family (several steps, a new kind of segment, server or browser drawing) goes to `ui-architect` first, and gets an ADR.
 
 ## Phase 3: Build
 - The route entry, the page, its service method with the shared type, a store slice only if siblings share that state, keys in **every** declared language, tests (draws, loads, one action).
-- Loading (same shape as the page, no jump), error with a way out, empty, forbidden.
-- Links to it prefetch as siblings' do. A server page streams a slow part that is not at the top. A main image has the framework's priority hint. A public page has its own title, description, canonical, share tags and `hreflang`, and its content without script.
+- Loading (same shape as the page), error with a way out, empty, forbidden.
+- A server page streams a slow part that is not at the top. A public page has its own title, description, canonical, share tags and `hreflang`, and its content without script.
 - A hook that reads the address or suspends has its boundary above it.
 
 **Sibling-shape halt.** Compare with two siblings and list each gap as `closed`, `still-open` or `regressed`:
@@ -35,9 +34,8 @@ Every gap is closed or the run is INCOMPLETE. `technical: decide`: fix once more
 **Standards gate:** [`standards-gate.md`](../../../snippets/standards-gate.md) with the `web` rows (`data` if a query or schema is added). A sibling that breaks a row is fixed, not copied.
 
 ## Phase 4: Validate
-- Lint, typecheck and the new tests pass. Every key exists in every language.
-- `visual-check`: loading, empty, error and full, seen.
-- `routing-scan` N1 to N8 (moving between pages); `lcp-audit` with a main image; `streaming-ssr` with a slow server read; `seo-audit` when public (else `seo: n/a`); `image-optimization` or `font-optimization` when it adds one.
+- Lint, typecheck and the new tests pass. `visual-check`: loading, empty, error and full, seen.
+- `routing-scan` N1 to N8; `lcp-audit` with a main image; `streaming-ssr` with a slow server read; `seo-audit` when public (else `seo: n/a`); `image-optimization` or `font-optimization` when it adds one.
 - Errors reach the project's error tracking as siblings' do; none configured: say so.
 - `ai/modules.md` for a new area, one line in `ai/dynamic/changelog.md` and `ai/status.md`.
 

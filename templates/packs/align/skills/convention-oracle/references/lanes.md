@@ -1,6 +1,6 @@
 # Lanes: what each stack's config declares
 
-Open this for a stack you do not know, or when `gates.tsv` prints a line. The map reads configs without running them; when the project's own tool is installed, the resolved config is the truth. Versions come from `versions.tsv` (the lockfile), never from memory.
+The map reads configs without running them; when the project's own tool is installed, the resolved config is the truth. Versions come from `versions.tsv` (the lockfile), never from memory.
 
 | Stack | Read | Resolve with the project's own tool | Trap |
 |---|---|---|---|

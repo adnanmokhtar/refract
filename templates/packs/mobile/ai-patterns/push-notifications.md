@@ -1,6 +1,6 @@
 ---
 name: push-notifications
-description: "Pattern: push on the client. Asking for it, sending the token to the server and taking it back at logout, Android channels and iOS categories, showing it while the app is open, and the three ways a tap arrives. deep-linking opens the screen."
+description: "Pattern: push on the client; when to ask, sending the token and taking it back at logout, Android channels, iOS categories, and the three ways a tap arrives. The screen a tap opens is in deep-linking."
 kind: ai-pattern
 pack: mobile
 ---
@@ -8,8 +8,6 @@ pack: mobile
 # Pattern: Push notifications
 
 > **Hard rule.** Ask at a moment that makes sense, never at launch. Send the token to the server with user and device, again whenever it changes, and remove it at logout and when the provider says it is dead. Every Android notification has a channel. Handle a tap when the app was open, in the background and closed. The tap goes to `deep-linking`.
-
-**Use it** for anything sent through APNs, FCM or Expo. **Not** for reminders the phone makes itself (they still need a channel).
 
 **Cite:** the request and what triggers it, the token's upload, both removals, the channel, the foreground handler.
 
@@ -25,7 +23,6 @@ pack: mobile
 
 - **Android 13 and later:** declare `POST_NOTIFICATIONS` and ask. A refusal blocks every channel. An app that targets 32 or lower does not choose the moment: the system asks at the first channel, and one refusal is final until reinstall or a higher target ([Android](https://developer.android.com/develop/ui/views/notifications/notification-permission)).
 - **iOS:** one dialog. `provisional` delivers quietly with no dialog, then ask for more.
-- First say what the user gets ("Know when your order ships"), after the action that makes it useful. Refused: carry on, and offer the Settings screen.
 
 ## The token
 
@@ -45,9 +42,9 @@ The server deletes a token when the provider reports it dead: APNs `410 Unregist
 
 ## Showing
 
-- **Android channels** exist before the first notification; without one it is dropped. The user owns their importance afterwards, so split them well: orders, chat, offers.
-- **iOS categories** add buttons. **While the app is open** iOS shows nothing unless `willPresent` asks for it.
-- The count on the icon comes from the server and is cleared when read. The server respects quiet hours and choices.
+- **Android channels** exist before the first notification; without one it is dropped. The user owns their importance afterwards, so split them well: orders, chat, offers. A reminder the phone makes itself needs one too.
+- **While the app is open** iOS shows nothing unless `willPresent` asks for it.
+- The count on the icon comes from the server and is cleared when read.
 
 ## A tap arrives three ways
 
@@ -59,12 +56,8 @@ The server deletes a token when the provider reports it dead: APNs `410 Unregist
 
 A background handler is a top-level function registered at start (`index.js`, `@pragma('vm:entry-point')`); inside a component it never runs in release.
 
-## Silent pushes
-
-A hint to fetch, never a promise: nobody publishes a delivery rate. Little work, and check again when the app opens. "Success" from the provider means it reached the provider.
+**A silent push** is a hint to fetch, never a promise: nobody publishes a delivery rate. "Success" from the provider means it reached the provider.
 
 ## Test
 
-{open, background, closed, killed by the system} × {notification, data only}; sign out and send to the old token; sign in as someone else; refuse, then allow in Settings. Release build: check `aps-environment`.
-
-Whole-repository check: `mobile-lifecycle-scan` § 6. **Next to it:** `deep-linking`, `permissions`, `app-lifecycle`, `offline-sync`; the sending side is `webhook-flow` in the backend pack.
+{open, background, closed, killed by the system} × {notification, data only}; sign out and send to the old token; sign in as someone else; refuse, then allow in Settings. Release build: check `aps-environment`. Whole-repository check: `mobile-lifecycle-scan` § 6. The sending side is `webhook-flow` in the backend pack.

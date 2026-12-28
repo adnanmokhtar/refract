@@ -1,72 +1,57 @@
 ---
 name: agent-design
-description: 'Pattern: Agent Design — autonomy, tools, loop budgets, human-in-the-loop'
+description: 'Pattern: an LLM agent or tool loop, how much freedom it gets, its limits, its tools and when a person decides'
 kind: ai-pattern
 pack: ai-engineering
 ---
+<!-- generated-from: templates/packs/ai-engineering/ai-patterns/agent-design.md
+     Do not hand-edit: edit the source, then validate-pack-consistency.sh --recopy-apply. -->
 
 # Pattern: Agent Design
 
-> **Hard rule:** Use an **agent** (LLM chooses its own control flow + tools + stop) only when a fixed **workflow** (deterministic steps, LLM at nodes) can't express the task — agents buy flexibility with cost, latency, and nondeterminism. Every agent loop has a hard **budget** (max steps + token cap + timeout + cost ceiling); every **write/delete/spend/send** tool passes a confirmation-or-policy gate before firing. Unbudgeted loop = runaway incident; unguarded destructive tool = Excessive Agency (LLM03:2026). This designs the loop; `@llm-security-reviewer` secures it.
+> **Hard rule:** use an agent (the model picks the next step) only when fixed steps cannot do the task. Every loop has a limit on steps **and** on tokens, money or time, set in this repository. Every tool that writes, deletes, pays or sends passes a check in code before it runs, and does nothing the second time.
 
-**When to apply** — steps unknowable up front (model decides next move from results), large context-dependent tool set, genuine act→observe→re-plan iteration.
+**Take the lowest rung that works:** one call with a schema; a fixed chain; a router and a `switch`; a loop with read-only tools; a loop with tools that act, behind a gate. If you can draw the steps before the run, it is not a loop.
 
-**When NOT to** — known/stable steps are a **chain**; fixed intents are a **classifier + switch**; one prompt with structured output needs no loop.
+## The loop
 
-**Halt conditions / mandatory cites**
-- Agent loop where a fixed workflow fits MUST cite the step sequence at `<path:line>` — "feels agentic" isn't a reason.
-- Effectful tool (write/delete/pay/send/exec) with no gate MUST be cited → `@llm-security-reviewer` LLM03:2026.
-- Loop with no max-steps AND no token cap AND no timeout MUST be cited.
-- Unbounded context growth (every observation appended, never compacted) MUST be cited.
-- Tool error thrown out of the loop instead of fed back MUST be cited.
+```ts
+const budget = { steps: 12, tokens: 60_000, ms: 90_000 };
+const started = Date.now();
+let tokens = 0;
+const seen = new Set<string>();
 
-## Autonomy ladder — pick the lowest rung that works
+for (let step = 0; step < budget.steps; step++) {
+  if (tokens > budget.tokens || Date.now() - started > budget.ms) return stopped("budget", state);
+  const res = await gateway.complete({ messages: fit(messages), tools, signal });
+  tokens += res.usage.total;
+  if (res.stop === "complete") return done(res);
+  if (res.stop !== "tool_use") return stopped(res.stop, state);          // cut or refused: run nothing
 
-| Rung | Control flow | Use when |
-|---|---|---|
-| Single call | none | fits one prompt |
-| Chain / workflow | **code** owns order | steps known + stable |
-| Router | code, one branch | fixed set of intents |
-| Agent (bounded) | **model** owns order, code owns budget | steps unknowable |
-| Multi-agent | nested budgets | subtasks need isolated context/tools (last resort) |
+  const results = await Promise.all(res.toolCalls.map(async (call) => {
+    const args = tools[call.name]?.schema.safeParse(call.args);
+    if (!args?.success) return toolError(call, "arguments do not match the schema");
+    if (!policy.allows(user, call.name, args.data)) return toolError(call, "not allowed");
+    return run(call.name, args.data, { effectKey: effectKey(runId, call) });   // unique in the database: refund:<orderId>, else run + call id
+  }));
+  const print = fingerprint(res.toolCalls, results);                     // same call, same result: stuck
+  if (seen.has(print)) return stopped("no progress", state);
+  seen.add(print);
+  messages.push(res.message, toolMessage(results));
+}
+return stopped("steps", state);
+```
 
-Every rung up multiplies calls/cost/latency/failure surface. Default to the lowest; document why higher is required.
+- `stopped` tells the user what was done and what was not; it is never shown as success.
+- A framework's own default can be thousands of steps: set the limit yourself. A sub-agent spends from the parent's budget.
+- `fit` keeps the system text and whole pairs of tool call and result.
+- A job that can be delivered twice keeps `runId` and the steps already done.
+- **Tools:** few, since two that overlap are chosen wrongly. The description says when not to use it. No free `url`, `sql` or `command`. The user's and tenant's id come from the session, never from the model's arguments. An error is an answer the model can read; a long result is cut, with a note.
 
-## Tool design — tools are the model's API
+## When a person decides
 
-- **Name + description are load-bearing** — the model routes on them; name the effect, state when to use + what it returns.
-- **Typed input schema, validated** at the boundary like untrusted input — the model hallucinates arguments.
-- **Errors recoverable, not fatal** — return a structured error the model can read + retry; never `throw` out of the loop.
-- **Least privilege per tool**; isolate destructive scope into its own gated tool.
-- **Confirmation gate in code** on write/delete/spend/send/exec — a prompt instruction ("ask before deleting") is not enforcement.
-- **Idempotent + returns result**; keep the tool set small (big menus degrade selection).
-
-## The loop + budgets
-
-Bound EVERY axis — one uncapped axis is the failure mode: **max steps**, **cumulative token budget**, **cost ceiling ($) kill-switch**, **wall-clock timeout**, **loop/no-progress detection** (break on repeated identical calls), explicit **termination condition** (structured "done" or validator, not just the model saying so). On any trip: return best-effort + signal budget-bound.
-
-## Human-in-the-loop
-
-Irreversible/high-value effects (delete, external send, payment, prod write, privilege change) need an explicit human/policy approval with a preview/diff. Tier by blast radius; log every approval (audit trail).
-
-## Context management across steps
-
-Don't append every observation forever (blows the window, re-pays for history each call, lost-in-the-middle). **Compact/summarize** past turns over a threshold; **externalize** big artifacts to a store and pass a handle; **scope** heavy subtasks to sub-agents with fresh context.
-
-## Detectors (cite-or-halt)
-
-- Agent loop over a knowable fixed sequence → `downgrade-to-workflow`.
-- Effectful tool with no confirmation/policy gate → `add-tool-gate` (+ LLM03:2026).
-- Loop with no max-steps/token/timeout/cost budget → `add-loop-budget`.
-- Context appended with no compaction → `add-context-compaction`.
-- Tool that throws instead of returning a readable error → `make-tool-error-recoverable`.
-- Tool args consumed unvalidated → `validate-tool-args`.
-- Irreversible/high-value action with no approval step → `add-human-gate`.
+Reading the user's own data: nobody. What can be undone: log it, offer undo. Money, delete, a message to someone outside, production: show the exact action, wait for yes, run exactly that.
 
 **Closure verbs:** `downgrade-to-workflow`, `add-tool-gate`, `add-loop-budget`, `add-context-compaction`, `make-tool-error-recoverable`, `validate-tool-args`, `add-human-gate`, `dedupe-tool-effect`.
 
-## Related
-
-- **Patterns (in-pack):** `llm-gateway` (tool/model calls route through it; budgets live there), `prompt-engineering` (tool descriptions + structured output), `evals` (trajectory eval — steps, tool-choice, success), `rag-pipeline` (retrieval as a tool).
-- **Rule (in-pack):** `ai-engineering-principles`.
-- **Cross-pack:** Excessive Agency / injection / output sinks → **security** `@llm-security-reviewer` (LLM03:2026 / LLM01:2026 / LLM10:2026 — 2025 numbering was LLM06/01/05); tool downstream timeout/retry/circuit-breaker → **distributed-systems**/**backend**; step logging + cost + approval audit → **observability** (`tracing`, `audit-logging`).
+Finds these: `llm-gateway-audit` §L. Designs one: `@agent-loop-architect`.

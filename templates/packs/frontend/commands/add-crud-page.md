@@ -1,5 +1,5 @@
 ---
-description: "Scaffold list + create + edit + delete pages for one entity end-to-end."
+description: "Adds the list, create, edit and delete pages of one entity in the shape its siblings have, after checking whether it holds a card, credential or health field. Not for a board, a wizard or one read-only page (/add-feature, /add-page)."
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ---
 
@@ -26,30 +26,27 @@ Print `data-sensitivity: <class>: create via <provider primitive>; editable subs
 **Stop and send to `/add-feature`** when the project has no such provider field, or the entity cannot live as create, edit and delete (a secret that is only rotated). Name the field and the reason. A sibling that already takes the value is a fault to report, not a shape to copy.
 
 ### The other gates
-- **Not ordinary:** steps, a board, drag and drop: `/add-feature`. An API with no create, update or delete: stop, `/add-feature` first.
+- **Not ordinary:** steps, a board, drag and drop, or an API with no create, update or delete: `/add-feature`.
 - **Prior-art gate.** Search by what it does. A page already manages this entity: stop and ask extend, replace or keep both.
 - **New-dependency gate.** A package no sibling imports needs a reason and its gzipped size first. No silent install.
-- **Sibling census:** count the same kind of page in this area. **0:** ask once for page or dialog, paging side, form and table library. **1:** copy it and name it. **2 or more that agree:** copy them. **That disagree:** for each point take the newest
+- **Sibling census** in this area. **0:** ask once for page or dialog, paging side, form and table library. **1:** copy it and name it. **2 or more that agree:** copy them. **That disagree:** for each point take the newest
   (`git log -1 --format=%cI -- <path>`) and print `sibling divergence: <point> (<old> vs <new>) → <newest>`.
-- **One of many:** is a field true for one row only (default, primary, active)? Each yes is its own action.
+- **One of many:** is a field true for one row only (default, primary, active)? Each yes is its own action, which settles **both** rows.
 
-## Phase 2: Read
-[`core-discipline.md`](../../../governance/core-discipline.md), [`phase-3-always-reads.md`](../../../snippets/phase-3-always-reads.md), one sibling bundle whole, the API contract, the permission guard, the text setup, `ai/patterns/forms.md`, `list-virtualization.md`; `auth-session-client.md` when the first gate fired.
+Read [`core-discipline.md`](../../../governance/core-discipline.md), [`phase-3-always-reads.md`](../../../snippets/phase-3-always-reads.md), one sibling bundle whole, the API contract, `ai/patterns/forms.md`, `list-virtualization.md`; `auth-session-client.md` when the first gate fired.
 The first such page in an area, a new shared wrapper or a sensitive entity: `ui-architect` first, an ADR, and `@ui-reviewer`, `@accessibility-auditor`, `@i18n-auditor` after.
 
 ## Phase 3: Build
-- **List:** sort, filter, search, row actions. Paged by the server unless it can never pass 1,000 rows; windowed past about 100 visible rows. Rows prefetch the detail as siblings do. A table has a caption or name, `scope` on its headers and `aria-sort` on the sorted one.
-- **Form:** the project's form library and wrapper, the API's own rules, server errors placed on their fields.
+- **List:** paged by the server unless it can never pass 1,000 rows; windowed past about 100 visible rows. A caption or name, `scope` on headers, `aria-sort` on the sorted one.
+- **Form:** the project's library and wrapper, the API's own rules, server errors placed on their fields.
 - **Delete:** confirmed or undoable, and **refused with the reason** when something live needs the row (a 409, a `can_delete` flag, a count). The API gives no such sign: print `delete-dependency check: unavailable`.
-- **Store and service:** `list`, `getOne`, `create`, `update`, `remove`, plus one action per "one of many" field, which settles **both** rows.
 - **Routes and buttons** both carry the permission. Keys in **every** declared language. Loading (fixed size), empty, error, forbidden.
 - **Tests:** list, valid and invalid form, delete allowed and refused, each extra action.
 
 **Sibling-shape halt.** Compare with the siblings and list each gap as `closed`, `still-open` or `regressed`:
 - a raw element, own list or form state, or a direct HTTP call where the project has a wrapper or helper; another form or table library;
-- optimistic changes where siblings have none, or none where they have them; another way of refetching on return;
+- optimistic changes, refetching on return, prefetch, fixed-size loading or windowing done another way than theirs;
 - a key missing in one language; a default-on button left on by silence; a permission on the route and not on the button;
-- no prefetch, no fixed-size loading, no windowing where they have it; no table semantics;
 - a sensitive value on any surface of the project; "make default" done as an update of one row; a delete that ignores the API's refusal.
 
 Every gap is closed or the run is INCOMPLETE. `technical: decide`: fix once more, then list what stays open. Accepting a gap is the user's call. A `regressed` row stops the run. No sibling: `n/a (first CRUD in area)`, never a pass.

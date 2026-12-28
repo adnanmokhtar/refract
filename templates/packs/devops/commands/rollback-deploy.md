@@ -1,5 +1,5 @@
 ---
-description: Roll back an environment to its last healthy deploy. Decides whether going back is right, finds a target and proves it was healthy, checks that the old code can live with what the new one left behind, then reverts, watches it recover and writes it down. Pairs with /deploy-stage.
+description: "Rolls an environment back to its last healthy deploy: decides whether going back is right, proves the target was healthy and can live with what the new version left behind, reverts, watches it recover. Not reverting a commit."
 kind: command
 pack: devops
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 # /rollback-deploy
 
-The code goes back; the database, cache, queue, flags and registry do not. So the revert is the last step, not the first.
+The code goes back; the database, cache, queue, flags and registry do not. So the revert is the last step, not the first. It reverts a deployment, not a commit.
 
 ```
 /rollback-deploy                 # to the previous healthy revision
@@ -17,8 +17,6 @@ The code goes back; the database, cache, queue, flags and registry do not. So th
 /rollback-deploy --dry-run       # steps 1 to 4 only; changes nothing
 /rollback-deploy --force         # go on past an unverified target or an amber R4: name which. Never skips step 4
 ```
-
-It reverts a deployment, not a commit.
 
 ## Steps
 

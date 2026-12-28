@@ -1,6 +1,6 @@
 ---
 name: unit-cost-probe
-description: "Use when asked what one order, customer or request really costs, or to check a cost figure someone quoted. Works from a billing export; each part is measured, allocated or not derivable. Not for the whole model (/cost-model)."
+description: "Works out from a billing export what one order, customer or request really costs, or checks a cost figure someone quoted; each part is measured, allocated or not derivable. Not for the whole model (/cost-model)."
 kind: skill
 pack: finops
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -10,9 +10,7 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 A cost per unit is a division, and both sides mislead: spend with no owner on top, "per user" below. State where each side comes from, or give no figure.
 
-## Stop when
-
-Print the ledger line and stop:
+**Stop**, with the ledger line, when:
 
 - the unit is not defined: "monthly active users by `<query>`, same month" is a unit, "per user" is not
 - the two sides cover different periods
@@ -23,14 +21,12 @@ Print the ledger line and stop:
 ## Steps
 
 1. **The count.** A sentence and a query: trials, internal accounts, customers who left? Compare with a second source; if they differ, that is the finding.
-2. **The cost.** `python3 -I .claude/skills/unit-cost-probe/scripts/bill-lane.py` `--self-test`, then `columns <export>` (the cost column; `EffectiveCost` unless told, and it stops when absent), then `summary <export> --by service|sku|resource|tag:<key> --period YYYY-MM`. Whole months; commitments spread over their term; discounts in; one-off charges apart; never list price. Keep the filters and the row count.
+2. **The cost.** `python3 -I .claude/skills/unit-cost-probe/scripts/bill-lane.py` `--self-test`, then `columns <export>` (the cost column; `EffectiveCost` unless told, and it stops when absent), then `summary <export> --by service|sku|resource|tag:<key> --period YYYY-MM`. Whole months; one-off charges apart; never list price. Keep the filters and the row count. CUR 2.0 or Google Cloud: `--profile cur2|gcp`, others `--map`; read the `columns` output before trusting a figure ([`precedents/finops.md`](../../../../snippets/precedents/finops.md) § 30).
 3. **Divide branch by branch**, each labelled `measured`, `ALLOCATED (basis: <proxy>)` or `NOT DERIVABLE: <what would provide it>`.
 4. **The error bar** is the share of spend with no owner (`attribution`): give a range, not a point.
 5. **Three months at least**, per day when months differ in length. Split a change with `split`: rate, usage, mix.
 
 Watch for: a new rule for "active" that moves the figure while nothing real changed; a month still open at the provider; many new customers who count fully and use little; a tag that exists and is wrong.
-
-The same script serves `commitment-coverage` (`commitments`), `spend-anomaly-triage` (`split`), `/audit-cost-attribution` (`attribution`) and `candidate-pricing` §2. Exports from CUR 2.0 or Google Cloud take `--profile cur2|gcp`, others `--map`; read the `columns` output before trusting a figure ([`precedents/finops.md`](../../../../snippets/precedents/finops.md) § 30).
 
 ## Report
 

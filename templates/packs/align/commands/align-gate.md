@@ -33,9 +33,9 @@ Without the ui-ux pack check 10 cannot run: EQ token rows then refuse. When chec
 
 ## 3. Verdict
 
-- **PASS** (17 green, or a SKIP with nothing to check): append the returned line as it is to `ai/align/gate-history.md`, `<iso> gate phase <N> PASS <base>..<HEAD> checks=17/17`; move `fixed` rows, and heavy rows with a `reviewer_approval`, to `verified`; add the history file to `ai/index.md` once.
+- **PASS:** append the returned line as it is to `ai/align/gate-history.md`, `<iso> gate phase <N> PASS <base>..<HEAD> checks=17/17`; move `fixed` rows, and heavy rows with a `reviewer_approval`, to `verified`; add the history file to `ai/index.md` once.
 - **REFUSE:** write nothing. Print every failed check with its row and command.
-- **REFUSE-HARD:** any two of checks 5, 6, 7, 8, 14 failed: write nothing, advise `/align-rollback <N>`.
+- **REFUSE-HARD:** write nothing, advise `/align-rollback <N>`.
 
 ## 4. Print
 
@@ -46,4 +46,4 @@ Rows: <T> total (fixed, routed, pending, archived, parked, halted)   Range: <bas
 Next: <command> <id>, one line per failure; on PASS /align-phase <N+1>, or /align-final after the last phase
 ```
 
-A red caused by an environment, a timeout or a flaky test is still red: fix it and run again. The same check failing in two phases is a cause worth naming: 3 or 4, fixes keep adding abstractions; 5, the scan's `scope` is too narrow; 7, a person must choose the value; 13, near tokens are being called equal.
+A red caused by an environment, a timeout or a flaky test is still red. The same check failing in two phases is a cause worth naming: 3 or 4, fixes keep adding abstractions; 5, the scan's `scope` is too narrow; 7, a person must choose the value; 13, near tokens are being called equal.

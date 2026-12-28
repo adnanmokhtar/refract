@@ -1,5 +1,5 @@
-# Billing providers: Stripe, Chargebee, Recurly, Paddle
+# Billing platforms: Stripe, Chargebee, Recurly, Paddle
 
-- **Money type and default rounding:** integer minor units on the wire (Stripe `amount`, `unit_amount`)
-- **Proration / anchor primitive (safe):** Stripe `proration_behavior`, `billing_cycle_anchor_config.day_of_month` (clamps short months); test clocks are the oracle
-- **Snapshot shape (safe):** the Price object id stored on the subscription item
+- Stripe amounts are integers in the currency's smallest unit: `500` is ¥500 but $5.00.
+- `proration_behavior` and `billing_cycle_anchor_config.day_of_month` (clamps short months) are the platform's own; Stripe test clocks prove them.
+- Safe snapshot: the Price id on the subscription item.

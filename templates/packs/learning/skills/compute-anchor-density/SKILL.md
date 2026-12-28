@@ -1,6 +1,6 @@
 ---
 name: compute-anchor-density
-description: Use in /setup-project --refine Phase 5.5 or /health to score how well a generated file is tied to this project (names, paths, signals, specificity; 0 to 100), pick the ones under 70 for rewriting, and say when another round adds nothing (PLATEAU-DEEP, PLATEAU-WEAK with its reason, NOT-PLATEAU).
+description: "Scores 0 to 100 how well each generated file is tied to this project (names, paths, signals), picks those under 70 for rewriting, and says when another --refine adds nothing. For /setup-project --refine Phase 5.5 and --health."
 kind: skill
 pack: learning
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
@@ -10,12 +10,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 
 There is no scorer script: you score by the tables below. Label every score `model-scored` and print the counted names, paths and signals beside it. A small change between two runs on an unchanged tree is noise.
 
-## Mechanical halt
-
-- Count only what resolves: a name found in the extraction, a file that is on disk. Never count one to lift a score.
-- A verdict is `PLATEAU-DEEP`, `PLATEAU-WEAK` or `NOT-PLATEAU`. Never a bare "plateau reached".
-- `PLATEAU-WEAK` always has a `reason`. Without one, do not print the verdict.
-- A signal the extraction does not have scores 0, noted `<NOT-DETECTED: <category>>`.
+Count only what resolves: a name found in the extraction, a file that is on disk. A signal the extraction does not have scores 0, noted `<NOT-DETECTED: <category>>`. A verdict is `PLATEAU-DEEP`, `PLATEAU-WEAK` with its `reason`, or `NOT-PLATEAU`; never a bare "plateau reached".
 
 ## Inputs
 
@@ -23,8 +18,6 @@ There is no scorer script: you score by the tables below. Label every score `mod
 - `extracted_codebase_path` (`.claude/_extracted-codebase.md`); `refine_extract_path` (`.claude/_refine-extract.md`, optional, needed for a high signal score).
 - `sampled_sections`: headings in `_extracted-codebase.md` marked `[SAMPLED: <seen>/<present> <unit>]`. Not passed in: grep for them. They affect the verdict only, never an axis.
 - The last `.claude/_setup-quality.md`: earlier scores, and any `coverage-accepted:` line a person wrote.
-
-## Procedure
 
 ### Step 1: Find the project block
 
@@ -38,7 +31,7 @@ Leave that example fenced: markers count only at column 0 outside a fence (`scri
 
 - No markers: score 0, reason `markers-missing`. Round one failed there; run Phase 4.6 again, not REFINE.
 - `ai/*.md` uses `<!-- refine-enriched:start -->` / `<!-- refine-enriched:end -->`. None there: score the whole body, name density at most 12.
-- Score the text between the markers only. Length earns nothing.
+- Score the text between the markers only.
 - The generated block is two lines on purpose: where the artifact applies, and which section of `codebase-profile.md` to read (`**Project facts**`). The pointer scores nothing on any axis. Never copy the profile's facts into a block to raise its score; add what only this artifact needs.
 
 ### Step 2: Name density (0 to 25)
@@ -75,13 +68,13 @@ Different kinds of deep signal the block uses, by name and with at least one of 
 | contested-convention | Conventions (emergent), `contested_conventions:`; or a `[CONTESTED: …]` row in `_extracted-codebase.md` § Conventions |
 | failure-theme | Failure history, `recurring_themes:` |
 
-Count it when that phase's gate was STRONG or MEDIUM, never WEAK. A convention the code is split on counts as much as a settled one: it stops an agent from "fixing" the other half.
+Count it when that phase's gate was STRONG or MEDIUM, never WEAK. A split convention counts as much as a settled one.
 
 Score: 0, 1, 2, 3, 4, 5+ signals give 0, 8, 13, 18, 22, 25.
 
 ### Step 5: Specificity (0 to 25)
 
-Take every line that tells the reader to do, prefer, avoid or check something (must, never, use, call, extend, validate, …). It is **grounded** when that same line holds a name from Step 2, a path from Step 3, or a number from the extraction. "Follow the team's established patterns" is not.
+Take every line that tells the reader to do, prefer, avoid or check something. It is **grounded** when that same line holds a name from Step 2, a path from Step 3, or a number from the extraction. "Follow the team's established patterns" is not.
 
 | Grounded ÷ all | 0.80 or more | 0.60 | 0.40 | 0.20 | less, or no such lines |
 |---|---|---|---|---|---|
@@ -118,11 +111,11 @@ Both plateaus tag each file `LEAVE-DEEP-IDEMPOTENT`; WEAK adds `weak_phases:<lis
 
 | `reason` | When | Tell the user |
 |---|---|---|
-| `coverage` | `coverage_blocked` | read more of the code you have: extract again without `--lightweight`, or raise the sample in `extract-codebase-overview` § Step 8. Not "write more code" |
+| `coverage` | `coverage_blocked` | read more of the code you have: extract again without `--lightweight`, or raise the sample in `extract-codebase-overview` § Step 8 |
 | `signal` | `plateau_consumed` under 0.85 | the extraction was thin: list every weak phase and its action below, then run again |
 | `score` | average under 80 with enough signal used | the writing step is at fault, not the code: look at Phases 4.6 and 4.7 |
 
-Coverage can only lower a verdict. It never raises a score.
+Coverage can only lower a verdict.
 
 **`coverage-accepted: <name>@<iso> — <seen>/<present> <unit> reviewed`** in `.claude/_setup-quality.md` lifts the block for those figures only. A person writes it after reading `## Coverage`. This skill never does.
 

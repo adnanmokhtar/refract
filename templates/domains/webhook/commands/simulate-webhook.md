@@ -1,5 +1,5 @@
 ---
-description: "Use when asked to test, check or debug a webhook: webhook replay, a forged or changed message, duplicates, or events that arrive and do nothing. Reads the receiving path, then posts signed fixtures to the local server and shows the answer and the rows that changed."
+description: "Tests or debugs a webhook receiver: replay, a forged or changed message, duplicates, or events that arrive and do nothing. Posts signed fixtures to the local server and shows the answer and the rows that changed."
 allowed-tools: [Read, Write, Grep, Glob, Bash]
 ---
 
@@ -13,11 +13,9 @@ Posts what the provider would post, and shows what the system did.
 - The secret is the development one, from the environment, never printed.
 - The fixture holds no real person, number or token.
 
-## 1. Read the path first
+## Read, then post
 
-Read whole: route and body handling, signature check, event table and its unique key, job and handlers, sweep, tenant look-up, comparison job, and the provider's current page on signing. Put `.claude/lenses/webhook-review.md` to them. Report every fault you see, even if the run passes. Look for other routes that take outside messages with no check.
-
-## 2. Prepare
+Put `.claude/lenses/webhook-review.md` to the route and body handling, signature check, event table and its unique key, job and handlers, sweep, tenant look-up, comparison job, with the provider's current page on signing open. Report every fault you see, even if the run passes. Look for other routes that take outside messages with no check.
 
 Fixtures: `test/fixtures/<provider>/<name>.json` (for example `test/fixtures/whatsapp/text-message.json`), full bodies as the provider sends them. None there: use the provider's own tool (`stripe trigger`, `gh webhook forward`, a resend from its page) or its documented example with ids replaced. The account in it must exist in the local seed; if not, say how to seed it.
 
@@ -32,9 +30,7 @@ curl -s -w '\n%{http_code} %{time_total}s\n' -X POST "$URL" \
 
 `-d @file` removes line ends and breaks the signature. Use `--data-binary`.
 
-## 3. Run
-
-Read the rows before and after each, and wait for the job.
+Read the rows before and after each case, and wait for the job.
 
 | Case | Expected |
 |---|---|
@@ -63,4 +59,4 @@ Not run: <case> · <why>
 ## What to do next
 ```
 
-Only answers and rows you read. A 200 alone proves nothing: show the effect. Every fault has its own line, those found by reading too, worst first. Remove the rows you made, or say where they are.
+Only answers and rows you read. A 200 alone proves nothing: show the effect. A line per fault, those found by reading too, worst first. Remove the rows you made, or say where they are.

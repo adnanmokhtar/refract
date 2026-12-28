@@ -1,5 +1,5 @@
 ---
-description: "Use when asked what one customer, order or request costs to serve, before pricing or a budget: a cost tree from the billing export, each branch measured, allocated or not derivable. Not for a sudden jump (spend-anomaly-triage)."
+description: "Works out what one customer, order or request costs to serve, before pricing or a budget: a cost tree from the billing export, each branch measured, allocated or not derivable. Not for a sudden jump (spend-anomaly-triage)."
 kind: command
 pack: finops
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
@@ -13,20 +13,19 @@ What one unit of the business costs, split into the branches that make it. The t
 
 Ask what the files do not say, once, as `askPolicy` says ([`ask-policy.md`](../../../snippets/ask-policy.md)):
 
-- **The unit and how it is counted:** a sentence and a query. "Per user" is three counts: registered, active, paying.
+- **The unit and how it is counted:** a sentence and a query.
 - **The period:** whole billing months.
-- **The shared-cost basis:** how a cluster or platform divides. A person decides it; never pick one because the sum works.
+- **The shared-cost basis.** A person decides it; never pick one because the sum works.
 - **The price model:** on demand, committed, or fixed. Fixed capacity has no marginal cost: model shares of the pool and say so.
 
 **No export: halt** with `NOT-RUN (no billing export)` and the columns it must hold. Never call a billing API. High share with no owner: run `/audit-cost-attribution` first and report the percentage.
 
 ## 2. Build
 
-1. **Draw the tree** before touching data. Every branch names what is billed: requests, vCPU-seconds, GB-months, GB moved, operations, hours, tokens.
+1. **Draw the tree** before touching data; every branch names what is billed.
 2. **Fill it** through `@finops-analyst` (not installed: yourself) and `bill-lane.py` (`.claude/skills/unit-cost-probe/scripts/`): `columns` first (the cost column read), `summary` per branch, `attribution` for the share with no owner, `split` for the change. A unit price is the bill line's cost ÷ quantity, or a provider page opened now (address, region, date, "list price"); never memory or a runbook.
 3. **Label every branch:** `measured` · `ALLOCATED (basis: <named proxy>)` · `NOT DERIVABLE: <what would provide it>`. There is no fourth.
-4. **Compare** with the last model: rate, usage or mix.
-5. **Revenue per unit**, when known: margin = revenue − cost. Without it nobody can say whether the number is a problem.
+4. **Revenue per unit**, when known: without it nobody can say whether the number is a problem.
 
 ## 3. Check
 

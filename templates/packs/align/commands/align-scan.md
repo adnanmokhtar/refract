@@ -11,16 +11,12 @@ Find every live place that breaks a convention this project **declares**, and ci
 
 ## 1. Read
 
-1. **The declarations first, whole:** every lint, style, naming, layer and compiler config, in the root and in each package; the CI file; every baseline or suppressions file; `ai/conventions.md`, `ai/architecture.md`, `ai/modules.md`, `ai/glossary.md`, ADRs, CONTRIBUTING, `CLAUDE.md`, READMEs. List each rule: what it says, `path:line`, scope, tier, where CI runs it.
-
-| Tier | What it is | What it gives |
-|---|---|---|
-| T1 | a rule at `error` in a scope CI lints (or there is no CI file); a structural test CI runs | findings |
-| T1-warn, T1-noci | at `warn`, or CI does not lint that scope | AL-03 on the rule; its sites are findings when a T2 line says it too, else unconfirmed |
-| T2 | a line a person wrote; an accepted ADR | findings, plus AL-03 when no T1 rule backs it |
-| T2g | inside `refine-enriched` markers, `[inferred:]`, `[SAMPLED`, `codebase-profile.md`, `_extracted-*` | one line per rule, `ratify <path:line>: unlocks k sites`, Unconfirmed |
-| contested | `[CONTESTED`, `## Unsettled conventions` | AL-02 only |
-
+1. **The declarations first, whole:** every lint, style, naming, layer and compiler config, in the root and in each package; the CI file; every baseline or suppressions file; `ai/conventions.md`, `ai/architecture.md`, `ai/modules.md`, `ai/glossary.md`, ADRs, CONTRIBUTING, `CLAUDE.md`, READMEs. List each rule: what it says, `path:line`, scope, tier, where CI runs it. The tiers:
+   - **T1**, a rule at `error` in a scope CI lints (or no CI file), or a structural test CI runs: findings.
+   - **T1-warn**, **T1-noci**, at `warn` or in a scope CI does not lint: AL-03 on the rule; its sites are findings when a T2 line says it too, else unconfirmed.
+   - **T2**, a line a person wrote or an accepted ADR: findings, plus AL-03 when no T1 rule backs it.
+   - **T2g**, inside `refine-enriched` markers, `[inferred:]`, `[SAMPLED`, `codebase-profile.md`, `_extracted-*`: one line per rule, `ratify <path:line>: unlocks k sites`, Unconfirmed.
+   - **contested**, `[CONTESTED` or `## Unsettled conventions`: AL-02 only.
 2. **Up to about 40,000 words of source** (`wc -w`): read all of it yourself, once, every app and service, tests too. No helper, no detector page.
 3. **More:** run `../skills/convention-oracle/scripts/align-scan-context.sh <root>` with `RUN=<folder outside the repo>`, then `scripts/<skill>.sh <root>` of `wrapper-adoption-scan` (fill its tables first), `naming-layout-scan`, `convention-ratchet-scan`, `convention-oracle`. Each row is a question. Split folders among at most four helpers, each with the rule list and § 2; answer yourself what spans packages (baselines, CI, splits, moves). Owner detectors: `align-detect` § Dispatch.
 
@@ -31,9 +27,9 @@ Find every live place that breaks a convention this project **declares**, and ci
 First read freely and note every broken rule. Then list each group's **places** and answer every question at every place: `class · path:line · rule path:line · fault | safe, why | unsure`. One hit does not finish a rule: look in the second file, the other app, the other import form. **h** high, **m** medium, else low; medium too when an ADR or a T1 rule declares it, or the name is exported.
 
 **Each rule on your list** (`convention-oracle` §2–§4)  
-AL-03 Does no lint rule or structural test at `error`, run by CI over that scope, enforce it? Read the severity, then the CI step's own path.  
-AL-04 Does the code do the other thing nearly everywhere, newest files too? Check each path, header and suffix a doc states. Say `doc stale`; the code stays.  
-AL-02 Is one thing done two ways and no line picks one (file case, hook shape, error message, props)? Count both. No ledger row.  
+AL-03 No lint rule or structural test at `error`, run by CI over that scope? Read the severity, then the CI step's own path.  
+AL-04 The code does the other thing nearly everywhere, newest files too? Check each path, header and suffix a doc states. Say `doc stale`; the code stays.  
+AL-02 One thing done two ways and no line picks one (file case, hook shape, error message, props)? Count both. No ledger row.  
 
 **Each import block and helper** (`wrapper-adoption-scan` §1–§5)  
 AL-11 m, **h** if the wrapper carries auth, tenant or permission: a raw module or global where a wrapper is declared? Default, named, `import()`, `require`, re-export, Python.  
@@ -66,7 +62,7 @@ AL-33 and AL-34 belong to a fix: `N/A (audit: checked on the fix)`.
 
 ## 3. Refute, then keep
 
-Keep a row only when the quoted rule is really at that line (else drop it and count it: `AL-01: k candidate rows dropped`) and the site is live and in the rule's scope. Then try to clear it:
+Keep a row only when the quoted rule is at that line (else `AL-01: k candidate rows dropped`) and the site is live and in the rule's scope. Then try to clear it:
 - the wrapper's own file, story, test or adapter; a type-only import; a token's own definition;
 - a reason, ADR or ticket that exists and covers this; a package frozen until a date still ahead;
 - a name a framework, a wire field, a column or a protocol fixes; generated code; another runtime;

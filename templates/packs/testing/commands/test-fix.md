@@ -1,5 +1,5 @@
 ---
-description: "Use when asked to close, fix or work through the findings of a test audit. For each one: prove the suite is blind, strengthen the test or the gate and never the code, check its own diff for weakened tests, sweep the siblings, run the whole suite shuffled. Stops when a spec and a test disagree. Not for finding problems (/test-audit) or one flaky test (/flaky-test-hunt)."
+description: "Closes the findings of a test audit one at a time: proves the suite is blind, strengthens the test or gate, never the code, checks its own diff for weakened tests, sweeps the siblings. Not finding them (/test-audit) or one flake (/flaky-test-hunt)."
 kind: command
 pack: testing
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
@@ -17,8 +17,7 @@ A test finding is closed when the check that showed the suite blind now sees, fo
   `FIX_BASE=$(git rev-parse HEAD)`.
 - **Order:** MUST FIX (blocker, then high), SHOULD FIX, OPTIONAL. Inside a tier the widest first: a CI mask or a collection
   pattern, a setup file, a helper, one case. A finding that needs a stop below is put to the person; the rest go on.
-- **Read:** [`phase-3-always-reads.md`](../../../snippets/phase-3-always-reads.md), the report, the test, the code it claims, one good sibling
-  test, and the **spec** for the behaviour. An expected value comes from the spec, never from what the code returns today.
+- [`phase-3-always-reads.md`](../../../snippets/phase-3-always-reads.md) and the **spec** for the behaviour: an expected value comes from there, never from what the code returns today.
 
 ## 2. Stop and ask
 
@@ -53,7 +52,7 @@ Proof steps and variant numbers: [`proof-oracles.md`](../../../snippets/proof-or
 | CI masks a failure | the masking line; a canary only on a yes | remove the mask |
 | Coverage hides code | the report lacks the file | narrow the exclusion to generated code, with its reason |
 | Retry with no gate | red with retries off | fix the flake it hid; the retry itself: ask |
-| Clock, draw, sleep, network, state, leak, port | one change flips it (zone, date, seed, order, offline, workers) | frozen clock, seed, awaited condition, network guard, per-test reset. Needs many runs: `/flaky-test-hunt` |
+| Clock, draw, sleep, network, state, leak, port | one change flips it | frozen clock, seed, awaited condition, network guard, per-test reset. Needs many runs: `/flaky-test-hunt` |
 | The code under test mocked; an untyped double | break the code; check the double against the real type | the real code; a typed or spec'd double; a port the project owns |
 | Another engine | the same case on the real one | the production engine where the suite has one |
 | Error, refusal or line no test asserts | remove the guard or branch: still green | one negative test per role, tenant, token state and error |
@@ -66,13 +65,10 @@ Proof steps and variant numbers: [`proof-oracles.md`](../../../snippets/proof-or
    Unconfirmed: run its settling command first. Then run the proof in a scratch worktree
    (`git worktree add --detach "${TMPDIR:-/tmp}/test-fix-probe" HEAD`; it has no installed packages: install or link them first). A broken value is a constant of the right type, an empty
    one, or one off by one; never a `throw`. The test turns red: the finding was wrong.
-2. **Fix** in the project's own idiom. Add before you change; a changed assertion may only accept less. A shared cause is fixed
-   where it is shared. New tests may go through `@test-engineer` with the finding and the spec.
+2. **Fix** in the project's own idiom, where the cause is shared when it is. Add before you change; a changed assertion may only accept less. New tests may go through `@test-engineer` with the finding and the spec.
 3. **Now it sees.** Red under every probe the old test survived and every variant of the class; green on today's unbroken code; the
    worktree restored and removed. **Red on today's code means the code is wrong,** or the expected value is: re-read the spec,
-   never copy the output. A code defect goes, with this test as its proof, to `/quality-fix` (code-quality pack, when installed),
-   `/security-fix` (security pack, when installed) for a guard that does not hold, else `/fix-bug` (backend pack, when
-   installed). None installed: report it.
+   never copy the output. A code defect goes, with this test as its proof, to `/quality-fix` (code-quality pack), `/security-fix` (security pack) for a guard that does not hold, else `/fix-bug` (backend pack), whichever is installed. None: report it.
 4. **Check your own diff** with `test-integrity.py` (`$TI`) and `oracle-check.py` (`$OC`), both in `.claude/scripts/`, else
    `$HOME/.claude/templates/repo-baseline/.claude/scripts/`:
    ```bash
@@ -111,5 +107,5 @@ Status: COMPLETE | INCOMPLETE
 
 COMPLETE only when every MUST FIX is closed or escalated, the self-check is clean and the re-audit did not regress. End with
 `## What to do next` ([`review-action-plan.md`](../../../snippets/review-action-plan.md)): what is open, with `path:line`, **Fix**, **Verify**, and the
-decision each escalated item needs. Add one line to `ai/dynamic/changelog.md`, and one to `ai/status.md` for each decision owed.
+decision each escalated item needs. One line in `ai/dynamic/changelog.md`, and one in `ai/status.md` for each decision owed.
 A class seen in two audits gets its runner guard or lint rule at error level.

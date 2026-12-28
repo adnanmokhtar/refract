@@ -84,6 +84,7 @@
         "extract-conventions-emerging",
         "extract-domain-entities-deeply",
         "extract-failures-from-history",
+        "extract-field-facts",
         "extract-flows-deeply",
         "extract-hotpaths",
         "extract-project-context",

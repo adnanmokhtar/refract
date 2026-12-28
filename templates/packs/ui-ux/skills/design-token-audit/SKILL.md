@@ -1,6 +1,6 @@
 ---
 name: design-token-audit
-description: "Use when asked to audit or check hard-coded colours, spacing, font sizes, z-index or one-off components against the design system before release, a rebrand or a dark theme. Finds raw values where a token exists, Tailwind arbitrary and default-palette classes, inline styles, !important, rebuilt or deprecated system components, unused tokens and off-scale sizes, and says whether each swap is safe."
+description: "Finds hard-coded colours, sizes and layers, default-palette classes and hand-built copies of shared components where the design system has its own, and says whether each swap is safe. For a release, a rebrand or a dark theme."
 kind: skill
 pack: ui-ux
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -8,50 +8,34 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # Skill: design-token-audit
 
-A hard-coded value looks right on the day it lands and stays the same when the theme or brand changes. This skill finds those values and the components that rebuild what the system exports.
+A hard-coded value looks right on the day it lands and stays the same when the theme or brand changes. **This detects, it does not edit.** Name only declared tokens, with their `file:line`. No token holds it: say "designer decision".
 
-**It detects, it does not edit.** Name only declared tokens, with their `file:line`. No token holds it: say "designer decision".
-
-## The rule
-
-A candidate is a finding when all four hold:
-
-1. **A catalog exists** that this value bypasses, or an export that this markup rebuilds. No catalog: `[report-flagged]`, never a finding.
-2. **It renders** on a route, screen or layout.
-3. **It is not a definition or an exempt context** (§ Safe).
-4. **The trace holds:** the literal, the token's definition, the route that draws it. Drift at scale, a theme miss and every §6 behaviour claim need § Proof.
+A candidate is a finding when all four hold: **a catalog exists** that this value bypasses, or an export that this markup rebuilds (no catalog: `[report-flagged]`, never a finding); **it renders** on a route, screen or layout; **it is not a definition or an exempt context** (§ Safe); **the trace holds:** the literal, the token's definition, the route that draws it. Drift at scale, a theme miss and every §6 behaviour claim need § Proof.
 
 ## Run
 
 1. `bash scripts/design-token-audit.sh <root>`: one `== §N` group per class. Empty means searched; `NOT-RUN` does not.
 2. `python3 -I scripts/token-map.py <root> --scan`: classifies each literal (§ The swap trap). `python3 -I scripts/contrast.py <root>`: the text and background token pairs under 4.5:1, in every theme.
-3. Resolve the catalog once, first: tokens, semantic layer, exports of the system's folder (`components/ui`, `shared/ui`, `packages/ui/src`), deprecated exports. Your styling lane is a heading in [`references/lanes.md`](references/lanes.md), which also lists the lint rules.
+3. Resolve the catalog once, first: tokens, semantic layer, exports of the system's folder, deprecated exports. Your styling lane is a row in [`references/lanes.md`](references/lanes.md), which also lists the lint rules.
 4. 60 files or fewer: read every stylesheet and component whole first, then use the hits. More: group by value and file family, themed colours first, then main routes; leave the rest as `Live, unreviewed (k groups / n hits)`.
-
-No Bash: read the token files, then search the last column.
 
 ## Classes
 
-| § | A finding when | Default | Search |
-|---|---|---|---|
-| 1 | A drawn colour literal bypasses a token, or a value with no token repeats 3 times | medium; high on a themed surface or in a diff | `#`, `rgb(`, `oklch(` outside token files |
-| 2 | A Tailwind arbitrary value sits on a token axis that has a step for it | medium | `-[#`, `p-[13px]` |
-| 3 | A constant design value is set inline. Dynamic geometry is fine | medium | `style={{`, `:style`, `[style.` |
-| 4 | A layer number where a layer token exists, or two overlays order wrongly | low; medium when one hides another | `z-index: 999`, `z-[` |
-| 5 | `!important` overrides a token or a theme | low | `!important`, `!mt-2`, `mt-2!` |
-| 6 | The system exports this component, its API covers the use, and the copy differs in look or behaviour (focus trap, Escape, focus return, busy state) | high | styled `<button>`, `role="dialog"`, `<select>`, `role="tablist"` |
-| 7 | A deprecated export or class with a replacement is still drawn | medium | `@deprecated` |
-| 8 | A fixed role is painted from the default palette while a semantic token for it exists | medium | `bg-blue-600`, `text-red-500` |
-| 8b | The same with a primitive token (`var(--blue-500)`) that a semantic one aliases (AL-08). Needs a rule that mandates the semantic tier; without one it is a split for `convention-oracle` § 2 | medium | `var(--red-600)` |
-| 9 | No `var()`, utility, script or outside build reads a declared token | low | map token to utility: `--color-brand` is `bg-brand`, `--z-index-x` is `z-x`, `w-(--x)` |
-| 10 | Spacing, type, radius or shadow is off the scale | medium | `padding: 13px`, `font-size: 15px` |
+| § | A finding when | Default |
+|---|---|---|
+| 1 | A drawn colour literal bypasses a token, or a value with no token repeats 3 times | medium; high on a themed surface or in a diff |
+| 2 | A Tailwind arbitrary value (`-[#`, `p-[13px]`) sits on a token axis that has a step for it | medium |
+| 3 | A constant design value is set inline. Dynamic geometry is fine | medium |
+| 4 | A layer number where a layer token exists, or two overlays order wrongly | low; medium when one hides another |
+| 5 | `!important` (`!mt-2`, `mt-2!`) overrides a token or a theme | low |
+| 6 | The system exports this component, its API covers the use, and the copy differs in look or behaviour (focus trap, Escape, focus return, busy state) | high |
+| 7 | A deprecated export or class with a replacement is still drawn | medium |
+| 8 | A fixed role is painted from the default palette (`bg-blue-600`, `text-red-500`) while a semantic token for it exists | medium |
+| 8b | The same with a primitive token (`var(--blue-500)`) that a semantic one aliases (AL-08). Needs a rule that mandates the semantic tier; without one it is a split for `convention-oracle` § 2 | medium |
+| 9 | No `var()`, utility, script or outside build reads a declared token. Map token to utility first: `--color-brand` is `bg-brand`, `--z-index-x` is `z-x`, `w-(--x)` | low |
+| 10 | Spacing, type, radius or shadow is off the scale | medium |
 
 One step lower in old code. Never critical.
-
-```
-BAD:  color: failed ? '#d92d20' : 'var(--color-text-muted)'    · <button className="rounded bg-blue-600 px-4"> beside the system Button
-GOOD: color: failed ? 'var(--color-danger)' : 'var(--color-text-muted)' · <Button>
-```
 
 ## Safe, drop it
 
@@ -82,7 +66,7 @@ A literal with its token and route named is a static fact. At scale run the conf
 
 ## Route the fix
 
-Equal token: `/align`. No token or nearest only: `ui-design-sweep` verb 2, by `/polish` or `/enhance-ui`. One wrapper for all (§6): `/unify-surfaces`. Version bump: `/upgrade-dep`. Contrast as a failure: `a11y-scan` §3 when installed, else report it here. Motion: `motion-audit`. Chart colours: `chart-encoding-audit`. Theme parity: `@theme-specialist`.
+Equal token: `/align`. No token or nearest only: `ui-design-sweep` verb 2, by `/polish` or `/enhance-ui`. One wrapper for all (§6): `/unify-surfaces`. Version bump: `/upgrade-dep`. Contrast as a failure: `a11y-scan` §3 when installed, else report it here. Theme parity: `@theme-specialist`.
 
 ## Output
 
@@ -96,6 +80,5 @@ Swap safety: 1 colour swap computed · 0 manual
 Class coverage: §1 checked (k hits → m findings) · … · §2 N/A (no Tailwind)
 ```
 
-- `[report-with-fix]` or `[report-flagged]` with the open link and its probe. All ten classes appear: `checked`, `N/A (<reason>)`, `blocked (<reason>)` or `Live, unreviewed`.
-- List **every** row before any total. Never print "no drift" alone.
+- `[report-with-fix]` or `[report-flagged]` with the open link and its probe. All ten classes appear: `checked`, `N/A (<reason>)`, `blocked (<reason>)` or `Live, unreviewed`. List **every** row before any total.
 - Refute in a second pass ([`refute-before-report.md`](../../../../snippets/refute-before-report.md) § 4, § 10); run alone, tag rows `self-verified`. Save to `ai/audits/design-tokens-<date>.md`.

@@ -1,7 +1,4 @@
 # suite-execution-scan: Go
 
-## Go
-
-- **Collected-list oracle:** `go test -list '.*' ./...` (and with each build tag)
-- **Masking switches to look for:** `-run` hard-coded
-- **Retry and its flaky gate:** `gotestsum --rerun-fails`
+- List: `go test -list '.*' ./...`, and again with each build tag.
+- Mask: a hard-coded `-run`. Retry: `gotestsum --rerun-fails`.

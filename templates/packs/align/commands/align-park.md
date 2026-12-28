@@ -7,7 +7,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 
 # /align-park <id> [reason]
 
-For a finding that is real and cannot be closed now: its idiom does not exist yet, another repo must change first, no reviewer is there, or the team put it off. Not for a hit that is gone (`archived-pre-existing`), nor for "we will never fix this": that is `archived-deprecated`, set by a person with an ADR.
+For a finding that is real and cannot be closed now: its idiom does not exist yet, another repo must change first, no reviewer is there, or the team put it off. A hit that is gone is `archived-pre-existing`; "we will never fix this" is `archived-deprecated`, set by a person with an ADR.
 
 | Flag | Effect |
 |---|---|
@@ -19,7 +19,7 @@ For a finding that is real and cannot be closed now: its idiom does not exist ye
 ## Refuse, and write nothing
 
 - The row is missing, or not `detected`, `planned`, `in-progress` or `halted`; or its `status` or `phase` cannot be read. No reason is given.
-- **A HIGH row** (a permission, tenant or auth gate, or a wrapper bypass that drops one) without `--override-high`. A parked row leaves every alarm: the gate passes over it, its halt file moves, the 24-hour clock looks at halted rows. Say so, and offer: build what is missing (`decide-before-change.md` § 10), or leave it halted, which keeps the clock running.
+- **A HIGH row** (a permission, tenant or auth gate, or a wrapper bypass that drops one) without `--override-high`: the gate would pass over it. Offer to build what is missing (`decide-before-change.md` § 10), or to leave it halted.
 - **An owner's row** (an old `class: security`, `performance` or quality row): it becomes `routed` to its command.
 
 Warn first when this leaves no open row in the phase (it will pass with nothing aligned), or when the phase already passed its gate.
@@ -28,7 +28,7 @@ Warn first when this leaves no open row in the phase (it will pass with nothing 
 
 Show the row, its halt reason, the park reason and what changes; ask `y/N` unless `--no-confirm`. Then write all of this, or none:
 
-1. The ledger row. `prior_status` and `prior_phase` are the values read now, never a default: without them the row can never come back.
+1. The ledger row. `prior_status` and `prior_phase` are the values read now, never a default. `phase:` stays.
 
    ```yaml
    status: parked
@@ -40,8 +40,6 @@ Show the row, its halt reason, the park reason and what changes; ask `y/N` unles
    parked_unpark_after: <date or event>
    parked_sla_from: <halted_at, else detected_at>     # HIGH rows: parking does not restart the clock
    ```
-
-   `phase:` stays.
 2. The halt file, if any, to `ai/align/halts/parked/<YYYY-MM-DD>-<id>.md`.
 3. `ai/align/park-history.md`: `<iso> A<id> parked | blocker: <category> | reason: <reason>`; for a HIGH row also a `HIGH-PARK` line in `ai/align/_history.md`.
 

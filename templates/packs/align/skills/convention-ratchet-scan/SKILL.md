@@ -17,9 +17,7 @@ CI stays green while a convention wears away: one disable, one larger baseline, 
 - `BASE` defaults to the merge-base with the default branch. On that branch the base is HEAD itself: pass the last release tag. Without history pass `BASE_DIR=<a copy of the base tree>`.
 - Group **4** first prints the directions the project declares. Put them in `OLD`, `NEW` and `SINCE` (one line per move: old shape as a pattern, new shape, the ADR's date) and run it again.
 
-Group **N** feeds class **§N**; `AL-31` rows inside group 1 belong to §3. The files each stack keeps baselines and disables in: `references/lanes.md`.
-
-No shell: search for `eslint-disable`, `stylelint-disable`, `noqa`, `nolint`, `biome-ignore`; open every `*suppressions*`, `*baseline*`, `*known-violations*`, `*ratchet*` file and each package's lint config; read the ADRs for "instead of" and "retired".
+Group **N** feeds **§N**; `AL-31` rows inside group 1 belong to §3. Where each stack keeps baselines and disables: `references/lanes.md`. No shell: open every file and search every marker listed there, and read the ADRs for "instead of" and "retired".
 
 ## When it is a finding
 
@@ -30,22 +28,10 @@ No shell: search for `eslint-disable`, `stylelint-disable`, `noqa`, `nolint`, `b
 
 ## The classes
 
-### 1. A convention rule silenced (AL-29)
-Read every disable, line and file level. Is there a reason? Open the ADR or ticket it names. "legacy" or the same words on more than five disables of one rule is no reason: one row for the cluster. `see above` means the comment above. Remove the disable in a scratch copy: the rule fires (then the site is a wrapper or naming row too), or the disable is stale. LOW; MEDIUM for a whole file; **HIGH** only when it hides a permission, tenant or auth wrapper. Proof V406.
-
-### 2. The baseline grew or a rule was loosened (AL-30)
-For each baseline file, compare each file-and-rule count with the base, then the totals: a renamed file moves its key, the total stays. Read ceilings kept inside tests too (`const CEILING = 130`). Did any rule go from `error` to `warn` or `off`? A bump of boundaries or unicorn explains a jump only when the commit or an ADR says so. A raise with a reason beside it: Unconfirmed, with the question whether the project allows it. MEDIUM; the verdict becomes DRIFT. No base: `blocked (no base)`; base is HEAD: `NOT RUN (BASE == HEAD)`. Proof V395.
-
-```
-BAD:   lint-baseline.json  "src/tax/rates.ts": { "no-restricted-imports": 2 → 5 }
-GOOD:  every count at head is at or below the base
-```
-
-### 3. A package the convention skips (AL-31)
-For each package: does its config extend the shared one? Is a convention rule `off` there, or in its Python `extend-ignore`? Does CI lint its siblings and not it (`ci=partial`)? Is there a config file the installed tool no longer reads (an `.eslintrc*` beside a flat config on ESLint 10)? Another runtime with a written reason is fine. MEDIUM. Proof V390: the rule at `error` over that package, from a scratch config, counted.
-
-### 4. A declared move left half done (AL-32)
-Which ADR, ban message or `@deprecated` tag names a new shape? For each: which files still hold the old one? A file with **both** shapes is a finding, and so is a file added after the date that uses the old one (MEDIUM). A file wholly old is residue to ratchet, LOW. A frozen package waits for its date. A trend nobody declared is AL-02. No history: the trend is `blocked (history-blind)`, the count stands. Proof V395 and V391.
+1. **A convention rule silenced** (AL-29), line and file level. Open the ADR or ticket it names. "legacy" or the same words on more than five disables of one rule is no reason: one row for the cluster. `see above` means the comment above. Remove the disable in a scratch copy: the rule fires (then the site is a wrapper or naming row too), or the disable is stale. LOW; MEDIUM for a whole file; **HIGH** only when it hides a permission, tenant or auth wrapper. Proof V406.
+2. **The baseline grew or a rule was loosened** (AL-30). Compare each file-and-rule count with the base, then the totals: a renamed file moves its key, the total stays. Read ceilings kept inside tests too (`const CEILING = 130`), and rules that went from `error` to `warn` or `off`. A bump of boundaries or unicorn explains a jump only when the commit or an ADR says so. A raise with a reason beside it: Unconfirmed, asking whether the project allows it. MEDIUM; the verdict becomes DRIFT. No base: `blocked (no base)`; base is HEAD: `NOT RUN (BASE == HEAD)`. Proof V395.
+3. **A package the convention skips** (AL-31): it does not extend the shared config, turns a rule `off` (or in Python's `extend-ignore`), CI lints its siblings and not it (`ci=partial`), or its config is one the installed tool no longer reads (an `.eslintrc*` beside a flat config on ESLint 10). Another runtime with a written reason is fine. MEDIUM. Proof V390: the rule at `error` over that package, from a scratch config, counted.
+4. **A declared move left half done** (AL-32), from an ADR, ban message or `@deprecated` tag. A file with **both** shapes is a finding, and so is a file added after the date that uses the old one (MEDIUM). A file wholly old is residue to ratchet, LOW. A frozen package waits for its date. A trend nobody declared is AL-02. No history: the trend is `blocked (history-blind)`, the count stands. Proof V395 and V391.
 
 ## Owners
 

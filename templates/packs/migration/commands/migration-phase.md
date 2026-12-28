@@ -1,5 +1,5 @@
 ---
-description: "Run one phase of the migration plan: audit each feature against V1, port what is missing, prove it, update the ledger, then the phase gate. Modes: audit only, or a chain through every row. /migration-fast does the same in parallel."
+description: "Run one phase of the migration plan step by step: audit each feature against V1, port what is missing, prove it, update the ledger, then the phase gate. Modes: audit only, or a chain through every row. /migration-fast does the same in parallel."
 kind: command
 pack: migration
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 # /migration-phase <N> [--audit-only | --chain [--heavy]] [--feature=<id>]
 
-Needs the ledger and `ai/migration/plan.md`. Audit first; a row moves only when its audit says `parity-clean`, or an accepted ADR, a park or a deprecation covers it. Read `.claude/rules/migration-discipline.md` and `ai/patterns/migration-guardrails.md` first.
+Needs the ledger and `ai/migration/plan.md`. A row moves only when its audit says `parity-clean`, or an accepted ADR, a park or a deprecation covers it. Read `.claude/rules/migration-discipline.md` and `ai/patterns/migration-guardrails.md` first.
 
 | Mode | What runs |
 |---|---|
@@ -42,9 +42,8 @@ No command ever deletes it.
 The ledger has the row; what it depends on is in V2 (or `--depend-on-v1` is written down); V1 is a clean tree; for a row whose `v2_path` is `<unmapped>`, `~/.claude/scripts/migration-detect-existing.sh . "<feature-slug>"` (from the V2 repository's root) is not `full`: then the row is wrong, so correct its `v2_path`.
 
 ### 4b. Audit
-Dispatch [`parity-auditor`](../agents/parity-auditor.md), one per feature; never do it inline and never use a general search agent. Its prompt carries: id, V1 entry `path:line`s, V2 paths, the pin, the axes for this kind of feature, "read V1 line by line, trust no earlier audit, list every item, no `...`, `etc.` or `N+`", and the target `ai/migration/audits/<feature>.md`. The file's shape is on the agent's page; it opens with `auditor_agent_id: <the run id the dispatch returned>` and a `tier:` with its reason.
+Dispatch [`parity-auditor`](../agents/parity-auditor.md), one per feature; never do it inline and never use a general search agent. Its prompt carries: id, V1 entry `path:line`s, V2 paths, the pin, the axes for this kind of feature, "trust no earlier audit, list every item, no `...`, `etc.` or `N+`", and the target `ai/migration/audits/<feature>.md`. The file opens with `auditor_agent_id: <the run id the dispatch returned>` and a `tier:` with its reason; with no `tier:` the validator takes `trivial`.
 A tool with no agents follows the agent page itself and writes `auditor_agent_id: rule-only-mode/<tool>/<UTC>`; a row marked `revenue_critical` or `tenant_isolation` then needs a second pass by a person.
-With no `tier:` the validator takes `trivial`: set it before the gate.
 
 ### 4c. Port
 
@@ -53,8 +52,6 @@ With no `tier:` the validator takes `trivial`: set it before the gate.
 | `parity-clean` | go to 4e |
 | `missing-in-v2`, `divergent` | `/find-and-fix <id>`; a heavy row `/port-feature <id> --heavy`, whose plan names each remediation |
 | `intentional-break` | halt until the user accepts an ADR; its id goes in `intentional_break:` |
-
-What each tier must produce: `migration-guardrails.md` § Required artifacts per feature. Rows that move stores: `ai/patterns/feature-port.md` § Rows that move stores.
 
 ### 4d. Verify again
 Before a row moves, dispatch the auditor in verify-only mode with the first gap list: every gap closed, none new, none regressed, `gaps_in` equal to `gaps_closed`. Anything else halts: no ledger change, no commit.
@@ -66,14 +63,14 @@ Before a row moves, dispatch the auditor in verify-only mode with the first gap 
 A failure sets `status: failed`; go on to the next feature and return with `--feature=<id>`.
 
 ### 4f. Ledger
-Write the row as `ai/patterns/migration-ledger.md` shows, with `ported_in_phase: <N>`, and one commit naming `gaps_in` and `gaps_closed`.
+The row, with `ported_in_phase: <N>`, and one commit naming `gaps_in` and `gaps_closed`.
 
 ## End of the phase
 
 1. Phase summary `ai/migration/audits/phase-<N>.md` (one line per feature; the gate reads it); in a chain also `phase-<N>-chain-report.md`: ported, halted, skipped, halt files.
 2. `~/.claude/scripts/validate-migration-artifacts.sh --phase=<N>`. By eye: the diff under V1 is empty, and each parity suite runs in CI (one that skips without V1 is NOT-RUN).
 3. Run `/migration-gate <N>`, except with `--audit-only`. A refused gate stops here; phase N+1 does not start.
-4. A line in `ai/dynamic/changelog.md`. A gap seen on many rows becomes a proposed pattern.
+4. A line in `ai/dynamic/changelog.md`.
 
 ## Before a chain
 

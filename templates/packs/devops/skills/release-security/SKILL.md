@@ -1,14 +1,12 @@
 ---
 name: release-security
-description: "Use when asked to scan, sign or verify a built container image, or to add that step to a release job. Scans the digest, makes the SBOM, signs, attests, and proves the check refuses a wrong signer. Read-only in an audit."
+description: "Scans, signs, attests and verifies a built container image by digest, or adds that step to a release job, and proves the check refuses a wrong signer. Read-only in an audit. Not finding which steps a repository lacks (release-integrity-scan)."
 kind: skill
 pack: devops
 allowed-tools: [Read, Grep, Glob, Bash]
 ---
 
 # Skill: release-security
-
-Five jobs stand between a built image and a deploy: scan it, list its contents (SBOM), sign it, attest where it came from, and check all that before it runs. This skill runs them. `release-integrity-scan` finds the ones a repository lacks.
 
 - **CI mode**: written into the release job by `/dockerize` and `/add-ci`. Signing and pushing happen here only.
 - **Audit mode**: given a digest that already exists. Reads only; never signs, attests, tags, pushes or deletes.
@@ -21,31 +19,29 @@ Five jobs stand between a built image and a deploy: scan it, list its contents (
 | trivy | version **and** digest; its action pinned by SHA (its tags were moved to a credential stealer in 2026-03) | `trivy --version` |
 | syft, grype | version and digest | `syft version` |
 
-Below the floor or missing: every row that needs it is `NOT-RUN (<why>)`, never a pass. Prefer keyless signing: there is no key to leak.
+Below the floor or missing: every row that needs it is `NOT-RUN (<why>)`, never a pass. Prefer keyless signing.
 
 ## Steps
 
-0. **Work on `<repo>@<digest>`**, never a tag. In CI that is `steps.build.outputs.digest` of the one build that pushes.
-1. **Scan before anyone can pull it**, or make the deploy wait for the scan of the pushed digest. Never scan a `load: true` image and push a second build.
+0. **Work on `<repo>@<digest>`**, never a tag: in CI, `steps.build.outputs.digest` of the one build that pushes.
+1. **Scan before anyone can pull it**, or make the deploy wait for the scan of the pushed digest. Never scan a `load: true` image and push a second build. A pass means "nothing *fixable*": say so.
    ```bash
    trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 <repo>@<digest>
    ```
-   A pass means "nothing *fixable*": say so. Rank by CVSS with EPSS and CISA KEV.
-2. **SBOM**, attested, every layer. `cosign attach sbom` is deprecated and unsigned.
+2. **SBOM**, attested, every layer (`cosign attach sbom` is deprecated and unsigned).
    ```bash
    syft scan <repo>@<digest> --scope all-layers -o cyclonedx-json=sbom.cdx.json
    cosign attest --yes --type cyclonedx --predicate sbom.cdx.json <repo>@<digest>
    ```
 3. **Sign**, every platform too: `cosign sign --yes --recursive <repo>@<digest>`.
-4. **Provenance**: `actions/attest` v4, or `cosign attest --type slsaprovenance1`. `mode=max` publishes build-argument values: a secret passed that way leaks, use `--mount=type=secret`.
-5. **Check by exact signer, and prove it refuses another.**
+4. **Provenance**: `actions/attest` v4, or `cosign attest --type slsaprovenance1`. `mode=max` publishes build-argument values: a secret passed that way leaks.
+5. **Check by exact signer, and prove it refuses another**: in a sandbox repository and a scratch registry, sign an image from another workflow; the same check must fail (V224).
    ```bash
    cosign verify --certificate-identity 'https://github.com/<o>/<r>/.github/workflows/<release>.yml@refs/heads/main' \
      --certificate-oidc-issuer https://token.actions.githubusercontent.com <repo>@<digest>
    gh attestation verify oci://<repo>@<digest> --repo <o>/<r> \
      --signer-workflow <o>/<r>/.github/workflows/<release>.yml --source-ref refs/heads/main --deny-self-hosted-runners
    ```
-   A valid signature only proves that some workflow signed. Then, in a sandbox repository and a scratch registry, sign an image from another workflow: the same check must fail (V224).
 6. **One digest** (V223): scanned, signed, pushed and running are equal.
 
 The cluster enforces it through `admission-policy` with the same signer. A signer on cosign 3 with a checker that cannot read its bundles blocks every deploy, or in audit mode passes everything: upgrade both together.
@@ -73,4 +69,4 @@ DIGEST   built=<d> scanned=<d> pushed=<d> deployed=<d>  equal=yes|no
 - Report app dependencies from the lockfile here: that is `deps-audit`.
 - Test on the user's own registry.
 
-Settled cases: [`precedents/devops.md`](../../../../snippets/precedents/devops.md) § 19, § 21, § 41. Oracles: [`proof-oracles.md`](../../../../snippets/proof-oracles.md) § DevOps.
+Settled cases: [`precedents/devops.md`](../../../../snippets/precedents/devops.md) § 19, § 21, § 41.

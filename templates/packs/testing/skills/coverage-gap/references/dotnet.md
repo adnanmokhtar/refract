@@ -1,7 +1,3 @@
 # coverage-gap: .NET
 
-## .NET
-
-- **Producer: every source file, branches on:** `dotnet test --collect:"XPlat Code Coverage"`
-- **Report:** Cobertura
-- **Trap:** `[ExcludeFromCodeCoverage]`
+- `dotnet test --collect:"XPlat Code Coverage"` → Cobertura. `[ExcludeFromCodeCoverage]` hides code.

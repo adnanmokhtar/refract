@@ -1,6 +1,6 @@
 # Where each probe tool keeps its target and its locations
 
-Read the row of the tool you found. A location field that is absent means the tool's default.
+A location field that is absent means the tool's default.
 
 | Tool | Probe config | Locations |
 |---|---|---|

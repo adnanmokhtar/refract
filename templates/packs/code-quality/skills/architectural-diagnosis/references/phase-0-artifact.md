@@ -1,6 +1,6 @@
 # The Phase 0 artifact `/optimize` reads
 
-Written to `ai/optimize/_architecture-decisions.md` and checked by `~/.claude/scripts/validate-optimize-artifacts.sh`, so headings and field names stay exactly as below.
+Written to `ai/optimize/_architecture-decisions.md` and checked by `~/.claude/scripts/validate-optimize-artifacts.sh`, so headings and field names stay exactly as below. It also refuses a `### F-A-` section with no `path:line` in backticks, and, outside code, a line ending in `...`, `etc.`, `and so on`, `by inspection` or a count like `20+ modules`.
 
 1. Pin `git rev-parse HEAD` in the header.
 2. Run `scripts/architectural-diagnosis.sh`; copy `$TMPDIR/arch-diag/_dep-graph.json` (rows `{from, to, layer_from, layer_to}`) to `ai/optimize/_dep-graph.json`.
@@ -8,7 +8,7 @@ Written to `ai/optimize/_architecture-decisions.md` and checked by `~/.claude/sc
 4. Put every candidate through the page's four conditions and a second reader.
 5. Per finding: `<path:line>`, closure verb, cascade (the smaller findings it dissolves), net lines, risk.
 6. Order: largest cascade first, and an abstraction before the split that uses it.
-7. Run the validator. It must pass, and the graph must hold the pinned commit's rows. A check with no signal is `NOT RUN` with the reason.
+7. Run the validator; the graph must hold the pinned commit's rows. A check with no signal is `NOT RUN` with the reason.
 
 ```markdown
 # Architecture decisions — generated <iso>
@@ -65,5 +65,4 @@ For EACH of the 9 detectors, paste:
   No-match modules: <count>
 ```
 
-
-Without them the validator stops with "Phase 0 evidence missing in <file>; architectural diagnosis cannot be trusted." A file with decisions and no evidence is a summary, and `/optimize` does not go past Phase 0 on one.
+An empty block fails like a missing one, and at least one `Modules scanned:` is above zero.

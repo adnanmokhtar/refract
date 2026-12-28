@@ -2,14 +2,14 @@
 
 Schema: see `~/.claude/templates/packs/backend/_topics.md`.
 
-Every `fallback:` is the source file itself, copied whole when the repo gives no signal. The six detectors need `unit-cost-probe` beside them: it holds the shared script `cost-lib.sh` and the bill reader `bill-lane.py`.
+Every `fallback:` is the source file itself, copied whole. The six detectors need `unit-cost-probe` beside them: it holds the shared script `cost-lib.sh` and the bill reader `bill-lane.py`.
 
 ```yaml
 - name: cost-architect
   kind: agent
   triggers: { dockerfile_or_k8s_or_terraform_detected: true }
   extracts_from: _extracted-codebase.md § Infrastructure (provider, managed services, regions/zones) + § Modules (component topology)
-  sections: [persona, contract, how_to_work, not_done_when, never, output]
+  sections: [contract, what_the_design_must_answer, output]
   mirror_existing: true
   fallback: agents/cost-architect.md
   cite_evidence: strict
@@ -18,7 +18,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: agent
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Infrastructure + § Modules (hot paths) + § Cross-cutting concerns (logging, retention, retries)
-  sections: [persona, contract, how_to_work, questions, blocker, never, output]
+  sections: [contract, how_to_judge, output]
   mirror_existing: true
   fallback: agents/cost-reviewer.md
   cite_evidence: strict
@@ -27,7 +27,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: agent
   triggers: { dockerfile_or_k8s_or_terraform_detected: true }
   extracts_from: _extracted-codebase.md § Infrastructure (account/project structure, tagging) + ai/finops/unit-economics.md if present
-  sections: [persona, contract, how_to_work, blocker, never, output]
+  sections: [contract, the_tool, output]
   mirror_existing: true
   fallback: agents/finops-analyst.md
 
@@ -35,7 +35,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: pattern
   triggers: { always: true }
   extracts_from: _extracted-codebase.md § Infrastructure (billed components) + ai/business-domain.md (the business unit)
-  sections: [the_tree, what_to_look_for]
+  sections: [the_tree]
   mirror_existing: true
   fallback: ai-patterns/unit-economics.md
   cite_evidence: strict
@@ -44,7 +44,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: pattern
   triggers: { dockerfile_or_k8s_or_terraform_detected: true }
   extracts_from: _extracted-codebase.md § Infrastructure (tagging/labelling in the IaC modules, account structure)
-  sections: [hard_rule, settle_first, four_groups, require_at_creation, shared_cost, showback_chargeback, what_to_look_for]
+  sections: [four_groups, require_it_at_creation, shared_cost, showback_then_chargeback]
   mirror_existing: true
   fallback: ai-patterns/spend-allocation.md
 
@@ -52,7 +52,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: pattern
   triggers: { terraform_detected: true }
   extracts_from: _extracted-codebase.md § Infrastructure (long-lived compute/capacity shapes)
-  sections: [hard_rule, settle_first, two_numbers, the_amount, the_kind, the_end_date, what_to_look_for]
+  sections: [the_amount, the_kind, the_end_date]
   mirror_existing: true
   fallback: ai-patterns/commitment-strategy.md
 
@@ -60,7 +60,7 @@ Every `fallback:` is the source file itself, copied whole when the repo gives no
   kind: pattern
   triggers: { dockerfile_or_k8s_or_terraform_detected: true }
   extracts_from: _extracted-codebase.md § Observability (alert routing conventions) + § Infrastructure (groupings with material spend)
-  sections: [what_to_watch, what_to_look_for]
+  sections: [what_to_watch, known_events]
   mirror_existing: true
   fallback: ai-patterns/cost-anomaly-detection.md
 

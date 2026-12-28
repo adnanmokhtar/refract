@@ -1,8 +1,5 @@
 # test-double-scan: Java and Kotlin
 
-## JVM
-
-- **Checked double:** Mockito with `MockitoExtension` (strict stubs by default)
-- **Unchecked shape:** `RETURNS_DEEP_STUBS`, `lenient()`, mockk `relaxed = true`; a `@Spy @InjectMocks` SUT
-- **Real engine / real dependency:** testcontainers-java 2.0.5; a `flush()` before asserting in `@DataJpaTest`
-- **Schema-checked HTTP mock:** Spring Cloud Contract 5.0.3 stubs
+- Checked: `MockitoExtension` (strict stubs by default). Unchecked: `RETURNS_DEEP_STUBS`, `lenient()`, mockk `relaxed = true`; a `@Spy @InjectMocks` on the code under test.
+- Real engine: testcontainers-java 2.0.5. A `@DataJpaTest` needs a `flush()` before it asserts, or no constraint ran.
+- HTTP: Spring Cloud Contract 5.0.3 stubs.

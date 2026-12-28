@@ -1,6 +1,6 @@
 ---
 name: lazy-loading
-description: Pattern for deferring code, data, media and hydration until they are needed. What to defer, what never to defer, and how to prove it paid.
+description: "Pattern for deferring code, data, media and hydration until they are needed: what to defer, what never to defer, and how to prove it paid."
 kind: ai-pattern
 pack: performance
 project_kind: browser   # requires a rendered UI layer; see templates/packs/_project-kind.md
@@ -12,17 +12,16 @@ project_kind: browser   # requires a rendered UI layer; see templates/packs/_pro
 
 ## What to defer
 
-| What | How | Owner (frontend pack, when installed) |
-|---|---|---|
-| Routes | the framework's lazy route, with a placeholder and an error boundary | `code-splitting` 2 to 4 |
-| Heavy modules (charts, editors, maps, PDF) of about 50 KB and up | dynamic import on first use | `code-splitting` 1, `bundle-analyze` |
-| Whole-library imports | path imports, or the bundler's optimizer | `code-splitting` 5 |
-| Images below the fold | `loading="lazy"` with width and height | `image-optimization` §3, §4 |
-| Long lists (over about 100 rows) | draw only the visible rows | `list-virtualization` |
-| Third-party scripts | after a gesture or when idle; never twice | `critical-path-scan` §2 |
-| Videos off screen | `preload="none"`, play when visible | this page |
-| Dialog bodies, unopened tabs | mount and fetch on open | this page |
-| Interactive islands | see below | this page |
+| What | Owner (frontend pack, when installed) |
+|---|---|
+| Routes, with a placeholder and an error boundary | `code-splitting` 2 to 4 |
+| Modules of about 50 KB and up (charts, editors, maps, PDF), on first use | `code-splitting` 1, `bundle-analyze` |
+| Whole-library imports | `code-splitting` 5 |
+| Images below the fold, with width and height | `image-optimization` §3, §4 |
+| Lists over about 100 rows | `list-virtualization` |
+| Third-party scripts: after a gesture or when idle; never twice | `critical-path-scan` §2 |
+| Videos off screen: `preload="none"`, play when visible | this page |
+| Dialog bodies, unopened tabs: mount and fetch on open | this page |
 
 ## What not to defer
 - The hero image: eager, `fetchpriority="high"`, in the first HTML (`lcp-audit` §1).
@@ -30,11 +29,7 @@ project_kind: browser   # requires a rendered UI layer; see templates/packs/_pro
 - Boot data and permissions: the user sees a flash of the wrong page.
 
 ## Islands: when to hydrate
-Page load: only what is interactive above the fold. Idle: can wait. **Visible: the default below the fold.** Media query: controls for one screen size. Client only: cannot render on the server. Directive names differ by framework: take them from its docs. A resumable framework has no such schedule.
-
-```astro
-<Comments client:visible />
-```
+Page load: only what is interactive above the fold. **Visible (`<Comments client:visible />`): the default below the fold.** Idle: can wait. Media query: controls for one screen size. Client only: cannot render on the server. Directive names differ by framework; a resumable one has no such schedule.
 
 ## Detectors
 

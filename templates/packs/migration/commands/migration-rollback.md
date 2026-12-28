@@ -44,10 +44,8 @@ All clear: print `IRREVERSIBILITY: CLEAR: <Y> rows, all pre-traffic`.
 2. **Row:** `status`, `parity_test`, `phase_passed_at`, `ported_in_phase` as in the snapshot's `ledger.md`.
 3. **Audit** file removed, unless `--keep-audits`. **Perf decisions** removed, unless an Accepted ADR cites them.
 
-Then one line in `_history.md`: `<ts> | phase <N> | rolled-back | features: <Y> | reason: <text>`; the old PASS line stays. An entry in `ai/failures/_index.md` (`### <date>: phase-<N>-rollback`) with the reason and what was seen; `/migration-replan` reads it. The snapshot is never deleted. The cross-repo registry is not touched.
+Then one line in `_history.md`: `<ts> | phase <N> | rolled-back | features: <Y> | reason: <text>`; the old PASS line stays. An entry in `ai/failures/_index.md` (`### <date>: phase-<N>-rollback`) with the reason and what was seen. The snapshot is never deleted; the cross-repo registry and deprecated rows are not touched.
 
 Check: rows equal the snapshot, files equal `v2_head`, text outside markers unchanged. ADRs that no longer hold are listed for the user.
 
-## Output
-
-Features, files restored, audits removed, perf decisions kept, the snapshot path. Next: `/migration-replan` when the approach was wrong, then `/migration-phase <N>`.
+Output: features, files restored, audits removed, perf decisions kept, the snapshot path. Next: `/migration-replan` when the approach was wrong, then `/migration-phase <N>`.

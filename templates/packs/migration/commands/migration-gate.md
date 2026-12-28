@@ -7,7 +7,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 
 # /migration-gate <N>
 
-Run after `/migration-phase <N>`. There is no pass with remarks: one blocker refuses the phase, and phase N+1 does not start.
+There is no pass with remarks: one blocker refuses the phase, and phase N+1 does not start.
 
 ## 1. Run the validator
 
@@ -23,7 +23,7 @@ Its exit code is the verdict. Without the script, check every row of the table b
 
 | Every tier | Standard adds | Heavy adds |
 |---|---|---|
-| `status` is `done`; an `intentional_break:` on it names an ADR file that says Accepted | contract with Inputs, Outputs, Known V1 bugs | all 9 contract sections |
+| `status` is `done`, or `pending-review` with its `reviewer_approval`; an `intentional_break:` on it names an ADR file that says Accepted | contract with Inputs, Outputs, Known V1 bugs | all 9 contract sections |
 | `gaps_in` and `gaps_closed` present and equal | short plan | full plan |
 | the row's fields for its status are filled | 10 or more parity cases, `parity_test: passing` | 30 or more, or record and replay |
 | audit exists with a real `auditor_agent_id` (or `rule-only-mode/<tool>/<UTC>`), lists each axis, no `...`, `etc.`, `N+`, `and so on`, `deferred to port-phase parity`, `by audit-by-inspection` | `tolerance.yaml` covers those outputs | perf decisions, each applied one measured |
@@ -50,8 +50,6 @@ Validator: PASS | FAIL · Features: <Y>
 **PASS** | **REFUSED**: <n> blocking issues
 ```
 
-**On PASS only:** append to `ai/migration/_history.md` the line `<YYYY-MM-DD> | phase <N> | passed | <Y> features | duration: <X> days`, and stamp `phase_passed_at` on each row. **On REFUSED write nothing.**
-
-A pass after more than two refusals, or many ADRs in one domain, is worth a line to the user.
+**On PASS only:** append to `ai/migration/_history.md` the line `<YYYY-MM-DD> | phase <N> | passed | <Y> features | duration: <X> days`, stamp `phase_passed_at` on each row, and turn each approved `pending-review` row into `done`. **On REFUSED write nothing.**
 
 Next: `/migration-phase <N+1>`, or the fix named per blocker and this gate again; `/migration-rollback <N>` when the phase must be undone.

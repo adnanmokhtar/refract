@@ -8,7 +8,7 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # Skill: paired-inventory
 
-`scripts/pair-inventory.py` reads both trees with a reader per stack, gives every route, guard, rule, table and job one key, and prints what differs. `surface-parity-scan`, `semantics-parity-scan`, `side-effect-parity-scan`, `cutover-routing-scan` and `data-cutover-orchestrate` call it. Run it yourself only for the raw lists or to record V1.
+`scripts/pair-inventory.py` gives every route, guard, rule, table and job of both trees one key and prints what differs. The parity and cutover detectors call it; run it yourself only for the raw lists or to record V1.
 
 ## Run it
 
@@ -30,25 +30,23 @@ The pin defaults to the ledger's `v1_commit_pinned`. `--lanes=I-ROUTES,I-AUTHZ` 
 
 The ledger goes to stderr and `<out>/ledger.txt`. **Read it first**: a blocked lane, a prefix halt or an `uncalibrated` tag is settled before any row.
 
-`scripts/compare-v1-wiring.sh` is `/compare-v1`'s opening step: it runs the engine once, then prints library versions, global guards, pipes and observers of both sides, tests that need V1, the ledger's state and the installed detectors.
+`scripts/compare-v1-wiring.sh` is `/compare-v1`'s opening step: the engine once, then library versions, global guards, pipes and observers of both sides, tests that need V1, the ledger's state and the installed detectors.
 
-The readers are the `lanes_*.py` files, one per stack, on `scripts/lanes_common.py`: Laravel, Supabase and NestJS whole; Rails, Django, Spring, Express and Go partial. Editing a reader makes recorded inventories stale.
+Readers (`lanes_*.py`, on `scripts/lanes_common.py`): Laravel, Supabase and NestJS whole; Rails, Django, Spring, Express and Go partial. Editing one makes recorded inventories stale.
 
 ## When a row counts
 
 1. The lane is calibrated: Laravel or Supabase to NestJS runs a built-in pair first. Any other pair needs `--calibration-pair=<v1>,<v2>`: a few features the team knows are right, which must differ in nothing. Without one every row says `uncalibrated`.
-2. The keys joined.
-3. V1 was read at the pin, or from a fresh record.
-4. Every listing ran. A search that failed makes the lane `blocked`, never "0 rows".
+2. The keys joined, and V1 was read at the pin or from a fresh record.
+3. Every listing ran: a search that failed makes the lane `blocked`, never "0 rows".
 
 ## A large difference
 
 Thousands of rows are nearly always one cause.
-1. Settle the ledger.
-2. Group: `cut -f2,3,5 candidates.tsv | sort | uniq -c`, then by V1 module. One global guard, trim or observer missing in V2 is one finding with N sites.
-3. Read guards, scopes, global rules, unique keys and stored enum values first; then money; then effects on write routes; then the rest.
-4. Close a group only with one checked reason. Never bulk-close a write route, a guard or a money path.
-5. What is left is `Live, unreviewed (k groups / n rows)` with the command that continues it.
+1. Settle the ledger, then group: `cut -f2,3,5 candidates.tsv | sort | uniq -c`, then by V1 module. One global guard, trim or observer missing is one finding with N sites.
+2. Read guards, scopes, global rules, unique keys and stored enum values first; then money; then effects on write routes; then the rest.
+3. Close a group only with one checked reason. Never bulk-close a write route, a guard or a money path.
+4. What is left is `Live, unreviewed (k groups / n rows)` with the command that continues it.
 
 ## Output
 
@@ -58,5 +56,5 @@ The rows, and one line for each of the eleven lanes (I-ROUTES, I-AUTHZ, I-RULES,
 
 - A row is not a finding: the detector that owns the class looks for the counterpart and refutes it (`../../../../snippets/refute-before-report.md`, `../../../../snippets/precedents/migration.md`).
 - Self-test fails, or a blocked lane would be reported as checked: stop.
-- It writes only under `--out`, refuses an `--out` inside a tree, and lists any file that appeared in either one: a hit stops the run.
+- It writes only under `--out`, refuses an `--out` inside a tree, and stops when a file appeared in either one.
 - Never edit `pair-map.tsv` to quiet a lane. Never boot V1's framework in the audited tree: `php artisan route:list` and its like run only on the snapshot in the run folder, and only when asked.

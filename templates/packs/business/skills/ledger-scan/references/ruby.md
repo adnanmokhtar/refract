@@ -1,5 +1,4 @@
-# Ruby: Rails
+# Rails: writes that slip past a guard in the code
 
-- **Immutability / balance controls (safe):** `readonly?` returning true after create; a trigger in `structure.sql`
-- **Mutation shapes (§2 candidates):** `update`, `update_column(s)`, `update_all`, `destroy`, `delete_all`
-- **Idempotent posting (§3):** `add_index …, unique: true`
+- `update_all`, `delete_all`, `insert_all` and `update_column(s)` skip validations and callbacks; `readonly?` does not stop `update_all` or `delete_all`.
+- A trigger shows only in `structure.sql`, never in `schema.rb`.

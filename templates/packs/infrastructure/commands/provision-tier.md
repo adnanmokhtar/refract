@@ -1,20 +1,18 @@
 ---
-description: "Use to write the infrastructure code of a new environment (dev, staging, production, disaster recovery, a new region, one customer), copying the closest existing one: state, identity, backups, alerts, tags and a cost ceiling from the first day. Writes files; never applies them."
+description: "Writes the infrastructure code of a new environment (staging, production, disaster recovery, a region, one customer), copying the closest one: state, identity, backups, alerts, tags, a cost ceiling. Never applies it."
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 disable-model-invocation: true
 ---
 
 # /provision-tier
 
-**The closest existing environment is the convention**: a new production region copies production, a new dev copies dev, disaster recovery copies production. Same modules, same argument shape, same tags. Every value that differs says so: `# diverges from staging: dev, smaller`. Never copy production's sizes into something smaller in silence.
+**The closest existing environment is the convention**; disaster recovery copies production. Same modules, same argument shape, same tags. Every value that differs says so: `# diverges from staging: dev, smaller`. Never copy production's sizes into something smaller in silence.
 
 No environment to copy: this one becomes the model. Ask for one or a yes, as the project's `askPolicy` says ([`ask-policy.md`](../../../snippets/ask-policy.md)); `@infra-architect` and `tf-plan-review` read it. **The apply is always the user's step.**
 
 ## 1. Facts
 
-Purpose, provider and regions, load and data size, compliance limits, shared or one customer, the IaC tool. From the sibling: modules and their order, tags, address ranges, sizes, zones, backup retention, the CI role, where logs and alerts go. Compliance decisions in `ai/decisions/`. Ask once for what is missing.
-
-It covers: network, compute, data, identity, secrets, logs, metrics and alerts, DNS and TLS, CDN and WAF, backup and recovery, cost.
+Purpose, provider and regions, load and data size, compliance limits (`ai/decisions/`), shared or one customer. From the sibling: modules and their order, tags, address ranges, sizes, zones, backup retention, the CI role, where logs and alerts go. Ask once for what is missing.
 
 ## 2. Who writes
 
@@ -35,28 +33,6 @@ Stop, do not plan, when one of these fails:
 9. **Secrets** in a manager, never a literal in a file.
 10. **Certificates** that renew themselves, with an alert before they end.
 11. **A cost ceiling that can be stated**: every maximum × its unit, plus the fixed part (NAT, balancers, control plane, databases). Budget and anomaly alerts set against it.
-
-```hcl
-terraform {
-  required_version = "~> 1.16"      # copy the repository's own constraint
-  backend "s3" {
-    bucket       = "<state-bucket>"
-    key          = "staging/terraform.tfstate"
-    region       = "<region>"
-    encrypt      = true
-    use_lockfile = true
-  }
-}
-module "rds" {
-  source                = "../../modules/rds"
-  identifier            = "staging-app"
-  instance_class        = "db.t4g.medium"   # diverges from prod: less load
-  multi_az              = false             # diverges from prod: an outage here is acceptable
-  backup_retention_days = 7
-  deletion_protection   = true
-  tags                  = local.tags
-}
-```
 
 ## 4. Check before the apply
 
@@ -84,6 +60,4 @@ For the operator, after the apply:
 - [ ] access analyzer clean, tags on live resources complete, budget alerts active
 ```
 
-It stays **PROVISIONED, NOT VALIDATED** until a person confirms that list; never tick it yourself.
-
-See also `ai/patterns/multi-region.md`, `/audit-iam` after the apply, `/cost-audit` after the first month, `@deployment-engineer` for the first deploy.
+It stays **PROVISIONED, NOT VALIDATED** until a person confirms that list; never tick it yourself. After the apply: `/audit-iam`; after the first month: `/cost-audit`.

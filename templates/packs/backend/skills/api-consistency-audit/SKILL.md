@@ -1,6 +1,6 @@
 ---
 name: api-consistency-audit
-description: "Use when asked whether an API is consistent, or why its endpoints disagree on response shape, errors, field or path naming, paging, headers, logs or metrics. Finds the outliers against the project's own convention. Read-only; /polish fixes them."
+description: "Checks whether an API agrees with itself: response shape, errors, field and path naming, paging, headers, timeouts, logs, metrics. Finds the outliers against the project's own convention. Read-only; /polish fixes them. Not for wrong answers (http-contract-scan)."
 kind: skill
 pack: backend
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
@@ -8,13 +8,13 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
 
 # Skill: api-consistency-audit
 
-Finds endpoints that differ from their siblings. One shape used everywhere is never drift, whichever it is; only the mix is. `/polish` on a `backend-*` project runs it and applies the fixes; run it alone for a report.
+One shape used everywhere is never drift, whichever it is; only the mix is. `/polish` on a `backend-*` project runs it and applies the fixes; run it alone for a report.
 
 ## Run
 
 1. **Find the convention**: `ai/api-conventions.md`, else `_extracted-idioms.md § API conventions` (measured, so unconfirmed until the person agrees: report, rename nothing). Neither, or an axis marked `split`: under `/polish` return the shapes you count; alone, stop on that axis. The project's choice beats the textbook: a surface that is all singular is right, and the plural newcomer is the outlier.
 2. **List the routes**: `METHOD /path  file:line`, one a line, from the controllers or the framework's route command (`references/<framework>.md`). Find the shared envelope, error handler, limiter and list helper.
-3. With a shell: `bash <this skill's folder>/scripts/api-consistency-probes.sh --routes=<file> <server roots>` for paths (§3b), timeouts (§12) and retries (§13). Without one, read the routes and clients.
+3. With a shell: `bash <this skill's folder>/scripts/api-consistency-probes.sh --routes=<file> <server roots>` for paths (§3b), timeouts (§12) and retries (§13).
 4. **For each row below, group the endpoints by what they do.** Report those outside the largest group, each with the sibling it contradicts. Honour written exemptions.
 
 ## The 22 fingerprints
@@ -71,6 +71,6 @@ The 15 verbs are a closed list: Refract's `validate-polish-artifacts.sh` refuses
 
 ## Rules for the fix
 
-- A renamed field or path, or a changed envelope, breaks clients: `risk: high`, an ADR, the new form added beside the old, `Deprecation` announced, the old removed in the next major version.
-- One finding, one commit; the spec changes in the same commit; contract tests stay green.
+- A renamed field or path, or a changed envelope, breaks clients: `risk: high`, an ADR, then `ai/patterns/api-versioning.md`.
+- One finding, one commit, with the spec in it.
 - No finding without its endpoint, line and written convention. Invent neither a convention nor a verb.

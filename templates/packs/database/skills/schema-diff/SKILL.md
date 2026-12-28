@@ -1,6 +1,6 @@
 ---
 name: schema-diff
-description: Use when asked whether the entities or models match the real database, before generating a migration, after a hotfix made directly in the database, or when a column is missing or unexpectedly null. Compares ORM entities with the schema and lists missing, extra and different tables, columns, indexes and constraints. Read-only; the fix is a reviewed migration.
+description: "Compares ORM entities or models with the real schema and lists missing, extra and different tables, columns, indexes and constraints. For drift, a hotfix made in the database, or before generating a migration. Read-only."
 kind: skill
 pack: database
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -8,43 +8,31 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # schema-diff
 
-Drift is a difference between what the code maps and what the database has. It breaks the next generated migration, or the deploy. Both sides must be captured; nothing is reported from intuition.
+Capture both sides; report nothing from intuition.
 
-## Run it (no database needed)
+## Run it
 
 ```bash
 bash <this skill's folder>/scripts/schema-diff.sh <root>
 ```
 
-Each `== <class> <what>: <count>` line opens a group. Its lines are places to read, with their callers, never findings by themselves. A group of 0 was searched and is empty; `NOT-RUN` was not searched. A long group is cut at 60 lines and names the file with the rest.
-
-**About 40 files or fewer, or no shell:** read every file whole instead, put each class's question below to it, and mark the class `checked (manual)`.
+Its lines are places to read, never findings; a group at 0 was searched, `NOT-RUN` was not. About 40 files or fewer, or no shell: read every file whole instead and mark each class `checked (manual)`.
 
 - **S1** finds a drift check the project already has. A difference on its accepted list is `accepted (<path:line>)`, not drift. A check that exists but no pipeline runs is the finding.
-- **S2** (MikroORM) compares entities with the snapshot plus the later migrations: `MISSING-TABLE`, `MISSING-COLUMN` (a deploy or query fails), `NULLABLE`, `GHOST-COLUMN`, `GHOST-TABLE` (only the schema has it), `MISSING-INDEX`. Read its horizon line first: a snapshot behind the migrations makes false rows.
-- Other ORMs, or no shell: read each model beside the final shape of its table and answer the same questions.
+- **S2** (MikroORM) compares entities with the snapshot plus the later migrations. Read its horizon line first: a snapshot behind the migrations makes false rows.
+- Other ORMs: read each model beside the final shape of its table.
 
 ## A database is reachable
 
-Never production: a restored copy, or a development or staging database whose `<host>/<db>` you confirmed. Write to a fresh folder from `mktemp -d`, never inside the repository.
+Never production: a restored copy, or a development or staging database whose `<host>/<db>` you confirmed. Write to a fresh `mktemp -d` folder, never inside the repository.
 
-1. The database's side: `pg_dump --schema-only --no-owner --no-privileges "$DATABASE_URL"`, or `mysqldump --no-data --skip-comments`.
-2. The code's side, with the project's own tool (absent: `NOT-RUN`): `npx --no prisma migrate diff --from-schema-datamodel prisma/schema.prisma --to-url "$DATABASE_URL" --script` (Prisma 7: `--from-schema prisma/schema.prisma --to-config-datasource`) · `npx --no typeorm schema:log -d <data-source>` · `alembic check` · `python manage.py makemigrations --check --dry-run` · `npx --no mikro-orm schema:update --dump`.
-3. Compare table by table.
+The database's side: `pg_dump --schema-only --no-owner --no-privileges`, or `mysqldump --no-data --skip-comments`. The code's side, with the project's own tool (absent: `NOT-RUN`): `npx --no prisma migrate diff --from-schema-datamodel prisma/schema.prisma --to-url "$DATABASE_URL" --script` (Prisma 7: `--from-schema prisma/schema.prisma --to-config-datasource`) · `npx --no typeorm schema:log -d <data-source>` · `alembic check` · `python manage.py makemigrations --check --dry-run` · `npx --no mikro-orm schema:update --dump`.
 
-| Difference | Meaning |
-|---|---|
-| in the entity, not in the database | blocker: a migration is missing |
-| in the database, not in the entity | ghost: may be kept on purpose, so ask before proposing a drop; confirm it exists |
-| constraint or `NOT NULL` missing in the database | warning: nothing holds the rule |
-| index declared, missing | warning: slow |
-| type differs | check whether it means the same (`serial` and identity do; `numeric` with no scale may not) |
-
-Generated columns and partial indexes are often missed by the tools: check by hand.
+In the entity only: a blocker, a migration is missing. In the database only: a ghost, perhaps kept on purpose, so ask before proposing a drop. A missing constraint or index: a warning. A type that differs may mean the same (`serial` and identity do; `numeric` with no scale may not). Tools often miss generated columns and partial indexes: check those by hand.
 
 ## Fix
 
-Name the project's own generate command (the "Drift tool" line of the stack's sheet in `n-plus-one-scan`). Not detected: print the DDL and say so. A generated migration is a **draft**: it cannot tell a rename from a drop and an add. Read it, then `/migration-review`. Never `db push`, `synchronize` or `create_all` against a shared database.
+Name the project's own generate command; not detected: print the DDL and say so. A generated migration is a **draft**: it cannot tell a rename from a drop and an add. Then `/migration-review`. Never `db push`, `synchronize` or `create_all` against a shared database.
 
 ## Output
 

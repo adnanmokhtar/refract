@@ -1,5 +1,5 @@
 ---
-description: "Record that a V1 feature will never be ported. Needs an Accepted ADR and a computed check that nothing in V1 still calls it. Permanent; for a feature you may come back to use /migration-park."
+description: "Record that a V1 feature will never be ported. Needs an Accepted ADR and a counted check that nothing in V1 still calls it. Permanent; for a feature you may come back to use /migration-park."
 kind: command
 pack: migration
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash]
@@ -39,7 +39,5 @@ Exit 4 is a blocked axis: halt. Any axis `yes`: it is alive; print the callers a
 2. `ai/migration/reachability/<id>.md`: the output above; then `~/.claude/scripts/migration-reachability.sh --lint <feature-id>` must exit 0 (it counts every `no` again).
 3. `ai/migration/deprecated/<id>.md`, never edited later: ADR, reason, tenants (level, which, told when), the date V1 stops serving it, what users do instead, features that depended on it or replace it.
 4. `_history.md`: `<ts> | deprecate | <id> | adr: ADR-<NNNN> | tenant-impact: <level>`.
-
-Plan, phase and gate skip the row; `/migration-final` checks its ADR; `/migration-status` lists it apart; `/migration-rollback` does not bring it back.
 
 Output: id, ADR, impact, V1 end date, dependent features, files.

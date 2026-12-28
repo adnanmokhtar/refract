@@ -8,10 +8,7 @@ pack: algorithms
 
 > **Hard rule.** An approximate structure is a deliberate choice: name the memory limit the exact one breaks, state the size and the error it was made for, and never let its answer alone decide money, access or a send.
 
-## When to use
-
-- The exact set or counter does not fit in memory, or the data is a stream seen once, **and** a small known error is acceptable.
-- Not when the answer must be exact (billing, login, removing duplicates that matter), when `n` is small (10,000 items: a `Set`), or when its kind of error is the harmful one.
+Not when `n` is small (10,000 items: a `Set`), or when its kind of error is the harmful one. An index or a stored count may be the better answer: ask database.
 
 ## The structures
 
@@ -32,14 +29,4 @@ Quantiles over a stream: t-digest or GK. Similarity of sets: MinHash.
 
 Write the size and the error where the number is **read**, not only where it is made. Past its `n`, a filter's false-yes rate climbs: plan when it is rebuilt.
 
-## Detectors
-
-`numeric-stability-scan`: §6 no stated size or error (SL-1) · §7 the answer alone decides something exact (SL-2). Proof V609. The fix for §7: use it as a fast "no", check every "yes" at the source, and count anything billed exactly.
-
-## Routed
-
-An exact set or map that grows without end: performance `memory-growth-scan` §1; a sketch is one of its fixes, chosen here. An index or a stored count may be the better answer: database. A sketch where a `Set` fits: raise it in review, not as a finding.
-
-## Closure verbs
-
-`report-with-fix`: the line, the structure and its sizing, or the exact check behind it. `report-flagged`: whether an approximate answer is acceptable is its owner's decision. `dismiss`: precedents § 39 (used only as a fast "no") and § 40 (shown as approximate).
+Safe use: a fast "no", with every "yes" checked at the source; anything billed is counted exactly. `numeric-stability-scan` §6 and §7 find the rest. A sketch where a `Set` fits is raised in review, not as a finding.

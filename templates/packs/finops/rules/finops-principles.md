@@ -17,7 +17,6 @@ applies-to: finops-track
 - A persistent store ships with its retention, a resource with its allocation tags.
 - Every retry and fan-out against a billed service is bounded.
 - A guardrail has a threshold from history or a stated expectation, a recipient and an action. A change projected outside it blocks.
-- Reports amortise commitments and apply discounts.
 
 ## Must not
 

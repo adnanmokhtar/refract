@@ -1,5 +1,5 @@
 ---
-description: "Use after /mobile-audit, to close its findings: each is shown failing on a device first, fixed at its shared cause, and proved again on every platform. Not for finding faults (/mobile-audit), app size (/optimize-bundle) or a new screen (/add-screen)."
+description: "Closes the findings of /mobile-audit one at a time: each is shown failing on a device first, fixed at its shared cause and proved again on every platform. Not for finding faults (/mobile-audit) or app size (/optimize-bundle)."
 kind: command
 pack: mobile
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
@@ -11,9 +11,7 @@ A finding is closed when the check that proved it fails before the fix and passe
 
 ## 1. What to fix
 
-- A report path, or the newest `ai/audits/<date>-mobile*.md`: read its `## What to do next`. Several reports: confirm which.
-- Finding ids, looked up in it. Or one finding the user states with its place, platform and evidence.
-- None of these: stop and name `/mobile-audit`. Never invent a list.
+- A report path, else the newest `ai/audits/<date>-mobile*.md` (several: confirm which), and its `## What to do next`; or finding ids in it; or one finding the user states with its place, platform and evidence. None: stop and name `/mobile-audit`. Never invent a list.
 - `git status --porcelain` must be empty, or the user says which changes are theirs. Then `FIX_BASE=$(git rev-parse HEAD)`.
 - **The device**: `--device`, or the one running per platform. None: write the check, mark the row `open (<platform>: no device)`, never closed.
 
@@ -34,12 +32,11 @@ Asked or parked as the project's `askPolicy` says; what [`ask-policy.md`](../../
 ## 3. Each finding, one at a time
 
 1. **Check it again** with [`refute-before-report.md`](../../../snippets/refute-before-report.md) and [`precedents/mobile.md`](../../../snippets/precedents/mobile.md). Refuted: leave it, say why. Unconfirmed: settle it first.
-2. **See it fail**, on the check and not on its setup. Keep the failing line. Use a release build when timing, shrinking or background entry points matter.
+2. **See it fail**, on the check and not on its setup. Use a release build when timing, shrinking or background entry points matter.
 3. **Fix the shared cause**, copying the sibling that does it right. With generated `android/` and `ios/` folders (Expo), the change goes in app config or a plugin; read the generated result.
 4. **See it pass, in every form of the fault, on each platform.** What else uses the changed part still works.
-5. **Run the detector again** on the changed files: quiet, and nothing new.
-6. **Check your own diff** (§ 4).
-7. **Look for the same cause elsewhere**: `N_found == N_fixed + N_explained + N_followup` ([`fix-bug-core.md`](../../../snippets/fix-bug-core.md)).
+5. **Run the detector again** on the changed files: quiet, and nothing new. Then check your own diff (§ 4).
+6. **Look for the same cause elsewhere**: `N_found == N_fixed + N_explained + N_followup` ([`fix-bug-core.md`](../../../snippets/fix-bug-core.md)).
 
 | Fault | Check that must fail first | Fix, and never |
 |---|---|---|
@@ -79,7 +76,7 @@ A swallowed error, a sleep, a retry, a skipped test or a silenced lint rule is n
 
 ## 5. After the last finding
 
-- Tests, typecheck, lint, and a **release build on each platform**. A tool that did not run is `blocked`, never green.
+- Tests, types, lint, and a **release build on each platform**. A tool that did not run is `blocked`, never green.
 - The judge of that class reads the fix without your reasoning: `@ux-reviewer`, `@offline-sync-auditor` (durable only after a real kill), `@app-store-reviewer`, else `@verifier` (`refute`).
 - One finding, one commit, where the repository allows it: `fix(mobile): <what the user lost> (<finding id>)`. Otherwise leave it staged and say so.
 - Mark each finding in the report or a `-fix.md` beside it, with the closure table. One line in `ai/dynamic/changelog.md`; decisions owed and rows waiting for a device in `ai/status.md`.

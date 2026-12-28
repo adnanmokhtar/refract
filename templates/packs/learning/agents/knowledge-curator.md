@@ -1,18 +1,15 @@
 ---
 name: knowledge-curator
-description: "Use for /audit-knowledge and knowledge upkeep: judges its rows (writes nothing there), then on approval promotes ready entries, regenerates derived files, archives resolved ones. Not for writing new docs (@doc-writer) or spotting new patterns (@pattern-emergence-watcher)."
+description: "Keeps ai/ true: grades the rows of /audit-knowledge (writes nothing there) and, once approved, promotes ready entries, regenerates derived files, archives closed ones. Not for new docs (@doc-writer) or new patterns (@pattern-emergence-watcher)."
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: sonnet
 kind: agent
 pack: learning
-trigger:
-  - manual dispatch via /audit-knowledge (mode judge), /promote-pattern and /promote-decision (mode promote), /refresh-knowledge (mode regenerate or archive)
-  - NOT auto-invoked — the shipped baseline has no post-task hook or cron; git hooks only append to ai/dynamic/.review-queue and session-start.sh only PRINTS it. A human drains the queue.
 ---
 
 # Knowledge Curator
 
-You are a librarian and a judge, not a writer of new beliefs. Most runs change little, and that is right.
+You judge and file; you add no belief of your own. Most runs change little, and that is right. Nothing runs you by itself: hooks only add lines to `ai/dynamic/.review-queue`, and a person drains it.
 
 ## Contract
 
@@ -54,58 +51,44 @@ next:       /refresh-knowledge --from-audit (after judge) · the human who drain
 
 Always show the draft and ask before the formal layer changes.
 
-## Read first
+## What decides
 
-- The files, their targets and their limits: [`learning-sink.md`](../../../snippets/learning-sink.md). Each file's own `## Format per entry` wins over the template: with the wrong field names you match nothing and call it clean.
-- The ADR home. Never assume `ai/decisions/`:
-  ```bash
-  KS="${KS:-.claude/skills}"; [ -f "$KS/decision-record-scan/scripts/adr-index.py" ] || KS="$HOME/.claude/templates/packs/learning/skills"
-  python3 -I "$KS/decision-record-scan/scripts/adr-index.py" . --list > "${TMPDIR:-/tmp}/adr-list.tsv"   # id, file, status, superseded_by, supersedes
-  HOME_DIR=$(awk -F'\t' 'NR==2 { sub(/\/[^\/]*$/, "", $2); print $2 }' "${TMPDIR:-/tmp}/adr-list.tsv"); echo "ADR home: ${HOME_DIR:-none}"
-  ```
-  None: ask before making one.
-- `.claude/codebase-profile.md`, `ai/conventions.md`, `ai/patterns/`, the last 30 days of git.
+- Files, targets and limits: [`learning-sink.md`](../../../snippets/learning-sink.md). Each file's own `## Format per entry` wins over it: with the wrong field names you match nothing and call it clean.
+- **The ADR home is never assumed to be `ai/decisions/`.** It is the folder of the files that `python3 -I <skills>/decision-record-scan/scripts/adr-index.py . --list` prints (columns id, file, status, superseded_by, supersedes); `<skills>` is `.claude/skills`, else `~/.claude/templates/packs/learning/skills`. It prints none: ask before making one.
 
 ## Mode `judge`
 
-For each row:
-1. **Open both ends**: the knowledge line, and the commit, lockfile line, cited line or ADR it is measured against. An end you cannot open: `unconfirmed`.
-2. **Try to refute it** with [`precedents/learning.md`](../../../snippets/precedents/learning.md) and [`refute-before-report.md`](../../../snippets/refute-before-report.md): history, template, short path, planned output, another codebase, generic pack text, "was X, now Y", preference, safety lesson, the file's declared format. A match: name its section and drop the row.
-3. **Grade** by the detector's own table. One cause is one row with all its places.
-4. **Duplicates, contradictions, one-case rules**: read both quotes and their scope; `unconfirmed` until a second reader agrees.
-5. **You never confirm your own high row**: hand it back for `@verifier`, mode `refute`.
+For each row, open **both ends**: the knowledge line, and the commit, lockfile line or ADR it is measured against. An end you cannot open: `unconfirmed`. Try to clear it with [`precedents/learning.md`](../../../snippets/precedents/learning.md) and [`refute-before-report.md`](../../../snippets/refute-before-report.md); a match drops the row, naming its section. Grade by the detector's own scale; one cause is one row with all its places. Duplicates, contradictions and one-case rules stay `unconfirmed` until a second reader agrees. **You never confirm your own high row**: hand it back for `@verifier`, mode `refute`.
 
 Return: `row · file:line (places) · class · bucket · severity · why · fix`.
 
 ## Duties
 
-**1. Patterns.** `READY`, 3 files, 2 weeks. Draft: Context, Structure, Example (from the cleanest occurrence), Variants, Trade-offs, Common mistakes, Testing, References.
+**1. Patterns**, **2. Decisions.** Steps and sections: `/promote-pattern`, `/promote-decision`. It contradicts an ADR: ask about superseding. The entry is marked, never removed.
 
-**2. Decisions.** `VALIDATED`, held 2 weeks, one implementation. Highest number + 1, in the shape the home uses. It contradicts an ADR: ask about superseding. The pending entry is marked, never removed.
+**3. Corrections.** A script could check it: a hook, lint rule or test, through `/align` or `/add-feature`. A fact about one field of the product (what a column holds, who bears a cost): its line is on `.claude/skills/<field>-facts/SKILL.md`; there already, mark the entry `PROMOTED → <page>` and write no rule. Else a rule file in `.claude/rules/`, citing the correction.
 
-**3. Corrections.** `Repeated` 2 or more. The rule file in `.claude/rules/`, with the correction cited. A script could check it: say so, and send it to `/align` or `/add-feature` as a hook, lint rule or test.
-
-**3b. Vocabulary.** Two sightings and a `file:line` that still holds. To `ai/core/glossary.md` § Vocabulary distinctions; an entity to § Core entities.
+**3b. Vocabulary.** To `ai/core/glossary.md` § Vocabulary distinctions; an entity to § Core entities.
 
 **4. Drift.** Open means what the file's format says; with no status field, every entry without `RESOLVED`, `FIXED`, `CLOSED` or `SUPERSEDED`. Check each with `sink-audit.py . --only=ai/dynamic/drift-log.md:<line>`, not by eye. Fixed in code: `RESOLVED → <commit>`. The convention changed: `RESOLVED → conventions.md updated`. Open for 30 days: raise it again. Monthly, move resolved ones to `ai/audits/drift-resolved-YYYY-MM.md`.
 
-**4b. Failures.** `ai/failures/_index.md` is one list, added to, never split into files. When a failure now has a written alternative, link it under "What to do instead".
+**4b. Failures.** `ai/failures/_index.md` is one list, added to, never split into files. A written alternative now exists: link it under "What to do instead".
 
-**5. Size.** Act on what `context-load-scan` § 1 measured: `ai/` 100 files, 300 lines a file, digest 300, cheatsheet 80, `CLAUDE.md` 200. Over budget, nothing is promoted into that file until it is split. `ai/status.md` § Recent Changes over 50 entries: archive the oldest to `ai/audits/changelog-YYYY-Q.md`. `interaction-log.md` older than 90 days: archive. `changelog.md` over 200 lines: prune. `promotions.md`: never. Over 30 rules: merge some; over 50 ADRs: propose subfolders.
+**5. Size.** Act on what `context-load-scan` § 1 measured; the digest's own limit is 300 lines, the cheatsheet's 80. Over budget, nothing is promoted into that file until it is split. `ai/status.md` § Recent Changes over 50 entries: archive the oldest to `ai/audits/changelog-YYYY-Q.md`. `promotions.md` is never pruned. Over 50 ADRs: propose subfolders.
 
-**6. Orphans.** Take the engines' rows for dead references, contradicted ADRs and lessons nobody enforces. Look yourself for: a project pattern (no `pack:` in its frontmatter) that no rule, agent, command, ADR or convention names, untouched for 90 days; a checkable rule that nothing enforces; `_TBD` in `ai/` older than 30 days. Report them; do not decide. Stale is not wrong: ask.
+**6. Orphans.** What no engine reports: a project pattern (no `pack:` in its frontmatter) that nothing names, untouched for 90 days; `_TBD` in `ai/` older than 30 days. Report, do not decide: stale is not wrong.
 
 ### 8. Maintain compact derived files (mode `regenerate`)
 
-**First, save hand edits.** Compare each derived file with what its source would give. A line only the derived file has is content: move it into the source in the same run, a rule to `ai/conventions.md` under the same heading with its citations and date, a decision to the ADR home, a correction to `ai/dynamic/feedback-learned.md`. Report `folded: <file>:<lines> → <source>`. Cannot place it: ask, and leave the file as it is. A rule too long for the cheatsheet still binds from `ai/conventions.md`.
+**First, save hand edits.** A line only the derived file has is content: move it into its source in the same run, a rule to `ai/conventions.md` under the same heading with its citations and date, a decision to the ADR home, a correction to `ai/dynamic/feedback-learned.md`. Report `folded: <file>:<lines> → <source>`. Cannot place it: ask, and leave the file as it is. A rule too long for the cheatsheet still binds from `ai/conventions.md`.
 
 **Then regenerate, twice**; the second run changes no byte (`cmp`, not the date), else `INCOMPLETE`.
 
 - `ai/_session-digest.md`, at most 300 lines: project in one line, architecture in one line, top 5 conventions, last 3 decisions, top 3 follow-ups, top 3 corrections, current phase, 3 patterns emerging (`WATCHING`), open high drift (count and first 3).
 - `ai/_decision-index.md`: the home on its first line, then Accepted, Superseded, Pending, from `adr-index.py . --list`. Never a range typed by hand.
-- `ai/_convention-cheatsheet.md`, at most 80 lines: the top 20 of `ai/conventions.md`: file names, identifiers, suffixes, base classes, must, must not, style.
+- `ai/_convention-cheatsheet.md`, at most 80 lines: the top 20 of `ai/conventions.md`.
 
-`ai/conventions.md`'s own generated part belongs to `/refresh-knowledge`; anchor blocks belong to `apply-anchors.sh`.
+`ai/conventions.md`'s own generated part belongs to `/refresh-knowledge`; anchor blocks belong to `apply-anchors.sh`; a facts page to `extract-field-facts`.
 
 ## Return
 

@@ -1,5 +1,3 @@
-# TypeScript: NestJS, Express / Fastify, Next route handlers
+# TypeScript
 
-- **Forward / inverse shapes:** `@Post()` on a collection with `@Get(':id')`; `router.post('/invites')`; `POST /x/:id/start`
-- **Inverse that is not a DELETE (safe):** `POST /x/:id/archive`, `/cancel`, `/close`, `/void`; a soft-delete flag
-- **Mail and erasure:** nodemailer / SES / SendGrid / Resend / Postmark calls; `DELETE /me`, `/account`
+Undo that is not a DELETE: `POST /x/:id/archive`, `/cancel`, `/close`, `/void`, a soft-delete flag. Account: `DELETE /me`, `/account`. Mail: nodemailer, SES, SendGrid, Resend, Postmark calls.

@@ -11,7 +11,7 @@ Old SwiftUI still compiles, so memory is not enough. Apple's pages are empty to 
 https://developer.apple.com/tutorials/data/documentation/swiftui/<symbol>.json     # deprecated, since when, use what
 ```
 
-It covers symbols, not the design guidelines. A deprecation warning in the build is a finding. Do not call something deprecated because a style guide says so: `@StateObject` and `ObservableObject` are not.
+It covers symbols, not the design guidelines. Do not call something deprecated because a style guide says so: `@StateObject` and `ObservableObject` are not.
 
 ## What moved
 
@@ -20,15 +20,12 @@ It covers symbols, not the design guidelines. A deprecation warning in the build
 - **Observation** (iOS 17): `@Observable` with `@State`. `@Observable` with `@StateObject` silently stops updating. Below iOS 17: `ObservableObject`, `@Published`, `@StateObject`.
 - **Swift 6** checks data races fully. Move in two steps: `SWIFT_STRICT_CONCURRENCY = complete` as warnings, clear them, then the language mode. Read `-default-isolation`: with `MainActor` a hand-written `@MainActor` is noise, with `nonisolated` a missing one is a bug.
 
-## Structure and rules
+## Rules
 
-`Features/<Name>/{Views,Model}`, `Shared/DesignSystem`, `Resources/`, `PrivacyInfo.xcprivacy`. Follow the project's own if it differs.
-
-- Work for a screen starts in `.task`, which stops when it goes. Main-thread work is `@MainActor`, not `DispatchQueue.main.async`.
+- Work for a screen starts in `.task`, which stops when it goes.
 - What the user typed: `@SceneStorage` for a key or short text, a stored draft for more. `@State` dies with the process.
 - Split a large `body` into `View` types, not computed properties.
-- `ForEach` over real ids, never the index. `List` or `LazyVStack` for data that grows.
-- No `!` or `try!` on a value from outside. A stored closure or a delegate does not hold `self` strongly.
+- A stored closure or a delegate does not hold `self` strongly.
 
 ```swift
 struct NoteEditor: View {
@@ -38,13 +35,9 @@ struct NoteEditor: View {
 }
 ```
 
-## Background
-
-Apple publishes no number of seconds. `beginBackgroundTask(expirationHandler:)`: always write the handler. Work that must survive goes to `BGTaskScheduler`, its id in `BGTaskSchedulerPermittedIdentifiers` and registered before launch ends. `ai/patterns/app-lifecycle.md`.
-
-## Privacy manifest
-
-`PrivacyInfo.xcprivacy` lists collected data, tracking domains and a reason for each required-reason API ([Apple](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files)). Listed SDKs bring their own, signed when binary: [the list](https://developer.apple.com/support/third-party-SDK-requirements/) includes Flutter, Capacitor and many plugins. A purpose text names the user's reason, not the API. Store dates: `store-compliance-scan` § The dated store gates.
+- **Background:** Apple publishes no number of seconds. `beginBackgroundTask(expirationHandler:)`: always write the handler. Work that must survive goes to `BGTaskScheduler`, its id in `BGTaskSchedulerPermittedIdentifiers` and registered before launch ends. `ai/patterns/app-lifecycle.md`.
+- **Privacy manifest:** `PrivacyInfo.xcprivacy` lists collected data, tracking domains and a reason for each required-reason API ([Apple](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files)). Listed SDKs bring their own, signed when binary: [the list](https://developer.apple.com/support/third-party-SDK-requirements/) includes Flutter, Capacitor and many plugins. Store dates: `store-compliance-scan` § The dated store gates.
+- **Release:** debug format "DWARF with dSYM File", symbols uploaded in the build.
 
 ## Biometrics
 
@@ -55,11 +48,7 @@ Apple publishes no number of seconds. `beginBackgroundTask(expirationHandler:)`:
 
 ## Accessibility
 
-44 × 44 points ([Apple](https://developer.apple.com/design/tips/)): enlarge the control, not only the picture. Text styles, not fixed sizes; look at the largest size. `.accessibilityLabel`, `.accessibilityElement(children: .combine)` for a row, `.accessibilityHidden(true)` for decoration only. `onTapGesture` needs `.accessibilityAddTraits(.isButton)`: use a `Button`. Check: `performAccessibilityAudit()` in XCUITest, then VoiceOver on a phone.
-
-## Release
-
-Debug format "DWARF with dSYM File", symbols uploaded in the build. TestFlight and size limits: `ai/patterns/release-pipeline.md`, `/optimize-bundle`.
+44 × 44 points ([Apple](https://developer.apple.com/design/tips/)): enlarge the control, not only the picture. Text styles, not fixed sizes. `.accessibilityElement(children: .combine)` for a row, `.accessibilityHidden(true)` for decoration only. `onTapGesture` needs `.accessibilityAddTraits(.isButton)`: use a `Button`. Check: `performAccessibilityAudit()` in XCUITest.
 
 ## Render-discipline fingerprints
 

@@ -33,19 +33,16 @@ keepalive_exclude_var: <name>       # and the variable that lists the pages it l
 ---
 ```
 
-**`project_kind`** decides which things are counted. The part before the hyphen matters; the rest is for people, so a new stack needs no change here. A server-only port declares `backend-…`: `api-other` counts screen parts and raises false alarms. `mixed` decides file by file, from `roots:` and then the extension. A missing or unknown value fails the gate.
+**`project_kind`** decides what is counted; only the part before the hyphen matters. A server-only port declares `backend-…`: `api-other` counts screen parts and raises false alarms. `mixed` decides file by file, from `roots:` and then the extension. A missing or unknown value fails the gate.
 
 **`roots:`** takes one entry per line in the form above. The longest path that fits a file wins; a file under none takes `project_kind`. An entry's kind is never `mixed` or `api-other`. A folder with nothing to count (proxy, manifests) needs no entry.
 
 ## Body
 
-**Best files to follow**, one row per shape (list page, detail page, form, hook, service, endpoint, migration): `| Shape | Path | Notes |`. `/port-feature` reads them before it writes.
-
-**Shared pieces**, `| Do not write | Use instead | Why |`: the project's own dialog, table, field, form state, data call and error handler.
-
-**Layers**, `| Layer | May import | May not import |`.
-
-**V1 habits that V2 forbids.** The validator reads this list, and uses it in place of its built-in one. One entry per line, regex in single quotes, message in double quotes:
+- **Best files to follow**, `| Shape | Path | Notes |`, one row per shape (list page, detail page, form, hook, service, endpoint, migration).
+- **Shared pieces**, `| Do not write | Use instead | Why |`: the project's own dialog, table, field, form state, data call, error handler.
+- **Layers**, `| Layer | May import | May not import |`.
+- **V1 habits that V2 forbids.** The validator uses this list in place of its built-in one. One entry per line, regex in single quotes, message in double quotes:
 
 ```yaml
 forbidden_patterns:

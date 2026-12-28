@@ -1,25 +1,18 @@
 # Payment review lens: domain `payment`
 
-> **Who reads this.** `@code-reviewer`, when its brief names `lens: .claude/lenses/payment-review.md`. It adds to the reader's own review; `/replay-charge` uses it too. Rows from the business pack (`pricing-rule-scan` §9, `ledger-scan` §3, `lifecycle-scan` §5) are confirmed or refuted, not graded twice.
+Read by `@code-reviewer` on top of its own review; `/replay-charge` uses it too. Follow one payment with real numbers: click, provider, webhook, order, refund. **!** blocks the merge. Rows from the business pack (`pricing-rule-scan` §9, `ledger-scan` §3, `lifecycle-scan` §5) are confirmed or refuted, not graded twice.
 
-Read the changed files whole and note everything wrong. Follow one payment with real numbers: click, provider, webhook, order, refund. Then put each question to every changed charge, webhook, refund and amount. **!** blocks the merge.
-
-- ! Can a card number or security code reach our server, log or store?
-- ! Where does the amount come from? Is it an integer with a currency all the way?
-- ! Is the key stable for one attempt, saved before the call, and new for another card?
-- ! Two tabs, two cards: what stops the second charge?
-- ! Is a timeout or an unknown status shown as "failed"?
-- ! Is an event used before its signature is checked? Does a repeat, or a crash half way, lose or double an effect?
-- ! Can a late event undo a refund or cancellation?
-- ! Do amount, currency and order match before anything is shipped?
-- ! Can refunds, together or at once, exceed what was captured?
-- ! Can one customer pay, read or refund another's order?
-- ! Can someone mark it paid with no record?
-- Is `requires_action` handled? For a renewal, with nobody present?
+- **!** Is the key stable for one attempt, saved before the call, and new for another card?
+- **!** Two tabs, two cards: what stops the second charge?
+- **!** Is a timeout or an unmapped status shown as "failed"?
+- **!** A repeated event, or a crash between storing it and its effect: lost or doubled?
+- **!** Can a late event undo a refund or cancellation?
+- **!** Do amount, currency and account match before anything ships?
+- **!** Can two refunds at once, pending ones counted, exceed what was captured?
+- **!** Can staff mark it paid with no record?
+- `requires_action` on a renewal, with nobody present?
 - Does a hold expire before capture?
 - Can the buyer tell a decline from our outage? Does a fraud code leak?
-- Does the comparison job see this new flow, and who hears when it stops?
+- Does the daily comparison see this new flow, and who hears when it stops?
 
-## Refute
-
-Drop it when the gateway, a unique key or the provider's documented behaviour at this API version covers it: quote it. "The provider handles duplicates" needs the key in the call. Tokens and last four digits are not card data. Still open: Unconfirmed, with the test-mode event that settles it. Print every finding; note each question `found` or `looked, none`.
+"The provider handles duplicates" refutes only with the key visible in the call. Tokens and last four digits are not card data.

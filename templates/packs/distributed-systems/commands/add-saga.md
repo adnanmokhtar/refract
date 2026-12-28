@@ -1,25 +1,22 @@
 ---
-description: Implement a saga (orchestration / choreography) for a multi-step distributed transaction with compensations. Outputs the state machine + compensations + idempotency + retry + observability.
+description: "Builds a business action that crosses several services and must end done or undone: steps, undos, saved progress, timeouts, tests for each failure. Not one database (a transaction) or an effect with nothing to undo (/add-event-handler)."
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ---
 
 # /add-saga
 
-For a business action that crosses two or more services and must end either done or undone. One service and one database: a transaction. Nothing to undo: `/add-event-handler`.
-
 ## 1. Read and agree
 
-- Two sagas beside it, or the engine's existing workflows: copy how they name steps, pair undos, key, retry, time out and log. A different shape needs an ADR; with none to copy, the project's `askPolicy` (`.claude/templates/snippets/ask-policy.md`) says who picks.
+- Two sagas beside it, or the engine's existing workflows, and copy how they pair undos, key, retry and time out. A different shape needs an ADR; with none to copy, the project's `askPolicy` (`.claude/templates/snippets/ask-policy.md`) says who picks.
 - **The runtime exists:** the engine's worker config, the state machine, or the broker plus a table for saga state. If not, it is a new moving part: a decision card ([`decide-before-change.md`](../../../snippets/decide-before-change.md) § 1), picked before any saga code. One that costs money every month is always asked.
-- `ai/architecture.md`, `ai/decisions/`, `ai/patterns/saga.md`.
+- `ai/architecture.md`, `ai/decisions/`, `ai/patterns/saga.md`: it decides orchestration or choreography.
 
 Then the table, in order. A step missing a cell stops the work:
 
 | Step | Effect | Undo, or why it cannot be undone | Key | Timeout | Errors that may be tried again |
 |---|---|---|---|---|---|
 
-- **Orchestration** (one coordinator) for three steps or more, or any real undo logic. **Choreography** (services react to events) for two or three simple steps.
-- What cannot be undone (a mail, a shipment that left) comes after the last step that can fail.
+What cannot be undone (a mail, a shipment that left) comes after the last step that can fail.
 
 ## 2. Write
 

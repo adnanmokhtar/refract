@@ -1,6 +1,6 @@
 ---
 name: dev-server-start
-description: "Use before anything that opens localhost: starts one app of the project in the background, or finds the one already running, and returns its address once it answers."
+description: "Starts one app of the project in the background, or finds the one already running, and returns its address once it answers. Before anything that opens localhost."
 kind: skill
 pack: frontend
 allowed-tools: [Read, Grep, Glob, Bash]
@@ -8,18 +8,12 @@ allowed-tools: [Read, Grep, Glob, Bash]
 
 # Skill: dev-server-start
 
-One app, one server, one address. Use the project's own script; never invent a command.
+One app, one server, one address, through the project's own script.
 
-## Run
-
-1. **Choose the app.** Look upward for a workspace (`pnpm-workspace.yaml`, `workspaces`, `turbo.json`, `nx.json`, `lerna.json`, `rush.json`). None: this folder. In a workspace the root `dev` often starts every app (`turbo run dev`, `nx run-many`, `pnpm -r dev`,
-   `concurrently`): never run it. List the members with their own `dev` script **and** a framework config. `app_target` given: that one. One app: take it and say so. More than one and no target: stop with `workspace-target-ambiguous` and print
-   `<dir> — <dev script> — <framework> — <port>` for each. A member with `dev` and no framework config is named, not dropped.
-2. **Command.** `scripts.dev` (else `start`) of that app, with the manager the root lock-file names (`pnpm-lock.yaml`, `yarn.lock`, `bun.lock` or `bun.lockb`, `package-lock.json`), through the workspace runner: `pnpm --filter <member> dev`, `npm run dev -w <member>`,
-   `yarn workspace <member> dev`, `bun run --filter <member> dev`, `npx --no turbo run dev --filter=<member>`. No script and no framework config: stop, `dev-server-not-applicable`.
-3. **Port.** `port_override`, then the app's config or its `--port`, then the default (Vite and SvelteKit 5173, Angular 4200, others 3000).
-4. **Already running?** A file the framework itself wrote about its running server wins (Next 16 keeps one; check its place for that version). Else `lsof -nP -iTCP:<port> -sTCP:LISTEN`. A node or bun process there may be a **sibling** app: ask the page for something only this app shows before
-   using it. Then `already-running`. Anything else on the port: try the next, three times at most.
+1. **Choose the app.** In a workspace the root `dev` often starts every app (`turbo run dev`, `nx run-many`, `pnpm -r dev`, `concurrently`): never run it. List the members with their own `dev` script **and** a framework config. `app_target` given: that one. One app: take it and say so. More than one and no target: stop with `workspace-target-ambiguous` and print `<dir> — <dev script> — <framework> — <port>` for each. A member with `dev` and no framework config is named, not dropped.
+2. **Command.** `scripts.dev` (else `start`) of that app, with the manager the root lock-file names, through the workspace runner (`pnpm --filter <member> dev`). No script and no framework config: stop, `dev-server-not-applicable`.
+3. **Port.** `port_override`, then the app's config or its `--port`, then the framework's default.
+4. **Already running?** A file the framework itself wrote about its running server wins (Next 16 keeps one). Else `lsof -nP -iTCP:<port> -sTCP:LISTEN`. A node or bun process there may be a **sibling** app: ask the page for something only this app shows before using it. Then `already-running`. Anything else on the port: try the next, three times at most.
 5. **Start.**
 
 ```bash

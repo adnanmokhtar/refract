@@ -12,9 +12,7 @@ essentials:
 
 # Migration: essentials manifest
 
-Files listed above are the minimal subset copied when `/setup-project --minimal` is used. Standard mode copies the entire pack.
-
-The pack loads when Phase 2 finds a migration: V1 beside V2, `legacy/` beside `new/`, `-v2` or `-next` workspaces, or a README that says so. `--include=migration` adds it by hand.
+What `/setup-project --minimal` copies; standard mode copies the whole pack. It loads when Phase 2 finds a migration: V1 beside V2, `legacy/` beside `new/`, `-v2` or `-next` workspaces, or a README that says so. `--include=migration` adds it by hand.
 
 ## Which command
 
@@ -24,12 +22,11 @@ The pack loads when Phase 2 finds a migration: V1 beside V2, `legacy/` beside `n
 | one feature, small or medium | `/find-and-fix <feature>` |
 | one feature with staged traffic, data moves or approval | `/port-feature <feature> --heavy` |
 | V1's new commits brought over | `/migration-sync` |
-| to know what still differs, before a cutover | `/compare-v1` |
-| the differences it found closed | `/find-and-fix --from-audit=<report>` |
+| to know what still differs, before a cutover | `/compare-v1`, then `/find-and-fix --from-audit=<report>` |
 | to check something already ported | `/migration-recheck` |
 
 **In phases:** `/migration-scan`, `/migration-plan`, then per phase `/migration-fast <N>`, or step by step `/migration-phase <N> --audit-only`, `/draft-phase-adrs <N>`, `/migration-phase <N> --chain`, `/migration-gate <N>`. Last, `/migration-final`.
 
 **For one row:** `/migration-park`, `-unpark`, `-deprecate`, `-promote-tier`. **For a phase:** `/migration-replan`, `-rollback`. **Any time:** `/migration-status`. **Another repo must change first:** `/cross-repo-task`.
 
-The minimal set holds every command because they hand work to each other: `/migration-fast` and `/migration-phase` port small rows with `/find-and-fix`.
+Every command is in the minimal set because they hand work to each other.
