@@ -76,6 +76,7 @@
 .claude/commands/execute-plan.md  b9cdd7bd5ed560a5dc212223bf2b568cab830b46e345f61bfa08fc97e7b49d92
 .claude/commands/execute-plan.md  ca78dfdb60c712dec2bf3905125a70bc232d8a8cbeaeb0e2d3b5751dad38fa31
 .claude/commands/fix-bug.md  067bfd090e023f720d01d51ff8b2d699ca5cc18ee7574f55bcf0c35aab7b8b78
+.claude/commands/fix-bug.md  1c53157c2b27e09a6f6cadd44d9a9cbede97cdca90261b8a9906d825f3fa0482
 .claude/commands/fix-bug.md  277e022c642a599200666d5d7b3cd284c617b4b1ea2c1a53b4f179e56b53632f
 .claude/commands/fix-bug.md  336bfab6824063e834f3166a372f45e02a49e79c8ab6c550c4ba6022a38eec77
 .claude/commands/fix-bug.md  4fa63badaa27eb6a6baaef38648a9455e10fb6be2695bae7b9eb8f55ce465822
@@ -228,6 +229,7 @@
 .claude/hooks/pre-edit-guard.sh  d4487b1d2a4195a80cf736aa735a7b2fcdb38ea15b071325d85d942f598637a4
 .claude/hooks/precompact-handoff.sh  6dda433f5a5216acbc2169597ce5edee55697f51af8a11a23c750f2485dcce49
 .claude/hooks/questions-gate.sh  7845bd9a4ee00cd561aa0c2ec42eb33fb50279c70c77e4dccfb039bbbf0b1909
+.claude/hooks/readers-gate.sh  712141aebd63d11012ea8818873175be62ccd0e5f3ed89ea8790ebee2c1c7e79
 .claude/hooks/recall-inject.sh  03d383ae2d2feed8a27a8eb45408f31a356e7d95c1997b6c6f416149025068ae
 .claude/hooks/recall-inject.sh  f348759f993e09ce508464b37a039475a3d8a6f7d78be4adc7bebd7534b1fe0a
 .claude/hooks/record-edit.sh  326c23b20e133773b2a3b98d0aa3a556286d63e90d29eacf64764a3faddf2909
@@ -302,6 +304,7 @@
 .claude/rules/code-quality.md  c1b7ec0c83250b24da184a71620114ca95843597ed321bfa48638c2542d100f4
 .claude/rules/code-quality.md  e2612f8507c90a54964ab7de9c2aa9a760e3d71fb40fd5073602cd0322bdb1ab
 .claude/rules/code-quality.md  f54dc448c021492655aa73d5310b99b42f720f2dcaf859b10b4b0e7a35bdfb2f
+.claude/rules/engineering-baseline.md  13d714bd816b66c6394910385696a8543fd7d06d5a4fa3836049c45c1740fd08
 .claude/rules/engineering-baseline.md  28909e2a522eaf530ebbe39cd272137c652a5c656ca21544c998fcc052873929
 .claude/rules/engineering-baseline.md  6880e785f40e58679e680dc190da3544c79262672ac570da521a00b6d9a30ddb
 .claude/rules/engineering-baseline.md  68cbe8121fe69cc4dfe3385de241780b7120501681aa1b8c03626cdb2383067c
@@ -357,6 +360,7 @@
 .claude/scripts/baseline-capture.sh  922decd9349cd0f68296db2324bedff3fe0076e8ceed774231d809d7749e0f27
 .claude/scripts/behavior-diff.py  2c004150fa005f0befc7753670da4bd7437deaf9a7a13a91432c3d0915726264
 .claude/scripts/behavior-diff.py  3581a2f75175051cf82c03d2b87dd4d13d732c63fa7302b18db758be702cad56
+.claude/scripts/card-file.py  2f773ee38118cc971fe0a80fb4952d62a843abe3e0a15343ef8b54c51959faf5
 .claude/scripts/card-file.py  6f4f27c0a7a8ed315411a57f6d83ef4693f74786e3e6dd90071930faba486865
 .claude/scripts/card-file.py  773ab2be4a54f800e8d42b58d417743833f01613a49d3e028acc2deffd366631
 .claude/scripts/card-file.py  7d25152bd0e6b38445c08c79168f325c355e3909335c946a71990ab90b77d0fc
@@ -512,6 +516,7 @@
 .claude/settings.json  1553339c27c9a32713ab6f7b14e9a7b550be13b136a371cef620722cf0db41a5
 .claude/settings.json  379278ef1da6557cf24f47dd889ea015f70a32079835ca5e39c9007a77336ca4
 .claude/settings.json  454cc03d41561ecc90fe5c3a8df9812c0ce3a997868925b4d33b07402967b138
+.claude/settings.json  45aba62e84e039062722aa27c53ea00d9da71dcc68f4da3b11e1dabc1da86cd4
 .claude/settings.json  633a641845d73c0633d5728fbfe82ffeec4c8f8fb079849dac9471245bc54f60
 .claude/settings.json  6598f0e1481dbfdd70825fb1a56f6d13784d4a2da2b147d87e35ac67f4cc0e30
 .claude/settings.json  698ffdcfb74e21f3eb07c9744ea7bb8e98981fa76b0519436eaa6b4f0b36c6a3
@@ -671,6 +676,7 @@
 .claude/templates/snippets/card-run-record.md  e51522b2e95bc0f6b9e90412675e85e9e941b44a5aff968faa1507ac49f56de5
 .claude/templates/snippets/card-run-record.md  ff88ff3d3b575d61f58e11365d9524c166738fbe609414ae8d825e4a576a0d99
 .claude/templates/snippets/change-team.md  6f57afa14a623ec1b92542ab403873acb18c25d8213f8df0e706ff963606878f
+.claude/templates/snippets/change-team.md  c99b1f0b36d49cfa9b6e4201a523d8fc28b82603dd609fc9a13dde821347214d
 .claude/templates/snippets/ci-platform-semantics.md  037942f7fbd66bd5bb1bff914877594646e3ebb7dfb68456be429536ba69dff2
 .claude/templates/snippets/ci-platform-semantics.md  458bd4eeb462f3618587b9d077f9552e8afeeaf6ca2727cef0f875b3120dd392
 .claude/templates/snippets/ci-platform-semantics.md  5361ee5665fc4af6e3ae453ab0657ccfcf39fc454a86e2d1d9b62b08d2ad302a
@@ -997,6 +1003,7 @@
 .claude/templates/snippets/standards-gate.md  449e792340546647f8169286ecff67ea23d5c6ee5156838db15c76c8c3f5fabe
 .claude/templates/snippets/standards-gate.md  4b3235547298e86f05df230955c508ecd5f86efb7d680dad2486fee77202389c
 .claude/templates/snippets/standards-gate.md  762d47d0be31c7998872e141bbc743f6ba7c1a3be5b63d394a8e783309fa3123
+.claude/templates/snippets/standards-gate.md  7af644dfc09401f2cb538087e5bedc36392608b05b5439ac134e6a49435b211a
 .claude/templates/snippets/standards-gate.md  b20fa00d978b6c64fc1ccab7f8994582e0086e1b9382bf7e8c79cca299e92a6c
 .claude/templates/snippets/standards-gate.md  bebe6bb53f606e31316726989ccbfe0932d1b42430d51bb8cb5ebf97af253738
 .claude/templates/snippets/standards-gate.md  d7376c69bda562934ae54ed5051df660e7e9375b04de47cba92a56deba699b05
