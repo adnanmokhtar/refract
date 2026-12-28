@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.0.1 — 2026-12-28
+
+- Changed: `commands/fix-bug` § 7: the readers are those `card-file.py team` names; a small fix has one, or none; one `code-reviewer` on the fixes only on a medium or large one.
+
 ## 3.0.0 — 2026-12-28
 
 - Removed: `skills/parallelize-independent-ops`. `ai-patterns/parallel-io` held the same shape and traps; it now has § *Converting a loop*: the four searches,

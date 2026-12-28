@@ -49,6 +49,7 @@ A plugin is a file in `.opencode/plugins/`. Read [`_hooks.md`](../_hooks.md) for
 | `tool.execute.after`, `file.edited` | `post-edit-check`, `format-on-save`, `auto-test` |
 | `session.created` | `session-start` |
 | `session.idle` | `notify`, `update-session-log`, and `verify-gate` as a report: it cannot stop the finish, so `.husky/pre-commit` and CI run it |
+| by hand | `readers-gate`: `python3 .claude/scripts/card-file.py team --base=<base>` before the report names who reads the change |
 | `experimental.session.compacting` | `precompact-handoff` |
 | by hand | `inject-path-rules`: name the rule in `AGENTS.md` |
 | not copied | `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard`, `persist-verdict`, `persist-review`: the event names no agent, and there is no agent-stop event |

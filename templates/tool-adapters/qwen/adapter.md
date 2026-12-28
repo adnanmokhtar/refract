@@ -54,6 +54,7 @@ In `.qwen/settings.json`, key `hooks`. The event names are Claude Code's. Read [
 | `SubagentStop` | `persist-verdict`, `persist-review` |
 | `PreCompact` | `precompact-handoff` |
 | `Stop` | `verify-gate` |
+| by hand | `readers-gate`: `python3 .claude/scripts/card-file.py team --base=<base>` before the report names who reads the change |
 | `Notification` | `notify` |
 | `SessionEnd` | `update-session-log` |
 | not copied | `record-edit`, `card-record-gate`, `questions-gate` |

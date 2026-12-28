@@ -47,6 +47,7 @@ An executable file in `.clinerules/hooks/`, named after its event with no extens
 | `TaskStart`, `TaskResume` | `session-start` |
 | `TaskCancel` | `update-session-log` |
 | by hand | `verify-gate`: no event stops the finish, so `00-project.md` says "before you say done, run `python3 .claude/scripts/gate-check.py --local` and fix every FAIL"; `.husky/pre-commit` and CI run it. `precompact-handoff`: no compaction event |
+| by hand | `readers-gate`: `python3 .claude/scripts/card-file.py team --base=<base>` before the report names who reads the change |
 | not copied | `notify`, `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard`, `persist-verdict`, `persist-review` |
 
 One file per event, so `PreToolUse` calls each script in turn and stops at the first block.

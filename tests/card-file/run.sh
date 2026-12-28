@@ -107,7 +107,9 @@ card small none; edit "\`src/total.test.ts\`" "seen: the sheet shows 3"; want 0 
 card small none; edit "src/total.test.ts" "src/gone.test.ts"; want 1 "a proof that is not there" "not in the tree"
 card small none; edit " — \`src/total.test.ts\`" ""; want 1 "a line with no proof" "names no test"
 card small none; edit "→ no (the product owner 2026-12-23)" ""; want 1 "an unanswered question" "has no answer"
-card small none; edit "- code-reviewer: 2 found, 2 fixed" ""; want 1 "nobody read it" "code-reviewer"
+card medium none; edit "- code-reviewer: 2 found, 2 fixed" ""; want 1 "nobody read it" "code-reviewer"
+card small none; edit "- code-reviewer: 2 found, 2 fixed" ""
+if python3 "$S" check "$F" | grep -q "code-reviewer"; then bad "a small card with nothing sensitive waits for no general reader"; else ok; fi
 card large none; edit "- plan-critic: 1 found, 1 fixed" ""; want 1 "a large plan is read first" "plan-critic"
 card small none; edit "Size: small — one known place" "Size: small"; want 1 "the size says why" '"Size:"'
 card small "money — the total of an order"; want 1 "a money figure has its reader" "domain-model-auditor"
@@ -230,7 +232,10 @@ edit "- ux-reviewer: not sent, the 10 minutes ran out" "- ux-reviewer: not neede
 if (cd "$R" && python3 "$S" check "$F" --base=main) | grep -q "ux-reviewer"; then bad "a reader left out with its reason"; else ok; fi
 team_of() { (cd "$R" && python3 "$S" team --base=main "$@"); }
 if team_of --size=small | grep -q "ui-reviewer\|performance"; then bad "a small change has a small team"; else ok; fi
-if team_of --size=small --sensitive=money | grep -q "domain-model-auditor: 1 files: src/api/orders.queries.ts"; then ok; else bad "money has its reader at any size"; fi
+if team_of --size=small --sensitive=money | grep "^- domain-model-auditor:" | grep -q "src/api/orders.queries.ts"; then ok; else bad "money has its reader at any size"; fi
+if team_of --size=small --sensitive=money | grep -q "^- code-reviewer"; then bad "a small sensitive change has one reader of its code"; else ok; fi
+if team_of --size=small --sensitive=money | grep -q "It is the only reader"; then ok; else bad "the one reader is told it is alone"; fi
+if team_of --size=small | grep -q "Nobody else reads this code"; then ok; else bad "a small change is read again by who built it"; fi
 if team_of --size=line | grep -q "nobody reads it"; then ok; else bad "a line has no team"; fi
 if team_of --size=large | grep "code-reviewer:" | grep -q "Cart.tsx"; then bad "on a large change a file has one reader"; else ok; fi
 echo '{"team": {"performance-reviewer": "/ui/"}}' > "$R/.claude/testing.json"
@@ -262,13 +267,35 @@ git -C "$R" commit -qam "the card"
 reads() { git -C "$R" switch -qc "fix/plain-$1" main; mkdir -p "$R/$(dirname "$2")"; seq "$3" > "$R/$2"; git -C "$R" add "$2"; git -C "$R" commit -qm plain
   if team_of | grep -q "$4"; then ok; else bad "$5"; fi; git -C "$R" switch -q fix/team; }
 reads line src/label.ts 3 "Read as line, nothing sensitive" "three lines of one file are a line"
-reads small src/order.ts 40 "^- code-reviewer: .*src/order.ts" "a small change in plain words has its reader"
-reads money src/wallet/balance.ts 3 "^- domain-model-auditor" "a wallet's file is money at any size"
+reads small src/order.ts 40 "Nobody else reads this code" "a small change in plain words is read again by who built it"
+reads money src/wallet/balance.ts 40 "^- domain-model-auditor" "a wallet's file is money"
 reads tool .claude/skills/pricing-scan/scripts/scan.ts 40 "Read as small, nothing sensitive" "a tool's own folder is nobody's money"
 reads schema db/migrations/2.ts 40 "^- schema-reviewer" "a migration is a change of the schema"
 git -C "$R" switch -qc fix/plain-wide main; for i in 1 2 3 4 5 6 7 8 9 10 11; do echo x > "$R/src/part$i.ts"; done
 if team_of | grep -q "Read as medium"; then ok; else bad "what is not committed counts in the size"; fi
 rm "$R"/src/part*.ts; git -C "$R" switch -q fix/team
+
+# What the change says counts beside where it is: a contact newly shown, a figure newly read; one only moved does not.
+says() { git -C "$R" switch -qC "fix/said" main; echo "$2" > "$R/src/list.ts"; git -C "$R" add src; git -C "$R" commit -qm before; git -C "$R" branch -f was
+  echo "$3" > "$R/src/list.ts"; if (cd "$R" && python3 "$S" team --base=was) | grep -q "$4"; then ok; else bad "$1"; fi; git -C "$R" switch -qf fix/team; }
+says "a phone newly shown is a matter of access" "const row = { name: r.name };" "const row = { name: r.name, phone: r.customerPhone };" "^- security-auditor"
+says "a figure newly read is money" "const row = [r.name];" "const row = [r.name, chargedShippingCents];" "^- domain-model-auditor"
+says "a figure that was there is not" "const row = [r.totalCents];" "const row = [r.totalCents, r.name];" "nothing sensitive"
+says "a comment is no figure" "const row = 1;" "// the totalCents is elsewhere" "nothing sensitive"
+
+# ---- unread: a session that wrote a sensitive change and sent nobody hears it once
+git -C "$R" switch -qC fix/unread main; echo 'export const q = r.customerPhone;' > "$R/src/contact.ts"; touch "$R/.claude/agents/security-auditor.md"; T="$R/../said.jsonl"
+said() { printf '{"message":{"content":[{"type":"tool_use","name":"%s","input":%s}]}}\n' "$1" "$2" >> "$T"; }
+left() { (cd "$R" && python3 "$S" unread --base=main --transcript="$T"); }
+: > "$T"; said Read '{"file_path":"src/contact.ts"}'
+if [ -z "$(left)" ]; then ok; else bad "another session's work asks nothing of this one"; fi
+said Edit '{"file_path":"src/contact.ts"}'
+if [[ "$(left)" == *"- security-auditor: src/contact.ts"* ]]; then ok; else bad "the specialist nobody sent is named"; fi
+said Agent '{"subagent_type":"security-auditor"}'
+if [ -z "$(left)" ]; then ok; else bad "a specialist sent is not asked for again"; fi
+: > "$T"; said Bash '{"command":"python3 - <<E\nopen(\"src/contact.ts\",\"w\").write(x)\nE"}'
+if [[ "$(left)" == *security-auditor* ]]; then ok; else bad "a file written by a command counts"; fi
+git -C "$R" clean -qf src; git -C "$R" switch -qf fix/team
 
 echo "card-file: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

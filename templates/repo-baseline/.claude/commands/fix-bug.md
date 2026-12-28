@@ -84,11 +84,11 @@ question. Search again after the fix: fixed sites are gone, new hits join the co
 3. Once those checks have started, not after them:
    `card-file.py team --size=<size> --sensitive=<kinds> --base=<base>` (`.claude/scripts/`) names the readers and the files of each; send them all
    in one message, once, with the report as it came, the places, and the runs of the test, red then green; `app-tester` walks the reported steps.
-   They run no suite. `code-reviewer` answers: does the test state what the report expects, and was it red for that
+   They run no suite. The one who holds the whole fix answers (none named: you do, on your own diff): does the test state what the report expects, and was it red for that
    reason; is the change at the cause, or does it hide the symptom; is a place missed; can another layer (a retry, a
    cache) still trigger it; can it lose data, do a thing twice, or show one tenant another's; does it trust anything a
    user sends; does it slow down as data grows; was anything changed that nobody asked for?
-4. Fix what the checks and the readers found in one round, then together, once: the checks, one `code-reviewer` on the fixes, the tester's script again. A reader
+4. Fix what the checks and the readers found in one round, then together, once: the checks, the tester's script again, and on a medium or large fix one `code-reviewer` on the fixes. A reader
    not installed is `UNREVIEWED(<axis>) — <agent> not installed`, and the run `INCOMPLETE`: never grade your own fix.
 
 ## 7. Close

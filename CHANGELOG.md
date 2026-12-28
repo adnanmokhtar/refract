@@ -6,6 +6,15 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A small change has one reader, and its specialist is never forgotten (2026-12-28)
+
+Six finished tasks were done again from plain words, with the pages and without. The pages found more; the general reader took 40% of their time and cost, and on eleven small changes found one fault
+the checks would not have, a figure of money. On the one change of access, no security reader was sent, both times: the report said so and ended.
+
+- `card-file.py team`: a small change goes to the specialist of what is sensitive in it, alone and with the whole of it; nothing sensitive, whoever built it reads it again. Medium and large are as they were.
+- It reads what the change says, not only where it is: a customer's phone newly shown is access, a figure newly read is money, one that was already there is not.
+- New stop hook `readers-gate` (`card-file.py unread`): a change of money, access or schema that this session wrote and no specialist read is asked for once. `.claude/.no-readers-gate` turns it off.
+
 ### Reach is what belongs to the thing being worked on (2026-12-28)
 
 "Every place the record appears" was read as "everyone who sees the record". `study-before-build.md` § 3 now takes a place only when the change is that person's business there, and `code-reviewer`

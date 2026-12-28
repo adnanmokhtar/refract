@@ -1877,6 +1877,31 @@ run_session_log() {
 }
 run_session_log
 
+# ---- readers-gate.sh: a change of access nobody's specialist read is asked for once, at the stop.
+run_readers_gate() {
+  command -v python3 >/dev/null 2>&1 || { echo "SKIP  readers-gate (needs python3)"; return 0; }
+  local B="$REPO_ROOT/templates/repo-baseline/.claude" w t rc
+  w=$(mktemp -d); w=$(cd "$w" && pwd -P); t="$w-said.jsonl"
+  rg_ok() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  readers-gate/$3 — expected $2, got $1"; fi; }
+  rg_stop() { ( cd "$w" && printf '{"session_id":"%s","transcript_path":"%s","stop_hook_active":%s}' "$1" "$t" "${2:-false}" \
+      | TMPDIR="$w-marks" bash .claude/hooks/readers-gate.sh >/dev/null 2>"$w-err" ); rc=$?; }
+  mkdir -p "$w/.claude/hooks" "$w/.claude/scripts" "$w/.claude/agents" "$w/src" "$w-marks"
+  cp "$B/hooks/readers-gate.sh" "$B/hooks/_edit-root.sh" "$w/.claude/hooks/"; cp "$B/scripts/card-file.py" "$B/scripts/task-file.py" "$w/.claude/scripts/"
+  : > "$w/.claude/agents/security-auditor.md"; echo 'export const row = 1;' > "$w/src/list.ts"
+  ( cd "$w" && git init -q -b main && git add -A && git -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -qm base )
+  printf '{"message":{"content":[{"type":"tool_use","name":"Edit","input":{"file_path":"src/list.ts"}}]}}\n' > "$t"
+  rg_stop s1; rg_ok "$rc" 0 "nothing-changed-asks-nothing"
+  echo 'export const row = r.customerPhone;' > "$w/src/list.ts"
+  rg_stop s1; rg_ok "$rc" 2 "an-unread-change-of-access-stops"
+  rg_ok "$(grep -c '^- security-auditor: src/list.ts' "$w-err")" 1 "it-names-the-reader-and-its-files"
+  rg_stop s1; rg_ok "$rc" 0 "it-asks-once"
+  rg_stop s2 true; rg_ok "$rc" 0 "the-stop-after-a-block-goes-through"
+  : > "$w/.claude/.no-readers-gate"; rg_stop s3; rg_ok "$rc" 0 "a-project-may-turn-it-off"; rm "$w/.claude/.no-readers-gate"
+  printf '{"message":{"content":[{"type":"tool_use","name":"Agent","input":{"subagent_type":"security-auditor"}}]}}\n' >> "$t"
+  rg_stop s4; rg_ok "$rc" 0 "a-reader-sent-is-not-asked-for"
+}
+run_readers_gate
+
 # ---- edit hooks in a git WORKTREE: the same answer as in the main checkout -------------------
 # Claude Code runs every hook in the checkout the session was opened in, and card work edits a
 # worktree somewhere else. inject-path-rules, module-boundaries and inject-blast-radius made the

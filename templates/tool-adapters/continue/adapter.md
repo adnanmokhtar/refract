@@ -83,6 +83,7 @@ Continue has none. Read [`_hooks.md`](../_hooks.md) for what each one does.
 | Where it goes | Hooks |
 |---|---|
 | `.husky/pre-commit` | `pre-edit-guard`, `secret-scan` (gitleaks), `module-boundaries`, `post-edit-check`, `format-on-save`, `test-lock`, `verify-gate` |
+| by hand | `readers-gate`: `python3 .claude/scripts/card-file.py team --base=<base>` before the report names who reads the change |
 | an always-on rule in `00-discipline.md` | `guard-destructive` and `guard-irreversible` (the person runs these), `test-lane` (run a suite through `.claude/hooks/test-lane.sh run '<cmd>'`), `session-start` (read `ai/status.md` first), `inject-blast-radius` (rule 6 of the block), `precompact-handoff` |
 | not needed | `inject-path-rules`: `globs` does it |
 | by hand | `auto-test`, `update-session-log` |

@@ -139,13 +139,13 @@ A test that contradicts the ask, the spec or another test: stop that piece, buil
 
 **Money fills `## Tried` first** (`- <later case> → <its test>`); `card-file.py tried <file>` passes.
 
-Once the code is committed, beside its checks: `python3 .claude/scripts/card-file.py team <file> --base=<base>` names the readers and the
-files of each. Send them in one message, once ([`change-team.md`](../../../snippets/change-team.md)). `code-reviewer` answers: is
-each `Done when` line built, everywhere, for every role; does its test fail without it; what place, case or cost is missing;
-what is unasked? `app-tester` walks the product meanwhile.
+Code committed, beside its checks: `python3 .claude/scripts/card-file.py team <file> --base=<base>` names the readers and the
+files of each. Send them at once ([`change-team.md`](../../../snippets/change-team.md)). Who holds it all (none named: you) answers: is
+each `Done when` line built, everywhere, for every role; does its test fail without it; what place, case or cost is missed;
+what is unasked? `app-tester` walks the product.
 
-Fix all in one round. Then together: the checks, one `code-reviewer` on the fixes, the tester's script again. A line each in
-`Review`; a reader not installed is `UNREVIEWED(<axis>)`, naming `/setup-project --include=<pack>`, and the feature `INCOMPLETE`.
+Fix all in one round. Then the checks, the tester's script and, medium or large, one `code-reviewer`, together. A line each in
+`Review`; a reader not installed is `UNREVIEWED(<axis>)` (`/setup-project --include=<pack>`), the feature `INCOMPLETE`.
 
 ## 6. Close
 
