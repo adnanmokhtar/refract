@@ -6,6 +6,15 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### The reader is named before the report, in every tool (2026-12-28)
+
+Tried in OpenCode with a free model, from plain words, on a toy shop: the rule said "once committed", the model never commits unasked, and no reader was named (0 of 2). Said as the step before the
+last message, committed or not, it ran every time (6 of 6), and the money reader was sent on the last 3 of 3, after the change below.
+
+- The rules block of `AGENTS.md` names `card-file.py team` in rule 8, beside running the check.
+- A few lines of a money file still have no reader by themselves; the script now asks whether a figure can come out different, and how to say so.
+- Python's cache beside the scripts is ignored: it counted as a file of the change.
+
 ### A small change has one reader, and its specialist is never forgotten (2026-12-28)
 
 Six finished tasks were done again from plain words, with the pages and without. The pages found more; the general reader took 40% of their time and cost, and on eleven small changes found one fault

@@ -547,10 +547,13 @@ def main(argv):
             size, touched, _ = head_problems(head, title)
         elif not given.get("size"):
             top = task_file.top_of(os.getcwd())
-            size, touched = guess(top, base or "origin/main", changed_names(top, base or "origin/main", uncommitted=True))
+            names = changed_names(top, base or "origin/main", uncommitted=True)
+            size, touched = guess(top, base or "origin/main", names)
             touched = sorted({*touched, *(k for k in re.split(r"\W+", given.get("sensitive", "").lower()) if k not in ("", "none"))})
             print(f"Read as {size}, {', '.join(touched) or 'nothing sensitive'}, from its files. Money, access or data moved in a file "
                   "whose name does not say so: add --sensitive=<money|permission|schema>.")
+            if size == "line" and "money" not in touched and any(re.search(KIND_FILES["money"], n, re.I) for n in code_of(names)):
+                print("These lines are in a money file: if a figure can come out different, run this again with --sensitive=money.")
         else:
             size, touched = given["size"].lower(), [k for k in re.split(r"\W+", given.get("sensitive", "").lower()) if k not in ("", "none")]
         unknown = [size] * (size not in ("line", "small", "medium", "large")) + [k for k in touched if k not in READER]

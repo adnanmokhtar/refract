@@ -267,6 +267,7 @@ git -C "$R" commit -qam "the card"
 reads() { git -C "$R" switch -qc "fix/plain-$1" main; mkdir -p "$R/$(dirname "$2")"; seq "$3" > "$R/$2"; git -C "$R" add "$2"; git -C "$R" commit -qm plain
   if team_of | grep -q "$4"; then ok; else bad "$5"; fi; git -C "$R" switch -q fix/team; }
 reads line src/label.ts 3 "Read as line, nothing sensitive" "three lines of one file are a line"
+reads figure src/wallet/fee.ts 3 "if a figure can come out different" "a line in a money file asks whether its figure moves"
 reads small src/order.ts 40 "Nobody else reads this code" "a small change in plain words is read again by who built it"
 reads money src/wallet/balance.ts 40 "^- domain-model-auditor" "a wallet's file is money"
 reads tool .claude/skills/pricing-scan/scripts/scan.ts 40 "Read as small, nothing sensitive" "a tool's own folder is nobody's money"
