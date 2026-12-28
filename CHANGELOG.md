@@ -6,6 +6,29 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Thought through as a specialist would, and no question that is already answered (2026-12-28)
+
+The person had to point: "what passed must not run again, at every test level", "the marks of the older years too", "did you look for the
+answers first?". An ask was done to its letter.
+
+- A card says `Goal:` and `Better:` before its code, and `card-file.py ready` refuses it without (cards started from 2026-12-29); `plan-critic`
+  opens with the same question, as each specialist the change touches. The always-loaded rule says it for work with no card, with its limit:
+  what the goal does not need is named, never built.
+- Rows added or copied are compared with the older rows of the same thing. One project copied a year from a year that lacked 59 marks the years
+  before it had, and 195,772 records were mended after.
+- The second reader was told that a rule answers "a case it names", so a general rule came back as open. It now answers every case its words
+  cover, and a sentence written for a sibling case is a fourth verdict, `leans`: built that way and told in one line, not asked.
+  `questions-check.py` refuses "it is not mentioned" as a reason.
+- `questions-gate.sh`, new: a file that asks questions is not sent, nor posted on a card, without its record. The rule had been written for five
+  days and was skipped on the day's reply: its eight questions became three when the person asked.
+- **No tail.** What a change touches was answered before the code, from the names the author thought of, and nobody looked again after it. A
+  project's `reached` command in `.claude/testing.json` now reads what the branch really changed, and `card-file.py check` refuses a card that
+  does not name a part of the product the code reaches, or says "changed too" with no line or test to show. Tried on six finished cards: it
+  found by itself the outside API that one of them had left behind.
+- A tester's remark is a report, not an order: seen on the record first, and answered with the right steps, no code, when it breaks no line of
+  `Done when`. One card came back because the page of saved sheets was read as the sheet.
+- `/review-workflow` 1.2.0 answers for a fourth goal: how often the person had to point.
+
 ### The test lane reads a file named by a variable (2026-12-28)
 
 `F=a.spec.ts; npx jest $F` was refused as a full-suite run, and the command was typed again. One project's refused commands of a week, put

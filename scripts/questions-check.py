@@ -2,6 +2,8 @@
 """questions-check.py — a question reaches the person only after a second reader failed to answer it.
 
 Usage:  questions-check.py <record-folder | questions.md> [--required] [--json]
+        questions-check.py --sending <file>…      a file about to be sent: does each question in it have its record?
+        questions-check.py --hook                 the same, from the payload of .claude/hooks/questions-gate.sh
 Exit:   0  every question carries its search and a second reader's verdict, or the folder has no
            questions.md and --required was not given (a brief with no question)
         1  a question lacks a line, its second reader is missing or is the writer, `answered` has no
@@ -21,7 +23,7 @@ Exit:   0  every question carries its search and a second reader's verdict, or t
     - searched: <sources> · <words>
     - nearest: "<quote>" — <file § or comment date>
     - not enough because: <one line>
-    - second reader: answered | smaller | open — <quote and place, or why> (<who>)
+    - second reader: answered | leans | smaller | open — <quote and place, or why> (<who>)
 
 A `smaller` verdict names what is left: `smaller — ask: <the uncovered part> · "<quote>" — <place>
 (<who>)`. A value may continue on indented lines. Quotes are "…", “…” or «…».
@@ -32,6 +34,15 @@ recommended is refused. So is "as today" («زي النهارده») in any part
 nothing changes and not what happens. Options are lettered `a)` / `أ)` or numbered `1)`; the mark is
 `recommended`, `المقترح` or `اقتراحنا`. A question the second reader answered is not sent, so it
 needs none of the three.
+
+`leans`: a sentence written for a sibling case whose reason holds here, and none against it. It is built that way and told in
+one line with the quote, never asked. What cannot be undone, or moves money on a live record, is asked all the same.
+
+"The file does not mention it" is no reason to ask: most questions sent back as already answered had a general rule that
+covered the case and did not name it. `not enough because` says which two results the rule leaves.
+
+`--sending`: a file asks when a heading such as "Questions", "Needed from you", «أسئلة» or «مطلوب منكم» has numbered lines under
+it. Its record is `<its name>.questions.md` beside it, else `questions.md` there, passing, with as many questions to send.
 
 On a pass it prints the questions that may be sent, then "Answered from the files" with one line
 for each that was dropped. `/task` runs it before it posts a question; a project's own gate may read
@@ -49,7 +60,7 @@ FIELD = re.compile(r"^\s*[-*+]\s+(?:\*\*)?(today|example|options|searched|neares
 QUOTED = re.compile(r"\"([^\"]{3,})\"|“([^”]{3,})”|«([^»]{3,})»")
 PLACE = re.compile(r"^\s*(?:—|–|--|-)\s*(\S.*)$", re.S)
 WHO = re.compile(r"\(([^()]+)\)\s*$")
-VERDICT = re.compile(r"^(answered|smaller|open)\b\s*(?:(?:—|–|--|-|:)\s*)?(.*)$", re.I | re.S)
+VERDICT = re.compile(r"^(answered|leans|smaller|open)\b\s*(?:(?:—|–|--|-|:)\s*)?(.*)$", re.I | re.S)
 ASK = re.compile(r"\bask\s*:\s*(.+?)(?=\s+·\s|$)", re.I | re.S)
 PLACEHOLDER = re.compile(r"<[^<>\n]+>")
 FIELDS = ("searched", "nearest", "not enough because", "second reader")
@@ -58,6 +69,12 @@ OPTION = re.compile(r"(?:^|\s)\(?(?:[a-hA-H]|[أإابجدهـ]{1,2}|\d)\s?[).]\
 RECOMMENDED = re.compile(r"\brecommended\b|المقترح|اقتراحنا", re.I)
 AS_TODAY = re.compile(r"\b(?:as|like|same as|as it is|as they are)\s+(?:today|now)\b|"
                       r"(?:زي|زى|مثل|كما هو)\s+(?:ما هو\s+)?(?:النهارده|النهاردة|انهارده|انهاردة|دلوقتي|دلوقتى|اليوم|الآن)", re.I)
+
+
+UNNAMED = re.compile(r"\b(?:not|never|n't|no\w*)\s+(?:\w+\s+){0,2}(?:mention|named?\b)|(?:ما|لم|مش|غير|لا)\s*(?:هو\s+)?(?:ي?ذكر|مذكور|اتذكر|ي?تذكر)", re.I)
+TWO_RESULTS = re.compile(r"\b(?:or|either|both)\b|\s(?:أو|او|ولا|أم)\s", re.I)
+ASKS = re.compile(r"questions?\b|needed from you|your (?:answer|decision)|[أا]سئل|سؤال|مطلوب منك", re.I)
+ANSWERS = re.compile(r"\banswer(?:s|ed)\b|\breply\b|[إا]جاب|جاوب|ردود", re.I)
 
 
 def quote_and_place(text):
@@ -151,9 +168,12 @@ def judge(q, writer):
     nearest = quote_and_place(f["nearest"])
     if not nearest:
         wrong.append("`nearest:` has no quote with its place (`\"<quote>\" — <file § or comment date>`)")
+    if UNNAMED.search(f["not enough because"]) and not TWO_RESULTS.search(f["not enough because"]):
+        wrong.append("`not enough because:` says only that the case is not mentioned: put the case through the general rule, "
+                     "and write the two results it leaves (`<one> or <the other>`), or drop the question")
     m = VERDICT.match(f["second reader"].strip("`* "))
     if not m:
-        return wrong + ["`second reader:` gives no verdict (answered | smaller | open)"]
+        return wrong + ["`second reader:` gives no verdict (answered | leans | smaller | open)"]
     verdict, rest = m.group(1).lower(), m.group(2).strip()
     who = WHO.search(rest)
     if not who:
@@ -164,8 +184,8 @@ def judge(q, writer):
     source = quote_and_place(rest)
     q["verdict"], q["ask"] = verdict, q["question"]
     q["nearest"] = " — ".join(nearest) if nearest else None
-    if verdict == "answered" and not source:
-        wrong.append("`answered` with no quote and place")
+    if verdict in ("answered", "leans") and not source:
+        wrong.append("`%s` with no quote and place" % verdict)
     elif verdict == "open" and not re.search(r"\w", reason):
         wrong.append("`open` with no reason")
     elif verdict == "smaller":
@@ -177,12 +197,89 @@ def judge(q, writer):
         if not source:
             wrong.append("`smaller` with no quote and place for the part that is answered")
     q["source"] = "\"%s\" — %s" % source if source else None
-    if verdict != "answered":
+    q["leans to"] = re.split(r"\s·\s|[\"“«]", reason)[0].strip(" .·—-")
+    if verdict == "leans" and not re.search(r"\w", q["leans to"]):
+        wrong.append("`leans` does not say what is done (`leans — <the one result> · …`)")
+    if verdict in ("smaller", "open"):
         wrong += unexplained(q)
     return wrong
 
 
+def asked_in(path):
+    """How many questions a text file puts to its reader: the numbered lines under a heading that asks."""
+    if not re.search(r"\.(md|txt|html?)$", path, re.I) or not os.path.isfile(path):
+        return 0
+    with open(path, encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    if re.search(r"\.html?$", path, re.I):
+        text = re.sub(r"<h([1-6])[^>]*>", lambda m: "\n" + "#" * int(m.group(1)) + " ", text)
+        text = re.sub(r"<[^>]+>", "", re.sub(r"<li[^>]*>\s*", "\n1. ", text))
+    count, level = 0, 0
+    for line in text.split("\n"):
+        heading = re.match(r"(#{1,6})\s+(.*)", line)
+        if heading:
+            depth = len(heading.group(1))
+            if ASKS.search(heading.group(2)) and not ANSWERS.search(heading.group(2)):
+                level = level or depth
+                count += bool(re.match(r"\W*(?:Q|س|سؤال\s*)\d+", heading.group(2)))
+            elif level and depth <= level:
+                level = 0
+        elif level and re.match(r"(?:\*\*)?(?:Q|س)?[\d٠-٩]+\s*[.)·-]", line):
+            count += 1
+    return count
+
+
+def unread(path):
+    """Why this file may not be sent yet, or None."""
+    asked = asked_in(path)
+    if not asked:
+        return None
+    folder, name = os.path.split(os.path.abspath(path))
+    own = os.path.join(folder, os.path.splitext(name)[0] + ".questions.md")
+    record = own if os.path.isfile(own) else os.path.join(folder, "questions.md")
+    if not os.path.isfile(record):
+        return "%s asks %d question(s) and nobody else has read them: %s does not exist" % (name, asked, own)
+    writer, questions, _ = read(record)
+    if any(judge(q, writer) for q in questions) or not writer:
+        return "%s: its record does not pass, run questions-check.py %s" % (name, record)
+    send = sum(q.get("verdict") in ("smaller", "open") for q in questions)
+    if send < asked:
+        return "%s asks %d question(s) and %s lets %d out" % (name, asked, record, send)
+    return None
+
+
+def sending(paths):
+    wrong = [w for w in map(unread, paths) if w]
+    for w in wrong:
+        print("questions-gate: " + w, file=sys.stderr)
+    if wrong:
+        print("Before a question leaves: put each through every file the person sent, earlier answers and the project's rules. A "
+              "general rule that covers the case answers it, named or not. Then a reader who did not write them, with the prompt of "
+              ".claude/templates/snippets/question-second-reader.md; the record's form: study-before-build.md § 6. Send what is left.",
+              file=sys.stderr)
+    return 2 if wrong else 0
+
+
+def hook():
+    """PreToolUse: the files a call hands to the person, or posts on a card."""
+    try:
+        call = json.load(sys.stdin)
+        given, cwd = call.get("tool_input") or {}, call.get("cwd") or "."
+        files = given.get("files") or [given.get("file_path") or given.get("path") or ""]
+        command = given.get("command")
+    except (ValueError, AttributeError):
+        return 0
+    if command is not None:
+        posts = re.search(r"/actions/comments|/comments\b|gh\s+(?:issue|pr)\s+comment", command)
+        files = re.findall(r"(?:@|--body-file[= ]|-F )[\"']?([^\s\"']+\.(?:md|txt|html?))", command) if posts else []
+    return sending([os.path.join(cwd, os.path.expanduser(f)) for f in files if isinstance(f, str) and f])
+
+
 def main(argv):
+    if "--hook" in argv:
+        return hook()
+    if "--sending" in argv:
+        return sending([a for a in argv if not a.startswith("--")])
     args = [a for a in argv if not a.startswith("--")]
     if len(args) != 1:
         print(__doc__.split("\n\n")[1], file=sys.stderr)
@@ -215,10 +312,12 @@ def main(argv):
         problems += ["%s (%s:%d): %s" % (q["id"], path, q["line"], w) for w in why]
     send = [q for q in questions if q.get("verdict") in ("smaller", "open")]
     dropped = [q for q in questions if q.get("verdict") == "answered"]
+    leans = [q for q in questions if q.get("verdict") == "leans"]
     if "--json" in argv:
         print(json.dumps({"file": path, "writer": writer, "problems": problems,
                           "send": [{**{k: q.get(k) for k in ("id", "ask", "verdict", "nearest")},
                                     **{k: q["fields"].get(k) for k in EXPLAINS}} for q in send],
+                          "leans": [{k: q.get(k) for k in ("id", "question", "source")} for q in leans],
                           "answered": [{k: q.get(k) for k in ("id", "question", "source")} for q in dropped]},
                          ensure_ascii=False, indent=2))
         return 1 if problems else 0
@@ -239,7 +338,11 @@ def main(argv):
         print("Answered from the files:")
         for q in dropped:
             print("  %s — %s → %s" % (q["id"], q["question"], q["source"]))
-    print("questions: PASS — %d written, %d dropped, %d to send" % (len(questions), len(dropped), len(send)))
+    if leans:
+        print("Done from their words, told and not asked:")
+        for q in leans:
+            print("  %s — %s → %s: %s" % (q["id"], q["question"], q["leans to"], q["source"]))
+    print("questions: PASS — %d written, %d dropped, %d to send" % (len(questions), len(dropped) + len(leans), len(send)))
     return 0
 
 

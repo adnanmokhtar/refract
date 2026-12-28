@@ -10,6 +10,9 @@ severity: must
 ## 1. Think before coding
 
 - Two readings, or a contradiction reading cannot settle: ask before code, in one round (`.claude/templates/snippets/ask-policy.md`). Decide alone only what nobody notices.
+- **Think as the specialist, not the typist.** An ask is its goal, not its letter: what is it for, what would an expert change or refuse, where else is it true? Technical: do it and say so. Business: bring your opinion. What the goal does not need is named, never built.
+- Rows added or copied are compared, field by field, with the older rows of the same thing.
+- A question is what the files, earlier answers and rules leave open: a general rule covers a case it does not name.
 - A simpler way or a real tradeoff: say it first, with your pick.
 - After asking "shall I start?", wait for a clear yes, not praise. Told to stop, start nothing.
 - Every claim cites a file, output or test, or says `GUESS:`. Before telling a defect: `refute-before-report.md` § 0. Before an improvement: `decide-before-change.md` § 1 (same folder).

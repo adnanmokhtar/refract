@@ -56,7 +56,7 @@ In `.qwen/settings.json`, key `hooks`. The event names are Claude Code's. Read [
 | `Stop` | `verify-gate` |
 | `Notification` | `notify` |
 | `SessionEnd` | `update-session-log` |
-| not copied | `record-edit`, `card-record-gate` |
+| not copied | `record-edit`, `card-record-gate`, `questions-gate` |
 
 - To block: exit 2 **and** a decision: `hookSpecificOutput.permissionDecision: "deny"` (or `"ask"`) before a tool, `decision: "block"` with `reason` at `Stop`.
 - To add text: `hookSpecificOutput.additionalContext`.

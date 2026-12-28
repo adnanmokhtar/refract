@@ -118,7 +118,7 @@ person** before an infrastructure apply, a cluster or cloud change, a production
 on a database that is not local, or a release tag.
 
 The others are workflow hooks. Some of them refuse too: `module-boundaries`, `test-lane`,
-`card-record-gate`, `verify-gate` (at the stop) and, inside a delivery run, `test-lock`,
+`card-record-gate`, `questions-gate`, `verify-gate` (at the stop) and, inside a delivery run, `test-lock`,
 `artifact-ownership`, `judge-bash-guard`, `persist-review` and `persist-verdict`. The rest only add
 context, format, log or notify. Each script's header says what it does.
 

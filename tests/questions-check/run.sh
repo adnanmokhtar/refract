@@ -18,6 +18,8 @@
 #      answered one needs none of these. English and Arabic options are read; what explains it prints.
 #   8. A missing path → exit 2. The project copy and the global copy are byte-identical.
 #   9. Control: a failing file must not pass.
+#  10. "It is not mentioned" is no reason; `leans` is told and not sent.
+#  11. questions-gate.sh stops a file or a card comment that asks without a passing record as long.
 #
 # Usage:  bash tests/questions-check/run.sh
 # Exit:   0 every check holds · 1 any check failed.
@@ -89,7 +91,7 @@ broken "no question" "has no question" "$W" "nothing here"
 broken "one bad question stops them all" "nothing is sent" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" "$OP" "## Q2 · Who may copy?" "$SE" "$NE" "$NO"
 # 4
 d=$(card arabic "writer: الدارس" "## Q1 · هل النسخة تأخذ الخصم؟" "- searched: البطاقة وتعليقاتها · نسخة، خصم" \
-  "- nearest: «النسخة طلب جديد» — ملف الطلبات § 4" "- not enough because: لا يذكر الخصم" \
+  "- nearest: «النسخة طلب جديد» — ملف الطلبات § 4" "- not enough because: يحتمل نسخ الخصم أو حذفه" \
   "- second reader: answered — «الخصم المكتوب يدويا لا ينسخ» — تعليق 2026-01-04 (قارئ ثان)")
 expect 0 "arabic quotes" "$d" "1 written, 1 dropped, 0 to send"
 LQ=$(printf '\342\200\234'); RQ=$(printf '\342\200\235')   # curly quotes, spelled out for shellcheck
@@ -119,6 +121,41 @@ d=$(card explained "$W" "## Q1 · الخصم يتنسخ؟" "- today: النسخ�
   "- options:" "  أ) الخصم يتنسخ: 80 (المقترح)" "  ب) الخصم يتشال: 100" "${SR[@]}")
 expect 0 "arabic options on their own lines" "$d" "options: أ\) الخصم يتنسخ"
 expect 0 "what explains it is printed" "$d" "today: النسخة"
+# 10. "Not mentioned" is no reason; two results are. A sentence that leans is told, not sent.
+MO=("$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE")
+broken "not mentioned is no reason" "put the case through the general rule" "${MO[@]}" "- not enough because: the file does not mention this case" "$OP"
+broken "not mentioned, in arabic" "put the case through the general rule" "${MO[@]}" "- not enough because: الملف ما ذكرش الحالة دي" "$OP"
+d=$(card two-results "${MO[@]}" "- not enough because: it does not mention a typed discount: § 4 gives 80 or 100" "$OP"); expect 0 "two results are a reason" "$d" "1 to send"
+d=$(card leans "$W" "$Q" "$SE" "$NE" "$NO" '- second reader: leans — the discount is dropped · "a copied order is a new order" — orders.md § 4 (reader 2)')
+expect 0 "leans is told, not sent" "$d" 'the discount is dropped: "a copied order is a new order"'
+expect 0 "leans is not counted to send" "$d" "1 dropped, 0 to send"
+broken "leans with no quote" "leans. with no quote" "$W" "$Q" "$SE" "$NE" "$NO" "- second reader: leans — the discount is dropped (reader 2)"
+broken "leans with no result" "does not say what is done" "$W" "$Q" "$SE" "$NE" "$NO" '- second reader: leans — "a copied order is a new order" — orders.md § 4 (reader 2)'
+# 11. A file about to be sent.
+G="$ROOT/templates/repo-baseline/.claude/hooks/questions-gate.sh"
+gate() { # gate <want-rc> <name> <payload> [grep]
+  local out rc; out="$(cd "$T" && printf '%s' "$3" | bash "$G" 2>&1)"; rc=$?
+  if [[ $rc -ne $1 ]] || { [[ -n "${4:-}" ]] && ! grep -qE -- "$4" <<<"$out"; }; then bad "gate, $2: rc $rc, want $1 — $out"; else ok; fi
+}
+send() { printf '{"tool_name":"SendUserFile","cwd":"%s","tool_input":{"files":["%s"]}}' "$T" "$1"; }
+mkdir -p "$T/out"
+printf '%s\n' '# Reply' '' '# مطلوب منكم' '' '1. **الخصم يتنسخ؟**' '   مثال: 80' '2. **الوسوم؟**' '' '# التنفيذ' '1. تم' > "$T/out/reply.md"
+printf '%s\n' '# Reply' '## Answers to your questions' '1. yes' '2. no' > "$T/out/answers.md"
+printf '%s\n' '<h2>Questions</h2><ol><li>Is it copied?</li></ol><h2>Done</h2><li>x</li>' > "$T/out/page.html"
+gate 2 "no record" "$(send out/reply.md)" "asks 2 question"
+gate 2 "a page" "$(send out/page.html)" "asks 1 question"
+gate 0 "answers are not questions" "$(send out/answers.md)"
+gate 0 "a file that is not there" "$(send out/none.md)"
+gate 0 "a payload that does not parse" "{"
+cp "$T/explained/questions.md" "$T/out/reply.questions.md"; gate 2 "a record with fewer" "$(send out/reply.md)" "lets 1 out"
+cp "$T/three/questions.md" "$T/out/reply.questions.md"; gate 0 "a whole record" "$(send out/reply.md)"
+cp "$T/broken1/questions.md" "$T/out/reply.questions.md"; gate 2 "a record that fails" "$(send out/reply.md)" "does not pass"
+rm "$T/out/reply.questions.md"; cp "$T/three/questions.md" "$T/out/questions.md"; gate 0 "the folder's record" "$(send out/reply.md)"
+rm "$T/out/questions.md"
+post() { printf '{"tool_name":"Bash","cwd":"%s","tool_input":{"command":"%s"}}' "$T" "$1"; }
+gate 2 "a comment on a card" "$(post 'curl -X POST https://api.trello.com/1/cards/x/actions/comments --data-urlencode text@out/reply.md')"
+gate 0 "a command that posts nothing" "$(post 'grep -c . @out/reply.md')"
+mkdir -p "$T/.claude"; touch "$T/.claude/.no-questions-gate"; gate 0 "opted out" "$(send out/reply.md)"; rm "$T/.claude/.no-questions-gate"
 # 8
 expect 2 "missing path" "$T/does-not-exist/questions.md"
 if cmp -s "$S" "$ROOT/templates/repo-baseline/.claude/scripts/questions-check.py"; then ok; else bad "project copy differs from scripts/questions-check.py"; fi

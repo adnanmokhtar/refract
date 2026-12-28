@@ -190,6 +190,8 @@ The plan file is self-contained, so you can also hand it to Cursor, to Aider, or
 **The goal is efficiency and speed together.** Code that works for the business, and is clean, simple, fast and secure when it is
 first written, so nobody goes back over it to mend its speed, its safety or its shape. Quality is not paid for with time, nor time
 with quality. A person who knows none of this pastes a link: the workflow asks, orders and checks it for them.
+**It thinks before it types:** each card says what it is for and what a specialist of that area would change, add or refuse, and a
+question reaches a person only after a second reader failed to answer it from what is already written.
 
 One short page ([`commands/task.md`](commands/task.md)) is all a card's session reads, and one file is all it writes: the
 refine puts what is asked, every place it reaches and the answers there. **What a reviewer asks after the code is answered before
@@ -297,6 +299,7 @@ stop. Most are quiet; these can **refuse**, so they are worth knowing before one
 | `test-lane` | A full test suite, an e2e run or a type check started outside the queue, so that parallel sessions take turns. The message gives the command to run instead | `.claude/.no-test-lane` |
 | `module-boundaries` | An import that crosses a boundary **you declared** in `ai/modules.md` — `orders MUST NOT import from billing`. Silent until you declare one; it never invents a rule | `.claude/.no-module-boundaries` |
 | `card-record-gate` | Opening a card's pull request, or moving the card to the review list, while its file (`card-file.py check`) or, on the full path, its run record does not hold | `.claude/.no-card-record-gate` |
+| `questions-gate` | Sending a file that asks questions, or posting it on a card, while no second reader tried to answer them (`questions-check.py --sending`) | `.claude/.no-questions-gate` |
 | `verify-gate` | Stopping while a blocking check (the tests first) fails on what this session changed, here or in any git worktree it edited. A worktree whose tests could not run is reported as not verified, never as passed | `.claude/.no-verify-gate` |
 
 `module-boundaries` is the only guard whose rules you write yourself. Nothing is enforced until

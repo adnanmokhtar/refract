@@ -6,6 +6,11 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 1.13.0 — 2026-12-28
+
+- Changed: `commands/add-feature` and `agents/plan-critic` open with `Goal` and `Better`: what the ask is for, and what a specialist would change.
+  A question goes to a second reader before a person sees it.
+
 ## 1.12.0 — 2026-12-27
 
 - Added: `agents/app-tester`, who opens the running product and walks the ask as its users.

@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "delivery",
-  "version": "1.12.0",
-  "released": "2026-12-27",
+  "version": "1.13.0",
+  "released": "2026-12-28",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "A script picks the readers of a change by what it touches; a new agent opens the product and walks it as its users.",
+  "summary": "Every feature opens with what it is for and what a specialist would change; a question goes to a second reader first.",
   "changelog": "CHANGELOG.md"
 }

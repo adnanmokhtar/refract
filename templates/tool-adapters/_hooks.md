@@ -37,6 +37,7 @@ Never wire a text-only hook to an event whose output the tool throws away.
 | `artifact-ownership` | one writer per file of a delivery run | rules for the main session always; per role only where the payload names the agent | say it is not enforced |
 | `persist-verdict`, `persist-review` | save the judge's and reviewer's result under `ai/runs/<run>/` | the final message goes to `.claude/scripts/refract_records.py`; never written by the model | `gate-check.py` reports the verdict missing, never passed |
 | `card-record-gate` | no PR for a `/task` card whose record does not hold | cannot be copied: it reads Claude Code's own transcripts | run `requirements-check.py <record> --record-only` before the PR |
+| `questions-gate` | no file that asks questions leaves before a second reader tried to answer them | cannot be copied: it hangs on Claude Code's own send-a-file tool | run `questions-check.py --sending <file>` before sending |
 | `precompact-handoff` | writes the open run's state before a compaction | always exits 0 | `python3 .claude/scripts/run-handoff.py write </dev/null` by hand |
 | `session-start` | shows the digest, status and open findings | text reaches the model | the main file says: read `ai/status.md` first |
 | `update-session-log` | adds a line to `ai/dynamic/session-log.md` | nothing blocks | skip |

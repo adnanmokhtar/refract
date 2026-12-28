@@ -84,7 +84,7 @@ Kimi can also run a skill as a drawn flow (`type: flow` and a diagram, `/flow:<n
 | `Stop` | `verify-gate` |
 | `Notification` | `notify` |
 | `SessionEnd` | `update-session-log` |
-| not copied | `record-edit`, `card-record-gate` |
+| not copied | `record-edit`, `card-record-gate`, `questions-gate` |
 
 - To block: exit 2, reason on stderr. There is no "ask".
 - To add text: print it plain and exit 0. Kimi does not read Claude Code's JSON; it would show it.

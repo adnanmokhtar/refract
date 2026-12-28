@@ -82,7 +82,7 @@ Aider has no events, so nothing can stop an edit or a command before it happens.
 | `.husky/pre-push` | `guard-irreversible`, for a release tag: ask the person |
 | a line in § Driver-dependent safety | `guard-destructive` and `guard-irreversible`: print the command, the person runs it. `inject-blast-radius`: rule 6 of the block in `AGENTS.md`, before the edit. `precompact-handoff` |
 | a line in § Session | `session-start`, `update-session-log` |
-| not copied | `inject-path-rules`, `notify`, `record-edit`, `card-record-gate`, `judge-bash-guard`, `artifact-ownership`, `persist-verdict`, `persist-review` |
+| not copied | `inject-path-rules`, `notify`, `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard`, `artifact-ownership`, `persist-verdict`, `persist-review` |
 
 `.aiderignore` keeps Aider from touching a file; it is not a lock. Git hooks run on Aider's commits, because it does not skip them by default. So the edit is not guarded and the commit is: write that sentence in § Driver-dependent safety.
 

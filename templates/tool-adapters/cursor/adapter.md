@@ -63,7 +63,7 @@ In `.cursor/hooks.json`. Read [`_hooks.md`](../_hooks.md) for what each must kee
 | `stop` | `verify-gate` (`followup_message` with the FAIL lines), `notify` |
 | `sessionEnd` | `update-session-log` |
 | not needed | `inject-path-rules`: `globs:` does it |
-| not copied | `record-edit`, `card-record-gate` |
+| not copied | `record-edit`, `card-record-gate`, `questions-gate` |
 
 - To block: `permission: "deny"` (or `"ask"`), or exit 2. To add text: `additional_context`.
 - **A hook that crashes or runs out of time lets the action through**, unless it has `failClosed: true`. Set that on `guard-destructive`. It can then also refuse `/delegate` and `/recall`, which use the shell.

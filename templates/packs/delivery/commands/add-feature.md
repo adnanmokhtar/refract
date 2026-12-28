@@ -7,7 +7,7 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
 
 # /add-feature <description | specs/<file> | Spec-ID> [--lane=<lane>[,<lane>]] [--yes] [--plan] [--test=<level>] [--path=full] [--tier=T<n> --reason="…"] [--resume=<run-id>]
 
-The path a card takes in `/task`. **This page is all a normal feature needs.** The tiered run is
+**This page is all a normal feature needs.** The tiered run is
 [`add-feature-full.md`](../../../snippets/add-feature-full.md). Look first (`ls ai/runs .claude/locks`); open it only when:
 
 | The call | Read there |
@@ -16,13 +16,12 @@ The path a card takes in `/task`. **This page is all a normal feature needs.** T
 | `card=` and `record=`: a card `/task` sent on the full path, which keeps its [`card-run-record.md`](../../../snippets/card-run-record.md) | all of it |
 | `--resume=<run-id>`, or a run already there for this ask (`acceptance.json` `source`) | P0 step 5, then on from where it stopped |
 
-Never open a run on your own judgement. Large or sensitive: say the full path exists, go on.
+Never open a run on your own judgement.
 
 ## 1. One file per feature
 
-`taskFile` in `.claude/task-flow.json`, else `ai/tasks/<key>.md`; with no card the key is `<YYYY-MM-DD>-<slug>`. Nothing
-else is written beside it. In the repository's language, a role for a person, no customer data. A line-sized ask with no
-card has no file: one line in `ai/status.md`.
+`taskFile` in `.claude/task-flow.json`, else `ai/tasks/<key>.md`; with no card the key is `<YYYY-MM-DD>-<slug>`. In the
+repository's language, a role for a person, no customer data. A line-sized ask with no card has no file: one line in `ai/status.md`.
 
 ```markdown
 # <key> — <title>
@@ -42,6 +41,8 @@ Started: <YYYY-MM-DD HH:MM>
 - Design file: <read element by element, or none>
 
 ## Before the code
+- Goal: <what it is for, and what the ask as written would miss>
+- Better: <what its specialist would change or refuse; where else it is true; or "as asked: <why>">
 - Home: <each rule → the one place it lives, `path`, and its readers>
 - Cases: <twice, edit, copy, partial, cancel, return, refused, failed half way, two at once, old records, each kind, other country, not loaded: each → what happens, or why not>
 - Cost: <reads added; what grows with the data>
@@ -75,66 +76,62 @@ Came back: no
 | | What it is | Before the code |
 |---|---|---|
 | line | a text, a colour, a clear condition | nothing; you try it, nobody reads it |
-| small | one known place | `Home`, its `Cases`, a plan |
+| small | one known place | `Goal`, `Better`, `Home`, its `Cases`, a plan |
 | medium | one feature in several places | every section down to the plan; `plan-critic` reads them |
 | large | a system, or a rule that meets many others | the same, in slices that each work alone |
 
 **Sensitive** only when it alters a figure of money, who may do what, or the database's shape: `money — <which figure>`,
 `permission — …`, `schema — …`. A label on a money screen is `none`.
 
-**What it touches picks its team** ([`change-team.md`](../../../snippets/change-team.md)): specialists before the code and after it, named by a script.
-
-`python3 .claude/scripts/risk-tier.py --request="<the ask verbatim>" --json`: say its tier and trigger, look
-again at `Sensitive`. It grew: take the next size.
+`python3 .claude/scripts/risk-tier.py --request="<the ask verbatim>" --json`: say its tier, look
+again at `Sensitive`. It grew: the next size.
 
 ## 3. Understand
 
 1. **Is it a feature?** A bug → `/fix-bug`; the look of what exists → `/enhance-ui` when installed, else `/polish`; drift →
    `/align`; an audit → its command. Stop there.
 2. **A spec** (`specs/<file>` or a Spec-ID) is the contract. Each criterion, access rule, sensitive field,
-   budget, signal, rollout step and success metric is a line of `Done when`, with its id. Its open questions are settled
-   before code. `Spec: <Spec-ID>` goes in the file, commit and PR.
+   budget, signal, rollout step and success metric is a line of `Done when`, with its id. Its open questions come
+   first. `Spec: <Spec-ID>` goes in the file, commit and PR.
 3. **Name the thing:** "X is a kind of Y, differing only in Z". Search by what it does, not its name. It exists already →
-   extend it. Find every place Y appears and fill `Where it reaches`; with `touches` in
-   `.claude/testing.json`: `## What it touches`, `Asked:` with what changes in backticks, `card-file.py touches <file>`, an answer to each line.
+   extend it. Find every place Y appears (portals, reports, statistics, prints, exports, messages, the API) and fill `Where it reaches`; with `touches` in
+   `.claude/testing.json`: `## What it touches`, `Asked:` with what changes in backticks, `card-file.py touches <file>`, each line answered.
 4. **Read two siblings and the project's rules for the area**, and copy their shape: path, names, errors, client, tests. No
    sibling → the lane skill (`--lane`, else the ask's): `.claude/skills/lane-<backend|frontend|mobile>/SKILL.md`. A payment,
    webhook, outside call, event or new table → `lane-backend` § *Step 2* alone.
-5. **`Before the code`** answers the reader's questions first: one home for each rule, found by what it does, never a second
-   copy; each case that applies is a line of `Done when`; one word where nothing applies.
-   **A sibling settles shape, never a guarantee.** These too are lines of `Done when`:
-   - money is whole minor units with its currency, never a float;
-   - a list is paged, an outside call has a timeout, no secret or personal data is in a log;
-   - a screen has its loading, empty and error states, labels, keyboard use and every language;
-   - a card number or credential is held by its provider's reference, never stored.
-6. **A gap:** the definition, today's rules or a precedent settles it → write it. A technical choice is yours.
-   Only a business rule nothing settles is a question, all at once: today, an example with numbers, the options, the one
-   you recommend. [`ask-policy.md`](../../../snippets/ask-policy.md) says when. Hold its piece, build the rest.
+5. **Think as its specialist, not its typist** (`Goal`, `Better`). A better technical way: take it. A better business way: a
+   question with your opinion. What the goal does not need is named, never built. Rows added or copied: compare them with older ones.
+   **`Before the code`**: one home for each rule, found by what it does, never a second copy; each case that applies is a
+   line of `Done when`.
+   **A sibling settles shape, never a guarantee.** Lines of `Done when` too: money in
+   whole minor units with its currency; a paged list; a timeout on an outside call; no secret or personal data in a log; a
+   screen's loading, empty and error states, labels, keyboard and every language; a credential by its provider's reference.
+6. **A gap** the definition, today's rules or a precedent settles: write it; a general rule answers a case it does not name. A
+   technical choice is yours. Only a business rule nothing settles is a question, after a second reader tried it
+   ([`study-before-build.md`](../../../snippets/study-before-build.md) § 6), all at once: today, an example with numbers, the
+   options, the one you recommend. [`ask-policy.md`](../../../snippets/ask-policy.md) says when. Build the rest.
 7. A new package, service, store or layer is a decision card
    ([`decide-before-change.md`](../../../snippets/decide-before-change.md) § 1, § 8).
 
 ## 4. Plan and build
 
 1. Cut the branch and its worktree (`git` in `task-flow.json`); never build on the default branch. Write the `Plan`;
-   `card-file.py ready <file>` says what is open and shows the project's rules on its files and the room left. On medium and
-   large `plan-critic` reads it next, beside `ux-designer` for a new page and `schema-architect` for a new table. Commit it alone. Show the plan
-   with `Done when`; wait for an OK only when `askPolicy.plan` is `approve`. `--yes` skips that OK, never a question.
-   **`--plan`** stops here: show the size, tier and file so far, written as [`plan-flag.md`](../../../snippets/plan-flag.md)
-   says, its run-folder steps being the full path's.
-2. The test first, one per `Done when` line, each refusal included: it fails for the reason asked. Then the least code
-   that passes. Tick and commit as you go.
-   Slices or separate pieces side by side: [`agent-fanout.md`](../../../snippets/agent-fanout.md) § *Builders of one change write*.
-3. While coding run only the test in hand. The project's whole-tree rules run alone when the first slice's
-   files exist. When the code is whole, once:
+   `card-file.py ready <file>` says what is open, the project's rules on its files and the room left. On medium and
+   large `plan-critic` reads it next, beside `ux-designer` for a new page and `schema-architect` for a new table. Commit it alone. Wait for an OK only when `askPolicy.plan` is `approve`. `--yes` skips that OK, never a question.
+   **`--plan`** stops here and shows the size, tier and file, as [`plan-flag.md`](../../../snippets/plan-flag.md) says.
+2. The test first, one per `Done when` line, each refusal included. Then the least code that passes. Tick and commit as you go.
+   Pieces side by side: [`agent-fanout.md`](../../../snippets/agent-fanout.md) § *Builders of one change write*.
+3. While coding run only the test in hand. The whole-tree rules run alone when the first slice's
+   files exist. When the code is whole, once; what passed is not run again until its code changes:
    `.claude/testing.json` `card`, else the touched packages' type check, the touched files' lint and tests and the
    whole-tree rules; with `python3 .claude/scripts/standards-check.py . --changed=<base>`, its `OPEN` lines fixed.
    `--test=<level>`: [`test-level.md`](../../../snippets/test-level.md). The wider suite is the release's.
-4. Try the first door that works, once. The whole walk is the tester's.
+4. Try the first door, once. The whole walk is the tester's.
 5. In the same commits: a changed business rule, in `ai/business-rules.md` and `ai/business-rules-history.md`; a new module,
    in `ai/modules.md`; a shared unit another command halted for, declared (`decide-before-change.md` § 10).
 
 **A test is never bent to pass.** A locked test or contract is never edited, skipped, re-sealed or worked around, and
-product code never looks for its test. An older test changes only where the ask changes what it pins, named in `Notes`.
+product code never looks for its test. An older test changes only where the ask changes what it pins.
 A test that contradicts the ask, the spec or another test: stop that piece, build the rest, and end
 `BLOCKED` with `SPEC_CONFLICT: <criterion> — <the requirement it contradicts> — <file:line>`. A person decides.
 
@@ -143,9 +140,9 @@ A test that contradicts the ask, the spec or another test: stop that piece, buil
 **Money fills `## Tried` first** (`- <later case> → <its test>`); `card-file.py tried <file>` passes.
 
 Once the code is committed, beside its checks: `python3 .claude/scripts/card-file.py team <file> --base=<base>` names the readers and the
-files of each. Send them all in one message, once, as [`change-team.md`](../../../snippets/change-team.md) says. `code-reviewer` answers: is
-each `Done when` line built, everywhere, for every role; does its test fail without it; is the code what `Before the code` says; what
-place, case or cost is missing; what is unasked? `app-tester` walks the product in a browser meanwhile.
+files of each. Send them in one message, once ([`change-team.md`](../../../snippets/change-team.md)). `code-reviewer` answers: is
+each `Done when` line built, everywhere, for every role; does its test fail without it; what place, case or cost is missing;
+what is unasked? `app-tester` walks the product meanwhile.
 
 Fix all in one round. Then together: the checks, one `code-reviewer` on the fixes, the tester's script again. A line each in
 `Review`; a reader not installed is `UNREVIEWED(<axis>)`, naming `/setup-project --include=<pack>`, and the feature `INCOMPLETE`.
@@ -153,7 +150,8 @@ Fix all in one round. Then together: the checks, one `code-reviewer` on the fixe
 ## 6. Close
 
 Fill `What happened`, and `Before production`: what a customer or a saved figure would meet
-([`task-file.md`](../../../snippets/task-file.md)). `python3 .claude/scripts/card-file.py check <file> --base=<base>` passes.
+([`task-file.md`](../../../snippets/task-file.md)). `python3 .claude/scripts/card-file.py check <file> --base=<base>` passes. **A feature
+leaves no tail:** it names each part the code reaches and the file does not; that part changed too, with its line, or stands, with why.
 Tell the person, short, in their language.
 
 **Always a person's:** a merge, a release, a change to live data, deleted data, money moved.
