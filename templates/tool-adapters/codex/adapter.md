@@ -1,31 +1,31 @@
 # Codex and AGENTS.md
 
-Docs: https://developers.openai.com/codex/guides/agents-md · https://developers.openai.com/codex/skills · https://developers.openai.com/codex/hooks · https://agents.md
+Docs read: 2026-12-28 · https://learn.chatgpt.com/docs/agent-configuration/agents-md · https://learn.chatgpt.com/docs/build-skills · https://learn.chatgpt.com/docs/agent-configuration/subagents · https://learn.chatgpt.com/docs/hooks
 
-This page owns `AGENTS.md`. Write it in every project, even when Codex is not enabled: most other tools read it. Another tool may add a pointer to it, never rewrite it.
+This page owns `AGENTS.md`. Write it in every project: most other tools read it.
 
 ## Target files
 
 | File | Who writes it |
 |---|---|
 | `AGENTS.md` | you, from § AGENTS.md |
-| `<folder>/AGENTS.md` | you, only for a sub-project with its own stack. Codex loads every one from the root down, so a few lines each |
+| `<folder>/AGENTS.md` | you, only for a sub-project with its own stack. Codex loads those from the root down to the folder it was started in, 32 KiB in all |
 | `.agents/skills/<name>/SKILL.md`, one per command and per skill | `apply-adapter-sync.sh` |
 | `.codex/hooks.json` | you, from § Hooks |
 
-Not yours: `AGENTS.override.md` (one person's local notes, read by Codex only, gitignored) and `~/.codex/config.toml`.
+Not yours: `AGENTS.override.md` (read instead of the `AGENTS.md` beside it) and `~/.codex/config.toml`.
 
 ## File formats
 
-`AGENTS.md` is plain markdown with no frontmatter. The first line is `<!-- managed-by: codex -->`: that is how setup tells its own file from someone else's.
+The first line of `AGENTS.md` is `<!-- managed-by: codex -->`: setup knows its own file by it.
 
-A skill's frontmatter: `name` (`[a-z0-9-]`, at most 64 characters) and `description` (1 to 1,024 characters).
+A skill has `name` and `description`. **From CLI 0.176.0 the model first sees only names and paths**, so the name itself must say the work. The list gets 2% of the context; past that, skills are left out. Only the person should start it: `policy.allow_implicit_invocation: false` in `agents/openai.yaml` in the skill's folder.
 
 ## AGENTS.md
 
-Every tool loads it in every session, so it holds only what is needed every time. **At most 1,500 words in total**, the rules block included. Count them before you finish.
+It loads in every session, so it holds only what is needed every time: **at most 1,500 words**, the rules block included. Count them.
 
-Every value comes from this project: `.claude/codebase-profile.md`, `.claude/_extracted-codebase.md`, `ai/_convention-cheatsheet.md`, the manifest. Nothing found: leave the line out. Never invent a value or copy one from another project.
+Every value comes from this project: `.claude/codebase-profile.md`, `.claude/_extracted-codebase.md`, `ai/_convention-cheatsheet.md`, the manifest. Nothing found: no line.
 
 ```markdown
 <!-- managed-by: codex -->
@@ -69,14 +69,14 @@ The lines for § Commands, agents and skills:
 |---|---|
 | Claude Code | `.claude/`: type `/<name>` |
 | Codex | `.agents/skills/`: type `$<name>`, or pick from `/skills` |
-| OpenCode | `.opencode/`: type `/<name>`; an agent is `@<name>` |
+| OpenCode | `.opencode/`: type `/<name>`; ask for an agent by name |
 | Cursor | `.cursor/skills/` and `.cursor/commands/`: type `/<name>`; an agent is `/agent-<name>` |
-| Copilot | `.github/prompts/`: type `/<name>` in agent mode; agents in `.github/agents/` |
+| Copilot | `.github/prompts/`: "run `<name>`" means read `<name>.prompt.md` whole, then do it; agents in `.github/agents/` |
 | Cline | `.cline/skills/`: type `/<name>` |
-| Windsurf | `.windsurf/workflows/`: type `/<name>` |
+| Windsurf (Devin) | `.agents/skills/`: type `/<name>` |
 | Continue | `.continue/prompts/`: type `/<name>` in agent mode |
 | Gemini | `.gemini/commands/`: type `/<name>` |
-| Kimi | `.kimi/skills/`: type `/skill:<name>` |
+| Kimi | `.agents/skills/`: type `/skill:<name>` |
 | Qwen | `.qwen/`: type `/<name>` |
 | Aider, any other | "run `<name>`": read `.claude/commands/<name>.md` whole, then do it |
 
@@ -84,43 +84,43 @@ Not in this file: a list of commands, agents or skills; a rule copied whole from
 
 ## Full artifact translation
 
-- **Commands and skills**: `.agents/skills/<name>/SKILL.md`, written by the script. A command's copy opens with EXECUTE NOW, so Codex does the work and does not describe it. A reference skill has no such line. Codex gives the index of all skills about 2% of the context (about 8,000 characters), so descriptions stay short.
-- **Agents**: Codex has no agent folder that this setup writes. Asked to act as one, it reads `.claude/agents/<name>.md`. Where the repo will lose `.claude/`, make each agent the person needs a skill.
-- **Rules**: the ones that matter every time are in `AGENTS.md`. The rest is opened from `.claude/rules/` when the work needs it.
-- **Side by side**: a session works in order. `scripts/<command>-parallel.sh` starts one `codex exec` per row.
+- **Commands and skills**: `.agents/skills/<name>/SKILL.md`. A command's copy opens with EXECUTE NOW, so Codex does it and does not describe it.
+- **Agents**: Codex has its own, `.codex/agents/<name>.toml` (`name`, `description`, `developer_instructions`; optional `model`). The script does not write them yet: asked to act as one, Codex reads `.claude/agents/<name>.md` in the same chat.
+- **Rules**: the ones that matter every time are in `AGENTS.md`; the rest is in `.claude/rules/`.
+- **Side by side**: subagents run in parallel only when the person, `AGENTS.md` or a skill asks for it.
 
 ## Hooks
 
-Codex runs hooks from `.codex/hooks.json` in the project, or `[hooks]` in `.codex/config.toml`. Read [`_hooks.md`](../_hooks.md) for what each one must keep.
+In `.codex/hooks.json`. What each must keep: [`_hooks.md`](../_hooks.md).
 
 | Codex event (matcher) | Hooks |
 |---|---|
 | `PreToolUse` (`Bash`) | `guard-destructive`, `guard-irreversible`, `test-lane`, `test-lock`, `judge-bash-guard` |
-| `PreToolUse` (`apply_patch`) | `pre-edit-guard`, `secret-scan`, `module-boundaries`, `test-lock`, `artifact-ownership`, `inject-blast-radius` |
+| `PreToolUse` (`apply_patch`) | `pre-edit-guard`, `secret-scan`, `module-boundaries`, `test-lock`, `artifact-ownership`, `inject-blast-radius`, `inject-path-rules` |
 | `PostToolUse` (`apply_patch`) | `post-edit-check`, `format-on-save`, `auto-test` |
-| `UserPromptSubmit` | `inject-path-rules`: Codex has no rules by path |
-| `SessionStart` (`startup\|resume`) | `session-start` |
+| `SessionStart` (`startup\|resume\|clear\|compact\|fork`) | `session-start` |
 | `SubagentStop` | `persist-verdict`, `persist-review` |
 | `PreCompact` | `precompact-handoff` |
 | `Stop` | `verify-gate`, `readers-gate`, `update-session-log`, `notify` |
 | not copied | `record-edit`, `card-record-gate`, `questions-gate` |
 
-- To block before: `hookSpecificOutput.permissionDecision: "deny"` with the reason. After, and at `Stop`: `decision: "block"` with `reason`.
-- To add text: `hookSpecificOutput.additionalContext`.
-- Tool names are `Bash`, `apply_patch` and `mcp__*`, never `Edit` or `Write`. Time is in seconds.
-- `judge-bash-guard`, and `artifact-ownership` per role, work only where the payload names the agent.
+- To block before: `permissionDecision: "deny"` with the reason. **`"ask"` is not supported and the call goes on**, so deny an irreversible step and the person runs it. After, and at `Stop`: `decision: "block"` with `reason`.
+- `Stop` and `SubagentStop` accept only JSON; plain text is an error.
+- To add text: `additionalContext`. Both sit in `hookSpecificOutput`.
+- An edit arrives as `apply_patch` with the whole patch in `tool_input.command`: the wrapper takes the paths and new text from it.
+- `SubagentStop` has `agent_type` and `last_assistant_message`. The docs name no agent in `PreToolUse`: say that `judge-bash-guard`, and `artifact-ownership` per role, are not enforced.
 
 ```json
 { "hooks": { "PreToolUse": [ { "matcher": "Bash|apply_patch",
-  "hooks": [ { "type": "command", "command": ".codex/hooks/pre-edit-guard.sh", "timeout": 30 } ] } ] } }
+  "hooks": [ { "type": "command", "command": "\"$(git rev-parse --show-toplevel)/.codex/hooks/pre-edit-guard.sh\"", "timeout": 30 } ] } ] } }
 ```
 
-**Codex runs no project hook until the person trusts it with `/hooks`.** A changed script asks again. Put this in the report.
+A hook starts in the session's folder, hence the path above. **Codex runs no project hook until the person trusts it with `/hooks`**, and skips a changed one until it is trusted again. Report it.
 
 ## Idempotency
 
-A second run changes nothing. Above the `GENERATED BY` line is yours; below it is the person's and stays. Between the block's markers, `apply-adapter-sync.sh` merges the project's edits. An `AGENTS.md` without the `managed-by` line was written by someone else: keep their text below the line and say so.
+Above the `GENERATED BY` line is yours; below it is the person's and stays. Between the block's markers, `apply-adapter-sync.sh` merges the project's edits. An `AGENTS.md` without the `managed-by` line is someone else's: keep their text below the line and say so.
 
 ## Also
 
-`/task`, `/delegate`, `/recall` and the big sweeps: [`_orchestration-sync.md`](../_orchestration-sync.md) says what changes outside Claude Code.
+`/task`, `/delegate`, `/recall` and the big sweeps: [`_orchestration-sync.md`](../_orchestration-sync.md).

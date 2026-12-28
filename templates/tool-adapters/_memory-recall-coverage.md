@@ -9,14 +9,14 @@ Two halves, and a tool can have one without the other. Open this page when you c
 |---|---|---|
 | Claude Code | `.claude/commands/recall.md` | `UserPromptSubmit`, `hookSpecificOutput.additionalContext` |
 | Codex | `.agents/skills/recall/SKILL.md` | `UserPromptSubmit`, same output; the script runs unchanged |
-| Qwen | `.qwen/commands/recall.md` | `UserPromptSubmit`, same output; time in milliseconds |
+| Qwen | `.qwen/commands/recall.md` | `UserPromptSubmit`, same output; time in seconds |
 | Cline | `.cline/skills/recall/SKILL.md`; not known if it can run a shell, so the person may have to run the line | `.clinerules/hooks/UserPromptSubmit`, output `{"cancel": false, "contextModification": "<text>"}` |
-| Kimi | `.kimi/skills/recall/SKILL.md`, and a registered subagent with `shell` in `tools:` | `UserPromptSubmit` in the person's own config; print the plain text, not JSON |
+| Kimi | `.agents/skills/recall/SKILL.md` | `UserPromptSubmit` in the person's own `~/.kimi-code/config.toml`, `hookSpecificOutput.additionalContext` |
 | Cursor | `.cursor/skills/recall/SKILL.md` | not known: `beforeSubmitPrompt` is recorded only as allow or stop. Use `sessionStart` for one short note |
 | OpenCode | `.opencode/commands/recall.md`, `agent: build` | not known: no prompt event is recorded |
 | Copilot | `.github/prompts/recall.prompt.md`, `mode: agent` | no: the prompt event's output is not read |
-| Windsurf | `.windsurf/workflows/recall.md` | no: a hook can block or log, not add text |
-| Gemini | `.gemini/commands/recall.toml` | no: there is no prompt event. `SessionStart` can give one short note |
+| Windsurf (now Devin Desktop) | `.agents/skills/recall/SKILL.md` | `UserPromptSubmit`, `hookSpecificOutput` with `hookEventName` and `additionalContext` |
+| Gemini | `.gemini/commands/recall.toml` | `BeforeAgent`, `hookSpecificOutput.additionalContext`; time in milliseconds |
 | Aider | the person runs the line in a terminal, then adds the files with `/add` | no hooks |
 | Continue | no shell from a prompt. Its own `docs:` index over `ai/` is something else: do not call it `/recall` | no hooks |
 

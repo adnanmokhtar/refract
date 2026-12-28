@@ -6,6 +6,15 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Each tool's page says what that tool's own docs say (2026-12-28)
+
+The twelve pages under `templates/tool-adapters/` were compared with the official docs of their tools, all read that day; each differed. Every page now opens with the day its docs were read and the pages read.
+
+- Out of date and corrected: Gemini CLI, Windsurf (now Devin Desktop) and Qwen Code have skills, subagents or path rules we said they lacked; Cursor and Codex have project agents; Cline has path rules; OpenCode V2 does not
+  run V1 plugins; Copilot prompt files are to be removed by February 2027; the Kimi page described an archived product; Continue is no longer maintained.
+- Wrong and corrected: Aider's own commits skip the pre-commit hook unless `git-commit-verify: true`. Our page said the opposite.
+- `scripts/apply-adapter-sync.sh` still writes some of the older forms; the pages say which. That is the next change.
+
 ### The reader is named before the report, in every tool (2026-12-28)
 
 Tried in OpenCode with a free model, from plain words, on a toy shop: the rule said "once committed", the model never commits unasked, and no reader was named (0 of 2). Said as the step before the

@@ -7,17 +7,17 @@
 | Tool | Key | R | A | S | C | H | N | Files written |
 |---|---|---|---|---|---|---|---|---|
 | Claude Code | `claude-code` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `.claude/`, `CLAUDE.md` |
-| OpenCode | `opencode` | ✓ | ✓ | ✓ | ✓ | ~ | no | `opencode.json`, `.opencode/{agents,commands,skills,plugins}/` |
+| OpenCode | `opencode` | ✓ | ✓ | ✓ | ✓ | ~ | ~ | `opencode.json`, `.opencode/{agents,commands,skills,plugins}/` |
 | Cursor | `cursor` | ✓ | ~ | ✓ | ✓ | ✓ | ✓ | `.cursor/{rules,skills,commands}/`, `.cursor/hooks.json` |
 | Aider | `aider` | ✓ | no | no | no | ~ | no | `.aider.conf.yml`, `CONVENTIONS.md`, `.aiderignore` |
 | Continue.dev | `continue` | ✓ | ~ | ~ | ✓ | no | ✓ | `.continue/config.yaml`, `.continue/{rules,prompts}/` |
-| Cline / Roo | `cline` | ✓ | no | ✓ | ✓ | ✓ | no | `.cline/skills/`, `.clinerules/`, `.clinerules/{hooks,workflows}/` |
-| Windsurf | `windsurf` | ✓ | no | no | ✓ | ✓ | ✓ | `.windsurf/{rules,workflows}/`, `.windsurf/hooks.json` |
+| Cline / Roo | `cline` | ✓ | ~ | ✓ | ✓ | ✓ | ✓ | `.cline/{skills,hooks}/`, `.clinerules/`, `.clinerules/{hooks,workflows}/` |
+| Windsurf (now Devin Desktop) | `windsurf` | ✓ | ~ | ✓ | ~ | ✓ | ✓ | `.windsurf/rules/`, `.agents/skills/`, `.devin/agents/`, `.devin/hooks.v1.json` |
 | GitHub Copilot | `copilot` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `.github/copilot-instructions.md`, `.github/{instructions,prompts,agents,skills,hooks}/` |
-| Codex (OpenAI) | `codex` | ✓ | no | ✓ | ~ | ✓ | ✓ | `AGENTS.md`, `.agents/skills/`, `.codex/hooks.json` |
-| Gemini CLI | `gemini` | ✓ | no | no | ✓ | ✓ | no | `GEMINI.md`, `.gemini/commands/`, `.gemini/settings.json` |
-| Kimi Code (Moonshot) | `kimi` | ✓ | ~ | ✓ | ~ | ✓ | no | `.kimi/skills/`, `.kimi/subagents/`; hooks go in the person's own `~/.kimi/config.toml` |
-| Qwen Code (Alibaba) | `qwen` | ✓ | ✓ | ✓ | ✓ | ✓ | no | `QWEN.md`, `.qwen/settings.json`, `.qwen/{commands,agents,skills}/` |
+| Codex (OpenAI) | `codex` | ✓ | ~ | ✓ | ~ | ✓ | ~ | `AGENTS.md`, `.agents/skills/`, `.codex/hooks.json` |
+| Gemini CLI | `gemini` | ✓ | ✓ | ✓ | ✓ | ✓ | no | `GEMINI.md`, `.gemini/{commands,agents}/`, `.agents/skills/`, `.gemini/settings.json` |
+| Kimi Code (Moonshot) | `kimi` | ✓ | ✓ | ✓ | ~ | ✓ | no | `.agents/skills/`, `.kimi-code/agents/`; hooks go in the person's own `~/.kimi-code/config.toml` |
+| Qwen Code (Alibaba) | `qwen` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `QWEN.md`, `.qwen/settings.json`, `.qwen/{commands,agents,skills}/`, `.qwen/rules/` |
 
 **H is about blocking only.** A tool can block and still throw away the text a hook prints. Whether text added at prompt time reaches the model: [`_memory-recall-coverage.md`](_memory-recall-coverage.md).
 
@@ -31,12 +31,12 @@ A command copied into the wrong kind of file is read out and explained, not run.
 | OpenCode | `.opencode/commands/<name>.md` | `agent: build` (`plan` for a read-only command) |
 | Cursor | `.cursor/skills/<name>/SKILL.md` | `name`, `description` |
 | Continue | `.continue/prompts/<name>.md` | `invokable: true`, and the person in Agent mode |
-| Copilot | `.github/prompts/<name>.prompt.md` | `mode: agent` |
-| Cline | `.cline/skills/<name>/SKILL.md` | skills switched on in Cline's settings |
-| Windsurf | `.windsurf/workflows/<name>.md` | nothing; only the person starts one |
+| Copilot | `.github/prompts/<name>.prompt.md` | VS Code's old Local agent; anywhere else the person asks for it in words |
+| Cline | `.cline/skills/<name>/SKILL.md` | `name` (the folder's), `description` |
+| Windsurf | `.agents/skills/<name>/SKILL.md` | `name`, `description` |
 | Codex | `.agents/skills/<name>/SKILL.md` | `name`, `description`, and an EXECUTE NOW opening |
 | Gemini | `.gemini/commands/<name>.toml` | TOML, with `description` and `prompt` |
-| Kimi | `.kimi/skills/<name>/SKILL.md` and `.kimi/subagents/<name>.yaml` | EXECUTE NOW in both; the subagent listed in the parent agent's YAML |
+| Kimi | `.agents/skills/<name>/SKILL.md` | `name`, `description`, and an EXECUTE NOW opening |
 | Qwen | `.qwen/commands/<name>.md` | nothing to add |
 | Aider | a section of `CONVENTIONS.md` | EXECUTE NOW; the person asks for it in words |
 

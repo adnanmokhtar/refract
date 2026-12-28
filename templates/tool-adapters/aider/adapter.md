@@ -1,6 +1,6 @@
 # Aider
 
-Docs: https://aider.chat/docs/config/aider_conf.html · https://aider.chat/docs/usage/lint-test.html · https://aider.chat/docs/config/options.html
+Docs read: 2026-12-28 · https://aider.chat/docs/git.html · https://aider.chat/docs/config/aider_conf.html · https://aider.chat/docs/usage/lint-test.html · https://aider.chat/docs/config/options.html
 
 It has one config file and one rules file. It has no commands, agents, skills or hooks: only a lint and a test command that run after an edit, and the project's git hooks.
 
@@ -28,17 +28,19 @@ read:
 auto-commits: false
 dirty-commits: false
 gui: false
+git-commit-verify: true   # default: hooks skipped
+# auto-test: true         # the person's choice
 lint-cmd: "<the project's lint command>"
 test-cmd: ".claude/hooks/test-lane.sh run '<the project's test command>'"
 ```
 
 - Files under `read:` load in every session and cannot be edited there. Keep the list short.
-- `lint-cmd` runs after every edit. `test-cmd` runs only with `--auto-test`. A slow one makes Aider hard to use.
+- `lint-cmd` gets the edited files after every edit. Non-zero means an error to fix, so wrap a formatter to run again when it fails. `test-cmd` runs by itself only with `auto-test`.
 - The model is the person's choice, in LiteLLM names (`anthropic/…`, `openai/…`, `moonshot/…`). A model on the person's own machine: `docs/AIDER-LOCAL-MODEL.md` in Refract.
 
 `.aiderignore`, written like `.gitignore`: `.env*`, `*.key`, `*.pem`, `*.lock`, `node_modules/`, the build folders, the migration folders this project has, `.claude/locks/`.
 
-`CONVENTIONS.md` loads in every session, beside `AGENTS.md`: at most 3,000 tokens, and nothing `AGENTS.md` already says.
+`CONVENTIONS.md` loads in every session, beside `AGENTS.md`: at most 3,000 tokens (our own limit), and nothing `AGENTS.md` already says.
 
 ```markdown
 # Working in <Project> with Aider
@@ -46,7 +48,7 @@ test-cmd: ".claude/hooks/test-lane.sh run '<the project's test command>'"
 `AGENTS.md` has the project, its architecture and its rules. Read it first.
 
 ## User-invoked procedures
-EXECUTE NOW: told to "run `<name>`" or `/<name>`, read `.claude/commands/<name>.md` whole (ask for `/read` if you cannot see it), then do it for what was named. Do not describe it and do not ask what to do. Steps run one after another. If the file says read-only, change nothing.
+EXECUTE NOW: told to "run `<name>`" or `/<name>`, read `.claude/commands/<name>.md` whole (ask for `/read-only` if you cannot see it), then do it for what was named. Do not describe it and do not ask what to do. Steps run one after another. If the file says read-only, change nothing.
 Commands: <every name, separated by commas>
 Skills: the same, from `.claude/skills/<name>/SKILL.md`: <every name>
 
@@ -85,7 +87,7 @@ Aider has no events, so nothing can stop an edit or a command before it happens.
 | a line in § Session | `session-start`, `update-session-log` |
 | not copied | `inject-path-rules`, `notify`, `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard`, `artifact-ownership`, `persist-verdict`, `persist-review` |
 
-`.aiderignore` keeps Aider from touching a file; it is not a lock. Git hooks run on Aider's commits, because it does not skip them by default. So the edit is not guarded and the commit is: write that sentence in § Driver-dependent safety.
+`.aiderignore` keeps Aider from touching a file; it is not a lock. **Aider's own commits skip `.husky/pre-commit` unless `git-commit-verify: true`.** With it the commit is guarded, the edit never: write that in § Driver-dependent safety.
 
 ## Idempotency
 
