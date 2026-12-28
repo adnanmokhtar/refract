@@ -11,8 +11,16 @@ on:
   pull_request:
 
 jobs:
-  gates:
+  # Four machines side by side, each with a quarter of the time. A gate names its part (`if:`); one that
+  # names none runs in all four, so a forgotten line costs time and never skips a gate. The count of the
+  # hook fixtures reads the log their run leaves, so both sit in one part.
+  part:
+    name: gates ${{ matrix.part }} of 4
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       # FULL history, not the default shallow depth-1 clone. merge-decide.py's provenance
       # corpus answers "did the packs ever write this line?" by reading every *.md at every
@@ -48,22 +56,27 @@ jobs:
       # exited non-zero: never on a configured machine, always on a bare runner. Unreachable
       # where anyone would notice, fatal where nobody was looking.
       - name: Shell reporters resolve (no call to a non-function)
+        if: matrix.part == 3
         run: bash scripts/lint-shell-callables.sh
 
       - name: Validator test harness (good/bad fixtures)
+        if: matrix.part == 4
         run: bash scripts/test-validators.sh
 
       - name: Shell pipefail traps (a non-matching grep must not end the script)
+        if: matrix.part == 1
         run: bash scripts/lint-shell-pipefail-traps.sh
 
       # A pre-flight grep with no path searches STDIN when stdin is a pipe, so a detector run from a
       # heredoc or a subagent shell reports "checked, nothing found" for a class it never searched.
       - name: Every rg an artifact prescribes names its search path
+        if: matrix.part == 2
         run: bash scripts/lint-rg-explicit-path.sh
 
       # …and actually runs: a regex ripgrep rejects or a --type it does not know exits 2 with zero
       # hits, which the agent reads as clean. Each prescribed rg runs once in an empty directory.
       - name: Every rg an artifact prescribes parses (regex + --type)
+        if: matrix.part == 3
         run: bash scripts/lint-rg-parses.sh
 
       # …and means what its author meant: `rg -L` is --follow, not files-without-match; `--files`
@@ -72,17 +85,21 @@ jobs:
       # Each parses and exits 0, which is why the two gates above pass them. Ratchet: existing hits
       # in scripts/_rg-traps-baseline.txt may only shrink.
       - name: A prescribed file-level search answers the question it asks (rg -L, --files, BRE pipe)
+        if: matrix.part == 1
         run: bash scripts/lint-rg-traps.sh
 
       # /setup-project writes skillOverrides into the project's settings: it may only add entries,
       # never overwrite an owner's value, and a run with nothing to add must not write.
       - name: skillOverrides merge contract
+        if: matrix.part == 3
         run: bash scripts/test-skill-overrides.sh
 
       - name: Stack conformance (detectors answer correctly for every repo shape)
+        if: matrix.part == 4
         run: bash tests/stack-conformance/run.sh
 
       - name: Migration guarantees (a port that drops a unique constraint fails the parity validator)
+        if: matrix.part == 2
         run: bash tests/migration-guarantees/run.sh
 
       # Also the gate-check.py proving cases: typecheck-red and gradle-red block, a deleted
@@ -91,10 +108,13 @@ jobs:
       # proving gate on benchmarks/fixtures/regression-baseline: a silent behaviour change FAILs G14, a
       # 20% slowdown FAILs G4, ten identical interleaved runs block nothing.
       - name: Baseline hook fixtures (guard-destructive / pre-edit-guard / secret-scan / inject-path-rules / gate-check)
-        run: bash tests/hooks/run.sh
+        if: matrix.part == 2
+        shell: bash
+        run: bash tests/hooks/run.sh | tee "$RUNNER_TEMP/hooks-run.log"
       # The test level: which stages each word runs, the full run never reached unless named, and
       # gate-check G1 running the level's stages instead of the whole suite.
       - name: Test level (test-level.py + gate-check G1)
+        if: matrix.part == 1
         run: bash tests/test-level/run.sh
 
       # Benchmark fixtures stay true to their answer keys: every anchor resolves; feature-refund's
@@ -103,6 +123,7 @@ jobs:
       # deterministic floor never under-tiers a T3 ask (BENCH_STRICT_FLOOR=1). Needs node (preinstalled
       # on GitHub-hosted runners; without it the node half prints SKIP).
       - name: Benchmark fixtures verify (anchors, holdout oracle strength, routing floor)
+        if: matrix.part == 1
         run: BENCH_STRICT_FLOOR=1 bash benchmarks/run.sh --verify
 
       # The measure half of Phase 7, offline: every pack's evals/ suite loads under the documented
@@ -110,6 +131,7 @@ jobs:
       # (refract-evals.yml runs them live when the API key exists); RESULTS.md's tables are the
       # render of benchmarks/results/history.jsonl, and both scripts' self-tests pass.
       - name: Pack eval suites load (offline) and the results time series renders
+        if: matrix.part == 3
         run: python3 scripts/lint-pack-evals.py --self-test && python3 scripts/lint-pack-evals.py && python3 benchmarks/history.py --self-test && python3 benchmarks/history.py render --check
 
       # Every gate above compares this repo to itself. On 2026-08-31 three defects shipped through
@@ -125,6 +147,7 @@ jobs:
       # and tests/setup-project/run.sh says so — because all three defects were deterministic bugs
       # that needed realistic shape, not intelligence.
       - name: Real-shape artifacts (shipped hook + ranker against a real layout)
+        if: matrix.part == 4
         run: bash tests/real-shape/run.sh
 
       # Adding one artifact was a two-minute edit followed by a scavenger hunt: measured by adding
@@ -136,6 +159,7 @@ jobs:
       # --resync a repair tool rather than one more place holding a number. The first thing the
       # scaffolder ever did was fix the script count its own file had just moved.
       - name: Artifact scaffolder (figures land where disk says)
+        if: matrix.part == 4
         run: bash scripts/test-new-artifact.sh
 
       # Seven baseline ai/ files carry claims that cannot be read off a codebase — a persona's
@@ -151,6 +175,7 @@ jobs:
       # honest default these files need most. The filled copies are graded in the target by
       # /setup-project-health check 11.
       - name: Product-context provenance (a claim about the world names its source)
+        if: matrix.part == 1
         run: bash scripts/lint-context-provenance.sh
 
       # The plan file is the seam between an Opus planning pass and a Sonnet executor, and EIGHT
@@ -169,6 +194,7 @@ jobs:
       # validating presence and not order, because requiring order would reject every plan already
       # saved in a consuming repo and buy nothing.
       - name: Plan schema (one contract, one order)
+        if: matrix.part == 3
         run: bash scripts/lint-plan-schema.sh
 
       # apply-baseline-sync could not tell an OLD VERSION OF OURS from a file a USER EDITED, so it
@@ -181,6 +207,7 @@ jobs:
       # from going stale, because a manifest missing today's version silently stops delivering
       # today's fix.
       - name: Baseline hashes fresh (a shipped fix must reach installed projects)
+        if: matrix.part == 1
         run: python3 scripts/gen-baseline-hashes.py --check
 
       # The hash manifest above answers "is this an old version of ours?" — and where the answer is
@@ -193,6 +220,7 @@ jobs:
       # one of them a security guard. This gate asserts the advisory names them; it deliberately
       # does NOT assert an overwrite, because keeping the user's file is the behaviour we want.
       - name: Withheld guards named (KEEP-OURS must not be silent)
+        if: matrix.part == 4
         run: bash scripts/test-baseline-sync-advisory.sh
 
       # CONTRIBUTING carried three different counts for this very workflow at once — 33, 25 and 19
@@ -200,6 +228,7 @@ jobs:
       # contributor reading "all 25 gates are green" beside 48 results cannot tell which is lying.
       # The workflow is the one source that cannot be wrong about itself.
       - name: Gate count honest (CONTRIBUTING matches this workflow)
+        if: matrix.part == 2
         run: bash scripts/verify-gate-count.sh
 
       # The same drift one table row lower, and it had already happened: CONTRIBUTING advertised
@@ -207,12 +236,16 @@ jobs:
       # is the good outcome; renumbering a sentence is not something a contributor should have to
       # remember, so this reads the sentence and the disk instead.
       - name: Fixture counts honest (CONTRIBUTING matches tests/hooks)
+        if: matrix.part == 2
+        env:
+          HOOKS_RUN_LOG: ${{ runner.temp }}/hooks-run.log
         run: bash scripts/verify-fixture-counts.sh
 
       # A .tpl in the baseline that no phase, command or script renders. It is hashed and
       # drift-checked like everything else, so editing one goes green while reaching nothing —
       # which is exactly what happened to this branch's agent-facing instructions.
       - name: Templates have renderers (no hashed orphans)
+        if: matrix.part == 3
         run: bash scripts/lint-orphan-templates.sh
 
       # The local suite runs on macOS and this runs on Linux, and a class of defect is invisible to
@@ -232,6 +265,7 @@ jobs:
       # 48 existing findings are recorded with reasons; anything new fails. `note` severity is not
       # read — 456 of them, none a defect.
       - name: Shell portability (shellcheck ratchet)
+        if: matrix.part == 3
         # Installed explicitly rather than assumed present. ubuntu-latest ships it today, but the
         # gate exits 2 when it is missing — deliberately, so an absent tool is a refusal and not a
         # silent pass — and a runner image change would then read as a broken gate rather than as
@@ -251,17 +285,21 @@ jobs:
           bash scripts/lint-shell-portability.sh
 
       - name: Always-loaded rule budget (path-scoped rules exempt)
+        if: matrix.part == 1
         run: bash scripts/check-rule-budget.sh
 
       - name: Stack-leakage (single-stack wording in universal docs)
+        if: matrix.part == 3
         run: bash scripts/audit-stack-leakage.sh
 
       - name: Command DRY (SOLID/clean-code without governance link)
+        if: matrix.part == 1
         run: bash scripts/audit-command-dry.sh
 
       # Validator parity is now GREEN (Wave 2 implemented the 10 dangling validators /
       # tagged the agent-side ones) — BLOCKING.
       - name: Validator parity (cited check_* must be defined or disclosed)
+        if: matrix.part == 4
         run: bash scripts/lint-validator-parity.sh
 
       # An agent with no `tools:` inherits the FULL tool surface. That is how 124 agents —
@@ -271,6 +309,7 @@ jobs:
       # names are real tools, agent `tools:` stays in the comma-string form the OpenCode sync
       # converts, and an advisory role never holds a writing tool.
       - name: Tool scoping (least privilege declared, advisory agents read-only)
+        if: matrix.part == 3
         run: bash scripts/lint-tool-scoping.sh
 
       # The judge is not the builder. Thirteen pack commands answered "the reviewer is not
@@ -279,6 +318,7 @@ jobs:
       # is UNREVIEWED(<axis>) and an INCOMPLETE run naming the pack that closes it; this ratchet
       # keeps the old fallback from returning in a new command or a re-cut _examples/ file.
       - name: No self-review fallback (a missing reviewer is UNREVIEWED, not self-graded)
+        if: matrix.part == 1
         run: bash scripts/lint-self-review.sh
 
       # One truth per fact. Rules contradicted each other with no precedence (Boy Scout vs
@@ -288,6 +328,7 @@ jobs:
       # installed governance mirror lags its source, or when the open (unresolved) count grows.
       # The self-test re-opens every settled conflict on a copy and must see each one fail.
       - name: Rule conflicts (a settled conflict stays settled)
+        if: matrix.part == 2
         run: bash scripts/lint-rule-conflicts.sh && bash scripts/lint-rule-conflicts.sh --self-test --quiet
 
       # A number a MUST rule enforces lives in templates/governance/thresholds.json and is cited
@@ -295,6 +336,7 @@ jobs:
       # beside "500-1000 ms". Ratchet per file at today's count; a citation of an id the registry
       # does not define fails outright.
       - name: Rule literals (numbers live in the threshold registry)
+        if: matrix.part == 2
         run: bash scripts/lint-rule-literals.sh && bash scripts/lint-rule-literals.sh --self-test
 
       # An agent's Contract block (templates/snippets/contract-block.md) and its tools must agree:
@@ -303,6 +345,7 @@ jobs:
       # packs listed in REQUIRED; roster-wide debt (missing blocks, skill-without-tool, no model)
       # is ratcheted, not forced to zero.
       - name: Agent contracts (Contract block agrees with the tool list)
+        if: matrix.part == 2
         run: bash scripts/lint-agent-contract.sh && bash scripts/lint-agent-contract.sh --self-test --quiet
 
       # Track B Phase 6. Every @agent / lens path in the framework's prose lands on something that
@@ -311,8 +354,10 @@ jobs:
       # (scripts/_dispatch-graph-baseline.txt). gen-boundaries keeps each reader's generated
       # `## Lenses` block in step with the merge map and the domains' _version.json.
       - name: Dispatch graph (no dangling or retired agent refs; every lens has a reader)
+        if: matrix.part == 2
         run: bash scripts/lint-dispatch-graph.sh && bash scripts/lint-dispatch-graph.sh --self-test
       - name: Generated Lenses / Boundary blocks are current
+        if: matrix.part == 3
         run: python3 scripts/gen-boundaries.py --check
 
       # A skill's `description` is paid every session; its BODY is paid only when the skill
@@ -323,9 +368,11 @@ jobs:
       # reference file no SKILL.md names (so nothing ever reads it, and the install path
       # carries a file for no reason).
       - name: Skill budget (SKILL.md under 500 lines, sidecars resolve and are cited)
+        if: matrix.part == 4
         run: bash scripts/lint-skill-budget.sh
 
       - name: Word ceilings (an instruction file is short enough to be read whole)
+        if: matrix.part == 4
         run: python3 scripts/check-file-words.py
 
       # detect-mcp.sh WRITES .mcp.json, so a dead package name in its catalog is not a stale
@@ -335,6 +382,7 @@ jobs:
       # written to every project. Only a definitive registry answer fails the build; a
       # timeout or 5xx skips the probe, so a registry outage cannot redden this.
       - name: MCP catalog (every wired server still installable)
+        if: matrix.part == 3
         run: bash scripts/lint-mcp-catalog.sh
 
       # templates/schemas/claude-code/*.schema.json looked like a contract and was decorative —
@@ -344,6 +392,7 @@ jobs:
       # who obeys `additionalProperties:false` and drops `pack:` follows a rule the whole repo
       # breaks. The schemas were corrected to describe reality; this keeps them true.
       - name: Schema conformance (the shipped schemas describe the shipped files)
+        if: matrix.part == 1
         run: bash scripts/lint-schema-conformance.sh
 
       # A body is read when the artifact fires; its `description` is read to DECIDE which
@@ -353,6 +402,7 @@ jobs:
       # global 15 (every session, every project), one pack (what a project pays for saying yes
       # to it), and any single artifact. A ratchet — lower it freely, raise it only on purpose.
       - name: Description budget (routing text is paid before anyone asks)
+        if: matrix.part == 3
         run: bash scripts/lint-description-budget.sh
 
       # 179 commands are told apart by their descriptions, not their names — each claims quoted
@@ -361,6 +411,7 @@ jobs:
       # was true. A renamed command silently turns every sibling pointing at it into a routing
       # instruction for something that no longer exists, and the router follows it.
       - name: Command routing (every /reference resolves, shared triggers disambiguated)
+        if: matrix.part == 2
         run: bash scripts/lint-command-routing.sh
 
       # A skill's references/ is worth nothing if it does not travel. CREATE copied the folder;
@@ -369,6 +420,7 @@ jobs:
       # through MERGE instead, where it did nothing. The second attempt failed silently on a
       # name it resolved wrongly. Both were invisible without an end-to-end assertion.
       - name: Skill sidecars (references/ travels on merge, add and legacy-flat)
+        if: matrix.part == 3
         run: bash scripts/test-skill-sidecars.sh
 
       # detect-mcp.sh never edits a key you own — except one opt-in flag, which therefore
@@ -377,12 +429,14 @@ jobs:
       # five production repos carried one) and nothing else. A flag that deletes needs a guard
       # that pins what it must NOT delete, and that the default stays unchanged without it.
       - name: MCP placeholder repair (deletes only what cannot run, only when asked)
+        if: matrix.part == 4
         run: bash scripts/test-mcp-repair.sh
 
       # Now GREEN (finding #40 closed — the 18 commands are documented) — BLOCKING.
       # FAILs on an undocumented command or a missing pack sync-file; WARNs (built-ins like
       # /resume, /schedule; repo-baseline /verify-plan) are non-fatal.
       - name: Doc sync (every command documented; pack sync-files present)
+        if: matrix.part == 1
         run: bash scripts/verify-doc-sync.sh
 
       # Cheat-sheet freshness — docs/CHEATSHEET.md is generated by gen-cheatsheet.py from
@@ -390,6 +444,7 @@ jobs:
       # description/flags changed without re-running the generator (so the all-commands
       # cheat sheet can never silently drift). Fix: python3 scripts/gen-cheatsheet.py.
       - name: Cheat-sheet fresh (CHEATSHEET.md regenerates identically)
+        if: matrix.part == 2
         run: bash scripts/verify-cheatsheet.sh
 
       # Pack-matrix freshness — assets/pack-matrix.svg is generated by gen-pack-matrix.py from
@@ -398,12 +453,14 @@ jobs:
       # it still read "twenty packs" three packs after data-engineering, finops and product
       # landed, and its per-pack agent counts had drifted too. Fix: python3 scripts/gen-pack-matrix.py.
       - name: Pack matrix fresh (pack-matrix.svg regenerates identically)
+        if: matrix.part == 3
         run: bash scripts/verify-pack-matrix.sh
 
       # Pack manifest consistency (#49) — every pack has the 3 sync files + valid _version.json,
       # every path-like _topics fallback resolves, every _essentials entry has an artifact.
       # BLOCKING on FAIL; WARNs (artifacts with no _topics entry) are informational.
       - name: Pack consistency (manifests internally consistent)
+        if: matrix.part == 1
         run: bash scripts/validate-pack-consistency.sh
 
       # ---- Repo-level gates wired in (F2-CI / ET-05) ----
@@ -417,6 +474,7 @@ jobs:
       # Tool-adapter matrix consistency: registry vs README vs parity matrix vs 4.8.0 contract,
       # plus every adapter folder has adapter.md + _version.json.
       - name: Tool-adapter parity (matrix consistent across docs)
+        if: matrix.part == 4
         run: bash scripts/lint-tool-parity.sh
 
       # Regulatory-overlay catalog vs disk: every [SHIPPED] row exists, every overlay file has
@@ -424,20 +482,24 @@ jobs:
       # or disclose. A catalog that promises an overlay nobody wrote is the same drift class the
       # adapter matrix above polices, one namespace over.
       - name: Overlay catalog parity (regulatory overlays ⇄ disk ⇄ cross-refs)
+        if: matrix.part == 1
         run: bash scripts/lint-overlay-catalog.sh
 
       # Track schema: each templates/tracks/<name>/ has the required files + valid frontmatter.
       - name: Track schema (every track valid)
+        if: matrix.part == 2
         run: bash scripts/lint-track.sh
 
       # Decision-log + hooks.json spec drift: action tokens, 4-8 table shape, helper-fn names,
       # adapter hooks.json event schema all still documented in their live owners.
       - name: Decision-log spec (tokens + table shape + hooks schema documented)
+        if: matrix.part == 3
         run: bash scripts/lint-decision-logs.sh
 
       # Adapter fixture test (ET-02): for a synthetic .claude/ fixture, every adapter doc
       # covers every artifact kind the contract promises (no asymmetric doc↔contract drift).
       - name: Adapter fixtures (contract achievable per adapter)
+        if: matrix.part == 3
         run: bash scripts/test-adapter-fixtures.sh
 
       # Global-scope: the GLOBAL command surface stays core-only; pack commands (migration
@@ -447,6 +509,7 @@ jobs:
       # Kimi/Gemini/OpenCode) auto-skip in CI where those dirs are absent. Prevents the
       # 19-migration-commands-leaked-into-global regression from recurring.
       - name: Global scope (global command surface is core-only)
+        if: matrix.part == 4
         run: bash scripts/verify-global-scope.sh
 
       # The /delegate relay: refuses to target its own repo, and a committing implementer stays
@@ -455,6 +518,7 @@ jobs:
       # mktemp -d with a throwaway $HOME; the harness refuses to run if a sandbox path escapes
       # the temp dir or collides with this checkout. No network, no jq, no real CLI launched.
       - name: Delegate relay (self-target refusal + commit visibility)
+        if: matrix.part == 4
         run: bash scripts/test-delegate-relay.sh
 
       # Handoff edge integrity: the defect class none of the other gates can see — a reference
@@ -472,6 +536,7 @@ jobs:
       # new is a hard FAIL. Run WITHOUT --strict, like every gate above: the baseline's summary
       # WARN is informational here.
       - name: Handoff edges (a citation must be true of the file it names)
+        if: matrix.part == 2
         run: bash scripts/lint-handoffs.sh
 
       # The BACK-edge, which no forward-looking gate can see. 41 files open with an
@@ -495,6 +560,7 @@ jobs:
       # scripts/_import-edge-baseline.txt (a line with no `# reason` suppresses nothing);
       # anything new is a hard FAIL.
       - name: Import back-edges (an `imported-by:` claim must be true)
+        if: matrix.part == 4
         run: bash scripts/lint-import-edges.sh
 
       # The phase pipeline's declared wiring. Every templates/phases/ file opens with
@@ -512,6 +578,7 @@ jobs:
       # `approved-plan`, `phase-4-outputs`) are counted and disclosed, never guessed at:
       # deciding that `plan.md` satisfies `approved-plan` is a judgement about English.
       - name: Phase DAG (a declared input needs a declared producer)
+        if: matrix.part == 4
         run: bash scripts/lint-phase-dag.sh
 
       # The guardrail layer ships into every consuming project; each of the twelve adapters is
@@ -528,6 +595,7 @@ jobs:
       # [3] opens that matrix to confirm it really covers all twelve — an exemption pointing at
       # another document is only as good as the check that the document is complete.
       - name: Hook parity (a shipped hook needs a translation in every adapter)
+        if: matrix.part == 1
         run: bash scripts/lint-hook-parity.sh
 
       # import-tiers.md caps HOT at 600 lines COMBINED because HOT is loaded before any phase, on
@@ -541,6 +609,7 @@ jobs:
       # and deliberately not enforced — the doc gives it no ceiling and it is paid only by the run
       # that asks for it.
       - name: Import budget (HOT is paid every session)
+        if: matrix.part == 1
         run: bash scripts/lint-import-budget.sh
 
       # The file-selection order extraction uses when a repo is too big to read whole. The cap
@@ -555,6 +624,7 @@ jobs:
       # that unresolvable specifiers are dropped rather than guessed, and determinism across
       # runs — a rank that leaks set-iteration order is a rank that cannot be reviewed.
       - name: Source-file ranking (centrality, not directory depth)
+        if: matrix.part == 4
         run: bash scripts/test-rank-source-files.sh
 
       # The three gates above each PROVE a relationship and then throw it away: each walks the
@@ -568,6 +638,7 @@ jobs:
       # content. Case 3 is the other half: the edge count must EQUAL the gates' own reach
       # figures, so a graph carrying one edge more than CI enforces is a red gate.
       - name: Graph assembly (edges match the gates that proved them)
+        if: matrix.part == 2
         run: bash scripts/test-build-graph.sh
 
       # Setup-contract ratchet (this run's defect class): a producer and its consumer that
@@ -584,6 +655,7 @@ jobs:
       # read § 17). Known violations ratchet through scripts/_setup-contracts-baseline.txt;
       # anything new is a hard FAIL. Fix: scripts/lint-setup-contracts.sh --record.
       - name: Setup contracts (producer/consumer agreement)
+        if: matrix.part == 4
         run: bash scripts/lint-setup-contracts.sh
 
       # The merge decision engine is the only component that REWRITES an existing project file
@@ -594,6 +666,7 @@ jobs:
       # promise Phase 4 makes — and because a delivery run in which it never executed at all
       # cost two live repos 146 stale files.
       - name: Merge engine (self-test + refuse/rollback fixtures)
+        if: matrix.part == 4
         run: bash scripts/test-merge-decide.sh
 
       # The `Cite-able sources:` line is the only project-specific fact most artifacts carry,
@@ -604,6 +677,7 @@ jobs:
       # monorepo produced a correct answer, which is why copy-based testing never saw it: the
       # defect is LAYOUT-dependent. Both layouts are fixtures here.
       - name: Anchor citations (source-density picker, both layouts)
+        if: matrix.part == 4
         run: bash scripts/test-anchor-citations.sh
 
       # `.claude/rules/` exists to be READ, and on two live repos none of it was. Three
@@ -615,6 +689,7 @@ jobs:
       # (path-scope it) was dead because inject-path-rules.sh was registered in no
       # settings.json anywhere.
       - name: "Rule loading (globs: scoping, recorded refusal, live path-scoped tier)"
+        if: matrix.part == 3
         run: bash scripts/test-rule-loading.sh
 
       # 29 of the trigger vocabulary's 32 `*_detected` signals had NO producer anywhere, so
@@ -624,6 +699,7 @@ jobs:
       # now scripts/detect-signals.sh; this pins its coverage against the vocabulary in BOTH
       # directions and its answers over two repo shapes.
       - name: Detected signals (every declared trigger has a real extractor)
+        if: matrix.part == 2
         run: bash scripts/test-detect-signals.sh
 
       # An artifact must not read as finished when it is not, and a check must not report
@@ -631,6 +707,7 @@ jobs:
       # security probes over a directory that does not exist (zero hits reads as clean), and a
       # link check that greps for one spelling of failure while 43% of links resolve nowhere.
       - name: Report honesty (unfilled scans, dead probes, unresolved links)
+        if: matrix.part == 1
         run: bash scripts/test-report-honesty.sh
 
       # M35 promises "the agent never decides whether to back up". run-preflight.sh decides, and
@@ -640,6 +717,7 @@ jobs:
       # Age now comes from the name the script itself encoded, and a candidate must actually
       # hold a backup.
       - name: Preflight backup (name-based freshness, coverage floor)
+        if: matrix.part == 2
         run: bash scripts/test-preflight-backup.sh
 
       # Nine adapters share ONE marker-bracketed block in AGENTS.md, and the file that defines it
@@ -648,6 +726,7 @@ jobs:
       # deterministic now; this pins the three properties that make it safe to run unattended —
       # the region becomes canonical, everything outside the markers survives, a rerun is a NO-OP.
       - name: Discipline block sync (marker region only, user content preserved)
+        if: matrix.part == 1
         run: bash scripts/test-discipline-block-sync.sh
 
       # Every ERR an audit prints must be actionable, and three checks were failing that.
@@ -659,6 +738,7 @@ jobs:
       # that cries wolf on a correct run gets scrolled past, and takes the next run's one
       # true ERR with it.
       - name: Audit precision (no false alarms on a healthy project)
+        if: matrix.part == 2
         run: bash scripts/test-audit-precision.sh
 
       # The README's own numbers, checked against disk. test-validators.sh already ran this
@@ -668,6 +748,7 @@ jobs:
       # A validator that only ever sees fixtures is the same empty dispatch as a hook nothing
       # calls, so it now runs against the repo it was written to police.
       - name: README stats (front-page figures match disk)
+        if: matrix.part == 3
         run: bash scripts/verify-readme-stats.sh
 
       # The numbers drawn INSIDE the SVGs. verify-readme-stats covers the README's prose and
@@ -678,6 +759,7 @@ jobs:
       # advertise --plan against 27. Both on the front page. A figure is the first thing a
       # reader trusts and the last thing anyone regenerates.
       - name: Figure stats (numbers drawn into the SVGs match disk)
+        if: matrix.part == 2
         run: bash scripts/verify-figure-stats.sh
 
       # The plugin manifest, which is the one file a plugin directory quotes back to users
@@ -688,6 +770,7 @@ jobs:
       # also that every `/command` the description enumerates still resolves — a count alone
       # survives a rename, so the advertised surface is verified by name too.
       - name: Plugin manifest (advertised figures + command names match disk)
+        if: matrix.part == 3
         run: bash scripts/verify-plugin-manifest.sh
 
       # Three regression suites that existed and that nothing ran. All three pass today, which
@@ -695,12 +778,15 @@ jobs:
       # until the day it does not, and then reports nothing. Same empty dispatch as a validator
       # that only ever meets its fixtures — the shape this repo keeps finding in itself.
       - name: Pack search index
+        if: matrix.part == 3
         run: bash scripts/test-pack-search.sh
 
       - name: Refine fixture
+        if: matrix.part == 4
         run: bash scripts/test-refine-fixture.sh
 
       - name: Migration paths (11 migrations)
+        if: matrix.part == 1
         run: bash scripts/test-migration-paths.sh
 
       # /setup-project against four fixture repos — empty, django, nextjs, monorepo — asserting
@@ -709,6 +795,7 @@ jobs:
       # empty dispatch as verify-readme-stats (which was FAILING on the real repo unwatched) and
       # as the three artifact validators that had no self-test.
       - name: setup-project fixtures (empty · django · nextjs · monorepo)
+        if: matrix.part == 2
         # --apply, not bare. With no flag this falls into SHAPE_ONLY: apply-pack.sh is never
         # invoked and no snapshot is ever diffed. Verified by deleting tests/setup-project/
         # snapshots/ entirely — the suite still printed "4 passed / 0 failed" and exited 0. A
@@ -724,6 +811,7 @@ jobs:
       # its own template documents is `  - id: F001`. All three were invisible because nothing
       # ever fed these scripts an artifact and checked the answer.
       - name: Artifact validators (self-test, all 7)
+        if: matrix.part == 2
         run: |
           for v in scripts/validate-*-artifacts.sh; do
             echo "── $v"
@@ -735,6 +823,7 @@ jobs:
       # had halted for it halted again. ai/declared-idioms.md forces it in; audit-setup.sh C2di proves
       # the run kept it, and this pins C2di on the cases that decide a run.
       - name: Declared idioms survive a setup run (C2di)
+        if: matrix.part == 4
         run: bash scripts/test-check-declared-idioms.sh
 
       # /task's card carries only questions, one-line answers and test steps, so the plan, approval
@@ -742,49 +831,58 @@ jobs:
       # machine reads the first one's plan, a push never drops another machine's card, an edit both
       # sides made is a conflict and never a silent overwrite, and the branch commit skips CI.
       - name: Card plans shared off the card (task-briefs.py)
+        if: matrix.part == 4
         run: bash tests/task-briefs/run.sh
 
       # One session per card, opened, waited on and answered by card-sessions.py: a session whose turn is
       # over is not waited for because its label says working, and a resume wakes it, never a copy.
       - name: Card sessions watch themselves (card-sessions.py)
+        if: matrix.part == 2
         run: bash tests/card-sessions/run.sh
 
       # A card closes against its requirement list, never against the build's own account: a line
       # still empty, `not built`, `built` with no file:line, or `skipped` with no approver exits 1,
       # so /task Phase 6 and the standards gate cannot close over it.
       - name: Requirement list closes the card (requirements-check.py)
+        if: matrix.part == 3
         run: bash tests/requirements-check/run.sh
 
       # A card keeps one file in the project from its plan to its end. The plan stage writes only
       # that file; a tick is refused until the step's work is committed, and names its commit and
       # proof; `where` says where a stopped session got to; no name, email, phone or key passes.
       - name: Task file holds the plan and the ticks (task-file.py)
+        if: matrix.part == 3
         run: bash tests/task-file/run.sh
       # What /review-workflow counts: minutes by what ran, a page opened before or after the first code edit,
       # findings from a card's Review section alone, and the last row kept as the next start.
       - name: Workflow measure (workflow-measure.py)
+        if: matrix.part == 1
         run: bash tests/workflow-measure/run.sh
 
       # A card has one file, from the refine to the end, and one short page tells how to build it. The check
       # reads what is written there; the page stays under its word budget.
       - name: One file closes the card (card-file.py)
+        if: matrix.part == 2
         run: bash tests/card-file/run.sh
 
       # Several finished cards reach the integration branch by one command: no PR opens while the joined
       # test has not passed on that content, or a pair of changes that share a file is unread.
       - name: Cards are joined by one command (join-cards.py)
+        if: matrix.part == 1
         run: bash tests/join-cards/run.sh
 
       # A question reaches the person only after a reader who did not write it, given the sources and
       # the bare question, failed to answer it. One with no search, no nearest sentence, no second
       # reader, or the writer as its own second reader exits 1, and nothing is posted.
       - name: Questions pass a second reader (questions-check.py)
+        if: matrix.part == 3
         run: bash tests/questions-check/run.sh
 
       # A fault is told or counted only with the requirement it breaks quoted (or the sibling door, or
       # a technical proof), the search for a sign it was chosen, the kinds of customer it covers, and
       # a reader who did not find it. A quote that is not in the file it names exits 1.
       - name: Faults carry their proof (findings-check.py)
+        if: matrix.part == 4
         run: bash tests/findings-check/run.sh
 
       # An installed artifact never cites a path only Refract has. A pack writes its kinds as
@@ -792,6 +890,7 @@ jobs:
       # name. Prose paths in backticks were never retargeted, so one project's installed agents and
       # skills held 127 dead ones. The pack sources now cite installed spellings; this keeps them so.
       - name: Pack-source paths (installable files cite installed paths)
+        if: matrix.part == 2
         run: python3 scripts/lint-pack-source-paths.py && bash tests/pack-source-paths/run.sh
 
       # Setup resolves what installed artifacts name: a `/command` or `.claude/rules/x.md` the
@@ -799,4 +898,13 @@ jobs:
       # align pack had /enhance-ui point at /align-recheck sixteen times). And a finished port
       # retires the migration pack on refresh, so "V1 wins" is not re-installed over a newer spec.
       - name: Setup resolves installed references; a finished port retires its pack
+        if: matrix.part == 4
         run: bash tests/installed-refs/run.sh && bash tests/migration-retired/run.sh
+
+  # One name to read before a merge: green only when every part is.
+  gates:
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.part.result }}" = success

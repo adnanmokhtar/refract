@@ -8,8 +8,10 @@ Nobody picks the readers from memory. The script reads the branch's files and na
 
 ```
 python3 .claude/scripts/card-file.py team <file> --base=<base>                        # a change with a card's file
-python3 .claude/scripts/card-file.py team --size=<size> --sensitive=<kinds> --base=<base>   # one without
+python3 .claude/scripts/card-file.py team --base=<base>                               # one without: work asked for in plain words
 ```
+
+Without a card it reads the size and the kind from the branch's files; `--size` and `--sensitive` say it better when you know.
 
 | It touches | Beside `plan-critic`, before the code | Once the code is committed |
 |---|---|---|

@@ -22,6 +22,21 @@ the second. Each pair was read again for any project, not for that one: five wer
   others are the only page of their subject in some installs); pairs where one writes and the other only reads (`slo-audit`, `schema-consistency-audit`); and agents whose merge
   waits for its measure in the merge map.
 
+### Work asked for in plain words ends at the same readers (2026-12-28)
+
+A session given a card's command sent the right specialists; one given plain words sent general agents, and a tool with no agents sent none.
+
+- `card-file.py team --base=<ref>` needs no card and no size: it reads both from the branch's files, and says so. On 18 cards with a written
+  size it gave 16 the same one. It tells a tool that starts no agents to open each page itself.
+- The rules block every tool reads (`AGENTS.md`) names that command, and where an agent's or a skill's page is.
+
+### The gates run in four parts, and the hook fixtures once (2026-12-28)
+
+- `quality-gates.yml` runs its 91 gates on four machines side by side; it was 24 minutes in one line. A gate that names no part runs in all
+  four, one that names a part nobody starts is refused, and the job `gates` is green only when every part is.
+- `verify-fixture-counts.sh` reads the log of the same commit's hook run (`HOOKS_RUN_LOG`) instead of running the three minutes of fixtures
+  again to count them. Without a log it runs them, as before.
+
 ### Who calls whom, in one picture (2026-12-28)
 
 - README § *Who calls whom* and `assets/who-calls-whom.svg`: command, agent, skill, script, what is read before the work, and the hooks around it.

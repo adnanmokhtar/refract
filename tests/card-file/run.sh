@@ -257,6 +257,18 @@ git -C "$R" switch -q fix/team
 edit "Sensitive: none" "Sensitive: money, permission — the total and who sees it"
 runs 0 "two kinds before one dash" "- domain-model-auditor" python3 "$S" team "$F" --base=main
 runs 0 "both of them" "- security-auditor" python3 "$S" team "$F" --base=main
+git -C "$R" commit -qam "the card"
+# Work asked for in plain words: no card and no size, the branch says both.
+reads() { git -C "$R" switch -qc "fix/plain-$1" main; mkdir -p "$R/$(dirname "$2")"; seq "$3" > "$R/$2"; git -C "$R" add "$2"; git -C "$R" commit -qm plain
+  if team_of | grep -q "$4"; then ok; else bad "$5"; fi; git -C "$R" switch -q fix/team; }
+reads line src/label.ts 3 "Read as line, nothing sensitive" "three lines of one file are a line"
+reads small src/order.ts 40 "^- code-reviewer: .*src/order.ts" "a small change in plain words has its reader"
+reads money src/wallet/balance.ts 3 "^- domain-model-auditor" "a wallet's file is money at any size"
+reads tool .claude/skills/pricing-scan/scripts/scan.ts 40 "Read as small, nothing sensitive" "a tool's own folder is nobody's money"
+reads schema db/migrations/2.ts 40 "^- schema-reviewer" "a migration is a change of the schema"
+git -C "$R" switch -qc fix/plain-wide main; for i in 1 2 3 4 5 6 7 8 9 10 11; do echo x > "$R/src/part$i.ts"; done
+if team_of | grep -q "Read as medium"; then ok; else bad "what is not committed counts in the size"; fi
+rm "$R"/src/part*.ts; git -C "$R" switch -q fix/team
 
 echo "card-file: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
