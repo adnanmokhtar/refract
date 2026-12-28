@@ -26,15 +26,15 @@ When `--tools` is not given:
 | Found in the repo | Tool |
 |---|---|
 | `.claude/` | Claude Code |
-| `opencode.json` | OpenCode |
+| `opencode.json` or `.opencode/` | OpenCode |
 | `.codex/`, `AGENTS.override.md`, `<!-- managed-by: codex -->` in `AGENTS.md`, or `.agents/skills/` with no other tool that reads it (Kimi, Windsurf, Gemini) | Codex |
 | `AGENTS.md` alone | nothing: every tool reads it |
 | `.cursor/` or `.cursorrules` | Cursor |
 | `.aider.conf.yml` or `.aiderignore` | Aider |
 | `.continue/` | Continue.dev |
-| `.clinerules` (file or folder) | Cline |
+| `.clinerules` (file or folder) or `.cline/` | Cline |
 | `.windsurf/`, `.devin/` or `.windsurfrules` | Windsurf |
-| `.github/copilot-instructions.md` | Copilot |
+| `.github/copilot-instructions.md` or `.github/agents/` | Copilot |
 | `GEMINI.md` | Gemini CLI |
 | `.kimi-code/`, or `.kimi/` of the archived one | Kimi Code |
 | `.qwen/` or `QWEN.md` | Qwen Code |

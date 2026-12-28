@@ -1,5 +1,5 @@
 ---
-purpose: What one ordinary /delegate run does not need — each CLI's launch, read-only and resume facts, the read-only answers, the rework loop, how to read a run that went wrong, and the sandbox for testing the relay. commands/delegate.md names the section to open.
+purpose: What one ordinary /delegate run does not need — each CLI's launch, read-only and resume facts, the read-only answers, the rework loop, reading a run that went wrong, a sandbox for testing the relay. commands/delegate.md names the section to open.
 ---
 
 # /delegate: the rare cases
@@ -81,7 +81,7 @@ was undone.
 
 - The last round's work stays in the tree, uncommitted, so each later round needs `--allow-dirty`.
 - Every round gets G5, G6 and G7 in full. You write each fix brief, with test names and `path:line`.
-- N above 3: stop and split the task. Four supervised tries means it was not one bounded task.
+- N above 3: stop and split the task.
 - The same correction on the same kind of task, run after run: fix how you write the brief, or stop sending that kind there.
 
 ## When a run goes wrong

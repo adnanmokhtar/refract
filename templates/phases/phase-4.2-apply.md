@@ -16,7 +16,7 @@ Order: 4.2.a, 4.2.b, 4.2-AUTHOR, 4.2.c, 4.2.d, 4.4, 4.4a, 4.4b, then 4.2.e, whic
 
 ## Rules
 
-- **No-thinning rule**: pack files are copied word for word, by the shell. Never retype or shorten one. 4.6 adds to them later; it never trims.
+- **No-thinning rule**: pack files are copied word for word, by the shell. 4.6 adds to them later; it never trims.
 - **A file that is there stays.** `--force-replace-all` overwrites it, `--force-keep-all` never does.
 - **A skill is its name, not its path.** `.claude/skills/<name>/SKILL.md` is the shape to write; `.claude/skills/<name>.md` is the old one and counts as installed. Never leave both: a script that refuses exits 4.
 - The old shape may stay. To move it: `apply-study-decisions.sh "$TARGET_REPO" --migrate-skill-shape`, read the list, then again with `--apply`.
@@ -106,7 +106,7 @@ A topic that resolves to nothing: HALT before you write.
 
 ## 4.2.c Count
 
-After each track, compare what landed with the inventory. Short: run 4.2.b once more. A whole kind that should be there and is empty: **HALT**, do not go to 4.3.
+After each track, compare what landed with the inventory. Short: run 4.2.b once more. A whole kind that should be there and is empty: **HALT**.
 
 ## 4.2.d Gates in CI
 

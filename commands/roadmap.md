@@ -1,5 +1,5 @@
 ---
-description: Find what is still missing to finish the project, then plan the order to build it. Use for 'what is left to finish this', 'map the missing features so I can start', 'plan completion for the orders module', 'build the next phase' (--build), 'where am I' (--status). Writes a plan and no code unless --build. Not for what is WRONG in code that exists (/audit), a port from another codebase (/migrate), or one feature you already know (/do).
+description: "Finds what is intended and not yet built, and plans it in phases; --build builds one phase, --status says where the plan stands. Not for what is WRONG in code that exists (/audit), a port from another codebase (/migrate), or one known feature (/do)."
 compatibility: Works in any repository. A README, PRD, ADRs or --goal tell it what the project should be; with none it reads the code alone and says its confidence is low. --build also needs a clean tree (or --allow-dirty) and green lint, types and tests.
 kind: command
 pack: orchestration
@@ -25,32 +25,30 @@ Map what is **intended and not built** into one phased plan, `ai/roadmap/plan.md
 
 ## 1. Read, then ask the six questions
 
-**First read the intent**: README, PRD, ADRs, `CLAUDE.md`, `ai/`, checklists, open issues, `--goal`. Write down every capability it
-promises. **Then read the code freely** as someone who has to finish it, and write down everything half-built. About 60 source files or
-fewer: read each one whole. Larger: list routes, pages, entities, jobs and settings first, then read each area; split areas,
-never detectors, among at most 4 helpers.
+**First the intent**: README, PRD, ADRs, `CLAUDE.md`, `ai/`, checklists, open issues, `--goal`; write down every capability it promises.
+**Then the code, freely**, as someone who has to finish it. About 60 source files or fewer: each one whole. Larger: list routes, pages,
+entities, jobs and settings first, then read each area; split areas, never detectors, among at most 4 helpers.
 
 **Then put all six questions to every area**, for what you did not see:
 
-1. **Stub**: `TODO` / `FIXME` / `HACK`; a body that is empty, throws "not implemented" or returns a fixed value; mock data behind a real screen;
-   commented-out code waiting to return; scaffolding never filled in.
-2. **Dangling wire**: a route without a handler, or a handler without a route; a button, link or form that goes nowhere; a form with no
-   endpoint; an entity you can create and not edit or delete; a setting read and never set; a flag nothing checks; a column or table
-   nothing uses; an event nobody listens to; a job nobody schedules.
+1. **Stub**: `TODO` / `FIXME` / `HACK`; an empty, "not implemented" or fixed-value body; mock data behind a real screen; commented-out
+   code waiting to return; scaffolding never filled in.
+2. **Dangling wire**: one end without the other. Route and handler, button or form and endpoint, create and edit or delete, a setting read
+   and never set, a flag nothing checks, a column nothing uses, an event nobody listens to, a job nobody schedules.
 3. **Asymmetry**: set siblings side by side (list, detail, create, edit, delete, tests, validation, loading / empty / error,
    permission check, translations). What most have, the rest miss.
 4. **Spec gap**: promised in the intent and absent, or present only in part. Check every clause, and cite it.
-5. **Table stakes**: what this kind of project always needs. Sign-in without reset, refresh or sign-out; checkout without
-   confirmation or refund; upload without a size or type limit. Mark it *inferred*; it ranks below stated intent.
+5. **Table stakes**: what this kind of project always needs (sign-in without reset, checkout without refund, upload without a limit).
+   Mark it *inferred*; it ranks below stated intent.
 6. **Dead end**: walk each journey from its entry to its end, as each role. A step with no next one, a screen with no backend, a
    record nobody can read or act on, a happy path with no failure path.
 
 With the product pack installed, its `feature-surface-scan` skill joins routes, client calls, pages and links in one script; run it and
 read its rows for detectors 1, 2 and 6, else search by hand.
 
-**Try to refute each candidate before it becomes a row.** Search for the capability under another name, in a shared layer, a library, a
-sibling service, a base class. Is the gap on purpose (an ADR, a comment, "out of scope")? Then it is not a row; list it as *left out on
-purpose*. Built and wrong is a defect: one line under the map for `/audit` or `/fix-bug`, never a row.
+**Try to refute each candidate before it becomes a row**: under another name, in a shared layer, a library, a sibling service, a base
+class. A gap on purpose (an ADR, a comment, "out of scope") is listed as *left out on purpose*. Built and wrong is a defect: one line
+under the map for `/audit` or `/fix-bug`, never a row.
 
 ## 2. Rows
 
@@ -138,7 +136,7 @@ Phase gate:          PASSED, 1 row blocked — stopped at the boundary
 Next: /roadmap --build   (Phase 2)
 ```
 
-The three honesty lines are never left out. The report ends with `## Actionable next steps`
+`Not validated`, `Risks` and `Revert` are never left out. The report ends with `## Actionable next steps`
 ([`actionable-next-steps.md`](../templates/snippets/actionable-next-steps.md)): one runnable command per blocked or deferred row, `/audit <area>` for a
 security or contract row before it ships, and `/learn-from-task`.
 

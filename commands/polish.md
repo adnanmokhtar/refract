@@ -1,5 +1,5 @@
 ---
-description: "Use when asked to polish, finish or tidy a surface that works but feels unfinished: 'polish the dashboard', 'polish the API surface', 'our API returns camelCase on some endpoints and snake_case on others', 'our error shape is different everywhere', 'pagination is inconsistent', 'the dashboard works but still feels unfinished'. Adds the finish the project lacks: missing states and hierarchy on screens, one envelope and error shape on an API, one schema convention, platform conventions on mobile. Not for tokens or rules that already exist (/align), nor one surface type behind one shared implementation (/unify-surfaces). A bare 'pre-launch sweep' is shared with /audit: ask which is meant. Not one screen with variants to pick (/enhance-ui), nor a read-only review (/design-review)."
+description: "Adds the finish a working surface lacks: missing states and hierarchy on screens, one envelope and error shape on an API, one schema convention, platform rules on mobile. A rule that exists: /align. One shared implementation: /unify-surfaces."
 compatibility: Needs PROJECT_KIND. Web works best with a browser tool, an API with an OpenAPI spec, a schema with its migrations; without one the pass is narrower, not blocked.
 kind: command
 pack: orchestration
@@ -16,11 +16,11 @@ Gives existing surfaces the finish they lack, without changing what they do. `<s
 /polish --plan | --dry-run | --status
 ```
 
-**`/align` puts back what the project already has; `/polish` adds what it lacks.** A raw colour whose token exists goes to `/align`. Responsive and dark-mode work goes to `/enhance-ui` when the ui-ux pack is installed, else name it as left.
+**`/align` puts back what the project already has; `/polish` adds what it lacks.** One screen with variants to pick is `/enhance-ui`, a read-only review `/design-review` (ui-ux, when installed, else say so); a bare "pre-launch sweep" may mean `/audit`: ask. Responsive and dark-mode work goes to `/enhance-ui` when the ui-ux pack is installed, else name it as left.
 
 ## How to run
 
-1. **Kind and scope.** `PROJECT_KIND` from `.claude/_extracted-codebase.md`, else what `codebase-profile.md` or the manifests show (`--stack=<override>` forces it); in a monorepo, the kind of the member in scope. Still unknown: stop, `/setup-project --refine`. List every surface in scope: pages, dialogs, charts and tables; endpoints; tables and migrations; screens. Read the project's conventions: `_extracted-idioms.md`, `ai/conventions.md`, `ai/api-conventions.md`, `ai/schema-conventions.md`, and two finished siblings: they say what "finished" means here.
+1. **Kind and scope.** `PROJECT_KIND` from `.claude/_extracted-codebase.md`, else what `codebase-profile.md` or the manifests show (`--stack=<override>` forces it); in a monorepo, the kind of the member in scope. Still unknown: stop, `/setup-project --refine`. List every surface in scope: pages, dialogs, charts and tables; endpoints; tables and migrations; screens. Read the project's conventions: `_extracted-idioms.md`, `ai/conventions.md`, `ai/api-conventions.md`, `ai/schema-conventions.md`, and two finished siblings.
 2. **Look freely, first.** Go through each surface as its user (open it when a browser is there; else read its code) and note everything unfinished, with `path:line`. Take the starting picture: screenshots, the OpenAPI file, the schema, or screens per platform.
 3. **Then ask the questions of its kind below**, for what you did not see. `--focus=<list>` takes the verbs below.
 4. **Refute.** Drop a note only when a rule, comment or decision says it is meant, or a whole group of siblings does it. A mix is drift; one shape everywhere is not, whichever it is.

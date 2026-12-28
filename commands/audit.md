@@ -1,5 +1,5 @@
 ---
-description: "Use when asked to audit, assess or harden existing code on several axes at once: architecture, quality, security, database, performance, scale, infrastructure, observability. Asks: 'are we ready for 10x traffic', 'what blocks us at 100K RPS', 'pre-launch hardening sweep', 'senior-engineer assessment' (--assess). Reads freely first, then puts each installed pack's questions, refutes, and lists every fault with its line. One axis alone: /security-audit, /perf-audit, /db-audit, /ai-audit, /design-review. A bare 'pre-launch sweep' is shared with /polish: ask which is meant. Not code quality alone (/optimize), nor features never built (/roadmap)."
+description: "Finds everything wrong in existing code across several axes at a target load, ranks it by harm, then fixes in order; --assess writes a senior's assessment. One axis: that axis's own audit command. Finish: /polish. Features never built: /roadmap."
 compatibility: Works in any stack. Capacity numbers stay estimates unless ai/observability.md declares current load or SLOs.
 kind: command
 pack: orchestration
@@ -8,21 +8,21 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
 
 # /audit [<scope>] [--target-rps=<N>] [--target-p95=<ms>] [--plan-only | --assess]
 
-Finds everything wrong in existing code, ranks it by harm at the target load, then fixes it in order.
+Finds everything wrong in existing code, ranks it by harm at the target load, then fixes it in order. A bare "pre-launch sweep" may mean `/polish`: ask.
 
 **Asked in plain words, or through `/do`, to audit, review, check or assess: stop after step 6 and ask before any fix.** `--plan-only`, `--plan`, `--assess`, `--dry-run` and `--status` never edit source. Only a typed `/audit` with none of these goes on to step 7.
 
 ## How to run
 
-1. **Scope and target.** Scope: a path, words, or the whole project: code, settings, schema, migrations, CI, containers, infrastructure files; not generated or vendored ones. Count them. Read `CLAUDE.md`, `.claude/_extracted-codebase.md`, `_extracted-idioms.md`, `ai/architecture.md`, `ai/observability.md` and the rules under `ai/`, where present. Target: the flag, else the declared SLO, else twice the measured load, else 100 requests a second at p95 200 ms; say which.
-2. **Read every file whole, freely, first.** Before any question or script, write down everything wrong, of any kind, with `path:line`: what would you object to as the person who runs this in production and answers for its data? Follow values from sender to reader.
-3. **Then put the questions, for what you did not see**: § The questions here, then the page of each row in § Axes whose signal exists. Open that page in `.claude/commands/` and put its questions to the files you already read; do not start it as a second audit. Its report in `ai/audits/`, newer than the scope's last commit, replaces its questions: take its open rows, checked at their lines. A page not installed: write `not asked: <axis> (<pack> pack not installed)`, never clean.
-4. **Refute, never thin out.** Try to break each note: a caller, guard, base class, setting, framework default, or a comment, test, rule or commit saying it is meant ([`refute-before-report.md`](../templates/snippets/refute-before-report.md) § 0). Drop it only when you can quote that. In doubt: `Unconfirmed`, with the check that settles it. A choice nobody recorded is a question for the person. A finding headed for P0 or P1 is judged again by `@verifier`, when installed, given files and claim, not your reasoning.
+1. **Scope and target.** Scope: a path, words, or the whole project, with its settings, schema, migrations, CI, containers and infrastructure files. Count the files. Read `CLAUDE.md`, `.claude/_extracted-codebase.md`, `_extracted-idioms.md`, `ai/architecture.md`, `ai/observability.md` and the rules under `ai/`, where present. Target: the flag, else the declared SLO, else twice the measured load, else 100 requests a second at p95 200 ms; say which.
+2. **Read every file whole, freely, first.** Before any question or script, write down everything wrong, of any kind, with `path:line`, as the person who runs this in production and answers for its data. Follow values from sender to reader.
+3. **Then put the questions, for what you did not see**: § The questions here, then the page of each row in § Axes whose signal exists. Put that page's questions (`.claude/commands/`) to the files already read; do not start it as a second audit. Its report in `ai/audits/`, newer than the scope's last commit, replaces its questions: take its open rows, checked at their lines. A page not installed: write `not asked: <axis> (<pack> pack not installed)`, never clean.
+4. **Refute, never thin out.** Try to break each note by [`refute-before-report.md`](../templates/snippets/refute-before-report.md) § 0. Drop it only when you can quote what clears it. In doubt: `Unconfirmed`, with the check that settles it. A choice nobody recorded is a question for the person. A finding headed for P0 or P1 is judged again by `@verifier`, when installed, given files and claim, not your reasoning.
 5. **Rank** by harm at the target × how much it reaches × cost to fix, across all axes, never axis by axis. Reach comes from `.claude/_graph.json` (transitive importers); without it, or older than HEAD, write `blast-radius: estimated`.
 6. **Report every finding** (§ Report), then ask once more: what else is wrong that no question named?
 7. **Fix**, on a typed `/audit` only: sheet § *Fixing*. No behaviour change unasked, one commit per finding, a new store, cache, queue, breaker or schema change only after the person's pick.
 
-**About 60 files or fewer:** all of it yourself. **More:** split the files, not the axes, by feature, among at most four helpers. Each gets its files, the shared and start-up files, this page and the pages step 3 chose, and does steps 2 to 4. Meanwhile run the scripts of the installed detectors; at the end check only the lines no helper mentioned. Every row a helper returns goes in; join only the same fault in the same place. Read what no helper read.
+**About 60 files or fewer:** all of it yourself. **More:** split the files, not the axes, by feature, among at most four helpers. Each gets its files, the shared and start-up files, this page and the pages step 3 chose, and does steps 2 to 4. Meanwhile run the installed detectors' scripts, and check only the lines no helper mentioned. Every row a helper returns goes in; join only the same fault in the same place. Read what no helper read.
 
 ## Axes
 
@@ -66,7 +66,7 @@ What each looks like in a web app, mobile, CLI, serverless or pipeline: sheet §
 
 **Every surface, one variant at a time:** each role, tenant opt-out, plan gate, both arms of a live flag, and each failure path (retry, compensation, rollback, cleanup). Which one lacks the check the others have?
 
-**Every module, even with no fault:** architecture, maintainability, boundaries, domain model, tests, ease of work: good, weak (one cited line), bad. Any bad, or more than two weak: a P3 row, listed as an improvement. Judge from the code's shape, never from a metric.
+**Every module, even with no fault:** architecture, maintainability, boundaries, domain model, tests, ease of work: good, weak (one cited line), bad. Any bad, or more than two weak: a P3 row, listed as an improvement. Judge by shape, never by a metric.
 
 ## Report
 
@@ -81,9 +81,8 @@ Not asked: <axis or page> <why>
 ## Actionable next steps
 ```
 
-- **Every confirmed finding gets its own line**, small ones too, worst first. Never the top few, a count or "and similar"; a repeated fault lists every place. Each line stands alone: name the field or call, the value or moment that breaks it, and the harm; never "same", a bare label or a shortened path.
+- **Every confirmed finding gets its own line**, small ones too, worst first; a repeated fault lists every place. Never the top few, a count, "and similar", "same", "slow at scale", "several places" or a shortened path. Each line stands alone: the field or call, the value or moment that breaks it, the harm.
 - **P0**: an incident at the target: corruption, deadlock, exhaustion, unbounded growth. Name the mechanism and the number that triggers it. **P1**: a security gap or wrong result. **P2**: a hot path, with a measured or worked-out gain. **P3**: a structure that causes other findings. **P4**: clean-up.
-- No "slow at scale", "etc." or "several places".
 - With Write, save the rows in `ai/audit/findings.md` (`findings-check.py ai/audit` exits 0 where installed), the ranked plan in `ai/audit/plan.md`. A plan or assessment opens with the cell ledger: sheet § *Phase 2b*.
 - Next steps: the fixing order and one ready command each. Filing leftovers as cards waits for the person's word: `/task add ai/audit/final-report.md`, or `ai/audit/findings.md` when nothing was fixed.
 

@@ -14,9 +14,7 @@ budget: ai/ ≤ 50 files besides what setup brings; each ≤ 300 lines (M3 ceili
 
 # Phase 6: keep learning
 
-At setup there is one thing to do: check that the pieces below are installed, and tell the person which are off. The rest runs later, in daily work.
-
-A raw note goes into `ai/dynamic/` at once. It becomes a rule, a pattern or a decision only when it has been seen often enough **and a person says yes**.
+At setup: check that the pieces below are installed, and tell the person which are off. The rest runs in daily work: a raw note goes into `ai/dynamic/` at once, and becomes a rule, a pattern or a decision only when it has been seen often enough **and a person says yes**.
 
 ## What is seen, where it goes, when it moves up
 
@@ -51,11 +49,8 @@ Agents: `@pattern-emergence-watcher` finds shapes, `@convention-drift-detector` 
 
 ## Limits
 
-- Nothing becomes a rule, a pattern or a decision by itself.
-- Fewer than 3 sightings of a shape is not a pattern. A shape seen once is a note.
 - Decision records and failures are only added to. A changed decision is a new record that names the old one.
-- There is one store: the files in `ai/`. Add no second one.
-- A note holds no secret, no personal data and no customer name.
+- The files in `ai/` are the one store. A note holds no secret, no personal data and no customer name.
 
 | File | Limit |
 |---|---|

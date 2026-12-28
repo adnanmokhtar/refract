@@ -44,7 +44,7 @@ For each selected pack, domain, business domain, overlay and adapter folder unde
 
 ## Exit-code contract
 
-A script that stops with a code this table does not name is a bug: report it.
+A script that stops with a code this table does not name is a bug: report it. Exit 2 of a script with no row for it is a wrong call: HALT, fix the call.
 
 | Script | Exit | Meaning | Do |
 |---|---:|---|---|
@@ -65,15 +65,11 @@ A script that stops with a code this table does not name is a bug: report it.
 | `apply-adapter-sync.sh` | 3 | files landed; some have frontmatter that does not parse | CONTINUE, fix the named files (often an unquoted `: `), run it again |
 | `wire-rule-imports.sh` | 1 | target error | HALT |
 | `wire-rule-imports.sh` | 3 | `CLAUDE.md` was written; the always-loaded rules cost more than the budget | CONTINUE, report it |
-| `migrate-setup.sh` | 1 | migration or target missing; nothing written | HALT |
-| `migrate-setup.sh` | 2 | wrong usage: it takes a migration name, then the target | HALT, fix the call |
-| `install-claim.sh` | 2 | wrong usage | HALT, fix the call |
+| `migrate-setup.sh` | 1 | migration or target missing (it takes a migration name, then the target); nothing written | HALT |
 | `install-claim.sh` | 4 | one name, two different texts; nothing of that kind copied | HALT, fix the templates |
 | `retarget-probes.sh`, `scope-domain-rules.sh` | 1 | target or its word list missing | HALT |
 | `apply-skill-overrides.sh` | 1 | target missing, or `settings.json` is not valid JSON; nothing written | CONTINUE, report it; fix the file and run it again |
-| `apply-skill-overrides.sh` | 2 | wrong usage | HALT, fix the call |
 | `check-installed-refs.py` | 1 | it printed references to files this project does not have | CONTINUE: point each line at a file that exists, or `--record` it |
-| `check-installed-refs.py` | 2 | wrong usage | HALT, fix the call |
 | `audit-setup.sh` | 1 | refused: a required check failed | Never call it done. Fix, audit again |
 | `audit-setup.sh` | 2 | wrong usage | HALT, fix the call |
 
@@ -83,7 +79,7 @@ The floor is the pack itself: every row of `_pack-coverage-report.md` for a sele
 
 1. Only load-bearing and always-on tracks count (`phase-2-profile.md` § 2.6.a). Security is always on. A track that does not apply has no floor.
 2. A file this project does not need can be dropped in 4.6 (`LEAVE-delete`, with its reason). Phase 5 does not bring it back.
-3. Count per track, never for the whole repo. With `--minimal`, the floor is the track's `_essentials.md`.
+3. Count per track. With `--minimal`, the floor is the track's `_essentials.md`.
 
 ## 4.0.7 Required baseline files
 
@@ -139,7 +135,7 @@ The floor is the pack itself: every row of `_pack-coverage-report.md` for a sele
 
 ### Monorepo mode
 
-One git repo: one `.claude/`, one `ai/`, one `CLAUDE.md`. **Do not run setup in each member. Do not give one answer for all of them either.**
+One `.claude/`, one `ai/`, one `CLAUDE.md`. **Do not run setup in each member, nor give one answer for all of them.**
 
 - Tracks: the union of the members. Each track's rules are scoped to its `track_roots` (4.2).
 - Per member: its entry under `members:` in the profile, its row in `ai/conventions.md`, its Primary in `ai/stack.md`.
