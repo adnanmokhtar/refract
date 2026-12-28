@@ -2230,7 +2230,7 @@ run_card_gate() {
   command -v python3 >/dev/null 2>&1 || { echo "SKIP  card-record-gate (needs python3)"; return 0; }
   local W="$REPO_ROOT/tmp/card-gate-$$" C TP rc err
   rm -rf "$W"; mkdir -p "$W"
-  cg_ok() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  card-record-gate/$3 — expected $2, got $1"; fi; }
+  cg_ok() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  card-record-gate/$3 — expected $2, got $1"; sed 's/^/        /' "$W/err" 2>/dev/null | head -4; fi; }
   if ! python3 - "$REPO_ROOT" "$W" >/dev/null 2>"$W/build.err" <<'PY'
 import os, shutil, sys
 sys.path.insert(0, os.path.join(sys.argv[1], "tests", "requirements-check"))
