@@ -14,6 +14,10 @@ each release inside the `_version.json` `summary` string, and every release appe
 v1.24.0 it had reached 22,498 characters nested nine `[prior <version>: …]` levels deep, all on one
 JSON line. Each telling is preserved below under the version it describes, verbatim and unabridged.
 
+## 1.41.1 — 2026-12-29
+
+- `creative-director` puts the job on the first screen before any motif.
+
 ## 1.41.0 — 2026-12-29
 
 Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 45,088 words before, 39,062 now.

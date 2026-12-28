@@ -1,5 +1,5 @@
 ---
-description: "Audits pipelines, warehouse models, rollups, exports and data tests, read-only, for lost, doubled, late or wrong rows and personal data left in copies; ends GO or NO-GO. Not for fixing (/data-fix) or one row's meaning (/audit-data-model)."
+description: "Audits data pipelines (Airflow or Dagster DAGs, dbt, CDC connectors), warehouse models, rollups, exports and data tests for lost, doubled, late or wrong rows and personal data left in copies. Use when asked to audit, review or check them, or before people start to rely on a warehouse. Read-only, ends GO or NO-GO. Not for fixing (/data-fix) or one row's meaning (/audit-data-model)."
 kind: command
 pack: data-engineering
 allowed-tools: [Read, Grep, Glob, Bash, Task, Skill]
@@ -13,7 +13,7 @@ Find where a copy of the data stops being equal to its source and nothing says s
 
 1. **Map** every file by group below, **each pipeline, project and service apart**, with the versions from the pins (dbt and adapter, Airflow, Spark, Debezium, the database): the faults hide in version defaults. With a dbt project: `python3 -I -B <skills folder>/incremental-load-scan/scripts/model-graph.py . --out="$RUN/graph"`, `RUN` a new folder outside the repository; it prints each effective setting and its source. `.claude/skills/data-facts/SKILL.md`, when it exists, comes first.
 2. **Read freely first.** About 60 files, or 30,000 words (`wc -w`), or fewer: all of them yourself, whole, no helpers, noting everything that looks wrong, named by a question or not. More: the scripts first (`RUN="$RUN" bash <skills folder>/<name>/scripts/<name>.sh`), then split the **files**, never the questions, among at most 4 helpers; you refute and merge.
-3. **Then the questions** of its group to **each file in turn**. The second pipeline, the smaller job and the model beside the good one are where the misses are; a file with one fault can hold a second.
+3. **Then the questions** of its group to **each file in turn**. The misses are in the second pipeline, the smaller job, the model beside the good one.
 4. **Cross-check** (group J), then **try to refute each candidate**: the effective setting; who runs it and reads the result; a comment, runbook or ADR that chose it, and whether that reason is true ([`precedents/data-engineering.md`](../../../snippets/precedents/data-engineering.md)). It survives with two places that prove it, a tool's output or a test.
 5. A detector skill is opened only for proof this page does not give.
 
@@ -65,8 +65,7 @@ Find where a copy of the data stops being equal to its source and nothing says s
 
 **J. Between files**
 - One row, one **delete** and one **late change**, followed from the source to the last reader: type, zone, unit, key and status list the same on both sides of every step?
-- What the README, runbook, comment or contract promises (fresh by 6, kept 30 days, deduplicated) against the code.
-- A guard found once, looked for in every pipeline.
+- What the README, runbook, comment or contract promises against the code; a guard found once, looked for in every pipeline.
 
 ## Severity
 

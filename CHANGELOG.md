@@ -6,6 +6,15 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### What the trials changed (2026-12-29)
+
+The shorter pages were measured against the old ones, pack by pack, and our reviewers and design page against other popular ones.
+
+- **Reviewers, 16 real past faults of one project, the same cheaper model:** no page found 6.5, the reviewer of superpowers 7, our two specialists 9 (twice). On 8 of them the official code-review plugin, whose text sends out several agents, found 3 where ours found 5, at three times the cost. Ours stay.
+- **`creative-director`** puts the job on the first screen before any motif: on one of two briefs an invented hero had pushed the order form down, and the page read worse than one made with no guide.
+- **`/audit-data-quality`** names Airflow, dbt and CDC in its description again and says when to use it: without them it opened in none of three plain asks.
+- **`vector-index-audit`** says again why a narrow filter returns too few rows.
+
 ### Plain words reach every way in (2026-12-29)
 
 Claude Code cuts the skill list to a share of the window. A large install asked for 85,648 characters and was given 30,000, and setup kept a description on five commands only: a person who typed no command reached little else.

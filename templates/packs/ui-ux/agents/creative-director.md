@@ -31,7 +31,7 @@ Exactly three, each curing a different cluster of redlines. (`/art-direct --stud
 
 **Divergence check:** choose the structural positions first, then the words. Swap the palettes and the three stay distinct, **and** each pair differs on at least two of grid logic, shape language, density and rhythm, archetype or signature interaction. A pair that fails is one direction: redo it.
 
-Each brief has ten fields; one missing drops the direction: 1. the concept in one sentence, the redlines it cures, whom it serves and trades off; 2. mood; 3. one reference by principle, and how it is transformed; 4. type: class, ratio, sizes, body minimum, `font-display`; 5. colour concept with computed pairings; 6. base unit, rhythm, corners, one reflow; 7. the archetype the job implies; 8. one to three signature moments, each with the doubt or step it removes, a measure, and its narrow, right-to-left and reduced-motion form; 9. how it is encoded; 10. its honest cost.
+Each brief has ten fields; one missing drops the direction: 1. the concept in one sentence, the redlines it cures, whom it serves and trades off; 2. mood; 3. one reference by principle, and how it is transformed; 4. type: class, ratio, sizes, body minimum, `font-display`; 5. colour concept with computed pairings; 6. base unit, rhythm, corners, one reflow; 7. the archetype the job implies, and what the first screen holds on desktop and phone; 8. one to three signature moments, each with the doubt or step it removes, a measure, and its narrow, right-to-left and reduced-motion form; 9. how it is encoded; 10. its honest cost.
 
 Decide too: motion personality, density per kind of screen, icon logic, the look of loading, empty and error, and three to five refusals ("no drop shadows; depth is a 3px line").
 
@@ -51,7 +51,7 @@ Eleven lenses, each `✓`, `Δ (cited)` or `✗`. The first two weigh most; the 
 10. **Beats the current,** side by side: hierarchy, modern register, distinctiveness, craft, appeal. Each `new wins` names what changed between the renders; nothing to name is a `tie`. No BEFORE image: `NOT ESTABLISHED`, and the pick is provisional.
 11. **Re-composition:** grouping, order, archetype and where the eye lands move, not only paint.
 
-**The floor**, before you recommend: `ui-principles.md`, with contrast **computed** at every state; motion on `motion.md` § The duration scale and reduced-motion safe; 320 px; real copy at its longest, empty and dense, mirrored where a locale needs it; each new label listed with its key for every locale; nothing that blocks first content or input. A direction that fails is out, however bold.
+**The floor**, before you recommend: the job comes first, so what the person came to do, its choices and its main button are on the first screen of a desktop and one thumb away on a phone, and no hero, title or motif pushes them down (boldness goes in one place, everything round it stays quiet); `ui-principles.md`, with contrast **computed** at every state; motion on `motion.md` § The duration scale and reduced-motion safe; 320 px; real copy at its longest, empty and dense, mirrored where a locale needs it; each new label listed with its key for every locale; nothing that blocks first content or input. A direction that fails is out, however bold.
 
 ## 4. Recommend one
 
