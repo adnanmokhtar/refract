@@ -1,6 +1,6 @@
 # Architecture
 
-System shape, boundaries, and integration points. **Expanded** at `/setup-project` from codebase profile + prompt. One-page reference; deep layering lives in `.claude/codebase-profile.md`. The one-line shape is mirrored into `ai/_session-digest.md`.
+System shape, boundaries and integration points, on one page. The deep layering is in `.claude/codebase-profile.md`; the ADRs that hold it in place are in `ai/decisions/`.
 
 Last updated: <YYYY-MM-DD>
 
@@ -25,10 +25,3 @@ Last updated: <YYYY-MM-DD>
 
 - **Scale / SLO**: <targets or TBD>
 - **Security**: <auth model, sensitive data handling>
-
-## See also
-
-- `ai/_session-digest.md` — Tier-1 one-line shape (mirrored from this file)
-- `.claude/codebase-profile.md` — machine-oriented deep layering
-- `ai/stack.md` — versions and scripts
-- `ai/decisions/` — ADRs that constrain architecture

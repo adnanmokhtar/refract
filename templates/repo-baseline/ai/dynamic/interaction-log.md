@@ -1,11 +1,7 @@
 # Interaction log
 <!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
-High-level summary of completed AI-assisted tasks across sessions. Different from `session-log.md` (raw branch + files-changed dump): this is the curated "what was actually accomplished + what was decided + what was learned" record.
-
-## Why this exists
-
-Without it, every session starts cold. With it, the next session knows: this feature was attempted last week and the user wanted approach X, this bug was hit twice and the fix is Y, this refactor is in progress at file Z.
+What each finished task did, decided and taught; grep it before trying an approach again. `session-log.md` is the raw per-session dump.
 
 ## Format per entry
 
@@ -37,19 +33,5 @@ Open follow-ups:
 
 ## Curation rules
 
-- Append after each significant task (`/learn-from-task` does this automatically).
-- Don't log trivial sessions (one-line edits, formatting fixes).
-- Aim for 3-7 entries per week of active development.
-- Archive entries older than 90 days to `ai/audits/interaction-log-archive-YYYY-Q.md`.
-
-## What this enables
-
-- "Did we try this approach before?" → grep here first.
-- New team member's first read → 90 days of decisions in one place.
-- Performance review for AI-assisted work → measurable record of what shipped.
-
-## See also
-
-- `ai/dynamic/session-log.md` — raw per-session diff record (lower abstraction).
-- `ai/status.md` Recent Changes — even higher-level (formal release-notes-shaped).
-- `ai/dynamic/decisions-pending.md` — informal decisions awaiting formalization.
+- Append after each significant task (`/learn-from-task` does); never a one-line edit or a formatting fix.
+- Entries older than 90 days move to `ai/audits/interaction-log-archive-YYYY-Q.md`.

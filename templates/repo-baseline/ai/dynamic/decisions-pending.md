@@ -1,11 +1,7 @@
 # Decisions pending (informal → formal)
 <!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
-Decisions made in conversation, in PRs, or in standups that haven't yet been written as formal ADRs. This is the holding pen — entries graduate to `ai/decisions/<NNNN>-<slug>.md` once they prove durable.
-
-## Why this exists
-
-Many decisions are made informally and never recorded. Six months later, someone asks "why did we choose X?" and nobody remembers. This file catches them at the point of decision so they can graduate when ready (or be forgotten if they don't survive).
+Decisions made in a conversation, a PR or a stand-up, held until they prove durable: many are reversed within days, and an ADR for each is clutter.
 
 ## Format per entry
 
@@ -30,22 +26,9 @@ Status: AWAITING PICK (a decision card with no pick yet: `Decision: none yet`) |
 
 ## Promotion criteria
 
-A decision graduates to formal ADR (`ai/decisions/<NNNN>-<slug>.md`) when ALL of:
-- Has held up at least 2 weeks (no reversal, no fundamental questioning).
-- Has influenced **≥2** real code changes (same decision reflected in multiple commits or files — filters one-off spikes).
-- Is durable enough to outlast people in the room (would survive team rotation).
-- Reflects intentional architectural / strategic choice, not a one-off tactical call.
+Into `ai/decisions/<NNNN>-<slug>.md` when ALL hold:
+- at least 2 weeks with no reversal;
+- **≥2** real code changes carry it;
+- it is an architectural or strategic choice that would outlast the people who made it, not a tactical call.
 
-`/promote-decision <id>` triggers the graduation: writes the formal ADR with full structure (Context / Decision / Consequences / Alternatives / See also).
-
-## Why not skip this and write ADRs immediately?
-
-- Decisions are noisy at first; many get reversed within days. Writing an ADR for each = ADR clutter.
-- The "incubation period" filters out tactical decisions that don't deserve formal status.
-- Formal ADRs in `ai/decisions/` are append-only + numbered + load-bearing; treat them like first-class commits, not chat-room speculation.
-
-## See also
-
-- `ai/decisions/` — formal ADRs (graduation destination).
-- `ai/dynamic/interaction-log.md` — task-level decisions referenced from here.
-- `.claude/agents/knowledge-curator.md` — agent that prompts promotion when criteria met.
+`/promote-decision <id>` (learning pack) writes the ADR; without it, copy `ai/decisions/_template.md`.

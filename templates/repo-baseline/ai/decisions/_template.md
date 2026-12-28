@@ -65,10 +65,4 @@ When should we re-open this ADR?
 
 ---
 
-**How to use this template:**
-1. Copy this file to `<NNNN>-<slug>.md` (e.g., `0042-shard-by-tenant-hash.md`).
-2. Use the next sequential number (don't reuse).
-3. Fill in EVERY section. If a section truly doesn't apply, say so explicitly ("N/A — no alternatives were considered because regulatory mandate") rather than deleting.
-4. Open as a PR for review when status = Proposed.
-5. Update status to Accepted on merge.
-6. NEVER edit historical ADRs. Supersede via new ADR with `Status: Superseded by ADR-XXXX` on the old one.
+**Using this template:** copy it to `<NNNN>-<slug>.md` with the next number. Fill every section; one that does not apply says `N/A — <why>`. `Proposed` while in review, `Accepted` on merge. Never edit an accepted ADR: supersede it, and set `Status: Superseded by ADR-XXXX` on the old one.

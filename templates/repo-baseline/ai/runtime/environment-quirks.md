@@ -1,9 +1,7 @@
 # Environment quirks (local-dev specifics)
 <!-- refract:registry — rows are added as work happens; an empty one is its correct state, not an unwritten stub -->
 
-Things that go wrong in your DEV environment but work in prod (or vice versa). Saves a new contributor 4 hours of debugging.
-
-> **Read by:** bug fixes and "works on my machine" / setup debugging. **Load trigger:** dev-env failures (ports, Docker, DB/Redis connection, certs, webhooks/tunnels), CI-only failures, or onboarding a new contributor.
+What fails in dev or CI and works in production, or the reverse. Add an entry when one costs you more than 30 minutes; setup steps belong in `README.md`.
 
 ## Local dev setup
 
@@ -43,15 +41,3 @@ Things that go wrong in your DEV environment but work in prod (or vice versa). S
 ## CI quirks
 
 - <e.g., "GitHub Actions runners use UTC; tests dependent on local TZ may fail. Set `TZ=UTC` in workflow env.">
-
-## How to keep this current
-
-- Add an entry when YOU spend >30min debugging a dev-environment issue.
-- Pair with `README.md` "Getting started" — quirks here, instructions in README.
-- Prune when fixes become standard (e.g., the cert step is now in `pnpm install` post-script).
-
-## See also
-
-- `ai/runtime/context.md` — broader project gotchas.
-- `README.md` — onboarding / setup instructions.
-- `.claude/rules/` — code-level rules.

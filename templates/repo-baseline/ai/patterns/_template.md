@@ -10,15 +10,15 @@ kind: ai-pattern
 
 ## Context
 
-When to reach for this pattern — the signals, the scale, the trade-offs that make this the right approach.
+The signals and the scale that call for it.
 
 ## Problem
 
-What's wrong without this pattern — concrete failure modes that show up in real code.
+The concrete failures that show up in real code without it.
 
 ## Solution / structure
 
-How the pattern works — diagram (ASCII or mermaid) + key components + invariants.
+Diagram, key components, invariants.
 
 ```
 <diagram>
@@ -26,7 +26,7 @@ How the pattern works — diagram (ASCII or mermaid) + key components + invarian
 
 ## Worked example
 
-Real, near-runnable code. Not pseudocode. Not stubs. Match the project's stack + style.
+Real, near-runnable code from this project's stack, never pseudocode.
 
 ```ts
 // Full working example
@@ -34,7 +34,7 @@ Real, near-runnable code. Not pseudocode. Not stubs. Match the project's stack +
 
 ## Variants
 
-If there are 2-4 ways the pattern bends to different constraints, document each briefly.
+The 2-4 ways it bends to different constraints, if any.
 
 ## Trade-offs
 
@@ -48,26 +48,22 @@ If there are 2-4 ways the pattern bends to different constraints, document each 
 - <case 1>
 - <case 2>
 
-Every pattern has misuses; document them.
-
 ## Common mistakes
-
-Specific wrong implementations + how to recognize them in code review:
 
 - <mistake>: <why wrong> → <fix>
 - <mistake>: <why wrong> → <fix>
 
 ## Testing
 
-How to test code that uses this pattern. What invariants the tests enforce.
+The invariants the tests enforce.
 
 ## Operational concerns (optional)
 
-How the pattern behaves under load / failure / rollout.
+Under load, failure and rollout.
 
 ## Migration path (if retrofitting existing code)
 
-How to adopt incrementally rather than big-bang.
+The steps, one at a time.
 
 ## References
 
@@ -77,9 +73,4 @@ How to adopt incrementally rather than big-bang.
 
 ---
 
-**How to use this template:**
-1. Copy this file to `<pattern-name>.md` in `ai/patterns/`.
-2. Patterns describe HOW; rules in `.claude/rules/` describe WHAT/MUST.
-3. Worked example is the highest-value section — invest there.
-4. "When NOT to use" prevents the pattern from being applied indiscriminately.
-5. Promote candidates from `ai/dynamic/learned-patterns.md` via `/promote-pattern`.
+**Using this template:** copy it to `ai/patterns/<pattern-name>.md`. A pattern says HOW; `.claude/rules/` says MUST. The worked example is worth the most; "When NOT to use" is never left out.

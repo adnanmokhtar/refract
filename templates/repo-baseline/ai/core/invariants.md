@@ -1,11 +1,8 @@
 # Invariants
 
-System-wide rules that MUST hold. Different from `.claude/rules/` (which are coding conventions): invariants are about CORRECTNESS — violating one is a bug, not a style issue.
+Rules about CORRECTNESS: breaking one is a bug, never a style issue, and the rule is not downgraded to fit the code. Read before a bug fix, a schema change or any state-changing endpoint.
 
-> **Read by:** `fix-bug` (and pack `fix-bug` supersets) before proposing a fix, so a fix never silently breaks an invariant.
-> **Load trigger:** bug fixes, schema/data-model changes, and any state-changing endpoint work.
->
-> **FILL ME IN.** The entries below are GENERIC EXAMPLES drawn from common multi-tenant SaaS shapes — they are placeholders, not facts about THIS project. Replace each section with the invariants that actually hold here (cite the ADR or incident that established each one). Delete the ones that don't apply; keep the headings as a checklist of categories to think through. `/setup-project` Phase 4 populates this from the codebase + detected domain.
+> **FILL ME IN.** The entries below are GENERIC EXAMPLES, not facts about THIS project. Replace them with what holds here, each citing its ADR or incident; delete what does not apply.
 
 <!-- EXAMPLES TO REPLACE — everything below this line is illustrative until project-filled -->
 
@@ -45,15 +42,3 @@ System-wide rules that MUST hold. Different from `.claude/rules/` (which are cod
 
 - Every request has a correlation id (`reqId` / `traceId`) propagated to logs + downstream calls.
 - Errors surface to operators via the documented alerting path; nothing is silently swallowed.
-
-## How to keep this current
-
-- Add an invariant when an incident reveals a missed assumption.
-- Cross-reference to the ADR that established each invariant.
-- When code violates an invariant, that's a P0 bug — file it; don't downgrade the rule.
-
-## See also
-
-- `ai/decisions/` — ADRs that established each invariant.
-- `.claude/rules/` — coding conventions (style level).
-- `ai/runtime/context.md` — project-specific gotchas.

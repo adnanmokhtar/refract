@@ -1,19 +1,10 @@
 # Models reference — which tools route to which models
 
-Project knowledge in `ai/` is **model-agnostic and tool-agnostic**. Anything in this repo's `ai/patterns/`, `ai/decisions/`, `ai/runbooks/`, etc. is valid regardless of which AI coding tool you're using or which model is behind it.
-
-This doc explains the routing:
-- Which AI coding tools can run this project (the "driver").
-- Which models each driver can route to (Claude, Kimi K2, GPT-5, Gemini, Qwen, DeepSeek, local via Ollama, etc.).
-- The env vars / config knobs that switch providers.
-
-If the project has been set up by `/setup-project`, multiple tool configs may exist side-by-side (`.claude/`, `.cursor/`, `.aider.conf.yml`, ...). You pick the driver; the project knowledge in `ai/` feeds all of them.
-
----
+`ai/` is **model-agnostic and tool-agnostic**: every tool set up here reads the same knowledge. Anything for one model ("use Sonnet for this") goes in agent frontmatter under `.claude/`, never in `ai/`.
 
 ## Universal rule: AGENTS.md is the cross-tool anchor
 
-`AGENTS.md` at the repo root is consumed by at least 8 tools (Codex, Cursor, Aider, Amp, Cline, Copilot, Windsurf, OpenCode). If it exists, treat it as the canonical instructions file — tool-specific files (`.cursor/rules/`, `.clinerules/`, ...) should refine rather than contradict it.
+`AGENTS.md` at the repo root is consumed by at least 8 tools (Codex, Cursor, Aider, Amp, Cline, Copilot, Windsurf, OpenCode). Tool-specific files (`.cursor/rules/`, `.clinerules/`, ...) refine it, never contradict it.
 
 Claude Code reads `CLAUDE.md` (superset of `AGENTS.md`) + `.claude/` for agents/skills/hooks/commands.
 Gemini CLI reads `GEMINI.md`.
@@ -47,8 +38,6 @@ export ANTHROPIC_BASE_URL=https://api.moonshot.ai/anthropic
 export ANTHROPIC_AUTH_TOKEN=sk-moonshot-...
 claude
 ```
-
-All `.claude/` agents/skills/commands work unchanged — they were authored for Claude but run on Kimi's inference.
 
 ### Claude Code → local LLM (via LiteLLM or Ollama proxy)
 Use a local Anthropic-compat proxy (`claude-code-proxy` or LiteLLM in Anthropic mode):
@@ -110,18 +99,13 @@ VS Code settings > Cline > API Provider: "OpenAI Compatible" → base URL + key.
 
 ---
 
-## Guidance: picking a driver + model
+## Picking a driver
 
-- **Prefer Claude Code for this repo** if `.claude/` is well-populated (agents, skills, hooks). Switching drivers loses those affordances.
-- **Fall back to `AGENTS.md`-reading drivers** (Cursor, OpenCode, Codex, Cline, Aider) when: pair-working in the same repo, running on a machine without Anthropic access, evaluating a non-Anthropic model.
-- **Don't commit model-specific prompts** to `ai/`. Treat `ai/` as model-agnostic prose. Anything model-specific (e.g. "use Sonnet for this") goes in `.claude/`-style agent frontmatter, not in `ai/`.
-- **Cost discipline still applies regardless of model.** See `ai/patterns/ai-cost-tracking.md` (if present) for the per-token accounting approach.
+Claude Code, where `.claude/` is populated: another driver loses its agents, skills and hooks (`tool-parity.md` says which). Otherwise any driver that reads `AGENTS.md`.
 
 ---
 
 ## Local model support (Ollama, llama.cpp, vLLM)
-
-All drivers below support local models via an OpenAI-compatible gateway:
 
 | Local stack | OpenAI-compat endpoint |
 |---|---|
@@ -131,9 +115,3 @@ All drivers below support local models via an OpenAI-compatible gateway:
 | LM Studio | `http://localhost:1234/v1` |
 
 Drivers: Aider, Continue, Cline, OpenCode all support local out of the box. Claude Code needs an Anthropic-compat proxy in front of the local model.
-
----
-
-## Additions / corrections
-
-This file should be kept current as new drivers + models appear. If a new driver becomes widespread, add a row to the driver matrix + a recipe if its switching mechanism is non-obvious.
