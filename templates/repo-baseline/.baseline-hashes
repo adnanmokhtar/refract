@@ -251,6 +251,7 @@
 .claude/hooks/test-lane.sh  d37e7ecbc9cfad02fef78bbbf71a06c41dd503830845807a4f378176aebe816c
 .claude/hooks/test-lane.sh  ddc990efed4d075bb134a40cf6a42f1c22a7a53c24c83144b7263005c0efc958
 .claude/hooks/test-lane.sh  e341abf5ef5ef55f106cfb47c941d5f19576fa73fd269c97712b3bee6cd6b310
+.claude/hooks/test-lane.sh  f7aeca824808616665effc1118adfa1ae2a3169024d619a5537d75262a5da82f
 .claude/hooks/test-lock.sh  6a2d5f053b0a6f2ed0a17aae68502a754bb5f1691065e2722f81984819683531
 .claude/hooks/test-lock.sh  9c4a8b47518060a072efa8f77b6762f8077bc77730c09280bc64e5536afb3709
 .claude/hooks/test-lock.sh  a54a3f2b2d7544b14719a5c85d3593fb32654fffd939231faabd974588cfbdcc

@@ -228,8 +228,33 @@ classify_segment() {
     *) return 0 ;;
   esac
   [ "$runner" = cargo ] && { [ $# -gt 0 ] && case "$1" in -*) ;; *) return 0 ;; esac; echo suite; return 0; }
+  # These print something and run no test.
+  has_arg '--version' "$@" && return 0
+  has_arg '--showConfig' "$@" && return 0
+  has_arg '--listTests' "$@" && return 0
   file_arg "$@" && return 0
   echo "$kind"
+}
+
+# `F=a.spec.ts; jest $F` names its file as plainly as `jest a.spec.ts`: a name set to plain text
+# earlier in the same command is read as that text. One set by a command (`$(...)`) stays unread.
+read_names() {
+  awk '{
+    line = ""; rest = $0
+    while (match(rest, /\$([A-Za-z_][A-Za-z0-9_]*|\{=?[A-Za-z_][A-Za-z0-9_]*(\[@\])?\})/)) {
+      word = substr(rest, RSTART, RLENGTH); name = word; gsub(/[${}=]|\[@\]/, "", name)
+      line = line substr(rest, 1, RSTART - 1) ((name in text) ? text[name] : word)
+      rest = substr(rest, RSTART + RLENGTH)
+    }
+    line = line rest; print line
+    sub(/^[ \t]*(export[ \t]+)?/, "", line); sub(/[ \t]+$/, "", line)
+    if (match(line, /^[A-Za-z_][A-Za-z0-9_]*=/)) {
+      name = substr(line, 1, RLENGTH - 1); value = substr(line, RLENGTH + 1)
+      plain = value ~ /^("[^"`]*"|\047[^\047]*\047|\([^()`]*\)|[^ \t"\047`()]*)$/ && value !~ /\$\(/
+      gsub(/["\047()]/, "", value)
+      if (plain) text[name] = value; else delete text[name]
+    }
+  }'
 }
 
 classify() {
@@ -249,7 +274,7 @@ classify() {
       types) [ -n "$verdict" ] || verdict=types ;;
     esac
   done <<EOF
-$(printf '%s\n' "$cmd" | tr ';|&' '\n\n\n')
+$(printf '%s\n' "$cmd" | tr ';|&' '\n\n\n' | read_names)
 EOF
   [ -n "$verdict" ] && echo "$verdict"
   return 0
