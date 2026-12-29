@@ -11,7 +11,13 @@ set -uo pipefail
 [ ! -f .claude/.no-questions-gate ] || exit 0
 check="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/questions-check.py"
 [ -f "$check" ] || exit 0
-command -v python3 >/dev/null 2>&1 || exit 0
-python3 "$check" --hook
-[ $? -ne 2 ] || exit 2
-exit 0
+payload=$(cat)
+# shellcheck source=_python.sh
+. "$(dirname "${BASH_SOURCE[0]}")/_python.sh" || { echo "questions-gate: _python.sh is missing beside this hook, so it checked nothing" >&2; exit 1; }
+refract_python "$check" --hook
+code=$?
+case "$code" in 0 | 2) exit "$code" ;; esac
+# Every shell command comes through here: only a file on its way to a person is worth the sentence.
+case "$payload" in *'"SendUserFile"'*) ;; *) exit 0 ;; esac
+echo "questions-gate: its check did not run (code $code), so nobody looked for questions in this file. Read it for them yourself." >&2
+exit 1

@@ -574,7 +574,7 @@ hook() {
   if command -v jq >/dev/null 2>&1; then
     cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null || true)
   else
-    cmd=$(printf '%s' "$payload" | sed -n 's/.*"command"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
+    cmd=$(printf '%s' "$payload" | sed -nE 's/.*"command"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p' | head -n1 | sed -E 's/\\(["\\/])/\1/g; s/\\[nrt]/ ; /g')
   fi
   [ -z "$cmd" ] && exit 0
   case "$cmd" in *test-lane.sh*) exit 0 ;; esac

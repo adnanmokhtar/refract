@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.1.1 — 2026-12-29
+
+- The saga pattern says who writes the recovery page it points to; a project with no saga command had a pointer to nothing.
+
 ## 3.1.0 — 2026-12-29
 
 Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 24,728 words before, 23,056 now.

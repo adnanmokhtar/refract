@@ -86,7 +86,7 @@ A line-sized card needs only the header, `Done when`, `What happened`.
 | | What it is | Before the code | Who reads it after |
 |---|---|---|---|
 | line | a text, a colour, a clear condition | nothing | nobody: you try it |
-| small | one known place | `Goal`, `Better`, `Home`, its own `Cases`, a plan of a few lines | you; money, access or schema: its specialist alone |
+| small | one known place | `Goal`, `Better`, `Home`, its own `Cases`, a plan of a few lines | you; money, access or schema: its specialist alone; a screen: `ux-reviewer` and `app-tester` |
 | medium | one feature in several places | every section down to the plan; `plan-critic` reads them | `code-reviewer`; `ui-reviewer` when a screen changes |
 | large | a system, or a rule that meets many others | the same, cut in slices that each work alone | as medium, with two `code-reviewer`s: named areas, and every other file |
 
@@ -99,7 +99,7 @@ A line-sized card needs only the header, `Done when`, `What happened`.
 1. Read the card, each comment (the newest wins) and attachment, its area's rules. Provider calls: [`task-providers.md`](../templates/integrations/task-providers.md).
 2. Name the thing: "X is a kind of Y, differing only in Z". Search the code for every place Y appears: screens, portals,
    reports, statistics, prints, exports, messages, the API. Fill `Done when` and `Where it reaches`. **This is where cards
-   fail:** of 36 sent back, 31 had missed a place, a role, the design file or a second action.
+   fail:** what comes back has mostly missed a place, a role, the design file or a second action.
    Where `.claude/testing.json` has `touches`: `## What it touches`, then `Asked:` with
    the files, classes and fields it changes in backticks, and `card-file.py touches <file>`; answer each line it writes.
 3. A gap the definition, today's rules or a precedent settles: write it; a general rule answers a case it does not name. A

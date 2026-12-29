@@ -1,0 +1,1 @@
+{"tool_input": {"command": "git push -u origin feat/a && gh pr create --base main --head feat/a --title x"}}

@@ -10,7 +10,11 @@
 set -u
 
 [ -f ".claude/.no-readers-gate" ] && exit 0
-[ -f ".claude/scripts/card-file.py" ] && command -v python3 >/dev/null 2>&1 || exit 0
+[ -f ".claude/scripts/card-file.py" ] || exit 0
+if ! python3 -c "" >/dev/null 2>&1; then
+  echo "readers-gate: python3 does not run here, so nobody checked who must read this change." >&2
+  exit 1
+fi
 git rev-parse --git-dir >/dev/null 2>&1 || exit 0
 
 payload=$(cat)

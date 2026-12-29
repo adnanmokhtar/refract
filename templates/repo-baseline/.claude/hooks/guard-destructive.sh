@@ -20,7 +20,7 @@ payload=$(cat)
 if command -v jq >/dev/null 2>&1; then
   cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null || true)
 else
-  cmd=$(printf '%s' "$payload" | sed -n 's/.*"command"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
+  cmd=$(printf '%s' "$payload" | sed -nE 's/.*"command"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p' | head -n1 | sed -E 's/\\(["\\/])/\1/g; s/\\[nrt]/ ; /g')
 fi
 [ -z "$cmd" ] && exit 0
 
@@ -29,6 +29,13 @@ block() {
   echo "If you really need this, run it yourself in your own terminal." >&2
   exit 2
 }
+
+# `git -C <dir> push` and `git -c k=v push` are `git push`: drop what stands between git and its verb, keep the folder it runs in.
+W="(\"[^\"]*\"|'[^']*'|[^[:space:];&|]+)"
+git_dir=$(printf '%s' "$cmd" | grep -oE "git([[:space:]]+-c[[:space:]]+$W)*[[:space:]]+-C[[:space:]]+$W" | tail -n1 | sed -E 's/^.*-C[[:space:]]+//' | tr -d "\"'")
+[ -n "$git_dir" ] || git_dir=$(printf '%s' "$cmd" | grep -oE "(^|[;&|(])[[:space:]]*cd[[:space:]]+$W" | tail -n1 | sed -E 's/^.*cd[[:space:]]+//' | tr -d "\"'")
+[ -d "$git_dir" ] || git_dir=.
+cmd=$(printf '%s' "$cmd" | sed -E "s/(^|[^[:alnum:]_.\/-])git(([[:space:]]+(-C|-c|--git-dir|--work-tree|--namespace)([[:space:]]+|=)$W)|([[:space:]]+(--no-pager|-P|--paginate|-p|--literal-pathspecs|--no-optional-locks)))+[[:space:]]+/\1git /g")
 
 has()  { printf '%s' "$cmd" | grep -qE  "$1"; }
 hasi() { printf '%s' "$cmd" | grep -qiE "$1"; }
@@ -44,13 +51,14 @@ BR_REGEX=$(printf '%s' "$PROTECTED_BRANCHES" | tr ',' '\n' | awk 'NF{printf "%s%
 # ── Git push protections ────────────────────────────────────────────────
 if has '(^|[;&|()]+[[:space:]]*)git[[:space:]]+push'; then
   # Explicit push to a protected branch (origin main, HEAD:main, :main, …)
-  if has "git[[:space:]]+push[[:space:]]+[^[:space:]]+[[:space:]]+([^[:space:]]*:)?($BR_REGEX)(\$|[[:space:]])" \
-     || has "git[[:space:]]+push.*:($BR_REGEX)(\$|[[:space:]])"; then
+  if has "git[[:space:]]+push([[:space:]]+[^[:space:];&|]+)+[[:space:]]+[\"']?\+?([^[:space:];&|]*:)?(refs/heads/)?($BR_REGEX)[\"']?(\$|[[:space:];&|])" \
+     || has "git[[:space:]]+push[^;&|]*:(refs/heads/)?($BR_REGEX)[\"']?(\$|[[:space:];&|])"; then
     block "push to a protected branch ($PROTECTED_BRANCHES) — use a feature branch + PR"
   fi
-  # Bare `git push` while checked out on a protected branch
-  if has 'git[[:space:]]+push[[:space:]]*($|[;&|])'; then
-    CURRENT=$(git branch --show-current 2>/dev/null || true)
+  # `git push` with no branch, or of HEAD, while checked out on a protected branch
+  if has "git[[:space:]]+push([[:space:]]+-[^[:space:];&|]+)*([[:space:]]+[^-[:space:];&|]+)?[[:space:]]*(\$|[;&|]|[0-9]?>)" \
+     || has "git[[:space:]]+push[^;&|]*[[:space:]](HEAD|@)(\$|[[:space:];&|])"; then
+    CURRENT=$(git -C "$git_dir" branch --show-current 2>/dev/null || true)
     if [ -n "$CURRENT" ] && printf '%s' ",$PROTECTED_BRANCHES," | grep -q ",$CURRENT,"; then
       block "you are on protected branch '$CURRENT' — switch to a feature branch"
     fi
@@ -73,20 +81,30 @@ cmd_nq=$(printf '%s' "$cmd" | tr -d "'\"")
 # expression with \b — a GNU extension BSD sed does not support, so on macOS it matched nothing
 # and every rm walked through, which is worse than the bug it replaced. Field-splitting behaves
 # identically on both awks.
-rm_target=$(printf '%s\n' "$cmd_nq" | awk '{
+# A path to the program, capital or long flags, and a dangerous target that is not the first one count too.
+rm_targets=$(printf '%s\n' "$cmd_nq" | awk '{
   for (i = 1; i <= NF; i++) {
-    if ($i == "rm") {
-      flags = ""; j = i + 1
-      while (j <= NF && substr($j, 1, 1) == "-") { flags = flags substr($j, 2); j++ }
-      if (j <= NF && flags ~ /r/ && flags ~ /f/) { print $j; exit }
+    n = split($i, part, "/")
+    if (part[n] != "rm" && part[n] != "\\rm") continue
+    flags = ""
+    for (j = i + 1; j <= NF && substr($j, 1, 1) == "-"; j++) {
+      if ($j == "--") { j++; break }
+      if ($j == "--recursive") flags = flags "r"
+      else if ($j == "--force") flags = flags "f"
+      else if (substr($j, 1, 2) != "--") flags = flags tolower(substr($j, 2))
+    }
+    if (flags !~ /r/ || flags !~ /f/) continue
+    for (; j <= NF && $j !~ /^[;&|)]/; j++) {
+      target = $j; last = sub(/[;&|)].*$/, "", target)
+      print target
+      if (last) break
     }
   }
 }')
-if [ -n "$rm_target" ] \
-   && printf '%s' "$rm_target" | grep -qE '^(/(\*)?$|~|\$HOME|\$[A-Za-z_][A-Za-z0-9_]*|\.\./\.\.)'; then
+if printf '%s\n' "$rm_targets" | grep -E '^(/(\*)?$|~|\$HOME|\$\{?[A-Za-z_]|\.\./\.\.)' >/dev/null; then
   block "recursive force-delete on /, ~, \$HOME, an unresolved \$VAR, or ../.. — specify a concrete safe path"
 fi
-if printf '%s' "$cmd_nq" | grep -qE 'rm[[:space:]]+(-[a-zA-Z]+[[:space:]]+)*-?[a-zA-Z]*r[a-zA-Z]*f[a-zA-Z]*[[:space:]]+/(usr|etc|var|bin|sbin|lib|opt|root|boot)([[:space:]/]|$)'; then
+if printf '%s\n' "$rm_targets" | grep -E '^/(usr|etc|var|bin|sbin|lib|opt|root|boot)(/|$)' >/dev/null; then
   block "recursive delete targeting a system directory"
 fi
 

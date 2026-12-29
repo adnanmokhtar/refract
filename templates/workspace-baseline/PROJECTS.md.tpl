@@ -36,5 +36,6 @@ Per member, after the user reviews its diff. Never across members in one step.
 
 ## Hook
 
-After each edit `.claude/hooks/dispatch-hook.sh` runs `post-edit-check.sh` of the member directly under this folder that holds the file. A deeper member (`apps/web`) gets
-**no** check from here, only in a session opened in it.
+`.claude/hooks/dispatch-hook.sh` hands each edit to the member directly under this folder that holds the file: its `pre-edit-guard.sh`, `secret-scan.sh` and `module-boundaries.sh`
+before, its `post-edit-check.sh` after. A shell command goes to the `guard-destructive.sh` and `guard-irreversible.sh` of the first member that has them. A deeper member
+(`apps/web`), and every other guard, answers only in a session opened in that member.

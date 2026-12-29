@@ -231,8 +231,10 @@ print(json.dumps({"systemMessage": "gate-check %s — %s" % (d.get("verdict"), "
   if [ "$status" -eq 2 ]; then
     echo "Fix the cause (root cause — don't suppress a check, skip a test or lower a threshold) and try again." >&2
     echo "Modes: .claude/gates.json · evidence: .claude/evidence/ · to bypass this hook: create .claude/.no-verify-gate." >&2
-  else
+  elif [ "$status" -eq 0 ]; then
     mark_verified
+  else
+    echo "verify-gate: gate-check.py did not run (python3 ended with $status), so nothing here was verified." >&2
   fi
   return "$status"
 fi
@@ -254,7 +256,7 @@ elif [ -f "Cargo.toml" ]; then
   command -v cargo >/dev/null 2>&1 && TEST_CMD="cargo test --quiet"
 fi
 if [ -z "$TEST_CMD" ]; then
-  printf '{"systemMessage":"Verification gate: tests UNVERIFIED - no test runner detected and .claude/scripts/gate-check.py is not installed (re-run apply-baseline-sync.sh to get it)."}\n'
+  printf '{"systemMessage":"Verification gate: tests UNVERIFIED - no test runner detected, and gate-check.py could not run: python3 is missing, or .claude/scripts/gate-check.py is (apply-baseline-sync.sh installs it)."}\n'
   return 0
 fi
 

@@ -95,6 +95,11 @@ refract_edit_root() {
   [ -n "$f" ] || return 1
   HOOK_SESSION=$(pwd -P 2>/dev/null) || return 1
 
+  # A Windows path, `C:\proj\a.ts`, read the way Git Bash names it: /c/proj/a.ts.
+  case "$f" in [A-Za-z]:[\\/]*)
+    f=$(printf '%s' "$f" | tr -s '\\' '/')
+    f="/$(printf '%s' "${f%%:*}" | tr 'A-Z' 'a-z')/${f#*:/}" ;;
+  esac
   case "$f" in /*) ;; *) f="$HOOK_SESSION/$f" ;; esac
   d=$(dirname -- "$f"); tail=$(basename -- "$f")
   while [ ! -d "$d" ]; do

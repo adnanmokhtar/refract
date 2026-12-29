@@ -235,7 +235,7 @@ if not isinstance(pre, list):
     sys.exit(2)
 target = None
 for entry in pre:
-    if isinstance(entry, dict) and entry.get("matcher") == "Edit|Write|MultiEdit":
+    if isinstance(entry, dict) and {"Edit", "Write"} <= set(str(entry.get("matcher")).split("|")):
         target = entry
         break
 if target is None:

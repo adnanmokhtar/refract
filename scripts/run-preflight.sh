@@ -425,12 +425,12 @@ fi
 unset _mlt _mlt_age _mlt_date _mlt_days _mlt_src
 
 # STEP 0.5 (M29): MCP server recommendations driven by the same signals.
-# Emits the report AND merges recommended servers into <target>/.mcp.json.
-# Merge semantics: user-added servers are preserved; only adds entries whose
-# server key isn't already present. Never overwrites or removes.
+# Only the report, on a repository that exists: nothing of the project's is written before the person's OK, and
+# /setup-project runs `--apply` in its Phase 4. A new project (create) has no file to protect: they are written here.
+# `--apply` adds a server whose key is not there; it never edits or removes one.
 if [[ -x "$SCRIPTS/detect-mcp.sh" ]]; then
-  if [[ $DRY -eq 1 ]]; then
-    echo "[0.5/5] detect-mcp.sh (dry run: .mcp.json not written)"
+  if [[ $DRY -eq 1 || "$MODE" != "create" ]]; then
+    echo "[0.5/5] detect-mcp.sh (report only: .mcp.json not written)"
     "$SCRIPTS/detect-mcp.sh" "$TARGET" 2>&1 | tail -4
   else
     echo "[0.5/5] detect-mcp.sh --apply (adds to .mcp.json; never edits or removes)"

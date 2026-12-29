@@ -56,26 +56,33 @@ if [ "$FILES_CHANGED" -gt 5 ]; then
   echo "$COMMIT_HASH | pattern-emergence-watcher | large-commit ($FILES_CHANGED files)" >> "$QUEUE_FILE"
 fi
 
-# Detect potential new entities by scanning for new class/interface declarations in TS/JS
-NEW_ENTITIES=$(git diff HEAD~1 HEAD -- '*.ts' '*.tsx' '*.js' 2>/dev/null \
-  | grep -E '^\+(export )?(class|interface|type|enum) [A-Z][a-zA-Z]+' \
-  | grep -oE '(class|interface|type|enum) [A-Z][a-zA-Z]+' \
-  | awk '{print $2}' \
+CODE=('*.ts' '*.tsx' '*.js' '*.jsx' '*.py' '*.dart' '*.go' '*.java' '*.kt' '*.cs' '*.php' '*.rb' '*.swift')
+added() { git diff HEAD~1 HEAD -- "$@" 2>/dev/null | grep -E '^\+[^+]'; }
+
+# Detect potential new entities by scanning for new type declarations
+NEW_ENTITIES=$(added "${CODE[@]}" \
+  | grep -oE '^\+((export|public|abstract|final|sealed|data|default) )*(class|interface|type|enum|struct) [A-Z][a-zA-Z]+' \
+  | awk '{print $NF}' \
   | sort -u)
 
 if [ -n "$NEW_ENTITIES" ]; then
   echo "$COMMIT_HASH | knowledge-curator | new-entities ($(echo "$NEW_ENTITIES" | tr '\n' ',' | sed 's/,$//'))" >> "$QUEUE_FILE"
 fi
 
-# Detect potential convention drift: console.log added, any type added, swallowed errors
+# Detect potential convention drift: a debug print, an `any` type, a swallowed error
 DRIFT_HINTS=""
-if git diff HEAD~1 HEAD -- '*.ts' '*.tsx' '*.js' 2>/dev/null | grep -qE '^\+.*console\.log'; then
+has_added() { local pat=$1; shift; added "$@" | grep -E -- "$pat" >/dev/null; }
+if has_added 'console\.log' '*.ts' '*.tsx' '*.js' '*.jsx'; then
   DRIFT_HINTS="$DRIFT_HINTS console.log-added"
 fi
-if git diff HEAD~1 HEAD -- '*.ts' '*.tsx' 2>/dev/null | grep -qE '^\+.*: any\b'; then
+if has_added '^\+[[:space:]]*(print|debugPrint)\(' '*.py' '*.dart'; then
+  DRIFT_HINTS="$DRIFT_HINTS print-added"
+fi
+if has_added ': any([^A-Za-z0-9_]|$)' '*.ts' '*.tsx'; then
   DRIFT_HINTS="$DRIFT_HINTS any-type-added"
 fi
-if git diff HEAD~1 HEAD -- '*.ts' '*.tsx' '*.js' 2>/dev/null | grep -qE '^\+.*catch.*\{[^}]*\}' | head; then
+if has_added 'catch.*\{[^}]*\}' '*.ts' '*.tsx' '*.js' '*.jsx' '*.dart' \
+  || added '*.py' | tr '\n' ' ' | grep -E 'except[^:+]*:[[:space:]]*(\+[[:space:]]*)?pass([^A-Za-z0-9_]|$)' >/dev/null; then
   DRIFT_HINTS="$DRIFT_HINTS swallowed-catch"
 fi
 
@@ -83,14 +90,14 @@ if [ -n "$DRIFT_HINTS" ]; then
   echo "$COMMIT_HASH | convention-drift-detector |$DRIFT_HINTS" >> "$QUEUE_FILE"
 fi
 
-# Detect new dependencies (package.json change)
-if git diff HEAD~1 HEAD -- package.json 2>/dev/null | grep -qE '^\+\s*"[^"]+":\s*"\^?[0-9]'; then
-  NEW_DEPS=$(git diff HEAD~1 HEAD -- package.json 2>/dev/null \
-    | grep -E '^\+\s*"[^"]+":\s*"\^?[0-9]' \
-    | grep -oE '"[^"]+":' \
-    | tr -d '":' \
-    | head -5 \
-    | tr '\n' ',' | sed 's/,$//')
+# Detect new dependencies: a line with a version added to a manifest
+NEW_DEPS=$({
+  added package.json | sed -nE 's/^\+[[:space:]]*"([^"]+)":[[:space:]]*"[\^~]?[0-9].*/\1/p'
+  added 'requirements*.txt' | sed -nE 's/^\+([A-Za-z0-9._-]+)(\[[^]]*\])?[[:space:]]*[=~<>!]=.*/\1/p'
+  added pyproject.toml | sed -nE 's/^\+[[:space:]]*"([A-Za-z0-9._-]+)(\[[^]]*\])?[[:space:]]*[=~<>!]=.*/\1/p; s/^\+([A-Za-z0-9._-]+)[[:space:]]*=[[:space:]]*"[\^~].*/\1/p'
+  added pubspec.yaml | sed -nE 's/^\+  ([a-z0-9_]+):[[:space:]]*\^?[0-9].*/\1/p'
+} | head -5 | tr '\n' ',' | sed 's/,$//')
+if [ -n "$NEW_DEPS" ]; then
   echo "$COMMIT_HASH | knowledge-curator | new-deps ($NEW_DEPS)" >> "$QUEUE_FILE"
 fi
 

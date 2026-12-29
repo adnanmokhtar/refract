@@ -19,6 +19,9 @@
 #   exit 0  persisted, a missing findings object recorded, or nothing to persist
 # Engine: .claude/scripts/refract_records.py persist-review.
 set -uo pipefail
-command -v python3 >/dev/null 2>&1 || exit 0
+if ! python3 -c "" >/dev/null 2>&1; then
+  echo "persist-review: python3 does not run here — this review was NOT persisted." >&2
+  exit 1
+fi
 [ -f .claude/scripts/refract_records.py ] || exit 0
 exec python3 .claude/scripts/refract_records.py persist-review
