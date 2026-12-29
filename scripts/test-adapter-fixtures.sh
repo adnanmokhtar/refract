@@ -306,7 +306,6 @@ gone()   { if [ -e "$FIX/$2" ]; then fail "$1: $2 was written"; else pass "$1"; 
 
 # Guards that must fire.
 said   "aider: a config without git-commit-verify is reported" 'MISSING-AUTHOR \.aider\.conf\.yml .*git-commit-verify: true'
-said   "opencode: a V1 plugin is reported" 'MISSING-AUTHOR \.opencode/plugins/ .*Plugin\.define'
 said   "cline: the CLI's own hook file is asked for" 'MISSING-AUTHOR \.cline/hooks/PreToolUse\.sh'
 said   "cursor: a hook that runs twice is named" 'WARN .*\.cursor/hooks\.json .*twice.*guard-destructive'
 said   "cursor: the one hook .claude/settings.json cannot ask with" 'MISSING-AUTHOR \.cursor/hooks\.json .*guard-irreversible'
@@ -374,6 +373,12 @@ if [ "$(cat "$FIX/.github/prompts/review-it.prompt.md" "$FIX/.windsurf/workflows
 then pass "the old files are untouched"; else fail "an old file was changed or deleted"; fi
 SECOND="$(sync_it | grep -E '^    (ADD|REFRESH) ' || true)"
 if [ -z "$SECOND" ]; then pass "the second run writes nothing"; else fail "the second run wrote: $SECOND"; fi
+# OpenCode's guard file is copied whole, and works through both versions' doors.
+if cmp -s "$ROOT/templates/tool-adapters/opencode/guardrails.ts" "$FIX/.opencode/plugins/guardrails.ts"
+then pass "opencode: the guard file is installed over a V1 one"; else fail "opencode: .opencode/plugins/guardrails.ts is not the guard file"; fi
+if node --experimental-strip-types -e '' 2>/dev/null; then
+  node --experimental-strip-types --no-warnings "$ROOT/tests/opencode-guards/run.mjs" || fail "opencode: a guard let a call through, or stopped a good one"
+else echo "  SKIP  opencode guards: needs node 22.6 or later"; fi
 # A headless run, with the flags each tool documents.
 FLAGS="$(. "$ROOT/scripts/_parallel-tool-config.sh"; kimi() { echo "kimi $*"; }; qwen() { echo "qwen $*"; }; tool_kimi_invoke hi; tool_qwen_invoke hi)"
 if [ "$FLAGS" = $'kimi -p hi\nqwen -p hi' ]; then pass "kimi and qwen are started with -p"; else fail "kimi or qwen is started with a flag it does not have: $FLAGS"; fi
