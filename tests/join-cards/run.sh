@@ -17,6 +17,7 @@ want() { # want <rc> <name> <text the output holds> <command…>
   local rc=0 out; out="$(cd "$R" && "${@:4}" 2>&1)" || rc=$?
   if [[ $rc -eq $1 ]] && { [[ -z "$3" ]] || grep -qF -- "$3" <<<"$out"; }; then ok; else bad "$2: rc $rc — $out"; fi
 }
+case "${OSTYPE:-}" in msys) T="$(cygpath -m "$T")" ;; esac # a path Python opens too
 R="$T/repo"; W="$T/worktrees"; J="$W/two-into-staging"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_CONFIG_GLOBAL=/dev/null
 mkdir -p "$T/bin" "$R/.claude" "$R/src/migrations" "$R/ai/tasks"
@@ -30,7 +31,7 @@ case "\$*" in
   "pr create"*) echo https://example.test/pr/9 ;;
 esac
 SH
-chmod +x "$T/bin/gh"; export PATH="$T/bin:$PATH"
+chmod +x "$T/bin/gh"; PATH="$(cd "$T/bin" && pwd):$PATH"; export PATH
 git init -q --bare "$T/origin.git"; git -C "$R" init -q -b main; git -C "$R" remote add origin "$T/origin.git"
 cat > "$R/.claude/task-flow.json" <<JSON
 {"taskFile": "ai/tasks/<key>.md", "git": {"branchFrom": "origin/main", "worktree": "$W/<slug>", "prTo": ["staging", "main"]}}

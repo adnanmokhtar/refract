@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Windows (Git Bash) only, put on PATH by session-start.sh: `python3` as the Mac and Linux have it.
+# There it is often the Store's empty stub, reads and writes the machine's own encoding, ends lines
+# with CRLF and gives paths with `\`. This finds the real one; sitecustomize.py beside it does the rest.
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+real=""
+while IFS= read -r p; do
+  case "$p" in "$here"/*) ;; */WindowsApps/*) real="${real:-$p}" ;; *) real="$p"; break ;; esac
+done < <(type -aP python python3)
+[ -n "$real" ] || { echo "python3: no Python on this machine: install Python 3.11 or later from python.org" >&2; exit 127; }
+args=(); alone=""
+while [[ ${1:-} == -?* && $1 != -[cm] ]]; do
+  case "$1" in -I) alone=1 ;; -[XW]) args+=("$1" "$2"); shift ;; *) args+=("$1") ;; esac
+  shift
+done
+mine="$(cygpath -m "$here")"
+if [ -n "$alone" ]; then
+  # -I would drop sitecustomize.py too. The same isolation without it: no user site, no script folder, no PYTHON* of the caller.
+  "$real" -P -c "" 2>/dev/null || exec "$real" -X utf8 -I "${args[@]}" "$@" # before 3.11
+  unset PYTHONHOME PYTHONSTARTUP PYTHONINSPECT; args+=(-s -P); export PYTHONPATH="$mine"
+else
+  export PYTHONPATH="${PYTHONPATH:+$PYTHONPATH;}$mine"
+fi
+export PYTHONUTF8=1
+exec "$real" "${args[@]}" "$@"

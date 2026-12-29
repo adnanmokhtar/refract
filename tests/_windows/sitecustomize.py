@@ -4,8 +4,13 @@ A test puts a small shell script on PATH in place of `gh` or `claude`. Windows s
 Python, so it is handed to bash here. Nothing shipped reads this file.
 """
 import os
+import runpy
 import shutil
 import subprocess
+
+# Python loads one sitecustomize: with this one first on the path, the shipped one is run from here.
+runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "templates", "repo-baseline",
+                            ".claude", "scripts", "windows", "sitecustomize.py"))
 
 if os.name == "nt":
     _start = subprocess.Popen.__init__

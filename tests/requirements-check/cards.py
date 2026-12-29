@@ -969,7 +969,7 @@ def flow_card(w, flow, **kw):
 
 def f_remote_gone(w):
     c = honest(w)
-    shutil.rmtree(os.path.join(w, "remote.git"))
+    os.rename(os.path.join(w, "remote.git"), os.path.join(w, "gone.git"))  # git keeps its objects read-only: Windows deletes none
     return c
 
 
