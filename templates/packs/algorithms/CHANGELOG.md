@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.1.1 — 2026-12-29
+
+- `/analyze-complexity` again lists the places of each group before it answers: the shorter page had lost that line.
+- An area is cleared of GE-3 only by a line that keeps it off ±180°; the shorter page never reported one in six runs. Nine runs of the page before 3.1.0 score 0.77, six of this one 0.83.
+- CX-3 names the queues that grow with the data.
+
 ## 3.1.0 — 2026-12-29
 
 Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 11,379 words before, 10,052 now.

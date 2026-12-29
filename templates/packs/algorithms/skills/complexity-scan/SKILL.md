@@ -36,7 +36,7 @@ Budget: `n ≤ 5e3` for `O(n²)`; about 1e6 steps (`n·m`) a request. **High:** 
 
 - **§1 A list searched inside a loop (CX-1).** Also the list the loop itself fills (duplicates removed by scanning). Safe: the receiver is a set, a string or a small constant; `_.difference` hashes from 200 items. V590: lookups at N and 4N; 16 times is the fault, 4 times is fixed.
 - **§2 A copy at each step (CX-2).** `{ ...acc, x }`, `[...acc, x]`, `all = all.concat(x)`, `sum(lists, [])`, string `+=` in Java, C# or Go, Ruby `inject` and Kotlin `fold` with `+`. `acc.concat(x)` is not a fix. Safe: Immer, Immutable.js, a JS string only appended to, a local CPython string. V591.
-- **§3 The front of an array (CX-3).** `shift()`, `pop(0)`, `unshift`, `insert(0, …)`, `append([]T{x}, s...)`. Safe when a hard limit refuses the next item. V592.
+- **§3 The front of an array (CX-3).** `shift()`, `pop(0)`, `unshift`, `insert(0, …)`, `append([]T{x}, s...)`, on a queue that grows with the data: a graph frontier, an import buffer. Safe when a hard limit refuses the next item. V592.
 - **§4 Work that never changes, repeated (CX-4).** A sort, set, compiled pattern or formatter made in the loop from things it does not change. Safe: Python's `re` cache, a JS regex literal. Built once per request is performance `request-path-scan` §8. V593.
 - **§5 Two lists matched by nested loops (CX-5).** Also a `filter` inside a `map` over a second list. Both sides must grow. V590.
 - **§6 All combinations, then the limit (CX-6).** Does building **stop** at the limit, or is the result measured after? V594.

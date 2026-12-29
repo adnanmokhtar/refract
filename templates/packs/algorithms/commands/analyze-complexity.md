@@ -1,5 +1,5 @@
 ---
-description: "Audits algorithms: what breaks, hangs or answers wrong as data grows. Work that grows too fast, endless recursion and loops, searches over unsorted data, lost rows, unfair draws, wrong map distances, float error. Read-only, with a verdict."
+description: "Use to audit or check algorithms: what breaks, hangs or answers wrong as data grows. Work that grows too fast, endless recursion and loops, searches over unsorted data, lost rows, unfair draws, wrong map distances, float error. Read-only, with a verdict."
 kind: command
 pack: algorithms
 allowed-tools: [Read, Write, Grep, Glob, Bash, Task, Skill]
@@ -20,7 +20,7 @@ Scope: the whole repo unless a path or `--diff` narrows it (bare: the last commi
 
 ## 2. Ask, place by place
 
-First read freely and note everything wrong. Then answer every question at every **place** of its group: `class · path:line · fault | safe, why | unsure`. One hit does not finish a question: look in the next function, the other language, the SQL. **h** high, **m** medium, **l** low.
+First read freely and note everything wrong. Then, for each group, list its **places** and answer every question at each: `class · path:line · fault | safe, why | unsure`. One hit does not finish a question: look in the next function, the other language, the SQL. **h** high, **m** medium, **l** low.
 
 **Each loop, `map`, `filter`, `reduce`, comprehension** (`complexity-scan` §1–§6)  
 Write the most items each side can hold and the line that caps it. Budget: about 1e6 steps a request.  
@@ -71,7 +71,7 @@ Keep a row only when the line is right, a production path reaches it, and its ba
 - one side small and fixed; an index built once; a queue with a hard limit;
 - a depth limit **and** a visited set; a walk down from the root; JSON under a body limit; a unique key with strict `>`; a loop that runs until shutdown;
 - a stable runtime sort (JS, Python, Java objects); keys that cannot tie; a unique constraint in the same scope; `GROUP BY` that key;
-- random used for jitter, ids or demo data; `::geography`; Leaflet and Google are latitude first; an area that cannot reach ±180°;
+- random used for jitter, ids or demo data; `::geography`; Leaflet and Google are latitude first; an area that a line you can name keeps away from ±180° (a country list, a check at the entry); no such line: report it, low when few customers live there;
 - a library sum that is already pairwise; integer cents; a sketch whose every "yes" is checked exactly.
 
 In a large scope each high row goes to `@algorithm-designer`, then `@verifier`, without your reasoning. Doubt: [`refute-before-report.md`](../../../snippets/refute-before-report.md), [`precedents/algorithms.md`](../../../snippets/precedents/algorithms.md) § 1–40. Proofs V590 to V609: [`proof-oracles.md`](../../../snippets/proof-oracles.md) § Algorithms; run one only on the user's word, in a copy outside the repo. Open a detector's page only for proof, or a class asked for by name.
