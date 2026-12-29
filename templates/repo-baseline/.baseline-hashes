@@ -157,6 +157,7 @@
 .claude/hooks/auto-test.sh  cdd8ed931137a0bc40f9842a197183b6d9f85e24c34b70e82e7d7b0c03f900e4
 .claude/hooks/auto-test.sh  efbd1f1cc755d91deed654952256cb9119b7fea9baf8b7bec42beb0350635ed8
 .claude/hooks/card-record-gate.sh  066d7dd685aff991f7c43c2a59782d8389a87bb50caf69fdc232addcd1f7be18
+.claude/hooks/card-record-gate.sh  0d0b3a14540235e25e51dfc7c6da0a0fa3f8dbf248ab1417f00943ecaa94655b
 .claude/hooks/card-record-gate.sh  1a9d1261b43e57651f7018869fdbd2ead6ca010c536f442ad4c8062ef8c60211
 .claude/hooks/card-record-gate.sh  1c8629b2975015239e2bed093491d1b7b9e28e9cddc3fab2e213c82464059ed6
 .claude/hooks/card-record-gate.sh  1cd72826114e0bd93d00709c757ca84f61f1eb78b7360b55bf2c6397a7c04b50
@@ -183,6 +184,7 @@
 .claude/hooks/format-on-save.sh  be594b82344330def688213e14018528ef3ce08acbb81f8225a3430dcdcb1d60
 .claude/hooks/guard-destructive.sh  0b783c6a91942381818349578ef24977c09cb5aa4fd6adc7b80b2624adc5c449
 .claude/hooks/guard-destructive.sh  10ed8aa0cf0dbfdc2ec1d0f30d929ac4c1581c8b151a1c2fd0473d2e92ed4918
+.claude/hooks/guard-destructive.sh  1e885bda6faf765d69d6940b6c8e8cb079ebfe074230899e52c938a257cec18d
 .claude/hooks/guard-destructive.sh  3f0b0f2dc1724e5a8b48e5521c1be1bb05be43d6fef048bc931d4ecefcf48926
 .claude/hooks/guard-destructive.sh  5cde5e8849d5b4e784a7818e49744fb139cc1dd08397c6b2cdb86ddf538f081d
 .claude/hooks/guard-destructive.sh  7c98bc3b3e630f54d605f5ae977ca959ac1f34c2b578ff6332b5be6cc6fb7c44
