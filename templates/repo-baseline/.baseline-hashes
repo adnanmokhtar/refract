@@ -153,6 +153,8 @@
 .claude/hooks/artifact-ownership.sh  5ea21503ea7f9e09f587d106c4e2721de72f50c8481eec0f6ff6e9898a1b3479
 .claude/hooks/artifact-ownership.sh  8d9e40e138c8e7201ed54586ae07bd2e561c663591c639034450a1b6ee3b5d46
 .claude/hooks/artifact-ownership.sh  91f9422ee6caa763bff8be8b4d508994be261b0d11131bd068afb8585d0855b0
+.claude/hooks/artifact-ownership.sh  c492802d774459335047bcc5855782224572a36d7b6e1df16a1c04283d9f8d79
+.claude/hooks/auto-test.sh  3cf5a0826509c35adae777beb09e70a0c8f48f2347fdce40865932004004b680
 .claude/hooks/auto-test.sh  48dd81361593ba4dd82141c2b90d7121d05d05d90b1eed0e6e2d3e4f0d32e245
 .claude/hooks/auto-test.sh  9860e976efac63d4059a522aeacc8da946b273226005de87f6f3c8bfa9ce1be3
 .claude/hooks/auto-test.sh  c782bffe7773e4d5196ab069cf6fb07e39fb3bd23b55fdd002aceca8369ba0f1
@@ -173,6 +175,7 @@
 .claude/hooks/card-record-gate.sh  97ae6885ad968bf18483dd3893bc4ec2aa0476993f4982804dc1154c4dae6cc8
 .claude/hooks/card-record-gate.sh  9ae5903ee79fa7d92f765e5d3062a665a66352ba2109a44d1e98be2853d2e66b
 .claude/hooks/card-record-gate.sh  9df903a6727131d4f33ae187c0dffac244cb3d2a6d718125eb92f5f2e3d8c76a
+.claude/hooks/card-record-gate.sh  a1faf6976330b308c7e2d1c113a24ed59965b2998b5aa14b7087c5051c8a46c2
 .claude/hooks/card-record-gate.sh  af634c7d5d4c70227de8745a7252ec11b94a449c6572677afc5e57912243e919
 .claude/hooks/card-record-gate.sh  afd1782c0a9753a11fd4456d9873df3fc36b7551100fadcc4e7dd11d1bde2e82
 .claude/hooks/card-record-gate.sh  bbd1f5412e1d1f2fdf76478f4e06120843a071b085c52c09b123652dcc59b375
@@ -200,10 +203,12 @@
 .claude/hooks/guard-irreversible.sh  78d3ff82805f442de5ee54badbe62af024727552f1085b560b4b3427d25869d0
 .claude/hooks/guard-irreversible.sh  988cc92334c094530b0e0cb314ca2545bdc6a8f5396eb181d2b8478a3da51364
 .claude/hooks/guard-irreversible.sh  cd6dc03f653e013d2100300ef83380184b3e0f4327b850b9323b72a4425940f3
+.claude/hooks/guard-irreversible.sh  d825b48617436841e750f3cd0d8872b7b43c62f5862e49fccca44bb52517f870
 .claude/hooks/guard-irreversible.sh  e05099147c5c129d67786a7cab108030de054d2807f60bfd45b1564152a9736c
 .claude/hooks/inject-blast-radius.sh  03a4c0ae9bb0fc79039e7807c0d2bc10afffda0565d444637607cb8e41bb9151
 .claude/hooks/inject-blast-radius.sh  04757a79e6161a0315e2bf69a943172e0a335606061453bfbe2366a471e87750
 .claude/hooks/inject-blast-radius.sh  237d5b587ac443d7bce866f851170048c7714494bb9e9046b8fc1a029319ac24
+.claude/hooks/inject-blast-radius.sh  2c8d37daab08f816b0698ccbff8973c1ce6fef3d1a667c6c85c5653399dc7b78
 .claude/hooks/inject-blast-radius.sh  4225413d1ebda95b35aaac49d9d77e1bb6ce9d112a2120242de6de98fee91409
 .claude/hooks/inject-blast-radius.sh  ab7861b15732e70e57b7c2125cf6f94a95511a0c38cd60842db771ec73812a97
 .claude/hooks/inject-blast-radius.sh  b300ca552a5d7214585a8e2eb5265b8d8903557f5de32b3df1344cee4e432102
@@ -219,6 +224,7 @@
 .claude/hooks/judge-bash-guard.sh  8256141b6d037be4bb573229c70d3008504bb2994a7643c79d7b4f153688de87
 .claude/hooks/judge-bash-guard.sh  92d23440d804f90fd470e947fd688d96e388dee6543d7216cbf45149d6d606ab
 .claude/hooks/judge-bash-guard.sh  9b4e218ead3cca45c8674ea3d5593ecef89cbadf9646f80a1972c65197851d34
+.claude/hooks/judge-bash-guard.sh  de7f42c9451795b6a822f8fcf13bba093130049aa32eb81c47480fb0795e89f5
 .claude/hooks/judge-bash-guard.sh  f239567d0258b39622a44d259897151e2cc22d5e946e9115945c529c995eee7b
 .claude/hooks/module-boundaries.sh  0ec494c6d12998f7dc6af18b1b1a97fc320d58d8f4479244e0ed77d2a10cf4fe
 .claude/hooks/module-boundaries.sh  254a4bc78a9bc22c4bfaaa89f30d489419e7d67ff2e5ef6e0fb71d62ea914135
@@ -227,6 +233,7 @@
 .claude/hooks/module-boundaries.sh  65e88d3797a05d4b0244cfb7f45899a7874929a305dd9efa9a830a16cae96c2e
 .claude/hooks/module-boundaries.sh  820a56046132d28723a1b0753cc2e81931a013e34d16609506050bbd914e6084
 .claude/hooks/module-boundaries.sh  92fe7207b84ed25ea93590ef12955693c4f6b9cb0ef98b19e933952f18ea57bc
+.claude/hooks/module-boundaries.sh  96c30cc591726f9a017048957f4a4c695a5c97321f1e3e57f9e6ebed752c5251
 .claude/hooks/module-boundaries.sh  9c37cc04a4920cb7fc0e2943f99842f660153e2c46fd7f977292d6e079acd2ad
 .claude/hooks/module-boundaries.sh  ccf3d6c46649c1470c7e4e7935adc3e53d538f9d8318f3d7daee07c6eb7741b2
 .claude/hooks/module-boundaries.sh  f078fbcb655323b5da87e42e3766c66dcf566e2c9dc505d1eaeb1ca058f3560e
@@ -239,10 +246,12 @@
 .claude/hooks/persist-review.sh  0a57fa66d0e07624964b90abbcaf3eca43bba615c3bdab4a9c9fc04eb914a401
 .claude/hooks/persist-review.sh  12492539d9ab62f908d821ac72c36dc2af4e90ca7892c7c92fbcd9f01f444c66
 .claude/hooks/persist-review.sh  7591ee3204e2de584edab13874f091e86a3e59800302c54e4c37335f83201f3e
+.claude/hooks/persist-review.sh  d659cc3a8e154abe2364a947f834f4f8ca78b8627ebea48c16bc6000cc180aa0
 .claude/hooks/persist-review.sh  ec352f4e45b72fd17790c3f9b97c13770328cd887a9ac6e23ca0981ba94e16ac
 .claude/hooks/persist-review.sh  ed49c46c6a3da6ecbee53857dbac39551c57b636f65cd633a7fd14e50f479f12
 .claude/hooks/persist-verdict.sh  193c7c75186e044808a19747d0bda563190cccb36666a92ab0c38ebea9fd10ca
 .claude/hooks/persist-verdict.sh  48afb214d1b9a8a6493510c396135168bd226f94f05da38fec59a8e6f15af97c
+.claude/hooks/persist-verdict.sh  abeaf2250d0dc9fe4bb2e9eda53d7987b78668bb97fc682a4e7946c9135c9bcb
 .claude/hooks/persist-verdict.sh  b99d824ee8c7897684c28685f1a9c2ab22912efccc4bb713bc163440b53d608d
 .claude/hooks/persist-verdict.sh  bb061b9abe95338eb052c8334b463f2c4fe72cac6a988f78e2ceabbd738a46f7
 .claude/hooks/persist-verdict.sh  d38f1726da31d580a831ea64cecc5572cba70019ad8478a5e91d232f3292f99f
@@ -268,12 +277,15 @@
 .claude/hooks/pre-edit-guard.sh  d4487b1d2a4195a80cf736aa735a7b2fcdb38ea15b071325d85d942f598637a4
 .claude/hooks/precompact-handoff.sh  6dda433f5a5216acbc2169597ce5edee55697f51af8a11a23c750f2485dcce49
 .claude/hooks/precompact-handoff.sh  ac046c74c25a7a7d87f68b359970d511b092c3a6f0ff093e84694d16acc80102
+.claude/hooks/precompact-handoff.sh  f36fc52d8a435672cc40d4c172c6756d449d570b65f9c2e157fa56b12ca20d65
 .claude/hooks/questions-gate.sh  0ef191935a5a75407cf93de54ca1d0904be94cc6036b3d10d4d43fa676ac9238
 .claude/hooks/questions-gate.sh  7845bd9a4ee00cd561aa0c2ec42eb33fb50279c70c77e4dccfb039bbbf0b1909
 .claude/hooks/readers-gate.sh  30ee4ee241ccf36020f6803c8ce9fac607c3bdebfcf9cebe0a5df6026ff4e92f
 .claude/hooks/readers-gate.sh  712141aebd63d11012ea8818873175be62ccd0e5f3ed89ea8790ebee2c1c7e79
+.claude/hooks/readers-gate.sh  a35402c59ae52bbce05ee1252933407bb86829459acb1dc9d30bc12dd6b4567c
 .claude/hooks/readers-gate.sh  faad9d5a6af36d80cb2b0fd23e87c5a566a9c88a3ee58c9778b35acf85e6cdad
 .claude/hooks/recall-inject.sh  03d383ae2d2feed8a27a8eb45408f31a356e7d95c1997b6c6f416149025068ae
+.claude/hooks/recall-inject.sh  36295c7d696cc685bb5245977490de7d8d8ccc091cc078413bbd21203a0ca554
 .claude/hooks/recall-inject.sh  368ba74c42700ae4b1e1f14755aee9c282f5193ed405b3e44af244dac020282e
 .claude/hooks/recall-inject.sh  f348759f993e09ce508464b37a039475a3d8a6f7d78be4adc7bebd7534b1fe0a
 .claude/hooks/record-edit.sh  326c23b20e133773b2a3b98d0aa3a556286d63e90d29eacf64764a3faddf2909
@@ -291,10 +303,13 @@
 .claude/hooks/session-start.sh  99e4fd37f6b30ccf6b9d4a4aa6f622a2e4d7c6f98880fb28c1dd100a8fe1ec96
 .claude/hooks/session-start.sh  a02ddb4fd0706e871dfadb73cb72e36b33b85eee2f69d32983c077d218112481
 .claude/hooks/session-start.sh  bf268bdc86ab619a3f9130c49f4054f6b48258b08653a19813f5ced68e0c6260
+.claude/hooks/session-start.sh  e5aaaf0c4249efbeea9f5e5b531c8fdbd61c6de37dc4b42d25c135c60371fe73
 .claude/hooks/session-start.sh  e836dcf840496312beb4bd2f1c802d2d8c5dc5f067a11323e08b3c32a701a044
+.claude/hooks/session-start.sh  faa895b624207a5ac643edf96ca9f8777d536a477b603c704ffcfa7d5b5eca28
 .claude/hooks/session-start.sh  fb7afa3dfb675805492fb53ce689d7cd91ca3f22eb921560404f10215898d2b7
 .claude/hooks/session-start.sh  fc47a05f9674bf4260245fc1e4db401d04b6afe62dea535c19aad0ed37792266
 .claude/hooks/test-lane.sh  08c572d2c1a555d3d27e2398e7b9be2c2fbfab2b240c8dc3851c20976ae4f24c
+.claude/hooks/test-lane.sh  209e9da8381aa35a4a56a76045afc7ce109c48ebfd7849514efccfb997418a1d
 .claude/hooks/test-lane.sh  215bd2ffebf44e8ec2b81f6f713d9f245920d5ea11bb836aaa8208ee32906b90
 .claude/hooks/test-lane.sh  2e03fc08d0d763ac994e09bf18f2544173634d78f00e4e17aefe15f30f5189e4
 .claude/hooks/test-lane.sh  7d0c651aafd5696bacbdb45c77528efff77f65f05071aaf34ee14198b52553ed
@@ -309,6 +324,7 @@
 .claude/hooks/test-lock.sh  5c119a15e28f68516ea65553f0c0ba455d715e8d3c111e35ff64915e2461d8ca
 .claude/hooks/test-lock.sh  6a2d5f053b0a6f2ed0a17aae68502a754bb5f1691065e2722f81984819683531
 .claude/hooks/test-lock.sh  9c4a8b47518060a072efa8f77b6762f8077bc77730c09280bc64e5536afb3709
+.claude/hooks/test-lock.sh  a3f94263b53650692b49c85c982d4562c9afa1bbea05d349e168606d724358e5
 .claude/hooks/test-lock.sh  a54a3f2b2d7544b14719a5c85d3593fb32654fffd939231faabd974588cfbdcc
 .claude/hooks/test-lock.sh  c09f3c9a0440762bd7c1ba1acb167beadefe9917e97b4ae8301d5a78559d27e7
 .claude/hooks/update-session-log.sh  488dc68d38e1f4a6ba8cc0ca1338ab3fccd27b84018cce44e187a0573b5cf7f3
@@ -330,6 +346,7 @@
 .claude/hooks/verify-gate.sh  d2038e8f3d8ffeb40275d2eb4d7f063614cf077e54bfc2fd4e945e9a79acbab3
 .claude/hooks/verify-gate.sh  d3ea65327567f136e2bfacf3265ed391101d5f827bffd4ade664ce5d1e4d84e9
 .claude/hooks/verify-gate.sh  de1636f544f3e2d78867ed8046f5995b07c565b19d3e265bfce4c31468137fff
+.claude/hooks/verify-gate.sh  e936cd36ba782dd13792b7d8ab9847fdbea4af058d362d3f583997ebdb8f7b96
 .claude/hooks/verify-gate.sh  ec054d75a72671c9701883ee66ccbd5747c1c0c97e961d6573cf67231090d7ab
 .claude/hooks/verify-gate.sh  ff99bfa31ecae2f3938969896225ae993b2eeaa88e9f4e685bcbae7a5535c282
 .claude/plans/README.md  0ac3e23d38abdc9f85bae2dd371db7a59f06e2bb58cb6a780e59fae742dfffa3
@@ -418,6 +435,7 @@
 .claude/scripts/baseline-capture.sh  39b4171a9fbd1c6fee96f33a2b60852a7bacf617a9c61270028910f442a4bd6a
 .claude/scripts/baseline-capture.sh  922decd9349cd0f68296db2324bedff3fe0076e8ceed774231d809d7749e0f27
 .claude/scripts/baseline-capture.sh  cfdc0c622a7afd8c1f7944cc9d2d4161ecb2d394e59871390ae16de0cba33f00
+.claude/scripts/baseline-capture.sh  deab14d29e9fd27acb262028a738273cd8dd04ed85281bc5533b8013af9e3351
 .claude/scripts/behavior-diff.py  2c004150fa005f0befc7753670da4bd7437deaf9a7a13a91432c3d0915726264
 .claude/scripts/behavior-diff.py  3581a2f75175051cf82c03d2b87dd4d13d732c63fa7302b18db758be702cad56
 .claude/scripts/behavior-diff.py  87efea7f80f542c15f2a488a1155f73939cc79fb9140413a47546fc9909110f6
@@ -484,6 +502,7 @@
 .claude/scripts/judge-guard.py  b4816c5e154faba5ed5aa165a74130f34b48cd5919433d6b275cf0aade298e9e
 .claude/scripts/judge-guard.py  fe3809246fc6bf8f93e968d7600baa9436e9b5888adf4d1f6020d4d63fc1f14e
 .claude/scripts/lock-acceptance.sh  469b702f6cc9c4d49f8e2d6b6879eed322d2fc33b8c6f4e6b35d3ab7d8f5365c
+.claude/scripts/lock-acceptance.sh  488007688d88e722c1f05ac573c21a33ba8bdc291b6fbd8118766a51a479601c
 .claude/scripts/lock-acceptance.sh  557ead36a1ab497cdea6567d7308294c994ccef793d2ac73997d7f6cf9a67c8e
 .claude/scripts/lock-acceptance.sh  64cbd642f60cc6c914547852dbbe3c7d48d590b95017025db8f6b6ce7c74ea96
 .claude/scripts/lock-acceptance.sh  6ae62f1b6c164eb2c597abe533418b9cffe00240ee5487e1e05aa7409ff2c5ef
@@ -601,6 +620,10 @@
 .claude/scripts/trace-matrix.py  20edd492b2e9fc4787d2b15b0ebc4fc1d89953dbf85f6ae96d20be2b13ec8918
 .claude/scripts/trace-matrix.py  e05be51f55bdd940dfd150461f155ec83a552bd8d0a0da5bf22925c2a56cbb62
 .claude/scripts/validate-refactor-artifacts.sh  dc5cebb8398f7f059a0b152e876eb5a3cbd6750a0779c37a8a79fd746e61f501
+.claude/scripts/windows/python3  5a59fc4bc5462894c3bc8c260be92825ce8f2743dd7a8bc6c151aee37324cce9
+.claude/scripts/windows/python3  aee3a93b8751320efef009b2b374a3dc0e4ae75b182e0b262e1bfcbb32269ad6
+.claude/scripts/windows/sitecustomize.py  2bd65e6654c28a5d51882e5f2c7889e275cd7a78bd04246137ac766fe5f47453
+.claude/scripts/windows/sitecustomize.py  7e86b060d7b2c37ac2a5f0ea55390f87eac71777772f0d903c005cbd986ced38
 .claude/settings.json  0e1c661fbd9f8e2b812b56da18befd5924baae80051e6a119e5886395114915c
 .claude/settings.json  1553339c27c9a32713ab6f7b14e9a7b550be13b136a371cef620722cf0db41a5
 .claude/settings.json  379278ef1da6557cf24f47dd889ea015f70a32079835ca5e39c9007a77336ca4
