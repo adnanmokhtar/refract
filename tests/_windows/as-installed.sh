@@ -19,8 +19,8 @@ is "so it is when one of our scripts starts it" "$(python3 .claude/scripts/start
 is "a line our script types is ours" "$(python3 .claude/scripts/start.py -c 'import os; print(os.path.join("a", "b"))')" "a/b"
 mkdir theirs; echo 'print("theirs")' > theirs/sitecustomize.py
 is "-I reads nothing of the caller's" "$(PYTHONPATH="$(cygpath -m "$PWD/theirs")" python3 -I -c 'print(1)')" 1
-echo 'import sys; print(sys.argv[1])' > say.py
-is "a path reaches a program our script starts through bash" "$(python3 -c 'import shutil, subprocess; print(subprocess.run([shutil.which("bash"), "-c", "python say.py $PWD"], capture_output=True, text=True).stdout.strip())')" "$(pwd -W)"
+echo 'import sys; print(sys.argv[1][1:3])' > say.py  # the drive: the rest may be the short name
+is "a path reaches a program our script starts through bash" "$(python3 -c 'import shutil, subprocess; print(subprocess.run([shutil.which("bash"), "-c", "python say.py $PWD"], capture_output=True, text=True).stdout.strip())')" ":/"
 is "bash gets each argument as it was given" "$(python3 -c 'import shutil, subprocess; print(subprocess.run([shutil.which("bash"), "-c", "printf \"%s|\" \"$@\"", "x", ".[].n", "*", "a b", "~", "{a,b}", "it'"'"'s", "say \"hi\""], capture_output=True, text=True).stdout)')" '.[].n|*|a b|~|{a,b}|it'"'"'s|say "hi"|'
 guard() { bash "$ROOT/templates/repo-baseline/.claude/hooks/guard-destructive.sh" < "$ROOT/tests/hooks/cases/guard-destructive/$1.json" > /dev/null 2>&1; }
 guard 02-block-push-main; is "a push to main is refused" $? 2
