@@ -6,6 +6,11 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### The always-loaded rules carry no header (2026-12-29)
+
+- `migration-safety.md` holds only what a model gets wrong: a third of its length, the same limits.
+- `code-quality`, `read-before-write`, `read-codebase-deeply` and `think-simplify-surgical` drop a header no tool reads.
+
 ### OpenCode's guards are a file, not a task (2026-12-29)
 
 OpenCode runs no shell hooks. Each project's plugin was written by a model at setup, wired some of the hooks, in the shape of V1 only, and read its edit arguments from a place V1 does not put them after an edit.

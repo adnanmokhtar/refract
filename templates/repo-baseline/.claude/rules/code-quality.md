@@ -1,10 +1,3 @@
----
-name: code-quality
-description: What clean, safe code means here.
-applies-to: every-agent, every-command, every-code-writing-task
-severity: must
----
-
 # Rule: Code quality
 
 ## Must
