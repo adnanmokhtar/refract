@@ -73,7 +73,7 @@ Columns: **Command** (with its arg signature shown in the example) · **Summary*
 
 | Command | Summary | Flags | Example |
 |---|---|---|---|
-| `/analyze-complexity` | Audits algorithms: what breaks, hangs or answers wrong as data grows. | `--diff`, `--classes=<list>`, `--include-cli`, `--plan-only` | `/analyze-complexity [<path>] [--diff[=<base>]] [--classes=<list>] [--include-cli] [--plan-only]` |
+| `/analyze-complexity` | Use to audit or check algorithms: what breaks, hangs or answers wrong as data grows. | `--diff`, `--classes=<list>`, `--include-cli`, `--plan-only` | `/analyze-complexity [<path>] [--diff[=<base>]] [--classes=<list>] [--include-cli] [--plan-only]` |
 | `/design-algorithm` | Designs and ships the right algorithm or data structure for the data's size, with proof and tests. | `--from-audit=<report: ai/audits/DATE-algorithms.md>`, `--all`, `--scale=<spec>`, `--budget=<class>`, `--candidates=<n>`, `--no-tests`, `--plan` | `/design-algorithm "remove repeated scan ids, keep first-seen order, 5M"` |
 
 ## Pack — align

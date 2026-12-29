@@ -41,7 +41,7 @@ Analyzers, which sorts are stable, and primitives per language: `references/lane
 - **§7 A bucket that moves or falls outside (RD-3).** `hashCode() % n` can be negative, and `Math.abs` does not save the smallest integer. Python `hash()` of a string changes per process (read the deploy for `PYTHONHASHSEED`). `hash % variants.length` moves most people when a variant is added. V604.
 - **§8 Distance on the wrong surface or unit (GE-1).** Straight-line maths on degrees; degrees into `sin`; one earth radius in km, another in metres. `ST_DWithin(geom, p, 5000)` on `geometry(Point, 4326)` means 5,000 **degrees**: read the column's type in the migration, and any cast. A rough distance shown to a person is fine; a delivery radius or a fee is not. V605.
 - **§9 Latitude and longitude swapped (GE-2).** GeoJSON, PostGIS, Mapbox and Mongo take longitude first; Google and Leaflet latitude first. Follow the pair hop by hop. V606.
-- **§10 Across the edge of the map (GE-3).** A box over ±180° has west greater than east, so `lng >= west && lng <= east` matches nothing; a bearing passes 360. Not a finding when no area can get there. V607.
+- **§10 Across the edge of the map (GE-3).** A box over ±180° has west greater than east, so `lng >= west && lng <= east` matches nothing; a bearing passes 360. An area people draw or type can get there. Safe only when the code or the data keeps every area away from the line: one country, a check at the entry. V607.
 
 ## Owners
 
