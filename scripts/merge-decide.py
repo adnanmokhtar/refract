@@ -3250,7 +3250,6 @@ def verify_pairs(tsv_path, target, packs_root, use_git=True, quiet=False):
         pairs = f.read()
     if os.name == "nt":  # the shell that wrote the list says /c/x and /tmp/x, which Windows does not open
         pairs = "\n".join("\t".join(_native(c) for c in line.split("\t")) for line in pairs.split("\n"))
-    unread = 0
     for line in pairs.split("\n"):
         parts = line.split("\t")
         if len(parts) != 3:
@@ -3262,8 +3261,7 @@ def verify_pairs(tsv_path, target, packs_root, use_git=True, quiet=False):
             with open(live, encoding="utf-8", errors="replace") as b:
                 after = b.read()
         except OSError as e:
-            sys.stderr.write("ERR: %s: not compared: %s\n" % (rel, e))
-            unread += 1
+            sys.stdout.write("%s\t0\t0\t0\tUNREAD %s\n" % (rel, str(e).replace("\t", " ")))  # a pair nobody compared is no pass
             continue
         ok, viol = verify_invariant(_strip_managed(before), _strip_managed(after), corpus, target)
         if ok:
@@ -3280,7 +3278,7 @@ def verify_pairs(tsv_path, target, packs_root, use_git=True, quiet=False):
         nr = sum(1 for v in viol if v.startswith("REGION "))
         first = viol[0].replace("\t", " ")[:220]
         sys.stdout.write("%s\t%d\t%d\t%d\t%s\n" % (rel, nl, nt, nr, first))
-    return 1 if unread else 0  # a pair nobody compared is no pass
+    return 0
 
 
 def main(argv):

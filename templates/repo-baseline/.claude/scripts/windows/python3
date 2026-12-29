@@ -39,7 +39,7 @@ for a; do native "$a"; rest+=("$arg"); done
 export PYTHONUTF8=1
 if [ -z "$alone" ]; then
   export PYTHONPATH="${PYTHONPATH:+$PYTHONPATH;}$here"
-elif "$real" -P -c "" 2>/dev/null; then
+elif "$real" -I -P -c "" 2>/dev/null; then
   # -I would drop sitecustomize.py too. The same isolation without it: no user site, no script folder, no PYTHON* of the caller.
   unset PYTHONHOME PYTHONSTARTUP PYTHONINSPECT; export PYTHONPATH="$here"; options+=(-s -P)
 else

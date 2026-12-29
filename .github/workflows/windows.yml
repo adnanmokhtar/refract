@@ -6,9 +6,9 @@ name: windows
 on:
   push:
     branches: [main]
-    paths: ['**.sh', '**.py', '**/settings.json', '.github/workflows/*.yml']
+    paths: ['**.sh', '**.py', '**/settings.json', '**/scripts/windows/**', '**/.gitattributes', 'tests/hooks/cases/**', '.github/workflows/*.yml']
   pull_request:
-    paths: ['**.sh', '**.py', '**/settings.json', '.github/workflows/windows.yml']
+    paths: ['**.sh', '**.py', '**/settings.json', '**/scripts/windows/**', '**/.gitattributes', 'tests/hooks/cases/**', '.github/workflows/windows.yml']
   workflow_dispatch:
 
 concurrency:

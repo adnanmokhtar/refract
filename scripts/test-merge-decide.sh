@@ -1016,6 +1016,12 @@ PYX
   fi
 done
 
+# A pair whose backup cannot be read is a row of its own, and the pair after it is still compared.
+printf 'CLAUDE.md\t%s\t%s\n.claude/agents/api-architect.md\t%s\t%s\n' "$A17/no-such-file" "$A17/bak-hand.md" "$A17/bak-hand.md" "$A17/short-0.md" > "$A17/pairs-u.tsv"
+o17u=$(python3 "$ENGINE" --verify-pairs="$A17/pairs-u.tsv" --target="$A17" 2>/dev/null)
+[ "$(cut -f1 <<<"$o17u" | tr '\n' ' ')" = "CLAUDE.md .claude/agents/api-architect.md " ] && grep -q 'UNREAD ' <<<"$o17u" \
+  && ok "a pair nobody could read is reported, and hides no other" || bad "a pair nobody could read is reported, and hides no other" "$o17u"
+
 # (d) a setup-project:managed block is the SCRIPTS' text, not the owner's. Rewording its comment
 # made C2n report `CLAUDE.md lost 2 line(s)` on every existing install after an update.
 cat > "$A17/claude-bak.md" <<'CMD'

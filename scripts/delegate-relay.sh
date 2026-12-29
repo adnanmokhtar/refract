@@ -424,7 +424,8 @@ check_implementer() {
 check_git_state() {
   git_ro rev-parse --is-inside-work-tree >/dev/null 2>&1 \
     || die "not a git work tree: $REPO — the diff IS the deliverable, so a repo is required." 4
-  REPO="$(cd "$(git_ro rev-parse --show-toplevel)" && pwd)" # git on Windows says C:/x where the shell says /c/x
+  local top; top="$(git_ro rev-parse --show-toplevel)" || die "no work tree at $REPO — a bare repository or a .git folder holds no files to review." 4
+  REPO="$(cd "$top" && pwd)" # git on Windows says C:/x where the shell says /c/x
   HEAD_BEFORE="$(git_ro rev-parse HEAD 2>/dev/null || echo "")"
   [ -n "$HEAD_BEFORE" ] || die "repo has no commits yet: $REPO — cannot compute a reviewable diff." 4
   BRANCH="$(git_ro rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")"

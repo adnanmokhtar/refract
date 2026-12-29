@@ -792,6 +792,10 @@ if [[ "$MODE" == "refresh" || "$MODE" == "refine" || "$MODE" == "enhance" ]]; th
           warn_msg "RULE_BUDGET: $rel — ${first#BUDGET }"
           continue
         fi
+        if [[ "$first" == UNREAD* ]]; then
+          err "C2n: $rel was NOT compared with its backup — ${first#UNREAD }. Compare the two by hand, or make both readable and run this again."
+          continue
+        fi
         kn_lost=$((kn_lost + 1))
         err "KNOWLEDGE_LOSS: $rel lost $nl line(s), $nt project token(s) and $nr project-specific region(s) that the pack corpus cannot account for — e.g. $first. Restore it from the backup and merge the pack depth in instead of replacing."
       done < "$c2n_out"

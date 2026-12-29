@@ -89,6 +89,10 @@ run_no_jq() {
     got=0; ( cd "$w" && PATH="$w" bash "$HOOKS/guard-destructive.sh" < "$f" >/dev/null 2>&1 ) || got=$?
     if [ "$got" = "$want" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  guard-destructive-no-jq/$base — expected $want, got $got"; fi
   done
+  # a jq older than 1.7 knows no -b, and on Windows ends its lines with CRLF
+  mkdir "$w/old-jq"; printf '#!/bin/sh\ncase "$1" in -b*) exit 2 ;; esac\nPATH="%s" exec jq "$@"\n' "$PATH" > "$w/old-jq/jq"; chmod +x "$w/old-jq/jq"
+  got=0; ( cd "$w" && OSTYPE=msys PATH="$w/old-jq:$PATH" bash "$HOOKS/guard-destructive.sh" < "$CASES/guard-destructive/02-block-push-main.json" >/dev/null 2>&1 ) || got=$?
+  if [ "$got" = 2 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  guard-destructive/old-jq-on-windows — expected 2, got $got"; fi
   # judged by the folder the push runs in, not the session's
   git init -q -b main "$w/on-main"; git init -q -b feat/a "$w/on-feat"
   gd() { local rc=0; ( cd "$w/$1" && printf '{"cwd":"%s","tool_input":{"command":"%s"}}' "${5:-}" "$2" | bash "$HOOKS/guard-destructive.sh" >/dev/null 2>&1 ) || rc=$?
@@ -157,7 +161,9 @@ persist-verdict|1|{}
 readers-gate|1|{}
 ROWS
   # the real one may be called `python`, and a judge named by the project is one too
-  mkdir "$w/named"; cp -P "$w"/stub/* "$w/named/"; stand_in "$(command -v python3)" "$w/named/python"
+  local real; real=$(python3 -c 'import sys; print(sys.executable)') # Apple's own acts by the name it is called
+  [[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || real=$(command -v python3)
+  mkdir "$w/named"; cp -P "$w"/stub/* "$w/named/"; stand_in "$real" "$w/named/python"
   got=0; ( cd "$w/p" && printf '{"agent_type":"verifier","tool_name":"Bash","tool_input":{"command":"ls"}}' | PATH="$w/named" bash .claude/hooks/judge-bash-guard.sh >/dev/null 2>&1 ) || got=$?
   if [ "$got" = 0 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  judge-bash-guard/python-named-python — expected 0, got $got"; fi
   got=0; ( cd "$w/p" && printf '{"agent_type":"my-judge","tool_name":"Bash","tool_input":{"command":"ls"}}' | REFRACT_JUDGE_AGENTS="verifier, my-judge" PATH="$w/stub" bash .claude/hooks/judge-bash-guard.sh >/dev/null 2>&1 ) || got=$?
@@ -280,6 +286,18 @@ run_dir_project() {
 run_dir_project judge-guard-lens judge-bash-guard
 # persist-review refuses a typed record that arrives with no agent_transcript_path.
 run_dir_project persist-review persist-review
+# A judge writes in $TMPDIR, and not in a folder whose name only begins the same.
+run_judge_scratch() {
+  local w at want got; w=$(mktemp -d "$SCRATCH/w.XXXXXX") || exit 1; mkdir -p "$w/p"; cp -R "$HOOKS/.." "$w/p/.claude"
+  while read -r at want; do
+    got=0; ( cd "$w/p" && printf '{"agent_type":"verifier","tool_name":"Bash","tool_input":{"command":"echo x > %s"}}' "$at" | TMPDIR=/srv/p/tmp/ bash .claude/hooks/judge-bash-guard.sh >/dev/null 2>&1 ) || got=$?
+    if [ "$got" = "$want" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  judge-bash-guard/scratch $at — expected $want, got $got"; fi
+  done <<'ROWS'
+/srv/p/tmp/a 0
+/srv/p/tmpl/a.ts 2
+ROWS
+}
+run_judge_scratch
 # test-lock: a reopen from a session is denied in every mode by default (no .claude/.test-lock-ask).
 run_dir_project test-lock test-lock
 

@@ -6,7 +6,30 @@ import os
 import sys
 import types
 
+
+def _ours():
+    """A typed line, or a script under .claude/ or in Refract. A project's own program, or a module it
+    runs, may be started by one of ours and get this folder with the environment: it is left alone."""
+    given = iter(getattr(sys, "orig_argv", [""])[1:])  # before 3.10: taken as ours
+    for arg in given:
+        if arg in ("-X", "-W"):
+            next(given, None)
+        elif arg == "-" or arg.startswith("-c"):
+            return True
+        elif arg.startswith("-m"):
+            return False
+        elif not arg.startswith("-"):
+            program = os.path.abspath(arg).replace("\\", "/").lower().rpartition("/.claude/worktrees/")[2]
+            refract = os.path.abspath(__file__).replace("\\", "/").lower().rpartition("/templates/repo-baseline/")[0]
+            return "/.claude/" in program or bool(refract) and refract.rpartition("/.claude/worktrees/")[2] + "/" in program
+    return True
+
+
 if os.name == "nt":
+    # Said for this start only: a program this one starts gets its paths as Git Bash gives them.
+    os.environ.pop("MSYS2_ARG_CONV_EXCL", None)
+
+if os.name == "nt" and _ours():
     for _stream in (sys.stdout, sys.stderr):
         if _stream is not None:
             _stream.reconfigure(newline="\n")

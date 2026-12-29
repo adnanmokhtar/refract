@@ -42,5 +42,5 @@ extraction_fingerprint() {
   fi
 
   [[ -n "$c" ]] || return 0
-  printf '%s' "$c" | { shasum -a 256 2>/dev/null || sha256sum; } | cut -c1-8
+  printf '%s' "$c" | { sha256sum 2>/dev/null || shasum -a 256; } | cut -c1-8
 }
