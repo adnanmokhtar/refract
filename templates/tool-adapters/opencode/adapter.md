@@ -43,41 +43,20 @@ The script writes these from `tools:`, and again as V1's `permission:` map: each
 
 What each must keep: [`_hooks.md`](../_hooks.md).
 
-| V2 hook | Hooks |
-|---|---|
-| `ctx.tool.hook("execute.before")` (`shell`) | `guard-destructive`, `guard-irreversible`, `test-lane`, `test-lock` |
-| the same (`edit`, `write`, `patch`) | `pre-edit-guard`, `secret-scan`, `module-boundaries`, `test-lock`, `artifact-ownership` (main session only) |
-| `ctx.tool.hook("execute.after")` | `post-edit-check`, `format-on-save`, `auto-test`, `inject-blast-radius` (text goes into `event.result`) |
-| `ctx.session.hook("context")` | `session-start`: run it once, then push the same text to `event.system` each time |
-| `ctx.session.hook("compaction")` | `precompact-handoff` |
-| `ctx.event.subscribe()`, `session.idle` | `notify`, `update-session-log`, and `verify-gate` as a report: it cannot stop the finish, so `.husky/pre-commit` and CI run it |
-| by hand | `readers-gate`. `inject-path-rules`: name the rule in `AGENTS.md` |
-| not copied | `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard`, `persist-verdict`, `persist-review`: no agent name or agent-stop event is documented |
+[`guardrails.ts`](guardrails.ts) is ready, for V2 and for V1 from 1.18.29. The sync copies it to `.opencode/plugins/`. It reads `.claude/settings.json` at each call and runs the hooks listed there, the project's own included, so it is never edited: change the settings file.
 
-To block, throw an error with the reason. A tool hook cannot ask: block an irreversible step and the person runs it.
+| Claude Code's event | V2 | V1 |
+|---|---|---|
+| `PreToolUse` on `Bash`, `Edit`, `Write` | `execute.before`: a refusal throws | `tool.execute.before` |
+| `PostToolUse` on the same | `execute.after`: text joins the result | `tool.execute.after` |
+| `PreCompact` | `ctx.session.hook("compaction")` | `experimental.session.compacting` |
+| `Notification` | not run | `session.idle` |
 
-```ts
-import { Plugin } from "@opencode/plugin"
-import { spawnSync } from "node:child_process"
+- OpenCode cannot ask in the middle of a call: what Claude Code would ask about is refused, and the person runs it.
+- `agent_type` is known in V2 only, so V1 cannot hold a judge to reading.
+- Not run: `SessionStart` (`instructions` loads that text), `Stop` and `SubagentStop` (nothing there can refuse a finish: `.husky/pre-commit` and CI run `verify-gate`'s checks; `readers-gate` by hand).
 
-export default Plugin.define({
-  id: "refract.guardrails",
-  async setup(ctx) {
-    const run = (hook: string, tool_input: object) => {
-      const r = spawnSync(`.opencode/hooks/${hook}.sh`, { cwd: ctx.location.project.directory,
-        input: JSON.stringify({ tool_input }), encoding: "utf8", timeout: 10_000 })
-      if (r.error || r.status === 2) throw new Error(r.stderr || `${hook} did not run`)
-    }
-    await ctx.tool.hook("execute.before", (event) => {
-      const i = event.input as Record<string, string>
-      if (event.tool === "shell") run("guard-destructive", { command: i.command })
-      if (event.tool === "write") run("pre-edit-guard", { file_path: i.path, content: i.content })
-    })
-  },
-})
-```
-
-`patch` sends everything in `patchText`. For V1 (1.18.29 or later) as well, export `{ ...Plugin.define(…), async server() { return { "tool.execute.before": … } } }`; there the shell is `bash`. The docs do not name `shell`'s command field (`i.command` here): try one blocked command first.
+Tried in OpenCode 1.19.5. V2's side ran against its published types, not inside V2.
 
 ## Idempotency
 

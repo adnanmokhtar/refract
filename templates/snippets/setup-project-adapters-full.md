@@ -63,7 +63,7 @@ different payload.
 | Runs hooks | Where |
 |---|---|
 | Fully (eight tools, for blocking an edit or a command) | Codex `.codex/hooks.json` · Gemini `.gemini/settings.json` · Qwen `.qwen/settings.json` · Copilot `.github/hooks/*.json` · Cursor `.cursor/hooks.json` · Cline `.clinerules/hooks/<Event>` and `.cline/hooks/<Event>.sh` · Windsurf `.devin/hooks.v1.json` · Kimi `~/.kimi-code/config.toml` (the person adds it) |
-| In part | OpenCode `.opencode/plugins/*.ts` (`Plugin.define`) · Aider `lint-cmd` / `test-cmd`, after an edit only |
+| In part | OpenCode `.opencode/plugins/guardrails.ts` (the sync writes it) · Aider `lint-cmd` / `test-cmd`, after an edit only |
 | Not at all | Continue: git hooks, `.continueignore`, and an always-on rule to read `ai/status.md` first |
 
 Blocking is not the same as adding text to the model's context: which tools can do that is in

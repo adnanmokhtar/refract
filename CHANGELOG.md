@@ -6,6 +6,14 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### OpenCode's guards are a file, not a task (2026-12-29)
+
+OpenCode runs no shell hooks. Each project's plugin was written by a model at setup, wired some of the hooks, in the shape of V1 only, and read its edit arguments from a place V1 does not put them after an edit.
+
+- `templates/tool-adapters/opencode/guardrails.ts` is one tested file for V1 (1.18.29 or later) and V2. It runs the hooks `.claude/settings.json` lists, a project's own included, and the sync installs it.
+- It reads every file of a patch, refuses what a hook would ask a person about, and refuses when a hook does not answer.
+- Tried in OpenCode 1.19.5: a refused command and a refused file did not go through, an allowed file did. V2's side ran against its published types only.
+
 ### What the trials changed (2026-12-29)
 
 The shorter pages were measured against the old ones, pack by pack, and our reviewers and design page against other popular ones.

@@ -619,11 +619,9 @@ sync_opencode() {
   # opencode.json + AGENTS.md require composition (LLM-authored).
   [[ -f "$TARGET/opencode.json" ]] || report_missing_author "config" "opencode.json" "schema-valid JSON config; run /setup-project-adapters"
   [[ -f "$TARGET/AGENTS.md"      ]] || report_missing_author "agents-md" "AGENTS.md" "cross-tool composite; run /setup-project-adapters"
-  # OpenCode runs no shell hooks: a plugin calls them. V2 does not run a V1 plugin, and says nothing.
-  if project_has_hooks && ! grep -rqF 'Plugin.define' "$TARGET/.opencode/plugins" 2>/dev/null; then
-    local why="write guardrails.ts"
-    compgen -G "$TARGET/.opencode/plugins/*" >/dev/null && why="the plugin here has the V1 shape, which OpenCode V2 does not run, so no guard fires: rewrite it"
-    report_missing_author "opencode-hooks" ".opencode/plugins/" "$why with Plugin.define, from opencode/adapter.md § Hooks — run /setup-project-adapters"
+  # OpenCode runs no shell hooks: this plugin runs the ones .claude/settings.json lists.
+  if project_has_hooks; then
+    sync_file "$SCRIPT_ROOT/templates/tool-adapters/opencode/guardrails.ts" "$TARGET/.opencode/plugins/guardrails.ts"
   fi
 }
 
