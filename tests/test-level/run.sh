@@ -218,9 +218,10 @@ expect "envFiles: an absolute path"                    "$(set_env stage2 | grep 
 for v in '"api/.env"' '[1]' '[null]' '[""]' 'true'; do
   env_cfg "$v"; expect "envFiles: $v is no list of paths"     "$(set_env stage2 | grep -c 'envFiles is a list of paths')" "1"
 done
-mkdir "$WORK/outside"; rm "$EW/api/.env"; ln -s "$WORK/outside/planted" "$EW/api/.env"; env_cfg '["api/.env"]'
-expect "envFiles: a dangling link is never written through" "$(set_env stage2; ls -A "$WORK/outside")" "rc 0"
-rm "$EW/api/.env"
+mkdir "$WORK/outside"; rm "$EW/api/.env"; ln -s "$WORK/outside/planted" "$EW/api/.env" 2>/dev/null; env_cfg '["api/.env"]'
+# Windows makes no link to a file that is not there
+[ ! -L "$EW/api/.env" ] || expect "envFiles: a dangling link is never written through" "$(set_env stage2; ls -A "$WORK/outside")" "rc 0"
+rm -f "$EW/api/.env"
 # a project below the git root: its paths start where its .claude is, as its commands do
 mkdir -p "$E/app/.claude" "$EW/app/.claude"; echo 'DB=app' > "$E/app/.env"
 echo '{"stage2": "true", "envFiles": [".env"]}' > "$EW/app/.claude/testing.json"

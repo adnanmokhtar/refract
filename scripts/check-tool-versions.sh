@@ -21,6 +21,6 @@
 
 set -o pipefail
 # Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
-[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "$0")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 exec python3 "$ROOT/scripts/check-tool-versions.py" "$@"

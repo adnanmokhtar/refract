@@ -19,7 +19,8 @@ want() { # want <rc> <name> <text the output holds> <command…>
 }
 case "${OSTYPE:-}" in msys* | cygwin*) T="$(cygpath -m "$T")" ;; esac # a path Python opens too
 R="$T/repo"; W="$T/worktrees"; J="$W/two-into-staging"
-export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_CONFIG_GLOBAL=/dev/null
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_CONFIG_GLOBAL="$T/gitconfig"
+printf '[core]\n\tautocrlf = false\n' > "$T/gitconfig" # the files are compared byte for byte
 mkdir -p "$T/bin" "$R/.claude" "$R/src/migrations" "$R/ai/tasks"
 # gh: every card has its PR into main unless $T/no-pr names it; what it is asked is kept
 cat > "$T/bin/gh" <<SH

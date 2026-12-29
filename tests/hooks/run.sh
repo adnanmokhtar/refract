@@ -2346,10 +2346,11 @@ PY
   # Nit: no temp directory to run a worktree's gate in → NOT verified, never a silent pass.
   local RO="$work/ro"; mkdir -p "$RO/claude-edit-roots"
   cp "${TMPDIR:-/tmp}/claude-edit-roots/$S-v1" "$RO/claude-edit-roots/$S-v1"; chmod 555 "$RO" "$RO/claude-edit-roots"
+  local writable=""; [ ! -w "$RO" ] || { writable=1; echo "SKIP  worktrees/no-temp-directory (this system keeps a folder writable: root, or Windows)"; }
   out=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v1","hook_event_name":"Stop"}' \
            | TMPDIR="$RO" PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" 2>/dev/null ) || true
   chmod 755 "$RO" "$RO/claude-edit-roots"
-  wt_ok "$(printf '%s' "$out" | jq -r '.systemMessage' 2>/dev/null | grep -c "no usable temp directory (TMPDIR) to run the gate in: .*$WTP")" 1 "no-temp-directory-is-reported-not-verified"
+  [ -n "$writable" ] || wt_ok "$(printf '%s' "$out" | jq -r '.systemMessage' 2>/dev/null | grep -c "no usable temp directory (TMPDIR) to run the gate in: .*$WTP")" 1 "no-temp-directory-is-reported-not-verified"
 
   # Nit: session_id is a file name — `../` in it stays inside the hook's own directory.
   ( cd "$M" && printf '%s' '{"session_id":"../esc'"$S"'","tool_input":{"file_path":"'"$WT/app.py"'"}}' \
@@ -2443,8 +2444,8 @@ PY
   }
   gate() {  # tool · session · transcript · cwd · tool_input JSON [env…] → exit status
     local rc=0 pl
-    pl=$(python3 -c 'import json,sys; print(json.dumps({"tool_name":sys.argv[1],"session_id":sys.argv[2],"transcript_path":sys.argv[3],"cwd":sys.argv[4],"tool_input":json.loads(sys.argv[5])}))' \
-           "$1" "$2" "$3" "$4" "$5"); shift 5
+    pl=$(printf '%s' "$5" | python3 -c 'import json,sys; print(json.dumps({"tool_name":sys.argv[1],"session_id":sys.argv[2],"transcript_path":sys.argv[3],"cwd":sys.argv[4],"tool_input":json.load(sys.stdin)}))' \
+           "$1" "$2" "$3" "$4"); shift 5
     ( cd "$C/main" && limited "${LIMIT:-0}" env "$@" bash "$HOOKS/card-record-gate.sh" <<<"$pl" >/dev/null 2>"$W/err" ) || rc=$?
     printf '%s' "$rc"
   }
@@ -2610,7 +2611,7 @@ PY
   SQ='gh pr create --base main --head "f""eat/refund"'
   SB='gh pr create --base main --head feat/ref\und'
   # <TAB> and <NL> stand for a tab and a newline, which the shape table below cannot hold
-  bj() { python3 -c 'import json,sys; print(json.dumps({"command": sys.argv[1].replace("\\&", "&").replace("<TAB>", "\t").replace("<NL>", "\n")}))' "$1"; }
+  bj() { printf '%s' "$1" | python3 -c 'import json,sys; print(json.dumps({"command": sys.stdin.read().replace("\\&", "&").replace("<TAB>", "\t").replace("<NL>", "\n")}))'; }
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B6")")" 2 "pr-after-export-and-a-guard-cd-with-a-head-variable-is-gated"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B7")")" 2 "pr-with-a-head-variable-and-git-C-is-gated"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B8")")" 2 "pr-after-a-cd-through-a-variable-is-gated"
