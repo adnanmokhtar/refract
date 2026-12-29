@@ -1,10 +1,3 @@
----
-name: read-codebase-deeply
-description: Which project knowledge to open, and when.
-applies-to: every-agent, every-command, every-code-writing-task
-severity: must
----
-
 # Rule: Open the knowledge the task needs
 
 **Tier 1, every session:** `ai/_session-digest.md`.

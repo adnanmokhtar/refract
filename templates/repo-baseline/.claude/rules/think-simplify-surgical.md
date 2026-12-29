@@ -1,10 +1,3 @@
----
-name: think-simplify-surgical
-description: Task discipline
-applies-to: every-agent, every-command, every-code-writing-task
-severity: must
----
-
 # Rule: Task discipline
 
 ## 1. Think before coding
