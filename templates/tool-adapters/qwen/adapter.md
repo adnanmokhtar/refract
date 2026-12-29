@@ -2,6 +2,8 @@
 
 Docs read: 2026-12-28 · https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/users/ + `features/{rules,skills,sub-agents,commands,hooks,headless,memory}.md`, `configuration/settings.md` · https://qwenlm.github.io/qwen-code-docs/en/users/features/rules/
 
+Tried 2026-12-29 on 0.34.0: `QWEN.md`, `AGENTS.md`, the skills, the command and the agent load. A guard stops a command, tried from the person's settings: the project's own waits for their approval.
+
 The closest to Claude Code.
 
 ## Target files
@@ -65,7 +67,7 @@ In `.qwen/settings.json`, key `hooks`. What each must keep: [`_hooks.md`](../_ho
 - To add text: `hookSpecificOutput.additionalContext`.
 - **A hook that fails or runs out of time lets the action through**: give every guard `onFailure: "block"`.
 - Time is in **seconds**, 60 if not given.
-- The person must approve project hooks, again after each change: say so in the report.
+- The person must approve project hooks in an interactive `qwen`, again after each change. Until then they are skipped, with one line of warning: say so in the report.
 - Give each entry a `name`; the setup finds its own by it.
 
 ```json

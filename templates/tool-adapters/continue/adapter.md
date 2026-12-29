@@ -4,7 +4,9 @@
 
 Docs read: 2026-12-28 · https://github.com/continuedev/continue (README) · https://docs.continue.dev/customize/deep-dives/rules · https://raw.githubusercontent.com/continuedev/continue/main/docs/ + `reference.mdx`, `reference/deprecated-docs.mdx`, `customize/deep-dives/{rules,prompts,configuration}.mdx`, `cli/{configuration,headless-mode,tool-permissions,tui-mode}.mdx`
 
-Rules by path and prompts (its commands); no agents, skills or hooks. From source, not documented: it loads a root `AGENTS.md`, and skills from `.continue/skills/` and `.claude/skills/`; its CLI `cn` runs the hooks in `.continue/settings.json` and `.claude/settings.json`.
+Tried 2026-12-29 on CLI 1.5.47: `AGENTS.md`, the always-on rule and the skills load. A hook does not run.
+
+Rules by path and prompts (its commands); no agents, skills or hooks. From source, not documented: it loads a root `AGENTS.md`, and skills from `.continue/skills/` and `.claude/skills/`. Its CLI `cn` holds code for the hooks in `.claude/settings.json` and calls none of them.
 
 ## Target files
 

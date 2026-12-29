@@ -2,6 +2,8 @@
 
 Docs read: 2026-12-28 · https://aider.chat/docs/git.html · https://aider.chat/docs/config/aider_conf.html · https://aider.chat/docs/usage/lint-test.html · https://aider.chat/docs/config/options.html
 
+Tried 2026-12-29 on 0.86.2: `CONVENTIONS.md` and `AGENTS.md` load from `read:`. It has no event a guard could stop.
+
 No commands, agents, skills or hooks: only a lint and a test command that run after an edit, and the project's git hooks.
 
 ## Target files

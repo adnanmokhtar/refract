@@ -4,6 +4,8 @@
 
 Docs read: 2026-12-28 · https://docs.devin.ai/desktop/cascade.md · https://docs.devin.ai/desktop/devin-local/{overview,customizations}.md · https://docs.devin.ai/cli/ + `subagents.md`, `extensibility/rules.md`, `extensibility/skills/{overview,creating-skills}.md`, `extensibility/hooks/{overview,lifecycle-hooks}.md`, `reference/{commands,permissions}.md`, `reference/configuration/read-config-from.md` · https://docs.devin.ai/windsurf/plugins/cascade/{memories,workflows}.md
 
+Not tried: it needs a login.
+
 **It loads `CLAUDE.md`, `.claude/skills/` and the hooks in `.claude/settings.json` by itself.** It does not load `.claude/{commands,agents,rules}/`.
 
 ## Target files

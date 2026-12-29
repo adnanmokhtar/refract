@@ -2,6 +2,8 @@
 
 Docs read: 2026-12-28 (Cline only, not Roo) · https://docs.cline.bot/customization/cline-rules · https://docs.cline.bot/customization/skills · https://docs.cline.bot/customization/clineignore · https://docs.cline.bot/customization/plugins · https://docs.cline.bot/features/subagents · https://docs.cline.bot/getting-started/config · https://docs.cline.bot/cli/cli-reference · https://docs.cline.bot/sdk/plugins
 
+Tried 2026-12-29 on CLI 3.0.77: `AGENTS.md`, `.clinerules/` and the skills load, a guard stops the run. **It starts only in a trusted folder**: the person runs `cline` there once, or sets `CLINE_TRUST_WORKSPACE=1` for a run with no screen. VS Code was not tried.
+
 Skills are on by default. It reads `AGENTS.md`. `.cline/` is its folder now; `.clinerules/` is the older one, still read.
 
 ## Target files

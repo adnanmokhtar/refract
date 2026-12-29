@@ -6,6 +6,14 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Eight tools were run, not only read about (2026-12-29)
+
+Codex, Cline, Kimi, Copilot, Gemini, Qwen, Continue and Aider ran in a small project that holds the files the sync writes, against a local model that records what it is sent. Each page of `templates/tool-adapters/` says what loaded and whether a guard stopped a command. Cursor and Windsurf need a login and were not run.
+
+- Cline, Copilot, Gemini and Qwen run a project's guards only after the person trusts the folder or approves the hook: each page says where.
+- Copilot tells the model the exit code of a guard, not its reason, unless the guard answers in JSON.
+- Continue's `cn` calls no hook: its page said it did.
+
 ### The always-loaded rules carry no header (2026-12-29)
 
 - `migration-safety.md` holds only what a model gets wrong: a third of its length, the same limits.

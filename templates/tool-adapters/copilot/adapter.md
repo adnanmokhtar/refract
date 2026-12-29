@@ -2,6 +2,8 @@
 
 Docs read: 2026-12-28 · https://docs.github.com/en/copilot/reference/customization-cheat-sheet · https://docs.github.com/en/copilot/reference/hooks-reference · https://docs.github.com/en/copilot/reference/custom-agents-configuration · https://docs.github.com/en/copilot/concepts/agents/about-agent-skills · https://code.visualstudio.com/docs/agent-customization/prompt-files · https://code.visualstudio.com/docs/agent-customization/hooks
 
+Tried 2026-12-29 on CLI 1.0.129: `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/rules/`, the skills and the agent load, a guard in `.claude/settings.json` stops a command.
+
 It reads `AGENTS.md`.
 
 ## Target files
@@ -60,7 +62,8 @@ What each must keep: [`_hooks.md`](../_hooks.md).
 | not needed | `inject-path-rules`: `applyTo` does it |
 | not copied | `record-edit`, `card-record-gate`, `questions-gate` |
 
-- To block: `permissionDecision: "deny"` with `permissionDecisionReason`. `"ask"` means deny in the cloud. Exit 2 or a crash blocks; **running out of time lets the call through** (`timeoutSec`, 30 by default).
+- **The CLI skips the repo's hooks until the person trusts the folder** (`trustedFolders` in `~/.copilot/config.json`): say so in the report.
+- To block: `permissionDecision: "deny"` with `permissionDecisionReason`. After exit 2 the model is told the code, not the reason. `"ask"` means deny in the cloud. Exit 2 or a crash blocks; **running out of time lets the call through** (`timeoutSec`, 30 by default).
 - At `agentStop`: `decision: "block"` with `reason`, at most 8 times in a row.
 - To add text: `additionalContext`, on `sessionStart` and `postToolUse`, not on `preToolUse`.
 - The event's spelling picks the payload: `preToolUse` sends `toolName` and `toolArgs`; `PreToolUse` sends Claude Code's `tool_name` and `tool_input`. The docs do not say what `tool_input` holds, so print one first. Inside a subagent it names the agent (`agent_type`).
