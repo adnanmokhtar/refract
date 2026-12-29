@@ -403,6 +403,7 @@
 .claude/scripts/baseline-capture.sh  922decd9349cd0f68296db2324bedff3fe0076e8ceed774231d809d7749e0f27
 .claude/scripts/behavior-diff.py  2c004150fa005f0befc7753670da4bd7437deaf9a7a13a91432c3d0915726264
 .claude/scripts/behavior-diff.py  3581a2f75175051cf82c03d2b87dd4d13d732c63fa7302b18db758be702cad56
+.claude/scripts/behavior-diff.py  87efea7f80f542c15f2a488a1155f73939cc79fb9140413a47546fc9909110f6
 .claude/scripts/card-file.py  2f773ee38118cc971fe0a80fb4952d62a843abe3e0a15343ef8b54c51959faf5
 .claude/scripts/card-file.py  3b3a9c0988ed6495c6bbd4dbfeb0ae68c0ddee9f59e783c28aa56602352c82ac
 .claude/scripts/card-file.py  3f21669a20a07febcbeb913ff7d1d574dcca290b38c0bc05999aa2a70561c3bf
@@ -412,11 +413,13 @@
 .claude/scripts/card-file.py  9ba11a7696e29677a02c990a61f720e5ecabe8a6e76589adbb456d65d956b243
 .claude/scripts/card-file.py  a63f9f4b2b7d5b8f20275e6b613f85765814e7ca5fb8490fe5fefdd813f8f535
 .claude/scripts/card-file.py  a6eadc06558ea24d8686ba02dc24778c5494c6704308eb7f95793d0b0c90422b
+.claude/scripts/card-file.py  bfe8c3e451d74d025d08d08a31a51d2bc4870d8e02083acdfb9af8e5d1926a3c
 .claude/scripts/card-file.py  cc89869e0dea92e6054f5594c2ec8d75a74a9b13a672da3c49b478df4f40fe9b
 .claude/scripts/card-file.py  da698130da4d772ae7e31c2701cbf9c0ef4ed314235b03df382ec351cc5c6958
 .claude/scripts/card-file.py  ee6d981e0d1007bafc55c455455ee50c5a354addb16e3775f64921f7ce2f14bb
 .claude/scripts/card-file.py  f28aba1d838eebac2c37d6f20d9f079f63c5ac85f89a750f0ffff28d78c189fe
 .claude/scripts/card-record-gate.py  1623c292acbbc1d7f023c92aa34e7f6be8ebd8d08078dcc420af4dd06b81c5ff
+.claude/scripts/card-record-gate.py  e12a25c16cdac6d339f0e757ab76317467ee06b482827ccac8ea9cf2bb603bb2
 .claude/scripts/card-sessions.py  00674ad821e6ed5fb82b7f30a7c01feffc7bd6865453f1b08a9937aed2f73dc3
 .claude/scripts/card-sessions.py  032dea036571c9e7713f7c9cf9f0f10a2ae5c15824a921463c57859b046d8eeb
 .claude/scripts/card-sessions.py  068acd14c66472953c16d9af7192d56085fc25e846b1b1a72c24b4e0a4cf011a
@@ -426,7 +429,9 @@
 .claude/scripts/card-sessions.py  bed9dbac73b659d2e04adb41aeae0099c4b9968a264779169c8bc8e295884188
 .claude/scripts/card-sessions.py  d5069400e19189609d3edd4d60ba852517a3f64f3f754ff2e853e63e72ffe174
 .claude/scripts/card-sessions.py  ee844ab89814bddd7e34fc18762c691891d14bf185b4b707bf3265b0e7a05402
+.claude/scripts/card-sessions.py  f7449def7115b050c3efc27026272eaec46a2ad15f01b75c2daf46dd0e6a845e
 .claude/scripts/ci-graph.py  8ed641232684a88ee516b09c95c6adc92866e354e6913305b9d0d9e0f1e0281f
+.claude/scripts/ci-graph.py  97e2afc46e85fef2e16fb49a674f09f4e10f5382394317a5fcf292eb084e31e2
 .claude/scripts/ci-graph.py  abb71be91e7fabf7d03c6d33c1a35ed8faf9882009ec6fa197e92a76d30996c5
 .claude/scripts/ci-graph.py  bc8b123cde79f9ab6f51dd4138796f77b9be171bbf1a953205a5a3b73b2f8616
 .claude/scripts/ci-graph.py  fbb2f430495454a0794dc7568c5368b0328799353d86cebdfcfd19a623770e97
@@ -438,6 +443,7 @@
 .claude/scripts/gate-check.py  44dc9dc7509f403e2d3658315ea73b1cc9e302b43b823d9f445982b1e409602f
 .claude/scripts/gate-check.py  5c8674351e0314eb0e8a5fdcb370e2309d7f0195a88b9d663094c554d64d11a9
 .claude/scripts/gate-check.py  70201efb02dbb7feb3620cb2673656ff7a976c1ae55323357918d7678bbe7b29
+.claude/scripts/gate-check.py  7387c70ca4029020fcbef537da5302e0295dafd0b55b780547a51b993b5058d5
 .claude/scripts/gate-check.py  7b41391097d6b10ef157694bd9f20015434e5e249c251026863492e67c450f20
 .claude/scripts/gate-check.py  88323e0ab25eae7d17bc36e81725897e4e347f3e99666e761ea3735d31bf85e5
 .claude/scripts/gate-check.py  8f2b02e1f8e194dbaeaf30197e8157f5ae7849c458685d1843243673719176fd
@@ -462,6 +468,7 @@
 .claude/scripts/oracle-check.py  2e6b7a5b6b2cb77f36d03995fa98bede4d12bd58177d4919f9065faee3604429
 .claude/scripts/oracle-check.py  fc61cbe51a58c35861953d82d805db31e7a95daa1c6c20af286acec5eaffe626
 .claude/scripts/other-readers.py  0a82448f8939390ff7537cb19400b6ce0e93f69d364ac9ea44ef9fe04f57e2f2
+.claude/scripts/other-readers.py  a8dca48bd243fad4af844327eeb389a9f0a5f9cab20dd5027bcedbe9982b4b47
 .claude/scripts/other-readers.py  c7c38ed68d6b7068290ed69fffa3073b59d49a023c6b98f81c0580ff3fb1b0ae
 .claude/scripts/ownership-guard.py  049ffb39cfedad6f1cb8497cb19b8ad49931d78c1cff90e38ef96649acfb7d10
 .claude/scripts/ownership-guard.py  641b4f05ea3e108afa765f644896ecf69e21d04743e66f193e9dadaa5b83aad7
@@ -523,9 +530,11 @@
 .claude/scripts/review-dismissals.py  f08cbf3b663b0d0f1ba70740c250839a8d560488eedc7d90a5034c25a9214cea
 .claude/scripts/risk-tier.py  2282eeeeb30a74d8467c609cb9f0495afb2d542bc9e979cfb3ddfdee501c2606
 .claude/scripts/risk-tier.py  ad40f317ebbc3273107b26a42d263d909c9ac14ab6374f481b9ecca365f85cdb
+.claude/scripts/risk-tier.py  c2c86753b21587b09939d477cf8d910b66013329022e951dd5d49b22ec8f6b0a
 .claude/scripts/risk-tier.py  d22b96f645cee75276981900fdd7db7c883eef807ac1af18fde0cf6a8ba64d4d
 .claude/scripts/risk-tier.py  e1da1b03062c1c4795a20198f4c7283048b667c27526a57b6a723e03a76e849f
 .claude/scripts/run-handoff.py  abe35f93bba59caf4d72fbed45db61d40a961d81219d0c48f40ecbc9942eab7a
+.claude/scripts/standards-check.py  5e94c7b56b98d72413e8275767203488eade43aeb4b9e7ffeb00345bace18084
 .claude/scripts/standards-check.py  903b393f487582d3cb35fd0c34f4e07c91a9dda3e4e3cd4338aaaf74b7b0ad49
 .claude/scripts/standards-check.py  9afc33e152e70cc7263e68bc9168a48c533acc303f873f93ba571409a708c194
 .claude/scripts/task-briefs.py  0d38264e0c815b3056bf24a5bed3cdf997420310e5a3085d055873c97b924dd0
@@ -557,6 +566,7 @@
 .claude/scripts/test-integrity.py  a9755382e705d4df32efc3c06abf8e285f8bb5b452f6115119a3cd83dfc7d7e3
 .claude/scripts/test-integrity.py  cacb10625dcf4950cc226c567bfc74dc7f94ddf36c9720287630084d96420b58
 .claude/scripts/test-level.py  0345906f4d3568c8623b226a651e4ecd682e40127ef2534008bd14f796503312
+.claude/scripts/test-level.py  28d9345072bb4f1148cb408fb6167882d0e235dd350b4d0288e5f3b3893577a6
 .claude/scripts/test-level.py  b51aedb4b06c6a91fd3e3f83fe421aa01d836f7b400593df62025616795616df
 .claude/scripts/test-level.py  ca6342d30c3c015574ca30ffbe8dc4650f4ca8ede965d4d1d3f75e3708a3eb0d
 .claude/scripts/test-level.py  e368b2295de062efcd13a09008543b3212f43d854db6edff8f1c4b1e76550200
