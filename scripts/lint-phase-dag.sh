@@ -142,7 +142,7 @@ def bracketed(val):
 
 phases = []
 for path in sorted(glob.glob(os.path.join(ROOT, "templates/phases/phase-*.md"))):
-    rel = os.path.relpath(path, ROOT)
+    rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
     fm = frontmatter(path)
     ins, outs = field(fm, "inputs"), field(fm, "outputs")
     if ins is None and outs is None:

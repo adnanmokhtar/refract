@@ -36,6 +36,7 @@
 #   2 — usage error
 
 set -euo pipefail
+command -v shasum >/dev/null 2>&1 || shasum() { if [ "${1:-}" = -a ]; then shift 2; sha256sum "$@"; else sha1sum "$@"; fi; }  # Git Bash may have no shasum
 export LC_ALL=C
 
 # Resolve through the global-install symlink so REPO_ROOT is the CHECKOUT, never ~/.claude.

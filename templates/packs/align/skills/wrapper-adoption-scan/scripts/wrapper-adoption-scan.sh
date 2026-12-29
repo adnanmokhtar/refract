@@ -83,7 +83,7 @@ def holds(r, src, path):   # r: a rules.tsv row, or a T2 row with its own scope 
     if not r or not r.get('scope'): return True
     base, ok = os.path.dirname(src.rsplit(':', 1)[0]), False
     for s in split(r['scope']):
-        ok |= bool(re.search(s, os.path.relpath(path, base or '.'))) if s.startswith('^') or '(?' in s else bool(glob_rx(s).match(path))
+        ok |= bool(re.search(s, os.path.relpath(path, base or '.').replace(os.sep, "/"))) if s.startswith('^') or '(?' in s else bool(glob_rx(s).match(path))
     return ok and not any(glob_rx(i).match(path) for i in split(r.get('ignores')))
 STMT = {}
 def names_of(path, line):   # the names an import statement binds: default, * (namespace / export *), {a, b as c}; type-only dropped

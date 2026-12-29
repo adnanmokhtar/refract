@@ -323,16 +323,16 @@ def load_risk_map(repo, path, notes):
         yml = os.path.splitext(p)[0] + ".yaml"
         if os.path.isfile(yml) or os.path.isfile(os.path.splitext(p)[0] + ".yml"):
             notes.append("ai/risk-map.yaml exists but is NOT parsed — the risk map is JSON only (D1); convert it "
-                         "to %s. Path rules are off for this run." % os.path.relpath(p, repo))
+                         "to %s. Path rules are off for this run." % os.path.relpath(p, repo).replace(os.sep, "/"))
         else:
             notes.append("no %s — path rules are off (the baseline ships one; /setup-project generates a "
-                         "project-specific one)" % os.path.relpath(p, repo))
+                         "project-specific one)" % os.path.relpath(p, repo).replace(os.sep, "/"))
         return []
     try:
         with open(p, encoding="utf-8") as fh:
             data = json.load(fh)
     except ValueError as e:
-        notes.append("%s does not parse (%s) — path rules are off" % (os.path.relpath(p, repo), e))
+        notes.append("%s does not parse (%s) — path rules are off" % (os.path.relpath(p, repo).replace(os.sep, "/"), e))
         return []
     rules = []
     for r in data.get("rules", []):
@@ -571,9 +571,9 @@ def compute(repo, opts, notes, request_text=None, ci=False):
             try:
                 graph = load_json(gp)
             except ValueError:
-                notes.append("%s does not parse — blast radius not computed" % os.path.relpath(gp, repo))
+                notes.append("%s does not parse — blast radius not computed" % os.path.relpath(gp, repo).replace(os.sep, "/"))
         else:
-            notes.append("no %s — blast radius not computed (build it: build-graph.py)" % os.path.relpath(gp, repo))
+            notes.append("no %s — blast radius not computed (build it: build-graph.py)" % os.path.relpath(gp, repo).replace(os.sep, "/"))
     for src, files, dfn in files_sets:
         reasons += path_reasons(repo, files, src, rules, graph, tiers.get("blast_radius", {}), dfn)
     reasons = dedupe(reasons)

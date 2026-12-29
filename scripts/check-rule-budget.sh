@@ -166,7 +166,7 @@ while frontier:
     counted.add(p)
     n = len(read(p).encode("utf-8"))
     total += tok(n)
-    rel = os.path.relpath(p, root)
+    rel = os.path.relpath(p, root).replace(os.sep, "/")
     label = rel if hop == 0 else "%s  (@-import %d)" % (rel, hop)
     if hop == 0:
         label += "  (%d lines)" % read(p).count("\n")
@@ -186,7 +186,7 @@ for d, _dirs, files in os.walk(rules_dir):
             continue
         p = os.path.join(d, f)
         fm, _b = split_fm(read(p))
-        rel = os.path.relpath(p, root)
+        rel = os.path.relpath(p, root).replace(os.sep, "/")
         n = len(read(p).encode("utf-8"))
         if has_key(fm, "paths"):
             scoped.append((rel, tok(n)))
@@ -259,7 +259,7 @@ if os.path.isdir(cm):
         for f in sorted(files):
             if not f.endswith(".md"):
                 continue
-            relp = os.path.relpath(os.path.join(d, f), cm)[:-3]
+            relp = os.path.relpath(os.path.join(d, f), cm).replace(os.sep, "/")[:-3]
             fm, body = split_fm(read(os.path.join(d, f)))
             add_entry(relp.replace(os.sep, ":"), fm, body, "command")
 

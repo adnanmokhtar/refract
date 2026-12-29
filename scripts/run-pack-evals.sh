@@ -144,7 +144,7 @@ def to_staged(m):
 for root, _, files in os.walk(dst):
     for f in files:
         path = os.path.join(root, f)
-        top = os.path.relpath(path, dst).split(os.sep)[0]
+        top = os.path.relpath(path, dst).replace(os.sep, "/").split(os.sep)[0]
         if top == "evals" and f in ("prompt.md", "case.yaml"):
             rx, fn = tools, add_bash
         elif top in ("skills", "commands", "agents") and f.endswith(".md"):

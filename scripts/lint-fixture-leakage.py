@@ -109,7 +109,7 @@ def vocabulary(fx_root, own=frozenset()):
             for n in fn:
                 if n == "DEFECTS.md":
                     continue
-                if KNOWLEDGE.search(os.path.relpath(os.path.join(dp, n), os.path.join(fx_root, f))):
+                if KNOWLEDGE.search(os.path.relpath(os.path.join(dp, n), os.path.join(fx_root, f)).replace(os.sep, "/")):
                     own_staged.add(n)
                     continue
                 b.add(n)

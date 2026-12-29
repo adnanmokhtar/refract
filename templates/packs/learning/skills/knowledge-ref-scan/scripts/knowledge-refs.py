@@ -132,7 +132,7 @@ class Universe(object):
                 dn[:] = [x for x in dn if x not in K.SKIP_DIRS]
                 for f in fn:
                     if f.endswith('.md') and not f.startswith('_'):
-                        rel = os.path.relpath(os.path.join(dp, f), d)
+                        rel = os.path.relpath(os.path.join(dp, f), d).replace(os.sep, "/")
                         stem = rel[:-3].replace(os.sep, ':')
                         out.add(stem)
                         out.add(os.path.basename(stem))

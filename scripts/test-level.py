@@ -273,7 +273,7 @@ def copy_env_files(repo, level):
     if not names or not top or os.path.realpath(top) == os.path.realpath(main_top):
         return []
     # As the commands run there: from the folder that holds .claude, which may sit below the git root.
-    below = os.path.relpath(os.path.realpath(repo), os.path.realpath(top))
+    below = os.path.relpath(os.path.realpath(repo), os.path.realpath(top)).replace(os.sep, "/")
     copied = []
     for name in names:
         source, target = os.path.join(main_top, below, name), os.path.join(top, below, name)

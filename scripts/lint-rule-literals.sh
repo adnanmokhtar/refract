@@ -124,7 +124,7 @@ UNORM = {'s': 's', 'sec': 's', 'secs': 's', 'second': 's', 'seconds': 's', 'min'
          'attempt': 'attempts', 'attempts': 'attempts', 'items': 'items', 'item': 'items', 'lines': 'lines', 'line': 'lines'}
 
 def scan(path):
-    rel = os.path.relpath(path, root)
+    rel = os.path.relpath(path, root).replace(os.sep, "/")
     is_catalog = '/governance/engineering-baseline/' in '/' + rel
     out = []; fence = False; in_must = False; must_level = 0; fm = 0
     for n, line in enumerate(open(path, encoding='utf-8', errors='replace'), 1):
@@ -163,7 +163,7 @@ except Exception as e:
 CITE = re.compile(r'\bTHR-[A-Z0-9]+(?:-[A-Z0-9]+)*\b')
 for dp, dn, fn in os.walk(root):
     if '/.git' in dp or '/node_modules' in dp or '/tmp' in dp.replace(root, '', 1)[:4]: continue
-    rp = os.path.relpath(dp, root)
+    rp = os.path.relpath(dp, root).replace(os.sep, "/")
     if not (rp.startswith('templates') or rp.startswith('commands') or rp == 'docs' or rp.startswith('docs/')): continue
     for f in fn:
         if not f.endswith(('.md', '.json')): continue
@@ -172,7 +172,7 @@ for dp, dn, fn in os.walk(root):
         except Exception: continue
         for m in CITE.finditer(txt):
             if m.group(0) not in ids and ids:
-                cite_errs.append('%s: cites %s, which templates/governance/thresholds.json does not define' % (os.path.relpath(fp, root), m.group(0)))
+                cite_errs.append('%s: cites %s, which templates/governance/thresholds.json does not define' % (os.path.relpath(fp, root).replace(os.sep, "/"), m.group(0)))
 cite_errs = sorted(set(cite_errs))
 
 found = {}
@@ -180,7 +180,7 @@ allhits = []
 for f in files:
     hits = scan(f)
     allhits += hits
-    if hits: found[os.path.relpath(f, root)] = len(hits)
+    if hits: found[os.path.relpath(f, root).replace(os.sep, "/")] = len(hits)
 
 if mode == 'list':
     for rel, n, frag, hint in allhits:

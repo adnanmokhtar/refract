@@ -146,7 +146,7 @@ def project_source_files(repo):
         dirnames[:] = sorted(d for d in dirnames if d not in PRUNE and not d.startswith("."))
         for fn in sorted(filenames):
             if fn.endswith(SOURCE_EXT):
-                out.append(os.path.relpath(os.path.join(dirpath, fn), repo))
+                out.append(os.path.relpath(os.path.join(dirpath, fn), repo).replace(os.sep, "/"))
     return sorted(out)
 
 
@@ -163,11 +163,11 @@ def source_files(root, corpus="self", repo=None):
                 dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
                 for fn in sorted(filenames):
                     if fn.endswith(".md"):
-                        seen.add(os.path.relpath(os.path.join(dirpath, fn), root))
+                        seen.add(os.path.relpath(os.path.join(dirpath, fn), root).replace(os.sep, "/"))
     for extra in EXTRA_INPUTS:
         if os.path.isfile(os.path.join(root, extra)):
             seen.add(extra)
-    seen.add(os.path.relpath(os.path.realpath(__file__), root))
+    seen.add(os.path.relpath(os.path.realpath(__file__), root).replace(os.sep, "/"))
     return sorted(seen)
 
 
@@ -178,7 +178,7 @@ def fingerprint(root, files, corpus="self"):
         # The PRODUCER is an input too. Teaching the ranker a new language changed which edges
         # exist while every project file stayed byte-identical, so the cache still matched and a
         # graph built by the old resolver was served as current.
-        for prod in (RANKER_REL, os.path.relpath(os.path.realpath(__file__), repo_root())):
+        for prod in (RANKER_REL, os.path.relpath(os.path.realpath(__file__), repo_root()).replace(os.sep, "/")):
             try:
                 st = os.stat(os.path.join(repo_root(), prod))
             except OSError:

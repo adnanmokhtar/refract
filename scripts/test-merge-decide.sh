@@ -24,6 +24,7 @@
 # Usage: test-merge-decide.sh [--quiet]
 # Exit:  0 all fixtures pass / 1 a fixture failed
 set -uo pipefail
+command -v shasum >/dev/null 2>&1 || shasum() { sha1sum "$@"; }  # Git Bash may have no shasum
 export LC_ALL=C
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING
@@ -312,9 +313,9 @@ say ""
 say "fixture: --dry-run writes nothing"
 rm -rf "$TD/proj4"; cp -R "$TD/proj.orig" "$TD/proj4"
 cp "$TD/proj/.claude/_study-existing-report.md" "$TD/proj4/.claude/_study-existing-report.md"
-b4=$(find "$TD/proj4" -type f | sort | xargs shasum 2>/dev/null | shasum)
+b4=$(find "$TD/proj4" -type f | sort | xargs cksum 2>/dev/null | shasum)
 python3 "$ENGINE" "$TD/proj4" --packs-root="$TD/packs" --no-git --quiet >/dev/null 2>&1
-a4=$(find "$TD/proj4" -type f | sort | xargs shasum 2>/dev/null | shasum)
+a4=$(find "$TD/proj4" -type f | sort | xargs cksum 2>/dev/null | shasum)
 [ "$b4" = "$a4" ] && ok "dry run left every byte of the target alone" || bad "dry run is read-only"
 
 # ── 8. a degraded corpus is announced, never silent ──────────────────────────────────────

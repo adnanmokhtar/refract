@@ -261,7 +261,7 @@ def read(ctx, path):
 
 
 def rel(root, p):
-    return os.path.relpath(p, root)
+    return os.path.relpath(p, root).replace(os.sep, "/")
 
 
 def is_code(p, n):

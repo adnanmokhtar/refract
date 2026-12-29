@@ -30,7 +30,7 @@ export TMPDIR="$WORK"
 pass=0; fail=0
 ok()  { pass=$((pass + 1)); [ $QUIET -eq 1 ] || echo "  ok    $1"; }
 bad() { fail=$((fail + 1)); echo "  FAIL  $1"; [ -n "${2:-}" ] && printf '%s\n' "$2" | sed 's/^/        /' | head -40; }
-tree_hash() { ( cd "$FIX" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum ) | shasum | cut -d' ' -f1; }
+tree_hash() { ( cd "$FIX" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 cksum ) | cksum | cut -d' ' -f1; }
 
 before="$(tree_hash)"
 runs=$(find "$FIX/fix-runs" -name '*.patch' | wc -l | tr -d ' ')

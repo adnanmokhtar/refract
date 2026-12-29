@@ -121,7 +121,7 @@ cmds = {}
 for pat in ("commands/*.md", "templates/**/commands/*.md"):
     # (descriptions: the shipped command set as before — the hidden baseline dirs join below)
     for f in sorted(glob.glob(os.path.join(ROOT, pat), recursive=True)):
-        if os.path.relpath(f, ROOT).split(os.sep)[0] == "tests": continue
+        if os.path.relpath(f, ROOT).replace(os.sep, "/").split(os.sep)[0] == "tests": continue
         cmds.setdefault(os.path.basename(f)[:-3], (f, description(f)))
 
 # A slash-command mention, never a path segment: `ai/patterns/`, `.claude/rules/` and
@@ -130,7 +130,7 @@ REF = re.compile(r'(?:(?<=^)|(?<=[\s(`"\[]))/([a-z][a-z0-9-]{2,})(?![\w/-])')
 
 refs = collections.defaultdict(set)
 for name, (f, d) in cmds.items():
-    rel = os.path.relpath(f, ROOT)
+    rel = os.path.relpath(f, ROOT).replace(os.sep, "/")
     for t in REF.findall(d):
         if t in cmds: refs[name].add(t)
         elif t not in builtins:
@@ -156,7 +156,7 @@ def g(*pats):
     seen = []
     for p in pats:
         for f in sorted(glob.glob(os.path.join(ROOT, p), recursive=True)):
-            if os.path.relpath(f, ROOT).split(os.sep)[0] == "tests" or f in seen: continue
+            if os.path.relpath(f, ROOT).replace(os.sep, "/").split(os.sep)[0] == "tests" or f in seen: continue
             seen.append(f)
     return seen
 
@@ -174,7 +174,7 @@ for f in g("commands/*.md", "templates/packs/*/commands/*.md", "templates/packs/
            "templates/packs/*/skills/**/*.md", "templates/domains/**/*.md",
            "templates/repo-baseline/**/*.md", "templates/workspace-baseline/**/*.md",
            "templates/repo-baseline/.claude/**/*.md", "templates/workspace-baseline/.claude/**/*.md"):
-    rel = os.path.relpath(f, ROOT)
+    rel = os.path.relpath(f, ROOT).replace(os.sep, "/")
     try: text = open(f, encoding="utf-8").read()
     except OSError: continue
     for t in BODY.findall(text):
@@ -198,7 +198,7 @@ if os.environ["RECORD"] == "1":
         for rel, t in sorted(found):
             k = "%s|%s" % (rel, t)
             h.write("%s   # %s\n" % (k, old.get(k) or "REASON NEEDED"))
-    out("recorded %d pair(s) to %s" % (len(found), os.path.relpath(bpath, ROOT)))
+    out("recorded %d pair(s) to %s" % (len(found), os.path.relpath(bpath, ROOT).replace(os.sep, "/")))
 
 accepted = set()
 try:
@@ -218,7 +218,7 @@ for rel, t in sorted(accepted - found) if os.environ["RECORD"] != "1" else []:
 # ---------------------------------------------------------------- 5. INSTALLED (ratchet)
 packs_of = collections.defaultdict(set)
 for f in g("templates/packs/*/commands/*.md"):
-    packs_of[os.path.basename(f)[:-3]].add(os.path.relpath(f, ROOT).split(os.sep)[2])
+    packs_of[os.path.basename(f)[:-3]].add(os.path.relpath(f, ROOT).replace(os.sep, "/").split(os.sep)[2])
 always_on = set(os.path.basename(f)[:-3] for f in g("commands/*.md", "templates/*/.claude/commands/*.md"))
 ALWAYS = set()
 try:
@@ -232,10 +232,10 @@ GUARDED = lambda l: re.search(r"\binstalled\b", l) and re.search(r"\b(else|other
 TAG = re.compile(r"\(([a-z][a-z0-9-]*)(?: pack)?[),;]")
 route_found = set()
 srcs = [f for f in g("commands/*.md", "templates/*/.claude/commands/*.md", "templates/packs/*/commands/*.md")
-        if not os.path.relpath(f, ROOT).startswith("templates/packs/")
-        or os.path.relpath(f, ROOT).split(os.sep)[2] in ALWAYS]
+        if not os.path.relpath(f, ROOT).replace(os.sep, "/").startswith("templates/packs/")
+        or os.path.relpath(f, ROOT).replace(os.sep, "/").split(os.sep)[2] in ALWAYS]
 for f in srcs:
-    rel = os.path.relpath(f, ROOT)
+    rel = os.path.relpath(f, ROOT).replace(os.sep, "/")
     own = rel.split(os.sep)[2] if rel.startswith("templates/packs/") else None
     text = open(f, encoding="utf-8").read()
     table_rule = rel == os.path.join("commands", "do.md") and re.search(r"not installed.*?/setup-project --include=", text)
@@ -269,7 +269,7 @@ if os.environ["RECORD"] == "1":
         for rel, t in sorted(route_found):
             k = "%s|%s" % (rel, t)
             h.write("%s   # %s\n" % (k, old.get(k) or "REASON NEEDED"))
-    out("recorded %d route pair(s) to %s" % (len(route_found), os.path.relpath(rpath, ROOT)))
+    out("recorded %d route pair(s) to %s" % (len(route_found), os.path.relpath(rpath, ROOT).replace(os.sep, "/")))
 else:
     raccepted = set()
     try:

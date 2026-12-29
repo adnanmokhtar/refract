@@ -31,7 +31,7 @@ export TMPDIR="$WORK"
 pass=0; fail=0
 ok()  { pass=$((pass + 1)); [ $QUIET -eq 1 ] || echo "  ok    $1"; }
 bad() { fail=$((fail + 1)); echo "  FAIL  $1"; [ -n "${2:-}" ] && printf '%s\n' "$2" | sed 's/^/        /' | head -40; }
-tree_hash() { ( cd "$1" && find . -path ./.git -prune -o -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum ) | shasum | cut -d' ' -f1; }
+tree_hash() { ( cd "$1" && find . -path ./.git -prune -o -type f -print0 | LC_ALL=C sort -z | xargs -0 cksum ) | cksum | cut -d' ' -f1; }
 # class, status, doc, line, claim — the order engine.expect is written in, sorted the same way
 rows() { awk -F'\t' '$2=="MISS"||$2=="WRONG"||$2=="CHECK"{c=$7; sub(/^[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]+ /,"<sha> ",c); print $3"\t"$2"\t"$5"\t"$6"\t"c}' "$1" \
          | LC_ALL=C sort -t"$(printf '\t')" -k1,1 -k3,3 -k5,5; }

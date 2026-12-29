@@ -86,7 +86,7 @@ while todo:
     p, top = todo.pop()
     t = text(p)
     for f in files:
-        rel = os.path.relpath(f, root)
+        rel = os.path.relpath(f, root).replace(os.sep, "/")
         if f not in seen and ((rel if top else os.path.basename(f)) in t):
             seen.add(f); todo.append((f, False))
 left = [f for f in files if f not in seen]
@@ -100,8 +100,8 @@ if left:
             if n == "CHANGELOG.md" or p.startswith(own) or not n.endswith((".md", ".sh", ".py")):
                 continue
             t = text(p)
-            seen.update(f for f in left if skill + "/" + os.path.relpath(f, root) in t)
-print("\n".join(sorted(os.path.relpath(f, root) for f in seen)))
+            seen.update(f for f in left if skill + "/" + os.path.relpath(f, root).replace(os.sep, "/") in t)
+print("\n".join(sorted(os.path.relpath(f, root).replace(os.sep, "/") for f in seen)))
 PY
 )"
   for d in $SIDECARS; do

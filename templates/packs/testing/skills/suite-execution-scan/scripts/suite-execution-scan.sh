@@ -189,9 +189,9 @@ for c in cfgs:
     if not rx and not globs: rx = [r'\.(?:test|spec)\.[cm]?[jt]sx?$'] + ([] if pw or 'vitest' in c else [r'/__tests__/.+\.[cm]?[jt]sx?$'])   # the runners' default shapes
     grx = [glob_rx(g.lstrip('./')) for g in globs]
     for f in fs(d):
-        rel = os.path.relpath(f, d)
+        rel = os.path.relpath(f, d).replace(os.sep, "/")
         if roots and not any(rel.startswith(r.strip('./').rstrip('/') + '/') for r in roots if '.' not in os.path.basename(r)): continue
-        rels = [rel] + [os.path.relpath(f, os.path.join(d, r)) for r in roots if '.' not in os.path.basename(r)]
+        rels = [rel] + [os.path.relpath(f, os.path.join(d, r)).replace(os.sep, "/") for r in roots if '.' not in os.path.basename(r)]
         if any(re.search(r, f) for r in rx) or any(re.fullmatch(g, x) for g in grx for x in rels): claimed.add(os.path.normpath(f))
     print('config %-44s roots=%s match=%s globs=%s' % (c, roots or '-', rx or '-', globs or '-'))
     if computed: print('COMPUTED %s: `%s` is built by code, so what it leaves out is not known here; ask the runner for its list' % (c, computed[0]))

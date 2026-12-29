@@ -376,7 +376,7 @@ class Repo:
         for dp, dn, fn in git_walk(self.root):
             dn[:] = [d for d in dn if d not in SKIP_DIRS and not d.startswith(".")]
             for f in fn:
-                p = os.path.join(dp, f); rel = os.path.relpath(p, self.root)
+                p = os.path.join(dp, f); rel = os.path.relpath(p, self.root).replace(os.sep, "/")
                 if f == "package.json": self.pkgs[os.path.dirname(p)] = self.read_pkg(p)
                 if f in LOCKFILES: self.locks.setdefault(dp, []).append(f)
                 if SKIP_FILE.search(rel): continue
@@ -413,7 +413,7 @@ class Repo:
                     except OSError: self.lock_cache[lp] = ""
                 imp = os.path.relpath(mdir, d).replace(os.sep, "/")
                 v = lock_version(f, self.lock_cache[lp], imp, pkg, rng)
-                if v: return v, os.path.relpath(lp, self.root)
+                if v: return v, os.path.relpath(lp, self.root).replace(os.sep, "/")
             if d == self.root: break
             d = os.path.dirname(d)
         return None, None
@@ -424,7 +424,7 @@ class Repo:
             deps = self.pkgs.get(d)
             for pkg in PKG_OF.get(lane, ()):
                 if deps and pkg in deps:
-                    man = os.path.relpath(os.path.join(d, "package.json"), self.root)
+                    man = os.path.relpath(os.path.join(d, "package.json"), self.root).replace(os.sep, "/")
                     lv, lf = self.locked(d, pkg, deps[pkg])
                     if lv:   # the lockfile wins: the range's floor is not what is installed
                         return "%s %s locked (%s; %s in %s)" % (pkg, lv, lf, deps[pkg], man), int(re.match(r"\d+", lv).group())
@@ -439,7 +439,7 @@ class Repo:
                     fp = os.path.join(d, f)
                     if os.path.exists(fp):
                         mt = re.search(r"(?im)^\s*['\"]?celery\b[^\n\d]*(\d+)[\d.]*", open(fp, encoding="utf-8", errors="replace").read())
-                        if mt: return "%s (%s)" % (mt.group(0).strip(), os.path.relpath(fp, self.root)), int(mt.group(1))
+                        if mt: return "%s (%s)" % (mt.group(0).strip(), os.path.relpath(fp, self.root).replace(os.sep, "/")), int(mt.group(1))
                 if d == self.root: break
                 d = os.path.dirname(d)
         return None, None
@@ -886,9 +886,9 @@ class Inv:
         conf = {}
         for p, t in self.r.py.items():
             for mt in re.finditer(r"(?m)^\s*(?:CELERY_)?(?:TASK_ACKS_LATE|task_acks_late)\s*=\s*(\w+)|\.conf\.(?:task_acks_late)\s*=\s*(\w+)|task_acks_late\s*=\s*(\w+)", t):
-                conf["acks_late"] = (literal(mt.group(1) or mt.group(2) or mt.group(3)), "%s:%d (app conf)" % (os.path.relpath(p, self.r.root), line_of(t, mt.start())))
+                conf["acks_late"] = (literal(mt.group(1) or mt.group(2) or mt.group(3)), "%s:%d (app conf)" % (os.path.relpath(p, self.r.root).replace(os.sep, "/"), line_of(t, mt.start())))
         for p, t in self.r.py.items():
-            m = mask(t, hash_comments=True); rel = os.path.relpath(p, self.r.root)
+            m = mask(t, hash_comments=True); rel = os.path.relpath(p, self.r.root).replace(os.sep, "/")
             consts = {mt.group(1): mt.group(2) for mt in re.finditer(r"(?m)^(\w+)\s*=\s*([^\n]+)", m)}
             for mt in re.finditer(r"@(?:\w+\.)?(?:shared_task|task)\b(\s*\()?", m):
                 o = {}
@@ -910,7 +910,7 @@ class Inv:
 
     def java(self):
         for p, t in self.r.java.items():
-            m = mask(t); rel = os.path.relpath(p, self.r.root)
+            m = mask(t); rel = os.path.relpath(p, self.r.root).replace(os.sep, "/")
             for mt in re.finditer(r"@(KafkaListener|RabbitListener|SqsListener|JmsListener)\s*\(([^)]*)\)", m):
                 fake = type("M", (), {"path": p, "rel": rel})
                 attrs = dict((k.strip(), v.strip()) for k, _, v in (a.partition("=") for a in split_top(mt.group(2))) if _)

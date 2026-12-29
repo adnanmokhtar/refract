@@ -67,7 +67,7 @@ else:
                 if m: BR[f][n] = [1] * int(m[1]) + [0] * (int(m[2]) - int(m[1]))
 def match(p):
     for f in DA:
-        r = os.path.relpath(f) if os.path.isabs(f) else f
+        r = os.path.relpath(f).replace(os.sep, "/") if os.path.isabs(f) else f
         if r == p or p.endswith('/' + r) or r.endswith('/' + p): return f
 seen = set()
 for item in open(cl).read().split('\n'):

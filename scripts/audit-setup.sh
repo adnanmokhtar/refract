@@ -22,6 +22,7 @@
 #   2 — usage error
 
 set -euo pipefail
+command -v shasum >/dev/null 2>&1 || shasum() { sha1sum; }  # Git Bash may have no shasum
 export LC_ALL=C
 
 # 🔴 AN AUDIT THAT DIES MID-RUN MUST SAY SO. IT USED TO JUST STOP.

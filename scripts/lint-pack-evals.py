@@ -291,7 +291,7 @@ def _tree(root):
     for dp, _, fs in os.walk(root):
         for f in fs:
             p = os.path.join(dp, f)
-            out[os.path.relpath(p, root)] = open(p, "rb").read()
+            out[os.path.relpath(p, root).replace(os.sep, "/")] = open(p, "rb").read()
     return out
 
 
@@ -397,7 +397,7 @@ def check_case(cdir, pack_dir, rel, errs):
             for dp, _, fs in os.walk(res):
                 for f in fs:
                     p = os.path.join(dp, f)
-                    r = os.path.relpath(p, res)
+                    r = os.path.relpath(p, res).replace(os.sep, "/")
                     s = os.path.join(src_root, r)
                     if f == "DEFECTS.md":
                         errs.append("%s/resources/%s: the fixture's answer key is in the agent's workspace — every run "
@@ -445,7 +445,7 @@ def lint_pack(pack_dir, errs, warns):
             continue
         if "prompt.md" in fns or "case.yaml" in fns:
             dns[:] = []
-            rel = os.path.relpath(dp, os.path.dirname(pack_dir))
+            rel = os.path.relpath(dp, os.path.dirname(pack_dir)).replace(os.sep, "/")
             tags.update(check_case(dp, pack_dir, rel, errs))
             cases += 1
     if cases == 0:

@@ -151,7 +151,7 @@ def find_manifest(repo, base, explicit=None):
     for c in cands:
         if c and os.path.isfile(c):
             m = load_json(c)
-            return (c, None, "%s does not parse" % os.path.relpath(c, repo)) if m is None else (c, m, None)
+            return (c, None, "%s does not parse" % os.path.relpath(c, repo).replace(os.sep, "/")) if m is None else (c, m, None)
     return None, None, None
 
 
@@ -164,7 +164,7 @@ def extract_at(repo, sha, rel, dest):
         return None
     for n in names:
         out = subprocess.run(["git", "-C", repo, "show", "%s:%s" % (sha, n)], capture_output=True, stdin=subprocess.DEVNULL).stdout
-        target = dest if names == [rel] else os.path.join(dest, os.path.relpath(n, rel))
+        target = dest if names == [rel] else os.path.join(dest, os.path.relpath(n, rel).replace(os.sep, "/"))
         os.makedirs(os.path.dirname(target), exist_ok=True)
         open(target, "wb").write(out)
     return dest
@@ -306,7 +306,7 @@ def list_files(d):
     for root, _, files in os.walk(d):
         for f in files:
             full = os.path.join(root, f)
-            res[os.path.relpath(full, d)] = full
+            res[os.path.relpath(full, d).replace(os.sep, "/")] = full
     return res
 
 
@@ -367,7 +367,7 @@ class Worktree:
             raise RuntimeError("git worktree add %s failed: %s" % (self.sha[:12], r.stderr.strip()[:200]))
         for pat in self.harness:
             for src in sorted(expand(self.repo, pat)):
-                rel = os.path.relpath(src, self.repo)
+                rel = os.path.relpath(src, self.repo).replace(os.sep, "/")
                 dst = os.path.join(self.dir, rel)
                 if os.path.isdir(src):
                     shutil.rmtree(dst, ignore_errors=True)
@@ -594,7 +594,7 @@ def capture(repo, opts):
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
                 json.dump({"samples": vals, "sha": head, "note": "informational: G4 re-measures base and head interleaved"}, open(dest, "w"), indent=1)
                 if not to_main:
-                    e["artifact_path"] = os.path.relpath(dest, repo)
+                    e["artifact_path"] = os.path.relpath(dest, repo).replace(os.sep, "/")
                 status = "captured %d sample(s)" % len(vals) if len(vals) == n else "RED"
                 rc_all = rc_all or (0 if len(vals) == n else 1)
             else:
@@ -631,7 +631,7 @@ def capture(repo, opts):
                         os.makedirs(os.path.dirname(dest), exist_ok=True)
                         shutil.copy2(runs[0], dest)
                     if not to_main:
-                        e["artifact_path"] = os.path.relpath(dest, repo)
+                        e["artifact_path"] = os.path.relpath(dest, repo).replace(os.sep, "/")
                     status = "captured ×%d%s" % (len(runs), " — NONDETERMINISTIC, quarantined until %s (owner %s)" % (
                         e["nondeterministic"]["expiry"], e["nondeterministic"]["owner"]) if differing else "")
         finally:
@@ -726,7 +726,7 @@ def gate(repo, opts, flags):
     tiers = run_tiers(repo, run_ids)
     require = "--require-coverage" in flags or any(t in ("T2", "T3", "standard", "heavy") for t in tiers.values())
     mpath, man, err = find_manifest(repo, base, opts.get("manifest"))
-    out = {"gate": g, "base": base, "manifest": os.path.relpath(mpath, repo) if mpath else None, "runs": run_ids,
+    out = {"gate": g, "base": base, "manifest": os.path.relpath(mpath, repo).replace(os.sep, "/") if mpath else None, "runs": run_ids,
            "touched": len(touched), "entries": [], "uncaptured": [], "verdict": "N-A", "reason": None}
     if err:
         out.update(verdict="UNVERIFIED", reason=err)

@@ -207,7 +207,7 @@ class Graph:
 def walk(roots, include_tests):
     for root in roots:
         for dp, dns, fns in git_walk(root):
-            rel = os.path.relpath(dp, root)
+            rel = os.path.relpath(dp, root).replace(os.sep, "/")
             parts = set(rel.replace('\\', '/').split('/'))
             dns[:] = [d for d in dns if d not in SKIP_DIRS and (include_tests or d not in TEST_DIRS)]
             if not include_tests and parts & TEST_DIRS:

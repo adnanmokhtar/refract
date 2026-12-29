@@ -183,7 +183,7 @@ def walk(roots, include_tests, ledger):
                              and os.path.normpath(os.path.join(d, x)) not in ignored)
             for nm in sorted(names):
                 p = os.path.join(d, nm)
-                rel = (os.path.relpath(p, root) if len(roots) == 1 else p).replace(os.sep, '/')
+                rel = (os.path.relpath(p, root).replace(os.sep, "/") if len(roots) == 1 else p).replace(os.sep, '/')
                 is_test = bool(set(rel.split('/')[:-1]) & TEST_DIRS) or bool(TEST_FILE.search(rel))
                 if not is_test and (PLAN_NAME.search(rel) or nm in ('ampli.json', 'avo.json') or ('/jsonschema/' in '/' + rel and '/schemas/' in '/' + rel)):
                     plans.append(p)
@@ -703,12 +703,12 @@ def run(roots, opts, emit=True):
         for p in plan_files:
             ev = read_plan(p, ledger)
             if ev:
-                sources.append('%s (%d events)' % (os.path.relpath(p, roots[0]) if len(roots) == 1 else p, len(ev))); plan.update(ev)
+                sources.append('%s (%d events)' % (os.path.relpath(p, roots[0]).replace(os.sep, "/") if len(roots) == 1 else p, len(ev))); plan.update(ev)
         for p in gen_files:
             ev = read_codegen(p)
             if ev:
                 codegen.update(ev)
-                sources.append('%s (codegen, %d events)' % (os.path.relpath(p, roots[0]) if len(roots) == 1 else p, len(ev)))
+                sources.append('%s (codegen, %d events)' % (os.path.relpath(p, roots[0]).replace(os.sep, "/") if len(roots) == 1 else p, len(ev)))
                 for nm, (pr, rq, fn) in ev.items():
                     plan.setdefault(nm, (pr, rq))
         for w, info in wrappers.items():

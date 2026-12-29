@@ -107,6 +107,7 @@
 #      merged nothing. `--conservative` is the opt-out.
 
 set -euo pipefail
+command -v shasum >/dev/null 2>&1 || shasum() { sha1sum; }  # Git Bash may have no shasum
 export LC_ALL=C
 
 # Resolve through the global-install symlink so REPO_ROOT is the CHECKOUT, never ~/.claude.
@@ -603,7 +604,7 @@ rewrite_ai_pattern_links() {
   python3 - "$f" "$TARGET" <<'PYEOF'
 import os, re, sys
 f, target = sys.argv[1], sys.argv[2]
-rel = os.path.relpath(os.path.join(target, "ai", "patterns"), os.path.dirname(os.path.abspath(f)))
+rel = os.path.relpath(os.path.join(target, "ai", "patterns"), os.path.dirname(os.path.abspath(f))).replace(os.sep, "/")
 with open(f, encoding="utf-8") as fh:
     src = fh.read()
 # Two shapes, one rule. (1) same-pack sibling `](../ai-patterns/x.md)`. (2) CROSS-PACK
@@ -614,7 +615,7 @@ KINDS_RE = "ai-patterns|skills|agents|commands|rules|lenses"
 _dest = {"ai-patterns": os.path.join(target, "ai", "patterns")}
 for _k in ("skills", "agents", "commands", "rules", "lenses"):
     _dest[_k] = os.path.join(target, ".claude", _k)
-_rel = lambda kind: os.path.relpath(_dest[kind], os.path.dirname(os.path.abspath(f)))
+_rel = lambda kind: os.path.relpath(_dest[kind], os.path.dirname(os.path.abspath(f))).replace(os.sep, "/")
 
 # TWO PATTERNS, DELIBERATELY NARROW. One pattern over every kind was too greedy and did real
 # damage: it also matched `](../../../../commands/refactor.md)`, which names REFRACT'S OWN

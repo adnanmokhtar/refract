@@ -570,7 +570,7 @@ def one_file_wrong(path, wt):
     r = bounded([sys.executable, script, "check", path, "--base=" + base_ref], cwd=wt)
     if r is None:
         return ["card-file.py did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT)." % BUDGET]
-    return [] if r.returncode == 0 else ["its file does not hold (`card-file.py check %s`):" % os.path.relpath(path, wt)] \
+    return [] if r.returncode == 0 else ["its file does not hold (`card-file.py check %s`):" % os.path.relpath(path, wt).replace(os.sep, "/")] \
         + [l for l in (r.stdout + r.stderr).strip().split("\n") if l.strip()][:20]
 
 

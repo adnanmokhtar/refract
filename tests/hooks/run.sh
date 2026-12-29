@@ -67,10 +67,17 @@ d = json.load(open(sys.argv[1])); i = d["tool_input"]; k = "command" if "command
 i[k] += "\n" + "echo a harmless line of a long script\n" * 6000; print(json.dumps(d))' "$CASES/$1/$2" | bash "$HOOKS/$1.sh" 2>/dev/null) || rc=$?
   if printf '%s' "$rc $out" | grep -E "$3" >/dev/null; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  $1/long-text ($2) — exit $rc, '$(printf '%s' "$out" | head -c 120)'"; fi
 }
+# A tool put alone on a PATH. Windows copies a program where a link is asked for, and the copy misses its libraries.
+stand_in() {
+  case "$(uname -s)" in
+    MINGW*|MSYS*) printf '#!/bin/sh\nexec "%s" "$@"\n' "$1" > "$2"; chmod +x "$2" ;;
+    *) ln -sf "$1" "$2" ;;
+  esac
+}
 # without jq (Git for Windows has none) the guard reads the whole command, a quoted word in it included
 run_no_jq() {
   local w t d f base want got; w=$(mktemp -d "$SCRATCH/w.XXXXXX") || exit 1
-  for t in bash sed grep tr awk head tail cat git; do for d in /bin /usr/bin; do [ -x "$d/$t" ] && ln -sf "$d/$t" "$w/$t" && break; done; done
+  for t in bash sed grep tr awk head tail cat git; do for d in /bin /usr/bin; do [ -x "$d/$t" ] && stand_in "$d/$t" "$w/$t" && break; done; done
   for f in "$CASES"/guard-destructive/*.json; do
     base=$(basename "$f"); case "$base" in *block*) want=2 ;; *) want=0 ;; esac
     got=0; ( cd "$w" && PATH="$w" bash "$HOOKS/guard-destructive.sh" < "$f" >/dev/null 2>&1 ) || got=$?
@@ -125,7 +132,7 @@ run_python_gone() {
   mkdir -p "$w/p/.claude" "$w/missing" "$w/stub" "$w/raises"
   cp -R "$HOOKS" "$w/p/.claude/hooks"; cp -R "$HOOKS/../scripts" "$w/p/.claude/scripts"; git init -q "$w/p"
   for t in bash sh sed grep tr awk head tail cat git ls dirname basename cut sort mkdir jq cksum; do
-    for d in /bin /usr/bin /opt/homebrew/bin; do [ -x "$d/$t" ] && { for kind in missing stub raises; do ln -sf "$d/$t" "$w/$kind/$t"; done; break; }; done; done
+    for d in /bin /usr/bin /opt/homebrew/bin; do [ -x "$d/$t" ] && { for kind in missing stub raises; do stand_in "$d/$t" "$w/$kind/$t"; done; break; }; done; done
   printf '#!/bin/sh\nexit 49\n' > "$w/stub/python3"; printf '#!/bin/sh\necho Traceback >&2; exit 1\n' > "$w/raises/python3"; chmod +x "$w"/*/python3
   while IFS='|' read -r name want body; do
     for kind in missing stub raises; do
@@ -144,7 +151,7 @@ persist-verdict|1|{}
 readers-gate|1|{}
 ROWS
   # the real one may be called `python`, and a judge named by the project is one too
-  mkdir "$w/named"; cp -P "$w"/stub/* "$w/named/"; ln -sf "$(python3 -c 'import sys; print(sys.executable)')" "$w/named/python"
+  mkdir "$w/named"; cp -P "$w"/stub/* "$w/named/"; stand_in "$(command -v python3)" "$w/named/python"
   got=0; ( cd "$w/p" && printf '{"agent_type":"verifier","tool_name":"Bash","tool_input":{"command":"ls"}}' | PATH="$w/named" bash .claude/hooks/judge-bash-guard.sh >/dev/null 2>&1 ) || got=$?
   if [ "$got" = 0 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  judge-bash-guard/python-named-python — expected 0, got $got"; fi
   got=0; ( cd "$w/p" && printf '{"agent_type":"my-judge","tool_name":"Bash","tool_input":{"command":"ls"}}' | REFRACT_JUDGE_AGENTS="verifier, my-judge" PATH="$w/stub" bash .claude/hooks/judge-bash-guard.sh >/dev/null 2>&1 ) || got=$?
@@ -694,7 +701,7 @@ run_boundaries_monorepo() {
   # PATH that lacks python3, so the per-app crossing of case 01 must now pass unchecked.
   local bin rc=0 t; bin=$(mktemp -d "$SCRATCH/w.XXXXXX")
   for t in jq sed grep awk tr sort head dirname cat; do
-    command -v "$t" >/dev/null 2>&1 && ln -s "$(command -v "$t")" "$bin/$t"
+    command -v "$t" >/dev/null 2>&1 && stand_in "$(command -v "$t")" "$bin/$t"
   done
   ( cd "$proj" && PATH="$bin" /bin/bash "$hook" < "$dir/01-block-per-app-paths.json" >/dev/null 2>&1 ) || rc=$?
   if [ "$rc" = 0 ]; then pass=$((pass+1)); else

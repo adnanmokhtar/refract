@@ -596,7 +596,7 @@ def settings_dir(root, d, branch, wfs, rows):
     base = d if os.path.isabs(d) else os.path.join(root, d)
     if not os.path.isdir(base):
         return None, False, "settings-dir %s: not a directory" % d
-    rel = lambda f: os.path.relpath(os.path.join(base, f), root)
+    rel = lambda f: os.path.relpath(os.path.join(base, f), root).replace(os.sep, "/")
 
     def load(f):
         try:
@@ -856,7 +856,7 @@ def diff_guard(root, files, ref, allow_jobs, allow_wf, rows):
             return ["git ls-tree %s: %s" % (ref, r.stderr.strip()[:120])]
         olds = [p for p in r.stdout.split() if re.search(r"\.ya?ml$", p)]
         pairs = {}
-        for rel in sorted(set(olds) | {os.path.relpath(p, root) for p in cur}):
+        for rel in sorted(set(olds) | {os.path.relpath(p, root).replace(os.sep, "/") for p in cur}):
             op = None
             if rel in olds:
                 op = os.path.join(tmp, rel.replace("/", "__"))
@@ -948,7 +948,7 @@ def run(argv, out=sys.stdout):
             return 2
         res, wfs = load_many(files), []
         for p in files:
-            rel = os.path.relpath(p, root)
+            rel = os.path.relpath(p, root).replace(os.sep, "/")
             d, err = res[p]
             if err:
                 notrun.append("%s: %s" % (rel, err))

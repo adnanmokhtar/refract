@@ -751,7 +751,7 @@ def declared_imports(tree):
             elif re.match(r'tsconfig(?:\.[\w-]+)?\.json$', f) or f == 'jsconfig.json':
                 src = read(p) or ''
                 bu = re.search(r'"baseUrl"\s*:\s*"([^"]*)"', src)          # paths resolve from baseUrl when set
-                anchor = os.path.join(os.path.relpath(d, tree), bu.group(1) if bu else '.')
+                anchor = os.path.join(os.path.relpath(d, tree).replace(os.sep, "/"), bu.group(1) if bu else '.')
                 for m in re.finditer(r'"([^"]*)\*"\s*:\s*\[\s*"([^"]*)\*"', src):
                     tgt = os.path.normpath(os.path.join(anchor, m.group(2) or '.')).replace(os.sep, '/')
                     # normpath drops the trailing slash of `./src/*`: put it back, or `@/hooks/x` -> `srchooks/x`

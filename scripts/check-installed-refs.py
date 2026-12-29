@@ -111,7 +111,7 @@ def main(argv):
                 if not name.endswith(".md") or name.startswith("_"):
                     continue
                 path = os.path.join(root, name)
-                rel = os.path.relpath(path, target)
+                rel = os.path.relpath(path, target).replace(os.sep, "/")
                 fence = anchor = False
                 with open(path, encoding="utf-8", errors="replace") as fh:
                     for n, line in enumerate(fh, 1):

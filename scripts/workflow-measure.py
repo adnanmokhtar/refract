@@ -106,7 +106,7 @@ def installed(repo):
             found[kind, os.path.basename(os.path.dirname(path) if kind == "skills" else path[:-3])] = path
     for where in ("ai/patterns/*.md", ".claude/templates/**/*.md"):
         for path in glob.glob(os.path.join(repo, where), recursive=True):
-            found["pages", os.path.relpath(path, repo)] = path
+            found["pages", os.path.relpath(path, repo).replace(os.sep, "/")] = path
     return {part: open(path, errors="replace").read() for part, path in found.items()}
 
 

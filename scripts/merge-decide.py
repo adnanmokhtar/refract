@@ -428,7 +428,7 @@ def _packs_fingerprint(packs_root):
                     st = os.stat(fp)
                 except OSError:
                     continue
-                h.update(("%s|%d|%d\n" % (os.path.relpath(fp, packs_root), st.st_size,
+                h.update(("%s|%d|%d\n" % (os.path.relpath(fp, packs_root).replace(os.sep, "/"), st.st_size,
                                           st.st_mtime_ns)).encode("utf-8", "replace"))
     except OSError:
         pass
@@ -1171,7 +1171,7 @@ class RepoIndex:
         n = 0
         for dirpath, dirnames, filenames in os.walk(root):
             dirnames[:] = [d for d in dirnames if d not in self.SKIP_DIRS]
-            rel = os.path.relpath(dirpath, root)
+            rel = os.path.relpath(dirpath, root).replace(os.sep, "/")
             for fn in filenames:
                 p = fn if rel == "." else os.path.join(rel, fn)
                 self.paths.add(p)
@@ -1581,7 +1581,7 @@ def _repo_of(path):
         return None, None
     if not top:
         return None, None
-    return top, os.path.relpath(os.path.realpath(path), top)
+    return top, os.path.relpath(os.path.realpath(path), top).replace(os.sep, "/")
 
 
 def _history_blobs(src):
@@ -2722,7 +2722,7 @@ def check_frontmatter_tree(target, against=None):
                 if not fn.endswith(".md"):
                     continue
                 path = os.path.join(dirpath, fn)
-                rel = os.path.relpath(path, target)
+                rel = os.path.relpath(path, target).replace(os.sep, "/")
                 if rel.startswith(os.path.join(".claude", "skills")) and fn != "SKILL.md" \
                         and os.path.dirname(rel) != os.path.join(".claude", "skills"):
                     continue                    # a skill's sidecar, not an artifact
@@ -3168,7 +3168,7 @@ def record_ledger(ledger_path, entries, bak_dir=None):
             # SAME RELATIVE PATH AS EVERY OTHER BACKED-UP FILE. Putting it at the backup
             # root instead made `cp -R <backup>/. <repo>/` restore it to the wrong place,
             # which is the one operation a backup exists for.
-            lb = os.path.join(bak_dir, os.path.relpath(ledger_path, os.path.dirname(os.path.dirname(ledger_path))))
+            lb = os.path.join(bak_dir, os.path.relpath(ledger_path, os.path.dirname(os.path.dirname(ledger_path))).replace(os.sep, "/"))
             os.makedirs(os.path.dirname(lb), exist_ok=True)
             shutil.copy2(ledger_path, lb)
         except OSError as e:
@@ -3461,7 +3461,7 @@ def main(argv):
             # apply-study-decisions.sh's variant path (§ resolve_variant_path), not a merge.
             if r["decision"] == "REPLACE-SUPERSEDED":
                 if conservative or SUPERSEDE_VERB not in verbs:
-                    rec.update(verb="DEFER" if conservative else "SKIP", rel=os.path.relpath(tgt, target),
+                    rec.update(verb="DEFER" if conservative else "SKIP", rel=os.path.relpath(tgt, target).replace(os.sep, "/"),
                                why=("--conservative: the superseded procedure is listed, not replaced"
                                     if conservative else "SUPERSEDE is not in --verbs"))
                     counts[rec["verb"]] = counts.get(rec["verb"], 0) + 1
@@ -3487,7 +3487,7 @@ def main(argv):
                 cands = note.get("candidates", [])
                 mine = next((c for c in cands if c["key"] == key), None)
                 rec.update(
-                    verb="SKIP", bucket="X", rel=os.path.relpath(tgt, target),
+                    verb="SKIP", bucket="X", rel=os.path.relpath(tgt, target).replace(os.sep, "/"),
                     collision_winner=note.get("winner"), collision_candidates=cands,
                     why=("CROSS-PACK NAME COLLISION (M41): two packs ship this command name and "
                          "the project has ONE installed file. `%s` owns it — %s. This pack's "
@@ -3509,7 +3509,7 @@ def main(argv):
             (c, pack_norm, tgt_raw, tgt_body, anchors, S, T,
              s_spans, t_spans, s_keys, proj_keys) = classify(src, tgt, r["kind"], corpus, target, ridx, projrx)
             rec.update(c)
-            rec["rel"] = os.path.relpath(tgt, target)
+            rec["rel"] = os.path.relpath(tgt, target).replace(os.sep, "/")
 
             verb = rec["verb"]
             if verb == "NO-OP":
@@ -3760,7 +3760,7 @@ def main(argv):
                     # before anything is touched; the third cannot happen because the bytes go
                     # to a sibling temp file and arrive by os.replace, which is atomic — a
                     # failed write leaves the ORIGINAL intact rather than a truncated file.
-                    rel = os.path.relpath(tgt, target)
+                    rel = os.path.relpath(tgt, target).replace(os.sep, "/")
                     bpath = os.path.join(bak_dir, rel)
                     tmp = tgt + ".merge-decide.tmp"
                     try:
@@ -3798,12 +3798,12 @@ def main(argv):
                     if not ok2:
                         shutil.copy2(bpath, tgt)
                         rec.update(verb="DEFER", downgraded_from=verb, invariant_violations=viol2,
-                                   why="INVARIANT FAILED after write — file ROLLED BACK from %s" % os.path.relpath(bpath, target))
+                                   why="INVARIANT FAILED after write — file ROLLED BACK from %s" % os.path.relpath(bpath, target).replace(os.sep, "/"))
                         counts["DEFER"] = counts.get("DEFER", 0) + 1
                         rolled_back += 1
                         out.append(rec)
                         continue
-                    rec["backup"] = os.path.relpath(bpath, target)
+                    rec["backup"] = os.path.relpath(bpath, target).replace(os.sep, "/")
                     written += 1
                 # THE NET, measured on the bytes that actually landed. This is the number
                 # `git diff --numstat` will print for the file, so the record and the diff agree.
@@ -3849,7 +3849,7 @@ def main(argv):
             if keys:
                 rec["contracts_added"] = keys
                 if apply_:
-                    bpath = os.path.join(bak_dir, os.path.relpath(tgt_, target))
+                    bpath = os.path.join(bak_dir, os.path.relpath(tgt_, target).replace(os.sep, "/"))
                     if not os.path.exists(bpath):
                         os.makedirs(os.path.dirname(bpath), exist_ok=True)
                         shutil.copy2(tgt_, bpath)
@@ -4238,7 +4238,7 @@ def missing_prerequisites(new_cmd, target, cmd_path):
     `.claude/agents/…` and relative template links."""
     want = set(_PREREQ_RE.findall(new_cmd))
     for ln in _PREREQ_LINK_RE.findall(new_cmd):
-        want.add(os.path.normpath(os.path.join(os.path.relpath(os.path.dirname(cmd_path), target), ln)))
+        want.add(os.path.normpath(os.path.join(os.path.relpath(os.path.dirname(cmd_path), target).replace(os.sep, "/"), ln)))
     return sorted(w for w in want if "<" not in w and not os.path.exists(os.path.join(target, w)))
 
 
@@ -4273,7 +4273,7 @@ def supersede(r, src, tgt, rec, packs_root, target, corpus, apply_, bak_dir):
     invariant, never writes a second project-specific marker pair."""
     plan = supersede_lane(r, src, tgt, packs_root)
     rec["lineage"] = plan["scores"]
-    rec["rel"] = os.path.relpath(tgt, target)
+    rec["rel"] = os.path.relpath(tgt, target).replace(os.sep, "/")
     if plan.get("own_version"):
         rec["own_version"] = True
         return []
@@ -4377,11 +4377,11 @@ def supersede(r, src, tgt, rec, packs_root, target, corpus, apply_, bak_dir):
             viol.append("TOKEN %s" % t)
     for path, text in new_text.items():
         if path != tgt:
-            ok_d, v_d = verify_invariant(lane_raw[os.path.relpath(path, target)], text, corpus, target)
+            ok_d, v_d = verify_invariant(lane_raw[os.path.relpath(path, target).replace(os.sep, "/")], text, corpus, target)
             viol += v_d if not ok_d else []
         if not _marker_pairs_ok(text):
             viol.append("MARKERS %s would carry more than one project-specific pair"
-                        % os.path.relpath(path, target))
+                        % os.path.relpath(path, target).replace(os.sep, "/"))
     rec["invariant_checked"] = True
     rec["preserved_lines"], rec["preserved_tokens"] = len(prot_lines), len(prot_toks)
     rec["generator_lines_left_to_apply_anchors"] = len(dropped)
@@ -4389,7 +4389,7 @@ def supersede(r, src, tgt, rec, packs_root, target, corpus, apply_, bak_dir):
         rec.update(verb="DEFER", downgraded_from=SUPERSEDE_VERB, invariant_violations=viol,
                    why="INVARIANT FAILED before write (%d violation(s)) — refused and deferred" % len(viol))
         return []
-    where = ", ".join("`%s`" % (os.path.relpath(p_, target)) for p_ in new_text if p_ != tgt) or "none"
+    where = ", ".join("`%s`" % (os.path.relpath(p_, target).replace(os.sep, "/")) for p_ in new_text if p_ != tgt) or "none"
     rec.update(verb=SUPERSEDE_VERB,
                why=("the installed file is the %s procedure the packs moved to its lane (lineage %.2f); "
                     "replaced by the pack file. The project's own lines moved by who reads them: "
@@ -4403,9 +4403,9 @@ def supersede(r, src, tgt, rec, packs_root, target, corpus, apply_, bak_dir):
     try:
         for path in paths:
             if not os.access(path, os.W_OK) or not os.access(os.path.dirname(path) or ".", os.W_OK):
-                raise PermissionError("%s is not writable" % os.path.relpath(path, target))
+                raise PermissionError("%s is not writable" % os.path.relpath(path, target).replace(os.sep, "/"))
         for path in paths:
-            b = os.path.join(bak_dir, os.path.relpath(path, target))
+            b = os.path.join(bak_dir, os.path.relpath(path, target).replace(os.sep, "/"))
             os.makedirs(os.path.dirname(b), exist_ok=True)
             shutil.copy2(path, b)
             baks.append((path, b))
@@ -4423,9 +4423,9 @@ def supersede(r, src, tgt, rec, packs_root, target, corpus, apply_, bak_dir):
             shutil.copy2(b, path)
         rec.update(verb="DEFER", downgraded_from=SUPERSEDE_VERB,
                    why="READ-BACK differed after write — every file ROLLED BACK from %s"
-                       % os.path.relpath(bak_dir, target))
+                       % os.path.relpath(bak_dir, target).replace(os.sep, "/"))
         return []
-    rec["backups"] = [os.path.relpath(b, target) for _p, b in baks]
+    rec["backups"] = [os.path.relpath(b, target).replace(os.sep, "/") for _p, b in baks]
     rec["backup"] = rec["backups"][0]
     rec["applied"] = True
     # R2 — durable: the decision is in the ledger, so the next study shows it and does not reopen it.
@@ -4433,17 +4433,17 @@ def supersede(r, src, tgt, rec, packs_root, target, corpus, apply_, bak_dir):
                 "RESOLVED", pack_substantive_sha8(src),
                 "superseded by merge-decide.py: replaced by the pack file; the project's own lines "
                 "carried to %s; backups: %s%s" % (
-                    ", ".join(os.path.relpath(p_, target) for p_ in paths), ", ".join(rec["backups"]),
+                    ", ".join(os.path.relpath(p_, target).replace(os.sep, "/") for p_ in paths), ", ".join(rec["backups"]),
                     ("; %d pack line(s) the project had replaced stand beside its own — the carried "
                      "section gives the project's line precedence; the pairs are in this run's "
                      "_merge-decisions.md" % len(conflicts)) if conflicts else ""))]
     for fam in plan["family"]:
         path = os.path.join(target, fam["dest"])
         if path in new_text:
-            lane_key = os.path.relpath(fam["lane_src"], packs_root)
+            lane_key = os.path.relpath(fam["lane_src"], packs_root).replace(os.sep, "/")
             entries.append((lane_key, "RESOLVED", pack_substantive_sha8(fam["lane_src"]),
                             "carries the project's lines from %s (superseded); backup: %s"
-                            % (rec["rel"], os.path.relpath(os.path.join(bak_dir, fam["dest"]), target))))
+                            % (rec["rel"], os.path.relpath(os.path.join(bak_dir, fam["dest"]), target).replace(os.sep, "/"))))
     return entries
 
 
@@ -4528,7 +4528,7 @@ def print_table(out, counts, corpus, apply_, conservative, written, rolled_back,
         print("Refused or rolled back:    %d" % rolled_back)
         print("Ledger RESOLVED rows:      %d" % ledgered)
         if written:
-            print("Backups:                   %s/" % os.path.relpath(bak_dir, target))
+            print("Backups:                   %s/" % os.path.relpath(bak_dir, target).replace(os.sep, "/"))
     else:
         print("Dry run — pass --apply to execute.")
     if aborted:

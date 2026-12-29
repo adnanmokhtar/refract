@@ -1255,7 +1255,7 @@ def iter_files(repo, roots):
     for r in roots:
         base = os.path.join(repo, r)
         if os.path.isfile(base):
-            yield base, os.path.relpath(base, repo)
+            yield base, os.path.relpath(base, repo).replace(os.sep, "/")
             continue
         for dp, dns, fns in os.walk(base):
             dns[:] = sorted(d for d in dns if d not in SKIP_DIRS and not d.startswith('.'))
@@ -1263,7 +1263,7 @@ def iter_files(repo, roots):
                 if SKIP_FILE.search(f):
                     continue
                 p = os.path.join(dp, f)
-                yield p, os.path.relpath(p, repo)
+                yield p, os.path.relpath(p, repo).replace(os.sep, "/")
 
 
 def load(path):

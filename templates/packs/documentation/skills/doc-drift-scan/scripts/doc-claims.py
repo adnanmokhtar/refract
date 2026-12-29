@@ -205,7 +205,7 @@ def build_index(ctx):
     ctx.by_base = defaultdict(list)
     for d, dirs, files in os.walk(ctx.root):
         dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS and not os.path.islink(os.path.join(d, x)))
-        rd = os.path.relpath(d, ctx.root)
+        rd = os.path.relpath(d, ctx.root).replace(os.sep, "/")
         rd = '' if rd == '.' else rd
         if rd:
             ctx.dirs.add(rd)
@@ -3214,7 +3214,7 @@ def main(argv):
     if opt.get('--docs'):
         only = set()
         for p in opt['--docs'].split(','):
-            p = os.path.relpath(os.path.realpath(os.path.join(root, p)) if not os.path.isabs(p) else p, root)
+            p = os.path.relpath(os.path.realpath(os.path.join(root, p)) if not os.path.isabs(p) else p, root).replace(os.sep, "/")
             only.add(p)
     ctx = scan(root, lanes, show_all='--all' in opt, only_docs=only, git='--no-git' not in opt)
     if only is not None:

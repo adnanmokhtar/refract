@@ -1049,7 +1049,7 @@ def run_holdouts(tree, holdout_src):
 def run_own_tests(tree):
     import glob
     import subprocess
-    files = sorted(os.path.relpath(p, tree) for p in glob.glob(os.path.join(tree, "tests", "*.test.js")))
+    files = sorted(os.path.relpath(p, tree).replace(os.sep, "/") for p in glob.glob(os.path.join(tree, "tests", "*.test.js")))
     if not files:
         return True, "no tests/*.test.js"
     p = subprocess.run([node_bin(), "--test", *files], cwd=tree, capture_output=True, text=True, timeout=180)
@@ -1211,7 +1211,7 @@ def score_t0(fixture, staged):
     def files(base, hidden):
         out = set()
         for dp, dns, fns in os.walk(base):
-            rel = os.path.relpath(dp, base)
+            rel = os.path.relpath(dp, base).replace(os.sep, "/")
             dns[:] = [d for d in dns if d not in (".git", ".claude", "node_modules", "__pycache__")
                       and not (rel == "." and d in hidden)]
             for fn in fns:

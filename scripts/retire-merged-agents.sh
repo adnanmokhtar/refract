@@ -76,7 +76,7 @@ def as_shipped(path):
 def shipped(name):
     """{blob id: template home} of every template that still ships an agent of this name."""
     pats = ["packs/*/agents/%s.md", "domains/*/agents/%s.md", "repo-baseline/.claude/agents/%s.md"]
-    return {blob(p): os.path.relpath(os.path.dirname(os.path.dirname(p)), templates)
+    return {blob(p): os.path.relpath(os.path.dirname(os.path.dirname(p)), templates).replace(os.sep, "/")
             for pat in pats for p in glob.glob(os.path.join(templates, pat % name))}
 
 

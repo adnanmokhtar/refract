@@ -1069,8 +1069,8 @@ ROOTS_DISPLAY = []
 def disp(p):
     for absr, given in ROOTS_DISPLAY:
         if p == absr or p.startswith(absr + os.sep):
-            return os.path.normpath(os.path.join(given, os.path.relpath(p, absr))) if p != absr else given
-    rel = os.path.relpath(p, CWD)
+            return os.path.normpath(os.path.join(given, os.path.relpath(p, absr).replace(os.sep, "/"))) if p != absr else given
+    rel = os.path.relpath(p, CWD).replace(os.sep, "/")
     return p if rel.startswith('..' + os.sep + '..') else rel
 
 

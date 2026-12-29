@@ -154,7 +154,7 @@ fd, tmp = tempfile.mkstemp(dir=os.path.dirname(sp), prefix=".settings.", suffix=
 with os.fdopen(fd, "w", encoding="utf-8") as h: h.write(text)
 os.replace(tmp, sp)
 say("  ADDED %d name-only entries to .claude/settings.json%s"
-    % (len(add_names), (" (backup: %s)" % os.path.relpath(bdir, T)) if raw is not None else " (new file)"))
+    % (len(add_names), (" (backup: %s)" % os.path.relpath(bdir, T).replace(os.sep, "/")) if raw is not None else " (new file)"))
 PY
 rc=$?
 [ $rc -eq 0 ] || exit $rc

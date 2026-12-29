@@ -295,7 +295,7 @@ def out(tag, check, msg):
 # runs them, and a gate that silently sees nothing there would pass every bad fixture.
 FILES = []
 for dp, dn, fn in os.walk(ROOT):
-    rel_dir = os.path.relpath(dp, ROOT)
+    rel_dir = os.path.relpath(dp, ROOT).replace(os.sep, "/")
     dn[:] = sorted(d for d in dn if d not in PRUNE)
     if rel_dir == ".":
         dn[:] = [d for d in dn if d not in SKIP_TOP]

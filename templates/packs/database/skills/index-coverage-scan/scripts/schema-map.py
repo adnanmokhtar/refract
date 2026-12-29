@@ -668,7 +668,7 @@ def lv_file(M, path, rel, counts, notes):
 def lv_migrations(root):
     out = []
     for p in walk(root):
-        r = os.path.relpath(p, root)
+        r = os.path.relpath(p, root).replace(os.sep, "/")
         if p.endswith('.php') and MIGDIR.search(os.path.dirname(r)):
             try: t = open(p, encoding='utf-8', errors='replace').read()
             except OSError: continue
@@ -743,7 +743,7 @@ def migrations_in(root, d):
 
 
 def run(root, mode, snap=None, lane=None):
-    root = os.path.abspath(root); rel = lambda p: os.path.relpath(p, root)
+    root = os.path.abspath(root); rel = lambda p: os.path.relpath(p, root).replace(os.sep, "/")
     if lane in ('ddl', 'laravel'): snap = None
     elif not snap:
         cands = [p for p in walk(root) if re.match(r'\.snapshot-.*\.json$', os.path.basename(p))]
@@ -817,7 +817,7 @@ def entities(root, M):
     snake = lambda n: re.sub(r'(?<=[a-z0-9])([A-Z])', r'_\1', n).lower()
     classes = {}
     for p in walk(root):
-        if not p.endswith('.ts') or re.search(r'\.(spec|e2e-spec|test|d)\.ts$', p) or MIGDIR.search(os.path.relpath(os.path.dirname(p), root)): continue
+        if not p.endswith('.ts') or re.search(r'\.(spec|e2e-spec|test|d)\.ts$', p) or MIGDIR.search(os.path.relpath(os.path.dirname(p), root).replace(os.sep, "/")): continue
         t = open(p, encoding='utf-8', errors='replace').read()
         if '@mikro-orm' not in t: continue
         for m in re.finditer(r'(?m)^(?:export\s+)?(?:abstract\s+)?class\s+(\w+)(?:<[^>{]*>)?(?:\s+extends\s+(\w+))?[^{]*\{', t):
@@ -831,11 +831,11 @@ def entities(root, M):
             for pm in re.finditer(r'@(Property|ManyToOne|OneToOne|Enum|PrimaryKey|OneToMany|ManyToMany|Formula|Embedded)\(', body):
                 a = pm.end() - 1; b = bal(body, a); args = body[a + 1:b]
                 nm = re.match(r'\s*(?:(?:@\w+\((?:[^()]|\([^()]*\))*\)|//[^\n]*|/\*.*?\*/)\s*)*(?:public\s+|readonly\s+|declare\s+|override\s+)*(\w+)\s*[!?]?\s*[:=;]', body[b + 1:b + 400], re.S)
-                if nm: props.append((pm.group(1), nm.group(1), args, '%s:%d' % (os.path.relpath(p, root), t.count('\n', 0, m.end() + pm.start()) + 1)))
+                if nm: props.append((pm.group(1), nm.group(1), args, '%s:%d' % (os.path.relpath(p, root).replace(os.sep, "/"), t.count('\n', 0, m.end() + pm.start()) + 1)))
             idx = [(im.group(1), re.search(r'name:\s*[\'"](\w+)[\'"]', (decos + body)[im.end():bal(decos + body, im.end() - 1)]))
                    for im in re.finditer(r'@(Index|Unique)\(', decos + body)]
             classes[m.group(1)] = dict(table=ent.group(1).lower() if ent else (snake(m.group(1).replace('Entity', '')) if bare else None), parent=m.group(2),
-                                       props=props, idx=[(k, n.group(1).lower()) for k, n in idx if n], at='%s:%d' % (os.path.relpath(p, root), t.count('\n', 0, m.start()) + 1))
+                                       props=props, idx=[(k, n.group(1).lower()) for k, n in idx if n], at='%s:%d' % (os.path.relpath(p, root).replace(os.sep, "/"), t.count('\n', 0, m.start()) + 1))
     def chain(c):
         seen = []
         while c in classes and c not in [x['at'] for x in seen]:

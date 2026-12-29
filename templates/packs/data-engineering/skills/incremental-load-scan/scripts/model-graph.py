@@ -1493,7 +1493,7 @@ def rel(p, roots):
         ar = os.path.abspath(r)
         if ap == ar or ap.startswith(ar.rstrip(os.sep) + os.sep):
             return os.path.relpath(ap, ar).replace('\\', '/') if len(roots) == 1 else os.path.join(
-                os.path.basename(ar.rstrip(os.sep)), os.path.relpath(ap, ar)).replace('\\', '/')
+                os.path.basename(ar.rstrip(os.sep)), os.path.relpath(ap, ar).replace(os.sep, "/")).replace('\\', '/')
     return p
 
 
