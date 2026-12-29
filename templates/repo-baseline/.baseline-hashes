@@ -157,6 +157,7 @@
 .claude/hooks/card-record-gate.sh  1c8629b2975015239e2bed093491d1b7b9e28e9cddc3fab2e213c82464059ed6
 .claude/hooks/card-record-gate.sh  1cd72826114e0bd93d00709c757ca84f61f1eb78b7360b55bf2c6397a7c04b50
 .claude/hooks/card-record-gate.sh  5f955ee3402b4f54cea44023dac33669a76ddc82882ddb5456d04c6e5f98afb0
+.claude/hooks/card-record-gate.sh  6e1722233c67aa536d939b958c54f230692d0e16615b6905456a8167db96490a
 .claude/hooks/card-record-gate.sh  7334c882ff474cdb81fe502fb5dd121fd936b85e9fb59b392d153c5507e62f88
 .claude/hooks/card-record-gate.sh  74387891d6eaa5e0dedb8956855c90072b76ff95beb1cfb6ddc762d7c7905b14
 .claude/hooks/card-record-gate.sh  8c83ef97e7600ecab78a6ca33ec02a496299a470bafaf7de5235c368bfd04868
@@ -380,6 +381,7 @@
 .claude/scripts/behavior-diff.py  2c004150fa005f0befc7753670da4bd7437deaf9a7a13a91432c3d0915726264
 .claude/scripts/behavior-diff.py  3581a2f75175051cf82c03d2b87dd4d13d732c63fa7302b18db758be702cad56
 .claude/scripts/card-file.py  2f773ee38118cc971fe0a80fb4952d62a843abe3e0a15343ef8b54c51959faf5
+.claude/scripts/card-file.py  3b3a9c0988ed6495c6bbd4dbfeb0ae68c0ddee9f59e783c28aa56602352c82ac
 .claude/scripts/card-file.py  3f21669a20a07febcbeb913ff7d1d574dcca290b38c0bc05999aa2a70561c3bf
 .claude/scripts/card-file.py  6f4f27c0a7a8ed315411a57f6d83ef4693f74786e3e6dd90071930faba486865
 .claude/scripts/card-file.py  773ab2be4a54f800e8d42b58d417743833f01613a49d3e028acc2deffd366631
@@ -417,6 +419,7 @@
 .claude/scripts/gate-check.py  8f2b02e1f8e194dbaeaf30197e8157f5ae7849c458685d1843243673719176fd
 .claude/scripts/gate-check.py  b6b774885f3256bc606c5444a7ce1ee95df8f36717361700693cd694f0d207a6
 .claude/scripts/gate-check.py  bde43a0f630e3835d30262419d7b359d25c93f2971a25257c95692456f3a3bdb
+.claude/scripts/gate-check.py  d6f571bc839cbd39ec20e3ed86f82e900d76889ea856592e106b2f44c29c4021
 .claude/scripts/gate-check.py  e142153033c4109121305549adf1caba52ac5e3999de1139e012274182a6a29c
 .claude/scripts/join-cards.py  3a9fee9b383a9fd75bcb43e2373f5e5c2051dfd5e24659b3ad1f9e7fc17096c8
 .claude/scripts/join-cards.py  60fd69df687946b3d68b67d62c566d782fbec6de130fd6af3d054e461ec7e350
@@ -529,6 +532,7 @@
 .claude/scripts/test-integrity.py  cacb10625dcf4950cc226c567bfc74dc7f94ddf36c9720287630084d96420b58
 .claude/scripts/test-level.py  0345906f4d3568c8623b226a651e4ecd682e40127ef2534008bd14f796503312
 .claude/scripts/test-level.py  b51aedb4b06c6a91fd3e3f83fe421aa01d836f7b400593df62025616795616df
+.claude/scripts/test-level.py  ca6342d30c3c015574ca30ffbe8dc4650f4ca8ede965d4d1d3f75e3708a3eb0d
 .claude/scripts/test-level.py  e368b2295de062efcd13a09008543b3212f43d854db6edff8f1c4b1e76550200
 .claude/scripts/test-level.py  e55d55240ac6aa2a74ce9de0049dfd3cf0f815428dffc66576b63367e79f3172
 .claude/scripts/test-level.py  f79bbb61cf99a6d260dd3dee3fb15e62e5ab23847325c85798212e3fd1b9c111
@@ -555,6 +559,7 @@
 .claude/settings.json  c0b93ddf2ffb54a72467e2e2fde73659aae007c3edef753df49fb559daeebe3b
 .claude/settings.json  c1ef8fee07d1c7f1d1c77b1b3fad4e60dc732f8498407c2f4d282e7533121783
 .claude/settings.json  db077e693a616491c18254696ed890215c98690f87851d8e7b923f407eb88f3c
+.claude/settings.json  ddfc7b6adfa0bc243b5b4cbb475512edc27787794f9698425eb970eae3b963a2
 .claude/settings.json  e9d623b5928a815e110322d274264e9eef5f7c022ac99a5b62e1d836ce7b9e81
 .claude/settings.json  f4c2d3c9d5b6cee171f056d1cdf645e6c4876d36cd861fe9f07eb1de8819d45a
 .claude/skills/.gitkeep  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
