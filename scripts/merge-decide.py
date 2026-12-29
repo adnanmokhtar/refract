@@ -3210,6 +3210,13 @@ def _strip_managed(text):
     return _MANAGED_BLOCK_RE.sub("", text)
 
 
+def _native(path):
+    """A path Git Bash wrote, as Windows opens it; one that is not from the root stays."""
+    if not path.startswith("/"):
+        return path
+    return subprocess.run(["cygpath", "-m", path], capture_output=True, text=True).stdout.strip() or path
+
+
 def verify_pairs(tsv_path, target, packs_root, use_git=True, quiet=False):
     """audit-setup.sh C2n, answered by the same mechanism the engine uses to decide.
 
@@ -3239,37 +3246,41 @@ def verify_pairs(tsv_path, target, packs_root, use_git=True, quiet=False):
     if not quiet:
         sys.stderr.write("C2n provenance: %s corpus, %d canonical line(s) from %d blob(s) over %d commit(s)\n"
                          % (corpus.source, corpus.lines, corpus.blobs, corpus.commits))
-    n = 0
     with open(tsv_path, encoding="utf-8") as f:
-        for line in f:
-            parts = line.rstrip("\n").split("\t")
-            if len(parts) != 3:
-                continue
-            rel, bak, live = parts
-            try:
-                with open(bak, encoding="utf-8", errors="replace") as a:
-                    before = a.read()
-                with open(live, encoding="utf-8", errors="replace") as b:
-                    after = b.read()
-            except OSError:
-                continue
-            ok, viol = verify_invariant(_strip_managed(before), _strip_managed(after), corpus, target)
-            if ok:
-                # A clean file can still have something worth SAYING. Budget evictions are
-                # reported, never failed: nl/nt/nr are all 0 and the caller branches on the
-                # BUDGET prefix to print a warn instead of an err. Without this row the note
-                # would be built and then dropped on the floor — a check that dispatches into
-                # empty space, which is the failure mode this repo keeps finding in itself.
-                for b in (x for x in viol if x.startswith("BUDGET ")):
-                    sys.stdout.write("%s\t0\t0\t0\t%s\n" % (rel, b.replace("\t", " ")[:220]))
-                continue
-            nl = sum(1 for v in viol if v.startswith("LINE "))
-            nt = sum(1 for v in viol if v.startswith("TOKEN "))
-            nr = sum(1 for v in viol if v.startswith("REGION "))
-            first = viol[0].replace("\t", " ")[:220]
-            sys.stdout.write("%s\t%d\t%d\t%d\t%s\n" % (rel, nl, nt, nr, first))
-            n += 1
-    return 0
+        pairs = f.read()
+    if os.name == "nt":  # the shell that wrote the list says /c/x and /tmp/x, which Windows does not open
+        pairs = "\n".join("\t".join(_native(c) for c in line.split("\t")) for line in pairs.split("\n"))
+    unread = 0
+    for line in pairs.split("\n"):
+        parts = line.split("\t")
+        if len(parts) != 3:
+            continue
+        rel, bak, live = parts
+        try:
+            with open(bak, encoding="utf-8", errors="replace") as a:
+                before = a.read()
+            with open(live, encoding="utf-8", errors="replace") as b:
+                after = b.read()
+        except OSError as e:
+            sys.stderr.write("ERR: %s: not compared: %s\n" % (rel, e))
+            unread += 1
+            continue
+        ok, viol = verify_invariant(_strip_managed(before), _strip_managed(after), corpus, target)
+        if ok:
+            # A clean file can still have something worth SAYING. Budget evictions are
+            # reported, never failed: nl/nt/nr are all 0 and the caller branches on the
+            # BUDGET prefix to print a warn instead of an err. Without this row the note
+            # would be built and then dropped on the floor — a check that dispatches into
+            # empty space, which is the failure mode this repo keeps finding in itself.
+            for b in (x for x in viol if x.startswith("BUDGET ")):
+                sys.stdout.write("%s\t0\t0\t0\t%s\n" % (rel, b.replace("\t", " ")[:220]))
+            continue
+        nl = sum(1 for v in viol if v.startswith("LINE "))
+        nt = sum(1 for v in viol if v.startswith("TOKEN "))
+        nr = sum(1 for v in viol if v.startswith("REGION "))
+        first = viol[0].replace("\t", " ")[:220]
+        sys.stdout.write("%s\t%d\t%d\t%d\t%s\n" % (rel, nl, nt, nr, first))
+    return 1 if unread else 0  # a pair nobody compared is no pass
 
 
 def main(argv):

@@ -1320,15 +1320,6 @@ if [[ "$MODE" != "create" ]]; then
     date -d "@$1" -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -r "$1" -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || printf 'unknown'
   }
 
-  pack_newest=0
-  if [[ -d "$PACKS_ROOT" ]]; then
-    # find the newest .md file across pack sources (resolves symlinks via -L)
-    while IFS= read -r f; do
-      m=$(_mtime "$f")
-      [[ $m -gt $pack_newest ]] && pack_newest=$m
-    done < <(find -L "$PACKS_ROOT" -type f -name '*.md' -not -name '_*' 2>/dev/null | head -2000)
-  fi
-
   # THE BAR IS THE TARGET'S EXTRACTION, NOT THE PACK SOURCE.
   #
   # `phase-4-templates.md § 4.7` — "`ai/conventions.md` MUST be auto-populated from the codebase
@@ -1373,7 +1364,7 @@ if [[ "$MODE" != "create" ]]; then
   # not an input to any file below, and on a real repo it produced 11 warnings that each said so
   # itself. A missing pack root therefore no longer skips the check either — the extraction
   # substrate and the file's own stamp are the oracle.
-  [[ $pack_newest -eq 0 ]] && warn_msg "pack source root not found at $PACKS_ROOT (not needed: the extraction is the oracle)"
+  [[ -d "$PACKS_ROOT" ]] || warn_msg "pack source root not found at $PACKS_ROOT (not needed: the extraction is the oracle)"
   if true; then
     # Files that REFRESH/REFINE must regenerate (relative to target)
     KNOWLEDGE_FILES=(
