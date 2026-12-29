@@ -58,7 +58,9 @@
 #     shipped card keeps its brief.
 # A CARD WITH ONE FILE. The card's branch, checked out in a worktree, holds a file in the `taskFile` folder with a
 #     `## Done when` section and that `Branch:`: `card-file.py check` alone decides, and nothing below is read. The
-#     run record is the full path's (`/task … --path=full`) and of cards opened before 2026-12-24.
+#     run record is the full path's (`/task … --path=full`) and of cards opened before 2026-12-24. A branch that
+#     brings code and adds one file there with no `Branch:` or no `## Done when` is held the same way: the less a
+#     card's file said, the less was asked of it.
 # SEVERAL CARDS JOINED. A `merge/<slug>-into-<target>` branch that brings two card files or more is a batch:
 #     `join-cards.py check` decides (its joined test passed on this content, every pair read, the target in).
 # A CARD WITH NO FOLDER. Only the PR's branch, or a card reference at the very start of its title, makes
@@ -110,7 +112,12 @@ case "$flat" in
   *pr*create*|*pr*new*|*pulls*|*createPullRequest*|*mcp__*|*api.trello.com*) ;;
   *) exit 0 ;;
 esac
-if ! command -v python3 >/dev/null 2>&1; then
+# On Windows Python reads files in the machine's own encoding unless told, and `python3` may be the shop's
+# stub, which runs nothing: the real one is `python`.
+export PYTHONUTF8=1
+PY=python3
+"$PY" -c "" >/dev/null 2>&1 || PY=python
+if ! "$PY" -c "import sys; sys.exit(sys.version_info[0] != 3)" >/dev/null 2>&1; then
   case "$flat" in
     *pr*create*|*pr*new*|*create_pull_request*|*/pulls*|*createPullRequest*)
       echo "Blocked by card-record-gate: python3 is missing, so the card's run record cannot be checked before its PR opens." >&2
@@ -119,8 +126,8 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 0
 fi
 
-printf '%s' "$payload" | python3 -c '
-import json, os, re, signal, subprocess, sys, time
+printf '%s' "$payload" | "$PY" -c '
+import json, os, re, shutil, signal, subprocess, sys, time
 
 # One budget for the whole hook, below its settings.json timeout (§ ONE BUDGET).
 try:
@@ -131,20 +138,26 @@ DEADLINE = time.monotonic() + BUDGET
 CHILD = []
 
 
+def kill(proc):
+    """The process and all it started; Windows has no process groups, so the process alone."""
+    try:
+        os.killpg(proc.pid, signal.SIGKILL) if hasattr(os, "killpg") else proc.kill()
+    except OSError:
+        pass
+
+
 def out_of_time(*_):
     for c in CHILD:
-        try:
-            os.killpg(c.pid, signal.SIGKILL)
-        except OSError:
-            pass
+        kill(c)
     print("Blocked by card-record-gate: its checks did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT, the "
           "whole hook\x27s budget) — a check that cannot finish refuses. Run them yourself (/task Phase 6), "
           "then try again." % BUDGET, file=sys.stderr)
     os._exit(2)
 
 
-signal.signal(signal.SIGALRM, out_of_time)
-signal.setitimer(signal.ITIMER_REAL, BUDGET + 5)
+if hasattr(signal, "setitimer"):        # not on Windows: there each command below still has its own limit
+    signal.signal(signal.SIGALRM, out_of_time)
+    signal.setitimer(signal.ITIMER_REAL, BUDGET + 5)
 
 try:
     p = json.loads(sys.stdin.read() or "{}")
@@ -175,10 +188,7 @@ def bounded(args, **kw):
     try:
         out, err = proc.communicate(timeout=left)
     except subprocess.TimeoutExpired:
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except OSError:
-            pass
+        kill(proc)
         proc.communicate()
         return None
     finally:
@@ -652,6 +662,27 @@ def card_file(branch="", hint=""):
     return None
 
 
+def bare_card(branch):
+    """The one card file a branch adds beside code without saying it is its own: no Branch: line, or no
+    "## Done when". Unread, it would open its PR as the PR of no card. -> (its path, that worktree)"""
+    wt = checked_out.get(branch)
+    if not wt or not live({"branch": branch}) or any(b["branch"] == branch for b in briefs):
+        return None
+    folder = os.path.dirname(str(flow.get("taskFile") or "ai/tasks/<key>.md"))
+    changed = git(wt, "diff", "--name-only", "--no-renames", base_ref + "...HEAD").split("\n")
+    added = [n for n in git(wt, "diff", "--name-only", "--no-renames", "--diff-filter=A", base_ref + "...HEAD", "--", folder).split("\n")
+             if n.endswith(".md") and not re.match(r"_|readme\.", os.path.basename(n), re.I)]
+    if len(added) != 1 or all(n.endswith(".md") for n in changed if n):
+        return None        # several cards are a join, and pages alone are a record
+    path = os.path.join(wt, added[0])
+    if not os.path.isfile(path):
+        return None
+    head = open(path, encoding="utf-8", errors="replace").read().split("\n## ")[0].split("\n")
+    if header_value(head, "State") or header_value(head, "Branch").split()[:1] not in ([], [branch]):
+        return None        # the task file of the full path, or the card of another branch
+    return path, wt
+
+
 def one_file_wrong(path, wt):
     """What card-file.py says is open in it; [] when it holds."""
     script = os.path.join(main, ".claude", "scripts", "card-file.py")
@@ -667,7 +698,7 @@ def one_file_wrong(path, wt):
 
 here = git(where, "rev-parse", "--abbrev-ref", "HEAD") if kind == "pr" and not head_given else ""
 found = next((c for c in ([card_file(hint=h) for h in hints] if kind == "move" else
-                          [card_file(branch=n) for n in heads or ([here] if here and here != "HEAD" else [])]) if c), None)
+                          [card_file(branch=n) or bare_card(n) for n in heads or ([here] if here and here != "HEAD" else [])]) if c), None)
 if found:
     why = one_file_wrong(*found)
     if why:
@@ -736,7 +767,7 @@ def more_checks(b, wt):
     if closure:
         import shlex
         cmd = closure.replace("<key>", shlex.quote(card)).replace("<worktree>", shlex.quote(wt))
-        r = bounded(["bash", "-c", cmd], cwd=main)
+        r = bounded([shutil.which("bash") or "bash", "-c", cmd], cwd=main)
         if r is None:
             return ["the project\x27s closureCheck (`%s`) did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT, the hook\x27s whole budget)." % (cmd, BUDGET)]
         if r.returncode != 0:
@@ -863,3 +894,12 @@ if kind == "pr" and unresolved:
                                   "this card." % checked_out[b["branch"]]] + why[1:])
 sys.exit(0)
 '
+code=$?
+case "$code" in 0 | 2) exit "$code" ;; esac
+# Any other end is the gate's own failure. Passed over, the gate would be gone and nobody told.
+case "$flat" in
+  *pr*create* | *pr*new* | *create_pull_request* | */pulls* | *createPullRequest*)
+    echo "Blocked by card-record-gate: the gate itself broke (exit $code; its error is above), so nothing checked this card. Run \`card-file.py check <its file>\` and tell the person what broke." >&2
+    exit 2 ;;
+esac
+exit 0

@@ -2627,6 +2627,25 @@ SLOW
   cg_ok "$(gate mcp__trello__update_card s-other "$TP" "$C/main" "$MV")" 2 "one-file-with-an-open-line-blocks-the-move"
   mv "$C/main/ops-local/refine/ABC-1" "$W/folder"
   cg_ok "$(gate Bash s-other "$TP" "$C/wt" "$PR")" 2 "one-file-is-read-with-no-record-folder"
+  # a card file that does not say it is this branch's card (no Branch:, no Done when) is still its card once code comes with it
+  git -C "$C/main" worktree add -q -b feat/bare "$C/bare" HEAD
+  mkdir -p "$C/bare/ai/tasks" "$C/bare/.claude"; cp "$C/main/.claude/task-flow.json" "$C/bare/.claude/" 2>/dev/null || true
+  local BARE; BARE=$(bj 'gh pr create --head feat/bare --base main --title t --body b')
+  bare() { printf '%s\n' "$1" > "$C/bare/$2"; git -C "$C/bare" add "$2" && git -C "$C/bare" -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -qm x; }
+  bare "$(printf '# #746\n\nStudied: today\n\n## What it is\nA kind of refusal.')" ai/tasks/746.md
+  cg_ok "$(gate Bash s-other "$TP" "$C/bare" "$BARE")" 0 "a-record-alone-is-no-build"
+  bare 'export const x = 1;' stock.ts
+  rc=$(gate Bash s-other "$TP" "$C/bare" "$BARE")
+  cg_ok "$rc/$(grep -q 'no "Branch:" line' "$W/err" && echo named)" "2/named" "a-bare-card-file-beside-code-blocks-the-pr"
+  # Windows has no SIGALRM, setitimer or killpg: the gate answers there as anywhere, and one that breaks refuses the PR
+  mkdir -p "$W/win"; printf 'import os, signal\nfor m, n in ((signal, "SIGALRM"), (signal, "setitimer"), (signal, "SIGKILL"), (os, "killpg")):\n    delattr(m, n)\n' > "$W/win/sitecustomize.py"
+  rc=$(gate Bash s-other "$TP" "$C/bare" "$BARE" PYTHONPATH="$W/win")
+  cg_ok "$rc/$(grep -q 'no "Branch:" line' "$W/err" && echo named)" "2/named" "the-gate-answers-where-there-is-no-alarm-signal"
+  mkdir -p "$W/broken"; printf 'import json\ndel json.loads\n' > "$W/broken/sitecustomize.py"
+  rc=$(gate Bash s-other "$TP" "$C/bare" "$BARE" PYTHONPATH="$W/broken")
+  cg_ok "$rc/$(grep -q 'the gate itself broke' "$W/err" && echo named)" "2/named" "a-gate-that-breaks-refuses-the-pr"
+  bare "$(printf '# #746\n\nBranch: feat/another\n\n## What it is\nx')" ai/tasks/746.md
+  cg_ok "$(gate Bash s-other "$TP" "$C/bare" "$BARE")" 0 "a-file-of-another-branch-is-that-branchs-card"
   # several cards joined by hand: join-cards.py did not test or read them, so their PR does not open
   cp "$REPO_ROOT/scripts/join-cards.py" "$C/main/.claude/scripts/"
   printf '{"git": {"branchFrom": "origin/main", "prTo": ["staging", "main"]}}\n' > "$C/main/.claude/task-flow.json"

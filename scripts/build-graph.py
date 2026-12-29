@@ -66,6 +66,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -201,7 +202,7 @@ def run_gates(root):
         for kind, script, _ in GATES:
             out = os.path.join(td, kind + ".tsv")
             proc = subprocess.run(
-                ["bash", os.path.join(root, script), "--quiet",
+                [shutil.which("bash") or "bash", os.path.join(root, script), "--quiet",
                  "--repo-root=" + root, "--emit-edges=" + out],
                 capture_output=True, text=True,
             )

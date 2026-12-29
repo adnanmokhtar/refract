@@ -83,6 +83,7 @@ import sys
 import tempfile
 import time
 
+BASH = shutil.which("bash") or "bash"  # by PATH: Windows on its own takes its Linux one, which sees no project tool
 HERE = os.path.dirname(os.path.abspath(__file__))
 # No __pycache__ in the project: an untracked .claude/scripts/__pycache__/ changes the tree
 # fingerprint test-lane.sh verifies a green run against, so importing refract_records would void
@@ -274,9 +275,9 @@ def run_g1_levels(ctx, plan):
         cmd = s["cmd"]
         if not cmd:
             missing.append(s["stage"]); continue
-        if use_lane and run(["bash", lane, "verified", cmd], ctx.repo)[0] == 0:
+        if use_lane and run([BASH, lane, "verified", cmd], ctx.repo)[0] == 0:
             done.append(s["stage"]); continue
-        rc, out, err = (run(["bash", lane, "run", cmd], ctx.repo, timeout=TIMEOUT,
+        rc, out, err = (run([BASH, lane, "run", cmd], ctx.repo, timeout=TIMEOUT,
                             env={"CLAUDE_TEST_LANE_WAIT": os.environ.get("CLAUDE_VERIFY_GATE_WAIT", "240")})
                         if use_lane else run(cmd, ctx.repo, timeout=TIMEOUT))
         if rc is None or rc == 75:
@@ -302,10 +303,10 @@ def run_g1(ctx):
         return rec("G1", "tests", "UNVERIFIED", why, execution="SKIPPED")
     lane = os.path.join(ctx.repo, ".claude", "hooks", "test-lane.sh")
     if ctx.scope == "local" and os.path.isfile(lane) and not os.path.exists(os.path.join(ctx.repo, ".claude", ".no-test-lane")):
-        if run(["bash", lane, "verified", cmd], ctx.repo)[0] == 0:
+        if run([BASH, lane, "verified", cmd], ctx.repo)[0] == 0:
             return rec("G1", "tests", "PASS", "the agent's own green run of `%s` through test-lane.sh, on exactly "
                        "this tree" % cmd, tool="test-lane.sh verified", command=cmd, rc=0)
-        rc, out, err = run(["bash", lane, "run", cmd], ctx.repo, timeout=TIMEOUT,
+        rc, out, err = run([BASH, lane, "run", cmd], ctx.repo, timeout=TIMEOUT,
                            env={"CLAUDE_TEST_LANE_WAIT": os.environ.get("CLAUDE_VERIFY_GATE_WAIT", "240")})
         if rc == 75:
             return rec("G1", "tests", "UNVERIFIED", "lane-busy: the heavy-test lane stayed busy, so the suite did "
@@ -394,7 +395,7 @@ def run_g3(ctx):
 
     def flagged(path, text):    # the hook's real input shape: an absolute path and the new content
         payload = json.dumps({"tool_name": "Write", "tool_input": {"file_path": os.path.join(ctx.repo, path), "content": text}})
-        rc, _, err = run(["bash", hook], ctx.repo, stdin=payload)
+        rc, _, err = run([BASH, hook], ctx.repo, stdin=payload)
         return rc == 2, err.strip().split("\n")[0].replace("Blocked by secret-scan: ", "")
     findings = []
     for path, lines in sorted(added.items()):

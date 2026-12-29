@@ -70,6 +70,7 @@ import shutil
 import subprocess
 import sys
 
+BASH = shutil.which("bash") or "bash"  # by PATH: Windows on its own takes its Linux one, which sees no project tool
 LEVELS = ("stage2", "ready", "no-test", "full")
 DEFAULT = "stage2"
 DEFAULT_ALLOWED = ("stage2", "ready", "no-test")  # testing.json's `default` never names `full`
@@ -205,7 +206,7 @@ def run_plan(repo, p):
             continue
         if failed:
             s["result"] = "SKIPPED"; continue
-        argv = ["bash", lane, "run", s["cmd"]] if use_lane else ["bash", "-c", s["cmd"]]
+        argv = [BASH, lane, "run", s["cmd"]] if use_lane else [BASH, "-c", s["cmd"]]
         rc = subprocess.run(argv, cwd=repo, stdin=subprocess.DEVNULL).returncode
         s["result"] = "PASS" if rc == 0 else "FAIL"
         if rc != 0:
