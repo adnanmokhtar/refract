@@ -898,7 +898,8 @@ if [ -f "$AUDIT" ]; then
     > "$TD/c2n/.claude/commands/thing.md"
   a_ok=$(bash "$AUDIT" "$TD/c2n" --read-only 2>&1 | grep -c 'ERR  KNOWLEDGE_LOSS' || true)
   [ "$a_ok" -ge 1 ] && ok "C2n ERRs on a real loss with a working python3" || bad "C2n line mode errs"
-  mkdir -p "$TD/stub"; ln -sf /usr/bin/false "$TD/stub/python3"
+  mkdir -p "$TD/stub"; printf '#!/bin/sh\nexit 1\n' > "$TD/stub/python3"; chmod +x "$TD/stub/python3"
+  cp "$TD/stub/python3" "$TD/stub/python" # Windows looks for this name first
   a_bad=$(PATH="$TD/stub:$PATH" bash "$AUDIT" "$TD/c2n" --read-only 2>&1)
   grep -q 'ERR  C2n: the LINE-level provenance check FAILED TO RUN' <<<"$a_bad" \
     && ok "a failed engine call is an ERR, not a WARN" || bad "C2n fails closed" "$(printf '%s' "$a_bad" | grep -i 'c2n' | head -3)"

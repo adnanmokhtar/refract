@@ -1,12 +1,13 @@
 """Test runs on Windows only: put this folder on PYTHONPATH.
 
 A test puts a small shell script on PATH in place of `gh` or `claude`. Windows starts no such script from
-Python, so it is handed to bash here. Nothing shipped reads this file.
+Python, so it is handed to bash, or to Python when that is what it is written in. Nothing shipped reads this file.
 """
 import os
 import runpy
 import shutil
 import subprocess
+import sys
 
 # Python loads one sitecustomize: with this one first on the path, the shipped one is run from here.
 runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "templates", "repo-baseline",
@@ -31,7 +32,8 @@ if os.name == "nt":
         if isinstance(args, (list, tuple)) and args and not kw.get("shell"):
             path = _script(str(args[0]), kw.get("env"))
             if path:
-                args = [shutil.which("bash"), path, *args[1:]]
+                with open(path, "rb") as f:
+                    args = [sys.executable if b"python" in f.readline() else shutil.which("bash"), path, *args[1:]]
         _start(self, args, *rest, **kw)
 
     subprocess.Popen.__init__ = _through_bash
