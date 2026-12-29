@@ -10,9 +10,20 @@ import { spawn } from "node:child_process"
 import { existsSync, readFileSync } from "node:fs"
 import { isAbsolute, join, resolve } from "node:path"
 
-type Args = Record<string, any>
+type Args = Record<string, string | undefined>
 type Call = { name: string; input: Args }
 type Answer = { block?: string; text?: string }
+type Group = { matcher?: string; hooks: { type: string; command: string; timeout?: number }[] }
+
+// The parts of OpenCode's own types used here: the plugin packages are not a dependency of the project.
+type V1Input = { tool: string; callID: string; args?: Args }
+type V2Event = { id: string; tool: string; input: Args; agent?: string; status?: string; result: { content?: unknown } }
+type Door<E> = (name: string, handle: (event: E) => Promise<void>) => Promise<unknown>
+type V2Context = {
+  location: { project: { directory: string } }
+  tool: { hook: Door<V2Event> }
+  session: { hook: Door<unknown> }
+}
 
 // OpenCode's tools by Claude Code's names, the ones the matchers in settings.json are written for.
 function calls(tool: string, args: Args, root: string): Call[] {
@@ -65,7 +76,9 @@ function run(command: string, seconds: number, root: string, payload: object): P
       let said: Args = {}
       try {
         said = JSON.parse(out).hookSpecificOutput ?? {}
-      } catch {} // most hooks answer with their exit code alone
+      } catch {
+        // Most hooks answer with their exit code alone.
+      }
       const refused = said.permissionDecision === "deny" || said.permissionDecision === "ask"
       done(refused ? { block: said.permissionDecisionReason ?? command } : { text: said.additionalContext })
     })
@@ -76,10 +89,10 @@ function run(command: string, seconds: number, root: string, payload: object): P
 async function fire(root: string, event: string, call?: Call, agent?: string): Promise<Answer[]> {
   const settings = join(root, ".claude/settings.json")
   if (!existsSync(settings)) return []
-  const groups: Args[] = JSON.parse(readFileSync(settings, "utf8")).hooks?.[event] ?? []
+  const groups: Group[] = JSON.parse(readFileSync(settings, "utf8")).hooks?.[event] ?? []
   const hooks = groups
     .filter(({ matcher }) => !call || !matcher || matcher === "*" || new RegExp(`^(?:${matcher})$`).test(call.name))
-    .flatMap((group) => group.hooks as Args[])
+    .flatMap((group) => group.hooks)
     .filter((hook) => hook.type === "command")
   const payload = {
     hook_event_name: event,
@@ -95,7 +108,7 @@ async function fire(root: string, event: string, call?: Call, agent?: string): P
 // What a hook tells the model before a call. OpenCode shows text only with the call's result.
 const waiting = new Map<string, string[]>()
 
-async function before(root: string, id: string, tool: string, args: Args, agent?: string): Promise<void> {
+async function before(root: string, id: string, tool: string, args: Args | undefined, agent?: string): Promise<void> {
   const answers: Answer[] = []
   for (const call of calls(tool, args ?? {}, root)) answers.push(...(await fire(root, "PreToolUse", call, agent)))
   const blocks = answers.flatMap(({ block }) => block ?? [])
@@ -103,7 +116,7 @@ async function before(root: string, id: string, tool: string, args: Args, agent?
   waiting.set(id, answers.flatMap(({ text }) => text ?? []))
 }
 
-async function after(root: string, id: string, tool: string, args: Args, agent?: string): Promise<string> {
+async function after(root: string, id: string, tool: string, args: Args | undefined, agent?: string): Promise<string> {
   const said = waiting.get(id) ?? []
   waiting.delete(id)
   for (const call of calls(tool, args ?? {}, root)) {
@@ -115,10 +128,10 @@ async function after(root: string, id: string, tool: string, args: Args, agent?:
 export default {
   id: "refract.guardrails",
 
-  async setup(ctx: any) {
+  async setup(ctx: V2Context) {
     const root = ctx.location.project.directory
-    await ctx.tool.hook("execute.before", (event: any) => before(root, event.id, event.tool, event.input, event.agent))
-    await ctx.tool.hook("execute.after", async (event: any) => {
+    await ctx.tool.hook("execute.before", (event) => before(root, event.id, event.tool, event.input, event.agent))
+    await ctx.tool.hook("execute.after", async (event) => {
       const text = await after(root, event.id, event.tool, event.input, event.agent)
       if (!text || event.status !== "completed") return
       const { content } = event.result
@@ -128,16 +141,18 @@ export default {
     await ctx.session.hook("compaction", async () => void (await fire(root, "PreCompact")))
   },
 
-  async server({ worktree, directory }: any) {
+  async server({ worktree, directory }: { worktree: string; directory: string }) {
     const root = existsSync(join(directory, ".claude")) ? directory : worktree
     return {
-      "tool.execute.before": (input: any, output: any) => before(root, input.callID, input.tool, output.args),
-      "tool.execute.after": async (input: any, output: any) => {
+      "tool.execute.before": (input: V1Input, output: { args: Args }) => before(root, input.callID, input.tool, output.args),
+      "tool.execute.after": async (input: V1Input, output: { output: string }) => {
         const text = await after(root, input.callID, input.tool, input.args)
         if (text) output.output += `\n${text}`
       },
       "experimental.session.compacting": async () => void (await fire(root, "PreCompact")),
-      event: async ({ event }: any) => void (event.type === "session.idle" && (await fire(root, "Notification"))),
+      event: async ({ event }: { event: { type: string } }) => {
+        if (event.type === "session.idle") await fire(root, "Notification")
+      },
     }
   },
 }
