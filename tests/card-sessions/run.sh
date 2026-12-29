@@ -42,7 +42,9 @@ C
 chmod +x "$W/bin/claude"
 export FAKE="$W" PATH="$W/bin:$PATH" CLAUDE_CONFIG_DIR="$W/conf"
 T="$W/conf/projects/p/aaaaaaaa-1.jsonl"
-rows() { printf '[{"id":"aaaaaaaa","sessionId":"aaaaaaaa-1","cwd":"%s","state":"%s"%s}]' "$W/repo" "$1" "${2:-}" > "$W/rows"; }
+HERE="$W/repo"; BARE=/usr/bin:/bin
+if [[ ${OSTYPE:-} =~ ^(msys|cygwin) ]]; then HERE="$(cygpath -m "$HERE")"; BARE="$(dirname "$(type -P python)"):$BARE"; fi # the list gives its folders as Windows does
+rows() { printf '[{"id":"aaaaaaaa","sessionId":"aaaaaaaa-1","cwd":"%s","state":"%s"%s}]' "$HERE" "$1" "${2:-}" > "$W/rows"; }
 say() { printf '{"type":"assistant","timestamp":"t1","message":{"role":"assistant","content":[{"type":"text","text":"%s"}]}}\n' "$1" >> "$T"; }
 end() { printf '{"type":"system","subtype":"turn_duration","pendingBackgroundAgentCount":%s}\n' "$1" >> "$T"; }
 old() { python3 -c 'import os,sys,time; t=time.time()-int(sys.argv[2]); os.utime(sys.argv[1],(t,t))' "$T" "$1"; }
@@ -116,7 +118,7 @@ done
 ok "$(grep -c -- '--no-comment --test=once This session' "$W/calls")" 1 "no-test-word-means-once"
 : > "$W/calls"; python3 "$CS" open K1 r --title=t --mode=auto --model=m --words="--test=ready" --repo="$W/repo" >/dev/null 2>&1
 ok "$(grep -c -- 'test=once' "$W/calls")" 0 "a-test-word-given-is-kept"
-ok "$(PATH=/usr/bin:/bin python3 "$CS" open K1 r --title=t --mode=auto --model=m --repo="$W/repo" 2>&1 | grep -c 'not on the PATH')" 1 "no-claude-is-said"
+ok "$(PATH=$BARE python3 "$CS" open K1 r --title=t --mode=auto --model=m --repo="$W/repo" 2>&1 | grep -c 'not on the PATH')" 1 "no-claude-is-said"
 ok "$(cmp -s "$CS" "$ROOT/templates/repo-baseline/.claude/scripts/card-sessions.py" && echo same)" same "project-and-global-copies-are-identical"
 
 echo "card-sessions: $pass passed, $fail failed"

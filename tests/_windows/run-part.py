@@ -4,6 +4,7 @@ The checks are read from quality-gates.yml, so a new one runs here with no line 
 suite, the longest; the rest are dealt out in turn.
 """
 import os
+import re
 import subprocess
 import sys
 import time
@@ -40,5 +41,7 @@ for i, run in enumerate(guards if part == 0 else rest[part - 1::parts - 1]):
         red.append(name + ".log")
 for path in red:
     with open(path, encoding="utf-8", errors="replace") as f:
-        print("\n== %s\n%s" % (path, "".join(f.readlines()[-60:])))
+        lines = f.readlines()
+        said = [line for line in lines[:-60] if re.search(r"FAIL|Error\b", line)][-40:]
+        print("\n== %s\n%s" % (path, "".join(said + lines[-60:])))
 sys.exit(bool(red))

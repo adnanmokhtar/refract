@@ -56,5 +56,19 @@ if os.name == "nt" and _ours():
         setattr(os.path, _name, _slashed(getattr(ntpath, _name)))
     os.getcwd = _slashed(os.getcwd)
     os.sep = "/"
-    # Git's bash widens `*` and `[]` in what a Windows program hands it, and breaks on `.[].x`.
-    os.environ["MSYS"] = (os.environ.get("MSYS", "") + " noglob").strip()
+
+    # Git's bash widens `*`, `{}`, `~` and `[]` in what a Windows program hands it, unless they are in quotes.
+    import subprocess
+
+    _joined = subprocess.list2cmdline
+
+    def _quoted(args):
+        out = []
+        for arg in map(os.fsdecode, args):
+            one = _joined([arg])
+            if not one.startswith('"') and any(c in arg for c in "*?[]{}()~'"):
+                one = '"' + one + "\\" * (len(arg) - len(arg.rstrip("\\"))) + '"'
+            out.append(one)
+        return " ".join(out)
+
+    subprocess.list2cmdline = _quoted
