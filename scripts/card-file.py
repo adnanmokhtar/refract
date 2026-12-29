@@ -58,6 +58,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -66,6 +67,7 @@ spec = importlib.util.spec_from_file_location("task_file", os.path.join(HERE, "t
 task_file = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(task_file)
 
+BASH = shutil.which("bash") or "bash"  # by PATH: Windows on its own takes its Linux one, which sees no project tool
 SIZE = re.compile(r"^(line|small|medium|large)\s+[—–-]+\s+\S.*$", re.I)
 READER = {"money": "domain-model-auditor", "permission": "security-auditor", "schema": "schema-reviewer"}
 SCREEN = r"\.(tsx|jsx|vue|svelte|astro|css|scss|dart)$|/(screens?|views?|pages?)/"
@@ -232,7 +234,7 @@ def run_with(top, key, names):
     command = config(top, "testing.json").get(key)
     if not command or not names:
         return ""
-    done = subprocess.run(["bash", "-c", f'{command} "$@"', key, *names], cwd=top, capture_output=True, text=True)
+    done = subprocess.run([BASH, "-c", f'{command} "$@"', key, *names], cwd=top, capture_output=True, text=True)
     return done.stdout + (done.stderr if done.returncode else "")
 
 
@@ -488,7 +490,7 @@ def unread(top, transcript, base):
 def untested(top):
     """What the project's own answer says: did the card's check pass on the commit that goes up?"""
     tests = config(top, "testing.json")
-    if not tests.get("cardPassed") or subprocess.run(["bash", "-c", tests["cardPassed"]], cwd=top, capture_output=True).returncode == 0:
+    if not tests.get("cardPassed") or subprocess.run([BASH, "-c", tests["cardPassed"]], cwd=top, capture_output=True).returncode == 0:
         return []
     return [f"the card's own check has not passed on this commit: run `{tests.get('card')}`"]
 

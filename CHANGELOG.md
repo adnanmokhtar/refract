@@ -6,6 +6,17 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A card's gate reads the file that says least, and works on Windows (2026-12-29)
+
+Three cards built on a colleague's Windows machine reached QA with a red check. Run again as they arrived, their own check failed in two minutes: it had never been asked for.
+
+- `card-record-gate.sh` knew a card's file by its `Branch:` line and its `## Done when`. A file with neither was no card, so its PR opened unread. A branch that brings code and adds one file there is now that card's branch, and the file must hold.
+- The gate used signals Windows does not have, and stopped with an error that blocks nothing. It works without them now, and a gate that breaks refuses the PR and says so.
+- `settings.json` sets `PYTHONUTF8`: Windows reads a file in its own encoding, so a dash or an Arabic letter in a card broke the scripts or was read wrong. The suites were run in such an encoding, before (dozens failed) and after (none).
+- Scripts that start `bash` find it by PATH: on its own, Windows takes its Linux one.
+
+Not run on a Windows machine: its missing signals and its encoding were imitated here.
+
 ### Eight tools were run, not only read about (2026-12-29)
 
 Codex, Cline, Kimi, Copilot, Gemini, Qwen, Continue and Aider ran in a small project that holds the files the sync writes, against a local model that records what it is sent. Each page of `templates/tool-adapters/` says what loaded and whether a guard stopped a command. Cursor and Windsurf need a login and were not run.

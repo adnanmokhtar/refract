@@ -185,7 +185,7 @@ echo "  map:    ${MAP#$TARGET/}"
 echo ""
 
 python3 - "$TARGET" "$VOCAB" "$MAP" "$APPLY" "$MAX_SHARE" "$SELF_DIR" <<'PY'
-import hashlib, os, re, subprocess, sys
+import hashlib, os, re, shutil, subprocess, sys
 target, vocab, mapfile, apply_s, max_share_s, self_dir = sys.argv[1:7]
 apply_ = apply_s == "1"; max_share = int(max_share_s)
 
@@ -276,7 +276,7 @@ for dom in sorted(vrows):
         print("  SCOPE    %-42s -> %s" % (rf, ", ".join(hits)[:60]))
         scoped += 1
         if apply_:
-            subprocess.run(["bash", os.path.join(self_dir, "scope-rules.sh"),
+            subprocess.run([shutil.which("bash") or "bash", os.path.join(self_dir, "scope-rules.sh"),
                             os.path.join('.claude', 'rules', rf), globs],
                            cwd=target, capture_output=True)
             # 🔴 VERIFY THE WRITE. This used to report SCOPE on the strength of having CALLED
