@@ -45,16 +45,16 @@ What each must keep: [`_hooks.md`](../_hooks.md).
 
 [`guardrails.ts`](guardrails.ts) is ready, for V2 and for V1 from 1.18.29. The sync copies it to `.opencode/plugins/`. It reads `.claude/settings.json` at each call and runs the hooks listed there, the project's own included, so it is never edited: change the settings file.
 
-| Claude Code's event | V2 | V1 |
+| V2 | V1 | Hooks |
 |---|---|---|
-| `PreToolUse` on `Bash`, `Edit`, `Write` | `execute.before`: a refusal throws | `tool.execute.before` |
-| `PostToolUse` on the same | `execute.after`: text joins the result | `tool.execute.after` |
-| `PreCompact` | `ctx.session.hook("compaction")` | `experimental.session.compacting` |
-| `Notification` | not run | `session.idle` |
+| `execute.before`: a refusal throws | `tool.execute.before` | shell: `guard-destructive`, `guard-irreversible`, `test-lane`, `test-lock`, `judge-bash-guard`, `questions-gate`, `card-record-gate`; edits: `test-lock`, `artifact-ownership`, `pre-edit-guard`, `secret-scan`, `module-boundaries`, `inject-path-rules`, `inject-blast-radius` |
+| `execute.after`: text joins the result | `tool.execute.after` | edits: `record-edit`, `post-edit-check`, `format-on-save`, `auto-test` |
+| `ctx.session.hook("compaction")` | `experimental.session.compacting` | `precompact-handoff` |
+| not run | `session.idle` | `notify` |
+| not run | not run | `session-start` (`instructions` loads that text), `update-session-log`, `persist-verdict`, `persist-review`; `verify-gate` (nothing can refuse a finish: `.husky/pre-commit` and CI run its checks); `readers-gate` by hand |
 
 - OpenCode cannot ask in the middle of a call: what Claude Code would ask about is refused, and the person runs it.
-- `agent_type` is known in V2 only, so V1 cannot hold a judge to reading.
-- Not run: `SessionStart` (`instructions` loads that text), `Stop` and `SubagentStop` (nothing there can refuse a finish: `.husky/pre-commit` and CI run `verify-gate`'s checks; `readers-gate` by hand).
+- `agent_type` is known in V2 only, so in V1 `judge-bash-guard` and `artifact-ownership` do not know who is acting.
 
 Tried in OpenCode 1.19.5. V2's side ran against its published types, not inside V2.
 
