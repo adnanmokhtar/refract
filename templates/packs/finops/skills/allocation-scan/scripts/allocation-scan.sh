@@ -3,6 +3,8 @@
 # Usage: allocation-scan.sh [root]    RUN=<folder outside the repository> keeps the tables · DIRS="a b" searches only those folders
 #        REQ='["team"]' ALLOWED='{"env":["prod"]}' come from the project's policy · SCAN=<folder with plan*.json and render-*.json>
 # Output: "== §<n> <what>" and its lines. Nothing under a header: searched and empty. Exit: 0 all ran, 3 something printed NOT-RUN, 2 bad root.
+# Windows: jq ends its lines with CRLF there, unless told not to.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || ! type -P jq >/dev/null || jq() { command jq -b "$@"; }
 HERE="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; LIB="$HERE/../../unit-cost-probe/scripts"
 [ -f "$LIB/cost-lib.sh" ] || { echo 'NOT-RUN (the unit-cost-probe skill is not installed beside this one): search by hand with the words on the page'; exit 3; }
 . "$LIB/cost-lib.sh" allocation-scan "${1:-.}"

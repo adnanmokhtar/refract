@@ -66,6 +66,8 @@
 set -u
 # Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
 [[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/windows" && pwd):$PATH"
+# Windows: jq ends its lines with CRLF there, unless told not to.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || ! type -P jq >/dev/null || jq() { command jq -b "$@"; }
 
 [ -f ".claude/.no-guard-irreversible" ] && exit 0
 

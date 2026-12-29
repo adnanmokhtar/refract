@@ -38,6 +38,8 @@
 # Shells: bash 3.2 and zsh (no arrays indexed, no mapfile, no `path`/`status` variables).
 
 set -u
+# Windows: jq ends its lines with CRLF there, unless told not to.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || ! type -P jq >/dev/null || jq() { command jq -b "$@"; }
 export LC_ALL=C
 
 ROOT=""; OUT="${SCAN:-}"; KV="${TARGET_MINOR:-}"; APIV=""; REMOTE=0; QUIET=0; SELFTEST=0

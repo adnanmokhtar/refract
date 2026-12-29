@@ -5,6 +5,8 @@
 # Opt out per project: create .claude/.no-pre-edit-guard
 
 set -uo pipefail
+# Windows: jq ends its lines with CRLF there, unless told not to.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || ! type -P jq >/dev/null || jq() { command jq -b "$@"; }
 
 [ -f ".claude/.no-pre-edit-guard" ] && exit 0
 

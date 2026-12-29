@@ -4,6 +4,8 @@
 # when no notifier exists. Set CLAUDE_NOTIFY_DRYRUN=1 to print instead (tests).
 
 set -uo pipefail
+# Windows: jq ends its lines with CRLF there, unless told not to.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || ! type -P jq >/dev/null || jq() { command jq -b "$@"; }
 
 payload=$(cat 2>/dev/null || true)
 

@@ -17,6 +17,8 @@
 # as it did before: branch + changed files, nothing else.
 
 set -uo pipefail
+# Windows: jq ends its lines with CRLF there, unless told not to.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || ! type -P jq >/dev/null || jq() { command jq -b "$@"; }
 
 LOG_FILE="ai/dynamic/session-log.md"
 # Create the sink only where this framework is actually installed. Unconditionally making

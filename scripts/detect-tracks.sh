@@ -35,6 +35,8 @@
 #   2 — usage error
 
 set -euo pipefail
+# Windows: jq ends its lines with CRLF there, unless told not to.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || ! type -P jq >/dev/null || jq() { command jq -b "$@"; }
 export LC_ALL=C
 
 if [[ $# -lt 1 ]]; then

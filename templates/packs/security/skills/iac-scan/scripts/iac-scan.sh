@@ -2,6 +2,8 @@
 # iac-scan: prints candidate lines per group. A hit is a candidate to read, never a finding.
 # Usage: bash iac-scan.sh [root]    (default: the current directory)
 # The last line lists the groups that ran and found nothing. NOT-RUN = that lane was not searched.
+# Windows: jq ends its lines with CRLF there, unless told not to.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || ! type -P jq >/dev/null || jq() { command jq -b "$@"; }
 cd "${1:-.}" || exit 2
 command -v rg >/dev/null 2>&1 || { echo "NOT-RUN: every group. ripgrep (rg) is not installed; search by hand from the skill page."; exit 3; }
 echo x | command rg -q --pcre2 x 2>/dev/null || { echo "NOT-RUN: every group. This rg has no PCRE2 support; search by hand from the skill page."; exit 3; }

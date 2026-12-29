@@ -23,6 +23,8 @@
 # No pipefail: `printf … | grep -q` ends the writer early on a match, and with pipefail that match reads as a
 # miss — always on a text over the pipe's buffer (64 KB), now and then on a short one under load.
 set -u
+# Windows: jq ends its lines with CRLF there, unless told not to.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || ! type -P jq >/dev/null || jq() { command jq -b "$@"; }
 
 [ -f ".claude/.no-path-rules" ] && exit 0
 command -v jq >/dev/null 2>&1 || exit 0
