@@ -1,4 +1,6 @@
 """Loaded by the `python3` beside it, on Windows only: lines end with LF and paths are written with `/`."""
+import builtins
+import io
 import ntpath
 import os
 import sys
@@ -8,6 +10,15 @@ if os.name == "nt":
     for _stream in (sys.stdout, sys.stderr):
         if _stream is not None:
             _stream.reconfigure(newline="\n")
+
+    _open = io.open
+
+    def _lf(file, mode="r", buffering=-1, encoding=None, errors=None, newline=None, closefd=True, opener=None):
+        if newline is None and "b" not in mode and "r" not in mode:
+            newline = "\n"
+        return _open(file, mode, buffering, encoding, errors, newline, closefd, opener)
+
+    builtins.open = io.open = _lf
 
     def _slashed(made):
         def path(*args, **kw):

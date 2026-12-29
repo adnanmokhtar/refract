@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Windows (Git Bash) only: `python3` as the Mac and Linux have it, for every hook and command of a session.
 # There it is often the Store's empty stub, reads and writes the machine's own encoding, ends lines with CRLF
-# and gives paths with `\`. This finds the real one; sitecustomize.py beside it does the rest.
+# and gives paths with `\`. This finds the real one; sitecustomize.py beside it does the rest, for the scripts under
+# .claude/ and the lines a hook types. The project's own programs get the real Python as it is.
 here="$(cd "${BASH_SOURCE[0]%/*}" && pwd -W)"
 real=""
 while IFS= read -r p; do
@@ -9,21 +10,29 @@ while IFS= read -r p; do
 done < <(type -aP python python3)
 [ -n "$real" ] || { echo "python3: no Python on this machine: install Python 3.11 or later from python.org" >&2; exit 127; }
 
+given=("$@") options=() rest=() alone=""
+while [[ ${1:-} == -?* && $1 != -[cm] ]]; do
+  case "$1" in -I) alone=1 ;; -[XW]) options+=("$1" "$2"); shift ;; *) options+=("$1") ;; esac
+  shift
+done
+case "${1:-}" in
+  "" | - | -c) ;;
+  *)
+    program="$PWD/$1"; program="${program##*/.claude/worktrees/}"
+    [[ $program == */.claude/* || $here == */templates/repo-baseline/* ]] || exec "$real" "${given[@]}"
+    ;;
+esac
+
 # Git Bash rewrites whatever looks like a path in an argument, a route or a command's text too. Only a real one is.
 export MSYS2_ARG_CONV_EXCL='*'
 native() { # native <argument>: /c/x, /tmp/x and --out=/c/x as Python opens them
   local flag="" path="$1"
   [[ $path != -*=/* ]] || { flag="${path%%=*}="; path="${path#*=}"; }
   if [[ $path == /* && $path != *$'\n'* && ( -e $path || ( -d ${path%/*} && ( $path == /[a-zA-Z]/* || $path != *' '* ) ) ) ]]; then
-    path="$(cygpath -m -- "$path")"
+    path="$(cygpath -ml -- "$path")"
   fi
   arg="$flag$path"
 }
-options=() rest=() alone=""
-while [[ ${1:-} == -?* && $1 != -[cm] ]]; do
-  case "$1" in -I) alone=1 ;; -[XW]) options+=("$1" "$2"); shift ;; *) options+=("$1") ;; esac
-  shift
-done
 if [[ ${1:-} == -c ]]; then rest=(-c "$2"); shift 2; fi # the program itself is never a path
 for a; do native "$a"; rest+=("$arg"); done
 
