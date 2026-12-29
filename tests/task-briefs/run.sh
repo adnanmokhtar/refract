@@ -245,7 +245,8 @@ expect "four parallel pushes all land"           "$all"                         
 [ "$all" = "parallel 1|parallel 2|parallel 3|parallel 4|" ] || cat "$WORK"/p?.out
 
 # ── 19. path: the brief folder is the main checkout's, also from a worktree ──────────────────
-expect "path from a worktree"                    "$(python3 "$TB" path A1 --repo="$WORK/a-wt")" "$(cd "$A" && pwd -P)/ops-local/refine/A1"
+main="$(cd "$A" && pwd -P)"; [[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || main="$(cygpath -ml "$main")" # as git names it there
+expect "path from a worktree"                    "$(python3 "$TB" path A1 --repo="$WORK/a-wt")" "$main/ops-local/refine/A1"
 
 # ── 20. a hook set through core.hooksPath (husky) is still named ─────────────────────────────
 mkdir -p "$B/.husky"; printf '#!/bin/sh\nexit 1\n' > "$B/.husky/pre-push"; chmod +x "$B/.husky/pre-push"
