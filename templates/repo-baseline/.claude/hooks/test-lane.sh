@@ -73,7 +73,7 @@
 
 set -uo pipefail
 # Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
-[[ ${OSTYPE:-} != msys ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/windows" && pwd):$PATH"
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/windows" && pwd):$PATH"
 
 LANE_DIR="${CLAUDE_TEST_LANE_DIR:-/tmp/claude-$(id -u)/test-lane}"
 SLOTS="${CLAUDE_TEST_LANE_SLOTS:-1}"

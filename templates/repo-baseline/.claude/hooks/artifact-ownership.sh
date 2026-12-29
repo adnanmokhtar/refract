@@ -18,7 +18,7 @@
 # Exit 2 = deny (stderr names the rule and the owner). Opt out per project: .claude/.no-artifact-ownership
 set -uo pipefail
 # Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
-[[ ${OSTYPE:-} != msys ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/windows" && pwd):$PATH"
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/windows" && pwd):$PATH"
 [ -f ".claude/.no-artifact-ownership" ] && exit 0
 payload=$(cat)
 case "$payload" in

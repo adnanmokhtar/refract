@@ -4,7 +4,7 @@
 # Env: RUN=<run folder outside the repo>. Reads $RUN/candidates.tsv (id, site, oracle) for group 1 and $RUN/wa/ for group 2, when present.
 # Exit: 0 ran, 2 bad root, 3 no ripgrep with PCRE2. Bash 3.2. A blocked or NOT RUN line means nobody looked. Writes only under $RUN.
 # Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
-[[ ${OSTYPE:-} != msys ]] || python3() {
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
   local p; p=$(type -P python3) || p=""
   case "$p" in "" | */WindowsApps/*) p=python ;; esac
   PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"

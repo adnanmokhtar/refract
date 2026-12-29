@@ -5,7 +5,7 @@
 # Env:    SCAN=<dir> scratch and full output · DT=<path> dto-types.py · CAP=<n> lines printed per label (40)
 # Exit:   0 ran · 1 a search failed (named; that lane did not run) · 3 nothing ran.  bash 3.2, ripgrep with PCRE2.
 # Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
-[[ ${OSTYPE:-} != msys ]] || python3() {
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
   local p; p=$(type -P python3) || p=""
   case "$p" in "" | */WindowsApps/*) p=python ;; esac
   PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"

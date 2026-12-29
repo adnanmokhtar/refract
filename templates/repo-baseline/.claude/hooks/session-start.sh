@@ -4,7 +4,7 @@
 
 set -uo pipefail
 # Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
-[[ ${OSTYPE:-} != msys ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/windows" && pwd):$PATH"
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/windows" && pwd):$PATH"
 
 # The SessionStart input carries `source` (startup | resume | clear | compact). Read it only when
 # stdin is not a terminal, so a manual run (or a closed / empty stdin) still works.
@@ -39,7 +39,7 @@ if git rev-parse --git-dir >/dev/null 2>&1; then
 fi
 
 # Windows: every command of the session finds a python3 that reads, writes and names paths as elsewhere.
-if [[ ${OSTYPE:-} == msys && -n ${CLAUDE_ENV_FILE:-} && -f .claude/scripts/windows/python3 ]]; then
+if [[ ${OSTYPE:-} =~ ^(msys|cygwin) && -n ${CLAUDE_ENV_FILE:-} && -f .claude/scripts/windows/python3 ]]; then
   printf 'export PATH="%s/.claude/scripts/windows:$PATH"\n' "$PWD" >> "$CLAUDE_ENV_FILE"
 fi
 

@@ -65,7 +65,7 @@
 # miss — always on a text over the pipe's buffer (64 KB), now and then on a short one under load.
 set -u
 # Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
-[[ ${OSTYPE:-} != msys ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/windows" && pwd):$PATH"
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/windows" && pwd):$PATH"
 
 [ -f ".claude/.no-guard-irreversible" ] && exit 0
 

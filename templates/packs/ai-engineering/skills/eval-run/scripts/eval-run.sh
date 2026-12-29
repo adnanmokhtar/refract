@@ -3,7 +3,7 @@
 # Usage: eval-run.sh [root]    MAX=60 lines shown per group (0 = all) · RUN=<folder outside the repository> to share the inventory
 # Output: the inventory's summary, then "== <group>: <count>" and its hits. Exit: 0 every lane ran, 3 a lane printed NOT-RUN, 2 bad root.
 # Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
-[[ ${OSTYPE:-} != msys ]] || python3() {
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
   local p; p=$(type -P python3) || p=""
   case "$p" in "" | */WindowsApps/*) p=python ;; esac
   PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"

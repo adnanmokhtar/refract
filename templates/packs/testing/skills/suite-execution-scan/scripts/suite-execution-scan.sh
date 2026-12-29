@@ -4,7 +4,7 @@
 #        GATES_TSV=<file> picks where the gate table goes. CI_SETTINGS_DIR=<dir> gives 4d-graph a saved settings copy.
 # Last lines: the groups that ran and found nothing, then any NOT-RUN lane. NOT-RUN was not searched.
 # Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
-[[ ${OSTYPE:-} != msys ]] || python3() {
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
   local p; p=$(type -P python3) || p=""
   case "$p" in "" | */WindowsApps/*) p=python ;; esac
   PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"

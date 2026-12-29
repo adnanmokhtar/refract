@@ -33,7 +33,7 @@
 # Idempotent: re-locking unchanged content writes nothing. Exit: 0 ok · 1 refused / mismatch.
 set -uo pipefail
 # Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
-[[ ${OSTYPE:-} != msys ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/windows" && pwd):$PATH"
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/windows" && pwd):$PATH"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 command -v python3 >/dev/null 2>&1 || { echo "lock-acceptance: python3 is required" >&2; exit 1; }
 mode=lock; run=""; reason=""; editor=""

@@ -5,7 +5,7 @@
 # Env:   SCAN=<dir> full output, one file per group · CAP=<n> lines printed per group (40)
 # Exit:  0 ran · 1 a group could not run (named NOT-RUN) · 3 nothing ran
 # Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
-[[ ${OSTYPE:-} != msys ]] || python3() {
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
   local p; p=$(type -P python3) || p=""
   case "$p" in "" | */WindowsApps/*) p=python ;; esac
   PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"

@@ -60,7 +60,7 @@ REPO_ROOT="$(cd -P "$(dirname "$_ss")/.." && pwd)"; unset _ss _sd
 # can no longer leak into every other tool's global surface. Override for tests.
 SRC_COMMANDS="${CLAUDE_COMMANDS:-$REPO_ROOT/commands}"
 # Git Bash copies a file where a link is asked for, unless told to make a real one; Windows allows that in Developer Mode.
-if [[ ${OSTYPE:-} == msys ]]; then
+if [[ ${OSTYPE:-} =~ ^(msys|cygwin) ]]; then
   export MSYS=winsymlinks:nativestrict
   _try="$(mktemp -d)"
   ln -s "$REPO_ROOT/README.md" "$_try/link" 2>/dev/null || {
@@ -261,6 +261,17 @@ sync_claude() {
       fi
     done < <(find "$dst_dir" -mindepth 1 -maxdepth 1 -type l 2>/dev/null | sort)
   done
+
+  # Windows: a command's own `python3 …` line finds one that runs. Git Bash puts ~/bin first on its PATH.
+  local py="$HOME/bin/python3" real_py="$REPO_ROOT/templates/repo-baseline/.claude/scripts/windows/python3"
+  if [[ ${OSTYPE:-} =~ ^(msys|cygwin) ]]; then
+    if [ "$UNLINK" -eq 1 ]; then
+      ! grep -qsF "$real_py" "$py" || { rm "$py"; log "remove $py"; }
+    elif [ -e "$py" ]; then log "ok     $py"
+    elif [ "$APPLY" -eq 1 ]; then
+      mkdir -p "$HOME/bin"; printf '#!/usr/bin/env bash\nexec "%s" "$@"\n' "$real_py" > "$py"; log "write  $py"
+    else log "would  $py"; fi
+  fi
 }
 
 # ── Kimi Code ───────────────────────────────────────────────────────────────

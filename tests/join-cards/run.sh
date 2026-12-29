@@ -2,7 +2,7 @@
 # join-cards.py: two cards onto an integration branch, on a real repository with a bare origin and a stand-in `gh`.
 set -uo pipefail
 # Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
-[[ ${OSTYPE:-} != msys ]] || python3() {
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
   local p; p=$(type -P python3) || p=""
   case "$p" in "" | */WindowsApps/*) p=python ;; esac
   PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
@@ -17,7 +17,7 @@ want() { # want <rc> <name> <text the output holds> <command…>
   local rc=0 out; out="$(cd "$R" && "${@:4}" 2>&1)" || rc=$?
   if [[ $rc -eq $1 ]] && { [[ -z "$3" ]] || grep -qF -- "$3" <<<"$out"; }; then ok; else bad "$2: rc $rc — $out"; fi
 }
-case "${OSTYPE:-}" in msys) T="$(cygpath -m "$T")" ;; esac # a path Python opens too
+case "${OSTYPE:-}" in msys* | cygwin*) T="$(cygpath -m "$T")" ;; esac # a path Python opens too
 R="$T/repo"; W="$T/worktrees"; J="$W/two-into-staging"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_CONFIG_GLOBAL=/dev/null
 mkdir -p "$T/bin" "$R/.claude" "$R/src/migrations" "$R/ai/tasks"

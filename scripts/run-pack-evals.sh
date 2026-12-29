@@ -50,12 +50,8 @@
 #               3 stopped on a usage / rate limit (or the utilization ceiling).
 # Exit (--case): 0 every pack Δ > 0 · 1 a pack Δ <= 0, no Δ, or a case below threshold · 2 NOT-RUN / partial.
 set -uo pipefail
-# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
-[[ ${OSTYPE:-} != msys ]] || python3() {
-  local p; p=$(type -P python3) || p=""
-  case "$p" in "" | */WindowsApps/*) p=python ;; esac
-  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
-}
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 
 # Resolve the global-install symlink chain first (lint-setup-contracts.sh Rule 10).
 _ss="${BASH_SOURCE[0]}"

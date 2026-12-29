@@ -3,7 +3,7 @@
 # Usage: bash wiring-map.sh        run from the repository root; prints ROOTS=(…) for the six detector scripts
 # Env:   SCAN=<dir> scratch · DT=<path> dto-types.py.   Exit: 0 ran · 1 a search failed (named) · 3 nothing ran.  bash 3.2, ripgrep with PCRE2.
 # Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
-[[ ${OSTYPE:-} != msys ]] || python3() {
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
   local p; p=$(type -P python3) || p=""
   case "$p" in "" | */WindowsApps/*) p=python ;; esac
   PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"

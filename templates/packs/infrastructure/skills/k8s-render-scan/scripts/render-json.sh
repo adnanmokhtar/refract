@@ -3,7 +3,7 @@
 # Uses ruby, or python3 with PyYAML. Each object carries __src {env, origin, root, file, line}. A raw manifest and a chart
 # template keep their own file; for a Kustomize object the file is the rendered one, so find its source by kind and name.
 # Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
-[[ ${OSTYPE:-} != msys ]] || python3() {
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
   local p; p=$(type -P python3) || p=""
   case "$p" in "" | */WindowsApps/*) p=python ;; esac
   PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"

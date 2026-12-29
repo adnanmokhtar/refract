@@ -4,7 +4,7 @@
 # A tool or lane that did not run prints NOT-RUN, BLOCKED or N/A with the reason: that is never a clean result.
 # Writes nothing into the root; working files go to a new folder under $TMPDIR. bash 3.2 and later.
 # Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
-[[ ${OSTYPE:-} != msys ]] || python3() {
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
   local p; p=$(type -P python3) || p=""
   case "$p" in "" | */WindowsApps/*) p=python ;; esac
   PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
