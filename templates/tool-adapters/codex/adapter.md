@@ -2,6 +2,8 @@
 
 Docs read: 2026-12-28 · https://learn.chatgpt.com/docs/agent-configuration/agents-md · https://learn.chatgpt.com/docs/build-skills · https://learn.chatgpt.com/docs/agent-configuration/subagents · https://learn.chatgpt.com/docs/hooks
 
+Tried 2026-12-29 on CLI 0.180.0: `AGENTS.md`, the skills and the agent load, a guard stops a command and the model gets its reason.
+
 This page owns `AGENTS.md`. Write it in every project: most other tools read it.
 
 ## Target files

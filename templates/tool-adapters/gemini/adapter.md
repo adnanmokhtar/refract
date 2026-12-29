@@ -4,6 +4,8 @@
 
 Docs read: 2026-12-28 · https://github.com/google-gemini/gemini-cli (README) · https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/ + `core/subagents.md`, `cli/{skills,creating-skills,skills-best-practices,custom-commands,gemini-md,headless}.md`, `hooks/{index,reference}.md`, `reference/policy-engine.md` · https://antigravity.google/docs/cli/gcli-migration
 
+Tried 2026-12-29 on 0.74.1: `GEMINI.md`, `AGENTS.md`, the skills and the agent load, a guard stops a command and the model gets its reason.
+
 ## Target files
 
 | File | Who writes it |
@@ -84,7 +86,7 @@ In `.gemini/settings.json`, key `hooks`. What each must keep: [`_hooks.md`](../_
 - To block: `decision: "deny"` with `reason`, or exit 2 with the reason on stderr. There is no "ask".
 - To add text: `hookSpecificOutput.additionalContext` at `BeforeAgent`, `AfterTool`, `SessionStart`. Stdout: JSON only.
 - Time is in **milliseconds**.
-- A new or changed project hook is untrusted until the person accepts it: say so in the report.
+- Project hooks run only in a folder the person trusted; `--skip-trust` does not load them. In a trusted folder a new hook runs at once, with a warning: say both in the report.
 
 ```json
 { "hooks": { "BeforeTool": [ { "matcher": "replace|write_file", "sequential": true,

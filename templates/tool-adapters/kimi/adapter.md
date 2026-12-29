@@ -4,6 +4,8 @@
 
 Docs read: 2026-12-28 · https://www.kimi.com/code/docs/en/kimi-code-cli/customization/agents.html · https://raw.githubusercontent.com/MoonshotAI/kimi-code/main/docs/en/ + `customization/{agents,skills,hooks,plugins}.md`, `reference/{kimi-command,slash-commands,tools}.md`, `guides/migration.md`, `configuration/data-locations.md` · https://github.com/MoonshotAI/kimi-cli (README)
 
+Tried 2026-12-29 on 2.9.1: `AGENTS.md`, the skills and the agent load, a guard stops a command and the model gets its reason.
+
 A command becomes a skill: only a plugin can add a real slash command. No rules by path. It reads `AGENTS.md`.
 
 ## Target files

@@ -2,6 +2,8 @@
 
 Docs read: 2026-12-28 (cursor.com sends you here; the docs now say Grok Build) · https://docs.grok.com/build/agents-window/rules · https://docs.grok.com/build/agents-window/skills · https://docs.grok.com/build/agents-window/subagents · https://docs.grok.com/build/agents-window/hooks · https://docs.grok.com/build/agents-window/reference/third-party-hooks
 
+Not tried: it needs a login.
+
 It reads `AGENTS.md`, in sub-folders too.
 
 ## Target files
