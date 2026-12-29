@@ -95,6 +95,18 @@ run_no_jq() {
   gd on-feat "cd on-main && git push" 2 "a-relative-folder-is-read-from-the-session" "$w"
   gd on-feat "cd $w && git -C on-main push" 2 "C-is-read-from-the-cd-before-it"
   gd on-feat "cd $w/on-feat && git push && cd $w/on-main" 0 "a-cd-after-the-push-is-not-its-folder"
+  mkdir -p "$w/on-feat/apps/web" "$w/on-main/apps/web"
+  gd on-main "git switch -c feat/x && git push -u origin HEAD" 0 "a-branch-made-just-before-is-not-main"
+  gd on-main "git checkout -b feat/x && git commit -m 'fix(x): y' && git push -u origin HEAD" 0 "nor-one-made-before-a-commit"
+  gd on-main "git commit -m 'fix(x): y' && git push -u origin HEAD" 2 "a-commit-with-a-scope-hides-nothing"
+  gd on-main "cd $w/on-feat && (cd apps/web && pnpm test) && git push -u origin HEAD" 0 "a-subshell-gives-its-folder-back"
+  gd on-feat "cd $w/on-main && (cd $w/on-feat && pnpm test) && git push" 2 "back-in-the-folder-on-main"
+  gd on-feat "(cd $w/on-main && git push origin HEAD)" 2 "a-push-inside-a-subshell-is-judged-there"
+  gd on-main "cd $w/on-feat && cd apps/web && git push -u origin HEAD" 0 "each-cd-is-followed-from-the-one-before"
+  # shellcheck disable=SC2016  # the literal text is the case
+  gd on-main 'cd "$WT" && (cd apps/web && pnpm test) && git push -u origin HEAD' 0 "an-unread-folder-stays-unread"
+  gd on-main "git push && cd $w/on-feat && git push" 2 "each-push-is-judged-by-itself"
+  gd on-main "git push -u origin HEAD 2>&1 | tail -3" 2 "output-thrown-to-a-pipe-hides-nothing"
   gd on-main "git push --tags" 0 "tags-alone-push-no-branch"
   gd on-main "git push --tags origin HEAD" 2 "tags-with-HEAD-push-the-branch"
   gd on-main "git -C $w/on-feat push -u origin feat/a && rm -f ./body.md" 0 "a-later-command-s-f-is-not-the-push-s"
@@ -2775,7 +2787,7 @@ SLOW
   cg_ok "$rc/$(grep -q 'the gate itself broke' "$W/err" && echo named)" "2/named" "a-gate-that-breaks-refuses-the-pr"
   # Its program gone: a PR is refused with the reason, and a command that only holds the letters goes through.
   mkdir -p "$W/gone/hooks"; cp "$HOOKS/card-record-gate.sh" "$W/gone/hooks/"
-  for one in '2|gh pr create --fill' '0|echo print the new list'; do
+  for one in '2|gh pr create --fill' '2|GH=/bin/gh; $GH pr create' '0|echo print the new list'; do
     rc=0; ( cd "$C/bare" && printf '{"tool_name":"Bash","tool_input":{"command":"%s"}}' "${one#*|}" | bash "$W/gone/hooks/card-record-gate.sh" >/dev/null 2>"$W/err" ) || rc=$?
     cg_ok "$rc" "${one%%|*}" "a-gate-whose-program-is-gone-${one#*|}"
   done

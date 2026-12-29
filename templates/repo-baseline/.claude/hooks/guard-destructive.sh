@@ -32,29 +32,8 @@ block() {
   exit 2
 }
 
-# The folder a push runs in: the session's, then the last `cd` before the push, then its own `git -C`. A folder that
-# cannot be read here (a variable, one the command makes) is not guessed: `known` is 0.
 W="(\"[^\"]*\"|'[^']*'|[^[:space:];&|]+)"
-[ -d "$at" ] || at=.
-known=1
-go_to() {
-  local d
-  d=$(printf '%s' "$1" | tr -d "\"'")
-  # shellcheck disable=SC2016,SC2088  # the literal text of the command is what is compared
-  case "$d" in
-    '') return ;;
-    '~' | '~/'*) d="$HOME${d#\~}" ;;
-    '$HOME' | '$HOME/'*) d="$HOME${d#\$HOME}" ;;
-    '${HOME}'*) d="$HOME${d#??HOME?}" ;;
-  esac
-  case "$d" in /* | [A-Za-z]:*) ;; *) d="$at/$d" ;; esac
-  if [ -d "$d" ]; then at=$d; else at=.; known=0; fi
-}
-case "$cmd" in *push*)
-before=$(printf '%s' "$cmd" | tr '\n' ';' | sed -nE 's/(.*git[^;&|]*[[:space:]]push)([^[:alnum:]_-].*)?$/\1/p')
-go_to "$(printf '%s' "$before" | grep -oE "(^|[;&|(])[[:space:]]*cd[[:space:]]+$W" | tail -n1 | sed -E 's/^.*cd[[:space:]]+//')"
-go_to "$(printf '%s' "${before##*[;&|]}" | grep -oE "[[:space:]]-C[[:space:]]+$W" | tail -n1 | sed -E 's/^.*-C[[:space:]]+//')" ;;
-esac
+as_typed=$cmd
 # `git -C <dir> push` and `git -c k=v push` are `git push`: drop what stands between git and its verb.
 cmd=$(printf '%s' "$cmd" | sed -E "s/(^|[^[:alnum:]_.\/-])git(([[:space:]]+(-C|-c|--git-dir|--work-tree|--namespace)([[:space:]]+|=)$W)|([[:space:]]+(--no-pager|-P|--paginate|-p|--literal-pathspecs|--no-optional-locks)))+[[:space:]]+/\1git /g")
 
@@ -76,23 +55,66 @@ if has '(^|[;&|()]+[[:space:]]*)git[[:space:]]+push'; then
      || has "git[[:space:]]+push[^;&|]*:(refs/heads/)?($BR_REGEX)[\"']?(\$|[[:space:];&|])"; then
     block "push to a protected branch ($PROTECTED_BRANCHES) — use a feature branch + PR"
   fi
-  # `git push` with no branch, or of HEAD, while checked out on a protected branch. `--tags` alone pushes no branch.
-  if has 'git[[:space:]]+push[[:space:]]*($|[;&|])' \
-     || { [ "$known" = 1 ] && {
-       has "git[[:space:]]+push[^;&|]*[[:space:]](HEAD|@)(\$|[[:space:];&|])" \
-       || { has "git[[:space:]]+push([[:space:]]+-[^[:space:];&|]+)*([[:space:]]+[^-[:space:];&|]+)?[[:space:]]*(\$|[;&|]|[0-9]?>)" \
-            && ! has 'git[[:space:]]+push[^;&|]*[[:space:]]--tags'; }; }; }; then
-    CURRENT=$(git -C "$at" branch --show-current 2>/dev/null || true)
-    if [ -n "$CURRENT" ] && printf '%s' ",$PROTECTED_BRANCHES," | grep -q ",$CURRENT,"; then
-      block "you are on protected branch '$CURRENT' — switch to a feature branch"
-    fi
-  fi
   # Force push — but ALLOW --force-with-lease (the safe form).
   if has 'git[[:space:]]+push([[:space:]]+[^[:space:];&|]+)*[[:space:]]+(-[a-zA-Z]*f[a-zA-Z]*|--force)([[:space:]=]|$)' \
      && ! has '\-\-force-with-lease'; then
     block "force push — use --force-with-lease if you must overwrite remote"
   fi
 fi
+
+# ── `git push` with no branch, or of HEAD, from a protected branch ───────
+# The command is walked one part at a time, following each `cd`, so that a push is judged by the folder it runs in. A
+# `( … )` gives its folder back. After a folder that cannot be read here (a variable), or a `git switch`, the branch is
+# not known: only a bare `git push` is then refused, by the session's own branch.
+go_to() {
+  local d
+  d=$(printf '%s' "$1" | grep -oE "^[[:space:]]*$W" | sed -E 's/^[[:space:]]+//; s/\)+$//' | tr -d "\"'")
+  # shellcheck disable=SC2016,SC2088  # the literal text of the command is what is compared
+  case "$d" in
+    '') return ;;
+    '~' | '~/'*) d="$HOME${d#\~}" ;;
+    '$HOME' | '$HOME/'*) d="$HOME${d#\$HOME}" ;;
+    '${HOME}'*) d="$HOME${d#??HOME?}" ;;
+  esac
+  case "$d" in /* | [A-Za-z]:*) ;; *) d="$at/$d" ;; esac
+  if [ "$known" = 1 ] && [ -d "$d" ]; then at=$d; else at=$session; known=0; fi
+}
+case "$as_typed" in *git*push*)
+  [ -d "$at" ] || at=.
+  session=$at known=1 outer=''
+  while IFS= read -r part; do
+    part=${part#"${part%%[![:space:]]*}"}
+    part=${part%"${part##*[![:space:]]}"}
+    case "$part" in '('*) outer="$known$at" part=${part#"${part%%[!([:space:]]*}"} ;; esac
+    part_is() { printf '%s' "$part" | grep -E "^([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*$1" >/dev/null; }
+    if part_is 'cd[[:space:]]'; then
+      go_to "${part#*cd}"
+    elif part_is "git([[:space:]]+(-[cC][[:space:]]+$W|-[^[:space:]]+))*[[:space:]]+(switch|checkout)([[:space:]]|\$)"; then
+      known=0
+    elif part_is "git([[:space:]]+(-[cC][[:space:]]+$W|-[^[:space:]]+))*[[:space:]]+push([[:space:])]|\$)"; then
+      from=$at sure=$known
+      in_dir=$(printf '%s' "${part%%push*}" | grep -oE "[[:space:]]-C[[:space:]]+$W" | tail -n1)
+      [ -z "$in_dir" ] || go_to "${in_dir#*-C}"
+      what=$(printf '%s' "${part#*push}" | sed -E 's/[0-9]*>.*$//; s/\)+[[:space:]]*$//')
+      names=$(printf '%s' "$what" | tr ' \t' '\n\n' | grep -vE '^(-.*)?$')
+      judged=$known
+      case "$what" in *[![:space:]]*) ;; *) judged=1 ;; esac
+      case " $what " in *' --dry-run '*) judged=0 ;; *' --tags '*) [ "$(printf '%s\n' "$names" | grep -c .)" -gt 1 ] || judged=0 ;; esac
+      case "$(printf '%s\n' "$names" | tail -n +2)" in '' | HEAD | @) ;; *) judged=0 ;; esac
+      if [ "$judged" = 1 ]; then
+        CURRENT=$(git -C "$at" branch --show-current 2>/dev/null || true)
+        if [ -n "$CURRENT" ] && printf '%s' ",$PROTECTED_BRANCHES," | grep -q ",$CURRENT,"; then
+          block "you are on protected branch '$CURRENT' — switch to a feature branch"
+        fi
+      fi
+      at=$from known=$sure
+    fi
+    case "$part" in *')') [ -z "$outer" ] || { known=${outer%"${outer#?}"} at=${outer#?} outer=''; } ;; esac
+  done <<PARTS
+$(printf '%s\n' "$as_typed" | tr ';&|' '\n\n\n')
+PARTS
+  ;;
+esac
 
 # ── Destructive filesystem operations ───────────────────────────────────
 # Normalise quotes so "$HOME/x", '/', etc. are all inspected.

@@ -114,7 +114,7 @@ case "$flat" in
 esac
 # With the gate gone: is this command, or this call, opening a pull request? Only that is refused then.
 opens_pr() {
-  printf '%s' "$flat" | grep -E 'gh[^;&|]*[^[:alpha:]]pr([^[:alpha:]]|t)[^;&|]*(create|new)|create_pull_request|/pulls|createPullRequest' >/dev/null
+  printf '%s' "$flat" | grep -iE 'gh[^;&|]*[^[:alpha:]]pr([^[:alpha:]]|t)[^;&|]*(create|new)|create_pull_request|/pulls|createPullRequest' >/dev/null
 }
 # On Windows Python reads files in the machine's own encoding unless told, and `python3` may be the shop's
 # stub, which runs nothing: the real one is `python`.
