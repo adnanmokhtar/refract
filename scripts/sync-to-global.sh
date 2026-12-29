@@ -59,6 +59,16 @@ REPO_ROOT="$(cd -P "$(dirname "$_ss")/.." && pwd)"; unset _ss _sd
 # deterministic contract: a stray `ln -s` of a pack command into ~/.claude/commands
 # can no longer leak into every other tool's global surface. Override for tests.
 SRC_COMMANDS="${CLAUDE_COMMANDS:-$REPO_ROOT/commands}"
+# Git Bash copies a file where a link is asked for, unless told to make a real one; Windows allows that in Developer Mode.
+if [[ ${OSTYPE:-} == msys ]]; then
+  export MSYS=winsymlinks:nativestrict
+  _try="$(mktemp -d)"
+  ln -s "$REPO_ROOT/README.md" "$_try/link" 2>/dev/null || {
+    echo "This Windows does not allow links yet: Settings > System > For developers > Developer Mode on, then run this again." >&2
+    exit 1
+  }
+  rm "$_try/link"; rmdir "$_try"; unset _try
+fi
 APPLY=0
 FORCE=0
 UNLINK=0

@@ -72,12 +72,8 @@
 # Opt out per project: create .claude/.no-test-lane
 
 set -uo pipefail
-# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
-[[ ${OSTYPE:-} != msys ]] || python3() {
-  local p; p=$(type -P python3) || p=""
-  case "$p" in "" | */WindowsApps/*) p=python ;; esac
-  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
-}
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ${OSTYPE:-} != msys ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/windows" && pwd):$PATH"
 
 LANE_DIR="${CLAUDE_TEST_LANE_DIR:-/tmp/claude-$(id -u)/test-lane}"
 SLOTS="${CLAUDE_TEST_LANE_SLOTS:-1}"
@@ -321,7 +317,7 @@ record_run() {  # <cmd> <exit code> <output file or ""> <tree fingerprint>
   local top
   top=$(git rev-parse --show-toplevel 2>/dev/null) || return 0
   command -v python3 >/dev/null 2>&1 || { echo "test-lane: python3 missing — run not recorded in .claude/evidence/test-runs.jsonl" >&2; return 0; }
-  REC_TOP="$top" REC_CMD="$1" REC_RC="$2" REC_OUT="$3" REC_TREE="$4" REC_MODE="${REC_MODE:-run}" python3 - <<'PY' 2>/dev/null || true
+  MSYS2_ENV_CONV_EXCL=REC_CMD REC_TOP="$top" REC_CMD="$1" REC_RC="$2" REC_OUT="$3" REC_TREE="$4" REC_MODE="${REC_MODE:-run}" python3 - <<'PY' 2>/dev/null || true
 import datetime, hashlib, json, os, subprocess
 top = os.environ["REC_TOP"]; d = os.path.join(top, ".claude", "evidence"); os.makedirs(d, exist_ok=True)
 gi = os.path.join(d, ".gitignore")

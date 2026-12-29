@@ -32,12 +32,8 @@
 #
 # Idempotent: re-locking unchanged content writes nothing. Exit: 0 ok · 1 refused / mismatch.
 set -uo pipefail
-# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
-[[ ${OSTYPE:-} != msys ]] || python3() {
-  local p; p=$(type -P python3) || p=""
-  case "$p" in "" | */WindowsApps/*) p=python ;; esac
-  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
-}
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ${OSTYPE:-} != msys ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/windows" && pwd):$PATH"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 command -v python3 >/dev/null 2>&1 || { echo "lock-acceptance: python3 is required" >&2; exit 1; }
 mode=lock; run=""; reason=""; editor=""

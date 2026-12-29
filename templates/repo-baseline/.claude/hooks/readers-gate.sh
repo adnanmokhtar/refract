@@ -8,12 +8,8 @@
 # Blocks once a session for the same readers, then lets go: a person's "not now" is an answer.
 # Opt out per project: create .claude/.no-readers-gate
 set -u
-# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
-[[ ${OSTYPE:-} != msys ]] || python3() {
-  local p; p=$(type -P python3) || p=""
-  case "$p" in "" | */WindowsApps/*) p=python ;; esac
-  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
-}
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ${OSTYPE:-} != msys ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/windows" && pwd):$PATH"
 
 [ -f ".claude/.no-readers-gate" ] && exit 0
 [ -f ".claude/scripts/card-file.py" ] || exit 0

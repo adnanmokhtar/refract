@@ -12,12 +12,8 @@
 # session-start.sh prints the newest handoff back when the session resumes with source "compact".
 # Engine: .claude/scripts/run-handoff.py. No python3 → prints nothing, exits 0.
 # Opt out per project: .claude/.no-precompact-handoff
-# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
-[[ ${OSTYPE:-} != msys ]] || python3() {
-  local p; p=$(type -P python3) || p=""
-  case "$p" in "" | */WindowsApps/*) p=python ;; esac
-  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
-}
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ${OSTYPE:-} != msys ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/windows" && pwd):$PATH"
 [ -f ".claude/.no-precompact-handoff" ] && exit 0
 payload=$(cat 2>/dev/null || true)
 if command -v python3 >/dev/null 2>&1 && [ -f .claude/scripts/run-handoff.py ]; then

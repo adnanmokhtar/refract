@@ -3,12 +3,8 @@
 # Surfaces: session digest (compact bootstrap), branch state, learning queue, drift findings, pending decisions.
 
 set -uo pipefail
-# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
-[[ ${OSTYPE:-} != msys ]] || python3() {
-  local p; p=$(type -P python3) || p=""
-  case "$p" in "" | */WindowsApps/*) p=python ;; esac
-  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
-}
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ${OSTYPE:-} != msys ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/windows" && pwd):$PATH"
 
 # The SessionStart input carries `source` (startup | resume | clear | compact). Read it only when
 # stdin is not a terminal, so a manual run (or a closed / empty stdin) still works.
