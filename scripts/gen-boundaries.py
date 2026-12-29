@@ -52,7 +52,7 @@ AGENTS = agent_files()
 
 
 def pack_of(p):
-    parts = p.split("/")
+    parts = p.replace(os.sep, "/").split("/")
     return parts[2] if parts[1] == "packs" else "repo-baseline"
 
 

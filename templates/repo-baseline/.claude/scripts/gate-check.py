@@ -118,9 +118,8 @@ def run(cmd, cwd, timeout=None, env=None, stdin=None):
     # Never inherit stdin: under a Stop hook it carries Claude Code's payload, not input for a test runner.
     feed = {"input": stdin} if stdin is not None else {"stdin": subprocess.DEVNULL}
     try:
-        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, errors="replace", timeout=timeout,
-                           env=dict(os.environ, **(env or {})), shell=isinstance(cmd, str),
-                           executable="/bin/bash" if isinstance(cmd, str) else None, **feed)
+        r = subprocess.run([BASH, "-c", cmd] if isinstance(cmd, str) else cmd, cwd=cwd, capture_output=True, text=True,
+                           errors="replace", timeout=timeout, env=dict(os.environ, **(env or {})), **feed)
     except (OSError, subprocess.TimeoutExpired) as e:
         return None, "", str(e)
     return r.returncode, r.stdout or "", r.stderr or ""

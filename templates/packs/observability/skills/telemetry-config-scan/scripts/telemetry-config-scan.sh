@@ -3,6 +3,12 @@
 # Usage: bash telemetry-config-scan.sh [root]; default root "."
 # Prints hits under one heading per class, then the classes with no hit. A hit is a candidate, not a finding.
 # CAP=<n> lines printed per heading (default 40). Exit: 0 ran, 1 a search failed (named), 3 nothing ran.
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${1:-.}" 2>/dev/null || { echo "NOT-RUN: no such root: $1"; exit 3; }
 command -v rg >/dev/null 2>&1 || { echo 'NOT-RUN: ripgrep (rg) is absent. Nothing was searched; search by hand.'; exit 3; }

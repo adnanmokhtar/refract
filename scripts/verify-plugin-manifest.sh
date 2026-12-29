@@ -25,6 +25,12 @@
 # Usage: verify-plugin-manifest.sh [--repo-root=<dir>] [--quiet]
 # Exit:  0 every derivable claim matches disk / 1 one does not / 2 usage error
 set -uo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 export LC_ALL=C
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING

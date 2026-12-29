@@ -33,6 +33,12 @@
 #          2 usage error
 
 set -uo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 export LC_ALL=C
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING
@@ -60,7 +66,7 @@ LEVELS_FILE="$REPO_ROOT/templates/governance/visibility-levels.json"
 [ -f "$LEVELS_FILE" ] || { echo "ERR: levels registry missing: $LEVELS_FILE" >&2; exit 1; }
 
 TARGET="$TARGET" SMALL="$SMALL" APPLY="$APPLY" QUIET="$QUIET" GLOBALS_DIR="$GLOBALS_DIR" LEVELS_FILE="$LEVELS_FILE" \
-python3 <<'PY'
+python3 - <<'PY'
 import os, re, sys, glob, json, time, shutil, tempfile, fnmatch
 
 T, APPLY, QUIET = os.environ["TARGET"], os.environ["APPLY"] == "1", os.environ["QUIET"] == "1"

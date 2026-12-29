@@ -34,6 +34,12 @@
 # Opt out per project: create .claude/.no-blast-radius   Tune: BR_MIN=<n> in the environment.
 
 set -uo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 
 [ -f ".claude/.no-blast-radius" ] && exit 0
 command -v jq >/dev/null 2>&1 || exit 0

@@ -2,6 +2,12 @@
 # diff-edges.sh: import edges a branch added from its changed files (architectural-diagnosis on a diff).
 # Usage: diff-edges.sh [base-ref]     Run from the repository root, after architectural-diagnosis.sh. Works in its own scratch worktree.
 set -eu
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 SELF="$(cd "$(dirname "$0")" && pwd)"; HEAD_DIR="${TMPDIR:-/tmp}/arch-diag"
 BASE=$(git merge-base "${1:-origin/main}" HEAD)
 [ -f "$HEAD_DIR/_dep-graph.json" ] || { echo "run architectural-diagnosis.sh here first" >&2; exit 2; }

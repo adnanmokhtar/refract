@@ -73,6 +73,12 @@
 # No pipefail: `printf … | grep -q` ends the writer early on a match, and with pipefail that match reads as a
 # miss — always on a text over the pipe's buffer (64 KB), now and then on a short one under load.
 set -u
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 
 [ -f ".claude/.no-verify-gate" ] && exit 0
 payload=""; [ -t 0 ] || payload=$(cat)

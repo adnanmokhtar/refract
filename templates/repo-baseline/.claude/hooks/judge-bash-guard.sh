@@ -18,6 +18,12 @@
 # Exit 2 = deny (stderr says why). Opt out per project: .claude/.no-judge-guard
 # Engine: .claude/scripts/judge-guard.py — when it cannot run, a judge's call is refused (fail closed).
 set -uo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 [ -f ".claude/.no-judge-guard" ] && exit 0
 payload=$(cat)
 case "$payload" in

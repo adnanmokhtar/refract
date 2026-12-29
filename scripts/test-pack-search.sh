@@ -15,6 +15,12 @@
 # Usage: scripts/test-pack-search.sh [--repo-root=<dir>]
 
 set -o pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 export LC_ALL=C
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -34,6 +40,7 @@ info() { printf '\033[36m• %s\033[0m\n' "$*"; }
 SEARCH="python3 $ROOT/scripts/pack-search.py --repo-root=$ROOT"
 GEN="python3 $ROOT/scripts/gen-pack-catalog.py --repo-root=$ROOT"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/pack-search-test.XXXXXX")"
+[[ ${OSTYPE:-} != msys ]] || WORK="$(cygpath -m "$WORK")"  # the Python below reads it from inside its own text
 trap 'rm -rf "$WORK"' EXIT
 
 echo "================================================================"

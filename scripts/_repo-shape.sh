@@ -29,6 +29,12 @@
 # exist is never returned, because that is the failure this file was written to end.
 
 # --- is this a workspace/monorepo root? ------------------------------------------------------
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 is_monorepo() {
   local t="${1:-.}"
   [ -f "$t/pnpm-workspace.yaml" ] && return 0

@@ -2,6 +2,12 @@
 # align-scan-context.sh: what an align audit needs before it reads a site: the oracle map and its tiers, the inventory, the detectors present, history.
 # Usage: align-scan-context.sh [root]     Env: PACKS=<installed skills folder, or a pack checkout> RUN= BASE=<ref> BASE_DIR=<copy of the base tree>
 # Exit: 0 ran, 2 bad root. Bash 3.2. Read-only on the repo; writes only under $RUN.
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 HERE="$(cd "$(dirname "$0")" && pwd)"
 RUN="${RUN:-$(mktemp -d "${TMPDIR:-/tmp}/align.XXXXXX")}"; mkdir -p "$RUN"; RUN="$(cd "$RUN" && pwd)"; echo "RUN=$RUN"
 cd "${1:-.}" || exit 2; export GIT_OPTIONAL_LOCKS=0 DO_NOT_TRACK=1 CI=true

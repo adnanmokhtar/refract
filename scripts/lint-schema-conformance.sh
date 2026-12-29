@@ -27,6 +27,12 @@
 # Exit:    1 on any violation; 0 otherwise.
 
 set -uo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 export LC_ALL=C
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING
@@ -43,7 +49,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-REPO_ROOT="$REPO_ROOT" QUIET="$QUIET" python3 <<'PY'
+REPO_ROOT="$REPO_ROOT" QUIET="$QUIET" python3 - <<'PY'
 import os, re, sys, json, glob
 
 ROOT  = os.environ["REPO_ROOT"]
@@ -179,7 +185,7 @@ def g(*pats):
     for p in pats:
         for f in sorted(glob.glob(os.path.join(ROOT, p), recursive=True)):
             rel = os.path.relpath(f, ROOT).replace(os.sep, "/")
-            if rel.split(os.sep)[0] == "tests" or f in seen: continue
+            if rel.split("/")[0] == "tests" or f in seen: continue
             seen.append(f)
     return seen
 

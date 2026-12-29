@@ -51,6 +51,7 @@ the same file. Standard library only.
 import json
 import os
 import re
+import subprocess
 import sys
 
 QUESTION = re.compile(r"^\s{0,3}#{2,6}\s+(?:\*\*)?(Q\d+)(?:\*\*)?\s*[·:.—-]\s*(.*)$")
@@ -260,6 +261,16 @@ def sending(paths):
     return 2 if wrong else 0
 
 
+def native(path):
+    """A path as this system's Python reads it: on Windows, Git Bash writes C:/work as /c/work."""
+    if os.name != "nt" or not path.startswith("/"):
+        return path
+    try:
+        return subprocess.run(["cygpath", "-m", path], capture_output=True, text=True).stdout.strip() or path
+    except OSError:
+        return path
+
+
 def hook():
     """PreToolUse: the files a call hands to the person, or posts on a card."""
     try:
@@ -272,7 +283,7 @@ def hook():
     if command is not None:
         posts = re.search(r"/actions/comments|/comments\b|gh\s+(?:issue|pr)\s+comment", command)
         files = re.findall(r"(?:@|--body-file[= ]|-F )[\"']?([^\s\"']+\.(?:md|txt|html?))", command) if posts else []
-    return sending([os.path.join(cwd, os.path.expanduser(f)) for f in files if isinstance(f, str) and f])
+    return sending([os.path.join(native(cwd), native(os.path.expanduser(f))) for f in files if isinstance(f, str) and f])
 
 
 def main(argv):

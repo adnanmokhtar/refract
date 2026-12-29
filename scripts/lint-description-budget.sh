@@ -55,6 +55,12 @@
 # Exit:    1 if any scope is over budget; 0 otherwise. 2 on usage error.
 
 set -uo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 export LC_ALL=C
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING
@@ -100,7 +106,7 @@ THR_FILE="$REPO_ROOT/templates/governance/thresholds.json"
 
 REPO_ROOT="$REPO_ROOT" SELF_ROOT="$SELF_ROOT" QUIET="$QUIET" PRINT="$PRINT" TARGET="$TARGET" GLOBALS_DIR="$GLOBALS_DIR" \
 INSTALL_FILE="$INSTALL_FILE" LEVELS_FILE="$LEVELS_FILE" THR_FILE="$THR_FILE" \
-G="$DESC_BUDGET_GLOBAL" P="$DESC_BUDGET_PACK" S="$DESC_BUDGET_SINGLE" python3 <<'PY'
+G="$DESC_BUDGET_GLOBAL" P="$DESC_BUDGET_PACK" S="$DESC_BUDGET_SINGLE" python3 - <<'PY'
 import fnmatch, os, re, sys, glob, json, collections, filecmp
 
 ROOT   = os.environ["REPO_ROOT"]
@@ -160,7 +166,7 @@ def files(*pats):
     seen = []
     for p in pats:
         for f in sorted(glob.glob(os.path.join(ROOT, p), recursive=True)):
-            if os.path.relpath(f, ROOT).replace(os.sep, "/").split(os.sep)[0] == "tests": continue
+            if os.path.relpath(f, ROOT).replace(os.sep, "/").split("/")[0] == "tests": continue
             if f not in seen: seen.append(f)
     return seen
 
@@ -350,7 +356,7 @@ if gtot > G:
 per = collections.Counter()
 for f in files("templates/packs/*/commands/*.md", "templates/packs/*/agents/*.md",
                "templates/packs/*/skills/*/SKILL.md"):
-    per[os.path.relpath(f, ROOT).replace(os.sep, "/").split(os.sep)[2]] += len(description(f))
+    per[os.path.relpath(f, ROOT).replace(os.sep, "/").split("/")[2]] += len(description(f))
 for pack, n in per.most_common():
     if n > P:
         fail("pack `%s` spends %d chars of description, over the %d per-pack budget" % (pack, n, P))

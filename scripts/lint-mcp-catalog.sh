@@ -30,6 +30,12 @@
 # Exit:    1 on any violation; 0 otherwise.
 
 set -uo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 export LC_ALL=C
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING
@@ -50,7 +56,7 @@ done
 CATALOG="$REPO_ROOT/scripts/detect-mcp.sh"
 [ -f "$CATALOG" ] || { [ "$QUIET" = 1 ] || echo "no detect-mcp.sh under $REPO_ROOT — nothing to check"; exit 0; }
 
-OFFLINE="$OFFLINE" QUIET="$QUIET" CATALOG="$CATALOG" python3 <<'PY'
+OFFLINE="$OFFLINE" QUIET="$QUIET" CATALOG="$CATALOG" python3 - <<'PY'
 import os, re, sys, json, urllib.request, urllib.error
 
 OFFLINE = os.environ["OFFLINE"] == "1"

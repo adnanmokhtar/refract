@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # join-cards.py: two cards onto an integration branch, on a real repository with a bare origin and a stand-in `gh`.
 set -uo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 S="$ROOT/scripts/join-cards.py"
 T="$(cd "$(mktemp -d)" && pwd -P)" # a few small files, left to the system's own cleaning

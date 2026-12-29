@@ -37,6 +37,12 @@
 # landed, and $ADAPTER_EMIT_ROOT/scripts/merge-decide.py pointed at a link that was never created — so
 # 238 MERGE rows across two live repos degraded to "listed, not decided" and the run still
 # exited 0. See CONTRIBUTING § "Scripts run from two places". Gate: lint-setup-contracts.sh Rule 10.
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 _ss="${BASH_SOURCE[0]}"
 while [ -L "$_ss" ]; do _sd="$(cd -P "$(dirname "$_ss")" && pwd)"; _ss="$(readlink "$_ss")"; case "$_ss" in /*) ;; *) _ss="$_sd/$_ss" ;; esac; done
 ADAPTER_EMIT_ROOT="$(cd -P "$(dirname "$_ss")/.." && pwd)"; unset _ss _sd

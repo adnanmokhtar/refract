@@ -179,7 +179,7 @@ check() { if [ "$2" -eq 0 ]; then pass "$1"; else fail "$1"; shift 2; [ $# -eq 0
 # Every case ends here: the sandbox must still be a sandbox, and this repo untouched.
 assert_isolated() {
   local repo="$1" top
-  top="$("$REAL_GIT" -C "$repo" rev-parse --show-toplevel)"
+  top="$(cd "$("$REAL_GIT" -C "$repo" rev-parse --show-toplevel)" && pwd -P)"
   case "$top/" in
     "$TMPROOT"/*) pass "isolation: work stayed in $top" ;;
     *) fail "isolation: sandbox resolved outside the temp root ($top)" ;;

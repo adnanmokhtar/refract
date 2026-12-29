@@ -1,6 +1,12 @@
 # data-lib.sh: sourced by the script of each data-engineering skill, never run alone.
 # It gives: the root check, $OUT (outside the repository), the group header h, the search check ck, and graph (the dbt reader).
 # Set RUN to a folder outside the repository to keep the tables; set DIRS="analytics dags" to search only those folders of the root.
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 NAME="$1"; cd "${2:-.}" 2>/dev/null || { echo "NOT-RUN: no such folder: ${2:-.}"; exit 2; }
 command -v rg >/dev/null 2>&1 || { echo 'NOT-RUN (rg not installed): search by hand with the words on the page'; exit 3; }
 rg --pcre2-version >/dev/null 2>&1 || { echo 'NOT-RUN (this rg has no PCRE2): search by hand with the words on the page'; exit 3; }

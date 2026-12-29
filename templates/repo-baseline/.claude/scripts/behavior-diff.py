@@ -56,6 +56,8 @@ import subprocess
 import sys
 import tempfile
 
+BASH = shutil.which("bash") or "bash"  # by PATH: Windows on its own takes its Linux one, which sees no project tool
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True                    # no __pycache__ in .claude/scripts (gate-check.py § WHY)
 sys.path.insert(0, HERE)
@@ -332,8 +334,8 @@ def run_cmd(cmd, cwd, out_dir=None, timeout=TIMEOUT):
     if out_dir:
         env["REFRACT_BASELINE_OUT"] = out_dir
     try:
-        r = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True, errors="replace", env=env,
-                           executable="/bin/bash", timeout=timeout, stdin=subprocess.DEVNULL)
+        r = subprocess.run([BASH, "-c", cmd], cwd=cwd, capture_output=True, text=True, errors="replace", env=env,
+                           timeout=timeout, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired) as e:
         return None, str(e)
     return r.returncode, (r.stdout or "") + (r.stderr or "")

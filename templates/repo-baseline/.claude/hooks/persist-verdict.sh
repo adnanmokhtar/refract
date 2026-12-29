@@ -16,6 +16,12 @@
 #           and the parent sees that — never a loop that sends the verifier back forever
 # Engine: .claude/scripts/refract_records.py persist-verdict. Contract: templates/snippets/delegation-brief.md.
 set -uo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 if ! python3 -c "" >/dev/null 2>&1; then
   echo "persist-verdict: python3 does not run here — the verdict was NOT persisted, so the run cannot close COMPLETE." >&2
   exit 1

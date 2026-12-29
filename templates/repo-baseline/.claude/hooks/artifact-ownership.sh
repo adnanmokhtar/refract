@@ -17,6 +17,12 @@
 # No working python3 → allowed with a one-line error the person sees (fail open: gate-check.py and CI are the backstop).
 # Exit 2 = deny (stderr names the rule and the owner). Opt out per project: .claude/.no-artifact-ownership
 set -uo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 [ -f ".claude/.no-artifact-ownership" ] && exit 0
 payload=$(cat)
 case "$payload" in

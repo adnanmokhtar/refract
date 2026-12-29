@@ -28,6 +28,12 @@
 # verdict is stamped with, so a judge can never sign its own change.
 # Exit 2 = deny (stderr says why and what to do instead). Opt out per project: .claude/.no-test-lock
 set -uo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 [ -f ".claude/.no-test-lock" ] && exit 0
 payload=$(cat)
 case "$payload" in

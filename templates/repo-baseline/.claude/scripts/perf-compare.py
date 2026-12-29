@@ -60,11 +60,14 @@ import math
 import os
 import random
 import re
+import shutil
 import statistics
 import subprocess
 import sys
 import tempfile
 import time
+
+BASH = shutil.which("bash") or "bash"  # by PATH: Windows on its own takes its Linux one, which sees no project tool
 
 HARD_FLOOR = 5
 DEFAULTS = {"max_regression_pct": 10.0, "min_runs_per_side": 10}
@@ -281,8 +284,8 @@ def compare(base, head, threshold=10.0, min_runs=10, lower_is_better=True, inter
 # ── running ───────────────────────────────────────────────────────────────────────────────────
 def run_once(cmd, cwd, wall, bench, timeout):
     t0 = time.perf_counter()
-    r = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True, errors="replace",
-                       executable="/bin/bash", timeout=timeout, stdin=subprocess.DEVNULL)
+    r = subprocess.run([BASH, "-c", cmd], cwd=cwd, capture_output=True, text=True, errors="replace",
+                       timeout=timeout, stdin=subprocess.DEVNULL)
     dt = time.perf_counter() - t0
     if r.returncode != 0:
         raise RuntimeError("`%s` exited %d in %s: %s" % (cmd, r.returncode, cwd, (r.stderr or r.stdout).strip()[-300:]))

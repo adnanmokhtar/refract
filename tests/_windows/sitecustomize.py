@@ -30,3 +30,7 @@ if os.name == "nt":
         _start(self, args, *rest, **kw)
 
     subprocess.Popen.__init__ = _through_bash
+
+    # A checker asks for its tool before it starts it: the stand-in is found too.
+    _which = shutil.which
+    shutil.which = lambda name, *rest, **kw: _which(name, *rest, **kw) or _script(name, None)

@@ -56,6 +56,12 @@
 #   2 — usage error or refusal (overlapping or empty scopes, dirty tree, missing ledger)
 
 set -euo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ${OSTYPE:-} != msys ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo, so an unresolved
 # BASH_SOURCE puts this dir at ~/.claude/scripts and every sibling asset below resolves only
