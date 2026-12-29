@@ -33,3 +33,5 @@ if os.name == "nt":
         setattr(os.path, _name, _slashed(getattr(ntpath, _name)))
     os.getcwd = _slashed(os.getcwd)
     os.sep = "/"
+    # Git's bash widens `*` and `[]` in what a Windows program hands it, and breaks on `.[].x`.
+    os.environ["MSYS"] = (os.environ.get("MSYS", "") + " noglob").strip()
