@@ -9,11 +9,12 @@
 # "<TODO: install X>"` resolves to nothing), and never a choice anyone made. Measured across
 # five production repos: two carried one.
 #
-# A flag that deletes needs a guard that says what it may not delete. Four cases:
+# A flag that deletes needs a guard that says what it may not delete. Four cases, and one for the choice:
 #   REMOVES     a `<TODO: …>` entry goes, with the flag
 #   KEEPS       the same entry stays, WITHOUT the flag (the default must not change)
 #   SPARES      a user's own real entry is never touched, flag or not
 #   REFUSES     the flag without --apply is an error, not a silent read-only run
+#   CHOOSES     `--only=<server>` adds that one and no other
 #
 # Usage:  test-mcp-repair.sh [--repo-root=<dir>]
 # Exit:   1 if any case fails; 0 otherwise.
@@ -87,6 +88,13 @@ else
     || fail "REFUSES — it failed, but not with the documented reason"
 fi
 
+D="$TD/only"; seed "$D"; E="$TD/all"; seed "$E"
+bash "$DETECT" "$E" --apply >"$TD/e.log" 2>&1
+one=$(keys "$E" | tr ' ' '\n' | grep -vxE 'docker|mine' | head -n1)
+bash "$DETECT" "$D" --apply --only="$one" >"$TD/d.log" 2>&1
+if [ "$(keys "$E" | wc -w)" -gt 3 ] && [ "$(keys "$D")" = "docker mine $one" ]; then pass "CHOOSES — only the server that was named is added"
+else fail "CHOOSES — asked for '$one', the file holds: $(keys "$D")"; fi
+
 echo ""
-if [ "$FAILED" -eq 0 ]; then green "mcp-repair: 4 passed, 0 failed"; exit 0; fi
+if [ "$FAILED" -eq 0 ]; then green "mcp-repair: 5 passed, 0 failed"; exit 0; fi
 red "mcp-repair: $FAILED failed"; exit 1

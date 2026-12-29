@@ -170,7 +170,7 @@ path or a plain-English description of the area you mean.
 |---|---|
 | `/do <description>` | **Start here.** Say what you want. A small change is built on the spot; anything else goes to the right command. |
 | `/setup-project` | Reads a repository and writes its AI setup: rules, commands, agents, hooks and a knowledge folder. Any stack. |
-| `/scaffold-project` | From an idea to a repo that boots: three stacks to choose from, the official scaffolder, the architecture, a look and one real first page. |
+| `/scaffold-project` | From an idea to a repo that boots: three stacks to choose from (mostly JavaScript and TypeScript, and Flutter for a phone app), the official scaffolder, the architecture, a look and one real first page. |
 | `/refine-prompt` | Turns a rough idea into a prompt that is ready to run, and names the command to run it with. It never runs it. |
 | `/roadmap` | What is missing in an unfinished project, in phases. `--build` builds one phase per run. |
 | `/audit` | Everything wrong in existing code, on every axis, ranked. When you type it, it then fixes in order; asked in words, it stops at the report. `--plan-only` never edits. |
@@ -217,7 +217,7 @@ project's own rules on the files the plan names. The build ticks the plan and en
 | Size, by what the change reaches | Before the code | Who reads it |
 |---|---|---|
 | line: a text, a colour, a clear condition | nothing | nobody: you try it |
-| small: one known place | the home of its rule, its cases, a plan of a few lines | `code-reviewer` |
+| small: one known place | the home of its rule, its cases, a plan of a few lines | you; on a screen `ux-reviewer` and `app-tester` |
 | medium: a feature in several places | every place, role and design element, the reviewer's questions, the plan; read by `plan-critic` | `code-reviewer`, `ui-reviewer` on a screen |
 | large: a system, or a rule that meets many others | the same, in slices | the same, with two `code-reviewer`s who share the files |
 
@@ -325,15 +325,27 @@ The edit hooks answer in a git worktree exactly as in the main checkout: path-sc
 boundaries and the blast radius are read from the worktree that holds the edited file
 (`.claude/hooks/_edit-root.sh`). An edit made through the shell is not seen by them.
 
+Several guards run on `python3`, and read a command best with `jq`. Without a working `python3` the session says so when it
+opens; a guard that then cannot check refuses where a wrong answer costs most (a card's pull request, a judge's call, a locked
+test) and says elsewhere that it did not check.
+
+`module-boundaries` reads the imports of TypeScript, JavaScript, Vue, Svelte, Python and Dart.
+
+### The sandbox and the refused commands
+
+The installed `settings.json` also turns on Claude Code's shell sandbox, and lets a sandboxed command run without asking
+(`sandbox.autoAllowBashIfSandboxed`). Commands reach only the package registries and GitHub, listed under
+`sandbox.network.allowedDomains`; add your own there (Flutter needs `pub.dev`). `permissions.deny` holds the commands it always
+refuses. Read both before you accept the setup; each is yours to change in your project's copy.
+
 ### MCP servers
 
 `/setup-project` works out which MCP servers your stack can actually use — a database server only
 when it can identify the engine from evidence, a browser driver only when a frontend is present, a
 task provider only when its credentials exist.
 
-On an existing repo it **proposes and writes nothing**. The findings go to
-`.claude/_mcp-recommendations.md` for you to act on; `.mcp.json` is yours. `/scaffold-project`,
-which is creating the repo, does write them.
+On an existing repo it **proposes first**: the findings go to `.claude/_mcp-recommendations.md` and
+into the plan, and `.mcp.json` is written only after your OK. On a new repo they are written at once.
 
 An ecosystem it can see but has no server package for is listed under **Unwired** and written
 nowhere — a `<TODO: …>` sitting inside `args` is a startup failure disguised as config, so it is

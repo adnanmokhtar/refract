@@ -6,6 +6,22 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Every guard that cannot check says so (2026-12-29)
+
+Read as a stranger who installs it, and tried with `python3` missing, broken, and replaced by the Microsoft Store's stand-in. Claude Code lets a call through on every exit but 2, so a guard that died looked like a guard that agreed.
+
+- `card-record-gate.sh` held its whole program in one argument of 38,500 characters. Windows takes 32,767, so there it never started. The program is `.claude/scripts/card-record-gate.py` now, and a test refuses any hook that grows past the limit.
+- `verify-gate` marked the work as verified when its check had crashed. Only a check that passed marks it.
+- `judge-bash-guard` refuses every call of a judge it cannot check, for every judge in `REFRACT_JUDGE_AGENTS`; `test-lock` refuses an edit of a file a lock names; `questions-gate`, `artifact-ownership`, `readers-gate`, `persist-review` and `persist-verdict` say that they did not check. They share `_python.sh`, which also finds a Python 3 called `python`. The session says once, when it opens, that `python3` does not run.
+- `guard-destructive` sees a push to a protected branch from another folder (`git -C`), with a flag, by full name or with `+`; a recursive delete by the program's path, with capital or long flags, whose dangerous target is not the first, or written against a `(` or a `;`; and reads the whole command without `jq`. A push is judged by the folder it runs in: each `cd` is followed, a `( … )` gives its folder back, `-C` is its own; one it cannot read is not guessed.
+- The edit guards read a Windows path, and a notebook's edit goes through them. The lock files of Flutter, Ruby, PHP, Go, Bun and Pipenv, and Dart's generated files, are guarded too.
+- `format-on-save` runs only the formatter the project has a config for. `post-commit-learn` reads Python, Dart and others, not only TypeScript.
+- `test-lock` no longer refuses a command for another folder's file that shares a locked file's name.
+- A workspace hands each edit and each shell command to its members' guards; before, nothing was guarded from the workspace's own session.
+- `/setup-project` proposes MCP servers on an existing repository and writes after the OK only those the person chose (`detect-mcp.sh --apply --only=<server>,…`). The README and INSTALL say that the shell sandbox is turned on, what needs `python3` and `jq`, and what was not tried on Windows.
+
+Imitated, not run on a Windows machine.
+
 ### A card's gate reads the file that says least, and works on Windows (2026-12-29)
 
 Three cards built on a colleague's Windows machine reached QA with a red check. Run again as they arrived, their own check failed in two minutes: it had never been asked for.

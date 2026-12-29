@@ -111,12 +111,12 @@ ADAPTER_FAILS=$ERRORS
 # 6. Phase 4.8.0 contract rows match folder set
 info ""
 info "6. Phase 4.8.0 contract / folder consistency"
-SETUP_MD="$ROOT/commands/setup-project.md"
+SETUP_MD="$ROOT/commands/setup-project-adapters.md"
 for adapter_dir in "$ROOT"/templates/tool-adapters/*/; do
   [ -d "$adapter_dir" ] || continue
   name="$(basename "$adapter_dir")"
   if ! grep -q "^| \`$name\`" "$SETUP_MD"; then
-    fail "$name: no Phase 4.8.0 contract row in setup-project.md"
+    fail "$name: no Phase 4.8.0 contract row in setup-project-adapters.md"
   fi
 done
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse hook (Edit|Write|MultiEdit) — blocks writes that introduce secrets.
+# PreToolUse hook (Edit|Write|MultiEdit|NotebookEdit) — blocks writes that introduce secrets.
 # Stack-agnostic: scans the tool payload for high-confidence credential formats.
 # Exit 2 = block (the write is prevented and Claude is told why).
 # Deliberately conservative: only well-known key SHAPES, to keep false positives near zero.
@@ -23,6 +23,7 @@ payload=$(cat)
 scan=$(printf '%s' "$payload" | jq -r '
     [ .tool_input.content // empty,
       .tool_input.new_string // empty,
+      .tool_input.new_source // empty,
       ( .tool_input.edits // [] | map(.new_string // empty) | join("\n") )
     ] | join("\n")' 2>/dev/null || true)
 if [ -z "$scan" ]; then
@@ -38,6 +39,7 @@ fi
 
 # Skip if the edit targets a file we expect to hold example/placeholder values.
 file_path=$(echo "$payload" | sed -n 's/.*"file_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
+case "$file_path" in [A-Za-z]:\\*) file_path=$(printf '%s' "$file_path" | tr -s '\\' '/') ;; esac   # a Windows path
 case "$file_path" in
   *.example|*.sample|*.dist|*.md|*.lock|*/test/*|*/tests/*|*/__tests__/*|*.test.*|*.spec.*) exit 0 ;;
 esac

@@ -37,7 +37,7 @@ async function placeOrder(order) {
 As written it forgets everything if the process dies. Run it on a durable engine, or save `{ saga_id, step, status }` with each step and go on from there.
 
 - **Each step and each undo** has its own reserve on `(saga_id, step)`, and a timeout.
-- **An undo that keeps failing** is retried with growing waits, then goes to a person: `ai/runbooks/saga-recovery.md`.
+- **An undo that keeps failing** is retried with growing waits, then goes to a person, by a written page: `/add-saga` writes `ai/runbooks/saga-recovery.md`.
 - Not inside a request: start it, answer "accepted".
 
 ## Others see the middle

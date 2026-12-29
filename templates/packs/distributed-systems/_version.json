@@ -1,7 +1,7 @@
 {
   "kind": "pack",
   "name": "distributed-systems",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "released": "2026-12-29",
   "min_setup_command": "3.0.0",
   "deprecated": false,

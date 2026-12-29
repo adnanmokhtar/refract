@@ -92,6 +92,11 @@ Nothing is written before "go".
    | Expo | `pnpm create expo-app@latest . --template default` |
    | Hono | `pnpm create hono@latest . --template nodejs` (or `cloudflare-workers`) |
    | NestJS | `pnpm dlx @nestjs/cli new . --strict` |
+   | Medusa | `pnpm dlx create-medusa-app@latest <slug>` (makes its own folder) |
+   | Hydrogen | `pnpm create @shopify/hydrogen@latest` |
+   | Refine | `pnpm create refine-app@latest .` |
+   | Flutter | `flutter create . --org <reverse domain> --platforms=ios,android` |
+   | Tauri, over the web app | `pnpm add -D @tauri-apps/cli && pnpm tauri init` |
 
    Not exit 0: show its output and stop.
 2. **Git.** `git init` if it did not, then add what `.gitignore` lacks:

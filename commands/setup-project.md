@@ -79,7 +79,8 @@ git: offer `git init` and a commit.
    ~/.claude/scripts/run-preflight.sh "$TARGET_REPO" --mode=$MODE
    ```
 
-   Without `--dry-run` it also adds to `.mcp.json` and to an existing profile's track list, and retires merged agents. It
+   Without `--dry-run` it also adds to an existing profile's track list and retires merged agents. MCP servers are only
+   proposed (`.claude/_mcp-recommendations.md`): show them in the plan. It
    backs up what exists and writes four reports into `.claude/`, which are Phase 4's work list: `_pack-coverage-report.md`,
    `_refresh-extract.md`, `_study-existing-report.md`, `_codebase-scan.md` (fill its open sections; section 15 needs at least 3
    recommendations).
@@ -96,6 +97,9 @@ git: offer `git init` and a commit.
    ~/.claude/scripts/apply-anchors.sh "$TARGET_REPO" --apply                         # 4.6, after every copy of 4.2 to 4.5
    python3 ~/.claude/scripts/check-installed-refs.py "$TARGET_REPO"                  # 4.6
    ```
+
+   Then the MCP servers the plan proposed, only those the person said yes to; none, no call:
+   `~/.claude/scripts/detect-mcp.sh "$TARGET_REPO" --apply --only=<server>,<server>`.
 
    - The first adds missing files and merges changed ones. A line the framework never wrote is the team's and stays byte for byte;
      what it cannot decide is DEFERRED to you. Sheet § *Study rows*.

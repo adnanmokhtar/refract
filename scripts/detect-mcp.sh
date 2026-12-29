@@ -46,8 +46,9 @@
 # ---------------------------------------------------------------------------
 #
 # Usage:
-#   detect-mcp.sh <target-repo> [--apply] [--quiet] [--stdout | --report=<path>]
+#   detect-mcp.sh <target-repo> [--apply [--only=<server>,…]] [--quiet] [--stdout | --report=<path>]
 #
+#   --only=<names>  With --apply: add these servers and no other. The report still lists every one.
 #   --stdout        READ-ONLY mode (alias: --no-write). Report goes to stdout and NOTHING
 #                   is created under <target-repo> — not the report, not `.claude/`.
 #                   Refused together with --apply, which exists to write.
@@ -65,7 +66,7 @@ set -euo pipefail
 export LC_ALL=C
 
 if [[ $# -lt 1 ]]; then
-  echo "Usage: $0 <target-repo> [--apply] [--quiet] [--stdout|--report=<path>]" >&2
+  echo "Usage: $0 <target-repo> [--apply [--only=<server>,…]] [--quiet] [--stdout|--report=<path>]" >&2
   echo "       --stdout = read-only: report on stdout, nothing written under <target-repo>." >&2
   exit 2
 fi
@@ -79,9 +80,11 @@ QUIET=0
 APPLY=0
 SINK_STDOUT=0
 REPORT_OVERRIDE=""
+ONLY=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --apply) APPLY=1; shift ;;
+    --only=?*) ONLY="${1#*=}"; shift ;;
     --repair-placeholders) REPAIR=1; shift ;;
     --quiet) QUIET=1; shift ;;
     --stdout|--no-write) SINK_STDOUT=1; shift ;;
@@ -100,6 +103,11 @@ REPAIR="${REPAIR:-0}"
 # the ownership contract stands; a deprecated-but-runnable package is still only reported.
 if [[ $REPAIR -eq 1 && $APPLY -eq 0 ]]; then
   echo "ERR: --repair-placeholders edits <target>/.mcp.json, so it requires --apply." >&2
+  exit 2
+fi
+
+if [[ -n "$ONLY" && $APPLY -eq 0 ]]; then
+  echo "ERR: --only names the servers to write, so it requires --apply." >&2
   exit 2
 fi
 
@@ -483,7 +491,7 @@ fi
 if command -v python3 >/dev/null 2>&1; then
   RECS_JOINED=$(printf '%s\n' "${RECS[@]}")
   RECS_JOINED="$RECS_JOINED" V1_DIR="$V1_DIR" MCP_FILE="$MCP_FILE" SB_MCP_URL="$SB_MCP_URL" \
-  QUIET="$QUIET" APPLY="$APPLY" REPAIR="$REPAIR" STATE="$STATE" \
+  ONLY="$ONLY" QUIET="$QUIET" APPLY="$APPLY" REPAIR="$REPAIR" STATE="$STATE" \
   python3 - <<'PY'
 import json, os, pathlib, sys
 
@@ -663,8 +671,16 @@ if parse_error:
 if existing is None:
     existing = {}
 
+# --only: the servers the person chose; every other one stays a line of the report.
+only = [n.strip() for n in os.environ.get("ONLY", "").split(",") if n.strip()]
+unknown = [n for n in only if n not in recommended]
+if unknown:
+    print("ERR: --only names no recommended server: %s. Recommended: %s"
+          % (", ".join(unknown), ", ".join(recommended) or "none"), file=sys.stderr)
+chosen = {k: v for k, v in recommended.items() if not only or k in only}
+
 added, preserved = [], []
-for key, cfg in recommended.items():
+for key, cfg in chosen.items():
     if key in servers_now:
         preserved.append(key)
     else:
@@ -722,12 +738,12 @@ def write_sibling(path, root_key, transform, label):
     if not isinstance(srv, dict):
         emit("sibling_%s" % label, "skipped:root key is not an object")
         return
-    new_keys = [k for k in recommended if k not in srv]
+    new_keys = [k for k in chosen if k not in srv]
     if not new_keys:
         emit("sibling_%s" % label, "noop")
         return
     for k in new_keys:
-        srv[k] = transform(recommended[k])
+        srv[k] = transform(chosen[k])
     cur[root_key] = srv
     t = path.with_suffix(".json.tmp")
     t.write_text(json.dumps(cur, indent=2) + "\n")

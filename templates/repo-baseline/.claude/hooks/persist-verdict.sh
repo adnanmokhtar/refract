@@ -16,9 +16,9 @@
 #           and the parent sees that — never a loop that sends the verifier back forever
 # Engine: .claude/scripts/refract_records.py persist-verdict. Contract: templates/snippets/delegation-brief.md.
 set -uo pipefail
-if ! command -v python3 >/dev/null 2>&1; then
-  echo "persist-verdict: python3 not found — the verdict was NOT persisted, so the run cannot close COMPLETE." >&2
-  exit 0
+if ! python3 -c "" >/dev/null 2>&1; then
+  echo "persist-verdict: python3 does not run here — the verdict was NOT persisted, so the run cannot close COMPLETE." >&2
+  exit 1
 fi
 [ -f .claude/scripts/refract_records.py ] || { echo "persist-verdict: .claude/scripts/refract_records.py missing — re-run apply-baseline-sync.sh" >&2; exit 0; }
 exec python3 .claude/scripts/refract_records.py persist-verdict

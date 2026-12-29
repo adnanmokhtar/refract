@@ -16,7 +16,7 @@
 # Every other agent, and the main session, passes untouched (fast path below: no python started for
 # a payload that names no agent at all).
 # Exit 2 = deny (stderr says why). Opt out per project: .claude/.no-judge-guard
-# Engine: .claude/scripts/judge-guard.py — no python3 → a judge's Bash is refused (fail closed).
+# Engine: .claude/scripts/judge-guard.py — when it cannot run, a judge's call is refused (fail closed).
 set -uo pipefail
 [ -f ".claude/.no-judge-guard" ] && exit 0
 payload=$(cat)
@@ -24,14 +24,20 @@ case "$payload" in
   *'"agent_type"'*|*'"subagent_type"'*) ;;
   *) exit 0 ;;
 esac
-if ! command -v python3 >/dev/null 2>&1 || [ ! -f .claude/scripts/judge-guard.py ]; then
-  case "$payload" in
-    *'"agent_type":"verifier"'*|*'"agent_type": "verifier"'*)
-      case "$payload" in *'"tool_name":"Bash"'*|*'"tool_name": "Bash"'*)
-        echo "Blocked by judge-guard: python3 or .claude/scripts/judge-guard.py is missing, so a judge's commands cannot be checked — refused." >&2
-        exit 2 ;;
-      esac ;;
-  esac
-  exit 0
-fi
-printf '%s' "$payload" | python3 .claude/scripts/judge-guard.py
+# shellcheck source=_python.sh
+. "$(dirname "${BASH_SOURCE[0]}")/_python.sh" || { echo "judge-guard: _python.sh is missing beside this hook, so it checked nothing" >&2; exit 1; }
+code=127
+[ ! -f .claude/scripts/judge-guard.py ] || { refract_python .claude/scripts/judge-guard.py; code=$?; }
+case "$code" in 0 | 2) exit "$code" ;; esac
+# Not checked. A judge's own call is refused; a dispatch to one is let through and said.
+IFS=, read -r -a judges <<<"${REFRACT_JUDGE_AGENTS:-verifier}"
+for judge in "${judges[@]}"; do
+  judge="${judge// /}"
+  [ -n "$judge" ] || continue
+  if printf '%s' "$payload" | grep -E "\"agent_type\"[[:space:]]*:[[:space:]]*\"([^\"]*:)?$judge\"" >/dev/null; then
+    echo "Blocked by judge-guard: its check did not run (python3 or .claude/scripts/judge-guard.py is missing or broken, code $code), so a judge's call cannot be checked — refused." >&2
+    exit 2
+  fi
+done
+echo "judge-guard: its check did not run (code $code), so this dispatch was not read." >&2
+exit 1

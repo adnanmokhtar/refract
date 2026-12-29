@@ -37,13 +37,22 @@ case "$payload" in
       case "$payload" in *lock-acceptance*|*refract_records*|*ai/runs/*|*.claude/evidence*|*.claude/locks*|*review-dismissals*) ;; *) exit 0 ;; esac
     fi ;;
 esac
-if ! command -v python3 >/dev/null 2>&1 || [ ! -f .claude/scripts/refract_records.py ]; then
-  # Degraded: still refuse a tool write to a hook-owned record; locks cannot be read without python3.
-  case "$payload" in
-    *'"file_path"'*'.claude/locks/'*|*'"file_path"'*'.claude/evidence/'*|*'"file_path"'*'/verdict'*'.json"'*|*'"file_path"'*'review-dismissals.jsonl"'*)
-      echo "Blocked by test-lock: hook-owned record (python3 or refract_records.py is missing, so locks are not checked)." >&2
-      exit 2 ;;
-  esac
-  exit 0
+# shellcheck source=_python.sh
+. "$(dirname "${BASH_SOURCE[0]}")/_python.sh" || { echo "test-lock: _python.sh is missing beside this hook, so it checked nothing" >&2; exit 1; }
+code=127
+[ ! -f .claude/scripts/refract_records.py ] || { refract_python .claude/scripts/refract_records.py guard; code=$?; }
+case "$code" in 0 | 2) exit "$code" ;; esac
+# The engine did not run. An edit of a hook-owned record, or of a file a lock names, is still refused.
+file=$(printf '%s' "$payload" | sed -nE 's/.*"(file|notebook)_path"[[:space:]]*:[[:space:]]*"([^"]*)".*/\2/p' | head -n1)
+file=${file//\\//}
+case "$file" in
+  *.claude/locks/*|*.claude/evidence/*|*/verdict*.json|*review-dismissals.jsonl)
+    echo "Blocked by test-lock: hook-owned record, and its check did not run (python3 or refract_records.py is missing or broken)." >&2
+    exit 2 ;;
+esac
+if [ -n "$file" ] && grep -F -e "/${file##*/}\"" -e "\"${file##*/}\"" .claude/locks/*.json >/dev/null 2>&1; then
+  echo "Blocked by test-lock: a lock names a file called ${file##*/}, and python3 or refract_records.py is missing or broken, so whether it is this one cannot be checked." >&2
+  exit 2
 fi
-printf '%s' "$payload" | python3 .claude/scripts/refract_records.py guard
+echo "test-lock: its check did not run (code $code) — locked tests are not protected here." >&2
+exit 1

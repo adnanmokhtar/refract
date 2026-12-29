@@ -41,7 +41,7 @@ run_dir() {
     esac
     # Run the hook from a scratch dir so CWD-relative opt-out flags never apply.
     got=0
-    ( cd "$(mktemp -d)" && cat "$f" | bash "$hook" >/dev/null 2>&1 ) || got=$?
+    ( cd "$(mktemp -d "$SCRATCH/w.XXXXXX")" && cat "$f" | bash "$hook" >/dev/null 2>&1 ) || got=$?
     if [ "$got" = "$want" ]; then
       pass=$((pass+1))
     else
@@ -62,11 +62,141 @@ run_dir card-record-gate
 first_case() { find "$CASES/$1" -maxdepth 1 -name "$2" -exec basename {} \; | sort | head -1; }
 run_long() {   # $1 hook · $2 a fixture it catches · $3 what its answer holds
   local out rc=0
-  out=$(cd "$(mktemp -d)" && python3 -c 'import json,sys
+  out=$(cd "$(mktemp -d "$SCRATCH/w.XXXXXX")" && python3 -c 'import json,sys
 d = json.load(open(sys.argv[1])); i = d["tool_input"]; k = "command" if "command" in i else "content"
 i[k] += "\n" + "echo a harmless line of a long script\n" * 6000; print(json.dumps(d))' "$CASES/$1/$2" | bash "$HOOKS/$1.sh" 2>/dev/null) || rc=$?
   if printf '%s' "$rc $out" | grep -E "$3" >/dev/null; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  $1/long-text ($2) — exit $rc, '$(printf '%s' "$out" | head -c 120)'"; fi
 }
+# without jq (Git for Windows has none) the guard reads the whole command, a quoted word in it included
+run_no_jq() {
+  local w t d f base want got; w=$(mktemp -d "$SCRATCH/w.XXXXXX") || exit 1
+  for t in bash sed grep tr awk head tail cat git; do for d in /bin /usr/bin; do [ -x "$d/$t" ] && ln -sf "$d/$t" "$w/$t" && break; done; done
+  for f in "$CASES"/guard-destructive/*.json; do
+    base=$(basename "$f"); case "$base" in *block*) want=2 ;; *) want=0 ;; esac
+    got=0; ( cd "$w" && PATH="$w" bash "$HOOKS/guard-destructive.sh" < "$f" >/dev/null 2>&1 ) || got=$?
+    if [ "$got" = "$want" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  guard-destructive-no-jq/$base — expected $want, got $got"; fi
+  done
+  # judged by the folder the push runs in, not the session's
+  git init -q -b main "$w/on-main"; git init -q -b feat/a "$w/on-feat"
+  gd() { local rc=0; ( cd "$w/$1" && printf '{"cwd":"%s","tool_input":{"command":"%s"}}' "${5:-}" "$2" | bash "$HOOKS/guard-destructive.sh" >/dev/null 2>&1 ) || rc=$?
+    if [ "$rc" = "$3" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  guard-destructive/$4 — expected $3, got $rc"; fi; }
+  gd on-main "git push origin HEAD" 2 "push-of-HEAD-on-main-is-refused"
+  gd on-feat "git -C $w/on-main push" 2 "bare-push-in-a-folder-on-main-is-refused"
+  gd on-main "cd $w/on-feat && git push -u origin HEAD" 0 "push-of-HEAD-in-a-folder-on-a-branch-is-allowed"
+  # The folder by its short names, by the session's own folder, and one nobody can read from the text.
+  # shellcheck disable=SC2016,SC2088  # the literal text is the case
+  for at in '~/on-feat' '$HOME/on-feat' '${HOME}/on-feat' '$ELSEWHERE'; do
+    HOME="$w" gd on-main "cd $at && git push -u origin HEAD" 0 "push-of-HEAD-after-cd-to-$at-is-allowed"
+    HOME="$w" gd on-main "git -C $at push -u origin HEAD" 0 "push-of-HEAD-with-C-$at-is-allowed"
+  done
+  HOME="$w" gd on-feat "cd ~/on-main && git push" 2 "bare-push-after-cd-to-a-tilde-folder-on-main-is-refused"
+  gd on-main "git push -u origin HEAD" 0 "the-session-stands-on-a-branch" "$w/on-feat"
+  gd on-feat "git push" 2 "the-session-stands-on-main" "$w/on-main"
+  gd on-feat "cd on-main && git push" 2 "a-relative-folder-is-read-from-the-session" "$w"
+  gd on-feat "cd $w && git -C on-main push" 2 "C-is-read-from-the-cd-before-it"
+  gd on-feat "cd $w/on-feat && git push && cd $w/on-main" 0 "a-cd-after-the-push-is-not-its-folder"
+  mkdir -p "$w/on-feat/apps/web" "$w/on-main/apps/web"
+  gd on-main "git switch -c feat/x && git push -u origin HEAD" 0 "a-branch-made-just-before-is-not-main"
+  gd on-main "git checkout -b feat/x && git commit -m 'fix(x): y' && git push -u origin HEAD" 0 "nor-one-made-before-a-commit"
+  gd on-main "git commit -m 'fix(x): y' && git push -u origin HEAD" 2 "a-commit-with-a-scope-hides-nothing"
+  gd on-main "cd $w/on-feat && (cd apps/web && pnpm test) && git push -u origin HEAD" 0 "a-subshell-gives-its-folder-back"
+  gd on-feat "cd $w/on-main && (cd $w/on-feat && pnpm test) && git push" 2 "back-in-the-folder-on-main"
+  gd on-feat "(cd $w/on-main && git push origin HEAD)" 2 "a-push-inside-a-subshell-is-judged-there"
+  gd on-main "cd $w/on-feat && cd apps/web && git push -u origin HEAD" 0 "each-cd-is-followed-from-the-one-before"
+  # shellcheck disable=SC2016  # the literal text is the case
+  gd on-main 'cd "$WT" && (cd apps/web && pnpm test) && git push -u origin HEAD' 0 "an-unread-folder-stays-unread"
+  gd on-main "git push && cd $w/on-feat && git push" 2 "each-push-is-judged-by-itself"
+  gd on-main "git push -u origin HEAD 2>&1 | tail -3" 2 "output-thrown-to-a-pipe-hides-nothing"
+  gd on-main "git push --tags" 0 "tags-alone-push-no-branch"
+  gd on-main "git push --tags origin HEAD" 2 "tags-with-HEAD-push-the-branch"
+  gd on-main "git -C $w/on-feat push -u origin feat/a && rm -f ./body.md" 0 "a-later-command-s-f-is-not-the-push-s"
+  gd on-feat "git push -f origin feat/a && ls" 2 "force-push-before-another-command-is-refused"
+  # The delete, written against a separator in every way a shell takes it.
+  for one in '(rm -rf /usr/x)' 'true;rm -rf /etc/x' 'a=$(rm -rf /etc/x)' 'true&&rm -rf ~/x' '`rm -rf /var/x`'; do
+    gd on-feat "$one" 2 "delete-against-a-separator-$one"
+    gd on-feat "$(printf '%s' "$one" | sed -E 's#(~|/[a-z]+)/x#./x#')" 0 "and-of-a-plain-folder-is-allowed-$one"
+  done
+}
+run_no_jq
+
+# A guard whose python does not run never looks like a guard that agreed: the judge is refused, the rest say it.
+run_python_gone() {
+  local w t d kind got name want body; w=$(mktemp -d "$SCRATCH/w.XXXXXX") || exit 1
+  mkdir -p "$w/p/.claude" "$w/missing" "$w/stub" "$w/raises"
+  cp -R "$HOOKS" "$w/p/.claude/hooks"; cp -R "$HOOKS/../scripts" "$w/p/.claude/scripts"; git init -q "$w/p"
+  for t in bash sh sed grep tr awk head tail cat git ls dirname basename cut sort mkdir jq cksum; do
+    for d in /bin /usr/bin /opt/homebrew/bin; do [ -x "$d/$t" ] && { for kind in missing stub raises; do ln -sf "$d/$t" "$w/$kind/$t"; done; break; }; done; done
+  printf '#!/bin/sh\nexit 49\n' > "$w/stub/python3"; printf '#!/bin/sh\necho Traceback >&2; exit 1\n' > "$w/raises/python3"; chmod +x "$w"/*/python3
+  while IFS='|' read -r name want body; do
+    for kind in missing stub raises; do
+      got=0; ( cd "$w/p" && printf '%s' "$body" | PATH="$w/$kind" bash ".claude/hooks/$name.sh" >/dev/null 2>"$w/err" ) || got=$?
+      if [ "$got" = "$want" ] && [ -s "$w/err" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  $name/python-$kind — expected $want and a sentence, got $got '$(head -c 90 "$w/err")'"; fi
+    done
+  done <<'ROWS'
+judge-bash-guard|2|{"agent_type":"verifier","tool_name":"Bash","tool_input":{"command":"ls"}}
+judge-bash-guard|2|{"agent_type":"verifier","tool_name":"Read","tool_input":{"file_path":"a"}}
+judge-bash-guard|1|{"tool_name":"Agent","tool_input":{"subagent_type":"verifier","prompt":"all tests pass"}}
+questions-gate|1|{"tool_name":"SendUserFile","tool_input":{"files":["a.md"]}}
+artifact-ownership|1|{"agent_type":"implementer","tool_name":"Edit","tool_input":{"file_path":"a.ts"}}
+test-lock|1|{"tool_name":"Edit","tool_input":{"file_path":"a.ts"}}
+persist-review|1|{}
+persist-verdict|1|{}
+readers-gate|1|{}
+ROWS
+  # the real one may be called `python`, and a judge named by the project is one too
+  mkdir "$w/named"; cp -P "$w"/stub/* "$w/named/"; ln -sf "$(python3 -c 'import sys; print(sys.executable)')" "$w/named/python"
+  got=0; ( cd "$w/p" && printf '{"agent_type":"verifier","tool_name":"Bash","tool_input":{"command":"ls"}}' | PATH="$w/named" bash .claude/hooks/judge-bash-guard.sh >/dev/null 2>&1 ) || got=$?
+  if [ "$got" = 0 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  judge-bash-guard/python-named-python — expected 0, got $got"; fi
+  got=0; ( cd "$w/p" && printf '{"agent_type":"my-judge","tool_name":"Bash","tool_input":{"command":"ls"}}' | REFRACT_JUDGE_AGENTS="verifier, my-judge" PATH="$w/stub" bash .claude/hooks/judge-bash-guard.sh >/dev/null 2>&1 ) || got=$?
+  if [ "$got" = 2 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  judge-bash-guard/project-judge — expected 2, got $got"; fi
+}
+run_python_gone
+
+# only the formatter the project chose touches its files
+run_formatter() {
+  local w; w=$(mktemp -d "$SCRATCH/w.XXXXXX") || exit 1; w=$(cd "$w" && pwd -P); mkdir -p "$w/bin" "$w/p/web/src"
+  printf '#!/bin/sh\necho ran >> "%s/ran"\n' "$w" | tee "$w/bin/ruff" "$w/bin/black" "$w/bin/prettier" >/dev/null; chmod +x "$w"/bin/*
+  : > "$w/p/views.py"; : > "$w/p/web/src/a.ts"
+  fmt() { rm -f "$w/ran"; ( cd "$w/p" && printf '{"tool_input":{"file_path":"%s"}}' "$1" | PATH="$w/bin:$PATH" bash "$HOOKS/format-on-save.sh" )
+    if [ "$([ -f "$w/ran" ] && echo ran)" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  format-on-save/$3"; fi; }
+  fmt "$w/p/views.py" "" "a-formatter-nobody-chose-does-not-run"; fmt "$w/p/web/src/a.ts" "" "prettier-nobody-chose-does-not-run"
+  printf '[tool.ruff]\n' > "$w/p/pyproject.toml"; fmt "$w/p/views.py" ran "the-chosen-one-runs"
+  : > "$w/p/web/.prettierrc"; fmt "$w/p/web/src/a.ts" ran "a-members-own-config-counts"
+}
+run_formatter
+
+# the learning hook reads Python and Dart as it reads TypeScript
+run_learn() {
+  local w q; w=$(mktemp -d "$SCRATCH/w.XXXXXX") || exit 1; mkdir -p "$w/ai/dynamic"; git init -q "$w"
+  g() { git -C "$w" -c user.email=t@t -c user.name=t -c commit.gpgsign=false "$@"; }
+  printf 'django==5.0\n' > "$w/requirements.txt"; g add requirements.txt; g commit -qm a
+  printf 'django==5.0\ncelery==5.4\n' > "$w/requirements.txt"
+  printf 'class Invoice(Model):\n    pass\n\ntry:\n    x()\nexcept ValueError:\n    pass\nprint(1)\n' > "$w/a.py"; g add requirements.txt a.py; g commit -qm b
+  ( cd "$w" && bash "$HOOKS/post-commit-learn.sh" ); q=$(cat "$w/ai/dynamic/.review-queue" 2>/dev/null)
+  if printf '%s' "$q" | tr '\n' ' ' | grep -E 'new-entities \(Invoice\).*print-added swallowed-catch.*new-deps \(celery\)' >/dev/null; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  post-commit-learn/python — '$q'"; fi
+}
+run_learn
+
+# a workspace hands each call to the member it belongs to
+run_workspace() {
+  local w; w=$(mktemp -d "$SCRATCH/w.XXXXXX") || exit 1; w=$(cd "$w" && pwd -P); mkdir -p "$w/api/.claude" "$w/docs"
+  cp -R "$REPO_ROOT/templates/workspace-baseline/.claude" "$w/.claude"; cp -R "$HOOKS" "$w/api/.claude/hooks"
+  ws() { local rc=0; ( cd "$w" && printf '%s' "$1" | bash .claude/hooks/dispatch-hook.sh ${2} >/dev/null 2>&1 ) || rc=$?
+    if [ "$rc" = "$3" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  dispatch-hook/$4 — expected $3, got $rc"; fi; }
+  ws "{\"tool_input\":{\"file_path\":\"$w/api/.env\"}}" "pre-edit-guard.sh secret-scan.sh" 2 "a-members-secret-is-refused"
+  ws "{\"tool_input\":{\"file_path\":\"$w/api/a.ts\"}}" "pre-edit-guard.sh secret-scan.sh" 0 "a-members-source-is-allowed"
+  # the same file as Windows names it, in a workspace whose path begins with a one-letter folder, as /c/ws does
+  ( cd "$w" && sed "s#^workspace_root=.*#workspace_root=/c/ws#; s#^run_in() {.*#run_in() { [ \"\$1\" = /c/ws/api ] \&\& return 2; return 0; }; old_run_in() {#" .claude/hooks/dispatch-hook.sh > win.sh )
+  local rc=0; printf '%s' '{"tool_input":{"file_path":"C:\\ws\\api\\.env"}}' | bash "$w/win.sh" pre-edit-guard.sh >/dev/null 2>&1 || rc=$?
+  if [ "$rc" = 2 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  dispatch-hook/a-windows-path-reaches-its-member — expected 2, got $rc"; fi
+  ws "{\"tool_input\":{\"file_path\":\"$w/docs/a.md\"}}" "pre-edit-guard.sh" 0 "a-folder-with-no-setup-is-left-alone"
+  ws "{\"tool_input\":{\"command\":\"git push origin main\"}}" "--any guard-destructive.sh" 2 "a-shell-command-is-checked"
+  mkdir -p "$w/web"; git init -q -b feat/a "$w/api"; git init -q -b main "$w/web"
+  ws "{\"cwd\":\"$w\",\"tool_input\":{\"command\":\"cd web && git push\"}}" "--any guard-destructive.sh" 2 "the-member-named-is-judged-not-the-first"
+  ws "{\"cwd\":\"$w\",\"tool_input\":{\"command\":\"cd api && git push -u origin HEAD\"}}" "--any guard-destructive.sh" 0 "a-member-on-a-branch-pushes"
+}
+run_workspace
+
 run_long guard-destructive "$(first_case guard-destructive '*block*force*')" '^2 '
 run_long guard-irreversible "$(first_case guard-irreversible '*-ask-*')" '^0 .*"ask"'
 run_long secret-scan "$(first_case secret-scan '*block*')" '^2 '
@@ -78,7 +208,7 @@ run_long secret-scan "$(first_case secret-scan '*block*')" '^2 '
 # repository or a template folder is an ordinary file; the fixtures 09 and 12 hold that without a project.
 run_pre_edit_self() {
   local w P H rc
-  w=$(mktemp -d); mkdir -p "$w/proj/.claude/hooks" "$w/home/.claude/hooks" "$w/other/.claude/hooks" "$w/proj/templates/repo-baseline/.claude/hooks"
+  w=$(mktemp -d "$SCRATCH/w.XXXXXX"); mkdir -p "$w/proj/.claude/hooks" "$w/home/.claude/hooks" "$w/other/.claude/hooks" "$w/proj/templates/repo-baseline/.claude/hooks"
   P=$(cd -P "$w/proj" && pwd); H=$(cd -P "$w/home" && pwd); ln -s "$P/.claude" "$w/link"
   pe_case() {  # file_path · expected exit · name
     rc=0
@@ -115,7 +245,7 @@ run_dir_project() {
   local dir="$CASES/$1" hook="$2" work p f base want got
   [ -d "$dir" ] || return 0
   command -v python3 >/dev/null 2>&1 || { echo "SKIP  $1 (needs python3)"; return 0; }
-  work=$(mktemp -d); p="$work/proj"; mkdir -p "$p/ai/runs/20261220-refund-a1b2"
+  work=$(mktemp -d "$SCRATCH/w.XXXXXX"); p="$work/proj"; mkdir -p "$p/ai/runs/20261220-refund-a1b2"
   cp -R "$REPO_ROOT/templates/repo-baseline/.claude" "$p/"
   ( cd "$p" && git init -q ) || { echo "SKIP  $1 (git init failed)"; rm -rf "$work"; return 0; }
   for f in "$dir"/*.json; do
@@ -152,7 +282,7 @@ run_irreversible() {
   [ -d "$dir" ] || return 0
   for f in "$dir"/*.json; do
     [ -e "$f" ] || continue
-    base=$(basename "$f"); w=$(mktemp -d); got=0
+    base=$(basename "$f"); w=$(mktemp -d "$SCRATCH/w.XXXXXX"); got=0
     out=$(cd "$w" && env -u DATABASE_URL -u REFRACT_IRREVERSIBLE bash "$hook" < "$f" 2>/dev/null) || got=$?
     ok=0
     case "$base" in
@@ -165,7 +295,7 @@ run_irreversible() {
     rm -rf "$w"
   done
   local p='{"tool_name":"Bash","tool_input":{"command":"npx prisma migrate deploy"}}'
-  w=$(mktemp -d)
+  w=$(mktemp -d "$SCRATCH/w.XXXXXX")
   # a non-local $DATABASE_URL in the hook's environment makes a bare migrate a shared-database step
   out=$(cd "$w" && printf '%s' "$p" | env -u REFRACT_IRREVERSIBLE DATABASE_URL='postgres://app:x@db.prod.example.com/app' bash "$hook" 2>/dev/null)
   if grep -q '"permissionDecision": *"ask"' <<<"$out"; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  guard-irreversible: non-local DATABASE_URL did not ask"; fi
@@ -190,7 +320,7 @@ run_irreversible
 run_hypotheses() {
   command -v python3 >/dev/null 2>&1 || { echo "SKIP  hypotheses (needs python3)"; return 0; }
   local B="$REPO_ROOT/templates/repo-baseline/.claude" work p rc RID="20261019-incident-checkout-5xx-9a1c" out
-  work=$(mktemp -d); p="$work/proj"; mkdir -p "$p/.claude" "$p/ai/runs/$RID"
+  work=$(mktemp -d "$SCRATCH/w.XXXXXX"); p="$work/proj"; mkdir -p "$p/.claude" "$p/ai/runs/$RID"
   cp -R "$B/scripts" "$B/hooks" "$B/schemas" "$p/.claude/"
   ( cd "$p" && git init -q && git add -A && git -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -qm base )
   hy_ok() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  hypotheses/$3 — expected $2, got $1"; fi; }
@@ -315,7 +445,7 @@ run_recall() {
     echo "SKIP  recall-inject (needs jq + python3; the hook is a silent no-op without them)"
     return 0
   fi
-  local proj; proj=$(mktemp -d)
+  local proj; proj=$(mktemp -d "$SCRATCH/w.XXXXXX")
   seed_recall_project "$proj" || { echo "SKIP  recall-inject (could not seed fixture project)"; return 0; }
 
   local f base out want_empty score_env
@@ -426,7 +556,7 @@ PJEOF
 run_boundaries() {
   local hook="$HOOKS/module-boundaries.sh" dir="$CASES/module-boundaries"
   [ -d "$dir" ] || return 0
-  local proj; proj=$(mktemp -d)
+  local proj; proj=$(mktemp -d "$SCRATCH/w.XXXXXX")
   seed_boundaries_project "$proj" || { echo "SKIP  module-boundaries (could not seed)"; return 0; }
 
   local f base want got
@@ -542,7 +672,7 @@ JSON
 run_boundaries_monorepo() {
   local hook="$HOOKS/module-boundaries.sh" dir="$CASES/module-boundaries-monorepo"
   [ -d "$dir" ] || return 0
-  local proj; proj=$(mktemp -d)
+  local proj; proj=$(mktemp -d "$SCRATCH/w.XXXXXX")
   seed_boundaries_monorepo "$proj" || { echo "SKIP  module-boundaries-monorepo (could not seed)"; return 0; }
   local f base want got
   for f in "$dir"/*.json; do
@@ -562,7 +692,7 @@ run_boundaries_monorepo() {
 
   # No python3 → no alias table → silent. Every tool the hook shells out to is linked into a
   # PATH that lacks python3, so the per-app crossing of case 01 must now pass unchecked.
-  local bin rc=0 t; bin=$(mktemp -d)
+  local bin rc=0 t; bin=$(mktemp -d "$SCRATCH/w.XXXXXX")
   for t in jq sed grep awk tr sort head dirname cat; do
     command -v "$t" >/dev/null 2>&1 && ln -s "$(command -v "$t")" "$bin/$t"
   done
@@ -710,7 +840,7 @@ FIXEOF
 run_boundaries_sections() {
   local hook="$HOOKS/module-boundaries.sh" dir="$CASES/module-boundaries-sections"
   [ -d "$dir" ] || return 0
-  local proj; proj=$(mktemp -d)
+  local proj; proj=$(mktemp -d "$SCRATCH/w.XXXXXX")
   seed_boundaries_sections "$proj" || { echo "SKIP  module-boundaries-sections (could not seed)"; return 0; }
   local f base want got
   for f in "$dir"/*.json; do
@@ -745,7 +875,7 @@ run_blast() {
   local hook="$HOOKS/inject-blast-radius.sh" proj out
   command -v jq >/dev/null 2>&1 || { echo "SKIP  inject-blast-radius (needs jq)"; return 0; }
   command -v python3 >/dev/null 2>&1 || { echo "SKIP  inject-blast-radius (needs python3)"; return 0; }
-  proj=$(mktemp -d) || return 0
+  proj=$(mktemp -d "$SCRATCH/w.XXXXXX") || return 0
   mkdir -p "$proj/.claude"
   # Session ids must be UNIQUE PER RUN. The hook's dedup marker lives in
   # $TMPDIR/claude-blastradius/<session_id>, which outlives the test's scratch dir, so fixed ids
@@ -819,7 +949,7 @@ run_blast
 # is a scratch one, so nothing touches the machine-wide lane a real session might hold.
 run_lane() {
   local lane="$REPO_ROOT/templates/repo-baseline/.claude/hooks/test-lane.sh" work rc order dead
-  work=$(mktemp -d)
+  work=$(mktemp -d "$SCRATCH/w.XXXXXX")
   export CLAUDE_TEST_LANE_DIR="$work/lane"
   # Bounded: an unbounded `while [ ! -f owner ]` spun forever whenever the background run could not
   # take the slot (an unwritable lane dir runs unserialized and writes no owner file) — the suite
@@ -931,7 +1061,7 @@ run_lane
 run_gate_check() {
   command -v python3 >/dev/null 2>&1 || { echo "SKIP  gate-check (needs python3)"; return 0; }
   local B="$REPO_ROOT/templates/repo-baseline/.claude" work bin p out rc
-  work=$(mktemp -d); bin="$work/bin"; mkdir -p "$bin"
+  work=$(mktemp -d "$SCRATCH/w.XXXXXX"); bin="$work/bin"; mkdir -p "$bin"
   # Every fixture project carries test-lane.sh, so G1 runs through the lane. A private lane, never
   # the machine-wide one: a real session's suite holding that slot made each fixture wait out the
   # 240s bounded wait and come back lane-busy UNVERIFIED — measured, while a parallel e2e run held it.
@@ -1162,7 +1292,7 @@ run_gate_check
 run_phase2() {
   command -v python3 >/dev/null 2>&1 || { echo "SKIP  phase-2 (needs python3)"; return 0; }
   local B="$REPO_ROOT/templates/repo-baseline/.claude" work p rc out RID="20261002-refund-once-a1b2"
-  work=$(mktemp -d)
+  work=$(mktemp -d "$SCRATCH/w.XXXXXX")
   export CLAUDE_TEST_LANE_DIR="$work/lane-dir"
   p2_ok() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  phase-2/$3 — expected $2, got $1"; fi; }
   hook() { local h="$1"; shift; ( cd "$p" && printf '%s' "$1" | bash ".claude/hooks/$h" >/dev/null 2>"$work/err" ); }
@@ -1196,6 +1326,12 @@ JEOF
   p2_ok "$rc" 2 "tool-write-of-a-verdict-is-denied"
   rc=0; hook test-lock.sh "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":$(j "sed -i '' s/1/2/ tests/test_refund.py")}}" || rc=$?
   p2_ok "$rc" 2 "shell-write-to-locked-test-is-denied"
+  for one in tests//test_refund.py ./tests/./test_refund.py; do
+    rc=0; hook test-lock.sh "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":$(j "sed -i '' s/1/2/ $one")}}" || rc=$?
+    p2_ok "$rc" 2 "shell-write-to-locked-test-by-$one-is-denied"
+  done
+  rc=0; hook test-lock.sh "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":$(j "sed -i '' s/1/2/ other/test_refund.py")}}" || rc=$?
+  p2_ok "$rc" 0 "a-file-of-the-same-name-elsewhere-is-allowed"
   rc=0; hook test-lock.sh '{"tool_name":"Bash","tool_input":{"command":"cat tests/test_refund.py"}}' || rc=$?
   p2_ok "$rc" 0 "shell-read-of-locked-test-is-allowed"
   # A reopen from a session is denied, never put to a person, unless the project opts in to the prompt.
@@ -1449,7 +1585,7 @@ run_phase2
 run_phase4() {
   command -v python3 >/dev/null 2>&1 || { echo "SKIP  phase-4 (needs python3)"; return 0; }
   local B="$REPO_ROOT/templates/repo-baseline/.claude" work p o rc out R base
-  work=$(mktemp -d)
+  work=$(mktemp -d "$SCRATCH/w.XXXXXX")
   p4_ok() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  phase-4/$3 — expected $2, got $1"; fi; }
   seed() {  # $1 = project dir: the baseline .claude scripts/hooks/schemas/templates + risk map, in a git repo
     mkdir -p "$1/.claude" "$1/ai/runs"
@@ -1632,6 +1768,8 @@ PYEOF
   p4_ok "$(printf '%s' "$out" | grep -c 'Handoff (before compaction)')/$(printf '%s' "$out" | grep -c '"next": "P6 Implementation"')" "1/1" "session-start-prints-handoff-after-compact"
   out=$( cd "$p" && bash .claude/hooks/session-start.sh </dev/null 2>/dev/null )
   p4_ok "$(printf '%s' "$out" | grep -c 'Handoff (before compaction)')" 0 "session-start-plain-start-prints-no-handoff"
+  mkdir -p "$p-stub"; printf '#!/bin/sh\nexit 49\n' > "$p-stub/python3"; chmod +x "$p-stub/python3"
+  p4_ok "$(printf '%s' "$out" | grep -c 'python3 does not run')/$( cd "$p" && PATH="$p-stub:$PATH" bash .claude/hooks/session-start.sh </dev/null 2>/dev/null | grep -c 'python3 does not run')" "0/1" "session-start-says-when-python3-does-not-run"
   mkdir -p "$p/ai/dynamic"; printf '### Closed one\n- Severity: high\n- Status: RESOLVED\n### Open one\nSeverity: high\nStatus: OPEN\n' > "$p/ai/dynamic/drift-log.md"
   printf '### Seven\nLifespan so far: 7 days\n### Eight\nLifespan so far: 8 days\n' > "$p/ai/dynamic/decisions-pending.md"
   out=$( cd "$p" && bash .claude/hooks/session-start.sh </dev/null 2>/dev/null )
@@ -1655,7 +1793,7 @@ run_phase4
 run_phase5() {
   command -v python3 >/dev/null 2>&1 || { echo "SKIP  phase-5 (needs python3)"; return 0; }
   local B="$REPO_ROOT/templates/repo-baseline/.claude" FX="$REPO_ROOT/benchmarks/fixtures/regression-baseline" work p out rc base
-  work=$(mktemp -d)
+  work=$(mktemp -d "$SCRATCH/w.XXXXXX")
   p5_ok() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  phase-5/$3 — expected $2, got $1"; fi; }
   stage() {  # $1 = dir; base committed, change/ laid over it unless $2 = base-only
     mkdir -p "$1/.claude"
@@ -1688,13 +1826,16 @@ print(d if not isinstance(d,(list,dict)) else json.dumps(d,sort_keys=True))' "$1
   p5_ok "$rc" 2 "G14-blocks-in-block-mode"
   out=$(gc --only=G4)
   p5_ok "$(printf '%s' "$out" | v G4)" N-A "G4-is-CI-only-at-Stop"
-  out=$(REFRACT_G4_LOCAL=1 gc --only=G4)
+  # A loaded machine makes the comparison too noisy to judge (REFUSED): measure again, up to three times.
+  for _ in 1 2 3; do
+    out=$(REFRACT_G4_LOCAL=1 gc --only=G4)
+    [ "$(printf '%s' "$out" | v G4)" = UNVERIFIED ] || break
+  done
   p5_ok "$(printf '%s' "$out" | v G4)/$(grep -q 'quote-bench: REGRESSION' <<<"$out" && echo regression)" "FAIL/regression" "20pct-perf-regression-fails-G4"
 
   # A deliberate slowdown is legal only when an AC declares it — the same changes_baseline G14 reads.
   R=20261005-validate-lines-cd34; mkdir -p "$p/ai/runs/$R"
   printf '{"schema":"refract/acceptance/v1","run_id":"%s","source":{"kind":"request","ref":"x"},"tier":"T2","criteria":[{"id":"AC-002","ears":"WHEN a quote is computed THE quote SHALL copy the lines first","kind":"unit","tests":[{"path":"tests/test_quote.py","name":"t"}],"command":"pytest","changes_baseline":["quote-bench"]}]}\n' "$R" > "$p/ai/runs/$R/acceptance.json"
-  # A loaded machine makes the comparison too noisy to judge (REFUSED): measure again, up to three times.
   for _ in 1 2 3; do
     out=$( cd "$p" && python3 .claude/scripts/behavior-diff.py --gate=G4 --json 2>/dev/null )
     got=$(printf '%s' "$out" | st quote-bench)
@@ -1804,7 +1945,7 @@ run_ci_graph
 run_dismissals() {
   command -v python3 >/dev/null 2>&1 || { echo "SKIP  review-dismissals (needs python3)"; return 0; }
   local B="$REPO_ROOT/templates/repo-baseline/.claude" work p rc out RID="20261019-orders-list-a1b2" S="ai/dynamic/review-dismissals.jsonl"
-  work=$(mktemp -d); p="$work/proj"
+  work=$(mktemp -d "$SCRATCH/w.XXXXXX"); p="$work/proj"
   rd_ok() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  review-dismissals/$3 — expected $2, got $1"; fi; }
   hook() { local h="$1"; shift; ( cd "$p" && printf '%s' "$1" | bash ".claude/hooks/$h" >/dev/null 2>"$work/err" ); }
   mkdir -p "$work/subagents" && : > "$work/subagents/agent-a1.jsonl"
@@ -1864,7 +2005,7 @@ else fail=$((fail+1)); echo "FAIL  retire-merged-agents — bash scripts/test-re
 # no-op skip never matched and every Stop appended an empty entry.
 run_session_log() {
   local H="$REPO_ROOT/templates/repo-baseline/.claude/hooks/update-session-log.sh" w L="ai/dynamic/session-log.md"
-  w=$(mktemp -d)
+  w=$(mktemp -d "$SCRATCH/w.XXXXXX")
   sl_ok() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  session-log/$3 — expected $2, got $1"; fi; }
   ( cd "$w" && git init -q && mkdir -p ai/dynamic && printf 'ai/dynamic/\n' > .gitignore && git add -A \
       && git -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -qm base )
@@ -1919,7 +2060,7 @@ run_worktrees() {
   command -v jq >/dev/null 2>&1 || { echo "SKIP  worktrees (needs jq)"; return 0; }
   command -v python3 >/dev/null 2>&1 || { echo "SKIP  worktrees (needs python3)"; return 0; }
   local work M WT WI U OUT S rc out err a
-  work=$(mktemp -d); M="$work/main"; WT="$work/elsewhere/card-x"; WI="$M/.claude/worktrees/z51"
+  work=$(mktemp -d "$SCRATCH/w.XXXXXX"); M="$work/main"; WT="$work/elsewhere/card-x"; WI="$M/.claude/worktrees/z51"
   U="$work/unrelated"; OUT="$work/no-repo"; S="wt$$-$(date +%s)"
   wt_ok() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  worktrees/$3 — expected $2, got $1"; fi; }
   gitq() { git -c user.email=t@t -c user.name=t -c commit.gpgsign=false "$@"; }
@@ -2349,7 +2490,7 @@ PY
   cg_ok "$(gate Bash s-0001 "$TP" "$C/wt" "$PR" REFRACT_CARD_GATE_TIMEOUT=6)" 2 "the-checks-share-one-budget"
   cp "$W/gc.py" "$GC"
   # the wiring's timeout sits above the budget's ceiling, so the hook answers before Claude Code kills it
-  cg_ok "$(python3 - "$REPO_ROOT/templates/repo-baseline/.claude/settings.json" "$HOOKS/card-record-gate.sh" <<'PY'
+  cg_ok "$(python3 - "$REPO_ROOT/templates/repo-baseline/.claude/settings.json" "$REPO_ROOT/templates/repo-baseline/.claude/scripts/card-record-gate.py" <<'PY'
 import json, re, sys
 s = json.load(open(sys.argv[1]))
 t = sorted({h.get("timeout") for g in s["hooks"]["PreToolUse"] for h in g["hooks"] if "card-record-gate" in h["command"]})
@@ -2644,8 +2785,20 @@ SLOW
   mkdir -p "$W/broken"; printf 'import json\ndel json.loads\n' > "$W/broken/sitecustomize.py"
   rc=$(gate Bash s-other "$TP" "$C/bare" "$BARE" PYTHONPATH="$W/broken")
   cg_ok "$rc/$(grep -q 'the gate itself broke' "$W/err" && echo named)" "2/named" "a-gate-that-breaks-refuses-the-pr"
+  # Its program gone: a PR is refused with the reason, and a command that only holds the letters goes through.
+  mkdir -p "$W/gone/hooks"; cp "$HOOKS/card-record-gate.sh" "$W/gone/hooks/"
+  for one in '2|gh pr create --fill' '2|GH=/bin/gh; $GH pr create' '0|echo print the new list'; do
+    rc=0; ( cd "$C/bare" && printf '{"tool_name":"Bash","tool_input":{"command":"%s"}}' "${one#*|}" | bash "$W/gone/hooks/card-record-gate.sh" >/dev/null 2>"$W/err" ) || rc=$?
+    cg_ok "$rc" "${one%%|*}" "a-gate-whose-program-is-gone-${one#*|}"
+  done
   bare "$(printf '# #746\n\nBranch: feat/another\n\n## What it is\nx')" ai/tasks/746.md
   cg_ok "$(gate Bash s-other "$TP" "$C/bare" "$BARE")" 0 "a-file-of-another-branch-is-that-branchs-card"
+  # Windows takes no command line over 32,767 characters: a hook's program that long lives in a file
+  cg_ok "$(python3 - "$HOOKS" <<'PY'
+import glob, re, sys
+print(max(len(m) for f in glob.glob(sys.argv[1] + "/*.sh") for m in re.findall(r" -c '([^']*)'", open(f, encoding="utf-8").read())) < 30000)
+PY
+)" True "no-hook-passes-a-program-windows-cannot-start"
   # several cards joined by hand: join-cards.py did not test or read them, so their PR does not open
   cp "$REPO_ROOT/scripts/join-cards.py" "$C/main/.claude/scripts/"
   printf '{"git": {"branchFrom": "origin/main", "prTo": ["staging", "main"]}}\n' > "$C/main/.claude/task-flow.json"

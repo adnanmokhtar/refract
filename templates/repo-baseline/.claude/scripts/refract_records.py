@@ -41,6 +41,7 @@ import datetime
 import hashlib
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -1128,6 +1129,23 @@ WRITE_SHAPE = re.compile(
     r"|\bgit\s+(checkout|restore|rm|mv|stash|apply|reset|clean|am|cherry-pick)\b|\bpatch\b|\b(python3?|node|ruby|perl|php|deno|bun)\s+-[ce]\b")
 
 
+def names_it(cmd, locked):
+    """A word of the command that may be this locked file: its bare name (a `cd` may have gone there), or a path that
+    ends as it does or cannot be read here (a variable, a glob, `..`). Another folder's file of the same name is not it."""
+    base = os.path.basename(locked)
+    if len(base) <= 6 or base not in cmd:
+        return False
+    for word in re.split(r"[\s'\"`=;|&<>(),]+", cmd):
+        if base not in word:
+            continue
+        if "/" not in word or re.search(r"[$*?\[{\\]|\.\.", word):
+            return True
+        word = posixpath.normpath(word)
+        if ("/" + word).endswith("/" + locked) or ("/" + locked).endswith("/" + word):
+            return True
+    return False
+
+
 def deny(msg):
     print(msg, file=sys.stderr)
     return 2
@@ -1175,8 +1193,7 @@ def guard(hook, repo):
                 "raised it. Approve only if you, not the builder, judge the finding wrong or the risk accepted."}}))
             return 0
         protected = [p for l in locks if l.get("state") in ("locked", "amending") for p in locked_paths(l)]
-        hits = [p for p in protected if p in cmd or (os.path.basename(p) in cmd and "/" not in os.path.basename(p)
-                                                      and len(os.path.basename(p)) > 6)]
+        hits = [p for p in protected if p in cmd or names_it(cmd, p)]
         owned = re.search(r"\.claude/locks/|\.claude/evidence/(edits|test-runs)\.jsonl|ai/runs/[^ ]+/(verdict[^ ]*\.json|reviews/)"
                           r"|ai/dynamic/review-dismissals\.jsonl", cmd)
         if (hits or owned) and WRITE_SHAPE.search(cmd):
@@ -1195,7 +1212,7 @@ def guard(hook, repo):
     real = os.path.realpath(ab)
     if not (real == real_repo or real.startswith(real_repo + os.sep)):
         return 0
-    rel = os.path.relpath(real, real_repo)
+    rel = os.path.relpath(real, real_repo).replace(os.sep, "/")
     if HOOK_OWNED.match(rel):
         return deny("Blocked by test-lock: %s is written only by Refract's hooks and scripts (locks, evidence, "
                     "verdicts, persisted reviews). A record a model writes about itself is not evidence." % rel)

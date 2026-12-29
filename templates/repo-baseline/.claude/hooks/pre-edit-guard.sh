@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse hook (Edit|Write|MultiEdit) — blocks writes to sensitive, generated,
+# PreToolUse hook (Edit|Write|MultiEdit|NotebookEdit) — blocks writes to sensitive, generated,
 # or non-hand-editable files. Exit 2 = block. Exit 0 = allow.
 #
 # Opt out per project: create .claude/.no-pre-edit-guard
@@ -10,11 +10,19 @@ set -uo pipefail
 
 payload=$(cat)
 if command -v jq >/dev/null 2>&1; then
-  file_path=$(printf '%s' "$payload" | jq -r '.tool_input.file_path // empty' 2>/dev/null || true)
+  file_path=$(printf '%s' "$payload" | jq -r '.tool_input.file_path // .tool_input.notebook_path // empty' 2>/dev/null || true)
 else
-  file_path=$(printf '%s' "$payload" | sed -n 's/.*"file_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
+  file_path=$(printf '%s' "$payload" | sed -nE 's/.*"(file|notebook)_path"[[:space:]]*:[[:space:]]*"([^"]*)".*/\2/p' | head -n1)
 fi
 [ -z "$file_path" ] && exit 0
+# A Windows path, `C:\proj\.env`, read the way Git Bash names it: /c/proj/.env.
+unix_path() {  # $1 → UNIX
+  UNIX=$1
+  case "$UNIX" in [A-Za-z]:[\\/]*) ;; *) return ;; esac
+  UNIX=${UNIX//\\//}
+  UNIX="/$(printf '%s' "${UNIX%%:*}" | tr 'A-Z' 'a-z')/${UNIX#*:/}"
+}
+unix_path "$file_path"; file_path=$UNIX
 
 base=${file_path##*/}
 
@@ -79,6 +87,7 @@ case "$file_path" in /*) abs=$file_path ;; *) abs="$PWD/$file_path" ;; esac
 roots=()
 for root in "${CLAUDE_PROJECT_DIR:-$PWD}" "${HOME:-}"; do
   [ -n "$root" ] || continue
+  unix_path "$root"; root=$UNIX
   lexical "$root/.claude/hooks"; roots+=("$LEX")
   physical "$root/.claude/hooks"; [ "$PHYS" = "${roots[${#roots[@]}-1]}" ] || roots+=("$PHYS")
 done
@@ -89,7 +98,7 @@ fi
 
 # ── Generated / minified code (regenerate from source, don't hand-edit) ─
 case "$base" in
-  *.gen.ts|*.generated.*|*.min.js|*.min.css)
+  *.gen.ts|*.g.dart|*.freezed.dart|*.generated.*|*.min.js|*.min.css)
     block "editing generated/minified output ($file_path) — change the source instead" ;;
 esac
 
@@ -101,7 +110,7 @@ esac
 
 # ── Lock files (mutate via the package manager) ─────────────────────────
 case "$base" in
-  package-lock.json|bun.lockb|yarn.lock|pnpm-lock.yaml|Cargo.lock|poetry.lock|uv.lock)
+  package-lock.json|bun.lockb|bun.lock|yarn.lock|pnpm-lock.yaml|Cargo.lock|poetry.lock|uv.lock|Pipfile.lock|pdm.lock|pubspec.lock|Podfile.lock|Gemfile.lock|composer.lock|go.sum)
     block "editing a lock file directly ($file_path) — use the package manager" ;;
 esac
 

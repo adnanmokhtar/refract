@@ -43,7 +43,7 @@ cd ~/Workspace/Projects/refract
 ./scripts/verify-sync.sh               # checks it
 ```
 
-Needs `bash` and `git`; the checks and generators also use `python3`.
+Needs `bash`, `git`, `python3` (the checks, the generators and several guards run on it) and, better with than without, `jq`. Tried on macOS and Linux. On Windows use WSL, or Git Bash with a real `python3` (the Microsoft Store's stand-in runs nothing).
 
 - It finds the AI tools you have. Claude Code gets links, so an edit in the clone works at once. The others get copies: run `--apply` again after a change.
 - Cursor, Windsurf, Cline, Continue, Copilot and Aider have no global commands. Route 3 sets them up in each project.
@@ -65,6 +65,7 @@ It reads the repository, shows a plan, waits for your OK, then writes `CLAUDE.md
 - **It does not change your source code.**
 - **It does not update itself.** A newer Refract changes nothing in a project until you run `/setup-project --refresh`.
 - **It does not merge hooks into a `settings.json` you edited.** They arrive as `.claude/_proposed-settings-hooks.diff`; `git apply` adds them.
+- **It turns on Claude Code's shell sandbox** and a list of refused commands: [what they allow](../README.md#the-sandbox-and-the-refused-commands).
 - **It installs hooks that can refuse** an edit, a command, a stop or a pull request, in every git worktree too. The list, and how to turn each one off: [the guards](../README.md#the-guards-that-install-with-it).
 - **To undo it,** use git. On a project that had no setup before, delete `.claude/`, `ai/` and `CLAUDE.md`, and the files of your other tools.
 

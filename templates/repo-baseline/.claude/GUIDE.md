@@ -26,7 +26,7 @@ They run by themselves. A hook that refuses says why and what to do instead: fol
 | `artifact-ownership` | before an edit | one writer for each file of a run | `.no-artifact-ownership` |
 | `inject-path-rules` | before an edit | shows the rule that governs the file, once a session | `.no-path-rules` |
 | `inject-blast-radius` | before an edit | says how many files import this one, when five or more do | `.no-blast-radius` |
-| `module-boundaries` | before an edit | shows what the file's module may and may not import | `.no-module-boundaries` |
+| `module-boundaries` | before an edit | refuses an import that crosses a boundary declared in `ai/modules.md` | `.no-module-boundaries` |
 | `guard-destructive` | before a shell command | refuses a push to a protected branch, force push, wide deletes, `DROP`, `DELETE` with no `WHERE` | `.no-guard-destructive` |
 | `guard-irreversible` | before a shell command | asks before a change to a remote system: deploy, cluster, cloud, live database, release tag | `.no-guard-irreversible` |
 | `test-lane` | before a shell command | heavy test runs and type checks wait their turn, each in its own lane: `.claude/hooks/test-lane.sh run '<command>'`. One named test file and a lint are free | `.no-test-lane` |
