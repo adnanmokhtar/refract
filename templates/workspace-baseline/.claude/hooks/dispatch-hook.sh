@@ -20,6 +20,11 @@ run_in() {  # <member folder> <hook.sh> → the hook's exit code
 member=""
 if [ "$any" = 0 ]; then
   file_path=$(printf '%s' "$payload" | sed -nE 's/.*"(file|notebook)_path"[[:space:]]*:[[:space:]]*"([^"]*)".*/\2/p' | head -n1)
+  # A Windows path, `C:\ws\api\a.ts`, read the way Git Bash names it: /c/ws/api/a.ts.
+  case "$file_path" in [A-Za-z]:[\\/]*)
+    file_path=$(printf '%s' "$file_path" | tr -s '\\' '/')
+    file_path="/$(printf '%s' "${file_path%%:*}" | tr 'A-Z' 'a-z')/${file_path#*:/}" ;;
+  esac
   case "$file_path" in "$workspace_root"/*/*) ;; /* | "") exit 0 ;; *) file_path="$workspace_root/$file_path" ;; esac
   member=${file_path#"$workspace_root"/}; member="$workspace_root/${member%%/*}"
 fi

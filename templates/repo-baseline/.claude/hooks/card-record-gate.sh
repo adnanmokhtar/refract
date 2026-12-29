@@ -112,28 +112,27 @@ case "$flat" in
   *pr*create*|*pr*new*|*pulls*|*createPullRequest*|*mcp__*|*api.trello.com*) ;;
   *) exit 0 ;;
 esac
+# With the gate gone: is this command, or this call, opening a pull request? Only that is refused then.
+opens_pr() {
+  printf '%s' "$flat" | grep -E 'gh[^;&|]*[^[:alpha:]]pr([^[:alpha:]]|t)[^;&|]*(create|new)|create_pull_request|/pulls|createPullRequest' >/dev/null
+}
 # On Windows Python reads files in the machine's own encoding unless told, and `python3` may be the shop's
 # stub, which runs nothing: the real one is `python`.
 export PYTHONUTF8=1
 PY=python3
 "$PY" -c "" >/dev/null 2>&1 || PY=python
 if ! "$PY" -c "import sys; sys.exit(sys.version_info[0] != 3)" >/dev/null 2>&1; then
-  case "$flat" in
-    *pr*create*|*pr*new*|*create_pull_request*|*/pulls*|*createPullRequest*)
-      echo "Blocked by card-record-gate: python3 is missing, so the card's run record cannot be checked before its PR opens." >&2
-      exit 2 ;;
-  esac
-  exit 0
+  opens_pr || exit 0
+  echo "Blocked by card-record-gate: python3 is missing, so the card's run record cannot be checked before its PR opens." >&2
+  exit 2
 fi
 
 gate="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/card-record-gate.py"
-printf '%s' "$payload" | "$PY" "$gate"
-code=$?
+# Python ends with 2 on a file that is not there, which is also this gate's "refused".
+code=127
+[ ! -f "$gate" ] || { printf '%s' "$payload" | "$PY" "$gate"; code=$?; }
 case "$code" in 0 | 2) exit "$code" ;; esac
 # Any other end is the gate's own failure. Passed over, the gate would be gone and nobody told.
-case "$flat" in
-  *pr*create* | *pr*new* | *create_pull_request* | */pulls* | *createPullRequest*)
-    echo "Blocked by card-record-gate: the gate itself broke (exit $code; its error is above), so nothing checked this card. Run \`card-file.py check <its file>\` and tell the person what broke." >&2
-    exit 2 ;;
-esac
-exit 0
+opens_pr || exit 0
+echo "Blocked by card-record-gate: the gate itself broke (exit $code; its error is above, 127: $gate is missing), so nothing checked this card. Run \`card-file.py check <its file>\` and tell the person what broke." >&2
+exit 2

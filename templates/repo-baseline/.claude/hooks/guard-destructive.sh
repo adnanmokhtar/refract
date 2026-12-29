@@ -19,8 +19,10 @@ set -u
 payload=$(cat)
 if command -v jq >/dev/null 2>&1; then
   cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null || true)
+  at=$(printf '%s' "$payload" | jq -r '.cwd // empty' 2>/dev/null || true)
 else
   cmd=$(printf '%s' "$payload" | sed -nE 's/.*"command"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p' | head -n1 | sed -E 's/\\(["\\/])/\1/g; s/\\[nrt]/ ; /g')
+  at=$(printf '%s' "$payload" | sed -nE 's/.*"cwd"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/p' | head -n1)
 fi
 [ -z "$cmd" ] && exit 0
 
@@ -30,11 +32,30 @@ block() {
   exit 2
 }
 
-# `git -C <dir> push` and `git -c k=v push` are `git push`: drop what stands between git and its verb, keep the folder it runs in.
+# The folder a push runs in: the session's, then the last `cd` before the push, then its own `git -C`. A folder that
+# cannot be read here (a variable, one the command makes) is not guessed: `known` is 0.
 W="(\"[^\"]*\"|'[^']*'|[^[:space:];&|]+)"
-git_dir=$(printf '%s' "$cmd" | grep -oE "git([[:space:]]+-c[[:space:]]+$W)*[[:space:]]+-C[[:space:]]+$W" | tail -n1 | sed -E 's/^.*-C[[:space:]]+//' | tr -d "\"'")
-[ -n "$git_dir" ] || git_dir=$(printf '%s' "$cmd" | grep -oE "(^|[;&|(])[[:space:]]*cd[[:space:]]+$W" | tail -n1 | sed -E 's/^.*cd[[:space:]]+//' | tr -d "\"'")
-[ -d "$git_dir" ] || git_dir=.
+[ -d "$at" ] || at=.
+known=1
+go_to() {
+  local d
+  d=$(printf '%s' "$1" | tr -d "\"'")
+  # shellcheck disable=SC2016,SC2088  # the literal text of the command is what is compared
+  case "$d" in
+    '') return ;;
+    '~' | '~/'*) d="$HOME${d#\~}" ;;
+    '$HOME' | '$HOME/'*) d="$HOME${d#\$HOME}" ;;
+    '${HOME}'*) d="$HOME${d#??HOME?}" ;;
+  esac
+  case "$d" in /* | [A-Za-z]:*) ;; *) d="$at/$d" ;; esac
+  if [ -d "$d" ]; then at=$d; else at=.; known=0; fi
+}
+case "$cmd" in *push*)
+before=$(printf '%s' "$cmd" | tr '\n' ';' | sed -nE 's/(.*git[^;&|]*[[:space:]]push)([^[:alnum:]_-].*)?$/\1/p')
+go_to "$(printf '%s' "$before" | grep -oE "(^|[;&|(])[[:space:]]*cd[[:space:]]+$W" | tail -n1 | sed -E 's/^.*cd[[:space:]]+//')"
+go_to "$(printf '%s' "${before##*[;&|]}" | grep -oE "[[:space:]]-C[[:space:]]+$W" | tail -n1 | sed -E 's/^.*-C[[:space:]]+//')" ;;
+esac
+# `git -C <dir> push` and `git -c k=v push` are `git push`: drop what stands between git and its verb.
 cmd=$(printf '%s' "$cmd" | sed -E "s/(^|[^[:alnum:]_.\/-])git(([[:space:]]+(-C|-c|--git-dir|--work-tree|--namespace)([[:space:]]+|=)$W)|([[:space:]]+(--no-pager|-P|--paginate|-p|--literal-pathspecs|--no-optional-locks)))+[[:space:]]+/\1git /g")
 
 has()  { printf '%s' "$cmd" | grep -qE  "$1"; }
@@ -55,16 +76,19 @@ if has '(^|[;&|()]+[[:space:]]*)git[[:space:]]+push'; then
      || has "git[[:space:]]+push[^;&|]*:(refs/heads/)?($BR_REGEX)[\"']?(\$|[[:space:];&|])"; then
     block "push to a protected branch ($PROTECTED_BRANCHES) — use a feature branch + PR"
   fi
-  # `git push` with no branch, or of HEAD, while checked out on a protected branch
-  if has "git[[:space:]]+push([[:space:]]+-[^[:space:];&|]+)*([[:space:]]+[^-[:space:];&|]+)?[[:space:]]*(\$|[;&|]|[0-9]?>)" \
-     || has "git[[:space:]]+push[^;&|]*[[:space:]](HEAD|@)(\$|[[:space:];&|])"; then
-    CURRENT=$(git -C "$git_dir" branch --show-current 2>/dev/null || true)
+  # `git push` with no branch, or of HEAD, while checked out on a protected branch. `--tags` alone pushes no branch.
+  if has 'git[[:space:]]+push[[:space:]]*($|[;&|])' \
+     || { [ "$known" = 1 ] && {
+       has "git[[:space:]]+push[^;&|]*[[:space:]](HEAD|@)(\$|[[:space:];&|])" \
+       || { has "git[[:space:]]+push([[:space:]]+-[^[:space:];&|]+)*([[:space:]]+[^-[:space:];&|]+)?[[:space:]]*(\$|[;&|]|[0-9]?>)" \
+            && ! has 'git[[:space:]]+push[^;&|]*[[:space:]]--tags'; }; }; }; then
+    CURRENT=$(git -C "$at" branch --show-current 2>/dev/null || true)
     if [ -n "$CURRENT" ] && printf '%s' ",$PROTECTED_BRANCHES," | grep -q ",$CURRENT,"; then
       block "you are on protected branch '$CURRENT' — switch to a feature branch"
     fi
   fi
   # Force push — but ALLOW --force-with-lease (the safe form).
-  if has 'git[[:space:]]+push([[:space:]]+[^[:space:]]+)*[[:space:]]+(-[a-zA-Z]*f[a-zA-Z]*|--force)([[:space:]=]|$)' \
+  if has 'git[[:space:]]+push([[:space:]]+[^[:space:];&|]+)*[[:space:]]+(-[a-zA-Z]*f[a-zA-Z]*|--force)([[:space:]=]|$)' \
      && ! has '\-\-force-with-lease'; then
     block "force push — use --force-with-lease if you must overwrite remote"
   fi
@@ -81,8 +105,9 @@ cmd_nq=$(printf '%s' "$cmd" | tr -d "'\"")
 # expression with \b — a GNU extension BSD sed does not support, so on macOS it matched nothing
 # and every rm walked through, which is worse than the bug it replaced. Field-splitting behaves
 # identically on both awks.
-# A path to the program, capital or long flags, and a dangerous target that is not the first one count too.
-rm_targets=$(printf '%s\n' "$cmd_nq" | awk '{
+# A path to the program, capital or long flags, a dangerous target that is not the first one, and an `rm` that touches
+# a separator (`(rm …`, `;rm …`) count too.
+rm_targets=$(printf '%s\n' "$cmd_nq" | sed -E 's/[;&|()`]/ & /g' | awk '{
   for (i = 1; i <= NF; i++) {
     n = split($i, part, "/")
     if (part[n] != "rm" && part[n] != "\\rm") continue
@@ -94,11 +119,7 @@ rm_targets=$(printf '%s\n' "$cmd_nq" | awk '{
       else if (substr($j, 1, 2) != "--") flags = flags tolower(substr($j, 2))
     }
     if (flags !~ /r/ || flags !~ /f/) continue
-    for (; j <= NF && $j !~ /^[;&|)]/; j++) {
-      target = $j; last = sub(/[;&|)].*$/, "", target)
-      print target
-      if (last) break
-    }
+    for (; j <= NF && $j !~ /^[;&|()`]$/; j++) print $j
   }
 }')
 if printf '%s\n' "$rm_targets" | grep -E '^(/(\*)?$|~|\$HOME|\$\{?[A-Za-z_]|\.\./\.\.)' >/dev/null; then

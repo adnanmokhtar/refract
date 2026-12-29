@@ -41,6 +41,7 @@ import datetime
 import hashlib
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -1139,7 +1140,7 @@ def names_it(cmd, locked):
             continue
         if "/" not in word or re.search(r"[$*?\[{\\]|\.\.", word):
             return True
-        word = re.sub(r"^(\./)+", "", word)
+        word = posixpath.normpath(word)
         if ("/" + word).endswith("/" + locked) or ("/" + locked).endswith("/" + word):
             return True
     return False

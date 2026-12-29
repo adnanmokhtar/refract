@@ -96,8 +96,10 @@ git: offer `git init` and a commit.
    ~/.claude/scripts/apply-baseline-sync.sh "$TARGET_REPO" --apply --mode=$MODE      # 4.1
    ~/.claude/scripts/apply-anchors.sh "$TARGET_REPO" --apply                         # 4.6, after every copy of 4.2 to 4.5
    python3 ~/.claude/scripts/check-installed-refs.py "$TARGET_REPO"                  # 4.6
-   ~/.claude/scripts/detect-mcp.sh "$TARGET_REPO" --apply                            # the servers the person said yes to
    ```
+
+   Then the MCP servers the plan proposed, only those the person said yes to; none, no call:
+   `~/.claude/scripts/detect-mcp.sh "$TARGET_REPO" --apply --only=<server>,<server>`.
 
    - The first adds missing files and merges changed ones. A line the framework never wrote is the team's and stays byte for byte;
      what it cannot decide is DEFERRED to you. Sheet § *Study rows*.

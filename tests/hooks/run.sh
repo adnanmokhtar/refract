@@ -78,11 +78,32 @@ run_no_jq() {
   done
   # judged by the folder the push runs in, not the session's
   git init -q -b main "$w/on-main"; git init -q -b feat/a "$w/on-feat"
-  gd() { local rc=0; ( cd "$w/$1" && printf '{"tool_input":{"command":"%s"}}' "$2" | bash "$HOOKS/guard-destructive.sh" >/dev/null 2>&1 ) || rc=$?
+  gd() { local rc=0; ( cd "$w/$1" && printf '{"cwd":"%s","tool_input":{"command":"%s"}}' "${5:-}" "$2" | bash "$HOOKS/guard-destructive.sh" >/dev/null 2>&1 ) || rc=$?
     if [ "$rc" = "$3" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  guard-destructive/$4 — expected $3, got $rc"; fi; }
   gd on-main "git push origin HEAD" 2 "push-of-HEAD-on-main-is-refused"
   gd on-feat "git -C $w/on-main push" 2 "bare-push-in-a-folder-on-main-is-refused"
   gd on-main "cd $w/on-feat && git push -u origin HEAD" 0 "push-of-HEAD-in-a-folder-on-a-branch-is-allowed"
+  # The folder by its short names, by the session's own folder, and one nobody can read from the text.
+  # shellcheck disable=SC2016,SC2088  # the literal text is the case
+  for at in '~/on-feat' '$HOME/on-feat' '${HOME}/on-feat' '$ELSEWHERE'; do
+    HOME="$w" gd on-main "cd $at && git push -u origin HEAD" 0 "push-of-HEAD-after-cd-to-$at-is-allowed"
+    HOME="$w" gd on-main "git -C $at push -u origin HEAD" 0 "push-of-HEAD-with-C-$at-is-allowed"
+  done
+  HOME="$w" gd on-feat "cd ~/on-main && git push" 2 "bare-push-after-cd-to-a-tilde-folder-on-main-is-refused"
+  gd on-main "git push -u origin HEAD" 0 "the-session-stands-on-a-branch" "$w/on-feat"
+  gd on-feat "git push" 2 "the-session-stands-on-main" "$w/on-main"
+  gd on-feat "cd on-main && git push" 2 "a-relative-folder-is-read-from-the-session" "$w"
+  gd on-feat "cd $w && git -C on-main push" 2 "C-is-read-from-the-cd-before-it"
+  gd on-feat "cd $w/on-feat && git push && cd $w/on-main" 0 "a-cd-after-the-push-is-not-its-folder"
+  gd on-main "git push --tags" 0 "tags-alone-push-no-branch"
+  gd on-main "git push --tags origin HEAD" 2 "tags-with-HEAD-push-the-branch"
+  gd on-main "git -C $w/on-feat push -u origin feat/a && rm -f ./body.md" 0 "a-later-command-s-f-is-not-the-push-s"
+  gd on-feat "git push -f origin feat/a && ls" 2 "force-push-before-another-command-is-refused"
+  # The delete, written against a separator in every way a shell takes it.
+  for one in '(rm -rf /usr/x)' 'true;rm -rf /etc/x' 'a=$(rm -rf /etc/x)' 'true&&rm -rf ~/x' '`rm -rf /var/x`'; do
+    gd on-feat "$one" 2 "delete-against-a-separator-$one"
+    gd on-feat "$(printf '%s' "$one" | sed -E 's#(~|/[a-z]+)/x#./x#')" 0 "and-of-a-plain-folder-is-allowed-$one"
+  done
 }
 run_no_jq
 
@@ -152,8 +173,15 @@ run_workspace() {
     if [ "$rc" = "$3" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  dispatch-hook/$4 — expected $3, got $rc"; fi; }
   ws "{\"tool_input\":{\"file_path\":\"$w/api/.env\"}}" "pre-edit-guard.sh secret-scan.sh" 2 "a-members-secret-is-refused"
   ws "{\"tool_input\":{\"file_path\":\"$w/api/a.ts\"}}" "pre-edit-guard.sh secret-scan.sh" 0 "a-members-source-is-allowed"
+  # the same file as Windows names it, in a workspace whose path begins with a one-letter folder, as /c/ws does
+  ( cd "$w" && sed "s#^workspace_root=.*#workspace_root=/c/ws#; s#^run_in() {.*#run_in() { [ \"\$1\" = /c/ws/api ] \&\& return 2; return 0; }; old_run_in() {#" .claude/hooks/dispatch-hook.sh > win.sh )
+  local rc=0; printf '%s' '{"tool_input":{"file_path":"C:\\ws\\api\\.env"}}' | bash "$w/win.sh" pre-edit-guard.sh >/dev/null 2>&1 || rc=$?
+  if [ "$rc" = 2 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  dispatch-hook/a-windows-path-reaches-its-member — expected 2, got $rc"; fi
   ws "{\"tool_input\":{\"file_path\":\"$w/docs/a.md\"}}" "pre-edit-guard.sh" 0 "a-folder-with-no-setup-is-left-alone"
   ws "{\"tool_input\":{\"command\":\"git push origin main\"}}" "--any guard-destructive.sh" 2 "a-shell-command-is-checked"
+  mkdir -p "$w/web"; git init -q -b feat/a "$w/api"; git init -q -b main "$w/web"
+  ws "{\"cwd\":\"$w\",\"tool_input\":{\"command\":\"cd web && git push\"}}" "--any guard-destructive.sh" 2 "the-member-named-is-judged-not-the-first"
+  ws "{\"cwd\":\"$w\",\"tool_input\":{\"command\":\"cd api && git push -u origin HEAD\"}}" "--any guard-destructive.sh" 0 "a-member-on-a-branch-pushes"
 }
 run_workspace
 
@@ -1286,6 +1314,12 @@ JEOF
   p2_ok "$rc" 2 "tool-write-of-a-verdict-is-denied"
   rc=0; hook test-lock.sh "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":$(j "sed -i '' s/1/2/ tests/test_refund.py")}}" || rc=$?
   p2_ok "$rc" 2 "shell-write-to-locked-test-is-denied"
+  for one in tests//test_refund.py ./tests/./test_refund.py; do
+    rc=0; hook test-lock.sh "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":$(j "sed -i '' s/1/2/ $one")}}" || rc=$?
+    p2_ok "$rc" 2 "shell-write-to-locked-test-by-$one-is-denied"
+  done
+  rc=0; hook test-lock.sh "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":$(j "sed -i '' s/1/2/ other/test_refund.py")}}" || rc=$?
+  p2_ok "$rc" 0 "a-file-of-the-same-name-elsewhere-is-allowed"
   rc=0; hook test-lock.sh '{"tool_name":"Bash","tool_input":{"command":"cat tests/test_refund.py"}}' || rc=$?
   p2_ok "$rc" 0 "shell-read-of-locked-test-is-allowed"
   # A reopen from a session is denied, never put to a person, unless the project opts in to the prompt.
@@ -2739,6 +2773,12 @@ SLOW
   mkdir -p "$W/broken"; printf 'import json\ndel json.loads\n' > "$W/broken/sitecustomize.py"
   rc=$(gate Bash s-other "$TP" "$C/bare" "$BARE" PYTHONPATH="$W/broken")
   cg_ok "$rc/$(grep -q 'the gate itself broke' "$W/err" && echo named)" "2/named" "a-gate-that-breaks-refuses-the-pr"
+  # Its program gone: a PR is refused with the reason, and a command that only holds the letters goes through.
+  mkdir -p "$W/gone/hooks"; cp "$HOOKS/card-record-gate.sh" "$W/gone/hooks/"
+  for one in '2|gh pr create --fill' '0|echo print the new list'; do
+    rc=0; ( cd "$C/bare" && printf '{"tool_name":"Bash","tool_input":{"command":"%s"}}' "${one#*|}" | bash "$W/gone/hooks/card-record-gate.sh" >/dev/null 2>"$W/err" ) || rc=$?
+    cg_ok "$rc" "${one%%|*}" "a-gate-whose-program-is-gone-${one#*|}"
+  done
   bare "$(printf '# #746\n\nBranch: feat/another\n\n## What it is\nx')" ai/tasks/746.md
   cg_ok "$(gate Bash s-other "$TP" "$C/bare" "$BARE")" 0 "a-file-of-another-branch-is-that-branchs-card"
   # Windows takes no command line over 32,767 characters: a hook's program that long lives in a file
