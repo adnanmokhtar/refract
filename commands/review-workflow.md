@@ -36,7 +36,7 @@ Never product code. `--list` stops after § 3 with the list.
 2. The project's own records beside it: the release's log, the test lane's log, the queue's, whatever `CLAUDE.md` names.
 3. The tokens of the last cards, specialists and main session apart, counted one way before and after (cache reads at a tenth).
    Not on record: `not recorded`.
-4. Read the two slowest cards and the two that came back, from hand-over to end. A number says where; only the session says why.
+4. Read the two slowest cards and the two that came back, from hand-over to end: only the session says why.
 
 ## 2. The parts, in turn
 
@@ -52,7 +52,7 @@ python3 $RC ai/workflow-reviews.md mark "<part>" holds|open "<the evidence, or w
 not show" is read whole. A stage that happened on one card and not on its like is a fault of ours: something must make it
 happen (a check that refuses, a hook), and its part is marked `open` even if it held.
 
-Each part is judged by the same four: **does it happen every time, does it find what it is there for, its minutes, its tokens.**
+Each part is judged by four: **does it happen every time, does it find what it is for, its minutes, its tokens.**
 
 | Part | At its best when |
 |---|---|
@@ -72,7 +72,7 @@ Each part is judged by the same four: **does it happen every time, does it find 
 
 `holds` needs evidence of these days. No card passed through it: replay one (§ 5), or leave it unmarked.
 
-A cause is told when it is proved: the session, the line, the run. The rest says `GUESS:`.
+A cause is told with its proof (session, line, run), else `GUESS:`.
 
 ## 3. The list
 
