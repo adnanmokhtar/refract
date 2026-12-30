@@ -38,7 +38,7 @@ Started: <YYYY-MM-DD HH:MM>
 ## Where it reaches
 - Places: <every place, found by searching the code>
 - Roles: <who meets it, what each may do>
-- Design file: <read by element, or none>
+- Design file: <read, or none>
 
 ## Before the code
 - Goal: <what it is for, and what the ask as written would miss>
