@@ -3,7 +3,7 @@ description: "Measures how the work itself went since the last review and mends 
 compatibility: Reads this machine's Claude Code transcripts, git, and the cards' files. Needs python3 and git; `gh` to open pull requests. Finds nothing on a machine where no session of the project ran.
 kind: command
 pack: orchestration
-version: 1.5.0
+version: 1.5.1
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ---
 
@@ -20,10 +20,10 @@ no work opened, and why. Each review raises what it can and leaves the rest, by 
 other goals is said with it. No stage and no specialist is taken out to win a goal.
 
 **It goes round, and never starts over.** The way of working is thirteen parts (§ 2). Each review takes the next ones, marks each,
-and stops where it stops; the next goes on from there. A part that holds is not read again until all hold and a new
+and stops there; the next goes on. A part that holds is not read again until all hold and a new
 round begins.
 
-It never touches product code. `--list` stops after § 3 with the list.
+Never product code. `--list` stops after § 3 with the list.
 
 ## 1. Measure, before any opinion
 
@@ -62,10 +62,10 @@ Each part is judged by the same four: **does it happen every time, does it find 
 | 7 The tester's round | `/tester` finds what a person would come back with. Put three to five past faults back on a branch nobody merges, and count what 6 and 7 find: that number says how good they are |
 | 8 Closing and hand-over | the file's check passed before the hand-over; every row a specialist found is fixed or told; the person reads what changed in a minute |
 | 9 Staging | from ready to up: minutes, tries that failed and for what, a step the test before it already did |
-| 10 Production | the same; and who is touched, the way back, and the watch after it were ready before |
+| 10 Production | the same; who is touched, the way back, and the watch after it were ready before, in the repository |
 | 11 Rules and knowledge | the business's rules say what the code does: read ten recent changes against them, both ways; two pages that disagree, a rule that is old, one that is nowhere; the same page reaches every person and machine |
 | 12 Commands, agents, skills, hooks | the script's two "not used" tables first: each idle part is made to work and tried in a fresh session with plain words, called by its specialist only, or hidden. Better than the model alone, shown. The official docs of each tool, read that day, and a difference mended in every file of the kind |
-| 13 The machine | memory, disk, what is left running, an unfair queue; each system the team works on; a setting that is on one machine only |
+| 13 The machine | memory, disk (`finished-copies.py`), what is left running, an unfair queue; each system the team works on; a setting that is on one machine only |
 
 `holds` needs evidence of these days. No card passed through it: replay one (§ 5), or leave it unmarked.
 

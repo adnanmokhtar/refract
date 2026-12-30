@@ -22,6 +22,7 @@ Without a card it reads the size and the kind from the branch's files; `--size` 
 | the database's shape | a new table: `schema-architect` | `schema-reviewer` |
 | who may do what; medium and large, a route or a guard | | `security-auditor` |
 | medium and large, a query, a report, an export, a job, a cache | | `performance-reviewer` |
+| medium and large, a call to an outside service, a webhook, a queue, a consumer | | `resilience-reviewer` |
 | large, its tests | | `test-reviewer` |
 
 A project says in `.claude/testing.json` where its own files live, `"team": {"performance-reviewer": "\\.queries\\.ts$"}`, how its app

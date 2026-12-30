@@ -62,7 +62,7 @@ for name in sorted(os.listdir(os.path.join(HERE, "inputs"))):
     case = json.load(open(os.path.join(HERE, "inputs", name)))
     try: result = {"ok": quote(case["input"])}
     except Exception as e: result = {"error": type(e).__name__}
-    json.dump(result, open(os.path.join(os.environ["REFRACT_BASELINE_OUT"], name), "w"), indent=2, sort_keys=True)
+    json.dump(result, open(os.path.join(os.environ["REFRACT_BASELINE_OUT"], name), "w", newline="\n"), indent=2, sort_keys=True)
 ```
 
 ## 4. Register and capture

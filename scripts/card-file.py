@@ -86,6 +86,8 @@ TEAM = {  # beside code-reviewer, by the files a medium or large change touches
     "ui-reviewer": SCREEN,
     "ux-reviewer": SCREEN,
     "performance-reviewer": r"(quer(y|ies)|repositor(y|ies)|reports?|exports?|search|jobs?|worker|processor|cache)\b[\w.-]*\.\w+$|\.sql$",
+    "resilience-reviewer": r"^(?!.*\.(tsx|jsx|vue|svelte|astro|css|scss|dart)$).*((^|/)(queues?|outbox|webhooks?|consumers?|workers?)/|"
+                           r"(consumer|webhook|gateway|processor|subscriber|producer|outbox|(api|http|rest)[-_.]?client)s?\b[\w.-]*\.\w+$)",
     "security-auditor": r"(^|/)(auth|permissions?|security)/|(controller|routes?|guards?|auth|permissions?|polic(y|ies)|middleware|webhooks?|sessions?)\b[\w.-]*\.\w+$",
     "schema-reviewer": r"(^|/)migrations?/|\.(orm-)?entity\.\w+$|schema\.prisma$",
 }
@@ -103,6 +105,7 @@ SELF = ("Nobody else reads this code: read your own diff again, whole, as the pe
         "would not catch. Then its checks.")
 TESTER, TESTERS = "app-tester", {"app-tester", "exploratory-tester"}
 TEAM_SINCE = "2026-12-28"
+OUTSIDE, OUTSIDE_SINCE = "resilience-reviewer", "2026-12-30 08:30"  # a card started before it was built with no such reader
 WALKED_SINCE = "2026-12-30"  # the tester's line says how much was walked, and the card says what became of the business's rules
 WALKED = re.compile(r"\bwalked\s+([1-9]\d*)\s+of\s+\d+", re.I)
 KIND = r"\b(?:money|permission|schema)\b"
@@ -562,6 +565,8 @@ def check(path, base=None):
               if not re.search(found.format(r, r"\d+ found") if by_team else rf"\b{r}\b.*\d", review, re.M)]
     if base and by_team:
         for r in team(top, size, touched, changed):
+            if r == OUTSIDE and head.get("Started", "")[:16] < OUTSIDE_SINCE:
+                continue
             if r in readers or re.search(found.format(r, r"(\d+ found|not needed\W+\w)"), review, re.M):
                 wrong += walk_problems(head, review, changed) if r == TESTER else []
                 continue

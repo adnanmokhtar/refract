@@ -6,6 +6,11 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### An outside call has its reader, and a finished copy goes (2026-12-30)
+
+- `resilience-reviewer` joins the team of a medium or large change that touches an outside call, a webhook, a queue or a consumer. In a month nothing had sent it, in a product built on them. Sent over two finished changes, it found in each a loss the other readers had passed, in two and a half and five minutes. A card started before is not asked for it.
+- `finished-copies.py`, new: which worktrees hold nothing that others do not have, and takes away those you name. A copy with a commit, a change or a file of its own is refused, and says what it holds.
+
 ### A tester sent back gets a clock of its own (2026-12-30)
 
 `agent-clock` counted from an agent's first call for ever, so a tester resumed for a second round was refused at its first command. Its round now ends with `SubagentStop`. The testers' pages also name faults of look: an exam with planted faults showed both testers reading the text and passing a switch that looked off while on.

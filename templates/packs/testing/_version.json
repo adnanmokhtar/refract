@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "testing",
-  "version": "3.2.1",
+  "version": "3.2.2",
   "released": "2026-12-30",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "A round of testers: /tester and the exploratory-tester agent.",
+  "summary": "`characterize` records with one line end on every system. A round of testers: /tester and the exploratory-tester agent.",
   "changelog": "CHANGELOG.md"
 }

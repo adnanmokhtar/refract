@@ -270,6 +270,10 @@ mkdir -p "$R/migrations" "$R/src/auth"; echo m > "$R/migrations/1.ts"; echo g > 
 git -C "$R" add src migrations; git -C "$R" commit -qm more
 if team_of --size=small --sensitive=schema | grep "schema-reviewer" | grep -q "migrations/1.ts"; then ok; else bad "a small schema change shows its migration"; fi
 if team_of --size=medium | grep "security-auditor" | grep -q "src/auth/sign-in.ts"; then ok; else bad "a file of the sign-in folder has the security reader"; fi
+mkdir -p "$R/src/outbox"; echo q > "$R/src/outbox/relay.ts"; echo w > "$R/src/pay.webhook.ts"; echo v > "$R/src/ui/WebhookList.tsx"
+if team_of --size=medium | grep "^- resilience-reviewer: 2 files" | grep "src/outbox/relay.ts" | grep -q "src/pay.webhook.ts"; then ok; else bad "a queue and a webhook have the reader of failure paths, a screen named after one has not"; fi
+if team_of --size=small | grep -q "resilience-reviewer"; then bad "a small change has no reader of failure paths"; else ok; fi
+rm -r "$R/src/outbox"; rm "$R/src/pay.webhook.ts" "$R/src/ui/WebhookList.tsx"
 if team_of --size=large | grep "test-reviewer" | grep -q "use-case"; then bad "code whose name opens with test is code"; else ok; fi
 git -C "$R" switch -qc fix/gone; git -C "$R" rm -q src/auth/sign-in.ts; git -C "$R" commit -qm gone
 if (cd "$R" && python3 "$S" team --size=medium --base=fix/team) | grep "security-auditor" | grep -q "sign-in.ts (deleted)"; then ok; else bad "a deleted guard is read"; fi
