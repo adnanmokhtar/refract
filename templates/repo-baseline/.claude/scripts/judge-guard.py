@@ -117,8 +117,8 @@ def deny(msg):
 
 
 def scratch(target):
-    t, tmp = (os.path.normpath(p).replace(os.sep, "/") if p else "" for p in (os.path.expandvars(target or ""), os.environ.get("TMPDIR")))
-    return t.startswith(SCRATCH) or (os.path.isabs(tmp) and (t + "/").startswith(tmp.rstrip("/") + "/"))
+    t, *tmps = (os.path.normpath(p).replace(os.sep, "/") if p else "" for p in (os.path.expandvars(target or ""), os.environ.get("TMPDIR"), os.environ.get("REFRACT_TMPDIR")))
+    return t.startswith(SCRATCH) or any((tmp.startswith("/") or os.path.isabs(tmp)) and (t + "/").startswith(tmp.rstrip("/") + "/") for tmp in tmps)
 
 
 def segments(cmd):

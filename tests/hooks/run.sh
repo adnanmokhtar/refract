@@ -171,7 +171,7 @@ readers-gate|1|{}
 ROWS
   # the real one may be called `python`, and a judge named by the project is one too
   local real; real=$(python3 -c 'import sys; print(sys.executable)') # Apple's own acts by the name it is called
-  [[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || real=$(command -v python3)
+  [[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || real=$(type -aP python python3 | grep -v '/scripts/windows/python3$' | head -1) # our own finder would call the stand-in, and it our finder
   mkdir "$w/named"; cp -P "$w"/stub/* "$w/named/"; stand_in "$real" "$w/named/python"
   got=0; ( cd "$w/p" && printf '{"agent_type":"verifier","tool_name":"Bash","tool_input":{"command":"ls"}}' | PATH="$w/named" bash .claude/hooks/judge-bash-guard.sh >/dev/null 2>&1 ) || got=$?
   if [ "$got" = 0 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  judge-bash-guard/python-named-python — expected 0, got $got"; fi
@@ -1122,7 +1122,7 @@ run_gate_check() {
   gc_ok "$rc/$(printf '%s' "$out" | grep -c '^Usage:  gate-check.py')/$(printf '%s' "$out" | grep -c Traceback)" "1/1/0" "an-unknown-flag-prints-the-usage-and-exits-1"
   # The gate's own files are committed in the base, so the change under test is only the seeded one.
   gc_project() {
-    mkdir -p "$1/.claude/scripts" "$1/.claude/hooks" "$1/tests"
+    mkdir -p "$1/.claude/scripts" "$1/.claude/hooks" "$1/tests"; cp -R "$B/scripts/windows" "$1/.claude/scripts/"
     cp "$B"/scripts/*.py "$1/.claude/scripts/"
     cp "$B/hooks/secret-scan.sh" "$B/hooks/verify-gate.sh" "$B/hooks/test-lane.sh" "$1/.claude/hooks/"
     cp "$B/gates.json" "$1/.claude/"
@@ -1808,7 +1808,7 @@ PYEOF
   p4_ok "$(printf '%s' "$out" | grep -c 'Handoff (before compaction)')/$(printf '%s' "$out" | grep -c '"next": "P6 Implementation"')" "1/1" "session-start-prints-handoff-after-compact"
   out=$( cd "$p" && bash .claude/hooks/session-start.sh </dev/null 2>/dev/null )
   p4_ok "$(printf '%s' "$out" | grep -c 'Handoff (before compaction)')" 0 "session-start-plain-start-prints-no-handoff"
-  mkdir -p "$p-stub"; printf '#!/bin/sh\nexit 49\n' > "$p-stub/python3"; chmod +x "$p-stub/python3"
+  mkdir -p "$p-stub"; printf '#!/bin/sh\nexit 49\n' > "$p-stub/python3"; chmod +x "$p-stub/python3"; cp "$p-stub/python3" "$p-stub/python" # Windows looks for both names
   p4_ok "$(printf '%s' "$out" | grep -c 'python3 does not run')/$( cd "$p" && PATH="$p-stub:$PATH" bash .claude/hooks/session-start.sh </dev/null 2>/dev/null | grep -c 'python3 does not run')" "0/1" "session-start-says-when-python3-does-not-run"
   mkdir -p "$p/ai/dynamic"; printf '### Closed one\n- Severity: high\n- Status: RESOLVED\n### Open one\nSeverity: high\nStatus: OPEN\n' > "$p/ai/dynamic/drift-log.md"
   printf '### Seven\nLifespan so far: 7 days\n### Eight\nLifespan so far: 8 days\n' > "$p/ai/dynamic/decisions-pending.md"

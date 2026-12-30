@@ -20,6 +20,8 @@
 set -uo pipefail
 # Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
 [[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/windows" && pwd):$PATH"
+# Python there gets a folder of the environment as C:/x, and a judge types it as /c/x: it is handed over as typed too.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || export MSYS2_ENV_CONV_EXCL="${MSYS2_ENV_CONV_EXCL:+$MSYS2_ENV_CONV_EXCL;}REFRACT_TMPDIR" REFRACT_TMPDIR="${TMPDIR:-}"
 [ -f ".claude/.no-judge-guard" ] && exit 0
 payload=$(cat)
 case "$payload" in
