@@ -9,7 +9,7 @@ pack: ui-ux
 
 > **Hard rule.** Directions differ in **structure**, never in paint. Each pair differs on **2 or more of the four axes** below, and each direction names its position on all four. Type, colour and motion do not count: two directions with one structure and two palettes are one direction.
 
-Asked for three directions, a model gives one idea in three tints. These positions are what to choose from. They say how a screen is **organised**, never how it looks. Used by `creative-director` before any concept text, and by `/redesign` for a page's archetype. They are not the 16 usability axes.
+Asked for three directions, a model gives one idea in three tints. These positions are what to choose from. They say how a screen is **organised**, never how it looks. Used by `creative-director` before any concept text; an ordinary screen is composed by `compose-a-screen.md` instead. They are not the 16 usability axes.
 
 **Method:** choose the positions first, from the screen's main verb, then write the sentence that says why they serve this product's promise.
 

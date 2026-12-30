@@ -119,7 +119,7 @@ again at `Sensitive`. It grew: the next size.
    `card-file.py ready <file>` says what is open, the project's rules and the room left. On medium and
    large `plan-critic` reads it while you write the first tests, beside `ux-designer` for a new page and `schema-architect` for a new table. Commit it alone. Wait for an OK only when `askPolicy.plan` is `approve`. `--yes` skips that OK, never a question.
    **`--plan`** stops here and shows the size, tier and file, as [`plan-flag.md`](../../../snippets/plan-flag.md) says.
-2. The test first, one per `Done when` line, each refusal included; one that waits (screen, timer, queue) must pass three times running. Tick and commit as you go. Pieces side by side: [`agent-fanout.md`](../../../snippets/agent-fanout.md) § *Builders*.
+2. The test first, one per `Done when` line, refusals included; one that waits (screen, timer, queue) passes three times. A new screen: [`compose-a-screen.md`](../../../snippets/compose-a-screen.md). Tick and commit as you go. Pieces side by side: [`agent-fanout.md`](../../../snippets/agent-fanout.md) § *Builders*.
 3. While coding run only the test in hand. The whole-tree rules run alone when the first slice's
    files exist, the rest when the code is whole; each once, in the background while you go on; what passed is not run again until its code changes:
    `.claude/testing.json` `card`, else the touched packages' type check, the touched files' lint and tests and the

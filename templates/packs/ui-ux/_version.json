@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "ui-ux",
-  "version": "1.41.0",
-  "released": "2026-12-29",
+  "version": "1.42.0",
+  "released": "2026-12-30",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before.",
+  "summary": "A new screen is composed by one short page, which beat the model alone on all six blind-judged screens.",
   "changelog": "CHANGELOG.md"
 }

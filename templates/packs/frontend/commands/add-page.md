@@ -18,6 +18,7 @@ Read [`core-discipline.md`](../../../governance/core-discipline.md), [`phase-3-a
 A new route family (several steps, a new kind of segment, server or browser drawing) goes to `ui-architect` first, and gets an ADR.
 
 ## Phase 3: Build
+- Lay it out by [`compose-a-screen.md`](../../../snippets/compose-a-screen.md): the siblings give the parts, the page's job gives the arrangement. Look at the picture and fix it, twice.
 - The route entry, the page, its service method with the shared type, a store slice only if siblings share that state, keys in **every** declared language, tests (draws, loads, one action).
 - Loading (same shape as the page), error with a way out, empty, forbidden.
 - A server page streams a slow part that is not at the top. A public page has its own title, description, canonical, share tags and `hreflang`, and its content without script.
