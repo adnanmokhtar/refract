@@ -531,6 +531,7 @@
 .claude/scripts/ears-lint.py  968fa1f402caa8b8eabb8bba9e0ee77dd7ba6df7ccdd94bc4680d19236122280
 .claude/scripts/findings-check.py  d6d698c0c3ba33cf130d92a7588b53d20b4c3f5b8ac99387b9ebc4bcccafb7ae
 .claude/scripts/finished-copies.py  6129942d07b974053d77dd15e9e2d9111c61a4b4728325130160a738073ad915
+.claude/scripts/finished-copies.py  d763d06736f5b94c2b8d1384b967cc5230e2b2313f68757f6831099056183dfa
 .claude/scripts/gate-check.py  0550eb0bf57dc3bc33af9c9b181c4222b123338bfa7a2eb314033173fbe40bcd
 .claude/scripts/gate-check.py  2f2ce62fa4f92058ba4f3a26c4f4b5759a0b3556d12c9fdccc3e2891af11eda6
 .claude/scripts/gate-check.py  44dc9dc7509f403e2d3658315ea73b1cc9e302b43b823d9f445982b1e409602f
