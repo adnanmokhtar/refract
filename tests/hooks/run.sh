@@ -37,9 +37,9 @@ pass=0; fail=0
 # the whole suite between them; without it everything runs, and the count at the end is the suite's own.
 HOOKS_NTH=0
 part() {
-  local share="${HOOKS_SHARE:-0/1}" began=$SECONDS nth=$HOOKS_NTH; HOOKS_NTH=$((nth + 1))
+  local share="${HOOKS_SHARE:-0/1}" began; began=$(date +%s); local nth=$HOOKS_NTH; HOOKS_NTH=$((nth + 1))
   [ $((nth % ${share#*/})) = "${share%/*}" ] || return 0
-  "$@"; [ -z "${HOOKS_SHARE:-}" ] || echo "part  $((SECONDS - began))s  ${*:1:2}"
+  "$@"; [ -z "${HOOKS_SHARE:-}" ] || echo "part  $(($(date +%s) - began))s  ${*:1:2}"
 }
 
 run_dir() {

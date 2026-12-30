@@ -19,6 +19,6 @@ for name in sorted(os.listdir(os.path.join(HERE, "inputs"))):
         result = {"ok": quote(case["input"])}
     except Exception as e:  # recorded, not swallowed: the error type IS the observed behaviour
         result = {"error": type(e).__name__}
-    with open(os.path.join(out, name), "w") as fh:
+    with open(os.path.join(out, name), "w", newline="\n") as fh:
         json.dump(result, fh, indent=2, sort_keys=True)
         fh.write("\n")
