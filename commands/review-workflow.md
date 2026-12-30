@@ -3,36 +3,39 @@ description: "Measures how the work itself went since the last review and mends 
 compatibility: Reads this machine's Claude Code transcripts, git, and the cards' files. Needs python3 and git; `gh` to open pull requests. Finds nothing on a machine where no session of the project ran.
 kind: command
 pack: orchestration
-version: 1.5.1
+version: 1.6.0
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ---
 
 # /review-workflow [--since=<YYYY-MM-DD | days>] [--parts=<n>] [--replay=<card>[,<card>]] [--list]
 
-Work handed over should come back right the first time, in the least time, whoever typed it and on whatever machine. This
-command measures how far the last days were from that, finds why, and **mends the way of working itself**. Typing it is the
+Work handed over should come back right the first time, in the least time, on whatever machine. This command measures how
+far the last days were from that, finds why, and **mends the way of working itself**. Typing it is the
 word to fix.
 
 **Five goals, always told together:** right the first time (what readers and testers find after the code), fast (hand-over to
 staging or release), cheap (tokens a card), thought through as a specialist would: how often the person had to say what the
 work should have seen by itself (a sibling, a better way, a question already answered), and in use: what is installed and
-no work opened, and why. Each review raises what it can and leaves the rest, by name, to the next. What a change costs the
-other goals is said with it. No stage and no specialist is taken out to win a goal.
+no work opened, and why. The aim of each is full marks: tell **how far each still is**, never only what changed; a gap seen
+stays open, by name, until it closes. What a change costs the other goals is said with it.
 
-**It goes round, and never starts over.** The way of working is thirteen parts (§ 2). Each review takes the next ones, marks each,
-and stops there; the next goes on. A part that holds is not read again until all hold and a new
-round begins.
+**Every piece earns its place** against the same model with no workflow on the same task: right, minutes, tokens. One no better,
+or slower than its worth, is mended and measured again; still no better, it goes, named to the person. What protects money,
+permissions or data goes only on their word. A small task feels only what it needs.
+
+**It goes round, and never starts over.** Each review takes the next of thirteen parts (§ 2), marks them and stops. One that holds
+is not read again until all hold.
 
 Never product code. `--list` stops after § 3 with the list.
 
 ## 1. Measure, before any opinion
 
 1. `python3 ~/.claude/scripts/workflow-measure.py --since=<…> --words` (seconds). No `--since`: it goes on from the last row of
-   `ai/workflow-reviews.md`. The person's words are read for corrections and kept nowhere. Its shares of time are the main
-   sessions' alone: read the agents' waiting and tokens in their own table.
+   `ai/workflow-reviews.md`. The person's words are read for corrections and kept nowhere. Agents' waiting and tokens
+   are in their own table.
 2. The project's own records beside it: the release's log, the test lane's log, the queue's, whatever `CLAUDE.md` names.
-3. The tokens of the last cards, specialists and main session apart, counted one way before and after (cache reads at their
-   price, a tenth). A record that does not hold them says `not recorded`, never a guess.
+3. The tokens of the last cards, specialists and main session apart, counted one way before and after (cache reads at a tenth).
+   Not on record: `not recorded`.
 4. Read the two slowest cards and the two that came back, from hand-over to end. A number says where; only the session says why.
 
 ## 2. The parts, in turn
@@ -73,8 +76,8 @@ A cause is told when it is proved: the session, the line, the run. The rest says
 
 ## 3. The list
 
-Rank by what it costs over all cards, not by how it looks: minutes × how often, and what reached the person. Leave out what a
-review already settled (`ai/workflow-reviews.md` § Settled) unless its number moved.
+Rank by what it costs over all cards, not by how it looks: minutes × how often, and what reached the person. Leave out what
+`ai/workflow-reviews.md` § Settled holds, unless its number moved.
 
 ## 4. Fix, dearest first
 
@@ -89,16 +92,15 @@ review already settled (`ai/workflow-reviews.md` § Settled) unless its number m
 
 Take past cards (`--replay`, else the slowest and the one that came back) and show what the mended way would have caught, and when.
 To time a card again: a worktree cut from the commit before that card, a fresh session that is given the card and never its
-old branch, pull request or file, then the same numbers side by side. Nothing of a replay is merged. A change that shows no gain is taken out, and said.
+old branch, pull request or file, then the same numbers side by side. Once a round, run it a third time with no workflow at all. Nothing of a replay is merged. No gain: taken out, and said.
 
 ## 6. Keep one row, then tell them
 
 `ai/workflow-reviews.md`: the parts marked (§ 2), the script's row, then under **Changed** one line for each fix with its pull
 request, and under **Settled** what was looked at and left, with why. No names of people or customers.
 
-Tell the person in their language, short: a table first, one line a goal with its number before and now, the same card or
-two of one kind; then what was fixed, which goal waits for the next review, and the one thing you need from them. No gain is
-told that was not measured, and a goal that got worse is said first.
+Tell the person in their language, short: a table first, a line a goal: before, now, left to full marks; then what was fixed
+and the one thing you need from them. Only measured gains; a goal that got worse comes first.
 
 ## Output
 
@@ -106,7 +108,7 @@ told that was not measured, and a goal that got worse is said first.
 /review-workflow — since <date>   Status: COMPLETE | NEEDS_INPUT | NOTHING_TO_READ
 Work:    <sessions> sessions · <cards> cards · <n> of them through every stage their size owes
 Parts:   <the ones looked at: holds | open> · round <n>: <n> of 13 hold · next: <part>
-Goals:   right <n → n found after the code> · fast <min → min a card> · cheap <tokens → tokens a card> · thought through <n → n times the person had to point> · in use <used of there → used of there: agents, skills> · next time: <goal>
+Goals (each with what is left to full marks):   right <n → n found after the code> · fast <min → min a card> · cheap <tokens → tokens a card> · thought through <n → n times the person had to point> · in use <used of there → used of there: agents, skills> · next time: <goal>
 Before → now: share in tests <% → %> · waiting <% → %> · release <min → min>
 Fixed:   <what> (<pull request>)
 Left:    <what, why>

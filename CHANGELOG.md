@@ -6,6 +6,10 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A review says how far the goal still is (2026-12-30)
+
+- `/review-workflow` 1.6.0: the aim of each goal is full marks, and a review tells what is left to it, not only what it changed. Every stage, agent, skill, command and page earns its place against the same model with no workflow at all; one that stays no better after it is mended goes, and the person is told its name.
+
 ### An outside call has its reader, and a finished copy goes (2026-12-30)
 
 - `resilience-reviewer` joins the team of a medium or large change that touches an outside call, a webhook, a queue or a consumer. In a month nothing had sent it, in a product built on them. Sent over two finished changes, it found in each a loss the other readers had passed, in two and a half and five minutes. A card started before is not asked for it.
