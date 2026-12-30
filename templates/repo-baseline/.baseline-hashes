@@ -24,6 +24,7 @@
 .claude/GUIDE.md  28af17141ca0fe96c05e84204bfb8e18abc0cb6923e1207a9b7f4efa9e3895f4
 .claude/GUIDE.md  2a460a18f3e44835240e58535445f98fcdc0ebd0b0f27d64797faf3ddf8ef8f2
 .claude/GUIDE.md  2da8eb656981099d7c9ce8015f1bec44796e53157365de7bda2be6119c6e93d2
+.claude/GUIDE.md  2de7c4e738ed4269a41bac4afdf9fb4f7cbb738d4cc69f2f2a8f595641b4c441
 .claude/GUIDE.md  3040d21500dad756abcbb17ecf6df6d611bc755b36157ab4268f8b36d9d3a063
 .claude/GUIDE.md  470208dab07ee9e21df34108f1bbcb9766a8540f8c4ce07e79aa5cc2f5660260
 .claude/GUIDE.md  4cfb24440053bf99af110b64723c5ed0d6333a8e7b9a1a7736dcc9e122b6d78b
@@ -149,6 +150,7 @@
 .claude/hooks/_edit-root.sh  7c5ad2db47f585037238f35bf742854dbb7cf0cc3eae3d69581122688a0af217
 .claude/hooks/_edit-root.sh  9f80ce8ef813585edf362c0b2a313449d5a7913cc2794c48f7e04bca3ba8bd6d
 .claude/hooks/_python.sh  d3369682364fd68733480d72c70999a1defa40e3c0da834db549ef9b9d7a4e68
+.claude/hooks/agent-clock.sh  8fb087c8b1a999ddb58d6294d2a82bee3dbceb3e06301a486c8571e85acbe82b
 .claude/hooks/artifact-ownership.sh  20de0f7a81c0279635e0c6487474f984b5020e3cc27172335ac1cb217b6c0ba5
 .claude/hooks/artifact-ownership.sh  3a1cca12a8e6983a8190be61aded461a19e9ae87697c152c8aa6828d1a3b06ef
 .claude/hooks/artifact-ownership.sh  5ea21503ea7f9e09f587d106c4e2721de72f50c8481eec0f6ff6e9898a1b3479
@@ -310,6 +312,7 @@
 .claude/hooks/readers-gate.sh  30ee4ee241ccf36020f6803c8ce9fac607c3bdebfcf9cebe0a5df6026ff4e92f
 .claude/hooks/readers-gate.sh  5faf90ed9ef723abec8a0c224d7bb36ff5b3456f2f4a1e1ca66b6dc3949cf7e9
 .claude/hooks/readers-gate.sh  712141aebd63d11012ea8818873175be62ccd0e5f3ed89ea8790ebee2c1c7e79
+.claude/hooks/readers-gate.sh  9f454a3c3854902ae73f5dc4f16139b11b297a117da3a5f19837520642401125
 .claude/hooks/readers-gate.sh  a35402c59ae52bbce05ee1252933407bb86829459acb1dc9d30bc12dd6b4567c
 .claude/hooks/readers-gate.sh  faad9d5a6af36d80cb2b0fd23e87c5a566a9c88a3ee58c9778b35acf85e6cdad
 .claude/hooks/recall-inject.sh  03d383ae2d2feed8a27a8eb45408f31a356e7d95c1997b6c6f416149025068ae
@@ -489,6 +492,7 @@
 .claude/scripts/card-file.py  2f773ee38118cc971fe0a80fb4952d62a843abe3e0a15343ef8b54c51959faf5
 .claude/scripts/card-file.py  3b3a9c0988ed6495c6bbd4dbfeb0ae68c0ddee9f59e783c28aa56602352c82ac
 .claude/scripts/card-file.py  3f21669a20a07febcbeb913ff7d1d574dcca290b38c0bc05999aa2a70561c3bf
+.claude/scripts/card-file.py  67a4541927c34288adc9609a941acf7dd927392e425e126cc02ed54438a9ae2e
 .claude/scripts/card-file.py  6f4f27c0a7a8ed315411a57f6d83ef4693f74786e3e6dd90071930faba486865
 .claude/scripts/card-file.py  773ab2be4a54f800e8d42b58d417743833f01613a49d3e028acc2deffd366631
 .claude/scripts/card-file.py  7d25152bd0e6b38445c08c79168f325c355e3909335c946a71990ab90b77d0fc
@@ -619,6 +623,7 @@
 .claude/scripts/requirements-check.py  eade49bb3473f26a7318b9839f5b5b167ba65236a1fe977ce97e1d08b92c7263
 .claude/scripts/requirements-check.py  ed05a8626c526b85c751b315df9b1d69aece50738f380c671e837d043c1538ca
 .claude/scripts/requirements-check.py  fa62ca1ecd97360bfe12bb1e829815b3279720309dde43aeab9af599541c0bc8
+.claude/scripts/review-cycle.py  6e64e7723cc90f26cf3948ae0777d07c616918116821f50c515421c0795b84ec
 .claude/scripts/review-dismissals.py  5e22125096fc32e61382d776808b076efce41c4307e7e12101a390f09f2a3e53
 .claude/scripts/review-dismissals.py  f08cbf3b663b0d0f1ba70740c250839a8d560488eedc7d90a5034c25a9214cea
 .claude/scripts/risk-tier.py  2282eeeeb30a74d8467c609cb9f0495afb2d542bc9e979cfb3ddfdee501c2606
@@ -702,6 +707,7 @@
 .claude/settings.json  db077e693a616491c18254696ed890215c98690f87851d8e7b923f407eb88f3c
 .claude/settings.json  ddfc7b6adfa0bc243b5b4cbb475512edc27787794f9698425eb970eae3b963a2
 .claude/settings.json  e9d623b5928a815e110322d274264e9eef5f7c022ac99a5b62e1d836ce7b9e81
+.claude/settings.json  ef472c84c4eb37feeda1b4d783c470a740ff7d99e0ce880bd57f6c438a78f8a2
 .claude/settings.json  f12933615e464942304701534e6a6f6d18fb4045d81689efecf5d7d7954dd500
 .claude/settings.json  f4c2d3c9d5b6cee171f056d1cdf645e6c4876d36cd861fe9f07eb1de8819d45a
 .claude/skills/.gitkeep  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -863,6 +869,7 @@
 .claude/templates/snippets/card-run-record.md  dd997a41c10127c936d6943c08bd09290ebeb3b4783940e8eba2c08269a83332
 .claude/templates/snippets/card-run-record.md  e51522b2e95bc0f6b9e90412675e85e9e941b44a5aff968faa1507ac49f56de5
 .claude/templates/snippets/card-run-record.md  ff88ff3d3b575d61f58e11365d9524c166738fbe609414ae8d825e4a576a0d99
+.claude/templates/snippets/change-team.md  390ececc14d2fe1d7ba7f1eaaf62412903c3f1ea624cb236bea7f88a4eced2bb
 .claude/templates/snippets/change-team.md  6f57afa14a623ec1b92542ab403873acb18c25d8213f8df0e706ff963606878f
 .claude/templates/snippets/change-team.md  885d6c4385f8e468445374b9c9394d5a53c543bd70f9bd51c78df0d22ea005da
 .claude/templates/snippets/change-team.md  c99b1f0b36d49cfa9b6e4201a523d8fc28b82603dd609fc9a13dde821347214d
