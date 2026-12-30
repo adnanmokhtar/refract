@@ -13,7 +13,7 @@ on:
 
 concurrency:
   group: windows-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }} # a merge never stops the whole set of the one before
 
 env:
   # `ln -s` in Git Bash copies unless it is told to make a link; INSTALL.md asks a person for the same.
