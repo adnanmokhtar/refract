@@ -151,6 +151,7 @@
 .claude/hooks/_edit-root.sh  9f80ce8ef813585edf362c0b2a313449d5a7913cc2794c48f7e04bca3ba8bd6d
 .claude/hooks/_python.sh  d3369682364fd68733480d72c70999a1defa40e3c0da834db549ef9b9d7a4e68
 .claude/hooks/agent-clock.sh  8fb087c8b1a999ddb58d6294d2a82bee3dbceb3e06301a486c8571e85acbe82b
+.claude/hooks/agent-clock.sh  ebae0947aef50a8ae5d899cfccc63d67ea5f3ce711a7ab6c4c708b2736d20ba2
 .claude/hooks/artifact-ownership.sh  20de0f7a81c0279635e0c6487474f984b5020e3cc27172335ac1cb217b6c0ba5
 .claude/hooks/artifact-ownership.sh  3a1cca12a8e6983a8190be61aded461a19e9ae87697c152c8aa6828d1a3b06ef
 .claude/hooks/artifact-ownership.sh  5ea21503ea7f9e09f587d106c4e2721de72f50c8481eec0f6ff6e9898a1b3479
@@ -504,7 +505,9 @@
 .claude/scripts/card-file.py  da698130da4d772ae7e31c2701cbf9c0ef4ed314235b03df382ec351cc5c6958
 .claude/scripts/card-file.py  ee6d981e0d1007bafc55c455455ee50c5a354addb16e3775f64921f7ce2f14bb
 .claude/scripts/card-file.py  f14538c81d68291617dee30e014f637ec5a5626d341955dc2e49e7d90bcb632d
+.claude/scripts/card-file.py  f1f2960814d44a2133ec54b20531d82eec3977327c5758be10bf3965b21b7909
 .claude/scripts/card-file.py  f28aba1d838eebac2c37d6f20d9f079f63c5ac85f89a750f0ffff28d78c189fe
+.claude/scripts/card-file.py  f5669c8d6c7ae53c4d18f2d1024b7ca042f878441ff06fbf71178e04997f0e10
 .claude/scripts/card-record-gate.py  1623c292acbbc1d7f023c92aa34e7f6be8ebd8d08078dcc420af4dd06b81c5ff
 .claude/scripts/card-record-gate.py  17f4c08da0d60f32bfacf6b7fa8472cf1496e8c84ac4389241ebceff638d70de
 .claude/scripts/card-record-gate.py  e12a25c16cdac6d339f0e757ab76317467ee06b482827ccac8ea9cf2bb603bb2
@@ -704,6 +707,7 @@
 .claude/settings.json  a169b0781576d64f94b89fc039ee078b45ca592c989f0b18bda64d8bda6872de
 .claude/settings.json  a8560809e9e832525e27f5e22742811b67e30dce4e94daa79a106386c582e461
 .claude/settings.json  b6e9fff7f4b2d678c1d93949176eed4a48d64ed8f79a0763efb77377916b3ca5
+.claude/settings.json  b996fce61c5122e4bc2bb074ec5ea888a0433f3c1c9e8f664147069781a95313
 .claude/settings.json  c0b93ddf2ffb54a72467e2e2fde73659aae007c3edef753df49fb559daeebe3b
 .claude/settings.json  c1ef8fee07d1c7f1d1c77b1b3fad4e60dc732f8498407c2f4d282e7533121783
 .claude/settings.json  db077e693a616491c18254696ed890215c98690f87851d8e7b923f407eb88f3c

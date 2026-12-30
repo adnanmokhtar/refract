@@ -6,6 +6,10 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A tester sent back gets a clock of its own (2026-12-30)
+
+`agent-clock` counted from an agent's first call for ever, so a tester resumed for a second round was refused at its first command. Its round now ends with `SubagentStop`. The testers' pages also name faults of look: an exam with planted faults showed both testers reading the text and passing a switch that looked off while on.
+
 ### A replaced check says what the old one left out (2026-12-30)
 
 `/task`, `/add-feature` and `plan-critic` ask it under `Home:`, before the code.

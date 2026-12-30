@@ -2090,6 +2090,11 @@ run_agent_clock() {
   ck app-tester 601 '{"command":"node walk.mjs"}'; is "$rc$(grep -c 'minutes are over' <<<"$err")" 21 "over-it-stops"
   ck app-tester 601 '{"file_path":"01.png"}' Read; is "$rc" 2 "pictures-too"
   ck app-tester 601 '{"command":"bash scripts/card-app.sh --stop"}'; is "$rc" 0 "the-app-can-still-be-closed"
+  end() { (cd "$w" && printf '{"hook_event_name":"SubagentStop","agent_id":"a1","agent_type":"%s"}' "$1" | TMPDIR="$w" bash "$HOOKS/agent-clock.sh"); }
+  end app-tester; ck app-tester 601 '{"command":"node walk.mjs"}'; is "$rc$out" 0 "sent-back-for-a-second-round-it-has-a-new-clock"
+  is "$(($(date +%s) - $(cat "$m/a1") < 5))" 1 "which-starts-now"
+  ck app-tester 601 '{"command":"node walk.mjs"}'; is "$rc" 2 "and-ends-like-the-first"
+  end app-tester; ck app-tester 60 '{"command":"node walk.mjs"}'; is "$(($(date +%s) - $(cat "$m/a1") >= 60))" 1 "a-stop-inside-its-time-does-not-start-it-again"; rm "$m/a1.ended"
   ck delivery:exploratory-tester 601 '{"command":"node walk.mjs"}'; is "$rc$out" 0 "the-long-round-has-its-own-time"
   ck code-reviewer 601 '{"file_path":"a.ts"}' Read; is "$rc$(grep -c 'hand in what you have' <<<"$out")" 01 "a-reader-is-told-and-never-stopped"
   ck implementer 9999 '{"command":"x"}'; is "$rc$out" 0 "a-builder-has-no-clock"

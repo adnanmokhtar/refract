@@ -42,7 +42,7 @@ What each does: [`_hooks.md`](../_hooks.md).
 | `PostToolUse` | `post-edit-check`, `format-on-save`, `auto-test`, `record-edit` |
 | `UserPromptSubmit` | `recall-inject` |
 | `SessionStart` | `session-start` |
-| `SubagentStop` | `persist-verdict`, `persist-review` |
+| `SubagentStop` | `persist-verdict`, `persist-review`, `agent-clock` (the round ends) |
 | `PreCompact` | `precompact-handoff` |
 | `Stop` | `verify-gate`, `readers-gate`, `update-session-log` |
 | `Notification` | `notify` |

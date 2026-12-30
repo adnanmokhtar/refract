@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # PreToolUse hook (Bash · Read|Grep|Glob · Skill), inside an agent only: its time is kept by a clock, not by its page.
+# SubagentStop too: the round has ended, so an agent sent back for a second one gets a clock of its own.
 #
 # WHY. "Ten minutes on the clock" was a sentence on the tester's page: walks of one change took 17 and 24 minutes. An
 # agent does not feel time pass, and a tester whose length nobody knows is a tester people stop sending.
@@ -33,10 +34,18 @@ id=$(text agent_id | tr -c 'A-Za-z0-9_\n-' '_')
 [ -n "$id" ] || exit 0
 marks="${TMPDIR:-/tmp}/claude-agent-clock"
 mkdir -p "$marks" 2>/dev/null || { echo "agent-clock: cannot write $marks, so this agent has no clock." >&2; exit 1; }
+case "$payload" in *'"hook_event_name":"SubagentStop"'* | *'"hook_event_name": "SubagentStop"'*) : > "$marks/$id.ended"; exit 0 ;; esac
 now=$(date +%s)
 [ -s "$marks/$id" ] || echo "$now" > "$marks/$id"
 gone=$((now - $(cat "$marks/$id")))
 left=$((limit - gone))
+soon=$((limit / 5)); [ "$soon" -le 300 ] || soon=300
+# Only once the old time is nearly gone: an agent that stopped to wait for its own background run gets one more, not many.
+if [ -e "$marks/$id.ended" ] && [ "$left" -le "$soon" ]; then
+  rm -f "$marks/$id.ended" "$marks/$id.told"
+  echo "$now" > "$marks/$id"
+  gone=0 left=$limit
+fi
 
 tell() { # once: Claude reads it beside the tool's result, and the call goes on
   [ -e "$marks/$id.told" ] && exit 0
@@ -63,6 +72,5 @@ case "$payload" in *'"tool_name":"Bash"'* | *'"tool_name": "Bash"'*)
     exit 2
   fi ;;
 esac
-soon=$((limit / 5)); [ "$soon" -le 300 ] || soon=300
 [ "$left" -gt "$soon" ] || tell "The clock: $left seconds of your $((limit / 60)) minutes are left. Finish the step in your hand, look at its pictures, close the app and write the report; list what you did not walk."
 exit 0
