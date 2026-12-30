@@ -103,7 +103,7 @@ In `.codex/hooks.json`. What each must keep: [`_hooks.md`](../_hooks.md).
 | `SubagentStop` | `persist-verdict`, `persist-review` |
 | `PreCompact` | `precompact-handoff` |
 | `Stop` | `verify-gate`, `readers-gate`, `update-session-log`, `notify` |
-| not copied | `record-edit`, `card-record-gate`, `questions-gate` |
+| not copied | `record-edit`, `agent-clock`, `card-record-gate`, `questions-gate` |
 
 - To block before: `permissionDecision: "deny"` with the reason. **`"ask"` is not supported and the call goes on**, so deny an irreversible step and the person runs it. After, and at `Stop`: `decision: "block"` with `reason`.
 - `Stop` and `SubagentStop` accept only JSON; plain text is an error.

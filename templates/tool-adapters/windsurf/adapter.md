@@ -78,7 +78,7 @@ A skill: `name`, `description`. There `allowed-tools` only skips the approval; `
 | `PreCompact` | `precompact-handoff` |
 | by hand | `readers-gate` |
 | not needed | `inject-path-rules`: `trigger: glob` does it |
-| not copied | `notify`, `persist-verdict`, `persist-review`, `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard` |
+| not copied | `notify`, `persist-verdict`, `persist-review`, `record-edit`, `agent-clock`, `card-record-gate`, `questions-gate`, `judge-bash-guard` |
 
 - To block: exit 2, or `{"decision": "block", "reason": "…"}`. Any other failure lets the action through. No "ask".
 - To add text (`UserPromptSubmit`, `SessionStart`, `PostToolUse`): `hookSpecificOutput` with `hookEventName` and `additionalContext`.

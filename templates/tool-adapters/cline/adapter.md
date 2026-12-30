@@ -63,7 +63,7 @@ What each must keep: [`_hooks.md`](../_hooks.md). One executable file per event,
 | `TaskCancel` | `update-session-log` |
 | by hand | `verify-gate`: `00-project.md` says "before you say done, run `python3 .claude/scripts/gate-check.py --local` and fix every FAIL"; `.husky/pre-commit` and CI run it. `readers-gate`. `precompact-handoff` |
 | not needed | `inject-path-rules`: `paths:` does it |
-| not copied | `notify`, `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard`, `persist-verdict`, `persist-review` |
+| not copied | `notify`, `record-edit`, `agent-clock`, `card-record-gate`, `questions-gate`, `judge-bash-guard`, `persist-verdict`, `persist-review` |
 
 - The tools are `run_commands` (shell), `editor` and `apply_patch` (edits), `read_files`.
 - To block: `{"cancel": true, "errorMessage": "<reason>"}`. **It also stops the whole run**, so block only what must never happen. Otherwise `{"cancel": false}`.

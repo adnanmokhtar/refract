@@ -4,7 +4,7 @@
 > The CI gate `gen-cheatsheet.py --check` turns drift red, so this stays in lock-step with the command files —
 > add or change a command and re-run the generator. Full prose lives in [`COMMANDS.md`](COMMANDS.md) + [`REFERENCE.md`](REFERENCE.md).
 
-**234 commands** — core 18 · 24 packs (170) · domains 36 · baseline 10. Every field is derived from the command file (H1 + frontmatter); flags exclude not-supported / script / runner tokens.
+**235 commands** — core 18 · 24 packs (171) · domains 36 · baseline 10. Every field is derived from the command file (H1 + frontmatter); flags exclude not-supported / script / runner tokens.
 
 Columns: **Command** (with its arg signature shown in the example) · **Summary** (first sentence of the command's description) · **Flags** (`—` = none documented) · **Example**.
 
@@ -33,7 +33,7 @@ Columns: **Command** (with its arg signature shown in the example) · **Summary*
 - [Pack — performance](#pack--performance) — 4
 - [Pack — product](#pack--product) — 7
 - [Pack — security](#pack--security) — 6
-- [Pack — testing](#pack--testing) — 7
+- [Pack — testing](#pack--testing) — 8
 - [Pack — ui-ux](#pack--ui-ux) — 12
 - [Domain commands — materialized when the domain is detected](#domain-commands--materialized-when-the-domain-is-detected) — 36
 - [Baseline — universal infra (repo + workspace)](#baseline--universal-infra-repo--workspace) — 10
@@ -51,7 +51,7 @@ Columns: **Command** (with its arg signature shown in the example) · **Summary*
 | `/polish` | Adds the finish a working surface lacks: missing states and hierarchy on screens, one envelope and… | `--direction`, `--focus`, `--plan`, `--dry-run`, `--status` | `/polish the dashboard --direction="cleaner padding, stronger CTA"` |
 | `/refactor` | Extracts, renames, flattens, splits or moves ONE named file, module or symbol without changing what… | `--dry-run`, `--plan`, `--status`, `--resume` | `/refactor src/orders/service.ts` |
 | `/refine-prompt` | Turns a rough idea or one-liner into a prompt file ready to run, and names the command to run it… | `--interview`, `--no-prompt` | `/refine-prompt "<rough idea>" [--interview] [--no-prompt]` |
-| `/review-workflow` | Measures how the work itself went since the last review and mends the way of working: where time… | `--since=<YYYY-MM-DD \| days>`, `--replay=<card>`, `--list` | `/review-workflow [--since=<YYYY-MM-DD \| days>] [--replay=<card>[,<card>]] [--list]` |
+| `/review-workflow` | Measures how the work itself went since the last review and mends the way of working: where time… | `--since=<YYYY-MM-DD \| days>`, `--parts=<n>`, `--replay=<card>`, `--list` | `/review-workflow [--since=<YYYY-MM-DD \| days>] [--parts=<n>] [--replay=<card>[,<card>]] [--list]` |
 | `/roadmap` | Finds what is intended and not yet built, and plans it in phases; --build builds one phase… | `--goal`, `--build`, `--status`, `--refresh`, `--dry-run`, `--exclude=<areas>`, `--no-table-stakes`, `--allow-dirty`, `--max-parallel=<N>` | `/roadmap [<scope>] [--goal "<intent>"] [--build [<N>]] [--status]` |
 | `/scaffold-project` | Makes a new repo that boots from an idea or an ai/ideas brief: ranked stacks to choose from, the… | `--name=<repo>`, `--stack=<key>`, `--no-prompt`, `--dry-run`, `--no-install`, `--no-claude-orchestration` | `/scaffold-project "<idea, or ai/ideas/<YYYYMMDD>-<slug>.md>"` |
 | `/setup-project` | Installs or refreshes the Claude layer of a repo (rules, commands, agents, hooks, ai/) in the mode… | `--create`, `--dry-run`, `--yes`, `--include=<pack>`, `--tools=<list>`, `--no-adapters`, `--lightweight`, `--max-subagents=<N>`, `--diff`, `--health`, `--include-runbooks` | `/setup-project ["<intent>"] [flags]` |
@@ -332,6 +332,7 @@ Columns: **Command** (with its arg signature shown in the example) · **Summary*
 | `/tdd` | Builds a feature or a fix test-first with the tdd-orchestrator agent: one behaviour per cycle, no… | — | `/tdd [feature]` |
 | `/test-audit` | Checks a test suite before a release, a rewrite or a handover: tests nothing runs, masked failures… | `--whole-repo` | `/test-audit [base-branch] [--whole-repo]` |
 | `/test-fix` | Closes the findings of a test audit one at a time: proves the suite is blind, strengthens the test… | `--all` | `/test-fix [audit-report-path \| finding-id ... \| --all]` |
+| `/tester` | Hires expert testers for a round: several people at once use the running product with no script… | `--as=<people>`, `--minutes`, `--fix` | `/tester [<cards \| area \| all>] [--as=<people>] [--minutes=40] [--fix]` |
 | `/walk-scenarios` | Walks ONE flow like a tester: writes its cases (wrong state, a late or repeated event, two at once… | `--diff`, `--live`, `--max` | `/walk-scenarios <flow> [--diff [<base>]] [--live <local-url>] [--max=N]` |
 
 ## Pack — ui-ux

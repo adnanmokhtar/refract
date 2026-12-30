@@ -63,7 +63,7 @@ tools: [Read, Grep, Glob]
 | by hand | `readers-gate` |
 | `Notification` | `notify` |
 | `SessionEnd` | `update-session-log` |
-| not copied | `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard`: the payload has the agent's id, not its name. Keep `Bash` out of a judge's `tools` |
+| not copied | `record-edit`, `agent-clock`, `card-record-gate`, `questions-gate`, `judge-bash-guard`: the payload has the agent's id, not its name. Keep `Bash` out of a judge's `tools` |
 
 - To block (`PreToolUse`, `Stop`, `UserPromptSubmit`): exit 2, reason on stderr. There is no "ask".
 - To add text: exit 0 with JSON, `hookSpecificOutput`: `additionalContext` at `SessionStart`, `UserPromptSubmit`, `PostToolBatch`; `appendToolOutput` at `PostToolUse`. **`PreToolUse` cannot add text.**

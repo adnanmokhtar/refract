@@ -20,6 +20,13 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   sections: [contract, what_gets_missed, strength, verdict, output, boundary]
   fallback: agents/test-reviewer.md
 
+- name: exploratory-tester
+  kind: agent
+  triggers: { always: true }
+  extracts_from: how the project starts its app and signs in (`app`, `walk`, `play` in .claude/testing.json), its roles and languages
+  sections: [contract, 1_the_first_five_minutes_be_that_person, 2_then_hunt, 3_how_you_know_it_is_wrong, 4_before_you_tell_it, output, boundary]
+  fallback: agents/exploratory-tester.md
+
 - name: tdd-orchestrator
   kind: agent
   triggers: { test_framework_detected: true }
@@ -148,4 +155,11 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   extracts_from: ai/business-flows.md + _extracted-codebase.md § Modules (entry points, status columns, side effects)
   sections: [find_the_flow, write_the_cases, walk_each_case, write_the_sheet_and_report]
   fallback: commands/walk-scenarios.md
+
+- name: tester
+  kind: command
+  triggers: { always: true }
+  extracts_from: how the project starts its app and signs in (`app`, `play` in .claude/testing.json), ai/modules.md (the areas a person sees), ai/business-rules.md
+  sections: [where_to_look, one_running_product, the_testers, settle, what_the_round_leaves, output]
+  fallback: commands/tester.md
 ```

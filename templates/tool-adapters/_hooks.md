@@ -30,7 +30,8 @@ The repo may lose `.claude/`: copy the scripts into the tool's own folder. Then 
 | `record-edit` | notes files edited in another git worktree, by Claude Code session | not needed outside Claude Code | nothing |
 | `inject-path-rules` | shows the scoped rule for the edited path | not needed where the tool scopes rules by path | write the rule as a general one and say so |
 | `inject-blast-radius` | shows who imports the edited file | per edit; useless at session start | rule 6 of the block in `AGENTS.md`: the agent runs the command |
-| `readers-gate` | when the work ends, asks once for the specialist of a money, access or schema change nobody sent (`card-file.py unread`) | the block, with the reader and its files | run `python3 .claude/scripts/card-file.py team --base=<base>` before the report: it names who reads the change |
+| `readers-gate` | when the work ends, asks once for the specialist of a money, access or schema change nobody sent, and for `app-tester` on a change above a line (`card-file.py unread`) | the block, with the reader and its files | run `python3 .claude/scripts/card-file.py team --base=<base>` before the report: it names who reads the change |
+| `agent-clock` | stops a tester at its minutes, tells a reader once at ten | only where the payload names the agent | its page says the minutes: say it is not enforced |
 | `verify-gate` | runs `.claude/scripts/gate-check.py --local` when the work ends, blocks on a FAIL | the block, with the FAIL lines | `.husky/pre-commit` and CI run it |
 | `judge-bash-guard` | a judge agent may test and read, not write | only where the payload names the agent | say it is not enforced |
 | `artifact-ownership` | one writer per file of a delivery run | rules for the main session always; per role only where the payload names the agent | say it is not enforced |

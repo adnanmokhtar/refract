@@ -12,6 +12,10 @@ Does the change work, in the running app, now? Every "works" names the picture, 
 
 In Claude Code each tool is `mcp__<server>__<tool>`; the server is in `.mcp.json` (`detect-mcp.sh --apply` writes it). Not configured: stop, and name another browser server if one is there; do not switch by yourself. Act by a ref from `browser_snapshot`, passed as `target`; one `browser_wait_for` lasts at most 30 s; the session comes by `browser_set_storage_state` or `browser_cookie_set` (server started with `--caps=storage`). A tool name the server does not have does nothing: report it, never count it as run.
 
+**To look, act and look again with no script**, as two people at once if need be: [`scripts/play.mjs`](scripts/play.mjs) (`start`, `open`, `do`, `look`,
+`close`; its header is its manual). It needs the project's own Playwright, opens no window, and tells after each act what the page
+changed, what was sent and what failed.
+
 ## Run
 
 1. **Address.** `dev-server-start`. A route behind sign-in: the session and the blocked-page rule are `visual-check`'s.

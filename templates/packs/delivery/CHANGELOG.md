@@ -6,6 +6,11 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 1.15.0 — 2026-12-30
+
+- `app-tester` plays for two or three minutes after its walk, and says how far it got (`walked n of n, played n`). The hook `agent-clock` stops it at ten minutes.
+- `/add-feature` sends it on every feature, and its card says what became of the business's rules (`Rules:`).
+
 ## 1.14.0 — 2026-12-29
 
 Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 15,304 words before, 14,631 now.

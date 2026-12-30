@@ -60,7 +60,7 @@ What each must keep: [`_hooks.md`](../_hooks.md).
 | `agentStop` | `verify-gate`, `update-session-log`, `notify` |
 | by hand | `readers-gate` |
 | not needed | `inject-path-rules`: `applyTo` does it |
-| not copied | `record-edit`, `card-record-gate`, `questions-gate` |
+| not copied | `record-edit`, `agent-clock`, `card-record-gate`, `questions-gate` |
 
 - **The CLI skips the repo's hooks until the person trusts the folder** (`trustedFolders` in `~/.copilot/config.json`): say so in the report.
 - To block: `permissionDecision: "deny"` with `permissionDecisionReason`. After exit 2 the model is told the code, not the reason. `"ask"` means deny in the cloud. Exit 2 or a crash blocks; **running out of time lets the call through** (`timeoutSec`, 30 by default).

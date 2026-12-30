@@ -61,7 +61,7 @@ In `.qwen/settings.json`, key `hooks`. What each must keep: [`_hooks.md`](../_ho
 | `SessionEnd` | `update-session-log` |
 | by hand | `readers-gate` |
 | not needed | `inject-path-rules`: `.qwen/rules/` does it |
-| not copied | `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard` (no shell to guard) |
+| not copied | `record-edit`, `agent-clock`, `card-record-gate`, `questions-gate`, `judge-bash-guard` (no shell to guard) |
 
 - To block: exit 2 with the reason on stderr, **or** exit 0 with JSON: `hookSpecificOutput.permissionDecision: "deny"` before a tool, `decision: "block"` at `Stop`. `"ask"` needs exit 0.
 - To add text: `hookSpecificOutput.additionalContext`.

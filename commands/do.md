@@ -108,7 +108,7 @@ The path of [`task.md`](task.md) § 2–5, in the chat, no file. **Size is what 
 2. Say size and plan, go on. T3 from § 4's script: is it `large`? Wait only when `askPolicy.plan` is `approve`. Never on the default branch: cut one.
 3. Test first, failing for the reason asked (a refactor's passes before and after); then the least code, as siblings do. A bug: check the siblings too.
 4. Once, at the end: type check, lint, touched tests (`.claude/testing.json` `card`). Try it as its user; open a changed screen.
-5. One review, by those `card-file.py team` names, with the ask, diff and results. Small: a changed money figure, permission or database shape goes to its specialist alone (`domain-model-auditor`, `security-auditor`, `schema-reviewer`); nothing sensitive: read your own diff again. Medium: `code-reviewer` too. Fix, check again; medium: one look at the fixes. No reviewer installed: report `UNREVIEWED`, never grade yourself.
+5. One review, by those `card-file.py team` names, with the ask, diff and results. Small: a changed money figure, permission or database shape goes to its specialist alone (`domain-model-auditor`, `security-auditor`, `schema-reviewer`); nothing sensitive: read your own diff again. Medium: `code-reviewer` too. Above a line, where the product opens, `app-tester` every time. Fix, check again; medium: one look at the fixes. No reviewer installed: report `UNREVIEWED`, never grade yourself.
 6. Report what changed, ran and waits. A push, merge, release or database change is the person's. It grew: take the next size, redo nothing.
 
 ## 4. Dispatch

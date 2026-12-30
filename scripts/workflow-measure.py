@@ -222,6 +222,37 @@ def transcripts(repo, trees, since):
     return sorted(f for f in set(found) if os.path.getmtime(f) >= since.timestamp())
 
 
+STAGES = (  # what each size owes, so that one card in two ways is seen: the stage, the sizes, and the line that proves it
+    ("understood", ("small", "medium", "large"), r"^- Goal:\s*(?!<)\S"),
+    ("cases", ("small", "medium", "large"), r"^- Cases:\s*(?!<)\S"),
+    ("plan read", ("medium", "large"), r"\bplan-critic\b"),
+    ("code read", ("medium", "large"), r"^- `?code-reviewer`?[^\n:]*:\s*\d+ found"),
+    ("used by a tester", ("small", "medium", "large"), r"^- `?app-tester`?[^\n:]*:.*\bwalked\s+[1-9]\d*\s+of\b"),
+    ("rules", ("small", "medium", "large"), r"^Rules:\s*(?!<)\S"),
+    ("closed", ("line", "small", "medium", "large"), r"^For the user:\s*(?!<)\S"))
+NO_CARD = re.compile(r"^(merge|release|chore|docs|ci|test|build|trial|wip|measure|replay|dependabot|task-briefs)(/|$)")
+
+
+def stages(text, size):
+    """The stages this card's size owes and its file does not show."""
+    return [name for name, sizes, line in STAGES if size in sizes and not re.search(line, text, re.M)]
+
+
+def no_file(repo, since):
+    """Branches that brought code since then, and no card's file: nothing says which stages they went through."""
+    brought = {}
+    for row in git(repo, "log", "--all", "--merges", "--since=%s" % since.date(), "--format=%H %s").split("\n"):
+        said = re.match(r"(\w+) Merge pull request #\d+ from [\w.-]+/(\S+)", row)
+        if said and not NO_CARD.match(said.group(2)):
+            brought.setdefault(said.group(2), []).append("%s^1...%s^2" % (said.group(1), said.group(1)))
+    lone = []
+    for branch, ranges in sorted(brought.items()):
+        names = {n for r in ranges for n in git(repo, "diff", "--name-only", r).split("\n") if n}
+        if any(CODE.search(n) and not NOT_CODE.search(n) for n in names) and not any(re.match(r"ai/(cards|tasks)/[^_/]", n) for n in names):
+            lone.append(branch)
+    return lone
+
+
 def cards(repo, since):
     """What the readers found after the code, from each card's own file, wherever its branch is."""
     seen = {}
@@ -236,7 +267,8 @@ def cards(repo, since):
             seen[line] = (sum(int(n) for _, n in FOUND.findall(part.group(1))) if part else 0,
                           (re.search(r"^Size:\s*(\w+)", text, re.M) or [None, "?"])[1],
                           (re.search(r"^Time:\s*(.+)$", text, re.M) or [None, "not written"])[1],
-                          bool(re.search(r"^Came back:\s*(?!no\b)\S", text, re.M)))
+                          bool(re.search(r"^Came back:\s*(?!no\b)\S", text, re.M)),
+                          (re.search(r"^Started:\s*(\S+)", text, re.M) or [None, "?"])[1], text)
     return {os.path.basename(k)[:-3]: v for k, v in seen.items() if v[0] or v[2] != "not written"}
 
 
@@ -352,6 +384,14 @@ def main(argv):
     known = cards(repo, since)
     table("Cards: found by a reader after the code · size · time · came back",
           ["%3d · %s · %s%s  %s" % (v[0], v[1], v[2], " · CAME BACK" if v[3] else "", k) for k, v in sorted(known.items(), key=lambda x: -x[1][0])[:top * 2]])
+
+    missed = {k: stages(v[5], v[1]) for k, v in known.items()}
+    often = collections.Counter(name for names in missed.values() for name in names)
+    lone = no_file(repo, since)
+    table("Stages a card's size owes and its file does not show (a stage that comes and goes is a fault of ours, not of the card)",
+          ["%s: %d of %d cards" % (name, n, len(known)) for name, n in often.most_common()]
+          + ["%s · %s · %s: %s" % (k, known[k][4], known[k][1], ", ".join(names) or "every one") for k, names in sorted(missed.items(), key=lambda x: known[x[0]][4], reverse=True)[:top * 2]]
+          + (["%d branches brought code and no card's file: %s" % (len(lone), ", ".join(lone[:top]) + (" and %d more" % (len(lone) - top) if len(lone) > top else ""))] if lone else []))
 
     if "words" in flags:
         table("What the person wrote (read it for corrections; keep none of it)", ["%s: %s" % (s["id"], re.sub(r"\s+", " ", t)[:300]) for s in mine for t in s["said"]])

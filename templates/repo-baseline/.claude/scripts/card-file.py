@@ -37,6 +37,10 @@ row of TEAM or adds one; `app` there is the command that starts the product, for
 Work asked for in plain words has no card: `team` with no size reads the size and the kind from the branch (`guess`), so
 every road, and every tool that can run a script, ends at the same readers.
 
+The tester closes a card: from 2026-12-30 its line says "walked <n> of <n>", and a change of a screen is never "not needed". A
+rule of the business that changed is written in the project's rules file (`rules` in .claude/task-flow.json, else
+ai/business-rules.md) in the same change: "Rules:" under "## What happened" says which, or "none changed: <why>".
+
 A small change has ONE reader, the specialist of what is sensitive in it, or none: whoever built it reads it again and its
 checks run. Measured on eleven small changes, a general reader took 40% of the time and the cost, and found one fault the checks
 would not have: a figure of money.
@@ -90,8 +94,10 @@ SAID = {  # and as far as its new words tell: a person's contact shown, a door o
 SELF = ("Nobody else reads this code: read your own diff again, whole, as the person who will find the fault. Each kind of record and each "
         "later act (edit, repeat, part, return, an older row); every other user of what you changed; empty, 0 and twice; what your test "
         "would not catch. Then its checks.")
-TESTER = "app-tester"
+TESTER, TESTERS = "app-tester", {"app-tester", "exploratory-tester"}
 TEAM_SINCE = "2026-12-28"
+WALKED_SINCE = "2026-12-30"  # the tester's line says how much was walked, and the card says what became of the business's rules
+WALKED = re.compile(r"\bwalked\s+([1-9]\d*)\s+of\s+\d+", re.I)
 KIND = r"\b(?:money|permission|schema)\b"
 SENSITIVE = re.compile(rf"({KIND}(?:\W+(?:and\W+)?{KIND})*)\s*[—–-]+\s*\S", re.I)  # "money, permission — <what>" is both
 REACH = ("Places", "Roles", "Design file")
@@ -385,7 +391,7 @@ def team(top, size, touched, names):
         held["test-reviewer"] = [n for n in names if TEST_FILE.search(n)]
     rest = [n for n in names if size != "large" or not any(n in files for files in held.values())]
     if code and (tests.get("app") or any(re.search(SCREEN, n) for n in code)):
-        held[TESTER] = [n for n in code if re.search(walked, n)]
+        held[TESTER] = [n for n in code if re.search(walked, n) and not n.startswith(".")]
     general = {} if size == "small" else {"code-reviewer": rest or names}
     return {**general, **{agent: files for agent, files in held.items() if files}}
 
@@ -451,7 +457,7 @@ def show_team(top, size, touched, names):
 
 
 def unread(top, transcript, base):
-    """What a stop hook says: this session wrote the code, it is sensitive, and its specialist was never sent. Else ""."""
+    """What a stop hook says: this session wrote the code, and its specialist was never sent, or nobody used it. Else ""."""
     names = changed_names(top, base, uncommitted=True)
     if not code_of(names):
         return ""
@@ -479,12 +485,19 @@ def unread(top, transcript, base):
         head, title, _ = task_file.parse(task_file.read(os.path.join(top, card)))
         said_size, said_kinds, _ = head_problems(head, title)
         size, touched = said_size or size, sorted({*touched, *said_kinds}, key=list(READER).index)
-    missing = {a: f for a, f in team(top, size, touched, mine).items() if a in {READER[k] for k in touched} - sent and installed(top, a)}
-    return "" if not missing else "\n".join(
-        [f"This change touches {' and '.join(k for k in touched if READER[k] in missing)}, and its specialist has not read it. Send now, in one message, "
-         "each with the ask in the person's words and its files, then fix what holds:"]
-        + [f"- {a}: {' '.join(f)}" for a, f in missing.items()]
-        + ["Not finished building, or nothing of that kind in it: say which in one line and stop."])
+    asked = {READER[k] for k in touched} - sent | ({TESTER} if not TESTERS & sent else set())
+    missing = {a: f for a, f in team(top, size, touched, mine).items() if a in asked and installed(top, a)}
+    if not missing:
+        return ""
+    kinds = " and ".join(k for k in touched if READER[k] in missing)
+    said = [f"it touches {kinds} and its specialist has not read it"] * bool(kinds) + ["nobody has used it in the running product"] * (TESTER in missing)
+    book = config(top, "task-flow.json").get("rules") or "ai/business-rules.md"
+    open_still = set(code_of(mine)) & {*lines_of(top, "diff", "--name-only", "HEAD"), *lines_of(top, "ls-files", "--others", "--exclude-standard")}
+    return "\n".join(
+        [f"This change is not closed: {', and '.join(said)}. Send now, in one message, each with the ask in the person's words and its files, then fix what holds:"]
+        + [f"- {a}: " + ("the product, as its user" if a == TESTER else " ".join(f)) for a, f in missing.items()]
+        + [f"A rule of the business it changed is written in `{book}`, in this change."] * (os.path.isfile(os.path.join(top, book)) and book not in mine)
+        + [("Not finished building, or n" if open_still else "N") + "othing of that kind in it: say which in one line and stop."])
 
 
 def untested(top):
@@ -493,6 +506,30 @@ def untested(top):
     if not tests.get("cardPassed") or subprocess.run([BASH, "-c", tests["cardPassed"]], cwd=top, capture_output=True).returncode == 0:
         return []
     return [f"the card's own check has not passed on this commit: run `{tests.get('card')}`"]
+
+
+def walk_problems(head, review, changed):
+    """The tester closes a card: its line says how much of the walk was done, and a screen is never "not needed"."""
+    if head.get("Started", "")[:10] < WALKED_SINCE:
+        return []
+    line = next((row for row in review.splitlines() if re.match(rf"\s*[-*]\s+`?{TESTER}\b", row)), "")
+    if "not needed" in line:
+        screens = [n for n in changed if re.search(SCREEN, n) and not TEST_FILE.search(n)]
+        return [f'"{TESTER}: not needed", and it changes a screen ({screens[0]}): somebody uses it before it closes'] if screens else []
+    return [] if WALKED.search(line) else [f'the "- {TESTER}:" line does not say "walked <n> of <n>": how much of the walk was done']
+
+
+def rules_problems(top, head, happened, changed):
+    """A rule of the business that changed is written where every session reads it, in the same change."""
+    book = config(top, "task-flow.json").get("rules") or "ai/business-rules.md"
+    if head.get("Started", "")[:10] < WALKED_SINCE or not os.path.isfile(os.path.join(top, book)):
+        return []
+    said = re.search(r"^Rules:[ \t]*(\S.*)$", happened, re.M)
+    if not said:
+        return [f'"## What happened" has no "Rules:" line: the rule that changed, written in `{book}` in this change, or "none changed: <why>"']
+    if re.match(r"none\b", said.group(1), re.I):
+        return [] if re.match(r"none\b[^:—–-]*[:—–-]\s*\w+\s+\w", said.group(1), re.I) else ['"Rules: none changed" does not say why']
+    return [] if changed is None or book in changed else [f'"Rules:" says a rule changed and `{book}` did not change on this branch']
 
 
 def check(path, base=None):
@@ -519,6 +556,7 @@ def check(path, base=None):
     if base and by_team:
         for r in team(top, size, touched, changed):
             if r in readers or re.search(found.format(r, r"(\d+ found|not needed\W+\w)"), review, re.M):
+                wrong += walk_problems(head, review, changed) if r == TESTER else []
                 continue
             if installed(top, r):
                 wrong.append(f'"## Review" has no "- {r}: <n> found, <n> fixed" line, nor "- {r}: not needed: <why>": this change touches its files')
@@ -532,6 +570,7 @@ def check(path, base=None):
     happened = "\n".join(sections.get("What happened", []))
     wrong += [f'"## What happened" has no "{field}:" line' for field in HAPPENED
               if not re.search(rf"^{field}:[ \t]*\S", happened, re.M)]
+    wrong += rules_problems(top, head, happened, changed if base else None)
     for at, line in enumerate(text.split("\n"), 1):
         left = task_file.PLACEHOLDER.search(re.sub(r"`[^`]*`", "", line))
         if left:

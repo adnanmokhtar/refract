@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "frontend",
-  "version": "4.1.1",
+  "version": "4.2.0",
   "released": "2026-12-30",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "The scripts run on Windows (Git Bash) as on macOS and Linux.",
+  "summary": "A browser that stays open between commands, for looking and acting with no script.",
   "changelog": "CHANGELOG.md"
 }

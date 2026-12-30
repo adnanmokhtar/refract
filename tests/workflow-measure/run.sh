@@ -25,6 +25,14 @@ rc_is() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo
 R="$W/tmp/repo"; mkdir -p "$R/ai/cards"; git -C "$R" init -q
 printf '# K1\nSize: medium\nTime: total 40 min\n\n## Review\n- reader: 7 found, 7 fixed\n\n## After\n- x: 9 found\n' > "$R/ai/cards/K1.md"
 git -C "$R" add -A; git -C "$R" -c user.name=t -c user.email=t@t.invalid commit -qm one
+printf '# K2\nSize: small\nStarted: 2026-12-30 10:00\nTime: total 9 min\n\n- Goal: the total\n- Cases: twice → once\n\n## Review\n- app-tester: 0 found, 0 fixed, walked 4 of 4, played 3\n\nFor the user: x\nRules: none changed: a colour\n' > "$R/ai/cards/K2.md"
+git -C "$R" add -A; git -C "$R" -c user.name=t -c user.email=t@t.invalid commit -qm two
+main=$(git -C "$R" branch --show-current)
+for b in fix/no-card chore/tidy; do   # one branch brought code and no card's file, one is not a card's work
+  git -C "$R" checkout -q -b "$b"; mkdir -p "$R/src"; echo x > "$R/src/${b#*/}.ts"; git -C "$R" add -A
+  git -C "$R" -c user.name=t -c user.email=t@t.invalid commit -qm "$b"; git -C "$R" checkout -q "$main"
+  git -C "$R" -c user.name=t -c user.email=t@t.invalid merge -q --no-ff -m "Merge pull request #1 from org/$b" "$b"
+done
 mkdir -p "$R/.claude/agents" "$R/.claude/commands" "$R/ai/patterns"
 for s in ran-scan left-scan alone-scan far-scan; do mkdir -p "$R/.claude/skills/$s"; printf -- '---\nname: %s\ndescription: finds faults\n---\n' "$s" > "$R/.claude/skills/$s/SKILL.md"; done
 printf 'Run `ran-scan`, then `left-scan`.\n' > "$R/.claude/agents/reader.md"
@@ -88,7 +96,11 @@ has "1 · 0  ai/early.md" "a page opened before the code"
 has "1 · 0  ai/also-early.md" "reading a code file is not the first edit"
 has "0 · 1  ai/late.md" "a page opened only after it"
 has "  7 · medium · total 40 min  K1" "a card counts its Review section alone"
-has "\| 2 \| 1 \| 7 \| 86% \| 14% \| 2 \| 1 \|" "the row to keep"
+has "\| 2 \| 2 \| 4 \| 86% \| 14% \| 2 \| 1 \|" "the row to keep"
+has "  used by a tester: 1 of 2 cards" "a stage a card's size owes and its file does not show is counted"
+has "K1 · \? · medium: understood, cases, plan read, code read, used by a tester, rules, closed" "and named on the card"
+has "K2 · 2026-12-30 · small: every one" "a card that went through all of them"
+has "  1 branches brought code and no card's file: fix/no-card" "code with no card's file, a chore left out"
 hasnt "do the card" "the person's words stay out unless asked"
 has "  16 min of waiting with a sleep, in 2 calls: 25% of all tokens" "an agent's wait counts, a forked record once"
 has "  1 results cut" "a result cut for its length"

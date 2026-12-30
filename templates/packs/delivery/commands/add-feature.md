@@ -58,14 +58,16 @@ Started: <YYYY-MM-DD HH:MM>
 
 ## Review
 - code-reviewer: <n> found, <n> fixed
+- app-tester: <n> found, <n> fixed, walked <n> of <n>, played <n>
 
 ## Before production
 None: <why>
 
 ## What happened
 For the user: <what changed>
-Notes: <what differed from the plan, or none>
+Notes: <what differed, or none>
 Time: understand <n> · code <n> · after <n>
+Rules: <what changed in `ai/business-rules.md`>, or none changed: <why>
 Came back: no
 ```
 
@@ -125,35 +127,33 @@ again at `Sensitive`. It grew: the next size.
    `.claude/testing.json` `card`, else the touched packages' type check, the touched files' lint and tests and the
    whole-tree rules; with `python3 .claude/scripts/standards-check.py . --changed=<base>`, its `OPEN` lines fixed.
    `--test=<level>`: [`test-level.md`](../../../snippets/test-level.md). The wider suite is the release's.
-4. Try the first door, once; the whole walk is the tester's.
+4. Try the first door, once; the walk is the tester's.
 5. In the same commits: a changed business rule, in `ai/business-rules.md` and `ai/business-rules-history.md`; a new module,
-   in `ai/modules.md`; a shared unit another command halted for, declared (`decide-before-change.md` § 10).
+   in `ai/modules.md`; a shared unit a command halted for, declared (`decide-before-change.md` § 10).
 
-**A test is never bent to pass.** A locked test or contract is never edited, skipped, re-sealed or worked around, and
-product code never looks for its test. An older test changes only where the ask changes what it pins.
-A test that contradicts the ask, the spec or another test: stop that piece, build the rest, and end
-`BLOCKED` with `SPEC_CONFLICT: <criterion> — <the requirement it contradicts> — <file:line>`. A person decides.
+**A test is never bent to pass.** A locked test or contract is never edited, skipped or worked around; product code never looks for its test. An older test changes only where the ask changes what it pins.
+A test that contradicts the ask or another test: stop that piece, build the rest, end
+`BLOCKED`: `SPEC_CONFLICT: <criterion> — <the requirement it contradicts> — <file:line>`. A person decides.
 
 ## 5. The team, once
 
 **Money fills `## Tried` first** (`- <later case> → <its test>`); `card-file.py tried <file>` passes.
 
-Code committed, beside its checks: `python3 .claude/scripts/card-file.py team <file> --base=<base>` names the readers and the
-files of each. Send them at once ([`change-team.md`](../../../snippets/change-team.md)). Who holds it all (none named: you) answers: is
+Committed: start the app (`app` in `.claude/testing.json`) in the background. `python3 .claude/scripts/card-file.py team <file> --base=<base>` names the readers and
+their files. Send them ([`change-team.md`](../../../snippets/change-team.md)). Who holds it all (none named: you) answers: is
 each `Done when` line built, everywhere, for every role; does its test fail without it; what place, case or cost is missed;
-what is unasked? `app-tester` walks the product.
+what is unasked? `app-tester` uses the product: nothing closes without its line.
 
-Fix all in one round. Then the checks, the tester's script and, medium or large, one `code-reviewer`, together. A line each in
-`Review`; a reader not installed is `UNREVIEWED(<axis>)` (`/setup-project --include=<pack>`), the feature `INCOMPLETE`.
+Fix in one round. Then the checks, the tester's script and, medium or large, one `code-reviewer`, together. `Review` has a line each; a reader not installed is `UNREVIEWED(<axis>)` (`/setup-project --include=<pack>`), the feature `INCOMPLETE`.
 
 ## 6. Close
 
 Fill `What happened`, and `Before production`: what a customer or a saved figure would meet
 ([`task-file.md`](../../../snippets/task-file.md)). `python3 .claude/scripts/card-file.py check <file> --base=<base>` passes. **A feature
-leaves no tail:** it names each part the code reaches and the file does not; that part changed too, with its line, or stands, with why.
-Tell the person, short, in their language.
+leaves no tail:** it names each part the code reaches and the file does not; that part changed too, or stands, with why.
+Tell the person, short.
 
-**Always a person's:** a merge, a release, a change to live data, deleted data, money moved.
+**A person's:** a merge, a release, a change to live data, money moved.
 
 ## Output
 
