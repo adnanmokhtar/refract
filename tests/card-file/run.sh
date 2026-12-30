@@ -211,6 +211,14 @@ sed -i.bak 's/→ changed too$/→ changed too: line 1/' "$F"; rm -f "$F.bak"
 if (cd "$R" && python3 "$S" check "$F" --base=main) | grep -qE "does not name|changed too"; then bad "every part answered with its line"; else ok; fi
 echo 'echo "fatal: bad revision" >&2; exit 128' > "$R/reached.sh"
 runs 1 "a map that fails is said, never read as nothing" "could not be read: fatal: bad revision" python3 "$S" check "$F" --base=main
+# An editor's hooks run without the shell's PATH: the newest node of the person's version manager is found.
+if [[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]]; then # Windows keeps node on the machine's own PATH
+H=$(mktemp -d); for v in v9.1.0 v22.3.0; do mkdir -p "$H/.nvm/versions/node/$v/bin"
+printf '#!/bin/sh\necho "- by %s: Screen: x"\n' "$v" > "$H/.nvm/versions/node/$v/bin/node"; chmod +x "$H/.nvm/versions/node/$v/bin/node"; done
+echo '{"reached": "node reached.mjs"}' > "$R/.claude/testing.json"
+mkdir "$H/bin"; for t in python3 git bash; do ln -s "$(command -v $t)" "$H/bin/$t"; done
+runs 1 "node is found where the shell's PATH is not" "by v22.3.0" env HOME="$H" PATH="$H/bin:/usr/bin:/bin" python3 "$S" check "$F" --base=main
+fi
 rm "$R/.claude/testing.json" "$R/reached.sh"
 rm "$R/.claude/task-flow.json"; git -C "$R" checkout -q -- ai 2>/dev/null || true
 echo '{"card": "bash check.sh", "cardPassed": "[ -f passed ]"}' > "$R/.claude/testing.json"

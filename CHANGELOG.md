@@ -6,6 +6,10 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### The card's check finds node by itself (2026-12-30)
+
+An editor starts the hooks without the shell's PATH, so `card-file.py` could not run a project's `reached` command and the gate refused the pull request of a card that held. It now looks where version managers keep node, after the PATH it was given.
+
 ### A tester closes every change, and the review of the work goes round (2026-12-30)
 
 Of 34 cards in three days, one said that a tester had used what was built. The page asked for it; nothing made it happen.

@@ -58,6 +58,7 @@ A project whose .claude/testing.json has `cardPassed` is asked too whether the c
 The project's copy (.claude/scripts/, from templates/repo-baseline/) and scripts/card-file.py are one file.
 """
 import datetime
+import glob
 import importlib.util
 import json
 import os
@@ -72,6 +73,12 @@ task_file = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(task_file)
 
 BASH = shutil.which("bash") or "bash"  # by PATH: Windows on its own takes its Linux one, which sees no project tool
+if not shutil.which("node"):  # an editor starts the hooks without the shell's own PATH; last on it, so nothing is replaced
+    versions = [folder for place in ("~/.nvm/versions/node/*/bin", "~/.local/share/fnm/node-versions/*/installation/bin")
+                for folder in glob.glob(os.path.expanduser(place))]
+    versions.sort(key=lambda folder: [int(n) for n in re.findall(r"\d+", re.sub(r".*(?=v\d)", "", folder))], reverse=True)
+    others = ["~/.volta/bin", "~/.asdf/shims", "~/.local/share/mise/shims", "/opt/homebrew/bin", "/usr/local/bin"]
+    os.environ["PATH"] = os.pathsep.join([os.environ.get("PATH", ""), *versions, *map(os.path.expanduser, others)])
 SIZE = re.compile(r"^(line|small|medium|large)\s+[—–-]+\s+\S.*$", re.I)
 READER = {"money": "domain-model-auditor", "permission": "security-auditor", "schema": "schema-reviewer"}
 SCREEN = r"\.(tsx|jsx|vue|svelte|astro|css|scss|dart)$|/(screens?|views?|pages?)/"
