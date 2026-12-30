@@ -243,6 +243,7 @@
 .claude/hooks/judge-bash-guard.sh  1d7bc4542f82478d3caa4c966170ea295576c7bc8e4004f20ee4e3b44444ce3e
 .claude/hooks/judge-bash-guard.sh  8256141b6d037be4bb573229c70d3008504bb2994a7643c79d7b4f153688de87
 .claude/hooks/judge-bash-guard.sh  92d23440d804f90fd470e947fd688d96e388dee6543d7216cbf45149d6d606ab
+.claude/hooks/judge-bash-guard.sh  98979bb9b98fb2b89879883ecefbe0e9e314302e720139021e49ab0b9d53b242
 .claude/hooks/judge-bash-guard.sh  9b4e218ead3cca45c8674ea3d5593ecef89cbadf9646f80a1972c65197851d34
 .claude/hooks/judge-bash-guard.sh  de7f42c9451795b6a822f8fcf13bba093130049aa32eb81c47480fb0795e89f5
 .claude/hooks/judge-bash-guard.sh  f239567d0258b39622a44d259897151e2cc22d5e946e9115945c529c995eee7b
@@ -558,6 +559,7 @@
 .claude/scripts/judge-guard.py  480979bfea6b55800417520bab39e2b42608b11048994f9854b31fee60b35045
 .claude/scripts/judge-guard.py  511cced4ef8bbf7a2f0e09f9dfaca086be74ba3f0839417b465d90fdfbe91a6c
 .claude/scripts/judge-guard.py  7096e799fae5d11a68b28416710d9c3c1177765a923e291454a63f431418cece
+.claude/scripts/judge-guard.py  718b7bf447dc349e8736946eb181c31e6f0908d36c1a7ccc5fd05c18f49d96d5
 .claude/scripts/judge-guard.py  b4816c5e154faba5ed5aa165a74130f34b48cd5919433d6b275cf0aade298e9e
 .claude/scripts/judge-guard.py  fe3809246fc6bf8f93e968d7600baa9436e9b5888adf4d1f6020d4d63fc1f14e
 .claude/scripts/lock-acceptance.sh  469b702f6cc9c4d49f8e2d6b6879eed322d2fc33b8c6f4e6b35d3ab7d8f5365c
