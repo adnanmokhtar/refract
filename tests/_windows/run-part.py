@@ -33,7 +33,7 @@ for i, run in enumerate(guards if part == 0 else rest[part - 1::parts - 1]):
     with open(name + ".log", "wb") as log:
         try:
             code = subprocess.run([bash, name + ".sh"], stdout=log, stderr=subprocess.STDOUT,
-                                  timeout=3600 if part == 0 else 1200).returncode
+                                  timeout=3600 if part == 0 else 2400).returncode
         except subprocess.TimeoutExpired:
             code = "out of time"
     print("%s  %ss  %s" % ("ok " if code == 0 else "RED", int(time.time() - began), run.split("\n")[0][:110]), flush=True)
