@@ -27,24 +27,24 @@ in="$W" fc; ok "$rc" 2 "outside a repository it says so"
 git init -q -b main "$W/app"; printf 'node_modules/\n/notes/\n/shots/\n' > "$W/app/.gitignore"; g -C "$W/app" add .gitignore; g -C "$W/app" commit -qm one
 fc; ok "$rc" 2 "nothing shared to compare with is not an answer"
 git -C "$W/app" update-ref refs/remotes/origin/main HEAD
-for n in done ahead changed notes shots fresh; do git -C "$W/app" worktree add -q -b "fix/$n" "$W/$n"; done
-mkdir -p "$W/done/node_modules/a" "$W/notes/notes" "$W/shots/shots"; echo x > "$W/done/node_modules/a/b"; echo x > "$W/notes/notes/a.md"; echo x > "$W/shots/shots/a.png"
+for n in merged ahead changed notes shots fresh; do git -C "$W/app" worktree add -q -b "fix/$n" "$W/$n"; done
+mkdir -p "$W/merged/node_modules/a" "$W/notes/notes" "$W/shots/shots"; echo x > "$W/merged/node_modules/a/b"; echo x > "$W/notes/notes/a.md"; echo x > "$W/shots/shots/a.png"
 echo x > "$W/ahead/a"; g -C "$W/ahead" add a; g -C "$W/ahead" commit -qm two; echo x > "$W/changed/a"
-for n in done ahead changed notes shots; do old $n; done
+for n in merged ahead changed notes shots; do old $n; done
 
 fc; has "$out" "6 copies, 1 finished (compared with origin/main)" "one of six is finished"
 has "$out" "commits that are not in origin/main" "a commit nobody else holds"
 has "$out" "1 uncommitted: a" "a change not committed"
 has "$out" "files git ignores: notes/" "a file git ignores and no build wrote"
 has "$out" "finished, touched 0 hours ago" "one just touched is somebody's work of now"
-fc --say; has "$out" "1 working copies are finished and still on the disk: done." "one line for a script"
+fc --say; has "$out" "1 working copies are finished and still on the disk: merged." "one line for a script"
 fc remove ahead changed notes fresh nowhere; ok "$rc" 1 "one that is not finished is refused"
 ok "$(printf '%s\n' "$out" | grep -c '^stays ')" 5 "each refused by name"
 ok "$(ls -d "$W/ahead" "$W/changed" "$W/notes" "$W/fresh" | wc -l | tr -d ' ')" 4 "and all still there"
 in="$W/fresh" fc remove fresh --mine; has "$out" "you are standing in it" "never the one it stands in"
 fc remove fresh --mine; ok "$rc" 0 "your own of now goes on your word"
-fc remove done; has "$out" "removed  done and its branch fix/done" "a finished one goes, its merged branch too"
-[ ! -d "$W/done" ]; ok $? 0 "its folder is gone"
+fc remove merged; has "$out" "removed  merged and its branch fix/merged" "a finished one goes, its merged branch too"
+[ ! -d "$W/merged" ]; ok $? 0 "its folder is gone"
 mkdir -p "$W/app/.claude"; echo '{"copies": {"disposable": "^shots/", "keep": "^notes$"}}' > "$W/app/.claude/testing.json"
 fc; has "$out" "3 copies, 1 finished" "a project says what may go, and which copy is no card's"
 fc --bad; ok "$rc" 2 "an unknown flag is a usage error"
