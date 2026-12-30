@@ -495,6 +495,7 @@
 .claude/scripts/card-file.py  2f773ee38118cc971fe0a80fb4952d62a843abe3e0a15343ef8b54c51959faf5
 .claude/scripts/card-file.py  3b3a9c0988ed6495c6bbd4dbfeb0ae68c0ddee9f59e783c28aa56602352c82ac
 .claude/scripts/card-file.py  3f21669a20a07febcbeb913ff7d1d574dcca290b38c0bc05999aa2a70561c3bf
+.claude/scripts/card-file.py  67117104c429cfab3a2a6812d1d951bcc9913bccb7675e0e9a6aa46a51017534
 .claude/scripts/card-file.py  67a4541927c34288adc9609a941acf7dd927392e425e126cc02ed54438a9ae2e
 .claude/scripts/card-file.py  6f4f27c0a7a8ed315411a57f6d83ef4693f74786e3e6dd90071930faba486865
 .claude/scripts/card-file.py  773ab2be4a54f800e8d42b58d417743833f01613a49d3e028acc2deffd366631
@@ -884,6 +885,7 @@
 .claude/templates/snippets/card-run-record.md  ff88ff3d3b575d61f58e11365d9524c166738fbe609414ae8d825e4a576a0d99
 .claude/templates/snippets/change-team.md  2d67872f955d39f3cebf2b76977f7788601db166a7d8d02dbc16ae6255a52dab
 .claude/templates/snippets/change-team.md  390ececc14d2fe1d7ba7f1eaaf62412903c3f1ea624cb236bea7f88a4eced2bb
+.claude/templates/snippets/change-team.md  49fbb0a9b1924335b995be900abf5be30ed18e27816e0bdc8093bdbab65c3304
 .claude/templates/snippets/change-team.md  53aafa86437176d7177e72846b927375c06cf07798c78a90228b4365bae552be
 .claude/templates/snippets/change-team.md  6f57afa14a623ec1b92542ab403873acb18c25d8213f8df0e706ff963606878f
 .claude/templates/snippets/change-team.md  885d6c4385f8e468445374b9c9394d5a53c543bd70f9bd51c78df0d22ea005da
