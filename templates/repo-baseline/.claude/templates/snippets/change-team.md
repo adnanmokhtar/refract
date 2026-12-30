@@ -17,7 +17,7 @@ Without a card it reads the size and the kind from the branch's files; `--size` 
 |---|---|---|
 | medium and large | | `code-reviewer` |
 | anything above `line` | | `app-tester` where there is an app to open |
-| a screen | a new page or flow: `ux-designer` | `ux-reviewer`; medium and large, `ui-reviewer` too |
+| a screen | a new page or flow: `ux-designer` | `ux-reviewer`; large, `ui-reviewer` too: below it `code-reviewer` reads the same files for the same faults |
 | a figure of money | | `domain-model-auditor` |
 | the database's shape | a new table: `schema-architect` | `schema-reviewer` |
 | who may do what; medium and large, a route or a guard | | `security-auditor` |
@@ -48,7 +48,10 @@ In Claude Code the stop hook `readers-gate` asks for a specialist nobody sent, a
 
 ## After
 
-Every finding is broken or kept, then all are fixed in **one** round. Then, side by side: the checks again, on a medium or large change
+**Nobody stands waiting.** The readers hand in minutes before the tester. Break or keep each finding, and once the checks are in fix
+theirs while the tester still walks: a built app keeps serving the commit it started from. Do not start it again, nor build in its
+folder, before the tester is done; where `app` is a server that reloads on an edit, start it from a second worktree at that commit.
+The tester's findings join the same **one** round. Then, side by side: the checks again, on a medium or large change
 `code-reviewer` on the fixes alone, and the tester's same script again, which you run yourself on the app built from the fixed commit. No second round unless one of these is red.
 
 One line each in `## Review`: `- <agent>: <n> found, <n> fixed`. A line whose files hold nothing of its kind:

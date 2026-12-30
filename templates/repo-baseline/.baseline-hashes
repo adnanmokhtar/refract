@@ -85,6 +85,7 @@
 .claude/commands/execute-plan.md  b9cdd7bd5ed560a5dc212223bf2b568cab830b46e345f61bfa08fc97e7b49d92
 .claude/commands/execute-plan.md  ca78dfdb60c712dec2bf3905125a70bc232d8a8cbeaeb0e2d3b5751dad38fa31
 .claude/commands/fix-bug.md  067bfd090e023f720d01d51ff8b2d699ca5cc18ee7574f55bcf0c35aab7b8b78
+.claude/commands/fix-bug.md  174eb1095e9b79667389b3d004a7f399a7b6d58c7825dfc9ce4f2ce0ab681b81
 .claude/commands/fix-bug.md  1c53157c2b27e09a6f6cadd44d9a9cbede97cdca90261b8a9906d825f3fa0482
 .claude/commands/fix-bug.md  277e022c642a599200666d5d7b3cd284c617b4b1ea2c1a53b4f179e56b53632f
 .claude/commands/fix-bug.md  336bfab6824063e834f3166a372f45e02a49e79c8ab6c550c4ba6022a38eec77
@@ -501,6 +502,7 @@
 .claude/scripts/card-file.py  9ba11a7696e29677a02c990a61f720e5ecabe8a6e76589adbb456d65d956b243
 .claude/scripts/card-file.py  a63f9f4b2b7d5b8f20275e6b613f85765814e7ca5fb8490fe5fefdd813f8f535
 .claude/scripts/card-file.py  a6eadc06558ea24d8686ba02dc24778c5494c6704308eb7f95793d0b0c90422b
+.claude/scripts/card-file.py  aa282d89a4ecbccb2360271197a1f1c92fc96dd57ed62eae609d7a76cd760d65
 .claude/scripts/card-file.py  bfe8c3e451d74d025d08d08a31a51d2bc4870d8e02083acdfb9af8e5d1926a3c
 .claude/scripts/card-file.py  cc89869e0dea92e6054f5594c2ec8d75a74a9b13a672da3c49b478df4f40fe9b
 .claude/scripts/card-file.py  da698130da4d772ae7e31c2701cbf9c0ef4ed314235b03df382ec351cc5c6958
@@ -882,6 +884,7 @@
 .claude/templates/snippets/card-run-record.md  ff88ff3d3b575d61f58e11365d9524c166738fbe609414ae8d825e4a576a0d99
 .claude/templates/snippets/change-team.md  2d67872f955d39f3cebf2b76977f7788601db166a7d8d02dbc16ae6255a52dab
 .claude/templates/snippets/change-team.md  390ececc14d2fe1d7ba7f1eaaf62412903c3f1ea624cb236bea7f88a4eced2bb
+.claude/templates/snippets/change-team.md  53aafa86437176d7177e72846b927375c06cf07798c78a90228b4365bae552be
 .claude/templates/snippets/change-team.md  6f57afa14a623ec1b92542ab403873acb18c25d8213f8df0e706ff963606878f
 .claude/templates/snippets/change-team.md  885d6c4385f8e468445374b9c9394d5a53c543bd70f9bd51c78df0d22ea005da
 .claude/templates/snippets/change-team.md  c99b1f0b36d49cfa9b6e4201a523d8fc28b82603dd609fc9a13dde821347214d

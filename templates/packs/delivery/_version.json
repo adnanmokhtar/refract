@@ -1,7 +1,7 @@
 {
   "kind": "pack",
   "name": "delivery",
-  "version": "1.15.2",
+  "version": "1.15.3",
   "released": "2026-12-30",
   "min_setup_command": "3.0.0",
   "deprecated": false,

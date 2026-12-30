@@ -66,7 +66,8 @@ another's data, is `permission`. **What the fix touches picks its team** ([`chan
 
 ## 5. The failing test, then the least fix
 
-1. Write the test **before** the fix, at the level where the cause lives, deterministic. It asserts what the report
+1. Write the test **before** the fix, at the level where the cause lives, deterministic; one that
+   waits (a screen, a timer, a queue) is trusted after three passes in a row. It asserts what the report
    expects, not a stand-in, and covers the class, not the one input.
 2. Run it: `bash .claude/hooks/test-lane.sh record '<cmd>'`. It must **fail for the reported reason**, not on a broken
    import. No line of the fix before this red run, at every size and test level, `no-test` included.
@@ -97,7 +98,8 @@ question. Search again after the fix.
    runs; `app-tester`, above a line every time, walks the reported steps, then what a person does next. They run no suite. The one who holds the whole fix answers (none named: you
    do, on your own diff): was the test red for the reported reason; is the change at the cause; is a place missed; can
    another layer (a retry, a cache) still trigger it; was anything changed that nobody asked for?
-4. Fix every finding kept, in one round, then together, once: the checks, the tester's script again, and on a medium or
+4. Nobody stands waiting: the readers hand in first, so once the checks are in fix theirs while the tester walks, and start the
+   app again only when it is done. One round. Then together, once: the checks, the tester's script again, and on a medium or
    large fix one `code-reviewer` on the fixes. A reader not installed is `UNREVIEWED(<axis>) — <agent> not installed`, and
    the run `INCOMPLETE`: never grade your own fix.
 

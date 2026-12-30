@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.1.3 — 2026-12-30
+
+`/fix-bug`: the readers' findings are fixed while the tester walks, and a test that waits passes three times running before it is trusted.
+
 ## 3.1.2 — 2026-12-30
 
 `/fix-bug` sends `app-tester` on every fix above a line, to walk the reported steps and what a person does next.
