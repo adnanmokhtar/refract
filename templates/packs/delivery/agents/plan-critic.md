@@ -48,7 +48,8 @@ Open the code it names; the file is a claim until you have. Return a numbered li
    not a question: quote the rule. What the goal does not need is not a gap.
 1. **Reach:** search each rule, figure, field and screen by what it does. Which door, reader, role or copy is not in the file? Is an
    answer under `What it touches` untrue?
-2. **Home:** does the rule live somewhere already? Will two places work it out?
+2. **Home:** does the rule live somewhere already? Will two places work it out? A check or a read that is replaced:
+   what did the old one filter, and who is refused or let in without it?
 3. **Cases:** each one said to be impossible, is it? Each other, is its result right, and a line of `Done when`? Half done, sent in parts, sent from
    a page opened before the change, a row that already exists, a step that fails after the money or the message went out.
 4. **Cost and access:** a read per row, no limit, waits in a row that could run together; an id from the client, another tenant's row.

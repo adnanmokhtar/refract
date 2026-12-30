@@ -180,6 +180,12 @@ class Join:
         if left:
             raise Stop("two meanings met in:\n" + "".join(f"    {name}\n" for name in left)
                        + f"  In {self.tree}: read both sides of each and what each was for, keep both, `git add` them, then run this line again.")
+        # A line of the merge's own marks, new to both sides, was left by whoever settled the file.
+        marked = [{line.split(":")[0] for line in git(self.tree, "diff", "--cached", "--check", side, check=False).stdout.splitlines()
+                   if line.endswith("leftover conflict marker")} for side in ("HEAD", "MERGE_HEAD")]
+        if marked[0] & marked[1]:
+            raise Stop("a mark of the merge is still in:\n" + "".join(f"    {name}\n" for name in sorted(marked[0] & marked[1]))
+                       + f"  In {self.tree}: take out every line that begins with <<<<<<<, |||||||, ======= or >>>>>>>, `git add`, then run this line again.")
         if made.get("write") and subprocess.run([BASH, "-c", made["write"]], cwd=self.tree).returncode:
             raise Stop(f"`{made['write']}` failed in {self.tree}")
         for name in made.get("paths") or []:

@@ -6,6 +6,10 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 1.15.1 — 2026-12-30
+
+- A plan that replaces a check or a read says what the old one left out (`/add-feature`, `plan-critic`). A password rule moved from what a colleague may do now to what their roles name, and refused people the old one let through: the reader found it after the code.
+
 ## 1.15.0 — 2026-12-30
 
 - `app-tester` plays for two or three minutes after its walk, and says how far it got (`walked n of n, played n`). The hook `agent-clock` stops it at ten minutes.

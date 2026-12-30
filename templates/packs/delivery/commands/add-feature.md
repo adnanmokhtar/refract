@@ -43,7 +43,7 @@ Started: <YYYY-MM-DD HH:MM>
 ## Before the code
 - Goal: <what it is for, and what the ask as written would miss>
 - Better: <what its specialist would change or refuse; where else it is true; or "as asked: <why>">
-- Home: <each rule → the one place it lives, `path`, and its readers>
+- Home: <each rule → the one place it lives, `path`, and its readers; replacing a check: what the old one left out>
 - Cases: <twice, edit, copy, partial, cancel, return, refused, failed half way, two at once, old records, each kind, other country, not loaded: each → what happens, or why not>
 - Cost: <reads added; what grows with the data>
 - Access: <who may; what another tenant gets>
