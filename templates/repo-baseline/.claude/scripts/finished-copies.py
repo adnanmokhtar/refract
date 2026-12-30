@@ -8,7 +8,7 @@ Exit:   0 done · 1 one named is not finished, and stays · 2 usage, or not a gi
 
 A copy is finished when every commit it holds is in a branch others share (--into=<branch>[,…]; default: the remote's own
 default branch, and `base` of .claude/testing.json), nothing in it is uncommitted, and the files git ignores are only what a
-build, an install or a hook writes. One touched in the last twelve hours may be somebody's work of now: it is listed as such
+build, an install or a hook writes (its `.env` goes with it). One touched in the last twelve hours may be somebody's work of now: it is listed as such
 and `remove` leaves it, unless you add --mine. A project says in .claude/testing.json what else may go with a copy, and which
 copy is no card's: "copies": {"disposable": "<path pattern>", "keep": "<name pattern>"}.
 

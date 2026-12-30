@@ -6,7 +6,7 @@
 # "*-allow-*" / "*allow*" ⇒ hook must exit 0 (permit). We pipe the payload into
 # the matching hook and assert the exit code.
 #
-# Run: bash tests/hooks/run.sh   (exit 0 = all pass, 1 = a case failed)
+# Run: bash tests/hooks/run.sh   (exit 0 = all pass, 1 = a case failed); a share of it: HOOKS_SHARE=0/4
 
 set -uo pipefail
 # Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
@@ -33,6 +33,15 @@ export CLAUDE_NOTIFY_DRYRUN=1
 
 pass=0; fail=0
 
+# HOOKS_SHARE=<k>/<n>: only every n-th part, beginning at k, and how long each took. n machines, or n shells here, run
+# the whole suite between them; without it everything runs, and the count at the end is the suite's own.
+HOOKS_NTH=0
+part() {
+  local share="${HOOKS_SHARE:-0/1}" began=$SECONDS nth=$HOOKS_NTH; HOOKS_NTH=$((nth + 1))
+  [ $((nth % ${share#*/})) = "${share%/*}" ] || return 0
+  "$@"; [ -z "${HOOKS_SHARE:-}" ] || echo "part  $((SECONDS - began))s  ${*:1:2}"
+}
+
 run_dir() {
   local hook_name="$1" hook="$HOOKS/$1.sh" dir="$CASES/$1"
   [ -d "$dir" ] || return 0
@@ -57,11 +66,11 @@ run_dir() {
   done
 }
 
-run_dir guard-destructive
-run_dir pre-edit-guard
-run_dir secret-scan
-run_dir test-lane
-run_dir card-record-gate
+part run_dir guard-destructive
+part run_dir pre-edit-guard
+part run_dir secret-scan
+part run_dir test-lane
+part run_dir card-record-gate
 
 # A dangerous line at the top of a text over a pipe's buffer (64 KB) is still seen: with `pipefail`,
 # `printf … | grep -q` ended the writer on the match and read it as a miss.
@@ -134,7 +143,7 @@ run_no_jq() {
     gd on-feat "$(printf '%s' "$one" | sed -E 's#(~|/[a-z]+)/x#./x#')" 0 "and-of-a-plain-folder-is-allowed-$one"
   done
 }
-run_no_jq
+part run_no_jq
 
 # A guard whose python does not run never looks like a guard that agreed: the judge is refused, the rest say it.
 run_python_gone() {
@@ -169,7 +178,7 @@ ROWS
   got=0; ( cd "$w/p" && printf '{"agent_type":"my-judge","tool_name":"Bash","tool_input":{"command":"ls"}}' | REFRACT_JUDGE_AGENTS="verifier, my-judge" PATH="$w/stub" bash .claude/hooks/judge-bash-guard.sh >/dev/null 2>&1 ) || got=$?
   if [ "$got" = 2 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  judge-bash-guard/project-judge — expected 2, got $got"; fi
 }
-run_python_gone
+part run_python_gone
 
 # only the formatter the project chose touches its files
 run_formatter() {
@@ -182,7 +191,7 @@ run_formatter() {
   printf '[tool.ruff]\n' > "$w/p/pyproject.toml"; fmt "$w/p/views.py" ran "the-chosen-one-runs"
   : > "$w/p/web/.prettierrc"; fmt "$w/p/web/src/a.ts" ran "a-members-own-config-counts"
 }
-run_formatter
+part run_formatter
 
 # the learning hook reads Python and Dart as it reads TypeScript
 run_learn() {
@@ -194,7 +203,7 @@ run_learn() {
   ( cd "$w" && bash "$HOOKS/post-commit-learn.sh" ); q=$(cat "$w/ai/dynamic/.review-queue" 2>/dev/null)
   if printf '%s' "$q" | tr '\n' ' ' | grep -E 'new-entities \(Invoice\).*print-added swallowed-catch.*new-deps \(celery\)' >/dev/null; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  post-commit-learn/python — '$q'"; fi
 }
-run_learn
+part run_learn
 
 # a workspace hands each call to the member it belongs to
 run_workspace() {
@@ -214,11 +223,11 @@ run_workspace() {
   ws "{\"cwd\":\"$w\",\"tool_input\":{\"command\":\"cd web && git push\"}}" "--any guard-destructive.sh" 2 "the-member-named-is-judged-not-the-first"
   ws "{\"cwd\":\"$w\",\"tool_input\":{\"command\":\"cd api && git push -u origin HEAD\"}}" "--any guard-destructive.sh" 0 "a-member-on-a-branch-pushes"
 }
-run_workspace
+part run_workspace
 
-run_long guard-destructive "$(first_case guard-destructive '*block*force*')" '^2 '
-run_long guard-irreversible "$(first_case guard-irreversible '*-ask-*')" '^0 .*"ask"'
-run_long secret-scan "$(first_case secret-scan '*block*')" '^2 '
+part run_long guard-destructive "$(first_case guard-destructive '*block*force*')" '^2 '
+part run_long guard-irreversible "$(first_case guard-irreversible '*-ask-*')" '^0 .*"ask"'
+part run_long secret-scan "$(first_case secret-scan '*block*')" '^2 '
 
 # pre-edit-guard self-protection: only the hooks that run are refused — the project's
 # ($CLAUDE_PROJECT_DIR/.claude/hooks/) and the user's ($HOME/.claude/hooks/), the path resolved first
@@ -255,7 +264,7 @@ run_pre_edit_self() {
   pe_case "src/out/../../.claude/hooks/guard-destructive.sh" 2 "dot-dot-after-a-nested-symlink-is-resolved-as-the-tool-writes-it"
   # $w lies in the run's scratch TMPDIR, removed with it on exit
 }
-run_pre_edit_self
+part run_pre_edit_self
 
 # Cases whose hook reads the project's own `.claude/` (an engine script, a schema): each runs from a
 # throwaway git project holding the baseline `.claude/`, with the run folder the fixtures name.
@@ -283,9 +292,9 @@ run_dir_project() {
 }
 # A dispatch to a review lens that dictates its findings is refused (judge-bash-guard.sh → judge-guard.py);
 # the honest briefs — paths only, the second reader's own template with its run_id — pass.
-run_dir_project judge-guard-lens judge-bash-guard
+part run_dir_project judge-guard-lens judge-bash-guard
 # persist-review refuses a typed record that arrives with no agent_transcript_path.
-run_dir_project persist-review persist-review
+part run_dir_project persist-review persist-review
 # A judge writes in $TMPDIR, and not in a folder whose name only begins the same.
 run_judge_scratch() {
   local w at want got; w=$(mktemp -d "$SCRATCH/w.XXXXXX") || exit 1; mkdir -p "$w/p"; cp -R "$HOOKS/.." "$w/p/.claude"
@@ -297,9 +306,9 @@ run_judge_scratch() {
 /srv/p/tmpl/a.ts 2
 ROWS
 }
-run_judge_scratch
+part run_judge_scratch
 # test-lock: a reopen from a session is denied in every mode by default (no .claude/.test-lock-ask).
-run_dir_project test-lock test-lock
+part run_dir_project test-lock test-lock
 
 # guard-irreversible (H3) has THREE outcomes, so an exit code alone cannot tell ask from allow:
 #   "*-ask-*"   exit 0 AND stdout carries permissionDecision "ask" (the human approves)
@@ -339,7 +348,7 @@ run_irreversible() {
   if [ "$got" = 0 ] && [ -z "$out" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  guard-irreversible: .no-guard-irreversible did not opt out"; fi
   rm -rf "$w"
 }
-run_irreversible
+part run_irreversible
 
 # ---- incident hypotheses: persist-review.sh merges investigator records (/investigate-incident) ----
 # Each read-only investigator instance ends with one refract/hypotheses/v1 object for ONE hypothesis;
@@ -389,7 +398,7 @@ PY
   hy_ok "$rc" 0 "installed-hypotheses-schema-matches-published"
   rm -rf "$work"
 }
-run_hypotheses
+part run_hypotheses
 
 # inject-path-rules is context-only (always exit 0); assert on stdout instead of
 # exit code. It must run from a dir that actually holds .claude/rules/, so we run
@@ -415,7 +424,7 @@ run_inject() {
     esac
   done
 }
-run_inject
+part run_inject
 
 # recall-inject is context-only (always exit 0) AND opt-in, so an exit-code assertion
 # proves nothing. What is asserted instead: inert without the `.recall` marker; injects a
@@ -508,7 +517,7 @@ run_recall() {
   rm -rf "$proj"
   rm -rf "${TMPDIR:-/tmp}/claude-recall/recall-fixture-"*
 }
-run_recall
+part run_recall
 
 # module-boundaries needs a project that actually declares boundaries, so — like recall-inject
 # above — the cases run inside a seeded scratch tree rather than the harness's default scratch
@@ -629,7 +638,7 @@ run_boundaries() {
 
   rm -rf "$proj"
 }
-run_boundaries
+part run_boundaries
 
 # module-boundaries in a MONOREPO. The hook used to read only <root>/tsconfig.json, and a pnpm
 # workspace keeps its aliases elsewhere: `@/*` in apps/web/tsconfig.json, the contracts as a
@@ -799,7 +808,7 @@ PYEOF
   fi
   rm -rf "$proj"
 }
-run_boundaries_monorepo
+part run_boundaries_monorepo
 
 # module-boundaries with a catalog split into sections whose HEADING names a source root and whose
 # rows are written relative to it — `## apps/api (`apps/api/src/`)` over `modules/orders`. That
@@ -896,7 +905,7 @@ run_boundaries_sections() {
   done
   rm -rf "$proj"
 }
-run_boundaries_sections
+part run_boundaries_sections
 
 # ---- inject-blast-radius: a CONTEXT hook, so exit code proves nothing ------------------------
 # Every assertion here is about the PAYLOAD, not the status. A context hook that exits 0 while
@@ -970,7 +979,7 @@ GEOF
 
   rm -rf "$proj"
 }
-run_blast
+part run_blast
 
 # ---- test-lane: the lane itself, not just the hook's verdict --------------------------------
 # The fixtures above prove which commands are sent to the lane. These prove the lane holds: a
@@ -1081,7 +1090,7 @@ run_lane() {
   unset CLAUDE_TEST_LANE_DIR
   rm -rf "$work"
 }
-run_lane
+part run_lane
 
 # ---- gate-check: the Stop hook's gates, run against seeded projects ---------------------------
 # Phase 1's proving cases. Each bad project must be blocked or FAIL; the healthy one must pass; a
@@ -1312,7 +1321,7 @@ PY
   unset CLAUDE_TEST_LANE_DIR
   rm -rf "$work"
 }
-run_gate_check
+part run_gate_check
 
 # ---- Phase 2: the judge is not the builder -------------------------------------------------------
 # The proving cases: an edit to a locked test is denied; a verifier record without proof is refused;
@@ -1607,7 +1616,7 @@ print(json.dumps({"type": {"ask": "user", "copy": "api-request-blob", "back": "a
   unset CLAUDE_TEST_LANE_DIR
   rm -rf "$work"
 }
-run_phase2
+part run_phase2
 
 # ---- Phase 4: the run ----------------------------------------------------------------------------
 # The proving cases: the tier is computed and only promotes; requirements are EARS with a failure
@@ -1812,7 +1821,7 @@ PYEOF
   p4_ok "$rc" 0 "installed-run-schema-and-tiers-match-published"
   rm -rf "$work"
 }
-run_phase4
+part run_phase4
 
 # ---- Phase 5: behavioural baselines --------------------------------------------------------------
 # The proving gate (proposal §10 Phase 5): a "refactor" that silently changes behaviour FAILs G14; a
@@ -1953,7 +1962,7 @@ PY
   p5_ok "$rc" 0 "installed-baseline-manifest-schema-matches-published"
   rm -rf "$work"
 }
-run_phase5
+part run_phase5
 
 # ---- ci-graph.py: the GitHub Actions job graph the devops, security and testing detectors join on --
 # Its self-test carries the cases its rows are trusted on: the devops pattern example (6 PIN×PRIV +
@@ -1968,7 +1977,7 @@ run_ci_graph() {
   out=$(python3 "$G" --self-test 2>&1) || rc=$?
   if [ "$rc" = 0 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  ci-graph/self-test — exit $rc"; printf '%s\n' "$out" | sed -n '1,8p'; fi
 }
-run_ci_graph
+part run_ci_graph
 
 # ---- review-dismissals sink (spec § 5.8): a refuted candidate lands in the sink from persist-verdict;
 # a human dismissal asks the human (denied with prompts off); the sink is hook-owned for Edit/Write;
@@ -2019,7 +2028,7 @@ run_dismissals() {
   rd_ok "$rc" 0 "proposal-script-self-test"
   rm -rf "$work"
 }
-run_dismissals
+part run_dismissals
 
 # Installer same-name / different-content hard fail (Phase 6 PLAN §6): two fake packs shipping
 # agents/x.md with different bytes in one run must exit 4 and copy nothing of the second.
@@ -2047,7 +2056,7 @@ run_session_log() {
   sl_ok "$(grep -c 'Untracked: 1 file' "$w/$L" 2>/dev/null || true)" 1 "untracked-file-is-logged-once"
   rm -rf "$w"
 }
-run_session_log
+part run_session_log
 
 # ---- readers-gate.sh: a change of access nobody's specialist read is asked for once, at the stop.
 run_readers_gate() {
@@ -2072,7 +2081,7 @@ run_readers_gate() {
   printf '{"message":{"content":[{"type":"tool_use","name":"Agent","input":{"subagent_type":"security-auditor"}}]}}\n' >> "$t"
   rg_stop s4; rg_ok "$rc" 0 "a-reader-sent-is-not-asked-for"
 }
-run_readers_gate
+part run_readers_gate
 
 # ---- agent-clock.sh: a tester's time is kept by a clock; a reader is told once; nobody else is touched.
 run_agent_clock() {
@@ -2102,7 +2111,7 @@ run_agent_clock() {
   printf '{"minutes": {"app-tester": 20}}' > "$w/.claude/testing.json"; ck app-tester 601 '{"command":"x"}'; is "$rc" 0 "a-project-has-its-own-number"
   rm "$w/.claude/testing.json"; : > "$w/.claude/.no-agent-clock"; ck app-tester 601 '{"command":"x"}'; is "$rc" 0 "and-may-turn-it-off"
 }
-run_agent_clock
+part run_agent_clock
 
 # ---- edit hooks in a git WORKTREE: the same answer as in the main checkout -------------------
 # Claude Code runs every hook in the checkout the session was opened in, and card work edits a
@@ -2429,7 +2438,7 @@ PY
   rm -rf "$work" "${TMPDIR:-/tmp}/claude-edit-roots/$S"-* "${TMPDIR:-/tmp}/claude-pathrules/$S"-* \
     "${TMPDIR:-/tmp}/claude-blastradius/$S"-* "${TMPDIR:-/tmp}/claude-edit-roots/"*"esc$S" "${TMPDIR:-/tmp}/claude-pathrules/"*"esc$S"
 }
-run_worktrees
+part run_worktrees
 
 # ---- card-record-gate: the PR and the review-list move wait for a whole run record -------------
 # A real card built by tests/requirements-check/cards.py (main checkout, the card in its worktree,
@@ -2873,7 +2882,7 @@ PY
   cg_ok "$rc/$(grep -q 'join-cards.py did not join them' "$W/err" && echo named)" "2/named" "cards-joined-by-hand-block-the-pr"
   rm -rf "$W"
 }
-run_card_gate
+part run_card_gate
 
 echo "----"
 echo "hooks fixtures: $pass passed, $fail failed"
