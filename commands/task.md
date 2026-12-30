@@ -42,7 +42,7 @@ Started: <YYYY-MM-DD HH:MM>
 
 ## Where it reaches
 - Places: <every place, found by searching the code>
-- Roles: <who meets it, and what each may do>
+- Roles: <who meets it, what each may do>
 - Design file: <read by element, or none>
 
 ## Before the code
