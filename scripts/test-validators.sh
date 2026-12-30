@@ -75,6 +75,9 @@ for sdir in "$TESTS_DIR"/*/; do
   [ -d "$sdir" ] || continue
   script="$(basename "$sdir")"
   [ -f "$REPO_ROOT/scripts/$script" ] || { echo "  WARN  fixture dir '$script' has no scripts/$script — skipping"; continue; }
+  if [[ ${OSTYPE:-} =~ ^(msys|cygwin) && $script == lint-shell-portability.sh ]] && ! command -v shellcheck >/dev/null 2>&1; then
+    echo "  SKIP  $script — its shellcheck is pinned to a Linux build"; continue
+  fi
 
   ran_any=1
   for good in "$sdir"good/*/; do

@@ -43,7 +43,7 @@ chmod +x "$W/bin/claude"
 export FAKE="$W" PATH="$W/bin:$PATH" CLAUDE_CONFIG_DIR="$W/conf"
 T="$W/conf/projects/p/aaaaaaaa-1.jsonl"
 HERE="$W/repo"; BARE=/usr/bin:/bin
-if [[ ${OSTYPE:-} =~ ^(msys|cygwin) ]]; then HERE="$(cygpath -m "$HERE")"; BARE="$(dirname "$(type -P python)"):$BARE"; fi # the list gives its folders as Windows does
+if [[ ${OSTYPE:-} =~ ^(msys|cygwin) ]]; then HERE="$(cygpath -m "$HERE")"; BARE="$(dirname "$(type -P python)"):/mingw64/bin:$BARE"; fi # the list gives its folders as Windows does
 rows() { printf '[{"id":"aaaaaaaa","sessionId":"aaaaaaaa-1","cwd":"%s","state":"%s"%s}]' "$HERE" "$1" "${2:-}" > "$W/rows"; }
 say() { printf '{"type":"assistant","timestamp":"t1","message":{"role":"assistant","content":[{"type":"text","text":"%s"}]}}\n' "$1" >> "$T"; }
 end() { printf '{"type":"system","subtype":"turn_duration","pendingBackgroundAgentCount":%s}\n' "$1" >> "$T"; }
