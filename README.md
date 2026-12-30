@@ -218,7 +218,7 @@ project's own rules on the files the plan names. The build ticks the plan and en
 |---|---|---|
 | line: a text, a colour, a clear condition | nothing | nobody: you try it |
 | small: one known place | the home of its rule, its cases, a plan of a few lines | you; on a screen `ux-reviewer`; `app-tester` uses it |
-| medium: a feature in several places | every place, role and design element, the reviewer's questions, the plan; read by `plan-critic` | `code-reviewer`, `ui-reviewer` on a screen; `app-tester` uses it |
+| medium: a feature in several places | every place, role and design element, the reviewer's questions, the plan; read by `plan-critic` | `code-reviewer`, `ux-reviewer` on a screen; `app-tester` uses it |
 | large: a system, or a rule that meets many others | the same, in slices | the same, with two `code-reviewer`s who share the files |
 
 Sensitivity is a separate question. A change to a figure of money, a permission or the schema adds one specialist reader and

@@ -16,8 +16,6 @@ allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task, Skill]
 | `card=` and `record=`: a card `/task` sent on the full path, which keeps its [`card-run-record.md`](../../../snippets/card-run-record.md) | all of it |
 | `--resume=<run-id>`, or a run already there for this ask (`acceptance.json` `source`) | P0 step 5, then on from where it stopped |
 
-Never open a run on your own judgement.
-
 ## 1. One file per feature
 
 `taskFile` in `.claude/task-flow.json`, else `ai/tasks/<key>.md`; with no card the key is `<YYYY-MM-DD>-<slug>`. In the
@@ -102,13 +100,13 @@ again at `Sensitive`. It grew: the next size.
    lane skill (`--lane`, else the ask's): `.claude/skills/lane-<backend|frontend|mobile>/SKILL.md`. A payment, webhook, outside
    call, event or new table → `lane-backend` § *Step 2* alone.
 5. **Think as its specialist** (`Goal`, `Better`). A better technical way: take it. A better business way: a question with your
-   opinion. What the goal does not need is named, never built. Rows added or copied: compare them with older ones.
-   **`Before the code`**: one home for each rule, found by what it does, never a second copy; each case that applies is a
+   opinion. What the goal does not need is named, never built.
+   **`Before the code`**: one home for each rule, never a second copy; each case that applies is a
    line of `Done when`.
    **A sibling settles shape, never a guarantee.** Lines of `Done when` too: money in
    whole minor units with its currency; a paged list; a timeout on an outside call; no secret or personal data in a log; a
    screen's loading, empty and error states, labels, keyboard and every language; a credential by its provider's reference.
-6. **A gap** the definition, today's rules or a precedent settles: write it; a general rule answers a case it does not name. A
+6. **A gap** the definition, today's rules or a precedent settles: write it. A
    technical choice is yours. Only a business rule nothing settles is a question, after a second reader tried it
    ([`study-before-build.md`](../../../snippets/study-before-build.md) § 6), all at once: today, an example with numbers, the
    options, the one you recommend. [`ask-policy.md`](../../../snippets/ask-policy.md) says when. Build the rest.
@@ -118,16 +116,16 @@ again at `Sensitive`. It grew: the next size.
 ## 4. Plan and build
 
 1. Cut the branch and its worktree (`git` in `task-flow.json`); never build on the default branch. Write the `Plan`;
-   `card-file.py ready <file>` says what is open, the project's rules on its files and the room left. On medium and
-   large `plan-critic` reads it next, beside `ux-designer` for a new page and `schema-architect` for a new table. Commit it alone. Wait for an OK only when `askPolicy.plan` is `approve`. `--yes` skips that OK, never a question.
+   `card-file.py ready <file>` says what is open, the project's rules and the room left. On medium and
+   large `plan-critic` reads it while you write the first tests, beside `ux-designer` for a new page and `schema-architect` for a new table. Commit it alone. Wait for an OK only when `askPolicy.plan` is `approve`. `--yes` skips that OK, never a question.
    **`--plan`** stops here and shows the size, tier and file, as [`plan-flag.md`](../../../snippets/plan-flag.md) says.
-2. The test first, one per `Done when` line, each refusal included. Tick and commit as you go. Pieces side by side: [`agent-fanout.md`](../../../snippets/agent-fanout.md) § *Builders of one change write*.
+2. The test first, one per `Done when` line, each refusal included; one that waits (screen, timer, queue) must pass three times running. Tick and commit as you go. Pieces side by side: [`agent-fanout.md`](../../../snippets/agent-fanout.md) § *Builders*.
 3. While coding run only the test in hand. The whole-tree rules run alone when the first slice's
-   files exist. When the code is whole, once; what passed is not run again until its code changes:
+   files exist, the rest when the code is whole; each once, in the background while you go on; what passed is not run again until its code changes:
    `.claude/testing.json` `card`, else the touched packages' type check, the touched files' lint and tests and the
    whole-tree rules; with `python3 .claude/scripts/standards-check.py . --changed=<base>`, its `OPEN` lines fixed.
    `--test=<level>`: [`test-level.md`](../../../snippets/test-level.md). The wider suite is the release's.
-4. Try the first door, once; the walk is the tester's.
+4. Try the first door once.
 5. In the same commits: a changed business rule, in `ai/business-rules.md` and `ai/business-rules-history.md`; a new module,
    in `ai/modules.md`; a shared unit a command halted for, declared (`decide-before-change.md` § 10).
 
@@ -144,7 +142,7 @@ their files. Send them ([`change-team.md`](../../../snippets/change-team.md)). W
 each `Done when` line built, everywhere, for every role; does its test fail without it; what place, case or cost is missed;
 what is unasked? `app-tester` uses the product: nothing closes without its line.
 
-Fix in one round. Then the checks, the tester's script and, medium or large, one `code-reviewer`, together. `Review` has a line each; a reader not installed is `UNREVIEWED(<axis>)` (`/setup-project --include=<pack>`), the feature `INCOMPLETE`.
+Once the checks are in, fix the readers' findings while the tester walks; start the app again only after it. One round. Then the checks, the tester's script and, medium or large, one `code-reviewer`, together. `Review` has a line each; a reader not installed is `UNREVIEWED(<axis>)` (`/setup-project --include=<pack>`), the feature `INCOMPLETE`.
 
 ## 6. Close
 

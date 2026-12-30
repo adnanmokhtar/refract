@@ -397,6 +397,8 @@ def team(top, size, touched, names):
         held[READER[touched[0]]] = names
     if size == "line":
         return {agent: files for agent, files in held.items() if files}
+    if size == "medium":  # code-reviewer reads the same files for the same faults
+        held.pop("ui-reviewer", None)
     if size == "large":
         held["test-reviewer"] = [n for n in names if TEST_FILE.search(n)]
     rest = [n for n in names if size != "large" or not any(n in files for files in held.values())]

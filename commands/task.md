@@ -3,7 +3,7 @@ description: "Runs ONE tracker card end to end (understand, plan, build, review)
 compatibility: Requires a task-provider MCP in .mcp.json (used first) or that provider's credentials in .env; halts only when neither works. Write-back only moves a card forward or comments.
 kind: command
 pack: orchestration
-version: 2.0.0
+version: 2.1.0
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Skill, Task]
 ---
 
@@ -23,8 +23,7 @@ open only the section the call needs:
 
 ## 1. One file per card
 
-No study, design or review file beside it. The refine
-starts it (`ops-local/refine/<key>/brief.md` in the main checkout, shared by `task-briefs.py`); the build moves it to the
+The refine starts it (`ops-local/refine/<key>/brief.md` in the main checkout, shared by `task-briefs.py`); the build moves it to the
 card's branch as `taskFile` (`.claude/task-flow.json`, else `ai/tasks/<key>.md`) and leaves in `brief.md` one line that
 names the file and the `branch:`. In the repository's language, a role for a person, no customer data.
 
@@ -83,14 +82,14 @@ A line-sized card needs only the header, `Done when`, `What happened`.
 
 ## 2. Size, then sensitivity: two questions
 
-**Size is what the change reaches**, read from the code, never its line count.
+**Size is what the change reaches**, never its line count.
 
 | | What it is | Before the code | Who reads it after |
 |---|---|---|---|
 | line | a text, a colour, a clear condition | nothing | nobody: you try it |
 | small | one known place | `Goal`, `Better`, `Home`, its own `Cases`, a plan of a few lines | you; money, access or schema: its specialist alone; a screen: `ux-reviewer`; `app-tester` uses it |
-| medium | one feature in several places | every section down to the plan; `plan-critic` reads them | `code-reviewer`; `ui-reviewer` when a screen changes; `app-tester` |
-| large | a system, or a rule that meets many others | the same, cut in slices that each work alone | as medium, with two `code-reviewer`s: named areas, and every other file |
+| medium | one feature in several places | every section down to the plan; `plan-critic` reads them | `code-reviewer`; `ux-reviewer` when a screen changes; `app-tester` |
+| large | a system, or a rule that meets many others | the same, in slices that each work alone | as medium, with two `code-reviewer`s and a screen's `ui-reviewer` |
 
 **Sensitivity is separate:** a figure of money, to who may do what, or to the database's shape is
 `Sensitive: money — <which figure>` (or `permission`, `schema`), read by `domain-model-auditor`,
@@ -98,18 +97,17 @@ A line-sized card needs only the header, `Done when`, `What happened`.
 
 ## 3. Understand (the refine)
 
-1. Read the card, each comment (the newest wins) and attachment, its area's rules. Provider calls: [`task-providers.md`](../templates/integrations/task-providers.md).
-2. Name the thing: "X is a kind of Y, differing only in Z". Search the code for every place Y appears: screens, portals,
+1. Read the card, each comment (the newest wins) and attachment, its area's rules. Calls: [`task-providers.md`](../templates/integrations/task-providers.md).
+2. **A fault: see its cause happen first;** the card's reason is a guess. Name the thing: "X is a kind of Y, differing only in Z". Search the code for every place Y appears: screens, portals,
    reports, statistics, prints, exports, messages, the API. Fill `Done when` and `Where it reaches`. **Cards fail
    here:** a missed place, role, design file or second action.
    Where `.claude/testing.json` has `touches`: `## What it touches`, then `Asked:` with
    the files, classes and fields it changes in backticks, and `card-file.py touches <file>`; answer each line it writes.
-3. A gap the definition, today's rules or a precedent settles: write it; a general rule answers a case it does not name. A
-   technical choice is yours. Only a business rule nothing settles, in any file the product owner sent, is a question, after
+3. A gap the definition, a rule or a precedent settles: write it. A technical choice is yours. Only a business rule nothing settles, in any file the product owner sent, is a question, after
    a second reader tried it ([`study-before-build.md`](../templates/snippets/study-before-build.md) § 6). All at once, on the card,
    under «أسئلة» / «Questions»: today, an example with numbers, the options, the one you recommend. The card waits in `waitIn`.
 4. **Think as its specialist, not its typist** (`Goal`, `Better`). A better technical way: take it. A better business way: a
-   question with your opinion. Name what the goal does not need; never build it. Rows added or copied: compared with older ones.
+   question with your opinion. What the goal does not need is named, never built.
 
 `refine` does this for every card of the pick lists, no code, and lists: ready, and waiting on whom.
 `plan <ref>` stops after § 4's step 1.
@@ -118,32 +116,33 @@ A line-sized card needs only the header, `Done when`, `What happened`.
 
 1. Cut the branch and its worktree (`git` in `task-flow.json`), move the card to `start`, move the file in. A refined
    file is not studied again: open the places it names.
-   **`Before the code`:** one home for each rule, found by what it does; each case that applies is a line of `Done when`.
-   `card-file.py ready <file>` says what is open, the project's rules on its files and the room left: plan the split now.
-   Medium and large: `plan-critic` reads it. Commit the file alone, then code; `askPolicy.plan` `approve` waits for an OK.
-2. The test first: it fails for the reason the card gives. A replaced rule: change the older tests that hold it. Then the least code that passes, as its sibling does.
-   Tick and commit.
+   **`Before the code`:** one home for each rule; each case that applies is a line of `Done when`.
+   `card-file.py ready <file>` says what is open, the project's rules and the room left: plan the split now.
+   Write the first tests while `plan-critic` reads it. Commit the file alone, then code; `askPolicy.plan` `approve` waits for an OK.
+2. The test first: it fails for the reason the card gives. A replaced rule: change the older tests that hold it. Then the least code that passes, as its sibling does. A test that
+   waits (screen, timer, queue) must pass three times running. Tick and commit.
    Pieces side by side: [`agent-fanout.md`](../templates/snippets/agent-fanout.md) § *Builders*.
-3. While coding run only the test in hand. The whole-tree rules run alone when the first slice's files exist. When the code is whole, once, in the background: `.claude/testing.json` `card`, else the touched
-   packages' type check, the touched files' lint and tests, and the whole-tree rules. What passed is never run again until its code changes. The wider suite runs once, on the joined cards.
-4. Committed: start the app (`app` in `.claude/testing.json`) in the background, for § 5's tester.
+3. While coding run only the test in hand. The whole-tree rules run alone when the first slice's files exist, the rest once the code is whole, each once, in the background while you go on: `.claude/testing.json` `card`, else the touched
+   packages' types, the touched files' lint and tests, and the whole-tree rules. What passed never runs again until its code changes. The wider suite runs once, on the joined cards.
+4. Committed: start the app (`app` in `.claude/testing.json`) in the background.
 
 ## 5. One review
 
 **Money: `Tried` first**, each later case on the record read back. `card-file.py tried <file>` passes before a reader is sent.
 
-Send the readers `card-file.py team` names, once, with the file, the diff and the results; they run no suite. Who holds it all
+Send the readers `card-file.py team` names, once, with the file, the diff and the results. Who holds it all
 (none named: you) answers: is each line of `Done when` built, in every place and for every role; does its test
-fail without it; what place, case or cost is missed; is input trusted; what is unasked? **`app-tester` closes the card:** above a line
-it goes with them every time, a server-only change too.
+fail without it; what place, case or cost is missed; is input trusted; what is unasked? **`app-tester` closes the card:** with
+them every time above a line, a server-only change too.
 
-Fix together, check again; medium and large, one `code-reviewer` reads the fixes. A line per reader in `Review`.
+**Nobody stands waiting.** Once the checks are in, fix the readers' findings while the tester walks; start the app again only after it.
+One round, its findings too. Then check again; medium and large, one `code-reviewer` reads the fixes. A line per reader in `Review`.
 
 ## 6. Close
 
 1. Fill `What happened`. What a customer or a saved figure would meet goes under `Before production` (table:
    [`task-file.md`](../templates/snippets/task-file.md)). `python3 .claude/scripts/card-file.py check <file> --base=<branchFrom>`
-   passes; the hook runs it before the PR. **A card leaves no tail:** it names each part the code reaches and the card does not;
+   passes. **A card leaves no tail:** it names each part the code reaches and the card does not;
    that part changed too, with its line, or stands, with why.
 2. Push, one PR per `prTo` target, the card's link in it. Several cards onto one target: `join-cards.py <target> <branch>…`. Post «طريقة التست» / «How to test»: numbered steps in the
    product, what should happen, «مش في الجولة دي» first when something was left out. Move it to `review`; never merge, never to Done.

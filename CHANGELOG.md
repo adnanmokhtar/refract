@@ -6,6 +6,15 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Nobody stands waiting (2026-12-30)
+
+Timed on finished cards built again: whoever builds stood idle for a quarter of the time, waiting for the tester while the readers' findings were already in.
+
+- `/task`, `/add-feature`, `/fix-bug`, `change-team.md`: the readers' findings are fixed while the tester walks, the first tests are written while `plan-critic` reads, and the wide checks run in the background. The same money card took 50 minutes instead of 61 with one reader more, and stood idle for half a minute instead of 18.
+- `/task`: a fault's cause is seen to happen before any code; one card was built twice on the reason it gave, which was not the cause.
+- A test that waits for a screen, a timer or a queue passes three times running before it is trusted.
+- `ui-reviewer` reads a large change alone: on a medium one `code-reviewer` reads the same files, and on the one card tried without it two blind judges marked the result as high.
+
 ### An outside call has its reader, and a finished copy goes (2026-12-30)
 
 - `resilience-reviewer` joins the team of a medium or large change that touches an outside call, a webhook, a queue or a consumer. In a month nothing had sent it, in a product built on them. Sent over two finished changes, it found in each a loss the other readers had passed, in two and a half and five minutes. A card started before is not asked for it.

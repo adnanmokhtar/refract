@@ -252,6 +252,8 @@ if team_of --size=small --sensitive=money | grep -q "^- code-reviewer"; then bad
 if team_of --size=small --sensitive=money | grep -q "It is the only reader"; then ok; else bad "the one reader is told it is alone"; fi
 if team_of --size=small | grep -q "Nobody else reads this code"; then ok; else bad "a small change is read again by who built it"; fi
 if team_of --size=line | grep -q "nobody reads it"; then ok; else bad "a line has no team"; fi
+if team_of --size=medium | grep -q "ui-reviewer"; then bad "on a medium change code-reviewer reads the screen's code"; else ok; fi
+if team_of --size=large | grep -q "ui-reviewer"; then ok; else bad "a large change's screens have their own reader"; fi
 if team_of --size=large | grep "code-reviewer:" | grep -q "Cart.tsx"; then bad "on a large change a file has one reader"; else ok; fi
 echo '{"team": {"performance-reviewer": "/ui/"}}' > "$R/.claude/testing.json"
 if team_of --size=medium | grep -q "performance-reviewer: 1 files: src/ui/Cart.tsx"; then ok; else bad "the project says where its files live"; fi
