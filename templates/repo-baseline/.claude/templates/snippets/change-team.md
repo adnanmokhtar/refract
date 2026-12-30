@@ -26,7 +26,9 @@ Without a card it reads the size and the kind from the branch's files; `--size` 
 | large, its tests | | `test-reviewer` |
 
 A project says in `.claude/testing.json` where its own files live, `"team": {"performance-reviewer": "\\.queries\\.ts$"}`, how its app
-starts, `"app": "<command>"`, and which module a tester's script starts from, `"walk": "<path>"`.
+starts, `"app": "<command>"`, and which module a tester's script starts from, `"walk": "<path>"`. A door the product answers at
+differently, such as a customer's own domain or an installed app, is named in `"alsoWalk"`: a change that can break there is walked
+there too, and the card says so (the script's header has the shape).
 
 **A small change has one reader of its code, or none.** Money, access or the schema: its specialist alone, with the whole change, who
 also asks what `code-reviewer` asks. Nothing sensitive: you read your own diff again as the script prints, and its checks run. On eleven

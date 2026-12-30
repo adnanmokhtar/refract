@@ -358,5 +358,21 @@ quiet "a rule written in the change holds" "Rules"
 edit "Rules: a returned piece is out of the total" "Rules: none changed: the total only shows what was wrong"
 quiet "none with its reason holds" "Rules"
 
+# ---- a door beside the usual one: named by the project, met by a file or by a changed line
+fresh fix/door; mkdir -p "$R/.claude"; card small none; edit "2026-12-24 10:00" "2026-12-31 10:00"; commit plan
+echo "go('/')" > "$R/src/leave.ts"; git -C "$R" add src; git -C "$R" commit -qm code
+echo '{"alsoWalk": {"own domain": {"say": "open it as own.test", "files": "/auth/", "lines": "go\\("}}}' > "$R/.claude/testing.json"
+runs 0 "a changed line names the other door" "- own domain: open it as own.test" python3 "$S" team "$F" --base=main
+runs 1 "a door nobody opened" 'no "- own domain: walked <n> of <n>"' python3 "$S" check "$F" --base=main
+edit "- code-reviewer: 2" "- own domain: walked 3 of 3
+- code-reviewer: 2"
+quiet "a door that was walked holds" "own domain"
+edit "- own domain: walked 3 of 3" "- own domain: not needed: the page has no address of its own"
+quiet "a door left out with its reason holds" "own domain"
+edit "- own domain: not needed: the page has no address of its own" "- own domain: fine"
+runs 1 "a word is no walk" 'no "- own domain: walked' python3 "$S" check "$F" --base=main
+echo '{"alsoWalk": {"own domain": {"say": "x", "files": "/auth/"}}}' > "$R/.claude/testing.json"
+if (cd "$R" && python3 "$S" team "$F" --base=main) | grep -q "own domain"; then bad "a change that cannot break there is asked nothing"; else ok; fi
+
 echo "card-file: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
