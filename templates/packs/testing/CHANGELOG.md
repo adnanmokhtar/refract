@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.2.1 — 2026-12-30
+
+- `exploratory-tester` looks at what a picture draws, and goes back from one form to another.
+
 ## 3.2.0 — 2026-12-30
 
 - New agent `exploratory-tester`: an expert who uses the running product with no script for 40 minutes, as one named person, and proves each fault before telling it.

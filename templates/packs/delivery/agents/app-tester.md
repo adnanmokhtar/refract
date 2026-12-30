@@ -51,7 +51,7 @@ Drop what cannot happen here. Order by harm: money and stock, then saved data, t
    Each step acts by role and name, waits for the answer, and records a picture, the console's errors, every request that
    failed and how many writes were sent. A step that fails does not stop the next.
 3. A figure is read in every place that shows it: the record, its list, the report, the print, the export. They agree or it is a finding.
-4. Look at the pictures: cut text, a raw key or code shown to a user, a wrong side in a right-to-left language, a button that does nothing.
+4. Look at the pictures: cut text, a raw key or code shown to a user, a wrong side in a right-to-left language, a button that does nothing, a control that looks other than it is, a figure broken over two lines.
 5. No screen reaches it: call the route as that person, same walk.
 
 ## 3. Then play, two or three minutes
