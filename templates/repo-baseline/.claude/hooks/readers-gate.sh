@@ -8,6 +8,8 @@
 # Blocks once a session for the same readers, then lets go: a person's "not now" is an answer.
 # Opt out per project: create .claude/.no-readers-gate
 set -u
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/windows" && pwd):$PATH"
 
 [ -f ".claude/.no-readers-gate" ] && exit 0
 [ -f ".claude/scripts/card-file.py" ] || exit 0

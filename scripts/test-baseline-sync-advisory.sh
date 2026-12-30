@@ -12,6 +12,8 @@
 # What is asserted here is the DIFFERENCE between "kept, and you were told" and "kept, silently".
 # Overwriting is NOT asserted — keeping the user's file is the behaviour we want to preserve.
 set -euo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 
 SCRIPT_DIR="$(cd "$(dirname "$(readlink "${BASH_SOURCE[0]}" || echo "${BASH_SOURCE[0]}")")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -225,6 +227,7 @@ checks = {
     "judge-bash-guard proposed on Task": runs("judge-bash-guard.sh", "Task"),
     "test-lock not doubled on Edit": count("test-lock.sh", "Edit") == 1,
     # The review stamps' write denials ride in the same proposal (a permissions hunk).
+    "the baseline's env lines proposed": d.get("env", {}).get("PYTHONUTF8") == "1",
     "reviews/** write denial proposed": "Write(ai/runs/**/reviews/**)" in d.get("permissions", {}).get("deny", []),
 }
 for k, v in checks.items():
@@ -300,7 +303,7 @@ bash "$REPO_ROOT/scripts/apply-baseline-sync.sh" "$C" --apply --mode=CREATE >/de
 python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["askPolicy"]; sys.exit(0 if p=={"technical":"decide","business":"ask","plan":"approve","midRun":"park","report":"end"} else 1)' \
   "$C/.claude/task-flow.json" 2>/dev/null \
   && ok "a CREATE run writes the recommended askPolicy" || bad "no recommended askPolicy after --apply --mode=create"
-lost=""; for f in .claude/.gitignore .claude/git-hooks/post-commit .claude/git-hooks/post-merge; do [ -f "$C/$f" ] || lost="$lost $f"; done
+lost=""; for f in .claude/.gitignore .claude/.gitattributes .claude/git-hooks/post-commit .claude/git-hooks/post-merge; do [ -f "$C/$f" ] || lost="$lost $f"; done
 [ -z "$lost" ] && [ ! -e "$C/.baseline-hashes" ] \
   && ok "files without an extension are delivered, the template's own hash list is not" || bad "not delivered:$lost"
 JP="$TMP/own-policy"; mkdir -p "$JP/.claude"

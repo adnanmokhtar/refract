@@ -584,12 +584,12 @@ def v1_catalogs(v1):
                     dns.sort()
                     for fn in sorted(f for f in fns if f.endswith(".php")):
                         fp = os.path.join(dp, fn)
-                        ns = os.path.relpath(fp, p)[:-4].replace(os.sep, "/")
+                        ns = os.path.relpath(fp, p).replace(os.sep, "/")[:-4].replace(os.sep, "/")
                         vals, sk = php_lang_array(read_text(fp))
                         if sk:
-                            notes.append(f"v1 {os.path.relpath(fp, v1)}: {sk} value(s) not a string literal, skipped")
+                            notes.append(f"v1 {os.path.relpath(fp, v1).replace(os.sep, '/')}: {sk} value(s) not a string literal, skipped")
                         per.setdefault(loc, {}).update({f"{ns}.{k}": v for k, v in vals.items()})
-                        files.append(os.path.relpath(fp, v1))
+                        files.append(os.path.relpath(fp, v1).replace(os.sep, "/"))
     return per, files, notes
 
 

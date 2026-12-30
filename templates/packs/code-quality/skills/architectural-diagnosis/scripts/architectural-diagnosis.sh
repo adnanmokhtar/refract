@@ -3,6 +3,12 @@
 # Usage: [RULES="<layer>:<forbidden>,..;.."] [RO=1] architectural-diagnosis.sh [root]     Exit: 0 ran, 2 bad root, 3 ripgrep missing or built without PCRE2.
 # Works with bash 3.2. The page (SKILL.md) says how to read each group.
 set -u
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 SELF="$(cd "$(dirname "$0")" && pwd)"
 export LC_ALL=C
 cd "${1:-.}" 2>/dev/null || { echo "no such folder: ${1:-.}" >&2; exit 2; }
@@ -42,7 +48,7 @@ n=0; for c in $(rg --files -g 'tsconfig.json' -g '!**/node_modules/**' .); do r=
   B=""; for b in "$HERE/$r/node_modules/.bin/depcruise" "$HERE/node_modules/.bin/depcruise" "$(command -v depcruise)"; do [ -x "$b" ] && { B="$b"; break; }; done   # installed only — an audit never downloads
   [ -n "$B" ] || { echo "graph NOT-RUN in $r (dependency-cruiser not installed — to enable: npm i -D dependency-cruiser@18) → build-graph.py lane"; continue; }
   if [ -n "${RO:-}" ] && [ -f "$RK" ]; then   # read-only target (trap 6): cwd and tsconfig in $D, never in the checkout
-    python3 "$RK" . --ts-wrapper "$r" > "$D/tsc.$n.json" && python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1]))' "$D" > "$D/dc.$n.root"
+    python3 "$RK" . --ts-wrapper "$r" > "$D/tsc.$n.json" && python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1]).replace(os.sep, "/"))' "$D" > "$D/dc.$n.root"
     (cd "$D" && "$B" "$HERE/$r/src" --config "$D/dc.cjs" --ts-config "$D/tsc.$n.json" --metrics --output-type json)
   else (cd "$r" && "$B" src --config "$D/dc.cjs" --ts-config tsconfig.json --metrics --output-type json); fi > "$D/dc.$n.json" 2> "$D/dc.$n.err" \
     || { echo "graph blocked in $r — $(rg -m1 -i 'error|node version' "$D/dc.$n.err")"; rm -f "$D/dc.$n.json"; }; done

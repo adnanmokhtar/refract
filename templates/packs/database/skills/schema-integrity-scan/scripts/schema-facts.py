@@ -50,7 +50,7 @@ def setcol(t, c, spec, at):
 files = sorted(os.path.join(dp, f) for dp, dns, fns in git_walk(R) for f in fns if not dns.__setitem__(slice(None), [d for d in dns if d not in SKIP])
                and re.search(r'\.(sql|prisma|ts|js|mjs|py|rb|php|java|kt|go|cs)$', f) and not re.search(r'\.(spec|test|e2e-spec|mock|stories)\.', f)) + [SQ][:bool(SQ)]
 for p in files:
-    t = open(p, encoding='utf-8', errors='replace').read().replace('\\"', '"'); rel = SQ if p == SQ else os.path.relpath(p, R)
+    t = open(p, encoding='utf-8', errors='replace').read().replace('\\"', '"'); rel = SQ if p == SQ else os.path.relpath(p, R).replace(os.sep, "/")
     def ln(pos):                                                                  # H0's `-- @src file:line` markers name the origin
         k = t.rfind('-- @src ', 0, pos) if p == SQ else -1
         if k < 0: return '%s:%d' % (rel, t.count('\n', 0, pos) + 1)

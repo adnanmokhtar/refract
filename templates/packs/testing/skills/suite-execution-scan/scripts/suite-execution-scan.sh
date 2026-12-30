@@ -3,6 +3,12 @@
 # Usage: bash suite-execution-scan.sh [root]    (default: the current directory)
 #        GATES_TSV=<file> picks where the gate table goes. CI_SETTINGS_DIR=<dir> gives 4d-graph a saved settings copy.
 # Last lines: the groups that ran and found nothing, then any NOT-RUN lane. NOT-RUN was not searched.
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 cd "${1:-.}" || exit 2
 command -v rg >/dev/null 2>&1 || { echo "NOT-RUN: every group. ripgrep (rg) is not installed; search by hand from the skill page."; exit 3; }
 echo x | command rg -q --pcre2 x 2>/dev/null || { echo "NOT-RUN: every group. This rg has no PCRE2 support; search by hand from the skill page."; exit 3; }
@@ -189,9 +195,9 @@ for c in cfgs:
     if not rx and not globs: rx = [r'\.(?:test|spec)\.[cm]?[jt]sx?$'] + ([] if pw or 'vitest' in c else [r'/__tests__/.+\.[cm]?[jt]sx?$'])   # the runners' default shapes
     grx = [glob_rx(g.lstrip('./')) for g in globs]
     for f in fs(d):
-        rel = os.path.relpath(f, d)
+        rel = os.path.relpath(f, d).replace(os.sep, "/")
         if roots and not any(rel.startswith(r.strip('./').rstrip('/') + '/') for r in roots if '.' not in os.path.basename(r)): continue
-        rels = [rel] + [os.path.relpath(f, os.path.join(d, r)) for r in roots if '.' not in os.path.basename(r)]
+        rels = [rel] + [os.path.relpath(f, os.path.join(d, r)).replace(os.sep, "/") for r in roots if '.' not in os.path.basename(r)]
         if any(re.search(r, f) for r in rx) or any(re.fullmatch(g, x) for g in grx for x in rels): claimed.add(os.path.normpath(f))
     print('config %-44s roots=%s match=%s globs=%s' % (c, roots or '-', rx or '-', globs or '-'))
     if computed: print('COMPUTED %s: `%s` is built by code, so what it leaves out is not known here; ask the runner for its list' % (c, computed[0]))

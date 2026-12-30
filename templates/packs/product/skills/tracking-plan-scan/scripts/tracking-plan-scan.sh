@@ -2,6 +2,12 @@
 # tracking-plan-scan.sh [root]: analytics calls, wrappers and the tracking plan
 # Every row is a candidate, never a finding. The number that opens a group is the class (§) in SKILL.md.
 # An rg error on stderr means that search did not run: count it NOT-RUN, never zero hits. Reads only. bash 3.2 and later.
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "${1:-.}" 2>/dev/null || { echo "NOT-RUN: no such folder: $1" >&2; exit 2; }
 command -v rg >/dev/null 2>&1 || { echo "NOT-RUN: ripgrep (rg) is not installed. Nothing was searched: read the files with the questions in SKILL.md."; exit 2; }

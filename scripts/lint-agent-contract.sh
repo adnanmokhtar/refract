@@ -25,6 +25,8 @@
 # Usage:  lint-agent-contract.sh [--root=<dir>] [--record] [--self-test] [--list] [--quiet]
 # Exit:   0 clean · 1 a strict check failed or a ratchet grew · 2 usage
 set -uo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 export LC_ALL=C
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING
@@ -138,7 +140,7 @@ def listval(v):
 
 strict_errs = []; missing = []; skill_no_tool = []; model_missing = []
 for p in agents:
-    rel = os.path.relpath(p, root); text = open(p, encoding='utf-8', errors='replace').read()
+    rel = os.path.relpath(p, root).replace(os.sep, "/"); text = open(p, encoding='utf-8', errors='replace').read()
     fm = frontmatter(text); tools = {t.strip() for t in fm.get('tools', '').strip('[]').split(',') if t.strip()}
     has_skill = 'Skill' in tools or bool(fm.get('skills'))
     c = contract(text); pk = pack_of(rel)

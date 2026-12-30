@@ -3,6 +3,12 @@
 # Usage: egress-trace.sh [root]    RUN=<folder outside the repository> keeps the tables · DIRS="a b" searches only those folders
 #        FLOW_LOGS=<folder> INVENTORY=<cidr, component, zone; tab separated> run the flow-log part
 # Output: "== §<n> <what>" and its lines. Nothing under a header: searched and empty. Exit: 0 all ran, 3 something printed NOT-RUN, 2 bad root.
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 HERE="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; LIB="$HERE/../../unit-cost-probe/scripts"
 [ -f "$LIB/cost-lib.sh" ] || { echo 'NOT-RUN (the unit-cost-probe skill is not installed beside this one): search by hand with the words on the page'; exit 3; }
 . "$LIB/cost-lib.sh" egress-trace "${1:-.}"

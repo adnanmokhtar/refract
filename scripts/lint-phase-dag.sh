@@ -56,6 +56,8 @@
 #         total)` is ONE entry — and a `tr ',' '\n'` split tears it into four.
 
 set -uo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 export LC_ALL=C
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING
@@ -142,7 +144,7 @@ def bracketed(val):
 
 phases = []
 for path in sorted(glob.glob(os.path.join(ROOT, "templates/phases/phase-*.md"))):
-    rel = os.path.relpath(path, ROOT)
+    rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
     fm = frontmatter(path)
     ins, outs = field(fm, "inputs"), field(fm, "outputs")
     if ins is None and outs is None:

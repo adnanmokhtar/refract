@@ -3,6 +3,12 @@
 # Usage: wrapper-adoption-scan.sh [root] [code-root ...]
 # Env: RUN=<run folder outside the repo>. Reads $RUN/oracle (built here if absent) and the tables you fill in $RUN/wa/ (see the page).
 # Exit: 0 ran, 2 bad root, 3 no ripgrep with PCRE2. Bash 3.2. A blocked line means nobody looked. Writes only under $RUN.
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 HERE="$(cd "$(dirname "$0")" && pwd)"
 rg --pcre2-version >/dev/null 2>&1 || { echo "NOT-RUN: every group (ripgrep with PCRE2 is not installed). Search by hand with the page's class list."; exit 3; }
 rg() { command rg --sort path "$@"; }   # stable order, so two runs compare
@@ -83,7 +89,7 @@ def holds(r, src, path):   # r: a rules.tsv row, or a T2 row with its own scope 
     if not r or not r.get('scope'): return True
     base, ok = os.path.dirname(src.rsplit(':', 1)[0]), False
     for s in split(r['scope']):
-        ok |= bool(re.search(s, os.path.relpath(path, base or '.'))) if s.startswith('^') or '(?' in s else bool(glob_rx(s).match(path))
+        ok |= bool(re.search(s, os.path.relpath(path, base or '.').replace(os.sep, "/"))) if s.startswith('^') or '(?' in s else bool(glob_rx(s).match(path))
     return ok and not any(glob_rx(i).match(path) for i in split(r.get('ignores')))
 STMT = {}
 def names_of(path, line):   # the names an import statement binds: default, * (namespace / export *), {a, b as c}; type-only dropped

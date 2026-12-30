@@ -35,6 +35,8 @@
 # Usage:  retire-merged-agents.sh <target-repo> [--apply]     (dry run without --apply)
 # Exit:   0 done · 2 usage
 set -uo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 export LC_ALL=C
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING
 # § "Scripts run from two places"). Gate: lint-setup-contracts.sh Rule 10.
@@ -76,7 +78,7 @@ def as_shipped(path):
 def shipped(name):
     """{blob id: template home} of every template that still ships an agent of this name."""
     pats = ["packs/*/agents/%s.md", "domains/*/agents/%s.md", "repo-baseline/.claude/agents/%s.md"]
-    return {blob(p): os.path.relpath(os.path.dirname(os.path.dirname(p)), templates)
+    return {blob(p): os.path.relpath(os.path.dirname(os.path.dirname(p)), templates).replace(os.sep, "/")
             for pat in pats for p in glob.glob(os.path.join(templates, pat % name))}
 
 

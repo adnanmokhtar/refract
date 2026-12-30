@@ -30,6 +30,8 @@
 # Exit:    1 on any violation; 0 otherwise.
 
 set -uo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 export LC_ALL=C
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING
@@ -50,7 +52,7 @@ done
 CATALOG="$REPO_ROOT/scripts/detect-mcp.sh"
 [ -f "$CATALOG" ] || { [ "$QUIET" = 1 ] || echo "no detect-mcp.sh under $REPO_ROOT — nothing to check"; exit 0; }
 
-OFFLINE="$OFFLINE" QUIET="$QUIET" CATALOG="$CATALOG" python3 <<'PY'
+OFFLINE="$OFFLINE" QUIET="$QUIET" CATALOG="$CATALOG" python3 - <<'PY'
 import os, re, sys, json, urllib.request, urllib.error
 
 OFFLINE = os.environ["OFFLINE"] == "1"

@@ -2,6 +2,8 @@
 # iac-cost-scan.sh [root]: what the infrastructure code buys that nobody uses
 # Every row is a candidate, never a finding. The number that opens a group is the class (§) in SKILL.md.
 # An rg error on stderr means that search did not run: count it NOT-RUN, never zero hits. Reads only. bash 3.2 and later.
+# Windows: jq ends its lines with CRLF there, unless told not to.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || ! type -P jq >/dev/null || if command jq -bn 1 >/dev/null 2>&1; then jq() { command jq -b "$@"; }; else jq() { command jq "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"; }; fi # -b came in 1.7
 SK="$(cd "$(dirname "$0")/../.." && pwd)"   # the folder that holds the sibling skills
 [ -n "${SCAN:-}" ] && SCAN="$(cd "$SCAN" && pwd)"
 cd "${1:-.}" 2>/dev/null || { echo "NOT-RUN: no such folder: $1" >&2; exit 2; }

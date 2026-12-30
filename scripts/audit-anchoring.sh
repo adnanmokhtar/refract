@@ -37,6 +37,7 @@
 #   2  — usage error
 
 set -euo pipefail
+command -v shasum >/dev/null 2>&1 || shasum() { sha1sum; }  # Git Bash may have no shasum
 export LC_ALL=C
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING

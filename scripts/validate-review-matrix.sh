@@ -11,6 +11,8 @@
 # Usage: validate-review-matrix.sh [--quiet]
 # Exit:  0 pass / 1 fail
 set -uo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 export LC_ALL=C
 
 _ss="${BASH_SOURCE[0]}"

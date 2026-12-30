@@ -3,6 +3,8 @@
 # Usage: render-correctness-scan.sh [repo-root] [--only=<group prefix>] [--max=<lines per group, default 60>] [--lint]
 # A group prints its hits, `0 hits`, or NOT-RUN with the reason. A hit is a candidate, never a finding.
 # Exit: 0 ran · 2 usage · 3 ripgrep missing (nothing ran). Works on bash 3.2.
+# Windows: jq ends its lines with CRLF there, unless told not to.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || ! type -P jq >/dev/null || if command jq -bn 1 >/dev/null 2>&1; then jq() { command jq -b "$@"; }; else jq() { command jq "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"; }; fi # -b came in 1.7
 export LC_ALL=C
 ROOT=.; MAX=60; ONLY=''; LINT=0
 for a in "$@"; do

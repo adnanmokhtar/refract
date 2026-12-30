@@ -2,7 +2,7 @@
 import json, os, re, sys, collections; S = sys.argv[1]; C = collections.Counter(); out = open(S + '/eslint-read-these.tsv', 'w')
 PC = [('test', r'(^|/)(tests?|__tests__|__mocks__|e2e|fixtures|testdata)/|\.(test|spec|stories)\.\w+$'), ('tooling', r'(^|/)(scripts|tools|bin|\.claude|\.opencode|ai)/'), ('config', r'(^|/)[^/]*\.config\.\w+$')]
 for f in json.load(open(S + '/eslint.json')):
-    p = os.path.relpath(f['filePath']); cls = next((n for n, rx in PC if re.search(rx, p)), 'prod'); src = None
+    p = os.path.relpath(f['filePath']).replace(os.sep, "/"); cls = next((n for n, rx in PC if re.search(rx, p)), 'prod'); src = None
     for m in f['messages']:
         if not m.get('ruleId') or m['message'].startswith('Definition for rule'): continue
         kind = ''

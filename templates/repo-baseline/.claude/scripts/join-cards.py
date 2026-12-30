@@ -35,6 +35,8 @@ import shutil
 import subprocess
 import sys
 
+BASH = shutil.which("bash") or "bash"  # by PATH: Windows on its own takes its Linux one, which sees no project tool
+
 NUMBER = re.compile(r"\d+")
 HUNK = re.compile(r"<<<<<<< [^\n]*\n(.*?)\|\|\|\|\|\|\| ?[^\n]*\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n", re.S)
 MIGRATION = re.compile(r"(^|/)migrations?/.*\d")
@@ -116,7 +118,7 @@ class Join:
             here, there = os.path.join(self.main, name), os.path.join(where, name)
             if os.path.isfile(here) and not os.path.exists(there):
                 shutil.copy2(here, there)
-        if self.testing.get("prepare") and subprocess.run(self.testing["prepare"], shell=True, cwd=where).returncode:
+        if self.testing.get("prepare") and subprocess.run([BASH, "-c", self.testing["prepare"]], cwd=where).returncode:
             raise Stop(f"`{self.testing['prepare']}` failed in {where}")
 
     def holds(self, ref):
@@ -154,10 +156,10 @@ class Join:
                 continue
             if git(tree, "rev-parse", "HEAD") != git(self.main, "rev-parse", "origin/" + branch):
                 raise Stop(f"{tree} is not at what {branch} holds on origin: push it or bring it up to date, then run this line again")
-            if subprocess.run(passed, shell=True, cwd=tree, capture_output=True).returncode == 0:
+            if subprocess.run([BASH, "-c", passed], cwd=tree, capture_output=True).returncode == 0:
                 continue
             began = now()
-            code = subprocess.run(check, shell=True, cwd=tree).returncode
+            code = subprocess.run([BASH, "-c", check], cwd=tree).returncode
             self.event("card's own check", began, f"{branch}: {'passed' if code == 0 else f'red ({code})'}")
             if code:
                 red.append(branch)
@@ -178,7 +180,7 @@ class Join:
         if left:
             raise Stop("two meanings met in:\n" + "".join(f"    {name}\n" for name in left)
                        + f"  In {self.tree}: read both sides of each and what each was for, keep both, `git add` them, then run this line again.")
-        if made.get("write") and subprocess.run(made["write"], shell=True, cwd=self.tree).returncode:
+        if made.get("write") and subprocess.run([BASH, "-c", made["write"]], cwd=self.tree).returncode:
             raise Stop(f"`{made['write']}` failed in {self.tree}")
         for name in made.get("paths") or []:
             if os.path.exists(os.path.join(self.tree, name)):
@@ -230,7 +232,7 @@ class Join:
             return
         else:
             began = now()
-            code = subprocess.run(command.replace("<base>", self.onto), shell=True, cwd=self.tree).returncode
+            code = subprocess.run([BASH, "-c", command.replace("<base>", self.onto)], cwd=self.tree).returncode
             self.event("joined test", began, "passed" if code == 0 else f"red ({code})")
             if code:
                 raise Stop("the joined test is red. Each fault is fixed on its own card's branch (only what two cards make together is fixed "

@@ -179,7 +179,7 @@ check() { if [ "$2" -eq 0 ]; then pass "$1"; else fail "$1"; shift 2; [ $# -eq 0
 # Every case ends here: the sandbox must still be a sandbox, and this repo untouched.
 assert_isolated() {
   local repo="$1" top
-  top="$("$REAL_GIT" -C "$repo" rev-parse --show-toplevel)"
+  top="$(cd "$("$REAL_GIT" -C "$repo" rev-parse --show-toplevel)" && pwd -P)"
   case "$top/" in
     "$TMPROOT"/*) pass "isolation: work stayed in $top" ;;
     *) fail "isolation: sandbox resolved outside the temp root ($top)" ;;
@@ -369,6 +369,10 @@ NOTREPO="$WORK/not-a-repo"; mkdir -p "$NOTREPO"
 PATH="$WORK/bin:$PATH" bash "$RELAY" --implementer=kimi --repo="$NOTREPO" \
   --brief="$WORK/brief.md" >/dev/null 2>"$WORK/notrepo.err"; NRC=$?
 check "exit 4 on a directory that is not a work tree" "$([ "$NRC" -eq 4 ] && echo 0 || echo 1)" "got exit $NRC"
+git init -q --bare "$WORK/bare.git"
+( cd "$R8" && PATH="$WORK/bin:$PATH" bash "$RELAY" --implementer=kimi --repo="$WORK/bare.git" \
+  --brief="$WORK/brief.md" --allow-dirty --dry-run >/dev/null 2>&1 ); BRC=$?
+check "exit 4 on a bare repository, never the folder the caller stands in" "$([ "$BRC" -eq 4 ] && echo 0 || echo 1)" "got exit $BRC"
 check "git_ro allowlist holds no write-capable dead permissions" \
       "$(grep -q '^GIT_RO_ALLOWED="rev-parse status diff log ls-files hash-object cat-file"$' "$RELAY" && echo 0 || echo 1)" \
       "$(grep '^GIT_RO_ALLOWED=' "$RELAY")"

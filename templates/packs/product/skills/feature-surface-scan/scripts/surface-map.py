@@ -197,7 +197,7 @@ def walk(roots, include_tests, ledger):
                              and os.path.normpath(os.path.join(d, x)) not in ignored)
             for nm in sorted(names):
                 p = os.path.join(d, nm)
-                rel = os.path.relpath(p, root) if len(roots) == 1 else p
+                rel = os.path.relpath(p, root).replace(os.sep, "/") if len(roots) == 1 else p
                 rel = rel.replace(os.sep, '/')
                 parts = set(rel.split('/')[:-1])
                 is_test = bool(parts & TEST_DIRS) or bool(TEST_FILE.search(rel))

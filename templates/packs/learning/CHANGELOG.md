@@ -18,6 +18,10 @@ Headings carry the `released` date recorded for that version. A few early versio
 described in the `summary` narrative and never had a dated `changelog` block — those headings have
 no date, which is the honest state of the record rather than an omission.
 
+## 2.4.1 — 2026-12-30
+
+The scripts run on Windows (Git Bash) as on macOS and Linux. They find a `python3` that runs, read and write UTF-8, and end their lines with LF.
+
 ## 2.4.0 — 2026-12-29
 
 Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 23,695 words before, 21,816 now.

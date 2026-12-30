@@ -4,6 +4,12 @@
 # run folder under $TMPDIR. Run it from the V2 repo root.
 # Settings by environment: V1 V2 INV (recorded V1 inventory) MIG (ai/migration) PIN LIVE=1 RUNS.
 # A line saying NOT-RUN, UNREAD or blocked means nobody looked. rg exit 2 = that search failed.
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 HERE="$(cd "$(dirname "$0")" && pwd)"
 command -v rg >/dev/null 2>&1 || echo "rg NOT-RUN: not on PATH; F2 and F4 are blocked, never clean"
 rg() { command rg --sort path "$@"; }

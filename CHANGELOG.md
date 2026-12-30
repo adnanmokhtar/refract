@@ -6,6 +6,18 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Runs on Windows, and a Windows machine says so (2026-12-30)
+
+Until now nothing here had been run on Windows. The guards, the scripts and their tests ran on a real one (Git for Windows 2.56, Python 3.12, jq 1.8), and what broke is fixed at its cause.
+
+- `.claude/scripts/windows/python3` stands in front of Python on Windows only: it finds the real one behind the Microsoft Store's stub, reads and writes UTF-8 with LF, and names paths with `/`. A project's own Python program is left as it is. The global install writes `~/bin/python3` for commands Claude types.
+- Every script knows both names Git Bash gives itself (`msys`, and `cygwin` in today's version), and takes `jq`'s lines without the CR that `jq` adds there.
+- A script that starts `bash` finds Git's, not the Linux one of Windows, and hands it its words as they are: Git's bash widened `*` and fell over on `.[].name`.
+- A project's hooks keep Unix line ends in a Windows checkout (`.claude/.gitattributes`). `/setup-project --refresh` offers a project the two `env` lines it lacks: UTF-8 for Python, and Bash as Claude's shell.
+- `audit-setup.sh`'s loss check read the paths Git Bash wrote as missing files and passed over them, so nothing was compared. It reads them now, and on every system a pair it could not open fails the check.
+- `audit-setup.sh` no longer asks the time of 1,700 pack files, an answer nobody read: about 3,400 fewer programs a run.
+- `.github/workflows/windows.yml`: the install, one command and a guard on each pull request that touches a script; every check after the merge.
+
 ### Every guard that cannot check says so (2026-12-29)
 
 Read as a stranger who installs it, and tried with `python3` missing, broken, and replaced by the Microsoft Store's stand-in. Claude Code lets a call through on every exit but 2, so a guard that died looked like a guard that agreed.

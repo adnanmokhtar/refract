@@ -43,6 +43,7 @@
 #       written and the run continues; Phase 5 surfaces it. See the summary block.
 
 set -euo pipefail
+command -v shasum >/dev/null 2>&1 || shasum() { sha1sum; }  # Git Bash may have no shasum
 export LC_ALL=C
 
 # Resolve through the global-install symlink so REPO_ROOT is the CHECKOUT, never ~/.claude.

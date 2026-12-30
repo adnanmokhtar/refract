@@ -18,6 +18,8 @@
 # Exit 2 = deny (stderr says why). Opt out per project: .claude/.no-judge-guard
 # Engine: .claude/scripts/judge-guard.py — when it cannot run, a judge's call is refused (fail closed).
 set -uo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/windows" && pwd):$PATH"
 [ -f ".claude/.no-judge-guard" ] && exit 0
 payload=$(cat)
 case "$payload" in

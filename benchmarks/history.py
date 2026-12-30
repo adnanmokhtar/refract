@@ -171,7 +171,7 @@ def append(row, path=HISTORY):
     with open(path, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
     print("history: appended %s row (%s) to %s" % (row["kind"], row.get("fixture") or row.get("pack"),
-                                                     os.path.relpath(path, os.path.dirname(HERE))))
+                                                     path.replace(os.sep, "/")))
 
 
 def detection_row(o, today):

@@ -43,7 +43,7 @@ cd ~/Workspace/Projects/refract
 ./scripts/verify-sync.sh               # checks it
 ```
 
-Needs `bash`, `git`, `python3` (the checks, the generators and several guards run on it) and, better with than without, `jq`. Tried on macOS and Linux. On Windows use WSL, or Git Bash with a real `python3` (the Microsoft Store's stand-in runs nothing).
+Needs `bash`, `git`, `python3` (the checks, the generators and several guards run on it) and, better with than without, `jq`. Works on macOS, Linux and Windows. On Windows: Git for Windows (its Git Bash runs the hooks), Python 3.11 or later from python.org, `jq`, and Developer Mode on (Settings > System > For developers), so that links can be made; WSL works as Linux does.
 
 - It finds the AI tools you have. Claude Code gets links, so an edit in the clone works at once. The others get copies: run `--apply` again after a change.
 - Cursor, Windsurf, Cline, Continue, Copilot and Aider have no global commands. Route 3 sets them up in each project.

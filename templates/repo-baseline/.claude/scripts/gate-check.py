@@ -118,9 +118,8 @@ def run(cmd, cwd, timeout=None, env=None, stdin=None):
     # Never inherit stdin: under a Stop hook it carries Claude Code's payload, not input for a test runner.
     feed = {"input": stdin} if stdin is not None else {"stdin": subprocess.DEVNULL}
     try:
-        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, errors="replace", timeout=timeout,
-                           env=dict(os.environ, **(env or {})), shell=isinstance(cmd, str),
-                           executable="/bin/bash" if isinstance(cmd, str) else None, **feed)
+        r = subprocess.run([BASH, "-c", cmd] if isinstance(cmd, str) else cmd, cwd=cwd, capture_output=True, text=True,
+                           errors="replace", timeout=timeout, env=dict(os.environ, **(env or {})), **feed)
     except (OSError, subprocess.TimeoutExpired) as e:
         return None, "", str(e)
     return r.returncode, r.stdout or "", r.stderr or ""
@@ -464,7 +463,7 @@ TOOLS = [  # (check, name, extensions, configured?, binary, argv(binary, files, 
 
 def eslint_findings(out, repo):
     try:
-        return [{"file": os.path.relpath(x["filePath"], repo), "line": m.get("line"), "rule": m.get("ruleId"),
+        return [{"file": os.path.relpath(x["filePath"], repo).replace(os.sep, "/"), "line": m.get("line"), "rule": m.get("ruleId"),
                  "message": m.get("message", "")[:200]}
                 for x in json.loads(out) for m in x.get("messages", []) if m.get("severity") == 2][:30]
     except (ValueError, KeyError, TypeError):
@@ -592,7 +591,7 @@ def judge_set():
 
 def judge_record(ctx, path, kind):
     """-> list of problems with one persisted inferential record ([] = sound and fresh)."""
-    rel = os.path.relpath(path, ctx.repo)
+    rel = os.path.relpath(path, ctx.repo).replace(os.sep, "/")
     obj = load(path)
     if obj is None:
         return ["%s does not parse" % rel]
@@ -701,7 +700,7 @@ def run_g7_review(ctx):
         refute = os.path.join(rd, "verdict-refute.json")
         for p in reviews:
             n += 1
-            findings += [{"file": os.path.relpath(p, ctx.repo), "line": None, "rule": "review", "message": m}
+            findings += [{"file": os.path.relpath(p, ctx.repo).replace(os.sep, "/"), "line": None, "rule": "review", "message": m}
                          for m in judge_record(ctx, p, "findings")]
         important = [p for p in reviews if any(f.get("severity") == "IMPORTANT" for f in (load(p) or {}).get("findings", []))]
         if os.path.isfile(refute):
@@ -735,7 +734,7 @@ def run_g15_signer(ctx):
             paths += [os.path.join(rd, "reviews", f) for f in sorted(os.listdir(os.path.join(rd, "reviews"))) if f.endswith(".json")]
         for p in paths:
             n += 1
-            o, rel = load(p) or {}, os.path.relpath(p, ctx.repo)
+            o, rel = load(p) or {}, os.path.relpath(p, ctx.repo).replace(os.sep, "/")
             sig = o.get("signer") or {}
             who = rr.agent_base(sig.get("agent_type"))
             want = "persist-verdict.sh" if os.path.basename(p).startswith("verdict") else "persist-review.sh"

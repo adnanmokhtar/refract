@@ -46,6 +46,8 @@
 #   2 — usage error
 
 set -euo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 export LC_ALL=C
 
 # Resolve through the global-install symlink so SCRIPT_ROOT is the CHECKOUT, never ~/.claude.

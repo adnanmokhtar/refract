@@ -27,6 +27,8 @@
 # Exit:    1 on any violation; 0 otherwise.
 
 set -uo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 export LC_ALL=C
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING
@@ -43,7 +45,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-REPO_ROOT="$REPO_ROOT" QUIET="$QUIET" python3 <<'PY'
+REPO_ROOT="$REPO_ROOT" QUIET="$QUIET" python3 - <<'PY'
 import os, re, sys, json, glob
 
 ROOT  = os.environ["REPO_ROOT"]
@@ -178,8 +180,8 @@ def g(*pats):
     seen = []
     for p in pats:
         for f in sorted(glob.glob(os.path.join(ROOT, p), recursive=True)):
-            rel = os.path.relpath(f, ROOT)
-            if rel.split(os.sep)[0] == "tests" or f in seen: continue
+            rel = os.path.relpath(f, ROOT).replace(os.sep, "/")
+            if rel.split("/")[0] == "tests" or f in seen: continue
             seen.append(f)
     return seen
 
@@ -191,7 +193,7 @@ for f in g("templates/repo-baseline/.claude/settings.json",
     try: inst = json.load(open(f, encoding="utf-8"))
     except Exception as e: fail("%s: invalid JSON — %s" % (f, e)); continue
     n += 1; ROOT_SCHEMA = schemas["settings"]
-    validate(inst, schemas["settings"], "", os.path.relpath(f, ROOT))
+    validate(inst, schemas["settings"], "", os.path.relpath(f, ROOT).replace(os.sep, "/"))
 
 for key, pats in (("commands", ("commands/*.md", "templates/**/commands/*.md")),
                   ("agents",   ("templates/**/agents/*.md",)),
@@ -199,9 +201,9 @@ for key, pats in (("commands", ("commands/*.md", "templates/**/commands/*.md")),
     if not schemas[key]: continue
     for f in g(*pats):
         fm = frontmatter(f)
-        if fm is None: fail("%s: no YAML frontmatter" % os.path.relpath(f, ROOT)); continue
+        if fm is None: fail("%s: no YAML frontmatter" % os.path.relpath(f, ROOT).replace(os.sep, "/")); continue
         n += 1; ROOT_SCHEMA = schemas[key]
-        validate(fm, schemas[key], "", os.path.relpath(f, ROOT))
+        validate(fm, schemas[key], "", os.path.relpath(f, ROOT).replace(os.sep, "/"))
 
 if errors:
     out("\033[31mschema-conformance: %d violation(s)\033[0m" % len(errors)); sys.exit(1)

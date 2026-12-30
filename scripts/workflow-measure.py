@@ -106,7 +106,7 @@ def installed(repo):
             found[kind, os.path.basename(os.path.dirname(path) if kind == "skills" else path[:-3])] = path
     for where in ("ai/patterns/*.md", ".claude/templates/**/*.md"):
         for path in glob.glob(os.path.join(repo, where), recursive=True):
-            found["pages", os.path.relpath(path, repo)] = path
+            found["pages", os.path.relpath(path, repo).replace(os.sep, "/")] = path
     return {part: open(path, errors="replace").read() for part, path in found.items()}
 
 
@@ -131,7 +131,7 @@ def inside(path, trees):
 
 def read_session(path, since, trees):
     """One transcript: its minutes by kind, its slow, refused and red commands, and what it opened before its code."""
-    s = {"id": os.path.basename(path)[:8], "agent": "/subagents/" in path, "by": collections.Counter(),
+    s = {"id": os.path.basename(path)[:8], "agent": "subagents" in path.split(os.sep), "by": collections.Counter(),
          "slow": [], "looks": {}, "spent": {}, "cut": set(), "stopped": set(), "refused": [], "red": set(), "before": [], "after": [], "said": [], "cards": set(), "code": None, "opened": set(), "tooling": 0}
     calls, last = {}, None
     with open(path, errors="replace") as lines:

@@ -29,6 +29,8 @@
 # exist is never returned, because that is the failure this file was written to end.
 
 # --- is this a workspace/monorepo root? ------------------------------------------------------
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 is_monorepo() {
   local t="${1:-.}"
   [ -f "$t/pnpm-workspace.yaml" ] && return 0

@@ -77,7 +77,7 @@ def build():
     ]
     n = 0
     for f in sorted(files):
-        rel = os.path.relpath(f, BASE)
+        rel = os.path.relpath(f, BASE).replace(os.sep, "/")
         for h in historical_hashes(f):
             lines.append("%s  %s" % (rel, h))
             n += 1

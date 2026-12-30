@@ -22,6 +22,9 @@
 #   2 — usage error
 
 set -euo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
+command -v shasum >/dev/null 2>&1 || shasum() { sha1sum; }  # Git Bash may have no shasum
 export LC_ALL=C
 
 # 🔴 AN AUDIT THAT DIES MID-RUN MUST SAY SO. IT USED TO JUST STOP.
@@ -789,6 +792,10 @@ if [[ "$MODE" == "refresh" || "$MODE" == "refine" || "$MODE" == "enhance" ]]; th
           warn_msg "RULE_BUDGET: $rel — ${first#BUDGET }"
           continue
         fi
+        if [[ "$first" == UNREAD* ]]; then
+          err "C2n: $rel was NOT compared with its backup — ${first#UNREAD }. Compare the two by hand, or make both readable and run this again."
+          continue
+        fi
         kn_lost=$((kn_lost + 1))
         err "KNOWLEDGE_LOSS: $rel lost $nl line(s), $nt project token(s) and $nr project-specific region(s) that the pack corpus cannot account for — e.g. $first. Restore it from the backup and merge the pack depth in instead of replacing."
       done < "$c2n_out"
@@ -1317,15 +1324,6 @@ if [[ "$MODE" != "create" ]]; then
     date -d "@$1" -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -r "$1" -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || printf 'unknown'
   }
 
-  pack_newest=0
-  if [[ -d "$PACKS_ROOT" ]]; then
-    # find the newest .md file across pack sources (resolves symlinks via -L)
-    while IFS= read -r f; do
-      m=$(_mtime "$f")
-      [[ $m -gt $pack_newest ]] && pack_newest=$m
-    done < <(find -L "$PACKS_ROOT" -type f -name '*.md' -not -name '_*' 2>/dev/null | head -2000)
-  fi
-
   # THE BAR IS THE TARGET'S EXTRACTION, NOT THE PACK SOURCE.
   #
   # `phase-4-templates.md § 4.7` — "`ai/conventions.md` MUST be auto-populated from the codebase
@@ -1370,7 +1368,7 @@ if [[ "$MODE" != "create" ]]; then
   # not an input to any file below, and on a real repo it produced 11 warnings that each said so
   # itself. A missing pack root therefore no longer skips the check either — the extraction
   # substrate and the file's own stamp are the oracle.
-  [[ $pack_newest -eq 0 ]] && warn_msg "pack source root not found at $PACKS_ROOT (not needed: the extraction is the oracle)"
+  [[ -d "$PACKS_ROOT" ]] || warn_msg "pack source root not found at $PACKS_ROOT (not needed: the extraction is the oracle)"
   if true; then
     # Files that REFRESH/REFINE must regenerate (relative to target)
     KNOWLEDGE_FILES=(

@@ -1151,6 +1151,16 @@ def deny(msg):
     return 2
 
 
+def native(path):
+    """A path as this system's Python reads it: on Windows, Git Bash writes C:/work as /c/work."""
+    if os.name != "nt" or not path.startswith("/"):
+        return path
+    try:
+        return subprocess.run(["cygpath", "-m", path], capture_output=True, text=True).stdout.strip() or path
+    except OSError:
+        return path
+
+
 def guard(hook, repo):
     tool = hook.get("tool_name") or ""
     ti = hook.get("tool_input") or {}
@@ -1204,7 +1214,7 @@ def guard(hook, repo):
                         "changing the test. Read-only commands on these files are fine without a redirect."
                         % (what, "locked by .claude/locks/" if hits else "written only by Refract's hooks"))
         return 0
-    path = ti.get("file_path") or ti.get("notebook_path") or ""
+    path = native(ti.get("file_path") or ti.get("notebook_path") or "")
     if not path:
         return 0
     ab = os.path.abspath(os.path.join(repo, path) if not os.path.isabs(path) else path)

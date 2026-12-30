@@ -144,7 +144,7 @@ def fingerprint(catalog, root, module_path=None):
         h.update(("%s|%d|%d\n" % (os.path.basename(p), st.st_size, st.st_mtime_ns)).encode())
     for f in catalog.source_files(root):
         st = os.stat(f)
-        h.update(("%s|%d|%d\n" % (os.path.relpath(f, root), st.st_size, st.st_mtime_ns)).encode())
+        h.update(("%s|%d|%d\n" % (os.path.relpath(f, root).replace(os.sep, "/"), st.st_size, st.st_mtime_ns)).encode())
     return h.hexdigest()
 
 

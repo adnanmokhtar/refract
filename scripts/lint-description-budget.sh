@@ -55,6 +55,8 @@
 # Exit:    1 if any scope is over budget; 0 otherwise. 2 on usage error.
 
 set -uo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 export LC_ALL=C
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING
@@ -100,7 +102,7 @@ THR_FILE="$REPO_ROOT/templates/governance/thresholds.json"
 
 REPO_ROOT="$REPO_ROOT" SELF_ROOT="$SELF_ROOT" QUIET="$QUIET" PRINT="$PRINT" TARGET="$TARGET" GLOBALS_DIR="$GLOBALS_DIR" \
 INSTALL_FILE="$INSTALL_FILE" LEVELS_FILE="$LEVELS_FILE" THR_FILE="$THR_FILE" \
-G="$DESC_BUDGET_GLOBAL" P="$DESC_BUDGET_PACK" S="$DESC_BUDGET_SINGLE" python3 <<'PY'
+G="$DESC_BUDGET_GLOBAL" P="$DESC_BUDGET_PACK" S="$DESC_BUDGET_SINGLE" python3 - <<'PY'
 import fnmatch, os, re, sys, glob, json, collections, filecmp
 
 ROOT   = os.environ["REPO_ROOT"]
@@ -160,7 +162,7 @@ def files(*pats):
     seen = []
     for p in pats:
         for f in sorted(glob.glob(os.path.join(ROOT, p), recursive=True)):
-            if os.path.relpath(f, ROOT).split(os.sep)[0] == "tests": continue
+            if os.path.relpath(f, ROOT).replace(os.sep, "/").split("/")[0] == "tests": continue
             if f not in seen: seen.append(f)
     return seen
 
@@ -263,7 +265,7 @@ def frontdoor_check():
         dl = len(listing_desc(f))
         if dl > FRONT_CAP:
             fail("%s: front-door description is %d chars, over the %d cap (THR-DESC-BUDGET."
-                 "front_door_entry_max_chars)" % (os.path.relpath(f, ROOT), dl, FRONT_CAP))
+                 "front_door_entry_max_chars)" % (os.path.relpath(f, ROOT).replace(os.sep, "/"), dl, FRONT_CAP))
 
 ALL = files("commands/*.md", "templates/**/commands/*.md",
             "templates/**/agents/*.md", "templates/packs/*/skills/*/SKILL.md")
@@ -275,7 +277,7 @@ for f in ALL:
     if n > worst[1]: worst = (f, n)
     if n > S:
         fail("%s: description is %d chars, over the %d single-artifact budget"
-             % (os.path.relpath(f, ROOT), n, S))
+             % (os.path.relpath(f, ROOT).replace(os.sep, "/"), n, S))
 
 # AGENT — every agent description ≤ AGENT_DESC_MAX (proposal §8.6: ≤300 chars, trigger first). An
 # agent's description is listed on every session that installs it, and routing reads only its head.
@@ -283,7 +285,7 @@ for f in files("templates/**/agents/*.md", "templates/repo-baseline/.claude/agen
     n = len(scalar(description(f)))
     if n > AGENT_DESC_MAX:
         fail("%s: agent description is %d chars, over the %d agent cap (trigger first; the rest "
-             "belongs in the body)" % (os.path.relpath(f, ROOT), n, AGENT_DESC_MAX))
+             "belongs in the body)" % (os.path.relpath(f, ROOT).replace(os.sep, "/"), n, AGENT_DESC_MAX))
 
 # AGENT ROUTING — the harness picks an agent by its description alone, so the description must
 # (a) reach the harness whole and (b) say when NOT to pick the agent, not only when to.
@@ -326,7 +328,7 @@ def routing_verdict(text):
     return "no-owner" if found else "no-clause"
 for f in files("templates/**/agents/*.md", "templates/repo-baseline/.claude/agents/*.md"):
     raw = description(f)
-    rel = os.path.relpath(f, ROOT)
+    rel = os.path.relpath(f, ROOT).replace(os.sep, "/")
     v = " ".join(x.strip() for x in raw.split("\n")).strip()
     plain = not (v[:1] in ('"', "'") or v[:1] in ('>', '|'))
     if plain and (" #" in v or re.search(r":\s", v)):
@@ -350,7 +352,7 @@ if gtot > G:
 per = collections.Counter()
 for f in files("templates/packs/*/commands/*.md", "templates/packs/*/agents/*.md",
                "templates/packs/*/skills/*/SKILL.md"):
-    per[os.path.relpath(f, ROOT).split(os.sep)[2]] += len(description(f))
+    per[os.path.relpath(f, ROOT).replace(os.sep, "/").split("/")[2]] += len(description(f))
 for pack, n in per.most_common():
     if n > P:
         fail("pack `%s` spends %d chars of description, over the %d per-pack budget" % (pack, n, P))
@@ -452,7 +454,7 @@ for name, packs, cap_vis, cap_tr, cap_ag in rows:
 
 if PRINT:
     out("  global   %6d / %6d  (~%d tok, every session)" % (gtot, G, gtot // 4))
-    out("  single   %6d / %6d  (%s)" % (worst[1], S, os.path.relpath(worst[0], ROOT)))
+    out("  single   %6d / %6d  (%s)" % (worst[1], S, os.path.relpath(worst[0], ROOT).replace(os.sep, "/")))
     for pack, n in per.most_common(5):
         out("  pack %-12s %6d / %6d  (~%d tok)" % (pack, n, P, n // 4))
     out("  platform listing budget %d chars (visibility-levels.json); front door %d/%d"

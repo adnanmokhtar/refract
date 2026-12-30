@@ -283,7 +283,7 @@ class Scan:
                     t = open(p, encoding="utf-8", errors="replace").read()
                 except OSError:
                     continue
-                rel = os.path.relpath(p, self.root)
+                rel = os.path.relpath(p, self.root).replace(os.sep, "/")
                 if fn.endswith((".ts", ".js", ".mjs", ".cjs")):
                     if "@Entity" in t:
                         self.ts_entities(rel, t)
@@ -502,10 +502,10 @@ def other_checks(root):
     if not ci:
         out.append(("QG-13", "OPEN", "project", "-", "no CI workflow — nothing blocks a merge"))
     elif missing:
-        out.append(("QG-13", "OPEN", "project", os.path.relpath(ci[0], root),
+        out.append(("QG-13", "OPEN", "project", os.path.relpath(ci[0], root).replace(os.sep, "/"),
                     "CI runs but never " + ", ".join(missing)))
     else:
-        out.append(("QG-13", "MET", "project", os.path.relpath(ci[0], root), "CI runs tests, lint and typecheck"))
+        out.append(("QG-13", "MET", "project", os.path.relpath(ci[0], root).replace(os.sep, "/"), "CI runs tests, lint and typecheck"))
     return out
 
 

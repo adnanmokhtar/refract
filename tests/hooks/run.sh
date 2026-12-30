@@ -9,6 +9,12 @@
 # Run: bash tests/hooks/run.sh   (exit 0 = all pass, 1 = a case failed)
 
 set -uo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # One scratch directory per run, removed on exit — a failed or interrupted run too. Every mktemp in
@@ -67,15 +73,26 @@ d = json.load(open(sys.argv[1])); i = d["tool_input"]; k = "command" if "command
 i[k] += "\n" + "echo a harmless line of a long script\n" * 6000; print(json.dumps(d))' "$CASES/$1/$2" | bash "$HOOKS/$1.sh" 2>/dev/null) || rc=$?
   if printf '%s' "$rc $out" | grep -E "$3" >/dev/null; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  $1/long-text ($2) — exit $rc, '$(printf '%s' "$out" | head -c 120)'"; fi
 }
+# A tool put alone on a PATH. Windows copies a program where a link is asked for, and the copy misses its libraries.
+stand_in() {
+  case "$(uname -s)" in
+    MINGW*|MSYS*) printf '#!/bin/sh\nexec "%s" "$@"\n' "$1" > "$2"; chmod +x "$2" ;;
+    *) ln -sf "$1" "$2" ;;
+  esac
+}
 # without jq (Git for Windows has none) the guard reads the whole command, a quoted word in it included
 run_no_jq() {
   local w t d f base want got; w=$(mktemp -d "$SCRATCH/w.XXXXXX") || exit 1
-  for t in bash sed grep tr awk head tail cat git; do for d in /bin /usr/bin; do [ -x "$d/$t" ] && ln -sf "$d/$t" "$w/$t" && break; done; done
+  for t in bash sed grep tr awk head tail cat git; do for d in /bin /usr/bin; do [ -x "$d/$t" ] && stand_in "$d/$t" "$w/$t" && break; done; done
   for f in "$CASES"/guard-destructive/*.json; do
     base=$(basename "$f"); case "$base" in *block*) want=2 ;; *) want=0 ;; esac
     got=0; ( cd "$w" && PATH="$w" bash "$HOOKS/guard-destructive.sh" < "$f" >/dev/null 2>&1 ) || got=$?
     if [ "$got" = "$want" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  guard-destructive-no-jq/$base — expected $want, got $got"; fi
   done
+  # a jq older than 1.7 knows no -b, and on Windows ends its lines with CRLF
+  mkdir "$w/old-jq"; printf '#!/bin/sh\ncase "$1" in -b*) exit 2 ;; esac\nPATH="%s" exec jq "$@"\n' "$PATH" > "$w/old-jq/jq"; chmod +x "$w/old-jq/jq"
+  got=0; ( cd "$w" && OSTYPE=msys PATH="$w/old-jq:$PATH" bash "$HOOKS/guard-destructive.sh" < "$CASES/guard-destructive/02-block-push-main.json" >/dev/null 2>&1 ) || got=$?
+  if [ "$got" = 2 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  guard-destructive/old-jq-on-windows — expected 2, got $got"; fi
   # judged by the folder the push runs in, not the session's
   git init -q -b main "$w/on-main"; git init -q -b feat/a "$w/on-feat"
   gd() { local rc=0; ( cd "$w/$1" && printf '{"cwd":"%s","tool_input":{"command":"%s"}}' "${5:-}" "$2" | bash "$HOOKS/guard-destructive.sh" >/dev/null 2>&1 ) || rc=$?
@@ -125,7 +142,7 @@ run_python_gone() {
   mkdir -p "$w/p/.claude" "$w/missing" "$w/stub" "$w/raises"
   cp -R "$HOOKS" "$w/p/.claude/hooks"; cp -R "$HOOKS/../scripts" "$w/p/.claude/scripts"; git init -q "$w/p"
   for t in bash sh sed grep tr awk head tail cat git ls dirname basename cut sort mkdir jq cksum; do
-    for d in /bin /usr/bin /opt/homebrew/bin; do [ -x "$d/$t" ] && { for kind in missing stub raises; do ln -sf "$d/$t" "$w/$kind/$t"; done; break; }; done; done
+    for d in /bin /usr/bin /opt/homebrew/bin; do [ -x "$d/$t" ] && { for kind in missing stub raises; do stand_in "$d/$t" "$w/$kind/$t"; done; break; }; done; done
   printf '#!/bin/sh\nexit 49\n' > "$w/stub/python3"; printf '#!/bin/sh\necho Traceback >&2; exit 1\n' > "$w/raises/python3"; chmod +x "$w"/*/python3
   while IFS='|' read -r name want body; do
     for kind in missing stub raises; do
@@ -144,7 +161,9 @@ persist-verdict|1|{}
 readers-gate|1|{}
 ROWS
   # the real one may be called `python`, and a judge named by the project is one too
-  mkdir "$w/named"; cp -P "$w"/stub/* "$w/named/"; ln -sf "$(python3 -c 'import sys; print(sys.executable)')" "$w/named/python"
+  local real; real=$(python3 -c 'import sys; print(sys.executable)') # Apple's own acts by the name it is called
+  [[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || real=$(command -v python3)
+  mkdir "$w/named"; cp -P "$w"/stub/* "$w/named/"; stand_in "$real" "$w/named/python"
   got=0; ( cd "$w/p" && printf '{"agent_type":"verifier","tool_name":"Bash","tool_input":{"command":"ls"}}' | PATH="$w/named" bash .claude/hooks/judge-bash-guard.sh >/dev/null 2>&1 ) || got=$?
   if [ "$got" = 0 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  judge-bash-guard/python-named-python — expected 0, got $got"; fi
   got=0; ( cd "$w/p" && printf '{"agent_type":"my-judge","tool_name":"Bash","tool_input":{"command":"ls"}}' | REFRACT_JUDGE_AGENTS="verifier, my-judge" PATH="$w/stub" bash .claude/hooks/judge-bash-guard.sh >/dev/null 2>&1 ) || got=$?
@@ -267,6 +286,18 @@ run_dir_project() {
 run_dir_project judge-guard-lens judge-bash-guard
 # persist-review refuses a typed record that arrives with no agent_transcript_path.
 run_dir_project persist-review persist-review
+# A judge writes in $TMPDIR, and not in a folder whose name only begins the same.
+run_judge_scratch() {
+  local w at want got; w=$(mktemp -d "$SCRATCH/w.XXXXXX") || exit 1; mkdir -p "$w/p"; cp -R "$HOOKS/.." "$w/p/.claude"
+  while read -r at want; do
+    got=0; ( cd "$w/p" && printf '{"agent_type":"verifier","tool_name":"Bash","tool_input":{"command":"echo x > %s"}}' "$at" | TMPDIR=/srv/p/tmp/ bash .claude/hooks/judge-bash-guard.sh >/dev/null 2>&1 ) || got=$?
+    if [ "$got" = "$want" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  judge-bash-guard/scratch $at — expected $want, got $got"; fi
+  done <<'ROWS'
+/srv/p/tmp/a 0
+/srv/p/tmpl/a.ts 2
+ROWS
+}
+run_judge_scratch
 # test-lock: a reopen from a session is denied in every mode by default (no .claude/.test-lock-ask).
 run_dir_project test-lock test-lock
 
@@ -694,7 +725,7 @@ run_boundaries_monorepo() {
   # PATH that lacks python3, so the per-app crossing of case 01 must now pass unchecked.
   local bin rc=0 t; bin=$(mktemp -d "$SCRATCH/w.XXXXXX")
   for t in jq sed grep awk tr sort head dirname cat; do
-    command -v "$t" >/dev/null 2>&1 && ln -s "$(command -v "$t")" "$bin/$t"
+    command -v "$t" >/dev/null 2>&1 && stand_in "$(command -v "$t")" "$bin/$t"
   done
   ( cd "$proj" && PATH="$bin" /bin/bash "$hook" < "$dir/01-block-per-app-paths.json" >/dev/null 2>&1 ) || rc=$?
   if [ "$rc" = 0 ]; then pass=$((pass+1)); else
@@ -2333,10 +2364,11 @@ PY
   # Nit: no temp directory to run a worktree's gate in → NOT verified, never a silent pass.
   local RO="$work/ro"; mkdir -p "$RO/claude-edit-roots"
   cp "${TMPDIR:-/tmp}/claude-edit-roots/$S-v1" "$RO/claude-edit-roots/$S-v1"; chmod 555 "$RO" "$RO/claude-edit-roots"
+  local writable=""; [ ! -w "$RO" ] || { writable=1; echo "SKIP  worktrees/no-temp-directory (this system keeps a folder writable: root, or Windows)"; }
   out=$( cd "$M" && printf '%s' '{"session_id":"'"$S"'-v1","hook_event_name":"Stop"}' \
            | TMPDIR="$RO" PATH="$bin:$PATH" bash "$HOOKS/verify-gate.sh" 2>/dev/null ) || true
   chmod 755 "$RO" "$RO/claude-edit-roots"
-  wt_ok "$(printf '%s' "$out" | jq -r '.systemMessage' 2>/dev/null | grep -c "no usable temp directory (TMPDIR) to run the gate in: .*$WTP")" 1 "no-temp-directory-is-reported-not-verified"
+  [ -n "$writable" ] || wt_ok "$(printf '%s' "$out" | jq -r '.systemMessage' 2>/dev/null | grep -c "no usable temp directory (TMPDIR) to run the gate in: .*$WTP")" 1 "no-temp-directory-is-reported-not-verified"
 
   # Nit: session_id is a file name — `../` in it stays inside the hook's own directory.
   ( cd "$M" && printf '%s' '{"session_id":"../esc'"$S"'","tool_input":{"file_path":"'"$WT/app.py"'"}}' \
@@ -2430,8 +2462,8 @@ PY
   }
   gate() {  # tool · session · transcript · cwd · tool_input JSON [env…] → exit status
     local rc=0 pl
-    pl=$(python3 -c 'import json,sys; print(json.dumps({"tool_name":sys.argv[1],"session_id":sys.argv[2],"transcript_path":sys.argv[3],"cwd":sys.argv[4],"tool_input":json.loads(sys.argv[5])}))' \
-           "$1" "$2" "$3" "$4" "$5"); shift 5
+    pl=$(printf '%s' "$5" | python3 -c 'import json,sys; print(json.dumps({"tool_name":sys.argv[1],"session_id":sys.argv[2],"transcript_path":sys.argv[3],"cwd":sys.argv[4],"tool_input":json.load(sys.stdin)}))' \
+           "$1" "$2" "$3" "$4"); shift 5
     ( cd "$C/main" && limited "${LIMIT:-0}" env "$@" bash "$HOOKS/card-record-gate.sh" <<<"$pl" >/dev/null 2>"$W/err" ) || rc=$?
     printf '%s' "$rc"
   }
@@ -2597,7 +2629,7 @@ PY
   SQ='gh pr create --base main --head "f""eat/refund"'
   SB='gh pr create --base main --head feat/ref\und'
   # <TAB> and <NL> stand for a tab and a newline, which the shape table below cannot hold
-  bj() { python3 -c 'import json,sys; print(json.dumps({"command": sys.argv[1].replace("\\&", "&").replace("<TAB>", "\t").replace("<NL>", "\n")}))' "$1"; }
+  bj() { printf '%s' "$1" | python3 -c 'import json,sys; print(json.dumps({"command": sys.stdin.read().replace("\\&", "&").replace("<TAB>", "\t").replace("<NL>", "\n")}))'; }
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B6")")" 2 "pr-after-export-and-a-guard-cd-with-a-head-variable-is-gated"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B7")")" 2 "pr-with-a-head-variable-and-git-C-is-gated"
   cg_ok "$(gate Bash s-0001 "$TP" "$C/main" "$(bj "$B8")")" 2 "pr-after-a-cd-through-a-variable-is-gated"

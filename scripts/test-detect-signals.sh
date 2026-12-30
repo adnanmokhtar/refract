@@ -19,6 +19,7 @@
 # Everything runs under mktemp -d. Nothing is written outside it.
 # Usage: test-detect-signals.sh [--quiet]   Exit: 0 pass / 1 fail
 set -uo pipefail
+command -v shasum >/dev/null 2>&1 || shasum() { sha1sum; }  # Git Bash may have no shasum
 export LC_ALL=C
 
 _ss="${BASH_SOURCE[0]}"

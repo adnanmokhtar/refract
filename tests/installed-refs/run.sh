@@ -10,6 +10,12 @@
 #   3. A clean target exits 0; a missing target exits 2.
 #   4. Installing the command makes its reference resolve (the check reads the target).
 set -uo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 S="$ROOT/scripts/check-installed-refs.py"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT

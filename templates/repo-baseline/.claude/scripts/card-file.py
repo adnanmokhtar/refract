@@ -334,7 +334,7 @@ def tried(path):
 
 
 def rel_of(top, path):
-    return os.path.relpath(os.path.realpath(path), os.path.realpath(top))
+    return os.path.relpath(os.path.realpath(path), os.path.realpath(top)).replace(os.sep, "/")
 
 
 def times(path, base):

@@ -15,6 +15,8 @@
 # Usage: scripts/test-pack-search.sh [--repo-root=<dir>]
 
 set -o pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "$0")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 export LC_ALL=C
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -34,6 +36,7 @@ info() { printf '\033[36m• %s\033[0m\n' "$*"; }
 SEARCH="python3 $ROOT/scripts/pack-search.py --repo-root=$ROOT"
 GEN="python3 $ROOT/scripts/gen-pack-catalog.py --repo-root=$ROOT"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/pack-search-test.XXXXXX")"
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || WORK="$(cygpath -m "$WORK")"  # the Python below reads it from inside its own text
 trap 'rm -rf "$WORK"' EXIT
 
 echo "================================================================"

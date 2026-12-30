@@ -34,6 +34,7 @@ import glob
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -53,7 +54,7 @@ class Refused(Exception):
 
 def claude(*args, cwd=None):
     try:
-        return subprocess.run(["claude", *args], capture_output=True, text=True, cwd=cwd, timeout=120)
+        return subprocess.run([shutil.which("claude") or "claude", *args], capture_output=True, text=True, cwd=cwd, timeout=120)
     except FileNotFoundError:
         raise Refused("`claude` is not on the PATH: build the cards in this session, one after another")
     except subprocess.TimeoutExpired:

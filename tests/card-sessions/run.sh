@@ -6,6 +6,12 @@
 # Usage:  bash tests/card-sessions/run.sh
 # Exit:   0 every check holds · 1 any check failed · 2 python3 or git is missing.
 set -uo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 export LC_ALL=C
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 CS="$ROOT/scripts/card-sessions.py"
@@ -36,7 +42,9 @@ C
 chmod +x "$W/bin/claude"
 export FAKE="$W" PATH="$W/bin:$PATH" CLAUDE_CONFIG_DIR="$W/conf"
 T="$W/conf/projects/p/aaaaaaaa-1.jsonl"
-rows() { printf '[{"id":"aaaaaaaa","sessionId":"aaaaaaaa-1","cwd":"%s","state":"%s"%s}]' "$W/repo" "$1" "${2:-}" > "$W/rows"; }
+HERE="$W/repo"; BARE=/usr/bin:/bin
+if [[ ${OSTYPE:-} =~ ^(msys|cygwin) ]]; then HERE="$(cygpath -m "$HERE")"; BARE="$(dirname "$(type -P python)"):/mingw64/bin:$BARE"; fi # the list gives its folders as Windows does
+rows() { printf '[{"id":"aaaaaaaa","sessionId":"aaaaaaaa-1","cwd":"%s","state":"%s"%s}]' "$HERE" "$1" "${2:-}" > "$W/rows"; }
 say() { printf '{"type":"assistant","timestamp":"t1","message":{"role":"assistant","content":[{"type":"text","text":"%s"}]}}\n' "$1" >> "$T"; }
 end() { printf '{"type":"system","subtype":"turn_duration","pendingBackgroundAgentCount":%s}\n' "$1" >> "$T"; }
 old() { python3 -c 'import os,sys,time; t=time.time()-int(sys.argv[2]); os.utime(sys.argv[1],(t,t))' "$T" "$1"; }
@@ -71,11 +79,13 @@ rows working ",\"startedAt\":$now"; ok "$(wait_)" works "a-session-just-opened-i
 rows working ",\"startedAt\":$((now-300000)),\"pid\":7"; ok "$(wait_)" works "a-session-with-a-process-works"
 # …and one whose turn ended a minute ago is over when its process runs nothing, not while a test of it runs
 : > "$T"; say "done"; end 0; old 60
+if command -v pgrep >/dev/null; then # Git Bash on Windows has none, and its `ps` tells no parent: there the quiet time alone ends a wait
 sleep 60 & lone=$!; bash -c 'sleep 60 & wait' & busy=$!
 until pgrep -P "$busy" >/dev/null; do sleep 0.1; done
 rows working ",\"status\":\"idle\",\"pid\":$lone"; ok "$(wait_)" over "an-idle-session-that-runs-nothing-is-over"
 rows working ",\"status\":\"idle\",\"pid\":$busy"; ok "$(wait_)" works "an-idle-session-waiting-for-its-test-works"
 kill $(pgrep -P "$busy") "$busy" "$lone" 2>/dev/null; wait 2>/dev/null
+fi
 # 4. last words
 rows working; : > "$T"; say "first"; say "the last thing"; end 0
 ok "$(python3 "$CS" last aaaaaaaa | tail -1)" "the last thing" "last-words"
@@ -108,7 +118,7 @@ done
 ok "$(grep -c -- '--no-comment --test=once This session' "$W/calls")" 1 "no-test-word-means-once"
 : > "$W/calls"; python3 "$CS" open K1 r --title=t --mode=auto --model=m --words="--test=ready" --repo="$W/repo" >/dev/null 2>&1
 ok "$(grep -c -- 'test=once' "$W/calls")" 0 "a-test-word-given-is-kept"
-ok "$(PATH=/usr/bin:/bin python3 "$CS" open K1 r --title=t --mode=auto --model=m --repo="$W/repo" 2>&1 | grep -c 'not on the PATH')" 1 "no-claude-is-said"
+ok "$(PATH=$BARE python3 "$CS" open K1 r --title=t --mode=auto --model=m --repo="$W/repo" 2>&1 | grep -c 'not on the PATH')" 1 "no-claude-is-said"
 ok "$(cmp -s "$CS" "$ROOT/templates/repo-baseline/.claude/scripts/card-sessions.py" && echo same)" same "project-and-global-copies-are-identical"
 
 echo "card-sessions: $pass passed, $fail failed"

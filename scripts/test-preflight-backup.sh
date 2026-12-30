@@ -150,7 +150,7 @@ say "§ 5  --dry-run leaves the profile, .mcp.json and the agents alone"
 P5="$TD/dry"; seed_target "$P5"; mkdir -p "$P5/.claude/agents"
 printf '{"name":"d","dependencies":{"express":"4","pg":"8"}}\n' > "$P5/package.json"
 printf '# Codebase profile\n' > "$P5/.claude/codebase-profile.md"
-own5() { ( cd "$P5" && find . -type f -not -path './.claude/_*' -not -path './.claude/backups/*' | sort | tr '\n' '\0' | xargs -0 shasum ); }
+own5() { ( cd "$P5" && find . -type f -not -path './.claude/_*' -not -path './.claude/backups/*' | sort | tr '\n' '\0' | xargs -0 cksum ); }
 b5=$(own5); bash "$PREFLIGHT" "$P5" --mode=ENHANCE-retrofit --dry-run >/dev/null 2>&1; rc5=$?; a5=$(own5)
 if [ "$rc5" -eq 0 ] && [ "$b5" = "$a5" ]; then ok "§5 exit 0, and only .claude/_* reports and the backup are new"
 else bad "§5 --dry-run changed a project file" "rc $rc5: $(diff <(printf '%s' "$b5") <(printf '%s' "$a5") | head -4 | tr '\n' ' ')"; fi

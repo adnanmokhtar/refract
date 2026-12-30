@@ -3,6 +3,8 @@
 # Surfaces: session digest (compact bootstrap), branch state, learning queue, drift findings, pending decisions.
 
 set -uo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/windows" && pwd):$PATH"
 
 # The SessionStart input carries `source` (startup | resume | clear | compact). Read it only when
 # stdin is not a terminal, so a manual run (or a closed / empty stdin) still works.
@@ -36,11 +38,16 @@ if git rev-parse --git-dir >/dev/null 2>&1; then
   echo "Branch: $branch • uncommitted files: $uncommitted"
 fi
 
+# Windows: every command of the session finds a python3 that reads, writes and names paths as elsewhere.
+if [[ ${OSTYPE:-} =~ ^(msys|cygwin) && -n ${CLAUDE_ENV_FILE:-} && -f .claude/scripts/windows/python3 ]]; then
+  printf 'export PATH="%s/.claude/scripts/windows:$PATH"\n' "$PWD" >> "$CLAUDE_ENV_FILE"
+fi
+
 # Guards that need python3 let a call through where it does not run; said here once, or nobody knows they are off.
 if ! python3 -c "import sys; sys.exit(sys.version_info < (3, 8))" >/dev/null 2>&1; then
   echo ""
   echo "⚠️  python3 does not run on this machine: the card, test-lock, reader and question guards are off. Tell the person first."
-  echo "   Install Python 3.8+. On Windows: turn off the Store's python3 alias, and give python.exe a copy named python3.exe."
+  echo "   Install Python 3.8+ (on Windows 3.11+, from python.org)."
 fi
 
 # Tier 1 context — the session digest, whole: a digest cut in the middle is read as if it ended there.

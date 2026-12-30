@@ -30,6 +30,8 @@
 # Usage: retarget-probes.sh <target-repo> [--apply] [--root=<dir>]
 # Exit:  0 done (or would-do) / 1 usage
 set -uo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 export LC_ALL=C
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING
@@ -152,7 +154,7 @@ for p in sorted(files):
         try:
             lines = open(p, encoding='utf-8').read().split('\n')
         except UnicodeDecodeError:
-            print("  SKIP %-56s not valid UTF-8 — left untouched" % os.path.relpath(p, target))
+            print("  SKIP %-56s not valid UTF-8 — left untouched" % os.path.relpath(p, target).replace(os.sep, "/"))
             continue
     except OSError:
         continue
@@ -175,12 +177,12 @@ for p in sorted(files):
         out.append(new)
     if touched:
         changed += 1; hits += touched
-        print("  %-58s %d line(s)" % (os.path.relpath(p, target), touched))
+        print("  %-58s %d line(s)" % (os.path.relpath(p, target).replace(os.sep, "/"), touched))
         if apply_:
             # Back up before writing. Every sibling script in this repo takes one, and this is the
             # only rewrite path that did not — a bad probe pattern was unrecoverable.
             bak = os.path.join(target, '.claude', 'backups',
-                               'retarget-probes-' + STAMP, os.path.relpath(p, target))
+                               'retarget-probes-' + STAMP, os.path.relpath(p, target).replace(os.sep, "/"))
             os.makedirs(os.path.dirname(bak), exist_ok=True)
             shutil.copy2(p, bak)
             # Write to a temp and rename: a truncating in-place write leaves a partial file if

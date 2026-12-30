@@ -59,6 +59,8 @@
 #         3 wired, but the always-on set costs more than the budget (advisory — they all load)
 
 set -uo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING
 # § "Scripts run from two places"). Gate: lint-setup-contracts.sh Rule 10.

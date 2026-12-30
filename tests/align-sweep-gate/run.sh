@@ -13,6 +13,12 @@
 # Usage:  bash tests/align-sweep-gate/run.sh [--quiet]
 # Exit:   0 every check holds · 1 any check failed · 2 an engine or the fixture is missing.
 set -uo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 export LC_ALL=C
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -30,7 +36,7 @@ export TMPDIR="$WORK"
 pass=0; fail=0
 ok()  { pass=$((pass + 1)); [ $QUIET -eq 1 ] || echo "  ok    $1"; }
 bad() { fail=$((fail + 1)); echo "  FAIL  $1"; [ -n "${2:-}" ] && printf '%s\n' "$2" | sed 's/^/        /' | head -40; }
-tree_hash() { ( cd "$FIX" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum ) | shasum | cut -d' ' -f1; }
+tree_hash() { ( cd "$FIX" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 cksum ) | cksum | cut -d' ' -f1; }
 
 before="$(tree_hash)"
 runs=$(find "$FIX/fix-runs" -name '*.patch' | wc -l | tr -d ' ')

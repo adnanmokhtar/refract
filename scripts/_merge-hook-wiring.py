@@ -22,6 +22,7 @@ narrow on purpose:
     `ai/runs/**/reviews/**`, and the baseline denies Write/Edit there so a session cannot write
     its own verdict; a project whose settings predate that never got it. An entry the project
     spells differently (`Bash(*:--no-verify:*)` for `Bash(*--no-verify*)`) counts as present.
+    So is a baseline `env` line the target has no value for (a Windows machine needs them).
   * a matcher group is reused when one with the same matcher already exists, so events do not
     accumulate near-duplicate groups on repeated runs.
   * the write is atomic (temp file + replace), so an interrupted run cannot truncate settings.json.
@@ -128,6 +129,12 @@ def main():
                 tgt_deny.append(e)
                 have_deny.add(same(e))
                 print("+ permissions.deny %s" % e)
+                added += 1
+
+        for name, value in (base.get("env") or {}).items():
+            if name not in tgt.setdefault("env", {}):
+                tgt["env"][name] = value
+                print("+ env %s" % name)
                 added += 1
 
     if added == 0:

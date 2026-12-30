@@ -40,8 +40,20 @@ try:
 except ValueError:
     sys.exit(0)
 tool, ti = p.get("tool_name") or "", p.get("tool_input") or {}
-cwd = p.get("cwd") or os.getcwd()
-sid, transcript = str(p.get("session_id") or ""), str(p.get("transcript_path") or "")
+
+
+def native(path):
+    """A path as this system's Python reads it: on Windows, Git Bash writes C:/work as /c/work."""
+    if os.name != "nt" or not path.startswith("/"):
+        return path
+    try:
+        return subprocess.run(["cygpath", "-m", path], capture_output=True, text=True).stdout.strip() or path
+    except OSError:
+        return path
+
+
+cwd = native(p.get("cwd") or os.getcwd())
+sid, transcript = str(p.get("session_id") or ""), native(str(p.get("transcript_path") or ""))
 
 
 def git(d, *a):
@@ -424,9 +436,7 @@ if tool == "Bash":
             if d is None:
                 unresolved = True
             else:
-                d = os.path.expanduser(d)
-                if os.name == "nt":                           # Git Bash writes C:/work as /c/work
-                    d = re.sub(r"^/([A-Za-z])(?=/|$)", r"\1:", d)
+                d = native(os.path.expanduser(d))
                 d = d if os.path.isabs(d) else os.path.join(cwd, d)
                 where = d if os.path.isdir(d) else cwd
         # the head as ONE shell word: `"f""eat/x"`, `feat/x\y` and `"$b"` read as the shell reads them
@@ -570,7 +580,7 @@ def one_file_wrong(path, wt):
     r = bounded([sys.executable, script, "check", path, "--base=" + base_ref], cwd=wt)
     if r is None:
         return ["card-file.py did not finish in %ds (REFRACT_CARD_GATE_TIMEOUT)." % BUDGET]
-    return [] if r.returncode == 0 else ["its file does not hold (`card-file.py check %s`):" % os.path.relpath(path, wt)] \
+    return [] if r.returncode == 0 else ["its file does not hold (`card-file.py check %s`):" % os.path.relpath(path, wt).replace(os.sep, "/")] \
         + [l for l in (r.stdout + r.stderr).strip().split("\n") if l.strip()][:20]
 
 

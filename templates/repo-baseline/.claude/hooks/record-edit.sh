@@ -17,6 +17,8 @@
 # ledger_append), not this hook's: bounded there — past 1 MB, the last 30 days, at most 10,000 lines.
 
 set -uo pipefail
+# Windows: jq ends its lines with CRLF there, unless told not to.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || ! type -P jq >/dev/null || if command jq -bn 1 >/dev/null 2>&1; then jq() { command jq -b "$@"; }; else jq() { command jq "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"; }; fi # -b came in 1.7
 
 . "$(dirname "${BASH_SOURCE[0]}")/_edit-root.sh" 2>/dev/null || {
   echo "record-edit: .claude/hooks/_edit-root.sh is missing — this edit was not recorded, so verify-gate.sh will not gate its worktree. Re-run apply-baseline-sync.sh to restore it." >&2

@@ -45,7 +45,7 @@ pat = lambda n: next((p for p, r in (('idx_*', r'^idx_'), ('ix_*', r'^ix_'), ('*
 first, last, count = {}, {}, Counter()
 for dp, dns, fns in git_walk(root):
     dns[:] = [d for d in dns if d not in ('node_modules', '.git', 'dist', 'build', 'vendor', '.venv')]
-    if not re.search(r'(^|/)(migrations?|migrate|alembic|versions)(/|$)', os.path.relpath(dp, root)): continue
+    if not re.search(r'(^|/)(migrations?|migrate|alembic|versions)(/|$)', os.path.relpath(dp, root).replace(os.sep, "/")): continue
     for f in sorted(fns):
         d = re.search(r'(\d{8})', f)
         if not d or not re.search(r'\.(sql|ts|js|py|rb|php)$', f): continue

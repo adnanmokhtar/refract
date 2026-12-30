@@ -204,7 +204,7 @@ def run(paths, extra=()):
         elif os.path.isfile(p):
             cand.append(p)
         for f in sorted(cand):
-            rel = os.path.relpath(f) if not os.path.isabs(p) else f
+            rel = os.path.relpath(f).replace(os.sep, "/") if not os.path.isabs(p) else f
             base = os.path.basename(f); ext = os.path.splitext(f)[1].lower()
             try:
                 if ext in (".tf", ".tfvars"):

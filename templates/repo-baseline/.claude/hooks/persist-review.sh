@@ -19,6 +19,8 @@
 #   exit 0  persisted, a missing findings object recorded, or nothing to persist
 # Engine: .claude/scripts/refract_records.py persist-review.
 set -uo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/windows" && pwd):$PATH"
 if ! python3 -c "" >/dev/null 2>&1; then
   echo "persist-review: python3 does not run here — this review was NOT persisted." >&2
   exit 1

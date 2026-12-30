@@ -360,7 +360,7 @@ class Consts(object):
             dn[:] = [x for x in dn if x not in ('node_modules', 'dist', 'build', 'test', 'tests', '__tests__')]
             for x in fn:
                 if x.endswith('.ts') and not re.search(r'\.(?:spec|test|d)\.ts$', x):
-                    rel = os.path.relpath(os.path.join(dp, x), rr)
+                    rel = os.path.relpath(os.path.join(dp, x), rr).replace(os.sep, "/")
                     rels.append(rel if rel in self.ix['files'] else self.load(rel))
         return rels
 
@@ -617,7 +617,7 @@ def dto(root, h, ctx):
     own = {'prefix': not any('mounted' in r for r in hd), 'class': not any('class_decorators' in r for r in hd),
            'values': not any('=' in r.get('values', '') for r in rows if r['kind'] == 'ENUM')}
     ctx.setdefault('notes', []).append('dto-types %s (%s): %s' % (
-        'with --routes' if has_routes else 'without --routes', os.path.relpath(path, HERE),
+        'with --routes' if has_routes else 'without --routes', os.path.relpath(path, HERE).replace(os.sep, "/"),
         '; '.join('%s applied by %s' % (k, 'lanes_node' if v else 'dto-types') for k, v in
                   (('global prefix/versioning/RouterModule', own['prefix']), ('class-level decorators', own['class']),
                    ('enum values', own['values'])))))

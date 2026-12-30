@@ -19,6 +19,7 @@
 # Exit:  0 all assertions hold / 1 one did not
 
 set -uo pipefail
+command -v shasum >/dev/null 2>&1 || shasum() { sha1sum "$@"; }  # Git Bash may have no shasum
 export LC_ALL=C
 
 _ss="${BASH_SOURCE[0]}"

@@ -17,6 +17,8 @@
 # Exit:   1 if stale (or python3 missing), 0 if in sync.
 
 set -euo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 export LC_ALL=C
 
 # SELF_ROOT is where the generator lives; REPO_ROOT is the tree being checked. They differ

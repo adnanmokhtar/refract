@@ -44,7 +44,7 @@ def main(argv):
     over, kept, read = [], {}, 0
     for kind, ceiling, patterns in CEILINGS:
         for path in sorted({p for pat in patterns for p in glob.glob(os.path.join(root, pat))}):
-            rel = os.path.relpath(path, root)
+            rel = os.path.relpath(path, root).replace(os.sep, "/")
             with open(path, encoding="utf-8") as fh:
                 words = len(fh.read().split())
             read += 1

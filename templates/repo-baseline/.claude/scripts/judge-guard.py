@@ -117,9 +117,8 @@ def deny(msg):
 
 
 def scratch(target):
-    t = os.path.normpath(os.path.expandvars(target)) if target else ""
-    tmp = os.environ.get("TMPDIR", "")
-    return t.startswith(SCRATCH) or (tmp and t.startswith(tmp))
+    t, tmp = (os.path.normpath(p).replace(os.sep, "/") if p else "" for p in (os.path.expandvars(target or ""), os.environ.get("TMPDIR")))
+    return t.startswith(SCRATCH) or (os.path.isabs(tmp) and (t + "/").startswith(tmp.rstrip("/") + "/"))
 
 
 def segments(cmd):

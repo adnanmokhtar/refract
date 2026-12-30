@@ -9,6 +9,12 @@
 #      (the pack's CHANGELOG), a Markdown link (the deploy step retargets those).
 #   4. --fix rewrites each to its installed spelling, and the lint then passes.
 set -uo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 S="$ROOT/scripts/lint-pack-source-paths.py"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT

@@ -70,6 +70,8 @@
 # and exits.
 
 set -uo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 export LC_ALL=C
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING
@@ -162,7 +164,7 @@ for pack in sorted(os.listdir(packs)):
         if not m:
             continue
         src_path = os.path.join(root, m.group(1))
-        rel = os.path.relpath(ex_path, root)
+        rel = os.path.relpath(ex_path, root).replace(os.sep, "/")
         if not os.path.isfile(src_path):
             errs.append("%s: generated-from source missing: %s" % (rel, m.group(1)))
             continue
@@ -1404,7 +1406,7 @@ for p in sorted(os.listdir(PACKS)):
         elif not m and body(ex) == body(srctxt):
             findings.append((key, "UNDECLARED-COPY", "body is byte-identical to %s but declares no "
                              "`generated-from:` - declare it (then COPY-DRIFT gates it line-for-line) "
-                             "or re-cut it as an abridgement" % os.path.relpath(src, ROOT)))
+                             "or re-cut it as an abridgement" % os.path.relpath(src, ROOT).replace(os.sep, "/")))
         # ---- UNSOURCED-MAGNITUDE: a quantified claim the source does not make has never been
         #      through a correctness pass. This is the exact fingerprint of the f2f0ccd defect,
         #      and it reproduces it: replayed against that commit the rule stays silent at
@@ -1425,7 +1427,7 @@ for p in sorted(os.listdir(PACKS)):
         bad = sorted(t for t in toks if t not in sn and re.sub(r'\s+', '', t) not in snsq)
         if bad:
             findings.append((key, "UNSOURCED-MAGNITUDE", "claim(s) absent from %s: %s"
-                             % (os.path.relpath(src, ROOT), ", ".join(bad))))
+                             % (os.path.relpath(src, ROOT).replace(os.sep, "/"), ", ".join(bad))))
         # ---- DANGLING-DISPATCH: a routing target the source does not name and no pack can
         #      supply. Both filters earn their place: an unresolved-reference detector alone
         #      flags 17 files (mostly project-local paths that legitimately materialise in the

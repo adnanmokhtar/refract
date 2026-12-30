@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # join-cards.py: two cards onto an integration branch, on a real repository with a bare origin and a stand-in `gh`.
 set -uo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 S="$ROOT/scripts/join-cards.py"
 T="$(cd "$(mktemp -d)" && pwd -P)" # a few small files, left to the system's own cleaning
@@ -11,8 +17,10 @@ want() { # want <rc> <name> <text the output holds> <command…>
   local rc=0 out; out="$(cd "$R" && "${@:4}" 2>&1)" || rc=$?
   if [[ $rc -eq $1 ]] && { [[ -z "$3" ]] || grep -qF -- "$3" <<<"$out"; }; then ok; else bad "$2: rc $rc — $out"; fi
 }
+case "${OSTYPE:-}" in msys* | cygwin*) T="$(cygpath -m "$T")" ;; esac # a path Python opens too
 R="$T/repo"; W="$T/worktrees"; J="$W/two-into-staging"
-export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_CONFIG_GLOBAL=/dev/null
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_CONFIG_GLOBAL="$T/gitconfig"
+printf '[core]\n\tautocrlf = false\n' > "$T/gitconfig" # the files are compared byte for byte
 mkdir -p "$T/bin" "$R/.claude" "$R/src/migrations" "$R/ai/tasks"
 # gh: every card has its PR into main unless $T/no-pr names it; what it is asked is kept
 cat > "$T/bin/gh" <<SH
@@ -24,7 +32,7 @@ case "\$*" in
   "pr create"*) echo https://example.test/pr/9 ;;
 esac
 SH
-chmod +x "$T/bin/gh"; export PATH="$T/bin:$PATH"
+chmod +x "$T/bin/gh"; PATH="$(cd "$T/bin" && pwd):$PATH"; export PATH
 git init -q --bare "$T/origin.git"; git -C "$R" init -q -b main; git -C "$R" remote add origin "$T/origin.git"
 cat > "$R/.claude/task-flow.json" <<JSON
 {"taskFile": "ai/tasks/<key>.md", "git": {"branchFrom": "origin/main", "worktree": "$W/<slug>", "prTo": ["staging", "main"]}}

@@ -33,6 +33,8 @@
 #          2 usage error
 
 set -uo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 export LC_ALL=C
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING
@@ -60,7 +62,7 @@ LEVELS_FILE="$REPO_ROOT/templates/governance/visibility-levels.json"
 [ -f "$LEVELS_FILE" ] || { echo "ERR: levels registry missing: $LEVELS_FILE" >&2; exit 1; }
 
 TARGET="$TARGET" SMALL="$SMALL" APPLY="$APPLY" QUIET="$QUIET" GLOBALS_DIR="$GLOBALS_DIR" LEVELS_FILE="$LEVELS_FILE" \
-python3 <<'PY'
+python3 - <<'PY'
 import os, re, sys, glob, json, time, shutil, tempfile, fnmatch
 
 T, APPLY, QUIET = os.environ["TARGET"], os.environ["APPLY"] == "1", os.environ["QUIET"] == "1"
@@ -154,7 +156,7 @@ fd, tmp = tempfile.mkstemp(dir=os.path.dirname(sp), prefix=".settings.", suffix=
 with os.fdopen(fd, "w", encoding="utf-8") as h: h.write(text)
 os.replace(tmp, sp)
 say("  ADDED %d name-only entries to .claude/settings.json%s"
-    % (len(add_names), (" (backup: %s)" % os.path.relpath(bdir, T)) if raw is not None else " (new file)"))
+    % (len(add_names), (" (backup: %s)" % os.path.relpath(bdir, T).replace(os.sep, "/")) if raw is not None else " (new file)"))
 PY
 rc=$?
 [ $rc -eq 0 ] || exit $rc

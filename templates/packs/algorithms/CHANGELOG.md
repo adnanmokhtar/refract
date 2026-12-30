@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.1.2 — 2026-12-30
+
+The scripts run on Windows (Git Bash) as on macOS and Linux. They find a `python3` that runs, read and write UTF-8, and end their lines with LF.
+
 ## 3.1.1 — 2026-12-29
 
 - `/analyze-complexity` again lists the places of each group before it answers: the shorter page had lost that line.

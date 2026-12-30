@@ -24,6 +24,9 @@
 # Usage: test-merge-decide.sh [--quiet]
 # Exit:  0 all fixtures pass / 1 a fixture failed
 set -uo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
+command -v shasum >/dev/null 2>&1 || shasum() { sha1sum "$@"; }  # Git Bash may have no shasum
 export LC_ALL=C
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING
@@ -312,9 +315,9 @@ say ""
 say "fixture: --dry-run writes nothing"
 rm -rf "$TD/proj4"; cp -R "$TD/proj.orig" "$TD/proj4"
 cp "$TD/proj/.claude/_study-existing-report.md" "$TD/proj4/.claude/_study-existing-report.md"
-b4=$(find "$TD/proj4" -type f | sort | xargs shasum 2>/dev/null | shasum)
+b4=$(find "$TD/proj4" -type f | sort | xargs cksum 2>/dev/null | shasum)
 python3 "$ENGINE" "$TD/proj4" --packs-root="$TD/packs" --no-git --quiet >/dev/null 2>&1
-a4=$(find "$TD/proj4" -type f | sort | xargs shasum 2>/dev/null | shasum)
+a4=$(find "$TD/proj4" -type f | sort | xargs cksum 2>/dev/null | shasum)
 [ "$b4" = "$a4" ] && ok "dry run left every byte of the target alone" || bad "dry run is read-only"
 
 # ── 8. a degraded corpus is announced, never silent ──────────────────────────────────────
@@ -895,7 +898,8 @@ if [ -f "$AUDIT" ]; then
     > "$TD/c2n/.claude/commands/thing.md"
   a_ok=$(bash "$AUDIT" "$TD/c2n" --read-only 2>&1 | grep -c 'ERR  KNOWLEDGE_LOSS' || true)
   [ "$a_ok" -ge 1 ] && ok "C2n ERRs on a real loss with a working python3" || bad "C2n line mode errs"
-  mkdir -p "$TD/stub"; ln -sf /usr/bin/false "$TD/stub/python3"
+  mkdir -p "$TD/stub"; printf '#!/bin/sh\nexit 1\n' > "$TD/stub/python3"; chmod +x "$TD/stub/python3"
+  cp "$TD/stub/python3" "$TD/stub/python" # Windows looks for this name first
   a_bad=$(PATH="$TD/stub:$PATH" bash "$AUDIT" "$TD/c2n" --read-only 2>&1)
   grep -q 'ERR  C2n: the LINE-level provenance check FAILED TO RUN' <<<"$a_bad" \
     && ok "a failed engine call is an ERR, not a WARN" || bad "C2n fails closed" "$(printf '%s' "$a_bad" | grep -i 'c2n' | head -3)"
@@ -1011,6 +1015,12 @@ PYX
       || bad "shortening that drops the owner's line IS reported" "the pointer excused a hand-written line: $o17s"
   fi
 done
+
+# A pair whose backup cannot be read is a row of its own, and the pair after it is still compared.
+printf 'CLAUDE.md\t%s\t%s\n.claude/agents/api-architect.md\t%s\t%s\n' "$A17/no-such-file" "$A17/bak-hand.md" "$A17/bak-hand.md" "$A17/short-0.md" > "$A17/pairs-u.tsv"
+o17u=$(python3 "$ENGINE" --verify-pairs="$A17/pairs-u.tsv" --target="$A17" 2>/dev/null)
+[ "$(cut -f1 <<<"$o17u" | tr '\n' ' ')" = "CLAUDE.md .claude/agents/api-architect.md " ] && grep -q 'UNREAD ' <<<"$o17u" \
+  && ok "a pair nobody could read is reported, and hides no other" || bad "a pair nobody could read is reported, and hides no other" "$o17u"
 
 # (d) a setup-project:managed block is the SCRIPTS' text, not the owner's. Rewording its comment
 # made C2n report `CLAUDE.md lost 2 line(s)` on every existing install after an update.

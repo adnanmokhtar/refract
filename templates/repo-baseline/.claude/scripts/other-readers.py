@@ -23,7 +23,7 @@ for l in diff.split('\n'):
         if re.search(r'[a-z][A-Z]|_', w): words[norm(w)] = max(words[norm(w)], weight)
 files = {}
 for d, ds, fs in os.walk(root):
-    rel = os.path.relpath(d, root); ds[:] = [x for x in ds if not SKIP.search(os.path.normpath(os.path.join(rel, x)) + '/')]
+    rel = os.path.relpath(d, root).replace(os.sep, "/"); ds[:] = [x for x in ds if not SKIP.search(os.path.normpath(os.path.join(rel, x)) + '/')]
     for f in fs:
         p = os.path.normpath(os.path.join(rel, f))
         if CODE.search(p) and not SKIP.search(p):

@@ -22,6 +22,8 @@
 # Exit:   1 if any prescribed rg fails to parse; 0 otherwise.
 
 set -uo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 export LC_ALL=C
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING
@@ -52,7 +54,7 @@ trap 'rm -rf "$EMPTY"' EXIT
 
 git ls-files -z --cached --others --exclude-standard 'templates/*.md' 'templates/**/*.md' 'commands/*.md' \
   | EMPTY="$EMPTY" python3 -c '
-import os, re, subprocess, sys
+import os, re, shutil, subprocess, sys
 empty = os.environ["EMPTY"]
 def first_segment(cmd):
     q = None
@@ -95,7 +97,7 @@ for path in sys.stdin.read().split("\0"):
         seg = re.sub(r"\"?\$\{[A-Za-z_][A-Za-z0-9_]*\[@\]\}\"?", ".", seg)
         names = set(re.findall(r"\$\{?([A-Za-z_][A-Za-z0-9_]*)", seg)) - {"PATH"}
         try:
-            p = subprocess.run(["bash", "-c", seg, "_"] + ["."] * 9, cwd=empty, stdin=subprocess.DEVNULL,
+            p = subprocess.run([shutil.which("bash"), "-c", seg, "_"] + ["."] * 9, cwd=empty, stdin=subprocess.DEVNULL,
                                env={**os.environ, **{v: "." for v in names}},
                                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, timeout=20)
         except subprocess.TimeoutExpired:

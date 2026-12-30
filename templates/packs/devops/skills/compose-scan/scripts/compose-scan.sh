@@ -3,6 +3,8 @@
 # Every row is a candidate, never a finding. The number that opens a group is the class (§) in SKILL.md.
 # A tool or lane that did not run prints NOT-RUN or blocked with the reason: that is never a clean result.
 # Reads only; working files go to $SCAN (or a new folder under $TMPDIR). bash 3.2 and later.
+# Windows: jq ends its lines with CRLF there, unless told not to.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || ! type -P jq >/dev/null || if command jq -bn 1 >/dev/null 2>&1; then jq() { command jq -b "$@"; }; else jq() { command jq "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"; }; fi # -b came in 1.7
 root="${1:-.}"; cd "$root" 2>/dev/null || { echo "NOT-RUN: no such folder: $root" >&2; exit 2; }
 command -v rg >/dev/null 2>&1 || { echo "NOT-RUN: ripgrep (rg) is not installed. Nothing was searched: read the files with the questions in SKILL.md."; exit 2; }
 

@@ -104,7 +104,7 @@ def main(argv):
                             new = installed(m)
                             if new is None:
                                 return m.group(0)
-                            hits.append((os.path.relpath(path, repo), i + 1, m.group(0), new))
+                            hits.append((os.path.relpath(path, repo).replace(os.sep, "/"), i + 1, m.group(0), new))
                             return new
                         out = token.sub(sub, line)
                         if out != line:

@@ -24,6 +24,8 @@
 # Shells: bash 3.2 and zsh-safe.
 
 set -u
+# Windows: jq ends its lines with CRLF there, unless told not to.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || ! type -P jq >/dev/null || if command jq -bn 1 >/dev/null 2>&1; then jq() { command jq -b "$@"; }; else jq() { command jq "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"; }; fi # -b came in 1.7
 export LC_ALL=C
 SCAN=""; TARGET=""; SCHEMAS=""; FETCH=0; SELFTEST=0; TODAY="$(date +%Y-%m-%d)"
 CATALOG_REF="63669a570e231d4f1f8396d229a1de512bcf0a34"   # datreeio/CRDs-catalog main, 2026-10-08

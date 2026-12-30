@@ -3,6 +3,12 @@
 # Every row is a candidate, never a finding. A § or number that opens a row is the class in SKILL.md.
 # A tool or lane that did not run prints NOT-RUN, BLOCKED or N/A with the reason: that is never a clean result.
 # Writes nothing into the root; working files go to a new folder under $TMPDIR. bash 3.2 and later.
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 here="$(cd "$(dirname "$0")" && pwd)"
 root="${1:-.}"; cd "$root" 2>/dev/null || { echo "NOT-RUN: no such folder: $root" >&2; exit 2; }
 command -v rg >/dev/null 2>&1 || echo "NOT-RUN: ripgrep (rg) is not installed: every search below prints BLOCKED. Read the files with the questions in SKILL.md."

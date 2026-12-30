@@ -2,6 +2,12 @@
 # card-file.py: a card's one file, from the page that tells how to write it (commands/task.md § 1).
 # Each case is the whole file with one thing wrong; the file as the page shows it, filled in, holds.
 set -uo pipefail
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 S="$ROOT/scripts/card-file.py"
 T="$(mktemp -d)" # a few small files, left to the system's own cleaning

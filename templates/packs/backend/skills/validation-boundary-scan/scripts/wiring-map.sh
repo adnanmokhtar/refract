@@ -2,6 +2,12 @@
 # wiring-map.sh — server roots, versions, the shared setup, routes, spec, jobs and test harness of a repository, for /backend-audit on a larger target (read-only)
 # Usage: bash wiring-map.sh        run from the repository root; prints ROOTS=(…) for the six detector scripts
 # Env:   SCAN=<dir> scratch · DT=<path> dto-types.py.   Exit: 0 ran · 1 a search failed (named) · 3 nothing ran.  bash 3.2, ripgrep with PCRE2.
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 command -v rg >/dev/null 2>&1 || { echo 'NOT-RUN: ripgrep (rg) is absent. Read the bootstrap, settings and manifests by hand.'; exit 3; }
 rg --pcre2-version >/dev/null 2>&1 || { echo 'NOT-RUN: this ripgrep has no PCRE2. Read the bootstrap, settings and manifests by hand.'; exit 3; }
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

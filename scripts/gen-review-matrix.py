@@ -135,6 +135,7 @@ def pack_evidence(packs):
         for f in sorted(glob.glob(f"templates/packs/{pk}/skills/*/SKILL.md") +
                         glob.glob(f"templates/packs/{pk}/agents/*.md") +
                         glob.glob(f"templates/packs/{pk}/rules/*.md")):
+            f = f.replace(os.sep, "/")
             body = open(f, encoding="utf-8", errors="replace").read()
             d = re.search(r"^description:\s*(.+)$", body, re.M)
             # Phase 6 capped agent descriptions at 300 chars and moved the full routing text into the

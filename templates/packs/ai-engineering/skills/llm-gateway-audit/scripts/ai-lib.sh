@@ -1,6 +1,12 @@
 # ai-lib.sh: sourced by the script of each ai-engineering skill, never run alone.
 # It gives: the inventory (llm-sites.py) in $RUN/inv, the group printer g, the excludes X and T, and MOD_DIRS (the feature
 # folders around every model call). Set RUN to a folder outside the repository to share one inventory between the scripts.
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 NAME="$1"; cd "${2:-.}" 2>/dev/null || { echo "NOT-RUN: no such folder: ${2:-.}"; exit 2; }
 command -v rg >/dev/null 2>&1 || { echo 'NOT-RUN (rg not installed): search by hand with the words on the page'; exit 3; }
 rg --pcre2-version >/dev/null 2>&1 || { echo 'NOT-RUN (this rg has no PCRE2): search by hand with the words on the page'; exit 3; }

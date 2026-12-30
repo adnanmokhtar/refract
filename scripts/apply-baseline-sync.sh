@@ -36,6 +36,9 @@
 #   2 — usage error
 
 set -euo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
+command -v shasum >/dev/null 2>&1 || shasum() { if [ "${1:-}" = -a ]; then shift 2; sha256sum "$@"; else sha1sum "$@"; fi; }  # Git Bash may have no shasum
 export LC_ALL=C
 
 # Resolve through the global-install symlink so REPO_ROOT is the CHECKOUT, never ~/.claude.

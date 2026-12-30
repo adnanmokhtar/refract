@@ -3,6 +3,12 @@
 # Usage: bash coverage-gap.sh [root]    (default: the current directory)
 #        MODE=diff (default) or whole-repo. REPORT=<merged coverage report>. BASE_REF=<ref> (default origin/main).
 # Last lines: the groups that ran and found nothing, then any NOT-RUN lane. NOT-RUN was not searched.
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 cd "${1:-.}" || exit 2
 command -v rg >/dev/null 2>&1 || { echo "NOT-RUN: every group. ripgrep (rg) is not installed; search by hand from the skill page."; exit 3; }
 echo x | command rg -q --pcre2 x 2>/dev/null || { echo "NOT-RUN: every group. This rg has no PCRE2 support; search by hand from the skill page."; exit 3; }
@@ -67,7 +73,7 @@ else:
                 if m: BR[f][n] = [1] * int(m[1]) + [0] * (int(m[2]) - int(m[1]))
 def match(p):
     for f in DA:
-        r = os.path.relpath(f) if os.path.isabs(f) else f
+        r = os.path.relpath(f).replace(os.sep, "/") if os.path.isabs(f) else f
         if r == p or p.endswith('/' + r) or r.endswith('/' + p): return f
 seen = set()
 for item in open(cl).read().split('\n'):

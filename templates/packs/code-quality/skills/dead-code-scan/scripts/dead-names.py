@@ -43,7 +43,7 @@ files = []
 for d, ds, fs in git_walk(root):
     ds[:] = sorted(x for x in ds if x not in SKIP)
     for f in sorted(fs):
-        p = os.path.relpath(os.path.join(d, f), root)
+        p = os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/")
         if TEXT.search(f) and not LOCK.search(f) and os.path.getsize(os.path.join(root, p)) < 1_000_000: files.append(p)
 
 seen, tests, decl, reads, given = collections.Counter(), collections.Counter(), [], collections.defaultdict(list), collections.defaultdict(list)

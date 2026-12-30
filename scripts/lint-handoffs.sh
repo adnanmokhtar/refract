@@ -195,6 +195,8 @@
 # populations. It is the repair worklist; it changes nothing about the exit code.
 
 set -uo pipefail
+# Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || PATH="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../templates/repo-baseline/.claude/scripts/windows" && pwd):$PATH"
 export LC_ALL=C
 
 # Symlink-resolved: ~/.claude/scripts/<name> links into this repo (see CONTRIBUTING
@@ -295,7 +297,7 @@ def out(tag, check, msg):
 # runs them, and a gate that silently sees nothing there would pass every bad fixture.
 FILES = []
 for dp, dn, fn in os.walk(ROOT):
-    rel_dir = os.path.relpath(dp, ROOT)
+    rel_dir = os.path.relpath(dp, ROOT).replace(os.sep, "/")
     dn[:] = sorted(d for d in dn if d not in PRUNE)
     if rel_dir == ".":
         dn[:] = [d for d in dn if d not in SKIP_TOP]

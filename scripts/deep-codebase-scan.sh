@@ -23,6 +23,7 @@
 #   --report=<path> Write the report to <path> instead. Must use `=`.
 
 set -euo pipefail
+command -v shasum >/dev/null 2>&1 || shasum() { if [ "${1:-}" = -a ]; then shift 2; sha256sum "$@"; else sha1sum "$@"; fi; }  # Git Bash may have no shasum
 export LC_ALL=C
 
 if [[ $# -lt 1 ]]; then

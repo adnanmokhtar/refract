@@ -2,6 +2,12 @@
 # flake-source-scan: prints candidate lines, group by group. A hit is a line to read, never a finding.
 # Usage: bash flake-source-scan.sh [root]    (default: the current directory)
 # Last lines: the groups that ran and found nothing, then any NOT-RUN lane. NOT-RUN was not searched.
+# Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
+[[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || python3() {
+  local p; p=$(type -P python3) || p=""
+  case "$p" in "" | */WindowsApps/*) p=python ;; esac
+  PYTHONUTF8=1 "$p" "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"
+}
 cd "${1:-.}" || exit 2
 command -v rg >/dev/null 2>&1 || { echo "NOT-RUN: every group. ripgrep (rg) is not installed; search by hand from the skill page."; exit 3; }
 echo x | command rg -q --pcre2 x 2>/dev/null || { echo "NOT-RUN: every group. This rg has no PCRE2 support; search by hand from the skill page."; exit 3; }
