@@ -41,6 +41,11 @@ The tester closes a card: from 2026-12-30 its line says "walked <n> of <n>", and
 rule of the business that changed is written in the project's rules file (`rules` in .claude/task-flow.json, else
 ai/business-rules.md) in the same change: "Rules:" under "## What happened" says which, or "none changed: <why>".
 
+A product may answer differently at another door that nobody opens while building: a customer's own domain, an installed app.
+`alsoWalk` in .claude/testing.json names each, {"<door>": {"say": "<how to open it>", "files": "<path pattern>", "lines":
+"<pattern of a changed line>"}}: a change either pattern meets is walked there too, `team` says so, and `check` asks "## Review"
+for "- <door>: walked <n> of <n>", or "- <door>: not needed: <why>", at every size above a line.
+
 A small change has ONE reader, the specialist of what is sensitive in it, or none: whoever built it reads it again and its
 checks run. Measured on eleven small changes, a general reader took 40% of the time and the cost, and found one fault the checks
 would not have: a figure of money.
@@ -107,6 +112,7 @@ TESTER, TESTERS = "app-tester", {"app-tester", "exploratory-tester"}
 TEAM_SINCE = "2026-12-28"
 OUTSIDE, OUTSIDE_SINCE = "resilience-reviewer", "2026-12-30 08:30"  # a card started before it was built with no such reader
 WALKED_SINCE = "2026-12-30"  # the tester's line says how much was walked, and the card says what became of the business's rules
+ALSO_SINCE = "2026-12-31"  # a door beside the usual one has its own line
 WALKED = re.compile(r"\bwalked\s+([1-9]\d*)\s+of\s+\d+", re.I)
 KIND = r"\b(?:money|permission|schema)\b"
 SENSITIVE = re.compile(rf"({KIND}(?:\W+(?:and\W+)?{KIND})*)\s*[—–-]+\s*\S", re.I)  # "money, permission — <what>" is both
@@ -452,7 +458,29 @@ def changed_names(top, base, uncommitted=False):
     return list(dict.fromkeys(names))
 
 
-def show_team(top, size, touched, names):
+def other_doors(top, base, names):
+    """{door: how to open it} for each door of `alsoWalk` that a file, or a changed line of code, says this change can break."""
+    doors, code = config(top, "testing.json").get("alsoWalk", {}), code_of(names)
+    start = "".join(lines_of(top, "merge-base", base, "HEAD")) or "HEAD"
+    changed = [line[1:] for line in lines_of(top, "diff", "-U0", "--no-renames", start, "--", *code)
+               if line[:1] in "+-" and line[:3] not in ("+++", "---")] if doors and code else []
+    return {door: how.get("say", "") for door, how in doors.items()
+            if any(re.search(how.get("files") or "(?!)", n) for n in code) or any(re.search(how.get("lines") or "(?!)", line) for line in changed)}
+
+
+def door_problems(top, base, names, review):
+    walked = r"^\s*[-*]\s+`?{}`?:\s*(walked\s+[1-9]\d*\s+of\s+\d+|not needed\W+\w)"
+    return [f'"## Review" has no "- {door}: walked <n> of <n>" line, nor "- {door}: not needed: <why>": this change can break there ({say})'
+            for door, say in other_doors(top, base, names).items() if not re.search(walked.format(re.escape(door)), review, re.M | re.I)]
+
+
+def show_team(top, size, touched, names, base):
+    said = who_reads(top, size, touched, names)
+    doors = [f"- {door}: {say}" for door, say in other_doors(top, base, names).items()]
+    return "\n".join([said] + ["Walked at this door too, by whoever walks the product; the change can break there alone:"] * bool(doors) + doors)
+
+
+def who_reads(top, size, touched, names):
     readers = team(top, size, touched, names)
     if not readers:
         return "line: nobody reads it, you try it" if size == "line" else SELF
@@ -577,6 +605,8 @@ def check(path, base=None):
             elif f"UNREVIEWED({r})" not in review:
                 wrong.append(f'"## Review" has no "UNREVIEWED({r})" line: this change touches its files and it is not installed')
 
+        if size != "line" and head.get("Started", "")[:10] >= ALSO_SINCE:
+            wrong += door_problems(top, base, changed, review)
     if size != "line" or task_file.NOTES in sections:
         lines = sections.get(task_file.NOTES)
         wrong += [f'no "## {task_file.NOTES}" section: "None: <why>", or its table'] if lines is None \
@@ -620,7 +650,7 @@ def main(argv):
         if not names:
             print(f"no file changed since {base or 'origin/main'}: name the right --base, or commit first", file=sys.stderr)
             return 1
-        print(show_team(top, size, touched, names))
+        print(show_team(top, size, touched, names, base or "origin/main"))
         return 0
     if args[:1] == ["unread"]:
         path = next((a.split("=", 1)[1] for a in args if a.startswith("--transcript=")), "")

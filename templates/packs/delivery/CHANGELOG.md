@@ -6,6 +6,10 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 1.15.5 — 2026-12-30
+
+- `app-tester` walks the main lines again at each door the project names in `alsoWalk` (a customer's own domain, an installed app) that the change can break.
+
 ## 1.15.4 — 2026-12-30
 
 - Changed: `/add-feature` opens `compose-a-screen.md` for a new screen.

@@ -38,6 +38,7 @@ One line a step: who, where, what they do, what they must see, and which sentenc
 - a page, row or dialog left open while the record changes, empties or goes, then read and sent;
 - a person without the right, by the address itself; another workspace's record;
 - an older record, made before the change;
+- each door `card-file.py team` names beside the usual one (a customer's own domain, an installed app): the walk's main lines again there;
 - each language, and a phone's width, for a screen that changed.
 
 Drop what cannot happen here. Order by harm: money and stock, then saved data, then access, then the look.
@@ -80,6 +81,7 @@ script given five minutes, then the play, then the pictures and the report. What
 ```
 Verdict: PASS | FAIL | INCOMPLETE — <what blocked it>
 Walked: <n> of <n> steps, as <roles>, <languages> · script: <path>
+Other doors: <door> — walked <n> of <n>
 Played: <n> acts, <where> · log: <path>
 
 Findings (N), worst first:
