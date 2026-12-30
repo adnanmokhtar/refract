@@ -43,6 +43,27 @@ if [[ ${OSTYPE:-} =~ ^(msys|cygwin) && -n ${CLAUDE_ENV_FILE:-} && -f .claude/scr
   printf 'export PATH="%s/.claude/scripts/windows:$PATH"\n' "$PWD" >> "$CLAUDE_ENV_FILE"
 fi
 
+# An editor opened from the desktop starts every command, the agents' too, without the shell's own PATH: node, gh, docker
+# or psql is "not found". The folders this machine has are added LAST, so whatever answers first today still does.
+if [[ ! ${OSTYPE:-} =~ ^(msys|cygwin) && -n ${CLAUDE_ENV_FILE:-} ]]; then
+  want=$(cat .nvmrc .node-version 2>/dev/null | head -1 | tr -dc '0-9.')
+  versions=$(ls -d "$HOME"/.nvm/versions/node/*/bin "$HOME"/.local/share/fnm/node-versions/*/installation/bin 2>/dev/null | sort -V)
+  node=$(printf '%s\n' "$versions" | grep -E "/v${want//./\\.}(\.[0-9.]+)?/" | tail -1)
+  more=""
+  for dir in "${node:-$(printf '%s\n' "$versions" | tail -1)}" "$HOME"/.volta/bin "$HOME"/.asdf/shims "$HOME"/.local/share/mise/shims \
+             "$HOME"/.local/bin "$HOME"/Library/pnpm "$HOME"/.local/share/pnpm "$HOME"/.bun/bin "$HOME"/.cargo/bin "$HOME"/go/bin \
+             /opt/homebrew/bin /usr/local/bin /opt/homebrew/opt/postgresql@*/bin; do
+    case ":$PATH$more:" in *":$dir:"*) ;; *) [ -n "$dir" ] && [ -d "$dir" ] && more="$more:$dir" ;; esac
+  done
+  line="export PATH=\"\$PATH$more\""
+  [ -z "$more" ] || grep -qxF "$line" "$CLAUDE_ENV_FILE" 2>/dev/null || printf '%s\n' "$line" >> "$CLAUDE_ENV_FILE"
+  # macOS ships no `timeout`, and every habit of a terminal says it is there.
+  if ! PATH="$PATH$more" command -v timeout >/dev/null 2>&1 && command -v perl >/dev/null 2>&1; then
+    line='timeout() { perl -e '"'"'my %u=(s=>1,m=>60,h=>3600); my $t=shift; $t=~/^([\d.]+)([smh]?)$/ or die "timeout: seconds first, no options here\n"; alarm(int($1*($u{$2}||1)+0.999)); exec @ARGV or die "timeout: $ARGV[0]: $!\n"'"'"' -- "$@"; local r=$?; [ $r -ne 142 ] || r=124; return $r; }'
+    grep -qxF "$line" "$CLAUDE_ENV_FILE" 2>/dev/null || printf '%s\n' "$line" >> "$CLAUDE_ENV_FILE"
+  fi
+fi
+
 # Guards that need python3 let a call through where it does not run; said here once, or nobody knows they are off.
 if ! python3 -c "import sys; sys.exit(sys.version_info < (3, 8))" >/dev/null 2>&1; then
   echo ""
