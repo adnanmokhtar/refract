@@ -36,18 +36,18 @@ Started: <YYYY-MM-DD HH:MM>
 1. [ ] <what must be true>      built: 1. [x] … — `<test>`
 
 ## Where it reaches
-- Places: <every place it appears, found by searching the code>
-- Roles: <who meets it, and what each may do>
-- Design file: <read element by element, or none>
+- Places: <every place, found by searching the code>
+- Roles: <who meets it, what each may do>
+- Design file: <read, or none>
 
 ## Before the code
 - Goal: <what it is for, and what the ask as written would miss>
 - Better: <what its specialist would change or refuse; where else it is true; or "as asked: <why>">
-- Home: <each rule → the one place it lives, `path`, and its readers>
+- Home: <each rule → the one place it lives, `path`, and its readers; replacing a check: what the old one left out>
 - Cases: <twice, edit, copy, partial, cancel, return, refused, failed half way, two at once, old records, each kind, other country, not loaded: each → what happens, or why not>
-- Cost: <reads added; what grows with the data>
+- Cost: <reads added; what grows with data>
 - Access: <who may; what another tenant gets>
-- Simplest: <what is reused; any new layer or package, and why>
+- Simplest: <what is reused; new layer or package: why>
 - Like: <new file → its sibling>
 
 ## Questions

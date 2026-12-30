@@ -101,6 +101,8 @@ rm "$T/meanwhile"
 # two meanings in one place are left for a reader
 git -C "$R" switch -q staging; sed -i.bak 's/^two$/three/;s/^shared$/shared by staging/' "$R/shared.ts"; rm -f "$R/shared.ts.bak"; commit clash
 want 1 "a conflict with two meanings" "two meanings met in" j
+printf 'staging\nshared by staging\n||||||| 1a2b3c4\ntwo\nmore\nagain\n' > "$J/shared.ts"; git -C "$J" add shared.ts
+want 1 "a mark of the merge left in a settled file" "a mark of the merge is still in" j
 printf 'staging\nshared by staging\ntwo\nmore\nagain\n' > "$J/shared.ts"; git -C "$J" add shared.ts
 want 1 "once settled it goes on, and the pair is read again" "nobody read the pair" j
 

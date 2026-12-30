@@ -6,6 +6,14 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A replaced check says what the old one left out (2026-12-30)
+
+`/task`, `/add-feature` and `plan-critic` ask it under `Home:`, before the code.
+
+### A join refuses a mark the merge left behind (2026-12-30)
+
+A file settled by hand kept its `|||||||` line, was committed and passed the joined test: no test reads a document. `join-cards.py` now stops before it commits, and names the file.
+
 ### The card's check finds node by itself (2026-12-30)
 
 An editor starts the hooks without the shell's PATH, so `card-file.py` could not run a project's `reached` command and the gate refused the pull request of a card that held. It now looks where version managers keep node, after the PATH it was given.
