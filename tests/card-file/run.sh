@@ -154,6 +154,7 @@ said="$(python3 "$S" check "$R/page.md")"
 if grep -q '^## Done when$' "$R/page.md" && grep -q '^OPEN ' <<<"$said" && ! grep -qE 'OPEN (no "[#B]|"Size|"Sensitive|"## (Plan|Where|What happened))' <<<"$said"; then ok; else bad "the page's template is not the shape the check knows: $said"; fi
 if [[ $(wc -w < "$ROOT/commands/task.md") -le 1600 ]]; then ok; else bad "commands/task.md grew past 1600 words: it is the one page every card reads"; fi
 if cmp -s "$S" "$ROOT/templates/repo-baseline/.claude/scripts/card-file.py"; then ok; else bad "card-file.py: the project copy differs"; fi
+if cmp -s "$ROOT/templates/snippets/change-team.md" "$ROOT/templates/repo-baseline/.claude/templates/snippets/change-team.md"; then ok; else bad "change-team.md: the project copy differs"; fi
 # ---- the order: understood, asked, planned, then built -------------------------------------------
 # A branch of its own: the file is committed first, by itself, and a commit of code before that is refused.
 runs() { # runs <rc> <name> <text> <command…>, from the repository
@@ -303,6 +304,45 @@ if [ -z "$(left)" ]; then ok; else bad "a specialist sent is not asked for again
 : > "$T"; said Bash '{"command":"python3 - <<E\nopen(\"src/contact.ts\",\"w\").write(x)\nE"}'
 if [[ "$(left)" == *security-auditor* ]]; then ok; else bad "a file written by a command counts"; fi
 git -C "$R" clean -qf src; git -C "$R" switch -qf fix/team
+
+# Somebody uses it: a change above a line, of a product that opens, whatever built it.
+git -C "$R" switch -qC fix/unused main; seq 40 > "$R/src/list.ts"; echo '{"app": "up"}' > "$R/.claude/testing.json"; touch "$R/.claude/agents/app-tester.md"
+: > "$T"; said Write '{"file_path":"src/list.ts"}'
+if [[ "$(left)" == *"nobody has used it"*"- app-tester: the product, as its user"*"Not finished building"* ]]; then ok; else bad "a change nobody used is said: $(left)"; fi
+said Agent '{"subagent_type":"exploratory-tester"}'; if [ -z "$(left)" ]; then ok; else bad "a tester sent is not asked for again"; fi
+: > "$T"; said Write '{"file_path":"src/list.ts"}'; git -C "$R" add src/list.ts; git -C "$R" commit -qm list
+if [[ "$(left)" == *app-tester* && "$(left)" != *"Not finished"* ]]; then ok; else bad "committed, it is asked as a finished change"; fi
+echo '{}' > "$R/.claude/testing.json"; if [ -z "$(left)" ]; then ok; else bad "no app and no screen: nothing to open"; fi
+mkdir -p "$R/ai"; echo rules > "$R/ai/business-rules.md"; echo '{"app": "up"}' > "$R/.claude/testing.json"
+if [[ "$(left)" == *"written in \`ai/business-rules.md\`"* ]]; then ok; else bad "the rules file is named"; fi
+rm "$R/.claude/testing.json" "$R/ai/business-rules.md"; git -C "$R" switch -qf fix/team
+
+# ---- the tester closes a card, and a changed rule is written where it is read
+fresh fix/walked; card small none; edit "2026-12-24 10:00" "2026-12-30 10:00"; edit "- Home:" "- Goal: the owner trusts the total he reads
+- Better: nothing better than the sum the sheet has
+- Home:"; commit plan
+mkdir -p "$R/src/ui"; echo a > "$R/src/ui/Total.tsx"; git -C "$R" add src; git -C "$R" commit -qm code; mkdir -p "$R/.claude/agents"; touch "$R/.claude/agents/ux-reviewer.md" "$R/.claude/agents/app-tester.md"
+edit "- code-reviewer: 2" "- ux-reviewer: 0 found, 0 fixed
+- app-tester: not needed: small
+- code-reviewer: 2"
+runs 1 "a screen nobody used" "it changes a screen (src/ui/Total.tsx)" python3 "$S" check "$F" --base=main
+edit "- app-tester: not needed: small" "- app-tester: 1 found, 1 fixed"
+runs 1 "a walk with no length" 'does not say "walked <n> of <n>"' python3 "$S" check "$F" --base=main
+edit "- app-tester: 1 found, 1 fixed" "- app-tester: 1 found, 1 fixed, walked 9 of 11: the print and the phone not reached"
+quiet() { if (cd "$R" && python3 "$S" check "$F" --base=main) | grep -q "$2"; then bad "$1"; else ok; fi; }
+quiet "a walk with its length holds" "app-tester"
+quiet "a project with no rules file is asked nothing" "Rules:"
+mkdir -p "$R/ai"; echo rules > "$R/ai/business-rules.md"
+runs 1 "what became of the rules is said" 'has no "Rules:" line' python3 "$S" check "$F" --base=main
+edit "Came back: no" "Came back: no
+Rules: none"
+runs 1 "none with no reason" "does not say why" python3 "$S" check "$F" --base=main
+edit "Rules: none" "Rules: a returned piece is out of the total"
+runs 1 "a rule changed and not written" "did not change on this branch" python3 "$S" check "$F" --base=main
+git -C "$R" add ai/business-rules.md; git -C "$R" commit -qm rules
+quiet "a rule written in the change holds" "Rules"
+edit "Rules: a returned piece is out of the total" "Rules: none changed: the total only shows what was wrong"
+quiet "none with its reason holds" "Rules"
 
 echo "card-file: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -81,7 +81,7 @@ In `.gemini/settings.json`, key `hooks`. What each must keep: [`_hooks.md`](../_
 | `Notification` | `notify` |
 | `PreCompress` | `precompact-handoff` |
 | by hand | `readers-gate` |
-| not copied | `record-edit`, `card-record-gate`, `questions-gate`, `persist-verdict`, `persist-review`, `judge-bash-guard` (keep the shell out of a judge's `tools`) |
+| not copied | `record-edit`, `agent-clock`, `card-record-gate`, `questions-gate`, `persist-verdict`, `persist-review`, `judge-bash-guard` (keep the shell out of a judge's `tools`) |
 
 - To block: `decision: "deny"` with `reason`, or exit 2 with the reason on stderr. There is no "ask".
 - To add text: `hookSpecificOutput.additionalContext` at `BeforeAgent`, `AfterTool`, `SessionStart`. Stdout: JSON only.

@@ -2074,6 +2074,31 @@ run_readers_gate() {
 }
 run_readers_gate
 
+# ---- agent-clock.sh: a tester's time is kept by a clock; a reader is told once; nobody else is touched.
+run_agent_clock() {
+  local w m out err rc; w=$(mktemp -d "${TMPDIR:-/tmp}/hooks-clock.XXXXXX") || exit 1; m="$w/claude-agent-clock"; mkdir -p "$w/.claude" "$m"
+  ck() { # <agent> <age in seconds> <tool input> [tool]
+    [ ! -e "$m/a1.told" ] || rm "$m/a1.told"
+    echo $(($(date +%s) - $2)) > "$m/a1"
+    out=$(cd "$w" && printf '{"tool_name":"%s","tool_input":%s,"agent_id":"a1","agent_type":"%s"}' "${4:-Bash}" "$3" "$1" | TMPDIR="$w" bash "$HOOKS/agent-clock.sh" 2>"$w/err"); rc=$?; err=$(cat "$w/err"); }
+  is() { if [ "$1" = "$2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL  agent-clock/$3 — expected $2, got $1 $out $err"; fi; }
+  ck app-tester 60 '{"command":"node walk.mjs"}'; is "$rc$out" 0 "inside-its-time-it-says-nothing"
+  ck app-tester 500 '{"command":"node walk.mjs","timeout":60000}'; is "$rc$(grep -c 'of your 10 minutes are left' <<<"$out")" 01 "near-the-end-it-is-told"
+  out=$(cd "$w" && printf '{"tool_name":"Read","tool_input":{},"agent_id":"a1","agent_type":"app-tester"}' | TMPDIR="$w" bash "$HOOKS/agent-clock.sh"); is "$out" "" "and-told-once"
+  ck app-tester 500 '{"command":"node walk.mjs","timeout":400000}'; is "$rc$(grep -c 'with a timeout of at most' <<<"$err")" 21 "a-run-longer-than-what-is-left-is-refused"
+  ck app-tester 500 '{"command":"node walk.mjs","timeout":400000,"run_in_background":true}'; is "$rc" 0 "one-in-the-background-is-not"
+  ck app-tester 601 '{"command":"node walk.mjs"}'; is "$rc$(grep -c 'minutes are over' <<<"$err")" 21 "over-it-stops"
+  ck app-tester 601 '{"file_path":"01.png"}' Read; is "$rc" 2 "pictures-too"
+  ck app-tester 601 '{"command":"bash scripts/card-app.sh --stop"}'; is "$rc" 0 "the-app-can-still-be-closed"
+  ck delivery:exploratory-tester 601 '{"command":"node walk.mjs"}'; is "$rc$out" 0 "the-long-round-has-its-own-time"
+  ck code-reviewer 601 '{"file_path":"a.ts"}' Read; is "$rc$(grep -c 'hand in what you have' <<<"$out")" 01 "a-reader-is-told-and-never-stopped"
+  ck implementer 9999 '{"command":"x"}'; is "$rc$out" 0 "a-builder-has-no-clock"
+  out=$(cd "$w" && printf '%s' '{"tool_name":"Bash","tool_input":{"command":"echo \"agent_type\":\"app-tester\""}}' | TMPDIR="$w" bash "$HOOKS/agent-clock.sh"); is "$?$out" 0 "nor-has-the-main-session"
+  printf '{"minutes": {"app-tester": 20}}' > "$w/.claude/testing.json"; ck app-tester 601 '{"command":"x"}'; is "$rc" 0 "a-project-has-its-own-number"
+  rm "$w/.claude/testing.json"; : > "$w/.claude/.no-agent-clock"; ck app-tester 601 '{"command":"x"}'; is "$rc" 0 "and-may-turn-it-off"
+}
+run_agent_clock
+
 # ---- edit hooks in a git WORKTREE: the same answer as in the main checkout -------------------
 # Claude Code runs every hook in the checkout the session was opened in, and card work edits a
 # worktree somewhere else. inject-path-rules, module-boundaries and inject-blast-radius made the

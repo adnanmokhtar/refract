@@ -30,7 +30,7 @@ starts, `"app": "<command>"`, and which module a tester's script starts from, `"
 **A small change has one reader of its code, or none.** Money, access or the schema: its specialist alone, with the whole change, who
 also asks what `code-reviewer` asks. Nothing sensitive: you read your own diff again as the script prints, and its checks run. On eleven
 small changes a general reader took 40% of the time and found one fault the checks would not, a figure of money.
-In Claude Code the stop hook `readers-gate` asks once for a specialist nobody sent; in another tool, run the script before you report.
+In Claude Code the stop hook `readers-gate` asks for a specialist nobody sent, and for `app-tester` on any change above a line; in another tool, run the script before you report.
 
 ## Sending them
 
@@ -40,8 +40,10 @@ In Claude Code the stop hook `readers-gate` asks once for a specialist nobody se
 - **On a large change every file has one reader for its logic,** its specialist, who also asks what `code-reviewer` asks of every
   file (a wrong result, a lost or doubled write, an outside value trusted). `code-reviewer` keeps the files nobody holds, the ask line by
   line, and the places the change should have reached. A list over 100 files is cut in two, by area, for two of the same reader.
-- **Ten minutes.** A reader hands in what it has and names what it did not read.
-- **`app-tester`** starts then too: it walks the product while the others read the code.
+- **Ten minutes.** A reader hands in what it has and names what it did not read; the hook `agent-clock` tells it when.
+- **`app-tester` closes the change,** whatever command built it: a walk of the ask, then free play, while the others read the code. The clock
+  stops it at ten minutes. Start the app when you commit, before you send anybody: its build is not the tester's time.
+- Experts who hunt with no script, over several finished cards or an area: `/tester`. Never a step of one card.
 
 ## After
 
@@ -49,5 +51,6 @@ Every finding is broken or kept, then all are fixed in **one** round. Then, side
 `code-reviewer` on the fixes alone, and the tester's same script again, which you run yourself on the app built from the fixed commit. No second round unless one of these is red.
 
 One line each in `## Review`: `- <agent>: <n> found, <n> fixed`. A line whose files hold nothing of its kind:
-`- <agent>: not needed: <why>`. Not installed: `UNREVIEWED(<agent>)`, naming `/setup-project --include=<pack>`. `card-file.py check`
+`- <agent>: not needed: <why>`. The tester's says how far it got, `- app-tester: <n> found, <n> fixed, walked <n> of <n>, played <n>`, and on
+a changed screen it is never "not needed". Not installed: `UNREVIEWED(<agent>)`, naming `/setup-project --include=<pack>`. `card-file.py check`
 refuses a card with a reader of the code missing; who read the plan is said in the card's plan.

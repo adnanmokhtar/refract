@@ -120,6 +120,15 @@
         ]
       },
       {
+        "matcher": "Bash|Read|Grep|Glob|Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && .claude/hooks/agent-clock.sh"
+          }
+        ]
+      },
+      {
         "matcher": "Read|Grep|Glob|Agent|Task",
         "hooks": [
           {

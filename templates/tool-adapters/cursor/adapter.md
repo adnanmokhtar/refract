@@ -66,7 +66,7 @@ In `.cursor/hooks.json`. What each must keep: [`_hooks.md`](../_hooks.md).
 | `stop` | `verify-gate`, `readers-gate` (`followup_message` with the FAIL lines), `notify` |
 | `sessionEnd` | `update-session-log` |
 | not needed | `inject-path-rules`: `globs:` does it |
-| not copied | `record-edit`, `card-record-gate`, `questions-gate` |
+| not copied | `record-edit`, `agent-clock`, `card-record-gate`, `questions-gate` |
 
 - To block: `permission: "deny"`, or exit 2. `"ask"` works on `beforeShellExecution` only; `preToolUse` ignores it.
 - To add text: `additional_context`, on `sessionStart` and `postToolUse`, not on `preToolUse`.

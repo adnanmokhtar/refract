@@ -50,7 +50,7 @@ Schema: `~/.claude/templates/packs/backend/_topics.md`. Every `fallback:` names 
   kind: agent
   triggers: { always: true }
   extracts_from: how the project starts its app (`app` in .claude/testing.json, ai/stack.md), its roles and languages
-  sections: [contract, 1_write_the_walk_before_opening_anything, 2_walk_it, 3_before_you_tell_it, output, boundary]
+  sections: [contract, 1_write_the_walk_before_opening_anything, 2_walk_it, 3_then_play_two_or_three_minutes, 4_before_you_tell_it, output, boundary]
   fallback: agents/app-tester.md
 
 - name: operability-reviewer

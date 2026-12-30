@@ -218,8 +218,10 @@ Also `--status`, `--refresh`, `--dry-run`, `--exclude=<areas>`, `--no-table-stak
 Reviews the way of working, not the code: run it after a week of cards.
 
 ```
-/review-workflow [--since=<date | days>] [--replay=<card>] [--list]
+/review-workflow [--since=<date | days>] [--parts=<n>] [--replay=<card>] [--list]
 ```
+
+The way of working is thirteen parts, from understanding a card to its release. Each review takes the next ones, marks each `holds` or `open` in `ai/workflow-reviews.md`, and the next review goes on from there; when all hold, a new round begins. It opens with the stages each finished card went through, because a stage that happens on one card and not on its like is a fault of the workflow.
 
 `workflow-measure.py` reads this machine's session records and the cards' files: where the minutes went, what was refused or went red again and again, which rules were opened only after the code, what readers found after it, and which agents, skills, commands and pages no work opened, with why. The command finds the cause of the dearest ones, fixes them (in Refract when another project would meet them), tries the fix on past cards, and keeps one row in `ai/workflow-reviews.md` so the next run compares numbers. `--list` stops at the list. Removing a test, spending, a server or a release waits for your word.
 
@@ -356,6 +358,7 @@ Someone else must approve the look? The `design-canvas` skill draws the proposal
 | `/add-test [target] [--review]` | tests for code that exists, each shown to fail when the code breaks |
 | `/tdd [feature]` | one behaviour at a time, the test first |
 | `/flaky-test-hunt [pattern]` | find why a test fails now and then, and remove the cause |
+| `/tester [<cards, area or all>]` | hire testers for a round: several people at once use the running product with no script, for 40 minutes, and hand back one ranked list. It goes on where the last round stopped |
 | `/walk-scenarios <flow>` | what can go wrong in one flow, and what no test covers. Writes nothing |
 | `/test-audit`, `/test-fix` | tests that never run, cannot fail or hide a failure |
 

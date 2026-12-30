@@ -66,6 +66,7 @@ Started: <YYYY-MM-DD HH:MM>
 
 ## Review
 - code-reviewer: <n> found, <n> fixed
+- app-tester: <n> found, <n> fixed, walked <n> of <n>, played <n>
 
 ## Before production
 None: <why>
@@ -74,6 +75,7 @@ None: <why>
 For the user: <what changed>
 Notes: <what differed from the plan and why, or none>
 Time: <`card-file.py times <file>`>
+Rules: <the rule that changed, written in `ai/business-rules.md`>, or none changed: <why>
 Came back: no
 ```
 
@@ -86,8 +88,8 @@ A line-sized card needs only the header, `Done when`, `What happened`.
 | | What it is | Before the code | Who reads it after |
 |---|---|---|---|
 | line | a text, a colour, a clear condition | nothing | nobody: you try it |
-| small | one known place | `Goal`, `Better`, `Home`, its own `Cases`, a plan of a few lines | you; money, access or schema: its specialist alone; a screen: `ux-reviewer` and `app-tester` |
-| medium | one feature in several places | every section down to the plan; `plan-critic` reads them | `code-reviewer`; `ui-reviewer` when a screen changes |
+| small | one known place | `Goal`, `Better`, `Home`, its own `Cases`, a plan of a few lines | you; money, access or schema: its specialist alone; a screen: `ux-reviewer`; `app-tester` uses it |
+| medium | one feature in several places | every section down to the plan; `plan-critic` reads them | `code-reviewer`; `ui-reviewer` when a screen changes; `app-tester` |
 | large | a system, or a rule that meets many others | the same, cut in slices that each work alone | as medium, with two `code-reviewer`s: named areas, and every other file |
 
 **Sensitivity is separate:** a figure of money, to who may do what, or to the database's shape is
@@ -98,8 +100,8 @@ A line-sized card needs only the header, `Done when`, `What happened`.
 
 1. Read the card, each comment (the newest wins) and attachment, its area's rules. Provider calls: [`task-providers.md`](../templates/integrations/task-providers.md).
 2. Name the thing: "X is a kind of Y, differing only in Z". Search the code for every place Y appears: screens, portals,
-   reports, statistics, prints, exports, messages, the API. Fill `Done when` and `Where it reaches`. **This is where cards
-   fail:** what comes back has mostly missed a place, a role, the design file or a second action.
+   reports, statistics, prints, exports, messages, the API. Fill `Done when` and `Where it reaches`. **Cards fail
+   here:** a missed place, role, design file or second action.
    Where `.claude/testing.json` has `touches`: `## What it touches`, then `Asked:` with
    the files, classes and fields it changes in backticks, and `card-file.py touches <file>`; answer each line it writes.
 3. A gap the definition, today's rules or a precedent settles: write it; a general rule answers a case it does not name. A
@@ -107,7 +109,7 @@ A line-sized card needs only the header, `Done when`, `What happened`.
    a second reader tried it ([`study-before-build.md`](../templates/snippets/study-before-build.md) § 6). All at once, on the card,
    under «أسئلة» / «Questions»: today, an example with numbers, the options, the one you recommend. The card waits in `waitIn`.
 4. **Think as its specialist, not its typist** (`Goal`, `Better`). A better technical way: take it. A better business way: a
-   question with your opinion. What the goal does not need is named, never built. Rows added or copied: compare them with older ones.
+   question with your opinion. Name what the goal does not need; never build it. Rows added or copied: compared with older ones.
 
 `refine` does this for every card of the pick lists, no code, and lists: ready, and waiting on whom.
 `plan <ref>` stops after § 4's step 1.
@@ -121,10 +123,10 @@ A line-sized card needs only the header, `Done when`, `What happened`.
    Medium and large: `plan-critic` reads it. Commit the file alone, then code; `askPolicy.plan` `approve` waits for an OK.
 2. The test first: it fails for the reason the card gives. A replaced rule: change the older tests that hold it. Then the least code that passes, as its sibling does.
    Tick and commit.
-   Pieces side by side: [`agent-fanout.md`](../templates/snippets/agent-fanout.md) § *Builders of one change write*.
+   Pieces side by side: [`agent-fanout.md`](../templates/snippets/agent-fanout.md) § *Builders*.
 3. While coding run only the test in hand. The whole-tree rules run alone when the first slice's files exist. When the code is whole, once, in the background: `.claude/testing.json` `card`, else the touched
    packages' type check, the touched files' lint and tests, and the whole-tree rules. What passed is never run again until its code changes. The wider suite runs once, on the joined cards.
-4. Walk the card's steps in the running app as its user, a server-only change too. Keep pictures.
+4. Committed: start the app (`app` in `.claude/testing.json`) in the background, for § 5's tester.
 
 ## 5. One review
 
@@ -132,7 +134,8 @@ A line-sized card needs only the header, `Done when`, `What happened`.
 
 Send the readers `card-file.py team` names, once, with the file, the diff and the results; they run no suite. Who holds it all
 (none named: you) answers: is each line of `Done when` built, in every place and for every role; does its test
-fail without it; what place, case or cost is missed; is input trusted; what is unasked?
+fail without it; what place, case or cost is missed; is input trusted; what is unasked? **`app-tester` closes the card:** above a line
+it goes with them every time, a server-only change too.
 
 Fix together, check again; medium and large, one `code-reviewer` reads the fixes. A line per reader in `Review`.
 

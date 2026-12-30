@@ -44,7 +44,7 @@ Drop what cannot happen here. Order by harm: money and stock, then saved data, t
 
 ## 2. Walk it
 
-1. First of all, start the app in the background with the project's command (`app` in `.claude/testing.json`), else
+1. First of all, unless your brief says it is up, start the app in the background with the project's command (`app` in `.claude/testing.json`), else
    `dev-server-start`: local, on a copy of the data, never a shared or live system. Read and write the walk while it builds.
    The project's kit (`walk` there) signs in, makes records and keeps the evidence: write no helper it has.
 2. One Playwright script for the whole walk, not one page at a time; with no browser library, `verify-with-playwright`.
@@ -54,19 +54,33 @@ Drop what cannot happen here. Order by harm: money and stock, then saved data, t
 4. Look at the pictures: cut text, a raw key or code shown to a user, a wrong side in a right-to-left language, a button that does nothing.
 5. No screen reaches it: call the route as that person, same walk.
 
-## 3. Before you tell it
+## 3. Then play, two or three minutes
 
-Run a failing step once more, alone. Fault of your script or of the seeded data: fix it and say nothing. The same on the
-version before the change: `PRE-EXISTING`. Expected by no sentence of the ask or the rules: a question.
+The walk proves what somebody thought of. Now put it away and use the product as a curious, hurried person would: look, do
+the next thing that comes to mind, look again. `play.mjs` of `verify-with-playwright` keeps a browser open between your
+commands and tells what each act changed; its header is its manual. Begin where the walk was thinnest and take the turns
+most likely to hurt, eight to twelve acts:
 
-Ten minutes on the clock, the app's start included: note the time at the start, walk the first lines first, and at
-nine write the report; what was not walked is listed, never left out.
+- **leave half way:** back, refresh, another page and return, Escape, the language changed inside a half-filled form;
+- **the wrong order, twice, or two people at one moment** (`all.<name>`): both save, one deletes what the other edits;
+- **an odd value:** 0, a minus, a thousand pieces, other digits than 0-9, 300 letters, a pasted space, the last page of a list;
+- **follow the figure or the name** to the next place that person would read it;
+- **anything that looks odd:** stop, and ask the page why.
+
+## 4. Before you tell it
+
+Run a failing step once more, alone; one from the play, from its log's lines. Fault of your script or of the seeded data: fix it
+and say nothing. The same on the version before the change: `PRE-EXISTING`. Expected by no sentence of the ask or the rules: a question.
+
+A clock holds you to ten minutes, the app's start included, and stops every command after: the walk's first lines first, its
+script given five minutes, then the play, then the pictures and the report. What was not walked is listed, never left out.
 
 ## Output
 
 ```
 Verdict: PASS | FAIL | INCOMPLETE — <what blocked it>
 Walked: <n> of <n> steps, as <roles>, <languages> · script: <path>
+Played: <n> acts, <where> · log: <path>
 
 Findings (N), worst first:
   - <page or route> — did <steps with the values typed>; saw <what>; expected <what>, by <sentence and where it is>

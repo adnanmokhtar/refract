@@ -94,7 +94,7 @@ question. Search again after the fix.
 2. Try the reported steps yourself, on every layer the fix crosses. Keep the screen's picture.
 3. While those checks run, `card-file.py team --size=<size> --sensitive=<kinds> --base=<base>` (`.claude/scripts/`) names
    the readers and the files of each. Send them all in one message, once, with the report as it came, the places and both
-   runs; `app-tester` walks the reported steps. They run no suite. The one who holds the whole fix answers (none named: you
+   runs; `app-tester`, above a line every time, walks the reported steps, then what a person does next. They run no suite. The one who holds the whole fix answers (none named: you
    do, on your own diff): was the test red for the reported reason; is the change at the cause; is a place missed; can
    another layer (a retry, a cache) still trigger it; was anything changed that nobody asked for?
 4. Fix every finding kept, in one round, then together, once: the checks, the tester's script again, and on a medium or

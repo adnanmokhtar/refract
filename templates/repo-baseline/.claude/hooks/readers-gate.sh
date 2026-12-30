@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# Stop hook: a change of money, access or the database's shape never ends unread by its specialist.
+# Stop hook: a change of money, access or the database's shape never ends unread by its specialist, and a change
+# above a line of a product that can be opened never ends unused by `app-tester`, whatever command built it.
 #
 # WHY. Asked for in plain words, a session named the missing reader in its report ("UNREVIEWED(security)") and
 # ended: 2 of 2 measured. A rule on a page is read and passed; this asks once, at the moment it matters.
 # `card-file.py unread` decides: the code this session wrote, what is sensitive in it, who was sent.
 #
-# Blocks once a session for the same readers, then lets go: a person's "not now" is an answer.
+# Six finished cards had no tester's walk, because the one road that asked for it was not the one taken.
+#
+# Blocks once a session for the same readers, and once more when the code is committed; then it lets go: a person's
+# "not now" is an answer.
 # Opt out per project: create .claude/.no-readers-gate
 set -u
 # Windows (Git Bash): a python3 that runs, and reads, writes and names paths as elsewhere.
@@ -39,7 +43,7 @@ said=$(printf '%s\n' "$roots" | sort -u | while IFS= read -r root; do
 done)
 [ -n "$said" ] || exit 0
 
-mark="${TMPDIR:-/tmp}/claude-readers-gate/$session.$(printf '%s' "$said" | grep '^- ' | cut -d: -f1 | sort -u | cksum | cut -d' ' -f1)"
+mark="${TMPDIR:-/tmp}/claude-readers-gate/$session.$(printf '%s' "$said" | grep '^- \|^Not finished' | cut -d: -f1 | sort -u | cksum | cut -d' ' -f1)"
 [ -e "$mark" ] && exit 0
 mkdir -p "$(dirname "$mark")" 2>/dev/null && : > "$mark"
 printf '%s\n' "$said" >&2

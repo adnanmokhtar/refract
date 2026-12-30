@@ -11,7 +11,7 @@ native format of every AI coding tool on your machine.
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Tools](https://img.shields.io/badge/tools-12-blue.svg)](#supported-tools)
 [![Packs](https://img.shields.io/badge/packs-24-blueviolet.svg)](#whats-inside)
-[![Commands](https://img.shields.io/badge/commands-188-orange.svg)](#the-commands)
+[![Commands](https://img.shields.io/badge/commands-189-orange.svg)](#the-commands)
 [![quality-gates](https://github.com/adnanmokhtar/refract/actions/workflows/quality-gates.yml/badge.svg)](https://github.com/adnanmokhtar/refract/actions/workflows/quality-gates.yml)
 
 <img src="assets/demo.gif" width="800" alt="Terminal recording: sync-to-global.sh installs one repo into six AI coding tools, then the same /audit command is shown in the native format of Claude Code, Gemini CLI, Kimi and OpenCode">
@@ -187,7 +187,7 @@ path or a plain-English description of the area you mean.
 | `/merge-to <target> [<PRs>]` | Merge open PRs into the branch you name, after checking what they break together — migration order, conflicts, the tests the incoming diff reaches, an overlap review. Typed by a person only. |
 | `/review-workflow` | How the work itself went since the last review: where the time goes, what is refused or goes red again and again, rules read late, faults found only after the code. Then it fixes the way of working and keeps the numbers. |
 
-Another 170 commands ship inside the packs and install per-project when their pack is selected.
+Another 171 commands ship inside the packs and install per-project when their pack is selected.
 
 **Six global commands and 29 pack commands support `--plan`**: plan on a strong model, build on a
 cheap one.
@@ -217,13 +217,15 @@ project's own rules on the files the plan names. The build ticks the plan and en
 | Size, by what the change reaches | Before the code | Who reads it |
 |---|---|---|
 | line: a text, a colour, a clear condition | nothing | nobody: you try it |
-| small: one known place | the home of its rule, its cases, a plan of a few lines | you; on a screen `ux-reviewer` and `app-tester` |
-| medium: a feature in several places | every place, role and design element, the reviewer's questions, the plan; read by `plan-critic` | `code-reviewer`, `ui-reviewer` on a screen |
+| small: one known place | the home of its rule, its cases, a plan of a few lines | you; on a screen `ux-reviewer`; `app-tester` uses it |
+| medium: a feature in several places | every place, role and design element, the reviewer's questions, the plan; read by `plan-critic` | `code-reviewer`, `ui-reviewer` on a screen; `app-tester` uses it |
 | large: a system, or a rule that meets many others | the same, in slices | the same, with two `code-reviewer`s who share the files |
 
 Sensitivity is a separate question. A change to a figure of money, a permission or the schema adds one specialist reader and
 makes nothing bigger; a label on a money screen adds nothing. A money card also names the test for each thing that happens to the
-figure later (an edit, a return, a second copy) before anybody reviews it. `card-file.py` reads the file before the PR opens
+figure later (an edit, a return, a second copy) before anybody reviews it. **A tester closes every card above a line:** `app-tester` walks
+what was asked, then plays with it, inside ten minutes that a hook keeps, and the card says how much was walked. `/tester` is a round of
+its own, over many cards or the whole product. `card-file.py` reads the file before the PR opens
 (`card-record-gate.sh`).
 
 **The full path** (`/task <card> --path=full`) runs only when a person asks: a design read before any
@@ -292,12 +294,12 @@ re-verify rather than silently shipping a broken translation.
 | | |
 |---|---|
 | **24 packs** | Role-based knowledge tracks, not framework tracks |
-| **100 agents** | Specialised reviewers and architects |
+| **101 agents** | Specialised reviewers and architects |
 | **230 skills** | Reusable procedures, as `<name>/SKILL.md` |
-| **188 commands** | 18 global + 170 pack-level |
+| **189 commands** | 18 global + 171 pack-level |
 | **35 domains** | auth, payment, multi-tenant, real-time, search, ledger, … |
 | **12 adapters** | One per supported tool |
-| **165 scripts** | Validators, linters, sync, search and audit tooling |
+| **166 scripts** | Validators, linters, sync, search and audit tooling |
 | **4 overlays** | GDPR · HIPAA · PCI-DSS · SOC 2 |
 
 ### The guards that install with it

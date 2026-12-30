@@ -859,6 +859,11 @@ jobs:
         if: matrix.part == 1
         run: bash tests/workflow-measure/run.sh
 
+      # A review that comes back every day goes on from where it stopped: a part that holds is not read twice in a round.
+      - name: A review goes round its parts (review-cycle.py)
+        if: matrix.part == 1
+        run: bash tests/review-cycle/run.sh
+
       # A card has one file, from the refine to the end, and one short page tells how to build it. The check
       # reads what is written there; the page stays under its word budget.
       - name: One file closes the card (card-file.py)

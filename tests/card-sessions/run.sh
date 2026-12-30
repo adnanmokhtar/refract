@@ -118,7 +118,8 @@ done
 ok "$(grep -c -- '--no-comment --test=once This session' "$W/calls")" 1 "no-test-word-means-once"
 : > "$W/calls"; python3 "$CS" open K1 r --title=t --mode=auto --model=m --words="--test=ready" --repo="$W/repo" >/dev/null 2>&1
 ok "$(grep -c -- 'test=once' "$W/calls")" 0 "a-test-word-given-is-kept"
-ok "$(PATH=$BARE python3 "$CS" open K1 r --title=t --mode=auto --model=m --repo="$W/repo" 2>&1 | grep -c 'not on the PATH')" 1 "no-claude-is-said"
+said=$(PATH=$BARE python3 "$CS" open K1 r --title=t --mode=auto --model=m --repo="$W/repo" 2>&1 || true)
+ok "$(grep -o 'not on the PATH' <<<"$said" || printf '%s' "$said" | tail -3)" "not on the PATH" "no-claude-is-said"
 ok "$(cmp -s "$CS" "$ROOT/templates/repo-baseline/.claude/scripts/card-sessions.py" && echo same)" same "project-and-global-copies-are-identical"
 
 echo "card-sessions: $pass passed, $fail failed"

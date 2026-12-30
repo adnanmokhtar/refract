@@ -3,11 +3,11 @@ description: "Measures how the work itself went since the last review and mends 
 compatibility: Reads this machine's Claude Code transcripts, git, and the cards' files. Needs python3 and git; `gh` to open pull requests. Finds nothing on a machine where no session of the project ran.
 kind: command
 pack: orchestration
-version: 1.4.0
+version: 1.5.0
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ---
 
-# /review-workflow [--since=<YYYY-MM-DD | days>] [--replay=<card>[,<card>]] [--list]
+# /review-workflow [--since=<YYYY-MM-DD | days>] [--parts=<n>] [--replay=<card>[,<card>]] [--list]
 
 Work handed over should come back right the first time, in the least time, whoever typed it and on whatever machine. This
 command measures how far the last days were from that, finds why, and **mends the way of working itself**. Typing it is the
@@ -18,6 +18,10 @@ staging or release), cheap (tokens a card), thought through as a specialist woul
 work should have seen by itself (a sibling, a better way, a question already answered), and in use: what is installed and
 no work opened, and why. Each review raises what it can and leaves the rest, by name, to the next. What a change costs the
 other goals is said with it. No stage and no specialist is taken out to win a goal.
+
+**It goes round, and never starts over.** The way of working is thirteen parts (§ 2). Each review takes the next ones, marks each,
+and stops where it stops; the next goes on from there. A part that holds is not read again until all hold and a new
+round begins.
 
 It never touches product code. `--list` stops after § 3 with the list.
 
@@ -31,19 +35,39 @@ It never touches product code. `--list` stops after § 3 with the list.
    price, a tenth). A record that does not hold them says `not recorded`, never a guess.
 4. Read the two slowest cards and the two that came back, from hand-over to end. A number says where; only the session says why.
 
-## 2. Ask each question, with its evidence
+## 2. The parts, in turn
 
-| | Look for |
+`RC=.claude/scripts/review-cycle.py` (else `~/.claude/scripts/`), on `ai/workflow-reviews.md`:
+
+```
+python3 $RC ai/workflow-reviews.md start "<the thirteen names below, with ; between>"   # the first time; later it only adds a new part
+python3 $RC ai/workflow-reviews.md next 3                                               # or --parts; what was left open comes first
+python3 $RC ai/workflow-reviews.md mark "<part>" holds|open "<the evidence, or what is missing>"
+```
+
+**First, whatever the turn: the cards finished since the last review.** The script's table "Stages a card's size owes and its file does
+not show" is read whole. A stage that happened on one card and not on its like is a fault of ours: something must make it
+happen (a check that refuses, a hook), and its part is marked `open` even if it held.
+
+Each part is judged by the same four: **does it happen every time, does it find what it is there for, its minutes, its tokens.**
+
+| Part | At its best when |
 |---|---|
-| **Understanding** | a place, role or case the card did not name and a reader or a tester found; a question asked though it was written, or a general rule covered it; an ask done to its letter while its goal, a sibling or older rows were missed; an action done from several places and changed in one |
-| **Before the code** | rules opened only after the first edit; a plan that did not say where a rule lives, each case, what it costs to read, who may; what readers found after the code that the plan could have asked |
-| **The code** | needless layers, second copies, files and functions near their limit, slow reads, access gaps: the same kind on two cards is a missing guard, not two faults |
-| **Checks** | a stop for something small that could be told while writing; a test red in many sessions and never for a real fault; a limit raised by hand every time; a test that repeats another; a check run again on what has not changed |
-| **Time** | the dearest step: why this much, what of it is needed; waiting that another order or running side by side removes; a tool with a faster one that catches the same |
-| **The machine** | memory, disk, processes left running, a queue that is unfair |
-| **Delivery** | how long a release takes and which stage; tries that failed, and for what; a step the test before it already did |
-| **What is not used** | the script's own two tables, read first: a specialist that ran and never opened the page of steps it names, a skill the session sees by name alone, a part nothing names. Each gets one end: made to work and tried in a fresh session with plain words, called by its specialist only, or hidden. "Installed" is never told as "working" |
-| **The instructions** | two pages that disagree, a page no session opens, a rule that is old, a command that cannot run as written, a setting that is only on one machine. The official docs of each tool the project uses, read again that day: how it wants skills, agents and rules written changes, and a difference is mended in every file of that kind |
+| 1 Understanding | every place, role, kind of record and case the card did not name is found before the code; what is written or follows from a rule is never asked; the goal is served, not the letter |
+| 2 Plan and design | the home of each rule, the cases, the cost and the access are said, a specialist read them, and no reader finds later what the plan could have asked |
+| 3 Code | rules opened before the first edit; no needless layer or second copy, no function near its limit, no slow read or open door: one kind of fault on two cards is a missing guard |
+| 4 Readers | those the change needs, at once, once, inside ten minutes; none left what was theirs to the next stage |
+| 5 Checks and tests | what the change reaches and no more; what passed is not run again; red only for a real fault; the small told while writing |
+| 6 The tester of a card | sent on every card above a line, by itself, as the code is committed; the app was up; it walked what it said; its minutes held |
+| 7 The tester's round | `/tester` finds what a person would come back with. Put three to five past faults back on a branch nobody merges, and count what 6 and 7 find: that number says how good they are |
+| 8 Closing and hand-over | the file's check passed before the hand-over; every row a specialist found is fixed or told; the person reads what changed in a minute |
+| 9 Staging | from ready to up: minutes, tries that failed and for what, a step the test before it already did |
+| 10 Production | the same; and who is touched, the way back, and the watch after it were ready before |
+| 11 Rules and knowledge | the business's rules say what the code does: read ten recent changes against them, both ways; two pages that disagree, a rule that is old, one that is nowhere; the same page reaches every person and machine |
+| 12 Commands, agents, skills, hooks | the script's two "not used" tables first: each idle part is made to work and tried in a fresh session with plain words, called by its specialist only, or hidden. Better than the model alone, shown. The official docs of each tool, read that day, and a difference mended in every file of the kind |
+| 13 The machine | memory, disk, what is left running, an unfair queue; each system the team works on; a setting that is on one machine only |
+
+`holds` needs evidence of these days. No card passed through it: replay one (§ 5), or leave it unmarked.
 
 A cause is told when it is proved: the session, the line, the run. The rest says `GUESS:`.
 
@@ -64,12 +88,12 @@ review already settled (`ai/workflow-reviews.md` § Settled) unless its number m
 ## 5. Prove it on work already done
 
 Take past cards (`--replay`, else the slowest and the one that came back) and show what the mended way would have caught, and when.
-To time a whole card again: a worktree cut from the commit before that card, a fresh session that is given the card and never its
+To time a card again: a worktree cut from the commit before that card, a fresh session that is given the card and never its
 old branch, pull request or file, then the same numbers side by side. Nothing of a replay is merged. A change that shows no gain is taken out, and said.
 
 ## 6. Keep one row, then tell them
 
-`ai/workflow-reviews.md`, made the first time: the script's row, then under **Changed** one line for each fix with its pull
+`ai/workflow-reviews.md`: the parts marked (§ 2), the script's row, then under **Changed** one line for each fix with its pull
 request, and under **Settled** what was looked at and left, with why. No names of people or customers.
 
 Tell the person in their language, short: a table first, one line a goal with its number before and now, the same card or
@@ -80,7 +104,8 @@ told that was not measured, and a goal that got worse is said first.
 
 ```
 /review-workflow — since <date>   Status: COMPLETE | NEEDS_INPUT | NOTHING_TO_READ
-Work:    <sessions> sessions · <cards> cards
+Work:    <sessions> sessions · <cards> cards · <n> of them through every stage their size owes
+Parts:   <the ones looked at: holds | open> · round <n>: <n> of 13 hold · next: <part>
 Goals:   right <n → n found after the code> · fast <min → min a card> · cheap <tokens → tokens a card> · thought through <n → n times the person had to point> · in use <used of there → used of there: agents, skills> · next time: <goal>
 Before → now: share in tests <% → %> · waiting <% → %> · release <min → min>
 Fixed:   <what> (<pull request>)

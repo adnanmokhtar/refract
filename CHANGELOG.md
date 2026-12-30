@@ -6,6 +6,16 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A tester closes every change, and the review of the work goes round (2026-12-30)
+
+Of 34 cards in three days, one said that a tester had used what was built. The page asked for it; nothing made it happen.
+
+- `readers-gate` asks for `app-tester` on any change above a line, whatever command built it, and `card-file.py check` refuses a card whose tester's line does not say how much was walked, or that says "not needed" on a changed screen.
+- `agent-clock`, a new hook: a tester is stopped at ten minutes (an expert's round at forty), a reader is told once at ten. It has to write what it did not reach. Numbers: `minutes` in `.claude/testing.json`.
+- `/tester` and `exploratory-tester`: a round of its own, several testers at once with no script, over many cards or the whole product. `play.mjs` gives them a browser that stays open between commands.
+- A card says what became of the business's rules (`Rules:`): the one that changed is written in `ai/business-rules.md` in the same change, or why none did.
+- `/review-workflow` is thirteen fixed parts taken in turn (`review-cycle.py`): one that holds is not read twice in a round, and a new round begins when all hold. It opens with a new table of `workflow-measure.py`: the stages each card's size owes and its file does not show, and the branches with code and no card's file.
+
 ### Runs on Windows, and a Windows machine says so (2026-12-30)
 
 Until now nothing here had been run on Windows. The guards, the scripts and their tests ran on a real one (Git for Windows 2.56, Python 3.12, jq 1.8), and what broke is fixed at its cause.

@@ -33,11 +33,12 @@ They run by themselves. A hook that refuses says why and what to do instead: fol
 | `card-record-gate` | before a PR or a card move | refuses a card whose record is not complete | `.no-card-record-gate` |
 | `questions-gate` | before a file is sent or posted | refuses questions no second reader tried to answer | `.no-questions-gate` |
 | `judge-bash-guard` | before a judge's command | a judge reads and tests, and gets paths, never the builder's story | `.no-judge-guard` |
+| `agent-clock` | before a tester's or reader's call | a tester is stopped at its minutes (10, or 40 for an expert's round), a reader is told once at ten. Numbers: `minutes` in `testing.json` | `.no-agent-clock` |
 | `post-edit-check`, `format-on-save` | after an edit | lints and formats the file; no lint where `testing.json` names a `card` check, which lints once | `.no-format` |
 | `auto-test` | after an edit | runs the matching test. Off until `.auto-test` exists | – |
 | `record-edit` | after an edit | notes files edited in other worktrees, for `verify-gate` | – |
 | `persist-verdict`, `persist-review` | a judge ends | checks its answer and saves it signed | – |
-| `readers-gate` | the turn ends | stops once when money, access or database code changed and its specialist never read it | `.no-readers-gate` |
+| `readers-gate` | the turn ends | stops once when money, access or database code changed and its specialist never read it, or a change above a line was never used by `app-tester` | `.no-readers-gate` |
 | `verify-gate`, `update-session-log` | the turn ends | runs the tests a change needs; adds a line to the session log | `.no-verify-gate` |
 | `precompact-handoff` | before a compaction | saves where the run stands; `session-start` gives it back | `.no-precompact-handoff` |
 | `post-commit-learn`, `post-merge-learn` | after a commit or a merge | queue what is worth writing down, for `/learn-from-task` | – |

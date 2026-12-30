@@ -86,7 +86,7 @@ No events, so nothing can stop an edit or a command before it happens. What each
 | `.husky/pre-push` | `guard-irreversible`, for a release tag: ask the person |
 | a line in § Driver-dependent safety | `guard-destructive` and `guard-irreversible`: print the command, the person runs it. `inject-blast-radius`: rule 6 of the block in `AGENTS.md`, before the edit. `precompact-handoff` |
 | a line in § Session | `session-start`, `update-session-log` |
-| not copied | `inject-path-rules`, `notify`, `record-edit`, `card-record-gate`, `questions-gate`, `judge-bash-guard`, `artifact-ownership`, `persist-verdict`, `persist-review` |
+| not copied | `inject-path-rules`, `notify`, `record-edit`, `agent-clock`, `card-record-gate`, `questions-gate`, `judge-bash-guard`, `artifact-ownership`, `persist-verdict`, `persist-review` |
 
 `.aiderignore` keeps Aider from touching a file; it is not a lock. **Aider's own commits skip `.husky/pre-commit` unless `git-commit-verify: true`** (the script checks). With it the commit is guarded, the edit never: write that in § Driver-dependent safety.
 

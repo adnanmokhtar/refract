@@ -394,7 +394,8 @@ The hooks are in `templates/repo-baseline/.claude/hooks/`; each header says what
 | `… Name the branch literally — gh pr create --head <branch> …` | `card-record-gate.sh` | add `--head <branch>` |
 | `its checks did not finish in …s` | `card-record-gate.sh` | raise `REFRACT_CARD_GATE_TIMEOUT` (240 s, at most 280) |
 | `questions-gate: …` | `questions-gate.sh` | search each question again, send it to the second reader, write `questions.md` beside the file |
-| `This change touches … its specialist has not read it` | `readers-gate.sh` | send the reader it names, or say in one line why not; it asks once. Off for a project: `.claude/.no-readers-gate` |
+| `The clock: … minutes are over` | `agent-clock.sh` | nothing: the tester writes its report. Its minutes: `"minutes": {"app-tester": 12}` in `.claude/testing.json`; off: `.claude/.no-agent-clock` |
+| `This change is not closed: …` | `readers-gate.sh` | send the reader or the tester it names, or say in one line why not; it asks once, and once more after the commit. Off for a project: `.claude/.no-readers-gate` |
 | the stop is blocked and a worktree is named | `verify-gate.sh` | a check failed in a tree this session edited: fix the cause. The stop after a block goes through |
 | `[<worktree>] NOT verified — could not run: <reason>` | `verify-gate.sh` | install the dependencies there. It does not block |
 | `stopped at the deadline` | `verify-gate.sh` | run the suite yourself, or raise `CLAUDE_VERIFY_GATE_BUDGET` (480 s; keep it under the hook's 600 s) |
