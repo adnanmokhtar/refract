@@ -136,7 +136,7 @@ edit "## Review" "## Tried
 
 ## Review"; tried 1 "what the plan believes is no test" '"partial" of Tried names no path of a test file in backticks: "the frozen line, unchanged"'
 edit "the frozen line, unchanged" "\`src/gone.test.ts\`"; tried 1 "a test that is not there" "not in the tree"
-edit "src/gone.test.ts" "src/total.ts"; tried 1 "the code is not its test" "names no test"
+edit "src/gone.test.ts" "src/total.ts"; tried 1 "the code is not its test" "names no path of a test file"
 edit "return → \`src/total.ts\`" "return → \`src/total.test.ts\`"; tried 0 "each case has its test" "ready for its reviewers"
 mkdir -p "$R/.claude"; echo '{"tried": ["store re-send"]}' > "$R/.claude/task-flow.json"; tried 1 "the project's own case" "cannot happen: store re-send"; rm "$R/.claude/task-flow.json"
 card large none; edit "Started: 2026-12-24" "Started: 2026-12-27"; tried 0 "a card that moves no money" "ready for its reviewers"
