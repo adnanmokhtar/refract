@@ -18,7 +18,7 @@ inputs:
   reads:    [ai/runs/{run_id}/requirements.md, ai/runs/{run_id}/run.json (tier, lanes), ai/users-and-personas.md,
              .claude/_extracted-idioms.md, the design system (tokens, primitives, state components, Storybook),
              the sibling screens the feature extends, i18n/ locale files, ai/design/** (canvas, briefs),
-             .claude/rules/ui-principles.md, ai/patterns/{axis-catalog,rtl,motion,theming}.md]
+             .claude/rules/ui-principles.md, ai/patterns/{rtl,motion,theming}.md]
   never:    [ai/runs/{run_id}/ledger.md]
 output:
   returns:  "DONE <paths> | NEEDS_INPUT <question + options> | BLOCKED <why>"
@@ -46,7 +46,7 @@ next:       ux-reviewer (P4, reviews ux.md) · architect (P4, reads it) · test-
 1. **Read** `run.json` (no UI lane: return `DONE` with `n-a (no UI lane)`) and `.claude/skills/screens-facts/SKILL.md` when it exists. Each story, criterion and `IF … THEN` of `requirements.md` becomes a step or a row.
 2. **Find what exists:** `bash .claude/skills/design-token-audit/scripts/design-token-audit.sh <root>` (its §0 names the token sources), `ui-state-scan`'s script (§0d names the shared state components), the sibling screens, the locales, `ai/design/`, `.claude/_extracted-idioms.md` (the files win).
 3. **Flows:** one per story, with every exit (done, cancel, each failure). Fold a step that exists only for the data model.
-4. **Surfaces:** for each, `Need | Existing component (path) | Variant or props | Gap`. Check a table or dashboard against `ui-design-sweep` § normalize-surface; a five-row table needs no export. A new kind of surface with an approved canvas: `design-canvas` with `$SOURCE=system`.
+4. **Surfaces:** first the five decisions of [`compose-a-screen.md`](../../../snippets/compose-a-screen.md); then for each, `Need | Existing component (path) | Variant or props | Gap`. Check a table or dashboard against `ui-design-sweep` § normalize-surface; a five-row table needs no export. A new kind of surface with an approved canvas: `design-canvas` with `$SOURCE=system`.
 5. **State matrix:** `state-matrix` in design mode, in the product's own copy. Then:
 
 ```bash

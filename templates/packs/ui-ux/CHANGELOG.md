@@ -14,6 +14,23 @@ each release inside the `_version.json` `summary` string, and every release appe
 v1.24.0 it had reached 22,498 characters nested nine `[prior <version>: …]` levels deep, all on one
 JSON line. Each telling is preserved below under the version it describes, verbatim and unabridged.
 
+## 1.42.0 — 2026-12-30
+
+`/redesign` and `ux-designer` compose a screen by one short page, `templates/snippets/compose-a-screen.md` (393 words): five decisions before the markup, how to group, then look at the picture and fix it, twice.
+
+Tried before it was taken in: six briefs written by an agent that had not seen the page, each built once by the same model with a different guide, photographed by one script, marked out of 50 from pictures alone by two blind judges a brief.
+
+| Guide | Mean of 50 | Against the model alone |
+|---|---|---|
+| this page | 40.0 (6 screens) | better in 12 of 12 judgements |
+| one line: photograph it and fix it, twice | 35.1 (6 screens) | |
+| the pages used before (1,843 words) | 35.0 (3 screens) | better in 5 of 6 |
+| none, the model alone | 33.2 (6 screens) | |
+
+One build a brief and guide, one builder model: a direction, not a precise figure.
+
+- Changed: `ux-designer` no longer reads the axis catalogue; `direction-vocabulary` serves `creative-director` alone.
+
 ## 1.41.0 — 2026-12-29
 
 Every page holds what a strong model does not know: the goal, the limits and the facts, shorter than before. 45,088 words before, 39,062 now.

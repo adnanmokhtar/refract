@@ -14,6 +14,10 @@ second, independent telling of the release that had grown well past a one-line s
 preserved below verbatim and unabridged; `summary` now carries a single line for the current
 version.
 
+## 4.2.1 — 2026-12-30
+
+- Changed: `/add-page` lays a page out by `compose-a-screen.md`: the siblings give the parts, the job gives the arrangement.
+
 ## 4.2.0 — 2026-12-30
 
 `verify-with-playwright` ships `scripts/play.mjs`: a headless browser that stays open between commands, with several people signed in at once. After each act it says what the page changed, what was sent and what failed. A walk needs a script; free play did not have a tool.
