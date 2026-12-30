@@ -134,7 +134,7 @@ edit "## Review" "## Tried
 - partial, return → the frozen line, unchanged
 - cancel, old records → cannot happen: a total is only read
 
-## Review"; tried 1 "what the plan believes is no test" '"partial" of Tried names no test file's path in backticks: "the frozen line, unchanged"'
+## Review"; tried 1 "what the plan believes is no test" '"partial" of Tried names no path of a test file in backticks: "the frozen line, unchanged"'
 edit "the frozen line, unchanged" "\`src/gone.test.ts\`"; tried 1 "a test that is not there" "not in the tree"
 edit "src/gone.test.ts" "src/total.ts"; tried 1 "the code is not its test" "names no test"
 edit "return → \`src/total.ts\`" "return → \`src/total.test.ts\`"; tried 0 "each case has its test" "ready for its reviewers"

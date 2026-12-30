@@ -225,7 +225,7 @@ def tried_problems(size, touched, head, sections, top):
     for case, answer in said.items():
         proofs = [p for p in re.findall(r"`([^`]+)`", answer) if TEST_FILE.search(p)]
         if not proofs and not re.match(r"cannot happen\W+\w", answer, re.I):
-            wrong.append(f'"{case}" of {TRIED} names no test file's path in backticks: "{answer[:50]}" is what a test shows')
+            wrong.append(f'"{case}" of {TRIED} names no path of a test file in backticks: "{answer[:50]}" is what a test shows')
         wrong += [f'"{case}" of {TRIED} names `{p}`, which is not in the tree' for p in proofs if task_file.held(top, p) is False]
     return wrong
 
