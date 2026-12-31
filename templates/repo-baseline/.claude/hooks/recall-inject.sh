@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# UserPromptSubmit hook — what the team said before, and project-memory recall injection.
+# UserPromptSubmit and PreToolUse hook — what the team said and decided before, and project-memory recall injection.
 #
 # FIRST, ALWAYS ON: `remember.py --hook` (.claude/scripts/). What a person once asked to be minded (`.claude/remember.json`) is said
 # when their message touches it, and a message that teaches a way of working is answered with "settle where this lives before the
 # turn ends". Silent on every other message. Over nine days of one team it would have spoken on 119 of 1,519 messages.
-# Opt-out: `.claude/.no-remember`. The rest of this header is the second part, which stays opt-in.
+# Before a tool opens or changes a file, the project's rules, cards and decisions that name it are shown, once a session: a rule nobody
+# thought to look for was asked again, or its result offered for mending. About 50 ms a call. Opt-out: `.claude/.no-remember`. The rest of this header is the second part, which stays opt-in.
 #
 # Everything the project has already learned lives in `ai/` — the append-only
 # `ai/dynamic/` sinks `/learn-from-task` writes, the don't-retry catalog at

@@ -5,6 +5,7 @@
 #   1. An entry is woken by the ask's words (Arabic too), by a file or by a changed line; by nothing else.
 #   2. `check` names an entry that cannot speak: no pattern, a bad one, a file that moved, nothing to do.
 #   3. The hook says an entry once a session, says the note on a message that teaches, and is silent on the rest.
+#   5. A file being opened brings the rules and cards that name it, once a session and once a helper, by any tool.
 #   4. `said` lists the person's own teaching messages, no tool notice, no agent's.
 #
 # Usage:  bash tests/remember/run.sh
@@ -59,6 +60,19 @@ says "a plain ask" - prompt s3 "ابني الصفحة الجديدة"
 says "a notice of the tool" - prompt s3 "<task-notification>always remember login</task-notification>"
 kept 'not json'; says "a broken file is said" "did not run" prompt s4 "fix the login page"
 touch "$R/.claude/.no-remember"; says "switched off" - prompt s5 "always check the login"
+# 5
+payload() { python3 -c 'import json,sys; print(json.dumps({"session_id": sys.argv[1], "agent_id": sys.argv[2], "hook_event_name": "PreToolUse", "cwd": ".", "tool_input": {sys.argv[3]: sys.argv[4]}}))' "$@" > "$T/payload"; bash .claude/hooks/recall-inject.sh < "$T/payload"; }
+rm "$R/.claude/.no-remember"; kept '{}'; mkdir -p "$R/ai/cards"
+printf '# Rules\n\n- A guest stays signed in for a day —\n  `auth/login.ts:12` · the owner.\n- Another thing — `src/pages/home.ts`.\n- Every index — `index.ts`.\n' > "$R/ai/business-rules.md"
+printf '# 12 — the login page keeps its word\n\n- [x] `src/auth/login.ts`\n' > "$R/ai/cards/12.md"
+says "what is decided about a file, over two lines" "^- A guest stays signed in for a day.*business-rules.md:3" python3 "$S" about src/auth/login.ts
+says "its card by title" "^- ai/cards/12.md: 12 — the login page keeps its word" python3 "$S" about src/auth/login.ts
+says "a file nobody named" "no page of the project names" python3 "$S" about src/index.ts
+says "opening the file brings it" "PreToolUse.*A guest stays signed in" payload o1 "" file_path "$R/src/auth/login.ts"
+says "once a session" - payload o1 "" file_path "$R/src/auth/login.ts"
+says "a helper is told too" "A guest stays" payload o1 h7 file_path "$R/src/auth/login.ts"
+says "a shell command that reads it" "A guest stays" payload o2 "" command "sed -n 1,5p src/auth/login.ts"
+says "a command that opens no code" - payload o2 "" command "git status"
 # 4
 D="$CLAUDE_CONFIG_DIR/projects/$(cd "$R" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')"; mkdir -p "$D"
 python3 - "$D/a.jsonl" <<'P'

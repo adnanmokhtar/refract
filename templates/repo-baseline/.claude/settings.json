@@ -140,6 +140,15 @@
             "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && .claude/hooks/artifact-ownership.sh"
           }
         ]
+      },
+      {
+        "matcher": "Read|Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && .claude/hooks/recall-inject.sh"
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
