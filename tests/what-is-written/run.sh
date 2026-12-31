@@ -5,6 +5,7 @@
 #   3. A place that holds every word comes before one that holds some; less than half is not told.
 #   4. `--at` prints the comment beside the line, the commit that wrote it and the tests that name its file.
 #   5. Nothing found → exit 1 and says it is no proof; no words → exit 2; `skip` is honoured; the two copies are one.
+#   6. Where a pool of processes is refused, it answers all the same.
 # Usage:  bash tests/what-is-written/run.sh
 set -uo pipefail
 # Windows (Git Bash): Python ends its lines with CRLF, and `python3` is often the shop's empty stub beside a real `python`.
@@ -58,6 +59,12 @@ want 0 "the tests of it"   'test names it  test/address.spec.ts' --at=src/addres
 want 1 "nothing"           'no proof' zebra
 want 2 "no words"          'Usage' --limit=3
 grep -q "old/notes" <<<"$(python3 "$S" parcel commission)" && bad "a skipped folder was read" || ok
+# A machine that refuses a pool of processes (a sandbox) still answers, only slower: enough files here for a pool to be asked for.
+mkdir -p many && (cd many && for n in $(seq 1 450); do echo "// note $n" > "f$n.ts"; done) && git add many
+printf '%s\n' 'import concurrent.futures as c, runpy, sys' 'def refused(*a, **k): raise PermissionError(1, "Operation not permitted")' \
+  'c.ProcessPoolExecutor = refused' 'sys.argv = sys.argv[1:]' 'runpy.run_path(sys.argv[0], run_name="__main__")' > .claude/refused.py
+out=$(python3 .claude/refused.py "$S" supplier currency receipt 2>&1)
+grep -q "^rule ai/business-rules.md:3$" <<<"$out" && ok || bad "no pool, no answer: $(tail -1 <<<"$out")"
 cmp -s "$S" "$ROOT/templates/repo-baseline/.claude/scripts/what-is-written.py" && ok || bad "the project copy differs"
 echo "what-is-written: $pass passed, $fail failed"
 [[ $fail -eq 0 ]]

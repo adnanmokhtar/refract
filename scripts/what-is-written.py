@@ -178,8 +178,11 @@ def search(root, words, limit):
     if hands == 1:
         shares = [read_share(jobs[0])]
     else:
-        with ProcessPoolExecutor(hands) as pool:
-            shares = list(pool.map(read_share, jobs))
+        try:
+            with ProcessPoolExecutor(hands) as pool:
+                shares = list(pool.map(read_share, jobs))
+        except (OSError, NotImplementedError):  # a sandbox may refuse the semaphores a pool needs: slower, never without an answer
+            shares = [read_share(job) for job in jobs]
     found = [row for share in shares for row in share[0]]
     seen = [sum(s[1][i] for s in shares) for i in range(len(terms))]
     total = sum(s[2] for s in shares)
