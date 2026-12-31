@@ -80,7 +80,7 @@ Approved: <role> <YYYY-MM-DD> (<what the approval covered: the brief, new copy, 
 Done: <YYYY-MM-DD>
 For the user: <what changed for the people who use it>
 Differs from the plan: <step, what and why> | none
-Rules: <the rule> → `<the file it went to>` | none
+Rules: <the rule> → `<the file it went to>` | none changed: <why>; <n> still true
 
 ## Decisions                                  (askPolicy report: end — ask-policy.md § 5)
 

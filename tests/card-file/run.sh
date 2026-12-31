@@ -358,6 +358,30 @@ quiet "a rule written in the change holds" "Rules"
 edit "Rules: a returned piece is out of the total" "Rules: none changed: the total only shows what was wrong"
 quiet "none with its reason holds" "Rules"
 
+# ---- a rule that names a changed file is read beside the change, and a new rule names its file
+git -C "$R" add -A; git -C "$R" commit -qm wip; git -C "$R" switch -q main; mkdir -p "$R/ai" "$R/src"
+printf '# Rules\n\n- A guest pays before he leaves —\n  `src/stay.ts` held by `src/stay.test.ts`.\n- A bird sings — `src/bird.ts`.\n' > "$R/ai/business-rules.md"
+echo 1 > "$R/src/stay.ts"; echo 1 > "$R/src/bird.ts"; echo 1 > "$R/src/stay.test.ts"; git -C "$R" add ai/business-rules.md src; git -C "$R" commit -qm "rules"
+fresh fix/stands; card small none; edit "2026-12-24 10:00" "2027-01-01 10:00"; edit "Came back: no" "Came back: no
+Rules: none changed: only the wording moved"; commit plan
+echo 2 > "$R/src/stay.ts"; git -C "$R" add src; git -C "$R" commit -qm code
+runs 0 "the reader is told the rule left as it was" "line 3: A guest pays" python3 "$S" team "$F" --base=main
+runs 1 "a rule nobody read beside its change" 'end "Rules:" with "1 still true"' python3 "$S" check "$F" --base=main
+edit "only the wording moved" "only the wording moved, 1 still true"
+quiet "a rule that was read holds" "still true"
+printf -- '- A cat sleeps.\n- A dog barks, no code.\n- A cow eats — `src/gone.ts`.\n' >> "$R/ai/business-rules.md"; git -C "$R" add ai; git -C "$R" commit -qm "new rules"
+runs 1 "a new rule names its file" "business-rules.md:6 names no file" python3 "$S" check "$F" --base=main
+runs 1 "a new rule names a file that is there" "business-rules.md:8 gone: src/gone.ts" python3 "$S" check "$F" --base=main
+quiet "a rule no code decides says so" "business-rules.md:7"
+printf '# Rules\n\n- A guest pays as he comes — `src/stay.ts` held by `src/stay.test.ts`.\n- A bird sings — `src/bird.ts`.\n' > "$R/ai/business-rules.md"; git -C "$R" add ai; git -C "$R" commit -qm "mended"
+edit "none changed: only the wording moved, 1 still true" "a guest pays as he comes"
+quiet "a rule mended in the change is not asked again" "still true"
+edit "- Home:" "- Home: \`src/stay.ts\`,"
+git -C "$R" rm -q src/bird.ts; git -C "$R" commit -qm "no bird"
+runs 1 "a rule whose file this change took away" "gone: src/bird.ts" python3 "$S" check "$F" --base=main
+runs 1 "the plan is told the rules on the files it names" "line 3: A guest pays as he comes" python3 "$S" ready "$F"
+git -C "$R" add -A; git -C "$R" commit -qm wip; git -C "$R" switch -q main; git -C "$R" rm -q ai/business-rules.md; git -C "$R" commit -qm "no rules"
+
 # ---- a door beside the usual one: named by the project, met by a file or by a changed line
 fresh fix/door; mkdir -p "$R/.claude"; card small none; edit "2026-12-24 10:00" "2026-12-31 10:00"; commit plan
 echo "go('/')" > "$R/src/leave.ts"; git -C "$R" add src; git -C "$R" commit -qm code

@@ -40,6 +40,9 @@ every road, and every tool that can run a script, ends at the same readers.
 The tester closes a card: from 2026-12-30 its line says "walked <n> of <n>", and a change of a screen is never "not needed". A
 rule of the business that changed is written in the project's rules file (`rules` in .claude/task-flow.json, else
 ai/business-rules.md) in the same change: "Rules:" under "## What happened" says which, or "none changed: <why>".
+"None" is not taken on trust. `ready` prints the rules that name the files the plan names, so the plan says which it changes; `team`
+prints those that name a file really changed, for whoever reads the code; and `check` asks that the ones left as they were be counted
+at the end of the line, "3 still true", each read beside the change. A rule written here names its file, or says `no code`.
 
 A product may answer differently at another door that nobody opens while building: a customer's own domain, an installed app.
 `alsoWalk` in .claude/testing.json names each, {"<door>": {"say": "<how to open it>", "files": "<path pattern>", "lines":
@@ -126,6 +129,7 @@ TESTER, TESTERS = "app-tester", {"app-tester", "exploratory-tester"}
 TEAM_SINCE = "2026-12-28"
 OUTSIDE, OUTSIDE_SINCE = "resilience-reviewer", "2026-12-30 08:30"  # a card started before it was built with no such reader
 WALKED_SINCE = "2026-12-30"  # the tester's line says how much was walked, and the card says what became of the business's rules
+STANDS_SINCE = "2027-01-01"  # the rules that name a changed file are read one by one
 ALSO_SINCE = "2026-12-31"  # a door beside the usual one has its own line
 WALKED = re.compile(r"\bwalked\s+([1-9]\d*)\s+of\s+\d+", re.I)
 KIND = r"\b(?:money|permission|schema)\b"
@@ -491,6 +495,24 @@ def other_doors(top, base, names):
             if any(re.search(how.get("files") or "(?!)", n) for n in code) or any(re.search(how.get("lines") or "(?!)", line) for line in changed)}
 
 
+def book_before(top, base):
+    """The business's rules as they stood before this branch, on one line."""
+    start = "".join(lines_of(top, "merge-base", base, "HEAD")) or "HEAD"
+    return " ".join(" ".join(lines_of(top, "show", f"{start}:{remember.book_of(top)}")).split())
+
+
+def standing(top, base, names):
+    """[(line, text)] of the business's rules that name a file of this change and that the change left as they were."""
+    if not remember:
+        return []
+    old = book_before(top, base)
+    return [(n, text) for _, n, text in remember.rules_on(top, code_of(names), [remember.book_of(top)]) if " ".join(text.split()) in old]
+
+
+def told_rules(rules, most=12):
+    return [f"- line {n}: {text.lstrip('-* ')[:220]}" for n, text in rules[:most]] + [f"- and {len(rules) - most} more: `remember.py about <file>`"] * (len(rules) > most)
+
+
 def door_problems(top, base, names, review):
     walked = r"^\s*[-*]\s+`?{}`?:\s*(walked\s+[1-9]\d*\s+of\s+\d+|not needed\W+\w)"
     return [f'"## Review" has no "- {door}: walked <n> of <n>" line, nor "- {door}: not needed: <why>": this change can break there ({say})'
@@ -503,7 +525,10 @@ def show_team(top, size, touched, names, base):
     said = who_reads(top, size, touched, names)
     doors = [f"- {door}: {say}" for door, say in other_doors(top, base, names).items()]
     kept = [f"- {name}: {do}" for name, do in minded(top, base, names).items()]
-    return "\n".join([said] + ["Walked at this door too, by whoever walks the product; the change can break there alone:"] * bool(doors) + doors
+    rules = told_rules(standing(top, base, names))
+    return "\n".join([said] + ["Rules of the business that name a file this changes, and were left as they are. Whoever reads the code says of each: still "
+                               "true, or not; the untrue is mended here, with its test:"] * bool(rules) + rules
+                     + ["Walked at this door too, by whoever walks the product; the change can break there alone:"] * bool(doors) + doors
                      + ["Said before, about what this change touches; answer each:"] * bool(kept) + kept)
 
 
@@ -586,8 +611,26 @@ def walk_problems(head, review, changed):
     return [] if WALKED.search(line) else [f'the "- {TESTER}:" line does not say "walked <n> of <n>": how much of the walk was done']
 
 
-def rules_problems(top, head, happened, changed):
-    """A rule of the business that changed is written where every session reads it, in the same change."""
+def rules_problems(top, head, happened, changed, base=None):
+    """A rule of the business that changed is written where every session reads it, in the same change; those left were read."""
+    return rules_said(top, head, happened, changed) or (rules_left(top, happened, changed, base) if base and head.get("Started", "")[:10] >= STANDS_SINCE else [])
+
+
+def rules_left(top, happened, changed, base):
+    left = standing(top, base, changed)
+    line = re.search(r"^Rules:[ \t]*(\S.*)$", happened, re.M)
+    said = re.search(r"\b(\d+) still true\b", line.group(1)) if line else None
+    wrong = [f'{len(left)} rules of the business name a file this changes and were left as they are. Read each beside the change, mend the untrue, and '
+             f'end "Rules:" with "{len(left)} still true":\n' + "\n".join("  " + r for r in told_rules(left))] if left and (not said or int(said.group(1)) != len(left)) else []
+    if remember:
+        old = book_before(top, base)
+        wrong += [f"{remember.book_of(top)}:{n} {why}: a rule names the file that decides it, and its test, or says `no code`: {text[:120]}"
+                  for n, text, why in remember.unnamed(top)
+                  if " ".join(text.split()) not in old or why.startswith("gone") and remember.names_one(text, changed)]
+    return wrong
+
+
+def rules_said(top, head, happened, changed):
     book = config(top, "task-flow.json").get("rules") or "ai/business-rules.md"
     if head.get("Started", "")[:10] < WALKED_SINCE or not os.path.isfile(os.path.join(top, book)):
         return []
@@ -641,7 +684,7 @@ def check(path, base=None):
     happened = "\n".join(sections.get("What happened", []))
     wrong += [f'"## What happened" has no "{field}:" line' for field in HAPPENED
               if not re.search(rf"^{field}:[ \t]*\S", happened, re.M)]
-    wrong += rules_problems(top, head, happened, changed if base else None)
+    wrong += rules_problems(top, head, happened, changed if base else None, base)
     for at, line in enumerate(text.split("\n"), 1):
         left = task_file.PLACEHOLDER.search(re.sub(r"`[^`]*`", "", line))
         if left:
@@ -707,6 +750,9 @@ def main(argv):
     if args[0] == "ready":
         named = sorted(set(CODE_PATH.findall(text)))
         print(run_with(top, "rulesFor", named), end="")
+        rules = told_rules([(n, rule) for _, n, rule in remember.rules_on(top, named, [remember.book_of(top)])]) if remember else []
+        print("".join(["Rules of the business on the files this names. The plan says which it changes; each is mended with its test in the commit that changes it:\n"]
+                      * bool(rules) + [f"{r}\n" for r in rules]), end="")
         kept = remember.minded(top, text, named) if remember else {}
         print("".join(["Said before, about what this touches:\n"] * bool(kept) + [f"- {name}: {do}\n" for name, do in kept.items()]), end="")
     print("\n".join(f"OPEN {w}" for w in wrong) if wrong

@@ -5,6 +5,8 @@ Usage:  remember.py for "<the ask>" [<path> …]   what was said before about th
         remember.py check                         can each entry still speak? exit 1 names those that cannot
         remember.py said [<days>]                 the messages of the last days (1) that teach a way of working
         remember.py about <path> …                what is already decided about these files
+        remember.py held <path> …                 the tests that hold the rules written about these files
+        remember.py unnamed                       the business's rules that name no file, or one that is gone; exit 1 when there is any
         remember.py --hook                        a hook's payload on stdin; prints what the session is told
 
 A person who works with a colleague says a thing once: "what touches links breaks on a customer's own domain, mind it". Written
@@ -20,7 +22,8 @@ can refuse is a test or a lint, never an entry. A door to open beside the usual 
 
 A rule that must be looked for is a rule somebody forgets to look for. So the project's rules, facts, cards and decisions that name a
 file in backticks come by themselves the first time a session, or a helper, opens or changes that file, by whatever tool: they are
-read before anything there is called a fault, asked, or undone. A rule names its file when it is written; that is all it costs.
+read before anything there is called a fault, asked, or undone. A rule names its file when it is written, and the test that holds it:
+that is all it costs, and a change of the file then meets both. A rule no code decides says so: `no code`.
 
 The hook also hears a message that teaches ("mind this", "every time", «خلي بالك») and asks the session to settle, before its turn
 ends, what it was: this task's, an aim, or something to keep, and where. Standard library only.
@@ -50,6 +53,8 @@ Tell them in one line what you understood and what will now happen by itself."""
 
 
 SOURCE = r"[\w@.\[\]()/-]*[\w\])-]\.[a-z]{1,6}\b"
+TEST = re.compile(r"(^|/)(tests?|__tests__|e2e)/|[._-](spec|test|e2e-spec|flow)\.\w+$|(^|/)test_\w+\.py$")
+NO_CODE = re.compile(r"\b(no code|not built|not enforced)\b", re.I)  # said on the rule itself: nothing in the code to name
 PLAIN = re.compile(r"^(index|types|utils|constants|main|app|config|schema|model|routes)\.\w+$")
 
 
@@ -66,28 +71,66 @@ def said_of(path):
     return found
 
 
+def cited(text):
+    """The files a text names in backticks."""
+    return [c for c in re.findall(f"`({SOURCE})(?::\\d[\\d,-]*)?`", text) if not PLAIN.match(c)]
+
+
+def names_one(text, names):
+    return any(n == c or n.endswith("/" + c) for c in cited(text) for n in names if "/" in n)
+
+
+def book_of(top):
+    """The page of the business's rules."""
+    flow = os.path.join(top, ".claude", "task-flow.json")
+    if os.path.isfile(flow):
+        with open(flow, encoding="utf-8") as f:
+            return json.load(f).get("rules") or "ai/business-rules.md"
+    return "ai/business-rules.md"
+
+
+def rules_on(top, names, pages=None):
+    """[(page, line, text)] of each rule that names one of these files; every page of rules and facts, or the ones given."""
+    pages = pages or [book_of(top), *(os.path.relpath(p, top).replace(os.sep, "/")
+                                      for p in sorted(glob.glob(os.path.join(top, ".claude", "skills", "*-facts", "SKILL.md"))))]
+    return [(page, n, text) for page in pages if os.path.isfile(os.path.join(top, page)) for n, text in said_of(os.path.join(top, page))
+            if names_one(text, names)]
+
+
+def held(top, names):
+    """The tests that hold the rules written about these files."""
+    return sorted({c for _, _, text in rules_on(top, names) for c in cited(text) if TEST.search(c)} - set(names))
+
+
+def unnamed(top):
+    """[(line, text, why)] of each rule of the business a change of its code would not meet."""
+    book = os.path.join(top, book_of(top))
+    tracked = subprocess.run(["git", "-C", top, "ls-files"], capture_output=True, text=True, encoding="utf-8").stdout.splitlines()
+    ends = {"/".join(f.split("/")[i:]) for f in tracked for i in range(f.count("/") + 1)}
+    found = []
+    for n, text in said_of(book) if os.path.isfile(book) else []:
+        if not re.match(r"[-*]\s", text) or NO_CODE.search(text):
+            continue
+        files = cited(text)
+        gone = [c for c in files if c not in ends]
+        if gone or not [c for c in files if not TEST.search(c)]:
+            found.append((n, text, "gone: " + ", ".join(gone) if gone else "names no file"))
+    return found
+
+
 def decided(top, names):
     """What the project's own pages decided about these files: its rules and facts in full, its cards and decisions by title."""
     names = [n for n in dict.fromkeys(names) if "/" in n]
     if not names:
         return []
-
-    def names_one(text):
-        return any(n == c or n.endswith("/" + c) for c in re.findall(f"`({SOURCE})(?::\\d[\\d,-]*)?`", text) if not PLAIN.match(c) for n in names)
-    flow = os.path.join(top, ".claude", "task-flow.json")
-    book = "ai/business-rules.md"
-    if os.path.isfile(flow):
-        with open(flow, encoding="utf-8") as f:
-            book = json.load(f).get("rules") or book
     rel = lambda path: os.path.relpath(path, top).replace(os.sep, "/")
-    pages = [os.path.join(top, book), *sorted(glob.glob(os.path.join(top, ".claude", "skills", "*-facts", "SKILL.md")))]
-    rules = [f"- {text.lstrip('-* ')[:500]} ({rel(page)}:{n})" for page in pages if os.path.isfile(page) for n, text in said_of(page) if names_one(text)]
+    rules = [f"- {text.lstrip('-* ')[:500]} ({page}:{n})" for page, n, text in rules_on(top, names)]
     titles = []
     for page in sorted(glob.glob(os.path.join(top, "ai", "cards", "*.md")) + glob.glob(os.path.join(top, "docs", "decisions", "*.md"))
                        + glob.glob(os.path.join(top, "ai", "decisions", "*.md")), key=os.path.getmtime, reverse=True):
         with open(page, encoding="utf-8", errors="replace") as f:
             text = f.read()
-        if names_one(text):
+        if names_one(text, names):
             titles.append(f"- {rel(page)}: {(re.search(r'^# +(.+)$', text, re.M) or [0, ''])[1][:140]}")
     return rules[:8] + titles[:5]
 
@@ -201,6 +244,13 @@ def main(argv):
     if argv[:1] == ["about"] and len(argv) > 1:
         print("\n".join(decided(top, argv[1:])) or "no page of the project names these files; search the thing itself: what-is-written.py")
         return 0
+    if argv[:1] == ["held"] and len(argv) > 1:
+        print("".join(f"{test}\n" for test in held(top, argv[1:])), end="")
+        return 0
+    if argv == ["unnamed"]:
+        found = unnamed(top)
+        print("\n".join(f"{book_of(top)}:{n} {why} · {text[:160]}" for n, text, why in found) or "every rule names a file that is there")
+        return 1 if found else 0
     if argv[:1] == ["for"] and len(argv) > 1:
         for name, do in minded(top, argv[1], argv[2:]).items():
             print(f"- {name}: {do}")
