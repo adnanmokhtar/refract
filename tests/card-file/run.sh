@@ -358,12 +358,30 @@ quiet "a rule written in the change holds" "Rules"
 edit "Rules: a returned piece is out of the total" "Rules: none changed: the total only shows what was wrong"
 quiet "none with its reason holds" "Rules"
 
+# ---- an answer a person gave is a rule of the business: written with the rules, or said why it is none
+sed -i.bak 's/^Started: .*/Started: 2027-01-01 10:00/' "$F"; rm -f "$F.bak"
+runs 1 "an answer that changed no rule" 'answered by a person (Q1)' python3 "$S" check "$F" --base=main
+edit "only shows what was wrong" "only shows what was wrong, Q1 is this order alone"
+quiet "an answer said to be no rule holds" "answered by a person"
+edit "only shows what was wrong, Q1 is this order alone" "only shows what was wrong"
+edit "(the product owner 2026-12-23)" "(settled from the card)"
+quiet "a question settled from the files asks nothing" "answered by a person"
+
+# ---- a card that came back says what now keeps it from coming back
+edit "Came back: no" "Came back: 1 — the marketer's page had no reason"
+runs 1 "a return that leaves nothing behind" 'does not say what now holds it' python3 "$S" check "$F" --base=main
+edit "had no reason" "had no reason → \`src/gone.test.ts\`"
+runs 1 "a return held by a test that is not there" "src/gone.test.ts, which is not in the tree" python3 "$S" check "$F" --base=main
+edit "\`src/gone.test.ts\`" "nothing lasting: a slip of one line, no other place has it"
+quiet "a return with its reason holds" "Came back"
+edit "Came back: 1 — the marketer's page had no reason → nothing lasting: a slip of one line, no other place has it" "Came back: no"
+
 # ---- a rule that names a changed file is read beside the change, and a new rule names its file
 git -C "$R" add -A; git -C "$R" commit -qm wip; git -C "$R" switch -q main; mkdir -p "$R/ai" "$R/src"
 printf '# Rules\n\n- A guest pays before he leaves —\n  `src/stay.ts` held by `src/stay.test.ts`.\n- A bird sings — `src/bird.ts`.\n' > "$R/ai/business-rules.md"
 echo 1 > "$R/src/stay.ts"; echo 1 > "$R/src/bird.ts"; echo 1 > "$R/src/stay.test.ts"; git -C "$R" add ai/business-rules.md src; git -C "$R" commit -qm "rules"
 fresh fix/stands; card small none; edit "2026-12-24 10:00" "2027-01-01 10:00"; edit "Came back: no" "Came back: no
-Rules: none changed: only the wording moved"; commit plan
+Rules: none changed: Q1 was written before, only the wording moved"; commit plan
 echo 2 > "$R/src/stay.ts"; git -C "$R" add src; git -C "$R" commit -qm code
 runs 0 "the reader is told the rule left as it was" "line 3: A guest pays" python3 "$S" team "$F" --base=main
 runs 1 "a rule nobody read beside its change" 'end "Rules:" with "1 still true"' python3 "$S" check "$F" --base=main
@@ -377,7 +395,7 @@ runs 1 "a new rule names its file" "business-rules.md:6 names no file" python3 "
 runs 1 "a new rule names a file that is there" "business-rules.md:8 gone: src/gone.ts" python3 "$S" check "$F" --base=main
 quiet "a rule no code decides says so" "business-rules.md:7"
 printf '# Rules\n\n- A guest pays as he comes — `src/stay.ts` held by `src/stay.test.ts`.\n- A bird sings — `src/bird.ts`.\n' > "$R/ai/business-rules.md"; git -C "$R" add ai; git -C "$R" commit -qm "mended"
-edit "none changed: only the wording moved, 1 still true" "a guest pays as he comes"
+edit "none changed: Q1 was written before, only the wording moved, 1 still true" "a guest pays as he comes"
 quiet "a rule mended in the change is not asked again" "still true"
 edit "- Home:" "- Home: \`src/stay.ts\`,"
 git -C "$R" rm -q src/bird.ts; git -C "$R" commit -qm "no bird"

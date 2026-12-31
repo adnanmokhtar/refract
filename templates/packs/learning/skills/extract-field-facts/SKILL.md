@@ -14,7 +14,7 @@ Tried on real faults: a reader of 260 words with such a page found as many as on
 
 ## Which fields
 
-One page for each field this project has **and** has a reader for: money (orders, claims, wages, fees, whatever is counted here), data, access, screens, outside services. Reports, imports and running it belong to the field whose figures or rows they touch. Fewer than about eight facts: no page, put them in the nearest one. Never write a page to fill a slot.
+One page for each field this project has **and** has a reader for: money (orders, claims, wages, fees, whatever is counted here), data, access, screens, outside services. Reports, imports and running it belong to the field whose figures or rows they touch. Fewer than about eight facts: no page, put them in the nearest one. Never write a page to fill a slot. No page on how the team thinks in general: tried twice, it foresaw no more than the model alone. What the model cannot know is what they once decided: that goes in the business's rules, each beside its file.
 
 ## Where facts come from, in this order
 

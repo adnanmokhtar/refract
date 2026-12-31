@@ -52,6 +52,13 @@ for "- <door>: walked <n> of <n>", or "- <door>: not needed: <why>", at every si
 What a person asked to be minded each time (`.claude/remember.json`, remember.py) speaks at `ready`, from the card's words and the
 files it names, and at `team`, from the change; `check` asks "## Review" for its "- <short name>: <what was done, or why not>".
 
+A question a person answered is a rule of the business from then on: counted on 116 answers, 63 were held by the code alone, where the
+next reader takes them for a fault. "None changed" on such a card names each answer and why it is no rule: "Q1 is this order alone".
+
+A card that came back leaves its lesson as it closes again: "Came back: 1 — <what was missed> → `<what now holds it>`": a test, a
+reminder, a line on the page of its field; or "→ nothing lasting: <why>". A general saying is none of these: tried on 18 past cards
+and 44 answered questions, a page of how the team thinks foresaw no more than the model alone.
+
 A small change has ONE reader, the specialist of what is sensitive in it, or none: whoever built it reads it again and its
 checks run. Measured on eleven small changes, a general reader took 40% of the time and the cost, and found one fault the checks
 would not have: a figure of money.
@@ -149,6 +156,7 @@ ITEM = re.compile(r"^\s*(\d+)\.\s+\[([ xX-])\]\s+(.*)$")
 MIGRATION = re.compile(r"(^|/)migrations?/", re.I)
 HAPPENED = ("For the user", "Notes", "Time", "Came back")
 SAYS = {"check": "it holds", "ready": "ready to build", "tried": "ready for its reviewers"}
+RULED_SINCE = "2026-12-31"
 ORDER_SINCE = "2026-12-26"  # a card started before it was built with no such rule
 
 
@@ -189,6 +197,18 @@ def head_problems(head, title):
     if not task_file.DATE.search(head.get("Started", "")):
         wrong.append('no "Started: <YYYY-MM-DD HH:MM>" line')
     return size, touched, wrong
+
+
+def return_problems(happened, top):
+    """A card that came back says what now holds what was missed: its test, its reminder, its page, or why nothing need."""
+    came = re.search(r"^Came back:[ \t]*(.*(?:\n(?![A-Z][\w ]*:).*)*)", happened, re.M)
+    if not came or not came.group(1).strip() or re.match(r"(no|none)\b", came.group(1), re.I):
+        return []
+    held_by = re.split(r"→|->", came.group(1))[1:]
+    if not held_by or len(held_by[-1].split()) < 3 and "`" not in held_by[-1]:
+        return ['"Came back:" does not say what now holds it: end it with "→ `<its test, the reminder or the page>`", or "→ nothing lasting: <why>"']
+    return [f'"Came back:" is held by {path}, which is not in the tree' for part in held_by for path in CODE_PATH.findall(part)
+            if task_file.held(top, path) is False]
 
 
 def answers(sections, name):
@@ -611,9 +631,15 @@ def walk_problems(head, review, changed):
     return [] if WALKED.search(line) else [f'the "- {TESTER}:" line does not say "walked <n> of <n>": how much of the walk was done']
 
 
-def rules_problems(top, head, happened, changed, base=None):
+def ruled(head, sections):
+    """The questions of a card a person answered: "→ <the answer> (the <role> <YYYY-MM-DD>)"."""
+    return [] if head.get("Started", "")[:10] < RULED_SINCE else \
+        [m.group(1) for m in (re.match(r"\s*[-*]\s+\**(Q\d+)\b.*(?:→|->).*\(the [a-z][a-z ]* \d{4}-\d\d-\d\d", line) for line in sections.get("Questions", [])) if m]
+
+
+def rules_problems(top, head, happened, changed, base=None, answered=()):
     """A rule of the business that changed is written where every session reads it, in the same change; those left were read."""
-    return rules_said(top, head, happened, changed) or (rules_left(top, happened, changed, base) if base and head.get("Started", "")[:10] >= STANDS_SINCE else [])
+    return rules_said(top, head, happened, changed, answered) or (rules_left(top, happened, changed, base) if base and head.get("Started", "")[:10] >= STANDS_SINCE else [])
 
 
 def rules_left(top, happened, changed, base):
@@ -630,7 +656,7 @@ def rules_left(top, happened, changed, base):
     return wrong
 
 
-def rules_said(top, head, happened, changed):
+def rules_said(top, head, happened, changed, answered=()):
     book = config(top, "task-flow.json").get("rules") or "ai/business-rules.md"
     if head.get("Started", "")[:10] < WALKED_SINCE or not os.path.isfile(os.path.join(top, book)):
         return []
@@ -638,7 +664,11 @@ def rules_said(top, head, happened, changed):
     if not said:
         return [f'"## What happened" has no "Rules:" line: the rule that changed, written in `{book}` in this change, or "none changed: <why>"']
     if re.match(r"none\b", said.group(1), re.I):
-        return [] if re.match(r"none\b[^:—–-]*[:—–-]\s*\w+\s+\w", said.group(1), re.I) else ['"Rules: none changed" does not say why']
+        if not re.match(r"none\b[^:—–-]*[:—–-]\s*\w+\s+\w", said.group(1), re.I):
+            return ['"Rules: none changed" does not say why']
+        silent = [q for q in answered if not re.search(rf"\b{q}\b", said.group(1))]
+        return [f'"Rules: none changed", and the card was answered by a person ({", ".join(silent)}): an answer is a rule, written in `{book}`; '
+                'one that is none is named there with why'] if silent else []
     return [] if changed is None or book in changed else [f'"Rules:" says a rule changed and `{book}` did not change on this branch']
 
 
@@ -684,7 +714,7 @@ def check(path, base=None):
     happened = "\n".join(sections.get("What happened", []))
     wrong += [f'"## What happened" has no "{field}:" line' for field in HAPPENED
               if not re.search(rf"^{field}:[ \t]*\S", happened, re.M)]
-    wrong += rules_problems(top, head, happened, changed if base else None, base)
+    wrong += return_problems(happened, top) + rules_problems(top, head, happened, changed if base else None, base, ruled(head, sections))
     for at, line in enumerate(text.split("\n"), 1):
         left = task_file.PLACEHOLDER.search(re.sub(r"`[^`]*`", "", line))
         if left:
