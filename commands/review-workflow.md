@@ -3,7 +3,7 @@ description: "Measures how the work itself went since the last review and mends 
 compatibility: Reads this machine's Claude Code transcripts, git, and the cards' files. Needs python3 and git; `gh` to open pull requests. Finds nothing on a machine where no session of the project ran.
 kind: command
 pack: orchestration
-version: 1.5.1
+version: 1.6.0
 allowed-tools: [Read, Write, Edit, Grep, Glob, Bash, Task]
 ---
 
@@ -20,17 +20,16 @@ no work opened, and why. Each review raises what it can and leaves the rest, by 
 other goals is said with it. No stage and no specialist is taken out to win a goal.
 
 **It goes round, and never starts over.** The way of working is thirteen parts (§ 2). Each review takes the next ones, marks each,
-and stops there; the next goes on. A part that holds is not read again until all hold and a new
-round begins.
+and stops there; the next goes on. A part that holds is not read again until a new round begins.
 
-Never product code. `--list` stops after § 3 with the list.
+Never product code. `--list` stops after § 3.
 
 ## 1. Measure, before any opinion
 
 1. `python3 ~/.claude/scripts/workflow-measure.py --since=<…> --words` (seconds). No `--since`: it goes on from the last row of
-   `ai/workflow-reviews.md`. The person's words are read for corrections and kept nowhere. Its shares of time are the main
-   sessions' alone: read the agents' waiting and tokens in their own table.
-2. The project's own records beside it: the release's log, the test lane's log, the queue's, whatever `CLAUDE.md` names.
+   `ai/workflow-reviews.md`. Its shares of time are the main sessions' alone. Then `remember.py said <days>`: each thing the
+   person taught acts by itself now (a check, an entry, a rule), or was one task's; mend what they would say next.
+2. The project's own records beside it: the logs of releases, tests and queues that `CLAUDE.md` names.
 3. The tokens of the last cards, specialists and main session apart, counted one way before and after (cache reads at their
    price, a tenth). A record that does not hold them says `not recorded`, never a guess.
 4. Read the two slowest cards and the two that came back, from hand-over to end. A number says where; only the session says why.

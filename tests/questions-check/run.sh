@@ -55,7 +55,8 @@ NO='- not enough because: it says nothing about a discount typed by hand'
 TO='- today: the copy is made with every item and at the listed price; the typed discount is dropped'
 EX='- example: an order of 100 with 20 off is copied as 100'
 OT='- options: a) the copy keeps the discount: 80 (recommended) b) it is dropped: 100'
-OP='- second reader: open — § 4 covers the items only, no sentence names the discount (reader 2)'
+TH='- third reader: open — searched again, no sentence decides it (reader 3)'
+OP='- second reader: open — § 4 covers the items only, no sentence names the discount (reader 2)'$'\n'"$TH"
 
 # 1
 mkdir -p "$T/none"; expect 0 "no file" "$T/none" "none"; expect 1 "required" "$T/none" "FAIL" --required
@@ -64,7 +65,8 @@ d=$(card three "$W" "" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" "$OP" "" \
   "## Q2 · Which roles may copy an order?" "$SE" "$NE" "$NO" \
   '- second reader: answered — "whoever may create an order may copy it" — roles.md § 2 (reader 2)' "" \
   "## Q3 · What happens to the notes and the tags?" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" \
-  '- second reader: smaller — ask: are the tags copied? · "notes stay with the first order" — comment 2026-01-04 (reader 2)')
+  '- second reader: smaller — ask: are the tags copied? · "notes stay with the first order" — comment 2026-01-04 (reader 2)' \
+  '- third reader: smaller — ask: are the tags copied? · "notes stay with the first order" — comment 2026-01-04 (reader 3)')
 expect 0 "three verdicts" "$d" "3 written, 1 dropped, 2 to send"
 expect 0 "open is sendable" "$d" "Q1 \(open\) — Does a copied order keep its discount"
 expect 0 "smaller is asked by its ask" "$d" "Q3 \(smaller\) — are the tags copied\?"
@@ -128,6 +130,14 @@ d=$(card explained "$W" "## Q1 · الخصم يتنسخ؟" "- today: النسخ�
   "- options:" "  أ) الخصم يتنسخ: 80 (المقترح)" "  ب) الخصم يتشال: 100" "${SR[@]}")
 expect 0 "arabic options on their own lines" "$d" "options: أ\) الخصم يتنسخ"
 expect 0 "what explains it is printed" "$d" "today: النسخة"
+# 13. What the second reader could not answer goes to a third, and what the third says holds.
+O2='- second reader: open — no sentence names it (reader 2)'
+broken "no third reader" "no .third reader" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" "$O2"
+broken "the second read it twice" "third reader is the second reader" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" "$O2" "- third reader: open — sure of it (Reader 2)"
+broken "the writer is the third" "third reader is the writer" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" "$O2" "- third reader: open — sure of it (study agent)"
+broken "the third gives no verdict" "third reader:. gives no verdict" "$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE" "$NO" "$O2" "- third reader: agreed (reader 3)"
+d=$(card third-finds "$W" "$Q" "$SE" "$NE" "$NO" "$O2" '- third reader: answered — "a typed discount is never copied" — orders.md § 9 (reader 3)')
+expect 0 "the third finds the answer: nobody is asked" "$d" "1 dropped, 0 to send"
 # 10. "Not mentioned" is no reason; two results are. A sentence that leans is told, not sent.
 MO=("$W" "$Q" "$TO" "$EX" "$OT" "$SE" "$NE")
 broken "not mentioned is no reason" "put the case through the general rule" "${MO[@]}" "- not enough because: the file does not mention this case" "$OP"
@@ -178,8 +188,8 @@ mkdir -p "$T/ops-local/2-faults" "$T/ops-local/2-questions"
 printf '%s\n' 'writer: a tester' > "$T/ops-local/2-faults/findings.md"; gate 2 "a record that does not pass" "$offer" "findings.md"
 printf '%s\n' 'const kept = 1;' > "$T/a.ts"
 printf '%s\n' 'writer: a tester' 'kinds: one — a.ts:1' '' '## F1 · When a name is refused, the old one is removed instead of kept' '- code: a.ts:1' \
-  '- proof: technical — a.ts:1 : the old name was gone after the refusal' '- chosen?: rules, tests · domain, replace → none' '- covers: one yes' \
-  '- second reader: fault — nobody could want both lost (reader 2)' > "$T/ops-local/2-faults/findings.md"
+  '- proof: technical — a.ts:1 : the old name was gone after the refusal' '- chosen?: rules, tests · domain, replace → none' '- covers: one yes' '- touches: saved data' \
+  '- second reader: fault — nobody could want both lost (reader 2)' '- third reader: fault — the name is lost for good (reader 3)' > "$T/ops-local/2-faults/findings.md"
 gate 0 "a record that passes" "$offer"
 touch -t 202001010000 "$T/ops-local/2-faults/findings.md"; gate 2 "a record of another day" "$offer"
 cp "$T/three/questions.md" "$T/ops-local/2-questions/questions.md"; gate 0 "a question with its record" "$(end 'سؤال بيزنس: نحسبه بكام؟')"

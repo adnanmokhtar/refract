@@ -30,7 +30,8 @@ its history, specs, cards, ADRs, the screen's text, the commit that wrote the li
 **3. Name the kinds it covers:** each kind of customer, tenant, user or record the product tells apart is `yes`, `no` with the
 rule that exempts it, or `unread`. Claim the fault for the `yes` kinds only.
 
-**4. A second reader who did not find it** answers `fault`, `chosen` or `ask`. No proof, a sign with no record, or an unread kind
+**4. A second reader who did not find it** answers `fault`, `chosen` or `ask`. When a mend would change money, a right, the stock
+or saved records, a **third**, sent beside the second and told nothing of the other, must call it a fault too; when they differ nothing is mended and it is asked. No proof, a sign with no record, or an unread kind
 is `ask`: Unconfirmed (§ 5), gate `intent`, its question written as [`study-before-build.md`](study-before-build.md) § 6 says. It is
 never settled by a guess and never fixed first.
 
@@ -47,7 +48,9 @@ kinds: <kind>, <kind> — <where the product defines them>     (or: one — <whe
          technical — <path:line or command> : <what it showed>
 - chosen?: <places> · <words> → none | "<sign>" — <place>
 - covers: <kind> yes | no — <why> | unread; <kind> …
+- touches: none | money, rights, stock, saved data (what a mend would change)
 - second reader: fault | chosen | ask — <why, or the question> (<who>)
+- third reader: <the same, only for a fault that touches one of them; when they differ, `ask`> (<who>)
 ```
 
 `python3 .claude/scripts/findings-check.py <folder>` (`~/.claude/scripts/` where the project has no copy) exits 0 before a list or

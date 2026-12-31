@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""findings-check.py — a fault is told, listed or counted only with its proof and a second reader.
+"""findings-check.py — a fault is told, listed or counted only with its proof and its readers.
 
 Usage:  findings-check.py <folder | findings.md> [--repo=<dir>] [--json]
 Exit:   0  every row carries its proof, the search for a sign it was chosen, the kinds it covers and a
-           second reader's verdict; prints the only counts that may be told
+           reader's verdict, two on what costs most; prints the only counts that may be told
         1  a row lacks one of them, a quoted line is not in the file it names, or there is no row
         2  usage: the path does not exist
 
@@ -19,7 +19,12 @@ Exit:   0  every row carries its proof, the search for a sign it was chosen, the
              technical — <path:line or command> : <what it showed>
     - chosen?: <places> · <words> → none | "<sign>" — <place>
     - covers: <kind> yes | no — <why> | unread; <kind> …
+    - touches: none | money | rights | stock | saved data (each that a mend would change)
     - second reader: fault | chosen | ask — <why, or the question> (<who>)
+    - third reader: the same, for a `fault` that touches any of them; what this one says holds
+
+Mending what somebody meant costs most where money, a right, the stock or saved records change, so there two people who did
+not find it, and did not read each other, must both call it a fault. When they differ nothing is mended.
 
 A value may continue on indented lines. A quote whose place is a file of the repository must be in
 that file, and every cited `path:line` there must exist. Standard library only; the quote, place and
@@ -40,8 +45,9 @@ _loader.exec_module(q)
 
 ROW = re.compile(r"^\s{0,3}#{2,6}\s+(F\d+)\s*[·:.—-]\s*(.*)$")
 TOP = re.compile(r"^\s*(?:[-*]\s+)?(writer|kinds)\s*:\s*(.+)$", re.I)
-FIELD = re.compile(r"^\s*[-*+]\s+(code|proof|chosen\?|covers|second reader)\s*:\s*(.*)$", re.I)
-FIELDS = ("code", "proof", "chosen?", "covers", "second reader")
+FIELD = re.compile(r"^\s*[-*+]\s+(code|proof|chosen\?|covers|touches|second reader|third reader)\s*:\s*(.*)$", re.I)
+FIELDS = ("code", "proof", "chosen?", "covers", "touches", "second reader")
+TOUCHES = ("none", "money", "rights", "stock", "saved data")
 SITE = re.compile(r"([\w@./\[\]()-]*[\w\])]\.[A-Za-z]\w*):(\d+)")
 PROOF = re.compile(r"^(written|sibling|technical)\b\s*(?:—|–|--|-|:)\s*(.+)$", re.I | re.S)
 VERDICT = re.compile(r"^(fault|chosen|ask)\b\s*(?:(?:—|–|--|-|:)\s*)?(.*)$", re.I | re.S)
@@ -118,6 +124,21 @@ def judge_fault(row, covers):
     return wrong
 
 
+def reading(row, name, before):
+    """Fills the row's verdict from one reader's line. -> (who read it, what is wrong with the line)"""
+    row.pop("verdict", None)
+    v, who, wrong = VERDICT.match(row["f"][name]), q.WHO.search(row["f"][name]), []
+    if not v:
+        return "", ["`%s:` gives no verdict (fault | chosen | ask)" % name]
+    row["verdict"], row["why"] = v.group(1).lower(), q.WHO.sub("", v.group(2)).strip()
+    if not who:
+        wrong.append("`%s:` does not say who read it" % name)
+    wrong += ["the %s is %s (%s)" % (name, role, one) for role, one in before.items() if who and one and q.same(who.group(1), one)]
+    if not re.search(r"\w", row["why"]):
+        wrong.append("`%s` with no reason or question" % row["verdict"])
+    return who.group(1) if who else "", wrong
+
+
 def judge(row, writer, kinds, repo):
     f, wrong = row["f"], []
     for name in FIELDS:
@@ -130,18 +151,20 @@ def judge(row, writer, kinds, repo):
         wrong.append("the claim is not written")
     if wrong:
         return wrong
-    v = VERDICT.match(f["second reader"])
-    who = q.WHO.search(f["second reader"])
-    if not v:
-        return ["`second reader:` gives no verdict (fault | chosen | ask)"]
-    verdict, why = v.group(1).lower(), q.WHO.sub("", v.group(2)).strip()
-    row["verdict"], row["why"] = verdict, why
-    if not who:
-        wrong.append("`second reader:` does not say who read it")
-    elif q.same(who.group(1), writer):
-        wrong.append("the second reader is the writer (%s)" % writer)
-    if not re.search(r"\w", why):
-        wrong.append("`%s` with no reason or question" % verdict)
+    touches = [t.strip().lower() for t in re.split(r"[,;·]", f["touches"])]
+    if any(t not in TOUCHES for t in touches) or "none" in touches and len(touches) > 1:
+        wrong.append("`touches:` is none, or some of: %s" % ", ".join(TOUCHES[1:]))
+    last = "second reader"
+    who, found = reading(row, last, {"the writer": writer})
+    wrong += found
+    if row.get("verdict") == "fault" and touches != ["none"]:
+        last = "third reader"
+        if not re.search(r"\w", f.get(last, "")):
+            return wrong + ["no `third reader:` line: a mend here changes %s, so someone who saw neither reads it too" % f["touches"]]
+        wrong += reading(row, last, {"the writer": writer, "the second reader": who})[1]
+    verdict = row.get("verdict")
+    if not verdict:
+        return wrong
     if not SITE.search(f["code"]):
         wrong.append("`code:` names no path:line")
     if not re.search(r"\w.*\s·\s.*\w.*→\s*\S", f["chosen?"]):
@@ -161,10 +184,10 @@ def judge(row, writer, kinds, repo):
             wrong.append("told as a fault while %s is unread — read it, or the outcome is `ask`" % kind)
     if verdict == "fault":
         wrong += judge_fault(row, covers)
-    if verdict == "chosen" and not (q.quote_and_place(f["second reader"]) or q.quote_and_place(f["chosen?"])):
+    if verdict == "chosen" and not (q.quote_and_place(f[last]) or q.quote_and_place(f["chosen?"])):
         wrong.append("`chosen` with no quote that says so")
-    for name in FIELDS:
-        wrong += in_repo(f[name], repo)
+    for value in f.values():
+        wrong += in_repo(value, repo)
     return list(dict.fromkeys(wrong))
 
 

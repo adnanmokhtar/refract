@@ -97,12 +97,14 @@ writer: <who wrote the questions>
 - nearest: "<quote>" — <file § or comment date>
 - not enough because: <one line>
 - second reader: answered | leans | smaller | open — <quote and place, or why> (<who>)
+- third reader: <the same, only for what the second left `smaller` or `open`> (<who>)
 ```
 
 *Stage two, a reader who did not write them:* a fresh agent gets the sources, the bare questions and the prompt in
 [`question-second-reader.md`](question-second-reader.md), never the brief. Copy its verdict as given: `answered` makes it
 a decision, but only when the quote answers this very question; `leans` is built that way and told in one line, unless it cannot
-be undone or moves live money; `smaller` leaves the uncovered part; `open` goes out.
+be undone or moves live money; `smaller` leaves the uncovered part. What is left `smaller` or `open` goes, all at once, to a **third** reader with the same prompt and
+nothing of the second's; its verdict holds, and only what it leaves too goes out.
 `python3 .claude/scripts/questions-check.py <folder>` (`--required` when the brief has questions) exits 0 before a
 question is shown or posted. Dropped ones reach the person under "Answered from the files", one line each.
 

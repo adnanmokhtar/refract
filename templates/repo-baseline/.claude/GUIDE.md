@@ -43,7 +43,7 @@ They run by themselves. A hook that refuses says why and what to do instead: fol
 | `precompact-handoff` | before a compaction | saves where the run stands; `session-start` gives it back | `.no-precompact-handoff` |
 | `post-commit-learn`, `post-merge-learn` | after a commit or a merge | queue what is worth writing down, for `/learn-from-task` | – |
 | `session-start` | a session opens, and after each compaction | branch, last commits, the project's digest; whole, the files `.claude/read-first` names (one path a line, about 38,000 characters in all) | – |
-| `recall-inject` | a person writes | points at matching project notes. Off until `.recall` exists | – |
+| `recall-inject` | a person writes | says what the team asked to be minded about it (`.claude/remember.json`), and asks where a thing they teach will live; with `.recall`, points at matching notes too | `.no-remember` |
 | `notify` | Claude needs you | a system notification | – |
 
 `_edit-root.sh` is shared code for the hooks above. Settings by environment: `CLAUDE_PROTECTED_BRANCHES`, `CLAUDE_TEST_LANE_SLOTS`, `CLAUDE_TEST_LANE_MIN_FREE`, `BR_MIN`; the rest are in each hook's header.

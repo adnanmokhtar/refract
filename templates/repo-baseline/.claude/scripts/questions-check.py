@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""questions-check.py — a question reaches the person only after a second reader failed to answer it.
+"""questions-check.py — a question reaches the person only after two readers, one after the other, failed to answer it.
 
 Usage:  questions-check.py <record-folder | questions.md> [--required] [--json]
         questions-check.py --sending <file>…      a file about to be sent: does each question in it have its record?
         questions-check.py --hook                 the same, from the payload of .claude/hooks/questions-gate.sh
-Exit:   0  every question carries its search and a second reader's verdict, or the folder has no
+Exit:   0  every question carries its search and its readers' verdicts, or the folder has no
            questions.md and --required was not given (a brief with no question)
-        1  a question lacks a line, its second reader is missing or is the writer, `answered` has no
+        1  a question lacks a line, a reader is missing or read it before, `answered` has no
            quote and place, `smaller` does not say what is left to ask, a question to send does not
            explain itself (below), a code fence is never closed, or --required was given and there
            is no questions.md
@@ -24,6 +24,7 @@ Exit:   0  every question carries its search and a second reader's verdict, or t
     - nearest: "<quote>" — <file § or comment date>
     - not enough because: <one line>
     - second reader: answered | leans | smaller | open — <quote and place, or why> (<who>)
+    - third reader: the same, only when the second said `smaller` or `open`; what this one says holds
 
 A `smaller` verdict names what is left: `smaller — ask: <the uncovered part> · "<quote>" — <place>
 (<who>)`. A value may continue on indented lines. Quotes are "…", “…” or «…».
@@ -58,7 +59,7 @@ import time
 QUESTION = re.compile(r"^\s{0,3}#{2,6}\s+(?:\*\*)?(Q\d+)(?:\*\*)?\s*[·:.—-]\s*(.*)$")
 HEADING = re.compile(r"^\s{0,3}#{1,6}\s+")
 WRITER = re.compile(r"^\s*(?:[-*]\s+)?writer\s*:\s*(.+)$", re.I)
-FIELD = re.compile(r"^\s*[-*+]\s+(?:\*\*)?(today|example|options|searched|nearest|not enough because|second reader)(?:\*\*)?\s*:\s*(.*)$", re.I)
+FIELD = re.compile(r"^\s*[-*+]\s+(?:\*\*)?(today|example|options|searched|nearest|not enough because|second reader|third reader)(?:\*\*)?\s*:\s*(.*)$", re.I)
 QUOTED = re.compile(r"\"([^\"]{3,})\"|“([^”]{3,})”|«([^»]{3,})»")
 PLACE = re.compile(r"^\s*(?:—|–|--|-)\s*(\S.*)$", re.S)
 WHO = re.compile(r"\(([^()]+)\)\s*$")
@@ -152,6 +153,38 @@ def unexplained(q):
     return wrong
 
 
+def reading(q, name, before):
+    """Fills q's verdict, ask and source from one reader's line. -> (who read it, what is wrong with the line)"""
+    q.pop("verdict", None)
+    m, wrong = VERDICT.match(q["fields"][name].strip("`* ")), []
+    if not m:
+        return "", ["`%s:` gives no verdict (answered | leans | smaller | open)" % name]
+    verdict, rest = m.group(1).lower(), m.group(2).strip()
+    who = WHO.search(rest)
+    if not who:
+        wrong.append("`%s:` does not say who read it (`(<who>)` at its end)" % name)
+    wrong += ["the %s is %s (%s)" % (name, role, one) for role, one in before.items() if who and one and same(who.group(1), one)]
+    reason, source = WHO.sub("", rest).strip(), quote_and_place(rest)
+    q["verdict"], q["ask"] = verdict, q["question"]
+    if verdict in ("answered", "leans") and not source:
+        wrong.append("`%s` with no quote and place" % verdict)
+    elif verdict == "open" and not re.search(r"\w", reason):
+        wrong.append("`open` with no reason")
+    elif verdict == "smaller":
+        ask = ASK.search(reason)
+        if not ask:
+            wrong.append("`smaller` does not say what is left to ask (`ask: …`)")
+        else:
+            q["ask"] = ask.group(1).strip()
+        if not source:
+            wrong.append("`smaller` with no quote and place for the part that is answered")
+    q["source"] = "\"%s\" — %s" % source if source else None
+    q["leans to"] = re.split(r"\s·\s|[\"“«]", reason)[0].strip(" .·—-")
+    if verdict == "leans" and not re.search(r"\w", q["leans to"]):
+        wrong.append("`leans` does not say what is done (`leans — <the one result> · …`)")
+    return who.group(1) if who else "", wrong
+
+
 def judge(q, writer):
     """Fills q's verdict, ask and source, and returns what is wrong with it."""
     f, wrong = q["fields"], []
@@ -170,39 +203,17 @@ def judge(q, writer):
     nearest = quote_and_place(f["nearest"])
     if not nearest:
         wrong.append("`nearest:` has no quote with its place (`\"<quote>\" — <file § or comment date>`)")
+    q["nearest"] = " — ".join(nearest) if nearest else None
     if UNNAMED.search(f["not enough because"]) and not TWO_RESULTS.search(f["not enough because"]):
         wrong.append("`not enough because:` says only that the case is not mentioned: put the case through the general rule, "
                      "and write the two results it leaves (`<one> or <the other>`), or drop the question")
-    m = VERDICT.match(f["second reader"].strip("`* "))
-    if not m:
-        return wrong + ["`second reader:` gives no verdict (answered | leans | smaller | open)"]
-    verdict, rest = m.group(1).lower(), m.group(2).strip()
-    who = WHO.search(rest)
-    if not who:
-        wrong.append("`second reader:` does not say who read it (`(<who>)` at its end)")
-    elif writer and same(who.group(1), writer):
-        wrong.append("the second reader is the writer (%s)" % writer)
-    reason = WHO.sub("", rest).strip()
-    source = quote_and_place(rest)
-    q["verdict"], q["ask"] = verdict, q["question"]
-    q["nearest"] = " — ".join(nearest) if nearest else None
-    if verdict in ("answered", "leans") and not source:
-        wrong.append("`%s` with no quote and place" % verdict)
-    elif verdict == "open" and not re.search(r"\w", reason):
-        wrong.append("`open` with no reason")
-    elif verdict == "smaller":
-        ask = ASK.search(reason)
-        if not ask:
-            wrong.append("`smaller` does not say what is left to ask (`ask: …`)")
-        else:
-            q["ask"] = ask.group(1).strip()
-        if not source:
-            wrong.append("`smaller` with no quote and place for the part that is answered")
-    q["source"] = "\"%s\" — %s" % source if source else None
-    q["leans to"] = re.split(r"\s·\s|[\"“«]", reason)[0].strip(" .·—-")
-    if verdict == "leans" and not re.search(r"\w", q["leans to"]):
-        wrong.append("`leans` does not say what is done (`leans — <the one result> · …`)")
-    if verdict in ("smaller", "open"):
+    who, found = reading(q, "second reader", {"the writer": writer})
+    wrong += found
+    if q.get("verdict") in ("smaller", "open"):
+        if not re.search(r"\w", f.get("third reader", "")):
+            return wrong + ["no `third reader:` line: what the second reader could not answer is read once more, by someone who saw neither, before it is asked"]
+        wrong += reading(q, "third reader", {"the writer": writer, "the second reader": who})[1]
+    if q.get("verdict") in ("smaller", "open"):
         wrong += unexplained(q)
     return wrong
 

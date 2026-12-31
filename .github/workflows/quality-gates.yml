@@ -893,6 +893,11 @@ jobs:
         if: matrix.part == 3
         run: bash tests/what-is-written/run.sh
 
+      # What a person said once is woken by the ask's words, a file or a changed line, and a message that teaches is not passed over.
+      - name: What was said once is minded each time (remember.py)
+        if: matrix.part == 3
+        run: bash tests/remember/run.sh
+
       # A fault is told or counted only with the requirement it breaks quoted (or the sibling door, or
       # a technical proof), the search for a sign it was chosen, the kinds of customer it covers, and
       # a reader who did not find it. A quote that is not in the file it names exits 1.

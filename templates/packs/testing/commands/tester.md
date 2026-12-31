@@ -37,7 +37,7 @@ and one place this product broke before. Say them to the person in one short lis
 
 For each finding, yourself: run its acts again from a new record. Then ask whether somebody wanted it so: search it
 (`what-is-written.py`, the words of the screen in each language, `--at` its line of code), and write its row of `findings.md`
-([`refute-before-report.md`](../templates/snippets/refute-before-report.md) § 0) for a second reader, who did not find it.
+([`refute-before-report.md`](../templates/snippets/refute-before-report.md) § 0) for a second reader, who did not find it, and a third beside it where a mend would change money, a right, the stock or saved records.
 `findings-check.py` passes before anything is told. It ends as one of:
 
 - **fault:** happened again, and a rule, another place or a sibling says otherwise. Find its cause and every other place with the same

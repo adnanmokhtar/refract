@@ -2,7 +2,8 @@
 
 `study-before-build.md` § 6 *Questions, in two stages* dispatches a fresh read-only agent with the
 text below and nothing else: the sources and the bare questions. Not the brief, not the writer's
-reasons, not what the writer expects. An agent handed a reason confirms it.
+reasons, not what the writer expects. An agent handed a reason confirms it. What the second reader leaves `smaller` or `open` goes to a
+third with this same text, and it is not told that anyone read before.
 
 ```
 You did not write these questions and you do not trust them. Your task is to prove each one
