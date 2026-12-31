@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.3.0 — 2026-12-31
+
+The expert tester checks what a filter says of itself, and a card against its own list.
+
+- `agents/exploratory-tester`: two places faults live. With four past faults put back on a branch, it found the two that were drawn wrong and missed a filter that did not show it was on and a card that counted less than its own tab.
+
 ## 3.2.3 — 2026-12-31
 
 - `exploratory-tester` goes to each `DRAWN` line of its kit before it reads the pictures.

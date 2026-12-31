@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 4.2.0 — 2026-12-31
+
+A group of errors that crosses services goes to its specialist.
+
+- `commands/triage-errors`: a group that crosses services, with trace ids, goes to `error-detective`.
+
 ## 4.1.1 — 2026-12-30
 
 The scripts run on Windows (Git Bash) as on macOS and Linux. They find a `python3` that runs, read and write UTF-8, and end their lines with LF.

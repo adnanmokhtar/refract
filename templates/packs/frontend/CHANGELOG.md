@@ -14,6 +14,13 @@ second, independent telling of the release that had grown well past a one-line s
 preserved below verbatim and unabridged; `summary` now carries a single line for the current
 version.
 
+## 4.3.0 — 2026-12-31
+
+The large audit gives the data layer and the public pages to their specialists.
+
+- `commands/frontend-audit`: over 60 files, the shared data layer goes to `data-flow-auditor` and the public pages to `technical-seo`; no command called either.
+- `agents/ui-reviewer`: a field the contract made optional or null is followed into every default and total over it.
+
 ## 4.2.2 — 2026-12-31
 
 - `verify-with-playwright`: `play.mjs` measures what a page draws wrong and says it with each act (`drawn.mjs`: cut, out of its box, past its frame, broken over two lines, an empty box). An expert tester had looked at a picture of a table 29px past its frame and passed it; the measure names it in a second.

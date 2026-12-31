@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "testing",
-  "version": "3.2.3",
+  "version": "3.3.0",
   "released": "2026-12-31",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`exploratory-tester` goes to each `DRAWN` line of its kit before it reads the pictures.",
+  "summary": "The expert tester checks what a filter says of itself, and a card against its own list.",
   "changelog": "CHANGELOG.md"
 }

@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 2.8.0 — 2026-12-31
+
+The weekly check reads the packages.
+
+- `commands/check-health`: a **Packages** row sends `dependency-auditor`, which no command called. The full review before a release stays `/dependency-vuln-check`.
+
 ## 2.7.1 — 2026-12-30
 
 The scripts run on Windows (Git Bash) as on macOS and Linux. They find a `python3` that runs, read and write UTF-8, and end their lines with LF.
