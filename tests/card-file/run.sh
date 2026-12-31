@@ -368,6 +368,9 @@ echo 2 > "$R/src/stay.ts"; git -C "$R" add src; git -C "$R" commit -qm code
 runs 0 "the reader is told the rule left as it was" "line 3: A guest pays" python3 "$S" team "$F" --base=main
 runs 1 "a rule nobody read beside its change" 'end "Rules:" with "1 still true"' python3 "$S" check "$F" --base=main
 edit "only the wording moved" "only the wording moved, 1 still true"
+git -C "$R" switch -qc fix/its-test main; echo 2 > "$R/src/stay.test.ts"; git -C "$R" commit -qam "its test alone"
+runs 0 "a rule whose test changed is read too" "line 3: A guest pays" python3 "$S" team --base=main
+git -C "$R" switch -q fix/stands
 quiet "a rule that was read holds" "still true"
 printf -- '- A cat sleeps.\n- A dog barks, no code.\n- A cow eats — `src/gone.ts`.\n' >> "$R/ai/business-rules.md"; git -C "$R" add ai; git -C "$R" commit -qm "new rules"
 runs 1 "a new rule names its file" "business-rules.md:6 names no file" python3 "$S" check "$F" --base=main

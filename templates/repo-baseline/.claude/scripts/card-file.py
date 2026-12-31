@@ -502,11 +502,11 @@ def book_before(top, base):
 
 
 def standing(top, base, names):
-    """[(line, text)] of the business's rules that name a file of this change and that the change left as they were."""
+    """[(line, text)] of the business's rules that name a file of this change, or a test it changed, and that it left as they were."""
     if not remember:
         return []
     old = book_before(top, base)
-    return [(n, text) for _, n, text in remember.rules_on(top, code_of(names), [remember.book_of(top)]) if " ".join(text.split()) in old]
+    return [(n, text) for _, n, text in remember.rules_on(top, names, [remember.book_of(top)]) if " ".join(text.split()) in old]
 
 
 def told_rules(rules, most=12):
