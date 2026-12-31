@@ -11,7 +11,7 @@
  *
  * `open` twice with two names is two people, or one person's two tabs with `--with=<name>`. `do` prints what the act
  * changed on the page (lines gone and lines come), the writes it sent, the requests that failed and the page's own
- * errors, and keeps a picture. `all.<name>` is the other people's pages, for two acts at one moment:
+ * errors, what the page draws wrong (`DRAWN`: cut, out of its box, broken over two lines, an empty box; `drawn.mjs`), and keeps a picture. `all.<name>` is the other people's pages, for two acts at one moment:
  *   do sara 'await Promise.all([page.getByRole("button",{name:"Save"}).click(), all.omar.getByRole("button",{name:"Save"}).click()])'
  *
  * --as names a module of the project whose `open({ browser, name, who, path, width, height, lang })` gives back a
@@ -27,6 +27,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { drawn } from './drawn.mjs';
 
 const [, , verb, ...rest] = process.argv;
 const flags = Object.fromEntries(rest.filter((a) => /^--[a-z]+=/.test(a)).map((a) => [a.slice(2, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]));
@@ -73,7 +74,7 @@ async function start() {
     return page.screenshot({ path: join(out, file) }).then(() => file, () => 'no picture');
   };
   const watch = (name, page) => {
-    const one = { page, writes: [], faults: [], says: [], last: [], at: '' };
+    const one = { page, writes: [], faults: [], says: [], last: [], looks: [], at: '' };
     page.on('request', (r) => ['GET', 'HEAD', 'OPTIONS'].includes(r.method()) || one.writes.push(`${r.method()} ${new URL(r.url()).pathname} ${(r.postData() ?? '').slice(0, 300)}`));
     page.on('response', (r) => r.status() < 400 || one.faults.push(`${r.status()} ${r.request().method()} ${r.url()}`));
     page.on('console', (m) => m.type() !== 'error' || one.faults.push(m.text().slice(0, 200)));
@@ -94,6 +95,9 @@ async function start() {
     const lines = [...come, ...gone];
     const most = whole ? 200 : MOST;
     one.last = now;
+    const looks = await one.page.evaluate(drawn).catch(() => []); // told once, until it changes
+    const odd = looks.filter((l) => whole || moved || !one.looks.includes(l));
+    one.looks = looks;
     const said = [
       `at ${one.page.url()}`,
       ...(lines.length ? lines.slice(0, most) : ['nothing on the page changed']),
@@ -101,6 +105,7 @@ async function start() {
       ...one.says.splice(0).map((l) => `dialog ${l}`),
       ...one.writes.splice(0).map((l) => `sent ${l}`),
       ...one.faults.splice(0).map((l) => `FAULT ${l}`),
+      ...odd.map((l) => `DRAWN ${l}`),
       `picture ${join(out, await picture(one.page, name))} · ${Math.round((Date.now() - began) / 1000)}s since the start`,
     ];
     return said.join('\n');
