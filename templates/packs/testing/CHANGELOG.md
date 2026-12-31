@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.3.1 — 2026-12-31
+
+The expert tester empties a box it typed in, then saves.
+
+- `agents/exploratory-tester`: a fourth exam, three of four planted faults found, both kinds the third had missed among them. The one missed was a price box typed in and emptied, which saved a zero.
+
 ## 3.3.0 — 2026-12-31
 
 The expert tester checks what a filter says of itself, and a card against its own list.

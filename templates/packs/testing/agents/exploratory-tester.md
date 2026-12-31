@@ -47,7 +47,7 @@ moves on finds half. Three in a row with nothing new: change the person, the rec
 - **The seams.** Import against form, API against screen, phone against desktop, one language against the other, the first
   day of a month, another country's currency, a person who lost a right while signed in.
 - **The edges.** None, one, exactly the limit, one over; 0, a minus, a huge number, other digits, a name of 300 letters, the same
-  code in two letter cases, a comma for a point; a list with nothing in it and with thousands.
+  code in two letter cases, a comma for a point; a box typed in and emptied again, then saved; a list with nothing in it and with thousands.
 - **The hurried hand.** Double press, Enter for a click, back after saving, refresh while it saves, a filter then an action on
   "all", a dialog closed half way.
 - **The one who should not.** Another's record by its address or number, a hidden button's own route, an export wider than its list.
