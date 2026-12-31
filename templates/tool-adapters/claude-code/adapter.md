@@ -44,10 +44,10 @@ What each does: [`_hooks.md`](../_hooks.md).
 | `SessionStart` | `session-start` |
 | `SubagentStop` | `persist-verdict`, `persist-review`, `agent-clock` (the round ends) |
 | `PreCompact` | `precompact-handoff` |
-| `Stop` | `verify-gate`, `readers-gate`, `update-session-log` |
+| `Stop` | `verify-gate`, `readers-gate`, `update-session-log`, `questions-gate` |
 | `Notification` | `notify` |
 
-Turned on by a file: `.claude/.auto-test`, `.claude/.recall`. Turned off by a file: `.claude/.no-test-lane`, `.claude/.no-guard-irreversible`.
+Turned on by a file: `.claude/.auto-test`, `.claude/.recall`, `.claude/read-first` (the files every session holds whole). Turned off by a file: `.claude/.no-test-lane`, `.claude/.no-guard-irreversible`.
 
 ## Idempotency
 

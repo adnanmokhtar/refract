@@ -22,7 +22,8 @@ counted, not fixed. A better design or a score below a bar is an improvement, li
 - **technical:** no business could want it (a crash, data lost, one tenant reading another's), shown by a run or a
   two-ended trace. Who pays, who may, and what is accepted, counted or shown is never only technical.
 
-**2. Look for signs that it was chosen,** and write where you looked: comments and tests at the site, `ai/business-rules.md` and
+**2. Look for signs that it was chosen,** and write where you looked. Start with one search over all of it,
+`what-is-written.py "<word>|<the person's word> …" --at=<path:line>` (`.claude/scripts/`), then open what it names: comments and tests at the site, `ai/business-rules.md` and
 its history, specs, cards, ADRs, the screen's text, the commit that wrote the line (`git blame`). A recorded decision makes it
 `chosen`. A sign nobody recorded makes it a question.
 

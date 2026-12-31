@@ -19,6 +19,7 @@
 #   8. A missing path → exit 2. The project copy and the global copy are byte-identical.
 #   9. Control: a failing file must not pass.
 #  10. "It is not mentioned" is no reason; `leans` is told and not sent.
+#  12. At the stop, it holds a message that offers to mend a fault or asks of the business with no fresh record, once.
 #  11. questions-gate.sh stops a file or a card comment that asks without a passing record as long.
 #
 # Usage:  bash tests/questions-check/run.sh
@@ -162,6 +163,26 @@ post() { printf '{"tool_name":"Bash","cwd":"%s","tool_input":{"command":"%s"}}' 
 gate 2 "a comment on a card" "$(post 'curl -X POST https://api.trello.com/1/cards/x/actions/comments --data-urlencode text@out/reply.md')"
 gate 0 "a command that posts nothing" "$(post 'grep -c . @out/reply.md')"
 mkdir -p "$T/.claude"; touch "$T/.claude/.no-questions-gate"; gate 0 "opted out" "$(send out/reply.md)"; rm "$T/.claude/.no-questions-gate"
+# 12. What a last message asks of the person, and the record that lets it end.
+end() { python3 -c 'import json,sys; print(json.dumps({"hook_event_name":"Stop","cwd":sys.argv[1],"stop_hook_active":sys.argv[3]=="1","last_assistant_message":sys.argv[2]}))' "$T" "$1" "${2:-0}"; }
+offer="$(end 'التلاتة غلط. أصلّح التلاتة وأرفعهم على الستيج؟')"
+gate 2 "a fault offered, nobody looked" "$offer" "is it a fault, or was it chosen"
+gate 2 "the same in English" "$(end 'Two faults. Do you want me to fix them?')" "findings.md"
+gate 0 "stopped once, not twice" "$(end 'أصلّح التلاتة؟' 1)"
+gate 0 "a word for a merge" "$(end 'خلصت واتجربت. أرفعهم على الستيج؟')"
+gate 0 "told, not asked" "$(end 'صلّحت الغلطة وجربتها.')"
+gate 0 "a fence is not the message" "$(end "$(printf 'كده تمام.\n```\nshall I fix it?\n```')")"
+gate 2 "a question of the business" "$(end 'سؤال بيزنس: المقاس اللي ملوش تكلفة نحسبه بكام؟')" "what already answers it"
+gate 2 "choices with a pick" "$(end "$(printf 'الخصم يتنسخ؟\nأ) يتنسخ (المقترح)\nب) يتشال')")" "questions.md"
+mkdir -p "$T/ops-local/2-faults" "$T/ops-local/2-questions"
+printf '%s\n' 'writer: a tester' > "$T/ops-local/2-faults/findings.md"; gate 2 "a record that does not pass" "$offer" "findings.md"
+printf '%s\n' 'const kept = 1;' > "$T/a.ts"
+printf '%s\n' 'writer: a tester' 'kinds: one — a.ts:1' '' '## F1 · When a name is refused, the old one is removed instead of kept' '- code: a.ts:1' \
+  '- proof: technical — a.ts:1 : the old name was gone after the refusal' '- chosen?: rules, tests · domain, replace → none' '- covers: one yes' \
+  '- second reader: fault — nobody could want both lost (reader 2)' > "$T/ops-local/2-faults/findings.md"
+gate 0 "a record that passes" "$offer"
+touch -t 202001010000 "$T/ops-local/2-faults/findings.md"; gate 2 "a record of another day" "$offer"
+cp "$T/three/questions.md" "$T/ops-local/2-questions/questions.md"; gate 0 "a question with its record" "$(end 'سؤال بيزنس: نحسبه بكام؟')"
 # 8
 expect 2 "missing path" "$T/does-not-exist/questions.md"
 if cmp -s "$S" "$ROOT/templates/repo-baseline/.claude/scripts/questions-check.py"; then ok; else bad "project copy differs from scripts/questions-check.py"; fi

@@ -6,6 +6,15 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### What was decided is looked up, not remembered (2026-12-31)
+
+A person who has said a thing once was asked it again, or was offered a mend for what the business had chosen. Each time the rule to look first was written; nothing ran it.
+
+- `what-is-written.py`, new: one search over rules, cards, decisions, a person's own files, comments, screen texts and the names of tests, in every language given, in two seconds on a repository of 10,000 files. `.claude/written.json` adds folders.
+- `questions-gate.sh` also runs at the end of a turn: "shall I fix it?", or a question of the business typed in the chat, is held once until a fresh `findings.md` or `questions.md` passes. Replayed over nine days: 36 of 5,239 last messages.
+- `session-start.sh read-first`: the files `.claude/read-first` names reach every session whole, and again after each compaction. Counted over 56 sessions of one project, 37 never opened the page that said "read this every session".
+- `/tester`, `refute-before-report.md` § 0, `study-before-build.md` § 6 and the second reader's prompt start from that search.
+
 ### Nobody stands waiting (2026-12-30)
 
 Timed on finished cards built again: whoever builds stood idle for a quarter of the time, waiting for the tester while the readers' findings were already in.

@@ -53,6 +53,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 QUESTION = re.compile(r"^\s{0,3}#{2,6}\s+(?:\*\*)?(Q\d+)(?:\*\*)?\s*[·:.—-]\s*(.*)$")
 HEADING = re.compile(r"^\s{0,3}#{1,6}\s+")
@@ -261,6 +262,66 @@ def sending(paths):
     return 2 if wrong else 0
 
 
+# The person's word is asked to change what the product does: "shall I fix it?", «أصلّحهم؟».
+MENDS = re.compile(r"\b(?:shall|should|do you want|want me|may|can) (?:me |us |i |we )*(?:to )?(?:\w+ ){0,3}(?:fix|mend|repair|correct)\b|"
+                   r"(?<!\w)(?:و|ف)?(?:ا|ن)(?:صلح|عدل)(?:ه|ها|هم|لك)?(?!\w)", re.I)
+# A question of the business typed in the chat: it is named as one, or it gives lettered choices and a pick.
+CHOICES = re.compile(r"(?m)^\W*\(?(?:[a-dA-D]|[أابجد]|[1-4١-٤])\s?[).]\s+\S")
+FRESH = 24 * 3600
+
+
+def told(message):
+    """What a message about to end the turn puts to the person: {"fault"} and {"question"}, either, both or neither."""
+    text = re.sub(r"```.*?```", "", message, flags=re.S)
+    text = re.sub("[\u064b-\u0652\u0670]", "", text).translate(str.maketrans("أإآ", "ااا"))
+    asks = re.findall(r"[^.!?؟\n]*[?؟]", text)
+    out = set()
+    if any(MENDS.search(a) for a in asks):
+        out.add("fault")
+    named = re.search(r"سؤال\w*\s+(?:ال)?بيزنس|business questions?", text, re.I)
+    if asks and (named or len(CHOICES.findall(text)) > 1 and RECOMMENDED.search(text)):
+        out.add("question")
+    return out
+
+
+def fresh_record(root, name, check):
+    """A record of this name, written in the last day, that its own check passes."""
+    for top in ("ops-local", "ai"):
+        base = os.path.join(root, top)
+        for folder, dirs, files in os.walk(base):
+            depth = os.path.relpath(folder, base).count(os.sep)
+            dirs[:] = [] if depth >= 2 else [d for d in dirs if d not in ("node_modules", "secrets") and not d.startswith(".")]
+            path = os.path.join(folder, name)
+            if name in files and time.time() - os.path.getmtime(path) < FRESH and \
+                    subprocess.run([sys.executable, "-B", check, path, "--required"], cwd=root, capture_output=True).returncode == 0:
+                return True
+    return False
+
+
+def stop(call):
+    """Stop: a fault offered for mending, or a question of the business, typed in the chat with nobody having looked it up."""
+    if call.get("stop_hook_active"):
+        return 0
+    root, here = native(call.get("cwd") or "."), os.path.dirname(os.path.realpath(__file__))
+    asks = told(call.get("last_assistant_message") or "")
+    lacks = []
+    if "fault" in asks and not fresh_record(root, "findings.md", os.path.join(here, "findings-check.py")):
+        lacks.append("offers to mend something the product does, and no findings.md of the last day passes: is it a fault, or was it chosen? "
+                     "refute-before-report.md § 0")
+    if "question" in asks and not fresh_record(root, "questions.md", os.path.realpath(__file__)):
+        lacks.append("puts a question of the business, and no questions.md of the last day passes: what already answers it? "
+                     "study-before-build.md § 6")
+    if not lacks:
+        return 0
+    print("questions-gate: your last message " + "; it also ".join(lacks) + ".\n"
+          "Now: search with what-is-written.py (every word for the thing, the person's language too; --at=<path:line> for a line of code), "
+          "write the record under ops-local/, let a reader who did not find it judge it, run its check. Then tell the person in their "
+          "language, in a few lines, what changed: what was chosen and is left alone, what a file already answers, what is still theirs. "
+          "Not a fault of the product and not a question of the business (a fault of our own tools, a word for a merge or a release): "
+          "say nothing more and stop.", file=sys.stderr)
+    return 2
+
+
 def native(path):
     """A path as this system's Python reads it: on Windows, Git Bash writes C:/work as /c/work."""
     if os.name != "nt" or not path.startswith("/"):
@@ -272,9 +333,11 @@ def native(path):
 
 
 def hook():
-    """PreToolUse: the files a call hands to the person, or posts on a card."""
+    """PreToolUse: the files a call hands to the person, or posts on a card. Stop: what the last message asks of them."""
     try:
         call = json.load(sys.stdin)
+        if call.get("hook_event_name") == "Stop":
+            return stop(call)
         given, cwd = call.get("tool_input") or {}, call.get("cwd") or "."
         files = given.get("files") or [given.get("file_path") or given.get("path") or ""]
         command = given.get("command")

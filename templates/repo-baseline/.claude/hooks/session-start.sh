@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # SessionStart hook — one-time briefing when a Claude session opens.
+# `session-start.sh read-first <n>`: part <n> of what every session must hold, and must hold again after each compaction: the
+# files `.claude/read-first` names, one path a line. "Read it every session" in a page is a wish: counted over 56 sessions, 37
+# never opened it. A hook may print 10,000 characters, so settings.json calls this four times. The agents a session sends do
+# not get it: each start would pay for it, and none of them talks to the person.
 # Surfaces: session digest (compact bootstrap), branch state, learning queue, drift findings, pending decisions.
 
 set -uo pipefail
@@ -10,6 +14,28 @@ set -uo pipefail
 # stdin is not a terminal, so a manual run (or a closed / empty stdin) still works.
 ss_input=""
 if [ ! -t 0 ]; then ss_input=$(cat 2>/dev/null || true); fi
+
+if [ "${1:-}" = "read-first" ]; then
+  [ -f .claude/read-first ] || exit 0
+  tr -d '\r' < .claude/read-first | grep -v '^#' | while IFS= read -r f; do
+    [ -f "$f" ] && { printf '# From %s\n\n' "$f"; cat "$f"; echo; }
+  done | LC_ALL=C awk -v want="${2:-1}" -v last=4 '
+    BEGIN { part = 1 }
+    {
+      size = length($0) + 1
+      if (used + size > 9600 && part < last) { part++; used = 0 }
+      used += size
+      if (part != want) next
+      if (used > 9600) { cut = 1; next }
+      text = text $0 "\n"
+    }
+    END {
+      if (text == "") exit
+      printf "=== Read first, part %d: these rules hold for the whole session ===\n%s", want, text
+      if (cut) print "(cut here: read the rest now, in the files .claude/read-first names)"
+    }'
+  exit 0
+fi
 
 echo "=== Session context ==="
 

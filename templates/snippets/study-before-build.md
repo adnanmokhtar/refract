@@ -83,7 +83,7 @@ query over. A rule about money, access or what is accepted is not approved witho
 ## 6. The questions and the brief
 
 **Questions, in two stages.** *Stage one, the writer:* read every source whole first (the card, comments, files,
-earlier answers on sibling cards, the rules, what the product does today). A candidate becomes a
+earlier answers on sibling cards, the rules, what the product does today), then `what-is-written.py` on each candidate. One becomes a
 question only when every line below can be written for it in `questions.md`; "as today" is refused, write it out:
 
 ```

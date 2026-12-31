@@ -17,7 +17,8 @@ Q1 · <the question, nothing more>
 For each question:
 1. Doubt it first. Does it ask about something the sources already define, or assume a fact they
    deny? Is it a technical choice that is ours to make?
-2. Look for the answer in other words than the question's: the rule may be written for the sibling
+2. Run `python3 .claude/scripts/what-is-written.py "<word>|<other language> <word>"` on the thing it asks about, and open what
+   it names, tests included. Then look for the answer in other words than the question's: the rule may be written for the sibling
    case, as an example with numbers, or in an answer to another question. Search in every language
    the sources use.
 3. Put your own example with numbers through the rules you found. When they give one result, that
