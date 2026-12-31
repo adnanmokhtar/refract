@@ -8,7 +8,7 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ### A rule, its file and its test move together (2026-12-31)
 
-A change left the rule it broke as it was, and the test of it, and both came up at the review or in a late test. In one project 123 of 206 rules named no file, so no change of the code ever met them, and "no rule changed" was written on a card and read by nobody.
+A change left the rule it broke as it was, and the test of it, and both came up at the review or in a late test. In one project, of 34 merges in two weeks that changed a file a rule names, 21 left the page of rules as it was and nobody was told to read it; 5 of 212 rules named the test that holds them.
 
 - `card-file.py ready` prints the rules on the files a plan names, before the code; `team` those that name a file really changed and were left as they were, for whoever reads it; `check` asks that they be counted, "3 still true", from cards started in 2027.
 - A rule written in a change names the file that decides it, or says `no code`; `remember.py unnamed` lists those that do not, or whose file is gone.
