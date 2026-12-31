@@ -31,7 +31,7 @@ next:       /frontend-fix; the owner named in § Axis ownership
 ## Where to spend the reading
 
 1. **What was asked.** The task's file or `requirements.md`, else the card and its spec: one row per line, for every door, portal and role: `built <path:line> + <test>`, `MISSING` (a blocker) or `question`. A result that depends on data and was never walked in the running app is `UNVERIFIED in a real flow`.
-2. **What the change left behind.** `git diff <base> | python3 .claude/scripts/other-readers.py -` names the untouched files that work with the same names. Open them: the same thing on another screen, print, filter or export, or the screen's own copy of a server rule.
+2. **What the change left behind.** `git diff <base> | python3 .claude/scripts/other-readers.py -` names the untouched files that work with the same names. Open them: the same thing on another screen, print, filter or export, or the screen's own copy of a server rule. A field the contract made optional or null: each `??`, `||`, default and total over it still compiles, and may now show, or save, a made-up value as the record's.
 3. **The sibling of each changed file, read before the diff.** A raw library part where the project has a wrapper loses focus, direction, theme and names, and still compiles; a raw `fetch` loses what the shared client adds. Cite **both** lines. What all siblings do is a convention, unless it breaks a detector's class.
 4. **What the code takes for granted.** `.claude/skills/screens-facts/SKILL.md`, when it exists, comes first: this project's past faults turned on it. Then the framework's installed version and `.claude/references/<framework>.md`: does each call exist there?
 

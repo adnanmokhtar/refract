@@ -15,7 +15,7 @@ Fix: `/frontend-fix`. One family: `/a11y-audit`, `/i18n-audit`.
 - Default: the files changed since the base branch, plus who imports them. No diff, or `--whole-repo`: every source file. `--classes=` keeps those families: `a11y, states, render, ssr, data, routing, i18n, perf, seo, tokens, charts, security`.
 - Read `.claude/skills/screens-facts/SKILL.md` when it exists, `package.json`, the lockfile and the framework config. Count the files.
 - **About 60 files or fewer: one reader, no helpers.** Read each file whole.
-- **More:** run the detectors' scripts (`.claude/skills/<name>/scripts/`), then split the **files** among at most 4 helpers (`Task`), by feature. Each gets § 2, reads its files whole, returns every doubt. Questions marked **↔** need files from both sides: answer them yourself over the whole list. Then refute, merge.
+- **More:** run the detectors' scripts (`.claude/skills/<name>/scripts/`), then split the **files** among at most 4 helpers (`Task`), by feature. The shared data layer (hooks, keys, stores) goes to `@data-flow-auditor`, the public pages with what serves them to `@technical-seo`. Each gets § 2, reads its files whole, returns every doubt. Questions marked **↔** need files from both sides: answer them yourself over the whole list. Then refute, merge.
 
 ## 2. Questions
 Put every line of a group to every file of that kind. List doubts before judging any. The same fault written in five places is five. **Short shared files hide the most:** go through the root layout, document head, app entry, build config and global styles line by line.

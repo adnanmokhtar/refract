@@ -42,7 +42,7 @@ moves on finds half. Three in a row with nothing new: change the person, the rec
 - **A record's whole life.** Make it, change it, split it, take part back, take all back, cancel, bring back, copy, print, export.
   After each: stock, money, status, history, and the other person's screen.
 - **One fact, many places.** Read each figure in the record, its list, its total, the report, the export and the other portal. A
-  difference of one is a fault. Add the rows of a page yourself.
+  difference of one is a fault. Add the rows of a page yourself. A card and the tab or list of the same name count the same records.
 - **Two at once.** Two people or two tabs on one record: both save, one deletes, one works from a page an hour old.
 - **The seams.** Import against form, API against screen, phone against desktop, one language against the other, the first
   day of a month, another country's currency, a person who lost a right while signed in.
@@ -51,6 +51,7 @@ moves on finds half. Three in a row with nothing new: change the person, the rec
 - **The hurried hand.** Double press, Enter for a click, back after saving, refresh while it saves, a filter then an action on
   "all", a dialog closed half way.
 - **The one who should not.** Another's record by its address or number, a hidden button's own route, an export wider than its list.
+- **What is on.** Set each filter and choice, on the phone too: does the screen say it is on, count it, and give the way to take it off?
 - **What it says.** An error that hides what to do, a success that did nothing, a raw key, a wrong side in a right-to-left page.
 - **What it draws.** Go to every `DRAWN` line the kit prints: a place to look, not a finding yet. Then look at every picture you take, not only its text: a switch that is on and looks off, a figure or a range broken
   over two lines, a label over its box, two states with one look.

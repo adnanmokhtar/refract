@@ -22,6 +22,7 @@ Install from the lockfile, lint, type check, build, and test **with coverage**, 
 | Dead code | `dead-code-finder` on what `dead-code-scan` left open |
 | Security | `security-auditor`: access and data edges |
 | Speed | `performance-optimizer`: hot paths, from logs when linked |
+| Packages | `dependency-auditor`: vulnerable, unused, twice, behind; before a release or a purchase, `/dependency-vuln-check` |
 | Docs | `doc-writer`: `ai/status.md` with no `Updated:`, or older than 30 days, fails |
 | API, screens, schema | `api-reviewer`, `ui-reviewer`, `schema-reviewer`, for the parts the repo has |
 | Debt | the header of `ai/debt-ledger.md`, when `debt-ledger` keeps one: quoted, never counted again |

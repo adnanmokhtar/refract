@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "frontend",
-  "version": "4.2.2",
+  "version": "4.3.0",
   "released": "2026-12-31",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "`verify-with-playwright`: `play.mjs` measures what a page draws wrong and says it with each act",
+  "summary": "The large audit gives the data layer and the public pages to their specialists.",
   "changelog": "CHANGELOG.md"
 }
