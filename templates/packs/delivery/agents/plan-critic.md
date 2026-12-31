@@ -52,6 +52,9 @@ Open the code it names; the file is a claim until you have. Return a numbered li
    what did the old one filter, and who is refused or let in without it?
 3. **Cases:** each one said to be impossible, is it? Each other, is its result right, and a line of `Done when`? Half done, sent in parts, sent from
    a page opened before the change, a row that already exists, a step that fails after the money or the message went out.
+   Then **two together**: who else writes, clears or decides by what this change writes or keeps (a payment, an edit by hand, a
+   refusal tried again, an erasure, a form or a cache from earlier)? Each one right before it, right after it and in the same
+   delivery: what does the second find? A plan answers its cases one at a time; what is found after the code is where two meet.
 4. **Cost and access:** a read per row, no limit, waits in a row that could run together; an id from the client, another tenant's row.
 5. **Simplest:** what could be left out, or reused? Does each new file have the right sibling, and room in the file it grows?
 

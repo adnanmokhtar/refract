@@ -1810,6 +1810,17 @@ PYEOF
   p4_ok "$(printf '%s' "$out" | grep -c 'Handoff (before compaction)')" 0 "session-start-plain-start-prints-no-handoff"
   mkdir -p "$p-stub"; printf '#!/bin/sh\nexit 49\n' > "$p-stub/python3"; chmod +x "$p-stub/python3"; cp "$p-stub/python3" "$p-stub/python" # Windows looks for both names
   p4_ok "$(printf '%s' "$out" | grep -c 'python3 does not run')/$( cd "$p" && PATH="$p-stub:$PATH" bash .claude/hooks/session-start.sh </dev/null 2>/dev/null | grep -c 'python3 does not run')" "0/1" "session-start-says-when-python3-does-not-run"
+  # A bare PATH, as an editor gives it: the project's own node, last on the PATH, once however often the session starts; and a `timeout`.
+  if [[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]]; then
+    for v in v9.9.0 v20.1.0 v20.9.0 v22.3.0; do mkdir -p "$p-home/.nvm/versions/node/$v/bin"; done
+    for v in 20 none; do
+      if [ "$v" = 20 ]; then echo 20 > "$p/.nvmrc"; else rm -f "$p/.nvmrc"; fi
+      for _ in 1 2; do ( cd "$p" && HOME="$p-home" CLAUDE_ENV_FILE="$p-env-$v" bash .claude/hooks/session-start.sh </dev/null >/dev/null 2>&1 ); done
+    done
+    p4_ok "$(grep -c '^export PATH="$PATH:.*/node/v20.9.0/bin' "$p-env-20")/$(grep -c 'node/v' "$p-env-20")/$(grep -c '^export PATH="$PATH:.*/node/v22.3.0/bin' "$p-env-none")" "1/1/1" "session-start-adds-the-projects-node-last-and-once"
+    rc=0; bash -c '. "$1"; timeout 1 sleep 4' _ "$p-env-20" >/dev/null 2>&1 || rc=$?
+    p4_ok "$rc/$(bash -c '. "$1"; timeout 9 echo -n fine' _ "$p-env-20")" "124/fine" "session-start-leaves-a-timeout-that-cuts"
+  fi
   mkdir -p "$p/ai/dynamic"; printf '### Closed one\n- Severity: high\n- Status: RESOLVED\n### Open one\nSeverity: high\nStatus: OPEN\n' > "$p/ai/dynamic/drift-log.md"
   printf '### Seven\nLifespan so far: 7 days\n### Eight\nLifespan so far: 8 days\n' > "$p/ai/dynamic/decisions-pending.md"
   out=$( cd "$p" && bash .claude/hooks/session-start.sh </dev/null 2>/dev/null )

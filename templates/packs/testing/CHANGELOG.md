@@ -9,6 +9,10 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.2.3 — 2026-12-31
+
+- `exploratory-tester` goes to each `DRAWN` line of its kit before it reads the pictures.
+
 ## 3.2.2 — 2026-12-30
 
 - `characterize`: the harness writes `\n` on every system, so a recording made on Windows equals one made elsewhere.

@@ -52,7 +52,7 @@ moves on finds half. Three in a row with nothing new: change the person, the rec
   "all", a dialog closed half way.
 - **The one who should not.** Another's record by its address or number, a hidden button's own route, an export wider than its list.
 - **What it says.** An error that hides what to do, a success that did nothing, a raw key, a wrong side in a right-to-left page.
-- **What it draws.** Look at every picture you take, not only its text: a switch that is on and looks off, a figure or a range broken
+- **What it draws.** Go to every `DRAWN` line the kit prints: a place to look, not a finding yet. Then look at every picture you take, not only its text: a switch that is on and looks off, a figure or a range broken
   over two lines, a label over its box, two states with one look.
 - **The way back.** From one record's form to another's by the browser's own Back: whose name is in the box, and whose does Save change.
 

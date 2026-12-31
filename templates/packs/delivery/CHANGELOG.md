@@ -6,6 +6,11 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 `_version.json` holds the machine-readable stamp (`version`, `released`, `min_setup_command`,
 `deprecated`) plus a one-line `summary` of the current release; this file holds the prose record.
 
+## 1.15.6 — 2026-12-31
+
+- `plan-critic` takes each other writer of what a change keeps right before it, right after it and in the same delivery. Two finished plans read again: of 8 faults found after the code of the first it saw 5 instead of 3, and in the second it alone saw the product form that saved the old price back; three minutes each, half a minute more at most.
+- `app-tester` goes to each `DRAWN` line of its kit.
+
 ## 1.15.5 — 2026-12-30
 
 - `app-tester` walks the main lines again at each door the project names in `alsoWalk` (a customer's own domain, an installed app) that the change can break.
