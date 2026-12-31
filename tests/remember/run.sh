@@ -68,6 +68,12 @@ printf '# 12 — the login page keeps its word\n\n- [x] `src/auth/login.ts`\n' >
 says "what is decided about a file, over two lines" "^- A guest stays signed in for a day.*business-rules.md:3" python3 "$S" about src/auth/login.ts
 says "its card by title" "^- ai/cards/12.md: 12 — the login page keeps its word" python3 "$S" about src/auth/login.ts
 says "a file nobody named" "no page of the project names" python3 "$S" about src/index.ts
+printf '# Rules\n\n- A guest stays signed in for a day —\n  `auth/login.ts:12`, held by `login.test.ts` · the owner.\n- Another thing — `src/pages/home.ts`.\n- Nobody knows.\n- Agreed, no code.\n- Old — `src/old.ts`.\n' > "$R/ai/business-rules.md"
+echo 1 > "$R/src/auth/login.test.ts"; git -C "$R" add src
+says "the test that holds the rule" "^src/auth/login.test.ts$" python3 "$S" held src/auth/login.ts
+says "no rule, no test" - python3 "$S" held src/pages/home.ts
+for want in "business-rules.md:6 names no file" "business-rules.md:8 gone: src/old.ts"; do says "unnamed: $want" "$want" python3 "$S" unnamed; done
+(cd "$R" && python3 "$S" unnamed | grep -q ":7 ") && bad "a rule with no code is asked for a file" || ok
 says "opening the file brings it" "PreToolUse.*A guest stays signed in" payload o1 "" file_path "$R/src/auth/login.ts"
 says "once a session" - payload o1 "" file_path "$R/src/auth/login.ts"
 says "a helper is told too" "A guest stays" payload o1 h7 file_path "$R/src/auth/login.ts"

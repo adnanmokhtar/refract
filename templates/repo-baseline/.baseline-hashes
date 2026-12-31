@@ -500,12 +500,14 @@
 .claude/scripts/behavior-diff.py  3581a2f75175051cf82c03d2b87dd4d13d732c63fa7302b18db758be702cad56
 .claude/scripts/behavior-diff.py  87efea7f80f542c15f2a488a1155f73939cc79fb9140413a47546fc9909110f6
 .claude/scripts/behavior-diff.py  b3b9b31fdb8917819e51f6762ea972255be8adb9d3290e4a4388e30396b60ba4
+.claude/scripts/card-file.py  2c66bac84649f60923444e22108e2346a160752e1f97adf2573bdbe55a3061ee
 .claude/scripts/card-file.py  2f773ee38118cc971fe0a80fb4952d62a843abe3e0a15343ef8b54c51959faf5
 .claude/scripts/card-file.py  3b3a9c0988ed6495c6bbd4dbfeb0ae68c0ddee9f59e783c28aa56602352c82ac
 .claude/scripts/card-file.py  3f21669a20a07febcbeb913ff7d1d574dcca290b38c0bc05999aa2a70561c3bf
 .claude/scripts/card-file.py  608799d769cb295cea4308630ce783f287e70e93e63e6e67806d39d964e524c9
 .claude/scripts/card-file.py  67117104c429cfab3a2a6812d1d951bcc9913bccb7675e0e9a6aa46a51017534
 .claude/scripts/card-file.py  67a4541927c34288adc9609a941acf7dd927392e425e126cc02ed54438a9ae2e
+.claude/scripts/card-file.py  6ed3fb3885679a5be44d968339ca8d47299ff011c26925be12aac70814fd5430
 .claude/scripts/card-file.py  6f4f27c0a7a8ed315411a57f6d83ef4693f74786e3e6dd90071930faba486865
 .claude/scripts/card-file.py  773ab2be4a54f800e8d42b58d417743833f01613a49d3e028acc2deffd366631
 .claude/scripts/card-file.py  7d25152bd0e6b38445c08c79168f325c355e3909335c946a71990ab90b77d0fc
@@ -619,6 +621,8 @@
 .claude/scripts/refract_records.py  d1eedc7e462695cb18e336a760341c2b17e017bdfece07ebc1677386295b24bd
 .claude/scripts/refract_records.py  fcc3386374bf04ccb7e66b190785d9bfd2225a181ed565db99d2cb2efc846741
 .claude/scripts/remember.py  6a829396c50cff5de799d35a2b45160c3459a6ff2c2ee8977b6219251ab201e5
+.claude/scripts/remember.py  cc968b38920f66860bac187a4db3a0a84d8b5f07f31edf2cd60b442af869461a
+.claude/scripts/remember.py  ce47fd4988f56c78df0bfe135a32a097fa5f8bb0adbc791191912d9adcc2448b
 .claude/scripts/remember.py  f7603f7138ed2ec201ddb52bd2831f589295ecd13f4b0653e2859cab7ccb0f68
 .claude/scripts/requirements-check.py  04588401b7921b4bc191a11669d8de5ebb2788df238db922a33821dca0c43654
 .claude/scripts/requirements-check.py  1445d62553027cd3968ff539cf6b468eae9f30ce7d56f154e957ee07142e6188
@@ -907,6 +911,7 @@
 .claude/templates/snippets/change-team.md  53aafa86437176d7177e72846b927375c06cf07798c78a90228b4365bae552be
 .claude/templates/snippets/change-team.md  6f57afa14a623ec1b92542ab403873acb18c25d8213f8df0e706ff963606878f
 .claude/templates/snippets/change-team.md  885d6c4385f8e468445374b9c9394d5a53c543bd70f9bd51c78df0d22ea005da
+.claude/templates/snippets/change-team.md  b3f1e5b3354847ef34af4c1ed998e0c3941310119e402c33d6621f709a9d9d13
 .claude/templates/snippets/change-team.md  c99b1f0b36d49cfa9b6e4201a523d8fc28b82603dd609fc9a13dde821347214d
 .claude/templates/snippets/ci-platform-semantics.md  037942f7fbd66bd5bb1bff914877594646e3ebb7dfb68456be429536ba69dff2
 .claude/templates/snippets/ci-platform-semantics.md  458bd4eeb462f3618587b9d077f9552e8afeeaf6ca2727cef0f875b3120dd392
@@ -1423,6 +1428,7 @@
 .claude/templates/snippets/task-file.md  a9fbd1862601f45242d814b7b9e5027b90aa6ff38c4a6d593a62f46d80db5f7e
 .claude/templates/snippets/task-file.md  cdaf67347b322bc834652939452761bcd82bdf722e5f61a1757c6b5a7a6bd239
 .claude/templates/snippets/task-file.md  cf775196fdfb95ac4af56349c9a31d446193e26f38d2df60ebf83d1efc58e5e8
+.claude/templates/snippets/task-file.md  dd50e52bf055a9145be78d258d45cc94bd9e8490ff9847e14b319b6b6f73f2f2
 .claude/templates/snippets/task-file.md  e65ddf8cb6dbad49ec424aac9002ebc617be759ff507c3e4c603f8b33fa68d67
 .claude/templates/snippets/task-file.md  eb0419cfecec0bddc454038009a929ed5f9742e82ecf9ac487fef3966b7f47c5
 .claude/templates/snippets/task-full.md  1ec609d156037d352bada692ce59f97bfdbd9765b03e826fc82fe55baa2e6fa0

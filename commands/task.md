@@ -74,7 +74,7 @@ None: <why>
 For the user: <what changed>
 Notes: <what differed from the plan and why, or none>
 Time: <`card-file.py times <file>`>
-Rules: <the rule that changed, written in `ai/business-rules.md`>, or none changed: <why>
+Rules: <the rule changed, in `ai/business-rules.md`>, or none changed: <why>; <n> still true
 Came back: no
 ```
 
