@@ -1818,10 +1818,8 @@ PYEOF
       for _ in 1 2; do ( cd "$p" && HOME="$p-home" CLAUDE_ENV_FILE="$p-env-$v" bash .claude/hooks/session-start.sh </dev/null >/dev/null 2>&1 ); done
     done
     p4_ok "$(grep -c '^export PATH="$PATH:.*/node/v20.9.0/bin' "$p-env-20")/$(grep -c 'node/v' "$p-env-20")/$(grep -c '^export PATH="$PATH:.*/node/v22.3.0/bin' "$p-env-none")" "1/1/1" "session-start-adds-the-projects-node-last-and-once"
-    # shellcheck disable=SC1090  # the file the hook has just written
-    rc=0; ( . "$p-env-20"; timeout 1 sleep 4 ) >/dev/null 2>&1 || rc=$?
-    # shellcheck disable=SC1090  # the same file
-    p4_ok "$rc/$( . "$p-env-20"; timeout 9 echo -n fine )" "124/fine" "session-start-leaves-a-timeout-that-cuts"
+    rc=0; bash -c '. "$1"; timeout 1 sleep 4' _ "$p-env-20" >/dev/null 2>&1 || rc=$?
+    p4_ok "$rc/$(bash -c '. "$1"; timeout 9 echo -n fine' _ "$p-env-20")" "124/fine" "session-start-leaves-a-timeout-that-cuts"
   fi
   mkdir -p "$p/ai/dynamic"; printf '### Closed one\n- Severity: high\n- Status: RESOLVED\n### Open one\nSeverity: high\nStatus: OPEN\n' > "$p/ai/dynamic/drift-log.md"
   printf '### Seven\nLifespan so far: 7 days\n### Eight\nLifespan so far: 8 days\n' > "$p/ai/dynamic/decisions-pending.md"

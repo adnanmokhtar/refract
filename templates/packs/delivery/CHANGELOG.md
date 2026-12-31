@@ -8,7 +8,7 @@ Hard rule **A27** requires every pack source to ship `_version.json` + `CHANGELO
 
 ## 1.15.6 — 2026-12-31
 
-- `plan-critic` takes each other writer of what a change keeps right before it, right after it and in the same delivery. Two finished plans read again: of 8 faults found after the code of the first it saw 5 instead of 3, and in the second it alone saw the product form that saved the old price back, in the same minutes and tokens.
+- `plan-critic` takes each other writer of what a change keeps right before it, right after it and in the same delivery. Two finished plans read again: of 8 faults found after the code of the first it saw 5 instead of 3, and in the second it alone saw the product form that saved the old price back; three minutes each, half a minute more at most.
 
 ## 1.15.5 — 2026-12-30
 
