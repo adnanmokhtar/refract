@@ -706,6 +706,7 @@
 .claude/scripts/trace-matrix.py  20edd492b2e9fc4787d2b15b0ebc4fc1d89953dbf85f6ae96d20be2b13ec8918
 .claude/scripts/trace-matrix.py  e05be51f55bdd940dfd150461f155ec83a552bd8d0a0da5bf22925c2a56cbb62
 .claude/scripts/validate-refactor-artifacts.sh  dc5cebb8398f7f059a0b152e876eb5a3cbd6750a0779c37a8a79fd746e61f501
+.claude/scripts/what-is-written.py  03dcf9a76cd544d1411182966184d756e5ca3a6bfd79e6e0abf7775f0ef3cc55
 .claude/scripts/what-is-written.py  46af109e79e94745a3542af26bcc4215848c331f6eaba5e8a2710e4c47ce5f30
 .claude/scripts/windows/python3  0009652c1652d2ea79a0158f738899c683dbcb0de4dda22839745e24682ba21a
 .claude/scripts/windows/python3  4c46b0a336491bf8d381ecaf3703d0f4d22ff42c7008cc11f1de283724260d17
