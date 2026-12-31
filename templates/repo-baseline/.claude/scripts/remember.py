@@ -97,16 +97,20 @@ def rules_on(top, names, pages=None):
             if names_one(text, names)]
 
 
+def tracked(top):
+    return subprocess.run(["git", "-C", top, "ls-files"], capture_output=True, text=True, encoding="utf-8").stdout.splitlines()
+
+
 def held(top, names):
-    """The tests that hold the rules written about these files."""
-    return sorted({c for _, _, text in rules_on(top, names) for c in cited(text) if TEST.search(c)} - set(names))
+    """The tests that hold the rules written about these files, by their whole path; a rule may give the name alone."""
+    said = {c for _, _, text in rules_on(top, names) for c in cited(text) if TEST.search(c)}
+    return [f for f in tracked(top) if TEST.search(f) and f not in names and any(f == c or f.endswith("/" + c) for c in said)]
 
 
 def unnamed(top):
     """[(line, text, why)] of each rule of the business a change of its code would not meet."""
     book = os.path.join(top, book_of(top))
-    tracked = subprocess.run(["git", "-C", top, "ls-files"], capture_output=True, text=True, encoding="utf-8").stdout.splitlines()
-    ends = {"/".join(f.split("/")[i:]) for f in tracked for i in range(f.count("/") + 1)}
+    ends = {"/".join(f.split("/")[i:]) for f in tracked(top) for i in range(f.count("/") + 1)}
     found = []
     for n, text in said_of(book) if os.path.isfile(book) else []:
         if not re.match(r"[-*]\s", text) or NO_CODE.search(text):
