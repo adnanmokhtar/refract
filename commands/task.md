@@ -104,7 +104,7 @@ A line-sized card needs only the header, `Done when`, `What happened`.
    Where `.claude/testing.json` has `touches`: `## What it touches`, then `Asked:` with
    the files, classes and fields it changes in backticks, and `card-file.py touches <file>`; answer each line it writes.
 3. A gap the definition, a rule or a precedent settles: write it. A technical choice is yours. Only a business rule nothing settles, in any file the product owner sent, is a question, after
-   a second reader tried it ([`study-before-build.md`](../templates/snippets/study-before-build.md) § 6). All at once, on the card,
+   two readers tried it ([`study-before-build.md`](../templates/snippets/study-before-build.md) § 6). All at once, on the card,
    under «أسئلة» / «Questions»: today, an example with numbers, the options, the one you recommend. The card waits in `waitIn`.
 4. **Think as its specialist, not its typist** (`Goal`, `Better`). A better technical way: take it. A better business way: a
    question with your opinion. What the goal does not need is named, never built.

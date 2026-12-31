@@ -3,7 +3,7 @@
 Two halves; a tool can have one without the other.
 
 - **Ask**: `/recall <words>` searches the project's `ai/` folder. One `python3` line, so it needs a shell.
-- **Remind**: the hook `recall-inject.sh` adds matching notes when the person sends a prompt. It needs an event that gives the script the prompt **and** passes its output to the model. Where the tool throws the output away, do not wire it: it would look as if it works.
+- **Remind**: the hook `recall-inject.sh` says what the team asked to be minded (`remember.py`; a tool with no such event runs `remember.py for "<the ask>"` first) and adds matching notes when the person sends a prompt. It needs an event that gives the script the prompt **and** passes its output to the model. Where the tool throws the output away, do not wire it: it would look as if it works.
 
 | Tool | Ask | Remind |
 |---|---|---|

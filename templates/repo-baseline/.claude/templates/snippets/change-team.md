@@ -30,6 +30,9 @@ starts, `"app": "<command>"`, and which module a tester's script starts from, `"
 differently, such as a customer's own domain or an installed app, is named in `"alsoWalk"`: a change that can break there is walked
 there too, and the card says so (the script's header has the shape).
 
+What a person once asked to be minded is in `.claude/remember.json` (`remember.py --help`): `card-file.py ready` and `team` say each entry
+the work touches, and "## Review" answers it: `- <short name>: <what was done, or why it does not apply>`.
+
 **A small change has one reader of its code, or none.** Money, access or the schema: its specialist alone, with the whole change, who
 also asks what `code-reviewer` asks. Nothing sensitive: you read your own diff again as the script prints, and its checks run. On eleven
 small changes a general reader took 40% of the time and found one fault the checks would not, a figure of money.

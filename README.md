@@ -299,7 +299,7 @@ re-verify rather than silently shipping a broken translation.
 | **189 commands** | 18 global + 171 pack-level |
 | **35 domains** | auth, payment, multi-tenant, real-time, search, ledger, … |
 | **12 adapters** | One per supported tool |
-| **167 scripts** | Validators, linters, sync, search and audit tooling |
+| **169 scripts** | Validators, linters, sync, search and audit tooling |
 | **4 overlays** | GDPR · HIPAA · PCI-DSS · SOC 2 |
 
 ### The guards that install with it
@@ -316,7 +316,7 @@ stop. Most are quiet; these can **refuse**, so they are worth knowing before one
 | `test-lane` | A full test suite, an e2e run or a type check started outside the queue, so that parallel sessions take turns. The message gives the command to run instead | `.claude/.no-test-lane` |
 | `module-boundaries` | An import that crosses a boundary **you declared** in `ai/modules.md` — `orders MUST NOT import from billing`. Silent until you declare one; it never invents a rule | `.claude/.no-module-boundaries` |
 | `card-record-gate` | Opening a card's pull request, or moving the card to the review list, while its file (`card-file.py check`) or, on the full path, its run record does not hold | `.claude/.no-card-record-gate` |
-| `questions-gate` | Sending a file that asks questions, or posting it on a card, while no second reader tried to answer them (`questions-check.py --sending`) | `.claude/.no-questions-gate` |
+| `questions-gate` | Sending a file that asks questions, or posting it on a card, while no second reader tried to answer them (`questions-check.py --sending`); once, ending a turn on "shall I fix it?" or a question of the business with no fresh record | `.claude/.no-questions-gate` |
 | `verify-gate` | Stopping while a blocking check (the tests first) fails on what this session changed, here or in any git worktree it edited. A worktree whose tests could not run is reported as not verified, never as passed | `.claude/.no-verify-gate` |
 
 `module-boundaries` is the only guard whose rules you write yourself. Nothing is enforced until

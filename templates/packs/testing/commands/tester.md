@@ -35,11 +35,14 @@ and one place this product broke before. Say them to the person in one short lis
 
 ## 4. What comes back is a report, not a verdict
 
-For each finding, yourself: run its acts again from a new record. Then read the rule. It ends as one of:
+For each finding, yourself: run its acts again from a new record. Then ask whether somebody wanted it so: search it
+(`what-is-written.py`, the words of the screen in each language, `--at` its line of code), and write its row of `findings.md`
+([`refute-before-report.md`](../templates/snippets/refute-before-report.md) § 0) for a second reader, who did not find it, and a third beside it where a mend would change money, a right, the stock or saved records.
+`findings-check.py` passes before anything is told. It ends as one of:
 
 - **fault:** happened again, and a rule, another place or a sibling says otherwise. Find its cause and every other place with the same
   cause, and whether it was there before the scope's cards (`git log`, the released version);
-- **as designed:** the rule says so. Name the rule; if a tester could not know it from the screen, that is a line about the screen;
+- **as designed:** a rule, a card, a person's file or a test's name says so. Name it; if a tester could not know it from the screen, that is a line about the screen;
 - **question:** no rule decides it: today, an example with numbers, your recommendation;
 - **gone:** it did not happen again. Say so with what was seen once; money, stock or access is tried three times first.
 

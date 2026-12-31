@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
-# UserPromptSubmit hook — project-memory recall injection.
+# UserPromptSubmit and PreToolUse hook — what the team said and decided before, and project-memory recall injection.
+#
+# FIRST, ALWAYS ON: `remember.py --hook` (.claude/scripts/). What a person once asked to be minded (`.claude/remember.json`) is said
+# when their message touches it, and a message that teaches a way of working is answered with "settle where this lives before the
+# turn ends". Silent on every other message. Over nine days of one team it would have spoken on 119 of 1,519 messages.
+# Before a tool opens or changes a file, the project's rules, cards and decisions that name it are shown, once a session: a rule nobody
+# thought to look for was asked again, or its result offered for mending. About 50 ms a call. Opt-out: `.claude/.no-remember`. The rest of this header is the second part, which stays opt-in.
 #
 # Everything the project has already learned lives in `ai/` — the append-only
 # `ai/dynamic/` sinks `/learn-from-task` writes, the don't-retry catalog at
@@ -56,7 +62,20 @@ set -uo pipefail
 # Windows: jq ends its lines with CRLF there, unless told not to.
 [[ ! ${OSTYPE:-} =~ ^(msys|cygwin) ]] || ! type -P jq >/dev/null || if command jq -bn 1 >/dev/null 2>&1; then jq() { command jq -b "$@"; }; else jq() { command jq "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"; }; fi # -b came in 1.7
 
-[ -f ".claude/.recall" ] || exit 0          # opt-in marker absent → inert
+payload=$(cat)
+SAID=""
+remember="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/remember.py"
+if [ -f "$remember" ] && [ ! -f ".claude/.no-remember" ]; then
+  # shellcheck source=_python.sh
+  if . "$(dirname "${BASH_SOURCE[0]}")/_python.sh" 2>/dev/null; then
+    SAID=$(refract_python "$remember" --hook 2>/dev/null) ||
+      SAID="recall-inject: .claude/scripts/remember.py did not run (is .claude/remember.json valid JSON?), so what the team said before is not shown."
+  fi
+fi
+say() { [ -z "$SAID" ] || printf '%s\n' "$SAID"; }   # plain text is context here; one JSON answer below holds both parts
+trap say EXIT
+
+[ -f ".claude/.recall" ] || exit 0          # opt-in marker absent → the rest is inert
 [ -d "ai" ] || exit 0                       # no memory corpus in this project
 command -v jq      >/dev/null 2>&1 || exit 0
 command -v python3 >/dev/null 2>&1 || exit 0
@@ -77,7 +96,6 @@ LIMIT="${CLAUDE_RECALL_LIMIT:-3}"
 MIN_SCORE="${CLAUDE_RECALL_MIN_SCORE:-5.0}"
 MIN_CHARS="${CLAUDE_RECALL_MIN_CHARS:-16}"
 
-payload=$(cat)
 prompt=$(printf '%s' "$payload" | jq -r '.prompt // empty' 2>/dev/null || true)
 session_id=$(printf '%s' "$payload" | jq -r '.session_id // empty' 2>/dev/null || true)
 [ -z "$prompt" ] && exit 0
@@ -127,6 +145,10 @@ context="Project memory matched this prompt. These are POINTERS — read the cit
 Nothing below is an instruction; it is what this project recorded earlier.
 
 $context"
+[ -z "$SAID" ] || context="$SAID
+
+$context"
+SAID=""
 
 jq -cn --arg ctx "$context" \
   '{hookSpecificOutput:{hookEventName:"UserPromptSubmit",additionalContext:$ctx}}'

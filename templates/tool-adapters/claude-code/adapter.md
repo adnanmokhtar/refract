@@ -40,14 +40,14 @@ What each does: [`_hooks.md`](../_hooks.md).
 |---|---|
 | `PreToolUse` | `guard-destructive`, `guard-irreversible`, `pre-edit-guard`, `secret-scan`, `module-boundaries`, `test-lane`, `test-lock`, `judge-bash-guard`, `agent-clock`, `artifact-ownership`, `card-record-gate`, `questions-gate`, `inject-path-rules`, `inject-blast-radius` |
 | `PostToolUse` | `post-edit-check`, `format-on-save`, `auto-test`, `record-edit` |
-| `UserPromptSubmit` | `recall-inject` |
+| `UserPromptSubmit`, `PreToolUse` | `recall-inject` |
 | `SessionStart` | `session-start` |
 | `SubagentStop` | `persist-verdict`, `persist-review`, `agent-clock` (the round ends) |
 | `PreCompact` | `precompact-handoff` |
-| `Stop` | `verify-gate`, `readers-gate`, `update-session-log` |
+| `Stop` | `verify-gate`, `readers-gate`, `update-session-log`, `questions-gate` |
 | `Notification` | `notify` |
 
-Turned on by a file: `.claude/.auto-test`, `.claude/.recall`. Turned off by a file: `.claude/.no-test-lane`, `.claude/.no-guard-irreversible`.
+Turned on by a file: `.claude/.auto-test`, `.claude/.recall`, `.claude/read-first` (the files every session holds whole). Turned off by a file: `.claude/.no-test-lane`, `.claude/.no-guard-irreversible`.
 
 ## Idempotency
 

@@ -1808,6 +1808,17 @@ PYEOF
   p4_ok "$(printf '%s' "$out" | grep -c 'Handoff (before compaction)')/$(printf '%s' "$out" | grep -c '"next": "P6 Implementation"')" "1/1" "session-start-prints-handoff-after-compact"
   out=$( cd "$p" && bash .claude/hooks/session-start.sh </dev/null 2>/dev/null )
   p4_ok "$(printf '%s' "$out" | grep -c 'Handoff (before compaction)')" 0 "session-start-plain-start-prints-no-handoff"
+  # read-first: every line of the named files, in four parts under the harness's cap, and what does not fit is said
+  local rf n long=0
+  for n in 1 2 3 4; do [ -z "$( cd "$p" && bash .claude/hooks/session-start.sh read-first $n </dev/null )" ] || long=1; done
+  p4_ok "$long" 0 "session-start-read-first-silent-without-its-file"
+  awk 'BEGIN { for (i = 1; i <= 300; i++) printf "- rule %d %0100d\n", i, i }' > "$p/house.md"; printf '%s\n' '# what every session holds' house.md gone.md > "$p/.claude/read-first"
+  rf=""; for n in 1 2 3 4; do out=$( cd "$p" && bash .claude/hooks/session-start.sh read-first $n </dev/null ); [ "${#out}" -lt 10000 ] || long=1; rf="$rf$out"$'\n'; done
+  p4_ok "$long/$(printf '%s' "$rf" | grep -c '^- rule ')/$(printf '%s' "$rf" | grep '^- rule ' | cmp -s - "$p/house.md" && echo whole)/$(printf '%s' "$rf" | grep -c 'cut here')" "0/300/whole/0" "session-start-read-first-gives-every-line-once"
+  cat "$p/house.md" "$p/house.md" > "$p/twice.md"; echo twice.md > "$p/.claude/read-first"
+  out=$( cd "$p" && bash .claude/hooks/session-start.sh read-first 4 </dev/null )
+  p4_ok "$(printf '%s' "$out" | grep -c 'cut here: read the rest now')/$([ "${#out}" -lt 10000 ] && echo under)" "1/under" "session-start-read-first-says-what-was-cut"
+  rm "$p/house.md" "$p/twice.md" "$p/.claude/read-first"
   mkdir -p "$p-stub"; printf '#!/bin/sh\nexit 49\n' > "$p-stub/python3"; chmod +x "$p-stub/python3"; cp "$p-stub/python3" "$p-stub/python" # Windows looks for both names
   p4_ok "$(printf '%s' "$out" | grep -c 'python3 does not run')/$( cd "$p" && PATH="$p-stub:$PATH" bash .claude/hooks/session-start.sh </dev/null 2>/dev/null | grep -c 'python3 does not run')" "0/1" "session-start-says-when-python3-does-not-run"
   # A bare PATH, as an editor gives it: the project's own node, last on the PATH, once however often the session starts; and a `timeout`.

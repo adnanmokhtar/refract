@@ -9,6 +9,12 @@ was previously the `changelog` object inside `_version.json` — history buried 
 literals, neither diffable nor greppable. Every entry below is reproduced verbatim; nothing was
 condensed.
 
+## 3.4.0 — 2026-12-31
+
+`/tester` § 4: before a finding is told, one search over everything written, a row in `findings.md` and a second reader. Of three
+faults a round told as proven, one was the business's own choice, held by a test's name. Where a mend would change money, a right,
+the stock or saved records, a third reader beside the second: two must call it a fault.
+
 ## 3.3.1 — 2026-12-31
 
 The expert tester empties a box it typed in, then saves.

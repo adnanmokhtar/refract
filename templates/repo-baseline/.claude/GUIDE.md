@@ -31,7 +31,7 @@ They run by themselves. A hook that refuses says why and what to do instead: fol
 | `guard-irreversible` | before a shell command | asks before a change to a remote system: deploy, cluster, cloud, live database, release tag | `.no-guard-irreversible` |
 | `test-lane` | before a shell command | heavy test runs and type checks wait their turn, each in its own lane: `.claude/hooks/test-lane.sh run '<command>'`. One named test file and a lint are free | `.no-test-lane` |
 | `card-record-gate` | before a PR or a card move | refuses a card whose record is not complete | `.no-card-record-gate` |
-| `questions-gate` | before a file is sent or posted | refuses questions no second reader tried to answer | `.no-questions-gate` |
+| `questions-gate` | before a file is sent or posted, and at the end of a turn | refuses questions, and "shall I fix it?", that nobody looked up first | `.no-questions-gate` |
 | `judge-bash-guard` | before a judge's command | a judge reads and tests, and gets paths, never the builder's story | `.no-judge-guard` |
 | `agent-clock` | before a tester's or reader's call | a tester is stopped at its minutes (10, or 40 for an expert's round), a reader is told once at ten. Numbers: `minutes` in `testing.json` | `.no-agent-clock` |
 | `post-edit-check`, `format-on-save` | after an edit | lints and formats the file; no lint where `testing.json` names a `card` check, which lints once | `.no-format` |
@@ -42,8 +42,8 @@ They run by themselves. A hook that refuses says why and what to do instead: fol
 | `verify-gate`, `update-session-log` | the turn ends | runs the tests a change needs; adds a line to the session log | `.no-verify-gate` |
 | `precompact-handoff` | before a compaction | saves where the run stands; `session-start` gives it back | `.no-precompact-handoff` |
 | `post-commit-learn`, `post-merge-learn` | after a commit or a merge | queue what is worth writing down, for `/learn-from-task` | – |
-| `session-start` | a session opens | branch, last commits, the project's digest | – |
-| `recall-inject` | a person writes | points at matching project notes. Off until `.recall` exists | – |
+| `session-start` | a session opens, and after each compaction | branch, last commits, the project's digest; whole, the files `.claude/read-first` names (one path a line, about 38,000 characters in all) | – |
+| `recall-inject` | a person writes, or a file is about to be opened | shows the rules, cards and decisions that name the file, once a session; says what the team asked to be minded about it (`.claude/remember.json`), and asks where a thing they teach will live; with `.recall`, points at matching notes too | `.no-remember` |
 | `notify` | Claude needs you | a system notification | – |
 
 `_edit-root.sh` is shared code for the hooks above. Settings by environment: `CLAUDE_PROTECTED_BRANCHES`, `CLAUDE_TEST_LANE_SLOTS`, `CLAUDE_TEST_LANE_MIN_FREE`, `BR_MIN`; the rest are in each hook's header.

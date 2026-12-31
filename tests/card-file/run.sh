@@ -374,5 +374,16 @@ runs 1 "a word is no walk" 'no "- own domain: walked' python3 "$S" check "$F" --
 echo '{"alsoWalk": {"own domain": {"say": "x", "files": "/auth/"}}}' > "$R/.claude/testing.json"
 if (cd "$R" && python3 "$S" team "$F" --base=main) | grep -q "own domain"; then bad "a change that cannot break there is asked nothing"; else ok; fi
 
+# ---- what a person said once: it speaks from the card's words before the code, from the change after it
+echo '{"leaving": {"do": "say goodbye in both languages", "asks": "leave the page|دخول", "lines": "go\\("}}' > "$R/.claude/remember.json"
+runs 0 "a changed line wakes what was said" "- leaving: say goodbye in both languages" python3 "$S" team "$F" --base=main
+runs 1 "what was said is not answered" 'no "- leaving: <what was done' python3 "$S" check "$F" --base=main
+edit "- own domain: fine" "- leaving: both languages say it"
+quiet "what was said is answered" "leaving: <"
+echo '{"leaving": {"do": "say goodbye in both languages", "files": "/auth/"}}' > "$R/.claude/remember.json"
+quiet "what this change does not touch is not asked" "leaving: <"
+echo '{"leaving": {"do": "say goodbye in both languages", "asks": "small|line"}}' > "$R/.claude/remember.json"
+out="$(cd "$R" && python3 "$S" ready "$F")"; [[ "$out" == *"- leaving: say goodbye"* ]] && ok || bad "the card's words wake it before the code"
+
 echo "card-file: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

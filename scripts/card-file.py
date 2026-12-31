@@ -46,6 +46,9 @@ A product may answer differently at another door that nobody opens while buildin
 "<pattern of a changed line>"}}: a change either pattern meets is walked there too, `team` says so, and `check` asks "## Review"
 for "- <door>: walked <n> of <n>", or "- <door>: not needed: <why>", at every size above a line.
 
+What a person asked to be minded each time (`.claude/remember.json`, remember.py) speaks at `ready`, from the card's words and the
+files it names, and at `team`, from the change; `check` asks "## Review" for its "- <short name>: <what was done, or why not>".
+
 A small change has ONE reader, the specialist of what is sensitive in it, or none: whoever built it reads it again and its
 checks run. Measured on eleven small changes, a general reader took 40% of the time and the cost, and found one fault the checks
 would not have: a figure of money.
@@ -73,9 +76,20 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-spec = importlib.util.spec_from_file_location("task_file", os.path.join(HERE, "task-file.py"))
-task_file = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(task_file)
+
+
+def beside(name):
+    """The script of that name in this folder, loaded; None where the project has no copy."""
+    path = os.path.join(HERE, f"{name}.py")
+    if not os.path.isfile(path):
+        return None
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+task_file, remember = beside("task-file"), beside("remember")
 
 BASH = shutil.which("bash") or "bash"  # by PATH: Windows on its own takes its Linux one, which sees no project tool
 if not shutil.which("node"):  # an editor starts the hooks without the shell's own PATH; last on it, so nothing is replaced
@@ -458,12 +472,21 @@ def changed_names(top, base, uncommitted=False):
     return list(dict.fromkeys(names))
 
 
+def changed_lines(top, base, code):
+    start = "".join(lines_of(top, "merge-base", base, "HEAD")) or "HEAD"
+    return [line[1:] for line in lines_of(top, "diff", "-U0", "--no-renames", start, "--", *code)
+            if line[:1] in "+-" and line[:3] not in ("+++", "---")] if code else []
+
+
+def minded(top, base, names):
+    """{short name: what to do} of what a person asked to be minded each time the work does what this change does."""
+    return remember.minded(top, names=names, lines=changed_lines(top, base, code_of(names))) if remember and remember.entries(top) else {}
+
+
 def other_doors(top, base, names):
     """{door: how to open it} for each door of `alsoWalk` that a file, or a changed line of code, says this change can break."""
     doors, code = config(top, "testing.json").get("alsoWalk", {}), code_of(names)
-    start = "".join(lines_of(top, "merge-base", base, "HEAD")) or "HEAD"
-    changed = [line[1:] for line in lines_of(top, "diff", "-U0", "--no-renames", start, "--", *code)
-               if line[:1] in "+-" and line[:3] not in ("+++", "---")] if doors and code else []
+    changed = changed_lines(top, base, code) if doors else []
     return {door: how.get("say", "") for door, how in doors.items()
             if any(re.search(how.get("files") or "(?!)", n) for n in code) or any(re.search(how.get("lines") or "(?!)", line) for line in changed)}
 
@@ -471,13 +494,17 @@ def other_doors(top, base, names):
 def door_problems(top, base, names, review):
     walked = r"^\s*[-*]\s+`?{}`?:\s*(walked\s+[1-9]\d*\s+of\s+\d+|not needed\W+\w)"
     return [f'"## Review" has no "- {door}: walked <n> of <n>" line, nor "- {door}: not needed: <why>": this change can break there ({say})'
-            for door, say in other_doors(top, base, names).items() if not re.search(walked.format(re.escape(door)), review, re.M | re.I)]
+            for door, say in other_doors(top, base, names).items() if not re.search(walked.format(re.escape(door)), review, re.M | re.I)] \
+        + [f'"## Review" has no "- {name}: <what was done, or why it does not apply>" line: {do}' for name, do in minded(top, base, names).items()
+           if not re.search(rf"^\s*[-*]\s+`?{re.escape(name)}`?:\s*\S+\s+\S+", review, re.M | re.I)]
 
 
 def show_team(top, size, touched, names, base):
     said = who_reads(top, size, touched, names)
     doors = [f"- {door}: {say}" for door, say in other_doors(top, base, names).items()]
-    return "\n".join([said] + ["Walked at this door too, by whoever walks the product; the change can break there alone:"] * bool(doors) + doors)
+    kept = [f"- {name}: {do}" for name, do in minded(top, base, names).items()]
+    return "\n".join([said] + ["Walked at this door too, by whoever walks the product; the change can break there alone:"] * bool(doors) + doors
+                     + ["Said before, about what this change touches; answer each:"] * bool(kept) + kept)
 
 
 def who_reads(top, size, touched, names):
@@ -678,7 +705,10 @@ def main(argv):
     text, top = task_file.read(args[1]), task_file.top_of(args[1])
     wrong = check(args[1], base) if args[0] == "check" else tried(args[1]) if args[0] == "tried" else ready(text, top)
     if args[0] == "ready":
-        print(run_with(top, "rulesFor", sorted(set(CODE_PATH.findall(text)))), end="")
+        named = sorted(set(CODE_PATH.findall(text)))
+        print(run_with(top, "rulesFor", named), end="")
+        kept = remember.minded(top, text, named) if remember else {}
+        print("".join(["Said before, about what this touches:\n"] * bool(kept) + [f"- {name}: {do}\n" for name, do in kept.items()]), end="")
     print("\n".join(f"OPEN {w}" for w in wrong) if wrong
           else f"{args[1]}: {SAYS[args[0]]}")
     return 1 if wrong else 0
