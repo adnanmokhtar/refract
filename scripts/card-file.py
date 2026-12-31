@@ -52,6 +52,10 @@ for "- <door>: walked <n> of <n>", or "- <door>: not needed: <why>", at every si
 What a person asked to be minded each time (`.claude/remember.json`, remember.py) speaks at `ready`, from the card's words and the
 files it names, and at `team`, from the change; `check` asks "## Review" for its "- <short name>: <what was done, or why not>".
 
+A card that came back leaves its lesson as it closes again: "Came back: 1 — <what was missed> → `<what now holds it>`": a test, a
+reminder, a line on the page of its field; or "→ nothing lasting: <why>". A general saying is none of these: tried on 18 past cards
+and 44 answered questions, a page of how the team thinks foresaw no more than the model alone.
+
 A small change has ONE reader, the specialist of what is sensitive in it, or none: whoever built it reads it again and its
 checks run. Measured on eleven small changes, a general reader took 40% of the time and the cost, and found one fault the checks
 would not have: a figure of money.
@@ -189,6 +193,18 @@ def head_problems(head, title):
     if not task_file.DATE.search(head.get("Started", "")):
         wrong.append('no "Started: <YYYY-MM-DD HH:MM>" line')
     return size, touched, wrong
+
+
+def return_problems(happened, top):
+    """A card that came back says what now holds what was missed: its test, its reminder, its page, or why nothing need."""
+    came = re.search(r"^Came back:[ \t]*(.*(?:\n(?![A-Z][\w ]*:).*)*)", happened, re.M)
+    if not came or not came.group(1).strip() or re.match(r"(no|none)\b", came.group(1), re.I):
+        return []
+    held_by = re.split(r"→|->", came.group(1))[1:]
+    if not held_by or len(held_by[-1].split()) < 3 and "`" not in held_by[-1]:
+        return ['"Came back:" does not say what now holds it: end it with "→ `<its test, the reminder or the page>`", or "→ nothing lasting: <why>"']
+    return [f'"Came back:" is held by {path}, which is not in the tree' for part in held_by for path in CODE_PATH.findall(part)
+            if task_file.held(top, path) is False]
 
 
 def answers(sections, name):
@@ -684,7 +700,7 @@ def check(path, base=None):
     happened = "\n".join(sections.get("What happened", []))
     wrong += [f'"## What happened" has no "{field}:" line' for field in HAPPENED
               if not re.search(rf"^{field}:[ \t]*\S", happened, re.M)]
-    wrong += rules_problems(top, head, happened, changed if base else None, base)
+    wrong += return_problems(happened, top) + rules_problems(top, head, happened, changed if base else None, base)
     for at, line in enumerate(text.split("\n"), 1):
         left = task_file.PLACEHOLDER.search(re.sub(r"`[^`]*`", "", line))
         if left:

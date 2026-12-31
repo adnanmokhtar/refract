@@ -358,6 +358,15 @@ quiet "a rule written in the change holds" "Rules"
 edit "Rules: a returned piece is out of the total" "Rules: none changed: the total only shows what was wrong"
 quiet "none with its reason holds" "Rules"
 
+# ---- a card that came back says what now keeps it from coming back
+edit "Came back: no" "Came back: 1 — the marketer's page had no reason"
+runs 1 "a return that leaves nothing behind" 'does not say what now holds it' python3 "$S" check "$F" --base=main
+edit "had no reason" "had no reason → \`src/gone.test.ts\`"
+runs 1 "a return held by a test that is not there" "src/gone.test.ts, which is not in the tree" python3 "$S" check "$F" --base=main
+edit "\`src/gone.test.ts\`" "nothing lasting: a slip of one line, no other place has it"
+quiet "a return with its reason holds" "Came back"
+edit "Came back: 1 — the marketer's page had no reason → nothing lasting: a slip of one line, no other place has it" "Came back: no"
+
 # ---- a rule that names a changed file is read beside the change, and a new rule names its file
 git -C "$R" add -A; git -C "$R" commit -qm wip; git -C "$R" switch -q main; mkdir -p "$R/ai" "$R/src"
 printf '# Rules\n\n- A guest pays before he leaves —\n  `src/stay.ts` held by `src/stay.test.ts`.\n- A bird sings — `src/bird.ts`.\n' > "$R/ai/business-rules.md"
