@@ -51,6 +51,7 @@
 .claude/GUIDE.md  c7e0eb5546bb76f7b47575bb5d0a88fcc0f80818536fffbef7f4bcd71b1739cf
 .claude/GUIDE.md  cc4daf8f55e796335488ffef4bdae5290367ad3fb77feb12c0bc5242fcdb2795
 .claude/GUIDE.md  cef6d6316b81b05843db34a0a1cb1db0561e35092169ac474c866cbbf75d8ceb
+.claude/GUIDE.md  d30fd62b4ed26af5b98bf746529fd0cb320cd99a046f7a0b6e34facf6adb3c10
 .claude/GUIDE.md  d48592487cc071d25183d14e7e1d0348958a288993712bceb26d056153d82fcf
 .claude/GUIDE.md  d82236dbecebca59172a16b183a761ef124fa8b53993ad0642a45fe6b8c90368
 .claude/GUIDE.md  e0e4f01a07d6ba7c6e42d68eadf729f0f84fea505768a6e06b9d1ece1ec58a15
@@ -312,6 +313,7 @@
 .claude/hooks/precompact-handoff.sh  f36fc52d8a435672cc40d4c172c6756d449d570b65f9c2e157fa56b12ca20d65
 .claude/hooks/questions-gate.sh  0ef191935a5a75407cf93de54ca1d0904be94cc6036b3d10d4d43fa676ac9238
 .claude/hooks/questions-gate.sh  7845bd9a4ee00cd561aa0c2ec42eb33fb50279c70c77e4dccfb039bbbf0b1909
+.claude/hooks/questions-gate.sh  e3dae2df596943adad2c9dd9105713d3ed731af3fcd7fad7bd2de2aaddf53abc
 .claude/hooks/readers-gate.sh  30ee4ee241ccf36020f6803c8ce9fac607c3bdebfcf9cebe0a5df6026ff4e92f
 .claude/hooks/readers-gate.sh  5faf90ed9ef723abec8a0c224d7bb36ff5b3456f2f4a1e1ca66b6dc3949cf7e9
 .claude/hooks/readers-gate.sh  712141aebd63d11012ea8818873175be62ccd0e5f3ed89ea8790ebee2c1c7e79
@@ -347,6 +349,7 @@
 .claude/hooks/session-start.sh  bf268bdc86ab619a3f9130c49f4054f6b48258b08653a19813f5ced68e0c6260
 .claude/hooks/session-start.sh  e5aaaf0c4249efbeea9f5e5b531c8fdbd61c6de37dc4b42d25c135c60371fe73
 .claude/hooks/session-start.sh  e836dcf840496312beb4bd2f1c802d2d8c5dc5f067a11323e08b3c32a701a044
+.claude/hooks/session-start.sh  f9e40cf17490fadac18942dadceea7f937de5073aec3f32517ec205b69b8efe1
 .claude/hooks/session-start.sh  faa895b624207a5ac643edf96ca9f8777d536a477b603c704ffcfa7d5b5eca28
 .claude/hooks/session-start.sh  fb7afa3dfb675805492fb53ce689d7cd91ca3f22eb921560404f10215898d2b7
 .claude/hooks/session-start.sh  fb7baf86536ac646229d553e525af322e1085e2ee00c0a4204bf1840d68099a3
@@ -588,6 +591,7 @@
 .claude/scripts/perf-compare.py  dfb0a1d20e8d85ed541258d26bbaff1135ec7fc9a2aac752f21f44fa675a334b
 .claude/scripts/questions-check.py  00817cae73fc4e2048a266023801480ded1cc86403793e51670c900efd150519
 .claude/scripts/questions-check.py  046b6b6e2b45b3c64f965aa331733517c295c0a0ef3b5f65cd583beb9a67d9d9
+.claude/scripts/questions-check.py  a329fd4e6f4c7764f9b53041dd4f9be913583a813a3ccb56369bbccd7a73ed30
 .claude/scripts/questions-check.py  ab6457e5005b36c26b8ec41e455c8f302a8ebd997923a13b6e5f0d253670bd37
 .claude/scripts/questions-check.py  ccbecbcc0a62931b14ef0efcc2d4fff7952f66b0f4fa5b4e35322bf282a0c213
 .claude/scripts/refract_records.py  00e5af1f99ea656e2d9a698361fca15d8afa4c9af27279ce9fb901c8d92339cb
@@ -687,6 +691,7 @@
 .claude/scripts/trace-matrix.py  20edd492b2e9fc4787d2b15b0ebc4fc1d89953dbf85f6ae96d20be2b13ec8918
 .claude/scripts/trace-matrix.py  e05be51f55bdd940dfd150461f155ec83a552bd8d0a0da5bf22925c2a56cbb62
 .claude/scripts/validate-refactor-artifacts.sh  dc5cebb8398f7f059a0b152e876eb5a3cbd6750a0779c37a8a79fd746e61f501
+.claude/scripts/what-is-written.py  46af109e79e94745a3542af26bcc4215848c331f6eaba5e8a2710e4c47ce5f30
 .claude/scripts/windows/python3  0009652c1652d2ea79a0158f738899c683dbcb0de4dda22839745e24682ba21a
 .claude/scripts/windows/python3  4c46b0a336491bf8d381ecaf3703d0f4d22ff42c7008cc11f1de283724260d17
 .claude/scripts/windows/python3  5a59fc4bc5462894c3bc8c260be92825ce8f2743dd7a8bc6c151aee37324cce9
@@ -721,6 +726,7 @@
 .claude/settings.json  c1ef8fee07d1c7f1d1c77b1b3fad4e60dc732f8498407c2f4d282e7533121783
 .claude/settings.json  db077e693a616491c18254696ed890215c98690f87851d8e7b923f407eb88f3c
 .claude/settings.json  ddfc7b6adfa0bc243b5b4cbb475512edc27787794f9698425eb970eae3b963a2
+.claude/settings.json  dec1a7937e23dd64eecdb23b1d628d767e75c52eb2b20c573c7d2ac1f97f952d
 .claude/settings.json  e9d623b5928a815e110322d274264e9eef5f7c022ac99a5b62e1d836ce7b9e81
 .claude/settings.json  ef472c84c4eb37feeda1b4d783c470a740ff7d99e0ce880bd57f6c438a78f8a2
 .claude/settings.json  f12933615e464942304701534e6a6f6d18fb4045d81689efecf5d7d7954dd500
@@ -1296,6 +1302,7 @@
 .claude/templates/snippets/proof-oracles/workflows.md  4e806621e645d03688c7068840343c98570e3b5d9320608753d07046c5e4dee3
 .claude/templates/snippets/quality-principles-full.md  7a4ecf1ce53767077f7eb5c3a932a81fc459de0efb0f20c75da15b1a62b34619
 .claude/templates/snippets/quality-principles-full.md  cfe4ede887a1fa1931bdef53c90bc9cfb2bcc320cd14659de0c38ddcc0ca8094
+.claude/templates/snippets/question-second-reader.md  6b1b25253ffb13eb2d12e4154b0f140a2f85a7390b41401d63b276acdc6cd5c3
 .claude/templates/snippets/question-second-reader.md  6bbd0522939e35750c62436b1c854f52d890658d7d9db1547379ec0bbfbb9ca5
 .claude/templates/snippets/question-second-reader.md  8fedca829b6777710383d985cfa975046f97a6695370baab32162b79e1f93655
 .claude/templates/snippets/question-second-reader.md  b2b5f090478be1dd6f5769ed3a3fdd7d92bdf392b03757f243fda0557acd9b2d
@@ -1306,6 +1313,7 @@
 .claude/templates/snippets/refute-before-report.md  31214b23bf1cd202de510410f6f70b83be9e588eddd9225735603f25a2bfce23
 .claude/templates/snippets/refute-before-report.md  3b15b63daa9b844c7ef86a22f85211b7bd1e9960f69acd9929b6ed2e85482c42
 .claude/templates/snippets/refute-before-report.md  3b4296ff7db3ffe173397dec5e871ce7b904229669dd0d35b36b4ebf44637b04
+.claude/templates/snippets/refute-before-report.md  53f3a188026a7dba09d2218ecd16984614ba415a4b6eb10ef07a9aeec920c07a
 .claude/templates/snippets/refute-before-report.md  6c911dad7815951c30691771de52deca306f73a96525ab841b8932fc2be0a044
 .claude/templates/snippets/refute-before-report.md  842880628c29c58dffa48184d1601e685e6ea6cb71558be0a4e9ee007b634036
 .claude/templates/snippets/refute-before-report.md  ab76267c28ccaa14ec23f264a67936301570828c7967581514544e6ace16f3ec
@@ -1366,6 +1374,7 @@
 .claude/templates/snippets/study-before-build.md  18f23e42d733e6924188595321ba35232aa6edae88cb81ab0fbf25c9c30d27bb
 .claude/templates/snippets/study-before-build.md  1d1cfd82310a2e6a24dbdc8e8326d604dab4914899454d08af27e19615ab6855
 .claude/templates/snippets/study-before-build.md  3ea1a5bdb8136940d6f6c1182dde68b2d693422854b68eb425cfb7184f45040f
+.claude/templates/snippets/study-before-build.md  6b918eae760054b495a03b8f97241698dbf34eadb87ce6e7bc5f8b3018ce66ff
 .claude/templates/snippets/study-before-build.md  6dc44445a51fabfb99ef0dd9fd1c909c7cdcd004426e33c03c539a2a69cd0fb7
 .claude/templates/snippets/study-before-build.md  85a5814b8db235ad6b92fcacde9e2afcbb5e157d6f873c431a420a68fe285efc
 .claude/templates/snippets/study-before-build.md  883db98c4c8ef1d750aea3575219c88af39c0490afc617e04a94bb5ca5efdf40
