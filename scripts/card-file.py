@@ -73,6 +73,12 @@ Two commands of the project in .claude/testing.json, each given names on its com
 
 A project whose .claude/testing.json has `cardPassed` is asked too whether the card's own check passed on this commit.
 
+Before the code `ready` also reads what KIND of work the files the card names are (a read, the database's shape, access, an
+outside call, a screen, money) and says what its reader will ask, so that it is designed that way and not mended after:
+DESIGN below. A small card with a read answers "Cost:", one with a door "Access:".
+  measure    {"files": "<regex>", "say": "<the command, and what it shows>"}: a change to these files carries one
+             "- measured: <read>: <n> → <n>" line in its review, or "- measured: not needed: <why>"
+
 The project's copy (.claude/scripts/, from templates/repo-baseline/) and scripts/card-file.py are one file.
 """
 import datetime
@@ -120,6 +126,29 @@ TEAM = {  # beside code-reviewer, by the files a medium or large change touches
     "security-auditor": r"(^|/)(auth|permissions?|security)/|(controller|routes?|guards?|auth|permissions?|polic(y|ies)|middleware|webhooks?|sessions?)\b[\w.-]*\.\w+$",
     "schema-reviewer": r"(^|/)migrations?/|\.(orm-)?entity\.\w+$|schema\.prisma$",
 }
+DESIGN = {  # the questions each reader will ask, asked while it is still a plan; the fields a small card answers for it too
+    "performance-reviewer": ("A read", "Cost", (
+        "It starts from the few rows it shows and finds them by an index: name the index, the rows read for the rows shown, and what "
+        "makes them more. More with the days asked for is right; more with the whole past is the fault.",
+        "One read for many, never one each. Every list has a page or a cap. The database does the sum; no row comes only to be counted.",
+        "The same thing is read once and handed on; what does not wait for another goes side by side; no outside call in a transaction.",
+        "A table of ready totals is the last way, with the numbers that show the first ones fell short.")),
+    "schema-reviewer": ("The database's shape", "Cost", (
+        "Each new filter, join or order has its index, and each index its reader and what every write pays for it. One that exists is used or widened first.",
+        "An index pulls older reads to itself: name who else reads this table, and look at their plans too.",
+        "The change runs on a full table while people work, beside the release still running; a run cut off half way can be run again; the way back is written.")),
+    "security-auditor": ("A door", "Access", (
+        "Who may, decided on the server; the tenant and the person come from the session, never from the request.",
+        "An id of another tenant, or of a colleague's record, answers what? Which fields go out that this person should not see?")),
+    "resilience-reviewer": ("An outside call or a queue", None, (
+        "A limit of time; one layer that tries again, no more; the same message twice has one effect; what the person sees while the other side is down.",)),
+    "domain-model-auditor": ("A figure of money", None, (
+        "One place makes it and everyone reads it there; whole minor units with their currency; rounded once.",
+        "What each later act does to it: an edit, a part, a return, a cancel, a second time, and the records already saved.")),
+    "ux-reviewer": ("A screen", None, (
+        "It asks for its data when it is opened, once, and only what it shows; loading, empty, refused and failed each have their look.",
+        "A label on each field, the keyboard, each language and direction, a long name, a narrow phone. It looks as its siblings do.")),
+}
 KIND_FILES = {  # what a change with no card is sensitive to, as far as a file's name tells
     "money": r"(money|pric(e|ing)|wallet|ledger|payment|invoice|refund|settle(ment)?|commission|fee|tax|accounting|finance|payout|billing|deposit)s?\b",
     "permission": r"(^|/)(auth|permissions?|security)/|(guards?|permissions?|polic(y|ies)|sessions?)\b[\w.-]*\.\w+$",
@@ -136,6 +165,7 @@ TESTER, TESTERS = "app-tester", {"app-tester", "exploratory-tester"}
 TEAM_SINCE = "2026-12-28"
 OUTSIDE, OUTSIDE_SINCE = "resilience-reviewer", "2026-12-30 08:30"  # a card started before it was built with no such reader
 WALKED_SINCE = "2026-12-30"  # the tester's line says how much was walked, and the card says what became of the business's rules
+DESIGN_SINCE = "2027-01-02"  # the plan is asked what the reader of its kind will ask, and a changed read is measured
 CHOSE_SINCE = "2027-01-02"  # a choice nobody was asked about says what it costs if it was the wrong one
 STANDS_SINCE = "2027-01-01"  # the rules that name a changed file are read one by one
 ALSO_SINCE = "2026-12-31"  # a door beside the usual one has its own line
@@ -228,7 +258,29 @@ def config(top, name):
     return json.loads(task_file.read(path)) if os.path.isfile(path) else {}
 
 
-def plan_problems(size, sections, head, top):
+def kinds_planned(top, touched, text):
+    """The readers whose kind of work the files a plan names are, before there is any change to look at."""
+    own, code = {**TEAM, **config(top, "testing.json").get("team", {})}, code_of(CODE_PATH.findall(text))
+    return [agent for agent in DESIGN if any(READER[kind] == agent for kind in touched)
+            or any(re.search(own.get(agent, "(?!)"), n) for n in code)]
+
+
+def design_lines(top, size, touched, text):
+    if size == "line":
+        return []
+    return [line for agent in kinds_planned(top, touched, text)
+            for line in (f"{DESIGN[agent][0]}. {agent} asks this after the code; the plan answers it now:", *(f"  - {q}" for q in DESIGN[agent][2]))]
+
+
+def measure_problems(top, names, review):
+    how = config(top, "testing.json").get("measure", {})
+    if not any(re.search(how.get("files") or "(?!)", n) for n in code_of(names)) \
+            or re.search(r"^\s*[-*]\s+`?measured`?:\s*(not needed\W+\w|.*\d.*(→|->)\s*\d)", review, re.M | re.I):
+        return []
+    return [f'"## Review" has no "- measured: <read>: <n> → <n>" line, nor "- measured: not needed: <why>": this changes a read ({how.get("say", "")})']
+
+
+def plan_problems(size, sections, head, top, text=""):
     """What is open of the part written before any code: the reach, the reviewer's questions, the plan, its critic."""
     wrong = []
     whole = size in ("medium", "large")
@@ -241,6 +293,10 @@ def plan_problems(size, sections, head, top):
         wrong += [] if items(sections.get("Plan", [])) else ['"## Plan" has no step']
         wrong += [] if old else [f'"## Before the code" does not answer "{q}:"' for q in ANSWERS[:None if whole else 2]
                                  if not asked.get(q)]
+        if size == "small" and head.get("Started", "")[:10] >= DESIGN_SINCE:
+            _, touched, _ = head_problems(head, "its title")
+            fields = dict.fromkeys(DESIGN[agent][1] for agent in kinds_planned(top, touched, text))
+            wrong += [f'"## Before the code" does not answer "{q}:": the files it names are of that kind' for q in fields if q and not asked.get(q)]
         wrong += [] if head.get("Started", "")[:10] < GOAL_SINCE else \
             [f'"## Before the code" does not answer "{q}:" in a sentence' for q in GOAL if len(asked.get(q, "").split()) < 4]
     if whole and not old:
@@ -332,7 +388,7 @@ def ready(text, top):
     size, _, wrong = head_problems(head, title)
     if not items(sections.get("Done when", [])):
         wrong.append('"## Done when" has no "1. [ ] <what must be true>" line')
-    return wrong + plan_problems(size, sections, head, top)
+    return wrong + plan_problems(size, sections, head, top, text)
 
 
 def lines_of(top, *args):
@@ -714,7 +770,7 @@ def check(path, base=None):
     top = task_file.top_of(path)
     head, title, sections = task_file.parse(text)
     size, touched, wrong = head_problems(head, title)
-    wrong += done_problems(sections.get("Done when", []), top) + plan_problems(size, sections, head, top)
+    wrong += done_problems(sections.get("Done when", []), top) + plan_problems(size, sections, head, top, text)
     wrong += tried_problems(size, touched, head, sections, top)
     if size in ("small", "medium", "large"):
         wrong += [f"step {n} of the plan is still open" for n, mark, _ in items(sections.get("Plan", [])) if mark == " "]
@@ -744,6 +800,8 @@ def check(path, base=None):
 
         if size != "line" and head.get("Started", "")[:10] >= ALSO_SINCE:
             wrong += door_problems(top, base, changed, review)
+        if size != "line" and head.get("Started", "")[:10] >= DESIGN_SINCE:
+            wrong += measure_problems(top, changed, review)
     if size != "line" or task_file.NOTES in sections:
         lines = sections.get(task_file.NOTES)
         wrong += [f'no "## {task_file.NOTES}" section: "None: <why>", or its table'] if lines is None \
@@ -819,6 +877,9 @@ def main(argv):
     text, top = task_file.read(args[1]), task_file.top_of(args[1])
     wrong = check(args[1], base) if args[0] == "check" else tried(args[1]) if args[0] == "tried" else ready(text, top)
     if args[0] == "ready":
+        head, title, _ = task_file.parse(text)
+        size, touched, _ = head_problems(head, title)
+        print("".join(f"{line}\n" for line in design_lines(top, size, touched, text)), end="")
         named = sorted(set(CODE_PATH.findall(text)))
         print(run_with(top, "rulesFor", named), end="")
         rules = told_rules([(n, rule) for _, n, rule in remember.rules_on(top, named, [remember.book_of(top)])]) if remember else []

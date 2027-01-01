@@ -87,7 +87,7 @@ A line-sized card needs only the header, `Done when`, `What happened`.
 | | What it is | Before the code | Who reads it after |
 |---|---|---|---|
 | line | a text, a colour, a clear condition | nothing | nobody: you try it |
-| small | one known place | `Goal`, `Better`, `Home`, its own `Cases`, a plan of a few lines | you; money, access or schema: its specialist alone; a screen: `ux-reviewer`; `app-tester` uses it |
+| small | one known place | `Goal`, `Better`, `Home`, its `Cases`, a read's `Cost`, a short plan | you; money, access or schema: its specialist alone; a screen: `ux-reviewer`; `app-tester` uses it |
 | medium | one feature in several places | every section down to the plan; `plan-critic` reads them | `code-reviewer`; `ux-reviewer` when a screen changes; `app-tester` |
 | large | a system, or a rule that meets many others | the same, in slices that each work alone | as medium, with two `code-reviewer`s and a screen's `ui-reviewer` |
 
@@ -117,7 +117,7 @@ A line-sized card needs only the header, `Done when`, `What happened`.
 1. Cut the branch and its worktree (`git` in `task-flow.json`), move the card to `start`, move the file in. A refined
    file is not studied again: open the places it names.
    **`Before the code`:** one home for each rule; each case that applies is a line of `Done when`.
-   `card-file.py ready <file>` says what is open, the project's rules and the room left: plan the split now.
+   `card-file.py ready <file>` says what is open, its kind's questions, the rules, the room left: answer them now.
    Write the first tests while `plan-critic` reads it. Commit the file alone, then code; `askPolicy.plan` `approve` waits for an OK.
 2. The test first: it fails for the reason the card gives. A replaced rule: change the older tests that hold it. Then the least code that passes, as its sibling does. A test that
    waits (screen, timer, queue) must pass three times running. Tick and commit.

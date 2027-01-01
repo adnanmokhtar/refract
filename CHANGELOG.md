@@ -6,6 +6,14 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### The plan knows what kind of work it is (2027-01-01)
+
+A change met its specialists once the code was written, so what they asked was mended, never designed. A small card was asked nothing
+about the cost of a read, and no specialist of speed read it after.
+
+- `card-file.py ready` reads the kind of work from the files the card names (a read, the database's shape, a door, an outside call, a figure of money, a screen) and prints what its reader will ask. A small card with a read answers `Cost:`, one with a door `Access:`.
+- A project names a `measure` command in `.claude/testing.json`; a changed read then carries `- measured: <read>: <n> → <n>` in its review, whatever its size. Reading a query says what it does; only the same request over a longer past says what it will cost.
+
 ### A new page shows its gain, a lone choice its price (2027-01-01)
 
 What was left of the comparison with the popular workflows, each piece tried before it was kept.
