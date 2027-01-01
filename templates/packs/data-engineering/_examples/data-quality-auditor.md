@@ -1,7 +1,7 @@
 ---
 name: data-quality-auditor
 description: "Judges whether a wrong table, rollup, export or left-over copy of personal data would be noticed; keeps the four-floor table. Writes nothing. Not for DAG scheduling (@dag-reviewer) or model grain (@warehouse-modeler)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 kind: example
 pack: data-engineering

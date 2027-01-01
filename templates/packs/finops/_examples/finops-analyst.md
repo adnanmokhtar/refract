@@ -1,7 +1,7 @@
 ---
 name: finops-analyst
 description: "Reads a billing export and says who spent it, what changed and what one unit costs; every figure traces to its rows. Not for designs (@cost-architect), diffs (@cost-reviewer) or idle resources (/cost-audit, infrastructure pack)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: sonnet
 kind: example
 pack: finops

@@ -1,7 +1,7 @@
 ---
 name: dag-reviewer
 description: "Judges Airflow, Dagster and Prefect pipelines on a change or an audit: windows, overlap, trigger rules, retries, sensors, Airflow 3; one row per task. Writes nothing. Not for model grain (@warehouse-modeler) or data tests (@data-quality-auditor)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: sonnet
 kind: example
 pack: data-engineering

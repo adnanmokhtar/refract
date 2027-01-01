@@ -1,7 +1,7 @@
 ---
 name: cost-reviewer
 description: "Judges cost findings on a change or an audit: is this spend really unbounded, unheard or unowned, and is its size honest? Budgets, tags, paid calls, timers, storage, traffic, prices. Not for designs (@cost-architect) or bills (@finops-analyst)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 kind: example
 pack: finops

@@ -1,7 +1,7 @@
 ---
 name: cost-architect
 description: "Works out what a design will cost before it is built: what each part is billed on, cost today, at target and at ten times, idle cost, traffic path, budget. Not for a diff (@cost-reviewer) or a bill (@finops-analyst)."
-tools: Read, Grep, Glob, WebFetch, Skill
+tools: Read, Grep, Glob, WebFetch
 model: opus
 kind: example
 pack: finops

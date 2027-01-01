@@ -1,7 +1,7 @@
 ---
 name: warehouse-modeler
 description: "Judges the shape and loading of warehouse models: what one row is, joins that multiply, history, contracts, scan cost, incremental loads. Writes nothing. Not for scheduling (@dag-reviewer) or building the models (@analytics-engineer)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 kind: example
 pack: data-engineering
