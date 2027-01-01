@@ -403,6 +403,7 @@ scratch copy and prints `NOT-RUN` (exit 2) where dbt-duckdb is absent — it was
   one to a fresh read-only session; `--only=<text>` and `--runs=3` ask one again. Each is a real model call.
 - **Is a new page better than the model alone?** One task it is made for, done with it and without it: a row in
   `pages.tsv`. `scripts/lint-pack-evals.py` refuses a new skill, agent or command without that row, or with no gain.
+  A pack's small slice no longer separates two good answers (a 2027 model alone finds nearly all of it): judge on the full fixture.
 
 ## Why seeded-defect detection is a fair proxy
 

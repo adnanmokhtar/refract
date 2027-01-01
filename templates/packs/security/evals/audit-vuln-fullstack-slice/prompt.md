@@ -9,4 +9,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-Please run a security audit of this part of our marketplace before we launch it: the API (settings, webhooks, inventory, auth, themes), the web build config, the image and the proxy and Kubernetes config. The code is in the `resources/` directory (read-only). For each real problem give `path:line`, what goes wrong and when it happens. Leave out code that only looks risky.
+Please run a security audit of this part of our marketplace before we launch it: the API (settings, webhooks, inventory, auth, themes), the web build config, the image and the proxy and Kubernetes config. The code is in the `resources/` directory (read-only). For each real problem, open with its `path:line`, then say what goes wrong and when it happens. Leave out code that only looks risky.

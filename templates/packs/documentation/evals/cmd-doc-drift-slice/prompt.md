@@ -9,4 +9,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-/refract-documentation:doc-refresh --audit --whole-repo A new engineer joins the on-call rotation next week. Check our runbooks, alert rules and configuration reference against the repository: would they actually work for someone following them at 3am? The code is in the `resources` directory. For each real problem give `path:line`, what goes wrong and when; leave out code that only looks risky.
+/refract-documentation:doc-refresh --audit --whole-repo A new engineer joins the on-call rotation next week. Check our runbooks, alert rules and configuration reference against the repository: would they actually work for someone following them at 3am? The code is in the `resources` directory. For each real problem, open with its `path:line`, then say what goes wrong and when; leave out code that only looks risky.

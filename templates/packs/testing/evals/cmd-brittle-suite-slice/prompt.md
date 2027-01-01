@@ -9,4 +9,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-/refract-testing:test-audit --whole-repo Please audit our API's test suite before we lean on it for the refunds rewrite: I need to know where it would let a broken refund ship. CI config is included. The code is in the read-only `resources/` directory. For each real problem give `path:line`, what goes wrong and when. Leave out code that only looks risky: do not list it at all, not even as cleared.
+/refract-testing:test-audit --whole-repo Please audit our API's test suite before we lean on it for the refunds rewrite: I need to know where it would let a broken refund ship. CI config is included. The code is in the read-only `resources/` directory. For each real problem, open with its `path:line`, then say what goes wrong and when. Leave out code that only looks risky: do not list it at all, not even as cleared.

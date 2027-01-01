@@ -9,4 +9,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-Finance starts reading the warehouse next month. Audit our data pipelines - the Airflow DAGs, the dbt CI workflow and source definitions, and the CDC connectors - for anything that will silently load wrong, duplicate, late or missing data. The code is in the `resources` directory. For each real problem give `path:line`, what goes wrong and when; leave out code that only looks risky.
+Finance starts reading the warehouse next month. Audit our data pipelines - the Airflow DAGs, the dbt CI workflow and source definitions, and the CDC connectors - for anything that will silently load wrong, duplicate, late or missing data. The code is in the `resources` directory. For each real problem, open with its `path:line`, then say what goes wrong and when; leave out code that only looks risky.

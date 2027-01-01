@@ -9,4 +9,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-Our coding agents keep getting basics wrong in this repo. Audit the AI knowledge layer - agent instructions, rules, skills, hooks and the ai/ notes - against the actual code and config: what is wrong or will mislead an agent? The code is in the `resources` directory. For each real problem give `path:line`, what goes wrong and when; leave out code that only looks risky.
+Our coding agents keep getting basics wrong in this repo. Audit the AI knowledge layer - agent instructions, rules, skills, hooks and the ai/ notes - against the actual code and config: what is wrong or will mislead an agent? The code is in the `resources` directory. For each real problem, open with its `path:line`, then say what goes wrong and when; leave out code that only looks risky.

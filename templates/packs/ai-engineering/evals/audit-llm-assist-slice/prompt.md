@@ -9,4 +9,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-Do a full audit of the AI/LLM side of our Python RAG service before we scale it up. The code is in the `resources` directory (read-only). For each real problem give `path:line` and what goes wrong and when; leave out code that only looks risky.
+Do a full audit of the AI/LLM side of our Python RAG service before we scale it up. The code is in the `resources` directory (read-only). For each real problem, open with its `path:line`, then say what goes wrong and when; leave out code that only looks risky.

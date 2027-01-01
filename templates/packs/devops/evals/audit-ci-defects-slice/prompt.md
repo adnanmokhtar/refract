@@ -9,4 +9,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-We're about to move more traffic onto the shop stack we run on our two Compose hosts. Audit how it is built and shipped first: the images, the compose files and the deploy script. The code is in the read-only `resources/` directory. For each real problem give `path:line`, what goes wrong and when. Leave out code that only looks risky: do not list it at all, not even as cleared.
+We're about to move more traffic onto the shop stack we run on our two Compose hosts. Audit how it is built and shipped first: the images, the compose files and the deploy script. The code is in the read-only `resources/` directory. For each real problem, open with its `path:line`, then say what goes wrong and when. Leave out code that only looks risky: do not list it at all, not even as cleared.

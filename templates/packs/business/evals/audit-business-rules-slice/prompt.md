@@ -9,4 +9,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-Finance audits us next month. Run a business audit of the orders, payments, ledger, payouts and team-invite code: what will actually go wrong for customers, merchants or the books? The code is in the `resources` directory. For each real problem give `path:line`, what goes wrong and when; leave out code that only looks risky.
+Finance audits us next month. Run a business audit of the orders, payments, ledger, payouts and team-invite code: what will actually go wrong for customers, merchants or the books? The code is in the `resources` directory. For each real problem, open with its `path:line`, then say what goes wrong and when; leave out code that only looks risky.

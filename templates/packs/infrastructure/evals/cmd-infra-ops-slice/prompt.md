@@ -9,4 +9,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-/refract-infrastructure:infra-audit --whole-repo Audit our base Kubernetes manifests, and the dispatch worker one of them runs, before the next production release. The code is in the `resources` directory (read-only). For each real problem give `path:line` and what goes wrong and when; leave out code that only looks risky.
+/refract-infrastructure:infra-audit --whole-repo Audit our base Kubernetes manifests, and the dispatch worker one of them runs, before the next production release. The code is in the `resources` directory (read-only). For each real problem, open with its `path:line`, then say what goes wrong and when; leave out code that only looks risky.
