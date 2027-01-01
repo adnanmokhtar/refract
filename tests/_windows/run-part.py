@@ -1,4 +1,5 @@
 """One machine's share of every online check, on Windows: `run-part.py <part> <parts> <folder for the logs>`.
+`run-part.py changed <base> <folder>` runs, before a merge, the checks that name a script or a test the branch changed.
 
 The checks are read from quality-gates.yml, so a new one runs here with no line added. The first six parts share the
 guards' own suite, the longest; the rest are dealt out in turn.
@@ -17,13 +18,20 @@ ELSEWHERE = {
     "lint-shell-portability": "its shellcheck is pinned to a Linux build, and another version reports other findings",
 }
 GUARDS = 6
-part, parts, out = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+out = sys.argv[3]
+changed = sys.argv[1] == "changed"
+part, parts = (GUARDS, GUARDS + 1) if changed else (int(sys.argv[1]), int(sys.argv[2]))
 os.makedirs(out, exist_ok=True)
 with open(".github/workflows/quality-gates.yml", encoding="utf-8") as f:
     steps = yaml.safe_load(f)["jobs"]["part"]["steps"]
 runs = [s["run"].strip() for s in steps if "run" in s and not any(word in s["run"] for word in ELSEWHERE)]
 guards = [r for r in runs if "tests/hooks/run.sh" in r]
 rest = [r for r in runs if r not in guards]
+if changed:  # the guards' suite is the long one: it stays for after the merge
+    files = subprocess.run(["git", "diff", "--name-only", sys.argv[2] + "...HEAD"], capture_output=True, text=True, check=True).stdout.split("\n")
+    names = {m.group(1) for m in (re.match(r"(?:scripts|tests)/([\w-]+)[./]", f) for f in files) if m} - {"_windows", "hooks"}
+    rest = [r for r in rest if any(re.search(r"(?:scripts|tests)/%s[./]" % re.escape(n), r) for n in names)]
+    print("%d of the checks name what the branch changed" % len(rest), flush=True)
 bash = os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Git", "bin", "bash.exe")
 red = []
 for i, run in enumerate(guards if part < GUARDS else rest[part - GUARDS::parts - GUARDS]):

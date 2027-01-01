@@ -29,7 +29,7 @@ Never product code. `--list` stops after § 3.
 1. `python3 ~/.claude/scripts/workflow-measure.py --since=<…> --words` (seconds). No `--since`: it goes on from the last row of
    `ai/workflow-reviews.md`. Its shares of time are the main sessions' alone. Then `remember.py said <days>`: each thing the
    person taught acts by itself now (a check, an entry, a rule), or was one task's; mend what they would say next.
-2. The project's own records beside it: the logs of releases, tests and queues that `CLAUDE.md` names.
+2. Beside it, the logs of releases, tests and queues `CLAUDE.md` names, and the framework's last online runs.
 3. The tokens of the last cards, specialists and main session apart, counted one way before and after (cache reads at their
    price, a tenth). A record that does not hold them says `not recorded`, never a guess.
 4. Read the two slowest cards and the two that came back, from hand-over to end. A number says where; only the session says why.
