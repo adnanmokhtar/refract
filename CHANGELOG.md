@@ -16,6 +16,8 @@ Counted over one project's week, 7 sessions and 636 agents: nearly all of the co
 - What does not wait on another answer is asked for in one message, said where every session reads it: three steps of four in the long sessions asked one thing.
 - Before code is reused or written: does it need to exist, and does the platform already do it?
 - `workflow-measure.py` says what sessions and agents start with, and how much they ask in one step.
+- Counted after: the same reader, asked for one word, starts with 46,054 tokens where it started with 62,539.
+- The README says what sets this apart, when to come and when not. Its card was built by the short form and by the model alone on 2026-12-30, and scored by two judges who did not know which was which: 91 and 89 against 75 and 80, in 47 minutes against 24.
 - Tried on the same records and left out: a smaller context window for agents. The rebuilding after each summary cost more than it saved.
 
 ### A rule, its file and its test move together (2026-12-31)

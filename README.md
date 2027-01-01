@@ -76,6 +76,41 @@ each tool's native format.
 
 > Don't know which command you want? **`/do "the sidebar feels cramped"`** picks one for you.
 
+## Why this one, and when not
+
+Most popular setups are general: the same skills for every project. Refract has a general half, the
+commands, and a half that exists only after `/setup-project` has read your repository: **an expert in
+this code and this business.**
+
+- **It knows your business.** The rules of your product, each with the file that decides it and the
+  test that holds it, are shown to whoever is about to touch that file. So is what you said once.
+- **The right experts, and only those.** A script reads the change and names who should read it: money,
+  access, the database, a screen. All at once, once, while a tester uses the running app.
+- **"Done" is checked, not claimed.** Hooks refuse a finished job with a red check, a missing reader or
+  an untested rule.
+- **It measures itself.** `/review-workflow` counts where time and tokens went, and mends the way of
+  working. What does not beat the model alone is mended or named for removal.
+- **Twelve tools, one source.** Change the editor and keep all of it.
+
+What was measured, with its limits:
+
+| | The model alone | Refract |
+|---|---|---|
+| Planted faults found, a project no writer had seen, 8 packs | 85% | **99%** |
+| 16 real past faults of one project, same model (the reviewer of superpowers: 7) | 6.5 | **9** |
+| One real card built twice, two blind judges, of 100 | 77.5 | **90** |
+| The same card, minutes | **24** | 47 |
+| The same card, thousand tokens written | **74** | 178 |
+
+The last three rows are one card, one run each: a direction, not a verdict. They say what you buy: fewer
+faults come back, and the first pass costs more. The sources are in the [changelog](CHANGELOG.md).
+
+**Come here** when a mistake is expensive: money, permissions, customers' data, several people or several
+tools on one codebase, a product that will live for years.
+
+**Do not** for a script, a prototype or a weekend project: the model alone, or a small set of skills, is
+faster and good enough.
+
 ## The idea
 
 One repo is the source of truth. A single sync command refracts it into every tool's native
