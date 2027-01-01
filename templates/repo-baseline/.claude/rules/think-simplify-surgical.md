@@ -12,7 +12,7 @@
 
 ## 2. Simplicity first
 
-- Reuse in order: this codebase, standard library, installed dependency, least new code; extract at the third copy (`THR-DRY`).
+- First: does it need to exist, and does the platform already do it (the browser, the database, the framework)? Then reuse in order: this codebase, standard library, installed dependency, least new code; extract at the third copy (`THR-DRY`).
 - Nothing unrequested; no handling of what cannot happen.
 - A known limit gets `shortcut: <the limit>, <when to upgrade>`; never on validation, data loss, security or accessibility.
 

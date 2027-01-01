@@ -1,7 +1,7 @@
 ---
 name: performance-reviewer
 description: "Judges what a change or an area costs as data and users grow: queries, requests, memory, cache, payload, render; each cost measured or UNVERIFIED. Not for ranking fixes repo-wide (@performance-optimizer) or engine tuning (@database-optimizer)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 

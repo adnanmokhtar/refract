@@ -6,6 +6,18 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### Less carried in every step (2027-01-01)
+
+Counted over one project's week, 7 sessions and 636 agents: nearly all of the cost is what each step sends again, not what is written. Readers of a change were a tenth of it; agents with no page of their own, sent to build, were more than a quarter.
+
+- A judge or a proposer no longer holds the `Skill` tool (47 agents). It brought the list of every installed skill, about 11,000 of the 42,000 tokens a reader starts with, and in 200 runs of readers none used it: each reads a skill from its page. `lint-agent-contract.sh` refuses it from now on.
+- `card-file.py team` writes each reader the change of its own files into one file, whole functions round each edit: nobody gathers it again with git.
+- `implementer` also builds a piece of a card's plan, or a round of fixes; code handed to an agent goes to it before `general-purpose`, in pieces that end within about 60 steps.
+- What does not wait on another answer is asked for in one message, said where every session reads it: three steps of four in the long sessions asked one thing.
+- Before code is reused or written: does it need to exist, and does the platform already do it?
+- `workflow-measure.py` says what sessions and agents start with, and how much they ask in one step.
+- Tried on the same records and left out: a smaller context window for agents. The rebuilding after each summary cost more than it saved.
+
 ### A rule, its file and its test move together (2026-12-31)
 
 A change left the rule it broke as it was, and the test of it, and both came up at the review or in a late test. In one project, of 34 merges in two weeks that changed a file a rule names, 21 left the page of rules as it was and nobody was told to read it; 5 of 212 rules named the test that holds them.

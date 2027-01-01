@@ -1,7 +1,7 @@
 ---
 name: observability-reviewer
 description: "Reads a change to logs, metrics, traces, alerts or dashboards, or the rows of /obs-audit: will on-call see it when this breaks? Not for designing signals (@telemetry-architect) or reliability targets (@sre-engineer)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller
-skills:     [log-signal-scan, trace-propagation-scan, metric-hygiene-scan, error-tracking-scan, alert-rule-lint, slo-rule-scan, telemetry-config-scan]
+skills:     [log-signal-scan, trace-propagation-scan, metric-hygiene-scan, error-tracking-scan, alert-rule-lint, slo-rule-scan, telemetry-config-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT
 verdict:    PASS | CONCERNS | FAIL
 next:       /obs-fix (findings) · the owning pack (routed rows)

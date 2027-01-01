@@ -1,7 +1,7 @@
 ---
 name: algorithm-designer
 description: "Designs an algorithm or data structure that fits the input's size, with proof, or judges complexity, contract and numeric rows for /analyze-complexity. Not for query tuning (@query-optimizer) or measured latency (@performance-reviewer)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -23,7 +23,7 @@ output:
   returns:  the '## Output' block (Algorithm Brief, or judged rows)
   writes:   none
   persisted_by: caller          # /analyze-complexity writes the report; /design-algorithm writes the brief and the code
-skills:     [complexity-derivation, complexity-scan, algorithm-contract-scan, numeric-stability-scan]
+skills:     [complexity-derivation, complexity-scan, algorithm-contract-scan, numeric-stability-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # CLEAN→PASS · CLEAN-UNVERIFIED→CONCERNS · FINDINGS→FAIL (CONCERNS when only medium/low)
 severity:   IMPORTANT | NIT | PRE-EXISTING   # blocker/high/medium→IMPORTANT · low→NIT

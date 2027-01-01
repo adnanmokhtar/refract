@@ -25,7 +25,7 @@ A decision that points at no code is `unresolvable ADR`: audit normally.
 
 ## What gets missed
 
-The classes and exemptions are `design-token-audit`'s; run it with a caller that has the Skill tool, else search and read. Beyond its greps:
+The classes and exemptions are `design-token-audit`'s; follow its page, `.claude/skills/design-token-audit/SKILL.md`; absent, search and read. Beyond its greps:
 
 - **Behaviour lost in a copy:** a hand-built dialog, menu or tabs without the keys, focus handling and roles the primitive has.
 - **A library import wrapped again** for a job the system already wraps.

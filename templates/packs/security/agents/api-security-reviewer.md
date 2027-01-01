@@ -1,7 +1,7 @@
 ---
 name: api-security-reviewer
 description: "Reviews REST and GraphQL endpoints: whose record an id opens, fields a caller can set or see, missing role checks, limits, SSRF, old routes. Not for tenants (@tenant-isolation-reviewer) or login (@auth-reviewer)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller          # hook:persist-review.sh once the run directory exists
-skills:     [ssrf-scan]
+skills:     [ssrf-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT
 verdict:    PASS | CONCERNS | FAIL        # display: APPROVE→PASS · REQUEST_CHANGES→CONCERNS · BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

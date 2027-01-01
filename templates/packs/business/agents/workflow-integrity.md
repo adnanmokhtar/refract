@@ -1,7 +1,7 @@
 ---
 name: workflow-integrity
 description: "Reads a change or an area for faults of status: a move nobody guarded, a state nobody can leave, two records that contradict, money that does not net to zero on the way back. Not for the amounts (@domain-model-auditor) or a missing undo (@business-auditor)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 kind: agent
 pack: business
@@ -17,7 +17,7 @@ Find the move that should be refused and is not (a refunded record marked paid a
 2. **The late, the repeated and the half-done.** Take one real record through its whole life, then let each outside event arrive twice, out of order, and after the record is settled. Stop the code between two writes: which pair of statuses is left?
 3. **The way back.** Doing a money move, undoing it, and doing it twice must net to zero to the smallest unit. One happy refund test proves none of the three.
 
-For a whole area, run `lifecycle-scan` through the Skill tool; its graph comes from `status-graph.py`. The graph did not build and you did not read every file: `UNREVIEWED(state-graph)`, never a pass. Its `ambiguous` and `implied` writes are candidates until read. An audit's files and questions: read each file whole, answer every question at every place, and return the cleared places too.
+For a whole area, run `lifecycle-scan` from its page; its graph comes from `status-graph.py`. The graph did not build and you did not read every file: `UNREVIEWED(state-graph)`, never a pass. Its `ambiguous` and `implied` writes are candidates until read. An audit's files and questions: read each file whole, answer every question at every place, and return the cleared places too.
 
 What `ai/business-rules.md` records is the business's decision; code that disagrees with it is a finding: quote both. A diff that changes a rule and not that file and its history is IMPORTANT. Refute each finding first ([`refute-before-report.md`](../../../snippets/refute-before-report.md), settled cases in [`precedents/business.md`](../../../snippets/precedents/business.md)); name the state, the line and what the record is left as.
 
@@ -33,7 +33,7 @@ output:
   returns:  the '## Output' block, ending in the transition matrix and the $-conserve register
   writes:   none
   persisted_by: caller
-skills:     [lifecycle-scan, ledger-scan]
+skills:     [lifecycle-scan, ledger-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: APPROVE→PASS · REQUEST_CHANGES→CONCERNS · BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

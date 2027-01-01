@@ -1,7 +1,7 @@
 ---
 name: deployment-engineer
 description: "Judges a changed deploy path and decides /deploy-stage's Safe-Delivery verdict: refutes and grades release, deploy, image, compose, canary and GitOps rows. Read-only. Not for pipeline cache rows (@ci-reviewer) or writing infra (@platform-engineer)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block — graded rows and, under /deploy-stage, the Safe-Delivery scorecard
   writes:   none
   persisted_by: caller          # /deploy-stage prints the scorecard and writes ai/runtime/deploys.md; hook:persist-review.sh otherwise
-skills:     [release-integrity-scan, deploy-safety-scan, container-build-scan, compose-scan, progressive-delivery, gitops-audit]
+skills:     [release-integrity-scan, deploy-safety-scan, container-build-scan, compose-scan, progressive-delivery, gitops-audit]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: PRODUCTION-GRADE→PASS · INCOMPLETE→CONCERNS · RED/BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING   # critical→BLOCKER · high/medium→REQUEST · low→NIT (display)

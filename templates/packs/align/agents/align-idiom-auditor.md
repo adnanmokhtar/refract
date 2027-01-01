@@ -1,7 +1,7 @@
 ---
 name: align-idiom-auditor
 description: "Use inside align's fix loop, on the plan and again on the commit: decides whether a fix applied an idiom the project already declares or invented a new one. Verdict only. Not for scan rows (@align-evidence-auditor) or a phase's exit (@align-gate-auditor)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 kind: agent
 pack: align
@@ -25,7 +25,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller          # the command writes ai/align/halts/<id>.md
-skills:     [find-and-align]
+skills:     [find-and-align]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<row>)
 verdict:    PASS | CONCERNS | FAIL        # ALIGNED→PASS · HALT→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

@@ -37,8 +37,10 @@ Agents read, write code in their own worktree, and run what is theirs alone. The
 Builders that share a change write the code and its tests, then hand over. When all are in, the orchestrator runs one
 joined check: type check, lint, the tests of every slice, the whole-tree rules.
 
-- **One builder, one piece.** Pieces that need nothing of each other are a builder each, side by side, two small ones included.
-- **It searches first, then reads by range**, and reads nothing twice.
+- **Send `implementer`**, and `general-purpose` only where it is not installed: that one starts with every tool and every skill's
+  line, and carries them in each of its steps. A card's piece has no locked test to judge it, so give it the `model` you run on.
+- **One builder, one piece,** small enough to end within about 60 steps: each step sends again all it has read. Pieces that need nothing of each other are a builder each, side by side, two small ones included.
+- **It searches first, then reads by range**, asks for all it needs next in one message, and reads nothing twice.
 - **A builder is sent** the card's file, and from it: the rules on its files as `card-file.py ready` printed them, the sibling each new
   file is written like, the home of each rule, and its cases.
 - **A builder runs** the unit test file it is writing, by name, and nothing else: no type check, no end-to-end or

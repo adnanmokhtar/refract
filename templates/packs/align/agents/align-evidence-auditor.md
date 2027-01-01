@@ -1,7 +1,7 @@
 ---
 name: align-evidence-auditor
 description: "Use after /align-scan or /align-recheck, before any fix: checks each fresh ledger row (the line shows the fault, the quoted rule exists, no exception covers it, every place listed, other packs' rows routed). Report only. Not after fixes land (@align-gate-auditor)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: sonnet
 kind: agent
 pack: align
@@ -25,7 +25,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller
-skills:     [align-detect]
+skills:     [align-detect]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<rows>)
 verdict:    PASS | CONCERNS | FAIL        # per row: PASS | REJECT
 severity:   IMPORTANT | NIT | PRE-EXISTING

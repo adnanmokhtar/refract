@@ -1,7 +1,7 @@
 ---
 name: llm-security-reviewer
 description: "Reviews code that calls an LLM, runs agent tools or retrieves documents: prompt injection, tools with too much power, model output trusted, one user's data in another's answer. Not for prompt quality (@ai-feature-reviewer, ai-engineering pack)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller          # hook:persist-review.sh once the run directory exists
-skills:     [llm-trust-scan, mcp-server-scan, secret-scan-method, deps-audit]
+skills:     [llm-trust-scan, mcp-server-scan, secret-scan-method, deps-audit]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT
 verdict:    PASS | CONCERNS | FAIL        # display: APPROVE→PASS · REQUEST_CHANGES→CONCERNS · BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

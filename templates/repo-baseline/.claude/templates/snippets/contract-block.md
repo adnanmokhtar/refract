@@ -16,7 +16,7 @@ output:
   returns:  <named block | findings.schema.json | verdict.schema.json>
   writes:   none                # or [<path>, …] — a declared write needs the Write (or Edit) tool
   persisted_by: caller          # or hook:persist-review.sh → ai/runs/{run_id}/reviews/{agent}.json
-skills:     []                  # skills the body RUNS — needs the Skill tool or a `skills:` preload
+skills:     []                  # skills the body RUNS, each from its page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | SPEC_CONFLICT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING
@@ -44,7 +44,9 @@ next:       <who owns the follow-up>
 
 1. The block is present (ratcheted across the roster; required on every agent that declares one).
 2. `output.writes` other than `none` ⇒ `tools:` has `Write` or `Edit`.
-3. `skills:` non-empty ⇒ `tools:` has `Skill`, or the frontmatter preloads them with `skills:`.
+3. `skills:` non-empty ⇒ the page says where to read them (`.claude/skills/<name>/SKILL.md`), or the frontmatter preloads
+   them. A judge or a proposer never holds the `Skill` tool: it brings the list of every installed skill into each run,
+   about 11,000 tokens of a reader's 42,000, and in 200 recorded runs of readers none used it.
 4. `role: judge` or `role: proposer` ⇒ no `Write`, `Edit`, `MultiEdit` or `NotebookEdit`.
 5. Frontmatter declares `model:`.
 

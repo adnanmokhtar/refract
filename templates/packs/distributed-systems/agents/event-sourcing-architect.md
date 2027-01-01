@@ -1,7 +1,7 @@
 ---
 name: event-sourcing-architect
 description: "Designs and reviews event-sourced systems: aggregates, event stores, projections, snapshots, CQRS. Judges event-contract-scan rows (schema compatibility, expected versions) under /ds-audit. Not for an outbox or plain events (@resilience-reviewer)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller          # /ds-audit writes the report; /design-system writes the ADRs
-skills:     [event-contract-scan]
+skills:     [event-contract-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: SOUND · DEGRADED · CORRUPT
 severity:   IMPORTANT | NIT | PRE-EXISTING

@@ -1,7 +1,7 @@
 ---
 name: performance-optimizer
 description: "Ranks VERIFIED performance findings by measured or estimated impact over risk and designs each fix with what it could make worse; every number labelled. Not for reviewing a diff's cost (@performance-reviewer) or one slow query (@query-optimizer)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
@@ -24,7 +24,7 @@ output:
   returns:  the '## Output per finding' ranking (impact measured, ESTIMATED or unknown)
   writes:   none                # the caller or the implementer applies; this agent proposes
   persisted_by: caller
-skills:     [request-path-scan, memory-growth-scan, caching-scan, n-plus-one-scan, query-shape-scan, index-coverage-scan]
+skills:     [request-path-scan, memory-growth-scan, caching-scan, n-plus-one-scan, query-shape-scan, index-coverage-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT
 severity:   IMPORTANT | NIT | PRE-EXISTING
 next:       /perf-fix applies each fix with its guardrails

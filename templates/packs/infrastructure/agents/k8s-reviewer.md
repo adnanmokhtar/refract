@@ -1,7 +1,7 @@
 ---
 name: k8s-reviewer
 description: "Reviews Kubernetes manifests, charts and overlays on their render: will they survive a drain, rollout, config edit and upgrade; gives the PRODUCTION-GRADE verdict. Not for whether to run a cluster (@kubernetes-architect)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block, ending with the PRODUCTION-GRADE verdict
   writes:   none
   persisted_by: caller          # hook:persist-review.sh → ai/runs/{run_id}/reviews/k8s-reviewer.json once the run directory exists
-skills:     [k8s-render-scan, k8s-availability-scan, k8s-wiring-scan, k8s-api-version-scan]
+skills:     [k8s-render-scan, k8s-availability-scan, k8s-wiring-scan, k8s-api-version-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: APPROVE→PASS · REQUEST_CHANGES→CONCERNS · BLOCK→FAIL; PRODUCTION-GRADE is printed beside it
 severity:   IMPORTANT | NIT | PRE-EXISTING   # BLOCKER/HIGH→IMPORTANT · MEDIUM→IMPORTANT · LOW→NIT

@@ -1,7 +1,7 @@
 ---
 name: ci-reviewer
 description: "Judges changed or audited CI workflows: refutes the delivery detectors' rows, grades pipeline and cache rows, checks siblings and version reads. Not for attacker paths in CI (@security-auditor) or release and deploy rows (@deployment-engineer)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller          # hook:persist-review.sh → ai/runs/{run_id}/reviews/ci-reviewer.json once the run directory exists
-skills:     [pipeline-integrity-scan, pipeline-cache-scan, release-integrity-scan, deploy-safety-scan, container-build-scan, compose-scan]
+skills:     [pipeline-integrity-scan, pipeline-cache-scan, release-integrity-scan, deploy-safety-scan, container-build-scan, compose-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: APPROVE→PASS · REQUEST_CHANGES→CONCERNS · BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING   # critical→BLOCKER · high/medium→REQUEST · low→NIT (display)

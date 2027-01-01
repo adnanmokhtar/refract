@@ -1,7 +1,7 @@
 ---
 name: api-contract-sentry
 description: "Lists every service, type, hook, store and page in THIS frontend that a backend contract change touches (field added, removed, renamed; spec bumped; first delivery of a resource). Impact report, no verdict. Not a general review (@ui-reviewer)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 

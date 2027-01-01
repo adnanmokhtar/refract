@@ -1,7 +1,7 @@
 ---
 name: bug-investigator
 description: "Finds the one proved cause of a backend failure somebody saw (stack trace, 500, wrong value, red test, now-and-then bug), every other place it lives, and the smallest fix. Changes no code. Not for plain slowness (@performance-optimizer, performance pack)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  '## Output'
   writes:   none
   persisted_by: caller          # /fix-bug carries the cause into its fix and test steps
-skills:     [log-tail, debug-tenant, env-diff]
+skills:     [log-tail, debug-tenant, env-diff]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT   # cause not found → INCOMPLETE with what was ruled out
 next:       /fix-bug applies the plan · /backend-fix for sibling rows · @api-architect when the shape is the cause · @websocket-engineer for a connection
 ```

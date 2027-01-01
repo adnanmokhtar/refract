@@ -1,7 +1,7 @@
 ---
 name: ai-feature-reviewer
 description: "Reviews an LLM feature's engineering: a measured eval, prompt and answer handling, retrieval, agent limits, cost, time and billing. For a diff or a feature that worked once in the demo. Not its security (@llm-security-reviewer, security pack)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller
-skills:     [llm-gateway-audit, prompt-audit, eval-run, retrieval-eval, vector-index-audit]
+skills:     [llm-gateway-audit, prompt-audit, eval-run, retrieval-eval, vector-index-audit]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT
 verdict:    PASS | CONCERNS | FAIL
 next:       /add-ai-feature --from-audit · /add-eval-set · @llm-security-reviewer (trust rows)

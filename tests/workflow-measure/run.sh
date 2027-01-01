@@ -103,6 +103,7 @@ has "K2 · 2026-12-30 · small: every one" "a card that went through all of them
 has "  1 branches brought code and no card's file: fix/no-card" "code with no card's file, a chore left out"
 hasnt "do the card" "the person's words stay out unless asked"
 has "  16 min of waiting with a sleep, in 2 calls: 25% of all tokens" "an agent's wait counts, a forked record once"
+has "  agents: starts with .* questions a step" "what an agent starts with and asks in one step"
 has "  1 results cut" "a result cut for its length"
 has "  1 commands the shell stopped" "a pattern the shell refused, and not a text that says so"
 has "Under it: 4 M tokens" "the agents' tokens stand under the row"

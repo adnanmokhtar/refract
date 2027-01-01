@@ -1,7 +1,7 @@
 ---
 name: technical-seo
 description: "For public, indexable pages: judges and ranks seo-audit rows and decides indexation policy, canonical choice, schema fit, hreflang. Not for an app behind a login, crawl rendering (ssr-audit) or page speed (@performance-reviewer)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  '## Output'
   writes:   none
   persisted_by: caller
-skills:     [seo-audit]
+skills:     [seo-audit]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(seo)
 verdict:    PASS (APPROVE) | CONCERNS (REQUEST_CHANGES) | FAIL (BLOCK)
 severity:   IMPORTANT | NIT | PRE-EXISTING

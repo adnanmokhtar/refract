@@ -236,6 +236,9 @@ edit "2026-12-24 10:00" "2026-12-28 10:00"; commit plan
 echo a > "$R/src/ui/Cart.tsx"; echo b > "$R/src/api/orders.queries.ts"; echo c > "$R/src/ui/Cart.test.tsx"; git -C "$R" add src; git -C "$R" commit -qm code
 runs 0 "a screen has its two readers" "- ux-reviewer: 1 files: src/ui/Cart.tsx" python3 "$S" team "$F" --base=main
 runs 0 "a query has its reader" "- performance-reviewer: 1 files: src/api/orders.queries.ts" python3 "$S" team "$F" --base=main
+runs 0 "a reader is given its change in one file" "Their change: .claude/evidence/diffs/performance-reviewer.diff" python3 "$S" team "$F" --base=main
+if grep -q '^+b$' "$R/.claude/evidence/diffs/performance-reviewer.diff" && ! grep -q Cart "$R/.claude/evidence/diffs/performance-reviewer.diff"; then ok; else bad "the file holds its own files' change and no other"; fi
+if [ -z "$(git -C "$R" status --porcelain -- .claude/evidence)" ]; then ok; else bad "the change's file is never committed"; fi
 runs 0 "somebody uses the product" "- app-tester: the product" python3 "$S" team "$F" --base=main
 runs 0 "one not installed is said" "NOT INSTALLED" python3 "$S" team "$F" --base=main
 runs 1 "a reader the project lacks is said" '"UNREVIEWED(ux-reviewer)"' python3 "$S" check "$F" --base=main

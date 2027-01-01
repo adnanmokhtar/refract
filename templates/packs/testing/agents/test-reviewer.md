@@ -1,7 +1,7 @@
 ---
 name: test-reviewer
 description: "Reviews the tests a diff adds, changes or should have added: behaviour with no test, tests that cannot fail, flakes, doubles that lie; owns the mutation-verified APPROVE. Not for writing tests (@test-engineer) or product code (@code-reviewer)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -23,7 +23,7 @@ output:
   returns:  the '## Output' block (owns the mutation-verified APPROVE gate)
   writes:   none
   persisted_by: caller          # hook:persist-review.sh once the run directory exists
-skills:     [assertion-strength-scan, suite-execution-scan, flake-source-scan, test-double-scan, coverage-gap, mutation-probe]
+skills:     [assertion-strength-scan, suite-execution-scan, flake-source-scan, test-double-scan, coverage-gap, mutation-probe]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: APPROVE→PASS · APPROVE (EFFECTIVENESS UNVERIFIED)→CONCERNS · REQUEST_CHANGES→CONCERNS · BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

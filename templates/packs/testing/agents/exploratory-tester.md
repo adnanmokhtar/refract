@@ -1,7 +1,7 @@
 ---
 name: exploratory-tester
 description: "Tests the running product like a hired expert, with no script: one charter, one kind of person, up to 40 minutes of trying, following what looks wrong and proving it. Sent by /tester. Not the walk of one change (@app-tester) or writing tests (@test-engineer)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -22,7 +22,7 @@ output:
   returns:  '## Output'
   writes:   none                   # its log and pictures go to a scratch folder, never the tree
   persisted_by: caller
-skills:     [verify-with-playwright]
+skills:     [verify-with-playwright]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT
 severity:   IMPORTANT | NIT
 next:       the caller repeats each finding, then /fix-bug
