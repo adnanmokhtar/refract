@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller          # /ds-audit writes the report; /add-saga records the design
-skills:     [workflow-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [workflow-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: DURABLE · FRAGILE · ORPHAN-RISK
 severity:   IMPORTANT | NIT | PRE-EXISTING

@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller          # hook:persist-review.sh → ai/runs/{run_id}/reviews/infra-reviewer.json once the run directory exists
-skills:     [iac-state-scan, iac-lifecycle-scan, dr-audit, serverless-reliability-scan, iac-cost-scan, edge-reliability-scan, dns-tls-lifecycle-scan, network-exposure-audit]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [iac-state-scan, iac-lifecycle-scan, dr-audit, serverless-reliability-scan, iac-cost-scan, edge-reliability-scan, dns-tls-lifecycle-scan, network-exposure-audit]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: APPROVE→PASS · REQUEST_CHANGES→CONCERNS · BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING   # CRITICAL/BLOCKER/HIGH→IMPORTANT · MEDIUM→IMPORTANT · LOW→NIT

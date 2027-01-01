@@ -27,7 +27,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller
-skills:     [unit-cost-probe, commitment-coverage, spend-anomaly-triage]
+skills:     [unit-cost-probe, commitment-coverage, spend-anomaly-triage]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

@@ -21,7 +21,7 @@ output:
   returns:  '## Output'
   writes:   none
   persisted_by: caller          # /fix-bug carries the cause into its fix and test steps
-skills:     [log-tail, debug-tenant, env-diff]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [log-tail, debug-tenant, env-diff]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT   # cause not found → INCOMPLETE with what was ruled out
 next:       /fix-bug applies the plan · /backend-fix for sibling rows · @api-architect when the shape is the cause · @websocket-engineer for a connection
 ```

@@ -21,7 +21,7 @@ output:
   returns:  '## Output'
   writes:   none
   persisted_by: caller
-skills:     [endpoint-test-method]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [endpoint-test-method]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT   # server not reachable, or a required case not run → INCOMPLETE
 verdict:    PASS | CONCERNS | FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

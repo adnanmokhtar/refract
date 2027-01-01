@@ -24,7 +24,7 @@ output:
   returns:  the '## Output' block — findings, the SC-coverage block, the G9 and G12 lines, '## What to do next'
   writes:   none
   persisted_by: caller          # hook:persist-review.sh → ai/runs/{run_id}/reviews/ux-reviewer.json once the run directory exists
-skills:     [a11y-code-scan, a11y-scan, ui-state-scan, state-matrix, a11y-quick-check, mobile-a11y-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [a11y-code-scan, a11y-scan, ui-state-scan, state-matrix, a11y-quick-check, mobile-a11y-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: APPROVE→PASS · REQUEST_CHANGES→CONCERNS · BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING   # display: BLOCKER/HIGH→IMPORTANT · MEDIUM-off-primary-flow/LOW→NIT

@@ -25,7 +25,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller          # the command writes ai/align/halts/<id>.md
-skills:     [find-and-align]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [find-and-align]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<row>)
 verdict:    PASS | CONCERNS | FAIL        # ALIGNED→PASS · HALT→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller
-skills:     [llm-gateway-audit, prompt-audit, eval-run, retrieval-eval, vector-index-audit]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [llm-gateway-audit, prompt-audit, eval-run, retrieval-eval, vector-index-audit]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT
 verdict:    PASS | CONCERNS | FAIL
 next:       /add-ai-feature --from-audit · /add-eval-set · @llm-security-reviewer (trust rows)

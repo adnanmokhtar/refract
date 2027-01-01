@@ -23,7 +23,7 @@ output:
   returns:  the '## Output' block (owns the mutation-verified APPROVE gate)
   writes:   none
   persisted_by: caller          # hook:persist-review.sh once the run directory exists
-skills:     [assertion-strength-scan, suite-execution-scan, flake-source-scan, test-double-scan, coverage-gap, mutation-probe]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [assertion-strength-scan, suite-execution-scan, flake-source-scan, test-double-scan, coverage-gap, mutation-probe]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: APPROVE→PASS · APPROVE (EFFECTIVENESS UNVERIFIED)→CONCERNS · REQUEST_CHANGES→CONCERNS · BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

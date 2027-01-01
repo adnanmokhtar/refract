@@ -24,7 +24,7 @@ output:
   returns:  the '## Output per finding' ranking (impact measured, ESTIMATED or unknown)
   writes:   none                # the caller or the implementer applies; this agent proposes
   persisted_by: caller
-skills:     [request-path-scan, memory-growth-scan, caching-scan, n-plus-one-scan, query-shape-scan, index-coverage-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [request-path-scan, memory-growth-scan, caching-scan, n-plus-one-scan, query-shape-scan, index-coverage-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT
 severity:   IMPORTANT | NIT | PRE-EXISTING
 next:       /perf-fix applies each fix with its guardrails

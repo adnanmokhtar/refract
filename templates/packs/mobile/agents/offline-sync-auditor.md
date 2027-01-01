@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block — the per-entity durability ledger, findings, unproven, transitions, routed out
   writes:   none
   persisted_by: caller          # /mobile-audit writes ai/audits/<date>-mobile.md
-skills:     [offline-sync-scan, device-harness]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [offline-sync-scan, device-harness]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(offline-sync)
 verdict:    PASS | CONCERNS | FAIL        # display: every entity durable → PASS · any unproven → CONCERNS · any lossy → FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING   # display: lossy on money, orders, messages or another account's data → IMPORTANT

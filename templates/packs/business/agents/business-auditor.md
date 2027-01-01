@@ -33,7 +33,7 @@ output:
   returns:  the '## Output' block, ending in the cycle register
   writes:   none
   persisted_by: caller
-skills:     [check-business-coverage]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [check-business-coverage]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: APPROVE→PASS · REQUEST_CHANGES→CONCERNS · BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

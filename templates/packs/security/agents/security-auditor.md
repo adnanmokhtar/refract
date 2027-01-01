@@ -30,7 +30,7 @@ output:
   returns:  the '## Output' block (GO/NO-GO + verified findings)
   writes:   none
   persisted_by: caller          # hook:persist-review.sh once the run directory exists
-skills:     [iac-scan, xss-scan, data-exposure-scan, injection-scan, logic-race-scan, sast-scan, secret-scan-method, ssrf-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [iac-scan, xss-scan, data-exposure-scan, injection-scan, logic-race-scan, sast-scan, secret-scan-method, ssrf-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT
 verdict:    PASS | CONCERNS | FAIL        # display: GO→PASS · GO-UNVERIFIED→CONCERNS · NO-GO→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

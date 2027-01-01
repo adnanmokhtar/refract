@@ -23,7 +23,7 @@ output:
   returns:  the '## Output' block (Algorithm Brief, or judged rows)
   writes:   none
   persisted_by: caller          # /analyze-complexity writes the report; /design-algorithm writes the brief and the code
-skills:     [complexity-derivation, complexity-scan, algorithm-contract-scan, numeric-stability-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [complexity-derivation, complexity-scan, algorithm-contract-scan, numeric-stability-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # CLEAN→PASS · CLEAN-UNVERIFIED→CONCERNS · FINDINGS→FAIL (CONCERNS when only medium/low)
 severity:   IMPORTANT | NIT | PRE-EXISTING   # blocker/high/medium→IMPORTANT · low→NIT

@@ -21,7 +21,7 @@ output:
   returns:  the '## Output format' block — HARD-BLOCK, REJECTION RISK, PENALTY, pre-emptions, declarations reconciliation, checklist
   writes:   none
   persisted_by: caller          # /mobile-audit writes ai/audits/<date>-mobile.md
-skills:     [store-compliance-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [store-compliance-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(store)
 verdict:    PASS | CONCERNS | FAIL        # display: GO→PASS · REQUEST CHANGES→CONCERNS · BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING   # display: HARD-BLOCK / REJECTION→IMPORTANT · PENALTY / pre-emption→NIT

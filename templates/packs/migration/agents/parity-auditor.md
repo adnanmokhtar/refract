@@ -25,7 +25,7 @@ output:
   returns:  the '## Output' block (judge mode) or the stage audit document (§ The audit document)
   writes:   none
   persisted_by: caller          # the command saves a stage audit in ai/migration/audits/
-skills:     [paired-inventory, surface-parity-scan, semantics-parity-scan, side-effect-parity-scan, data-cutover-orchestrate, cutover-routing-scan, parity-proof-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [paired-inventory, surface-parity-scan, semantics-parity-scan, side-effect-parity-scan, data-cutover-orchestrate, cutover-routing-scan, parity-proof-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<family>)
 verdict:    PASS | CONCERNS | FAIL        # stage mode: PASS | HALT
 severity:   IMPORTANT | NIT | PRE-EXISTING   # blocker/high→BLOCKER/REQUEST · medium→REQUEST · low→NIT (display)

@@ -26,7 +26,7 @@ output:
   returns:  "DONE T-### <paths> | SPEC_CONFLICT <AC — requirement — evidence> | NEEDS_INPUT <question> | BLOCKED <why>"
   writes:   [source and internal unit tests in the task's lane]
   persisted_by: caller
-skills:     [lane-backend, lane-frontend, lane-mobile]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [lane-backend, lane-frontend, lane-mobile]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | SPEC_CONFLICT
 next:       the orchestrator (next task, then P7)
 ```

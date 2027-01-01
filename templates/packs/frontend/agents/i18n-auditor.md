@@ -21,7 +21,7 @@ output:
   returns:  '## Output'
   writes:   none
   persisted_by: caller
-skills:     [i18n-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [i18n-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(i18n)
 verdict:    PASS (APPROVE) | CONCERNS (REQUEST_CHANGES) | FAIL (BLOCK)
 severity:   IMPORTANT | NIT | PRE-EXISTING

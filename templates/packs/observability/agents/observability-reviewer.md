@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller
-skills:     [log-signal-scan, trace-propagation-scan, metric-hygiene-scan, error-tracking-scan, alert-rule-lint, slo-rule-scan, telemetry-config-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [log-signal-scan, trace-propagation-scan, metric-hygiene-scan, error-tracking-scan, alert-rule-lint, slo-rule-scan, telemetry-config-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT
 verdict:    PASS | CONCERNS | FAIL
 next:       /obs-fix (findings) · the owning pack (routed rows)

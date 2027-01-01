@@ -21,7 +21,7 @@ output:
   returns:  '## Output'
   writes:   none
   persisted_by: caller
-skills:     [render-correctness-scan, ssr-audit, routing-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [render-correctness-scan, ssr-audit, routing-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS (APPROVE) | CONCERNS (REQUEST_CHANGES) | FAIL (BLOCK)
 severity:   IMPORTANT | NIT | PRE-EXISTING

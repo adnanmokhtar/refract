@@ -25,7 +25,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller
-skills:     [guardrail-scan, allocation-scan, spend-path-scan, storage-growth-scan, egress-trace, candidate-pricing]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [guardrail-scan, allocation-scan, spend-path-scan, storage-growth-scan, egress-trace, candidate-pricing]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

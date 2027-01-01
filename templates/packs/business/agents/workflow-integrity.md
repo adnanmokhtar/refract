@@ -33,7 +33,7 @@ output:
   returns:  the '## Output' block, ending in the transition matrix and the $-conserve register
   writes:   none
   persisted_by: caller
-skills:     [lifecycle-scan, ledger-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [lifecycle-scan, ledger-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: APPROVE→PASS · REQUEST_CHANGES→CONCERNS · BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

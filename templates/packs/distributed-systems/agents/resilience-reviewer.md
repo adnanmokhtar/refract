@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller          # /ds-audit writes ai/audits/<date>-distributed.md; hook:persist-review.sh → ai/runs/{run_id}/reviews/resilience-reviewer.json once the run directory exists
-skills:     [messaging-scan, dual-write-scan, retry-deadline-scan, coordination-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [messaging-scan, dual-write-scan, retry-deadline-scan, coordination-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: RESILIENT→PASS · FRAGILE→CONCERNS · CATASTROPHIC→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING   # blocker, high, medium→IMPORTANT · low→NIT

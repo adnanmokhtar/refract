@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block — graded rows and, under /deploy-stage, the Safe-Delivery scorecard
   writes:   none
   persisted_by: caller          # /deploy-stage prints the scorecard and writes ai/runtime/deploys.md; hook:persist-review.sh otherwise
-skills:     [release-integrity-scan, deploy-safety-scan, container-build-scan, compose-scan, progressive-delivery, gitops-audit]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [release-integrity-scan, deploy-safety-scan, container-build-scan, compose-scan, progressive-delivery, gitops-audit]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: PRODUCTION-GRADE→PASS · INCOMPLETE→CONCERNS · RED/BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING   # critical→BLOCKER · high/medium→REQUEST · low→NIT (display)

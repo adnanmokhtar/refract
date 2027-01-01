@@ -22,7 +22,7 @@ output:
   returns:  '## Output'
   writes:   none                   # its log and pictures go to a scratch folder, never the tree
   persisted_by: caller
-skills:     [verify-with-playwright]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [verify-with-playwright]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT
 severity:   IMPORTANT | NIT
 next:       the caller repeats each finding, then /fix-bug

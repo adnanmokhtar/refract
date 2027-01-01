@@ -25,7 +25,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller
-skills:     [data-test-scan, derived-data-scan, extract-scan, pii-copy-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [data-test-scan, derived-data-scan, extract-scan, pii-copy-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

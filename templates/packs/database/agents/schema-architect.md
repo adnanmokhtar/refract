@@ -28,7 +28,7 @@ output:
   returns:  the '## Schema: <feature>' design block
   writes:   none                # the caller or the implementer applies; this agent proposes
   persisted_by: caller
-skills:     [schema-diff, migration-rehearsal]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [schema-diff, migration-rehearsal]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT
 severity:   IMPORTANT | NIT | PRE-EXISTING
 next:       /add-migration (turns the design into migrations); @schema-reviewer grades the result

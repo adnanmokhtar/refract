@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller          # /ds-audit writes the report; /design-system writes the ADRs
-skills:     [event-contract-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [event-contract-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: SOUND · DEGRADED · CORRUPT
 severity:   IMPORTANT | NIT | PRE-EXISTING

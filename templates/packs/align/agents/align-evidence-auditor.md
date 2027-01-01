@@ -25,7 +25,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller
-skills:     [align-detect]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [align-detect]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<rows>)
 verdict:    PASS | CONCERNS | FAIL        # per row: PASS | REJECT
 severity:   IMPORTANT | NIT | PRE-EXISTING

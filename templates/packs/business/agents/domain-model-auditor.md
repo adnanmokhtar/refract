@@ -36,7 +36,7 @@ output:
   returns:  the '## Output' block, ending in the invariant-enforcement register
   writes:   none
   persisted_by: caller
-skills:     [pricing-rule-scan, tax-invoice-scan, ledger-scan, report-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [pricing-rule-scan, tax-invoice-scan, ledger-scan, report-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: APPROVE→PASS · REQUEST_CHANGES→CONCERNS · BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

@@ -23,7 +23,7 @@ output:
   returns:  '## Output'
   writes:   none
   persisted_by: caller
-skills:     [a11y-code-scan, a11y-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [a11y-code-scan, a11y-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(a11y)
 verdict:    PASS (APPROVE) | CONCERNS (REQUEST_CHANGES) | FAIL (BLOCK)
 severity:   IMPORTANT | NIT | PRE-EXISTING

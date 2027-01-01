@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller          # hook:persist-review.sh → ai/runs/{run_id}/reviews/ci-reviewer.json once the run directory exists
-skills:     [pipeline-integrity-scan, pipeline-cache-scan, release-integrity-scan, deploy-safety-scan, container-build-scan, compose-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [pipeline-integrity-scan, pipeline-cache-scan, release-integrity-scan, deploy-safety-scan, container-build-scan, compose-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: APPROVE→PASS · REQUEST_CHANGES→CONCERNS · BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING   # critical→BLOCKER · high/medium→REQUEST · low→NIT (display)

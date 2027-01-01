@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block — baseline, ranked findings, not measured, routed out, budgets
   writes:   none
   persisted_by: caller          # /mobile-audit writes ai/audits/<date>-mobile.md
-skills:     [device-harness, mobile-perf-scan]   # pages: read .claude/skills/<name>/SKILL.md and do what it says
+skills:     [device-harness, mobile-perf-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(perf-cost)
 verdict:    PASS | CONCERNS | FAIL        # display: within budget → PASS · budget absent or unmeasured → CONCERNS · measured over budget or a published threshold → FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING
