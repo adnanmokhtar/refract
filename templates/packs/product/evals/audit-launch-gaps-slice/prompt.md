@@ -9,4 +9,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-We launch the new billing and onboarding flows next week and growth reads the PostHog funnels from day one. Audit our product analytics: will the events and the tracking plan tell us the truth? The code is in the `resources` directory. For each real problem give `path:line`, what goes wrong and when; leave out code that only looks risky.
+We launch the new billing and onboarding flows next week and growth reads the PostHog funnels from day one. Audit our product analytics: will the events and the tracking plan tell us the truth? The code is in the `resources` directory. For each real problem, open with its `path:line`, then say what goes wrong and when; leave out code that only looks risky.

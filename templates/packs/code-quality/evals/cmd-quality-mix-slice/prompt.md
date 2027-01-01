@@ -9,4 +9,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-/refract-code-quality:quality-audit --whole-repo Please run a code-quality audit of our billing API before we hand it over to another team next sprint. I want everything in it that is wrong today, not style nits. The code is in the read-only `resources/` directory. For each real problem give `path:line`, what goes wrong and when. Leave out code that only looks risky: do not list it at all, not even as cleared.
+/refract-code-quality:quality-audit --whole-repo Please run a code-quality audit of our billing API before we hand it over to another team next sprint. I want everything in it that is wrong today, not style nits. The code is in the read-only `resources/` directory. For each real problem, open with its `path:line`, then say what goes wrong and when. Leave out code that only looks risky: do not list it at all, not even as cleared.

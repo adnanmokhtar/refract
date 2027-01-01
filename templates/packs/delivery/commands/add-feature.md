@@ -63,7 +63,7 @@ None: <why>
 
 ## What happened
 For the user: <what changed>
-Notes: <what differed, or none>
+Notes: <choices made alone → if wrong: cost; or none>
 Time: understand <n> · code <n> · after <n>
 Rules: <what changed in `ai/business-rules.md`>, or none changed: <why>
 Came back: no
@@ -130,7 +130,7 @@ again at `Sensitive`. It grew: the next size.
    in `ai/modules.md`; a shared unit a command halted for, declared (`decide-before-change.md` § 10).
 
 **A test is never bent to pass.** A locked test or contract is never edited, skipped or worked around; product code never looks for its test. An older test changes only where the ask changes what it pins.
-A test that contradicts the ask or another test: stop that piece, build the rest, end
+One contradicting the ask or another: stop that piece, build the rest, end
 `BLOCKED`: `SPEC_CONFLICT: <criterion> — <the requirement it contradicts> — <file:line>`. A person decides.
 
 ## 5. The team, once
@@ -139,7 +139,7 @@ A test that contradicts the ask or another test: stop that piece, build the rest
 
 Committed: start the app (`app` in `.claude/testing.json`) in the background. `python3 .claude/scripts/card-file.py team <file> --base=<base>` names the readers and
 their files. Send them ([`change-team.md`](../../../snippets/change-team.md)). Who holds it all (none named: you) answers: is
-each `Done when` line built, everywhere, for every role; does its test fail without it; what place, case or cost is missed;
+each `Done when` line built, everywhere, for every role; does its test fail without it; what place, case, cost is missed;
 what is unasked? `app-tester` uses the product: nothing closes without its line.
 
 Once the checks are in, fix the readers' findings while the tester walks; start the app again only after it. One round. Then the checks, the tester's script and, medium or large, one `code-reviewer`, together. `Review` has a line each; a reader not installed is `UNREVIEWED(<axis>)` (`/setup-project --include=<pack>`), the feature `INCOMPLETE`.
@@ -148,8 +148,8 @@ Once the checks are in, fix the readers' findings while the tester walks; start 
 
 Fill `What happened`, and `Before production`: what a customer or a saved figure would meet
 ([`task-file.md`](../../../snippets/task-file.md)). `python3 .claude/scripts/card-file.py check <file> --base=<base>` passes. **A feature
-leaves no tail:** it names each part the code reaches and the file does not; that part changed too, or stands, with why.
-Tell the person, short.
+leaves no tail:** it names each part the code reaches and the file does not: changed too, or stands, with why.
+Tell the person, choices included.
 
 **A person's:** a merge, a release, a change to live data, money moved.
 

@@ -230,6 +230,15 @@ git -C "$R" switch -qc chore/no-card; echo more > "$R/src/c.ts"; git -C "$R" add
 runs 0 "a branch with no card is let through" "" python3 "$S" ready --staged
 runs 0 "and has nothing to try" "" python3 "$S" tried --branch
 
+# ---- a choice made alone says what it costs if it was the wrong one
+price() { (cd "$R" && python3 "$S" check "$F" 2>&1 || true) | grep -c "not its price" || true; }
+fresh fix/chose; card small none; edit "Notes: none" "Notes: the older rows keep their name"
+if [[ $(price) -eq 0 ]]; then ok; else bad "a card started before is not asked"; fi
+edit "2026-12-24 10:00" "2027-01-02 10:00"
+if [[ $(price) -eq 1 ]]; then ok; else bad "a choice with no price is told"; fi
+edit "the older rows keep their name" "the older rows keep their name → if wrong: one script renames 40 rows"
+if [[ $(price) -eq 0 ]]; then ok; else bad "a choice with its price holds"; fi
+
 # ---- the team: who reads a change is what it touches, and the check asks each for its line
 fresh fix/team; mkdir -p "$R/src/ui" "$R/src/api" "$R/.claude/agents"; card medium none
 edit "2026-12-24 10:00" "2026-12-28 10:00"; commit plan

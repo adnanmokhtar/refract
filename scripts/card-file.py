@@ -136,6 +136,7 @@ TESTER, TESTERS = "app-tester", {"app-tester", "exploratory-tester"}
 TEAM_SINCE = "2026-12-28"
 OUTSIDE, OUTSIDE_SINCE = "resilience-reviewer", "2026-12-30 08:30"  # a card started before it was built with no such reader
 WALKED_SINCE = "2026-12-30"  # the tester's line says how much was walked, and the card says what became of the business's rules
+CHOSE_SINCE = "2027-01-02"  # a choice nobody was asked about says what it costs if it was the wrong one
 STANDS_SINCE = "2027-01-01"  # the rules that name a changed file are read one by one
 ALSO_SINCE = "2026-12-31"  # a door beside the usual one has its own line
 WALKED = re.compile(r"\bwalked\s+([1-9]\d*)\s+of\s+\d+", re.I)
@@ -750,6 +751,10 @@ def check(path, base=None):
     happened = "\n".join(sections.get("What happened", []))
     wrong += [f'"## What happened" has no "{field}:" line' for field in HAPPENED
               if not re.search(rf"^{field}:[ \t]*\S", happened, re.M)]
+    chose = re.search(r"^Notes:[ \t]*((?:.|\n)*?)(?=^[A-Z][\w ]*:|\Z)", happened, re.M)
+    if size != "line" and chose and head.get("Started", "")[:10] >= CHOSE_SINCE and not re.match(r"none\b", chose.group(1), re.I) \
+            and not re.search(r"\bif wrong\b", chose.group(1), re.I):
+        wrong.append('"Notes:" names a choice made alone and not its price: "<the choice> → if wrong: <what it costs to undo>", or "none"')
     wrong += return_problems(happened, top) + rules_problems(top, head, happened, changed if base else None, base, ruled(head, sections))
     for at, line in enumerate(text.split("\n"), 1):
         left = task_file.PLACEHOLDER.search(re.sub(r"`[^`]*`", "", line))

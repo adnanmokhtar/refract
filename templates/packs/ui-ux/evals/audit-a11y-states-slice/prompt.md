@@ -9,4 +9,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-Before launch, audit the shop's account area and checkout for accessibility and UI-state problems: anything a real shopper would actually hit. The code is in the read-only `resources/` directory. For each real problem give `path:line`, what goes wrong and when. Leave out code that only looks risky: do not list it at all, not even as cleared.
+Before launch, audit the shop's account area and checkout for accessibility and UI-state problems: anything a real shopper would actually hit. The code is in the read-only `resources/` directory. For each real problem, open with its `path:line`, then say what goes wrong and when. Leave out code that only looks risky: do not list it at all, not even as cleared.

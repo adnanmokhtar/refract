@@ -6,6 +6,26 @@ The format is loosely inspired by Keep a Changelog. Versions follow Semantic Ver
 
 ## [Unreleased]
 
+### A new page shows its gain, a lone choice its price (2027-01-01)
+
+What was left of the comparison with the popular workflows, each piece tried before it was kept.
+
+- A new skill, agent or command is refused without its score beside the model alone on one task it is made for (`benchmarks/pages.tsv`, `scripts/lint-pack-evals.py`). The 520 pages that stood are on a list that only shrinks.
+- `benchmarks/opens/`, new: 33 asks in plain Arabic and English, each in a fresh session. 22 of 24 opened the right page and 6 of 6 stayed out; the two misses named no screen and no service, and once they did, 3 of 3 each.
+- `card-file.py check` asks that a choice made alone carries what undoing it costs: `<the choice> → if wrong: <its cost>`, on the `Notes:` line that was there, on cards above a line started from 2 January. The person is told them at the end.
+- The four packs that had not beaten the model alone in October were run again on a newer model (Sonnet 5.6), three runs a side: code-quality found 7.7 of 10 planted faults through its command against 5.7; devops, learning and observability tied, because the model alone now finds nearly all of a small test. On their full projects, one run a side, no helpers and no scripts:
+
+  | Planted faults found | The model alone | Our command | Time |
+  |---|---|---|---|
+  | devops, of 145 | 99 | 110 | 283 → 313 s |
+  | learning, of 66 | 35 | 42 | 156 → 262 s |
+  | observability, of 132 | 41 | 45 | 180 → 194 s |
+
+  No page was worse, so none goes. A small test no longer tells two good answers apart: a page is judged on its full project.
+- The packs' test questions ask for `path:line` first. The counter missed a right answer whose numbered title came before its place, and had called observability worse than no pack at all (44 against 74%) when both had named the same faults.
+- Tried and left out: an outline of a long file before it is read whole. On a week's records it saves 0.1%, and costs more in half the cases, because agents already read by range.
+- Tried and left as it was: starting fewer hooks. An ordinary command waits 0.15 seconds for them.
+
 ### Less carried in every step (2027-01-01)
 
 Counted over one project's week, 7 sessions and 636 agents: nearly all of the cost is what each step sends again, not what is written. Readers of a change were a tenth of it; agents with no page of their own, sent to build, were more than a quarter.

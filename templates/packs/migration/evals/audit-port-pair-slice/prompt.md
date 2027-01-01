@@ -9,4 +9,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-We are porting the order desk from the Laravel V1 (`v1/`) to the NestJS V2 (`v2/`). Before we move order traffic to V2, compare the orders module between the two and list every behaviour V2 lost or changed. The code is in the `resources` directory (read-only). For each real problem give `path:line` and what goes wrong and when; leave out code that only looks risky.
+We are porting the order desk from the Laravel V1 (`v1/`) to the NestJS V2 (`v2/`). Before we move order traffic to V2, compare the orders module between the two and list every behaviour V2 lost or changed. The code is in the `resources` directory (read-only). For each real problem, open with its `path:line`, then say what goes wrong and when; leave out code that only looks risky.

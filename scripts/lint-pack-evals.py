@@ -34,6 +34,9 @@ Refract's own rules on top:
     every grader are byte-identical to the sibling's, except that the sibling's with-only `tool_used: Skill`
     indicator is dropped (the command IS the pack, and the lane runs with --ablation none). It gets the
     sibling's slice checks, without the pack-fired requirement.
+  * a NEW page (skill, agent or command) is better than the model alone, shown: a page that is not in
+    scripts/_page-proof-baseline.txt (the pages that stood on 2027-01-01, measured pack by pack) has a row in
+    benchmarks/pages.tsv: page, date, the task it was tried on, its score without, its score with, with > without.
 
   python3 scripts/lint-pack-evals.py [--pack=<name>] [--self-test]
 Exit 0 clean · 1 a FAIL row. Packs still being built are WARN-only until they ship (PENDING below).
@@ -50,6 +53,8 @@ FIXTURES = os.path.join(ROOT, "benchmarks", "fixtures")   # the self-test points
 HARD_FILES = (8, 25)          # a hard slice: enough files that the seeds are cross-file, few enough to read
 HARD_SEEDS, HARD_DECOYS = 4, 3
 WRITE_MODES = ("--from-audit", "--fix", "--apply", "--write", "--yes", "--tier", "--build")   # never in a cmd-* prompt
+PAGE_BASELINE = os.path.join("scripts", "_page-proof-baseline.txt")
+PAGE_PROOF = os.path.join("benchmarks", "pages.tsv")
 PROMPT_KEYS = {"schema_version", "name", "description", "tags", "plugins", "runs", "expected_outcome", "model",
                "max_turns", "timeout_seconds", "allowed_tools", "append_system_prompt", "env"}
 CASE_KEYS = {"schema_version", "name", "description", "tags", "plugins", "runs", "expected_outcome", "execution",
@@ -467,6 +472,62 @@ def run(packs_root, only=None):
     return errs, warns, n_packs, n_cases
 
 
+def pages(root):
+    """Every page the framework ships to be opened: skills, agents, commands."""
+    out = set()
+    for top in ("commands", os.path.join("templates", "packs")):
+        for dp, dns, fns in os.walk(os.path.join(root, top)):
+            dns[:] = [d for d in dns if d not in ("_examples", "evals", "references", "scripts")]
+            kind = os.path.basename(dp)
+            for f in fns:
+                if f == "SKILL.md" or (f.endswith(".md") and f != "README.md" and kind in ("agents", "commands")):
+                    out.add(os.path.relpath(os.path.join(dp, f), root).replace(os.sep, "/"))
+    return out
+
+
+def check_proof(root, errs):
+    def lines(rel):
+        path = os.path.join(root, rel)
+        if not os.path.isfile(path):
+            return []
+        return [x.rstrip("\n") for x in open(path, encoding="utf-8") if x.strip() and not x.startswith("#")]
+    known, proof = set(lines(PAGE_BASELINE)), {}
+    for row in lines(PAGE_PROOF):
+        cells = [c.strip() for c in row.split("\t")]
+        try:
+            page, _date, task, without, with_ = cells
+            proof[page] = (float(without), float(with_), task)
+        except ValueError:
+            errs.append("%s: a row is page, date, task, without, with (tabs between): %s" % (PAGE_PROOF, row[:90]))
+    for page in sorted(pages(root) - known):
+        if page not in proof:
+            errs.append("%s: a new page with no score beside the model alone. Try one task with it and without it, "
+                        "and add the row to %s" % (page, PAGE_PROOF))
+        elif not proof[page][2] or proof[page][1] <= proof[page][0]:
+            errs.append("%s: no better than the model alone (%g without, %g with): mend it, or leave it out"
+                        % (page, proof[page][0], proof[page][1]))
+
+
+def self_test_proof(tmp):
+    root, fails = os.path.join(tmp, "proof"), []
+    page = "templates/packs/demo/skills/new-scan/SKILL.md"
+    for d in (os.path.dirname(page), "scripts", "benchmarks", "commands"):
+        os.makedirs(os.path.join(root, d))
+    for f in (page, "commands/old.md"):
+        open(os.path.join(root, f), "w").write("x\n")
+    open(os.path.join(root, PAGE_BASELINE), "w").write("# known\ncommands/old.md\n")
+    for name, row, want in (("new-page-needs-a-score", "", "no score beside"),
+                            ("no-gain-is-refused", page + "\t2027-01-02\tfive faults\t4\t4\n", "no better than"),
+                            ("bad-row-is-refused", page + "\t4\n", "a row is page"),
+                            ("a-gain-passes", page + "\t2027-01-02\tfive faults\t3\t5\n", None)):
+        open(os.path.join(root, PAGE_PROOF), "w").write(row)
+        errs = []
+        check_proof(root, errs)
+        if (want is None and errs) or (want and not any(want in e for e in errs)):
+            fails.append("%s: %s" % (name, errs))
+    return fails
+
+
 def self_test_hard(tmp, pk, skill):
     """The hard-slice rules, on a scratch fixture with a 4-defect / 3-decoy answer key."""
     global FIXTURES
@@ -643,6 +704,7 @@ def self_test():
         if not any("no evals/ suite" in x for x in e):
             fails.append("pack-without-suite-fails")
         fails.extend(self_test_hard(tmp, pk, skill))
+        fails.extend(self_test_proof(tmp))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     for f in fails:
@@ -656,6 +718,8 @@ def main(argv):
         return self_test()
     only = next((a.split("=", 1)[1] for a in argv if a.startswith("--pack=")), None)
     errs, warns, n_packs, n_cases = run(os.path.join(ROOT, "templates", "packs"), only)
+    if not only:
+        check_proof(ROOT, errs)
     for w in warns:
         print("WARN  " + w)
     for e in errs:

@@ -9,4 +9,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-/refract-finops:cost-review --whole-repo Please do a cloud cost review of this infrastructure before finance's quarterly review: Terraform, CloudFormation, Kubernetes overlays, monitoring, the CI workflow, runbooks and decisions. Would we notice a runaway bill before the invoice, and what are we paying for that nobody needs? The code is in the `resources/` directory (read-only). For each real problem give `path:line`, what goes wrong and when it happens. Leave out code that only looks risky.
+/refract-finops:cost-review --whole-repo Please do a cloud cost review of this infrastructure before finance's quarterly review: Terraform, CloudFormation, Kubernetes overlays, monitoring, the CI workflow, runbooks and decisions. Would we notice a runaway bill before the invoice, and what are we paying for that nobody needs? The code is in the `resources/` directory (read-only). For each real problem, open with its `path:line`, then say what goes wrong and when it happens. Leave out code that only looks risky.

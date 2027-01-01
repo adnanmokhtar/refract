@@ -9,4 +9,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-Audit the worker service (its Kafka consumers, BullMQ jobs and outbound clients) for what will go wrong under redelivery, retries and crashes. The code is in the `resources` directory (read-only). For each real problem give `path:line` and what goes wrong and when; leave out code that only looks risky.
+Audit the worker service (its Kafka consumers, BullMQ jobs and outbound clients) for what will go wrong under redelivery, retries and crashes. The code is in the `resources` directory (read-only). For each real problem, open with its `path:line`, then say what goes wrong and when; leave out code that only looks risky.

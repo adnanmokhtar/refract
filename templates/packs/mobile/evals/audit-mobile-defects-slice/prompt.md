@@ -9,4 +9,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-Audit our Flutter driver app before the next store release, iOS and Android both: what would break on real devices or in store review. The code is in the read-only `resources/` directory. For each real problem give `path:line`, what goes wrong and when. Leave out code that only looks risky: do not list it at all, not even as cleared.
+Audit our Flutter driver app before the next store release, iOS and Android both: what would break on real devices or in store review. The code is in the read-only `resources/` directory. For each real problem, open with its `path:line`, then say what goes wrong and when. Leave out code that only looks risky: do not list it at all, not even as cleared.

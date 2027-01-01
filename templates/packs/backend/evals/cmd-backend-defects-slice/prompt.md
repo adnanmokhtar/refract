@@ -9,4 +9,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-/refract-backend:backend-audit --whole-repo Please audit our Django billing service's API before partners start calling it next month: settings, models, serializers, views, Celery tasks and schedulers, refunds, disputes, subscriptions, exports and the outbound PSP client. Find what would make partners get wrong answers or wrong amounts, let bad input through, or lose work. The code is in the `resources/` directory (read-only). For each real problem give `path:line`, what goes wrong and when it happens. Leave out code that only looks risky.
+/refract-backend:backend-audit --whole-repo Please audit our Django billing service's API before partners start calling it next month: settings, models, serializers, views, Celery tasks and schedulers, refunds, disputes, subscriptions, exports and the outbound PSP client. Find what would make partners get wrong answers or wrong amounts, let bad input through, or lose work. The code is in the `resources/` directory (read-only). For each real problem, open with its `path:line`, then say what goes wrong and when it happens. Leave out code that only looks risky.

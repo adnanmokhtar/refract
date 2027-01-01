@@ -97,12 +97,13 @@ What was measured, with its limits:
 | | The model alone | Refract |
 |---|---|---|
 | Planted faults found, a project no writer had seen, 8 packs | 85% | **99%** |
+| The same on a newer model, three weaker packs, whole projects of 343 faults | 175 | **197** |
 | 16 real past faults of one project, same model (the reviewer of superpowers: 7) | 6.5 | **9** |
 | One real card built twice, two blind judges, of 100 | 77.5 | **90** |
 | The same card, minutes | **24** | 47 |
 | The same card, thousand tokens written | **74** | 178 |
 
-The last three rows are one card, one run each: a direction, not a verdict. They say what you buy: fewer
+The newer model narrows the gap, and the second and the last three rows are one run each: a direction, not a verdict. They say what you buy: fewer
 faults come back, and the first pass costs more. The sources are in the [changelog](CHANGELOG.md).
 
 **Come here** when a mistake is expensive: money, permissions, customers' data, several people or several
