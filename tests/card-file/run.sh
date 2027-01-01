@@ -198,6 +198,36 @@ runs 1 "a line with no answer" 'does not answer (changed too, not affected and w
 edit "- Door: POST orders → " "- Door: POST orders → changed too"; runs 0 "answered" "ready to build" python3 "$S" ready "$F"
 edit "Asked: \`orders\`" "Asked: \`orders\` \`carts\`"; runs 0 "a second name" "answer each" python3 "$S" touches "$F"
 if [[ $(grep -c "^- Door: POST orders → changed too$" "$F") = 1 && $(grep -c "^- Door:" "$F") = 2 ]]; then ok; else bad "an answer already written stays, once"; fi
+# ---- before the code: the kind of work, from the files named, and what its reader will ask
+echo '{"team": {"performance-reviewer": "total\\.ts$"}}' > "$R/.claude/testing.json"; card small none
+runs 0 "the plan hears its reader's questions" "A read. performance-reviewer asks this after the code" python3 "$S" ready "$F"
+if python3 "$S" ready "$F" | grep -q "A screen. "; then bad "a kind the files are not"; else ok; fi
+edit "Started: 2026-12-24" "Started: 2027-01-02"
+edit "- Cost: one read, whatever the rows
+- Access: the owner; another shop gets nothing" "- Goal: the owner trusts the total he reads
+- Better: as asked: the sheet has the sum already"
+runs 1 "a small card with a read says what it costs" 'does not answer "Cost:": the files it names are of that kind' python3 "$S" ready "$F"
+edit "- Goal:" "- Cost: thirty rows by their index, more with the days asked for
+- Goal:"
+runs 0 "answered" "ready to build" python3 "$S" ready "$F"
+edit "Sensitive: none" "Sensitive: permission — who may open it"; runs 1 "a door says who may" 'does not answer "Access:"' python3 "$S" ready "$F"
+card line none; if python3 "$S" ready "$F" | grep -q "performance-reviewer asks"; then bad "a line is asked nothing"; else ok; fi
+# ---- a changed read is measured
+measured() { (cd "$R" && python3 "$S" check "$F" --base=main) | grep -c -- '- measured: <read>' || true; }
+echo '{"measure": {"files": "^src/b\\.ts$", "say": "bash measure.sh"}}' > "$R/.claude/testing.json"; card small none
+[[ $(measured) = 0 ]] && ok || bad "an older card is not asked for a measure"
+edit "Started: 2026-12-24" "Started: 2027-01-02"
+[[ $(measured) = 1 ]] && ok || bad "a changed read with no measure"
+edit "## Review" "## Review
+- measured: looked fine"; [[ $(measured) = 1 ]] && ok || bad "words are no measure"
+edit "- measured: looked fine" "- measured: GET /b: pages read 40 → 41"; [[ $(measured) = 0 ]] && ok || bad "measured"
+edit "- measured: GET /b: pages read 40 → 41" "- measured: not needed: only a name changed"; [[ $(measured) = 0 ]] && ok || bad "not needed, and why"
+card large none; echo '{"cases": ["the till"]}' > "$R/.claude/task-flow.json"
+edit "twice, edit" "twice, the till, edit"; edit "## Questions" "## What it touches
+Asked: \`orders\`
+- Door: POST orders → changed too
+
+## Questions"
 # ---- after the code: what it really reaches, against what the card names
 echo '{"reached": "bash reached.sh"}' > "$R/.claude/testing.json"
 echo 'grep -q "Screen: reports →" "$2" || echo "- reports: Screen: the day report"' > "$R/reached.sh"

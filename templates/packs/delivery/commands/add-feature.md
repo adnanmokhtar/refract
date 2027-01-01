@@ -76,7 +76,7 @@ Came back: no
 | | What it is | Before the code |
 |---|---|---|
 | line | a text, a colour, a clear condition | nothing; you try it, nobody reads it |
-| small | one known place | `Goal`, `Better`, `Home`, its `Cases`, a plan |
+| small | one known place | `Goal`, `Better`, `Home`, its `Cases`, `Cost`, a plan |
 | medium | one feature in several places | every section down to the plan; `plan-critic` reads them |
 | large | a system, or a rule that meets many others | the same, in slices that each work alone |
 
@@ -116,7 +116,7 @@ again at `Sensitive`. It grew: the next size.
 ## 4. Plan and build
 
 1. Cut the branch and its worktree (`git` in `task-flow.json`); never build on the default branch. Write the `Plan`;
-   `card-file.py ready <file>` says what is open, the project's rules and the room left. On medium and
+   `card-file.py ready <file>` says what is open, its kind's questions, the rules. On medium and
    large `plan-critic` reads it while you write the first tests, beside `ux-designer` for a new page and `schema-architect` for a new table. Commit it alone. Wait for an OK only when `askPolicy.plan` is `approve`. `--yes` skips that OK, never a question.
    **`--plan`** stops here and shows the size, tier and file, as [`plan-flag.md`](../../../snippets/plan-flag.md) says.
 2. The test first, one per `Done when` line, refusals included; one that waits (screen, timer, queue) passes three times. A new screen: [`compose-a-screen.md`](../../../snippets/compose-a-screen.md). Tick and commit as you go. Pieces side by side: [`agent-fanout.md`](../../../snippets/agent-fanout.md) § *Builders*.

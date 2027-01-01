@@ -25,6 +25,11 @@ Without a card it reads the size and the kind from the branch's files; `--size` 
 | medium and large, a call to an outside service, a webhook, a queue, a consumer | | `resilience-reviewer` |
 | large, its tests | | `test-reviewer` |
 
+**The kind is known in the plan, not after the code.** `card-file.py ready` reads it from the files the card names and prints what that
+reader will ask, so that the plan answers it: which index, how many rows for the rows shown, what makes them more, who may, what
+another tenant gets. A small card with a read answers `Cost:`, one with a door `Access:`. Where the project has a `measure` command, a
+changed read carries its line in `## Review`, whatever the size: `- measured: <read>: <n> → <n>`, or `not needed: <why>`.
+
 A project says in `.claude/testing.json` where its own files live, `"team": {"performance-reviewer": "\\.queries\\.ts$"}`, how its app
 starts, `"app": "<command>"`, and which module a tester's script starts from, `"walk": "<path>"`. A door the product answers at
 differently, such as a customer's own domain or an installed app, is named in `"alsoWalk"`: a change that can break there is walked

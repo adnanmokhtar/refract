@@ -65,6 +65,7 @@ One line per task in the run's output. Nothing about local testing goes in a PR 
   "rulesFor": "<given paths: the project's rules on them and the room left; `card-file.py ready` shows it>",
   "touches": "<given files, classes, fields: one '- ' line for each door, writer and reader; `card-file.py touches` asks it>",
   "reached": "<given the base and the card's file, once the code is committed: one '- ' line for each part of the product the code reaches and the file does not name; `card-file.py check` asks it>",
+  "measure": {"files": "<regex: the files that read data>", "say": "<the command that shows what a read costs as the data grows>"},
   "joined": "<the one test of several cards joined onto <base>; else stage2>",
   "prepare": "<makes a new worktree ready to test>",
   "generated": {"paths": ["<a file the project generates>"], "write": "<the command that writes them>"},
