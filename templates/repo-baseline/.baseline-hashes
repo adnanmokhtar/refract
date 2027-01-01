@@ -451,6 +451,7 @@
 .claude/rules/read-before-write.md  b7bb9ff13605d6fae95ec45976b159e1a3f3d8c0797d66a8df931c250482fb8b
 .claude/rules/read-before-write.md  cc53612d271373ceccd8bf9606c0c51a369306ea1c13fe19206f0d058ae16424
 .claude/rules/read-before-write.md  d761bb0d6dfdaba520236d1fca729affbe3149a584011995dffe83146c319d20
+.claude/rules/read-before-write.md  e25e29369b290383e22d11351c6a50ab7053cc717e2923d02dbace2f05f95527
 .claude/rules/read-codebase-deeply.md  10a51508fe143fcc06464e03728effe08ad8bbf5d33b5b8f769e6bdbb660ce83
 .claude/rules/read-codebase-deeply.md  1859139d7076a59bba5fc0022204ed4d4c3f8b67ac10c854294076b6f38762f8
 .claude/rules/read-codebase-deeply.md  26ebcc4b9e953be570a9c2c7d49beee7b2dd9295eb1de96f80f00f9d6f751654
@@ -466,6 +467,7 @@
 .claude/rules/think-simplify-surgical.md  027ac85615219d0d6ec5aa9425231a29be0908fefda56788dbe74120a619f400
 .claude/rules/think-simplify-surgical.md  03758c1b92894229783ae19a7c87d9af6247e2b20589615bace0724510b93d5e
 .claude/rules/think-simplify-surgical.md  141f9d97fc562f5d69b17d18bcc467c34032a2341954f1cc39162f0850fe0a55
+.claude/rules/think-simplify-surgical.md  2d86659ba70e83d9d3a2f1b1acb8e7cd6c87ef0b336878738e554182b2da39ed
 .claude/rules/think-simplify-surgical.md  31d2a150dc83ed2f9560217dbe998fbc862907e1ed4c1fad6d580818e39768fb
 .claude/rules/think-simplify-surgical.md  4efe645ac6cb01c07f9c8fa36ee5105b92dad3bf9765275d1e86c52d271953c2
 .claude/rules/think-simplify-surgical.md  639f1e8fb91cee3280890ed2e8f26fa067ae4cd85eb7d5e7855b6f5807d4d907
@@ -504,6 +506,7 @@
 .claude/scripts/card-file.py  2f773ee38118cc971fe0a80fb4952d62a843abe3e0a15343ef8b54c51959faf5
 .claude/scripts/card-file.py  3b3a9c0988ed6495c6bbd4dbfeb0ae68c0ddee9f59e783c28aa56602352c82ac
 .claude/scripts/card-file.py  3f21669a20a07febcbeb913ff7d1d574dcca290b38c0bc05999aa2a70561c3bf
+.claude/scripts/card-file.py  48f858713e73a0b3e1843f84f0c4fe35e3a92cc9f95bb96f321648b639850f06
 .claude/scripts/card-file.py  608799d769cb295cea4308630ce783f287e70e93e63e6e67806d39d964e524c9
 .claude/scripts/card-file.py  67117104c429cfab3a2a6812d1d951bcc9913bccb7675e0e9a6aa46a51017534
 .claude/scripts/card-file.py  67a4541927c34288adc9609a941acf7dd927392e425e126cc02ed54438a9ae2e
@@ -854,6 +857,7 @@
 .claude/templates/snippets/agent-fanout.md  7154225a4feb9d69ce36b0261b281bc3d7b90a45cd6d27acc3b87e60719eda46
 .claude/templates/snippets/agent-fanout.md  874c07cda62cd8eaf78df1ee960653ef800543c29bb9dcec2eb8e27dfcba1cfc
 .claude/templates/snippets/agent-fanout.md  a6c3615ec04ec09f4156f5025f7e75975550d28ec00d4a65b9aca0d5ff13ff3d
+.claude/templates/snippets/agent-fanout.md  e8cc06898cc30d1d26189b5b263c888eedf456da6458bae2baffbd804ccb9917
 .claude/templates/snippets/agent-fanout.md  f09baf4d2bd5f5d4cefd62ee07a32620ad9166a3adeaeba120107569021a34ae
 .claude/templates/snippets/align-discipline-full.md  4365a8f21cf39bdffc276b0b101ee688f589fc90c926f82e43d0d1c11d5edd78
 .claude/templates/snippets/align-discipline-full.md  abe55486ee9215bd20b038716830435c5546c16a984b95138dd18e42721f9ee6
@@ -915,6 +919,7 @@
 .claude/templates/snippets/change-team.md  6f57afa14a623ec1b92542ab403873acb18c25d8213f8df0e706ff963606878f
 .claude/templates/snippets/change-team.md  885d6c4385f8e468445374b9c9394d5a53c543bd70f9bd51c78df0d22ea005da
 .claude/templates/snippets/change-team.md  b3f1e5b3354847ef34af4c1ed998e0c3941310119e402c33d6621f709a9d9d13
+.claude/templates/snippets/change-team.md  c197af5c4ed472310e5f52257d94ec9cc476c61b56fb22bb1c1021baa75d2685
 .claude/templates/snippets/change-team.md  c99b1f0b36d49cfa9b6e4201a523d8fc28b82603dd609fc9a13dde821347214d
 .claude/templates/snippets/ci-platform-semantics.md  037942f7fbd66bd5bb1bff914877594646e3ebb7dfb68456be429536ba69dff2
 .claude/templates/snippets/ci-platform-semantics.md  458bd4eeb462f3618587b9d077f9552e8afeeaf6ca2727cef0f875b3120dd392
@@ -925,6 +930,7 @@
 .claude/templates/snippets/contract-block.md  d7042bf89ff61f44416580224bf1169239739e25ed6933cd99be1b1117dd63fc
 .claude/templates/snippets/contract-block.md  df283d04b6a44e6e4942c9145cd71ac700c04765ffdca7f679c53c330d5a28fd
 .claude/templates/snippets/contract-block.md  f1fb9a6e908d5b2083c0d6bbc04f7c7cc470286eba96a2fd8db1a5f3054e3224
+.claude/templates/snippets/contract-block.md  fb1c637e9a7dbbe9e752f2809becee861149fd69b3e532053d954abe313e7d42
 .claude/templates/snippets/coverage-ledger.md  9d6c6a454a613ceca1657cb3f8511a218079a2bfafa880aa642f0dbdf7446665
 .claude/templates/snippets/coverage-ledger.md  a50cd09fc82ff2dd9ccbe89be52758a4d7c69d09087fdafe2779a5beccf089dd
 .claude/templates/snippets/coverage-ledger.md  ae3b079fad80e8afd4a2c92e2806a5f1d8979b27ff0465c6cd0ad400975d2e11

@@ -1,7 +1,7 @@
 ---
 name: ui-reviewer
 description: "Reviews a frontend diff: built as asked, everywhere it reaches, in the shape of the repo's own pages; ranks render, SSR and routing rows. Not for WCAG and UI states (@ux-reviewer), locales (@i18n-auditor) or design before code (@ui-architect)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  '## Output'
   writes:   none
   persisted_by: caller
-skills:     [render-correctness-scan, ssr-audit, routing-scan]
+skills:     [render-correctness-scan, ssr-audit, routing-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS (APPROVE) | CONCERNS (REQUEST_CHANGES) | FAIL (BLOCK)
 severity:   IMPORTANT | NIT | PRE-EXISTING

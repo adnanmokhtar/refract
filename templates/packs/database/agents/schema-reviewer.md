@@ -1,7 +1,7 @@
 ---
 name: schema-reviewer
 description: "Reads a diff that touches entities, migrations, queries or indexes for faults of data, and holds the migration APPROVE gate. Not for designing a schema (@schema-architect) or one slow query (@query-optimizer)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
@@ -32,7 +32,7 @@ output:
   returns:  the '## Output' block (owns the migration APPROVE gate)
   writes:   none
   persisted_by: caller          # hook:persist-review.sh once the run directory exists
-skills:     [schema-integrity-scan, index-coverage-scan, query-shape-scan, transaction-scan, migration-safety, n-plus-one-scan]
+skills:     [schema-integrity-scan, index-coverage-scan, query-shape-scan, transaction-scan, migration-safety, n-plus-one-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT
 verdict:    PASS | CONCERNS | FAIL        # display: APPROVE→PASS · REQUEST_CHANGES→CONCERNS · BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

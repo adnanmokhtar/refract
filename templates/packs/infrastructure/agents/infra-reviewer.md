@@ -1,7 +1,7 @@
 ---
 name: infra-reviewer
 description: "Reviews a change to infrastructure that is not Kubernetes: Terraform state and deletes, backups, functions, proxies, DNS, certificates, networks, cost. Not for rendered Kubernetes (@k8s-reviewer) or design (@infra-architect)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller          # hook:persist-review.sh → ai/runs/{run_id}/reviews/infra-reviewer.json once the run directory exists
-skills:     [iac-state-scan, iac-lifecycle-scan, dr-audit, serverless-reliability-scan, iac-cost-scan, edge-reliability-scan, dns-tls-lifecycle-scan, network-exposure-audit]
+skills:     [iac-state-scan, iac-lifecycle-scan, dr-audit, serverless-reliability-scan, iac-cost-scan, edge-reliability-scan, dns-tls-lifecycle-scan, network-exposure-audit]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: APPROVE→PASS · REQUEST_CHANGES→CONCERNS · BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING   # CRITICAL/BLOCKER/HIGH→IMPORTANT · MEDIUM→IMPORTANT · LOW→NIT

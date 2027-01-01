@@ -1,7 +1,7 @@
 ---
 name: data-quality-auditor
 description: "Judges whether a wrong table, rollup, export or left-over copy of personal data would be noticed; keeps the four-floor table. Writes nothing. Not for DAG scheduling (@dag-reviewer) or model grain (@warehouse-modeler)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 kind: example
 pack: data-engineering
@@ -27,7 +27,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller
-skills:     [data-test-scan, derived-data-scan, extract-scan, pii-copy-scan]
+skills:     [data-test-scan, derived-data-scan, extract-scan, pii-copy-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

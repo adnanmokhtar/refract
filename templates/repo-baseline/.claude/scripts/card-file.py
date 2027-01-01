@@ -542,7 +542,7 @@ def door_problems(top, base, names, review):
 
 
 def show_team(top, size, touched, names, base):
-    said = who_reads(top, size, touched, names)
+    said = who_reads(top, size, touched, names, base)
     doors = [f"- {door}: {say}" for door, say in other_doors(top, base, names).items()]
     kept = [f"- {name}: {do}" for name, do in minded(top, base, names).items()]
     rules = told_rules(standing(top, base, names))
@@ -552,17 +552,53 @@ def show_team(top, size, touched, names, base):
                      + ["Said before, about what this change touches; answer each:"] * bool(kept) + kept)
 
 
-def who_reads(top, size, touched, names):
+DIFFS = os.path.join(".claude", "evidence", "diffs")
+ONE_LOOK = 90_000   # what one Read shows; over it the change is given with less round it
+
+
+def diff_file(top, base, agent, files):
+    """The change of this reader's files in one file, whole functions round it, so that nobody gathers it again with git."""
+    start = "".join(lines_of(top, "merge-base", base, "HEAD")) or "HEAD"
+    new = set(lines_of(top, "ls-files", "--others", "--exclude-standard")) & set(files)
+    parts, named = [], [f"{n}: not committed yet, open it" for n in sorted(new)]
+    known = [n for n in files if n not in new]
+    for around in ("-W", "-U10"):
+        parts = [(n, "\n".join(lines_of(top, "diff", around, "--no-renames", start, "--", n))) for n in known]
+        if sum(len(text) for _, text in parts) <= ONE_LOOK:
+            break
+    made = {n for n, text in parts if len(text) > 20_000 and not code_of([n]) and not TEST_FILE.search(n)}
+    named += [f"{n}: long and no code, open what you need" for n, _ in parts if n in made]
+    body = "\n".join(text for n, text in parts if n not in made and text)
+    if not body:
+        return ""
+    head = ["The whole change of your files since " + base + ". Read it first and do not gather it again with git.",
+            "Open another file only for a question this leaves, and ask for all of those in one message.", ""]
+    log = lines_of(top, "log", "--oneline", "--no-merges", f"{start}..HEAD", "--", *files)
+    path = os.path.join(DIFFS, agent + ".diff")
+    try:
+        os.makedirs(os.path.join(top, DIFFS), exist_ok=True)
+        for name, text in ((os.path.join(DIFFS, ".gitignore"), "*\n"), (path, "\n".join(head + log[:30] + named + ["", body]) + "\n")):
+            with open(os.path.join(top, name), "w", encoding="utf-8", newline="\n") as out:
+                out.write(text)
+    except OSError:
+        return ""
+    return f"{path.replace(os.sep, '/')} ({len(body) // 1000 + 1} KB)"
+
+
+def who_reads(top, size, touched, names, base):
     readers = team(top, size, touched, names)
     if not readers:
         return "line: nobody reads it, you try it" if size == "line" else SELF
+    changes = {agent: diff_file(top, base, agent, files) for agent, files in readers.items() if agent != TESTER}
     names = {n: n if os.path.exists(os.path.join(top, n)) else f"{n} (deleted)" for n in names}
     said = [SELF] if size == "small" and not touched else []
-    said.append(f"Send {'this one' if len(readers) == 1 else f'these {len(readers)}'} in one message, each with the ask, the card's file and its own files:")
+    said.append(f"Send {'this one' if len(readers) == 1 else f'these {len(readers)}'} in one message, each with the ask, the card's file, its own files and the file that holds their change:")
     for agent, files in readers.items():
         what = "the product, as its user" if agent == TESTER else f"{len(files)} files: {' '.join(names[n] for n in files)}"
         if size == "small" and touched and agent == READER[touched[0]]:
             what += "\n  It is the only reader of this code: beside its own questions it asks whether the ask is met in every place, a wrong result, a write lost or done twice."
+        if changes.get(agent):
+            what += f"\n  Their change: {changes[agent]}"
         said.append(f"- {agent}: {what}" + ("" if installed(top, agent) else f"  NOT INSTALLED: UNREVIEWED({agent})"))
     said.append("A tool that starts no agents: open `.claude/agents/<name>.md` of each and do its page yourself, the code first, what you built last.")
     return "\n".join(said)

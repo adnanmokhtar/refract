@@ -1,7 +1,7 @@
 ---
 name: cost-architect
 description: "Works out what a design will cost before it is built: what each part is billed on, cost today, at target and at ten times, idle cost, traffic path, budget. Not for a diff (@cost-reviewer) or a bill (@finops-analyst)."
-tools: Read, Grep, Glob, WebFetch, Skill
+tools: Read, Grep, Glob, WebFetch
 model: opus
 kind: agent
 pack: finops
@@ -25,7 +25,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller
-skills:     [unit-cost-probe, commitment-coverage, candidate-pricing]
+skills:     [unit-cost-probe, commitment-coverage, candidate-pricing]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

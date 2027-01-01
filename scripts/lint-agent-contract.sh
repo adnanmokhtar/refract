@@ -13,13 +13,15 @@
 # promise fails the build) and for every agent in a pack listed in REQUIRED below:
 #   C1  the block is present and names `role:`, `output.writes:` and `status:`
 #   C2  output.writes other than `none`  ⇒ tools has Write or Edit
-#   C3  `skills:` non-empty             ⇒ tools has Skill, or the frontmatter preloads `skills:`
+#   C3  `skills:` non-empty             ⇒ the page says where to read them (`.claude/skills/<name>/SKILL.md`), or tools has
+#                                         Skill, or the frontmatter preloads `skills:`
+#       role judge | proposer           ⇒ no Skill tool: it brings the list of every skill, about 11,000 tokens, into each run
 #   C4  role judge | proposer           ⇒ no Write, Edit, MultiEdit, NotebookEdit
 #   C5  frontmatter declares `model:`
 # RATCHETED across the whole roster (never forced to zero; may not grow — _agent-contract-baseline.txt):
 #   missing-contract   agents with no Contract block
 #   skill-no-tool      agents whose body says to run / dispatch / invoke a named skill but hold
-#                      neither the Skill tool nor a `skills:` preload
+#                      neither the page's path, nor the Skill tool, nor a `skills:` preload
 #   model-missing      agents with no `model:`
 #
 # Usage:  lint-agent-contract.sh [--root=<dir>] [--record] [--self-test] [--list] [--quiet]
@@ -61,7 +63,7 @@ if [ "$MODE" = selftest ]; then
 ---
 name: demo-reviewer
 description: d
-tools: Read, Grep, Glob, Skill
+tools: Read, Grep, Glob
 model: opus
 ---
 # Demo
@@ -71,7 +73,7 @@ role: judge
 output:
   returns: x
   writes:   none
-skills:     [secret-scan]
+skills:     [secret-scan]   # pages: read .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE
 ```
 ## Output
@@ -83,8 +85,9 @@ MD
     if [ "$rc" = "$2" ]; then p=$((p+1)); [ "$QUIET" = 1 ] || echo "  ok   $1"; else f=$((f+1)); echo "  FAIL $1 (exit $rc, want $2)"; fi
   }
   good > "$A/demo-reviewer.md"; bash "$SELF" --root="$TD" --record --quiet >/dev/null 2>&1; try "a consistent contract passes" 0
-  good | sed 's/tools: Read, Grep, Glob, Skill/tools: Read, Grep, Glob/' > "$A/demo-reviewer.md"; try "C3 skills without the Skill tool fails" 1
-  good | sed 's/tools: Read, Grep, Glob, Skill/tools: Read, Grep, Glob, Skill, Edit/' > "$A/demo-reviewer.md"; try "C4 a judge holding Edit fails" 1
+  good | sed 's/   # pages.*//' > "$A/demo-reviewer.md"; try "C3 skills with no way to them fails" 1
+  good | sed 's/^tools:.*/&, Skill/' > "$A/demo-reviewer.md"; try "C3 a judge holding the Skill tool fails" 1
+  good | sed 's/^tools:.*/&, Edit/' > "$A/demo-reviewer.md"; try "C4 a judge holding Edit fails" 1
   good | sed 's/  writes:   none/  writes:   [ai\/x.md]/; s/role: judge/role: writer/' > "$A/demo-reviewer.md"; try "C2 a declared write without Write fails" 1
   good | sed '/^model:/d' > "$A/demo-reviewer.md"; try "C5 no model fails" 1
   good | sed '/^## Contract/,/^```$/d' | sed '/^```$/d;/^role:/d;/^output:/d;/^  returns/d;/^  writes/d;/^skills:/d;/^status:/d' > "$A/demo-reviewer.md"; try "C1 a required-pack agent with no contract fails" 1
@@ -142,7 +145,7 @@ strict_errs = []; missing = []; skill_no_tool = []; model_missing = []
 for p in agents:
     rel = os.path.relpath(p, root).replace(os.sep, "/"); text = open(p, encoding='utf-8', errors='replace').read()
     fm = frontmatter(text); tools = {t.strip() for t in fm.get('tools', '').strip('[]').split(',') if t.strip()}
-    has_skill = 'Skill' in tools or bool(fm.get('skills'))
+    has_skill = 'Skill' in tools or bool(fm.get('skills')) or '.claude/skills/<name>/SKILL.md' in text and 'Read' in tools
     c = contract(text); pk = pack_of(rel)
     if not fm.get('model'): model_missing.append(rel)
     if c is None:
@@ -157,10 +160,12 @@ for p in agents:
         strict_errs.append('%s: C2 declares writes %s but tools has neither Write nor Edit' % (rel, writes))
     sk = listval(c.get('skills'))
     if sk and not has_skill:
-        strict_errs.append('%s: C3 runs skills %s but holds no Skill tool and preloads none' % (rel, sk))
+        strict_errs.append('%s: C3 runs skills %s but does not say where their pages are, holds no Skill tool and preloads none' % (rel, sk))
     unknown = [s for s in sk if s not in skills]
     if unknown: strict_errs.append('%s: C3 Contract names skills that do not exist: %s' % (rel, unknown))
     role = c.get('role', '').split()[0] if c.get('role') else ''
+    if role in ('judge', 'proposer') and 'Skill' in tools:
+        strict_errs.append('%s: C3 role %s holds the Skill tool, which brings the whole skill list into every run: read a skill by its page' % (rel, role))
     if role in ('judge', 'proposer') and tools & WRITING:
         strict_errs.append('%s: C4 role %s holds %s' % (rel, role, sorted(tools & WRITING)))
     if role in ('judge', 'proposer') and writes:

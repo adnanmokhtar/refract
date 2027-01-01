@@ -1,7 +1,7 @@
 ---
 name: warehouse-modeler
 description: "Judges the shape and loading of warehouse models: what one row is, joins that multiply, history, contracts, scan cost, incremental loads. Writes nothing. Not for scheduling (@dag-reviewer) or building the models (@analytics-engineer)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 kind: agent
 pack: data-engineering
@@ -25,7 +25,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller
-skills:     [grain-probe, contract-diff, warehouse-scan-audit, lineage-trace, incremental-load-scan]
+skills:     [grain-probe, contract-diff, warehouse-scan-audit, lineage-trace, incremental-load-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

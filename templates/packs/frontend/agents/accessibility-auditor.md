@@ -1,7 +1,7 @@
 ---
 name: accessibility-auditor
 description: "WCAG 2.2 AA judge when the ui-ux pack is absent: runs a11y-code-scan and a11y-scan, refutes their rows, grades what no tool decides. With ui-ux installed it defers to @ux-reviewer."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -23,7 +23,7 @@ output:
   returns:  '## Output'
   writes:   none
   persisted_by: caller
-skills:     [a11y-code-scan, a11y-scan]
+skills:     [a11y-code-scan, a11y-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(a11y)
 verdict:    PASS (APPROVE) | CONCERNS (REQUEST_CHANGES) | FAIL (BLOCK)
 severity:   IMPORTANT | NIT | PRE-EXISTING

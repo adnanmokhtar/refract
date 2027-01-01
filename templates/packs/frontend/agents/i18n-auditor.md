@@ -1,7 +1,7 @@
 ---
 name: i18n-auditor
 description: "Judges and ranks i18n-scan's rows across every locale: parity, hard-coded copy, plurals, formats, RTL plumbing, key drift between sibling apps. Not one string in a diff (@ui-reviewer), not visual RTL (ui-ux)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  '## Output'
   writes:   none
   persisted_by: caller
-skills:     [i18n-scan]
+skills:     [i18n-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(i18n)
 verdict:    PASS (APPROVE) | CONCERNS (REQUEST_CHANGES) | FAIL (BLOCK)
 severity:   IMPORTANT | NIT | PRE-EXISTING

@@ -1,7 +1,7 @@
 ---
 name: cost-reviewer
 description: "Judges cost findings on a change or an audit: is this spend really unbounded, unheard or unowned, and is its size honest? Budgets, tags, paid calls, timers, storage, traffic, prices. Not for designs (@cost-architect) or bills (@finops-analyst)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 kind: example
 pack: finops
@@ -27,7 +27,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller
-skills:     [guardrail-scan, allocation-scan, spend-path-scan, storage-growth-scan, egress-trace, candidate-pricing]
+skills:     [guardrail-scan, allocation-scan, spend-path-scan, storage-growth-scan, egress-trace, candidate-pricing]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

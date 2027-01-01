@@ -132,7 +132,7 @@ def inside(path, trees):
 def read_session(path, since, trees):
     """One transcript: its minutes by kind, its slow, refused and red commands, and what it opened before its code."""
     s = {"id": os.path.basename(path)[:8], "agent": "subagents" in path.split(os.sep), "by": collections.Counter(),
-         "slow": [], "looks": {}, "spent": {}, "cut": set(), "stopped": set(), "refused": [], "red": set(), "before": [], "after": [], "said": [], "cards": set(), "code": None, "opened": set(), "tooling": 0}
+         "slow": [], "looks": {}, "spent": {}, "cut": set(), "stopped": set(), "refused": [], "red": set(), "before": [], "after": [], "said": [], "cards": set(), "code": None, "opened": set(), "tooling": 0, "asked": 0, "first": 0}
     calls, last = {}, None
     with open(path, errors="replace") as lines:
         for line in lines:
@@ -154,6 +154,8 @@ def read_session(path, since, trees):
             if spent:
                 turn = (row["message"].get("id") or at.isoformat())
                 looks = any(SLEEP.search(str((p.get("input") or {}).get("command") or "")) for p in parts if p.get("type") == "tool_use")
+                s["first"] = s["first"] or sum(spent.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+                s["asked"] += sum(p.get("type") == "tool_use" for p in parts)
                 s["spent"][turn] = (weight(spent), looks or s["spent"].get(turn, (0, False))[1])
             if results:
                 name, given, _ = calls.get(results[0].get("tool_use_id"), ("?", {}, at))
@@ -335,6 +337,12 @@ def main(argv):
         "%s of waiting with a sleep, in %d calls: %.0f%% of all tokens (each call sends the whole context again)" % (minutes(sum(looks.values())), len(looks), share),
         "%d results cut for their length" % len(set().union(*(s["cut"] for s in read))),
         "%d commands the shell stopped: a pattern with no quotes that matched no file" % len(set().union(*(s["stopped"] for s in read)))])
+
+    table("What each step carries (a step sends the whole talk again: several questions in one message are one step)", [
+        "%s: starts with %d,000 tokens, half of them over %d steps, %.1f questions a step" % (
+            who, statistics.median(s["first"] for s in ran) // 1000, statistics.median(len(s["spent"]) for s in ran),
+            sum(s["asked"] for s in ran) / sum(len(s["spent"]) for s in ran))
+        for who, ran in (("sessions", [s for s in mine if s["spent"]]), ("agents", [s for s in read if s["agent"] and s["spent"]])) if ran])
 
     steps = collections.defaultdict(list)
     for s in read:

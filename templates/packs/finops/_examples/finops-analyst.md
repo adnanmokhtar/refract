@@ -1,7 +1,7 @@
 ---
 name: finops-analyst
 description: "Reads a billing export and says who spent it, what changed and what one unit costs; every figure traces to its rows. Not for designs (@cost-architect), diffs (@cost-reviewer) or idle resources (/cost-audit, infrastructure pack)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: sonnet
 kind: example
 pack: finops
@@ -27,7 +27,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller
-skills:     [unit-cost-probe, commitment-coverage, spend-anomaly-triage]
+skills:     [unit-cost-probe, commitment-coverage, spend-anomaly-triage]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

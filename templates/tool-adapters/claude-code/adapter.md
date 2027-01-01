@@ -18,7 +18,7 @@ The source: every other tool's files come from it.
 - **Agent**: without `name` and `description` the file is skipped. `skills:` puts each skill's whole text in at the start, for an agent a session starts; not for `claude --agent <name>` (seen on 2.1.311). No `tools`: it gets all of them. No `model`: the session's.
 - **Rule**: `paths:` is the only field read. Broken YAML makes the rule load every time.
 
-**Which model** (ours, not in the docs): `opus` for design, security and schema, at most five agents; `sonnet` for most; `haiku` for small mechanical ones.
+**Which model** (ours, not in the docs): `opus` for design, security, money and schema; `sonnet` for most; `haiku` for small mechanical ones.
 
 **Where the files come from**, all under `~/.claude/templates/`: the chosen `packs/<pack>/`, the subject's `domains/<signal>/`, the base in `repo-baseline/.claude/`; real paths and names from `.claude/codebase-profile.md`.
 

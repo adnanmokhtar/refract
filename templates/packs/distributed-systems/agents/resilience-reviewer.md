@@ -1,7 +1,7 @@
 ---
 name: resilience-reviewer
 description: "Reviews failure paths when a change adds an outside call, consumer, retry, lock or dual write: timeouts, one retry layer, effects exactly once. Judges those detectors' rows under /ds-audit. Not durable workflows (@workflow-orchestrator)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller          # /ds-audit writes ai/audits/<date>-distributed.md; hook:persist-review.sh → ai/runs/{run_id}/reviews/resilience-reviewer.json once the run directory exists
-skills:     [messaging-scan, dual-write-scan, retry-deadline-scan, coordination-scan]
+skills:     [messaging-scan, dual-write-scan, retry-deadline-scan, coordination-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: RESILIENT→PASS · FRAGILE→CONCERNS · CATASTROPHIC→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING   # blocker, high, medium→IMPORTANT · low→NIT

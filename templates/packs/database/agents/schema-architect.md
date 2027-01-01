@@ -1,7 +1,7 @@
 ---
 name: schema-architect
 description: "Designs a new table, column set or relation before its migration is written: keys, types, constraints, indexes, tenancy, retention and the order of the steps. Not for judging a migration that exists (@schema-reviewer) or writing it (/add-migration)."
-tools: Read, Grep, Glob, Skill
+tools: Read, Grep, Glob
 model: opus
 ---
 
@@ -28,7 +28,7 @@ output:
   returns:  the '## Schema: <feature>' design block
   writes:   none                # the caller or the implementer applies; this agent proposes
   persisted_by: caller
-skills:     [schema-diff, migration-rehearsal]
+skills:     [schema-diff, migration-rehearsal]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT
 severity:   IMPORTANT | NIT | PRE-EXISTING
 next:       /add-migration (turns the design into migrations); @schema-reviewer grades the result

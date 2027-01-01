@@ -46,8 +46,9 @@ In Claude Code the stop hook `readers-gate` asks for a specialist nobody sent, a
 ## Sending them
 
 - **All in one message, once, beside the checks.** None waits for another.
-- **Each gets only its own:** the ask, the card's file, the files the script printed for it, and who holds the rest. Never the
-  builder's story. They run no suite.
+- **Each gets only its own:** the ask, the card's file, the files the script printed for it with the file that holds their change
+  (`.claude/evidence/diffs/<agent>.diff`, whole functions round each edit), and who holds the rest. It reads that first and gathers
+  nothing again. Never the builder's story. They run no suite.
 - **On a large change every file has one reader for its logic,** its specialist, who also asks what `code-reviewer` asks of every
   file (a wrong result, a lost or doubled write, an outside value trusted). `code-reviewer` keeps the files nobody holds, the ask line by
   line, and the places the change should have reached. A list over 100 files is cut in two, by area, for two of the same reader.

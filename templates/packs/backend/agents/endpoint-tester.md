@@ -1,7 +1,7 @@
 ---
 name: endpoint-tester
 description: "Proves a route on the wire after a handler, DTO or guard edit: picks the cases, runs them with endpoint-test-method against a LOCAL server, gives one verdict. Refuses any other host. Not for why it fails (@bug-investigator) or load tests."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  '## Output'
   writes:   none
   persisted_by: caller
-skills:     [endpoint-test-method]
+skills:     [endpoint-test-method]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT   # server not reachable, or a required case not run → INCOMPLETE
 verdict:    PASS | CONCERNS | FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING

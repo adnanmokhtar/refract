@@ -1,7 +1,7 @@
 ---
 name: offline-sync-auditor
 description: "Judges, record by record, whether a mobile write made offline survives a killed app, a second delivery, wrong order and an account switch. For a changed queue or cache, or records lost or doubled. Not for speed (@device-performance-auditor)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block — the per-entity durability ledger, findings, unproven, transitions, routed out
   writes:   none
   persisted_by: caller          # /mobile-audit writes ai/audits/<date>-mobile.md
-skills:     [offline-sync-scan, device-harness]
+skills:     [offline-sync-scan, device-harness]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(offline-sync)
 verdict:    PASS | CONCERNS | FAIL        # display: every entity durable → PASS · any unproven → CONCERNS · any lossy → FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING   # display: lossy on money, orders, messages or another account's data → IMPORTANT

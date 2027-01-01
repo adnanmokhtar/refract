@@ -1,7 +1,7 @@
 ---
 name: workflow-orchestrator
 description: "Designs and reviews durable workflows (Temporal, Step Functions, Restate, Inngest) and sagas: replay, versioning, activities, undos. Judges workflow-scan rows under /ds-audit. Not for plain queues or cron jobs (@resilience-reviewer)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  the '## Output' block
   writes:   none
   persisted_by: caller          # /ds-audit writes the report; /add-saga records the design
-skills:     [workflow-scan]
+skills:     [workflow-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # display: DURABLE · FRAGILE · ORPHAN-RISK
 severity:   IMPORTANT | NIT | PRE-EXISTING

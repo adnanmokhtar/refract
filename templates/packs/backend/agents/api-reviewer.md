@@ -1,7 +1,7 @@
 ---
 name: api-reviewer
 description: "Reviews a backend diff before merge: does each request, job and event answer as its contract says. Grades the backend detectors and keeps the production-readiness table. Not for design (@api-architect) or a live failure (@bug-investigator)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -30,7 +30,7 @@ output:
   returns:  '## Output', ending in the production-readiness verdict table
   writes:   none
   persisted_by: caller          # hook:persist-review.sh, once the run directory exists
-skills:     [validation-boundary-scan, edge-error-scan, http-contract-scan, wire-format-scan, job-lifecycle-scan, state-transition-scan]
+skills:     [validation-boundary-scan, edge-error-scan, http-contract-scan, wire-format-scan, job-lifecycle-scan, state-transition-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<axis>)
 verdict:    PASS | CONCERNS | FAIL        # shown as APPROVE | REQUEST_CHANGES | BLOCK
 severity:   IMPORTANT | NIT | PRE-EXISTING

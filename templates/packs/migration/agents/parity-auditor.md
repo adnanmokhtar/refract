@@ -1,7 +1,7 @@
 ---
 name: parity-auditor
 description: "Finds, refutes and grades differences between V1 and V2 during a port, and runs each feature's stage gates A to D. Not for planning a port (@migration-architect) or a project with no legacy source."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 kind: agent
 pack: migration
@@ -25,7 +25,7 @@ output:
   returns:  the '## Output' block (judge mode) or the stage audit document (§ The audit document)
   writes:   none
   persisted_by: caller          # the command saves a stage audit in ai/migration/audits/
-skills:     [paired-inventory, surface-parity-scan, semantics-parity-scan, side-effect-parity-scan, data-cutover-orchestrate, cutover-routing-scan, parity-proof-scan]
+skills:     [paired-inventory, surface-parity-scan, semantics-parity-scan, side-effect-parity-scan, data-cutover-orchestrate, cutover-routing-scan, parity-proof-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(<family>)
 verdict:    PASS | CONCERNS | FAIL        # stage mode: PASS | HALT
 severity:   IMPORTANT | NIT | PRE-EXISTING   # blocker/high→BLOCKER/REQUEST · medium→REQUEST · low→NIT (display)
@@ -35,7 +35,7 @@ next:       /find-and-fix --from-audit (graded rows) · the owning pack (routed 
 ## Finding and judging
 
 1. **Given files** (a share of an audit): V1's file whole, then the V2 files that answer it. Write down every difference, then put the questions you were given to every route, verb, table and key. Return every fault, and the places you cleared.
-2. **Given rows:** judge those. **Given a diff or one feature:** run each detector whose surface it touches, through the Skill tool. One that is not installed leaves its family `UNREVIEWED`, never graded from memory. For a diff, also run `git diff <base> | python3 .claude/scripts/other-readers.py -` and open the untouched files it names: a second mapper, export or list still doing it the old way is a gap too. `.claude/skills/<field>-facts/SKILL.md` (money, data, access, screens, outside services), when it exists, is read first.
+2. **Given rows:** judge those. **Given a diff or one feature:** run each detector whose surface it touches, from its page. One that is not installed leaves its family `UNREVIEWED`, never graded from memory. For a diff, also run `git diff <base> | python3 .claude/scripts/other-readers.py -` and open the untouched files it names: a second mapper, export or list still doing it the old way is a gap too. `.claude/skills/<field>-facts/SKILL.md` (money, data, access, screens, outside services), when it exists, is read first.
 3. **Refute each row** with [`refute-before-report.md`](../../../snippets/refute-before-report.md) and [`precedents/migration.md`](../../../snippets/precedents/migration.md), whose first lines say how a claim is stated; one that cannot be stated so is no finding. What clears most rows: V1's code is dead on halt 11's six axes; V2 does it elsewhere (global guard, pipe or filter, base repository, ORM filter, a subscriber in any module, gateway, trigger, CronJob, sibling service, `pair-map.tsv` with a reason); `ai/decisions/` records it.
 4. **Every blocker and high row** goes to `@verifier` in refute mode with both lines and the search, not your reasoning. Alone, make a second pass and tag it `self-verified`.
 

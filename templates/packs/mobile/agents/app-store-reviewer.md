@@ -1,7 +1,7 @@
 ---
 name: app-store-reviewer
 description: "Decides whether the App Store or Google Play would refuse a mobile build, before submission or when a permission, SDK, login, payment or data type changes. Quotes the live policy page for each row. Not for feature design (@mobile-architect)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  the '## Output format' block — HARD-BLOCK, REJECTION RISK, PENALTY, pre-emptions, declarations reconciliation, checklist
   writes:   none
   persisted_by: caller          # /mobile-audit writes ai/audits/<date>-mobile.md
-skills:     [store-compliance-scan]
+skills:     [store-compliance-scan]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(store)
 verdict:    PASS | CONCERNS | FAIL        # display: GO→PASS · REQUEST CHANGES→CONCERNS · BLOCK→FAIL
 severity:   IMPORTANT | NIT | PRE-EXISTING   # display: HARD-BLOCK / REJECTION→IMPORTANT · PENALTY / pre-emption→NIT

@@ -1,7 +1,7 @@
 ---
 name: data-flow-auditor
 description: "Ranks client-data-scan rows repo-wide, or traces one page's data from API to store to component to the broken hop (stale cache, tenant leak, N requests, over-fetch). Not for a diff review (@ui-reviewer) or a contract change (@api-contract-sentry)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
@@ -21,7 +21,7 @@ output:
   returns:  '## Output'
   writes:   none
   persisted_by: caller
-skills:     [client-data-scan, ssr-audit]
+skills:     [client-data-scan, ssr-audit]   # by page: .claude/skills/<name>/SKILL.md
 status:     DONE | INCOMPLETE | BLOCKED | NEEDS_INPUT | UNREVIEWED(client-data)
 verdict:    PASS (APPROVE) | CONCERNS (REQUEST_CHANGES) | FAIL (BLOCK)
 severity:   IMPORTANT | NIT | PRE-EXISTING

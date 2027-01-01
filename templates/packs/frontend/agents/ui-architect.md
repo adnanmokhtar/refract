@@ -1,7 +1,7 @@
 ---
 name: ui-architect
 description: "Designs a frontend feature before code ('design the X page', the design step of /add-feature, /add-page, /add-crud-page): files, component API, state, rendering boundary, i18n keys, budgets, async states. Not for a diff (@ui-reviewer)."
-tools: Read, Grep, Glob, Skill
+tools: Read, Grep, Glob
 model: opus
 ---
 

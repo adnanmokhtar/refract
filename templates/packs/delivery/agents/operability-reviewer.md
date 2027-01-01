@@ -1,7 +1,7 @@
 ---
 name: operability-reviewer
 description: "Judges whether a change can run in production (jobs, integrations, real-time, scheduling, events, notifications, delivery) through the lenses its brief names. Not for speed (@performance-reviewer) or designing signals (@telemetry-architect)."
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Bash
 model: opus
 ---
 
