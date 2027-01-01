@@ -64,10 +64,9 @@ An agent that must run something heavy gets its own lane in its brief (a test da
 offset, `isolation: worktree`), and the run goes through `test-lane.sh`, a type check too. Several test
 files are one command: ten runners side by side take longer than one with ten files.
 
-**A run is waited for in one call,** and the brief says so: one that ends within ten minutes is one foreground command with
-`timeout: 600000`; a wait for a file or a line is one loop that ends when it is there. Never a background run with a `sleep`
-and a look every few minutes: each look sends the whole context again. A longer run belongs to the orchestrator, who is told
-when it ends.
+**A run is never looked at while it goes:** each look sends the whole context again (one builder looked 119 times in a day). One that
+ends within ten minutes is one foreground command with `timeout: 600000`. A longer one, or one that may queue: `run_in_background`, then
+end the turn with one line and no report; its end wakes the agent, and the caller sees that it waits. Both are on the builder's page.
 
 ## Recovering a dead agent's work
 

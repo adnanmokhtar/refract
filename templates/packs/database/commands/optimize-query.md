@@ -21,7 +21,9 @@ One of four, in this order: too many statements, no limit, too much per row, no 
 
 ## 3. An index must earn its place
 
-Dispatch `query-optimizer` with the SQL, plan, sizes and existing indexes. Its verdict:
+**First, is the copy like production here?** Count on both, read-only: the rows the index would keep, out of the rows the query walks
+without it, for the largest tenant. A share several times apart makes the gain the copy's own (17% there, 68% live: an index built,
+reviewed and thrown away). Then dispatch `query-optimizer` with those counts, the SQL, plan, sizes and existing indexes. Its verdict:
 
 - `WORTH IT`: write the migration through `/add-migration`, **not applied**.
 - `NOT WORTH IT`: report that and stop. It is a valid result.

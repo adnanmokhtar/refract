@@ -21,7 +21,7 @@ Run the plan on the new form. Same plan: drop the rewrite. Same rows, same order
 ## 4. Then an index
 
 1. Does one already serve it? If its first columns match, stop.
-2. **Worth-it verdict**, the block in `ai/patterns/indexing-strategy.md` § Is this index worth adding?: share of total database time, rows recovered, write cost. A blank input is `UNJUSTIFIED`, never a win. No fixed ratio decides.
+2. **Worth-it verdict**, the block in `ai/patterns/indexing-strategy.md` § Is this index worth adding?: share of total database time, rows recovered (the share it keeps, on production and on the copy alike), write cost. A blank input is `UNJUSTIFIED`, never a win. No fixed ratio decides.
 3. Built online: Postgres `CONCURRENTLY`, outside a transaction; InnoDB in place, with writes allowed. Both wait for a lock to finish: name the blocker check and the timeout. Duration comes only from `migration-rehearsal`.
 4. Never propose a drop for "never used" before a full business cycle, on every node, or when it backs a unique rule or a foreign key.
 

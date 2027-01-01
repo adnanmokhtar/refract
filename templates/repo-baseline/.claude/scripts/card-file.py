@@ -166,6 +166,7 @@ TEAM_SINCE = "2026-12-28"
 OUTSIDE, OUTSIDE_SINCE = "resilience-reviewer", "2026-12-30 08:30"  # a card started before it was built with no such reader
 WALKED_SINCE = "2026-12-30"  # the tester's line says how much was walked, and the card says what became of the business's rules
 DESIGN_SINCE = "2027-01-02"  # the plan is asked what the reader of its kind will ask, and a changed read is measured
+TIMED_SINCE = "2027-01-02"  # "no person's time" said nothing of the minutes the machine could count
 CHOSE_SINCE = "2027-01-02"  # a choice nobody was asked about says what it costs if it was the wrong one
 STANDS_SINCE = "2027-01-01"  # the rules that name a changed file are read one by one
 ALSO_SINCE = "2026-12-31"  # a door beside the usual one has its own line
@@ -809,6 +810,9 @@ def check(path, base=None):
     happened = "\n".join(sections.get("What happened", []))
     wrong += [f'"## What happened" has no "{field}:" line' for field in HAPPENED
               if not re.search(rf"^{field}:[ \t]*\S", happened, re.M)]
+    timed = re.search(r"^Time:[ \t]*(\S.*)", happened, re.M)
+    if size != "line" and timed and head.get("Started", "")[:10] >= TIMED_SINCE and not re.search(r"\d|not recorded", timed.group(1)):
+        wrong.append('"Time:" holds no minutes: `card-file.py times <file> --base=<base>` prints the line, or say "not recorded: <why>"')
     chose = re.search(r"^Notes:[ \t]*((?:.|\n)*?)(?=^[A-Z][\w ]*:|\Z)", happened, re.M)
     if size != "line" and chose and head.get("Started", "")[:10] >= CHOSE_SINCE and not re.match(r"none\b", chose.group(1), re.I) \
             and not re.search(r"\bif wrong\b", chose.group(1), re.I):

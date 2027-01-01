@@ -45,8 +45,14 @@ in="$W/fresh" fc remove fresh --mine; has "$out" "you are standing in it" "never
 fc remove fresh --mine; ok "$rc" 0 "your own of now goes on your word"
 fc remove merged; has "$out" "removed  merged and its branch fix/merged" "a finished one goes, its merged branch too"
 [ ! -d "$W/merged" ]; ok $? 0 "its folder is gone"
+git -C "$W/app" update-ref refs/remotes/origin/fix/ahead fix/ahead
+fc --room; has "$out" "1 working copies hold nothing that is not saved elsewhere" "pushed and not merged: its folder can be made again"
+has "$out" "ahead 0.0 GB" "named, with its size"
+fc remove ahead; ok "$rc" 1 "and it still goes only on your word"
+fc remove ahead changed --mine; has "$out" "removed  ahead, its branch fix/ahead stays" "yours goes, its branch stays"
+has "$out" "stays    changed: " "one with a change in it stays, whoever asks"
 mkdir -p "$W/app/.claude"; echo '{"copies": {"disposable": "^shots/", "keep": "^notes$"}}' > "$W/app/.claude/testing.json"
-fc; has "$out" "3 copies, 1 finished" "a project says what may go, and which copy is no card's"
+fc; has "$out" "2 copies, 1 finished" "a project says what may go, and which copy is no card's"
 fc --bad; ok "$rc" 2 "an unknown flag is a usage error"
 
 echo "finished-copies: $pass passed, $fail failed"
