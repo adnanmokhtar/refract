@@ -396,6 +396,14 @@ scratch copy and prints `NOT-RUN` (exit 2) where dbt-duckdb is absent — it was
 
 `cost-leaks` is the finops pack's whole-repo cost audit, measured on one parcel and courier SaaS (`Quaywise`): a NestJS 11 API on Fastify with MikroORM, BullMQ, S3 + lib-storage, an OpenAI-compatible model gateway reached only by base URL and Twilio, a Python 3.12 worker (boto3 SQS, SQLAlchemy), Terraform roots for AWS prod, preview and analytics and a DigitalOcean dev cluster (with hand-made offline plans), a CloudFormation stack, kustomize prod/dev overlays, self-hosted Prometheus and Alertmanager, a declared allocation policy and a synthetic three-month FOCUS export. It seeds 52 defects, two per finops-owned static class (26 classes across `guardrail-scan`, `allocation-scan`, `spend-path-scan`, `storage-growth-scan`, `egress-trace` and `candidate-pricing` §4), plus 8 bill rows read through `bill-lane.py` and 4 rows routed to `/infra-audit`, `/obs-audit`, `/perf-audit` and `/ai-audit`, with 27 decoys from `precedents/finops.md` and the detectors' grep traps. Its answer key records the six pre-flights, `guard.jq`, `tags.jq`, `labels.jq` and `bill-lane.py` on a staged copy (47 of 52 seeds printed, 32 at their line; 15 of 27 decoys at their line, each cleared by its precedent) and every pre-flight gap that run found closed in the same batch (52 of 52 seeds printed, 36 at their line; 15 of 27 decoys at their line, each cleared by its precedent).
 
+### Two smaller measures
+
+- **Does the right page open from plain words?** `opens/asks.tsv` holds what a person would type, in Arabic and
+  English, and the pages that fit, or `none`. `python3 -B benchmarks/opens/opens.py <project> --model=<id>` gives each
+  one to a fresh read-only session; `--only=<text>` and `--runs=3` ask one again. Each is a real model call.
+- **Is a new page better than the model alone?** One task it is made for, done with it and without it: a row in
+  `pages.tsv`. `scripts/lint-pack-evals.py` refuses a new skill, agent or command without that row, or with no gain.
+
 ## Why seeded-defect detection is a fair proxy
 
 The honest alternative — take real codebases, have experts enumerate every real defect,
@@ -446,8 +454,8 @@ Stated plainly, because the gaps are large:
   `ds-defects` 46, `port-pair` 36, `quality-mix` 27, `convention-drift` 24, `doc-drift` 22, `business-rules` 37, `stale-knowledge` 26, `data-pipelines` 37, `algo-defects` 12, `llm-assist` 23, `cost-leaks` 27, `web-dashboard` 7) is a false positive by
   construction, and is counted as one. A few dozen known-safe sites are a probe, not a
   precision rate.
-- **Any comparison against another framework.** Running the same fixture with the
-  framework absent would be a genuinely interesting control, and nobody has run it.
+- **Any comparison against another framework, by this harness.** The ones done so far were run by hand
+  on real past changes and are told, with their numbers, in the README and the changelog.
 - **Latency.** Not captured. Wall-clock is not in the transcript in a form worth trusting.
 - **Cost and token count — measured separately, and not by this harness.** `run.sh` scores
   detection and nothing else. Spend is read out of the session transcript afterwards by

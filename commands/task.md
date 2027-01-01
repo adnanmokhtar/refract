@@ -72,7 +72,7 @@ None: <why>
 
 ## What happened
 For the user: <what changed>
-Notes: <what differed from the plan and why, or none>
+Notes: <each choice you made alone → if wrong: its cost; or none>
 Time: <`card-file.py times <file>`>
 Rules: <the rule changed, in `ai/business-rules.md`>, or none changed: <why>; <n> still true
 Came back: no
@@ -142,11 +142,11 @@ One round, its findings too. Then check again; medium and large, one `code-revie
 
 1. Fill `What happened`. What a customer or a saved figure would meet goes under `Before production` (table:
    [`task-file.md`](../templates/snippets/task-file.md)). `python3 .claude/scripts/card-file.py check <file> --base=<branchFrom>`
-   passes. **A card leaves no tail:** it names each part the code reaches and the card does not;
-   that part changed too, with its line, or stands, with why.
+   passes. **A card leaves no tail:** it names each part the code reaches and the card does not:
+   changed too, with its line, or stands, with why.
 2. Push, one PR per `prTo` target, the card's link in it. Several onto one target: `join-cards.py <target> <branch>…`. Post «طريقة التست» / «How to test»: where it can be
    tried, numbered steps, what should happen, «مش في الجولة دي» first when something was left out. Move it to `review`; never merge, never to Done.
-3. Tell the person, short: what changed, the time, what waits.
+3. Tell the person: what changed, those choices, what waits.
 
 **A tester's remark is a report, not an order.** See it first: the page, the record, the line of `Done when` it
 breaks. It breaks one: fix it, `Came back: <n> — <what was missed> → <what now holds it>`, same branch and PR. It breaks none (wrong page, card
