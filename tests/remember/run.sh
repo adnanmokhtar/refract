@@ -49,7 +49,7 @@ for want in "a: no .asks" "b: .asks. is no pattern" "c: no file of the repositor
 (cd "$R" && python3 "$S" check >/dev/null); [[ $? -eq 1 ]] && ok || bad "check does not fail"
 # 3
 cp "$ROOT"/templates/repo-baseline/.claude/hooks/{recall-inject,_python}.sh "$R/.claude/hooks/"
-cp "$S" "$R/.claude/scripts/"
+cp -R "$S" "$ROOT/templates/repo-baseline/.claude/scripts/windows" "$R/.claude/scripts/" # as a project has them
 kept '{"own domain": {"do": "open it on a customer domain too", "asks": "login|دخول"}}'
 prompt() { python3 -c 'import json,sys; print(json.dumps({"session_id": sys.argv[1], "prompt": sys.argv[2]}))' "$1" "$2" > "$T/payload"; bash .claude/hooks/recall-inject.sh < "$T/payload"; }
 says "the message wakes it" "Said before.*|^- own domain" prompt s1 "fix the login page"
@@ -80,7 +80,8 @@ says "a helper is told too" "A guest stays" payload o1 h7 file_path "$R/src/auth
 says "a shell command that reads it" "A guest stays" payload o2 "" command "sed -n 1,5p src/auth/login.ts"
 says "a command that opens no code" - payload o2 "" command "git status"
 # 4
-D="$CLAUDE_CONFIG_DIR/projects/$(cd "$R" && pwd -P | sed 's/[^A-Za-z0-9]/-/g')"; mkdir -p "$D"
+# The folder is named after the path as the system itself writes it: `D:\a` on Windows, never Git Bash's `/d/a`.
+D="$CLAUDE_CONFIG_DIR/projects/$(cd "$R" && python3 -c 'import os, re; print(re.sub(r"[^A-Za-z0-9]", "-", os.path.realpath(".")))')"; mkdir -p "$D"
 python3 - "$D/a.jsonl" <<'P'
 import json, sys, time
 now = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())

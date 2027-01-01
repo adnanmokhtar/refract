@@ -1,7 +1,7 @@
 name: windows
 
-# The same checks on a Windows machine. A pull request that touches a script waits only for the short job;
-# the whole set, on nineteen machines, runs after the merge and by hand.
+# The same checks on a Windows machine. A pull request that touches a script waits only for the two short jobs, one of
+# them the checks of what it changed; the whole set, on nineteen machines, runs after the merge and by hand.
 
 on:
   push:
@@ -27,6 +27,24 @@ jobs:
       - uses: actions/checkout@v4 # with Git for Windows' own line ends, as a person's clone has them
       - shell: bash
         run: bash tests/_windows/as-installed.sh
+
+  changed:
+    if: github.event_name == 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - run: git config --global core.autocrlf false # the tests compare files byte for byte
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - shell: bash
+        env:
+          PYTHONUTF8: '1'
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          choco install ripgrep -y --no-progress > /dev/null
+          python -m pip install -q pyyaml
+          PYTHONPATH="$(pwd -W)/tests/_windows" python tests/_windows/run-part.py changed "$BASE" "$RUNNER_TEMP/out"
 
   checks:
     name: checks ${{ matrix.part }}

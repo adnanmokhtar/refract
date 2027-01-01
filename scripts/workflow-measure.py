@@ -307,8 +307,12 @@ def main(argv):
     if not files:
         print("no session of this repository on this machine since %s" % since.date())
         return 1
-    with concurrent.futures.ProcessPoolExecutor(max_workers=max(1, min(4, (os.cpu_count() or 2) // 2))) as pool:
-        read = [s for s in pool.map(read_session, files, [since] * len(files), [trees] * len(files), chunksize=8) if s]
+    work = files, [since] * len(files), [trees] * len(files)
+    try:
+        with concurrent.futures.ProcessPoolExecutor(max_workers=max(1, min(4, (os.cpu_count() or 2) // 2))) as pool:
+            read = [s for s in pool.map(read_session, *work, chunksize=8) if s]
+    except (OSError, NotImplementedError):  # a sandbox may refuse the semaphores a pool needs
+        read = [s for s in map(read_session, *work) if s]
     mine = [s for s in read if not s["agent"]]
     print("# The work since %s — %d sessions, %d agents" % (since.date(), len(mine), len(read) - len(mine)))
 
