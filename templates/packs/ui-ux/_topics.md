@@ -91,6 +91,16 @@ Schema: see `~/.claude/templates/packs/backend/_topics.md`.
   triggers: { animation_lib_detected_OR_motion_components_present: true }
   fallback: ai-patterns/motion.md
 
+- name: an-idea-of-its-own
+  kind: pattern
+  triggers: { primary_frontend_framework_detected: true }
+  fallback: ai-patterns/an-idea-of-its-own.md
+
+- name: phone-in-the-hand
+  kind: pattern
+  triggers: { primary_frontend_framework_detected: true }
+  fallback: ai-patterns/phone-in-the-hand.md
+
 - name: rtl
   kind: pattern
   triggers: { rtl_locale_detected: true }

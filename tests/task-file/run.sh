@@ -323,6 +323,10 @@ policy_is "tierGates is human with no setting" '"tierGates": "human"' --
 echo '{"askPolicy": {"plan": "no", "report": "end", "tierGates": "brief"}}' > "$R/.claude/task-flow.json"
 policy_is "tierGates brief reads" '"tierGates": "brief"' '"plan": "no"' --
 policy_is "ask me keeps T3's gates human for the run" '"tierGates": "human"' '"override": "ask"' -- --ask
+policy_is "a look is asked about with no setting" '"design": "ask"' --
+echo '{"askPolicy": {"design": "judges"}}' > "$R/.claude/task-flow.json"
+policy_is "design judges reads" '"design": "judges"' --
+policy_is "ask me asks about the look too" '"design": "ask"' -- --ask
 echo '{"askPolicy": {"tierGates": "skip"}}' > "$R/.claude/task-flow.json"
 expect 2 "tierGates takes human or brief" 'askPolicy.tierGates is "skip" — one of human, brief' -- policy
 echo '{"askPolicy": {"plan": "no", "report": "end", "tierGates": "brief"}}' > "$R/.claude/task-flow.json"

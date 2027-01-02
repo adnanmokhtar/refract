@@ -36,7 +36,7 @@ A Latin name inside an Arabic sentence pulls the digits and punctuation beside i
 <p><bdi>{{ userName }}</bdi> - 1st place</p>
 ```
 
-Known left-to-right values (phone, IBAN, code): `<span dir="ltr">`. CSS `unicode-bidi: isolate` alone keeps the parent's direction; `<bdi>` also finds the value's own.
+Known left-to-right values (phone, IBAN, code): `<span dir="ltr">`. Its own `margin-inline-start` is then its left side: put the space on its parent (`gap`), not on it. CSS `unicode-bidi: isolate` alone keeps the parent's direction; `<bdi>` also finds the value's own.
 
 ## What turns and what does not
 

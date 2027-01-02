@@ -42,7 +42,7 @@ Tokens do not reach library controls in a filter bar, charts, or shared tables: 
 
 `design-iterate` with the target, `$SCOPE_TIER`, `$DIRECTION`, and `$CONSUMER_ROUTES` for `token` and `wrapper-variant`, so that every route it reaches is in the pictures.
 
-- **Someone is there:** three variants, polished, bolder, minimal; the person picks. You never pick for them: a look is what customers see.
+- **Someone is there:** three variants, polished, bolder (an [idea of its own](../ai-patterns/an-idea-of-its-own.md)), minimal; the person picks. You never pick for them, unless they said they cannot judge a look or `askPolicy.design` is `judges`: then [`choose-a-design.md`](../references/choose-a-design.md).
 - **Nobody is there:** `$MODE=refine`, and [`ask-policy.md`](../../../snippets/ask-policy.md) § 2 decides: the cleaning stands and the choice waits in the report, or the refined result is applied and listed for approval. A markup or option change on a shared component is a technical call (§ 3 of the same page).
 - No pick, or `design-iterate` failed: keep the cleaning, report it.
 

@@ -58,9 +58,9 @@ Two or more point at the language: **halt, route to `/art-direct`**, which runs 
 ## Phase 4: diagnose, propose, build
 
 1. **Diagnose** by lens, each with `path:line`: the screen's one job, its actions ranked.
-2. **Design** by [`compose-a-screen.md`](../../../snippets/compose-a-screen.md), then attack your own draft on every lens and on parity.
+2. **Design:** its idea by [`an-idea-of-its-own.md`](../ai-patterns/an-idea-of-its-own.md), then [`compose-a-screen.md`](../../../snippets/compose-a-screen.md), then attack your own draft on every lens and on parity.
 3. **Propose:** diagnosis · direction and why · layout and order · component for each part · every state, width and locale · **parity map** (old feature → keep, move or drop) · risks. Lead with a recommendation; one alternative only when the space forks.
-4. **GATE:** approve, adjust or pick. No code before it. Under `/art-direct` the direction's approval stands in. A canvas approves the look, never a dropped feature.
+4. **GATE:** approve, adjust or pick (left to you: [`choose-a-design.md`](../references/choose-a-design.md)). No code before it. Under `/art-direct` the direction's approval stands in. A canvas approves the look, never a dropped feature.
 5. **Build** with system parts only; finish with the `ui-design-sweep` verbs. Motion, register and speed are built now, not later. A missing token or component goes into the system, not inline. Behaviour and data stay the same.
 
 The only other question allowed: **keep, move or drop**, when a feature has no home ([`ask-policy.md`](../../../snippets/ask-policy.md)).

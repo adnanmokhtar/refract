@@ -23,7 +23,8 @@ heading; it ends at the next `## ` heading. Format (templates/packs/ui-ux/skills
 
   Proof ids, several per cell split by `;`:  path#Export (a story or named export) · path::<test title text>
   · path:<line> · path. The path is repo-relative and must be a test or story file. --phase=design (P3, before
-  any test exists) checks that each proof is NAMED and points at a test or story path, not that the file exists.
+  any test exists) checks that each proof is NAMED and points at a test or story path, or at the drawn state
+  (ai/design/…/prototype.html?screen=list&state=empty, or its .png), not that the file exists.
 
 FINDINGS (each fails the gate):
   no-matrix            a UI run at T2/T3, or a touched surface, and no `## State matrix` section
@@ -70,6 +71,7 @@ SURFACE_NAME = re.compile(
     r"(?:^|/)(?:[A-Z]\w*(?:Page|View|Screen|Route|Dialog|Sheet|Drawer|Modal|Panel)\.(?:tsx|jsx|vue|svelte)|\+?page\.(?:tsx|jsx|svelte)"
     r"|[\w-]+[-.]page\.(?:vue|svelte)|[\w-]+\.page\.ts|\w+_(?:screen|page|view)\.dart|\w+Screen\.kt"
     r"|\w+(?:Screen|View)\.swift|pages/[\w/\[\]-]+\.vue)$")
+DRAWN = re.compile(r"^ai/design/.+\.(?:html(?:\?\S*)?|png)$")  # a state drawn, by its address or its picture: design phase only
 TESTISH = re.compile(r"(?:\.(?:test|spec|stories|story|e2e|cy)\.[\w]+$|(?:^|/)(?:tests?|__tests__|e2e|spec|"
                      r"integration_test|androidTest|UITests?|stories)/|_test\.dart$|Tests?\.(?:swift|kt)$|Test\.java$)")
 UI_LANES = {"frontend", "mobile"}
@@ -145,7 +147,7 @@ def check_proof(repo, cell, mfile, line, out, adv, design=False):
         path, export, title, ln = m.group(1).strip(), m.group(2), m.group(3), m.group(4)
         fp = os.path.join(repo, path)
         if design:
-            if not TESTISH.search(path):
+            if not (TESTISH.search(path) or DRAWN.search(path)):
                 out.append(f(mfile, line, "proof-not-a-test", "%s is not a test or a story file" % path))
             continue
         if not os.path.isfile(fp):

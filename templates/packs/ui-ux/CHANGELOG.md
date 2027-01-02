@@ -14,6 +14,29 @@ each release inside the `_version.json` `summary` string, and every release appe
 v1.24.0 it had reached 22,498 characters nested nine `[prior <version>: …]` levels deep, all on one
 JSON line. Each telling is preserved below under the version it describes, verbatim and unabridged.
 
+## 1.43.0 — 2027-01-02
+
+A screen is held to written numbers, and a person who cannot judge a look is no longer asked to.
+
+- `references/screen-standard.md`: thirteen areas (look, brand, simplicity, data on the screen, the round, reach, mistakes, network, two people, speed, access, modern, original), each with its bar, how it is measured and whether the number is a platform's or ours. Ready: none under 8, 9 in all.
+- `design-score/scripts/screen-numbers.mjs` reads the numbers from the rendered screen: whole rows, fixed bars, text sizes, weights, corner radii, colours outside the table, the mark, reach, targets, contrast, cut text, sideways overflow.
+- `ai-patterns/phone-in-the-hand.md`: designing for a phone: the round first, what goes where, which motion fits which moment, and how a record with thirty facts and a long list both fit.
+- `ai-patterns/an-idea-of-its-own.md`: originality for any screen or component, not only for a brand: the expected answer is written first and refused, ten ideas are drawn from the work, the kept one has to make it easier.
+- `references/choose-a-design.md` and `askPolicy.design: judges`: three designs drawn apart, five blind judges, one finished design handed over.
+- `design-canvas` draws a repeated flow clickable; `state-matrix` takes a drawn state as proof in the design phase.
+
+Why: the same three phone screens, drawn once by the model alone and once with this pack, came out level in a blind reading (the pack ahead on the work and on faults, behind on look and brand). Neither showed more than four whole orders, and no page here asked for more.
+
+Tried the same day: three phone screens redrawn by three designers from one brief, judged blind by five.
+
+| | Mean of 10 | First places | Whole rows | Presses for 20 calls |
+|---|---|---|---|---|
+| with these pages, from nothing | 8.1 | 2 | 8 | 63 |
+| with these pages, from an older version | 7.9 | 2 | 7 | 63 |
+| the model alone, given the same wishes in words | 7.4 | 1 | 9 | 47 |
+
+The pages won look, brand, originality, network and slips, and lost the two that weigh most for somebody who does the work all day: rows and presses. Their cause was here and is mended: a bar was read as an aim, and "next" was a step of its own. Not yet tried after the mend.
+
 ## 1.42.0 — 2026-12-30
 
 `/redesign` and `ux-designer` compose a screen by one short page, `templates/snippets/compose-a-screen.md` (393 words): five decisions before the markup, how to group, then look at the picture and fix it, twice.

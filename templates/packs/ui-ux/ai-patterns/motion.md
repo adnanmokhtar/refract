@@ -28,7 +28,7 @@ ease:     { out: 'cubic-bezier(0.2, 0, 0, 1)',      // entering
             inOut: 'cubic-bezier(0.4, 0, 0.2, 1)' } // changing state
 ```
 
-Never make a person wait for an animation.
+Never make a person wait for an animation. Which motion fits which moment: [`phone-in-the-hand.md`](phone-in-the-hand.md) § Which motion, when.
 
 ## Accessibility: `prefers-reduced-motion`
 

@@ -273,8 +273,9 @@ One setting in the tracked `.claude/task-flow.json` decides when a run stops for
 | `midRun` | `park` · `ask` | a question met while building holds only its piece, or waits |
 | `report` | `end` · `none` | one list of the run's own decisions at the end, for you to approve or send back |
 | `tierGates` | `human` · `brief` | on the full path's highest tier, the first two gates wait for you, or the approved brief and the plan critic stand in |
+| `design` | `ask` · `judges` | you pick between looks, or blind judges do and you are handed one finished design |
 
-- **Not set:** `ask`, `ask`, `approve`, `ask`, `none`, `human`. A new project is given `decide`, `ask`, `approve`, `park`, `end`; a refresh never sets or changes it. `python3 .claude/scripts/task-file.py policy` prints the one in force.
+- **Not set:** `ask`, `ask`, `approve`, `ask`, `none`, `human`, `ask`. A new project is given `decide`, `ask`, `approve`, `park`, `end`; a refresh never sets or changes it. `python3 .claude/scripts/task-file.py policy` prints the one in force.
 - **Questions come once,** before the first line of code.
 - **Always asked, whatever the setting:** deleting data or history, anything on production, money moved, a migration on live data, a choice that cannot be undone, and the gates kept for a person.
 - **One run can ask more:** write "ask me", or `--ask`. Nothing in a request makes it ask less.

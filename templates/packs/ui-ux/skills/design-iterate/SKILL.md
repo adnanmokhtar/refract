@@ -28,7 +28,7 @@ The project's tokens, no raw values. No style leaks outside the layer.
 1. Shoot the baseline on every consumer route (`visual-check` when installed, else Playwright).
 2. Make three variants: **A** closer to today, polished. **B** bolder. **C** minimal. One patch or worktree each, never `git stash`. Three tints of one idea are one variant.
 3. Apply one, shoot every route to `.claude/artifacts/design-iterate/<timestamp>/<variant>-<route>.png`, revert, next.
-4. Show them side by side, one line of trade-off each, and any new prop a variant needs. Ask: "Pick A, B, C or tune".
+4. Show them side by side, one line of trade-off each, and any new prop a variant needs. Ask: "Pick A, B, C or tune"; with `askPolicy.design: judges`, [`choose-a-design.md`](../../references/choose-a-design.md) picks.
 5. Nothing stays applied before a clear go. With nobody there (`midRun: park`), park the step and put the pictures in the end report.
 6. Apply the pick and shoot every route again.
 
