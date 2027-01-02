@@ -126,7 +126,7 @@ NOT_A_PERSON = re.compile(r"bot\b|\[bot\]|github|noreply|copilot|claude|dependab
 # with no setting gets — today's behaviour, so a pull never changes how an installed project runs.
 POLICY = {"technical": ("ask", "decide"), "business": ("ask", "decide-and-report"),
           "plan": ("approve", "no"), "midRun": ("ask", "park"), "report": ("none", "end"),
-          "tierGates": ("human", "brief")}
+          "tierGates": ("human", "brief"), "design": ("ask", "judges")}
 RECOMMENDED = {"technical": "decide", "business": "ask", "plan": "approve", "midRun": "park", "report": "end"}
 ASK_WORDS = (("ask", "me"), ("ask", "first"), ("اسأل",), ("اسألني",), ("تسأل",), ("تسألني",), ("يسألني",))
 # A negation counts only where it touches the phrase: "not ask" / "don't ask", "never ask",
@@ -527,7 +527,7 @@ def resolve_policy(top, ask=False, words=None):
         source = "askPolicy"
     override = None
     if ask or asks_in(words):  # one run may ask more, never less
-        policy.update(technical="ask", business="ask", plan="approve", midRun="ask", tierGates="human")
+        policy.update(technical="ask", business="ask", plan="approve", midRun="ask", tierGates="human", design="ask")
         override = "ask"
     return policy, source, override
 

@@ -20,9 +20,10 @@ here, except for § 6, which is asked under any policy.
 | `midRun` | `park` · `ask` | a question met during the build parks its piece, or waits in the session |
 | `report` | `end` · `none` | one list of the run's own decisions at the end, or none |
 | `tierGates` | `human` · `brief` | `/add-feature` T3's H1 and H2 wait for a person, or § 8 |
+| `design` | `ask` · `judges` | a person picks between looks, or blind judges do and one finished design is handed over (UI pack, `references/choose-a-design.md`) |
 
 - **No `askPolicy`, or a field left out:** `technical: ask`, `business: ask`, `plan: approve`, `midRun: ask`, `report: none`,
-  `tierGates: human`. A project that never chose does not start deciding on its own.
+  `tierGates: human`, `design: ask`. A project that never chose does not start deciding on its own.
 - **A new project** is given `technical: decide`, `business: ask`, `plan: approve`, `midRun: park`, `report: end`
   (`task-file.py policy --init --apply`, CREATE mode only). A refresh never sets or changes one: it names the command.
 - **`planApproval`** (the older key): `person` is `plan: approve`, `none` is `plan: no`; `askPolicy.plan` wins.

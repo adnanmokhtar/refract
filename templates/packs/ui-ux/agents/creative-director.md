@@ -27,6 +27,8 @@ A usability fault is not a creative finding: route it to `@ux-reviewer`. The flo
 
 ## 2. Three directions
 
+First [`an-idea-of-its-own.md`](../ai-patterns/an-idea-of-its-own.md): the expected answer written and refused, ten ideas from the work.
+
 Exactly three, each curing a different cluster of redlines. (`/art-direct --studio` takes one concept deep instead: [`studio-process.md`](../references/studio-process.md).)
 
 **Divergence check:** choose the structural positions first, then the words. Swap the palettes and the three stay distinct, **and** each pair differs on at least two of grid logic, shape language, density and rhythm, archetype or signature interaction. A pair that fails is one direction: redo it.

@@ -31,6 +31,7 @@ This is a permission, and only the product's owner holds it. Never infer it: a "
 | `system` | exists; the test says composition | `/redesign <scope> --canvas` |
 | `system` | exists; the test says language | `/art-direct <scope> --canvas` |
 | `system` | does not exist yet | `design-canvas` with `$SOURCE=system`, then `/add-feature`, naming the canvas as its reference |
+| `system` | a new app beside a product that exists (its phone app) | `design-canvas` with `$SOURCE=system`: the product's tokens and words, the phone's own layout; the screens of the daily round first, clickable |
 | `independent` | a URL or picture was given | `/clone-design <ref>` (`/art-direct` ignores a URL) |
 | `independent` | "show me what is out there" | [`design-system-catalog.md`](../references/design-system-catalog.md): shortlist three or four, `design-canvas` draws **the same screen** in each, the chosen one through `/clone-design` |
 | `independent` | nothing to start from | `/art-direct <scope> --reimagine --canvas` |

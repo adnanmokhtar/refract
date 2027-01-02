@@ -22,7 +22,7 @@ One picture in, one scorecard out. The easy way to cheat is to build the score f
 | Tokens (`_extracted-idioms.md § Tokens`) | Yes: a proposal names a real token |
 | `PRODUCT_CONTEXT` ([table](references/views-and-context.md)) | For density, hierarchy and whitespace; absent: those three are `NOT RUN` |
 | `$DIRECTION` (`ai/design/direction.md`), `$REFERENCE` (`ai/design/reference/`), wrappers | No; a lens that needs one is `NOT RUN` without it, never graded by taste |
-| `$METRICS`: contrast, tokens, states, axe | No. Evidence for a lens, never the verdict |
+| `$METRICS`: [`screen-numbers.mjs`](scripts/screen-numbers.mjs) (rows, bars, sizes, colours, targets, contrast), axe | Run it when the screen opens in a browser. Evidence for a lens, never the verdict; a missed bar is at best `Δ` |
 | `$BASELINE`: the last scorecard of this view | No; gives the change |
 
 ## Procedure
@@ -34,7 +34,8 @@ One picture in, one scorecard out. The easy way to cheat is to build the score f
 5. **Grade every component** `at-bar` or `below-bar`: the filter bar first and hardest, then charts.
 6. Say which approved surface in `$REFERENCE` it resembles. Do not mark a screen down for doing what `$DIRECTION` asked.
 7. **At-bar:** no targeted `✗`, at most two `Δ`, no component `below-bar`.
-8. Write `ai/ui-audit/scores/<route>/<view>.md` (`index.md` for the default view) beside the picture. No file, no verdict.
+8. Add the sheet of [`screen-standard.md`](../../references/screen-standard.md): thirteen areas out of 10, each with its evidence. An area under 8 is `below-bar`.
+9. Write `ai/ui-audit/scores/<route>/<view>.md` (`index.md` for the default view) beside the picture. No file, no verdict.
 
 **Before returning, ask of each verdict: could I have written this from `$METRICS` without the picture?** If yes for all, return `RESCORE-REQUIRED`. A valid card has at least one verdict only the picture could give.
 

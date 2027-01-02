@@ -37,7 +37,7 @@ Halt when: no user interface in the repo; the working tree is not clean (not und
 
 ## The gate
 
-One stop: approve, adjust, pick another direction, or switch mode. Always print the mode and what it can reach. When the redlines say generic, timid, dated or logo-swappable and no mode was given, **recommend `--reimagine`** in plain words; never ship a quiet `evolve` to someone who needs a new identity, and never switch without them. `--yes` prints that line too.
+One stop: approve, adjust, pick another direction, or switch mode. A person who leaves the look to you (`askPolicy.design: judges`) gets [`choose-a-design.md`](../references/choose-a-design.md) here: the judges pick, they approve the one. Always print the mode and what it can reach. When the redlines say generic, timid, dated or logo-swappable and no mode was given, **recommend `--reimagine`** in plain words; never ship a quiet `evolve` to someone who needs a new identity, and never switch without them. `--yes` prints that line too.
 
 After it the build asks only one thing: **keep, move or drop**, when a feature has no home. `--yes` keeps it and lists it. Nothing is dropped in silence.
 
