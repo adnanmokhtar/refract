@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // screen-numbers.mjs: the numbers of references/screen-standard.md, read from a rendered screen.
 //   node screen-numbers.mjs <url|file> [--row=<css>] [--mark=<css>] [--acts="<css>;<css>"] [--palette=<file>]
-//        [--size=390x844] [--wait=800] [--text=130] [--rows-min=7] [--bars-max=30] [--json]
+//        [--size=390x844] [--wait=800] [--text=130] [--rows-min=7] [--bars-max=30] [--hard] [--json]
 // --acts are the presses of the round, in order. --palette is any file that holds the allowed #hex values.
+// --hard measures four times: as asked, at 320x700, at 130 % text, and both together (there 4 rows and 35 % are enough; both together: what breaks only).
 // Needs Playwright in the project (or NODE_PATH); CHROME=<path> picks the browser. Exit 0 held, 1 a bar missed, 2 could not run.
 // It measures; whether the screen is good is read from the picture.
 import { createRequire } from 'node:module';
@@ -22,18 +23,19 @@ for (const name of ['playwright', '@playwright/test', 'playwright-core']) {
 }
 if (!chromium) stop('Playwright is not installed here');
 
-const [width, height] = opt('size', '390x844').split('x').map(Number);
 const bare = target.split(/[?#]/)[0];
 const url = existsSync(bare) ? pathToFileURL(resolve(bare)).href + target.slice(bare.length) : target;
 const palette = opt('palette') ? [...new Set((readFileSync(opt('palette'), 'utf8').match(/#[0-9a-f]{6}\b/gi) ?? []).map((h) => h.toLowerCase()))] : null;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined }).catch((e) => stop(e.message.split('\n')[0]));
+const measure = async (size, scale) => {
+const [width, height] = size.split('x').map(Number);
 const page = await browser.newPage({ viewport: { width, height }, hasTouch: true });
 await page.goto(url).catch((e) => stop(e.message.split('\n')[0]));
 await page.waitForTimeout(Number(opt('wait', 800)));
-if (opt('text')) await page.evaluate((k) => { const all = [...document.body.querySelectorAll('*')].map((e) => [e, parseFloat(getComputedStyle(e).fontSize)]); for (const [e, px] of all) e.style.fontSize = `${px * k}px`; }, Number(opt('text')) / 100);
+if (scale !== 100) await page.evaluate((k) => { const all = [...document.body.querySelectorAll('*')].map((e) => [e, parseFloat(getComputedStyle(e).fontSize)]); for (const [e, px] of all) e.style.fontSize = `${px * k}px`; }, scale / 100);
 
-const m = await page.evaluate(({ row, mark, acts, palette }) => {
+const found = await page.evaluate(({ row, mark, acts, palette }) => {
   const W = innerWidth, H = innerHeight;
   const box = (e) => e.getBoundingClientRect();
   const on = (r) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < H && r.right > 0 && r.left < W;
@@ -65,7 +67,15 @@ const m = await page.evaluate(({ row, mark, acts, palette }) => {
   const press = [...document.querySelectorAll('button,a[href],input,select,textarea,[role=button],[role=tab],[role=radio],[role=menuitem]')].filter((e) => seen(e) && !e.closest('[aria-hidden=true]'));
   const small = press.map((e) => { const r = box(e), a = getComputedStyle(e, '::after'), grow = a.content !== 'none' && a.position === 'absolute'; return [grow ? Math.max(r.width, parseFloat(a.width) || 0) : r.width, grow ? Math.max(r.height, parseFloat(a.height) || 0) : r.height, say(e)]; }).filter((t) => t[0] < 43.5 || t[1] < 43.5).map((t) => `${t[2]} ${Math.round(t[0])}×${Math.round(t[1])}`);
 
-  const out = { sizes: [...sizes.keys()].sort((a, b) => a - b), weights: [...weights].sort(), radii: [...radii], lowest: low.sort((a, b) => a[0] - b[0])[0] ?? null, low: low.filter((l) => l[0] < l[1]), tiny, cut, off: [...off], blind: blind.length, small, press: press.length, sideways: document.documentElement.scrollWidth - W };
+  const inked = press.filter((e) => !e.querySelector('button,a[href],input,select,textarea')).map((e) => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity; while (w.nextNode()) { if (!w.currentNode.textContent.trim()) continue; const g = document.createRange(); g.selectNodeContents(w.currentNode); const q = g.getBoundingClientRect(); let from = q.left, to = q.right; for (let n = w.currentNode.parentElement; n; n = n === e ? null : n.parentElement) if (getComputedStyle(n).overflowX !== 'visible') { from = Math.max(from, box(n).left); to = Math.min(to, box(n).right); } if (to <= from) continue; l = Math.min(l, from); r = Math.max(r, to); t = Math.min(t, q.top); b = Math.max(b, q.bottom); } return { e, l, r, t, b }; }).filter((q) => q.r > q.l);
+  const touch = []; inked.forEach((a, i) => inked.slice(i + 1).forEach((c) => { const tall = Math.min(a.b, c.b) - Math.max(a.t, c.t), gap = Math.max(a.l, c.l) - Math.min(a.r, c.r); if (tall > Math.min(a.b - a.t, c.b - c.t) / 2 && gap < 6) touch.push(`${say(a.e)} | ${say(c.e)} ${Math.round(gap)}`); }));
+  const slides = (e) => { for (let n = e.parentElement; n; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowX) && n.scrollWidth > n.clientWidth + 1) return true; return false; };
+  const edge = press.filter((e) => { const q = box(e); return (q.left < -4 || q.right > W + 4) && !slides(e); }).map(say);
+
+  const split = new Set(), texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) { const n = texts.currentNode; if (!n.parentElement.checkVisibility?.()) continue; for (const w of n.textContent.matchAll(/\p{L}{3,}/gu)) { const g = document.createRange(); g.setStart(n, w.index); g.setEnd(n, w.index + w[0].length); if (new Set([...g.getClientRects()].map((q) => Math.round(q.top))).size > 1) split.add(w[0]); } }
+
+  const out = { split: [...split], touch, edge, sizes: [...sizes.keys()].sort((a, b) => a - b), weights: [...weights].sort(), radii: [...radii], lowest: low.sort((a, b) => a[0] - b[0])[0] ?? null, low: low.filter((l) => l[0] < l[1]), tiny, cut, off: [...off], blind: blind.length, small, press: press.length, sideways: document.documentElement.scrollWidth - W };
   if (row) {
     const rows = [...document.querySelectorAll(row)].filter((e) => on(box(e)));
     let top = 0, bottom = H;
@@ -78,8 +88,11 @@ const m = await page.evaluate(({ row, mark, acts, palette }) => {
   if (acts) { let was; out.acts = acts.map((sel) => { const e = [...document.querySelectorAll(sel)].find((x) => on(box(x))); if (!e) return { sel, here: false }; const r = box(e), at = [r.x + r.width / 2, r.y + r.height / 2], far = was ? Math.round(Math.hypot(at[0] - was[0], at[1] - was[1])) : 0; was = at; return { sel, here: true, down: Math.round((at[1] / H) * 100), far }; }); }
   return out;
 }, { row: opt('row'), mark: opt('mark'), acts: opt('acts')?.split(';'), palette });
-await browser.close();
+await page.close();
+return found;
+};
 
+const score = (m, rowsMin, barsMax) => {
 const res = [], add = (area, what, got, ok) => res.push({ area, what, got, ok });
 add('Look', 'text sizes, 5 at most', m.sizes.join(' '), m.sizes.length <= 5);
 add('Look', 'weights, 3 at most', m.weights.join(' '), m.weights.length <= 3);
@@ -87,18 +100,30 @@ add('Look', 'corner radii, 3 at most', m.radii.join(' ') || 'none', m.radii.leng
 if (opt('mark')) add('Brand', 'the mark is on the screen', m.mark ? 'yes' : 'no', m.mark);
 if (palette) add('Brand', 'colours outside the table', m.off.map(([c, e]) => `${c} (${e})`).join(', ') || 'none', !m.off.length);
 if (m.rows && !m.rows.height) add('Data', `a whole row matching ${opt('row')}`, 'none on this screen', false);
-else if (m.rows) {
-  add('Data', `whole rows, ${opt('rows-min', 7)} at least`, `${m.rows.whole}, ${m.rows.height} high`, m.rows.whole >= Number(opt('rows-min', 7)));
-  add('Data', `fixed bars, ${opt('bars-max', 30)} % at most`, `${m.rows.bars} %`, m.rows.bars <= Number(opt('bars-max', 30)));
+else if (m.rows && rowsMin) {
+  add('Data', `whole rows, ${rowsMin} at least`, `${m.rows.whole}, ${m.rows.height} high`, m.rows.whole >= rowsMin);
+  add('Data', `fixed bars, ${barsMax} % at most`, `${m.rows.bars} %`, m.rows.bars <= barsMax);
 }
 for (const a of m.acts ?? []) add('Reach', `${a.sel} in the lower half`, a.here ? `${a.down} % down, ${a.far} px from the last` : 'not on the screen', a.here && a.down >= 50);
 add('Reach', 'targets under 44', m.small.join(', ') || `none of ${m.press}`, !m.small.length);
 add('Access', 'lowest text contrast', m.lowest ? `${m.lowest[0]} (${m.lowest[2]})` : 'no text', !m.low.length);
 add('Access', 'text under 12', m.tiny.join(', ') || 'none', !m.tiny.length);
 add('Access', 'text cut short', m.cut.join(', ') || 'none', !m.cut.length);
+add('Access', 'controls whose words touch', m.touch.join(', ') || 'none', !m.touch.length);
+add('Access', 'words broken in the middle', m.split.join(', ') || 'none', !m.split.length);
+add('Access', 'controls over the edge', m.edge.join(', ') || 'none', !m.edge.length);
 add('Access', 'wider than the screen', `${Math.max(0, m.sideways)} px`, m.sideways <= 0);
 if (m.blind) add('Access', 'text over a picture or gradient: read it by eye', String(m.blind), true);
 
-if (args.includes('--json')) console.log(JSON.stringify({ size: `${width}x${height}`, results: res }, null, 2));
-else for (const r of res) console.log(`${r.ok ? 'held  ' : 'MISSED'}  ${r.area.padEnd(7)} ${r.what}: ${r.got}`);
-process.exit(res.every((r) => r.ok) ? 0 : 1);
+return res;
+};
+
+const size = opt('size', '390x844'), text = Number(opt('text', 100)), rowsMin = Number(opt('rows-min', 7)), barsMax = Number(opt('bars-max', 30));
+const looks = [[size, text, rowsMin, barsMax], ...(args.includes('--hard') ? [['320x700', 100, 4, 35], [size, 130, 4, 35], ['320x700', 130, 0, 0]] : [])];
+const all = [];
+for (const [at, scale, rows, bars] of looks) all.push({ size: at, text: scale, results: score(await measure(at, scale), rows, bars) });
+await browser.close();
+
+if (args.includes('--json')) console.log(JSON.stringify(args.includes('--hard') ? all : all[0], null, 2));
+else for (const one of all) { if (all.length > 1) console.log(`${one.size}, text ${one.text} %: ${one.results.filter((r) => !r.ok).length} missed`); for (const r of one.results) if (one === all[0] || !r.ok) console.log(`${r.ok ? 'held  ' : 'MISSED'}  ${r.area.padEnd(7)} ${r.what}: ${r.got}`); }
+process.exit(all.every((one) => one.results.every((r) => r.ok)) ? 0 : 1);

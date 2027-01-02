@@ -28,5 +28,5 @@ A screen can pass every number and still be the one everybody has. A model gives
 
 - Beside the expected version, drawn or described: what is different, and what the person gains, in a number where there is one.
 - Cover the logo: is it still this product? Beside three current apps of the kind: can it be picked out?
-- Somebody who has not seen it says what it does, from one picture.
+- Somebody who does the job, and has not seen it, says what it is for from one picture. "What are these?" ends it: it is decoration with a reason only its maker knows.
 - Nothing above holds: go back to the ten, not to decoration. A gradient, a glow, an odd corner or a mascot is not an idea.

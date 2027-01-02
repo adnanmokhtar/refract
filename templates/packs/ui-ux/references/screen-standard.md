@@ -17,17 +17,28 @@ One sheet for drawing a screen and for judging it. An area is scored from 0 to 1
 |---|---|---|---|
 | 1 | **Look** | One thing leads, met first. At most 5 text sizes, 3 weights, 3 corner radii on a screen (ours). Like things line up and share one size. No hole, no box in a box | numbers, picture |
 | 2 | **Brand** | The mark is on the app's first screen. Every colour is in the product's table. The accent marks the main act or the selected place, nothing else. Beside the product's other screens it is the same family | numbers, picture beside a picture |
-| 3 | **Simple** | One main act. Each fact once. What is not needed to decide is one press away. Take one thing out: if nothing is lost, it stays out | picture |
-| 4 | **Data on the screen** | A list used all day shows **7 whole rows or more** at 390×844, each with every fact the decision needs, and every other fact of the record reached without leaving the list; fixed bars take **30 % of the height at most** (ours). A row of two lines is about 72 high, of three about 88 (Material). The bar is for the usual view; a line that comes and goes (offline, saved) may cost one row. At 320 wide or 130 % text: 4 rows, 35 % | numbers |
+| 3 | **Simple** | One main act, four acts at most under the thumb, the others behind one key that names them. Each fact once. What is not needed to decide is one press away. § Take away was done, and its list is shown | picture, the list |
+| 4 | **Data on the screen** | A list used all day shows **7 whole rows or more** at 390×844, each with every fact the decision needs, and every other fact of the record reached without leaving the list; fixed bars take **30 % of the height at most** (ours). A row of two lines is about 72 high, of three about 88 (Material). The bar is for the usual view; a line that comes and goes (offline, saved) may cost one row. At 320 wide or 130 % text: 4 rows, 35 %; both together break nothing (`--hard` runs the four) | numbers |
 | 5 | **The round** | Write the act repeated all day, press by press, and how a record moves to its next state. The common case: **one press a step**, no typing, no scrolling, no dialog. The next item comes by itself or by one press, **and that press already starts its work** (not "next", then "call"). Count the presses of twenty rounds and try to lower the number | walk |
 | 6 | **Reach** | On a phone every act of the round is in the lower half, one act's place near the next. Targets 44 pt or 48 dp (official: Apple, Material), 24 px the least (WCAG 2.5.8) | numbers |
-| 7 | **Mistakes** | A day, a reason, a person is never picked beforehand. What cancels, moves or sends takes a pick, then a named button. A press within 350 ms of a new step is ignored. Done by mistake: undone, beside the thing itself and until the next act, not in a line that leaves after seconds. The second press of an impatient thumb (up to 1 s) never starts the next step | walk |
+| 7 | **Mistakes** | A day, a reason, a person is never picked beforehand. What cancels, moves or sends takes a pick, then a named button. A press within 350 ms of a new step is ignored, and says so. Done by mistake: undone, beside the thing itself and until the next act, not in a line that leaves after seconds; the undo takes back that act alone, never a later one. What was just saved can still be moved on. A key that stays under the thumb never turns to another person or record without becoming another key. A choice lost by closing is told. The second press of an impatient thumb (up to 1 s) never starts the next step | walk |
 | 8 | **Network** | All eight cases of § Network, each tried | walk |
 | 9 | **Two people** | Changed by someone else, no longer yours, no longer allowed: each says what happened, keeps what was typed and offers the next step | walk |
 | 10 | **Speed** | A press answers within 100 ms; the list shows its frame at once, never a blank. Built: cold start under 2 s (ours; 5 s is Google's limit for bad), no frame over 16 ms while scrolling | device; on a drawing `NOT RUN` |
-| 11 | **Access** | Text 4.5:1, large text and controls 3:1 (WCAG). Body text 15 or more, a dense row's facts 13, nothing under 12 (Apple's least is 11). 130 % text and 320 wide break nothing. Nothing told by colour alone | numbers, picture |
+| 11 | **Access** | Text 4.5:1, large text and controls 3:1 (WCAG). Body text 15 or more, a dense row's facts 14, nothing under 12 (Apple's least is 11). 130 % text and 320 wide break nothing. Nothing told by colour alone | numbers, picture |
 | 12 | **Modern** | § Modern | picture beside two current apps of the same kind |
 | 13 | **Original** | One idea that is this product's own, drawn from the work, that saves a press, a look or a doubt; not the answer any model gives first ([`an-idea-of-its-own.md`](../ai-patterns/an-idea-of-its-own.md)). Only correct: 6 at most. New but slower to use: 4 at most | the expected version beside it |
+
+## Take away
+
+A pass of its own, last, when every number holds: the page is right, and too much. Ideas and facts are added one by one, each for a good reason, and nobody is asked to remove. Blind judges took marks off for it in two contests running, from the version they chose.
+
+1. Point at each thing on the screen and say, as the person at work, what they do with it. "What are these marks?" is an answer: it goes, however original. So does a chart whose reading takes longer than its number.
+2. The same fact in two places: keep the one nearer the act. Two ways to one place: keep the one the thumb meets.
+3. Words in a bar: more than four, and the rare ones go behind one key as full lines, each saying what it does.
+4. Hide one thing at a time in the picture. Nothing missed in the next three rounds of work: it stays out.
+
+Hand in the list of what was removed. Empty: the pass was not done.
 
 ## Network
 
