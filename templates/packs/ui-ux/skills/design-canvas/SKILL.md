@@ -50,7 +50,7 @@ Other inputs: `$SCOPE`; `$FIDELITY` `wireframe` (grey boxes, real words) or `hif
 
 ## The usability floor
 
-Measure each screen: `node .claude/skills/design-score/scripts/screen-numbers.mjs <file or url> --row=<css> --mark=<css> --acts="<css>;<css>" --palette=<token file>`. Print numbers, not ticks: text contrast 4.5:1, large text 3:1 · input borders, focus rings, chart series, icon buttons 3:1 · targets 24×24 px, or 44 pt on iOS and 48 dp on Android · no state by colour alone · no sideways scroll at 320 px on a phone frame.
+Measure each screen: `node .claude/skills/design-score/scripts/screen-numbers.mjs <file or url> --row=<css> --mark=<css> --acts="<css>;<css>" --palette=<token file> --hard`, which measures again on a small phone and with large text. Print numbers, not ticks: text contrast 4.5:1, large text 3:1 · input borders, focus rings, chart series, icon buttons 3:1 · targets 24×24 px, or 44 pt on iOS and 48 dp on Android · no state by colour alone · no sideways scroll at 320 px on a phone frame.
 
 A check you could not do is `NOT RUN` with the reason: silence reads as a pass. Focus order, keyboard and screen readers are judged later on the built screen (`@ux-reviewer`).
 

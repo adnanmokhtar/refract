@@ -9,13 +9,16 @@ pack: ui-ux
 
 Not a narrow desktop. Held in one hand, looked at for seconds, interrupted, in bad light, on a weak line. Measure the result with the UI pack's `references/screen-standard.md`.
 
-**First write the round:** the act repeated all day, press by press, with where the thumb is at each. The design is that round; the rest is furniture.
+**A screen that exists on a desk already starts from its inventory, before any drawing.** Read its code and list every fact and every act, a row each: when it is shown, who may see it, who may do it, what stands there without the right. Give each row a place on the phone, or write "on the website only" with why, and let a script count that no row is left. A short description of a screen loses most of it: one order page described in ten lines held two hundred rows.
+Draw it for several sets of permissions, not for role names: everything; no money; no editing; reading only; one act without its twin (records but does not move). What a person may not see leaves no gap and no apology.
+
+**Then write the round:** the act repeated all day, press by press, with where the thumb is at each. The design is that round; the rest is furniture.
 
 | Part | Rule |
 |---|---|
 | Top | Title, state, search. Nothing pressed in every round. A search looks in everything, whatever the filter, and says so |
 | Middle | The list or the record. Rows as tight as reading allows: the name and the figure first, then state, place and history on one line |
-| Bottom | The main act, fixed, alone in its fill, in the same place on every screen of the round. When its meaning changes there, its words and its look change with it, and a quick second press is ignored |
+| Bottom | The main act, fixed, alone in its fill, on the first of what the list shows now (search and filters included), in the same place on every screen of the round. When its meaning changes there, its words and its look change with it, and a quick second press is ignored |
 | Tab bar | 3 to 5 places, each with its word. Places, never acts. Hidden only under a sheet or inside one record |
 | Filters | The two or three used daily are visible whole, each with its count, and the views of a row are named tabs in sight, never arrows to step through; the rest behind one button. Nothing cut mid-word at the edge |
 | Sheet | For one decision about what is behind it. Its acts at the bottom, a way out that saves nothing, one sheet at a time. Typed text survives closing it |

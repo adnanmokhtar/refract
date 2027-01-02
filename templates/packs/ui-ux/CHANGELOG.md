@@ -14,6 +14,15 @@ each release inside the `_version.json` `summary` string, and every release appe
 v1.24.0 it had reached 22,498 characters nested nine `[prior <version>: …]` levels deep, all on one
 JSON line. Each telling is preserved below under the version it describes, verbatim and unabridged.
 
+## 1.44.0 — 2027-01-02
+
+Two rounds of blind judges found the same three weak points in designs made by these pages: too much on a screen, words that touch on a small phone or with large text, and an act that could not be taken back. The pages now ask for each, and the script measures what it can.
+
+- `screen-numbers.mjs --hard` measures four times: as asked, at 320x700, at 130 % text, and both together. New rows: controls whose words touch, controls over the edge, words broken in the middle.
+- `references/screen-standard.md` § Take away: after the design works, remove what nobody acts on, and hand in the list. Mistakes: an ignored press says so, undo takes back that act alone, what was saved can still be moved, and a key never turns to another person unseen.
+- `ai-patterns/phone-in-the-hand.md`: a screen that exists on a desk starts from an inventory of every detail and act with its permission; a script counts that each has a place; the screen is drawn for several permission sets.
+- `references/choose-a-design.md`: the floor is `--hard` and the walk.
+
 ## 1.43.0 — 2027-01-02
 
 A screen is held to written numbers, and a person who cannot judge a look is no longer asked to.

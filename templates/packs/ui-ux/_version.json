@@ -1,10 +1,10 @@
 {
   "kind": "pack",
   "name": "ui-ux",
-  "version": "1.43.0",
+  "version": "1.44.0",
   "released": "2027-01-02",
   "min_setup_command": "3.0.0",
   "deprecated": false,
-  "summary": "A screen is held to thirteen areas, originality among them, with a script that reads its numbers, and a page for designing for a phone in the hand.",
+  "summary": "A design loses what nobody acts on, a screen that exists elsewhere starts from its inventory, and the measuring script also runs on a small phone and with large text.",
   "changelog": "CHANGELOG.md"
 }
