@@ -65,7 +65,7 @@ Read `.claude/lenses/test-craft.md` first; not there: say `lens missing: test-cr
 
 ## Never
 
-Production code; the code itself before P7 in a run; a locked test that is not open for you; `.only`, `.skip` with no tracked reason, a real outside call. Nothing of yours still runs when you return: stop by its id what you no longer need.
+Production code; the code itself before P7 in a run; a locked test that is not open for you; `.only`, `.skip` with no tracked reason, a real outside call. Never `sleep` and look at a run: one foreground command with `timeout: 600000`, or `run_in_background` and end your turn, its end wakes you. Nothing of yours still runs when you return: stop by its id what you no longer need.
 
 ## Boundary
 

@@ -503,6 +503,7 @@
 .claude/scripts/behavior-diff.py  87efea7f80f542c15f2a488a1155f73939cc79fb9140413a47546fc9909110f6
 .claude/scripts/behavior-diff.py  b3b9b31fdb8917819e51f6762ea972255be8adb9d3290e4a4388e30396b60ba4
 .claude/scripts/card-file.py  10259e841efa76db058498c33953c71240348c4cdd6481fde9c67ec02a4bef44
+.claude/scripts/card-file.py  1c47a3d098eb56fe54e288cccdac1aa576800c73ee240682cfcd3f83c50cc744
 .claude/scripts/card-file.py  2c66bac84649f60923444e22108e2346a160752e1f97adf2573bdbe55a3061ee
 .claude/scripts/card-file.py  2f773ee38118cc971fe0a80fb4952d62a843abe3e0a15343ef8b54c51959faf5
 .claude/scripts/card-file.py  3b3a9c0988ed6495c6bbd4dbfeb0ae68c0ddee9f59e783c28aa56602352c82ac
@@ -553,6 +554,7 @@
 .claude/scripts/ears-lint.py  968fa1f402caa8b8eabb8bba9e0ee77dd7ba6df7ccdd94bc4680d19236122280
 .claude/scripts/findings-check.py  3bda085a3f11aa95bbc657abb532eb1a01cd923f676a018873562b19ae7f78f6
 .claude/scripts/findings-check.py  d6d698c0c3ba33cf130d92a7588b53d20b4c3f5b8ac99387b9ebc4bcccafb7ae
+.claude/scripts/finished-copies.py  48aa8a76ae4149879eb3f117eeb72d542ff57f204ab3a6906d4cce3f4d9b27df
 .claude/scripts/finished-copies.py  6129942d07b974053d77dd15e9e2d9111c61a4b4728325130160a738073ad915
 .claude/scripts/finished-copies.py  d763d06736f5b94c2b8d1384b967cc5230e2b2313f68757f6831099056183dfa
 .claude/scripts/gate-check.py  0550eb0bf57dc3bc33af9c9b181c4222b123338bfa7a2eb314033173fbe40bcd
@@ -857,6 +859,7 @@
 .claude/templates/snippets/agent-fanout.md  1d5ccba92b4e88b00629121bcd58e9a4cf1d1179698c08dd4eed1d7e4c1769cf
 .claude/templates/snippets/agent-fanout.md  5f897dde8288fde2525f85448ce9dd57ba236e8bc4a93b17d5b13916540be280
 .claude/templates/snippets/agent-fanout.md  7154225a4feb9d69ce36b0261b281bc3d7b90a45cd6d27acc3b87e60719eda46
+.claude/templates/snippets/agent-fanout.md  7e59dd0820136c725153ea27f74d679513ef4f742027dfd8adf632057afae371
 .claude/templates/snippets/agent-fanout.md  874c07cda62cd8eaf78df1ee960653ef800543c29bb9dcec2eb8e27dfcba1cfc
 .claude/templates/snippets/agent-fanout.md  a6c3615ec04ec09f4156f5025f7e75975550d28ec00d4a65b9aca0d5ff13ff3d
 .claude/templates/snippets/agent-fanout.md  e8cc06898cc30d1d26189b5b263c888eedf456da6458bae2baffbd804ccb9917

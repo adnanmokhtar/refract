@@ -38,8 +38,9 @@ next:       the orchestrator (next task, then P7)
 1. Ask for all that does not wait on another answer in one message, long files by range. Read the task's line, `## Constraints`, the interfaces it builds, its criteria in `acceptance.json`, and `.claude/skills/lane-<lane>/SKILL.md` § Phase 3 to 4.
 2. Copy the shape of the sibling the plan names, else two in the same module; put a rule in the home the plan gives it. A guarantee they lack is fixed here, not copied. Write unit tests for the branches the locked ones do not reach.
 3. Run the task's checks: each criterion's `command` through `bash .claude/hooks/test-lane.sh run '<cmd>'`, lint and types on the touched files. One command per package for all its files, packages and type check side by side.
-4. Nothing of yours still runs when you return: your caller waits for it. List it (`jobs`, `ps`), take the result, stop by its id what you no longer need.
-5. Return one line. Still red after `THR-LOOP.fix_loops_max` tries: `INCOMPLETE` with the path of the failing output.
+4. Never `sleep` and look at a run. Under ten minutes: one foreground command, `timeout: 600000`. Longer, or it may queue: `run_in_background`, then end your turn with one line; its end wakes you, and you go on.
+5. Nothing of yours still runs when you return: your caller waits for it. List it (`jobs`, `ps`), take the result, stop by its id what you no longer need.
+6. Return one line. Still red after `THR-LOOP.fix_loops_max` tries: `INCOMPLETE` with the path of the failing output.
 
 ## Stop
 

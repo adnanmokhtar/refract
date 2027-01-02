@@ -3,13 +3,14 @@
 
 Usage:  finished-copies.py                    every copy: finished, or what it still holds
         finished-copies.py --say              one line when some are finished, else nothing (for a script that makes a new one)
+        finished-copies.py --room             the disk is short: the copies whose work is saved elsewhere, biggest first, in one line
         finished-copies.py remove <name>…     each is asked again, then `git worktree remove` and `git branch -d`
 Exit:   0 done · 1 one named is not finished, and stays · 2 usage, or not a git repository
 
 A copy is finished when every commit it holds is in a branch others share (--into=<branch>[,…]; default: the remote's own
 default branch, and `base` of .claude/testing.json), nothing in it is uncommitted, and the files git ignores are only what a
 build, an install or a hook writes (its `.env` goes with it). One touched in the last twelve hours may be somebody's work of now: it is listed as such
-and `remove` leaves it, unless you add --mine. A project says in .claude/testing.json what else may go with a copy, and which
+and `remove` leaves it, unless you add --mine, which also takes one of yours that is pushed and not merged yet: its branch stays. A project says in .claude/testing.json what else may go with a copy, and which
 copy is no card's: "copies": {"disposable": "<path pattern>", "keep": "<name pattern>"}.
 
 A copy that another session or person made is theirs: look at its branch before you name it here.
@@ -58,6 +59,11 @@ def holds(folder, into, disposable):
     """What this copy still has that nobody else does, in words; an empty list: it is finished. The quick question first."""
     if not any(subprocess.run(["git", "-C", folder, "merge-base", "--is-ancestor", "HEAD", ref], capture_output=True).returncode == 0 for ref in into):
         return ["commits that are not in " + " or ".join(into)]
+    return loose(folder, disposable)
+
+
+def loose(folder, disposable):
+    """The files of this copy that no commit holds and no build wrote, in words."""
     status = git(folder, "status", "--porcelain")
     if status is None:
         return ["git cannot read it"]
@@ -67,6 +73,19 @@ def holds(folder, into, disposable):
     ignored = [line[3:].strip('"') for line in (git(folder, "status", "--porcelain", "--ignored") or "").splitlines()]
     kept = [name for name in ignored if not HERE_ANYWAY.search(name) and not (disposable and re.search(disposable, name))]
     return ["files git ignores: " + ", ".join(kept[:3])] if kept else []
+
+
+def saved(folder, disposable):
+    """Every commit of it is on a remote, merged or not, and nothing else is in it: the folder can be made again."""
+    return git(folder, "rev-list", "-n1", "HEAD", "--not", "--remotes") == "" and not loose(folder, disposable)
+
+
+def megabytes(folder):
+    try:
+        run = subprocess.run(["du", "-sk", folder], capture_output=True, text=True, timeout=20)
+        return int(run.stdout.split()[0]) // 1024
+    except (OSError, ValueError, IndexError, subprocess.TimeoutExpired):
+        return 0
 
 
 def touched(folder):
@@ -80,7 +99,7 @@ def main(argv):
     flags = dict((a[2:].split("=", 1) + ["1"])[:2] for a in argv if a.startswith("--"))
     words = [a for a in argv if not a.startswith("--")]
     here = git(".", "rev-parse", "--show-toplevel")
-    if set(flags) - {"say", "into", "mine"} or (words and (words[0] != "remove" or len(words) < 2)) or not here:
+    if set(flags) - {"say", "room", "into", "mine"} or (words and (words[0] != "remove" or len(words) < 2)) or not here:
         print(__doc__ if here else "finished-copies: not in a git repository", file=sys.stderr)
         return 2
     # From the main copy, so that no answer depends on where it was asked.
@@ -88,6 +107,14 @@ def main(argv):
     own = config(top).get("copies", {})
     into, here = shared(top, flags.get("into")), os.path.realpath(here.strip())
     all_of = [c for c in copies(top) if not (own.get("keep") and re.search(own["keep"], os.path.basename(c[0])))]
+    if "room" in flags:
+        with concurrent.futures.ThreadPoolExecutor(6) as pool:
+            safe = [c[0] for c, yes in zip(all_of, pool.map(lambda c: os.path.realpath(c[0]) != here and saved(c[0], own.get("disposable")), all_of)) if yes]
+            sizes = sorted(zip(pool.map(megabytes, safe), safe), reverse=True)
+        if sizes:
+            print("%d working copies hold nothing that is not saved elsewhere, about %.1f GB: %s%s. `finished-copies.py remove <name> --mine` takes away yours; its branch stays."
+                  % (len(sizes), sum(mb for mb, _ in sizes) / 1024, ", ".join("%s %.1f GB" % (os.path.basename(f), mb / 1024) for mb, f in sizes[:6]), " …" if len(sizes) > 6 else ""))
+        return 0
     if not into:
         print("finished-copies: no shared branch to compare with, name it: --into=<branch>", file=sys.stderr)
         return 2
@@ -101,8 +128,8 @@ def main(argv):
             match = [c for c in all_of if os.path.basename(c[0]) == name or os.path.realpath(c[0]) == os.path.realpath(name)]
             folder, branch = match[0] if len(match) == 1 else ("", "")
             why = ("no copy of that name" if not match else "%d copies have that name, give the whole path" % len(match) if len(match) > 1
-                   else "; ".join(left[folder]) or ("you are standing in it" if os.path.realpath(folder) == here else
-                        "" if folder in {c[0] for c in done} or "mine" in flags else "touched %.0f hours ago, add --mine when it is yours" % hours[folder]))
+                   else ("" if "mine" in flags and saved(folder, own.get("disposable")) else "; ".join(left[folder])) or ("you are standing in it" if os.path.realpath(folder) == here else
+                        "" if folder in {c[0] for c in done} or "mine" in flags else "touched %.0f hours ago, add --mine when it is yours" % touched(folder)))
             if not why and git(top, "worktree", "remove", folder) is None:  # git refuses once more what is not clean
                 why = "git would not remove it"
             if why:
